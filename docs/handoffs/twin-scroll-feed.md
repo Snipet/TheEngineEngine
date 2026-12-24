@@ -1006,6 +1006,85 @@ sim/ against the patched tree; predictions at 04:26 and about 04:33, stage/held/
 with the housing a person would find on the source's turbo, and the owner's table on that model. GateTest:81, the two
 V8s' top and the surge rows are read again there.
 
+## 3l. THE DEFAULT ENGINE's MATCH READ AGAIN ON THE MENDED MODEL, and the owner's table (05:04 UTC; the lead's 03:42 (2))
+
+**The model:** the feed's patch (903f29a4) and the stage law (k 1.5), on 69d3ff74's sim (scratchpad sp/simB5). Neither has
+landed; this is what the content would meet.
+
+**What is sourced about the source's turbo** (§3f), and so what the content may carry:
+- single scroll (rwcmotorsport: "both single-scroll, internally wastegated IHI turbochargers");
+- the IS20's wheels, which are the content's (42.5 / 54.0 mm compressor, 50.5 mm turbine);
+- a small radial turbine's full-load efficiency, 75 % (Baines and Dubitsky 2016, p. 5).
+- **The housing's A/R is NOT published** (not found: its A/R, its flow, the compressor's map). So "the housing a person
+  would find on the source's turbo" cannot be read; only candidates can be shown.
+
+**Set-up:**
+- Each candidate differs from the shipped content in its turbine only.
+- 1500 to 2500 rpm: held 300 s from below and from above (4500 rpm to 40 s), warm start, no presses, read 290 to
+  300 s. The window halves agree within 0.5 kPa on every row except A35E at 1750 (0.7 / 1.6).
+- 3000 to 6500 rpm: tee-dyno held steps, 20 s settle, 5 s measure. That is §3d's method (shipped 377.5 at 3000 there and
+  378 in §3d). tee-calib-boost with 6 s settles read 3000 unsettled and is not used.
+- Time to 90 % of target from rest: 60 s runs.
+- Predictions first (scratchpad rm/pred.txt, 04:38 and 04:59).
+
+**The candidates** (N m; kPa in brackets at the low speeds; below / above where they differ by over 1 %):
+
+| rpm | shipped (today's model) | M75: one scroll, the model's matched area, η 0.75 | A45E: A/R 0.45, gate 22.3 mm, η 0.75 | **A40E: A/R 0.40, η 0.75** | A35E: A/R 0.35, η 0.75 | source |
+|---|---|---|---|---|---|---|
+| 1500 | 226 (20) | 209 (13) | 227 (22) | **245 / 247 (33 / 34)** | 273 (53) | 350 |
+| 1750 | 277 / 380 (45 / 120: two states) | 230 (21) | 301 / 311 (61 / 67) | **373 (120)** | 300 (92) | 350 |
+| 2000 | 381 | 269 (39) | 378 (120) | **372** | 361 | 350 |
+| 2500 | 375 | 378 | 369 | **357** | 322 | 350 |
+| 3000 | 378 | 389 | 365 | **344** | 322 | 350 |
+| 4500 | 357 | 367 | 353 | **344** | 335 | 344 (162 kW) |
+| 5500 | 309 | 316 | 306 | **299** | 293 | 281 (162 kW) |
+| 6500 | 282 | 286 | 277 | **271** | 263 | |
+| on boost (90 % of target, held) | 1750 from above, or 2000 | 2500 | 2000 | **1750** | 2000 (92 kPa at 1750) | 1500 |
+| time to boost from rest, 2000 / 2500 | 15.9 / 4.0 s | none in 60 s / 10.6 s | 21.5 / 4.7 s | **8.0 / 4.1 s** | 7.1 / 3.7 s | not published |
+
+- **Against the predictions:**
+  - M72 (matched, η 0.72) equals the fed shipped content on this model to every printed digit (11.6 / 18.5 / 32.5 kPa).
+    That was predicted within 0.5 %. So the shipped twin scroll, fed as one, IS the single-scroll matched build.
+  - M75 at 2000: 38.6 kPa (predicted ~38): met.
+  - A45E: 1500 22 (~22), met. 1750 61 / 67 (predicted ~45): more than predicted. Its time to boost at 2000 is 21.5 s
+    (predicted ~15).
+  - A40E at 1750 on boost (predicted "70 to 120, a knife edge"): one state, 120 from both sides.
+  - A35E at 2500: −13 % against A45E (predicted −2 to −4 % at the top): its back pressure costs far more than predicted.
+    From 3000 up it is −4 to −12 %.
+  - The top's prediction (A40E 2 to 5 % under A45E): 2.2 to 5.8 % under. Met but for 3000.
+
+**What it shows:**
+- On the mended model, **one A/R trades the low end against the top**. Shipped's own pairing of 381 N m at 2000 and 378 at
+  3000 came from the starved half scroll. No single-scroll housing gives both on this model.
+- The model's own match (M75: the area the match rule gives, no number chosen) is close at the top (+7 to +12 % over
+  the source from 3000 up) and far short below 2500 (209 / 230 / 269 against 350).
+- **A40E is the candidate whose curve lies nearest the source's:** within 7 % from 1750 to 4500; 6 % over at 5500; 30 %
+  short at 1500 (245 against 350). It is on boost from 1750 in one state, and the time to boost at 2000 is half
+  shipped's.
+- **But choosing the A/R by its closeness to the source's curve fits the content to its own target.** The A/R is the one
+  number no source gives. So it is the owner's call, and named as such:
+  - (i) M75, the model's match: nothing chosen, short below 2500;
+  - (ii) A40E: the A/R chosen against the source's curve, said so in the content's note.
+- Nothing reaches the source's 350 N m at 1500. That still points at the turbine's work at low flow: the pulse (Baines
+  2010: "not ... quasi-steady") and the centrifugal term left open in §3j. It is not a content question.
+
+**THE OWNER's TABLE** (three columns, as ruled; on the mended model, which has not landed):
+
+| | shipped (today) | the honest match on the mended model | the source (EA888 gen 3, Mk7 GTI) |
+|---|---|---|---|
+| 1500 rpm | 226 N m | 209 (matched) / **245** (A/R 0.40) | **350** |
+| 1750 | 277 from below, 380 from above (two states) | 230 / **373** (one state) | 350 |
+| 2000 | 381 | 269 / **372** | 350 |
+| 3000 | 378 | 389 / **344** | 350 |
+| 4500 | 357 | 367 / **344** | 344 (162 kW) |
+| 5500 | 309 | 316 / **299** | 281 (162 kW) |
+| on boost from | 1750 (from above) or 2000 | 2500 / **1750** | 1500 |
+| time to boost at 2000 | 15.9 s | none / **8.0 s** | not published |
+| what is sourced in it | wheels; twin scroll (not the source's) | single scroll, wheels, η 0.75; **the A/R: none** (0.40 chosen against the curve) | |
+
+- Not read yet: sound (idle and pull), the kei and the other three engines in this form, and the steady bake.
+- §3d's and §3f's tables were read on today's law. They are superseded by this one for the owner.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
