@@ -1,0 +1,47 @@
+// GuardTest.cpp: a value that is not a number, or is absurd, planted for one sample in a store that carries the engine's
+// state while it idles. Engine::guard reads a few such stores once a call: the fault is told once, the output silent from
+// there, and the key starts the engine again. Before this most of them changed the sound for good with nobody told, and
+// some faulted again on every call after.
+#include "sim/core/Engine.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+using tee::test::core::Bench;
+#include <cstdio>
+using tee::test::core::Bench;
+TEST_CASE("plants", "[.plants]")
+{
+    const double nan = std::nan("");
+    const char* four[] = {"vt.dpOverlap","vt.lab.dpOverlap","vt.pOil","work.peakMax","intk.pPlenum","vt.tOil","heat.tOil","heat.tSurf","boost.mach.telIcOut","exh.tcWT","boost.mach.bovAt","exh.mdotSlow","exh.bookRatio","boost.turbo","exh.outL","exh.outR","intk.soundMs","ecu.rpmRate","ecu.one.speed.avg","ecu.one.speed.rate","ecu.one.idle.integral","burnK","heat.heatT","ex.pumpPh","boost.mach.mIc","boost.mach.seqXfer","boost.mach.seqOpen","boost.mach.shaft[0].omega","boost.mach.bpOpen[0]","cyl[0].p","cyl[0].t","cyl[0].m","cyl[0].rvMass","cyl[0].bias","cyl[0].evo","cyl[0].edur","cyl[0].ivo","cyl[0].idur","wall.pr[0]","wall.vr[0]","wall.tr[0]","intk.run[0].qAbs","exh.prim[0].mInF","exh.sec[0].mInF","exh.pipe[0].mInF","exh.b.net.ends[0].qJet","exh.b.net.d[0].mInF"};
+    const char* two[] = {"two.valve","two.cSet","two.cy[0].pc","two.cy[0].reed","two.cy[0].reedV"};
+    auto go = [&](const char* build, const char* path) {
+        double got[3]; int k = 0;
+        for (double v : {nan, 1e18, -1e18})
+        {
+            Bench b(build); b.start(0.5); const double f = b.field("faults"); b.write(path, v); b.play(0.15); const double g = b.field("faults") - f;
+            got[k++] = g;
+        }
+        std::printf("P %-28s %-24s nan %g  1e18 %g  -1e18 %g\n", path, build, got[0], got[1], got[2]);
+    };
+    for (auto* p : four) go("first", p);
+    for (auto* p : two) go("engines/two-stroke-mx125", p);
+}
+
+TEST_CASE("leak", "[.leak]")
+{
+    for (int burned : {1, 0}) for (double kg : {0.0, 0.0005, 0.002, 0.02, 0.2})
+    {
+        if (burned == 0 && kg == 0.0) continue;
+        Bench b("default"); b.start(1.0); b.ctl().ignition = 0; b.play(4.0);
+        const int n = int(b.field("lay.n"));
+        if (kg > 0) for (int c = 0; c < n; ++c) { const std::string p = "cyl[" + std::to_string(c) + "]."; b.write(p + "rvMass", kg); b.write(p + "rvInert", burned * kg); b.write(p + "rvMT", kg * 300.0); }
+        std::printf("L %s tally %g kg a cylinder:", burned ? "burned" : "fresh", kg);
+        double lo = 1e9, hi = 0; double at = -1;
+        b.ctl().ignition = 2;
+        for (int s = 0; s < 30; ++s) { hi = 0; lo = 1e9; double sum = 0; int k = 0; b.play(1.0, [&] { const double r = b.field("crank.omega") * 9.5493; hi = std::max(hi, r); lo = std::min(lo, r); sum += r; ++k; }); b.ctl().ignition = lo > 500.0 ? 1 : 2; if (at < 0 && lo > 500.0) at = s + 1; if (lo < 500.0) at = -1; if (s < 4 || s % 6 == 5) std::printf(" %.0f(%.0f..%.0f)", sum / k, lo, hi); }
+        std::printf(" runs after %g s; left %.3g kg, burned share %.2f\n", at, b.field("cyl[0].rvMass"), b.field("cyl[0].rvInert") / std::max(b.field("cyl[0].rvMass"), 1e-12));
+    }
+}

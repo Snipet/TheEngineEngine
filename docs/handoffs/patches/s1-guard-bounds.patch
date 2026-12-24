@@ -1,0 +1,134 @@
+From 14691def9d0c785da2b0c5afab15f9350f3765a9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:32:20 +0000
+Subject: [PATCH] guard: each bound past what any legal build reaches; a tally
+ is no cylinder's gas
+
+The long run of 24 Dec: six of the fuzz's builds were put at rest by the guard, three of them again and again, silent
+99 % of the time. All six by one term: rvMass, a tally of the gas the intake pushed back into its runner, which nothing
+caps and which climbs for as long as an engine stands with gas leaking through it, held to 1 kg as if it were a
+cylinder's gas. It is watched for a value that is not a number now, and 1e12.
+
+Every other bound was measured, too: the most each of the 52 stores held over the long run's 400 builds and the shipped
+ones, every sample read. Those within a hundred times of it are moved out to that or further; a cylinder's gas is
+derived from the pressure's bound. No shipped build's sound is moved, and every store's planted value is still caught.
+
+A case for the tally, plants for the two masses, and the corner that restarted most (seed 247) in the fast tier.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/engine.fm                | 35 ++++++++++++++++++++---------------
+ tests/sim/combo/FuzzTest.cpp |  7 +++++++
+ tests/sim/core/GuardTest.cpp | 18 +++++++++++++++++-
+ 3 files changed, 44 insertions(+), 16 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7..ffc3928 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2806,30 +2806,35 @@ module Engine
+     // How many of the stores that carry the engine's state from sample to sample are not a number, or absurd. Many are
+     // read through a floor or a ceiling, which hide such a value: the sound is changed for good and the crank turns on.
+     // These few are where one planted in any moving store was found to stand 0.4 s later (docs/handoffs/
+-    // s1-seat-duration.md). Each bound is far past any engine: 1e9 Pa (10,000 bar; a diesel's peak is some 250), 2e4 K
+-    // (a flame's is under 3000), 1e6 rad/s (a small turbo's shaft turns some 3e4), 1 kg of gas in a cylinder (a truck's
+-    // holds some 0.02), 1e5 m^3/s and 1e3 kg/s through a pipe, 1e12 for a sound or its power. (mInF is a wave's pressure:
+-    // full throttle on a rotary passes 1.6e5 Pa)
++    // s1-seat-duration.md). Each bound is some hundred times or more the most that store held in the 400 builds of the
++    // long run's fuzz, at the ranges' corners and between, and in the shipped builds, every sample read (the table:
++    // docs/handoffs/s1-guard-bounds.md): 1e10 Pa (the most in a cylinder 9.5e7), 1e6 K (3200, a ceiling), 1e7 rad/s for a
++    // turbo's shaft (2.9e4), 1e7 rpm (8.3e4), 1e5 kg/s through the exhaust (180), 1e6 degrees (1080), 1e12 for a sound or its
++    // power. A cylinder's gas: what 1e10 Pa puts in the largest one the Spec has (30 l) at 200 K is 5200 kg, so 1e4 (0.99).
++    // rvMass is no cylinder's gas but a tally that nothing caps, of what went back into the runner: it climbs for as long
++    // as an engine stands with gas leaking through it, some 200 kg in ten seconds at a corner, and does no harm: it is
++    // watched for a value that is not a number, and 1e12 is for a planted one. (Held to 1 kg it stopped six builds of the
++    // long run of 24 Dec, three of them for ever)
+     int carried()
+     {
+-        int n = off(vt.dpOverlap, 1.0e9f) + off(vt.lab.dpOverlap, 1.0e9f) + off(vt.pOil, 1.0e9f) + off(work.peakMax, 1.0e9f)
+-                + off(intk.pPlenum, 1.0e9f) + off(vt.tOil, 2.0e4f) + off(heat.tOil, 2.0e4f) + off(heat.tSurf, 2.0e4f)
+-                + off(boost.mach.telIcOut, 2.0e4f) + off(exh.tcWT, 1.0e12f) + off(boost.mach.bovAt, 1.0e3f)
+-                + off(exh.mdotSlow, 1.0e3f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
+-                + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e6f)
++        int n = off(vt.dpOverlap, 1.0e10f) + off(vt.lab.dpOverlap, 1.0e10f) + off(vt.pOil, 1.0e9f) + off(work.peakMax, 1.0e10f)
++                + off(intk.pPlenum, 1.0e10f) + off(vt.tOil, 1.0e6f) + off(heat.tOil, 1.0e6f) + off(heat.tSurf, 1.0e6f)
++                + off(boost.mach.telIcOut, 1.0e6f) + off(exh.tcWT, 1.0e12f) + off(boost.mach.bovAt, 1.0e3f)
++                + off(exh.mdotSlow, 1.0e5f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
++                + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e7f)
+                 + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.idle.integral, 1.0e6f) + off(burnK, 1.0e3f)
+-                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e3f)
++                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e4f)
+                 + off(boost.mach.seqXfer, 1.0e3f) + off(boost.mach.seqOpen, 1.0e3f) + off(two.valve, 1.0e3f) + off(two.cSet, 1.0e5f);
+         for (int t = 0; t < BOOST_TURBOS; ++t)
+-            n += off(boost.mach.shaft[t].omega, 1.0e6f) + off(boost.mach.bpOpen[t], 1.0e3f);
++            n += off(boost.mach.shaft[t].omega, 1.0e7f) + off(boost.mach.bpOpen[t], 1.0e3f);
+         for (int c = 0; c < lay.n; ++c)
+-            n += off(cyl[c].p, 1.0e9f) + off(cyl[c].t, 2.0e4f) + off(cyl[c].m, 1.0f) + off(cyl[c].rvMass, 1.0f)
+-                 + off(cyl[c].bias, 1.0e3f) + off(cyl[c].evo, 1.0e5f) + off(cyl[c].edur, 1.0e5f) + off(cyl[c].ivo, 1.0e5f)
+-                 + off(cyl[c].idur, 1.0e5f) + off(wall.pr[c], 1.0e9f) + off(wall.vr[c], 1.0e3f) + off(wall.tr[c], 2.0e4f);
++            n += off(cyl[c].p, 1.0e10f) + off(cyl[c].t, 1.0e6f) + off(cyl[c].m, 1.0e4f) + off(cyl[c].rvMass, 1.0e12f)
++                 + off(cyl[c].bias, 1.0e3f) + off(cyl[c].evo, 1.0e6f) + off(cyl[c].edur, 1.0e6f) + off(cyl[c].ivo, 1.0e6f)
++                 + off(cyl[c].idur, 1.0e6f) + off(wall.pr[c], 1.0e10f) + off(wall.vr[c], 1.0e3f) + off(wall.tr[c], 1.0e6f);
+         for (int c = 0; c < TS_MAX_CYL; ++c)
+             n += off(two.cy[c].pc, 1.0e9f) + off(two.cy[c].reed, 1.0e3f) + off(two.cy[c].reedV, 1.0e9f);
+         for (int i = 0; i < MAX_PORTS; ++i)
+-            n += off(intk.run[i].qAbs, 1.0e9f) + off(exh.prim[i].mInF, 1.0e9f);
++            n += off(intk.run[i].qAbs, 1.0e11f) + off(exh.prim[i].mInF, 1.0e9f);
+         for (int i = 0; i < 2; ++i)
+             n += off(exh.sec[i].mInF, 1.0e9f) + off(exh.pipe[i].mInF, 1.0e9f);
+         for (int i = 0; i < XN_ENDS; ++i)
+diff --git a/tests/sim/combo/FuzzTest.cpp b/tests/sim/combo/FuzzTest.cpp
+index 9479c44..a509a02 100644
+--- a/tests/sim/combo/FuzzTest.cpp
++++ b/tests/sim/combo/FuzzTest.cpp
+@@ -110,6 +110,13 @@ TEST_CASE("fuzz: the ranges' corners seed 3 (the one that once overshot) with si
+     fuzz(3, 1, 6.0, true, true);
+ }
+ 
++// Corner 247 in the long run of 24 Dec: a guard's bound too near put it at rest 188 times in ten seconds, 0.31 s in first
++TEST_CASE("fuzz: the ranges' corners seed 247 (the one the guard once stopped for ever) with one second of random driving",
++          "[fast][fast-1][combo][fuzz]")
++{
++    fuzz(247, 1, 1.0, true, true);
++}
++
+ TEST_CASE("fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each",
+           "[nightly][fuzz]")
+ {
+diff --git a/tests/sim/core/GuardTest.cpp b/tests/sim/core/GuardTest.cpp
+index f1909ab..8b87efb 100644
+--- a/tests/sim/core/GuardTest.cpp
++++ b/tests/sim/core/GuardTest.cpp
+@@ -64,7 +64,8 @@ TEST_CASE("the guard: a value that is not a number, or absurd, in what carries t
+                    {"boost.turbo", nan}, {"boost.mach.telIcOut", nan}, {"exh.prim[0].mInF", 1e18}, {"exh.mdotSlow", nan},
+                    {"ecu.one.speed.avg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
+                    {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan},
+-                   {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan}});
++                   {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan},
++                   {"cyl[0].rvMass", nan}, {"cyl[0].m", nan}});
+ }
+ 
+ TEST_CASE("the guard: the default V8's fault is not told again on every call", "[core][engine][guard]")
+@@ -167,3 +168,18 @@ TEST_CASE("the guard: full throttle is no fault, whose waves pass 1e5 Pa", "[cor
+     CHECK(most > 1.0e5);
+     CHECK(b.field("faults") == 0.0);
+ }
++
++// The long run's six fuzz rows of 24 Dec: the tally of what the intake pushed back was held to a cylinder's 1 kg, and an
++// engine standing with gas leaking through it was put at rest again and again, silent
++TEST_CASE("the guard: the tally of the gas pushed back into the runner may climb, and is no fault", "[core][engine][guard]")
++{
++    Bench b("first");
++    b.start(0.5);
++    for (const double kg : {2.0, 200.0, 2.0e5})
++    {
++        b.write("cyl[0].rvMass", kg);
++        b.play(0.1);
++        INFO("a tally of " << kg << " kg");
++        CHECK(b.field("faults") == 0.0);
++    }
++}
+-- 
+2.43.0
+
