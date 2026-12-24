@@ -237,3 +237,9 @@ In the table below:
 
 **After the guard's mend lands and S1 refiles:** one more run on the new base, expected to give the same tables with
 new keys, to the cell.
+
+**`p-cams-still-knocking.patch` refiled as a mail patch (10:14):**
+- The old file, 479d6aa8, was not one `git am` takes. The new one is a single commit from `git format-patch`, on
+  `p-cams-spark-again`: sha256 67cd8844a2d7263159ca013926ad7809aef2c6cd3d9d26f41de1334c1c85461b.
+- It is the same change. On the same base, `git am` of the new file gives the tree that `git apply` of 479d6aa8 gives,
+  equal by tree hash.

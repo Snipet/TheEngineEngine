@@ -1,6 +1,35 @@
+From bd2e3f4680a95f59e017bef30463b8f5f0aa58d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 10:12:20 +0000
+Subject: [PATCH] cams.py, generate.py: the bake's still-knocking cells carried
+ into the shipped files
+
+FP's root field "stillKnocking" (docs/formats.md in fp-stamps-cells-kept: {"key": the knock table's key, "cells":
+[[speed_i, load_j], ...]}): the cells of the knock-limit table that still knocked at the bake's most retard.
+
+- cams.py keeps the saved file's field in bake-maps.json only when its key is the kept knockLimitKey; drops it on a
+  diesel; takes it off both stages' inputs, so a stale field never rides along.
+- generate.py writes it at the root of the archetype file, first.json and the tune part (FP's reader takes it in a
+  whole build or a tune part, never an engine part), only while its key is the table's.
+
+Inert until FP's tee-dyno --save writes the field: with today's bake-maps.json every generated file is byte-identical.
+Today's application passes an unknown root key over without a warning (host/src/Build.cpp reads only its named root
+keys); a first.json carrying the field loads on today's tee-dyno with the same CSV, byte for byte. With a field
+injected for the turbo four it lands in its three files; one with a stale key is dropped (p-tables-faults-rehearsal.md
+section (e)).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ content/builds/archetypes/cams.py     | 11 ++++++++++-
+ content/builds/archetypes/generate.py | 10 ++++++++--
+ 2 files changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/content/builds/archetypes/cams.py b/content/builds/archetypes/cams.py
+index 1f76afe9..4c9f72aa 100644
 --- a/content/builds/archetypes/cams.py
 +++ b/content/builds/archetypes/cams.py
-@@ -42,6 +42,7 @@
+@@ -42,6 +42,7 @@ def bake(bin_dir, sim, path, tmp):
          maps.pop(k, None)
      maps["camInAuto"] = True
      maps["knockLimitAuto"] = True
@@ -8,7 +37,7 @@
      src = os.path.join(tmp, slug + ".in.json")
      json.dump(b, open(src, "w"))
      log = []
-@@ -74,14 +75,21 @@
+@@ -74,14 +75,21 @@ def bake(bin_dir, sim, path, tmp):
                  for k in ("knockLimit", "knockLimitKey"):
                      cm.pop(k, None)
                  cm["knockLimitAuto"] = True
@@ -31,7 +60,7 @@
      # a cam map only with its key (an unphased build's saved file carries the empty default); no spark table on a
      # diesel (C's be3ce9c4: the app reads a compression-ignition build as current for it, nothing to bake)
      if "camInKey" not in kept:
-@@ -89,6 +97,7 @@
+@@ -89,6 +97,7 @@ def bake(bin_dir, sim, path, tmp):
      if b["spec"]["fuel"].get("kind") == "Diesel":
          kept.pop("knockLimit", None)
          kept.pop("knockLimitKey", None)
@@ -67,3 +96,6 @@ index 71197f37..f48b2c8b 100644
      for name in CARS:
          write(os.path.join(PARTS, "cars", name + ".json"),
                {"format": "tee-build", "version": 1, "part": "car", "name": "Car: " + name.replace("-", " "),
+-- 
+2.43.0
+
