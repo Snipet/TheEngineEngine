@@ -79,3 +79,34 @@ for it; the bike-flagged car has it too, which is high.
 
 The order I'd take: (1) first, since it is content, moves no simulator value and takes the misfit out of what a
 person opens; (2) later, with a source, in a window with a bake.
+
+## After the lead's reading (01:55 UTC): engine files load as a PART, the car kept
+
+The lead read the tree at a016acf6 (Library.h:6-8, Listing.cpp:129/137, Build.h:57/190). In the application an engine file
+loads as an engine part over the open build, and the car is kept ("PUT THIS ENGINE IN": "keeping this car and its tune").
+So a `car` section in an engine file does nothing there. H2's "whole" is the tools' path (`tee-render` on the file
+alone), which gives the reference car. Both are true, each on its own path. To be confirmed by a run of File, Open on an
+engine file when this is written up as content.
+
+**So the mend is whole builds, beside the six bike builds that exist.** The thirteen bike engine parts stay parts:
+someone who puts a bike's engine in a car has chosen to, and GARAGE's own words already say the car is kept.
+
+| new whole build | its engine (part) | vehicle | why |
+|---|---|---|---|
+| `two-stroke-mx125` | two-stroke-mx125 | Motorcycle (`car.kind` Motorcycle, `car.model` Vehicle), its wet clutch | a 125 cc motocross bike |
+| `two-stroke-road-twin` | two-stroke-road-twin | Motorcycle, wet clutch | a 250 cc road bike of the late 1970s and 1980s |
+| `two-stroke-triple` | two-stroke-triple | Motorcycle, wet clutch | a 500 cc road triple of the early 1970s |
+| `two-stroke-kart` | two-stroke-kart | Motorcycle with a DRY clutch (no oil drag), named in its notes as a stand-in until there is a kart: direct drive through a centrifugal clutch | the lead's pick: a person can drive it |
+| `two-stroke-utility` | two-stroke-utility | NONE: the bench (DYNO), named so in its notes | in life a chainsaw's or a brush cutter's engine, behind a centrifugal clutch with no vehicle; on a bench is where a person meets it |
+
+**A misfit to settle with it:** the utility engine's own notes say "idling near 2,800" (governed near 10,000), but
+H2's table has it asked 2100. One of the two is wrong, and the whole build should idle where its notes say.
+
+**Which window:** whole builds want their tables baked. Whether a two-stroke bakes anything is to be measured, not
+assumed. The archetypes' bake keeps nothing for the three diesels ("nothing baked"), and a two-stroke may be refused
+the same way, or not.
+- If all five bake nothing, these are content only: a content push with the whole default tier, in any window, with
+  no bake.
+- If any bakes a table, it goes with the steady bake's window.
+
+My reading is that a two-stroke has no knock-limit program in Bake.cpp, but I haven't run it.
