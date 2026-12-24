@@ -610,3 +610,19 @@ The thirteen that pass:
 | The starter's time, or the spent press's, left at a stall | READ: the first is 0 by then; the second needs a stall and a release within 0.15 s of the press |
 
 **Is it a hole that row 3's case does not run on Windows?** No (JUDGEMENT): the mend is one lock and one flag in plain C++, the same everywhere; only the pipe that holds the worker still is missing there. Linux and macOS both build it.
+
+## fp-load-warnings-v6 and fp-status (24 December, 08:29 UTC): GO, GO
+
+**`fp-load-warnings-v6`** (08e938c1; all but `ui/`, which VER-E reads): **GO.** Linux.
+
+- MEASURED, on the fifteen of `fp-stamps.md` and v6: no warnings, lint ok; default tier 1073 of 1073; `asan` 494 of 494, and the application's shell entries under asan 115 of 115.
+- MEASURED, my own tests: 12,000 odd values in files, none changed without being said; 3,000 random sequences of edits, undos, loads and saves (9,697 saves looked at), Save asked exactly when a value would be lost.
+- My three findings in v2 and v3 are mended: a table's word among its points dropped in silence; a line left spent after undo; Save asking about the person's own value after edit, undo, the same file again, redo.
+- Breaks: 30, 25 caught. Not caught: m12 (Save asks about a part's lines) and m14 (the chooser asks from the old list), in the application's entries as well; m17 (a preset's lines not said), m19 (the assistant gives every load's lines), m21 (a build loaded by other hands taken as read), whose run on the application's entries had not ended at this writing.
+- READ, low: a table whose version in the file was malformed loses its line when a bake writes the table.
+
+**`fp-status`** (d8ac50c8): **GO.** Linux.
+
+- MEASURED: no warnings, lint ok; `shell.window.faulted` 4 of 4; headless 12 of 12; window entries 18 of 18 (one was red first on a stale binary of my own break, and passes rebuilt).
+- The whole tier on this patch alone was not run by me; it is run on the whole stack up to `fp-fault-stop`.
+- Breaks: 5, 2 caught. The one worth a case: a real stop ("a fresh instance failed too") not said to the person. The others: a bounds check's restart said as a stop (development builds only), and a stop read once and never cleared.

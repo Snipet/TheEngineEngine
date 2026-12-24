@@ -16,7 +16,7 @@ It would have said so until the application was closed, in place of the file, he
 `tee-headless` still fails a run in which the guard tripped, now in words of its own. The window's machine run prints its status line at the end.
 
 *Cases:* `SimAdapterTest.cpp` (the host's stand-in, a level that is not a number), and `shell.window.faulted`, the run above in the real window. Both red with the words taken for a stop again; the window's red on the old program too. Lint clean. The whole tier and `asan`: section 3's line. NOT RUN: macOS, Windows.
-Its base is `fp-bake-reason` (the top of my stack); it touches none of the same lines.
+Its base is `fp-bake-reason` (the top of my stack); it touches none of the same lines. **VER-S: GO (24 Dec, 08:29 UTC).**
 
 (Refiled 24 Dec, 07:25 UTC: the window's case lets the pedal go at the first restart. With C's policy under it the first version met three faults in a row, and was rightly stopped.)
 
