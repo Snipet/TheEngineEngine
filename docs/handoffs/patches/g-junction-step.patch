@@ -1,23 +1,23 @@
-From b266de2868832a37d2ba5067d822105ea71013cc Mon Sep 17 00:00:00 2001
+From 41543a4d02a5e783161639b2e1e3a2123a28f7d9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 08:04:38 +0000
+Date: Thu, 24 Dec 2026 12:29:54 +0000
 Subject: [PATCH 1/3] exhaust: a size gliding moves what a junction and the
  open end see a sample at a time
 
 While a builder pipe's area moves (a size typed glides to its new value), its impedance as the junctions see it
-(Duct::zJ), the junctions' area losses (bKf, bKr from XBuild::areaLoss) and the open end's reflection and exit losses
-(XEnd::design) were redesigned once a control step, 16 samples, and stepped there. Each now reaches the control
-step's value over that step, a sample at a time. At rest nothing moves, and each is set as before. The older exhaust
-(exhaust.fm, model 0) is left as it is: it is the reference's own, and the null holds it to the bit.
+(Duct::zJ) and the open end's reflection and exit losses (XEnd::design) were redesigned once a control step, 16
+samples, and stepped there. Each now reaches the control step's value over that step, a sample at a time. At rest
+nothing moves, and each is set as before. The junctions' area losses are left as they are: stepped or moved, no
+measure of the cases tells them apart. The older exhaust (exhaust.fm, model 0) is left as it is: it is the
+reference's own, and the null holds it to the bit.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
  sim/exhaust/duct.fm    | 25 +++++++++++++++++
  sim/exhaust/ends.fm    | 63 ++++++++++++++++++++++++++++++++++++++++++
- sim/exhaust/network.fm | 59 ++++++++++++++++++++++++++++++---------
- sim/exhaust/slots.fm   | 22 +++++++++++++--
- 4 files changed, 154 insertions(+), 15 deletions(-)
+ sim/exhaust/network.fm | 30 +++++++++++---------
+ 3 files changed, 105 insertions(+), 13 deletions(-)
 
 diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
 index af471c5..e5b9a8b 100644
@@ -165,53 +165,10 @@ index f2e0135..43e8b36 100644
  
      // The jet's band about fPeak (the reference's jetBand)
 diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
-index 4148fd0..c605218 100644
+index 4148fd0..dbf0182 100644
 --- a/sim/exhaust/network.fm
 +++ b/sim/exhaust/network.fm
-@@ -137,6 +137,16 @@ module XNet
-     float bKf[XN_JUNC * XN_BR];     // the loss for flow into the node (a pair: from the first pipe to the second), lossKap
-     float bKr[XN_JUNC * XN_BR];     // and out of it
-     float bS[XN_JUNC * XN_BR];      // the drive's slow part
-+    // An area loss moving (XBuild::areaLoss, G 24 Dec): while a size glides, each control step's bKf and bKr are reached
-+    // over that step a sample at a time (XNet::read), not in one; at rest they are set as they are
-+    float bKfTo[XN_JUNC * XN_BR];
-+    float bKrTo[XN_JUNC * XN_BR];
-+    float bKfInc[XN_JUNC * XN_BR];
-+    float bKrInc[XN_JUNC * XN_BR];
-+    int bKN[XN_JUNC * XN_BR];
-+    float bLA1[XN_JUNC * XN_BR];    // the two areas the loss was last made from (0: never)
-+    float bLA2[XN_JUNC * XN_BR];
-+    int nKRamp;                     // losses moving now
-     int bA[XN_JUNC * XN_BR];        // the pipe whose quasi-steady corner (qsA) smooths it; -1: not smoothed (no loss)
-     int bBand[XN_JUNC * XN_BR];     // its flow noise's band (-1: none)
-     float bNin[XN_JUNC * XN_BR];    // the noise's loss coefficient, flow in and out
-@@ -225,6 +235,7 @@ module XNet
-         }
-         popQOn = 0;
-         nj = 0;
-+        nKRamp = 0;
-         ne = 0;
-         np = 0;
-         nBands = 0;
-@@ -248,6 +259,7 @@ module XNet
-         for (int i = 0; i < XN_DUCTS; ++i)
-             dUse[i] = 0;
-         nj = 0;
-+        nKRamp = 0;
-         ne = 0;
-         np = 0;
-         nBands = 0;
-@@ -281,6 +293,9 @@ module XNet
-         bT[k] = 1.0f;
-         bKf[k] = 0.0f;
-         bKr[k] = 0.0f;
-+        bKN[k] = 0;
-+        bLA1[k] = 0.0f;
-+        bLA2[k] = 0.0f;
-         bS[k] = 0.0f;
-         bA[k] = -1;
-         bBand[k] = -1;
-@@ -316,6 +331,8 @@ module XNet
+@@ -316,6 +316,8 @@ module XNet
          ne += 1;
          jRef[j] = e;
          ends[e].clear();
@@ -220,28 +177,7 @@ index 4148fd0..c605218 100644
          ends[e].tag = tag;
          ends[e].duct = duct;
          return e;
-@@ -475,6 +492,20 @@ module XNet
-     {
-         for (int u = 0; u < nUsed; ++u)
-             d[used[u]].read();
-+        if (nKRamp > 0)
-+        {
-+            for (int k = 0; k < nj * XN_BR; ++k)
-+            {
-+                if (bKN[k] > 0)
-+                {
-+                    bKN[k] = bKN[k] - 1;
-+                    bKf[k] = bKN[k] > 0 ? bKf[k] + bKfInc[k] : bKfTo[k];
-+                    bKr[k] = bKN[k] > 0 ? bKr[k] + bKrInc[k] : bKrTo[k];
-+                    if (bKN[k] == 0)
-+                        nKRamp = nKRamp - 1;
-+                }
-+            }
-+        }
-     }
- 
-     void solveNode(int j)
-@@ -497,7 +528,7 @@ module XNet
+@@ -497,7 +499,7 @@ module XNet
              na[b] = bE[k] == 0 ? p->near : p->far;
              if (bBand[k] >= 0)
                  na[b] -= 0.5f * noiseOf(k, d[bNrho[k]].rho);
@@ -250,7 +186,7 @@ index 4148fd0..c605218 100644
              nt[b] = bT[k];
              nkf[b] = bKf[k];
              nkr[b] = bKr[k];
-@@ -522,9 +553,9 @@ module XNet
+@@ -522,9 +524,9 @@ module XNet
              bS[k] = ns[b];
              bQ[k] = nq[b];
              if (bE[k] == 0)
@@ -262,7 +198,7 @@ index 4148fd0..c605218 100644
          }
      }
  
-@@ -541,7 +572,7 @@ module XNet
+@@ -541,7 +543,7 @@ module XNet
          float q = 0.0f;
          if (bT[k] > 1.0e-4f)
          {
@@ -271,7 +207,7 @@ index 4148fd0..c605218 100644
              if (bT[k] < 1.0f)
                  zs = zs / bT[k];
              const float dd = 2.0f * (aa - ab);
-@@ -553,8 +584,8 @@ module XNet
+@@ -553,8 +555,8 @@ module XNet
          }
          bQ[k] = q;
          jP[j] = aa + ab;
@@ -282,7 +218,7 @@ index 4148fd0..c605218 100644
      }
  
      // The open end: the lows come back inverted, the highs go out; the jet leaving loses its momentum
-@@ -575,6 +606,8 @@ module XNet
+@@ -575,6 +577,8 @@ module XNet
          XEnd* e = &ends[jRef[j]];
          const Duct* p = &d[bD[k]];
          const float a = p->far;
@@ -291,7 +227,7 @@ index 4148fd0..c605218 100644
          const float dq = a - e->r.tick(a);
          const float q = dq / p->z - lossHoldK(e->s, p->z, e->s >= 0.0f ? e->kOut : e->kIn);
          // The sound out is the flow's change. A bore edited glides, and the pipe's impedance moves once in 16 samples
-@@ -627,7 +660,7 @@ module XNet
+@@ -627,7 +631,7 @@ module XNet
                      const int k = j * XN_BR + b;
                      const Duct* p = &d[bD[k]];
                      const float a = bE[k] == 0 ? p->near : p->far;
@@ -300,7 +236,7 @@ index 4148fd0..c605218 100644
                      const float x = bS[k];
                      dr += 2.0f * a / z - lossHoldK(x, z, x >= 0.0f ? bKf[k] : bKr[k]);
                      ad += 1.0f / z;
-@@ -639,7 +672,7 @@ module XNet
+@@ -639,7 +643,7 @@ module XNet
              {
                  const int k = j * XN_BR;
                  jDrive[j] = d[bD[k]].near;
@@ -309,7 +245,7 @@ index 4148fd0..c605218 100644
              }
          }
      }
-@@ -654,7 +687,7 @@ module XNet
+@@ -654,7 +658,7 @@ module XNet
              const int k = j * XN_BR + b;
              const Duct* pd = &d[bD[k]];
              const float a = bE[k] == 0 ? pd->near : pd->far;
@@ -318,7 +254,7 @@ index 4148fd0..c605218 100644
              const float x = bS[k];
              const float h = lossHoldK(x, z, x >= 0.0f ? bKf[k] : bKr[k]);
              const float dd = 2.0f * a - p;
-@@ -663,9 +696,9 @@ module XNet
+@@ -663,9 +667,9 @@ module XNet
                  bS[k] += d[bA[k]].qsA * (dd - x);
              bQ[k] = q;
              if (bE[k] == 0)
@@ -330,7 +266,7 @@ index 4148fd0..c605218 100644
          }
      }
  
-@@ -700,8 +733,8 @@ module XNet
+@@ -700,8 +704,8 @@ module XNet
                  // the pressure given is behind any resistance in series (a converter at the downpipe's head)
                  const int k = j * XN_BR;
                  const Duct* p = &d[bD[k]];
@@ -341,44 +277,11 @@ index 4148fd0..c605218 100644
                  bQ[k] = qx;
                  jP[j] = jPx[j];
              }
-diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
-index 1f6f58d..29aa16b 100644
---- a/sim/exhaust/slots.fm
-+++ b/sim/exhaust/slots.fm
-@@ -910,8 +910,26 @@ module XBuild
-         const float e = 1.0f - an / fmaxf(a1, a2);
-         const float kExp = k * e * e;
-         const float kCon = k * 0.5f * e;
--        net.bKf[kb] = lossKap(a2 > a1 ? kExp : kCon, rho, an);
--        net.bKr[kb] = lossKap(a2 > a1 ? kCon : kExp, rho, an);
-+        const float kf = lossKap(a2 > a1 ? kExp : kCon, rho, an);
-+        const float kr = lossKap(a2 > a1 ? kCon : kExp, rho, an);
-+        // (while either area moves, the loss reaches its new value over the control step: XNet::read; at rest as it is)
-+        if (net.bLA1[kb] > 0.0f && (a1 != net.bLA1[kb] || a2 != net.bLA2[kb] || net.bKN[kb] > 0))
-+        {
-+            if (net.bKN[kb] == 0)
-+                net.nKRamp = net.nKRamp + 1;
-+            net.bKN[kb] = 16;
-+            net.bKfTo[kb] = kf;
-+            net.bKrTo[kb] = kr;
-+            net.bKfInc[kb] = (kf - net.bKf[kb]) / 16.0f;
-+            net.bKrInc[kb] = (kr - net.bKr[kb]) / 16.0f;
-+        }
-+        else
-+        {
-+            net.bKf[kb] = kf;
-+            net.bKr[kb] = kr;
-+        }
-+        net.bLA1[kb] = a1;
-+        net.bLA2[kb] = a2;
-     }
- 
-     // A mean of n values summing to sum, the first of them v0: v0 itself when they are all alike (so a build of the
 -- 
 2.43.0
 
 
-From 9c50ac49fe9ef29e3b48ac3e93fa260515a2b1f0 Mon Sep 17 00:00:00 2001
+From f9b60681a77745c173759b53e97449d92c0d4ea9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 08:04:38 +0000
 Subject: [PATCH 2/3] tests: exhaust: a tail bore typed while idling is not
@@ -531,24 +434,23 @@ index 0000000..221ef15
 2.43.0
 
 
-From b339c750da977f16ecf20f6d3f44c2f65cd91da7 Mon Sep 17 00:00:00 2001
+From d03f33a30afea3ef738be92f675766a569c1cd50 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 12:14:26 +0000
+Date: Thu, 24 Dec 2026 12:29:54 +0000
 Subject: [PATCH 3/3] exhaust: a size's move landed leaves nothing of the move
  behind
 
-Once a junction's impedance, an area loss or the open end's design has reached where it was going, the move's
-targets and steps are cleared, so a landed engine is a fresh start's to the bit (the geometry-in-place cases: 105
-assertions red on zJTo and zJInc, N1's find). The ramp's count also lands in the older exhaust's pipes (readRaw),
-which never read zJ: its sound is untouched. The sound of the builder is unchanged.
+Once a junction's impedance or the open end's design has reached where it was going, the move's targets and steps
+are cleared, so a landed engine is a fresh start's to the bit (the geometry-in-place cases: 105 assertions red on
+zJTo and zJInc, N1's find). The ramp's count also lands in the older exhaust's pipes (readRaw), which never read zJ:
+its sound is untouched. The sound of the builder is unchanged.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
- sim/exhaust/duct.fm    | 19 +++++++++++++++++--
- sim/exhaust/ends.fm    |  5 +++++
- sim/exhaust/network.fm |  8 +++++++-
- 3 files changed, 29 insertions(+), 3 deletions(-)
+ sim/exhaust/duct.fm | 19 +++++++++++++++++--
+ sim/exhaust/ends.fm |  5 +++++
+ 2 files changed, 22 insertions(+), 2 deletions(-)
 
 diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
 index e5b9a8b..8320268 100644
@@ -608,25 +510,6 @@ index 43e8b36..bc56e3c 100644
          }
      }
  
-diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
-index c605218..c539e9c 100644
---- a/sim/exhaust/network.fm
-+++ b/sim/exhaust/network.fm
-@@ -502,7 +502,13 @@ module XNet
-                     bKf[k] = bKN[k] > 0 ? bKf[k] + bKfInc[k] : bKfTo[k];
-                     bKr[k] = bKN[k] > 0 ? bKr[k] + bKrInc[k] : bKrTo[k];
-                     if (bKN[k] == 0)
--                        nKRamp = nKRamp - 1;
-+                    {
-+                        nKRamp = nKRamp - 1;    // landed: nothing of the move is left
-+                        bKfTo[k] = 0.0f;
-+                        bKrTo[k] = 0.0f;
-+                        bKfInc[k] = 0.0f;
-+                        bKrInc[k] = 0.0f;
-+                    }
-                 }
-             }
-         }
 -- 
 2.43.0
 
