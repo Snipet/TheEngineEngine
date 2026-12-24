@@ -21,12 +21,28 @@ break (d): to the bit); a line at the node's send saying why it sends with `zJ` 
 - **Over `04e6dd49`:** the six nightly fuzz entries 6 of 6, `[guard]` green (core 11 cases, host 4).
 - Each prediction before its run: `g-predictions-24dec.md`.
 
+**A CORRECTION: the area losses DO reach the sound, where a build uses them.** My line below ("with every area loss
+set to 0, `first`'s sound is identical to the bit: on that build the area losses do not reach the sound at all") is
+true of `first` and of the builds tried only, whose mufflers never call `areaLoss`. VER-G measured it otherwise
+(13:38Z): with `exhaust.mufKind` 3 (a three-pass muffler) the losses' ramp made `mainD` typed 0.055 to 0.0733 read
+4.70 on `first` at idle and 5.48 held at 3000 rpm, against the tip's 1.26 and 0.89 and the losses set at once 1.15 and
+0.90. Its reading: in the three-pass branch `shape()` adds the turn's loss to `bKf` after `areaLoss`, and with the ramp
+nothing reset it while the size moved. So the ramp was a fault, and out is right for that reason. Where `areaLoss` is
+reached, by reading `shape()` (slots.fm): a stepped primary (`primStepAt`), a Helmholtz resonator (`resonator` 2), a
+straight-through muffler (`mufKind` 1), a three-pass one (3) and no muffler (0); the reference's chambered muffler (2,
+the default) never calls it. Of the 31 archetypes, 8 have such a muffler (all straight-through: the big-bore pushrod
+V8, both flat-plane V8s, the rally five, the side-port rotary twin, the high-rev straight six, the two-stage-cam four,
+the V12). With `areaLoss`'s two lines at 0, the census moves 7 of 306: the rally five, the rotary twin and the
+two-stage-cam four, their three copies under `parts/engines`, and `parts/exhausts/stock-quiet`. On the other five the
+areas it joins are, by reading, equal. A case that types a size on a three-pass muffler is being added (red with the
+ramp back).
+
 **VER-G's eight breaks, by the lead's rule** (to the bit: the code goes out; small and not zero: it stays if it is the
 consistent form, with its figure here and a line in the code). The largest difference from v3 over the 230 rows:
 
 | break | the largest difference | what became of it |
 |---|---|---|
-| the losses stepped (the ramp out) | 0 on all 230 (v2 against v3) | OUT (the ramp) |
+| the losses stepped (the ramp out) | 0 on all 230 (v2 against v3): but none of the 230 rows has a muffler that uses the losses (below); on a three-pass one the ramp CLICKS (VER-G) | OUT (the ramp) |
 | `nKRamp` not set back | (the losses' ramp's) | out with it |
 | (a) a node solving with `zJ` and sending with `z` | 0 on all 230; the census: 1 of 306 moves to the bit | stays: the consistent form; a line in the code |
 | (b) the end's `kOut`/`kIn` out of the move | 0.378 (the hot vee) | stays |
