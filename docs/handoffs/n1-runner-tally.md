@@ -99,3 +99,60 @@ answer is in between.
    own and with its census.
 3. **Not the plain cap.** It would change most shipped builds' idle by up to 11 % (and one finding by 80 %) to cure a
    state that no person's build reached in section 2.
+
+## 6. Where corner 133's mass is made: the rotary's shared port (the lead's (a) of 04:23; measured 24 Dec, no patch)
+
+All on the tip, sim `108c8099`, builds `bc7f18e0`, one binary. Variants are scratch sims swapped in by `TEE_CORE_SIM`.
+The figure is the most gas any face holds while cranking for 3 s, over what its swept volume holds at the outside's
+pressure and temperature. A piston engine reads about 1.0 to 1.1.
+
+**The smallest build that makes it.** The fuzz's own `tee-fuzz --seed 133 --corners --reduce` cuts 620 fields to four,
+all else at its default:
+- `engine.layout` 16, the two-rotor rotary;
+- `valve.model` 1;
+- `valve.exKind` 1;
+- `valve.freeExClose` 0.
+
+The cold, the altitude, the size, the diesel and conserve 1 are not needed (each put back alone still reads 23 to 130).
+On the default build those four read **25.85**. `freeExClose` back at 370 reads 0.99; without free exhaust, 1.47. The
+same timing on the V8 reads 1.11. S1: a legal timing ("closes at 0" is "closes next cycle", 130 to 720), so no clamp.
+
+**What the timing makes of the rotary.** Each face's exhaust stands open from 195 to 1080 degrees of its 1080, and its
+intake from 558 to 864. So the whole intake event sits inside the exhaust event: every face breathing in is an open
+pipe from its intake straight to its exhaust. Faces 0 to 2 share port 0 and faces 3 to 5 port 1. The two rotors' ports
+meet at the plenum and at the collector.
+
+**The balance, face by face** (cranking, every 25 control steps). Each face's own books add up: `m` moves only by its
+valves' flows (`Cylinder::stepAreas`, mNew = m − (mE + mI + mLk) dt). What does not add up is what the flows are drawn
+from. Within 75 control steps (25 ms), faces 1 to 5 go from 0.1 MPa to between 0.6 and 2.8 MPa, and their gas from
+0.0029 to 0.085 kg. Face 2 passes 24 kg/s out by its exhaust and 23 kg/s in by its intake; face 4 passes 19 kg/s the
+other way. The ducts are acoustic: they keep waves, not mass. So gas drawn from a duct at an MPa wave is gas nobody
+supplied.
+
+**The line, by measure.** `Engine`'s per-sample solve, where faces share a port, around `engine.fm:2045`. Each face's
+trial flow (`exhaustFlowArea`, `intakeFlowArea`) is taken from the port's wave as if the face were alone. Then each face
+is solved with the wave shifted by half of the others' trial flows: `bE += 0.5 z (eShare - qE0)`, and the same for `bI`.
+The factor decides the made mass:
+
+| the shift's factor | the four fields | the plain rotary (layout 16) | `archetypes/rotary-twin-13` |
+|---|---|---|---|
+| 0 (each face alone) | 1.87 | 1.09 | 0.53 |
+| 0.5 (today) | 25.85 | 1.47 | not measured |
+| 1.0 (every other face's flow) | 99.48 | 4.50 | 0.50 |
+
+So the explicit share estimate feeds back. Two faces open on one port in opposite directions each see the other's
+first guess, and the more it is weighted, the more gas the waves are made to give. Even the plain rotary holds more
+than its swept volume today (1.47 against 1.09). That fits S1's count: the largest tallies on any shipped build are on
+the rotaries (2.9 g on x029, 2.8 g on engines/rotary-3).
+
+**What it should be** (judgement, for the lead; nothing written). The faces on one port should be solved together, so
+that the port's pressure and every face's flow agree within the sample. With the wave `b` and impedance `z`, the
+port's pressure is `2b + z·Σq`, and each face's `q` is its valve's flow at that pressure. That is one equation in one
+unknown per port, solved by a few steps of a bisection or a damped Newton on the port's pressure, in place of the
+one-shot half-shift. Measure first, in its own window, with a census: every rotary's sound moves.
+- The balance case the lead asks for: over a cycle, every face's gas in equals out plus held, to a stated share,
+  standing, cranking and running, on the shipped rotaries and the four-field build.
+- Then the tally's cap (section 4's (b)) over a solver that no longer makes gas.
+
+**Not yet measured:** the joint solve itself; the census of the factor (which rotaries move, by how much); and whether
+a piston engine's ports (one cylinder each) see anything of this. They take no share, so they should not.
