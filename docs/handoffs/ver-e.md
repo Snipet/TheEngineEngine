@@ -55,6 +55,7 @@
 | `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO** each, with `fp-stop-words` `bf0f2de6…` and `fp-draw-checked` `987be65a…` over them (section 28) |
 | `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
 | `fp-cam-refused-v2.patch` (its `ui/`) | `4c8c4095…` | **GO** on what it does; a v3 follows C's refile, to be diffed (section 30); void: `b3c6b7c2…`, a MEDIUM |
+| `fp-own-keys.patch`, `fp-preparing.patch` | `827aa858…`, `701e2e26…` | **GO**, both (section 31) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -995,3 +996,13 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **By picture, TUNE at 91 widths, 1100 to 2000, in the three states:** the note over the table says a refusal at every width; the line at the top is left out from 1360 to 1740, where the note stands; "Did not hold the idle asked" and "Not checked for idle" take the long line's place from 1360 to 1650 and to 1580. The four pictures looked at: whole, over nothing.
   LOW, older: at 1100, "not in this program yet" in the knock's card runs some 15 px past the card.
 - **Broken by me:** v1 8, 4 caught; v2 8, 7 caught. Not, LOW: the switched-on map's words over every map of TUNE's (a case comes in v3).
+
+## 31. A bake that is preparing, and the bake cases' own keys (verdict 19:03 UTC, 24 Dec)
+
+**GO for both:** `fp-own-keys` `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a` (one test file) and `fp-preparing` `701e2e26152e0f0fd5072315e55592e78ae24d18304e56bb2a92f4a8012c7645` (over C's `c-economy-keys`, which is VER-S's or the lead's to read, not mine). Applied as filed, no hunk moved. READ, no fault.
+
+- **Run** (`dd77f531`: section 28's stack, `a-fault-stop-bound`, `fp-case-folders`, A's two v3, `fp-followup`, `fp-true-stop-v2`, `fp-own-keys`, `c-economy-keys`, `fp-preparing`; without the idle gate): no warning in either tree, lint ok (744); the default tier 1,082 of 1,082, each once; window and probe cases 21 of 21; nightly 20 of 20, `ui.build.bake.preparing.pictures` among them; the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **`fp-own-keys`, MEASURED:** a line added under `sim/`: `build.bake.cells` and `build.bake.checked` green with the patch, both red with its helper emptied.
+- **`fp-preparing`, real sequences at Economy:** left alone: in a moment, preparing (7.6 s), baking the spark map; the edit undone while it prepares: nothing said; another build opened: nothing said; another edit: "in a moment, restarted: compression changed" for as long as the first compile still runs (some 6 s, longer than the wait itself), then baking. All true enough; nothing to mend.
+- **Random looks at the line with the phase in it:** 30,000, 0 wrong; all 476 field names whole at 1100.
+- **Broken by me: 4, 3 caught** (the phase not counted as working; other words; the host's flag not read). The fourth, preparing put over waiting, changes nothing: `Bake.cpp` never has both, each set under one lock. No finding.
