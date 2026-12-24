@@ -36,6 +36,14 @@ until the owner has heard the table in part 3 (the lead's ruling, 23 Dec 22:25).
      - Suspected, not traced: whether the valve then opens and the surge is the compressor's flow falling with the
        plate's, or the valve's recirculation feeding it. A target that falls with the pedal, which production ECUs
        have in one form or another (load-based boost), is a question for the owner.
+7. **The 2.0 diesel's two states at 2014 rpm are chosen by the start's temperature** (n2-the-gate.md §3, measured):
+   started warm (LoadOptions::initial), it cycles for good; started cold, or only held warm, it is steady at 140 kPa.
+   The rate and the block do not decide it. What the application starts with decides what a person gets (VER's
+   third hand).
+8. **N3: a smaller cycle on all three vaned diesels below about 1.4 times their boost threshold** (5 to 54 kPa, at
+   every pedal): the back-pressure limit's integral (machine.fm, 3 a second) swinging against the shaft about every
+   0.9 s, the boost loop frozen. With the limit raised from 1.4 to 3, the 2.0 CR at 1711 rpm and 0.15 pedal goes from
+   11.5 to 0.2 kPa; the pickup and the tractor fall into surge instead. Shown as the cause, not a mend.
 
 **THE MATCH PLAN for item 2 (the lead's 23:27): the target is the SOURCE's curve, not shipped's and not the first
 re-match's.**
