@@ -410,3 +410,13 @@ hash's drive differ (zJ is not z while an area moves): small, not zero. (d) a re
 first, the rebuild probe): (d) differs from v3 (a new end's first design ramps from the last build's coefficients
 when dLast is kept): small, not zero. If either is identical to the bit, its code goes out, by the lead's rule.
 ```
+
+## Written 14:32:53Z: the two checks as read; one more predicted
+
+```
+(a) node sends with z: the census against v3: 1 of 306 moves (parts/exhausts/h-pipe-dual): small, not zero (held).
+(d) dLast kept: the crossD rebuild on first, the roadster, the economy four: IDENTICAL TO THE BIT to v3 (MISS). But
+crossD's rebuild keeps the tail's bore, so no end is redesigned at another bore. Predicted: a rebuild that gives the
+tail's bore its own (tailD 0.05 written at idle, the same probe) differs from v3 with dLast kept. If it is identical
+too, (d)'s code goes out.
+```
