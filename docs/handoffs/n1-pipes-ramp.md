@@ -93,7 +93,7 @@ case.
 a running engine, keep the last stated value until the next configure. That is a state a fresh start would not have,
 and it is mine (the intake). It goes with this patch, with a case: set, set back, compared with a fresh start to the bit.
 
-## 4. `n1-pipes-ramp.patch`: NOT FILED (G reading the restated case; checks rerunning), pushed as it stands (24 Dec 14:03Z)
+## 4. `n1-pipes-ramp.patch`: FILED (the lead, 16:08Z, sha256 e69dbddb; VER-G reads the RadiateTest hunk in G's place, VER-F the ramp)
 
 sha256 `e69dbddb975917d57dccab554a7a031a9d4a13136bfe753af33813d88605da28`. One commit (13512cca) over G's `g-solve-open-older-held` a68ef04b (9e9aaa75), over the tip:
 `sim/engine.fm`, `sim/intake/intake.fm`, `tests/sim/exhaust/RadiateTest.cpp` and a new
@@ -129,4 +129,6 @@ reds are fuzz shards (seeds 100 to 149 and 200 to 249). Their output shows S1's 
 over it is green, as above. The other 147 ran in two halves, 79 of 79 and 68 of 68. The whole nightly is 249 of
 251, and the only reds are those two shards.
 
-**Owed before filing:** G's word on the hunk.
+**G's word (16:10Z, after the filing):** GO on the RadiateTest hunk. One nit: `rampLength()` leaves `c.throttle` as an
+earlier case left it in the shared player, so its pre-run could depend on case order; `c.throttle = 0.0f;` closes it.
+The line is a test-only change. It goes in on the lead's word, either as a refile or in a later patch.
