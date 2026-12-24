@@ -210,6 +210,24 @@ x × 1.0f is exact.
 (`fnN`, `jetN` = sqrt(rate / bandwidth), `nScale` on the network's). The −0.6 dB at 48 kHz is not the +3 of an
 unscaled noise, so I left it, as the lead's rule says. G may want to know where the 0.6 goes; I have not traced it.
 
+**Where the exhaust's 0.6 dB goes (traced, the lead's hour, 11:47; no patch; for G).** `first` runs the network
+exhaust (`network.fm`; `exhaust.fm`'s noise is silent in it). Each part alone, 48 over 96, dB(A): the jet −0.6, the
+flow bands −0.8, `wn` −1.1.
+- **The flow bands and `wn` are not clean.** Taking them out moves the network's own tones: `wn`'s difference is
+  −20 dB at 125 Hz, the flow bands' −2.6. So their "on − off" holds more than the noise.
+- **The jet is clean, and flat:** −0.6 ± 0.1 in every octave from 63 Hz to 4 kHz, then −1.4 at 8 kHz and −5.1 at
+  16 kHz.
+- **The top two octaves** are the one-poles near half the rate, the same ECONOMY limit as the strikes' above 10 kHz.
+- **The flat part is not the scale.** `jetN` = sqrt(rate / (2.693 f)) keeps the band's density per hertz independent
+  of the rate, and `jetA` is rate-aware. A filter's shape cannot make a level flat across six octaves.
+- **It is the engine's operating point at 48 kHz.** At the same pedal over the same 6 s, 48 kHz against 96: the
+  engine's torque −1.2 %, its power −0.9 %, the exhaust's Mach numbers −0.4 to −1.5 %, and the tail's level meter
+  `endLevel` −5 % (−0.22 dB).
+- **The jet goes as un³** (un from the smoothed flow, `network.fm:601–605`), so a flow 1.5 % lower is −0.4 dB by
+  itself. The rest, about −0.2, comes with the puff's share of the same flow; I have not separated it.
+- **Reading:** nothing in the noise wants mending. Whether the ECONOMY engine's 1.2 % less torque at the same pedal is
+  a matter for the simulator's step is not the sound's question; I name it for D and the lead.
+
 **The reference car's road** has the same form and the same +3.1 dB. It stays as the reference has it, to the bit
 (the lead, 10:55).
 
