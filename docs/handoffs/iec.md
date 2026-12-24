@@ -10,6 +10,28 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
+## The second exhaust event that keeps an engine from starting (24 Dec)
+
+The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event.patch`**, filed 24 Dec and refiled the same morning (it replaces fc9a9847): an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
+**ONE GOLDEN MOVES, named here first: `valves.lab`.** Its picture has the event on at its own defaults (680 to 740 degrees), the case the line is for. Its geometry, lines and areas are what they were; it has 44 letters more, "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP". No other golden moves.
+
+| The event (degrees of the cycle, `end` = opens + lasts) | The line, and in fewer words |
+|---|---|
+| `end >= 720` or opens at 0 | SECOND EXHAUST EVENT LETS THE COMPRESSION OUT AT THE FIRING TOP: THE ENGINE CANNOT START. MOVE IT OR TURN IT OFF / CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP |
+| else `end > 660` or opens under 60 | ... NEAR THE FIRING TOP: THE ENGINE MAY NOT START. ... / MAY NOT START: SECOND EXHAUST EVENT NEAR THE FIRING TOP |
+| else opens by 460 and ends at 460 or later | SECOND EXHAUST EVENT IS OPEN AS THE ENGINE BREATHES IN: IT MAY NOT START OR IDLE. ... / MAY NOT START: SECOND EXHAUST EVENT IN THE INTAKE STROKE |
+
+- **Said only** with the event on and the Lab model running, on a piston four-stroke. Two-strokes and rotaries were not measured by V: nothing is said there.
+- **To a screen reader** every amber line of the page is a text, whole and not in capitals, "Check: " before it, those with no room on the stage too. No system's reader has heard it.
+- **Measured:** 496 of 496 interface cases, no warning, lint ok (731). Of 114 shipped engines none is spoken of as shipped; with the event on at its defaults the 72 it concerns are. In the application `v10-52` with the event on stands at 0 rpm with the line whole at 1920 x 1080 and in fewer words at 1100 x 700.
+- **Refiled 24 Dec on VER-G's GO WITH two things** ([ver-g.md](ver-g.md), section 26). (1) THE EDGE after the firing top is 60 degrees and not 40, V's number, on 2,903 more runs: five engines of the 126 did not start with an event opening at 40 to 59 (the V12 first). (2) THE COST: the lines are made again only when the build, the units or the simulator's float figures move, and the lift's axis only with the build. A tick, measured on `v10-52`:
+  today's stage 0.002 ms (0.49 as first filed, 0.24 without the patch), the pilot's 0.27 (0.75; 0.51). And two breaks that passed are held (a two-stroke not asked; a reader's ids from nought), with one of my own (the float's figures moving alone) and `valves.axis.follows` for the axis.
+- **The whole tier 1056 of 1056 and the nightly VALVES cases 5 of 5** were of the form before this one; this one: 497 of 497 interface cases, lint ok, the whole tier running.
+- **Seven breaks**, each fails a case: the edge at 660 moved, the third row out, the model not asked, the rotary not asked, only on the pilot's stage, no fewer words, a reader not told.
+- **For another page that has to say why an engine does not start** (H2's stall status, the lead's word of 07:51): `views/valves/ValvesModel.h`, namespace `tee::ui::valves`: `auxFault(doc)` gives `cannotStart`, `mayNotStart`, `breathesExhaust` or `none` from the build alone, and `auxFaultWords(fault)` the words, `.whole` and `.brief`. Nothing of VALVES need be drawn. **`none` is not "all is well"** (V, 08:16): the engine starts there, but 58 of 2455 such runs died after, of the event. Say nothing for it, never that it is fine.
+- **The manual's VALVES page** (opened to me for this) says what the line says and when. That the Engine brake is the brake with a switch is V's sentence, in `v-compression-brake-out`, which lands first; I took mine out, so the two do not meet, in either order.
+- **Not there:** the line is on VALVES alone; a person who loads such a file and stays on another page is not told (the general case is asked of H2).
+
 ## State (23 Dec, 16:11 UTC)
 
 **THE ONE LISTENER IS ON THE BRANCH** (on the lead's word of 11:00; push "d5dbb5b..88031f2"): `iec-listen-first-write` `620aa9a`, `iec-listen-header` `04dad78`, `iec-listen-header-2` `11f26a3`, `iec-listen-room` `8b0b3dc`, `iec-listen-there` `88031f2`. Before the push: 477 of 477 interface cases, both listening cases green, no warning, lint ok (710). The whole tier 996 of 996 and the nightly VALVES cases 5 of 5 on the third window's baked tip `efadf1b`, without the last two. VER-G: GO, each; the lead's own break (the simulator before the pipes' glide) fails ENGINE's case.

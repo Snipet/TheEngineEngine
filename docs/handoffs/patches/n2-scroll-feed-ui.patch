@@ -1,7 +1,7 @@
-From 53cd65ab40d98f42bc456e58fb4882a5316ef606 Mon Sep 17 00:00:00 2001
+From d6494d3bef04d5f1ce512d73ee39654f6429d5ac Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 03:07:11 +0000
-Subject: [PATCH] AIR: card N2's mismatch bit 256 in words: a twin-scroll
+Subject: [PATCH 3/4] AIR: card N2's mismatch bit 256 in words: a twin-scroll
  housing on one collector
 
 "TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll", beside bit 128 (the branch lent

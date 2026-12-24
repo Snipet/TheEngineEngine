@@ -1,6 +1,7 @@
 # The cam that never lets its engine start, and every other shipped part tried (V, 24 Dec 2026)
 
-Asked by the lead (05:43), found by H2 (`h2.md`, section 14). **No patch: a proposal to be ruled.** The valves' stage is IE-C's; nothing here changes it.
+Asked by the lead (05:43), found by H2 (`h2.md`, section 14). **Ruled by the lead (06:11): the file goes, the texts are mended, the amber line is wanted.**
+The patch is section 6, the rule for the line section 7 (for IE-C), the default values section 8. Sections 1 to 5 are the study as first written.
 MEASURED unless marked READ or JUDGEMENT.
 
 ## In short
@@ -98,6 +99,98 @@ In `combo/` (40 fixtures, the fuzzer's findings among them) four never start: `x
 - Hot street swings wider here than in H2's run (299 to 1603 against 678 to 1012). The runs differ in length and drive; I did not trace it.
 - Of the 227 others I looked only for engines that stand still; the hunting ones there are the rotaries, two-strokes, twins and singles of H2's page.
 
+## 6. The patch: `patches/v-compression-brake-out.patch`
+
+sha256 `2353d772c2f51a035b1b6edf46479748dc908e30cc4d167c1c5b300630ec8577`, one commit (bc6d13d1) on 1dcba232. **It replaces ca6ab562**: the manual's line on cylinder deactivation, mended on the branch since, stands next to a line of this patch, and the first
+file no longer applied. The change itself is the same. Not pushed as code: the lead put it in the window "the tables' faults", before P's bake.
+
+**It will fail one test until the window's bake is made.** Shipped calibrations are keyed by the simulator's source text, so one changed sentence of help in `valve.fm` makes every shipped table read
+stale, and `host.sim.bakes` fails (5 of its 17 cases). With the old sentence put back, all else in the patch kept, it passes. The sound does not change: the 31 builds of `archetypes/` and the 9 left in
+`cams/` hash the same with either sentence.
+
+What moves:
+
+| | |
+|---|---|
+| `content/builds/cams/compression-brake.json` | removed |
+| `docs/manual/builds.md` | its row, by `generate.py`'s own `manual()`, which gives the committed page exactly before the removal |
+| `ValvetrainLabTest.cpp`, "the cam presets" | at least 9 files, was 10. Found by the tier |
+| Help of *Second exhaust event*: `valve.fm`, `help.tsv`, both `parameters.md` | says what it does near the firing top, and points to TUNE's *Engine brake* |
+| `valves.md`, `valvetrain.md`, `models/README.md` | no longer say that the brake has no switch. The last two were not in my proposal: they said the same |
+
+- **No other shipped file refers to it.** `git grep -n compression-brake -- . ':!docs/handoffs'` finds nothing in the patch's tree; before it, only the row in
+  `builds.md`. On today's tip the lead's queue mentions it too, as history.
+- The `[.simhash]` census walks the folder: one build fewer, no number to edit. P's `bake-maps.json` does not hold the file, so P's tooling is untouched.
+- **The whole default tier on the file as filed: 1052 of 1053** (commit bc6d13d1, preset `dev`, Linux, read 08:15 UTC). The one red is `host.sim.bakes`, five cases at `EngineTest.cpp:1422`, by design until the bake. No
+  compiler warning; lint is clean.
+- *My first run counted 787 of 789, and that was my fault.* The preset was the right one, but the tree had not been configured again since the branch moved, so ctest's list was old and some 260 cases were never listed. Lint
+  had warned of it.
+
+The two manual errors I had left alone are mended on the branch (1dcba232, documents only): `valves.md` names the two builds, and the manual's `controls.md` lists J, and Z and X, which it lacked too.
+
+## 7. The amber line: where it begins (for IE-C)
+
+**The rule, on the event alone.** With `end = auxOpen + auxDur`, in degrees of the cycle, whatever the lift:
+
+| | Test | What the engine does |
+|---|---|---|
+| **CANNOT START** | `end >= 720` or `auxOpen <= 0`: open at the firing top itself | never started in 521 of 525 runs |
+| **MAY NOT START** | else `end > 660` or `auxOpen < 60`: open within 60 degrees of the top, before it or after it | 300 of 2667 never started, 62 more died |
+| **MAY NOT START** | else `auxOpen <= 460` and `end >= 460`: open late in the intake stroke | 101 of 1034 never started, 336 more died after starting |
+| silent | none of these | **none of 3266 failed to start**; 56 started and died later |
+
+Speak only while `auxOn` is 1 and the Lab valvetrain is the one running (`valve.model` 1); with the reference valvetrain the event does nothing. The exhaust phaser does not move this event (READ: `lab.fm`, `shiftOf`),
+so no phase enters.
+
+**If one line only is wanted,** the first two rows as one, "MAY NOT START". They catch every dead start whose cause is lost compression. My advice is to have both words: the field's own defaults (680 to 740) are
+in the first row, and there "may not" would be too mild.
+
+**The edge after the top was 40 until 24 Dec; it is 60 now, on VER-G's finding** (`ver-g.md`: `v12-65` never started with short events opening 40 to 50 degrees after the top, where my rule was silent). The first sets had only events of 60 and 200 degrees there on the 126 builds, and
+short ones on the seven. 2903 further runs, short events (20 to 60 degrees) on all 126 builds, and in steps of 2 on the five that failed:
+
+| Opens after the top | Runs | Never started | Started, then died |
+|---|---:|---:|---:|
+| 40 to 59 | 2092 | 26 | 57 |
+| 60 to 80 | 1033 | 0 | 0 |
+
+- **It is not the V12 alone.** `straight-six-twin-turbo-30`, `supercharged-v8-62`, `v16-45` and `w16` fail to start there too; the other 121 did not. The latest opening that stopped a start was 48 degrees here and 50 in VER-G's runs; the V12 still dies at 56; from 58 on nothing failed.
+- **60 and not 55:** 55 would cover the starts; 60 covers the deaths as well, leaves a margin, and is the same number on both sides of the top. The price: it speaks on some 2000 runs between 40 and 59 that were fine, hence "may".
+- **The edge before the top holds for short events:** 252 of 252 closing at 60 before it ran.
+- Why these five I did not trace. A neighbour's firing 60 degrees away does not explain it: the V8 and the six fire further apart.
+
+**How the rest was measured.** 4589 runs with the event On: seven engines on a full grid (the V8, a four, a six, a turbo four, a single, a 600 bike, the V8 truck diesel), then wider sets, and four events tried on all 126 whole builds outside
+`combo/`. Lifts 0.5 to 10 mm, lengths 20 to 200 degrees. Warm, no pedal, the key held 4 s, 9 s in all; "died" is under 60 rpm in the last 3 s. Probe: `probes/v-cams-rule.cpp.txt`.
+
+- **Lift hardly matters.** 0.5 mm is enough. The four that ran with the event open at the top are all the V8 truck diesel at that least lift.
+- **Compression ratio moves the edge a little.** Events that close 20 to 30 degrees before the top are the earliest that kill the V8, the four, the six, the turbo four and the truck; on the single and the 600 it is 50 to 55. The window is
+  set by those two, so on a mild engine it speaks somewhat early.
+- **The third row is another fault, and the 126 builds found it.** My first rule was the window at the top alone, and it had no miss on the seven engines. A 200-degree event that closes 60 before the top then stopped 15 builds, 13 of them
+  outside the seven and nearly all bikes, because it is open while the piston draws in: the cylinder breathes exhaust. Which engines suffer is a matter of the engine: the truck diesel never did. A real engine may use such an event on purpose, small and
+  short, so the word there must be "may".
+- **The 56 that started and died in the silent region: it is the event, not those engines' own idle.** They are 14 builds: the default V8 (15 runs), `bike-v4-bigbang` and `bike-twin-180` (6 each), `straight-six-32-high-rev` (6), `bike-supersport-600` (5), `bike-superbike` (4), `v12-65`, `bike-small-single` and `large-diesel` (3 each), and one each of `bike-naked-twin`, `bike-triple`, `bike-single`, `bike-twin-270` and `bike-vtwin-90`. With the event off all of them hold their idle
+  for 60 s, and none is one of H2's four cams or the rotary. With it on, all 56 stood within 10 s when run again. 37 of them open between 470 and 500 degrees, just past the third row.
+  **So silence means "it will start", not "it will idle":** the line must not say that all is well. If IE-C wants fewer such misses, `auxOpen <= 480` in the third row leaves 22 in place of 56, and speaks on 213 more runs that were fine. I would keep 460.
+- **Not covered:** a cold start; a pedal held (it did not help this file, section 1); engines that die for other reasons. What the event does on two-strokes and rotaries I did not look at.
+
+## 8. Should the default values move to where the event does no harm? No
+
+**The driver's brake uses the same three fields,** and any diesel that does not set them runs on the defaults. Retarding power at 2000 rpm, pedal up, switch High, a lobe of 60 degrees and 2 mm:
+
+| Opens at | truck-15l-six | diesel-v8-truck | pickup-diesel-67 (sets none: on the defaults) |
+|---|---:|---:|---:|
+| brake off | 46 kW | 46 kW | 60 kW |
+| 580 | 46 | 44 | 65 |
+| 600 | 46 | 47 | 64 |
+| 630 | 61 | 64 | 65 |
+| **680, the default** | **220** | **256** | **94** |
+| 695 | 246 | 297 | 97 |
+| the build's own lobe | 268 | 311 | 94 |
+
+- **From 580 to 600 the engine would start, and the brake would do almost nothing.** It would only move the fault: a person who fits *Engine brake* to a diesel would get a switch without a brake.
+- **What else it would change:** no shipped build has `auxOn` 1 once this file is gone, and every shipped whole build with the brake fitted sets its own lobe (READ, by a script over all files), so no shipped sound should
+  move. The tune part `parts/tunes/tractor-15-inline-six` fits the brake and carries no lobe, so on another diesel it does lean on the defaults. Every bake's key would move. A person's saved build that is silent on the fields would change.
+- **So: leave the defaults, and let the line speak.**
+
 ## Not done
 
-A start in the window with a hand on the key; `main`'s simulator (the file is the same there); where the amber line begins on other engines; any listening.
+A start in the window with a hand on the key; `main`'s simulator (the file is the same there); any listening. The patch has not been on a window's bake.

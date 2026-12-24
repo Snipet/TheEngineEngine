@@ -71,3 +71,69 @@ settles it.
 
 **Not measured:** whether the build reads unsaved after these bakes, the bakes' tables against each other (C's measure),
 and a real machine's times.
+
+## (2)(b) filed: the words name QUALITY (24 Dec, 07:29 UTC)
+
+**`docs/handoffs/patches/b-quality-reason.patch`: 14367 bytes, sha256
+`5add3224b1d74659b3fce05564fea8ac0c4411e2f9b7c92a5728d9ba1c9b6970`.** One commit (90b5b389) on 8bb36acf. It is not
+pushed as code: it lands over FP's stack, on the lead's word.
+
+- **What it does.** `LateBake` (`app/FrameSources.*`) marks a service it made because the player's quality differs from
+  the last service's; a compile of `sim/` at the same quality is not marked. While that bake works, `status()` carries
+  `restartedBy = "QUALITY"`, by today's route, so `bakeLine` says "restarted: QUALITY changed". The mark clears when the
+  bake ends (baked, checked or failed). It adds no `ui/` change; FP's second-line part carries the reason at narrow
+  widths.
+- **A test hook.** `app::Shown::bakeWords` (`app/Offline.*`) gives a test the status line's words, `ui::bakeLine` of the
+  same status.
+- **The case.** `tests/shell/app/QualityBakeTest.cpp`, tagged `[app][bake][quality]`, runs in `shell.app.cases`. It opens
+  the mild six, whose spark-only bake takes seconds. Its launch bake names no QUALITY. At ECONOMY the words name QUALITY
+  while the bake works. An edit's bake after that never names QUALITY. It takes 27 s.
+- **Breaks:** the mark never set fails `QualityBakeTest.cpp:136`; the mark never cleared fails `:150`.
+- **Runs:** lint ok (731 sources); the app tree built with no warning of ours; every day-time `shell.app.` entry, 24 of 24.
+- **NOT in it: what the assistant is given.** `AppFrame::waitingOn()` (`ui/`) says "the bake (…)" through `bakeState`,
+  which reads no `restartedBy` for any reason. That needs one line, by the lead's choice: opened to me, or FP's.
+- **Seen on the way.** While the bake rests the line reads "Bakes once your edits rest   restarted: QUALITY changed",
+  though nobody edited anything. That doing-word is U1's and FP's, the same one the lead named for "restarted"/"baking
+  again".
+
+## (2)(b) v2, over FP's stack (24 Dec, 07:47 UTC): this one is to land; v1 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v2.patch`: 17688 bytes, sha256
+`a632aa4485d9a48f38aef61abf8aa7cadb7e6c3f04681d5b45c920b01947b7cb`.** One commit (c2afe502). It goes over the tip FP
+named: the working branch with FP's twenty applied in `fp-stamps.md`'s order, through `fp-reason-line` (each sum as filed;
+FP's top commit here 7114e776). The code is v1's. The case is longer:
+
+- ECONOMY at 1100 wide: "Restarted: QUALITY changed" on the line under the bake, never beside the count.
+- FULL again at 1400: on the bake's own line, after the count.
+- At both widths, `AppFrame::waitingOn()` carries it while the bake bakes or checks.
+- The case reads the window's visible text, as FP's own case does.
+- During a QUALITY bake the tables are set aside, so "old tables in use" never claims the second line, and FP's six
+  seconds do not come into it.
+- It takes 44 s. The mark never set fails `:187`, `:188` and `:190` at both widths; the mark never cleared fails `:208`.
+- Lint is ok (743 sources). The app tree builds with no warning of ours. Every day-time `shell.app.` entry passes, 27 of 27.
+
+**For FP, measured here: two phases tell the assistant no reason, for any cause.** `waitingOn()` says "an edit resting
+before its bake" while the bake rests, and "the bake's tables being taken in" while its tables are taken in. For a
+QUALITY bake the first is also untrue: no edit was made. The case checks only the baking and checking phases, and prints
+the other two.
+
+## (2)(b) v3, over `fp-rest-words` (24 Dec, 08:40 UTC): this one is to land; v2 is replaced
+
+**`docs/handoffs/patches/b-quality-reason-v3.patch`: 17973 bytes, sha256
+`404154db6abf5f327409abfb1aa9343a4119e1fd39f7b99df85c412232ba1617`.** One commit (12dd303d). It goes over FP's twenty,
+then `fp-rest-words` (001002b7, FP's 032476cc here).
+
+- The code is v2's, unchanged. Only the case grows.
+- `waitingOn()` must carry "restarted: QUALITY changed" in EVERY phase of the bake: resting, baking or checking, and
+  taking in its tables. The case checks that each phase was seen.
+- No phase, on the line or in `waitingOn()`, may speak of an edit.
+- It passes in 33 s, with 39 assertions.
+- The mark never set fails `:189`, `:190`, `:191` and `:194` at both widths; the mark never cleared fails `:212`.
+
+**The tier on v2's commit (c2afe502), green, from empty trees, 07:49 to 08:35 UTC:**
+- Lint is ok (743 sources).
+- The `dev` tree builds with no warning of ours, and its whole `ctest -LE nightly` passes: 1068 of 1068.
+- The app tree, on CI's lines, builds with no warning of ours. Its window step passes 20 of 20, and its other `shell.`
+  entries 35 of 35.
+
+**The tier on v3's commit (12dd303d), green, from empty trees, 08:40 to 09:07 UTC:** lint ok (743 sources); the `dev` tree with no warning of ours, 1068 of 1068; the app tree on CI's lines with no warning of ours, its window step 20 of 20 and its other `shell.` entries 35 of 35.

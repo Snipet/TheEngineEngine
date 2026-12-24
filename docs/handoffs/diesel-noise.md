@@ -244,6 +244,15 @@ The 2.0 common rail oscillates at every start read (N2), at its firing rate, 26.
 
 ### A source for the idle's balance
 
+**A CAVEAT OVER THE TRUCKS, 24 Dec, from N2's answer (the lead, 07:49 UTC). Read it before leaning on any figure set against them:**
+
+- **They are not our engines' kind.** Trucks of 1981: no variable vanes, no particulate filter, no catalyst. "Our exhaust is so many dB under theirs" and "our engine stands so many over our exhaust" compare unlike things. They are **not a finding against our exhaust pipes**, and a modern diesel's idle may well be
+  mostly knock at its tailpipe.
+- **Shut vanes at a warm idle are right in kind:** N2's sources have them mostly or fully shut. What is out is the degree: our idles hold 14 to 44 kPa of back pressure over the sourced band. N2's mend, a vane floor for each engine, gives back a fifth to a half of what "vanes open" does here (N2's measure, unweighted: pickup +4 to +9 dB, 2.0 +2 to +3, tractor 0 to +4).
+- **NO LIKE SOURCE WAS FOUND:** a modern common-rail diesel with variable vanes and aftertreatment, its outlet against its engine at idle. Several searches in English and German, the papers opened where they would open; the nearest, SAE work by Elnady, Abom and Yang (2014) on a passenger car's exhaust at idle, could not be read (its record answered 503), so neither its fuel
+  nor its levels are known here. **The owner's ears are the only reading.**
+- **What stands:** the clatter's place and distance law; that the turbine with its vanes shut is what takes the exhaust's sound here; that our back pressure at idle is too high, by N2's sources.
+
 K. A. Abrahamsen, "Noise from heavy vehicles: results from stationary noise measurements", ELAB (Trondheim) report STF44 A81017, February 1981, read at https://nonoise.org/epa%20index/roll11/roll11doc3.pdf. Twelve diesel trucks standing, no load.
 "Engine" is a microphone 10 cm from the wheel arch; "exhaust" is 50 cm from the outlet at 45 degrees, **with a barrier between it and the engine**. The five pages I read by eye, at idle:
 
@@ -268,4 +277,5 @@ the trucks' range at 15 m" and "the knock is 10 to 17 dB too far forward at the 
 ### The owner's files
 
 Six WAVs sent to the owner in this session, 24 Dec 06:05 UTC, not committed: the three archetype diesels at a warm idle, tailpipe and engine bay, six seconds as it is, then the same with only the clatter 6 dB down.
-Rendered with the two filed patches in. The pickup's are in the **oscillating** state, both halves, so its engine-bay idle there is the quieter of its two.
+Three more at 06:31 UTC, on the branch's simulator, the Tailpipe camera: as built, then with `boost.vanes` Fixed. **That is more open than any real calibration's idle** (the caveat above): a comparison to hear, not a proposal.
+The first six were rendered with the two filed patches in. The pickup's are in the **oscillating** state, both halves, so its engine-bay idle there is the quieter of its two.

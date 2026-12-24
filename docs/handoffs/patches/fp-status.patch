@@ -1,4 +1,4 @@
-From 6ac67f768535ce53a8ff17db9864775061fcfcef Mon Sep 17 00:00:00 2001
+From c6d0e4867509816075bf97940355d08e6fa4b0ce Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 06:45:41 +0000
 Subject: [PATCH] An engine restarted by the host's guard is not said to be
@@ -20,8 +20,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  tests/shell/CMakeLists.txt            | 15 +++++++++
  tests/shell/SimAdapterTest.cpp        | 46 +++++++++++++++++++++++++++
  tests/shell/fixtures/faulty-sim.cmake | 15 +++++++++
- tests/shell/scripts/faulted.txt       | 10 ++++++
- 7 files changed, 121 insertions(+), 8 deletions(-)
+ tests/shell/scripts/faulted.txt       | 11 +++++++
+ 7 files changed, 122 insertions(+), 8 deletions(-)
  create mode 100644 tests/shell/fixtures/faulty-sim.cmake
  create mode 100644 tests/shell/scripts/faulted.txt
 
@@ -135,7 +135,7 @@ index 06feb7c..af4a313 100644
  
      const ParamInfo& SimAdapter::info(int i) const
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 3041c3c..f19173e 100644
+index 3041c3c..9add586 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -490,6 +490,21 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -155,7 +155,7 @@ index 3041c3c..f19173e 100644
 +      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 +    set_tests_properties(shell.window.faulted PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
 +      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faulted-no-settings"
-+      PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 3, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
++      PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 4, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
 +      FAIL_REGULAR_EXPRESSION "status: [^\n]*(stopped|faulted)")
      # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
      # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
@@ -229,12 +229,12 @@ index e468404..6ac469d 100644
  // undo stays (the same layout).
 diff --git a/tests/shell/fixtures/faulty-sim.cmake b/tests/shell/fixtures/faulty-sim.cmake
 new file mode 100644
-index 0000000..629c493
+index 0000000..b0b3171
 --- /dev/null
 +++ b/tests/shell/fixtures/faulty-sim.cmake
 @@ -0,0 +1,15 @@
-+# faulty-sim.cmake: a copy of sim/ (SIM) in OUT whose engine writes one sample far past full scale in every block played
-+# with the pedal on the floor, so that the host's guard refuses the block and restarts it.
++# faulty-sim.cmake: a copy of sim/ (SIM) in OUT whose engine writes one sample far past full scale in every block it
++# runs with the pedal on the floor, so that the host's guard refuses the block and restarts it.
 +file(REMOVE_RECURSE "${OUT}")
 +file(COPY "${SIM}/" DESTINATION "${OUT}")
 +file(READ "${OUT}/engine.fm" _text)
@@ -247,20 +247,21 @@ index 0000000..629c493
 +math(EXPR _after "${_at} + ${_length}")
 +string(SUBSTRING "${_text}" 0 ${_after} _before)
 +string(SUBSTRING "${_text}" ${_after} -1 _rest)
-+file(WRITE "${OUT}/engine.fm" "${_before}        if (ctl.throttle > 0.95f && n > 0)\n            left[0] = 1.0e30f;\n${_rest}")
++file(WRITE "${OUT}/engine.fm" "${_before}        if (ecu.state == 2 && ctl.throttle > 0.95f && n > 0)\n            left[0] = 1.0e30f;\n${_rest}")
 diff --git a/tests/shell/scripts/faulted.txt b/tests/shell/scripts/faulted.txt
 new file mode 100644
-index 0000000..93b838d
+index 0000000..5e42f47
 --- /dev/null
 +++ b/tests/shell/scripts/faulted.txt
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,11 @@
 +# The host's guard catches the engine and restarts it (fixtures/faulty-sim.cmake: a bad sample while the pedal is on the
-+# floor); the pedal let go, it runs on. Five seconds after the last fault nothing is said of it any more.
++# floor); the pedal let go at its restart, it runs on. Five seconds after the last fault nothing is said of it any more.
 +0.30  key return down
 +0.60  key return up
 +0.60  await engine.state == 2 within 8
 +1.50  key w down
-+3.00  key w up
++1.50  await engine.state != 2 within 8
++1.60  key w up
 +4.00  await engine.state == 2 within 8
 +10.00 expect engine.state == 2
 +10.10 end
