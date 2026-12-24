@@ -1,0 +1,126 @@
+From 223e7db55eef78e4cdb491736b738f87ccde8e16 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:11:45 +0000
+Subject: [PATCH] exhaust: a muffler typed to a three-pass is the one built
+ from the start: its pipes unpacked on every build
+
+A rebuild reuses the muffler's slots, and a pipe's packing (Duct::packOn) was put to 0
+only at configure. The three-pass is unpacked and never called pack(), so a chambered
+muffler (which packs its slots +0 and +2) or a straight-through (+0) typed to a
+three-pass kept its packing. On first, typed at idle: packOn 1 on pipes 53 and 55,
+where the one built from the start has 0, and its sound settled at 2.5 to 3.2 times
+the chambered's sharpest step where the one from the start makes 17 to 25. Now its
+four pipes are given pack(700, 0, 4000, 0) on every build (one key: pack's cache
+holds): the flags of all 252 pipes' packing, scattering and walls the same as built
+from the start (2 differ before), the sound settled 16.7 to 24 times (the given's
+16.8 to 24.8). Measured 24 Dec, bounds stated before (g-predictions-24dec.md).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/slots.fm                  |  7 +++
+ tests/sim/exhaust/RebuildKindTest.cpp | 74 +++++++++++++++++++++++++++
+ 2 files changed, 81 insertions(+)
+ create mode 100644 tests/sim/exhaust/RebuildKindTest.cpp
+
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 1f6f58dc..711903e7 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1460,6 +1460,13 @@ module XBuild
+                 c2->extra(0.0f, 0.95f, rate);
+                 t2->set(0.8f * muff, dPipe, aPipe, cM, rate);
+                 t2->extra(0.0f, 0.95f, rate);
++                // (unpacked, said so: a rebuild from another kind reuses these slots, and the chambered packs +0 and
++                // +2, the straight-through +0; packOn is put to 0 only at configure, so a chambered muffler typed to a
++                // three-pass kept its packing, and its sound was the packed one's, not the three-pass's; G, 24 Dec)
++                c1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                t1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                c2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                t2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                 const float sc = 25.0f * e;
+                 scIn = sc;
+                 scOut = sc;
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+new file mode 100644
+index 00000000..3d52632c
+--- /dev/null
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -0,0 +1,74 @@
++// tests/sim/exhaust/RebuildKindTest.cpp: a muffler typed to another kind on a running engine is the one built from the
++// start (sim/exhaust/slots.fm, the three-pass's pipes unpacked on every build). Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cstdio>
++#include <map>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++// 24 Dec: a rebuild reuses the muffler's slots, and packOn was put to 0 only at configure, so the chambered muffler (which
++// packs its slots +0 and +2) typed to a three-pass (unpacked) kept its packing: on first, packOn 1 on pipes 53 and 55
++// where the three-pass built from the start has 0, its sound some 2.5 to 3.2 times the chambered's sharpest step where
++// the one built from the start makes 17 to 25. Here every pipe's packing, scattering and wall flags, built by the write
++// against built from the start, half a second on
++TEST_CASE("a muffler typed to a three-pass is the one built from the start: its packing",
++          "[exhaust][engine][rebuild][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    std::map<std::string, double> got[2];
++    for (int w = 0; w < 2; ++w)
++    {
++        EngineBuild b = test::engineBuild(*p, "first");
++        if (w == 0)
++            b.values["exhaust.mufKind"] = std::vector<double>(2, 3.0);
++        p->reset();
++        applyBuild(*p, b);
++        p->reset(48000.0, true);
++        EnginePlayer::Controls& c = p->controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        for (int k = 0; k < 450; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (w == 1 && k == 400)
++            {
++                // (both sides' kind: setSpec(path, v) writes the first alone)
++                const int ix = p->specIndex("exhaust.mufKind");
++                REQUIRE(ix >= 0);
++                p->setSpec(static_cast<std::size_t>(ix), 3.0, 0);
++                p->setSpec(static_cast<std::size_t>(ix), 3.0, 1);
++            }
++            p->process(l.data(), r.data(), 480);
++        }
++        for (int i = 0; i < 400; ++i)
++            for (const char* f : {"packOn", "backOn", "wallOn"})
++            {
++                const std::string path = "exh.b.net.d[" + std::to_string(i) + "]." + f;
++                double v = 0.0;
++                std::string error;
++                if (p->instance().read(p->schema(), path, v, error))
++                    got[w][path] = v;
++            }
++    }
++    int differ = 0;
++    for (const auto& [path, v] : got[0])
++    {
++        const auto u = got[1].find(path);
++        if (u == got[1].end() || u->second != v)
++        {
++            std::printf("  %s: built from the start %.0f, by the write %.0f\n", path.c_str(), v,
++                        u == got[1].end() ? -1.0 : u->second);
++            ++differ;
++        }
++    }
++    std::printf("first.json, mufKind 3 typed at 4 s against built so: %d of %zu flags differ\n", differ, got[0].size());
++    CHECK(got[0].size() > 100);
++    CHECK(differ == 0);
++}
+-- 
+2.43.0
+

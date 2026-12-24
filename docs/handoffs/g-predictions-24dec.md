@@ -852,3 +852,11 @@ Predictions, before the run:
 - the settled corner of the written run then within 25 % of the given's (17–25 times the
   chambered's), not 2.5–3.2.
 - the census 306 of 306 the same bits (configure already puts packOn to 0).
+
+Read (19:10Z–19:11Z), g-rebuild-pack (223e7db5): its case 0 of 252 flags differ on the
+mend, 2 (53, 55) on fda90b36. The written run settles at 16.7–24 times (the given's
+16.8–24.8). Both predictions held. Form 3 on it, mufKind on first, over the larger of
+alone's and the given's corner: 1.08, 1.07, 1.07. The hot vee: 0.93, 0.99, 2.34 (pre
+800: 58 times alone at 2905, still open). Form 3's nightly mufKind row (5.1 over alone)
+was set against the packed sound; it is restated over the larger of the two before
+form 3 is run on the pack patch: bound 1.62 (1.5 × 1.08).
