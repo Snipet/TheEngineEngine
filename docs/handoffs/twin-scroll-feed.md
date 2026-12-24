@@ -607,6 +607,50 @@ simulator reporting turb[0].bsr and eta each sample, telemetry only; the applica
   upper state at 1750 is gone. It is the same from 2000 up (within 1 %). Its boost comes on between 1750 and 2000.**
 - This row replaces part 3d's best match in the owner's table.
 
+## 3g. The model's turbine as a map, beside published ones (02:57 UTC; the lead's 02:48 (b))
+
+**Where A/R becomes an area** (machine.fm:575-581):
+- given an A/R: aNoz = turbAR × 0.0254 × rc, with rc = 0.6 × the turbine wheel's diameter;
+- left at 0: matched as a choked nozzle passing 0.65 of the design flow at 2.4 bar and 1150 K
+  (aNozMatched = 0.65 × m × √(R T) / (p × 0.667)).
+- The flow law: an isentropic orifice of that area (gas.fm:184-216), γ 1.333, with no discharge coefficient and no
+  rotor's reaction. It chokes at an expansion ratio near 1.85.
+- Garrett's definition (Turbo Tech 102, section 2, p. 3): "the inlet ... cross-sectional area divided by the radius
+  from the turbo centerline to the centroid of that area". So A = (A/R) × R_centroid. The model's R is 0.6 of the
+  wheel's diameter (1.2 × its radius): judgement, no source in the code.
+- At the turbo four's 50 mm wheel: 343 mm² at A/R 0.45, 431 mm² at the model's own match (0.566).
+
+**The published maps** (Garrett's turbine flow charts, read by eye, ±0.3 lb/min; the axis "CORRECTED GAS TURBINE
+FLOW (LB/MIN)" against "PRESSURE RATIO"; its reference not printed, 288 K and 1.013 bar by a forum's account; the
+reader's report, the charts in the scratchpad's dl/):
+
+| turbine (wheel inducer / exducer) | A/R | at 1.2 | 1.5 | 2.0 | 2.5 | plateau |
+|---|---|---|---|---|---|---|
+| GT2052 (47 / 40 mm) | 0.50 | ~7.1 | ~9.6 | ~11.0 | ~11.3 | ~11.3 |
+| GT2554R (53 / 42 mm) | 0.64 | ~9.2 | ~12.1 | ~13.9 | ~13.95 | ~13.9 |
+| GT2860R (54 / 47 mm) | 0.57 | ~8.0 | ~11.0 | ~13.3 | ~14.2 | ~14.7 |
+| **the model, 50 mm wheel, A/R 0.45 (343 mm²)** | 0.45 | **8.3** | **10.4** | 10.8 | 10.8 | **10.8 from about 1.85** |
+| the model at its match (0.566, 431 mm²) | 0.566 | 10.5 | 13.1 | 13.6 | 13.6 | 13.6 |
+
+The model's figures are converted to the same axis on the 288 K and 1.013 bar reference: ṁ √(T/288) / (p/101.3 kPa).
+
+- **Measured, by the sources: the model's nozzle is of a real housing's size, but it swallows too much at the low
+  expansion ratios.**
+  - Its plateau at A/R 0.45 (10.8 lb/min) sits by the GT2052 at 0.50 (11.3).
+  - At 1.2 it passes 77 %% of its plateau, where the published turbines pass 56 to 66 %%. At 1.5 it passes 96 %%,
+    where they pass 79 to 87 %%.
+  - So at the low speeds' ratios (1.2 to 1.5), the model passes some 10 to 20 %% more gas for the same pressure than a
+    real turbine of its capacity. Equally, at the same flow it builds less pressure before the turbine: the low end's
+    missing energy.
+  - **The cause, by the law:** a single nozzle chokes at a ratio of 1.85. A radial turbine's rotor takes about half
+    the expansion (Baines and Dubitsky: a reaction "of about 0.5"), so its flow keeps rising to a ratio of 2.5 to 3.
+- **So the mend is in the model, for every turbo build**, as the lead foresaw: the turbine's flow law as a stage
+  (stator and rotor, or a flow coefficient fitted to the published curves' shape), not one orifice.
+  - Then every turbo build's match is read again, before any content.
+  - The 0.6 × diameter for the volute's radius wants its source, or the fitted curve absorbs it.
+- **Not done:** no change written. The published reference conditions for Garrett's axis are a forum's account.
+  Total-to-static against total-to-total is not printed on the charts.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
