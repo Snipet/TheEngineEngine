@@ -1,0 +1,58 @@
+From 5f40e6e7055929118762c111db213b9af67f76ee Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 12:28:21 +0000
+Subject: [PATCH] builds: the continuous lift's least lift is 0.29 mm, and it
+ idles
+
+cams/continuous-lift's least lift was 15 % of 9.7 mm, 1.45 mm, with the plate left open: air for 3750 rpm that no pedal could
+shut, and the overrun's fuel cut threw it about 995 to 1783 rpm. BMW's Valvetronic goes down to 0.3 mm (the N62's technical
+training: 0.3 to 9.85 mm). At 3 %, 0.29 mm, it idles at 710 rpm for 700 and is back from a blip in 1.5 s.
+
+On the idle's law (h2-idle-law).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ content/builds/cams/continuous-lift.json |  4 ++--
+ tests/sim/core/OwnIdleTest.cpp           | 10 ++++++++++
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/content/builds/cams/continuous-lift.json b/content/builds/cams/continuous-lift.json
+index 78010079..6d1a19c4 100644
+--- a/content/builds/cams/continuous-lift.json
++++ b/content/builds/cams/continuous-lift.json
+@@ -1,11 +1,11 @@
+ {
+   "format": "tee-build", "version": 1,
+   "name": "Continuous lift as the load control",
+-  "notes": "The intake's lift and duration follow the pedal from 15 % of full lift up, the throttle plate left open, as BMW's Valvetronic: less pumping at part load.",
++  "notes": "The intake's lift and duration follow the pedal from 3 % of full lift up (0.29 mm), the throttle plate left open, as BMW's Valvetronic (0.3 to 9.85 mm on the N62, BMW's technical training): less pumping at part load.",
+   "spec": { "valve": {
+     "model": "Lab", "valves": 4, "train": "Finger",
+     "inDurSeat": 255, "inDur1mm": 226, "inLift": 0.0097, "inCentre": 115,
+-    "liftControl": 1, "liftMin": 0.15, "liftThrottle": 1,
++    "liftControl": 1, "liftMin": 0.03, "liftThrottle": 1,
+     "inPhaseRange": 60
+   } }
+ }
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index c89341e3..b2bd3a14 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -352,3 +352,13 @@ TEST_CASE("every archetype started again idles where its first start did, after
+         }
+     CHECK(n >= 31);
+ }
++
++// Its least lift was 1.45 mm with the plate left open, air for 3750 rpm that no pedal could shut
++TEST_CASE("the continuous lift idles on its least lift and comes back from a blip", "[core][engine][idle]")
++{
++    const Idle r = look("cams/continuous-lift", 8.0, 6.0, 0.5);
++    CHECK(r.sd < 15.0);                                         // (2)
++    CHECK(std::fabs(r.mean - r.asked) < 30.0);
++    CHECK(r.least > 0.85 * r.asked);
++    CHECK(r.settled < 4.0);
++}
+-- 
+2.43.0
+

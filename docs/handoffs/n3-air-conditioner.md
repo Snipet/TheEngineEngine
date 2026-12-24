@@ -25,9 +25,9 @@ of 46 idle on. Rotary-3 and rotary-4 stop with no load at all (section 5). So th
 `v16-45`; then w16 and w12 3 of 4, rotary-4 2 of 4, `v10-90` and `ref-16-rotary-2` 1 of 4. Of the 45 that could be read.
 
 **Against VER-F's 15:** all agree but one I cannot read (rotary-3, already stopped). I add three, `w12`, `v10-90` and
-`ref-16-rotary-2`: they stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer` is a
-disagreement:** VER-F has it live, mine stalls 4 of 4. VER-F cranks 1 s to my 2 and reads another tree (1bd45250); the
-same sequence on both trees would split it.
+`ref-16-rotary-2`: they stall at some phases of the idle and not at others, so one run can miss them. **`bike-v4-screamer`, live
+in VER-F's one run, stalls:** 4 of 4 here, 6 of 6 with VER-F's 1 s of crank (six more switch times), and 14 of 16 in
+VER-F's own second reading (READ, its message). The tree is the same in both (sim 108c8099); the crank's length is not it.
 
 | of VER-F's 15 (14 readable) | still stall |
 |---|---|
@@ -131,7 +131,8 @@ from 1000 rpm up.** At the crank it is multiplied by the pulley ratio.
 A constant 18 N·m at the crank is my working figure from these, near Bemporad's 16. It is 1320 W at 700 rpm and 3770 W at 2000.
 
 ## 5. Seen on the way: the rotaries among the own geometries
-**The lead to name the owner.** Both are on the unmodified tree.
+**Owner: N1** (named by the lead, who reads it as N1's finding that the rotary's shared-port solve makes gas; I have not
+traced it). Both are on the unmodified tree.
 1. **They do not idle steadily.** `ref-16-rotary-2` swings between about 600 and 1700 rpm; rotary-3 and rotary-4 can stop
    by themselves within 11 to 20 s.
 2. **Lifting the pedal raises the torque.** On the dyno at 1100 rpm, 4 to 5 s of full pedal and then the pedal up:
@@ -167,3 +168,57 @@ the pedal gives all the air the idle needs, so the law empties the valve; the li
 - **Stops, driving:** the big-block 7.4 at 0.05 and the supercharged V8 6.2 at 0.08. On the bench both fall nearly to a stand and catch.
 - **Deep dips at 0.05:** V12 606 to 620 rpm under its idle, V10 416 to 432, most other large engines 310 to 430.
 - At 0.02 and 0.03 the dip is 37 to 142.
+
+## 7. The V8 (`content/builds/v8.json`) after a key start: the lead's question
+**It is not one of the latched, and it does not come down by itself at the air its file states, −40 °C (233 K).** It is not one
+of the 31 either: it runs on the reference's ECU (`ecu.fm`), where the restart latch is the Maps ECU's.
+
+Key on 1 s, crank 1 s, nothing touched after; rpm, means of 1 s, one run each. The idle's target is 1050 throughout.
+
+| | 2 s | 3 s | 5 s | 10 s | 20 s | 60 s | later |
+|---|---|---|---|---|---|---|---|
+| **as shipped, 233 K, warm engine, bench** | 924 | 1530 | 1547 | 1597 | 1531 | 1590 | 1510 to 1600 to 120 s |
+| the same in 263 K air | 905 | 1308 | 1281 | 1288 | 1288 | 1287 | |
+| **the same in 293 K air** | 968 | 1242 | 1204 | 1214 | 1213 | **1212** | |
+| `combo/v8.json` (states 293 K) | 968 | 1242 | 1204 | 1214 | 1213 | 1213 | 1213 at 120 s |
+| `combo/v8.json` in 233 K air | 924 | 1530 | 1547 | 1597 | 1531 | 1590 | |
+| as shipped, driving mode | 965 | 1477 | 1392 | 1394 | 1393 | 1393 | |
+| 293 K, driving mode | 1149 | 1251 | 1235 | 1258 | 1261 | 1258 | |
+| as shipped, **cold** engine, driving mode | 539 | 1712 | 1715 | 1611 | 1559 | 1352 | 1225 at 120 s, 1266 at 150 s |
+
+- **Why it is over its target at all:** the idle valve is shut (0.000) and only the spark holds it. The race cam's engine makes
+  more than its friction on the closed plate's leak, and denser air gives it more.
+- **Why 1510 to 1600 and unsteady, on the bench at 233 K:** at the target + 450 rpm (1500) the bench's spark trim steps
+  back to full (READ, `ecu.fm`, beside `trim =`), so it rides on that step. Driving mode has no step, and it is steady at 1393.
+- **It is no latch:** dragged to 1190 rpm it is back at 1546 in 2 s; and the combo V8 put to 1600 is back at 1211 in 3 s.
+- **The −40 °C is deliberate** (READ): the reference's presets are "converted faithfully" (`docs/formats.md`), and −40 was the end
+  of its AMBIENT dial (`sim/spec/env.fm`). The lead: they stay as converted, nothing to mend.
+- **1221 is the reference's 293 K warm figure;** 1213 here is within 8 rpm of it.
+
+**D's climb is a cold engine hunting, read at four moments; the idle does not climb.** D's run was `combo/v8.json` in the
+tour: 293 K air, driving mode, keyed at 0.25 s with no warming (READ, D by the lead, and `Combo.cpp`). The same here, one run:
+
+| rpm | 2.0 s | 3.0 s | 4.0 s | 4.95 s |
+|---|---|---|---|---|
+| D | 1130 | 1366 | 1427 | 1502 |
+| **mine, cold, the single reading at that moment** | **1092** | **1335** | **1404** | **1502** |
+| mine, cold, the range within the half second from there (the last: before 5 s) | 1011 to 1640 | 1155 to 1548 | 1155 to 1542 | 1150 to 1522 |
+| mine, warm, at that moment | 1160 | 1133 | 1228 | 1262 |
+
+The cold means over 2 to 3, 3 to 4 and 4 to 5 s are 1351, 1347 and 1332: falling. Left alone, it comes to its warm speed:
+
+| cold, 293 K, driving | 5 s | 20 s | 60 s | 120 s | 150 s | 300 s | 600 s |
+|---|---|---|---|---|---|---|---|
+| mean of the last 5 s (at 5 s: of 3 s), rpm | 1344 | 1239 | 1177 | 1144 | 1171 | 1233 | **1251** |
+| range | 1247 to 1466 | 1070 to 1400 | 1023 to 1326 | 1001 to 1276 | 1051 to 1281 | 1223 to 1247 | 1245 to 1258 |
+| coolant, K | 295 | 302 | 318 | 339 | 348 | 364 | 364 |
+| oil, K | 293 | 294 | 298 | 307 | 313 | 340 | 364 |
+
+(The ranges are of 0.2 s means, so they understate the swing.) Started warm in this mode it is 1259; on the bench 1213.
+**The tour's idle window, 3 to 5 s, therefore reads a cold hunting engine:** its mean is sound, single readings are not.
+
+**Any other build still climbing at 5 s:** of the 31 archetypes, none away from its target. After the start's sag seventeen are
+still 3 rpm or more under it, the furthest `diesel-20-common-rail` (763 on 800), the tractor (679 on 700), the straight-six 3.2
+(832 on 850) and the 6.7 diesel (733 on 750); by 8 s all are within some 1 %. Of the other top-level builds read, `large-diesel` climbs to 1259 at 5 s, then falls to 1056 by 15 s on 1034.
+Not under their targets but settled above: `v10` 1236 on 964 and `combo/turbo-v8-dual` 1198 on 1050, valves shut, the V8's reason.
+`diesel-marine-v12` holds 745 to 763 on 669. The bikes and the other diesels start high and come down in 5 to 15 s.
