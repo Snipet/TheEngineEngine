@@ -37,7 +37,7 @@ pipe, so the worker waits inside its reading until the case has given the bake u
 **The run that fails.** `ServiceDyno` ends it and keeps why; DYNO says "Engine 1 gave no curve: ..." and can start another. *Case:* `build.dyno.fails`. Two lines hold no case: the runner made anew after a failure, and the
 page's own forgetting at a new start.
 
-**Run:** each patch's cases on its own base, lint, and rows 4 to 6 with GARAGE's older cases, 8 of 8. The whole tier and `asan` on the five together: running at the time of writing.
+**Run:** each patch's cases on its own base, lint, and rows 4 to 6 with GARAGE's older cases, 8 of 8. On the five together, on 37ec7d1 (24 Dec, 00:18 UTC): the whole default tier 1056 of 1056 in 1249 s, the `asan` preset 485 of 485. Not run: nightly, tsan, macOS, Windows, a real window.
 
 **Still open, not tonight (the lead):** 7, 8, 9, 10, 11, and `startRun`'s cached run. Their cases stay red in `fp-stamps-cases.patch`, which never lands; its cases for rows 1 to 6 are replaced by the ones above.
 
