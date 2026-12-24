@@ -938,3 +938,12 @@ reads it. Prediction, before the run: if the walls' history is the reason, the f
 within the case's bounds (rms 10 %, sharpest 30 %). I expect mufKind 0→2 and the two
 crossKind ones to come in (a muffler that was not there has no heat of its own), and
 bypass 0→1 NOT (its walls already agree within 0.4 % and its oddity is the sharpest step).
+
+Read (19:29Z), the heat put equal at the write (all three arrays, seven sections):
+- crossKind 0→2 (hot vee): rms 0.876 → 0.963, sharpest 0.944 → 0.982: within.
+- crossKind 1→2 (hot vee): rms 1.137 → 1.043, sharpest 0.952 → 0.871: within.
+- mufKind 0→2: rms 0.894 → 0.899: NOT moved. My expectation missed.
+- bypass 0→1: sharpest 0.467 → 0.560: not it. As expected.
+On the hot vee no section's heat differed by 0.5 K or more at the write, yet putting it
+equal moved the settled rms 9 %. That is a sensitivity worth its line. Next, the control:
+the given itself with every wall 0.3 K warmer at 4 s, against the given.
