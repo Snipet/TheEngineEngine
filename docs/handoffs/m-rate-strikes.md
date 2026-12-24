@@ -114,6 +114,57 @@ injectors −0.10, the clatter −0.11).
 - **The census:** 306 of 306 identical, as above.
 - **Lint:** ok (731 sources).
 
+## VER-G's reading (10:33 UTC): GO, and what it adds
+
+- **The whole engine,** engine bay, Places listener, 48 kHz over 96, dB(A), tip → this patch: at idle, `first` +5.4
+  → −0.3, the small block +4.4 → −0.1, the 6.7 pickup +3.6 → 0.0, the 2.0 diesel +5.5 → +0.4, the tuned pickup +4.4
+  → 0.0. At 3000 rpm, the diesels +3.0 to +3.7 → 0.0 to −0.1.
+- **A known limit of ECONOMY, not a fault of this patch.** The spectrum is the same up to 10 kHz: the nine channels
+  by thirds are within 0.5 dB to 6.4 kHz, and within 1.8 dB at 8 and 10 kHz. Above that, 48 kHz is lower: −1.7 to
+  −2.4 dB at 12.8 kHz and −3.5 dB at 16 kHz. That is the bandpass's own zero at half the rate (24 kHz). No gain on
+  the kick moves it, because it is the shape of the filter at that rate, not the strike's energy.
+- **The rattle is better than this page first said.** The +1.7 to +1.9 dB that stays is one state only: the dog box
+  at 13.3 Hz with 4 % ripple, most of it in the 1.6 kHz third. The dog box at 2 % ripple or at 20 Hz, and a manual
+  box at 4 %, are within 0.3 dB at both rates (the tip has them at +5.8 and −6.0). It stays open, as above.
+- **Eight of VER-G's breaks were green** (each scale taken out in turn): the pump, the block's dp/dt, the chain's
+  lash, the gear rattle, the starter's three alone and together. The code was right, but the case didn't hold them.
+  The old starter line holds the motor, which covers the strikes even in the first 30 ms.
+
+## The follow-up: m-rate-strikes-cases.patch (tests only)
+
+`docs/handoffs/patches/m-rate-strikes-cases.patch` (one commit over this patch; sha256 `a4c3ef3f67eaf9e1…`; tests tree
+`842ccd8a`; `tests/sim/sound/RateTest.cpp` and `rig.fm` only). It adds a line for each scale the case missed,
+played alone at both rates:
+
+- the pump's tick alone;
+- the block alone (driven, no slap);
+- the slap alone (no drive);
+- the starter's strikes alone (a key tapped for one sample: `starterTap`, so the motor never rises);
+- the dog box's rattle at 2 % ripple;
+- the chain's lash closing at 4.5 rad/s.
+
+The rig parts the bay with `bayClicks`, `baySlap` and `bayDrive` (each 1, as before) and `bayPump` (0, as before).
+The old starter line is now named for the motor.
+
+- **With the mend:** 15 lines, all within 0.38 dB (the rattle at 2 %, −0.38; the bay's clicks, +0.26).
+- **Each scale taken out alone:**
+
+  | Scale taken out | Its line |
+  |---|---|
+  | the pump | +5.9 |
+  | the block's drive | +6.0 |
+  | the slap | +6.0 |
+  | the lash | +6.0 |
+  | the rattle | +5.6 |
+  | the starter's knock | +0.7 |
+  | the starter's clack | +1.2 |
+  | the starter's strike | +5.3 |
+  | the starter's three together | +5.9 |
+
+  Every one is red.
+- **The whole mend taken out:** +5.4 to +6.0 dB, except the motor's line at +0.01, as it should be.
+- **Other checks:** `ctest -R "null|sound" -LE nightly`, 44 of 44; lint ok.
+
 ## What it needs
 
 The lead's read, and VER-G's for the sound. It touches only `sim/sound/**` and `tests/sim/sound/**`, so it lands in
