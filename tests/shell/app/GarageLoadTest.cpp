@@ -16,6 +16,8 @@
 #include "WindowCommands.h"
 #include "WindowState.h"
 
+#include "../../ui/Frames.h"
+
 #include "app/AppFrame.h"
 #include "kit/bind/host/BuildDoc.h"
 #include "kit/bind/host/LoadWords.h"
@@ -40,6 +42,12 @@
 #include <thread>
 #include <string>
 #include <vector>
+
+// (tests/ui/Frames.h: each test program has its own)
+void tee::test::frameFailed(const char* file, int line, const std::string& what)
+{
+    FAIL_CHECK(file << ":" << line << ": " << what);
+}
 
 using namespace tee;
 
@@ -980,7 +988,7 @@ namespace
         }
         else
         {
-            rig.host->draw();                        // (its place is known once drawn)
+            TEE_DRAW(*rig.host);                       // (its place is known once drawn)
             list = rig.garage->foundRect();
         }
         REQUIRE_FALSE(list.isEmpty());
