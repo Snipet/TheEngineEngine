@@ -499,7 +499,9 @@ sha256 ec32a6457856a606fa20114f1f47e45b62c5de0ecdf2ac656f69428bd3017a37; base 69
   - the divided turbo four keeps two scrolls with no warning (362.7 N m at 4500);
   - **no shipped build warns: RED on today's content, by design,** on exactly first.json and the four (106 s, every
     archetype). It passes only when their re-matched content is in.
-- **The break:** with feedScrolls' rule undone, the made build does not warn, and the case fails.
+- **The break, measured:** with feedScrolls' rule undone (an early return), the made V6 does not warn (mismatch 0)
+  and runs on half a turbine: 630.1 against 642.2 N m at 2500 (−1.9 %), 573.4 against 592.4 at 4500 (−3.2 %). The
+  case fails 4 of its 15 assertions.
 
 **THE ORDER INSIDE THE WINDOW (the lead's 01:59 (3)): the patch and the four re-matches are ONE landing.**
 - The patch alone on today's content runs the four as one scroll at their shipped match: the default engine 237 N m
