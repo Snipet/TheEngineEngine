@@ -1257,3 +1257,15 @@ Nearest: a chambered at muffler 0.4. Bands within 2.8 dB rms at idle and on the 
 but every chambered setting keeps one band at 315 Hz some 9 dB over the old. That 315 Hz
 difference is the three-pass's own, and no chambered figure tried removes it. So it's
 "within about 3 dB rms, one band 9 dB off".
+
+Read (22:05Z), the short measurement the lead asked (no prediction written beyond the
+by-reading claim of 22:04Z): glide v4, the census's order.
+- The default build's own slots 53, 55, 68, 70 (its chambered's ch1 and ch2 on both
+  sides), block 0: packOn 1; pb0 0.610349059 / 0.336077392, pb1 −0.556094766 /
+  −0.175850481, pa1 −0.945745707 / −0.839773118 (53, 68); and 0.743563116 / 0.51833719,
+  −0.683637738 / −0.316119432, −0.940074623 / −0.797782242 (55, 70).
+- stock-quiet loaded after it: the same 4 slots, the same 7 values each, to the last
+  digit a float holds (%.9g), at block 0 and at block 516.
+So what stood there IS the default's pack() result, to the bit. Claim held. (My probe's
+throttle line works out to 0 throughout, so this run did not pull. The coefficients
+stood unmoved anyway: nothing writes them but pack().)
