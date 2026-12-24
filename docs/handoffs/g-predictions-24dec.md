@@ -1197,7 +1197,7 @@ All 28 now have a reason: the stale flag on 24 seen in a single configure, on th
 in the census's order. Each is cleared by the mend, and the mend is right by the model's
 rule each time.
 
-## 21:58Z g-rebuild-pack's two more cases (the lead, 21:55Z), before their run
+## 21:56Z g-rebuild-pack's two more cases (the lead, 21:55Z), before their run
 
 (1) The rule itself, nightly: every shipped build (content/builds, as the census finds
     them, sorted), loaded as the census loads it (reset at the rate, the build applied),
