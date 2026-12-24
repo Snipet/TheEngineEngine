@@ -331,3 +331,21 @@ the engine's own ramp length put it: a 3 kHz sawtooth in the geometry, different
 
 Driven one control step at a time, the case reads 1.99, 2.01 and 1.99 at 0.25, 1 and 2 s, and 13.13 (red against 6)
 with the half out. The 2.12, 3.15 and 3.31 were readings of the sawtooth. Nothing in `sim/` reads the ramp's length.
+
+## 10. `g-solve-open-older-held-v2.patch` (24 Dec 18:5x; the lead's ruling of 18:37): G's case with its drive's stepping put right
+
+sha256 `005a3ebdcbd78b364edd4e3a3a4600e817878fbeb84de1a37d3b065f1b113c68`. It is one commit, in a68ef04b's place in the
+round (after `c-hunt-census` d1a03170). Tests only: `tests/sim/exhaust/RadiateTest.cpp`. It is G's case exactly, on the
+tip's own constant 2 s, with only the drive's stepping changed:
+- the speed drive plays chunks of 8 host samples, which is one control step (16 of the engine's own at its 96 kHz),
+  where v1 played chunks of 16;
+- it advances the tail (speed − 1) × 8 / 48000 s each chunk, where v1 used 16 / 48000;
+- the comment says why.
+
+v1 advanced the tail once in two control steps, unevenly (15 to 1), a 3 kHz sawtooth of the drive's own. The case read
+that: 3.31 with the half, 26.22 without. v2 reads 1.98 with the half (bound 6, G's) and 13.14 without (red). No bound
+was redrawn.
+
+**Checks:** the exhaust binary's default cases (`~[nightly]`) on the tip with v2, and on the tip with `s1-guard-bounds`
+and v2. Of the round's patches before G's, only the guard's touches `sim/`, and none touches the exhaust's tests.
+Both are running. G reads it; VER-G confirms in G's place if G's word is late.

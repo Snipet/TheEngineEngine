@@ -1,0 +1,130 @@
+From 6f84f7a8413d7dde8420aeb06c099cd324281c13 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 05:02:15 +0000
+Subject: [PATCH] tests: exhaust: the older exhaust's half of the open end's
+ mend held by itself: the tail's ramp 8 times faster than the pipes'
+
+With N1's pipes' ramp in, the older-exhaust case reads 1.92 against its 6 with
+exhaust.fm's half taken out (IE-1, VER-E, 24 Dec): the ramp covered for it. Now
+the older tail's own ramp is run 8 times faster in the case's bench (Engine::fTailD's
+time advanced each control step, the factor stated before the run), the pipe's ramp
+at its pace. Bound under 6, stated before the run. The drive is boreCornerOlder's speed.
+
+v2 (N1, 24 Dec, the lead's ruling of 18:37): the drive steps once a control step. The
+engine runs at 96 kHz inside, so a control step is 8 host samples at 48 kHz; v1 played
+chunks of 16 and advanced the tail once in two steps, unevenly (15 to 1), a 3 kHz
+sawtooth of the drive's own that the case read: 3.31 with the half, 26.22 without. With
+one write a control step: 1.98 with the half, 13.14 without (fails). Tests only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ tests/sim/exhaust/RadiateTest.cpp | 65 +++++++++++++++++++++++++++++--
+ 1 file changed, 61 insertions(+), 4 deletions(-)
+
+diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
+index fb759e8..5dd978c 100644
+--- a/tests/sim/exhaust/RadiateTest.cpp
++++ b/tests/sim/exhaust/RadiateTest.cpp
+@@ -70,8 +70,15 @@ namespace
+         double bore0 = 0.0;
+         double tail0 = 0.0;    // the older tail's bore (tel.exhaust.tailD) just before 4 s, and after the drive
+         double tail = 0.0;
++        double landed = 0.0;   // (speed) the older tail's bore 0.3 s after its ramp began, as it runs
+     };
+-    Older boreCornerOlder(EnginePlayer& p, double by, int writes)
++    // speed: the engine's own ramp of the tail's bore (Engine::fTailD, 2 s) run that many times faster once it runs,
++    // played in chunks of 8 samples (a control step: 16 of the engine's own at its 96 kHz, 8 of the host's at 48) with
++    // its time advanced (speed - 1) x 8 / 48000 s more each chunk, so the older tail moves faster than the pipes' ramp
++    // smooths it, smoothly at the control step; the pipe's own ramp runs on at its pace. 0: as the engine has it. (In
++    // chunks of 16 the drive advanced the tail once in two control steps, unevenly, 15 to 1: a sawtooth of its own at
++    // 3 kHz that the case read, 3.31 where the even drive reads 1.99; N1, 24 Dec, the lead's ruling of 18:37)
++    Older boreCornerOlder(EnginePlayer& p, double by, int writes, int speed = 0)
+     {
+         EngineBuild b = test::engineBuild(p, "first");
+         b.values["exhaust.model"] = {0.0};
+@@ -93,7 +100,8 @@ namespace
+         REQUIRE(v0 > 0.0);
+         const int ft = p.telemetryIndex("exhaust.tailD");
+         REQUIRE(ft >= 0);
+-        double tail0 = 0.0;
++        double tail0 = 0.0, landed = 0.0;
++        int kRamp = -1;
+         std::vector<float> l(512), r(512);
+         EnginePlayer::Controls& c = p.controls();
+         c.mode = EnginePlayer::kModeBench;
+@@ -110,7 +118,28 @@ namespace
+                 tail0 = p.telemetry(static_cast<std::size_t>(ft));
+             if (writes > 0 && k >= k4 && k < k4 + writes)
+                 p.setSpec(static_cast<std::size_t>(fb), v0 * (1.0 + by * (k - k4 + 1) / writes));
+-            p.process(l.data(), r.data(), 512);
++            if (speed > 1 && k > k4)
++            {
++                for (int i = 0; i < 512; i += 8)
++                {
++                    // (the dial reaches the pipes on the engine's own schedule: the ramp is sped once it runs)
++                    std::string error;
++                    double sRamp = 0.0;
++                    REQUIRE(p.instance().read(p.schema(), "fTailD.s", sRamp, error));
++                    if (sRamp < 2.0)
++                    {
++                        REQUIRE(p.instance().write(p.schema(), "fTailD.s",
++                                                   std::fmin(sRamp + (speed - 1) * 8.0 / 48000.0, 1.999), error));
++                        if (kRamp < 0)
++                            kRamp = k;
++                    }
++                    p.process(l.data() + i, r.data() + i, 8);
++                }
++                if (kRamp >= 0 && landed == 0.0 && k >= kRamp + static_cast<int>(0.3 * 48000.0 / 512.0))
++                    landed = p.telemetry(static_cast<std::size_t>(ft));
++            }
++            else
++                p.process(l.data(), r.data(), 512);
+             for (int i = 0; i < 512; ++i, ++n)
+                 for (int s = 0; s < 2; ++s)
+                 {
+@@ -123,7 +152,7 @@ namespace
+                     last[s][0] = x;
+                 }
+         }
+-        return {most, energy, p.spec(static_cast<std::size_t>(fb)), v0, tail0, p.telemetry(static_cast<std::size_t>(ft))};
++        return {most, energy, p.spec(static_cast<std::size_t>(fb)), v0, tail0, p.telemetry(static_cast<std::size_t>(ft)), landed};
+     }
+ }
+ 
+@@ -190,3 +219,31 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
+     CHECK(alone.corner > 0.0);
+     CHECK(dragged.corner < 6.0 * alone.corner);
+ }
++
++// The older exhaust's half of the open end's mend, held by itself (IE-1's measures and VER-E's breaks, 24 Dec: with N1's
++// pipes' ramp in, the case above reads 1.92 against its 6 with that half taken out; only with the ramp cut too 21.10).
++// Here the older tail's own ramp runs 8 times faster (some 0.25 s; boreCornerOlder's speed, the factor stated before
++// the run), faster than the pipes' ramp smooths, the pipe's ramp at its pace: only exhaust.fm's read-again at the new
++// impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
++// with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
++// The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
++TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times faster than the ramp, is not heard as a tick",
++          "[exhaust][engine][radiate][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    const Older alone = boreCornerOlder(*p, 0.0, 0);
++    const Older fast = boreCornerOlder(*p, 0.12, 1, 8);
++    const double owed = std::pow(1.12 * 1.12, 0.45);
++    std::printf("first.json on the older exhaust, the engine's bore +12 %% typed at 4 s, the tail's ramp 8 times faster: the "
++                "older tail %.5f to %.5f m 0.3 s into its ramp (%.4f of what it owes), %.5f at the end; the sharpest corner "
++                "after it %.6f, %.2f times the engine's own (%.6f)\n",
++                fast.tail0, fast.landed, fast.landed / (owed * fast.tail0), fast.tail, fast.corner, fast.corner / alone.corner,
++                alone.corner);
++    // (it moved as fast as asked: 0.3 s into its ramp, past the sped ramp's 0.25 s, the tail stands where it ends; and it
++    // ends at what the new size owes it, to the case above's 0.5 %)
++    REQUIRE(fast.tail0 > 0.0);
++    REQUIRE(std::fabs(fast.landed - fast.tail) <= 1.0e-4 * fast.tail);
++    REQUIRE(std::fabs(fast.tail / fast.tail0 - owed) <= 0.005 * owed);
++    CHECK(alone.corner > 0.0);
++    CHECK(fast.corner < 6.0 * alone.corner);
++}
+-- 
+2.43.0
+
