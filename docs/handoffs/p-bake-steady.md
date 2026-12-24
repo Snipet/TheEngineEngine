@@ -893,6 +893,46 @@ kei-660-triple-turbo          2500 rpm, shipped map, full pedal: 14-24 s 62 N m 
     0.1 %-a-second drift. Or these cells need to be known and held for minutes.
   - For C (the predictor's settle), with N2 (the boost model: whether the minutes-long climb is itself right).
 
+### 3u. The cost in a person's terms: the flat-plane 3.9 at 2310 rpm (N3's economy card; 09:15 to 09:22, `date -u`)
+
+**N3's finding** (`n3-economy.md` §3): bake the flat-plane 3.9 three times at 96 kHz, with the rod nudged by a
+millionth, and run each table at 2310 rpm, full pedal. It gives 568, 518 and 569 N m. So a person who edits that build
+and lets the application bake again has about one chance in three of losing 9 % of its torque there, by nothing they
+did. (The hot vee at 2040 rpm: 532 to 551.)
+
+**Which cause it is: C1, the cam's flat top, on a grid too coarse for the spool knee.** It is not K1's 0.5 deg cliff,
+and not a point left unsettled.
+
+How this was measured:
+- The tree: the guard-mend tree, whose values equal shipped. Its bake with no nudge gives back the shipped tables
+  exactly.
+- Five bakes of that build: the rod at 0, ±1e-6 and ±3e-6.
+- Each table run on `tee-dyno` at 2310 rpm, full pedal. My levels are below N3's (about 455 against 568 N m, with the
+  boost at 33 to 37 kPa), but the order is the same.
+
+| tables (knock, cam) | at 2310 rpm | knock retard | intake cam |
+|---|---|---|---|
+| shipped, shipped (= the rod 0, ±1e-6 on the knock side, −3e-6) | 455.4 N m, boost 35.6 kPa | 0.63 deg | 35.0 deg |
+| the +3e-6 copy's both | 438.2 N m (−3.8 %), boost 33.0 | 0 | 30.0 |
+| shipped knock, the copy's cam | 436.0 N m (−4.3 %), boost 32.3 | 0 | 30.0 |
+| the copy's knock, shipped cam | 459.9 N m (+1.0 %), boost 36.8 | 0 | 35.0 |
+
+- **The cam map decides it.** The copy's knock table is no worse.
+- Two copies of the five (+1e-6 and +3e-6) took the lower cam. The +1e-6 copy's is 31.8 deg at 2310, and gives 439.5 N m.
+- **The copy's cam map is one grid step lower on four rows:** 30 against 35 deg at 1957, 2914 and 3871 rpm, 25 against
+  30 at 4829. The idle row is 15 against 10.
+- **At the bake's own grid speeds the two advances are a tie:** 30 deg against 35 is −0.5 % at 1958 rpm, −0.3 % at 2921
+  and −0.3 % at 3871 (held 20 s each). So the bake's choice between them is a coin, C1's flat top.
+- **Between the grid speeds the choice is worth 4 to 9 %.** 2310 rpm is on the turbo's spool knee: the boost is 14 kPa
+  at 1958 and 119 kPa at 2921. There the cam moves the turbine's flow, and with it the boost, and the bake never
+  measures there.
+
+**So the first thing the steady bake must cure:** a cam row's advance chosen from a tie at the grid speeds, where the
+choice matters between them.
+- Either the cam's speeds are where the boost climbs (a row on the knee), or a tie is settled by a rule that does not
+  move with the coin: the lower advance, or the shipped one within the tie's band.
+- Beside it: K1's cliff (§3s, HEAT's air-cooled six), the windows, the settled retard and the idle row.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
