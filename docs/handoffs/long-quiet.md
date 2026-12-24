@@ -188,7 +188,7 @@ The coolant warms more slowly with the larger capacity, and the idle follows it.
 | dead at the end of the short script's stop | 15 of 31 | not run | 10 | **0** |
 
 - **The stops want both patches:** the box's stalls are D's, the V12's and the rest H2's.
-- **The short script** is the long one with its long phases at a tenth (90 s of idle, 30 s of cruise, 24 s of full pedal; key off 30 s; 48 s after the restart). It finds the tip's same 16 latches as the 26 minutes did.
+- **The short script** is the long one with its long phases at a tenth (90 s of idle, 30 s of cruise, 24 s of full pedal; key off 30 s; 48 s after the restart). The tip latches on 16 in it as in the 26 minutes, 15 of them the same: here the 1.0 three in place of the 3.5 V6. So which builds latch moves with the drive before.
 - **H2's law does not touch the warm-up:** small-block 145 s, high-rev six 142, 2.0 diesel 175 with it alone, the tip's figures; 284, 291 and 468 in the stack, the coolant's.
 - **The V12's full manifold that would not fire** (not explained above) is explained by H2: too much spent gas in the cylinder below 1000 rpm, then the cam's map swinging the intake cam early (H2's trace, `h2.md` 13b).
 - No guard trip and no clipped block in the 93 runs.
