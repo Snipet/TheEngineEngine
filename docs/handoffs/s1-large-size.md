@@ -1,6 +1,6 @@
 # A big size typed on a running engine: the ticks, and an engine that stalls (S1, 24 Dec)
 
-*A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7). INTERIM: a wider run (8 moments over a whole cycle, more sizes) is going; its table comes here.*
+*A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7). INTERIM: the proposal's own wide run is going.*
 
 **The answer so far.** The bore from 82.5 to 250 mm in one write **kills the engine in 0.3 s**, on both exhausts. The same engine started at 250 mm idles at 750 rpm. The cylinders grow nine times in volume over the dials' 80 ms, while the throttle and the plenum stay the small engine's for half a second: it starves. The ticks N1 found come from the same mismatch, not from the pipes' ramp.
 
@@ -20,6 +20,25 @@
 
 A drag over a second and the wheel (8 notches in 0.8 s) to 250 mm do not stall it.
 
+## From what size, and which sizes (measured)
+
+One write at idle; the worst of 8 moments over a whole cycle; today's simulator.
+
+| `first`, bore to | Newer exhaust | Older exhaust |
+|---|---|---|
+| 107 mm (+30 %) | 1.06 | 1.74 |
+| 120 mm (+45 %) | 1.17 | 1.81 |
+| 140 mm (+70 %) | **2.62** | 2.33 |
+| 170 mm (+106 %) | **4.42** | **10.27** |
+| 200 mm | 4.32, stalls | 2.67, stalls |
+| 250 mm (+203 %) | 3.94, stalls | 3.38, stalls |
+
+- **It begins between +45 and +70 % of bore**, two to three times the engine's volume.
+- **The roadster** the same: 1.84 at 120 mm, 3.06 at 170, and at 250 mm it stalls.
+- **The stroke does not:** 0.9 to 1.1 up to 250 mm (2.7 times the volume). A stroke turns the crank's own work up with the air it asks for (judgement).
+- **A listed engine's displacement** (`combo/small-four`, up to 20 l): 1.4 to 2.1, no stall. It idles at 1300 rpm.
+- **The intake valve's size** (to 60 mm): 0.9 to 1.05.
+
 ## Where the ticks are made
 
 Each part taken out by itself in a scratch simulator (one engine, one write, 4 moments):
@@ -38,6 +57,20 @@ Each part taken out by itself in a scratch simulator (one engine, one write, 4 m
 
 **The smallest cure:** the four pipe dials, the turbo's two and the cam's in `dialsMoved()`. Tried in scratch: all four files then start at their own values, whatever was loaded before. **The reference has the same gap** (`ref/engine.fm:1222`), and the null test's path would have to keep it.
 
-**The case the lead asked for, "identical to the bit after two different builds", is not met by this alone.** After `first` or the V12 the first 1.5 s differ on every build, `default` included, dials or none. Something else is kept from the build before (judgement: the random numbers' place and the crank's angle). A case on the pipes' areas would hold; one on the sound would not.
+**"The first second identical to the bit after two different builds" fails on every build. It is not a leak: it is the random numbers.** The engine's generator (`noise`) runs on across a load and is seeded once, when the engine is first made. `configure()` draws each cylinder's own small offset from it (`cyl[c].bias`, up to 1.25 % either way), and the firings' variation follows from it. So the same build loaded after another has other cylinders a little rich or lean, and other luck from one firing to the next.
+
+Traced on `default` after `first`: 4135 fields differ just before the key, nearly all of them of parts that are idle, or caches. Put back to a fresh start's one group at a time, then all but one:
+
+| Put back | The first 2 s against a fresh start |
+|---|---|
+| nothing | differ, up to 0.52 of full scale |
+| **everything** | 0.000002 |
+| everything but the random numbers | 0.59 |
+| everything but the cylinders' offsets | 0.35 |
+| everything but the parts' own noise | 0.0002 |
+| everything but the listener's air filter, or its seat | 0.011, 0.007 |
+| everything but any other one group (exhaust, intake, boost, valvetrain, heat) | 0.000002 |
+
+**So no gas, heat, pipe or speed of the last engine reaches the next one.** By design as I read it, and the reference does the same (`noise` is not made again by its `configure()`). If the lead wants a build to be the same engine each time it is loaded, seeding the generator from the build in `configure()` while stopped would do it: a choice, and it moves every hash that loads twice. **For the dials' case:** put `noise` and the offsets back in the test, or compare the pipes' areas.
 
 **It is not one mend with the bore's:** the two share the easing, not the cause.
