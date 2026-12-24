@@ -1,6 +1,6 @@
 # A big size typed on a running engine: the ticks, and an engine that stalls (S1, 24 Dec)
 
-*A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7). INTERIM: the proposal's own wide run is going.*
+*A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7). The proposal's last rows are running.*
 
 **The answer so far.** The bore from 82.5 to 250 mm in one write **kills the engine in 0.3 s**, on both exhausts. The same engine started at 250 mm idles at 750 rpm. The cylinders grow nine times in volume over the dials' 80 ms, while the throttle and the plenum stay the small engine's for half a second: it starves. The ticks N1 found come from the same mismatch, not from the pipes' ramp.
 
@@ -51,13 +51,37 @@ Each part taken out by itself in a scratch simulator (one engine, one write, 4 m
 
 **Not the source:** the valves made again (the same to every digit without them), the pipes' ramp, the idle and redline, the work and clatter sizes. **Holding the plenum's volume back alone makes it far worse** (84 times): the throttle and the plenum have to go together.
 
+## The proposal: the volume on N1's clock, the pipes on N1's ramp behind it
+
+**One paragraph.** The engine's swept volume, with its bore over stroke, stops gliding over the dials' 80 ms and runs on N1's `Ramp` by N1's kind of law: 1 a second in the logarithm of the volume, so +12 % of bore takes 0.23 s, +30 % 0.52 s and the field's largest step 2.2 s. The throttle's area and the plenum are made from the volume as it stands, each control step, as the bore, the valves, the masses and the boost machine are already. The pipes stay on N1's ramp and N1's constants, both exhausts.
+
+**Twenty moments, typed, warm, the worst (and the median).** N1's law patch (cd2b4713) is the base of every column.
+
+| `first`, bore to | | N1's law alone | **1 a second** | 2 a second |
+|---|---|---|---|---|
+| +12 % | newer | 1.66 (1.46) | 1.72 (1.56) | 1.72 (1.56) |
+| | older | 1.24 (1.04) | 1.10 (0.97) | 1.10 (0.97) |
+| +30 % | newer | 1.48 (1.28) | 1.60 (1.41) | 1.57 (1.43) |
+| | older | 1.69 (1.22) | 1.42 (1.14) | 1.21 (1.14) |
+| 170 mm | newer | 5.28 (3.64) | 1.49 (1.31) | 1.19 (1.13) |
+| | older | **110**, some die | 2.11 (2.03) | 2.44 (2.35) |
+| 250 mm | newer | 4.02, **dead** | 1.29 (1.18) | 1.38 (1.34) |
+| | older | 3.43, **dead** | 1.91 (1.79) | **3.30** (3.21) |
+
+- **None stalls** on the clock, at either rate.
+- **Why 1 and not 2:** the older exhaust to 250 mm, 3.30 against N1's bound of 2.52.
+- **What it costs:** the cylinders follow a typed +30 % in half a second, where today they are 95 % there in a quarter. The newer at +12 % reads 1.72 against 1.66, near N1's row bound: to be watched in N1's own case.
+- **The pipes made from the volume, too, was my first form, and it is worse:** 3.84 on the older at +12 % (8 moments). N1 had said why.
+
+*(The drag, the wheel, the roadster, the hot vee, a listed engine and the stroke are running.)*
+
 ## The older low item: the pipe dials that ease at a load
 
 **The cause, read and confirmed:** `configure()` does set the smoothed dials to the file's, in the reference, too. But a stopped engine is configured again only if `dialsMoved()` says so, and that asks about the layout, the fuel, the air, the size and the geometry, not about these dials. A build that differs in them alone starts from the last ones: `parts/exhausts/truck-stack` begins at a muffler of 0.500 for the file's 0.600 (measured, loaded alone or after the default V8; after `first` or the V12, which change the layout, it begins at 0.600).
 
 **The smallest cure:** the four pipe dials, the turbo's two and the cam's in `dialsMoved()`. Tried in scratch: all four files then start at their own values, whatever was loaded before. **The reference has the same gap** (`ref/engine.fm:1222`), and the null test's path would have to keep it.
 
-**"The first second identical to the bit after two different builds" fails on every build. It is not a leak: it is the random numbers.** The engine's generator (`noise`) runs on across a load and is seeded once, when the engine is first made. `configure()` draws each cylinder's own small offset from it (`cyl[c].bias`, up to 1.25 % either way), and the firings' variation follows from it. So the same build loaded after another has other cylinders a little rich or lean, and other luck from one firing to the next.
+**"The first second identical to the bit after two different builds" fails on every build. It is not a leak: it is the random numbers.** The engine's generator (`noise`) runs on across a load and is seeded once, when the engine is first made. `configure()` draws each cylinder's own small offset from it (`cyl[c].bias`, up to 2.5 % either way), and the firings' variation follows from it. So the same build loaded after another has other cylinders a little rich or lean, and other luck from one firing to the next.
 
 Traced on `default` after `first`: 4135 fields differ just before the key, nearly all of them of parts that are idle, or caches. Put back to a fresh start's one group at a time, then all but one:
 

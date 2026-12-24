@@ -445,3 +445,24 @@ No moment is over 0.85 of its bound. Warm as cold (X's 0.57 to 0.58), the judge 
 hears the tip's: each row reads what a row identical to its reference reads. So by the lead's ruling the law at 0.43 a
 second is final, and these two rows are its stated price. They are over 1.5 times their own tip row by the corner's
 measure, and passed by the judge, warm.
+
+## 13. CORRECTION (24 Dec 20:22Z; S1's reading of 20:23): the Ramp mend was missing from the file
+
+`n1-pipes-ramp-law.patch` as pushed at 18:46 (fb978da2) and 19:13 (cd2b4713), and the 7973a32f before them, did **not**
+contain VER-F's Ramp mend. `module Ramp` was untouched (no `len`; `step()` read the running cubic with the `dur` handed
+to it), and the two Engine fields `pipeDur` and `tailDur` were still there. §9 said they were gone; for the file they
+were not.
+
+**How:** I wrote the mend into my working tree uncommitted. A `git checkout -- sim` there, which restored the sim after
+each scratch variant, then wiped it. I copied that tree's `engine.fm` into the law's tree later.
+
+**What it touches:**
+- Measured figures: none. The sim copies the rows were measured on carry the mend. That covers the law's sound rows, the
+  law twice as fast, X's judge warm (at 0.43 and 0.30) and the re-aim shown alone.
+- Run on the file's tree before this correction: the geometry case, VER-G's three, the fuzz and `[guard]`, and the
+  first readings. All typed except the fuzz. A typed change has one target and one length, so it cannot show the
+  mend. The fuzz and the rest are run again anyway.
+
+**Now:** sha256 `c1a6a59c3dace5925552cd0c12adadbaf028e6a366ba7587da5d9db179cb3bc2`, one commit (617c011) over the
+tip and v2, sim `d4d7ee42`. Its `engine.fm` has the same code as the measured sim, every line; only comments differ (VER-F's
+words). All of the refile's checks are run again on it.

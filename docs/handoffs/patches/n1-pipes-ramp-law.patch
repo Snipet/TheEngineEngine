@@ -1,4 +1,4 @@
-From e9639d3471d222ad3d795ce8bdc96c2f9fb1273f Mon Sep 17 00:00:00 2001
+From 617c01154a81982737d88f6bc842a70b6e2188c2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 18:43:15 +0000
 Subject: [PATCH] engine: the pipes' ramps bounded in rate, not time; an intake
@@ -27,16 +27,16 @@ fresh start has them; the idle valve follows a stated throttle area and the plen
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          |  55 +++--
+ sim/engine.fm                          |  69 ++++--
  sim/intake/intake.fm                   |  13 +-
  tests/sim/core/GeometryInPlaceTest.cpp |   9 +-
  tests/sim/core/IntakeZeroTest.cpp      |  65 ++++++
- tests/sim/exhaust/RadiateTest.cpp      | 306 +++++++++++++++++++++++--
- 5 files changed, 403 insertions(+), 45 deletions(-)
+ tests/sim/exhaust/RadiateTest.cpp      | 307 +++++++++++++++++++++++--
+ 5 files changed, 410 insertions(+), 53 deletions(-)
  create mode 100644 tests/sim/core/IntakeZeroTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 307e3c7..d5dc828 100644
+index 307e3c7..2536fd8 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -46,13 +46,28 @@
@@ -75,16 +75,71 @@ index 307e3c7..d5dc828 100644
  
  // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
  // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
-@@ -357,6 +372,8 @@ module Engine
-     float tailDWant;
-     Ramp fPipeD;        // lay.pipeD and lay.tailD on their ramps toward pipeDWant and tailDWant
-     Ramp fTailD;
-+    float pipeDur;      // (pipesGlide) the length of fPipeD's and fTailD's ramps now running, s
-+    float tailDur;
-     float machVd;       // the swept volume the boost machine is sized from: the engine's own as it glides (machineVd)
-     int pipesLand;      // 1: the shape has landed and the builder's network is built again once the pipes have landed too
-     float hostRateSeen; // the host's rate, as init was given it
-@@ -671,6 +688,8 @@ module Engine
+@@ -67,6 +82,7 @@ module Ramp
+     float rate0;
+     float to;
+     float s;
++    float len;          // the running cubic's own length (s), set where it begins: a new target's length is its own
+ 
+     void reset(float at)
+     {
+@@ -75,6 +91,7 @@ module Ramp
+         rate0 = 0.0f;
+         to = at;
+         s = 1.0e30f;
++        len = 0.0f;
+     }
+ 
+     int moving(float target)
+@@ -82,16 +99,17 @@ module Ramp
+         return target != to || s < 1.0e30f ? 1 : 0;   // (to its end: x can meet to a step early, by rounding)
+     }
+ 
+-    // One step of d16 s toward target on a ramp of dur s
++    // One step of d16 s toward target: a new target's ramp is dur s long (the running one keeps its own length, len:
++    // its place and its rate where the new one begins are read on it; VER-F, 24 Dec, of the rate law)
+     void step(float target, float dur, float d16)
+     {
+         if (target != to)
+         {
+             float r = 0.0f;
+-            if (s < dur)
++            if (s < len)
+             {
+-                const float u = s / dur;
+-                r = ((6.0f * u * u - 6.0f * u) * (from - to) + (3.0f * u * u - 4.0f * u + 1.0f) * dur * rate0) / dur;
++                const float u = s / len;
++                r = ((6.0f * u * u - 6.0f * u) * (from - to) + (3.0f * u * u - 4.0f * u + 1.0f) * len * rate0) / len;
+             }
+             const float d = target - x;
+             const float rMax = 3.0f * fabsf(d) / dur;
+@@ -100,9 +118,10 @@ module Ramp
+             rate0 = r;
+             to = target;
+             s = 0.0f;
++            len = dur;
+         }
+-        s = fminf(s + d16, dur);
+-        if (s >= dur)
++        s = fminf(s + d16, len);
++        if (s >= len)
+         {
+             x = to;
+             from = to;
+@@ -110,10 +129,10 @@ module Ramp
+             s = 1.0e30f;
+             return;
+         }
+-        const float u = s / dur;
++        const float u = s / len;
+         const float h01 = u * u * (3.0f - 2.0f * u);
+         const float h10 = u * (1.0f - u) * (1.0f - u);
+-        x = from + (to - from) * h01 + dur * rate0 * h10;
++        x = from + (to - from) * h01 + len * rate0 * h10;
+     }
+ };
+ 
+@@ -671,6 +690,8 @@ module Engine
          intk.aThrottle = 0.0028f * sqrtf(vTotal / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
          intk.aBypass = 0.045f * intk.aThrottle;
          intk.vPlenum = fmaxf(0.8f * vTotal, 0.0004f);
@@ -93,7 +148,7 @@ index 307e3c7..d5dc828 100644
          // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
          // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
-@@ -941,14 +960,15 @@ module Engine
+@@ -941,14 +962,15 @@ module Engine
          return vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f);
      }
  
@@ -113,7 +168,7 @@ index 307e3c7..d5dc828 100644
      // The pipes' diameters ramp to what the sizes in place ask for (a step of them clicked; a ramp begun again from rest
      // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45). The boost
      // machine is sized at the engine's own swept volume as it glides, each control step it moves. Re-sized in one step at
-@@ -960,8 +980,15 @@ module Engine
+@@ -960,8 +982,11 @@ module Engine
      {
          if (fPipeD.moving(pipeDWant) != 0 || fTailD.moving(tailDWant) != 0)
          {
@@ -122,16 +177,12 @@ index 307e3c7..d5dc828 100644
 +            // (each new target's length taken once, from the change it starts, and held along its cubic)
 +            const float least = exh.wanted() != 0 ? kPipesLeast : kPipesLeastOlder;
 +            const float rate = exh.wanted() != 0 ? kPipesRate : kPipesRateOlder;
-+            if (pipeDWant != fPipeD.to)
-+                pipeDur = fminf(fmaxf(fabsf(pipeDWant - fPipeD.x) / fmaxf(fPipeD.x, 1.0e-4f) / rate, least), kPipesLongest);
-+            if (tailDWant != fTailD.to)
-+                tailDur = fminf(fmaxf(fabsf(tailDWant - fTailD.x) / fmaxf(fTailD.x, 1.0e-4f) / rate, least), kPipesLongest);
-+            fPipeD.step(pipeDWant, pipeDur, d16);
-+            fTailD.step(tailDWant, tailDur, d16);
++            fPipeD.step(pipeDWant, fminf(fmaxf(fabsf(pipeDWant - fPipeD.x) / fmaxf(fPipeD.x, 1.0e-4f) / rate, least), kPipesLongest), d16);
++            fTailD.step(tailDWant, fminf(fmaxf(fabsf(tailDWant - fTailD.x) / fmaxf(fTailD.x, 1.0e-4f) / rate, least), kPipesLongest), d16);
              lay.pipeD = fPipeD.x;
              lay.tailD = fTailD.x;
              pipes();
-@@ -1012,6 +1039,8 @@ module Engine
+@@ -1012,6 +1037,8 @@ module Engine
          intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
          intk.aBypass = 0.045f * intk.aThrottle;
          intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
@@ -287,7 +338,7 @@ index 0000000..92b2e5b
 +    }
 +}
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 5dd978c..c25258a 100644
+index 5dd978c..59317e7 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
 @@ -1,6 +1,7 @@
@@ -491,7 +542,7 @@ index 5dd978c..c25258a 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -247,3 +324,184 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -247,3 +324,185 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
      CHECK(alone.corner > 0.0);
      CHECK(fast.corner < 6.0 * alone.corner);
  }
@@ -513,7 +564,8 @@ index 5dd978c..c25258a 100644
 +        double by;
 +        int writes;    // 1 typed, 94 dragged, -8 by the wheel
 +        double tip;    // the tip's own 2 s on this row
-+        bool judged;   // false: over 1.5 times its tip, waiting for X's judge, held under the model's 1.93 meanwhile
++        bool judged;   // false: over 1.5 times its tip row, the law's stated price: passed by X's judge, warm, at 0.54 to
++                       // 0.58 of its bound as the tip (24 Dec 19:24Z), and held under the model's 1.93
 +    };
 +    const SoundRow kSoundRows[] = {
 +        {false, 0.12, 1, 1.11, true}, {false, 0.12, 94, 1.07, true}, {false, 0.12, -8, 1.09, true},
