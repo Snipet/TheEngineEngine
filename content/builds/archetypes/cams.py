@@ -42,6 +42,7 @@ def bake(bin_dir, sim, path, tmp):
         maps.pop(k, None)
     maps["camInAuto"] = True
     maps["knockLimitAuto"] = True
+    b.pop("stillKnocking", None)
     src = os.path.join(tmp, slug + ".in.json")
     json.dump(b, open(src, "w"))
     log = []
@@ -74,14 +75,21 @@ def bake(bin_dir, sim, path, tmp):
                 for k in ("knockLimit", "knockLimitKey"):
                     cm.pop(k, None)
                 cm["knockLimitAuto"] = True
+                cb.pop("stillKnocking", None)
                 c0 = os.path.join(tmp, slug + ".cam-nospark.json")
                 json.dump(cb, open(c0, "w"))
                 dyno(bin_dir, sim, ["--bake-spark", "--build", c0, "--save", s2])
                 log.append("spark again: " + ("baked" if os.path.exists(s2) else "FAILED (the first kept)"))
                 if os.path.exists(s2):
                     last = s2
-    saved = json.load(open(last))["spec"]["ecu"].get("maps", {})
+    whole = json.load(open(last))
+    saved = whole["spec"]["ecu"].get("maps", {})
     kept = {k: saved[k] for k in OWNED if k in saved and saved[k] not in (None, 0)}
+    # the knock table's cells that still knocked at the bake's most retard (FP's root field "stillKnocking",
+    # docs/formats.md), kept only with the very table it names (its key the kept table's)
+    sk = whole.get("stillKnocking")
+    if isinstance(sk, dict) and "knockLimitKey" in kept and sk.get("key") == kept["knockLimitKey"]:
+        kept["stillKnocking"] = sk
     # a cam map only with its key (an unphased build's saved file carries the empty default); no spark table on a
     # diesel (C's be3ce9c4: the app reads a compression-ignition build as current for it, nothing to bake)
     if "camInKey" not in kept:
@@ -89,6 +97,7 @@ def bake(bin_dir, sim, path, tmp):
     if b["spec"]["fuel"].get("kind") == "Diesel":
         kept.pop("knockLimit", None)
         kept.pop("knockLimitKey", None)
+        kept.pop("stillKnocking", None)
     return kept, log
 
 
