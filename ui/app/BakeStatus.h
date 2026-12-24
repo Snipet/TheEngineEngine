@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace tee::ui
 {
@@ -56,6 +57,9 @@ namespace tee::ui
     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.
     std::string bakeStaleLine(const BakeStatus& b);
+    // Why the bake is where it is, alone, in the forms it can take on a line of its own, the longest first: "Restarted:
+    // compression changed", "Compression changed", "Compression"; none when there is nothing to say.
+    std::vector<std::string> bakeReasonForms(const BakeStatus& b);
     // The bake alone, lower case, for a sentence that carries it ("baking the spark map 12 of 80"); "" when not working.
     std::string bakeDoing(const BakeStatus& b);
     // The stale words, lower case ("old tables in use until baked"); "" when nothing stale.

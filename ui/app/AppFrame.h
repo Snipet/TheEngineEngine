@@ -509,7 +509,16 @@ namespace tee::ui
         std::uint64_t loadsSeen_ = 0;
         std::pair<std::string, std::string> loadSaidLines(float room) const;   // the first that fits one line or two, whole
         bool saidShown_ = false;
-        bool bakeReason_ = false;   // the bake's line had a reason after the count ("   restarted: ..."), as last laid out
+        // The bake's reason ("restarted: compression changed") follows its count where both fit the line. Where they do not
+        // it has the line below: for as long as it stands, or, while old tables are in use and that line is theirs, for its
+        // first seconds (it is news, and they are a state that lasts).
+        static constexpr float kReasonSeconds = 6.0f;
+        std::string bakeReasonSeen_;
+        float bakeReasonLeft_ = 0.0f;
+        float statusSpan_ = 0.0f;       // from the name's left edge to the load, as last laid out
+        bool bakeReason_ = false;       // there was a reason, as last laid out
+        bool bakeReasonBelow_ = false;  // on the line below, as last laid out
+        bool bakeReasonBelowNow(float span) const;
         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
         Button *undo_ = nullptr, *redo_ = nullptr;
         // the cockpit

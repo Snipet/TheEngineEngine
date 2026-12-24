@@ -735,6 +735,67 @@ namespace
             CHECK_MSG(shown(rig, "restarted: compression changed") && width() == whole,
                       "a reason after the bake began: " + std::to_string(width()) + " of " + std::to_string(whole));
         }
+        // The reason is read at the smallest window (the lead, 24 Dec), where the line has room for the count alone: on the
+        // line under it, whole, the field of the longest name too; while old tables are in use, for its first seconds.
+        {
+            FrameRig rig(1100, 700, 1.0f);
+            rig.bakeServed = true;
+            rig.showWorkspace("drive");
+            const auto lines = [&rig] {   // the two lines, each within its room, the second right under the first
+                std::string all;
+                funkgui::Rect first{};
+                for (const funkgui::A11yItem& it : rig.host->accessibility())
+                    if (it.visible && it.bounds.y < 48.0f && it.bounds.h == 14.0f && !it.value.empty()
+                        && funkgui::text::width(funkgui::FontService::get().atlas(), it.value.c_str(), tee::ui::kWidgetSmall) <= it.bounds.w
+                        && (first.isEmpty() || (it.bounds.x == first.x && it.bounds.y >= first.bottom())))
+                    {
+                        std::string line = it.value;   // (less the application's own words, last on the line)
+                        if (const auto own = line.find("   demo engine"); own != std::string::npos)
+                            line.erase(own);
+                        all += (all.empty() ? "" : " / ") + line;
+                        first = it.bounds;
+                    }
+                return all;
+            };
+            B why = aside;
+            why.done = 72, why.total = 72;
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72", lines());
+            why.restartedBy = "compression";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
+            rig.host->tick(600);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", "ten seconds on: " + lines());
+            why.restartedBy = "Friction: rings and skirts by piston speed";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Friction: rings and skirts by piston speed changed", lines());
+            picture("frame.bake.reason.small", *rig.host);
+            why.restartedBy.clear();
+            why.kept = "spark map and cam";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Spark map and cam kept, unchanged by the edit", lines());
+            // old tables in use: the reason first, then which tables, and a new reason again
+            why.kept.clear();
+            why.setAside = false;
+            why.restartedBy = "compression";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
+            rig.host->tick(static_cast<int>(6.5 * 60.0));
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Old tables in use until baked", lines());
+            why.restartedBy = "bore";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: bore changed", lines());
+            // and wide enough, all on the one line, with the tables under it, as it was
+            rig.host->resize(1600, 900);
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72   restarted: bore changed / Old tables in use until baked", lines());
+        }
         for (const float dpi : { 2.0f, 1.0f })
             for (const int w : { 1600, 1100 })
             {
@@ -753,12 +814,14 @@ namespace
                 rig.showWorkspace("dyno");
                 rig.host->tick(3);
                 CHECK_MSG(shown(rig, "Baking the spark map 0 of 80"), sfx);
-                CHECK_MSG(shown(rig, "restarted: compression changed") || !shown(rig, "restarted"), sfx);
+                CHECK_MSG(shown(rig, "estarted: compression changed") || !shown(rig, "estarted"), sfx);
                 picture("frame.bake.restarted" + sfx, *rig.host);
                 rig.bake = kept;
                 rig.host->tick(3);
+                if (w == 1100)   // (its reason has the second line first: below)
+                    rig.host->tick(static_cast<int>(6.5 * 60.0));
                 CHECK_MSG(shown(rig, "Baking the cam 3 of 56") && shown(rig, "Old cam in use until baked"), sfx);
-                CHECK_MSG(shown(rig, "spark map kept, unchanged by the edit") || !shown(rig, "kept"), sfx);
+                CHECK_MSG(shown(rig, "park map kept, unchanged by the edit") || !shown(rig, "kept"), sfx);
                 std::printf("  %d at %.0f: the kept reason %s\n", w, dpi, shown(rig, "kept") ? "said" : "dropped (no room)");
                 picture("frame.bake.kept" + sfx, *rig.host);
                 // The ribbon (not on DRIVE or DYNO): its caption says the curve is on the old tables while they play.
@@ -2171,6 +2234,17 @@ namespace
         rig.bake.total = 56;
         rig.host->tick(2);
         CHECK_MSG(f.waitingOn().rfind("the bake (", 0) == 0, f.waitingOn());
+        {   // and why it was begun again, for one who reads this alone (the assistant's get_status)
+            tee::ui::BakeStatus again = tee::ui::bakeStatusOf("baking spark map 12 of 80");
+            again.restartedBy = "compression";
+            rig.bakeServed = true;
+            rig.bake = again;
+            CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80, restarted: compression changed)", f.waitingOn());
+            again.restartedBy.clear();
+            rig.bake = again;
+            CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80)", f.waitingOn());
+            rig.bakeServed = false;
+        }
         // Baked again; an edit: the dyno's prediction of it waited on until it is made.
         rig.bake.phase = P::baked;
         const int comp = rig.demo.doc.find("engine.compression");

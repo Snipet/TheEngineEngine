@@ -200,7 +200,7 @@ namespace tee::ui
             // The calibration's bake first while it works (the lead's ruling: a person on any workspace knows something
             // is happening), then the application's line.
             std::string line = services_.app.status ? firstLine(services_.app.status()) : std::string();
-            if (const std::string bake = bakeWords(); !bake.empty())
+            if (const std::string bake = bakeReasonBelow_ ? bakeWords().substr(0, bakeWords().find("   ")) : bakeWords(); !bake.empty())
                 line = line.empty() ? bake : bake + "   " + line;
             else if (const BakeStatus b = bakeStatus();
                      (b.phase == BakeStatus::Phase::baked || b.phase == BakeStatus::Phase::checked) && settled())
@@ -224,6 +224,14 @@ namespace tee::ui
             if (!loadSaid_.empty())
                 return loadSaidLines(staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f).second;
             std::string line = bakeStaleLine(bakeStatus());
+            if (bakeReasonBelow_)
+                for (const std::string& form : bakeReasonForms(bakeStatus()))
+                {
+                    line = form;
+                    if (funkgui::text::width(funkgui::FontService::get().atlas(), form.c_str(), kWidgetSmall)
+                        <= (staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f))
+                        break;
+                }
             const float room = staleLine_ != nullptr ? staleLine_->bounds().w : 0.0f;
             while (!line.empty() && funkgui::text::width(funkgui::FontService::get().atlas(), line.c_str(), kWidgetSmall) > room)
             {
@@ -485,7 +493,9 @@ namespace tee::ui
         if (b.working())
             out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
                   : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
-                                                           : "the bake (" + bakeState(b) + ")";
+                                                           : "the bake (" + bakeState(b)
+                                                                 + (b.restartedBy.empty() ? "" : ", restarted: " + b.restartedBy + " changed")
+                                                                 + ")";
         else if (dyno_->busy())
             out = "the dyno's prediction", bake = false;
         else if (!dyno_->predictedCurrent() && dyno_->error().empty())
@@ -1650,6 +1660,8 @@ namespace tee::ui
         bakeShown_ = !bakeWords().empty();
         staleShown_ = !bakeStaleLine(bakeStatus()).empty();
         bakeReason_ = bakeWords().find("   ") != std::string::npos;
+        statusSpan_ = x - left;
+        bakeReasonBelow_ = bakeReasonBelowNow(statusSpan_);
         saidShown_ = !loadSaid_.empty();
         if (load_->verdict() < 1 && !saidShown_)
         {
@@ -1673,8 +1685,11 @@ namespace tee::ui
             // name keeping 200
             if (staleShown_ || bakeReason_)
                 statusW = std::max(statusW, std::min(420.0f, x - left - 200.0f));
-            // two lines while old tables play (the bake, then which tables), else the one line where it always was
-            bool two = staleShown_;
+            if (bakeReasonBelow_)   // on its own line: the longest field's name whole at the smallest window (the name keeps 150)
+                statusW = std::max(statusW, std::min(420.0f, x - left - 162.0f));
+            // two lines while old tables play (the bake, then which tables) or the reason is under the bake, else the one
+            // line where it always was
+            bool two = staleShown_ || bakeReasonBelow_;
             if (saidShown_)   // what a load changed: whole, in one line or two, the name keeping 170
             {
                 statusW = std::max(statusW, std::min(420.0f, x - left - 182.0f));
@@ -2206,8 +2221,16 @@ namespace tee::ui
             else if (sawRunning_ && std::isfinite(st) && !tryFirstNotes_.empty())
                 closeTryFirst();
         }
+        const std::vector<std::string> reason = bakeReasonForms(bakeStatus());
+        bakeReasonLeft_ = std::max(0.0f, bakeReasonLeft_ - std::max(0.0f, dt));
+        if (std::string is = reason.empty() ? std::string() : reason.front(); is != bakeReasonSeen_)
+        {
+            bakeReasonSeen_ = std::move(is);
+            bakeReasonLeft_ = kReasonSeconds;
+        }
         if (const std::string bake = bakeWords(); bake.empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_
-                                                  || (bake.find("   ") != std::string::npos) != bakeReason_)
+                                                  || (bake.find("   ") != std::string::npos) != bakeReason_
+                                                  || bakeReasonBelowNow(statusSpan_) != bakeReasonBelow_)
             arrange();   // a bake began or ended, its reason came or went, or old tables came into play or left: the line's room
         if (services_.loads && services_.loads() != loadsSeen_)
         {
@@ -2226,6 +2249,17 @@ namespace tee::ui
         Board::tick(dt);
         if (Board::wantsFullRate())
             dirty_ = true;
+    }
+
+    bool AppFrame::bakeReasonBelowNow(float span) const
+    {
+        const std::string whole = bakeWords();
+        if (whole.find("   ") == std::string::npos)
+            return false;
+        const float line = std::max(std::clamp(span - 420.0f, 200.0f, 300.0f), std::min(420.0f, span - 200.0f));
+        if (funkgui::text::width(funkgui::FontService::get().atlas(), whole.c_str(), kWidgetSmall) <= line)
+            return false;
+        return bakeStaleLine(bakeStatus()).empty() || bakeReasonLeft_ > 0.0f;
     }
 
     std::pair<std::string, std::string> AppFrame::loadSaidLines(float room) const

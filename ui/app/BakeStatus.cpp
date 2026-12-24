@@ -106,12 +106,23 @@ namespace tee::ui
             return {};
         // the doing first
         std::string line = capital(bakeDoing(b));
-        // then why it is where it is, a field of its own the line drops first when short of room
+        // then why it is where it is, a field of its own (the frame has it on a line of its own where this is too long)
         if (!b.restartedBy.empty())
             line += "   restarted: " + b.restartedBy + " changed";
         else if (!b.kept.empty())
             line += "   " + b.kept + " kept, unchanged by the edit";
         return line;
+    }
+
+    std::vector<std::string> bakeReasonForms(const BakeStatus& b)
+    {
+        if (b.phase == BakeStatus::Phase::failed || !b.working())
+            return {};
+        if (!b.restartedBy.empty())
+            return { "Restarted: " + b.restartedBy + " changed", capital(b.restartedBy) + " changed", capital(b.restartedBy) };
+        if (!b.kept.empty())
+            return { capital(b.kept) + " kept, unchanged by the edit", capital(b.kept) + " kept" };
+        return {};
     }
 
     std::string bakeStaleLine(const BakeStatus& b) { return capital(bakeStaleWords(b)); }
