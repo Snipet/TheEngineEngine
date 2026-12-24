@@ -1,20 +1,19 @@
-From af5d0aeb6953ae439c543d793a6447c3cb39918b Mon Sep 17 00:00:00 2001
+From cd223d26b7ea483692e9886683e54a6bff647b6f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 16:33:30 +0000
+Date: Thu, 24 Dec 2026 17:47:29 +0000
 Subject: [PATCH 1/2] exhaust: a rebuild while a size glides leaves nothing of
- the moves behind
+ the junctions' move behind
 
-A rebuild during a glide cleared each pipe and end but not the moves under way: the junctions' impedance move's target
-and step (zJTo, zJInc) and the open end's design move's (rTo, rInc) stayed in the rebuilt system, unheard (VER-G, 24
-Dec). Duct::clear clears the first two (zJ = z already landed the move), and XEnd::clear lands a design's move under
-way, its last step, which leaves nothing of it. The sound is the same to the bit.
+A rebuild during a glide cleared each pipe, and its junctions' impedance move (zJ = z, zJN = 0), but not that move's
+target and step (zJTo, zJInc), which stayed in the rebuilt system unread (VER-G, 24 Dec). Duct::clear clears them
+too. An open end's design move under way at a rebuild is in use, not left behind: it goes on as before. The sound is
+the same to the bit.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
  sim/exhaust/duct.fm | 4 +++-
- sim/exhaust/ends.fm | 5 +++++
- 2 files changed, 8 insertions(+), 1 deletion(-)
+ 1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
 index 83202682..244b7a39 100644
@@ -32,27 +31,11 @@ index 83202682..244b7a39 100644
          aJ = 0.0f;
          for (int j = 0; j < 2 * cap; ++j)
          {
-diff --git a/sim/exhaust/ends.fm b/sim/exhaust/ends.fm
-index bc56e3cc..a7597254 100644
---- a/sim/exhaust/ends.fm
-+++ b/sim/exhaust/ends.fm
-@@ -64,6 +64,11 @@ module XEnd
-     // At rest (the reference's clear: the jet's speed and its noise's filters go on as they were)
-     void clear()
-     {
-+        if (rN > 0)         // (a design's move under way lands: its last step, nothing of it left)
-+        {
-+            rN = 1;
-+            moveOn();
-+        }
-         r.clear();
-         s = 0.0f;
-         radPrev = 0.0f;
 -- 
 2.43.0
 
 
-From d84625a531225c709bdeeb60ba39f9a24147e49d Mon Sep 17 00:00:00 2001
+From 38e50744b5104dbdb6b41c71d3be1f30b528f262 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 16:33:30 +0000
 Subject: [PATCH 2/2] tests: exhaust: a rebuild while a size glides leaves
@@ -71,12 +54,12 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 
 diff --git a/tests/sim/exhaust/RebuildGlideTest.cpp b/tests/sim/exhaust/RebuildGlideTest.cpp
 new file mode 100644
-index 00000000..3ea71c0b
+index 00000000..719fddfb
 --- /dev/null
 +++ b/tests/sim/exhaust/RebuildGlideTest.cpp
 @@ -0,0 +1,65 @@
 +// tests/sim/exhaust/RebuildGlideTest.cpp: a rebuild while a size glides leaves nothing of the moves behind in the builder
-+// (sim/exhaust/duct.fm Duct::clear, ends.fm XEnd::clear). Card G.
++// (sim/exhaust/duct.fm Duct::clear). Card G.
 +#include "Rig.h"
 +#include "sim/Twin.h"
 +
@@ -89,9 +72,9 @@ index 00000000..3ea71c0b
 +using namespace tee;
 +
 +// VER-G, 24 Dec: a rebuild during a glide (first: the tail's bore 0.05 at 4 s, 0.065 at 5 s, and while it glides the
-+// muffler's length 0.5 at 5.02 s, a rebuild) left the junctions' impedance move's target and step (zJTo, zJInc) and the
-+// open end's design move's (rTo, rInc) behind in the rebuilt system, unheard: the next build cleared the pipe, not the
-+// move. Measured 24 Dec at 6 s, 588 such fields read: before the mend 2 not 0 (one pipe's zJTo and zJInc); with it 0,
++// muffler's length 0.5 at 5.02 s, a rebuild) left the junctions' impedance move's target and step (zJTo, zJInc) behind
++// in the rebuilt system, unread: the next build cleared the pipe, not the move. (The open ends' design moves are read
++// too: in this drive none is left; one under way at a rebuild is in use and goes on, as a fresh start's would.) Measured 24 Dec at 6 s, 588 such fields read: before the mend 2 not 0 (one pipe's zJTo and zJInc); with it 0,
 +// and the drive's sound the same to the bit
 +TEST_CASE("a rebuild while a size glides leaves nothing of the moves behind", "[exhaust][engine][junction][part-2]")
 +{

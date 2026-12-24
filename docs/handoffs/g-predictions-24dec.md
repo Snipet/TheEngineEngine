@@ -564,3 +564,12 @@ state the geometry cases hold to the bit; and the end's rTo/rInc mid-move are in
 left none of them; only one pipe's zJTo and zJInc). Census done before the stop (not read: the patch changes). The
 run stopped. Next: the mend reduced to Duct::clear's two lines, which clear only fields dead once zJ = z, zJN = 0.
 ```
+
+## Written 17:48:08Z: g-rebuild-glide remade (Duct::clear's two lines only), its checks predicted
+
+```
+38e50744 (cd223d26 the sim, the case as before): the geometry case that was red now green (9 assertions); the case
+0 of 588. Predicted: the whole tier every entry but host.sim.bakes; the census 306 of 306 identical to v4's sim (the
+two lines clear fields nothing reads); 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as
+v5's to the bit; the fuzz 6 of 6 and [guard] green over 04e6dd49.
+```
