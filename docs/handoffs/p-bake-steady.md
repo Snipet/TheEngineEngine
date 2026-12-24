@@ -624,6 +624,40 @@ window's form): the knock limit's first stage of first.json on the proof's five 
   landing within tolerance (C's), and the retard read over windows long enough for its sawtooth there. To be measured
   with C's window setting, on this cell first.
 
+### 3l. The proof on C's v6, with the pickup diesel's points (01:15 to 01:43, `date -u`)
+
+C's c-k2-stack-scratch-v6.patch (12b0de06…) on 2ff77d4c, in the window's form (TEE_K2_HOLD=1 TEE_BOOST_ROUNDS=-1
+TEE_KNOCK_MOST=16), with the cam bake moving both lobes. first.json on the proof's five copies, the whole chain, the
+bounds as stated before any run:
+
+| bound | v4 stack (19:38) | v6 |
+|---|---|---|
+| knock cells' spread ≤ 1 deg | 1.35 | **8.80** |
+| cam cells' spread ≤ 5 deg | 32.8 | **15.0** |
+| the 1796 rpm hold's spread ≤ 1.92 N·m | 0.89 | **5.82** (four copies 390.4 to 391.0, one 385.18) |
+
+**PROOF RED, worse than v4 on the knock and the hold.** The cells:
+- **The knock at 1786 rpm, loads 1.90 and 2.18:** one copy (+3e-6) reads 4.01 and 8.80 deg where the four others read
+  0. That is the cell the 1796 rpm hold runs on, so the hold's spread returns to 5.8 N·m. One copy's held point there
+  knocked (or held a different state, as C's turbo four at 1733 rpm does).
+- **The rest of the knock:** 2571 rpm load 1.33 (0.68 to 3.33, K1's ramp and the retard's noise); 6500 rpm load 2.18
+  (1.47 on one copy).
+- **The cam, with both lobes moved:** the flat-top hop at 2571 to 2772 rpm (45 to 60 deg) remains. 4929 and 6500 rpm
+  now read 0 to 10 deg by copy (C's mend made those rows real; their best is at the low end, so a 10 deg spread there
+  is the search between near-equal cells). C1's forms are to be measured again on this tree.
+
+**The pickup diesel's knock-bake points on v6** (seven copies; a diesel ships no knock table, so these are the bake's
+own readings, judged as points):
+- **The top step's crest is still there:** at 2014 rpm the 200 kPa step's load reads 2.75 to 3.13 atm by copy; at 2267,
+  2.89 to 2.97. v6's periodic press does not refuse a crest at the diesel's top target.
+- **The held steps do not hold the diesel:**
+  - at 2014 rpm, the held load 2.54 to 2.58 atm reads 834 to 1037 N·m by copy;
+  - at 2267 rpm, 762 to 1036;
+  - a lower held load lands 1.51 to 2.13 atm where one load is asked.
+  So at one held load the diesel's torque varies by 20 %, and the hold misses its load by up to 0.4 atm. Two states at
+  one load (a VGT's?) or a hold that settles early. With C, and N3 (tracing the diesel).
+- These are measured, not traced. For C: the turbo four's 1786 rpm copy, and the diesel's held steps.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
