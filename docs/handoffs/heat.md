@@ -335,6 +335,8 @@ and the engine cases here pass on it.
   well as from the sound.
 - **The chassis dyno:** the car stands on the rollers (`Vehicle::speedNow` is the car's), so its radiator has its own fan alone. A person
   reaches it only through the host's dyno run (`Dyno.cpp`), which holds the engine warm.
+  A real chassis cell blows air at the car's front at about the rolls' speed (card D, 24 Dec; no source looked up). When a person can meet it, that
+  mode should supply its own air from the rolls' speed (`Vehicle::vr`), as the engine dyno's cell does here. Not in this patch.
 - **The bake moves values** on both builds measured (above). So by the ruling it goes with the steady bake, not a keys-only window. The other 29 were not baked.
 - The patch was refiled at this point: the exponent's comment is its only change since the tier and the hashes above.
 
