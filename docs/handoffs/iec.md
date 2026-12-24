@@ -10,6 +10,11 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
+## The second exhaust event that keeps an engine from starting (24 Dec)
+
+The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event`**, on the way: an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
+**ONE GOLDEN MOVES, named here first: `valves.lab`.** Its picture has the event on at its own defaults (680 to 740 degrees), the case the line is for. Its geometry, lines and areas are what they were; it has 44 letters more, "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP". No other golden moves.
+
 ## State (23 Dec, 16:11 UTC)
 
 **THE ONE LISTENER IS ON THE BRANCH** (on the lead's word of 11:00; push "d5dbb5b..88031f2"): `iec-listen-first-write` `620aa9a`, `iec-listen-header` `04dad78`, `iec-listen-header-2` `11f26a3`, `iec-listen-room` `8b0b3dc`, `iec-listen-there` `88031f2`. Before the push: 477 of 477 interface cases, both listening cases green, no warning, lint ok (710). The whole tier 996 of 996 and the nightly VALVES cases 5 of 5 on the third window's baked tip `efadf1b`, without the last two. VER-G: GO, each; the lead's own break (the simulator before the pipes' glide) fails ENGINE's case.
