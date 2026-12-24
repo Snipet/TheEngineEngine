@@ -109,4 +109,9 @@ the same way, or not.
   no bake.
 - If any bakes a table, it goes with the steady bake's window.
 
-My reading is that a two-stroke has no knock-limit program in Bake.cpp, but I haven't run it.
+**Corrected (read after writing it):** I first wrote that a two-stroke has no knock-limit program. It does:
+`CalibrationBakeService::sparkWanted` (`host/src/Bake.cpp:1614`) excludes only a diesel (`fuel.kind` 1). Any
+petrol build with the table, two-strokes included, is wanted for a spark bake. So the five whole builds would get spark
+tables, and they need a bake. Whether a NEW build's first table may be baked before the steady bake (it moves no
+shipped value, it adds one) is the lead's to rule. Otherwise they wait for the steady bake's window. The bake actually
+run on a two-stroke is still to be measured (it may refuse for another reason); this is a reading.
