@@ -1,0 +1,380 @@
+From 5df5a86b93a6cbd35c0cfd990af971f44a3cc1b1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 18:10:53 +0000
+Subject: [PATCH] app: a bake begun by a new program says "restarted: the
+ simulator changed"; the QUALITY mark goes
+
+The lead's ruling of 24 Dec, the words settled with C: with c-economy-keys
+a table's keys do not hold the engine's rate, so a QUALITY change bakes
+nothing, and a mark naming QUALITY would name a bake that never happens.
+LateBake's mark is now a service made for any program after the first (a
+compile of sim/ played anew; a QUALITY change, whose tables stay
+current): while that bake works its status carries restartedBy "the
+simulator" ("restarted: the simulator changed", one form for every
+reason); it clears when that bake ends, or at once when there is none.
+
+The case (QualityBakeTest, renamed): the mild six; (i) ECONOMY at 1100:
+five seconds of frames with no words, the build's hash and
+knockLimitAuto unmoved; (ii) an edit at ECONOMY (its bake prepares the
+full-rate program first): never "the simulator", on the line or in
+waitingOn(); (iii) a sim/ copy with one comment line, compiled with the
+playing options and played by host().reload: its bake says it on the
+line under the bake at 1100 and in waitingOn() in every phase; an edit's
+bake after it names no simulator. 80 s. The mark never set, or set for
+QUALITY alone (v4's rule), fails :234, :235, :236, :238; never cleared,
+:197 and :248.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/FrameSources.cpp                |  15 +-
+ app/FrameSources.h                  |  15 +-
+ tests/shell/app/QualityBakeTest.cpp | 210 ++++++++++++++++------------
+ 3 files changed, 138 insertions(+), 102 deletions(-)
+
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index d9303ee..5fa60e3 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -77,10 +77,9 @@ namespace tee::app
+                 options.cacheDirectory = cache_;
+                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
+                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
+-                // a program made for another QUALITY than the last service's: its bake is QUALITY's (a new program of
+-                // the same quality, a compile of sim/, is not)
+-                byQuality_ = made_ != nullptr && madeQuality_ >= 0 && player_.quality() != madeQuality_;
+-                madeQuality_ = player_.quality();
++                // a program after the first (a compile of sim/ played anew; a QUALITY change, which with the keys of
++                // c-economy-keys bakes nothing): a bake it begins is the program's, not an edit's
++                byNewProgram_ = made_ != nullptr;
+                 inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
+                     if (wrote)
+                         wrote(before, after);
+@@ -97,11 +96,11 @@ namespace tee::app
+         }
+         if (inner_)
+             inner_->tick();
+-        if (byQuality_ && inner_)
++        if (byNewProgram_ && inner_)
+         {
+             const ui::BakeStatus::Phase p = inner_->status().phase;
+             if (p == ui::BakeStatus::Phase::baked || p == ui::BakeStatus::Phase::checked || p == ui::BakeStatus::Phase::failed)
+-                byQuality_ = false;   // QUALITY's bake is done: a later one is an edit's, and says so itself
++                byNewProgram_ = false;   // the new program's bake is done (or there was none): a later one is an edit's
+         }
+     }
+ 
+@@ -115,8 +114,8 @@ namespace tee::app
+         if (!inner_)
+             return ui::bakeStatusOf(std::string("waiting to bake"));
+         ui::BakeStatus b = inner_->status();
+-        if (byQuality_ && b.working() && b.restartedBy.empty())
+-            b.restartedBy = "QUALITY";
++        if (byNewProgram_ && b.working() && b.restartedBy.empty())
++            b.restartedBy = "the simulator";
+         return b;
+     }
+ 
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 3b8dd2c..2f7e6a0 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -109,8 +109,8 @@ namespace tee::app
+         ~LateBake();
+         void tick();
+         std::string state() const;
+-        // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a change
+-        // of QUALITY says so: restartedBy "QUALITY" ("restarted: QUALITY changed"), while it works.
++        // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a new
++        // program says so: restartedBy "the simulator" ("restarted: the simulator changed"), while it works.
+         ui::BakeStatus status() const;
+         std::vector<std::vector<bool>> stillKnocking() const;
+         // Told of the bake's own writes into the build (ServiceBake::wrote), whichever program's bake made them.
+@@ -123,11 +123,12 @@ namespace tee::app
+         std::shared_ptr<Sim> made_;
+         const ui::ServiceDyno* yieldedTo_ = nullptr;
+         std::unique_ptr<ui::ServiceBake> inner_;
+-        // The bake begun by a change of QUALITY (the lead's 06:30 ruling, (2)(b)): the quality the service was made for,
+-        // and whether this one was made because it changed. While that bake works its status names QUALITY as the reason
+-        // (restartedBy); once it ends (baked, checked or failed) a later bake names its own.
+-        int madeQuality_ = -1;
+-        bool byQuality_ = false;
++        // The bake begun by a new program (the lead's ruling of 24 Dec on ECONOMY, (2)(b), its words settled with C): a
++        // service made for any program after the first. While that service's bake works its status names the simulator as
++        // the reason (restartedBy); once it ends (baked, checked or failed), or when there was none to make, a later bake
++        // names its own. A change of QUALITY makes a new program, but with c-economy-keys its tables stay current: no bake,
++        // so no words.
++        bool byNewProgram_ = false;
+     };
+ 
+     // Ticks `dyno` (this machine's time) until a predicted curve is in, it reports an error, or `seconds` pass. True:
+diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
+index 5d3360c..79c938d 100644
+--- a/tests/shell/app/QualityBakeTest.cpp
++++ b/tests/shell/app/QualityBakeTest.cpp
+@@ -1,10 +1,13 @@
+-// tests/shell/app/QualityBakeTest.cpp: a bake begun by a change of QUALITY says so (the lead's 06:30 ruling on ECONOMY,
+-// (2)(b); docs/handoffs/b-economy-rebake.md). The application's own panel (app::makePanel), its LateBake, the real
+-// service: a build whose bake is the spark map alone (the mild six, seconds), opened; its bake at launch names no
+-// QUALITY; ECONOMY asked: while that bake works the words say "restarted: QUALITY changed", and the window says it
+-// where a person reads it: at 1100 wide on the line under the bake (FP's fp-reason-line: no room beside the count), at
+-// 1400 on the bake's own line, and in what the assistant is given (AppFrame::waitingOn); once it ends, an edit's bake
+-// names its own field, not QUALITY.
++// tests/shell/app/QualityBakeTest.cpp: what a bake begun by a new program says (the lead's ruling of 24 Dec on ECONOMY,
++// (2)(b), its words settled with C; docs/handoffs/b-economy-rebake.md), over c-economy-keys (a table's keys do not
++// hold the engine's rate). The application's own panel (app::makePanel), its LateBake, the real service, the mild six
++// (its bake the spark map alone: seconds):
++//   (i)   a change of QUALITY bakes nothing: no words, the tables neither set aside nor written;
++//   (ii)  an edit at ECONOMY (its bake prepares the full-rate program first: C's `preparing`, FP's words) never names
++//         the simulator;
++//   (iii) a program compiled anew from a changed sim/ (as a developer's reload plays it): its bake says "restarted: the
++//         simulator changed", at 1100 wide on the line under the bake, and in what the assistant is given (waitingOn)
++//         in every phase; and once it ends an edit's bake names no simulator.
+ #include "Engine.h"
+ #include "Offline.h"
+ #include "Options.h"
+@@ -13,6 +16,7 @@
+ #include "player/SimAdapter.h"
+ #include "app/AppFrame.h"
+ #include "tee/Build.h"
++#include "tee/Sim.h"
+ #include "tee/SimHost.h"
+ 
+ #include <funkgui/a11y/A11yItem.h>
+@@ -23,6 +27,7 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <filesystem>
++#include <fstream>
+ #include <functional>
+ #include <memory>
+ #include <string>
+@@ -35,7 +40,7 @@ namespace
+ {
+     using Clock = std::chrono::steady_clock;
+ 
+-    constexpr const char* kQuality = "restarted: QUALITY changed";
++    constexpr const char* kSimulator = "restarted: the simulator changed";
+ 
+     struct Rig
+     {
+@@ -105,18 +110,39 @@ namespace
+         int where = 0;
+         for (const funkgui::A11yItem& it : host.accessibility())
+         {
+-            if (!it.visible || !has(it.value, "estarted: QUALITY changed"))
++            if (!it.visible || !has(it.value, "estarted: the simulator changed"))
+                 continue;
+-            if (it.value.rfind("Restarted: QUALITY changed", 0) == 0)
++            if (it.value.rfind("Restarted: the simulator changed", 0) == 0)
+                 where = std::max(where, 2);
+             else if (it.value.rfind("Bak", 0) == 0)
+                 where = std::max(where, 1);
+         }
+         return where;
+     }
++
++    // A copy of sim/ with one comment line added to engine.fm: the same engine, another program's sources (its keys
++    // move, so a bake is due), compiled as the playing one is (its options: the quality's rate define with them).
++    std::shared_ptr<Sim> changedProgram(const Sim& playing, std::string& errors)
++    {
++        namespace fs = std::filesystem;
++        const fs::path copy = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "sim-changed";
++        std::error_code ec;
++        fs::remove_all(copy, ec);
++        fs::copy(fs::path(TEE_SOURCE_SIM_DIR), copy, fs::copy_options::recursive, ec);
++        if (ec)
++        {
++            errors = "copy: " + ec.message();
++            return nullptr;
++        }
++        {
++            std::ofstream f(copy / "engine.fm", std::ios::app | std::ios::binary);
++            f << "\n// a developer's edit (QualityBakeTest): no value moved\n";
++        }
++        return Sim::compile(copy, playing.options(), errors);
++    }
+ }
+ 
+-TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a later edit's bake names its own field",
++TEST_CASE("app: a QUALITY change bakes nothing; a new program's bake says the simulator changed; an edit's never does",
+           "[app][bake][quality]")
+ {
+     Rig rig;
+@@ -127,87 +153,97 @@ TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a la
+     const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
+     REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
+     INFO(error);
++    Build& b = rig.shown.document->build();
+ 
+-    // (1) its bake at launch (the spark map alone: seconds): no QUALITY in its words
+-    bool sawQuality = false;
+-    REQUIRE(rig.settled(120.0, [&](const std::string& w) {
+-        sawQuality = sawQuality || has(w, "QUALITY");
+-    }));
+-    CHECK_FALSE(sawQuality);
+-
+-    // (2) a change of QUALITY: a new program; while its bake works its words name QUALITY as the reason, and the window
+-    // and the assistant say it. (The new service is made on the first frame after the switch: the words wait for it,
+-    // then for the bake to end.) ECONOMY at 1100 wide, the smallest: on a line of its own; FULL again at 1400: on the
+-    // bake's own line.
+-    const auto switchTo = [&](int quality, int width, int wantWhere) {
+-        INFO("quality " << quality << " at " << width << " wide");
+-        rig.host->resize(width, 760);
+-        rig.host->tick(2);
+-        rig.engine.sim->requestQuality(quality);
+-        REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
+-        REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
+-        std::string first;
+-        bool working = false, said = false, baked = false, rested = false, assistantTold = true, shownThere = false,
+-             shownElsewhere = false, speaksOfEdits = false;
+-        std::string notTold, editWords;
+-        const auto watch = [&](const std::string& w) {
+-            if (w.empty())
+-                return;
+-            working = true;
+-            if (first.empty())
+-                first = w;
+-            said = said || has(w, kQuality);
+-            if (has(w, kQuality))
+-            {
+-                // the assistant is told it in every phase (FP's waitingOn, fp-rest-words: "the rest before the bake
+-                // begins (restarted: QUALITY changed)", "the bake (baking ..., restarted: QUALITY changed)", "the bake's
+-                // tables being taken in (restarted: QUALITY changed)"); and no phase speaks of edits nobody made
+-                const std::string told = rig.frame()->waitingOn();
+-                const bool doing = w.rfind("Baking", 0) == 0 || w.rfind("Checking", 0) == 0;
+-                (doing ? baked : rested) = true;
+-                if (!has(told, kQuality))
+-                {
+-                    assistantTold = false;
+-                    notTold = told;
+-                }
+-                if (has(w, "edit") || has(told, "edit"))
+-                {
+-                    speaksOfEdits = true;
+-                    editWords = w + " | " + told;
+-                }
+-                const int where = reasonShown(*rig.host);
+-                shownThere = shownThere || where == wantWhere;
+-                shownElsewhere = shownElsewhere || (where != 0 && where != wantWhere);
+-            }
+-        };
+-        REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
+-        REQUIRE(rig.settled(600.0, watch));
+-        INFO("the first words of the bake: " << first);
+-        INFO("waitingOn without it: " << notTold);
+-        INFO("words of edits: " << editWords);
+-        CHECK(working);
+-        CHECK(said);
+-        CHECK(baked);
+-        CHECK(rested);
+-        CHECK(assistantTold);
+-        CHECK_FALSE(speaksOfEdits);
+-        CHECK(shownThere);
+-        CHECK_FALSE(shownElsewhere);
++    // its bake at launch (the spark map alone: seconds): no simulator in its words
++    bool sawSimulator = false;
++    const auto noSimulator = [&](const std::string& w) { sawSimulator = sawSimulator || has(w, "simulator"); };
++    REQUIRE(rig.settled(120.0, noSimulator));
++    CHECK_FALSE(sawSimulator);
++
++    // (i) ECONOMY: a new program, its tables current by their keys: no bake, no words, nothing set aside or written
++    rig.host->resize(1100, 760);
++    rig.host->tick(2);
++    const std::uint64_t hashBefore = b.hash();
++    const double autoBefore = b.get("ecu.maps.knockLimitAuto");
++    rig.engine.sim->requestQuality(1);
++    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    std::string anyWords;
++    const auto watchQuiet = [&](const std::string& w) {
++        if (!w.empty() && anyWords.empty())
++            anyWords = w;
+     };
+-    switchTo(1, 1100, 2);
+-    switchTo(0, 1400, 1);
+-
+-    // (3) after it, an edit's bake never names QUALITY
+-    Build& b = rig.shown.document->build();
++    rig.until([] { return false; }, 5.0, watchQuiet);   // five seconds of frames on the new program
++    INFO("the words after the QUALITY change: " << anyWords);
++    CHECK(anyWords.empty());
++    CHECK(b.hash() == hashBefore);
++    CHECK(b.get("ecu.maps.knockLimitAuto") == autoBefore);
++
++    // (ii) an edit at ECONOMY: its bake (the full-rate program prepared first) never names the simulator
++    sawSimulator = false;
+     const double was = b.get("spec.engine.compression");
+     REQUIRE(b.set("spec.engine.compression", was + 0.5));
+-    bool sawEdit = false, sawQualityAfter = false;
+-    const auto after = [&](const std::string& w) {
++    bool sawEdit = false;
++    const auto edit = [&](const std::string& w) {
+         sawEdit = sawEdit || !w.empty();
+-        sawQualityAfter = sawQualityAfter || has(w, "QUALITY");
++        noSimulator(w);
++        if (!w.empty())
++            noSimulator(rig.frame()->waitingOn());
++    };
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
++    REQUIRE(rig.settled(600.0, edit));
++    CHECK(sawEdit);
++    CHECK_FALSE(sawSimulator);
++
++    // (iii) a program compiled anew from a changed sim/, played as a developer's reload plays it: its bake names the
++    // simulator, on the line under the bake at 1100 wide, and to the assistant in every phase
++    std::string errors;
++    const std::shared_ptr<Sim> next = changedProgram(*rig.engine.sim->host().sim(), errors);
++    INFO(errors);
++    REQUIRE(next != nullptr);
++    REQUIRE(rig.engine.sim->host().reload(next, errors));
++    bool working = false, said = false, baked = false, rested = false, assistantTold = true, shownThere = false,
++         shownElsewhere = false;
++    std::string first, notTold;
++    const auto watch = [&](const std::string& w) {
++        if (w.empty())
++            return;
++        working = true;
++        if (first.empty())
++            first = w;
++        if (!has(w, kSimulator))
++            return;
++        said = true;
++        const std::string told = rig.frame()->waitingOn();
++        ((w.rfind("Baking", 0) == 0 || w.rfind("Checking", 0) == 0) ? baked : rested) = true;
++        if (!has(told, kSimulator))
++        {
++            assistantTold = false;
++            notTold = told;
++        }
++        const int where = reasonShown(*rig.host);
++        shownThere = shownThere || where == 2;
++        shownElsewhere = shownElsewhere || where == 1;
+     };
+-    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, after) >= 0.0);
+-    REQUIRE(rig.settled(600.0, after));
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
++    REQUIRE(rig.settled(600.0, watch));
++    INFO("the first words of the new program's bake: " << first);
++    INFO("waitingOn without it: " << notTold);
++    CHECK(working);
++    CHECK(said);
++    CHECK(baked);
++    CHECK(rested);
++    CHECK(assistantTold);
++    CHECK(shownThere);
++    CHECK_FALSE(shownElsewhere);
++
++    // and once it has ended, an edit's bake names no simulator
++    sawSimulator = false;
++    sawEdit = false;
++    REQUIRE(b.set("spec.engine.compression", was));
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
++    REQUIRE(rig.settled(600.0, edit));
+     CHECK(sawEdit);
+-    CHECK_FALSE(sawQualityAfter);
++    CHECK_FALSE(sawSimulator);
+ }
+-- 
+2.43.0
+

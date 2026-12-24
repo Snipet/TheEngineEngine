@@ -583,3 +583,40 @@ g-rebuild-glide over v6 (e407db1e): the whole tier every entry but host.sim.bake
 v3's sim and 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; its own case 0 of
 588; over 04e6dd49 the six fuzz entries 6 of 6 and [guard] green.
 ```
+
+## Written 18:15:04Z: g-rebuild-glide over v6 (e407db1e): its tier, as read: A RED (the case's own)
+
+```
+The whole tier 1051 of 1053: host.sim.bakes, and exhaust.engine-2: MISS. The red is the glide patch's own case: on
+v6's tree, at 6 s, ends[0] is still in a design move (its rTo and rInc in use: 14 fields), and the case counted
+fields in use as left behind. What is "left behind" is a move's target and step once its count says it has ended
+(zJN 0, rN 0). The case is mended to that (tests only); the run stopped; the patch's checks run again on it.
+```
+
+## Written 18:18:55Z: g-rebuild-glide remade (both halves, fd0da2f7), its checks predicted
+
+```
+On a7911196 with Duct::clear's half and XNet::open's: the whole tier every entry but host.sim.bakes (exhaust.engine-2
+green); the census 306 of 306 identical to v6's sim (v3's: nothing reads a move's target or step once its count is 0),
+302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```
+
+## Written 18:22:40Z: form 3's code (the new system run ahead, then crossed over), predicted before any code
+
+```
+Drive: X's (first at a warm idle on the bench, exhaust.crossD 0.05 written at 4 s; a one-sided build: the signature
+changes, nothing new is built). Run-ahead 50 ms, crossover 12 ms. Predicted against today's rebuild:
+- the front: the sharpest corner from the write to 0.5 s after, over the same start left alone: today 32; form 3
+  under 3 (the front passes while the new system is silent);
+- the hole: the least rms over 5 ms windows in the 0.1 s after the write, over the same windows left alone: today
+  about 0.04; form 3 at least 0.7 (the old system heard throughout);
+- X's window (the excess over its firing periods at the tailpipe, over copies): today 8.32 against 1.95; form 3
+  under 1.95 (X to read it: I cannot run X's judge);
+- the books: over the crossover the mass into each system from the ports equal to 1e-6 of it (the same qe into both);
+- finish then next: edits 30 ms apart, five of them: never more than two systems; the heard switches each after a
+  full run-ahead; the last edit's description heard at the end;
+- the peek: during the run-ahead no rotor state and no houseSeen moved by the shadow (a turbo build: the rotor's
+  speed the same to the bit with the shadow's calls on as off).
+At rest and in every drive without such an edit: the same to the bit (the census 306 of 306 against the tree under).
+```
