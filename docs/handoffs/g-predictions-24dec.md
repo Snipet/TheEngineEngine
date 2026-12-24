@@ -1094,3 +1094,16 @@ Read (20:57Z), g-rebuild-pack's whole checks on 4d60614d:
   parts, exhausts/dual-x-resonated-valved, exhausts/glasspack-straight-through,
   parts/exhausts/h-pipe-dual and stock-quiet, and combo x024 and turbo-v8-dual-all.
 NOT FOR READING. Next: which commit (commit 1's sim hashed alone), then why.
+
+Read (21:03Z): commit 1's sim alone against glide v4 moves 1 (parts/exhausts/stock-quiet).
+Commit 2 moves the other 27.
+By reading: shape() runs each control step and builds side by side. On two-sided and
+crossover builds one side's main pipe can be the other side's muffler inlet. Commit 2's
+back(500, 0) at each side's main pipe then zeroes, in the later side's pass, the
+scattering the earlier side's inlet call set. Commit 2 as filed is WRONG for those
+builds. Withdrawn as filed.
+The mend, before the run: each side's main pipe given back(500, 0) BEFORE the side loop,
+once a pass (two pipes); the inlets' calls after it set theirs. Predictions:
+(1) the census: the same bits as commit 1 alone (305 of 306 against glide v4, only
+    stock-quiet moved);
+(2) the 34-switch case green, the resonator's three flags equal.
