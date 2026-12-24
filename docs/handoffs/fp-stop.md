@@ -76,6 +76,19 @@ Run: `ui.frames.checked`, `shell.app.entries`, GARAGE's 14 cases green; with the
 
 **The whole default tier: 1099 of 1099 (1380 s). `asan`: 494 of 494.** MEASURED, Linux, ended 09:27 UTC, on all 26 patches through this one, C's restart policy among them (my local 4993af8). Not run: nightly, tsan, macOS, Windows, and A's `a-fault-stop-bound`, which comes over it.
 
+## 8. FILED for after the landing: `patches/fp-followup.patch`, sha256 `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f`, over `fp-draw-checked`
+
+Not needed for the round. The reviewers' LOWs, each now with a case that is red with its break (seven of seven, MEASURED):
+
+- **The bake's count keeps its total at 1100** (VER-E): "Baking the spark map again 22 of" is "Baking spark map again 22 of 64" there; shorter still, "Baking 22 of 64". The one change to the program (`ui/`).
+- The bake's reason has the second line for its six seconds; an engine's stop goes before a load's sentence, which comes back after it; the stop's words go with the stop, not a moment later (VER-E).
+- Save does not ask of a part's cut values (m12), nor of a file written while the chooser was open (m14), nor of a build loaded by other hands (m21) (VER-S).
+
+Left without a case, and why: **m17** is caught already. **m19** (the assistant gives every load's lines): `load_build` loads whole builds only, and a whole load leaves no earlier one's lines, so the check has nothing to stop today (READ). **`engineSaid` said for any stop** (VER-E): see the next line.
+A knock-limit table malformed in the file, written over by a bake, loses its line and Save does not ask: the table is a bake's own product, and the bake has just made a good one (JUDGEMENT: leave it).
+
+**OPEN, a hole and not only a case:** a true stop that is not the restart policy's ("...; a fresh instance failed too") is not in `engineSaid`, so at 1100, where the status line is not laid out, the frame does not say it (READ). It is rare: the program fails and cannot be made again. Its words cannot end "press start". B's "the engine is not starting" has the same place, so the two belong together.
+
 ## Card A's read of the assistant's side (24 Dec, on fp-fault-stop.patch 3daab93a over c-restart-policy bcfc9ebd)
 
 **Verdict: GO on (1), (2) and the no-op half of (4); NOT GO on (3) as written: the bound is said once and not held.**

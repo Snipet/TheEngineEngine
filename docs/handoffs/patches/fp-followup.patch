@@ -1,0 +1,219 @@
+From 740ee0a3dc9a4940d61bf4c3ad4238c159f4d03f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:40:03 +0000
+Subject: [PATCH] ui, tests: the bake's count keeps its total at 1100; cases
+ for what no case caught
+
+"Baking the spark map again 22 of" at the smallest window lost its total: a shorter form of the doing now, the count whole.
+Cases, each red with its break: a save does not ask of a part's cut values, of a file written while the chooser was open,
+nor of a build loaded by other hands; the stop's words before a load's, and gone with the stop; the reason's six seconds.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/shell/BuildFilesTest.cpp    | 23 +++++++++++++++++++++
+ tests/shell/app/FaultStopTest.cpp | 19 +++++++++++++++++-
+ tests/ui/views/FrameTests.cpp     | 33 +++++++++++++++++++++++++++++--
+ ui/app/AppFrame.cpp               |  4 ++++
+ ui/app/BakeStatus.cpp             | 14 +++++++++++++
+ ui/app/BakeStatus.h               |  3 +++
+ 6 files changed, 93 insertions(+), 3 deletions(-)
+
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index 2b4af71..dc5000f 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -395,6 +395,29 @@ TEST_CASE("shell: a file whose value was cut on opening: asked of until it is wr
+     doc.makeNew();
+     CHECK(doc.cutIn(dir / "Over.json").empty());
+     CHECK(doc.cutIn(taken, dir / "Over.json").size() == 1);
++
++    // written while the chooser was open: what was cut then is not in the file any more (VER-S)
++    open();
++    const files::BuildFile::Taken late = doc.take();
++    REQUIRE(doc.cutIn(late, dir / "Over.json").size() == 1);
++    REQUIRE(doc.save(error));
++    CHECK(doc.cutIn(late, dir / "Over.json").empty());
++
++    // a part loaded into an open build: what was cut is the part's file's, not the build's own (VER-S)
++    REQUIRE(doc.saveAs(dir / "Fine.json", BuildPart::Whole, error));
++    writeCut(build, dir / "Over.json");
++    REQUIRE(doc.open(dir / "Fine.json", BuildPart::Whole, warnings, error));
++    REQUIRE(doc.open(dir / "Over.json", BuildPart::Engine, warnings, error));
++    REQUIRE(build.get("engine.idleTrim") == 800.0);
++    REQUIRE_FALSE(build.loadNotes().empty());
++    CHECK(doc.file() == dir / "Fine.json");
++    CHECK(doc.cutIn(doc.file()).empty());
++
++    // a whole build loaded by other hands: its lines are not of the file this document has (VER-S)
++    REQUIRE(doc.open(dir / "Fine.json", BuildPart::Whole, warnings, error));
++    REQUIRE(build.loadFile(dir / "Over.json", BuildPart::Whole, warnings, error));
++    REQUIRE(build.get("engine.idleTrim") == 800.0);
++    CHECK(doc.cutIn(doc.file()).empty());
+ }
+ 
+ TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+index 3e67c37..d66126d 100644
+--- a/tests/shell/app/FaultStopTest.cpp
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -150,6 +150,15 @@ namespace
+             return {};
+         }
+ 
++        // any of the stop's words, whatever the host says now
++        bool saysStopped() const
++        {
++            for (const funkgui::A11yItem& it : host->accessibility())
++                if (it.bounds.h > 0.0f && it.bounds.y < 48.0f && it.title.find("press start") != std::string::npos)
++                    return true;
++            return false;
++        }
++
+         assistant::Result call(const std::string& tool, const nlohmann::json& args)
+         {
+             assistant::Session* s = shown.assistant;
+@@ -229,7 +238,15 @@ TEST_CASE("app: an engine its faults stopped: said on the screen, started by STA
+     trim(0.0);
+     rig.run(0.5);
+     CHECK(stopped());
+-    rig.holdStart(2.0);
++    CHECK(rig.saysStopped());
++    const funkgui::Rect start = rig.startButton();   // (its words go with the stop, not a moment later: VER-E)
++    rig.host->moveTo(start.centreX(), start.centreY());
++    rig.host->press(start.centreX(), start.centreY());
++    REQUIRE(rig.runUntil(2.0, [&] { return !stopped(); }));
++    rig.run(3.0 / 60.0);
++    CHECK_FALSE(rig.saysStopped());
++    rig.run(2.0);
++    rig.host->release();
+     REQUIRE(rig.runUntil(6.0, [&] { return rig.controls->engineState() == "running"; }));
+     rig.run(2.0);
+     CHECK(rig.controls->engineState() == "running");
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 946817e..c96d5e4 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -39,7 +39,7 @@ namespace
+         bool cold = false;      // FrameServices::coldStart (the settings' ENGINE START)
+         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
+         std::uint64_t loads = 0;    // FrameServices::loads and loadSaid
+-        std::vector<std::string> loadSaid;
++        std::vector<std::string> loadSaid, engineSaid;   // (and engineSaid)
+         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
+         bool bakeServed = false;
+         bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
+@@ -103,6 +103,7 @@ namespace
+             s.sparkMap = [this] { return spark; };
+             s.loads = [this] { return loads; };
+             s.loadSaid = [this] { return loadSaid; };
++            s.engineSaid = [this] { return engineSaid; };
+             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
+             s.windowTicking = [this] { return windowTicking; };
+             s.setColdStart = [this](bool c) { cold = c; };
+@@ -477,6 +478,19 @@ namespace
+                 CHECK(said() && textOf(rig, "Load warning") == "(none)");
+                 rig.host->tick(19 * 60);
+                 CHECK_MSG(said() && textOf(rig, "Load warning") == "(none)", "nineteen seconds on");
++                // an engine that stopped goes before it (VER-E, 24 Dec), and gives the place back
++                rig.engineSaid = { "the engine stopped: press start" };
++                rig.host->tick(5);
++                const auto stop = [&] {
++                    for (const funkgui::A11yItem& it : rig.host->accessibility())
++                        if (it.visible && it.value == "the engine stopped: press start")
++                            return true;
++                    return false;
++                };
++                CHECK_MSG(stop() && !said(), "the stop, not the load");
++                rig.engineSaid.clear();
++                rig.host->tick(5);
++                CHECK_MSG(said() && !stop(), "the load again");
+                 rig.host->tick(2 * 60);
+                 CHECK_MSG(!said() && textOf(rig, "Load warning") != "(none)", "twenty-one seconds on");
+             }
+@@ -817,12 +831,27 @@ namespace
+             rig.bake = why;
+             rig.host->tick(3);
+             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
+-            rig.host->tick(static_cast<int>(6.5 * 60.0));
++            rig.host->tick(5 * 60);
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", "five seconds on: " + lines());
++            rig.host->tick(static_cast<int>(1.5 * 60.0));
+             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Old tables in use until baked", lines());
+             why.restartedBy = "bore";
+             rig.bake = why;
+             rig.host->tick(3);
+             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: bore changed", lines());
++            // the longest stage with no reason and no old tables: in what room there is, never the count without its total
++            // (VER-E, 24 Dec: "Baking the spark map again 22 of")
++            for (const int total : { 64, 128 })
++            {
++                rig.bake = made(B::Phase::baking, "spark map again", total == 64 ? 22 : 100, total, false, false);
++                rig.host->tick(3);
++                const std::string count = total == 64 ? " 22 of 64" : " 100 of 128";
++                CHECK_MSG(lines() == "Baking spark map again" + count || lines() == "Baking the spark map again" + count
++                              || lines() == "Baking" + count, lines());
++                std::printf("  1100: %s\n", lines().c_str());
++            }
++            rig.bake = why;
++            rig.host->tick(3);
+             // and wide enough, all on the one line, with the tables under it, as it was
+             rig.host->resize(1600, 900);
+             rig.host->tick(3);
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 479b52b..65303e9 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -212,6 +212,10 @@ namespace tee::ui
+             while (!line.empty() && !fits(line))
+             {
+                 std::size_t cut = line.rfind("   ");
++                if (cut == std::string::npos)   // (the bake's doing: a shorter form of it, its count never without the total)
++                    if (const std::vector<std::string> forms = bakeDoingForms(bakeStatus()); !forms.empty() && line == forms.front())
++                        if (const auto form = std::find_if(forms.begin(), forms.end(), fits); form != forms.end())
++                            return *form;
+                 if (cut == std::string::npos)
+                     cut = line.rfind(' ');
+                 line = cut == std::string::npos ? std::string() : line.substr(0, line.find_last_not_of(' ', cut) + 1);
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index d3f3dba..22b7d47 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -114,6 +114,20 @@ namespace tee::ui
+         return line;
+     }
+ 
++    std::vector<std::string> bakeDoingForms(const BakeStatus& b)
++    {
++        const std::string whole = capital(bakeDoing(b));
++        if (whole.empty())
++            return {};
++        std::vector<std::string> forms{ whole };
++        if (const std::size_t the = whole.find(" the "); the != std::string::npos && !countOf(b).empty())
++        {
++            forms.push_back(whole.substr(0, the) + whole.substr(the + 4));
++            forms.push_back(whole.substr(0, the) + countOf(b));
++        }
++        return forms;
++    }
++
+     std::vector<std::string> bakeReasonForms(const BakeStatus& b)
+     {
+         if (b.phase == BakeStatus::Phase::failed || !b.working())
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index 5a1231b..390f6be 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -54,6 +54,9 @@ namespace tee::ui
+     //   "Baking the cam 3 of 56   spark map kept, still current"
+     //   "Taking in the baked tables" (done, written at the next tick)
+     std::string bakeLine(const BakeStatus& b);
++    // Its doing alone, in the forms it can take where the line has less room, the longest first, each with the count and its
++    // total: "Baking the spark map again 22 of 64", "Baking spark map again 22 of 64", "Baking 22 of 64"; none when not working.
++    std::vector<std::string> bakeDoingForms(const BakeStatus& b);
+     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
+     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.
+     std::string bakeStaleLine(const BakeStatus& b);
+-- 
+2.43.0
+
