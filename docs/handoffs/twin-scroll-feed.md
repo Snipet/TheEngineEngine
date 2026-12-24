@@ -580,6 +580,21 @@ simulator reporting turb[0].bsr and eta each sample, telemetry only; the applica
   - left: the nozzle's area, unpublished, and the model's pulse.
   - The source's 350 N m at 1500 rpm stays out of reach on this model; said plainly in the owner's table.
 
+**The best honest match restated at the sourced 0.75** (02:52 UTC; part 3d's set-up; one scroll, A/R 0.45, gate
+22.3 mm). N m, from below / from above:
+
+| rpm | shipped | at 0.72 | **at 0.75** | at 0.80 (withdrawn) | source |
+|---|---|---|---|---|---|
+| 1500 | 226 / 226 | 210 / 211 | **215 / 216** (16 kPa) | 224 / 226 | 350 |
+| 1750 | 277 / 380 (two states) | 236 / 238 | **246 / 248** (29 / 30 kPa, one state) | 272 / 276 | 350 |
+| 2000 | 381 / 380 | 377 / 378 | **379 / 380** | 381 / 381 | 350 |
+| 2500 | 375 / 374 | 370 / 370 | **373 / 373** | 376 / 376 | 350 |
+
+- Time to 90 % from rest: at 2500, 5.3 s at 0.75 (shipped 4.0, 0.72 6.7). At 2000, none within 60 s (shipped 15.9).
+- **So, honestly matched, the default engine loses 5 % at 1500 and 11 % at 1750 (from below) against shipped, and the
+  upper state at 1750 is gone. It is the same from 2000 up (within 1 %). Its boost comes on between 1750 and 2000.**
+- This row replaces part 3d's best match in the owner's table.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
