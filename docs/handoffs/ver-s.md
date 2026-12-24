@@ -626,3 +626,21 @@ The thirteen that pass:
 - MEASURED: no warnings, lint ok; `shell.window.faulted` 4 of 4; headless 12 of 12; window entries 18 of 18 (one was red first on a stale binary of my own break, and passes rebuilt).
 - The whole tier on this patch alone was not run by me; it is run on the whole stack up to `fp-fault-stop`.
 - Breaks: 5, 2 caught. The one worth a case: a real stop ("a fresh instance failed too") not said to the person. The others: a bounds check's restart said as a stop (development builds only), and a stop read once and never cleared.
+
+## fp-fault-stop, fp-stop-words, b-quality-reason and n1-remake-carry (24 December, from 08:59 UTC)
+
+**`fp-fault-stop`** (3daab93a, over C's bcfc9ebd; my part: `SimAdapter`, `app/`, the assistant's engine tool and `get_status`): **GO WITH** the count of faults in place of the clock, before landing. Linux.
+
+- MEASURED, the fault: no audio block for 2.5 or 4 s after the assistant's press, the cause already put right: the answer says the faults stopped the engine again, with no new stop. At 0, 1 and 1.9 s it is right. (Found by reading; FP and A take the cure in.)
+- MEASURED, right as filed: a fault 0.2, 0.7, 1.5 and 2.2 s after the press is said within a tenth of a second; 30 random sequences, 750 looks, 196 calls, 135 stops, none wrong. Nine of nine of its entries that I ran.
+
+**`fp-stop-words`** (bf0f2de6): READ, nothing against it; the whole tier is running with it on top.
+
+**`b-quality-reason`** v2 (a632aa44) READ, nothing against it; v3 (404154db) has the same application code and a stricter case. Not run yet.
+
+**`n1-remake-carry`** (2056b02e): no verdict yet. MEASURED so far:
+
+- its cases pass on it and fail on the tip;
+- a pure remake on the dyno at 3500 rpm (`first`, the hot-vee): plenum within 1 %, loudness 0.94 to 1.11 from about 0.14 s on, where the tip ran 0.62 to 2.02; the price is a deeper quiet of some 0.1 s;
+- the sharpest corner 20 to 500 ms after a switch, against the engine's own: `first` at idle 2.0 (tip 19.0), the big block 4.7 (17.0), the roadster 1.3 (9.5), the V10 0.9 (3.4);
+- 14 breaks, 3 caught by its cases (the cylinders made new, the runners not filled, the exhaust cleared).
