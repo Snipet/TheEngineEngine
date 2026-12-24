@@ -1835,10 +1835,18 @@ namespace combo
                 v.failures.push_back({"silent", b});
             }
         }
-        // Far over budget: four times the reference's cost (the heaviest v1 build is 1.7 R: d-mechanics.md).
+        // Far over budget: eight times the reference's cost (the heaviest v1 build is 1.7 R: d-mechanics.md). R is two
+        // wall clocks, the build's and the reference's (measured once a process, at another moment), so it moves with
+        // the machine's load; the bound sits above that spread so that only a build's own cost crosses it (K, 24 Dec):
+        // random 158 reads 2.28 R quiet and 2.07 to 3.95 under a load of 5 on four cores (G's); 2.72 to 2.75 quiet and
+        // 2.08 to 2.91 under load here, and the thread's CPU clock spreads as far, 2.13 to 3.00; on CI's 19 long runs of
+        // 20 to 24 Dec, random 104 read 2.19 to 3.94 and random 158 2.21 to 2.47; X-016's corners 1 read 2.1 to 4.9
+        // against Q's quiet 2.1 to 2.4. At 4 R a loaded runner could fail a build of 2.3; at 8, only one of 4.6 or more,
+        // which is over four times on a quiet machine too. The row prints R for every build, and a build over 4 R is
+        // warned of (costWarning, Report.cpp), so one between 4 and 8 is seen each night it happens without a failure.
         const double r = costOfR();
         v.costR = r > 0.0 ? v.coreShare / r : 0.0;
-        if (v.costR > 4.0)
+        if (v.costR > 8.0)
         {
             char b[128];
             std::snprintf(b, sizeof b, "cost %.1f R", v.costR);
