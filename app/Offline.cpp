@@ -120,6 +120,19 @@ namespace tee::app
        #endif
     }
 
+    std::vector<std::string> stopForms(const std::string& reason)
+    {
+        // "stopped: the engine faulted 3 times in a row (<the last one's reason>): press start" (SimHost::stopReason)
+        if (reason.empty())
+            return {};
+        std::vector<std::string> forms = { reason };
+        const std::size_t from = reason.find(" ("), to = reason.rfind("): ");
+        if (from != std::string::npos && to != std::string::npos && from < to)
+            forms.push_back(reason.substr(0, from) + reason.substr(to + 1));
+        forms.push_back("the engine stopped: press start");
+        return forms;
+    }
+
     std::string compilingLine(double seconds)
     {
         char text[96];
@@ -259,6 +272,9 @@ namespace tee::app
             // What a load changed of its file, said the same whichever way it was loaded: by the build's own list
             frameServices.loads = [kept] { return kept->file.build().loads(); };
             frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
+            frameServices.engineSaid = [sim = engine.sim]() -> std::vector<std::string> {
+                return sim->ready() && sim->host().faultStopped() ? stopForms(sim->why()) : std::vector<std::string>();
+            };
             shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
                 const std::uint64_t loads = kept->file.build().loads();
                 return std::exchange(seen, loads) == loads ? std::string()
@@ -834,7 +850,8 @@ namespace tee::app
             shoot(o.shot);
         if (!o.wav.empty())
             wroteAll = wav.close() && wroteAll;
-        if (const std::string stopped = engine.stopped(); !stopped.empty())
+        if (const std::string stopped = engine.stopped();
+            !stopped.empty() && !(o.expectFault && stopped.rfind("stopped: the engine faulted", 0) == 0))
         {
             std::fprintf(stderr, "error: the program was stopped: %s\n", stopped.c_str());
             ++failures;

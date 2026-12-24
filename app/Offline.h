@@ -51,6 +51,9 @@ namespace tee::app
 
     // The status line while the engine's machine code is being made: "compiling the engine: 3 s".
     std::string compilingLine(double seconds);
+    // The words of an engine its faults stopped, for a line of any room: the host's own, the same without the last fault's
+    // reason, and the shortest; each ends with "press start".
+    std::vector<std::string> stopForms(const std::string& reason);
 
     // The versions, a line each: the application, FMinus and FunkGui.
     void printVersions();

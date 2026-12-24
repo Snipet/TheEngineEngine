@@ -349,7 +349,9 @@ namespace tee::player
         const bool restarted = reason.rfind("the output guard refused a block", 0) == 0
                                || (reason.rfind("stopped:", 0) != 0
                                    && (says("::process failed a bounds check") || says("::process ran past its loop budget")));
-        if (reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
+        // Its restart policy's stop is one while it lasts: a start ends it a moment before the host has taken the words away.
+        const bool started = reason.rfind("stopped: the engine faulted", 0) == 0 && !host_->faultStopped();
+        if (started || reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
             return std::string();
         return reason;
     }

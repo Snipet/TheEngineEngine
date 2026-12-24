@@ -1,0 +1,13 @@
+# Every start faults (fixtures/faulty-sim.cmake, engine.idleTrim over 700): the host stops the engine at the third fault
+# in a row. Nothing is touched for ten seconds; then START, and it stops again.
+0.10  set engine.idleTrim 750
+0.10  await sent engine.idleTrim == 750 within 2
+0.30  key return down
+0.60  key return up
+3.00  await engine.state == 0 within 8
+13.00 expect engine.state == 0
+13.00 expect rpm == 0
+13.10 key return down
+13.40 key return up
+16.00 await engine.state == 0 within 8
+16.10 end

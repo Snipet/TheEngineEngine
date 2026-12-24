@@ -502,7 +502,8 @@ namespace tee::ui
         std::string waitingOn() const;
         bool settled() const { return waitingOn().empty(); }
     private:
-        // What the last load changed of its file, said in the status line's place, over the bake's words, for this long
+        // What stopped the engine, while it does; else what the last load changed of its file, for this long: said in the
+        // status line's place, over the bake's words
         static constexpr float kSaidSeconds = 20.0f;
         std::vector<std::string> loadSaid_;   // its forms, the longest first
         float loadSaidLeft_ = 0.0f;
