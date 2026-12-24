@@ -52,7 +52,7 @@ level:
 
 The least of each lies at the top, as published. The model's delay is about half the paper's, its premixed share lower, and its fall steeper (9.2 to 3.0 bar a degree where the paper has 5.3 to 3.65).
 
-**The six diesels, warm; band in dB against each one's own timing (first four columns: full pedal):**
+**The six diesels, warm; band in dB against each one's own timing. The first four columns are at full pedal. The truck, the V8 and the mechanical one in their own 300 K air, the others in 288 K:**
 
 | build, rpm at full pedal | +3 | -3 | -6 | -9 | premixed at 0 / -3 | 0.25 pedal, -9 |
 |---|---|---|---|---|---|---|
@@ -66,7 +66,8 @@ The least of each lies at the top, as published. The model's delay is about half
 - **It falls until the share meets its floor, then stops.** On the three big boosted ones the build's own timing is already at or beside it. At 0.25 pedal every
   engine that fires gets quieter all the way, 1 dB for each 3 degrees.
 - **On the floor it creeps up,** by up to 1.3 dB, while the rise rate goes on falling. The remaining burn starts at full slope whatever the delay, and nearer the top it meets a smaller volume.
-- **Warm or cold is not the divide.** With the engine held at 288 K the three big ones behave alike: the truck's band -0.4, -0.1 and +0.1 dB. The case passed on one instant with the boost not yet up.
+- **Warm or cold is not the divide.** With the engine held at 288 K the three big ones behave alike: the truck's band -0.4, -0.1 and +0.1 dB. The case used to pass on
+  one instant some 5 s in, the boost still coming up (115 to 117 kPa against 124 settled): I take that for the reason, by inference.
 - **The air is.** The truck at full pedal, 1200 rpm:
 
 | air | premixed at 0 / -6 | meter at 0 / -6, Pa | band |
