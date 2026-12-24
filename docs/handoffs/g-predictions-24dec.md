@@ -1007,3 +1007,14 @@ So it is a transient of something carried, outside the exhaust's own slow state,
 within 2.5 s. OPEN, named so in the case. Next candidates: the charge side's slow state
 (the intake plenum, the intercooler and charge pipe's gas), and the engine's own
 loops (the ECU's).
+
+## 19:42Z the lead's reading (the engine's operating point), two looks, time-boxed
+
+Prediction, before the run, first's two (mufKind 0→2, bypass 0→1), each put equal to the
+given's at the write, read 0.5–1 s after it:
+(1) the charge side (boost.mach.v1 and v2: the charge pipe and intercooler-to-throttle
+    gas, m, u, t, p) brings them in;
+(2) the ECU's loops (ecu.one.idle: integral, slow, bypass, trim, trimInt; ecu: idleInt,
+    trimInt, gI, gTrim) brings them in;
+I expect (2), the idle's integral being the slowest loop held against a back pressure.
+Either way, then g-rebuild-pack is filed as the lead set it (19:40Z).
