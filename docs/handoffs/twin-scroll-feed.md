@@ -651,6 +651,67 @@ The model's figures are converted to the same axis on the 288 K and 1.013 bar re
 - **Not done:** no change written. The published reference conditions for Garrett's axis are a forum's account.
   Total-to-static against total-to-total is not printed on the charts.
 
+## 3h. PROPOSAL, written, not coded: the turbine's flow law as a stage (the lead's 02:58 (2); 02:59 UTC)
+
+**The order** (ruled):
+1. N3's second hand on §3g's two ratios (asked 02:59);
+2. the stage law, in the model;
+3. the feed's patch (filed);
+4. every match read again;
+5. the owner's table;
+6. the steady bake.
+No content before the model.
+
+**The form:** two nozzles in series, the stator (the volute and its throat) and the rotor's passages, with the
+housing's volume before them as today. The rotor takes its share of the expansion by the stage's reaction.
+- **The rotor's flow is taken in its own frame:** its upstream total pressure raised by the centrifugal term (the
+  rothalpy's ½ U² against the relative velocity), so that a turning wheel passes less at a low ratio than a still
+  one. That is what makes a real turbine's swallowing depend on its speed.
+- **Sources** (to be read verbatim before a line is written; named from memory here):
+  - the CMT-Valencia line of one-dimensional radial-turbine models (Serrano, Arnau, Dolz, Tiseira and others,
+    about 2008), stator and rotor as nozzles with the rotor's centrifugal term, built for zero- and one-dimensional
+    engine codes;
+  - Watson and Janota, *Turbocharging the Internal Combustion Engine*, on the turbine as a nozzle pair and its
+    reaction;
+  - Baines and Dubitsky (read): "A radial-inflow turbine with radial section blades has a reaction of about 0.5".
+- **What fixes its numbers, none of them per build:**
+  - the two areas' ratio and the centrifugal term's weight are fitted once to the published maps' SHAPE (the share
+    of the plateau at 1.2, 1.5, 2.0 and 2.5, and its rise to about 2.5 to 3, Garrett's GT2052, GT2554R and GT2860R:
+    §3g);
+  - the stator's area still comes from the build's A/R (or the match) as today;
+  - the volute's radius (today 0.6 × the wheel's diameter, unsourced) is read against Garrett's definition, the
+    centroid's radius, or absorbed by the fit and said so.
+  - No number per build that a person cannot find on a housing's data.
+
+**What the series pair alone does, computed** (isentropic, no centrifugal term, the share of its own choke flow;
+scratch arithmetic, to be checked by the fit):
+
+| | at 1.2 | 1.5 | 2.0 | 2.5 | 3.0 |
+|---|---|---|---|---|---|
+| one nozzle (today) | 77 % | 96 % | 100 % | 100 % | 100 % |
+| two in series, rotor area 1.0 of the stator's (reaction about 0.45 at 1.5) | 69 % | 90 % | 99 % | 100 % | 100 % |
+| two in series, rotor area 1.5 | 67 % | 88 % | 97 % | 100 % | 100 % |
+| published (Garrett, by eye) | 56 to 66 % | 79 to 87 % | 93 to 97 % | 98 to 100 % | |
+
+- So the pair alone gets part of the way. The rotor's centrifugal term is needed for the rest; it is its own
+  measured step in the fit.
+
+**Predictions, before any of it is built:**
+- the default engine's low end rises toward shipped's without the starved scroll: more pressure before the turbine
+  at the same flow, so more work at 1500 to 1750;
+- the time to boost from rest at 2000 falls from "not within 60 s" toward shipped's 15.9 s;
+- the top unchanged within 2 % (choked flow as today, the gate holding the target);
+- the source's 350 N m at 1500 is approached but not promised.
+
+**What it touches beyond the turbo four:**
+- **The VGT diesels:** their vanes ARE the stator, so the vanes' area becomes the stator's in the pair. Their
+  back-pressure loop (N3's 0.9 s hunt) and the 2.0 diesel's surge at 2014 (the start-chosen states) are read again
+  on it.
+- **Every turbo build:** the census before any content: the boost's threshold, the time to boost from rest, the
+  peak and the base, before and after, against its source where there is one.
+- **Identities:** every build without a turbo bit-identical (by hash, as §3e's).
+- **The bake:** every turbo build's baked tables move. The steady bake comes after.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
