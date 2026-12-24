@@ -1160,6 +1160,73 @@ sha256 **010529dcca4e67c78bff0e9e836df79fcbe488420b007af689000628c12cc2e6**, pat
 - **The feed's patch (903f29a4) and the stage law conflict in one hunk** (the scrolls' split). The refile of the feed
   comes after the law, rebased on it; the sims used here (sp/simB5M) carry that hand-merge.
 
+## 3n. P's COLUMN: the time to within 2 % of the settled level, on the mended law, the settles pressed and not (06:24 UTC; the lead's 04:06 and 04:37)
+
+**Set-up:** P's thirteen cells (p-bake-steady.md §3t). Each is held 400 s at full pedal from a warm start (the
+application's), on shipped sim/ and on the mended stage law (3401599e), with the heat settles pressed at 3 and 5 s and
+without, so 52 runs.
+- The probe (local, not filed: scratchpad hunt/n2phi8.patch) writes 1 s means of the boost, the torque, the turbine's
+  inlet temperature, the shaft and the exhaust's walls over the whole hold.
+- "Settled" is the mean over 380 to 400 s. The time is when every later 1 s mean stays within 2 % of it. A second
+  column takes 10 s means, for cells whose 1 s means wander.
+- Predictions first (scratchpad slow/pred.txt, 05:07, re-stated 05:52).
+
+| cell | shipped, not pressed | **stage law, not pressed** | shipped, pressed | **stage law, pressed** | the climb (torque, N m: 14-24 s → settled; wall K: 20 s → settled), stage law not pressed |
+|---|---|---|---|---|---|
+| turbo four 1786 | 205 s (208) | **47 s (49)** | 49 s (55) | **10 s (17)** | 288 → 379 at 120 kPa; 470 → 833 K (shipped: 249 → 381) |
+| three-cylinder 2486 | 181 s (177) | **72 s (76)** | 9 s (16) | **8 s (15)** | 139 → 175 at 100 kPa; 486 → 854 K (shipped: 125 → 145 at 55 kPa) |
+| hot vee 1786 | 91 s (94) | **133 s (135)** | 7 s (14) | **8 s (15)** | 413 → 446 at 29 kPa; 438 → 748 K |
+| hot vee 2571 | 229 s (15) | **326 s (14)** | 22 s (26) | **23 s (26)** | 648 → 647 at 111 kPa: 1 s means wander about 2 % |
+| flat-plane 1958 | 56 s (61) | **72 s (76)** | 7 s (14) | **7 s (14)** | 338 → 351 at 17 kPa; 450 → 726 K |
+| inline five 2000 | 71 s (66) | **77 s (76)** | 6 s (13) | **6 s (13)** | 201 → 210 at 16 kPa; 444 → 725 K |
+| kei 2500 | 71 s (74) | **79 s (77)** | 5 s (12) | **6 s (13)** | 64 → 67 at 21 kPa; 434 → 719 K |
+| V6 1673 | 48 s (49) | **71 s (74)** | 6 s (13) | **6 s (14)** | 413 → 430 at 27 kPa; 449 → 750 K |
+| V6 2343 | 20 s (20) | **15 s (19)** | 15 s (21) | **15 s (19)** | 629 → 620 at 100 kPa |
+| three-cylinder 1743 | 29 s (17) | **40 s (41)** | 5 s (12) | **5 s (12)** | 105 → 108 at 17 kPa |
+| boxer 1816 | 7 s (13) | **7 s (14)** | 5 s (12) | **6 s (12)** | 183 → 185 at 8 kPa |
+| straight-six 1833 | 400 s (349) | **>400 s (371)** | >400 s (323) | **386 s (344)** | 449 → 527 at 92 kPa, still moving at 400 s |
+| straight-six 2623 | 369 s (25) | **399 s (28)** | 392 s (34) | **395 s (305)** | 532 → 521 at 100 kPa, 1 s means wander |
+
+(Times on 1 s means; on 10 s means in brackets.)
+
+**What it answers (the lead's question: is a climb of minutes itself right?):**
+- **The minutes are the exhaust's walls warming.** In every slow cell the wall goes from about 430 to 480 K at 20 s
+  to 690 to 920 K by the end. With the walls' heat settled (pressed), every cell but the straight-six is within 2 %
+  in 5 to 23 s, on either law. C's measure (most of such a climb is the walls) holds for all eleven, on the mended law
+  too.
+- **The size of the climb is the turbine's, not the walls'.** Where the shaft is clear of its threshold the walls are
+  worth 2 to 8 %, the few per cent the lead expected (the hot vee 1786 +8 %, the flat-plane +4 %, the five +4 %, the
+  kei +5 %, the V6 +4 %). Where the shaft sits on a knife edge the walls' slow heat tips it across: shipped's turbo four
+  at 1786 (+53 %, the starved twin scroll's upper state) and the three-cylinder at 2486 (+16 %, short of its target).
+- **On the mended law the two large ones shrink:**
+  - the turbo four at 1786 settles in 47 s (205 shipped), and in 10 s pressed (49 shipped);
+  - the three-cylinder at 2486 reaches its 100 kPa target in 72 s (shipped never does: 55 kPa), 8 s pressed.
+- **Is a minute right?** A real exhaust manifold taken from light load to full load heats over a minute or two; a
+  few per cent of torque riding on it is real. A 50 % climb over minutes is not: that was a shaft on a knife edge.
+  On the mended law the largest climbs are the turbo four's at 1786 (+32 %, in 47 s) and the three-cylinder's at 2486
+  (+26 %, in 72 s), both rising to their targets with the walls; pressed, both are seconds. So the wall is all of the
+  minutes, and the knife edge is most of the size.
+- **Still minutes, pressed, on the mended law: only the straight-six** (1833: 386 s; 2623: 10 s means at 305 s).
+  - Its torque wanders with its walls already warm (783 to 806 K at 1833, pressed), and its boost moves 92 → 93 kPa.
+  - That is S1's lost charges (P: "the phase moving, charges missed"; s1-cam-events.md), not the turbine: with S1's
+    patch it is read again.
+- **Wanderers:** the hot vee 2571's and the six 2623's 1 s means move about ±2 % for the whole hold. Their 10 s means
+  are settled in 14 to 28 s (the six pressed on the mended law 305 s: S1 again). So the 1 s criterion overstates
+  them, and the 10 s column is the one to read there.
+
+**Against the predictions:**
+- Pressed, within 15 s on both laws: met on eleven of thirteen on 1 s means (the hot vee 2571 takes 22 to 23 s; the six
+  never), and on every cell but the six on 10 s means (12 to 26 s).
+- Not pressed, the slow cells stay slow on the mended law: met (47 to 133 s), except the three-cylinder 2486, which
+  falls from 181 to 72 s.
+- The turbo four within 60 s not pressed: met (47 s).
+- "If a cell still takes minutes pressed, name what moves": the six, S1's phase.
+
+**For the census and the bake:** the stage law's census figures above are read at 6 s settles from below (census.py),
+not held: they are early readings in exactly these cells. Read pressed, the same figures are within 2 % in 15 s on the
+mended law, so a census or a bake read with the walls' heat settled is honest at these cells. One not pressed is not,
+until about 80 s (and on the six, after S1's patch).
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
