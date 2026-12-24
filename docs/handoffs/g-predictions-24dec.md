@@ -1116,3 +1116,18 @@ scattering is on or not (duct.fm:492, 578).
 The mend, before the run: the flag put right without back(): backOn = 0, bComp = 0 on
 each side's main pipe before the side loop. At rest the main pipe is then as configure
 leaves it. Predictions: the census the same bits as commit 1 (306 of 306); the 34 green.
+
+Read (21:17Z–21:23Z): the flag set without back() moves the same 28 (hashes equal to
+4d60614d's). MISSED again. Dumped at rest (1 s), commit 1 against the mend:
+- straight-six-twin-turbo-30 and parts/turbos/turbo-four-20-gdi: pipe 48 (side 0's main)
+  scatters in commit 1 (backOn 1, bComp 39.88) while side 0's muffler inlet is pipe 49
+  (prevMuf[0] 49; side 1's is its main, 64). A main pipe that isn't an inlet scattering
+  at rest: a stale flag from an earlier pass, the same fault's shape, in a build made
+  from the start. The mend clears it: that move is a reason, not a fault.
+- exhausts/glasspack-straight-through and parts/exhausts/h-pipe-dual: every used pipe's
+  flags equal at rest, only the delays (the gas's heat) apart. They moved by the reset
+  touching pipes it needn't, through some path the dump doesn't show.
+The mend, before the run: a side's main pipe is reset only if it is no side's muffler
+inlet (prevMuf of a side on, without a bypass). Predictions: against commit 1, only
+builds whose non-inlet main pipe scattered move (the twin-turbo kind). glasspack and
+h-pipe-dual go back to commit 1's bits. The 34 stay green.
