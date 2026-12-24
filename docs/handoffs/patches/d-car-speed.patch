@@ -1,0 +1,997 @@
+From 327995afe10ecb4e5b15a4764466f6b95b192416 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 21:30:45 +0000
+Subject: [PATCH] vehicle: the reference's car's speed and its wheels' are
+ doubles, and the vehicle model's output: at speed a float's step outweighed a
+ sample's change
+
+The reference's car (car.model 0: 159 of the 216 whole builds, the default v8 among them) stepped its speed and its
+wheels' as floats every sample (car.fm). At 73 m/s a float's step is 7.6e-6 m/s and 1,000 N on 4,048 kg adds 2.6e-6
+in a sample, under half a step: it added nothing (FP's road case, 24 Dec). Both are doubles now; the forces stay
+float, only the sums are double, every float read narrows them, and the slip's difference is taken in double before it
+is narrowed. wW needed it too: with v alone the coasts were 0.2 and 0.1 % off, with both 0.01 %. wG (when locked the
+crank's own speed; slipping, its steps are large) and twist (a few hundredths of a radian, a step of 1e-9) are read
+and left. And vehicle.fm's double wo was stepped through a float won, so the double did no good (a lag of about a
+step, some 1 to 3 N m; VER's sweep): won, wo0 and the wheels' mean wcn are doubles there now, as the bike's already is.
+
+What a person drove (the v8 flat out from rest, the paddles up at 95 %, before and after): the same up to about
+250 km/h (100 km/h at 9.39 s; 100 to 200 in 28.29 s and 28.27; the standing kilometre 30.26 and 30.24 s); from
+250 to 260 the error is one-sided and grows (260 km/h in 101 s for 75, 270 in 167 for 86); it never passed 280. It
+settles now at 319.6 km/h (FP reckons 321).
+
+The null test: its reference is sim/ref with one stated departure (tests/sim/ref-car-speed.patch: the same mend in
+the original's car.fm and its three reads in engine.fm), built in the build tree (tests/support/Ref.h,
+refPlayerMended); sim/ref itself is not touched by a byte (docs/plan/01-rules.md rule 1; the lead's ruling, 24 Dec).
+Every row of the null passes against it (11 of 11); against sim/ref as it is, the car's rows fell to 0 dB.
+
+The cases: tests/sim/vehicle/RoadSpeedTest.cpp (coasting from 250 and 300 km/h for 4 s against the drag and rolling,
+within 2 %: before -2.9297 m/s both, against -2.418 and -3.248; after -2.4176 and -3.2474; and, nightly, the v8 flat
+out from rest settles within 310 to 330 km/h: 319.6 after, 274.6 before at 480 s); tests/sim/RefCarTest.cpp (sim/ref's
+every file by SEED.tsv's sha256; and the record: the original's car coasting from 250 km/h at 4,048 kg loses -2.9375
+m/s where its forces say -2.4179, an expected difference and the departure's reason, while the stated mend's copy
+loses -2.4240).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/engine.fm                       |  12 +-
+ sim/vehicle/car.fm                  |  59 +++++----
+ sim/vehicle/vehicle.fm              |  14 ++-
+ tests/CMakeLists.txt                |   5 +-
+ tests/sim/NullTest.cpp              |   6 +-
+ tests/sim/RefCarTest.cpp            | 183 ++++++++++++++++++++++++++++
+ tests/sim/ref-car-speed.patch       | 157 ++++++++++++++++++++++++
+ tests/sim/vehicle/RoadSpeedTest.cpp | 128 +++++++++++++++++++
+ tests/support/Ref.h                 | 147 ++++++++++++++++++++++
+ 9 files changed, 672 insertions(+), 39 deletions(-)
+ create mode 100644 tests/sim/RefCarTest.cpp
+ create mode 100644 tests/sim/ref-car-speed.patch
+ create mode 100644 tests/sim/vehicle/RoadSpeedTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index ffc3928..db10c13 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -740,7 +740,7 @@ module Engine
+             for (int i = 0; i < 5; ++i)
+                 exh.tWall[i] = heat.tAmb + 120.0f * heat.warm;
+             for (int it = 0; it < 400; ++it)
+-                exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf(car.v) : 0.0f);
++                exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f);
+             for (int i = 0; i < 5; ++i)
+                 exh.tUse[i] = exh.tGas[i];
+         }
+@@ -1652,7 +1652,7 @@ module Engine
+             car.lastDrive = 0;
+         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
+         if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
+-                        set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf(car.v) : 0.0f, exh.gasTemperature(0)))
++                        set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
+             crank.omega = 0.0f;
+         // card D2: a diesel's governor and brakes (nothing at the defaults: hd.on 0, the lever the reference's)
+         hd.control16(d16, fuelUse, ecu.state, ecu.throttle, crank.omega, ecu.idleRpm, ecu.redRef, ecu.sinceStart,
+@@ -1692,7 +1692,7 @@ module Engine
+         if (spec.boost.model != 0)
+         {
+             // (card F: its machine's air at the throttle, toward the ECU's target; card H's)
+-            boost.airSpeed(set.drive != 0 ? fabsf(car.v) : 0.0f);
++            boost.airSpeed(set.drive != 0 ? fabsf((float)car.v) : 0.0f);
+             boost.testCell(dynoOn);   // (N2: an engine test cell's rated cooling, SAE J1349)
+             if (hd.on != 0)
+                 boost.vanesAndPurge(hd.vaneCommand(d16, boost.mach.turbos > 0 ? boost.mach.shaft[0].omega / fmaxf(boost.mach.omegaMax[0], 1.0f) : 0.0f,
+@@ -1747,7 +1747,7 @@ module Engine
+                 cyl[c].leakA = 0.0f;
+             }
+         }
+-        exh.heatUp(d16, bore, set.drive != 0 ? fabsf(car.v) : 0.0f, crank.rpm, ecu.throttle);
++        exh.heatUp(d16, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f, crank.rpm, ecu.throttle);
+         pipes();
+         exh.flow16();
+         intk.flow16(lay.ports, exh.xiWall, exh.k16Flow);
+@@ -1793,7 +1793,7 @@ module Engine
+                      bk != 0 ? car.bikeGearboxInput() : (m1 != 0 ? crank.omega - car.m1.slipC : car.wG),
+                      bk != 0 ? car.bikeGearboxRatio() : (m1 != 0 ? car.m1.box.ratioOf(car.gear) : car.ratioOf(car.gear)),
+                      bk != 0 ? 1.0f : (m1 != 0 ? car.m1.box.fd : car.finalDrive),
+-                     bk != 0 ? 0.0f : (m1 != 0 ? (float)car.m1.v / fmaxf(car.m1.radius, 0.05f) * car.m1.box.fd : car.wW * car.finalDrive),
++                     bk != 0 ? 0.0f : (m1 != 0 ? (float)car.m1.v / fmaxf(car.m1.radius, 0.05f) * car.m1.box.fd : (float)car.wW * car.finalDrive),
+                      tqBrake, peakTorque(), bk != 0 ? 1.0f - set.clutch : (m1 != 0 ? car.m1.engage * car.m1.box.robot : car.engage * car.robot),
+                      aspUse, bShare, gateNow, bm1 != 0 ? spec.boost.gate : 0, exh.mdot / fmaxf(mRef, 1.0e-6f),
+                      lay.n, lay.cyc, vt.clatter, vTotal, fuelUse, bk, car.sprocketSpeed(),
+@@ -2716,7 +2716,7 @@ module Engine
+         // (degrees before the top; a spark after it, retarded past the top, negative, not a cycle less a little: X-011)
+         tel.ecu.advance = lay.cyc - cyl[0].sparkAt > 0.5f * lay.cyc ? -cyl[0].sparkAt : lay.cyc - cyl[0].sparkAt;
+         tel.sound.rate = hostRateSeen;
+-        tel.car.speed = driven ? fabsf(car.v) : 0.0f;
++        tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
+         tel.car.gear = driven ? car.gear : 0;
+         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
+         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
+diff --git a/sim/vehicle/car.fm b/sim/vehicle/car.fm
+index 5d94f3e..ba60155 100644
+--- a/sim/vehicle/car.fm
++++ b/sim/vehicle/car.fm
+@@ -70,8 +70,10 @@ module Car
+     // the state
+     bool locked;        // the clutch: the crank and the gearbox's input one body
+     float wG;           // the gearbox's input
+-    float wW;           // the wheels
+-    float v;            // the car
++    double wW;          // the wheels (a double, as v: at speed a float's step outweighed a sample's change)
++    double v;           // the car (a double: at 73 m/s a float's step is 7.6e-6 m/s and 1,000 N on 4,048 kg adds
++                        // 2.6e-6 in a sample, under half a step: it added nothing, and the car could not reach its top
++                        // speed; FP's road case, card D's mend, 24 Dec; the vehicle model's and the bike's were already)
+     float twist;        // the driveline's wind-up, rad at the wheels
+     bool open;          // its play open
+     float slip;         // the clutch's slip now (the crank's speed less the gearbox's), rad/s
+@@ -155,8 +157,8 @@ module Car
+     {
+         locked = false;
+         wG = 0.0f;
+-        wW = 0.0f;
+-        v = 0.0f;
++        wW = 0.0;
++        v = 0.0;
+         twist = 0.0f;
+         open = false;
+         clunk = 0.0f;
+@@ -257,7 +259,7 @@ module Car
+             twist = 0.0f;
+             open = false;
+             if (gear != 0)
+-                wG = wW * G;
++                wG = (float)wW * G;
+         }
+         if (gear != 0)
+         {
+@@ -537,12 +539,12 @@ module Car
+ 
+     bool moving()
+     {
+-        return fabsf(v) > 0.05f;
++        return fabsf((float)v) > 0.05f;
+     }
+ 
+     float kmh()
+     {
+-        return fabsf(v) * 3.6f;
++        return fabsf((float)v) * 3.6f;
+     }
+ 
+     // One sample. w: the crank's speed; tq: its torque (the cylinders', less friction, with the starter's). Returns the
+@@ -576,9 +578,9 @@ module Car
+             {
+                 // (the play just closed: it clunks as hard as it closed)
+                 if (open)
+-                    clunk += kStrike * fminf(fabsf(wG * iG - wW), 8.0f);
++                    clunk += kStrike * fminf(fabsf((float)((double)(wG * iG) - wW)), 8.0f);
+                 open = false;
+-                tw = kW * x + cW * (wG * iG - wW);
++                tw = kW * x + cW * (float)((double)(wG * iG) - wW);
+                 // (the shafts only push: their damping never pulls the play shut)
+                 tw = x > 0.0f ? fmaxf(tw, 0.0f) : fminf(tw, 0.0f);
+             }
+@@ -627,25 +629,34 @@ module Car
+         }
+         // the tyres: their grip from how fast they slip on the road, nearly all of it by a tenth's slip (at a crawl, by
+         // a few cm/s)
+-        const float u = (wW * radius - v) / (0.12f + 0.025f * fabsf(v));
++        const float u = (float)(wW * (double)radius - v) / (0.12f + 0.025f * fabsf((float)v));
+         const float ft = grip * u / sqrtf(1.0f + u * u);
+         // the brakes and the rolling hold the wheels; stopped, they stay so while what turns them is less
+         const float hold = brakeT + roll * radius;
+         const float tWheel = tw - ft * radius;
+-        float wwn = 0.0f;
+-        if (wW > 0.0f)
+-            wwn = fmaxf(wW + (tWheel - hold) / jW * dt, 0.0f);
+-        else if (wW < 0.0f)
+-            wwn = fminf(wW + (tWheel + hold) / jW * dt, 0.0f);
++        double wwn = 0.0;
++        if (wW > 0.0)
++        {
++            wwn = wW + (double)((tWheel - hold) / jW * dt);
++            if (wwn < 0.0)
++                wwn = 0.0;
++        }
++        else if (wW < 0.0)
++        {
++            wwn = wW + (double)((tWheel + hold) / jW * dt);
++            if (wwn > 0.0)
++                wwn = 0.0;
++        }
+         else if (tWheel > hold)
+-            wwn = (tWheel - hold) / jW * dt;
++            wwn = (double)((tWheel - hold) / jW * dt);
+         else if (tWheel < -hold)
+-            wwn = (tWheel + hold) / jW * dt;
++            wwn = (double)((tWheel + hold) / jW * dt);
+         // the car: the tyres' push against the air (half the air's density, 1.2 kg/m^3)
+-        v += (ft - 0.6f * cdA * v * fabsf(v)) / mass * dt;
++        const float vf = (float)v;
++        v += (double)((ft - 0.6f * cdA * vf * fabsf(vf)) / mass * dt);
+         // the shafts wind up by what the gearbox's output and the wheels turn apart
+         if (gear != 0)
+-            twist += (gn * iG - wwn) * dt;
++            twist += (float)(((double)(gn * iG) - wwn) * (double)dt);
+         wG = gn;
+         wW = wwn;
+         slip = wn - gn;
+@@ -660,11 +671,11 @@ module Car
+             return b1.road();
+         if (model == 1)
+             return m1.road();
+-        const float s = fminf(fabsf(v) / 30.0f, 1.6f);
++        const float s = fminf(fabsf((float)v) / 30.0f, 1.6f);
+         const float n = rnd();
+         // (a truck's eighteen big tyres: twice the rumble)
+         float y = s * s * (truck != 0 ? 2.0f : 1.0f) * rdLp.lowpass(rdHp.highpass(n));
+-        const float u = fabsf(wW * radius - v);
++        const float u = fabsf((float)(wW * (double)radius - v));
+         const float sq = fminf(fmaxf((u - 1.2f) / 4.0f, 0.0f), 1.0f);
+         if (sq > 0.0f)
+             y += 32.0f * kSq * sq * squeal.tick(n);
+@@ -760,7 +771,7 @@ module Car
+                 to = gear > lo ? gear - 1 : lo;
+             if (to == -1 && kmh() > 5.0f)
+                 to = 0;
+-            if (to > 0 && to < gear && fabsf(wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++            if (to > 0 && to < gear && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+                 to = gear;
+             if (to != gear)
+             {
+@@ -794,7 +805,7 @@ module Car
+             shiftCut = shiftUp && shiftTo > 1 && shiftT < 0.06f * tk;
+             if (!shiftUp && shiftTo != 0)
+             {
+-                const float want = fabsf(wW * ratioOf(shiftTo)) * 9.5492966f;
++                const float want = fabsf((float)wW * ratioOf(shiftTo)) * 9.5492966f;
+                 ped = fmaxf(ped, fminf(fmaxf((want - rpmAvg) * 0.002f, 0.0f), 1.0f));
+             }
+             if (shiftT >= 0.21f * tk)
+@@ -830,7 +841,7 @@ module Car
+     {
+         if (model == 1 && bikeOn != 0)
+             return (float)b1.v;                                 // (card B2)
+-        return cs->model == 1 ? m1.speedNow() : v;
++        return cs->model == 1 ? m1.speedNow() : (float)v;
+     }
+ 
+     int gearNow()           // -1 R, 0 N, 1 up
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index d161813..611ad0d 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -1051,13 +1051,15 @@ module Vehicle
+         }
+         // every speed moves
+         const float w0 = w;
+-        const float wo0 = wo;
++        const double wo0 = wo;
+         const float wt0 = wt;
+         float wn = w + te * iE * dt;
+         // (the engine does not turn backwards: its compression holds it)
+         if (wn < 0.0f)
+             wn = 0.0f;
+-        float won = wo + to * iO * dt;
++        // (a double, as wo: stepped through a float the double did no good, a lag of about a step, some 1 to 3 N m of
++        // bias; VER's sweep of sim/, card D's mend, 24 Dec; the bike's is a double already)
++        double won = wo + (double)(to * iO * dt);
+         float wtn = wt;
+         if (fluid && !merged)
+             wtn = wt + tt * iT * dt;
+@@ -1105,9 +1107,9 @@ module Vehicle
+         }
+         // the springs move with the new speeds
+         if (fluid && merged)
+-            wtn = gA * won;
+-        const float wcn = share[0] * ww[0] + share[1] * ww[1] + share[2] * ww[2] + share[3] * ww[3];
+-        twist += (won - wcn) * dt;
++            wtn = gA * (float)won;
++        const double wcn = (double)share[0] * ww[0] + (double)share[1] * ww[1] + (double)share[2] * ww[2] + (double)share[3] * ww[3];
++        twist += (float)((won - wcn) * (double)dt);
+         const float gfn = groundFront();
+         const float grn = groundRear();
+         for (int i = 0; i < VEH_WHEELS; ++i)
+@@ -1117,7 +1119,7 @@ module Vehicle
+         if (audit)
+         {
+             const float wm = 0.5f * (w0 + wn);
+-            const float wom = 0.5f * (wo0 + won);
++            const float wom = (float)(0.5 * (wo0 + won));
+             const float wtm = 0.5f * (wt0 + wtn);
+             eIn += (double)(tq * wm * dt);
+             if (fluid)
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 9e26879..87fddb2 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -25,7 +25,10 @@ target_link_libraries(tee-tests PRIVATE Tee::host Catch2::Catch2WithMain)
+ target_compile_definitions(tee-tests PRIVATE
+   "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
+   "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim/ref\""
+-  "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\"")
++  "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\""
++  # the null's reference: sim/ref copied here with tests/sim/ref-car-speed.patch applied (tests/support/Ref.h)
++  "TEE_REF_MENDED_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/ref-mended\""
++  "TEE_REF_MENDED_PATCH=\"${CMAKE_CURRENT_SOURCE_DIR}/sim/ref-car-speed.patch\"")
+ # its own prefix (ref.): the reference's and the host's top-level tests, a row of their own in the budget (01-rules.md 3)
+ catch_discover_tests(tee-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_PREFIX "ref." PROPERTIES TIMEOUT 900)
+ add_subdirectory(host)   # card C: the host's and the tools' tests (tests/host/CMakeLists.txt)
+diff --git a/tests/sim/NullTest.cpp b/tests/sim/NullTest.cpp
+index ed15b98..4959c04 100644
+--- a/tests/sim/NullTest.cpp
++++ b/tests/sim/NullTest.cpp
+@@ -1,6 +1,8 @@
+ // tests/sim/NullTest.cpp: the null test (docs/plan/p0-split.md): for each of the reference's presets (as builds) and
+ // each scenario that drives it by pedals, the simulator's output and the reference's, rendered in this process from the
+-// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal.
++// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal. The reference is sim/ref with one
++// stated departure (tests/sim/ref-car-speed.patch: the car's speed and its wheels' doubles, as the simulator's own);
++// rows that drive no car are the same either way.
+ #include "Twin.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+@@ -25,7 +27,7 @@ namespace
+         if (!p.engine)
+         {
+             p.engine = test::enginePlayer(rate);
+-            p.ref = test::refPlayer(rate);
++            p.ref = test::refPlayerMended(rate);   // (sim/ref with its one stated departure: tests/sim/ref-car-speed.patch)
+         }
+         return p;
+     }
+diff --git a/tests/sim/RefCarTest.cpp b/tests/sim/RefCarTest.cpp
+new file mode 100644
+index 0000000..bd3a991
+--- /dev/null
++++ b/tests/sim/RefCarTest.cpp
+@@ -0,0 +1,183 @@
++// tests/sim/RefCarTest.cpp: sim/ref stays the owner's original byte for byte, and the one stated departure of the null
++// test's reference (tests/sim/ref-car-speed.patch) is kept with its reason (card D, 24 Dec).
++//   - every file of sim/ref is the one its SEED.tsv names, by its sha256;
++//   - the record: the original's car steps its speed as a float every sample, and coasting at 250 km/h it moves in a
++//     fixed amount whatever the force: an EXPECTED difference, the departure's reason, not a failure to mend here (the
++//     reference is never edited: docs/plan/01-rules.md rule 1); the copy with the stated mend coasts as its drag and
++//     rolling say, which is what the null now compares the simulator's car with.
++#include "support/Ref.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <filesystem>
++#include <fstream>
++#include <set>
++#include <sstream>
++#include <string>
++#include <vector>
++
++namespace
++{
++    // SHA-256 (FIPS 180-4), for SEED.tsv's sums
++    std::string sha256(const std::string& data)
++    {
++        static const std::uint32_t k[64] = {
++            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
++            0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
++            0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
++            0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
++            0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819,
++            0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
++            0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
++            0xc67178f2};
++        std::uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
++        std::string m = data;
++        const std::uint64_t bits = std::uint64_t(data.size()) * 8;
++        m += char(0x80);
++        while (m.size() % 64 != 56)
++            m += char(0);
++        for (int i = 7; i >= 0; --i)
++            m += char((bits >> (8 * i)) & 0xff);
++        auto rotr = [](std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); };
++        for (std::size_t off = 0; off < m.size(); off += 64)
++        {
++            std::uint32_t w[64];
++            for (int i = 0; i < 16; ++i)
++                w[i] = (std::uint32_t(std::uint8_t(m[off + 4 * i])) << 24) | (std::uint32_t(std::uint8_t(m[off + 4 * i + 1])) << 16) |
++                       (std::uint32_t(std::uint8_t(m[off + 4 * i + 2])) << 8) | std::uint32_t(std::uint8_t(m[off + 4 * i + 3]));
++            for (int i = 16; i < 64; ++i)
++            {
++                const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
++                const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
++                w[i] = w[i - 16] + s0 + w[i - 7] + s1;
++            }
++            std::uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
++            for (int i = 0; i < 64; ++i)
++            {
++                const std::uint32_t t1 = hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i];
++                const std::uint32_t t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
++                hh = g;
++                g = f;
++                f = e;
++                e = d + t1;
++                d = c;
++                c = b;
++                b = a;
++                a = t1 + t2;
++            }
++            h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
++        }
++        char out[65];
++        for (int i = 0; i < 8; ++i)
++            std::snprintf(out + 8 * i, 9, "%08x", h[i]);
++        return std::string(out, 64);
++    }
++
++    std::string readFile(const std::filesystem::path& p)
++    {
++        std::ifstream f(p, std::ios::binary);
++        std::ostringstream s;
++        s << f.rdbuf();
++        return s.str();
++    }
++
++    // The speed after `seconds` of coasting from v0 by m_eff dv/dt = -(0.6 cdA v |v| + roll), as RoadSpeedTest's
++    double coasted(double v0, double seconds, double mass, double jW, double r, double cdA, double roll)
++    {
++        const double m = mass + jW / (r * r);
++        auto a = [&](double v) { return -(0.6 * cdA * v * std::fabs(v) + (v > 0.0 ? roll : 0.0)) / m; };
++        double v = v0;
++        const double h = 1.0e-3;
++        for (double t = 0.0; t < seconds - 0.5 * h; t += h)
++        {
++            const double k1 = a(v), k2 = a(v + 0.5 * h * k1), k3 = a(v + 0.5 * h * k2), k4 = a(v + h * k3);
++            v += h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
++        }
++        return v;
++    }
++
++    struct Coast
++    {
++        double lost = 0.0;      // what the car lost, m/s
++        double want = 0.0;      // what its drag and rolling say
++    };
++
++    // The reference in DRIVE (the car, of `kg`), started and idling in neutral; then the car put at `kmh` (its speed and its
++    // wheels') and left to coast `seconds` with the pedals off
++    Coast coastLoss(tee::RefPlayer& p, double kmh, double seconds, double kg)
++    {
++        p.reset();
++        p.setDefaults();
++        REQUIRE(p.setDial("drive", 1.0));
++        REQUIRE(p.setDial("mass", kg));
++        p.input() = {};
++        p.input().gear = 0;
++        p.start(60.0f, 1.0f);
++        std::vector<float> l(512), r(512);
++        const int per = int(p.sampleRate() / 512.0 + 0.5);
++        for (int i = 0; i < 2 * per; ++i)
++            p.process(l.data(), r.data(), 512);
++        std::string e;
++        double radius = 0.0;
++        REQUIRE(p.shared().read(p.sharedSchema(), "car.radius", radius, e));
++        const double v0 = kmh / 3.6;
++        INFO(e);
++        REQUIRE(p.shared().write(p.sharedSchema(), "car.v", v0, e));
++        REQUIRE(p.shared().write(p.sharedSchema(), "car.wW", v0 / radius, e));
++        for (int i = 0; i < int(seconds * per); ++i)
++            p.process(l.data(), r.data(), 512);
++        double v = 0.0, mass = 0.0, jW = 0.0, cdA = 0.0, roll = 0.0;
++        REQUIRE(p.shared().read(p.sharedSchema(), "car.v", v, e));
++        REQUIRE(p.shared().read(p.sharedSchema(), "car.mass", mass, e));
++        REQUIRE(p.shared().read(p.sharedSchema(), "car.jW", jW, e));
++        REQUIRE(p.shared().read(p.sharedSchema(), "car.cdA", cdA, e));
++        REQUIRE(p.shared().read(p.sharedSchema(), "car.roll", roll, e));
++        return {v - v0, coasted(v0, seconds, mass, jW, radius, cdA, roll) - v0};
++    }
++}
++
++TEST_CASE("sim/ref is the original byte for byte: every file's sha256 is SEED.tsv's", "[ref][seed]")
++{
++    const std::filesystem::path dir = TEE_SOURCE_SIM_DIR;
++    std::istringstream in(readFile(dir / "SEED.tsv"));
++    std::string line;
++    std::getline(in, line);   // (its header)
++    std::set<std::string> named;
++    while (std::getline(in, line))
++    {
++        if (line.empty())
++            continue;
++        const auto a = line.find('\t'), b = line.rfind('\t');
++        REQUIRE(a != std::string::npos);
++        const std::string file = line.substr(0, a), sum = line.substr(b + 1);
++        named.insert(file);
++        INFO(file);
++        CHECK(sha256(readFile(dir / file)) == sum);
++    }
++    for (const auto& e : std::filesystem::directory_iterator(dir))
++    {
++        const std::string name = e.path().filename().string();
++        INFO(name << ": in sim/ref and not in its SEED.tsv");
++        CHECK((name == "SEED.tsv" || named.count(name) == 1));
++    }
++}
++
++TEST_CASE("the record: the original's car coasting at 250 km/h sticks in the rounding; the stated mend's coasts as it should",
++          "[ref][record]")
++{
++    const auto original = tee::test::refPlayer(48000.0);
++    const auto mended = tee::test::refPlayerMended(48000.0);
++    // (at the v8's 4,048 kg, the car FP measured)
++    const Coast before = coastLoss(*original, 250.0, 4.0, 4048.0), after = coastLoss(*mended, 250.0, 4.0, 4048.0);
++    std::printf("record: coasting from 250 km/h for 4 s: the original's car %+.4f m/s (its forces say %+.4f), with the "
++                "stated mend %+.4f (%+.4f)\n", before.lost, before.want, after.lost, after.want);
++    INFO("the original " << before.lost << " m/s against " << before.want << "; the mended copy " << after.lost << " against " << after.want);
++    // the EXPECTED difference, the departure's reason: the original's loss is its float's fixed amount, not its forces'
++    CHECK(std::fabs(before.lost - before.want) > 0.05 * std::fabs(before.want));
++    // and the stated mend coasts as its forces say
++    CHECK(std::fabs(after.lost - after.want) < 0.02 * std::fabs(after.want));
++}
+diff --git a/tests/sim/ref-car-speed.patch b/tests/sim/ref-car-speed.patch
+new file mode 100644
+index 0000000..bc1f7be
+--- /dev/null
++++ b/tests/sim/ref-car-speed.patch
+@@ -0,0 +1,157 @@
++# tests/sim/ref-car-speed.patch: the one stated departure of the null test's reference from sim/ref (card D, 24 Dec).
++#
++# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
++# car (car.fm) steps its speed and its wheels' as floats every sample, and at a motorway's speed a float's step is
++# larger than a sample's change: the car cannot reach its top speed (FP's road case, 24 Dec; tests/sim/RefCarTest.cpp
++# keeps the record). The simulator's own car (sim/vehicle/car.fm) is mended: v and wW doubles. So that the null test
++# keeps comparing the whole car path bit for bit, its reference is a copy of sim/ref built in the build tree with this
++# one patch applied (tests/support/Ref.h, refPlayerMended): the same mend, line for line. sim/ref itself is not
++# touched by a byte. Every hunk must match exactly once, or the null's reference is not built and the test says so.
++--- a/car.fm
+++++ b/car.fm
++@@ -57,8 +57,8 @@
++     // the state
++     bool locked;        // the clutch: the crank and the gearbox's input one body
++     float wG;           // the gearbox's input
++-    float wW;           // the wheels
++-    float v;            // the car
+++    double wW;          // the wheels
+++    double v;           // the car
++     float twist;        // the driveline's wind-up, rad at the wheels
++     bool open;          // its play open
++     float slip;         // the clutch's slip now (the crank's speed less the gearbox's), rad/s
++@@ -105,8 +105,8 @@
++     {
++         locked = false;
++         wG = 0.0f;
++-        wW = 0.0f;
++-        v = 0.0f;
+++        wW = 0.0;
+++        v = 0.0;
++         twist = 0.0f;
++         open = false;
++         clunk = 0.0f;
++@@ -206,7 +206,7 @@
++             twist = 0.0f;
++             open = false;
++             if (gear != 0)
++-                wG = wW * G;
+++                wG = (float)wW * G;
++         }
++         if (gear != 0)
++         {
++@@ -239,12 +239,12 @@
++     // Still moving (the voice plays on while it does)
++     bool moving()
++     {
++-        return fabsf(v) > 0.05f;
+++        return fabsf((float)v) > 0.05f;
++     }
++ 
++     float kmh()
++     {
++-        return fabsf(v) * 3.6f;
+++        return fabsf((float)v) * 3.6f;
++     }
++ 
++     // One sample. w: the crank's speed; tq: its torque (the cylinders', less friction, with the starter's). Returns the
++@@ -264,9 +264,9 @@
++             {
++                 // (the play just closed: it clunks as hard as it closed)
++                 if (open)
++-                    clunk += kStrike * fminf(fabsf(wG * iG - wW), 8.0f);
+++                    clunk += kStrike * fminf(fabsf((float)((double)(wG * iG) - wW)), 8.0f);
++                 open = false;
++-                tw = kW * x + cW * (wG * iG - wW);
+++                tw = kW * x + cW * (float)((double)(wG * iG) - wW);
++                 // (the shafts only push: their damping never pulls the play shut)
++                 tw = x > 0.0f ? fmaxf(tw, 0.0f) : fminf(tw, 0.0f);
++             }
++@@ -315,25 +315,34 @@
++         }
++         // the tyres: their grip from how fast they slip on the road, nearly all of it by a tenth's slip (at a crawl, by
++         // a few cm/s)
++-        const float u = (wW * radius - v) / (0.12f + 0.025f * fabsf(v));
+++        const float u = (float)(wW * (double)radius - v) / (0.12f + 0.025f * fabsf((float)v));
++         const float ft = grip * u / sqrtf(1.0f + u * u);
++         // the brakes and the rolling hold the wheels; stopped, they stay so while what turns them is less
++         const float hold = brakeT + roll * radius;
++         const float tWheel = tw - ft * radius;
++-        float wwn = 0.0f;
++-        if (wW > 0.0f)
++-            wwn = fmaxf(wW + (tWheel - hold) / jW * dt, 0.0f);
++-        else if (wW < 0.0f)
++-            wwn = fminf(wW + (tWheel + hold) / jW * dt, 0.0f);
+++        double wwn = 0.0;
+++        if (wW > 0.0)
+++        {
+++            wwn = wW + (double)((tWheel - hold) / jW * dt);
+++            if (wwn < 0.0)
+++                wwn = 0.0;
+++        }
+++        else if (wW < 0.0)
+++        {
+++            wwn = wW + (double)((tWheel + hold) / jW * dt);
+++            if (wwn > 0.0)
+++                wwn = 0.0;
+++        }
++         else if (tWheel > hold)
++-            wwn = (tWheel - hold) / jW * dt;
+++            wwn = (double)((tWheel - hold) / jW * dt);
++         else if (tWheel < -hold)
++-            wwn = (tWheel + hold) / jW * dt;
+++            wwn = (double)((tWheel + hold) / jW * dt);
++         // the car: the tyres' push against the air (half the air's density, 1.2 kg/m^3)
++-        v += (ft - 0.6f * cdA * v * fabsf(v)) / mass * dt;
+++        const float vf = (float)v;
+++        v += (double)((ft - 0.6f * cdA * vf * fabsf(vf)) / mass * dt);
++         // the shafts wind up by what the gearbox's output and the wheels turn apart
++         if (gear != 0)
++-            twist += (gn * iG - wwn) * dt;
+++            twist += (float)(((double)(gn * iG) - wwn) * (double)dt);
++         wG = gn;
++         wW = wwn;
++         slip = wn - gn;
++@@ -344,11 +353,11 @@
++     // spin or slide
++     float road(float kSq)
++     {
++-        const float s = fminf(fabsf(v) / 30.0f, 1.6f);
+++        const float s = fminf(fabsf((float)v) / 30.0f, 1.6f);
++         const float n = rnd();
++         // (a truck's eighteen big tyres: twice the rumble)
++         float y = s * s * (truck != 0 ? 2.0f : 1.0f) * rdLp.lowpass(rdHp.highpass(n));
++-        const float u = fabsf(wW * radius - v);
+++        const float u = fabsf((float)(wW * (double)radius - v));
++         const float sq = fminf(fmaxf((u - 1.2f) / 4.0f, 0.0f), 1.0f);
++         if (sq > 0.0f)
++             y += 32.0f * kSq * sq * squeal.tick(n);
++--- a/engine.fm
+++++ b/engine.fm
++@@ -845,7 +845,7 @@
++         const float pk = expf(1.3862944f * (smPipe - 0.5f));
++         const float dHead = 0.46f * bore;
++         const float dSec = lay.topo == 0 ? lay.pipeD : 0.922f * lay.pipeD;
++-        const float vAir = set.drive != 0 ? fabsf(car.v) : 0.0f;
+++        const float vAir = set.drive != 0 ? fabsf((float)car.v) : 0.0f;
++         float len[5];
++         float dia[5];
++         float br[5];
++@@ -1631,7 +1631,7 @@
++                 to = car.gear > lo ? car.gear - 1 : lo;
++             if (to == -1 && car.kmh() > 5.0f)
++                 to = 0;
++-            if (to > 0 && to < car.gear && fabsf(car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+++            if (to > 0 && to < car.gear && fabsf((float)car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++                 to = car.gear;
++             if (to != car.gear)
++             {
++@@ -1665,7 +1665,7 @@
++             shiftCut = shiftUp && shiftTo > 1 && shiftT < 0.06f * tk;
++             if (!shiftUp && shiftTo != 0)
++             {
++-                const float want = fabsf(car.wW * car.ratioOf(shiftTo)) * 9.5492966f;
+++                const float want = fabsf((float)car.wW * car.ratioOf(shiftTo)) * 9.5492966f;
++                 ped = fmaxf(ped, fminf(fmaxf((want - rpmAvg) * 0.002f, 0.0f), 1.0f));
++             }
++             if (shiftT >= 0.21f * tk)
+diff --git a/tests/sim/vehicle/RoadSpeedTest.cpp b/tests/sim/vehicle/RoadSpeedTest.cpp
+new file mode 100644
+index 0000000..308a13f
+--- /dev/null
++++ b/tests/sim/vehicle/RoadSpeedTest.cpp
+@@ -0,0 +1,128 @@
++// RoadSpeedTest.cpp: the reference's car (car.model 0) moves by the force on it at any speed. Its speed and its wheels'
++// were floats stepped every sample (car.fm), and at a motorway's speed a float's step is larger than a sample's
++// change: at 73 m/s the step is 7.6e-6 m/s and 1,000 N on 4,048 kg adds 2.6e-6 in 1/96,000 s, under half a step, so
++// it added nothing (FP's road case, 24 Dec: the v8 flat out in sixth at 250 to 325 km/h moved 0.000 m/s in 4 s;
++// coasting, it moved in fixed amounts). Both are doubles now, as the vehicle model's and the bike's already were.
++// Card D, the vehicle's owner.
++#include "sim/core/Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <vector>
++
++namespace
++{
++    using tee::test::core::Bench;
++
++    // The v8 (the reference's car, 4,048 kg) started in DRIVE, in neutral, the pedals off
++    void startedInNeutral(Bench& b)
++    {
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().lever = 0;
++        b.ctl().throttle = 0.0f;
++        b.ctl().clutch = 0.0f;
++        b.ctl().brake = 0.0f;
++        b.start(1.0);
++    }
++
++    // The speed after `seconds` of coasting from v0 by m_eff dv/dt = -(0.6 cdA v |v| + roll), m_eff the car and its
++    // wheels' inertia at the road (jW / r^2), in doubles by RK4 at 1 ms
++    double coasted(double v0, double seconds, double mass, double jW, double r, double cdA, double roll)
++    {
++        const double m = mass + jW / (r * r);
++        auto a = [&](double v) { return -(0.6 * cdA * v * std::fabs(v) + (v > 0.0 ? roll : 0.0)) / m; };
++        double v = v0;
++        const double h = 1.0e-3;
++        for (double t = 0.0; t < seconds - 0.5 * h; t += h)
++        {
++            const double k1 = a(v), k2 = a(v + 0.5 * h * k1), k3 = a(v + 0.5 * h * k2), k4 = a(v + h * k3);
++            v += h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
++        }
++        return v;
++    }
++}
++
++TEST_CASE("road: the reference's car coasting at 250 and 300 km/h slows as its drag and rolling say, within 2 %", "[vehicle][road]")
++{
++    for (const double kmh : {250.0, 300.0})
++    {
++        DYNAMIC_SECTION(kmh << " km/h")
++        {
++            Bench b("v8", true);
++            startedInNeutral(b);
++            const double r = b.field("car.radius");
++            const double v0 = kmh / 3.6;
++            b.write("car.v", v0);
++            b.write("car.wW", v0 / r);
++            b.play(4.0);
++            const double got = b.field("car.v") - v0;
++            const double want = coasted(v0, 4.0, b.field("car.mass"), b.field("car.jW"), r, b.field("car.cdA"), b.field("car.roll")) - v0;
++            std::printf("road: coasting from %.0f km/h for 4 s: %+.4f m/s, the drag and rolling say %+.4f\n", kmh, got, want);
++            INFO(kmh << " km/h: moved " << got << " m/s in 4 s; the drag and rolling say " << want);
++            CHECK(std::fabs(got - want) < 0.02 * std::fabs(want));
++        }
++    }
++}
++
++// The v8 flat out from rest, the paddles up at 95 % of the redline, until its speed settles: where its power meets its
++// drag, and a person's figures on the way (100 to 200 km/h, the standing kilometre). Nightly: eight simulated minutes
++// (a 4-tonne car closes on its top slowly: 313 km/h at 240 s and still climbing). FP reckons 321 km/h where power meets drag in sixth (the chart's figure); before the mend the car crept to
++// 275 km/h in 319 s and stuck there in the rounding.
++TEST_CASE("road: the reference's car flat out from rest settles where its power meets its drag", "[vehicle][road][nightly]")
++{
++    Bench b("v8", true);
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.ctl().lever = 0;
++    b.start(1.0);
++    const double red = b.tel("engine.redline");
++    const double dt = 512.0 / 48000.0;
++    double t = 0.0, x = 0.0, lastShift = -1.0, t100 = -1.0, t200 = -1.0, tKm = -1.0;
++    std::vector<double> kmh;     // a block each
++    b.ctl().shiftUp += 1;        // first
++    b.ctl().throttle = 1.0f;
++    lastShift = 0.0;
++    const double most = 480.0;
++    std::vector<double> at10(40, -1.0);     // the time at each 10 km/h
++    bool settled = false;
++    b.play(most, [&] {
++        t += dt;
++        const double v = b.tel("car.speed");
++        x += v * dt;
++        kmh.push_back(v * 3.6);
++        for (int k = 1; k < 40; ++k)
++            if (at10[std::size_t(k)] < 0.0 && v * 3.6 >= 10.0 * k)
++                at10[std::size_t(k)] = t;
++        if (t100 < 0.0 && v * 3.6 >= 100.0)
++            t100 = t;
++        if (t200 < 0.0 && v * 3.6 >= 200.0)
++            t200 = t;
++        if (tKm < 0.0 && x >= 1000.0)
++            tKm = t;
++        if (b.tel("engine.speed") > 0.95 * red && b.tel("car.gear") < 6.0 && t - lastShift > 0.6)
++        {
++            b.ctl().shiftUp += 1;
++            lastShift = t;
++        }
++    });
++    // settled: under 0.5 km/h of change over the last 10 s; the top, the mean of the last second
++    const std::size_t per = std::size_t(1.0 / dt + 0.5), n = kmh.size();
++    double top = 0.0;
++    for (std::size_t i = n - per; i < n; ++i)
++        top += kmh[i] / double(per);
++    const double tenAgo = kmh[n - 10 * per];
++    settled = std::fabs(top - tenAgo) < 0.5;
++    std::printf("road: v8 flat out: 100 km/h at %.2f s, 200 at %.2f s (100 to 200 in %.2f s), the kilometre at %.2f s; "
++                "%.1f km/h at %.0f s, %.1f ten seconds before\n", t100, t200, t200 - t100, tKm, top, t, tenAgo);
++    for (int s = 10; s <= int(most); s += 10)
++        std::printf("road: v8 flat out at %d s: %.1f km/h\n", s, kmh[std::min(n - 1, std::size_t(s) * per)]);
++    for (int k = 1; k < 40; ++k)
++        if (at10[std::size_t(k)] >= 0.0)
++            std::printf("road: v8 flat out reaches %d km/h at %.2f s\n", 10 * k, at10[std::size_t(k)]);
++    INFO("settled at " << top << " km/h (" << tenAgo << " ten seconds before)");
++    CHECK(settled);
++    CHECK(top > 310.0);
++    CHECK(top < 330.0);
++}
+diff --git a/tests/support/Ref.h b/tests/support/Ref.h
+index c539385..d7768ad 100644
+--- a/tests/support/Ref.h
++++ b/tests/support/Ref.h
+@@ -6,8 +6,13 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <filesystem>
++#include <fstream>
++#include <map>
+ #include <memory>
++#include <mutex>
++#include <sstream>
+ #include <string>
++#include <vector>
+ 
+ namespace tee::test
+ {
+@@ -25,6 +30,148 @@ namespace tee::test
+         return player;
+     }
+ 
++#ifdef TEE_REF_MENDED_DIR
++    // The null test's reference: sim/ref copied into the build tree with tests/sim/ref-car-speed.patch applied (its
++    // one stated departure: the car's speed and its wheels' doubles, as the simulator's own; that file says why).
++    // sim/ref itself is never touched. The patch is a unified diff; every hunk must match its file exactly once, or
++    // nothing is built and the test fails, naming the hunk. Made once a process.
++    inline std::string applyUnifiedDiff(const std::string& diff, std::map<std::string, std::string>& files)
++    {
++        std::istringstream in(diff);
++        std::string line, file;
++        std::vector<std::string> oldBlock, newBlock;
++        bool inHunk = false;
++        auto split = [](const std::string& text) {
++            std::vector<std::string> out;
++            std::string cur;
++            for (char c : text)
++            {
++                if (c == '\n')
++                {
++                    out.push_back(cur);
++                    cur.clear();
++                }
++                else
++                    cur += c;
++            }
++            out.push_back(cur);
++            return out;
++        };
++        auto join = [](const std::vector<std::string>& lines) {
++            std::string out;
++            for (std::size_t i = 0; i < lines.size(); ++i)
++                out += (i ? "\n" : "") + lines[i];
++            return out;
++        };
++        auto flush = [&]() -> std::string {
++            if (!inHunk)
++                return {};
++            inHunk = false;
++            auto it = files.find(file);
++            if (it == files.end())
++                return "no file " + file + " for a hunk";
++            std::vector<std::string> lines = split(it->second);
++            int found = -1, count = 0;
++            for (std::size_t i = 0; i + oldBlock.size() <= lines.size(); ++i)
++            {
++                bool same = true;
++                for (std::size_t k = 0; k < oldBlock.size() && same; ++k)
++                    same = lines[i + k] == oldBlock[k];
++                if (same)
++                {
++                    found = int(i);
++                    ++count;
++                }
++            }
++            if (count != 1)
++                return file + ": a hunk starting \"" + (oldBlock.empty() ? std::string() : oldBlock[0]) + "\" matches " +
++                       std::to_string(count) + " times";
++            lines.erase(lines.begin() + found, lines.begin() + found + long(oldBlock.size()));
++            lines.insert(lines.begin() + found, newBlock.begin(), newBlock.end());
++            it->second = join(lines);
++            oldBlock.clear();
++            newBlock.clear();
++            return {};
++        };
++        while (std::getline(in, line))
++        {
++            if (line.rfind("--- ", 0) == 0 || line.rfind("+++ ", 0) == 0)
++            {
++                if (std::string e = flush(); !e.empty())
++                    return e;
++                if (line.rfind("+++ ", 0) == 0)
++                    file = line.substr(line.rfind('/') + 1);
++                continue;
++            }
++            if (line.rfind("@@", 0) == 0)
++            {
++                if (std::string e = flush(); !e.empty())
++                    return e;
++                inHunk = true;
++                continue;
++            }
++            if (!inHunk || line.empty())
++                continue;
++            if (line[0] == ' ' || line[0] == '-')
++                oldBlock.push_back(line.substr(1));
++            if (line[0] == ' ' || line[0] == '+')
++                newBlock.push_back(line.substr(1));
++        }
++        return flush();
++    }
++
++    inline std::filesystem::path refMendedDirectory()
++    {
++        static std::once_flag once;
++        static std::string error;
++        std::call_once(once, [] {
++            namespace fs = std::filesystem;
++            const fs::path from = TEE_SOURCE_SIM_DIR, to = TEE_REF_MENDED_DIR;
++            std::map<std::string, std::string> files;
++            for (const auto& e : fs::directory_iterator(from))
++                if (e.is_regular_file())
++                {
++                    std::ifstream f(e.path(), std::ios::binary);
++                    std::ostringstream text;
++                    text << f.rdbuf();
++                    files[e.path().filename().string()] = text.str();
++                }
++            std::ifstream p(TEE_REF_MENDED_PATCH, std::ios::binary);
++            std::ostringstream diff;
++            diff << p.rdbuf();
++            if (diff.str().empty())
++            {
++                error = std::string("no patch at ") + TEE_REF_MENDED_PATCH;
++                return;
++            }
++            error = applyUnifiedDiff(diff.str(), files);
++            if (!error.empty())
++                return;
++            fs::create_directories(to);
++            for (const auto& [name, text] : files)
++            {
++                std::ofstream f(to / name, std::ios::binary | std::ios::trunc);
++                f << text;
++            }
++        });
++        INFO("the null's reference (sim/ref with tests/sim/ref-car-speed.patch): " << error);
++        REQUIRE(error.empty());
++        return TEE_REF_MENDED_DIR;
++    }
++
++    inline std::unique_ptr<RefPlayer> refPlayerMended(double rate = 48000.0)
++    {
++        RefPlayer::Options options;
++        options.directory = refMendedDirectory();
++        options.sampleRate = rate;
++        std::string errors;
++        std::unique_ptr<RefPlayer> player = RefPlayer::create(options, errors);
++        INFO(errors);
++        REQUIRE(player != nullptr);
++        return player;
++    }
++#endif
++
+     inline Preset preset(const std::string& name)
+     {
+         Preset out;
+-- 
+2.43.0
+
