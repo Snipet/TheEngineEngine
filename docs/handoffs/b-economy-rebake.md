@@ -41,11 +41,17 @@ reads as if their build changed.
   :1745 to :1765, writes `ecu.maps.knockLimitAuto` and `ecu.maps.camInAuto` to 1 by `setValuesOutside`. Until the bake
   writes, the engine plays on its knock control and its automatic cam. This shows as the build's hash moving at the switch,
   before any bake (1184893026099303762 to 12114827914522873050).
-- At ECONOMY it idles at **about 1,410 to 1,435 rpm**, against **740 to 765 at full**. That is during the bake, with the
-  tables set aside, and also after it, on ECONOMY's own tables (1,350 to 1,360 rpm at 214 to 238 s, the bake done at
-  124 s).
-- So the high idle is not the set-aside alone. It is measured on this one build only, and its cause is not read (N3's now).
-  On the V6 at full, re-baking with its tables set aside, the idle was 642 to 651 rpm.
+- **CORRECTED AGAIN (24 Dec, 07:15 UTC): the ~1,420 rpm idle is NOT ECONOMY's. It is a RESTART's, at either rate.** This
+  page first said that at ECONOMY the first build idles at about 1,410 to 1,435 rpm, against 740 to 765 at full. Every one
+  of those readings came after a restart, so the comparison was a first start at full against restarts at ECONOMY: my
+  error. N3 could not reproduce it (750 rpm at 48 kHz below the window).
+  - Its control, in the window, with START held 1.5 s to stop the engine and pressed again: at full with no switch, the
+    first start idles at 739 to 756 and every restart at 1,335 to 1,456. With ECONOMY from launch: 741 to 772, then
+    1,410 to 1,431.
+  - Below the window, `tee-headless --engine sim --preset first [--quality economy]` with the same keys: first start 749
+    to 770, restart 1,411 to 1,426 (full), 1,413 to 1,424 (ECONOMY), for 45 s and more.
+  - The input sends the same `ctl.ignition` for a first start and a restart (2 while held, then 1). The switch-off sends 2
+    for the hold on the running engine, then 0. The cause is N3's to read.
 
 **Does the QUALITY bake leave the build unsaved? No** (the lead's (3), measured 24 Dec, 06:50 UTC).
 - Measured on `first.json` as shipped, and on a person's own copy of it opened from outside `content/`. Each had a fresh
