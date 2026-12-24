@@ -115,10 +115,17 @@ sha256 `e69dbddb975917d57dccab554a7a031a9d4a13136bfe753af33813d88605da28`. One c
   the ramp at 2 s (G's own figure), 2.12 at 0.25 s, and 13.16 at 0.25 s with the older half taken out (red, so the
   case still catches the half). A first try restarted the drive one block late and read 5.34; corrected.
 
-**Measured on the version before (78ebb69e, the same sim):** census 0 of 306; geometry in place 25 of 25; the whole
-default tier 1046 of 1047. The one red is `host.sim.bakes`, the patch's own stale keys; its window needs P's bake.
-The nightly on it is running. Two fuzz shards (seeds 100 to 149, 200 to 249) are red there; that tree has no
-`s1-guard-bounds`, and S1's guard faulted these shards on the tip, so the cause is being read, not assumed.
+**Measured on 13512cca:**
+- The whole default tier is 1046 of 1047. The one red is `host.sim.bakes`, the patch's own stale keys, so its window
+  needs P's bake.
+- "core: the engine's cases, one process" timed out at 900 s in that run, with 8 tier jobs and 3 nightly jobs on 4
+  cores. I predicted it would pass alone. It passed in 213 s.
+- Over S1's guard commit (5ce0422d, sim 0d3dac65): the fuzz entries 8 of 8 and `[guard]` 11 of 11.
+- The census is 0 of 306, measured on 78ebb69e, whose sim tree is the same, 772252c7.
 
-**Owed before filing:** G's word on the hunk; on 13512cca, the geometry, census, default tier and nightly, and the fuzz
-entries and `[guard]` over `s1-guard-bounds`.
+**The nightly, on 78ebb69e (the same sim):** 102 of the first 104 passed before the run hit its 2-hour limit. The two
+reds are fuzz shards (seeds 100 to 149 and 200 to 249). Their output shows S1's guard putting the engine at rest
+(FLAG_FAULT: corners 202, 247, 248; random 227, 248), as on the tip. That tree has no `s1-guard-bounds`, and the fuzz
+over it is green, as above. The other 147 are running in two halves.
+
+**Owed before filing:** G's word on the hunk, and the rest of the nightly.
