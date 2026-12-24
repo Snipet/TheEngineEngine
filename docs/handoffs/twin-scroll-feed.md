@@ -1243,6 +1243,92 @@ not held: they are early readings in exactly these cells. Read pressed, the same
 mended law, so a census or a bake read with the walls' heat settled is honest at these cells. One not pressed is not,
 until about 80 s (and on the six, after S1's patch).
 
+## 3o. THE FEED REFILED OVER THE STAGE LAW: a five-patch series, one more fault found on the way (08:12 UTC; the lead's 05:55)
+
+**The series, applied in this order on d843aef9** (each checked to apply in turn on a clean tree, and the result's sim/
+equal to the worktree's that was tested):
+
+| order | file | commit | what | sha256 | patch-id |
+|---|---|---|---|---|---|
+| 1 | n2-stage-law.patch | 3401599e | the stage law (VER-G: GO) | 010529dc…2cc2e6 | 66b4f8192e76 |
+| 2 | n2-scroll-feed.patch | da0df28f | the feed, rebased on the law; its cases | a5d419af…aa17609 | 7f7e941af5e2 |
+| 3 | n2-stage-split-case.patch | 1efab77e | the law's per-scroll split, held by a case (tests only) | 6b9be387…b848d8 | 119dce7de8e9 |
+| 4 | n2-scroll-feed-ui.patch | d6494d3b | AIR's words for bit 256 (ui and tests/ui) | 701b7a6d…22a183 | cda6f536e480 |
+| 5 | n2-scroll-feed-apply.patch | fac7ef8f | an apply in place keeps the fed scroll count | b3d36e13…8f58eda | ad6bfbb34ca6 |
+
+The full sums are in the files' own sha256; these columns are their first and last digits. They replace 903f29a4 and
+53cd65ab (the feed on 69d3ff74).
+
+**2. The feed, rebased:**
+- Its one conflict with the law, the scrolls' split, is taken by hand. Each fed scroll has its own nozzle at its own
+  share. The solve uses `nozzleFlowMean(scr[t])`, the fed count.
+- When the feed changes a turbo's count, the second scroll's ratio follows the first, so none is left behind (VER-G's
+  LOW).
+- **VER-G's MEDIUM, a case with one turbo:** the turbo four as shipped (two scrolls on one collector) against itself
+  asked for one, at 4500 rpm. It warns 256, and reads 364.3 against 364.3 N m.
+  - The break, `layout != BOOST_ONE` taken out of the rule (in its two places), fails this case and only it (two
+    checks).
+- **VER-G's LOW, a quad:** no build in the content is one, so a made case. The hot vee as four turbos, two a bank,
+  asked for twin scrolls, warns and runs within 1 % of its single-scroll self (540.0 / 539.6 N m).
+  - The break, `BOOST_QUAD` taken out, fails this case and only it.
+- **The other LOWs, a line each:**
+  - Compound: no build is compound, and the feed's rule leaves compound out. The law's per-scroll share in the
+    compound's first turbine is coded but no case drives it. Owed if a compound build is added.
+  - Sequential: three builds, all single scroll. The rule leaves it out, and two scrolls on a sequential pair are not
+    expressible in the content.
+  - The housing's volume left at half: it moves torque by under 1 % (VER-G), under the cases' 1 %. It is kept by series
+    5's identity (an edit in place now equal to before, below). No case of its own.
+
+**3. The law's per-scroll split** (VER-G's LOW: each scroll given the OTHER's share passes the swap):
+`boost: each scroll of a twin-scroll turbine takes its own share of the stage`. The two scrolls' split, held apart,
+is measured against the ratio of their own flows, each scroll alone.
+- First measured: scroll 0's own flow is NOT independent of its fellow's pressure on this model, even on the mend.
+  The one solve at the scrolls' mean state spreads its residual by area (machine.fm's twin scroll, older than the
+  law): +2 to +15 %. So VER-G's first suggestion would not have held here.
+- Measured instead:
+
+| pair (bar over) | the mend | the other's share | one orifice for both | the residual in halves |
+|---|---|---|---|---|
+| 1.0 and 0.5: split over own-flow ratio | **1.009** | 0.894 | 0.969 | 1.008 |
+| 1.0 and 0.1 | **0.885** | 0.671 | 0.852 | 0.872 |
+
+- The case holds the first within 2 % and the second over 0.80. The other's share fails both, and one orifice fails
+  the first.
+- **The residual in halves moves the split under 1 %**, inside the solve's own spread. No case separates it; it is kept
+  by equal areas giving 0.5 exactly. Said in the case's comment.
+
+**5. ONE MORE FAULT, found by the tier on the stack, and mended:**
+- An edit in place (`geometry in place: a larger bore at idle makes nothing over its null in the high band`,
+  tests/sim/core/GeometryInPlaceTest.cpp:668) runs `apply()`. On the feed, apply put a fed-as-one turbo back on the
+  spec's two scrolls and halved its housing. The next sample's feed took it back to one: a hop, a step in the sound.
+- first.json's step against its null:
+
+| tree | the step |
+|---|---|
+| main | 1.18 |
+| the law alone | 1.26 |
+| the feed alone | 1.32 |
+| **the feed with the law: RED, 1.53** (the bound is 1.5) | 1.53 |
+| **with series 5** | **1.33** |
+
+- The result repeats to the digit. It is neither my ratio copy nor the law's reset (each taken out: still 1.53).
+- The mend: an apply that changes no scroll count, layout or turbo count keeps the fed count, and sizes the housing to it.
+- It also moves the dyno's held points, which write in place. The V6 and the turbo four asked for twin scrolls now
+  equal their single-scroll selves to the digit (before: 641.6 against 640.2 N m; 364.6 against 364.3).
+  **So §3l's tops (tee-dyno, on sp/simB5M without series 5) may each be off by up to about 0.2 %.** The held low points
+  (no presses, no edits) are not touched.
+- Its case is the existing core case, which caught it.
+
+**Identities by [.simhash]:** the stack against the law moves exactly the five twin-scroll builds (turbo four,
+first.json, straight-six, flat-plane, hot vee). Against main it is the same 24 Machine-model turbos as the law alone.
+
+**The whole tier on the stack** (08:08 UTC; a first run was void, because the sim was edited under it): **1044 of 1047**.
+The ten null tests are green, every `boost.*` is green, and the bore case is green. The reds are the landing's own:
+- `calibration.boost.warn`: GateTest.cpp:239, the turbo four's mismatch 256 for 0. Needs the content (single scroll).
+- `host.sim.bakes`: needs the bake.
+- `host.sim.cases`: :891, first.json at 1503 rpm, 19.7 N m off; it needs re-measuring with the landing. :636 and :637
+  are C's coin.
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base

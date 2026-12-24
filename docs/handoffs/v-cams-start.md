@@ -101,7 +101,8 @@ In `combo/` (40 fixtures, the fuzzer's findings among them) four never start: `x
 
 ## 6. The patch: `patches/v-compression-brake-out.patch`
 
-sha256 `ca6ab5626bfeeff94b0ff63e99774593e0a0dbbac4ad1abd0419aab724d8f010`, one commit. Not pushed as code: it is for a simulator window.
+sha256 `2353d772c2f51a035b1b6edf46479748dc908e30cc4d167c1c5b300630ec8577`, one commit (bc6d13d1) on 1dcba232. **It replaces ca6ab562**: the manual's line on cylinder deactivation, mended on the branch since, stands next to a line of this patch, and the first
+file no longer applied. The change itself is the same. Not pushed as code: the lead put it in the window "the tables' faults", before P's bake.
 
 **It will fail one test until the window's bake is made.** Shipped calibrations are keyed by the simulator's source text, so one changed sentence of help in `valve.fm` makes every shipped table read
 stale, and `host.sim.bakes` fails (5 of its 17 cases). With the old sentence put back, all else in the patch kept, it passes. The sound does not change: the 31 builds of `archetypes/` and the 9 left in
@@ -117,12 +118,15 @@ What moves:
 | Help of *Second exhaust event*: `valve.fm`, `help.tsv`, both `parameters.md` | says what it does near the firing top, and points to TUNE's *Engine brake* |
 | `valves.md`, `valvetrain.md`, `models/README.md` | no longer say that the brake has no switch. The last two were not in my proposal: they said the same |
 
-- **No other shipped file refers to it.** `git grep -n compression-brake -- . ':!docs/handoffs'` finds nothing in the patch's tree (cut on 6e552819); before it, only the row in
+- **No other shipped file refers to it.** `git grep -n compression-brake -- . ':!docs/handoffs'` finds nothing in the patch's tree; before it, only the row in
   `builds.md`. On today's tip the lead's queue mentions it too, as history.
 - The `[.simhash]` census walks the folder: one build fewer, no number to edit. P's `bake-maps.json` does not hold the file, so P's tooling is untouched.
-- **The whole default tier:** 787 of 789. The two that failed are the bakes above and the count of 10, which passes since I mended it. I did not run the whole tier again after that one-number change. Lint is clean.
+- **The whole default tier on the file as filed: 1052 of 1053** (commit bc6d13d1, preset `dev`, Linux, read 08:15 UTC). The one red is `host.sim.bakes`, five cases at `EngineTest.cpp:1422`, by design until the bake. No
+  compiler warning; lint is clean.
+- *My first run counted 787 of 789, and that was my fault.* The preset was the right one, but the tree had not been configured again since the branch moved, so ctest's list was old and some 260 cases were never listed. Lint
+  had warned of it.
 
-Seen and left alone, as not ruled: `valves.md` also says that no shipped build uses cylinder deactivation or continuous lift, and `cams/` holds one of each; the manual's `controls.md` does not list J.
+The two manual errors I had left alone are mended on the branch (1dcba232, documents only): `valves.md` names the two builds, and the manual's `controls.md` lists J, and Z and X, which it lacked too.
 
 ## 7. The amber line: where it begins (for IE-C)
 
@@ -150,6 +154,10 @@ in the first row, and there "may not" would be too mild.
 - **The third row is another fault, and the 126 builds found it.** My first rule was the window at the top alone, and it had no miss on the seven engines. A 200-degree event that closes 60 before the top then stopped 15 builds, 13 of them
   outside the seven and nearly all bikes, because it is open while the piston draws in: the cylinder breathes exhaust. Which engines suffer is a matter of the engine: the truck diesel never did. A real engine may use such an event on purpose, small and
   short, so the word there must be "may".
+- **The 58 that started and died in the silent region: it is the event, not those engines' own idle.** They are 15 builds: the default V8 (15 runs), `bike-v4-bigbang` and `bike-twin-180` (6 each), `straight-six-32-high-rev` (6), `bike-supersport-600` (5), `v12-65`
+  and `bike-superbike` (4 each), `bike-small-single` and `large-diesel` (3 each), and one each of `straight-six-twin-turbo-30`, `bike-naked-twin`, `bike-triple`, `bike-single`, `bike-twin-270` and `bike-vtwin-90`. With the event off all 15 hold their idle
+  for 60 s, and none is one of H2's four cams or the rotary. With it on, all 58 stood within 10 s when run again. 37 of them open between 470 and 500 degrees, just past the third row.
+  **So silence means "it will start", not "it will idle":** the line must not say that all is well. If IE-C wants fewer such misses, `auxOpen <= 480` in the third row leaves 24 in place of 58, and speaks on 213 more runs that were fine. I would keep 460.
 - **Not covered:** a cold start; a pedal held (it did not help this file, section 1); engines that die for other reasons. What the event does on two-strokes and rotaries I did not look at.
 
 ## 8. Should the default values move to where the event does no harm? No
