@@ -849,6 +849,50 @@ copies, the whole chain, the bounds as before:
   - Not changed: K2's collapsed loads and the 6500 rpm spread. Those were first-stage measures.
   - The diesel isn't phased, so no spark again runs for it.
 
+### 3t. States that take minutes (S1's 01:24; 03:44 to 04:05, `date -u`)
+
+**The straight-six twin turbo at 1833 rpm, held 400 s** (the running engine on the fourth window's tree, full pedal):
+- the shipped map (its phase moving, charges missed) climbs slowly: 408 N·m at 37 kPa (4 to 24 s), 479 at 65 (120 s),
+  498 at 72 kPa (380 to 400 s);
+- the shipped phase held at 64.6 deg: 406 at 33 kPa (4 to 24 s), then 562 N·m at 100 kPa (the gate's setting) from
+  about 120 s on.
+- **So that cell gives up 11.4 % (498 against 562 N·m), not the census's 3.9 %, and it takes about 2 minutes to
+  show.** S1 is right: the census's step there was still climbing.
+- The stepped dyno's settle rule (the shaft's drift under 0.5 % over its last second) passes a state that climbs this
+  slowly. The census's "no step flagged spooling" does not cover states that take minutes.
+
+**Which other cells take minutes:** the boosted builds' low speeds, the shipped map at full pedal, held 400 s. The
+torque at 14 to 24 s against 380 to 400 s:
+
+```
+straight-six-twin-turbo-30    2623 rpm, shipped map, full pedal: 14-24 s 555 N m 100 kPa; 380-400 s 560 N m 100 kPa (+0.9 %)
+flat-plane-v8-39-twin-turbo   1958 rpm, shipped map, full pedal: 14-24 s 335 N m 11 kPa; 380-400 s 346 N m 14 kPa (+3.4 %)
+twin-turbo-hot-vee-v8-40      1786 rpm, shipped map, full pedal: 14-24 s 402 N m 16 kPa; 380-400 s 424 N m 21 kPa (+5.4 %)
+twin-turbo-hot-vee-v8-40      2571 rpm, shipped map, full pedal: 14-24 s 678 N m 109 kPa; 380-400 s 690 N m 112 kPa (+1.8 %)
+v6-35-twin-turbo-pickup       1673 rpm, shipped map, full pedal: 14-24 s 400 N m 17 kPa; 380-400 s 412 N m 20 kPa (+3.0 %)
+v6-35-twin-turbo-pickup       2343 rpm, shipped map, full pedal: 14-24 s 647 N m 101 kPa; 380-400 s 647 N m 100 kPa (+0.0 %)
+three-cylinder-10-turbo       1743 rpm, shipped map, full pedal: 14-24 s 103 N m 12 kPa; 380-400 s 105 N m 14 kPa (+1.7 %)
+three-cylinder-10-turbo       2486 rpm, shipped map, full pedal: 14-24 s 125 N m 32 kPa; 380-400 s 147 N m 57 kPa (+17.7 %)
+turbo-four-20-gdi             1786 rpm, shipped map, full pedal: 14-24 s 249 N m 30 kPa; 380-400 s 385 N m 120 kPa (+54.6 %)
+boxer-four-turbo-unequal      1816 rpm, shipped map, full pedal: 14-24 s 180 N m 6 kPa; 380-400 s 182 N m 7 kPa (+0.9 %)
+inline-five-turbo-rally       2000 rpm, shipped map, full pedal: 14-24 s 198 N m 10 kPa; 380-400 s 205 N m 12 kPa (+3.6 %)
+kei-660-triple-turbo          2500 rpm, shipped map, full pedal: 14-24 s 62 N m 13 kPa; 380-400 s 65 N m 16 kPa (+3.3 %)
+```
+
+- **Two large ones:**
+  - the turbo four at 1786 rpm, +54.6 % (30 → 120 kPa): from below it reaches the twin scroll's upper state, but only
+    after minutes;
+  - the three-cylinder at 2486 rpm, +17.7 % (32 → 57 kPa).
+- **Smaller climbs:** the hot vee at 1786 rpm +5.4 %; the inline five, flat-plane twin turbo, kei and V6 pickup at low
+  speed +3.0 to +3.6 %.
+- **Settled within 20 s, within about 2 %:** the six at 2623 rpm, the hot vee at 2571, the V6 at 2343, the
+  three-cylinder at 1743, the boxer at 1816.
+- **What it means for the census and for every bake:** any point read in its first tens of seconds at these cells reads
+  a state the engine leaves in minutes. The census's figures there, and every bake's cells there, are early readings.
+  - The settle rule wants a slower test: the boost's (or the shaft's) windows agreeing over a long enough span to see a
+    0.1 %-a-second drift. Or these cells need to be known and held for minutes.
+  - For C (the predictor's settle), with N2 (the boost model: whether the minutes-long climb is itself right).
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
