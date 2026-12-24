@@ -1495,8 +1495,9 @@ of `first`'s starts, and with `s1-cam-events` under it that start no longer goes
   20 ms rms, and on my reading of the pressure at an instant it left the carry no room (1.039).
 - Green on the carry, red with c3.
 - **The refile:** sha256 `790a7a485ee14dabfe88ce2293d0743ef8ea3e2523ddf280d64fd04f300b2dec`, commit c076a783. Its
-  whole default tier is owed on this commit, and runs when the cores are free. VER-S's GO (12:24) was on the form
-  before this case.
+  whole default tier on this commit was measured by VER-S (14:54, sim 450981ca, tests 3260e2f2): 1057 of 1058. The
+  one red is `host.sim.bakes`, by its keys. The new case is green on the carry and red with c3 (0.895 to 1.092). Of the
+  14 breaks, 8 are caught: c1, c2, c3, c4, c8, c9, c13, c14. VER-S: GO WITH P's re-bake, told to the lead.
 
 ### The price: a deeper quiet (VER-S's (1))
 
