@@ -169,8 +169,10 @@ The old starter line is now named for the motor.
 
 ## Card (3): the noise that took no rate scale: m-rate-noise.patch
 
-`docs/handoffs/patches/m-rate-noise.patch` (one commit, 64bf495a, over `m-rate-strikes-cases`; sha256
-`f1a7dfe237a2efd7…`; sim tree `79c5cb71`, tests tree `d714813b`). **Refiled at 11:52 UTC** in place of 54e76144,
+`docs/handoffs/patches/m-rate-noise.patch` (one commit, fee0336a, over `m-rate-strikes-cases`; sha256
+`a4599a101a8081d2…`; sim tree `79c5cb71`, tests tree `7a8f2024`). **Refiled again at 12:26 UTC** in place of f1a7dfe2:
+the squeal's line takes 4 s (below). Tests only: the `sim/` patch-id is still 1b14db7d3e6eabce…, so L's, D's and
+VER-G's reads carry. The earlier refile, below, is f1a7dfe2 in place of 54e76144. **Refiled at 11:52 UTC** in place of 54e76144,
 with the two lines below that hold the air's colour and the grind's envelope. The change is tests only: the
 patch-id of `sim/` is the same in 96d69b68 and 64bf495a (1b14db7d3e6eabce…). By the lead's ruling (10:55): one writer for one
 form. `vehicle/sound.fm`, `truckair.fm` and `roadranger.fm` were given to me; HEAT reads the `listen/scene.fm`
@@ -228,6 +230,35 @@ flow bands −0.8, `wn` −1.1.
 - **Reading:** nothing in the noise wants mending. Whether the ECONOMY engine's 1.2 % less torque at the same pedal is
   a matter for the simulator's step is not the sound's question; I name it for D and the lead.
 
+**The readers (24 Dec):**
+- **L** (the listener's owner): the scene's hunk is right, 11:50.
+- **D** (the vehicle's owner): `VehSound` is right by the filters' own transfer functions, 11:58 (rumble +0.01,
+  squeal −0.02, wind +0.04 dB(A) in theory).
+- **VER-G:** GO, 12:05 (`ver-g.md` section 31). The whole car, 48 over 96, dB(A): Chase +2.6 → −0.3, Driver +1.8 →
+  −0.1, Rear +1.7 → −0.1. At 96 kHz, twelve runs give the same bytes.
+
+**The squeal's window** (D's low, ruled in by the lead, 11:58). Over 1 s the squeal's band (about 105 Hz) scatters
+about 0.6 dB on the difference, past the 0.5 bound. Its +0.28 was chance: VER-G measured +0.05 over 60 s. It now takes
+4 s (about 0.3 dB) and reads −0.15. The other lines' windows against their bands, by about 4.3 / sqrt(BT) dB at each
+rate, times sqrt 2 for the difference:
+
+| Line | Band | Window | Scatter on the difference |
+|---|---|---|---|
+| rumble | about 590 Hz | 1 s | 0.25 dB |
+| wind past the car | about 3700 Hz | 1 s | 0.1 |
+| listener's wind | about 2250 Hz | 1 s | 0.13 |
+| truck's air | about 18 kHz | a burst of about 0.13 s | 0.13 |
+| grind | about 20 kHz | 1 s | 0.05 |
+
+**The air's −0.39 is real** (VER-G): the one-pole's top is 2a / (1 + a), 0.947 at a = 0.9 and 0.895 at 0.81, so
+−0.49 dB by arithmetic. One factor in setup would take it out. No one would hear it, VER-G does not ask for it, and
+it is left.
+
+**Model 0 at 48 kHz** (L's note, ruled by the lead at 11:55): the scene's wind sounds under `sound.model` 0 too, so
+model 0's 48 kHz renders move by the wind's −2.6 dB while 96 kHz stays to the bit. That is covered: the null is at
+96 kHz, and nothing holds model 0 at 48 kHz to anything. The scene is ours under either model. What stays untouched by
+ruling is the reference's own source, its car's road: the file, not the rate.
+
 **The reference car's road** has the same form and the same +3.1 dB. It stays as the reference has it, to the bit
 (the lead, 10:55).
 
@@ -266,6 +297,128 @@ trees). The census and the rest are below.
 - **HEAT:** the `listen/scene.fm` hunk (three lines: a field, its setup, the wind's draw scaled).
 - **G:** nothing to read. The exhaust's noise is not touched, because it is already scaled.
 - **VER-G:** the sound.
+
+## ECONOMY's torque against FULL (the lead, 11:47 and 11:55; one table, no patch)
+
+**How.** `tee-dyno --predict` makes the steady curve the DYNO card draws (warm, full pedal, the program's brake, 3 to
+14 cycles a point, refined). It ran on each of the 31 archetypes (content/builds/archetypes, all 31), once with the
+tip's program at 96 kHz and once with the same tree with `#define TEE_ENGINE_RATE_48000` (the 48 kHz program, as
+Economy compiles it). Both played the tables as shipped, baked at the full rate.
+- **Why not `--inner-rate 48000`:** every archetype has `boost.model` Machine, and the predictor keeps a Machine build
+  at the program's own rate (`Predict.cpp:955`). The 48 kHz curves must come from the 48 kHz program, as on Economy.
+  Each file says "inside at 48000 Hz".
+- **The three points come off each build's own curve, on the same grid at both rates:** the first point (the idle end,
+  1000 rpm for most), the 96 kHz peak of power, and the grid's point nearest the middle of the two.
+- **What it is not:** one run each, with no copies. N3's copies (n3-economy.md, section 2) put the torque's own spread
+  at 0.10 % median.
+
+**The figures** (torque, 48 over 96 kHz, in %; power's gap within 0.6 of torque's in every cell but one, the kei triple's idle end, 2.0 apart, not traced):
+
+| | cells | median | range | below 0 |
+|---|---|---|---|---|
+| all | 93 | −0.10 | −1.53 to +7.64 | 55 |
+| the idle end | 31 | +0.09 | −1.53 to +7.64 | 14 |
+| the middle | 31 | −0.22 | −0.98 to +0.67 | 22 |
+| peak power | 31 | −0.10 | −1.10 to +3.14 | 19 |
+| naturally aspirated (17 builds) | 51 | −0.04 | −1.10 to +0.72 | |
+| the supercharged one | 3 | −0.10 | −0.50 to +0.15 | |
+| twin turbos (5) | 15 | −0.22 | −0.98 to +0.95 | |
+| turbos (8) | 24 | −0.26 | −1.53 to +7.64 | |
+
+The median of the gap's size is 0.28 %.
+
+**The worst five:**
+
+| Build | Point | Torque, 96 → 48 kHz | Gap |
+|---|---|---|---|
+| three-cylinder-10-turbo | 1000 rpm | 77.2 → 83.1 N m | **+7.6 %** |
+| pickup-diesel-67-inline-six | 2774 rpm | 981 → 1012 N m | +3.1 % |
+| diesel-20-common-rail | 1392 rpm | 196.3 → 193.3 N m | −1.5 % |
+| economy-four-15 | peak, 6300 rpm | 135.8 → 134.3 N m | −1.1 % |
+| straight-six-twin-turbo-30 | 4040 rpm | 501.8 → 496.9 N m | −1.0 % |
+
+- **The three-cylinder** is knock-limited at both rates. Its boost is 0.9 kPa at 96 kHz and 6.7 kPa at 48, at the same
+  pedal and speed.
+- **The two diesels' cells** are boost-hunting points, with means over windows: the pickup's swing is 27 to 31 kPa,
+  the 2.0's 10 kPa. Their means are not a measure.
+
+**No sign:** 55 of 93 cells are lower at 48 kHz and 38 higher, so it is not "always less".
+
+**No pattern with revs or runners:**
+- The six highest-revving naturally aspirated builds at peak (7700 to 8900 rpm) are within −0.62 to +0.18 %.
+- Runner length against the gap's size: r = 0.45, −0.26 and 0.28 at the three points, over 17 builds, with no
+  consistent sign.
+
+**The one term with a pattern is the turbo below its boost target at low speed.** It is N3's finding (2 to 6 kPa more
+at 48 kHz below the target; at the target nothing moves), and here the three-cylinder's 0.9 against 6.7 kPa is +7.6 %
+of torque. Its owner is the boost machine's (N2, `boost/machine.fm`), not `engine.fm`'s step.
+
+**Reading by the lead's rule:**
+- **Naturally aspirated and at the boost target:** the step's own price is about a per cent at worst (economy four's
+  peak −1.1 %), with no sign. One line in the QUALITY paragraph would say so ("torque within about a per cent, either
+  way"), with a case holding it at a drawn bound.
+- **Far off:** one build, the three-cylinder turbo below its target, +7.6 %. That term goes to its owner.
+- **The cruise's −1.2 %** (the exhaust trace above) was the vehicle at part pedal, not the dyno at full. It is one
+  operating point, not this table's figure.
+
+**The QUALITY paragraph today** (`docs/controls.md:109`, the F9 Audio menu) says "Economy: 48 kHz inside, about half
+the load, the top octave lost". It says nothing of torque. `SimHost.h:192`'s comment says "torque within some
+1.2 %", from Q's earlier measures.
+
+**The dyno card on Economy, as the code is today:**
+- **The DYNO card's predicted curve and its runs** (`app/FrameSources.cpp` `LateDyno::tick`) are made once, from the
+  program playing when the engine is first ready, and never again. Started on Full (the default), the card stays at
+  96 kHz after a switch to Economy. Started on Economy (the settings file's quality), it stays at 48 kHz, even after
+  a switch to Full. In the second case a person's printed curve differs from the same build's on Full by this
+  table's share.
+- **The GARAGE library's curves** (`GarageLibrary::takeProgram`) follow the playing program: on Economy, at 48 kHz.
+- **The bakes** (`LateBake::tick`) follow it too. The keys hash the defines (`Sim.cpp` `hashOf`), so picking Economy
+  rebakes every shipped table at 48 kHz (B's measure, `b-economy-rebake.md`: about two minutes). "The tables as
+  shipped, baked at the full rate, played at both" is what a person on Economy has only until that bake is done.
+  After it, the tables are 48 kHz's own, and this table does not measure that.
+- **`PredictOptions::innerRate`** is never set by the application. The one inner-rate route (`Predict.cpp:955`) skips
+  Machine builds, which is every archetype.
+
+**Every cell** (rpm: torque % (power %); u: unsettled at a rate; h: boost hunting):
+
+| Build | Boost | idle: rpm, torque % (power %) | middle | peak power |
+|---|---|---|---|---|
+| air-cooled-flat-six-36 | Natural | 1000: -0.49 (-0.34) | 3880: -0.27 (-0.23) | 6600: -0.44 (-0.45) |
+| big-block-74-pushrod-v8 | Natural | 1000: +0.14 (+0.00) | 3007: -0.48 (-0.50) | 5013: +0.02 (+0.00) |
+| big-bore-70-pushrod-v8 | Natural | 1000: -0.31 (-0.37) | 3660: -0.33 (-0.30) | 6700: +0.17 (+0.17) |
+| boxer-four-turbo-unequal | Turbo | 1000: -0.07 (+0.00) | 4040: -0.27 (-0.29) | 6900: -0.26 (-0.28) h |
+| diesel-20-common-rail | Turbo | 1392: -1.53 (-1.40) h | 2568: -0.80 (-0.80) | 3940: -0.53 (-0.53) h |
+| economy-four-15 | Natural | 1000: -0.48 (-0.91) | 3473: +0.21 (+0.20) | 6300: -1.10 (-1.12) |
+| flat-plane-v8-39-twin-turbo | Twin turbos | 1000: -0.39 (-0.37) | 4573: +0.37 (+0.38) | 7900: -0.31 (-0.32) h |
+| flat-plane-v8-45 | Natural | 1000: -0.24 (-0.39) | 4593: +0.07 (+0.05) | 8700: -0.10 (-0.11) |
+| four-cam-v8-50 | Natural | 1000: +0.09 (+0.00) | 3893: +0.21 (+0.21) | 7200: +0.24 (+0.23) |
+| hot-hatch-16-16v | Natural | 1000: +0.57 (+0.00) | 3753: -0.22 (-0.18) | 6507: +0.00 (+0.00) |
+| inline-five-turbo-rally | Turbo | 1000: -0.50 (-0.60) | 4040: -0.16 (-0.16) h | 6900: -0.96 (-0.93) h |
+| kei-660-triple-turbo | Turbo | 1000: +0.23 (+2.22) | 4127: -0.32 (-0.49) h | 7700: +0.31 (+0.38) |
+| pickup-diesel-67-inline-six | Turbo | 1118: +0.04 (+0.00) h | 1946: -0.25 (-0.24) h | 2774: +3.14 (+3.16) h |
+| pushrod-v6-38 | Natural | 1000: +0.43 (+0.31) | 2760: -0.15 (-0.10) | 4520: +0.32 (+0.34) |
+| rotary-twin-13 | Twin turbos | 1000: -0.21 (+0.00) h | 4127: +0.29 (+0.30) h | 7253: -0.67 (-0.68) |
+| rotary-twin-na-side-port | Natural | 1000: -0.56 (-0.67) | 4593: -0.50 (-0.57) | 8700: +0.18 (+0.20) |
+| small-block-57-carb | Natural | 1000: -0.10 (-0.24) | 3240: +0.45 (+0.47) | 5400: +0.19 (+0.20) |
+| straight-six-32-high-rev | Natural | 1000: +0.11 (+0.00) | 4127: +0.67 (+0.62) | 7700: -0.62 (-0.60) |
+| straight-six-twin-turbo-30 | Twin turbos | 1000: +0.95 (+0.97) h | 4040: -0.98 (-0.99) h | 6900: -0.09 (-0.06) h |
+| supercharged-v8-62 | Supercharger | 1000: +0.15 (+0.16) | 3287: -0.10 (-0.07) | 5900: -0.50 (-0.50) |
+| three-cylinder-10-turbo | Turbo | 1000: +7.64 (+7.41) | 3427: -0.28 (-0.32) h | 6200: -0.39 (-0.40) h |
+| tractor-15-inline-six | Turbo | 1238: +0.25 (+0.25) h | 1428: -0.52 (-0.52) h | 1666: +0.48 (+0.49) h |
+| turbo-four-20-gdi | Turbo | 1000: +0.42 (+0.00) h | 3933: -0.53 (-0.55) | 6700: -0.14 (-0.15) h |
+| twin-cam-roadster-18 | Natural | 1000: +0.39 (+0.00) | 3660: -0.24 (-0.32) | 6700: -0.25 (-0.26) |
+| twin-turbo-hot-vee-v8-40 | Twin turbos | 1000: -0.06 (-0.30) h | 3933: -0.22 (-0.24) h | 6700: -0.29 (-0.30) h |
+| two-stage-cam-20 | Natural | 1000: -0.36 (+0.00) | 5107: -0.11 (-0.10) | 8900: -0.05 (-0.06) |
+| v10-52 | Natural | 1000: +0.67 (+0.71) | 4453: +0.08 (+0.11) | 7907: -0.04 (-0.05) |
+| v12-65 | Natural | 1000: +0.30 (+0.33) | 5053: -0.13 (-0.14) | 8800: +0.16 (+0.17) |
+| v6-35-na | Natural | 1000: +0.14 (+0.33) | 3520: +0.12 (+0.08) | 6400: -0.28 (-0.31) |
+| v6-35-twin-turbo-pickup | Twin turbos | 1000: +0.53 (+0.57) h | 3507: -0.38 (-0.40) h | 5900: -0.53 (-0.52) h |
+| vr6-28 | Natural | 1000: -0.18 (+0.00) | 3080: -0.08 (-0.12) | 5507: +0.72 (+0.78) |
+
+Natural: 51 cells, median -0.04 %, range -1.10 to +0.72
+Turbo: 24 cells, median -0.26 %, range -1.53 to +7.64
+Supercharger: 3 cells, median -0.10 %, range -0.50 to +0.15
+Twin: 15 cells, median -0.22 %, range -0.98 to +0.95
 
 ## What it needs
 

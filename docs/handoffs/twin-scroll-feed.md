@@ -70,7 +70,15 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
     0.60-0.75), with the vanes' k; rows into the owner's table, with what it moves (fuelling, the bake's idle rows,
     the 18 Hz: 5 of 20 starts, 7 of 8 revs);
   - (b) the zc mend (machine.fm:781, the housing's give that doubles at 48 kHz) as its own patch, with N3's case (the
-    map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates;
+    map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates. **M's outside check** (m-rate-strikes.md,
+    Economy's torque): unboosted builds read within about 1 % between the rates, with no pattern. The far rows are all
+    boost below target or hunting:
+    - the three-cylinder turbo at 1000 rpm +7.6 % (0.9 against 6.7 kPa);
+    - the pickup diesel at 2774 rpm +3.1 % (hunting);
+    - the 2.0 diesel at 1392 rpm −1.5 % (hunting).
+    Prediction for (b), before it is written: the three-cylinder's boost at 1000 rpm the same at both rates within a
+    kPa, and its torque within the unboosted builds' 1 %. M's nightly case then takes the boosted rows in with their own
+    bound;
   - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
     table is final only after (c);
   - with (b), or right after it, one "nothing in the boost model is per sample" patch: **the anti-lag bang** (M,
