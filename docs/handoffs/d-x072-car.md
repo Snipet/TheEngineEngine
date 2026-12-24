@@ -134,3 +134,89 @@ On 2a6898de, the turbo V8 dual's pull with car.model alone has **135 limiter win
 
 So the row's excess comes from how many limiter windows a spinning wheel gives, not from a larger excess in each.
 X files it as the car's own sound, on my agreement of 10 Dec.
+
+## X's judge night (jw3, 24 Dec): two questions from the lead. Readings, NOT measured yet
+
+### (1) With boost.model on, whether the dual spins at all turns on which other switch is on
+
+The rows (X's count of limiter windows on a spinning wheel; the reference car has 2):
+
+| near none (0 or 1) | often |
+|---|---|
+| all; boost+fuel+car; wallHeat+boost+car; intake+boost+car; engine.custom+boost+car | valve+boost+car 33; boost+ecu+car 12; boost+car+sound 14; boost+exhaust+car 14; boost+car+voices 14 |
+
+**What I read in it:** `sound` and `voices` change nothing the crank, the turbo or the tyre computes. They are the
+listener's and the synthesis's switches. Yet boost+car+sound and boost+car+voices spin 14 times where the rows beside
+them spin 0 or 1. A switch that moves no physics can change the outcome only by shifting where in its own variation the
+pull lands: a different random stream, a different phase of the turbo's spool at the launch. So my reading is that
+**this car stands on the edge of its grip in first with the boost model on**. The launch (`Vehicle::launch`, holding
+the engine at 60 % of the redline while the clutch slips) meets the tyre near its peak, and a small difference in the
+boost at that moment decides spin or not. That would make it a coin row of the family, not a fault in how the boost
+meets the tyre.
+
+**What would settle it** (the lead's "by how little"): on each of the ten rows, the driven wheels' torque in first
+against their grip (`tyre[i]`'s peak force × radius) over the launch's first second, as a ratio. My prediction, written
+before any run: the near-none rows peak at 0.95 to 1.0 of the grip, the often rows at 1.0 to 1.05, a few per cent
+apart, and the sound and voices rows sit beside their non-sound twins within that spread on copies. If instead the often
+rows sit well over the grip, say 1.2 or more, it is the boost's torque at launch, and N2 is wanted for the boost's side.
+About an hour of runs; I'll do it if the lead wants the figures before X files the family.
+
+### (2) supercharged-v8-62 as built: 1 limiter window against its reference's 84
+
+**Reading:** the full vehicle (car.model on) shifts by its own law, upshifting at the shift points set from the redline
+(`gearbox.fm`, the shift points and the launch from `redW`), and is geared by autoGearing. The reference car (model 0)
+holds each gear to the limiter. A build that shifts before the limiter seldom touches it: 1 window is what a working
+shift law does. On the reference's 84, every gear runs into the cut. So I'd expect the fall to be the shift's law, not
+the power or the gearing.
+
+**What would settle it:** the build's tour, engine speed at each upshift, against its redline. My prediction: the
+upshifts at 0.92 to 0.98 of the redline, with the one window a kickdown or a short gear's overrun.
+
+**ecu.model + car.model, the V8 with launch control, at the limiter, 14 against 62:** that is launch control holding its
+own speed under the limiter (`wLaunch`, launchSet), not the limiter. It is H2's for the ECU's side to confirm. On the
+vehicle's side nothing reaches the limiter while a launch holds.
+
+### Measured (24 Dec, 10:09-10:34 UTC): the dual's grip, and the supercharged V8's upshifts
+
+On i15, the tip + s1-guard-bounds + P's keys-only bake, build-dev. `tee-fuzz --play`, rear wheels 2 and 3. Predictions
+were written to the scratchpad before each run. The shares are against the build's own tyre, which is **Sport**, not
+Street as I first assumed: mu 1.10 with load sensitivity 0.12 per 4,000 N, so 1.075 at the launch's 4,760 N, and peak
+slip 0.0998 from its Magic Formula row (`tyre.fm`, VEH_COMPOUND). The ten rows plus boost+car as the twin; three copies
+(env.temperature 293.15 and ±0.02 K) of the twin, sound and voices.
+
+**The tyre is honest at the limit.** In full spin (pull, 5.5 s) force/load is 0.760, and mu_eff × S(1) = 0.760.
+
+**Pull** (throttle 0.5 from 3.3 s, full from 4.5 s: not "floored at 3.0 s", as I had it):
+- 3.05-4.0 s, half throttle, peak force/load over grip: all 0.999, twin 1.003-1.005, custom 0.996, intake and ecu
+  0.995, valve 1.003, boost+fuel 0.930, wallHeat 0.916. The valve row is already at slip 1.0 in that second.
+- From full throttle, every row spins: slip 1.0 (the ceiling the tyre reports) in first and still in second at 17 m/s.
+  The 'all' row reaches 0.81, eight times the peak slip.
+- The twin's copies move its half-throttle slip share 0.827-0.884 for ±0.02 K.
+
+**Launch** (brake released, full throttle at 5.0 s), 5.05-5.95 s:
+- 8 of the 10 rows, and the twin, are at slip 1.0 inside the first second, at force/load 1.009-1.010 of grip.
+- boost+fuel and wallHeat stay under the peak slip in that second (0.68 and 0.73 of it) at 1.005 and 1.003 of grip.
+  Then wallHeat spins to 1.0 and boost+fuel to 0.84.
+- The copies change nothing here.
+
+**sound, voices and exhaust equal the twin to three decimals in every copy, in both scenarios.**
+
+So my reading above is wrong in its mechanism. The sound and voices rows do not land on a different side of a coin
+through the physics: their wheels compute the same numbers as their neighbours'. X's 14 against 0 or 1 must come from
+the way the spin is counted (what it reads, and against which reference), not from the wheel. That is X's to say; I
+have asked. My prediction (0.95-1.0 for the near-none rows, 1.0-1.05 for the often rows) held for the grip share:
+every row is within 0.92-1.01. But the grip share does not separate the rows. The slip does: past the peak or not.
+
+**For a person:** floored off the brake, eight of the ten rows light the rear tyres inside the first second and keep them
+lit. The fuel and wall-heat rows hook up at the limit for that second and spin after it. A driver would feel that, and it
+comes from those two models' torque early in the launch, not from chance. The tyre behaves as a real one does past its
+peak. What it lacks is a launch or traction law: on every row, a full-throttle start in first is a burnout.
+
+**supercharged-v8-62:** the tour has no gears: it is a free rev in neutral, 5.0-8.5 s. It peaks at 6,181 rpm against
+the 6,200 rpm redline. The upshifts are in the pull, as timed presses at 6.5 and 8.5 s, not by a shift law. In the 20 ms
+before each press, engine speed over the redline (649.262 rad/s, also the Soft limiter's speed) is 0.986-0.987 in first
+and 0.982-0.985 in second. My prediction of 0.92-0.98 missed high. The car runs on to the soft limiter and waits for the
+press, so my reading under (2), "the shift law upshifts before the limiter", is wrong for this scenario. Not measured,
+a guess: the 1 window against the reference's 84 is the Soft limiter's kind (it trims, and seldom opens a window).
+That is H2's to confirm. On a .json path, --play's "all" and "none" are bit-identical: the switches don't reach a build
+file, so this is the build as shipped, on the Vehicle model.

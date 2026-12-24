@@ -51,6 +51,9 @@
 | `iex-air-warnings-2.patch`; `g-solve-open-older-held.patch` | `ec4404bc…`; `a68ef04b…` | **GO** each (section 25) |
 | `iex-air-warnings-3.patch` | `68580f6a…` | **GO** (section 26) |
 | `fp-stamps-seen-case.patch`, `fp-stamps-cells-kept.patch`, `fp-load-warnings-v6.patch` (its `ui/`), `fp-bake-reason.patch` | `483a8168…`, `0d78bf51…`, `08e938c1…`, `7d52b2e4…` | **GO** each (section 27); void: `fp-load-warnings` before v5, a MEDIUM |
+| `fp-reason-line.patch`, `fp-rest-words.patch` | `b8a87598…`, `001002b7…` | **GO** each (section 28) |
+| `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO** each, with `fp-stop-words` `bf0f2de6…` and `fp-draw-checked` `987be65a…` over them (section 28) |
+| `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -940,3 +943,42 @@ The rest of the load's patch is VER-S's and C's; `fp-cells-bound` `c089c4d5…` 
 
 - **`seen-case` and `cells-kept`: 7, all caught.** My two LOWs of section 23 are closed.
 - **The load's words and views: 16, 8 caught.** Not caught, LOW all: the sentence for 2 seconds and not 20; the "does not fit" advice over the sentence; the list not scrolled by the wheel; the notes giving way to nothing; SAVE's question not let go of as GARAGE is left, and its answer not taken then (LOAD's twin has the case); a part's sentence counting older loads' lines; the pilot's list with no card chosen.
+
+## 28. The status line's last four: the reason's line, a bake at rest, a load's list, an engine its faults stopped (verdicts 08:42 and 09:32 UTC, 24 Dec)
+
+**GO for `fp-reason-line` `b8a875989627017b275871fe665bf5d943e4a9c08b0e19007e708d9ce526243f` and `fp-rest-words` `001002b7da3f93bab322cfc6ce5b9186cd4281b24afeeb0d6116705443a50c0e`.**
+**GO WITH for `fp-load-follow` `528ba15ff015e477806a66462f3d7b0c8e47f930f1389f62bfa25ec84d7e3a70` and `fp-fault-stop` `3daab93af1478393945e28fff4392d53921027442073cf846c298390e206bf4e`** (its `ui/`; over C's `c-restart-policy` `bcfc9ebd…`): each brings one red case into the default tier. No fault of the program in either.
+
+- **Run to `fp-reason-line`** (`429325cd`: section 27's top, `fp-status`, this): no warning in either tree, lint ok (742); the default tier 1,077 of 1,077, each once; window and probe cases 20 of 20; nightly 19 of 19; the `ui.` entries under `asan` 497 of 497, no report.
+- **Run to `fp-fault-stop`** (`b5f30cda`: that, `fp-rest-words`, `fp-load-follow`, `c-restart-policy`, this): no warning, lint ok (743); window and probe cases 21 of 21; nightly 19 of 19; `asan` 497 entries, one red, no report; **the default tier 1,078 of 1,080:**
+  1. `ui.frames.checked`: `fp-load-follow`'s case draws a frame round `TEE_DRAW` (`GarageLoadTest.cpp`). The macro alone does not mend it: `tee-shell-app-tests` does not link its check. It is the one red under `asan` too.
+  2. `shell: an engine the host's guard restarted is not said to be stopped` (`fp-status`): it holds a NaN for 200 blocks, and under C's policy the third fault, at block 48, stops the engine, as it should. Green before C's patch, red from it on; green with the fault held for 20 or 40 blocks (scratch).
+
+### Random looks at the line (MEASURED)
+
+| | Looks | Wrong |
+|---|---|---|
+| The bake, its reason of all 476 field names, the tables, waits; 1100 to 1900 wide | 18,000 | 0 of the patch's |
+| The same with a stop and a load's sentence besides | 30,000 | 0 of the patches' |
+
+The stop goes before a load, a load before the bake; each whole, in the longest form that fits; the reason said once, on the line or under it, for its six seconds where the tables want the place.
+**LOW, older:** at 1100, with no reason, "Baking the spark map again 22 of 64" loses its total. Seen in both runs (59 and 14 looks); nothing else was.
+
+### Broken by me
+
+- **The reason's line: 8, 6 caught.** Not: its six seconds at one (LOW); one that the line's own cutting hides.
+- **The three others: 9, 5 caught.** Not, LOW: a load's sentence put before the stop's; the stop's words for any reason the engine gives and not the policy's alone; those words kept a moment after a start; the list's redraw asked for once less, which shows nothing.
+- **Void:** five of these nine at first. My filter named no case, the command failed for that, and the failure read as "caught". From here a break counts as caught only with the failing check's own line.
+
+**Closed (09:41 UTC): GO for both, with `fp-stop-words` `bf0f2de66f565ebd7e8c5217016123c11eb9792ecd8f56eb6340c58a5318e779` and `fp-draw-checked` `987be65a7816ebd97e3cf3b3c0dd73275b9865a33a0350eccafccce3c0176a74` over them, in one round.** READ, no fault; neither touches `ui/`.
+On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with the 26 others whose names speak of a stop or the guard, and the nine cases of what a load changed. The whole tier and `asan` on them are FP's: 1,099 of 1,099 and 494 of 494; not run again by me.
+`fp-stop-words` gives each of the host's words its case, which answers one of my four uncaught breaks (the words kept a moment after a start). `SimAdapter`'s rule itself is VER-S's to read.
+
+## 29. FP's follow-up, and the whole tier with the mends in (verdict 10:32 UTC, 24 Dec)
+
+**GO for `fp-followup` `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f`**, over `fp-draw-checked`; for after the round.
+
+- **Run** (`4f185a84`: section 28's top, `fp-stop-words`, `fp-draw-checked`, this): no warning in either tree, lint ok (743); the default tier 1,081 of 1,081, each once; window and probe cases 21 of 21; nightly 19 of 19; the `ui.` entries under `asan` 497 of 497, no report. So the two mends of section 28 have a whole tier of mine too, under this patch. Not run: macOS, Windows, a real window.
+- **Section 28's older LOW is closed (MEASURED):** 30,000 looks as there, the bake's count now asked to have its total: 0 wrong; 14 times in a shorter form, always the longest that fits.
+- **Broken by me, 6, 3 caught:** the shorter forms never asked for; the reason's six seconds at one; a load put before a stop (the last two were section 28's uncaught). Not caught, LOW: always the shortest form; the middle form gone; the shortest without its count, which no room at 1100 comes to.
+- **Open, FP's own and the lead's:** a stop that is not the restart policy's is not said by the frame at 1100 (READ by FP; I have not made one).

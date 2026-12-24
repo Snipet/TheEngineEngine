@@ -72,7 +72,33 @@ Run on it: `tee-shell-tests` 97 cases, `shell.headless.fault*`, `shell.window.fa
 ## 7. FILED: `patches/fp-draw-checked.patch`, sha256 `987be65a7816ebd97e3cf3b3c0dd73275b9865a33a0350eccafccce3c0176a74`, over `fp-stop-words`
 
 `ui.frames.checked` found a frame drawn around the check for refused Canvas calls: one line of `GarageLoadTest.cpp`, mine, from `fp-load-follow`. It draws through `TEE_DRAW` now. A test's line only, nothing of the program. **`fp-load-follow` and all over it are red without this one.** I had run the cases I wrote and not that test.
-Run: `ui.frames.checked`, `shell.app.entries`, GARAGE's 14 cases green; with the check made to refuse, that case is red. Lint clean. The whole tier and `asan` on this top: running, the line follows here.
+Run: `ui.frames.checked`, `shell.app.entries`, GARAGE's 14 cases green; with the check made to refuse, that case is red. Lint clean. 
+
+**The whole default tier: 1099 of 1099 (1380 s). `asan`: 494 of 494.** MEASURED, Linux, ended 09:27 UTC, on all 26 patches through this one, C's restart policy among them (my local 4993af8). Not run: nightly, tsan, macOS, Windows, and A's `a-fault-stop-bound`, which comes over it.
+
+## 8. FILED for after the landing: `patches/fp-followup.patch`, sha256 `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f`, over `fp-draw-checked`
+
+Not needed for the round. The reviewers' LOWs, each now with a case that is red with its break (seven of seven, MEASURED):
+
+- **The bake's count keeps its total at 1100** (VER-E): "Baking the spark map again 22 of" is "Baking spark map again 22 of 64" there; shorter still, "Baking 22 of 64". The one change to the program (`ui/`).
+- The bake's reason has the second line for its six seconds; an engine's stop goes before a load's sentence, which comes back after it; the stop's words go with the stop, not a moment later (VER-E).
+- Save does not ask of a part's cut values (m12), nor of a file written while the chooser was open (m14), nor of a build loaded by other hands (m21) (VER-S).
+
+Left without a case, and why: **m17** is caught already. **m19** (the assistant gives every load's lines): `load_build` loads whole builds only, and a whole load leaves no earlier one's lines, so the check has nothing to stop today (READ). **`engineSaid` said for any stop** (VER-E): see the next line.
+A knock-limit table malformed in the file, written over by a bake, loses its line and Save does not ask: the table is a bake's own product, and the bake has just made a good one (JUDGEMENT: leave it).
+
+## 9. FILED for after the landing: a stop with no engine left: `patches/fp-true-stop.patch`, sha256 `17e957cd4f4bc83d8931426972b5a33e9d9af7837e5dea440485ff59a3463ca9`, over `fp-followup`
+
+The hole found while writing section 8, the lead's word of 09:40 UTC. "...; a fresh instance failed too" was not in `engineSaid`, so at 1100 the frame did not say it.
+
+**By a run first** (MEASURED, `tee-headless --checks`, 1100x700, a `sim/` that fails a bounds check while running and in every fresh `init` while a field is over a bound): the engine is silent, the picture says 707 rpm and "This build is heavy for this machine", and nothing of the stop.
+**Only a run with `--checks`, the developer's option, can have it.** A fresh instance is only ever refused there (READ, `SimHost::makeLive`), and the same `sim/` without `--checks` plays on (MEASURED). So no person who starts the application plainly meets it. I had not said that when I called it a hole.
+**What helps is a restart of the application, not another build:** with the field put right and START pressed, still silent (MEASURED); the host does not try again (READ).
+
+So the forms, each ending with that: the reason whole; "Engine::process failed a bounds check: restart the application" (two lines at 1100); "the engine stopped: restart the application". `engineSaid` now has every stop `why()` tells. Case: "app: an engine with no instance to run...", three breaks red. Application cases, `shell.window.fault*`, `ui.frames.checked`: green; lint clean. The whole tier not run on it.
+**Not mended, LOW, C's if anyone's:** the gauges keep the dead engine's last figures (707 rpm), and by the same telemetry the assistant would be told "running" (READ).
+
+**For B:** "the engine is not starting" goes after these: `engineSaid` gives `why()`'s forms when there are any, else yours. In `app/Offline.cpp`, one lambda.
 
 ## Card A's read of the assistant's side (24 Dec, on fp-fault-stop.patch 3daab93a over c-restart-policy bcfc9ebd)
 
@@ -102,3 +128,11 @@ Run: `ui.frames.checked`, `shell.app.entries`, GARAGE's 14 cases green; with the
    set back are two real edits by C's rule: the count clears and the build is as it was. With (3) as written the model
    could do that between starts; with the mend in (3) it cannot gain a start by it, since the hash compares what the
    build IS, not whether it was written.
+
+## FP's read of A's `a-fault-stop-bound.patch` (d8bd3abb), 24 Dec, 10:02 UTC: GO
+
+Read whole, over `fp-draw-checked`; it applies plain there. (3) is mended: the bound is held by the tool, not only said, and lifted by what the build IS or by the owner's own START. VER-S's count of faults is in place of the clock, with its no-audio case. `fileText()` and `wasStoppedByFaults` are where A's own LOWs asked for them.
+Two things, LOW, neither in the way (READ): the flag the stop is read by and the count of faults come by two roads (the host's flag; the telemetry's newest copy), so a start asked within about a block of the stop itself could take the old stop for a new one, and be refused next time. And A's (a), a landing bake lifts the bound once: agreed, a bake writes once a change.
+
+**THE ROUND'S LINE. The whole default tier: 1099 of 1099 (1628 s). `asan`: 494 of 494.** MEASURED, Linux, ended 10:31 UTC, on all 27 patches: the 26 through `fp-draw-checked`, then `a-fault-stop-bound` (my local b11640c). Not run: nightly, tsan, macOS, Windows, a real screen.
+

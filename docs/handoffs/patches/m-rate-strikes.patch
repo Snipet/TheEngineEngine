@@ -1,0 +1,580 @@
+From 741f9754248ecd78fb51525ce0cb229e1ad87e0a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:56:59 +0000
+Subject: [PATCH] sound: a strike the same event at any rate: each one-sample
+ kick scaled to 96 kHz's
+
+N3 found the mechanical voices some 6 dB too loud at 48 kHz (ECONOMY, TEE_ENGINE_RATE_48000): each strike is a
+kick one sample long into a cookbook bandpass, whose b0 (the energy a unit kick rings) grows as the sample does, and
+the block is driven by the pressure's rise over one sample. Each kick is now scaled: by osc.fm's strikeGain,
+sqrt(b0(96) / b0(rate) * rate / 96000), where the resonator is high (the valves, the injectors, the solid lifters,
+the direct injectors, the knock, the clatter, the pump), and by rate / 96000 where it is low (the block, the slap,
+the starter, the gate, the rattle, the chain, the clutch). Both are 1 exactly at 96 kHz: every render there is the
+same to the bit (the census 306 of 306).
+
+The case (tests/sim/sound/RateTest.cpp, [sound][rate]): nine strikes at both rates, within 0.5 dB (0.26 at most);
+without the mend 5.4 to 5.8 dB. The rig carries the reference's bay (channels 20 to 22) and a rate.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
+---
+ sim/sound/bike.fm            |  7 ++--
+ sim/sound/extras.fm          | 35 +++++++++++++++----
+ sim/sound/fuel.fm            |  6 +++-
+ sim/sound/gate.fm            |  3 ++
+ sim/sound/gears.fm           |  6 +++-
+ sim/sound/osc.fm             | 18 ++++++++++
+ sim/sound/starter.fm         |  4 ++-
+ sim/sound/valvegear.fm       |  8 ++++-
+ tests/sim/sound/RateTest.cpp | 66 ++++++++++++++++++++++++++++++++++++
+ tests/sim/sound/Rig.h        |  8 +++--
+ tests/sim/sound/rig.fm       | 46 +++++++++++++++++++++++++
+ 11 files changed, 192 insertions(+), 15 deletions(-)
+ create mode 100644 tests/sim/sound/RateTest.cpp
+
+diff --git a/sim/sound/bike.fm b/sim/sound/bike.fm
+index 64867e83..82af3809 100644
+--- a/sim/sound/bike.fm
++++ b/sim/sound/bike.fm
+@@ -27,6 +27,7 @@
+ module BikeVoice
+ {
+     float rate;
++    float kS;           // a one-sample kick's scale, rate / 96000 (1 exactly at 96 kHz): the same strike at any rate (extras.fm)
+     float dt;
+     Noise noise;
+     SineTable* sn;
+@@ -54,6 +55,7 @@ module BikeVoice
+     void setup(float rateIn, SineTable* table)
+     {
+         rate = rateIn;
++        kS = rate / 96000.0f;
+         dt = 1.0f / rate;
+         sn = table;
+         noise.rs = 264575;
+@@ -127,7 +129,8 @@ module BikeVoice
+             chain = ac * (1.0f + 0.12f * sn->at(spr.ph)) * (s + 0.6f * (2.0f * s * c) + 0.35f * s * (3.0f - 4.0f * s * s));
+         }
+         const float k = strike > 0.0f ? kLash * strike / 3.0f * (0.85f + 0.15f * noise.rnd()) : 0.0f;
+-        chain += 0.25f * lres[0].tick(k) + 0.12f * lres[1].tick(k) + 0.05f * lres[2].tick(k);
++        const float kl = k * kS;
++        chain += 0.25f * lres[0].tick(kl) + 0.12f * lres[1].tick(kl) + 0.05f * lres[2].tick(kl);
+         // the dry clutch's plates
+         clutch = 0.0f;
+         const float ad = aClutch.next();
+@@ -150,7 +153,7 @@ module BikeVoice
+                     }
+                 }
+             }
+-            const float x = kk * ad;
++            const float x = kk * ad * kS;
+             clutch = 0.05f * (cres[0].tick(x) + 0.7f * cres[1].tick(x) + 0.5f * cres[2].tick(x));
+         }
+         else
+diff --git a/sim/sound/extras.fm b/sim/sound/extras.fm
+index 4b3cfb3f..8fe04bf6 100644
+--- a/sim/sound/extras.fm
++++ b/sim/sound/extras.fm
+@@ -19,6 +19,16 @@ module Extras
+     float rate;
+     Noise noise;        // its own stream, which Boost's sounds draw from too (in the reference's order)
+     float nScale;       // white noise's strength for the same loudness at any sample rate
++    // A strike's scale: its kick into a resonator is one sample long, and the block's drive the pressure's rise over one
++    // sample, so both are as big as the sample is long (at 48 kHz 6 dB too loud unscaled: N3's find, 24 Dec). Each is
++    // scaled to the same event at any rate, 1 exactly at 96 kHz as tuned (to the bit there): the high modes by osc.fm's
++    // strikeGain, the low ones (the block's, the slap's) by kS, rate / 96000, which is what strikeGain comes to there.
++    float gV[3];        // the valves' modes
++    float gI[2];        // the injectors'
++    float gK[2];        // the knock's
++    float gC[6];        // the clatter's
++    float gP;           // the pump's
++    float kS;
+     // the intake: the air box's resonance between the throttle and the snorkel; the throttle's hiss
+     Biquad box;
+     Biquad hiss;
+@@ -79,19 +89,28 @@ module Extras
+         voFade = 0;
+         noise.rs = 424242;
+         nScale = sqrtf(rate / 48000.0f);
++        kS = rate / 96000.0f;
+         box.setLowpass(boxHz, 2.2f, rate);
+         hiss.setBandpass(2600.0f, 0.7f, rate);
+         vres[0].setBandpass(2300.0f, 14.0f, rate);
+         vres[1].setBandpass(3900.0f, 18.0f, rate);
+         vres[2].setBandpass(6400.0f, 22.0f, rate);
++        gV[0] = strikeGain(2300.0f, 14.0f, rate);
++        gV[1] = strikeGain(3900.0f, 18.0f, rate);
++        gV[2] = strikeGain(6400.0f, 22.0f, rate);
+         ires[0].setBandpass(7200.0f, 25.0f, rate);
+         ires[1].setBandpass(10500.0f, 30.0f, rate);
++        gI[0] = strikeGain(7200.0f, 25.0f, rate);
++        gI[1] = strikeGain(10500.0f, 30.0f, rate);
+         bres[0].setBandpass(1100.0f, 6.0f, rate);
+         bres[1].setBandpass(2600.0f, 8.0f, rate);
+         sres.setBandpass(1500.0f, 5.0f, rate);
+         kres[0].setBandpass(6200.0f, 30.0f, rate);
+         kres[1].setBandpass(9600.0f, 25.0f, rate);
++        gK[0] = strikeGain(6200.0f, 30.0f, rate);
++        gK[1] = strikeGain(9600.0f, 25.0f, rate);
+         pres.setBandpass(3400.0f, 16.0f, rate);
++        gP = strikeGain(3400.0f, 16.0f, rate);
+         sKick = 0.0f;
+         pumpPh = 0.0f;
+         stres.setBandpass(420.0f, 3.0f, rate);
+@@ -206,7 +225,10 @@ module Extras
+         const float cf[6] = {900.0f, 1350.0f, 1900.0f, 2600.0f, 3500.0f, 4800.0f};
+         const float cq[6] = {8.0f, 9.0f, 10.0f, 10.0f, 12.0f, 12.0f};
+         for (int j = 0; j < 6; ++j)
++        {
+             cres[j].setBandpass(cf[j] * fs, cq[j], rate);
++            gC[j] = strikeGain(cf[j] * fs, cq[j], rate);
++        }
+         cnoise.setBandpass(2400.0f * fs, 0.9f, rate);
+         cDecay = expf(-1.0f / (0.0016f * rate));
+     }
+@@ -263,7 +285,8 @@ module Extras
+             ij = iKick;
+             iKick = 0.0f;
+         }
+-        mech = vres[0].tick(v) + 0.8f * vres[1].tick(v) + 0.5f * vres[2].tick(v) + 0.6f * (ires[0].tick(ij) + 0.7f * ires[1].tick(ij));
++        mech = vres[0].tick(v * gV[0]) + 0.8f * vres[1].tick(v * gV[1]) + 0.5f * vres[2].tick(v * gV[2]) +
++               0.6f * (ires[0].tick(ij * gI[0]) + 0.7f * ires[1].tick(ij * gI[1]));
+         // the timing chain: a faint whine at the sprocket's teeth (21 a turn of the crank)
+         chainPh += 21.0f * crankHz / rate;
+         if (chainPh >= 1.0f)
+@@ -273,12 +296,12 @@ module Extras
+         if (voOn == 0 || vo.timing == 0)
+             mech += chain;
+         // the block: the burn's pressure rise knocks on its walls
+-        const float k = dpdt * 2.0e-6f;
++        const float k = dpdt * kS * 2.0e-6f;
+         block = bres[0].tick(k) + 0.6f * bres[1].tick(k);
+         float sk = 0.0f;
+         if (sKick != 0.0f)
+         {
+-            sk = sKick;
++            sk = sKick * kS;
+             sKick = 0.0f;
+         }
+         block += 0.38f * sres.tick(sk);
+@@ -289,7 +312,7 @@ module Extras
+             kKick = 0.0f;
+         }
+         // (the ping, some 15 dB over the block's own ring: heard over the bonnet, faintly behind the car)
+-        comb = 9.0f * (kres[0].tick(kk) + 0.5f * kres[1].tick(kk));
++        comb = 9.0f * (kres[0].tick(kk * gK[0]) + 0.5f * kres[1].tick(kk * gK[1]));
+         if (cOn != 0)
+         {
+             float ck = 0.0f;
+@@ -301,7 +324,7 @@ module Extras
+             }
+             float cs = 0.0f;
+             for (int j = 0; j < 6; ++j)
+-                cs += cres[j].tick(ck * cKw[j]);
++                cs += cres[j].tick(ck * gC[j] * cKw[j]);
+             cEnv *= cDecay;
+             comb += 2.5f * (cs + 0.004f * cEnv * cnoise.tick(nScale * noise.rnd()));
+         }
+@@ -315,7 +338,7 @@ module Extras
+             if (voOn != 0 && cOn == 0)
+                 pk = vo.hpPump;
+         }
+-        mech += 0.6f * pres.tick(pk);
++        mech += 0.6f * pres.tick(pk * gP);
+         if (voOn != 0)
+         {
+             vo.tick(crankHz, lashStrike);
+diff --git a/sim/sound/fuel.fm b/sim/sound/fuel.fm
+index f046f9d0..3af39a17 100644
+--- a/sim/sound/fuel.fm
++++ b/sim/sound/fuel.fm
+@@ -32,6 +32,8 @@
+ module FuelVoice
+ {
+     float rate;
++    float g0;           // each mode's strike at this rate (osc.fm's strikeGain)
++    float g1;
+     float dt;
+     Noise noise;
+     SineTable* sn;
+@@ -59,6 +61,8 @@ module FuelVoice
+         noise.rs = 141421;
+         dres[0].setBandpass(4500.0f, 20.0f, rate);
+         dres[1].setBandpass(8200.0f, 25.0f, rate);
++        g0 = strikeGain(4500.0f, 20.0f, rate);
++        g1 = strikeGain(8200.0f, 25.0f, rate);
+         clear();
+     }
+ 
+@@ -140,6 +144,6 @@ module FuelVoice
+                     k += closeKick[i];
+             }
+         }
+-        inject = dres[0].tick(k) + 0.6f * dres[1].tick(k);
++        inject = dres[0].tick(k * g0) + 0.6f * dres[1].tick(k * g1);
+     }
+ };
+diff --git a/sim/sound/gate.fm b/sim/sound/gate.fm
+index 3ff50183..fac59b26 100644
+--- a/sim/sound/gate.fm
++++ b/sim/sound/gate.fm
+@@ -18,6 +18,7 @@
+ module GateVoice
+ {
+     float rate;
++    float kS;           // a one-sample kick's scale, rate / 96000 (1 exactly at 96 kHz): the same strike at any rate (extras.fm)
+     float dt;
+     Noise noise;
+     SineTable* sn;
+@@ -35,6 +36,7 @@ module GateVoice
+     void setup(float rateIn, SineTable* table)
+     {
+         rate = rateIn;
++        kS = rate / 96000.0f;
+         dt = 1.0f / rate;
+         sn = table;
+         noise.rs = 223606;
+@@ -78,6 +80,7 @@ module GateVoice
+         float kick = 0.0f;
+         if (fire.ph < before && flapK != 0.0f)
+             kick = flapK * (0.7f + 0.3f * noise.rnd());
++        kick *= kS;
+         out = 0.4f * (hres[0].tick(kick) + 0.6f * hres[1].tick(kick));
+         const float ad = aDump.next();
+         if (ad != 0.0f)
+diff --git a/sim/sound/gears.fm b/sim/sound/gears.fm
+index d29590c2..a74986c3 100644
+--- a/sim/sound/gears.fm
++++ b/sim/sound/gears.fm
+@@ -55,6 +55,9 @@ enum
+ module GearVoice
+ {
+     float rate;
++    float kS;           // a one-sample kick's scale, rate / 96000 (1 exactly at 96 kHz): the same strike at any rate (extras.fm);
++                        // the rattle's strikes themselves are found each sample, and their level still moves with the step
++                        // (+1.7 dB at 48 kHz, +2.1 at 192: tests/sim/sound/RateTest.cpp)
+     float dt;
+     Noise noise;
+     SineTable* sn;
+@@ -94,6 +97,7 @@ module GearVoice
+     void setup(float rateIn, SineTable* table)
+     {
+         rate = rateIn;
++        kS = rate / 96000.0f;
+         dt = 1.0f / rate;
+         sn = table;
+         noise.rs = 271828;
+@@ -275,7 +279,7 @@ module GearVoice
+                     }
+                 }
+             }
+-            const float x = k * ar;
++            const float x = k * ar * kS;
+             rattle = 0.05f * (rcase[0].tick(x) + 0.7f * rcase[1].tick(x) + 0.5f * rcase[2].tick(x));
+         }
+         else
+diff --git a/sim/sound/osc.fm b/sim/sound/osc.fm
+index bf682fc5..30d981cc 100644
+--- a/sim/sound/osc.fm
++++ b/sim/sound/osc.fm
+@@ -115,3 +115,21 @@ float voiceGain(float db)
+ {
+     return db <= -59.9f ? 0.0f : expf(0.115129255f * db);
+ }
++
++// A cookbook bandpass's b0 (biquad.fm's setBandpass, the same sums): a unit kick into it rings exactly b0 of energy
++float bandB0(float fc, float q, float rate)
++{
++    const float r = fmaxf(rate, 1000);
++    const float w = 6.28318531f * fminf(fmaxf(fc, 5), 0.49f * r) / r;
++    const float alpha = sinf(w) / (2 * fmaxf(q, 0.05f));
++    return alpha / (1 + alpha);
++}
++
++// The gain on a one-sample kick into a bandpass (fc, q) at `rate` that strikes it as hard as at 96 kHz, as tuned: the
++// same energy a second for the same strikes. A kick rings b0 of energy and b0 grows as the sample does (twice at 48 kHz,
++// a little less near the top where the design warps), so it is sqrt(b0(96) / b0(rate) * rate / 96000): 1 exactly at
++// 96 kHz (every render there the same to the bit); some 0.5 at 48, and up to 0.56 at 10 kHz's modes.
++float strikeGain(float fc, float q, float rate)
++{
++    return sqrtf(bandB0(fc, q, 96000.0f) / bandB0(fc, q, rate) * (rate / 96000.0f));
++}
+diff --git a/sim/sound/starter.fm b/sim/sound/starter.fm
+index 01f5bbdb..628f5c1f 100644
+--- a/sim/sound/starter.fm
++++ b/sim/sound/starter.fm
+@@ -25,6 +25,7 @@
+ module StarterVoice
+ {
+     float rate;
++    float kS;           // a one-sample kick's scale, rate / 96000 (1 exactly at 96 kHz): the same strike at any rate (extras.fm)
+     float dt;
+     Noise noise;
+     SineTable* sn;
+@@ -54,6 +55,7 @@ module StarterVoice
+     void setup(float rateIn, SineTable* table)
+     {
+         rate = rateIn;
++        kS = rate / 96000.0f;
+         dt = 1.0f / rate;
+         sn = table;
+         noise.rs = 244949;
+@@ -131,7 +133,7 @@ module StarterVoice
+             if (strikeLeft <= 0.0f)
+                 st = strikeAmp;
+         }
+-        out = 0.15f * knock.tick(kick) + 0.08f * clack.tick(clackKick) + 0.3f * strike.tick(st);
++        out = 0.15f * knock.tick(kick * kS) + 0.08f * clack.tick(clackKick * kS) + 0.3f * strike.tick(st * kS);
+         kick = 0.0f;
+         clackKick = 0.0f;
+         // the motor: its current eased in and out over some 3 ms (no click), the armature running down on its own
+diff --git a/sim/sound/valvegear.fm b/sim/sound/valvegear.fm
+index 5089e2d2..5e6a2e84 100644
+--- a/sim/sound/valvegear.fm
++++ b/sim/sound/valvegear.fm
+@@ -20,10 +20,13 @@
+ #pragma once
+ #include "lib/biquad.fm"
+ #include "lib/noise.fm"
++#include "osc.fm"
+ 
+ module ValveVoice
+ {
+     float rate;
++    float g0;           // each mode's strike at this rate (osc.fm's strikeGain)
++    float g1;
+     Noise noise;
+     Biquad tres[2];
+     float tKick;
+@@ -45,6 +48,8 @@ module ValveVoice
+         noise.rs = 173205;
+         tres[0].setBandpass(4800.0f, 25.0f, rate);
+         tres[1].setBandpass(7500.0f, 30.0f, rate);
++        g0 = strikeGain(4800.0f, 25.0f, rate);
++        g1 = strikeGain(7500.0f, 30.0f, rate);
+         clear();
+     }
+ 
+@@ -149,6 +154,7 @@ module ValveVoice
+                     bounce += bounceAmp[i];
+             }
+         }
+-        out = tres[0].tick(kk) + 0.7f * tres[1].tick(kk);
++        // (the tap's and the landing's kick: as long as a sample)
++        out = tres[0].tick(kk * g0) + 0.7f * tres[1].tick(kk * g1);
+     }
+ };
+diff --git a/tests/sim/sound/RateTest.cpp b/tests/sim/sound/RateTest.cpp
+new file mode 100644
+index 00000000..407e9596
+--- /dev/null
++++ b/tests/sim/sound/RateTest.cpp
+@@ -0,0 +1,66 @@
++// tests/sim/sound/RateTest.cpp: a strike is the same event at any sample rate. The engine runs at 96 kHz; the
++// prediction service's ECONOMY engine at 48 kHz (TEE_ENGINE_RATE_48000). Each strike is a kick one sample long into
++// its resonators, and the block is driven by the pressure's rise over one sample: both are as big as the sample is
++// long, so at 48 kHz every strike rang 6 dB too loud (N3, 24 Dec: first.json's engine bay +5.5 dB(A) at idle) until
++// each was scaled: by rate / 96000 where the resonator is low (the block, the starter, the gate, the chain), and by
++// osc.fm's strikeGain where it is high (the valves, the injectors, the knock, the clatter, the pump), whose cookbook design
++// warps near the top and rings a strike up to 1 dB less at 48 kHz than the plain half allows. Both are 1 exactly at
++// 96 kHz: every render there is the same to the bit. (Not here: the gearbox's neutral rattle, whose strikes are found
++// by a contact solve each sample and come some 9000 a second at 48 kHz, 17000 at 96: its level moves with the step,
++// +1.7 dB at 48 kHz and +2.1 at 192 against 96, the kick's scale or not; docs/handoffs/m-rate-strikes.md.)
++#include "Rig.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <functional>
++#include <string>
++
++using namespace tee::test::sound;
++
++namespace
++{
++    // dB of a channel's rms over 1 s after `settle` s, the rig at `rate`, set up by `setup`
++    double level(double rate, int which, const std::function<void(Rig&)>& setup, double settle = 0.2)
++    {
++        Rig rig(rate);
++        setup(rig);
++        rig.run(settle, which);
++        return 20.0 * std::log10(rms(rig.run(1.0, which)) + 1e-30);
++    }
++}
++
++TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB", "[sound][rate]")
++{
++    struct Voice
++    {
++        const char* name;
++        int which;
++        std::function<void(Rig&)> setup;
++        double settle;
++    };
++    const Voice voices[] = {
++        {"the reference's valve and injector clicks (bay mech)", 20, [](Rig& r) { r.set("bayOn", 1); }, 0.2},
++        {"the block's ring and a piston's slap (bay block)", 21, [](Rig& r) { r.set("bayOn", 1); }, 0.2},
++        {"the knock's ping (bay comb)", 22, [](Rig& r) { r.set("bayOn", 1); }, 0.2},
++        {"a diesel's clatter and the ping (bay comb, diesel)", 22, [](Rig& r) { r.set("bayOn", 1); r.set("bayDiesel", 1); }, 0.2},
++        {"solid lifters' tick and its tap (head)", Head, [](Rig& r) { r.set("spec.lifters", 1); }, 0.2},
++        {"direct injectors' tick (head)", Head, [](Rig& r) { r.set("spec.injection", 1); }, 0.2},
++        {"the starter's solenoid, pinion and motor (starter)", Starter,
++         [](Rig& r) { r.set("crankHz", 3.33); r.set("starterOn", 1.0); }, 0.0},
++        {"an internal wastegate's chatter (gate)", Gate,
++         [](Rig& r) { r.set("crankHz", 50.0); r.set("asp", 1); r.set("gateOpen", 0.5); r.set("flowShare", 0.8); }, 0.1},
++        {"a dry clutch's rattle (bike clutch)", Clutch,
++         [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("dryClutch", 1); r.set("lever", 1.0);
++                      r.set("ripple", 0.05); r.set("crankHz", 18.0); }, 0.2},
++    };
++    for (const auto& v : voices)
++    {
++        const double at96 = level(96000.0, v.which, v.setup, v.settle);
++        const double at48 = level(48000.0, v.which, v.setup, v.settle);
++        INFO(v.name << ": " << at96 << " dB at 96 kHz, " << at48 << " at 48 kHz");
++        CHECK(at96 > -150.0);
++        CHECK(std::fabs(at48 - at96) < 0.5);
++    }
++}
++
+diff --git a/tests/sim/sound/Rig.h b/tests/sim/sound/Rig.h
+index 3ce2ce02..c9d443d8 100644
+--- a/tests/sim/sound/Rig.h
++++ b/tests/sim/sound/Rig.h
+@@ -57,7 +57,8 @@ namespace tee::test::sound
+     class Rig
+     {
+     public:
+-        Rig()
++        // rate: the voices' own (96 kHz, the engine's; 48 kHz is the prediction service's ECONOMY engine)
++        explicit Rig(double rate = kRate) : rate_(rate)
+         {
+             std::string error;
+             schema_ = Schema::of(program().fminus(), "Rig", error);
+@@ -71,7 +72,7 @@ namespace tee::test::sound
+                     set(path, d->arguments[0].number);
+             });
+             set("spec.model", 1);
+-            call<void(void*, float)>("init")(data(), static_cast<float>(kRate));
++            call<void(void*, float)>("init")(data(), static_cast<float>(rate_));
+             run_ = call<void(void*, int, float*, int)>("run");
+             // a car idling in neutral, the clutch in, nothing else
+             set("crankHz", 13.33);
+@@ -124,7 +125,7 @@ namespace tee::test::sound
+         // s seconds of the channel
+         std::vector<float> run(double seconds, int which)
+         {
+-            const int n = static_cast<int>(seconds * kRate / 16.0 + 0.5) * 16;
++            const int n = static_cast<int>(seconds * rate_ / 16.0 + 0.5) * 16;
+             std::vector<float> out(static_cast<std::size_t>(n));
+             ScopedFlushDenormals flush;
+             int at = 0;
+@@ -165,6 +166,7 @@ namespace tee::test::sound
+ 
+     private:
+         std::unique_ptr<Schema> schema_;
++        double rate_ = kRate;
+         std::unique_ptr<Instance> instance_;
+         void (*run_)(void*, int, float*, int) = nullptr;
+     };
+diff --git a/tests/sim/sound/rig.fm b/tests/sim/sound/rig.fm
+index 54c6654b..77a50e82 100644
+--- a/tests/sim/sound/rig.fm
++++ b/tests/sim/sound/rig.fm
+@@ -6,6 +6,7 @@
+ // at idle). The valves: each cylinder's intake and exhaust closing at their places in a four-stroke cycle, evenly
+ // fired. The starter's current: starterOn.
+ #include "sound/voices.fm"
++#include "sound/extras.fm"
+ 
+ module Rig
+ {
+@@ -50,6 +51,14 @@ module Rig
+     float primaryRatio;
+     float lever;
+     float strike;       // a lash's closing (rad/s) on the next sample, then 0
++    // the reference's engine bay (sim/sound/extras.fm, as voices.model 0 has it), struck at the same events when bayOn:
++    // a valve's click at each closing, an injector's click, a piston's slap and the knock's ping at each exhaust
++    // closing (a diesel's clatter with bayDiesel), and the block driven by a cylinder's pressure pulse at each firing
++    // (its rise over a sample, as Engine hands it: Cylinder's dpdt)
++    Extras bay;
++    int bayOn;
++    int bayDiesel;
++    float pPrev;
+     // what came out
+     float hzNow;        // the crank's speed with its ripple, this sample
+     int bounces;        // valve bounces since init
+@@ -64,6 +73,10 @@ module Rig
+         dt = 1.0f / rate;
+         d16 = 16.0f * dt;
+         vo.setup(rate);
++        bay.setup(rate, 90.0f, &spec);
++        bayOn = 0;
++        bayDiesel = 0;
++        pPrev = 0.0f;
+         tick16 = 0;
+         cycleDeg = 0.0f;
+         bounces = 0;
+@@ -103,6 +116,12 @@ module Rig
+             return vo.chain;
+         if (which == 13)
+             return vo.clutch;
++        if (which == 20)
++            return bay.mech;
++        if (which == 21)
++            return bay.block;
++        if (which == 22)
++            return bay.comb;
+         return vo.all + vo.starter;
+     }
+ 
+@@ -111,6 +130,8 @@ module Rig
+     {
+         const int nc = cylinders < 1 ? 1 : cylinders;
+         const float gap = 720.0f / (float)nc;
++        if (bayOn != 0)
++            bay.setClatter(bayDiesel, 0.0005f);
+         for (int i = 0; i < n; ++i)
+         {
+             // the crank, rippling at the firing frequency
+@@ -137,6 +158,18 @@ module Rig
+                     float at = base + (e == 0 ? 240.0f : 370.0f);
+                     at -= 720.0f * floorf(at / 720.0f);
+                     const bool crossed = before <= cycleDeg ? (at > before && at <= cycleDeg) : (at > before || at <= cycleDeg);
++                    if (crossed && bayOn != 0)
++                    {
++                        bay.valveClick(0.5f, e == 0 ? 1 : 0);
++                        if (e == 1)
++                        {
++                            bay.injectorClick(0.3f, 1);
++                            bay.slapClick(0.5f);
++                            bay.knockClick(0.5f);
++                            if (bayDiesel != 0)
++                                bay.clatterClick(0.5f);
++                        }
++                    }
+                     if (crossed)
+                     {
+                         vo.valve.landed(0.5f, e == 0 ? 1 : 0);
+@@ -154,6 +187,19 @@ module Rig
+                 bounces += 1;
+                 bounceSum += vo.valve.bounce;
+             }
++            if (bayOn != 0)
++            {
++                // each cylinder's pressure: a pulse of 5 MPa about its firing (360 degrees into its cycle), 30 degrees wide
++                float p = 0.0f;
++                for (int c = 0; c < nc; ++c)
++                {
++                    float a = cycleDeg - (float)c * gap - 360.0f;
++                    a -= 720.0f * floorf((a + 360.0f) / 720.0f);
++                    p += 5.0e6f * expf(-(a * a) / (2.0f * 30.0f * 30.0f));
++                }
++                bay.tick(0.0f, 0.0f, hzNow, p - pPrev, 0, 0.0f, 0.0f);
++                pPrev = p;
++            }
+             vo.tick(hzNow, strike);
+             strike = 0.0f;
+             vo.start.tick(hzNow, starterOn);
+-- 
+2.43.0
+

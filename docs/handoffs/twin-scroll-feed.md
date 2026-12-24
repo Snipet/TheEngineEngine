@@ -30,6 +30,27 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
   5. n2-scroll-feed-apply fac7ef8f, b3d36e13.
   Worktree: scratchpad feed2wt; its sim is the scratchpad's sp/simB5M plus patch 5. Tier 1044/1047; the reds are
   warn :239 (content), bakes, cases :891 and :636/:637 (C's coin).
+- **VER-G on the series (09:46): GO** (the ui patch is VER-E's). A twin scroll fed by one collector runs as one scroll
+  to every digit, held and dragged, over ten layouts; each of the three new cases fails under its break. Its tier reads
+  1050 of 1053 with the same three reds. LOWs that pass every case:
+  - `if (scr[t] < 1)` alone: on a divided manifold, a twin scroll asked down to one would keep two. The key holds it;
+    no case does;
+  - the volume left at half;
+  - `ratioK[1]` left behind.
+- **What turns each of the series' reds green at the landing** (the lead's 09:47; each has its patch named):
+  - `calibration.boost.warn` (GateTest.cpp:239, the turbo four's 256): **the content patch.** The four goes to one
+    scroll, as both forms in §3l do. The same patch carries the "no shipped build warns" case and the eight
+    `content/builds/parts` files that say "Twin scroll".
+  - `host.sim.bakes` (EngineTest.cpp:1422, knockLimitCurrent on the turbo builds): **the bake** on the landed model
+    and content (P's), whose keys the case reads.
+  - `host.sim.cases` :891 (first.json at 1503 rpm against 224.7): **restated on the mended model by a measure, not by
+    taking the new number.** It is N1's two holds (20 s and 40 s within 2 % of their mean) run again on the landed
+    model, content and bake, and the figure set to their mean with the run named. That goes in the content patch,
+    since it is first.json's own figure.
+  - `host.sim.cases` :636/:637 (the top's boost hunting): **C's `c-hunt-census`**, which lands earlier and narrows the
+    coin. If it is still red after that, it is read on the series before the window is called.
+- **Where the stack lands (the lead's 09:47):** the simulator window after "the tables' faults" at the earliest,
+  together with the content (after the owner's word on the principle and (c) on the zc mend) and its bake.
 - **Superseded:** 9b7e0461 and 3e77f732 (the per-scroll fault); 903f29a4 and 53cd65ab (the feed on 69d3ff74).
   §3d's and §3f's tables were on today's law; §3k's "the V8s lose top torque" and GateTest:81's red were the fault (§3m).
 - **Standing figures:**
@@ -52,7 +73,17 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
     map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates;
   - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
     table is final only after (c);
+  - with (b), or right after it, one "nothing in the boost model is per sample" patch: **the anti-lag bang** (M,
+    m-rate-strikes.md). It is rate-dependent three ways: the one-sample kick (sound.fm:196), the chance per sample
+    (machine.fm about :1026), and `alLeft` counted as 48 samples. So at 48 kHz it fires half as often, lasts twice as
+    long and hits twice as hard. The mend is M's idea (osc.fm's strikeGain; M's 2b59e31c): the chance per second, the
+    length in seconds, the kick by the rate, with 96 kHz unchanged to the bit. Its case runs at both rates;
   - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation.
+- **The pickup's idle oscillation, N3's figures (09:50)** for when it comes up:
+  - oscillating in 6 of 10 airs 0.01 to 0.1 K apart: 17.9 Hz, the flow reversing (least −9.3 g/s), boost 9.69 kPa
+    (sd 1.57), shaft 2486 rad/s;
+  - steady in 4 of 10: least +39.8 g/s, 9.05 kPa (sd 0.19), shaft 2347 rad/s;
+  - both states come at 48 kHz too, and at the tailpipe they sound the same to 0.01 dB(A).
 - **The owner's open choice:** for the default engine, (i) the matched area or (ii) A/R 0.40 against the source's curve.
   The lead recommends (ii).
 

@@ -1,0 +1,282 @@
+From 86f340e9e6e34b1e8975c708c37f89fda80e4ebf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:03:37 +0000
+Subject: [PATCH 1/2] exhaust: a size leaving the layout's, or going back to
+ it, is held until the rebuild takes it whole
+
+A builder size at 0 (the layout's; the muffler's size at -1; a collector's volume and the primaries' step: none) given
+a value of its own on a running engine rebuilds under the fade, but XBuild::glide glided it from the stored 0 while the
+graph still playing waited for the fade: a bore or a length of nearly nothing for some milliseconds, a bang (VER-G,
+24 Dec: the main pipe's bore 14 times the idle's loudest on first). Each of the 15 sizes Exhaust::sig reads as its own
+or not is now held where it is while the glided and the owner's readings differ, by sig's own test; build() snaps it.
+The other sizes glide as before. The older exhaust reads none of them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/slots.fm | 44 ++++++++++++++++++++++++++++----------------
+ 1 file changed, 28 insertions(+), 16 deletions(-)
+
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 1f6f58dc..892317ed 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1762,45 +1762,57 @@ module XBuild
+         return x + d * kGlide;
+     }
+ 
++    // One size's glide where the signature reads it as its own (above at) or the layout's: while the owner's and the
++    // glided one read differently it is held where it is, for the change rebuilds under the fade and build() snaps it
++    // whole. Glided from 0 instead, the graph still playing until the fade is down would take a bore or a length of
++    // nearly nothing (a bore raised to its 10 mm floor): a bang, the main pipe's bore 15 times the idle's loudest on
++    // first (VER-G, 24 Dec). The test is Exhaust::sig's, to the letter: held for ever if they differed
++    float glideOwn(float x, float y, float at)
++    {
++        return (x > at) != (y > at) ? x : glide1(x, y);
++    }
++
+     // Every control step: the continuous sizes (every length and bore, the volumes, the resonator's note, the muffler's
+     // size, the primaries' spread and step) glide toward the owner's in some 0.2 s, the pipes' delays and areas
+     // following them in shape(), with no rebuild and no fade; every other field (the kinds, the tables, the valve's rule)
+     // is the owner's at once. A size moving between 0 (the layout's) and a value of its own changes the signature
+-    // (Exhaust::sig) and rebuilds under the fade, as a kind does.
++    // (Exhaust::sig) and rebuilds under the fade, as a kind does; it is held until then (glideOwn).
+     void glide()
+     {
+         for (int i = 0; i < MAX_PORTS; ++i)
+         {
+-            gv.primLen[i] = glide1(gv.primLen[i], src->primLen[i]);
+-            gv.primD[i] = glide1(gv.primD[i], src->primD[i]);
++            gv.primLen[i] = glideOwn(gv.primLen[i], src->primLen[i], 0.0f);
++            gv.primD[i] = glideOwn(gv.primD[i], src->primD[i], 0.0f);
+         }
+         for (int c = 0; c < MAX_COLLECTORS; ++c)
+         {
+-            gv.colLen[c] = glide1(gv.colLen[c], src->colLen[c]);
+-            gv.colD[c] = glide1(gv.colD[c], src->colD[c]);
+-            gv.colVol[c] = glide1(gv.colVol[c], src->colVol[c]);
++            gv.colLen[c] = glideOwn(gv.colLen[c], src->colLen[c], 0.0f);
++            gv.colD[c] = glideOwn(gv.colD[c], src->colD[c], 0.0f);
++            gv.colVol[c] = glideOwn(gv.colVol[c], src->colVol[c], 1.0e-6f);
+         }
+         for (int s = 0; s < MAX_SIDES; ++s)
+         {
+-            gv.mainLen[s] = glide1(gv.mainLen[s], src->mainLen[s]);
+-            gv.mainD[s] = glide1(gv.mainD[s], src->mainD[s]);
++            gv.mainLen[s] = glideOwn(gv.mainLen[s], src->mainLen[s], 0.0f);
++            gv.mainD[s] = glideOwn(gv.mainD[s], src->mainD[s], 0.0f);
+             gv.resHz[s] = glide1(gv.resHz[s], src->resHz[s]);
+-            gv.resD[s] = glide1(gv.resD[s], src->resD[s]);
++            gv.resD[s] = glideOwn(gv.resD[s], src->resD[s], 0.0f);
+             gv.resVol[s] = glide1(gv.resVol[s], src->resVol[s]);
+             gv.resLen[s] = glide1(gv.resLen[s], src->resLen[s]);
+-            gv.mufSize[s] = glide1(gv.mufSize[s], src->mufSize[s]);
+-            gv.mufLen[s] = glide1(gv.mufLen[s], src->mufLen[s]);
+-            gv.tailLen[s] = glide1(gv.tailLen[s], src->tailLen[s]);
+-            gv.tailD[s] = glide1(gv.tailD[s], src->tailD[s]);
++            // (the muffler's size: its own from 0 up, the layout's -1: sig's test)
++            gv.mufSize[s] = (gv.mufSize[s] >= 0.0f) != (src->mufSize[s] >= 0.0f) ? gv.mufSize[s]
++                                                                                  : glide1(gv.mufSize[s], src->mufSize[s]);
++            gv.mufLen[s] = glideOwn(gv.mufLen[s], src->mufLen[s], 0.0f);
++            gv.tailLen[s] = glideOwn(gv.tailLen[s], src->tailLen[s], 0.0f);
++            gv.tailD[s] = glideOwn(gv.tailD[s], src->tailD[s], 0.0f);
+         }
+         gv.primSpread = glide1(gv.primSpread, src->primSpread);
+-        gv.primStepAt = glide1(gv.primStepAt, src->primStepAt);
++        gv.primStepAt = glideOwn(gv.primStepAt, src->primStepAt, 0.01f);
+         gv.primStepD = glide1(gv.primStepD, src->primStepD);
+-        gv.crossD = glide1(gv.crossD, src->crossD);
++        gv.crossD = glideOwn(gv.crossD, src->crossD, 0.0f);
+         gv.crossLen = glide1(gv.crossLen, src->crossLen);
+         gv.postLen = glide1(gv.postLen, src->postLen);
+         gv.linkLen = glide1(gv.linkLen, src->linkLen);
+-        gv.bypassD = glide1(gv.bypassD, src->bypassD);
++        gv.bypassD = glideOwn(gv.bypassD, src->bypassD, 0.0f);
+         gv.gateLen = glide1(gv.gateLen, src->gateLen);
+         gv.gateD = glide1(gv.gateD, src->gateD);
+         gv.flapOrifice = glide1(gv.flapOrifice, src->flapOrifice);
+-- 
+2.43.0
+
+
+From 71cbef90340ecbd207d8731dc040d3f9a7dfd91e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:03:37 +0000
+Subject: [PATCH 2/2] tests: exhaust: a size at the layout's given its own on a
+ running engine, and back, is no bang
+
+Every field of spec.exhaust whose 0 (-1, -2) is the layout's (the 15 sizes and the 4 tables), written once at 3 s at
+idle and, from a build stating it, written back: the loudest sample in the 0.5 s after the write against the loudest
+before and settled, under 1.5 times the fade's own (a rebuild with nothing new built). Nightly on first, the roadster
+and the economy four both ways; first given its own in the default tier, as its own entry, exhaust.engine-3. Red on
+the tip on mainD, tailLen and mufLen on all three.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/CMakeLists.txt      |   9 +-
+ tests/sim/exhaust/LeaveLayoutTest.cpp | 130 ++++++++++++++++++++++++++
+ 2 files changed, 135 insertions(+), 4 deletions(-)
+ create mode 100644 tests/sim/exhaust/LeaveLayoutTest.cpp
+
+diff --git a/tests/sim/exhaust/CMakeLists.txt b/tests/sim/exhaust/CMakeLists.txt
+index e1d5cdd9..7120f475 100644
+--- a/tests/sim/exhaust/CMakeLists.txt
++++ b/tests/sim/exhaust/CMakeLists.txt
+@@ -21,12 +21,13 @@ catch_discover_tests(tee-tests-exhaust DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABEL
+ # (exhaust.engine in two entries, each one compile and its kept player, as boost.engine's 0510ef72: the one read 117 s on
+ # CI's reference runner at 04439bc4, over the 90 s an entry; part-1 the identity, the settle on request, the housing,
+ # the port's walls, the builds and the first block; part-2 the valves' flow, the bangs' books, the settle's landing, the
+-# dual X, the twin turbos, the drags and the random topologies. exhaust.engine-all fails if an [engine] case carries
+-# neither part's tag)
++# dual X, the twin turbos, the drags and the random topologies; part-3 a size leaving the layout's, G 24 Dec, its own
++# entry for its 19 runs. exhaust.engine-all fails if an [engine] case carries no part's tag)
+ add_test(NAME exhaust.engine-1 COMMAND tee-tests-exhaust "[engine][part-1]~[nightly]" --durations yes)
+ add_test(NAME exhaust.engine-2 COMMAND tee-tests-exhaust "[engine][part-2]~[nightly]" --durations yes)
+-add_test(NAME exhaust.engine-all COMMAND tee-tests-exhaust "[engine]~[part-1]~[part-2]~[nightly]" --list-tests --verbosity quiet)
++add_test(NAME exhaust.engine-3 COMMAND tee-tests-exhaust "[engine][part-3]~[nightly]" --durations yes)
++add_test(NAME exhaust.engine-all COMMAND tee-tests-exhaust "[engine]~[part-1]~[part-2]~[part-3]~[nightly]" --list-tests --verbosity quiet)
+ set_tests_properties(exhaust.engine-all PROPERTIES FAIL_REGULAR_EXPRESSION "." LABELS "exhaust;engine")
+-set_tests_properties(exhaust.engine-1 exhaust.engine-2 PROPERTIES TIMEOUT 900 LABELS "exhaust;engine")
++set_tests_properties(exhaust.engine-1 exhaust.engine-2 exhaust.engine-3 PROPERTIES TIMEOUT 900 LABELS "exhaust;engine")
+ add_test(NAME exhaust.harness COMMAND tee-tests-exhaust "~[engine]~[nightly]")
+ set_tests_properties(exhaust.harness PROPERTIES TIMEOUT 900 LABELS "exhaust;harness")
+diff --git a/tests/sim/exhaust/LeaveLayoutTest.cpp b/tests/sim/exhaust/LeaveLayoutTest.cpp
+new file mode 100644
+index 00000000..f31de7e5
+--- /dev/null
++++ b/tests/sim/exhaust/LeaveLayoutTest.cpp
+@@ -0,0 +1,130 @@
++// tests/sim/exhaust/LeaveLayoutTest.cpp: a builder size or table at the layout's (0, -1 or -2) given a value of its own
++// while the engine runs, and given back: no bang (sim/exhaust/slots.fm XBuild::glide and glideOwn; Exhaust::sig). Card G.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    // Every field of spec.exhaust whose 0 (-1, -2) is the layout's or none: the 15 sizes Exhaust::sig reads as their
++    // own or not, and the 4 tables. A value of its own for each, and its layout's value
++    struct Field
++    {
++        const char* key;
++        double own;
++        double layout;
++    };
++
++    const std::vector<Field>& fields()
++    {
++        static const std::vector<Field> f = {{"exhaust.primLen", 0.8, 0.0}, {"exhaust.primD", 0.04, 0.0},
++            {"exhaust.primStepAt", 0.5, 0.0}, {"exhaust.colLen", 0.3, 0.0}, {"exhaust.colD", 0.06, 0.0},
++            {"exhaust.colVol", 0.001, 0.0}, {"exhaust.mainLen", 2.0, 0.0}, {"exhaust.mainD", 0.05, 0.0},
++            {"exhaust.crossD", 0.05, 0.0}, {"exhaust.resD", 0.05, 0.0}, {"exhaust.mufSize", 0.5, -1.0},
++            {"exhaust.mufLen", 0.5, 0.0}, {"exhaust.bypassD", 0.05, 0.0}, {"exhaust.tailLen", 0.5, 0.0},
++            {"exhaust.tailD", 0.05, 0.0}, {"exhaust.primaryTo", 0.0, -2.0}, {"exhaust.collectorTo", 0.0, -1.0},
++            {"exhaust.sides", 1.0, 0.0}, {"exhaust.exitAt", 0.0, -1.0}};
++        return f;
++    }
++
++    // The engine idling on the bench from a start; at 3 s the field's first entry written (setSpec, as a person types
++    // it). From the layout's (the build's entry taken out) to its own, or (back) from its own in the build to the
++    // layout's. The loudest sample in the 0.5 s after the write, over the larger of the loudest from 1 s to the write
++    // and the loudest from 1 s after it to 6 s: a bang is in the first; a system made louder is in the last
++    double bangOf(EnginePlayer& p, const std::string& file, const Field& f, bool back)
++    {
++        EngineBuild b = test::engineBuild(p, file);
++        if (back)
++            b.values[f.key] = std::vector<double>(2, f.own);
++        else
++            b.values.erase(f.key);
++        p.reset();
++        applyBuild(p, b);
++        p.reset(48000.0, true);
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        double before = 0.0, after = 0.0, settled = 0.0;
++        for (int k = 0; k < 600; ++k)   // 6 s in blocks of 10 ms
++        {
++            const double t = k * 0.01;
++            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (k == 300)
++            {
++                std::string error;
++                REQUIRE(p.setSpec(f.key, back ? f.layout : f.own, error));
++            }
++            p.process(l.data(), r.data(), 480);
++            double most = 0.0;
++            for (int i = 0; i < 480; ++i)
++                most = std::max({most, std::fabs(static_cast<double>(l[static_cast<std::size_t>(i)])),
++                                 std::fabs(static_cast<double>(r[static_cast<std::size_t>(i)]))});
++            if (t >= 1.0 && t < 3.0)
++                before = std::max(before, most);
++            else if (t >= 3.0 && t < 3.5)
++                after = std::max(after, most);
++            else if (t >= 4.0)
++                settled = std::max(settled, most);
++        }
++        return after / std::max({before, settled, 1.0e-9});
++    }
++
++    void leaveOn(const std::vector<std::string>& files, bool both)
++    {
++        EnginePlayer* p = test::enginePlayer(48000.0).release();
++        for (const std::string& file : files)
++        {
++            // The fade's own: the rebuild with nothing new to build (the crossover's bore on a one-sided build)
++            const Field fade{"exhaust.crossD", 0.05, 0.0};
++            const double own = bangOf(*p, file, fade, false);
++            const double bound = 1.5 * std::max(1.0, own);
++            std::printf("%s: the fade's own %.3f, the bound %.3f\n", file.c_str(), own, bound);
++            for (int way = 0; way < (both ? 2 : 1); ++way)
++            {
++                double worst = 0.0;
++                for (const Field& f : fields())
++                {
++                    const double x = bangOf(*p, file, f, way == 1);
++                    std::printf("%s, %s %s: %.3f times the loudest before or settled\n", file.c_str(), f.key,
++                                way == 1 ? "given back to the layout's" : "given its own", x);
++                    worst = std::max(worst, x);
++                    INFO(file << ", " << f.key << (way == 1 ? ", given back" : ", given its own"));
++                    CHECK(x < bound);
++                }
++                std::printf("%s, %s: the worst %.3f\n", file.c_str(), way == 1 ? "given back" : "given its own", worst);
++            }
++        }
++    }
++}
++
++// VER-G, 24 Dec: the first value given to a size at the layout's on a running engine banged (the main pipe's bore 14
++// times the idle's loudest on first, 18 on the roadster, 20 on the economy four): XBuild::glide glided it from the stored
++// 0, and the graph still playing until the fade was down took a bore or a length of nearly nothing. Now such a size is
++// held where it is until the rebuild takes it whole. The bound: 1.5 times the larger of 1 and the fade's own (the same
++// figure for a rebuild with nothing new to build, the crossover's bore on these one-sided builds: first 0.72, the
++// roadster 1.51, the economy four 0.86; the roadster's rebuild at 3 s is that loud by itself, at 4 s 1.03). Measured
++// 24 Dec, the tip (first / roadster / economy four), given its own: mainD 13.8 / 19.8 / 18.5, tailLen 5.7 / 12.7 /
++// 11.4, mufLen 5.0 / 8.7 / 7.9, nothing else over; with the hold the worst given its own 0.93 / 1.52 / 0.93, given back
++// 1.02 / 1.70 / 1.05 (docs/handoffs/g-leave-layout.md). The older exhaust (model 0) reads none of these fields: a write
++// there leaves the sound the same to the bit (measured on v8, every field: not a case)
++TEST_CASE("a size at the layout's given its own on a running engine, and back, is no bang, the three builds",
++          "[exhaust][engine][leavezero][nightly]")
++{
++    leaveOn({"first", "archetypes/twin-cam-roadster-18", "archetypes/economy-four-15"}, true);
++}
++
++// The default tier's share: first, every field given its own
++TEST_CASE("a size at the layout's given its own on a running engine is no bang, first", "[exhaust][engine][leavezero][part-3]")
++{
++    leaveOn({"first"}, false);
++}
+-- 
+2.43.0
+
