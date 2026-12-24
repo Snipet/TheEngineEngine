@@ -454,15 +454,22 @@ namespace
                 stage.engine.set("boost.mismatch", bits);
                 std::string first;
                 int bad = 0;
-                for (const int w : { 640, 1290 })
-                    for (int h = 440; h <= 599; ++h)
-                    {
-                        host.resize(w, h);
-                        host.tick(2);
-                        const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
-                        if (!what.empty() && ++bad == 1)
-                            first = std::to_string(w) + " x " + std::to_string(h) + ": " + what;
-                    }
+                for (const double flags : { 0.0, 1.0 })
+                {
+                    // (SURGING is a line more in the numbers: with no warning, some and all)
+                    if (flags > 0.0 && bits != 0 && bits != 7 && bits < 159)
+                        continue;
+                    stage.engine.set("boost.flags", flags);
+                    for (const int w : { 640, 1290 })
+                        for (int h = 440; h <= 599; ++h)
+                        {
+                            host.resize(w, h);
+                            host.tick(2);
+                            const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
+                            if (!what.empty() && ++bad == 1)
+                                first = std::to_string(w) + " x " + std::to_string(h) + (flags > 0.0 ? ", surging: " : ": ") + what;
+                        }
+                }
                 CHECK_MSG(bad == 0, std::string(file) + ", warnings " + std::to_string(bits) + ": at " + std::to_string(bad) + " sizes, first " + first);
             }
         }

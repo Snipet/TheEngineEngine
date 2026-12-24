@@ -633,6 +633,64 @@ namespace
         return 0;
     }
 
+    // What a screen reader has of the warnings: a text for each line on the stage, in their order and where they are drawn, then the
+    // button with the rest; all of them as texts and no button where there is room; nothing with no warning. It is told when they
+    // change, though nobody turned a page.
+    VIEW_TEST(testAirMismatchSpoken, "air.mismatch.spoken")
+    {
+        AirRig rig("turbo4", 640, 412, 1.0f);
+        const auto heard = [&] {
+            std::vector<funkgui::A11yItem> out;
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title.rfind("Check: ", 0) == 0 || it.title.rfind("and ", 0) == 0)
+                    out.push_back(it);
+            return out;
+        };
+        const auto check = [&](const char* when, bool button) {
+            const std::vector<funkgui::A11yItem> items = heard();
+            const std::vector<std::string> shown = tee::ui::air::airWarningsShown(*rig.ws);   // (the button's words last, where it is)
+            CHECK_MSG(items.size() == shown.size() && !items.empty(), std::string(when) + ": " + std::to_string(items.size()) + " items for " + std::to_string(shown.size()) + " lines");
+            for (std::size_t i = 0; i < std::min(items.size(), shown.size()); ++i)
+            {
+                const funkgui::A11yItem& it = items[i];
+                const bool last = button && i + 1 == items.size();
+                CHECK_MSG(it.title == (last ? "" : "Check: ") + shown[i], std::string(when) + ": \"" + it.title + "\" for \"" + shown[i] + "\"");
+                CHECK_MSG(it.role == (last ? funkgui::A11yRole::button : funkgui::A11yRole::staticText) && it.readOnly == !last, std::string(when) + ": what it is");
+                CHECK_MSG(i == 0 || (it.id != items[i - 1].id && std::fabs(it.bounds.y - items[i - 1].bounds.bottom()) < 0.01f && it.bounds.x == items[0].bounds.x), std::string(when) + ": where it is");
+            }
+            if (button && !items.empty())   // (the lines end where the button, which the press finds, begins)
+                CHECK(items.back().bounds.y == tee::ui::air::airMoreWarnings(*rig.ws).y);
+        };
+        rig.demo.engine.set("boost.mismatch", 0.0);
+        rig.host->tick(2);
+        CHECK(heard().empty());
+        std::uint32_t told = rig.ws->a11yRevision();
+        const auto news = [&](const char* when) {
+            CHECK_MSG(rig.ws->a11yRevision() != told, std::string(when) + ": a screen reader is not told");
+            told = rig.ws->a11yRevision();
+        };
+        rig.demo.engine.set("boost.mismatch", 1.0);
+        rig.host->tick(2);
+        news("one");
+        check("one", false);
+        rig.demo.engine.set("boost.mismatch", 159.0);
+        rig.host->tick(2);
+        news("six, two shown");
+        check("six, two shown", true);
+        rig.host->keys("tab");
+        rig.host->keys("return");
+        rig.host->tick(2);
+        news("turned");
+        check("turned", true);
+        rig.host->resize(640, 700);
+        rig.ws->place({ 0.0f, 0.0f, 640.0f, 700.0f });
+        rig.host->tick(2);
+        news("room for all");
+        check("room for all", false);
+        CHECK(heard().size() == 6);
+        return 0;
+    }
+
     // The outside air (item 15: the engine breathes spec.env.pressure). Its line under the row: the pressure and the
     // temperature as set, the pressure as a height in the standard atmosphere (ICAO Doc 7488, both ways), the app's own
     // prediction where there is one; the absolutes over the stated air; a press on the line opens env's page. Fails

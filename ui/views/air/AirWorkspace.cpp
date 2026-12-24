@@ -201,6 +201,24 @@ namespace tee::ui
                 return words;
             });
             more_->setShown(false);
+            a11yBase_ = nextId();   // the warnings' lines (accessibility()): past every item's ids
+        }
+
+        // The warnings on the stage are drawn, not items: to a screen reader each is a text, in the order they stand, and the line
+        // that says there are more comes after them.
+        void accessibility(std::vector<funkgui::A11yItem>& out) const override
+        {
+            for (int i = 0; i < warnsShown(); ++i)
+            {
+                funkgui::A11yItem it;
+                it.id = a11yBase_ + static_cast<uint32_t>(i);
+                it.role = funkgui::A11yRole::staticText;
+                it.bounds = { row_.x, readY_ + 52.0f + kWarnLine * static_cast<float>(1 + i), row_.w, kWarnLine };
+                it.title = "Check: " + warns_[static_cast<std::size_t>(warnFrom_ + i)].text;
+                it.readOnly = true;
+                out.push_back(std::move(it));
+            }
+            Board::accessibility(out);
         }
 
         const char* id() const override { return "air"; }
@@ -1337,7 +1355,8 @@ namespace tee::ui
                     // what the simulator flags: surge, choke, over-speed, in words
                     if (const char* word = flagWord(); word != nullptr)
                     {
-                        look::lamp(c, p, x, y + 4.0f, word, true, p.warning);
+                        // (the last line of a column that just has room: up from the card's foot, never over it)
+                        look::lamp(c, p, x, std::min(y + 4.0f, mapR_.bottom() - 8.0f), word, true, p.warning);
                         y += 22.0f;
                     }
                     // a variable nozzle: drawn where there is room under the numbers, else said beside the drive
@@ -1833,6 +1852,7 @@ namespace tee::ui
         }
         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
         int warnLines_ = 0, warnFrom_ = 0;     // the block's lines, and the first warning shown
+        uint32_t a11yBase_ = 0;
         MoreLine* more_ = nullptr;             // the line that says there are more; shown where not all have room
         std::vector<Point> trail_;
         mutable int nameAt_[2] = { -1, -1 };   // where each operating point's name stands round it (placeName)
