@@ -32,3 +32,8 @@ The engine got 800 every time, and the build read as saved every time.
    file would then ask on the next load and leave an "Unsaved changes" behind it at each close, with nothing the person did.
 
 Trees: `host` (the loader), `shell`, `app`, `ui`, `assistant`, `tests`. A case for each way. Readers: VER-S; VER-E for `ui`; C for `host`.
+
+## Ruled (the lead, 24 Dec, 05:12 UTC)
+
+All four stand as written, and so does Save's question. GARAGE is the list's place. Three things to hold, a case for each: the asking is once for a document and its list (a yes ends it; after a no the file is as it was and the question stands for the next Save);
+Save as another name never asks; and a field the person edits after the load is theirs: its line is spent, and Save does not ask about it. The present GARAGE's own words, given to no screen reader until now, go with it.
