@@ -983,3 +983,13 @@ transient of something carried that decays within 2.5 s: not a lasting differenc
 first is turbocharged, and its rotor carries the old system's back pressure for seconds.
 Prediction, before the run: boost.shaftSpeed at 4.5–5 s differs typed against given by
 more than the given against itself, and agrees by 6.5–7 s.
+
+Read (19:37Z–19:39Z), boost.shaftSpeed[0] (first is a turbo):
+- mufKind 0→2: 0.5 s on, typed 416.2 rad/s against the given's 447.2 (the given
+  400 samples later: 445.3); 2.5 s on, 439.9 against 443.6 (again 446.8). Held.
+- bypass 0→1: 0.5 s on, 432.4 against 425.8 (again 425.5); 2.5 s on, 426.2 against
+  424.9 (again 428.9). A smaller step.
+Prediction, before the run: the rotor (boost.mach.shaft[0].omega) put equal to the
+given's at the write brings both in at 0.5 s on (rms 10 %, sharpest 30 %). Then both are
+what a rebuild rightly carries: a turbo's rotor spinning at the old back pressure's
+speed, settling in some 2 s.
