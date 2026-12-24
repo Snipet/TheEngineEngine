@@ -1151,3 +1151,22 @@ every build run 3 s from the key (480-sample blocks), counting the blocks in whi
 side's main pipe that is no side's muffler inlet scatters (backOn 1): the 28 are exactly
 the builds with any such block, and the other 278 have none. If so, the 28 carried the
 fault itself (a stale scattering from an earlier pass) and their move is its mend.
+
+Read (21:49Z), all 306 under commit 1, 3 s from the key at idle (throttle 0), the blocks
+in which a side's main pipe that is no side's muffler inlet scatters:
+- 24 builds have any such block, and all 24 are among the 28 moved.
+- 0 builds have such a block and did not move.
+- 4 moved WITHOUT such a block in this probe: exhausts/dual-x-resonated-valved,
+  exhausts/glasspack-straight-through, parts/exhausts/h-pipe-dual,
+  parts/exhausts/stock-quiet.
+So the prediction ("exactly the 28") MISSED by four. Stopped here, as ruled (the lead
+21:47Z): the 24 are explained (their at-rest sound carried the fault, the move is its
+mend); the four are NOT explained. (This probe's run is 3 s at idle; the census's run may
+reach passes this one did not; not checked.)
+The 24: archetypes/flat-plane-v8-39-twin-turbo archetypes/straight-six-twin-turbo-30 archetypes/twin-turbo-hot-vee-v8-40 archetypes/v6-35-twin-turbo-pickup boost/twin-turbo-v8 combo/findings/x024-tiny-engine-huge-inducer combo/pack/turbo-v8-dual-all parts/engines/flat-plane-v8-39-twin-turbo parts/engines/straight-six-twin-turbo-30 parts/engines/twin-turbo-hot-vee-v8-40 parts/engines/v6-35-twin-turbo-pickup parts/turbos/boxer-four-turbo-unequal parts/turbos/diesel-20-common-rail parts/turbos/flat-plane-v8-39-twin-turbo parts/turbos/inline-five-turbo-rally parts/turbos/kei-660-triple-turbo parts/turbos/pickup-diesel-67-inline-six parts/turbos/rotary-twin-13 parts/turbos/straight-six-twin-turbo-30 parts/turbos/three-cylinder-10-turbo parts/turbos/tractor-15-inline-six parts/turbos/turbo-four-20-gdi parts/turbos/twin-turbo-hot-vee-v8-40 parts/turbos/v6-35-twin-turbo-pickup 
+The 34-switch case's references were built from the start on the same sim as the
+rebuilt run each time; green on the mend (both sides mended), so none was agreeing with
+a wrong reference there. On glide v4 (red) the references of first's switches were
+already right: first is one-sided, so no main pipe was outside an inlet. The hot vee's
+crossKind rows are the only switches on a build in the 24's kind; there both sides carry
+the same mend.
