@@ -1,0 +1,136 @@
+From 3c8860298fd6dd2532305cbd0c7fac316dbee459 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 08:53:38 +0000
+Subject: [PATCH] tests: the calibration bake after an edit gives the shipped
+ chain's tables, to the bit (a nightly control)
+
+The lead's ruling, 24 Dec: a table is a function of the build, not of its history. The case holds it from now on:
+the hot vee baked by cams.py's chain (in process: the owned tables at their defaults, the Autos on; the spark, the cam
+on it, the spark again; each bake at its own options' defaults), its intake runner then lengthened 0.15 m (a field the
+cam's key holds and the spark's does not, so the spark stays current: the one path on which the service's coordinator
+starts otherwise than the chain, keeping that spark as its first stage), and the edited build through
+CalibrationBakeService with the application's options (LateBake's: the defaults) against the same build through the
+chain: the six owned fields (the knock limit, the intake cam map, their Autos and keys) equal to the bit.
+
+They are equal because the cam stage's choices do not move at the grid's resolution for a slightly different spark,
+and the spark again is measured afresh (with no table, c-spark-no-table) on the final cam; consider() already turns a
+stale table's Auto on in the copy it bakes, so with both stages stale the first spark runs on the cam's formula as the
+chain's does. A finer cam grid, or a cam stage that reads the spark more closely, could make them differ: this case
+then goes red.
+
+Measured on c-spark-no-table's base (the same case, the build swapped): the hot vee 1656 assertions in 7.7 min; the
+turbo four 1100 in 318 s; the V6 pickup 1476 in 425 s: all equal. A mend that made the service always start as the
+chain does (the owned tables taken out whenever a stage is stale) is not landed (the lead's ruling): it moved no table
+measured and costs a spark bake on every cam-only edit (docs/handoffs/c-bake-start.md).
+
+Nightly (about 8 minutes). The default tier is not rerun: no default case changes; the tree builds with -Werror.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/EngineTest.cpp | 89 +++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 89 insertions(+)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 26d4d384..38977a23 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -2379,6 +2379,95 @@ TEST_CASE("the calibration's spark map again is measured with no table: on the h
+     CHECK(zeroed == 0);
+ }
+ 
++// A table is a function of the build, not of its history (the lead's ruling, 24 Dec): the application's own re-bake
++// after an edit gives, to the bit, what the shipped chain (content/builds/archetypes/cams.py: the owned tables taken
++// out, the Auto switches on; the spark, the cam on it, the spark again) gives on the same build. The service's copy
++// already turned a stale table's Auto on (consider), so a re-bake of both stages started as the chain does; but an edit
++// of a field the cam's key holds and the spark's does not left the spark current, and the service kept it as its first
++// stage (a spark baked on the build before the edit) where the chain bakes its first spark afresh. The hot vee baked
++// by the chain, its intake runner edited, each with its default options.
++TEST_CASE("the calibration bake after an edit starts where the shipped chain starts: the same tables to the bit (the "
++          "hot vee)",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    std::vector<std::string> warnings;
++    // the shipped chain, as cams.py runs it through tee-dyno: the owned tables taken out (read at their defaults), the
++    // Auto switches on; the spark, the cam on it, the spark again
++    const auto chainOf = [&](const Build& from, Build& chain) {
++        REQUIRE(chain.load(from.save(), BuildPart::Whole, warnings, error));
++        const Build defaults(sim->fields());
++        for (const char* owned : {"ecu.maps.camIn", "ecu.maps.camInKey", "ecu.maps.knockLimit", "ecu.maps.knockLimitKey"})
++            REQUIRE(chain.setValues(chain.fieldOf(owned), defaults.values(defaults.fieldOf(owned))));
++        REQUIRE(chain.set("ecu.maps.camInAuto", 1.0));
++        REQUIRE(chain.set("ecu.maps.knockLimitAuto", 1.0));
++        KnockBakeResult spark1, spark2;
++        CamBakeResult cam;
++        REQUIRE(bakeKnockLimit(sim, chain, KnockBakeOptions{}, spark1, error));
++        REQUIRE(applyKnockLimit(chain, spark1, error));
++        REQUIRE(bakeIntakeCam(sim, chain, CamBakeOptions{}, cam, error));
++        REQUIRE(applyIntakeCam(chain, cam, error));
++        REQUIRE(bakeKnockLimit(sim, chain, KnockBakeOptions{}, spark2, error));
++        REQUIRE(applyKnockLimit(chain, spark2, error));
++    };
++    Build shipped(sim->fields());
++    REQUIRE(shipped.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/twin-turbo-hot-vee-v8-40.json",
++                             BuildPart::Whole, warnings, error));
++    REQUIRE(shipped.get("valve.inPhaseRange") > 0.0);
++    Build build(sim->fields());
++    chainOf(shipped, build);   // as the window's bake ships it
++    REQUIRE(knockLimitCurrent(build, *sim));
++    REQUIRE(intakeCamCurrent(build, *sim));
++    // an edit that stays, of a field the cam's key holds and the spark's does not (the runner, 0.15 m longer: 0.25 to
++    // 0.40 m): the spark still current, the cam stale
++    REQUIRE(build.set("intake.runnerLength", build.get("intake.runnerLength") + 0.15));
++    REQUIRE(knockLimitCurrent(build, *sim));
++    REQUIRE_FALSE(intakeCamCurrent(build, *sim));
++    Build chain(sim->fields());
++    chainOf(build, chain);
++
++    // the application's service on the edited build, its options the application's (LateBake's: the defaults)
++    CalibrationBakeOptions options;
++    options.debounceSeconds = 0.05;
++    CalibrationBakeService bakes(sim, options);
++    Build mine(sim->fields());
++    REQUIRE(mine.load(build.save(), BuildPart::Whole, warnings, error));
++    CHECK(bakes.consider(mine) != KnockBakeState::Current);
++    bool applied = false;
++    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(1800);
++    while (!applied && std::chrono::steady_clock::now() < until)
++    {
++        REQUIRE(bakes.state() != KnockBakeState::Failed);
++        applied = bakes.takeAndApply(mine, error);
++        INFO(error);
++        std::this_thread::sleep_for(std::chrono::milliseconds(100));
++    }
++    REQUIRE(applied);
++    for (const char* path : {"ecu.maps.knockLimit", "ecu.maps.knockLimitAuto", "ecu.maps.knockLimitKey", "ecu.maps.camIn",
++                             "ecu.maps.camInAuto", "ecu.maps.camInKey"})
++    {
++        const int f = mine.fieldOf(path);
++        REQUIRE(f >= 0);
++        const std::vector<double>& a = mine.values(f);
++        const std::vector<double>& b = chain.values(f);
++        std::size_t differ = 0, first = a.size();
++        double most = 0.0;
++        for (std::size_t i = 0; i < a.size() && i < b.size(); ++i)
++            if (a[i] != b[i])
++            {
++                ++differ;
++                first = std::min(first, i);
++                most = std::max(most, std::fabs(a[i] - b[i]));
++            }
++        CAPTURE(path, differ, first, most);
++        CHECK(differ == 0);
++    }
++}
++
+ // The CalibrationBakeService under the owner's hand: an edit lands while a bake runs, in each of its phases (the spark
+ // map; the cam's sweep, its last curve; the cam's stage rows; its half steps; its acceptance; the spark map again), and
+ // at last the service goes while it bakes. Each edit cancels the bake in progress (the build changed) and asks one of the
+-- 
+2.43.0
+
