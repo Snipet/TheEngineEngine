@@ -7,7 +7,7 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
-## The state now (24 Dec, 01:20 UTC): eleven patches, in this order
+## The state now (24 Dec, 01:35 UTC): twelve patches, in this order
 
 The readers' findings are in. The sections below tell each patch's story; where a "v2" is named here, it stands in place of the one there.
 
@@ -24,6 +24,7 @@ The readers' findings are in. The sections below tell each patch's story; where 
 | 9 | **`fp-stamps-errors-v2`** | `host`, `tests` | `ed03889a205de24d45fb5e48c6e419f9e689c2844def828afdaf7fbfdcf96b06` | VER-S's finding |
 | 10 | `fp-stamps-recorder` | `shell`, `tests` | `5099e147...` | |
 | 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 |
+| 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S |
 
 **`asked-v2`.** VER-E: a value turned by the wheel, Ctrl+N within half a second, "Discard them": refused, "the build changed", and it had not. The wheel's burst is a gesture still open at the question, and its step gets its number when it rests.
 The question no longer looks at steps. `files::BuildFile::see` keeps what the build holds, moved on with the bake's own writes as the clean mark is; `still` compares. *Case:* the application's own panel, a value wheeled,
@@ -50,10 +51,25 @@ neither is lost. The same for a document an undo away. A file opened again is th
 
 **Where the rule does not reach, said:** a load whose every value was already so makes no undo step (as before), so there is nothing to take back, and the document is the new one.
 
+### The assistant's load over unsaved changes, by measure
+
+Asked by the lead, 24 Dec. **The person is asked, and the call waits for the answer.** All through the application's own panel, the tool called on a thread of its own as Claude's are (MEASURED, Linux):
+
+| What the person does | What comes of it |
+|---|---|
+| Load | Loaded. The reply names the undo step, and Undo brings the build back with its file |
+| Keep | Nothing loaded. The call fails: "the owner said no; nothing was loaded" |
+| Nothing | The call ends by itself after 40.0 s: "the owner has not answered, and the question has been taken off their screen: nothing was loaded. Do not ask again until the owner says they are ready." The question is gone from the screen |
+| Closes the window | The call ends with a no, nothing loaded |
+| The build is edited meanwhile, then Load | Refused: "the build changed while the owner was asked; nothing was loaded". The edit is kept |
+| Nothing but the bake's own write meanwhile, then Load | **It was refused in the same words, falsely.** Mended in `fp-stamps-assistant`: loaded |
+
+So it neither hangs nor discards without a trace. Load, Keep and the window had a case already; the last two rows have one now, and nobody answering has one in the soak's cases, for its 40 s.
+
 *Cases:* `BuildTest.cpp`, `BuildFilesTest.cpp`, `WindowStateTest.cpp` two, `GarageLoadTest.cpp` two, `AskChainTest.cpp`. *Breaks:* the undo without its document, the redo without it, a step for an empty load, a file kept by two, what a reopened file holds, a reopened file a stranger, Open
 unasked, a recent one unasked, and Save as's three: each red. The library's own builds asking has a case and no break of its own.
 
-**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The eleven as they are now: running at the time of writing.**
+**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The twelve as they are now: running at the time of writing.**
 
 ## The mends (23 Dec, 23:50 UTC): four patches
 
