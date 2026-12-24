@@ -1476,9 +1476,27 @@ random starts miss it, as VER-S found. The case reads it directly.
 - **c6** (the books not scaled by a moved volume): no write I found remakes a kept cylinder into another volume at its
   angle. A listed engine's size goes in place; `engine.custom` switched on keeps the volume.
 - **c5** (the return's length): held by the nightly's V8 flips, as VER-S says.
-- **c7, c10 to c13** (forgetting the notes, the memo's resets, the topology's and the signature's tests, walls always
-  afresh): VER-S judged them not worth a case, and I agree. c13 (walls always afresh) measured the same as the carry on
-  the dyno.
+- **c7, c10 to c12** (forgetting the notes, the memo's resets, the topology's and the signature's tests): not held.
+  **Corrected:** VER-S judged only which four deserved a case (c4, c6, c8, c9); it did not judge these, and the reason
+  to leave them is mine. Each is a condition that no remake of a shipped build reaches with a different answer.
+- **c13** (walls always afresh) **is held** by the new case: after a pure remake the walls are not at 330 K. My first
+  line here counted it as not held, which was wrong (VER-S, 11:46).
+
+### Refiled again (24 Dec, after VER-S's 11:46): the exhaust's store held
+
+**c3, the exhaust cleared at every remake, was held by nothing on this stack.** (25)'s form caught it only through one
+of `first`'s starts, and with `s1-cam-events` under it that start no longer goes over.
+- **A new case:** "a remake keeps the exhaust, the manifold no further than 6 % from the engine left alone". It is a
+  pure remake on the dyno at 3500 rpm with a 0.6 pedal: `intk.pPlenum` each 10 ms over the 0.3 s after, against the
+  same engine left alone, with the remake at 2.5, 2.6, 2.7, 2.8 and 2.9 s.
+- **Measured:** the carry 0.967 to 1.039 on `first` and 0.981 to 1.023 on the hot vee. With c3, 0.895 to 0.926 at its
+  least, and up to 1.092.
+- **The bound** was stated from those runs before the case's own: 0.94 to 1.06. VER-S's 0.96 to 1.04 is on its own
+  20 ms rms, and on my reading of the pressure at an instant it left the carry no room (1.039).
+- Green on the carry, red with c3.
+- **The refile:** sha256 `790a7a485ee14dabfe88ce2293d0743ef8ea3e2523ddf280d64fd04f300b2dec`, commit c076a783. Its
+  whole default tier is owed on this commit, and runs when the cores are free. VER-S's GO (12:24) was on the form
+  before this case.
 
 ### The price: a deeper quiet (VER-S's (1))
 
