@@ -336,7 +336,7 @@ module Vehicle
     void seedTyres(bool warm)
     {
         for (int i = 0; i < VEH_WHEELS; ++i)
-            tyre[i].temp = warm ? vehCompoundValue(spec.tyre, 7) : ambient();
+            tyre[i].temp = (double)(warm ? vehCompoundValue(spec.tyre, 7) : ambient());
     }
 
     void apply()
@@ -809,7 +809,7 @@ module Vehicle
             tel.wheelLoad[i] = tyre[i].fz;
             tel.wheelForce[i] = tyre[i].force;
             tel.wheelTorque[i] = tDrive[i];
-            tel.wheelTemp[i] = tyre[i].temp;
+            tel.wheelTemp[i] = (float)tyre[i].temp;
             power += tDrive[i] * ww[i];
             if (share[i] > 0.0f && tyre[i].kappa > 1.5f * curve.kPeak)
                 flags |= VEH_FLAG_SPIN;
