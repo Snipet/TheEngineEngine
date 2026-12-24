@@ -225,6 +225,14 @@ namespace
                 floats(9000.0);
                 news("floats no more");
                 CHECK(heard().size() == 1);
+                rig.demo.engine.set("engine.redline", 9500.0 * vv::kPi / 30.0);   // (the redline alone, over it)
+                rig.demo.ctx.live.reset();
+                news("the redline over the float");
+                CHECK(heard().size() == 2);
+                CHECK(rig.demo.units.choose(tee::ui::Quantity::rotation, "rad/s"));   // (and the units alone)
+                news("in other units");
+                items = heard();
+                CHECK_MSG(items.size() == 2 && items[0].title.find("rpm") == std::string::npos, items.empty() ? "nothing" : items[0].title);
             }
         }
         return 0;
