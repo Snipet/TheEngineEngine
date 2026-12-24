@@ -39,7 +39,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-lookback.patch` `6531265f` (the recorder) | **GO** (section 23) |
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
-| `n2-scroll-feed.patch` `ec32a645` | **GO WITH** its third case moved to the content's commit, a turbo four in the first case, and the warning's words for two and four turbos; in one landing with the content (section 24) |
+| `n2-scroll-feed.patch` `24c3b72a` (its `sim/` is `ec32a645`'s, byte for byte) | **GO WITH** one more case, and only beside the content or with its three reds answered: it is not green by itself (section 24) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -601,6 +601,8 @@ At most 0.35 % of a block's time. No allocation on the audio side; it does not w
 ## 24. The twin scroll fed by one collector
 
 **`n2-scroll-feed` `ec32a645`, on `69d3ff74`: the simulator's part GO; GO WITH three things on its cases and words, none in `sim/`.** MEASURED here, beside the same tree without it.
+
+**The file as it settled, `24c3b72a`** (a commit; its patch-id is that of the bare `6d555dff`, `2ec4a751`): its three `sim/` files are the ones measured below, byte for byte; the third case is out, and the warning's words are in a patch of their own and no longer say "divide the manifold" (it says "TWIN SCROLL ON ONE COLLECTOR: runs as a single scroll"). So the first and the third of the four points under "Before it lands" are **answered**. **Open: a case with one turbo; and the claim "green by itself on today's content" does not hold:** `calibration.boost.rest` passes, but `calibration.boost.warn`, `host.sim.cases` and `host.sim.bakes` are red with it, and green without.
 
 *N2's claims:*
 
