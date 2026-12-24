@@ -115,6 +115,9 @@ namespace tee::player
         const std::string& warnings() const noexcept { return warnings_; }
         // Not empty: a check stopped the program (a build with checks); FMinus's words.
         std::string why() const;
+        // What of the host's words (SimHost::stopReason) is a stop: "" for a restart's, which it keeps too, and for those of
+        // a stop by faults that a start has ended (`faultStopped` false).
+        static std::string stopOf(std::string reason, bool faultStopped);
 
         // ParamSource
         int count() const override { return static_cast<int>(infos_.size()); }

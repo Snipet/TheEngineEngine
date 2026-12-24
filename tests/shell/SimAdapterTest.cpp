@@ -129,6 +129,38 @@ TEST_CASE("shell: the simulator's Spec as parameters, its telemetry by name, and
     CHECK(sim->why().empty());
 }
 
+// Each of the host's words (host/src/SimHost.cpp), a stop's or a restart's: a true stop is said, always (VER-S, 24 Dec: one
+// that was not said passed every case).
+TEST_CASE("shell: which of the host's words are a stop", "[shell][sim]")
+{
+    const auto stop = [](const char* words, bool faultStopped = false) { return player::SimAdapter::stopOf(words, faultStopped); };
+    // restarts
+    const std::string guard = "the output guard refused a block: a sample not finite, or beyond 16.000000 (16.000000 times full "
+                              "scale): the simulator was restarted and cranked back to running";
+    const std::string bounds = "Engine::process failed a bounds check: index 9 of 8";
+    const std::string budget = "Engine::process ran past its loop budget";
+    CHECK(stop("").empty());
+    CHECK(stop(guard.c_str()).empty());
+    CHECK(stop(bounds.c_str()).empty());
+    CHECK(stop(budget.c_str()).empty());
+    CHECK(stop("the engine diverged and was restarted (2 times since load): the simulator put it at rest afresh (FLAG_FAULT)").empty());
+    // the same, and no instance to put in its place
+    const std::string failed = "; a fresh instance failed too: Engine::init ran past its loop budget\n";
+    for (const std::string& words : { guard, bounds, budget })
+        CHECK(stop((words + failed).c_str()) == words + failed);
+    CHECK(stop(failed.c_str()) == failed.substr(2));
+    // none could be made at all (a new rate)
+    CHECK(stop("Engine::init failed a bounds check: index 9 of 8\n") == "Engine::init failed a bounds check: index 9 of 8\n");
+    // stopped by its faults, whatever the last one was; and that stop ended by a start
+    for (const char* last : { "a sample not finite, or beyond 16 times full scale", "Engine::process failed a bounds check: index 9 of 8",
+                              "Engine::process ran past its loop budget", "the simulator put a diverged engine at rest (FLAG_FAULT)" })
+    {
+        const std::string words = "stopped: the engine faulted 3 times in a row (" + std::string(last) + "): press start";
+        CHECK(stop(words.c_str(), true) == words);
+        CHECK(stop(words.c_str(), false).empty());
+    }
+}
+
 // The host's guard restarts an engine whose sample is not finite, at once, and keeps its words. That is no stop: the
 // application said "the program was stopped" of an engine running again, until it was closed (24 Dec).
 TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped", "[shell][sim]")
@@ -162,7 +194,9 @@ TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped
     ControlsFrame frame;
     frame.ignition = 2;
     sim->setControls(frame);
-    run(200);
+    // (put right at the first: three in a row are the restart policy's stop, and that one is said)
+    for (int i = 0; i < 200 && sim->hostStats().guardTrips == 0; ++i)
+        run(1);
     REQUIRE(sim->hostStats().guardTrips >= 1);
     REQUIRE(sim->host().stopReason().find("output guard") != std::string::npos);   // (the host keeps them)
     REQUIRE(sim->host().setBytes(level, &was, sizeof was));
