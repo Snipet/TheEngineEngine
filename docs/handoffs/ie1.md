@@ -255,6 +255,21 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## Bore's long drags are played always: `ie1-long-drags.patch`, filed 24 Dec, 01:33 UTC, for VER-E, over dff2a2ff; for a later round
+
+sha256 `6e43639cd2d5c41e80fc44d8b481bcbae631a5bb3add80f5cd383caaf57af3da`. Tests alone (`PageHeldTests.cpp`). N1's pipes are in the fourth window (e76c023a, ff57c381), and the tick is gone. MEASURED at 75 moments of the cycle on that simulator (a016acf6), every drag green at every moment, no bound moved; the most, times the idle's own:
+
+| | 7 px | 10 px | 25 px | 45 px | before, 45 px |
+|---|---|---|---|---|---|
+| tick, for 3 | 1.07 | 1.12 | 1.17 | 1.26 | 15.2 |
+| thump, for 1.7 | 1.05 | 1.08 | 1.20 | 1.35 | 2.12 |
+
+- **`build.listen.held`** plays 45 px at 960, 4960 and 5440 (its worst thump, loudest sample and tick) and 25 and 10 px once. `TEE_HELD_FAR` is gone, and the 7 px drag.
+- **Near its bound:** the loudest sample of 45 px, 0.88 of it: a larger engine idles louder. If a window brings it over 0.9 with nothing wrong, `Bounds::there` is the measure for it, not a name. The tick, 0.89 before, is at 0.42.
+- **Time:** 21 s of play, 8 more than now; `ui.build.listen` 53 s here beside the others, for a limit of 900.
+- **Breaks, each caught:** the page not held; the last write not sent.
+- **Run, Linux:** `ui.*` and `docs.*` 494 of 494; under `asan` `ui.build.listen` and `ui.build.page`, no report; lint 0. The whole tier not: one test file moves.
+
 ## A list that comes again has a wheel that has rested: `ie1-list-again.patch`, filed 24 Dec, 00:10 UTC, for VER-E, over `ie1-settings-lines`; the round after that one's
 
 sha256 `bcf2609b7e7dcff91dc8b644ac7a32e6a24cf5688ae09884455602c5ce35004e`. VER-E's find, MEDIUM, older than the settings' patches.
@@ -283,8 +298,7 @@ sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The l
 
 **Open:**
 - `ie1-list-again`: filed, above; for the round after, with VER-E.
-- `build.listen.held` stands at 0.89 of its tick's bound, within the room of 0.9. It is NOT to be named in `Bounds::filed` while it does: `Listen.h` fails a named row that reads within the room. Name it only if a window brings it to 0.90 or over with nothing wrong in the interface.
-- Bore's long drags: played always once `n1-pipes-smooth` is in.
+- `ie1-long-drags`: filed, above.
 
 ## The rest of VER-E's list on the settings: `ie1-settings-cases.patch`, filed 23 Dec, 15:03 UTC, over `ie1-settings-rest`; after those two have landed
 
