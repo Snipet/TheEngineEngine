@@ -115,3 +115,37 @@ is to be read against their thresholds before the code lands, and the run-ahead'
 **`g-leave-layout`'s hold stays.** It is the old system's rule: a size leaving the layout's is held where it is until
 the switch, so the system still heard never glides toward a bore of nothing. Form 3 is the switch's rule. One
 mechanism a row: the hold for what the old system plays until the switch, form 3 for the switch itself.
+
+## Form 3: the lead's rulings on the four points (16:35Z and 16:36Z, reached me 17:49Z), and what follows (17:52Z)
+
+- **(i) The coupling crossed over with the sound, over the same 12 ms: YES.** With a case: over the crossover both
+  systems are fed the SAME port flow (the one the blended pressure gives), so neither's books drift: the mass in and
+  out of each over the crossover, summed, as N1's rotary-port case does.
+- **(iii) NOT the 0.25 s cap: FINISH, THEN NEXT.** A system running ahead always completes its run and its crossover.
+  An edit arriving meanwhile is kept as the ONE pending spec (a newer one replaces it); its system is built when the
+  crossover ends. Never three systems; every heard change a clean one; the sound at most one run-ahead and one
+  crossover behind the hand (some 40 to 70 ms a step); values in between skipped, not heard badly.
+- **(ii) The housing: a read-only peek (N2's word, 16:36Z).** The housing's step (`BoostHousing.solve`,
+  turbine.fm:74) is closed form, with the caller's admittance in its denominator, so the old system's answer is wrong
+  for the new system's pipes. Everything else in it is the sample before's state, and the rotor is not touched there
+  (its work is taken in `downpipe()`), so a peek is pure. I WRITE, lent, N2 reads the hunk:
+  `BoostHousing::answer(drive, admit, tGas, pOut, dt) const` (`solve()`'s first three statements, returning pn - pOut,
+  writing nothing) and `BoostMachine::housingPeek(h, drive, admit, tGas)` (`housing()`'s guard, then the answer;
+  neither setting `houseSeen` nor adding to `sumMPipes`). The new system calls the peek; the heard one keeps
+  `housing()`; the call passes at the crossover. `houseSeen` is reset (`exhaustSides(n)`, boost.fm:318) AT THE
+  CROSSOVER, not at the edit, or the old system's calls mark the old topology's housings again.
+- **(iv) Where two systems do not fit, said before code.** What the host has (read, `host/include/tee/Fit.h`,
+  `SimHost::service`): the audio callback measures its own time over its buffer's (`load`) and the largest over the
+  last second (`loadPeak`); `FitMeter` calls it tight above a peak of 0.7 held 2 s and OVER above 0.9 held 2 s, or
+  at ANY late callback (work longer than its buffer lasts). It changes nothing by itself (the interface shows it and
+  names Economy). The guard (`Engine::guard`) does not act on time: it acts on values not finite or absurd
+  (`listen.dropped` counts such samples, not late ones). I found no load-follow of FP's that acts on the audio's load
+  (FP's load pages are about loading build files): if the lead means another, I need its name. So the rule I would
+  hold, by the host's measured peak at the edit: TWO SYSTEMS only if loadPeak x (1 + s) stays under 0.9, where s is
+  the second system's share of the sample (measured per build when the code exists, by count and by the host's own
+  load); otherwise, where the graph is the same, the CARRY (the waves copied into the new pipes at the quiet, form 1:
+  no front, the fade's hole kept), and where it is not, TODAY'S FADE. A late callback is the worse fault: the rule
+  errs to the fade. The threshold 0.9 is the host's own "over".
+- `g-leave-layout`'s hold stays (the lead: as said).
+- **And (d) again, from the lead (16:31Z):** a new system run ahead is NOT at rest when its end is first heard: the
+  two lines in `XNet::open` stay (v3's sim), and form 3's own cases must try an open stack's end.
