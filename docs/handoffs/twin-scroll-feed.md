@@ -722,6 +722,37 @@ scratch arithmetic, to be checked by the fit):
 - **Identities:** every build without a turbo bit-identical (by hash, as §3e's).
 - **The bake:** every turbo build's baked tables move. The steady bake comes after.
 
+## 3i. THE SPLIT, first half: shipped against the scroll fed alone, on the default engine (03:17 UTC; the lead's 03:06)
+
+Same build (turbo-four-20-gdi, as shipped), two sims in one tree: shipped, and `n2-scroll-feed` (903f29a4) on today's
+flow law. Held points 290 to 300 s, warm start, no presses, ambient 288.15 K; "from above" steps down from 4500 rpm at
+40 s. Times to boost: full pedal from a warm hold, time to 90 % of target. Written first (03:08, scratchpad
+split/pred.txt): "fed alone: ~237 N m and ~22 kPa at 2000 rpm, on boost near 2500; 1500/1750 well under shipped; one
+state at 1750".
+
+| rpm | shipped, below | shipped, above | fed alone, below | fed alone, above |
+|---|---|---|---|---|
+| 1500 | 20.0 kPa, 225.8 N m | 20.4 kPa, 226.3 N m | 9.0 kPa, 199.3 N m | 9.2 kPa, 200.3 N m |
+| 1750 | 44.8 kPa, 276.9 N m | 120.0 kPa, 380.4 N m | 13.6 kPa, 213.9 N m | 13.9 kPa, 214.9 N m |
+| 2000 | 120.0 kPa, 380.9 N m | 120.0 kPa, 380.1 N m | 21.9 kPa, 236.3 N m | 21.9 kPa, 236.0 N m |
+| 2500 | 120.0 kPa, 374.7 N m | 120.0 kPa, 374.4 N m | 120.0 kPa, 378.7 N m | 120.0 kPa, 379.4 N m |
+
+- Drift between the window halves: at most 0.13 kPa and 0.77 N m on every held row.
+- Time to 90 % of target: shipped 15.9 s at 2000 and 4.0 s at 2500. Fed alone: none within 60 s at either; at 2500 it is
+  still climbing at 60 s (50 to 53 kPa across the window), and the held run from below reaches target at 106 s.
+- Turbine inlet temperature (housing 0's reading) at 2000: shipped 675 K, fed 1018 K. Shipped's is far below a real
+  engine's at full load; that is the starved housing's average (§0), not a measured exhaust.
+
+**Against the prediction:** 2000 rpm met (21.9 kPa, 236 N m against ~22, ~237); 1500 and 1750 well under shipped, met;
+one state at 1750, met (13.6 / 13.9). "On boost near 2500" is held-only: the hold gets there at 106 s, a tip-in does not
+in 60 s. That half is a miss.
+
+**What this splits (measured, on this engine):** the starved scroll is not why the engine comes on boost late. Feeding
+it makes the low end much later: the whole flow through two scrolls' area (today's law) gives far less pressure before
+the turbine than the shipped engine's one scroll does. The shipped low end is the starved scroll acting as a half-size
+nozzle. So the feed patch cannot land alone on this engine without the low end falling to 22 kPa at 2000; the
+order stage law → feed stands, and the stage law alone and both are the remaining two runs (predictions with the law).
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
