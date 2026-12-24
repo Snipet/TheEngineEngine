@@ -1,7 +1,8 @@
-From 0488c61d04d9acf2ffd03786df13f98bf0db5df7 Mon Sep 17 00:00:00 2001
+From bc71859f41c90fa033214532c2c46109ab859766 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 21:55:03 +0000
-Subject: [PATCH] tests: ui: the road case waits for a warm engine
+Subject: [PATCH] tests: ui: the road case waits for a warm engine, and gates
+ on Linux
 
 build.gearsnightly.road stopped as soon as the speed held, with the engine's
 pipes still warming: the chart's curve is of a warm engine. Once the speed first
@@ -9,17 +10,28 @@ holds, the engine's heat is settled (heatSettle, as the predictor does) and the
 car driven on until it holds again. The bike's margin to the bound goes from
 0.9 to 1.5 of its 5 %.
 
+It judges on Linux, where its spread was measured, and reports elsewhere.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- tests/ui/build/GearsTests.cpp | 15 +++++++++++++--
- 1 file changed, 13 insertions(+), 2 deletions(-)
+ tests/ui/build/GearsTests.cpp | 24 ++++++++++++++++++++++--
+ 1 file changed, 22 insertions(+), 2 deletions(-)
 
 diff --git a/tests/ui/build/GearsTests.cpp b/tests/ui/build/GearsTests.cpp
-index f443095..e65978b 100644
+index f443095..a9706e4 100644
 --- a/tests/ui/build/GearsTests.cpp
 +++ b/tests/ui/build/GearsTests.cpp
-@@ -298,7 +298,8 @@ namespace
+@@ -217,6 +217,8 @@ namespace
+ 
+     // The chart's top speed against the road: the build driven flat out from rest in the simulator, a gear up as the engine
+     // nears its limiter, until the speed holds. A reckoning that agrees with a reckoning is no speed.
++    // IT GATES ON LINUX, where it was measured (six runs the same to 0.1 km/h, under load and not), AND REPORTS ELSEWHERE: on
++    // another platform it prints its figures and passes, until a run there has shown them (the lead's ruling, 24 Dec).
+     // The bound, set before the first run: 5 %. The chart knows no slip of the tyres (some 2 to 3 % at such a push) nor of a
+     // converter, and a speed goes as the cube root of the power, so 5 % of it is some 15 % of power.
+     // v8 is driven and not judged: the reference's car's speed is a float, and from some 240 km/h what a sample adds is under half
+@@ -298,7 +300,8 @@ namespace
              c.throttle = 1.0f;
              double before = 0.0, now = 0.0;
              int t = 0, since = 0;
@@ -29,7 +41,7 @@ index f443095..e65978b 100644
              {
                  engine.run(second / 4);
                  const double gear = tel("car.gear"), rpm = tel("engine.speed") / tee::ui::chart::kRpm;
-@@ -313,7 +314,17 @@ namespace
+@@ -313,7 +316,17 @@ namespace
                      if (std::getenv("TEE_ROAD") != nullptr)
                          std::printf("    %3d s: %.1f km/h in %.0f at %.0f rpm\n", (t + 1) / 4, now * 3.6, gear, rpm);
                      if (now > 5.0 && std::fabs(now - before) < 0.0005 * now)
@@ -48,6 +60,20 @@ index f443095..e65978b 100644
                      before = now;
                  }
              }
+@@ -324,6 +337,13 @@ namespace
+                 std::printf("  %s: NOT JUDGED, it waits for %s\n", name, of.waits);
+                 continue;
+             }
++#if !defined(__linux__)
++            if (now > 5.0)
++            {
++                std::printf("  %s: REPORTED, not judged on this platform\n", name);
++                continue;
++            }
++#endif
+             CHECK_MSG(std::fabs(said / now - 1.0) < 0.05, std::string(name) + ": the chart " + std::to_string(said * 3.6) + " km/h, driven " + std::to_string(now * 3.6));
+         }
+         return 0;
 -- 
 2.43.0
 
