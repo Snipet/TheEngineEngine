@@ -213,7 +213,7 @@ radiator 0.6 of the reference power over 58 K at 20 m/s; the standing fan 0.53 o
 | the same, 293 to 363 K within that run | | 373 | 480 | **590** |
 | car, full pedal from cold (288 K air), settled within 2 K at: turbo four | clamp | 25 s | 30 s | **35 s** |
 | V6 pickup | clamp | 26 | 31 | **37** |
-| V6 without a turbo | 409 K at 100 s | 33 | not kept | **53** |
+| V6 without a turbo | 409 K at 100 s | 33 | 43 | **53** |
 | and the coolant then | 409 to 420 K | 369 to 370 K | 369 to 370 K | **369 to 370 K** |
 | full pedal on the brakes, the fan working: 383 K at | pickup 9 s, four 15 s | never | never | **never** |
 | the same with no fan: pickup / V6 without a turbo / turbo four | | 14 s / 26 s / never | 15 / 31 / never | **17 / 36 / never** |
