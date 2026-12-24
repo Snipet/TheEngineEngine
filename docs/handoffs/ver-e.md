@@ -48,6 +48,7 @@
 | `fp-stamps-asked-v2.patch`, `fp-stamps-run-fails-v2.patch`, `fp-stamps-one-run-v2.patch` | `292b2256…`, `ad1fe8ba…`, `bf1dfc5e…` | **GO** each (section 23); void: `6862afac…`, `f36ce051…` (a MEDIUM each), `93a8e925…` |
 | `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `95d07e7d…` | **GO** each (section 23); void: `6e43639c…`, `33fb552f…` (the same code) |
 | `iex-air-warnings.patch`; then `n2-scroll-feed-ui.patch` with `iex-air-warnings-n2.patch` | `1886e0f5…`; `9f8433c6…`, `4e40e024…` | **GO** each (section 24); void: N2's `c70c52fc…`, GO WITH (section 23) |
+| `iex-air-warnings-2.patch`; `g-solve-open-older-held.patch` | `ec4404bc…`; `a68ef04b…` | **GO** each (section 25) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -888,3 +889,22 @@ The word is SURGING, at the most 2.5 px, at three heights of 640 px wide (593 to
 ### Broken by me: 9, 4 caught
 
 Caught: the first line kept past a shorter list's end; the outline for the shown alone; a turn not in the draw key; 85 px. Not caught: a held key turns on and on (LOW); the focus ring gone (LOW: the one sign of where the keyboard is); a press with the menu's button turns (LOW). Nothing to see: one line at the least for two (no size there is comes to it); the hits asked before the line (none lies under it).
+
+## 25. AIR's second patch, and the older exhaust's half held (verdicts 05:35 UTC, 24 Dec)
+
+**GO for `iex-air-warnings-2` `ec4404bc79caf2f3bbdd06d423c8e7640cc25fdadce30f599f3b2953aa73fcbe`** (IE-X), after the first, **and for `g-solve-open-older-held` `a68ef04b08909dd86110bbcb8edd132410e4ae8d500211a615f08688e0601bb8`** (G, tests alone).
+
+- **Run, on `a656a3f5` with IE-X's two, N2's line, `iex-air-warnings-n2` and G's (`333f9df5`):** no warning, lint ok (731); the default tier 1,055 of 1,055, each once; the `ui.` entries under `asan` 495 of 495, no report. Not run: nightly, the application's tree, macOS, Windows.
+- **AIR: section 24's LOWs of the patch's own are closed. Broken by me, 6, all caught:** the menu's button turns; a held key turns; a held key let through to the window; no ring; a ring without the focus; "; " again.
+- **G's case, broken by me (times the engine's own corner, for 6):**
+
+| Taken out, or wrong | The case before it | G's |
+|---|---|---|
+| Nothing | 0.98 | 3.31 |
+| `exhaust.fm`'s half | 1.92, green | **26.22** |
+| That half without its loss | **858** | **976** |
+| That half on a wave 2 % off | **1,149** | **1,359** |
+| `network.fm`'s half | 0.98, green (the builder's case is red) | 3.31, green |
+| The ramp at 0.08 s | 2.20, green | **67.78** |
+
+  So it holds what it says, and the ramp at 0.08 s with it, which no case held before (section 23). It leans on the ramp's 2 s, written in it as a number: another length, and the check that the tail has landed says so or the reading moves. One break fails nothing and is nothing to hear: the area remembered once only, so that the flow is read again at every sample.
