@@ -1440,6 +1440,31 @@ for the four):
 - **six:** (i), or (ii) at A/R 0.40 for its low end. Either waits on S1.
 - **kei:** (i), as shipped with the law. Its gap to the source is its content's target.
 
+## 3q. A40E's SOUND against shipped (08:33 UTC; the lead's 05:05 (3))
+
+**Set-up:**
+- tee-render, the scenarios idle-warm and combo/pull. Shipped is on today's sim; A40E and M75 are on the fixed stack
+  (feed2wt/sim).
+- The whole file's RMS is taken after its first 0.5 s, with Welch band powers (0.5 s Hann segments) and the band
+  ratios by power: mid 500 to 2000 Hz over low 50 to 500; high 2 to 8 kHz over low.
+- These are not §3d's bands, so §3d's 0.107 and 16.2 are not comparable. Shipped is re-rendered here beside them.
+- Prediction first (scratchpad snd/pred.txt, 08:28).
+
+| | idle rms | idle high/low | pull rms | pull mid/low | pull high/low |
+|---|---|---|---|---|---|
+| shipped | −36.51 dBFS | 0.000043 | −31.35 dBFS | 0.234 | 0.238 |
+| **A40E** (A/R 0.40, η 0.75, the mended model) | **−35.35 (+1.2 dB)** | 0.000069 | **−30.27 (+1.1 dB)** | 0.286 | **0.507 (×2.1)** |
+| M75 (the model's match, η 0.75) | −34.97 (+1.5) | 0.000053 | −29.64 (+1.7) | 0.213 | 0.376 (×1.6) |
+
+- **What the person hears with A40E:** about 1 dB louder at idle and in the pull. The pull is clearly brighter: twice the
+  power from 2 to 8 kHz against the low band. That is a turbine fed by all four pulses through one scroll, as §3d
+  found for the 0.45 match (+1.6 / +2.3 dB, brighter).
+- The idle has almost nothing above 500 Hz in any of the three; its brightness figure is not a difference to hear.
+- **Against the prediction:** idle within 1 dB, missed by 0.2 (+1.2). The pull 1 to 3 dB louder and brighter: met.
+- The files are in the scratchpad (snd/SHIP-*.wav, snd/A40E-*.wav, snd/M75-*.wav; 48 kHz float). They are not in
+  the repository; the owner can be sent them on request.
+- Not measured: X's meter on these files, and the cut's hardness (item 4).
+
 ## 4. What waits on this
 
 - Patch (a) (kFace 0.17 and the springs) waits for the mend, then is measured again with the rule's springs. Its base
