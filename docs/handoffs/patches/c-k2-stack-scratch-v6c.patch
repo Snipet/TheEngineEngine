@@ -1,0 +1,1115 @@
+From 0b8cad3c567888c1c601411833e1eaa2fab5a58e Mon Sep 17 00:00:00 2001
+From: C <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 18:46:20 +0000
+Subject: [PATCH 1/5] scratch: K2 v4 prototype (P's spec)
+
+---
+ host/include/tee/Predict.h |  19 +++
+ host/src/Bake.cpp          | 105 ++++++++++++++--
+ host/src/Predict.cpp       | 237 ++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 349 insertions(+), 12 deletions(-)
+
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index 576e6790..4fa2b240 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -110,6 +110,19 @@ namespace tee
+         // the point is then the mean over windows as a knock-limited one, the two windows' boosts agreeing too
+         // (PredictPoint::boostHunting). The turbo four at 6700 rpm: its last-two-cycles torque never settled in 10 s.
+         double boostHuntSeconds = 1.5;
++        // K2 PROTOTYPE (scratch, C, 23 Dec): a manifold to hold (Pa, absolute; 0: the pedal as set). Each point first finds,
++        // by bisection from wide open, the largest pedal whose cycle-mean manifold is within holdTolerance (Pa) of it, then
++        // settles and counts as ever. A load out of reach at the speed is said so (PredictPoint::loadHeld false).
++        double holdManifold = 0.0;
++        double holdTolerance = 1013.25;
++        int holdProbes = 12;          // regula falsi's probes at most
++        double holdProbeSeconds = 3.0;    // each probe held until its windows' mean manifold stops moving, at most so long
++        // K2 v4 (P's spec): at full pedal the boost target (spec.boost.target, Pa over the air) is trimmed to hold the
++        // manifold, between the gate's spring and holdTargetMost; at the spring and still over, the pedal is servoed
++        bool holdByTarget = false;
++        double holdTargetMost = 0.0;
++        double holdTargetStart = -1.0;   // each point's first target (Pa; < 0: as left)
++        double holdCalm = 253.3;         // a probe settled when two 0.15 s windows' means agree within this (Pa)
+         std::size_t cacheSize = 64;   // curves kept by key
+         // Called on a worker's thread after each point (so: thread-safe), before the next: a bake counts its progress
+         // by it and waits there while the ribbon's curve is wanted (CalibrationBakeService::yieldTo). Not in the key.
+@@ -148,6 +161,12 @@ namespace tee
+         // A part with hysteresis held a state an upward sweep would not hold here, and letting the speed down to half
+         // the point's did not release it (Predict.cpp: approach): the point reads the way the rig came. Never expected
+         bool approachForced = false;
++        bool loadHeld = true;         // K2 prototype: the manifold held within tolerance (false: out of reach)
++        double heldPedal = -1.0;      // K2 prototype: the pedal it was held at
++        double heldManifold = 0.0;    // K2 prototype: the manifold read when held (Pa)
++        double heldTarget = -1.0;     // K2 v4: the boost target it was held at (Pa over the air; -1 none)
++        double heldPointManifold = 0.0;   // K2 v4: the manifold's mean over the point's last windows (Pa)
++        int holdTries = 0;            // K2 v4: re-aims of the probe
+         std::vector<double> history;  // each cycle's mean torque there, in order (the first after a change of speed)
+     };
+ 
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index aa8e2076..75b18549 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -10,6 +10,8 @@
+ #include <algorithm>
+ #include <chrono>
+ #include <cmath>
++#include <map>
++#include <cstdlib>
+ #include <cstdio>
+ #include <fstream>
+ #include <cstring>
+@@ -1005,7 +1007,17 @@ namespace tee
+         struct Step
+         {
+             double pedal, boost;   // boost: spec.boost.target, Pa over the air; < 0: as built
++            double hold = 0.0;     // K2 prototype: the manifold held (Pa absolute; 0: the pedal as set)
++            bool byTarget = false; // K2 v4: the boost target trimmed at full pedal
+         };
++        const bool held = std::getenv("TEE_K2_HOLD") != nullptr;   // K2 PROTOTYPE (scratch, C): load-held steps
++        std::vector<double> heldLoads;
++        if (held)
++        {
++            predict.holdTolerance = 0.02 * 101325.0;   // P's spec: 0.02 atm on the point's windows' mean
++            predict.knockWindowSeconds = 2.0;          // K4: two windows of 2 s, 16 s at most
++            predict.knockMostSeconds = 16.0;
++        }
+         std::vector<Step> steps;
+         const double kind = build.fieldOf("boost.kind") >= 0 ? build.get("boost.kind") : 0.0;
+         const bool turbo = kind >= 1.0 && kind <= 3.0 && options.boostSteps > 0 && build.fieldOf("boost.target") >= 0
+@@ -1036,18 +1048,46 @@ namespace tee
+                             if (z + i * 16 + j < v.size())
+                                 top = std::max(top, v[z + i * 16 + j]);
+                 }
++            if (held)
++            {
++                // the table's loads from the build (K3): 0.2 atm to one atmosphere over the air plus the highest target
++                const double topLoad = 1.0 + top / 101325.0;
++                predict.holdTargetMost = 1.3 * top;
++                const int ny = std::clamp(options.loads, 2, 16);
++                for (int j = ny - 1; j >= 0; --j)
++                {
++                    const double L = 0.2 + (topLoad - 0.2) * j / (ny - 1);
++                    heldLoads.push_back(L);
++                    const double over = (L - 1.0) * 101325.0;
++                    steps.push_back({1.0, over >= spring ? over : spring, L * 101325.0, over >= spring});
++                }
++            }
++            else
++            {
+             const int n = std::max(options.boostSteps, 1);
+             for (int i = 0; i < n; ++i)
+                 steps.push_back({1.0, n == 1 ? top : top - (top - spring) * i / (n - 1)});
+             for (const double p : options.pedals)
+                 if (p < 1.0)
+                     steps.push_back({p, spring});   // under the spring's boost: the loads below the targets'
++            }
+             char text[160];
+             std::snprintf(text, sizeof text,
+                           "a turbo: boost targets %.0f to %.0f kPa over the air at full pedal (boostAuto on), then pedals at the spring's",
+                           top / 1000.0, spring / 1000.0);
+             result.notes = text;
+         }
++        else if (held)
++        {
++            const int ny = std::clamp(options.loads, 2, 16);
++            for (int j = ny - 1; j >= 0; --j)
++            {
++                const double L = 0.2 + 0.8 * j / (ny - 1);
++                heldLoads.push_back(L);
++                steps.push_back({1.0, -1.0, L * 101325.0});
++            }
++            result.notes = "load-held (K2 prototype)";
++        }
+         else
+         {
+             for (const double p : options.pedals)
+@@ -1083,6 +1123,7 @@ namespace tee
+         };
+         plan(steps.size() * static_cast<std::size_t>(predict.points));
+         std::vector<double> active;   // the speeds still knocking at the step above
++        std::map<long, double> reach;   // K2 prototype: a speed's wide-open manifold where it fell short (Pa), by rpm
+         for (std::size_t k = 0; k < steps.size(); ++k)
+         {
+             if (cancel != nullptr && cancel->load())
+@@ -1091,23 +1132,41 @@ namespace tee
+                 return false;
+             }
+             predict.pedal = steps[k].pedal;
++            predict.holdManifold = steps[k].hold;
++            predict.holdByTarget = steps[k].byTarget;
++            predict.holdTargetStart = steps[k].byTarget ? steps[k].boost : -1.0;
+             Build stepBuild(build.fields());
+             if (!stepBuildOf(k, nullptr, stepBuild))
+                 return false;
++            std::vector<double> skipped;   // K2 prototype: speeds whose wide open falls short of this load: not measured
+             if (k > 0)
+             {
+                 if (active.empty())
+                     break;
+-                plan(active.size() * (steps.size() - k));
+-                predict.speeds = active;
+-                predict.points = predict.coarse = static_cast<int>(active.size());
++                std::vector<double> run;
++                for (const double w : active)
++                {
++                    const auto r = reach.find(std::lround(w * 30.0 / 3.14159265358979));
++                    if (held && r != reach.end() && steps[k].hold > r->second + predict.holdTolerance)
++                        skipped.push_back(w);
++                    else
++                        run.push_back(w);
++                }
++                if (run.empty())
++                {
++                    active = skipped;
++                    continue;
++                }
++                plan(run.size() * (steps.size() - k));
++                predict.speeds = run;
++                predict.points = predict.coarse = static_cast<int>(run.size());
+             }
+             PredictCurve curve;
+             if (!predictCurve(sim, stepBuild, predict, curve, error, cancel))
+                 return false;
+             // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's: the first
+             // step exactly the grid's speeds too, never a point past it, such as a top point: topPointRpm is 0 here)
+-            const std::size_t want = k > 0                  ? active.size()
++            const std::size_t want = k > 0                  ? predict.speeds.size()
+                                      : !predict.speeds.empty() ? predict.speeds.size()
+                                                                : static_cast<std::size_t>(std::max(predict.points, 2));
+             if (curve.points.size() != want)
+@@ -1124,13 +1183,28 @@ namespace tee
+                     result.speeds.push_back(p.speed);
+                 result.measured.assign(result.speeds.size(), {});
+             }
+-            std::vector<double> next;
++            std::vector<double> next = skipped;
+             for (const PredictPoint& p : curve.points)
+             {
++                if (held && steps[k].hold > 0.0 && !p.loadHeld && p.heldPedal >= 1.0)
++                    reach[std::lround(p.speed * 30.0 / 3.14159265358979)] = p.heldPointManifold;
+                 KnockBakeCell cell;
+                 cell.pedal = predict.pedal;
+                 cell.boostTarget = std::max(steps[k].boost, 0.0);
+                 cell.load = p.fields.empty() ? 0.0 : p.fields[0] / 101325.0;
++                bool drift = false;
++                if (held && steps[k].hold > 0.0)
++                {
++                    // P's spec: held on the point's own windows' mean, within 0.02 atm
++                    drift = p.loadHeld && std::fabs(p.heldPointManifold - steps[k].hold) > predict.holdTolerance;
++                    if (p.loadHeld && !drift)
++                        cell.load = steps[k].hold / 101325.0;   // the table's own load
++                    std::fprintf(stderr, "K2 %5.0f rpm load %.2f: %s pedal %.3f target %.1f kPa probe %.3f point %.3f atm tries %d, retard %.2f\n",
++                                 p.speed * 30.0 / 3.14159265358979, steps[k].hold / 101325.0,
++                                 !p.loadHeld ? (p.heldPedal <= 0.0 ? "OVER" : "OUT") : drift ? "DRIFT" : "held",
++                                 p.heldPedal, p.heldTarget / 1000.0, p.heldManifold / 101325.0,
++                                 p.heldPointManifold / 101325.0, p.holdTries, p.retardMean);
++                }
+                 cell.retardMean = p.retardMean;
+                 cell.retardTooth = std::max(p.retardMax - p.retardMean, 0.0);
+                 cell.torque = p.torque;
+@@ -1138,9 +1212,18 @@ namespace tee
+                 cell.valid = p.valid && !p.limited;   // the limiter acted: no measure, as missing
+                 cell.limit = p.retardMean >= options.knockLimit ? p.retardMean + options.margin : 0.0;
+                 cell.step = static_cast<int>(k);
++                if (held && steps[k].hold > 0.0 && !p.loadHeld)
++                {
++                    // out of reach: the end stop's own reading kept once, at its own load; the rest no cell
++                    bool already = false;
++                    for (const KnockBakeCell& c : result.measured[speedIndex(p.speed)])
++                        already = already || (c.valid && std::fabs(c.load - cell.load) < 0.005);
++                    cell.load = p.heldPointManifold / 101325.0;
++                    cell.valid = cell.valid && !already && p.heldPedal > 0.0;   // closed and still over: missing
++                }
+                 result.measured[speedIndex(p.speed)].push_back(cell);
+-                if (p.valid && p.retardMean >= options.knockLimit)
+-                    next.push_back(p.speed);   // still knocking: the next pedal down is run here
++                if (p.valid && (p.retardMean >= options.knockLimit || held))
++                    next.push_back(p.speed);   // still knocking (or not reached): the next load down is run here
+             }
+             active = next;
+         }
+@@ -1151,9 +1234,14 @@ namespace tee
+             for (const KnockBakeCell& c : column)
+                 if (c.valid)
+                     most = std::max(most, c.load);
++        if (held && !heldLoads.empty())
++            result.loads.assign(heldLoads.rbegin(), heldLoads.rend());
++        else
++        {
+         const int ny = std::clamp(options.loads, 2, 16);
+         for (int j = 0; j < ny; ++j)
+             result.loads.push_back(0.2 + (most - 0.2) * j / (ny - 1));
++        }
+         const auto tabulate = [&] {
+             result.limit.clear();
+             result.extrapolated.clear();
+@@ -1242,6 +1330,9 @@ namespace tee
+                 if (!stepBuildOf(k, &result, stepBuild))
+                     return false;
+                 predict.pedal = steps[k].pedal;
++                predict.holdManifold = steps[k].hold;
++                predict.holdByTarget = steps[k].byTarget;
++                predict.holdTargetStart = steps[k].byTarget ? steps[k].boost : -1.0;
+                 predict.speeds = again[k];
+                 predict.points = predict.coarse = static_cast<int>(again[k].size());
+                 PredictCurve curve;
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index feb8af3a..feae45b7 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -10,6 +10,7 @@
+ #include <chrono>
+ #include <cmath>
+ #include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <functional>
+ #include <limits>
+@@ -69,6 +70,13 @@ namespace tee
+                 hasHysteresis_ = find("tel.engine.hysteresis", hysteresisH_) && find("tel.engine.latched", latchedH_);
+                 hasBoost_ = build.fieldOf("boost.kind") >= 0 && build.get("boost.kind") != 0.0
+                             && find("tel.boost.pressure", boostH_);
++                hasManifold_ = find("tel.engine.manifold", manifoldH_);
++                if (const int bsec = fields.sectionOf("boost"); bsec >= 0 && find("spec.boost.target", targetH_)
++                                                                   && find("spec.boost.gateSpring", springH_))
++                {
++                    hasTarget_ = true;
++                    boostRev_ = fields.sections()[static_cast<std::size_t>(bsec)].revOffset;
++                }
+                 for (const std::string& name : options_.fields)
+                 {
+                     const FieldInfo* f = nullptr;
+@@ -354,9 +362,40 @@ namespace tee
+             PredictPoint point(double speed, const std::atomic<bool>* cancel, bool waitHunt = false)
+             {
+                 const bool released = approach(speed);
++                const bool hold = options_.holdManifold > 0.0 && hasManifold_;
++                double aim = options_.holdManifold;
+                 PredictPoint p;
+-                p.speed = speed;
+-                p.approachForced = !released;
++                for (int tries = 0;; ++tries)
++                {
++                    p = PredictPoint{};
++                    p.speed = speed;
++                    p.approachForced = !released;
++                    if (hold)
++                        p.loadHeld = holdLoad(speed, p, aim);
++                    measure(speed, cancel, waitHunt, p);
++                    p.holdTries = tries;
++                    // K2 v4 (P's spec): held on the point's own windows' mean; else the probe re-aimed by the bias
++                    // the point showed, at most twice
++                    if (!hold || !p.valid || tries >= 2)
++                        break;
++                    const double off = p.heldPointManifold - options_.holdManifold, tol = options_.holdTolerance;
++                    if (p.loadHeld)
++                    {
++                        if (std::fabs(off) <= tol)
++                            break;
++                        aim -= off;   // the probe's bias against the point's own windows
++                    }
++                    // out of reach by the probe, but the point's own windows say otherwise: a turbo that had not yet
++                    // spooled when the probe was read calm at the stop (the rotary at 3871 rpm, 1.48 atm: the probe 0.99,
++                    // the point 1.48), or a search that ran out of probes between the stops: searched again, now warm
++                    else if (!((p.heldPedal >= 1.0 && off >= -tol) || (p.heldPedal > 0.0 && p.heldPedal < 1.0)))
++                        break;
++                }
++                return p;
++            }
++
++            void measure(double speed, const std::atomic<bool>* cancel, bool waitHunt, PredictPoint& p)
++            {
+                 const double perCycle = kFourPi / std::max(speed, 1.0) * options_.sampleRate;   // samples
+                 double previous = 0.0, held = 0.0;
+                 faulted_ = false;
+@@ -378,11 +417,14 @@ namespace tee
+                 double lastBoost = boostNow();
+                 std::vector<double> counted;   // the counted cycles' torques
+                 std::vector<char> limitedCycles;   // and whether the limiter acted in each
++                std::vector<double> manis;   // K2 v4: each cycle's mean manifold
++                double maniSum = 0.0;
++                long maniN = 0;
+                 bool resettled = false;
+                 for (int c = 0; c < most; ++c)
+                 {
+                     if (cancel != nullptr && cancel->load(std::memory_order_relaxed))
+-                        return p;
++                        return;
+                     if (options_.warm)
+                         warm();   // the cell holds the engine at its working temperatures
+                     double sum = 0.0;
+@@ -394,7 +436,15 @@ namespace tee
+                         const int k = static_cast<int>(std::min<long>(options_.block, total - run));
+                         sum += step(speed, k) * k;
+                         run += k;
++                        if (hasManifold_)
++                        {
++                            maniSum += instance_->read(manifoldH_);
++                            ++maniN;
++                        }
+                     }
++                    manis.push_back(maniN > 0 ? maniSum / maniN : 0.0);
++                    maniSum = 0.0;
++                    maniN = 0;
+                     const double t = sum / static_cast<double>(std::max(total, 1L));
+                     held += total / options_.sampleRate;
+                     if (faulted_)
+@@ -404,7 +454,7 @@ namespace tee
+                         p.settled = false;
+                         p.torque = std::numeric_limits<double>::quiet_NaN();
+                         p.power = p.torque;
+-                        return p;
++                        return;
+                     }
+                     // the settling cycles (above), after the first; their torque is not counted
+                     if (c >= 1 && c <= settling)
+@@ -595,7 +645,12 @@ namespace tee
+                                                       + at * scalarBytes(f->scalar),
+                                                   f->scalar));
+                 fresh_ = false;
+-                return p;
++                p.heldPointManifold = 0.0;
++                {
++                    const std::size_t n = std::min(manis.size(), std::max<std::size_t>(counted.size() > 0 ? std::min(counted.size(), static_cast<std::size_t>(2 * window)) : 1, 1));
++                    for (std::size_t i = manis.size() - n; i < manis.size(); ++i)
++                        p.heldPointManifold += manis[i] / static_cast<double>(n);
++                }
+             }
+ 
+             // Swept from speeds' first to its last at `rate`; the torque at each speed the mean over the two cycles about
+@@ -878,6 +933,178 @@ namespace tee
+             bool fresh_ = true;   // no point made yet since the start
+             Schema::Handle torque_, speed_, throttle_, ignition_, mode_, dynoSpeed_, dynoRate_, omega_, jBase_, dialJ_,
+                 dialLoad_, redlineH_, idleH_;
++            Schema::Handle manifoldH_, targetH_, springH_;
++            bool hasManifold_ = false, hasTarget_ = false;
++            std::size_t boostRev_ = 0;
++            // K2 v4: the boost target written live, the boost section's rev raised so the machine takes it (its
++            // structure unchanged: no reset)
++            void setTarget(double t)
++            {
++                instance_->write(targetH_, t);
++                unsigned char* data = static_cast<unsigned char*>(instance_->data());
++                std::int32_t rev = 0;
++                std::memcpy(&rev, data + boostRev_, 4);
++                ++rev;
++                std::memcpy(data + boostRev_, &rev, 4);
++            }
++
++            // K2 prototype: held at `speed` until the cycle-mean manifold stops moving (two cycles in a row within a quarter of
++            // the tolerance), at most `most` seconds: that mean
++            double heldMean(double speed, double most)
++            {
++                // settled when the means of the last two windows (some 0.15 s each) agree within a quarter of the tolerance:
++                // a turbo's spool climbs slowly, so two cycles' agreement says nothing of it
++                const double perCycle = kFourPi / std::max(speed, 1.0) * options_.sampleRate;
++                const int cycles = std::max(4, static_cast<int>(most * speed / kFourPi));
++                const int w = std::max(2, static_cast<int>(std::lround(0.15 * speed / kFourPi)));
++                std::vector<double> means;
++                for (int c = 0; c < cycles; ++c)
++                {
++                    const long total = std::lround(perCycle * (c + 1)) - std::lround(perCycle * c);
++                    double sum = 0.0;
++                    long run = 0, n = 0;
++                    while (run < total)
++                    {
++                        const int k = static_cast<int>(std::min<long>(options_.block, total - run));
++                        step(speed, k);
++                        run += k;
++                        sum += instance_->read(manifoldH_);
++                        ++n;
++                    }
++                    means.push_back(sum / static_cast<double>(std::max(n, 1L)));
++                    if (static_cast<int>(means.size()) >= 2 * w)
++                    {
++                        double last = 0.0, before = 0.0;
++                        for (int i = 0; i < w; ++i)
++                        {
++                            last += means[means.size() - 1 - i];
++                            before += means[means.size() - 1 - w - i];
++                        }
++                        if (std::fabs(last - before) / w < options_.holdCalm)
++                            return last / w;
++                    }
++                }
++                double last = 0.0;
++                const int n = std::min<int>(w, static_cast<int>(means.size()));
++                for (int i = 0; i < n; ++i)
++                    last += means[means.size() - 1 - i];
++                return last / std::max(n, 1);
++            }
++
++            // K2 prototype: the largest pedal whose held manifold is within tolerance of the target: regula falsi (Illinois)
++            // between closed and wide open, then opened further while it still holds. False when out of reach: the pedal is
++            // then left at the end stop nearest the target and the point measured there (PredictPoint::heldManifold says where)
++            bool holdLoad(double speed, PredictPoint& p, double aim)
++            {
++                const double target = aim, tol = options_.holdTolerance, most = options_.holdProbeSeconds;
++                const auto probe = [&](double pedal) {
++                    set(throttle_, pedal);
++                    const double m = heldMean(speed, most);
++                    p.heldPedal = pedal;
++                    p.heldManifold = m;
++                    return m - target;
++                };
++                if (options_.holdByTarget && hasTarget_)
++                {
++                    // full pedal, the target trimmed by secant between the spring and the most
++                    const double spring = instance_->read(springH_);
++                    const double most2 = std::max(options_.holdTargetMost, spring);
++                    set(throttle_, 1.0);
++                    double t = std::clamp(options_.holdTargetStart >= 0.0 ? options_.holdTargetStart : instance_->read(targetH_), spring, most2),
++                           tPrev = -1.0, ePrev = 0.0;
++                    bool atSpring = false;
++                    for (int it = 0; it < options_.holdProbes; ++it)
++                    {
++                        setTarget(t);
++                        p.heldTarget = t;
++                        const double e = -probe(1.0);   // > 0: short of it
++                        if (std::getenv("TEE_K2_TRACE"))
++                            std::fprintf(stderr, "  servo %.0f rpm t %.1f kPa m %.3f atm e %.1f kPa\n", speed * 30.0 / 3.14159265, t / 1000.0, p.heldManifold / 101325.0, e / 1000.0);
++                        if (std::fabs(e) <= tol)
++                            return true;
++                        double slope = 1.0;
++                        if (tPrev >= 0.0 && std::fabs(t - tPrev) > 1.0)
++                            slope = (ePrev - e) / (t - tPrev);   // manifold gained per target
++                        if (tPrev >= 0.0 && e > 0.0 && t > tPrev && slope < 0.2)
++                            return false;   // the target raised and the manifold did not follow: the shaft's ceiling
++                        const double tn = std::clamp(t + e / std::max(slope, 0.2), spring, most2);
++                        if (std::fabs(tn - t) < 1.0)
++                        {
++                            if (t <= spring + 1.0 && e < 0.0)
++                            {
++                                atSpring = true;   // at the spring and still over: the pedal's servo below
++                                break;
++                            }
++                            return false;   // at the most and short
++                        }
++                        tPrev = t;
++                        ePrev = e;
++                        t = tn;
++                    }
++                    if (!atSpring)
++                        return false;
++                }
++                double hi = 1.0, fhi = probe(1.0);
++                if (std::fabs(fhi) <= tol)
++                    return true;
++                if (fhi < 0.0)
++                    return false;   // wide open and short of it: the end stop, measured there
++                double lo = 0.0, flo = probe(0.0);
++                if (std::fabs(flo) <= tol)
++                    return true;
++                if (flo > 0.0)
++                    return false;   // closed and still over it: the end stop
++                int side = 0;
++                double x = 0.0, fx = 0.0;
++                bool found = false;
++                for (int it = 0; it < options_.holdProbes; ++it)
++                {
++                    x = (lo * fhi - hi * flo) / (fhi - flo);
++                    fx = probe(x);
++                    if (std::fabs(fx) <= tol)
++                    {
++                        found = true;
++                        break;
++                    }
++                    if (fx > 0.0)
++                    {
++                        hi = x;
++                        fhi = fx;
++                        if (side == 1)
++                            flo *= 0.5;
++                        side = 1;
++                    }
++                    else
++                    {
++                        lo = x;
++                        flo = fx;
++                        if (side == -1)
++                            fhi *= 0.5;
++                        side = -1;
++                    }
++                }
++                if (!found)
++                    return false;
++                // the largest such pedal: open further while it still holds (up to the bracket's top)
++                double best = x, bestM = p.heldManifold, up = hi;
++                for (int more = 0; more < 3; ++more)
++                {
++                    const double tryP = 0.5 * (best + up);
++                    if (tryP - best < 1e-3)
++                        break;
++                    if (std::fabs(probe(tryP)) <= tol)
++                    {
++                        best = tryP;
++                        bestM = p.heldManifold;
++                    }
++                    else
++                        up = tryP;
++                }
++                set(throttle_, best);
++                p.heldPedal = best;
++                p.heldManifold = bestM;
++                return true;
++            }
+             std::vector<float> left_, right_;
+             double samples_ = 0.0;
+         };
+-- 
+2.43.0
+
+
+From 3f80219826aad5310efb38256fbf19e8f72ba4b5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:10:15 +0000
+Subject: [PATCH 2/5] bake: P's p-bake-steady-knock (K1 + K3 + K4), stacked on
+ K2 v4 (two conflicts resolved: the pruning, the load axis)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Bake.h   | 14 ++++++++++++--
+ host/src/Bake.cpp         | 36 +++++++++++++++++++++++++++++++-----
+ tests/host/EngineTest.cpp | 21 +++++++++++----------
+ 3 files changed, 54 insertions(+), 17 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index bcf72aaf..ada42a70 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -169,7 +169,14 @@ namespace tee
+         // A cell that still knocks after them is said (stillKnocking): TUNE shows it knock-limited there, not finished.
+         double correctAbove = 12.0;
+         int corrections = 2;
+-        double knockLimit = 0.5;      // degrees: a mean retard under it is no knock
++        double knockLimit = 0.5;      // degrees: a cell's margin is all given from 2 x this up (a smooth ramp under it)
++        // The decision over several cycles (P, p-bake-steady.md §3a, K4): a point whose retard reaches readFrom is read
++        // as a knock-limited one, the mean over its last two windows of windowSeconds each, held mostSeconds at most.
++        // Under the predictor's own threshold (PredictOptions::knockLimit, 0.5) a marginal point's retard was a short
++        // sample's, the noisiest where the cell decides. The steps are pruned only under readFrom.
++        double readFrom = 0.05;
++        double windowSeconds = 2.0;
++        double mostSeconds = 16.0;
+         PredictOptions predict;       // the points' (fields: engine.manifold is added)
+         // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
+         // known, at most so many before it says again (its later phases' are known as each begins). The service's
+@@ -221,7 +228,10 @@ namespace tee
+     //      0.2 atm, its idle at -2 deg of spark: N1's find); and spec.fuel.octane in the knock and cam keys (when not 0)
+     //   6  a point reached as an upward sweep reaches it where a part with hysteresis could latch (the two-stage cam's
+     //      band: tel.engine.latched let down, rises ramped; card N1's find)
+-    inline constexpr int kKnockBakeVersion = 6;
++    //   7  the bake made steady (P, p-bake-steady.md): a cell a smooth function of the mean retard (no step at
++    //      knockLimit), every point with any retard read over windows, the steps pruned only where the retard is
++    //      nearly 0, and the load axis's top from the build's boost (not the most load a sample read)
++    inline constexpr int kKnockBakeVersion = 7;
+ 
+     // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
+     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 75b18549..7e9051b7 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -999,6 +999,9 @@ namespace tee
+             return false;
+         }
+         PredictOptions predict = options.predict;
++        predict.knockLimit = std::min(predict.knockLimit, options.readFrom);
++        predict.knockWindowSeconds = std::max(predict.knockWindowSeconds, options.windowSeconds);
++        predict.knockMostSeconds = std::max(predict.knockMostSeconds, options.mostSeconds);
+         predict.topPointRpm = 0.0;   // the grid is the bake's own (its cells' speeds; no top point)
+         predict.fields.insert(predict.fields.begin(), "engine.manifold");   // the load
+         predict.points = predict.coarse = std::min(options.speeds, 16);
+@@ -1122,6 +1125,18 @@ namespace tee
+                 options.onPlan(static_cast<int>(points));
+         };
+         plan(steps.size() * static_cast<std::size_t>(predict.points));
++        // A cell a smooth function of its mean retard (P, p-bake-steady.md §2, K1): 0 at 0, the retard plus the whole
++        // margin from 2 x knockLimit up, a smoothstep between. A step at knockLimit (0.49 gave 0, 0.51 gave 2.51) made a
++        // hair's difference in the retard a cell of 0 or 2.5 degrees from copy to copy of one build.
++        const double ramp = 2.0 * options.knockLimit;
++        const auto smooth01 = [](double u) {
++            u = std::clamp(u, 0.0, 1.0);
++            return u * u * (3.0 - 2.0 * u);
++        };
++        const auto cellOf = [&](double r) {
++            const double w = ramp > 0.0 ? smooth01(r / ramp) : (r > 0.0 ? 1.0 : 0.0);
++            return w > 0.0 ? r + options.margin * w : 0.0;
++        };
+         std::vector<double> active;   // the speeds still knocking at the step above
+         std::map<long, double> reach;   // K2 prototype: a speed's wide-open manifold where it fell short (Pa), by rpm
+         for (std::size_t k = 0; k < steps.size(); ++k)
+@@ -1210,7 +1225,7 @@ namespace tee
+                 cell.torque = p.torque;
+                 cell.knockLimited = p.knockLimited;
+                 cell.valid = p.valid && !p.limited;   // the limiter acted: no measure, as missing
+-                cell.limit = p.retardMean >= options.knockLimit ? p.retardMean + options.margin : 0.0;
++                cell.limit = cellOf(p.retardMean);
+                 cell.step = static_cast<int>(k);
+                 if (held && steps[k].hold > 0.0 && !p.loadHeld)
+                 {
+@@ -1222,8 +1237,8 @@ namespace tee
+                     cell.valid = cell.valid && !already && p.heldPedal > 0.0;   // closed and still over: missing
+                 }
+                 result.measured[speedIndex(p.speed)].push_back(cell);
+-                if (p.valid && (p.retardMean >= options.knockLimit || held))
+-                    next.push_back(p.speed);   // still knocking (or not reached): the next load down is run here
++                if (p.valid && (p.retardMean >= options.readFrom || held))
++                    next.push_back(p.speed);   // any retard left (load-held: every load): the next step down is run here
+             }
+             active = next;
+         }
+@@ -1234,6 +1249,18 @@ namespace tee
+             for (const KnockBakeCell& c : column)
+                 if (c.valid)
+                     most = std::max(most, c.load);
++        // the axis's top from the build, not from the most a sample read (P, p-bake-steady.md §2, K3: it moved on every
++        // bake, by up to 0.07 atm on a twin turbo, and every row's load with it): a turbo's highest boost step as
++        // absolute pressure; an unboosted engine 1 atm; a supercharger (no target: its boost is its pulley's) the sample
++        {
++            double topBoost = -1.0;
++            for (const Step& st : steps)
++                topBoost = std::max(topBoost, st.boost);
++            if (topBoost > 0.0)
++                most = 1.0 + topBoost / 101325.0;
++            else if (!(kind >= 1.0))
++                most = 1.0;
++        }
+         if (held && !heldLoads.empty())
+             result.loads.assign(heldLoads.rbegin(), heldLoads.rend());
+         else
+@@ -1352,8 +1379,7 @@ namespace tee
+                         {
+                             ++c.corrections;
+                             c.residual = p.valid && !p.limited ? p.retardMean : 0.0;
+-                            if (c.residual >= options.knockLimit)
+-                                c.limit += c.residual;
++                            c.limit += c.residual * smooth01(ramp > 0.0 ? c.residual / ramp : 1.0);   // as the cell
+                         }
+             }
+             if (!any)
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index f7e840a6..58192b06 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -1233,8 +1233,8 @@ namespace
+     };
+ } // namespace
+ 
+-TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its mean retard and 2, none 0, lower "
+-          "pedals run only where it knocks",
++TEST_CASE("the knock limit baked on the turbo four: a point's cell a smooth function of its mean retard (none 0, its "
++          "retard and 2 from twice the knock limit up), lower pedals run only where some retard is left",
+           "[engine][sim][bake][nightly]")
+ {
+     if (!haveSim())
+@@ -1266,17 +1266,18 @@ TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its
+         REQUIRE_FALSE(r.measured[s].empty());
+         const KnockBakeCell& full = r.measured[s].front();
+         CHECK(full.pedal == 1.0);
+-        // the second pedal only where full throttle knocked
+-        CHECK((r.measured[s].size() == 2) == (full.valid && full.retardMean >= options.knockLimit));
++        // the second pedal only where full throttle left some retard (KnockBakeOptions::readFrom)
++        CHECK((r.measured[s].size() == 2) == (full.valid && full.retardMean >= options.readFrom));
+         someKnock = someKnock || full.retardMean >= options.knockLimit;
+-        // at the load full throttle gave, the table is its cell (by straight lines between the measured loads)
+-        double want = full.retardMean >= options.knockLimit ? full.retardMean + options.margin : 0.0;
++        // its cell: 0 at no retard, the retard and the whole margin from twice the knock limit up, a smoothstep between
++        // (P, p-bake-steady.md: no step at the knock limit, so a hair's difference in the retard is a hair's in the cell)
++        const double u = std::clamp(full.retardMean / (2.0 * options.knockLimit), 0.0, 1.0);
++        const double w = u * u * (3.0 - 2.0 * u);
++        const double want = w > 0.0 ? full.retardMean + options.margin * w : 0.0;
++        if (full.corrections == 0)
++            CHECK(full.limit == Catch::Approx(want).margin(1e-9));
+         for (std::size_t j = 0; j < r.loads.size(); ++j)
+-        {
+             CHECK(r.limit[s][j] >= 0.0);
+-            if (std::fabs(r.loads[j] - full.load) < 1e-9)
+-                CHECK(r.limit[s][j] == want);
+-        }
+     }
+     CHECK(someKnock);   // a turbo four on its archetype's boost knocks somewhere at full throttle
+ }
+-- 
+2.43.0
+
+
+From 0124d2ee1d09f8d1f7131add024406a18ddcb839 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 21:44:03 +0000
+Subject: [PATCH 3/5] scratch: K2 v5: each hold probe's heat settled first (two
+ cycles, then the exhaust's, intake's and boost's settles)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/src/Predict.cpp | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index feae45b7..1ecd053b 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -999,6 +999,21 @@ namespace tee
+                 const double target = aim, tol = options_.holdTolerance, most = options_.holdProbeSeconds;
+                 const auto probe = [&](double pedal) {
+                     set(throttle_, pedal);
++                    // K2 v5: the slow heat put where this pedal's flow holds it, as a point's measure does (the exhaust's,
++                    // the intake's, the boost's settles): unsettled, a probe read the pedal before's heat. The three-
++                    // cylinder at 2486 rpm read 1.28 atm wide open after 6 s and 1.40 after 50 s more, its probes two
++                    // states for one pedal; settled at each step, a sweep down and one up agree within 0.03 atm
++                    if (heatSettle_)
++                    {
++                        const long two = std::lround(2.0 * kFourPi / std::max(speed, 1.0) * options_.sampleRate);
++                        for (long run = 0; run < two;)
++                        {
++                            const int k = static_cast<int>(std::min<long>(options_.block, two - run));
++                            step(speed, k);
++                            run += k;
++                        }
++                        askHeatSettle();
++                    }
+                     const double m = heldMean(speed, most);
+                     p.heldPedal = pedal;
+                     p.heldManifold = m;
+-- 
+2.43.0
+
+
+From 8ad3e3ddebd95edd1b0633b4fe414109e919b892 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:13:01 +0000
+Subject: [PATCH 4/5] scratch: v6: a boosted point's settles pressed every
+ second while unsettled; the cam bake moves both intake lobes; P's pruning
+ switch
+
+SCRATCH, for measuring. Each behind the environment:
+- TEE_BOOST_ROUNDS=-1: a boosted point's heat settles pressed every boostRoundSeconds (1 s) while it is unsettled
+  (TEE_BOOST_ROUNDS=n > 0: n rounds after a settle instead, measured to do nothing). TEE_KNOCK_MOST=16: a knock-limited
+  point's most, as the bake's K4 gives it. The turbo four at 1733 rpm 267.3 N m settled (held 273), the five at 2900
+  435.6 (held 437); engine time +2 to +7 %.
+- The cam bake moves inCentreB with inCentre (always, not switched): the phaser turns both intake lobes (valvetrain/
+  lab.fm: shiftOf); above a two-stage cam's stage speed every row measured the same second lobe.
+- TEE_K2_PRUNE=1: with TEE_K2_HOLD, the next load down only where the retard >= readFrom (P's ask: what every load at
+  every speed buys).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Predict.h |  6 ++++
+ host/src/Bake.cpp          | 19 +++++++---
+ host/src/Predict.cpp       | 73 +++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 93 insertions(+), 5 deletions(-)
+
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index 4fa2b240..f63039ee 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -122,6 +122,11 @@ namespace tee
+         bool holdByTarget = false;
+         double holdTargetMost = 0.0;
+         double holdTargetStart = -1.0;   // each point's first target (Pa; < 0: as left)
++        // V6 PROTOTYPE (C, 23 Dec): a boosted point's rounds: once settled, its heat settles are pressed again and it is
++        // watched again (at least boostRoundSeconds), until two rounds' torques agree within the tolerance and their boosts
++        // within 1 %: a turbo's shaft follows the settled heat over seconds, and a cycle's 1 % never sees it. 0: off
++        int boostRounds = 0;
++        double boostRoundSeconds = 1.0;
+         double holdCalm = 253.3;         // a probe settled when two 0.15 s windows' means agree within this (Pa)
+         std::size_t cacheSize = 64;   // curves kept by key
+         // Called on a worker's thread after each point (so: thread-safe), before the next: a bake counts its progress
+@@ -167,6 +172,7 @@ namespace tee
+         double heldTarget = -1.0;     // K2 v4: the boost target it was held at (Pa over the air; -1 none)
+         double heldPointManifold = 0.0;   // K2 v4: the manifold's mean over the point's last windows (Pa)
+         int holdTries = 0;            // K2 v4: re-aims of the probe
++        int boostRounds = 0;          // V6: the settles' rounds it took
+         std::vector<double> history;  // each cycle's mean torque there, in order (the first after a change of speed)
+     };
+ 
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 7e9051b7..7dce6a48 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -253,6 +253,16 @@ namespace tee
+             return false;
+         }
+         result.parkedCentre = build.get("valve.inCentre");
++        // the phaser turns the whole camshaft: a two-stage cam's second intake lobe with the first (valvetrain/lab.fm:
++        // shiftOf, both intake lobes by -phase). Moving the first lobe's centreline alone left every row above the
++        // stage speed on the same second lobe: the turbo four flat to 0.5 % from 3131 rpm, its map a coin there
++        const bool lobeB = build.fieldOf("valve.inCentreB") >= 0;
++        const double parkedB = lobeB ? build.get("valve.inCentreB") : 0.0;
++        const auto centreAt = [&](Build& b, double advance) {
++            b.set("valve.inCentre", result.parkedCentre - advance);
++            if (lobeB)
++                b.set("valve.inCentreB", parkedB - advance);
++        };
+         // The spark a cell gives up, reported (CamBakeResult::knock): knock control's retard plus the baked knock-limit
+         // table's cell at the point, read at its speed and manifold as the simulator reads it. Not a gate (the lead's
+         // ruling, 25 Nov, from C's trace of P's knock-limit pass): each cell's torque is already measured at the spark
+@@ -332,7 +342,7 @@ namespace tee
+             if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                 return false;
+             held.set("valve.inPhaseRange", 0.0);
+-            held.set("valve.inCentre", result.parkedCentre - advance);
++            centreAt(held, advance);
+             PredictCurve curve;
+             if (!predictCurve(sim, held, base, curve, error, cancel))
+                 return false;
+@@ -365,7 +375,7 @@ namespace tee
+             if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                 return false;
+             held.set("valve.inPhaseRange", 0.0);
+-            held.set("valve.inCentre", result.parkedCentre - advance);
++            centreAt(held, advance);
+             PredictOptions po = base;
+             if (!speeds.empty())
+                 po.speeds = speeds;
+@@ -488,7 +498,7 @@ namespace tee
+                 if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                     return false;
+                 held.set("valve.inPhaseRange", 0.0);
+-                held.set("valve.inCentre", result.parkedCentre - result.advances[a]);
++                centreAt(held, result.advances[a]);
+                 PredictOptions po = base;
+                 po.speeds = at;
+                 PredictCurve curve;
+@@ -1014,6 +1024,7 @@ namespace tee
+             bool byTarget = false; // K2 v4: the boost target trimmed at full pedal
+         };
+         const bool held = std::getenv("TEE_K2_HOLD") != nullptr;   // K2 PROTOTYPE (scratch, C): load-held steps
++        const bool prune = std::getenv("TEE_K2_PRUNE") != nullptr;   // P's ask: the next load only where retard >= readFrom
+         std::vector<double> heldLoads;
+         if (held)
+         {
+@@ -1237,7 +1248,7 @@ namespace tee
+                     cell.valid = cell.valid && !already && p.heldPedal > 0.0;   // closed and still over: missing
+                 }
+                 result.measured[speedIndex(p.speed)].push_back(cell);
+-                if (p.valid && (p.retardMean >= options.readFrom || held))
++                if (p.valid && (p.retardMean >= options.readFrom || (held && !prune)))
+                     next.push_back(p.speed);   // any retard left (load-held: every load): the next step down is run here
+             }
+             active = next;
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index 1ecd053b..2f8064f7 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -35,7 +35,13 @@ namespace tee
+         class Rig
+         {
+         public:
+-            Rig(const std::shared_ptr<Sim>& sim, const PredictOptions& options) : sim_(sim), options_(options) {}
++            Rig(const std::shared_ptr<Sim>& sim, const PredictOptions& options) : sim_(sim), options_(options)
++            {
++                if (const char* r = std::getenv("TEE_BOOST_ROUNDS"))   // V6 PROTOTYPE: the rounds from the environment
++                    options_.boostRounds = std::atoi(r);
++                if (const char* m = std::getenv("TEE_KNOCK_MOST"))   // V6 PROTOTYPE: a knock-limited point's most
++                    options_.knockMostSeconds = std::atof(m);
++            }
+ 
+             ~Rig()
+             {
+@@ -421,6 +427,26 @@ namespace tee
+                 double maniSum = 0.0;
+                 long maniN = 0;
+                 bool resettled = false;
++                int rounds = 0;               // V6: the boosted point's rounds so far
++                double roundTorque = 0.0, roundBoost = 0.0, roundFrom = 0.0;
++                // V6: after a settle, true when another round is wanted (the settles pressed again, the watch begun again)
++                const auto anotherRound = [&](double torque, double boostMean) {
++                    if (!hasBoost_ || options_.boostRounds <= 0 || !heatSettle_)
++                        return false;
++                    if (held - roundFrom < options_.boostRoundSeconds)
++                        return false;   // not yet: the round's least time first (the caller keeps counting)
++                    const bool agree = rounds > 0
++                                       && std::fabs(torque - roundTorque) <= options_.tolerance * std::max(std::fabs(torque), 1.0)
++                                       && std::fabs(boostMean - roundBoost) <= 0.01 * std::max(std::fabs(boostMean), 20000.0);
++                    if (agree || rounds >= options_.boostRounds)
++                        return false;
++                    roundTorque = torque;
++                    roundBoost = boostMean;
++                    roundFrom = held;
++                    ++rounds;
++                    askHeatSettle();
++                    return true;
++                };
+                 for (int c = 0; c < most; ++c)
+                 {
+                     if (cancel != nullptr && cancel->load(std::memory_order_relaxed))
+@@ -447,6 +473,15 @@ namespace tee
+                     maniN = 0;
+                     const double t = sum / static_cast<double>(std::max(total, 1L));
+                     held += total / options_.sampleRate;
++                    // V6b: a boosted point's heat settles pressed every boostRoundSeconds while it is not settled, so its
++                    // shaft follows heat that is where the present flow holds it (the dyno with presses every 5 s: the
++                    // turbo four at 1733 rpm one level, 273 N m, from below and from above; without, still creeping at 60 s)
++                    if (hasBoost_ && heatSettle_ && options_.boostRounds < 0 && held - roundFrom >= options_.boostRoundSeconds)
++                    {
++                        askHeatSettle();
++                        roundFrom = held;
++                        ++rounds;
++                    }
+                     if (faulted_)
+                     {
+                         // the engine diverged and is at rest: the point is not a measure
+@@ -566,9 +601,21 @@ namespace tee
+                                         boosts.clear();
+                                         continue;
+                                     }
++                                    double bw = 0.0;
++                                    for (std::size_t i = 0; i < 2 * w && i < boosts.size(); ++i)
++                                        bw += boosts[boosts.size() - 1 - i] / static_cast<double>(2 * w);
++                                    if (anotherRound(p.torque, bw))
++                                    {
++                                        counted.clear();
++                                        limitedCycles.clear();
++                                        retards.clear();
++                                        boosts.clear();
++                                        continue;
++                                    }
+                                     p.settled = true;
+                                     p.torqueSe = 0.5 * std::fabs(last - before);
+                                     p.settledCycles = static_cast<int>(2 * w);
++                                    p.boostRounds = rounds;
+                                     break;
+                                 }
+                             }
+@@ -607,10 +654,34 @@ namespace tee
+                             boosts.clear();
+                             continue;
+                         }
++                        if (steady && hasBoost_ && options_.boostRounds > 0 && heatSettle_)
++                        {
++                            PredictPoint q = p;
++                            settledMean(counted, q);
++                            double bm = 0.0;
++                            const std::size_t nb = std::min<std::size_t>(boosts.size(), 6);
++                            for (std::size_t i = 0; i < nb; ++i)
++                                bm += boosts[boosts.size() - 1 - i] / static_cast<double>(nb);
++                            if (held - roundFrom < options_.boostRoundSeconds && rounds < options_.boostRounds)
++                            {
++                                previous = t;
++                                continue;   // the round's least time first
++                            }
++                            if (anotherRound(q.torque, bm))
++                            {
++                                counted.clear();
++                                limitedCycles.clear();
++                                retards.clear();
++                                boosts.clear();
++                                previous = t;
++                                continue;
++                            }
++                        }
+                         if (steady)
+                         {
+                             p.settled = true;
+                             settledMean(counted, p);
++                            p.boostRounds = rounds;
+                             break;
+                         }
+                     }
+-- 
+2.43.0
+
+
+From 5d5aa22a5f3c180169212f276a4b67216f080619 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 01:45:19 +0000
+Subject: [PATCH 5/5] scratch: v6c: every boosted point settled by its windows
+ (TEE_BOOST_WINDOWS); the held block takes P's longer windows
+
+SCRATCH, for measuring.
+- TEE_BOOST_WINDOWS=1: every boosted point takes the windowed path (its torque's and its boost's two windows agreeing),
+  as K4 a knocking one: a crest of the boost's overshoot moved under 1 % a cycle and passed the cycle rule (N3, the
+  pickup diesel: 998.3 / 977.4 / 978.7 N m at 2183 / 2656 / 2774 rpm now 1015.0 / 1018.5 / 1010.0, held 1020.7).
+- The held block (TEE_K2_HOLD) set the knock windows to 2 s and 16 s outright, after P's KnockBakeOptions::windowSeconds
+  and mostSeconds: P's 4 s changed nothing. Now each is a floor, as is TEE_KNOCK_MOST.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Predict.h |  1 +
+ host/src/Bake.cpp          |  4 ++--
+ host/src/Predict.cpp       | 15 +++++++++++++--
+ 3 files changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index f63039ee..c145e0ea 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -126,6 +126,7 @@ namespace tee
+         // watched again (at least boostRoundSeconds), until two rounds' torques agree within the tolerance and their boosts
+         // within 1 %: a turbo's shaft follows the settled heat over seconds, and a cycle's 1 % never sees it. 0: off
+         int boostRounds = 0;
++        bool boostWindows = false;   // V6c PROTOTYPE: every boosted point settled by its windows, as a knocking one
+         double boostRoundSeconds = 1.0;
+         double holdCalm = 253.3;         // a probe settled when two 0.15 s windows' means agree within this (Pa)
+         std::size_t cacheSize = 64;   // curves kept by key
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 7dce6a48..7eb21e1f 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -1029,8 +1029,8 @@ namespace tee
+         if (held)
+         {
+             predict.holdTolerance = 0.02 * 101325.0;   // P's spec: 0.02 atm on the point's windows' mean
+-            predict.knockWindowSeconds = 2.0;          // K4: two windows of 2 s, 16 s at most
+-            predict.knockMostSeconds = 16.0;
++            predict.knockWindowSeconds = std::max(predict.knockWindowSeconds, 2.0);   // K4's, or P's longer (windowSeconds)
++            predict.knockMostSeconds = std::max(predict.knockMostSeconds, 16.0);
+         }
+         std::vector<Step> steps;
+         const double kind = build.fieldOf("boost.kind") >= 0 ? build.get("boost.kind") : 0.0;
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index 2f8064f7..6f8348ed 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -39,8 +39,10 @@ namespace tee
+             {
+                 if (const char* r = std::getenv("TEE_BOOST_ROUNDS"))   // V6 PROTOTYPE: the rounds from the environment
+                     options_.boostRounds = std::atoi(r);
++                if (std::getenv("TEE_BOOST_WINDOWS") != nullptr)   // V6c PROTOTYPE
++                    options_.boostWindows = true;
+                 if (const char* m = std::getenv("TEE_KNOCK_MOST"))   // V6 PROTOTYPE: a knock-limited point's most
+-                    options_.knockMostSeconds = std::atof(m);
++                    options_.knockMostSeconds = std::max(options_.knockMostSeconds, std::atof(m));   // a floor: a longer one stands
+             }
+ 
+             ~Rig()
+@@ -427,6 +429,7 @@ namespace tee
+                 double maniSum = 0.0;
+                 long maniN = 0;
+                 bool resettled = false;
++                bool boostWindowed = false;   // V6c
+                 int rounds = 0;               // V6: the boosted point's rounds so far
+                 double roundTorque = 0.0, roundBoost = 0.0, roundFrom = 0.0;
+                 // V6: after a settle, true when another round is wanted (the settles pressed again, the watch begun again)
+@@ -532,6 +535,14 @@ namespace tee
+                         limitedCycles.push_back(limiting_ ? 1 : 0);
+                         retards.push_back(retard);
+                         boosts.push_back(boost);
++                        // V6c: every boosted point by windows (its boost's two windows agreeing), as K4 a knocking one: a crest
++                        // of the boost's overshoot moves under 1 % a cycle and passed the cycle rule (N3, the pickup diesel)
++                        if (hasBoost_ && options_.boostWindows && !boostWindowed)
++                        {
++                            boostWindowed = true;
++                            if (options_.holdSeconds <= 0.0)
++                                most = std::max(most, knockLimitedMost);
++                        }
+                         if (hasRetard_ && retard >= options_.knockLimit && !p.knockLimited)
+                         {
+                             p.knockLimited = true;   // from now on the mean over whole windows (Predict.h)
+@@ -546,7 +557,7 @@ namespace tee
+                             if (options_.holdSeconds <= 0.0)
+                                 most = std::max(most, knockLimitedMost);
+                         }
+-                        if (p.knockLimited || p.boostHunting)
++                        if (p.knockLimited || p.boostHunting || boostWindowed)
+                         {
+                             const std::size_t m = counted.size(), w = static_cast<std::size_t>(window);
+                             if (m >= 2 * w)
+-- 
+2.43.0
+
