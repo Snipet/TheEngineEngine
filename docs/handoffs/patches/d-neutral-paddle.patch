@@ -1,0 +1,176 @@
+From 94c6c27aa0318c4f9712a7d07c217a1f675d2282 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:42:00 +0000
+Subject: [PATCH] vehicle: a manual's paddle into neutral takes the dogs out at
+ once: the clutch no longer closes into the gear it left
+
+A shift into neutral ran the paddle shift's timeline (the clutch open by 35 ms, closed again from 60 to 210 ms) while
+the drive still ran through the gear it left (vehicle.fm: the coupling through box.from while shifting), so on a
+standing car the clutch closed into first, pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of
+16 manuals standing, 11 of 30 cars after a stop; X-056 on the sequential, 27 Nov). Into neutral the dogs now come out
+at once, as the sequential's do; out of gear nothing is driven. The bike's box already goes to neutral at once.
+
+The case (tests/sim/vehicle/NeutralTest.cpp): standing, the three manuals that died (boxer four, side-port rotary,
+supercharged V8: 0 rpm after the press before, 921 to 1027 after); and, nightly, every manual archetype (16) three
+ways: standing (the lowest after the press 222 to 614 rpm or 0 before, 895 to 1124 after), after a braked stop, and
+at speed (out of gear, the car coasting at some 0.13 m/s a second, the engine back towards its idle).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/vehicle/gearbox.fm            |   9 ++-
+ tests/sim/vehicle/NeutralTest.cpp | 122 ++++++++++++++++++++++++++++++
+ 2 files changed, 130 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/vehicle/NeutralTest.cpp
+
+diff --git a/sim/vehicle/gearbox.fm b/sim/vehicle/gearbox.fm
+index de42439..27a1223 100644
+--- a/sim/vehicle/gearbox.fm
++++ b/sim/vehicle/gearbox.fm
+@@ -218,7 +218,14 @@ module VehGearbox
+                 if (!shifting)
+                 {
+                     const int k = asked(gear, ups, downs, wOut, redW, kmh);
+-                    if (k != gear)
++                    // into neutral: the dogs out at once, as the sequential's (a shift's timeline closed the clutch
++                    // from 60 ms while the drive still ran through the gear it left: into first on a standing car, it
++                    // pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of 16 manuals standing,
++                    // 11 of 30 after a stop; X-056 on this box). Out of gear nothing is driven, so the clutch's closing
++                    // after it is harmless. Card D, the vehicle's owner, 24 Dec)
++                    if (k == 0 && gear != 0)
++                        gear = 0;
++                    else if (k != gear)
+                         begin(k);
+                 }
+                 if (gear != 0)
+diff --git a/tests/sim/vehicle/NeutralTest.cpp b/tests/sim/vehicle/NeutralTest.cpp
+new file mode 100644
+index 0000000..b8f0ce4
+--- /dev/null
++++ b/tests/sim/vehicle/NeutralTest.cpp
+@@ -0,0 +1,122 @@
++// NeutralTest.cpp: a manual's paddle into neutral leaves the engine running. A shift into neutral ran the paddle
++// shift's timeline (the clutch open by 35 ms, closed again from 60 to 210 ms) while the drive still ran through the
++// gear it left, so on a standing car the clutch closed into first, pulled the car and stalled the engine (HEAT's long
++// census, 24 Dec: 10 of 16 manuals standing, 11 of 30 cars after a stop; X-056 on the sequential, 27 Nov). Every
++// manual archetype, three ways a person does it:
++//   standing: started, first, five seconds, neutral: the engine runs on and the car does not move;
++//   after a stop: away in first, off the pedal, braked at 0.3 to a stand, neutral: the same;
++//   at speed: away in first, off the pedal, neutral while rolling: the engine runs on, falls to its idle, and the car
++//   coasts (no engine braking through a gear that is out).
++// Card D, the vehicle's owner.
++#include "tee/test/Scenario.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <string>
++#include <vector>
++
++namespace
++{
++    const std::vector<std::string> kManuals = {
++        "air-cooled-flat-six-36", "big-bore-70-pushrod-v8", "boxer-four-turbo-unequal", "diesel-20-common-rail",
++        "four-cam-v8-50", "hot-hatch-16-16v", "kei-660-triple-turbo", "rotary-twin-13", "rotary-twin-na-side-port",
++        "small-block-57-carb", "straight-six-32-high-rev", "supercharged-v8-62", "three-cylinder-10-turbo",
++        "twin-cam-roadster-18", "two-stage-cam-20", "vr6-28"};
++
++    constexpr double kRpm = 30.0 / 3.14159265358979323846;
++
++    tee::test::Scenario started(const std::string& build)
++    {
++        tee::test::Scenario s("archetypes/" + build);
++        s.block(16);
++        s.at(0.0).mode(1).lever(0).clutch(0.0).brake(0.0).throttle(0.0).ignition(tee::On);
++        s.at(0.25).ignition(tee::Start).until(2.0).ignition(tee::On);
++        s.at(6.0).shiftUp();   // first, on the paddle
++        return s;
++    }
++}
++
++// Standing, the fast line: the three manuals whose engine stopped dead (0 rpm) at the press on the tree before the mend
++TEST_CASE("neutral: standing, a manual's paddle into neutral leaves the engine running (the three that died)", "[vehicle][neutral]")
++{
++    for (const char* b : {"boxer-four-turbo-unequal", "rotary-twin-na-side-port", "supercharged-v8-62"})
++    {
++        DYNAMIC_SECTION(b)
++        {
++            auto s = started(b);
++            s.at(11.0).shiftDown();
++            const tee::test::Run r = s.run(14.0);
++            INFO(b << ": " << r.error());
++            REQUIRE(r.ok());
++            const double low = r.tel("engine.speed").during(11.0, 14.0).min() * kRpm;
++            const double moved = r.tel("car.speed").during(11.0, 14.0).max();
++            INFO(b << " standing: the engine's lowest " << low << " rpm after the press; the car's top " << moved << " m/s");
++            CHECK(low > 300.0);
++            CHECK(moved < 0.3);
++        }
++    }
++}
++
++// Every manual, every way (some 9 minutes on 4 cores, so nightly)
++TEST_CASE("neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running", "[vehicle][neutral][nightly]")
++{
++    for (const auto& b : kManuals)
++    {
++        DYNAMIC_SECTION(b)
++        {
++            {
++                // standing: five seconds in first, then neutral
++                auto s = started(b);
++                s.at(11.0).shiftDown();
++                const tee::test::Run r = s.run(14.0);
++                INFO(b << " standing: " << r.error());
++                REQUIRE(r.ok());
++                const double low = r.tel("engine.speed").during(11.0, 14.0).min() * kRpm;
++                const double moved = r.tel("car.speed").during(11.0, 14.0).max();
++                INFO(b << " standing: the engine's lowest " << low << " rpm after the press; the car's top " << moved << " m/s");
++                CHECK(low > 300.0);
++                CHECK(moved < 0.3);
++                CHECK(r.tel("car.gear").last() == 0.0);
++            }
++            {
++                // after a stop: away at 0.3 pedal, off it at 9 s, braked at 0.3 from 9.5 s (standing by some 14 to 15 s,
++                // traced), neutral at 16 s
++                auto s = started(b);
++                s.at(6.5).throttle(0.3).ramp(0.3);
++                s.at(9.0).throttle(0.0).ramp(0.1);
++                s.at(9.5).brake(0.3).ramp(0.2);
++                s.at(16.0).shiftDown();
++                const tee::test::Run r = s.run(19.0);
++                INFO(b << " after a stop: " << r.error());
++                REQUIRE(r.ok());
++                const double stood = r.tel("car.speed").at(15.9);
++                const double low = r.tel("engine.speed").during(16.0, 19.0).min() * kRpm;
++                INFO(b << " after a stop: the car at the press " << stood << " m/s; the engine's lowest " << low << " rpm after it");
++                CHECK(stood < 0.3);
++                CHECK(low > 300.0);
++            }
++            {
++                // at speed: away at 0.3 pedal, off it at 9 s, neutral at 9.2 s while rolling
++                auto s = started(b);
++                s.at(6.5).throttle(0.3).ramp(0.3);
++                s.at(9.0).throttle(0.0).ramp(0.1);
++                s.at(9.2).shiftDown();
++                const tee::test::Run r = s.run(12.0);
++                INFO(b << " at speed: " << r.error());
++                REQUIRE(r.ok());
++                const double v0 = r.tel("car.speed").at(9.3), v1 = r.tel("car.speed").at(11.3);
++                const double low = r.tel("engine.speed").during(9.2, 12.0).min() * kRpm;
++                const double end = r.tel("engine.speed").during(11.5, 12.0).mean() * kRpm;
++                INFO(b << " at speed: " << v0 << " m/s at the press, " << v1 << " two seconds on; the engine's lowest " << low
++                       << " rpm, " << end << " at the end");
++                CHECK(v0 > 1.0);
++                CHECK(r.tel("car.gear").last() == 0.0);
++                CHECK(low > 300.0);
++                CHECK((v0 - v1) / 2.0 < 0.5);   // coasting: drag and rolling only, well under 0.05 g
++                CHECK(end < 2500.0);            // the engine, out of gear and off the pedal, back towards its idle
++            }
++        }
++    }
++}
++
+-- 
+2.43.0
+
