@@ -487,6 +487,126 @@ namespace
         return 0;
     }
 
+    // On a stage too low for a line each, the cards beneath keep what they need: the block shows the warnings that fit and says how many
+    // more there are, and a press on that turns to the next, through all of them and back. It selects nothing and moves nothing, and
+    // every part concerned is outlined whichever are shown. With room again, all stand.
+    VIEW_TEST(testAirMismatchMore, "air.mismatch.more")
+    {
+        AirRig rig("turbo4", 640, 412, 1.0f);
+        const auto at = [&](int h) {
+            rig.host->resize(640, h);
+            rig.ws->place({ 0.0f, 0.0f, 640.0f, static_cast<float>(h) });
+            rig.host->tick(2);
+        };
+        rig.demo.engine.set("boost.mismatch", 159.0);
+        at(700);
+        const std::vector<std::string> all = tee::ui::air::airWarnings(*rig.ws);
+        CHECK(all.size() == 6 && tee::ui::air::airWarningsShown(*rig.ws) == all && tee::ui::air::airMoreWarnings(*rig.ws).w <= 0.0f);
+        std::size_t least = all.size();
+        for (int h = 412; h <= 700; ++h)
+        {
+            at(h);
+            std::vector<std::string> now = tee::ui::air::airWarningsShown(*rig.ws);
+            least = std::min(least, now.size());
+            if (now.size() == all.size() && tee::ui::air::airMoreWarnings(*rig.ws).w <= 0.0f)
+            {
+                CHECK_MSG(now == all, std::to_string(h) + ": six lines, not the six");
+                continue;
+            }
+            const std::string selected = rig.demo.selection.path();
+            const auto outlines = [&] {
+                const auto& prims = TEE_DRAW(*rig.host).prims;
+                return std::count_if(prims.begin(), prims.end(), [&](const funkgui::Prim& q) { return static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect); });
+            };
+            const auto boxes = outlines();
+            const funkgui::Rect more = tee::ui::air::airMoreWarnings(*rig.ws);
+            std::vector<std::string> seen;
+            for (std::size_t turn = 0; seen.size() < all.size() && turn < 10; ++turn)
+            {
+                now = tee::ui::air::airWarningsShown(*rig.ws);
+                const std::string last = now.back(), says = "and " + std::to_string(all.size() - (now.size() - 1)) + " more";
+                CHECK_MSG(now.size() >= 2 && last.rfind(says, 0) == 0, std::to_string(h) + ": \"" + last + "\", for \"" + says + "\"");
+                seen.insert(seen.end(), now.begin(), now.end() - 1);
+                const std::uint64_t key = rig.ws->drawKey();
+                rig.host->press(more.centreX(), more.centreY());
+                rig.host->release();
+                rig.host->tick(2);
+                const funkgui::Rect then = tee::ui::air::airMoreWarnings(*rig.ws);
+                CHECK_MSG(then.y == more.y && then.h == more.h && outlines() == boxes, std::to_string(h) + ": a turn moves the stage");
+                CHECK_MSG(rig.ws->drawKey() != key, std::to_string(h) + ": a turn is not drawn");
+            }
+            CHECK_MSG(seen == all, std::to_string(h) + ": the turns show " + std::to_string(seen.size()) + " warnings, not the six in their order");
+            now = tee::ui::air::airWarningsShown(*rig.ws);
+            CHECK_MSG(!now.empty() && now.front() == all.front(), std::to_string(h) + ": the turns do not come back to the first");
+            CHECK_MSG(rig.demo.selection.path() == selected, std::to_string(h) + ": the press selected " + rig.demo.selection.path());
+        }
+        CHECK_MSG(least == 3, "at the least " + std::to_string(least) + " lines");
+        // one that goes while the last are shown
+        at(412);
+        for (int i = 0; i < 2; ++i)
+        {
+            const funkgui::Rect more = tee::ui::air::airMoreWarnings(*rig.ws);
+            rig.host->press(more.centreX(), more.centreY());
+            rig.host->release();
+        }
+        rig.demo.engine.set("boost.mismatch", 15.0);
+        rig.host->tick(2);
+        CHECK(tee::ui::air::airWarningsShown(*rig.ws).size() == 3 && tee::ui::air::airWarningsShown(*rig.ws).front() == all.front());
+        return 0;
+    }
+
+    // The same with no pointer: Tab comes to the line, Enter and Space press it, any other key does not. A screen reader has it as a button that
+    // says how many more and, as its value, their words; its press is one, and what it has is new after each.
+    VIEW_TEST(testAirMismatchKeys, "air.mismatch.keys")
+    {
+        AirRig rig("turbo4", 640, 412, 1.0f);   // (a page nobody has pressed)
+        rig.demo.engine.set("boost.mismatch", 159.0);
+        rig.host->tick(2);
+        const std::vector<std::string> all = tee::ui::air::airWarnings(*rig.ws);
+        const auto at = [&](int h) {
+            rig.host->resize(640, h);
+            rig.ws->place({ 0.0f, 0.0f, 640.0f, static_cast<float>(h) });
+            rig.host->tick(2);
+        };
+        const auto spoken = [&] {
+            funkgui::A11yItem found;
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.role == funkgui::A11yRole::button && it.title.rfind("and ", 0) == 0)
+                    found = it;
+            return found;
+        };
+        const auto rest = [&](std::size_t from) {   // (every warning but two, from `from`)
+            std::string words;
+            for (std::size_t i = 0; i < all.size(); ++i)
+                if (i < from || i >= from + 2)
+                    words += (words.empty() ? "" : "; ") + all[i];
+            return words;
+        };
+        CHECK_MSG(spoken().title.rfind("and 4 more", 0) == 0 && spoken().value == rest(0), "\"" + spoken().title + "\", \"" + spoken().value + "\"");
+        std::uint32_t told = rig.ws->a11yRevision();
+        const auto turned = [&](std::size_t from, const char* how) {
+            rig.host->tick(2);
+            CHECK_MSG(tee::ui::air::airWarningsShown(*rig.ws).front() == all[from] && spoken().value == rest(from), std::string(how) + ": " + tee::ui::air::airWarningsShown(*rig.ws).front());
+            CHECK_MSG(rig.ws->a11yRevision() != told, std::string(how) + ": a screen reader is not told");
+            told = rig.ws->a11yRevision();
+        };
+        rig.host->keys("tab");
+        rig.host->keys("return");
+        turned(2, "Enter");
+        rig.host->keys("space");
+        turned(4, "Space");
+        rig.ws->a11yAction(spoken().id, funkgui::A11yAction::press, 0.0);
+        turned(0, "a screen reader's press");
+        CHECK(!rig.ws->key({ funkgui::Key::up }) && tee::ui::air::airWarningsShown(*rig.ws).front() == all.front());
+        // with room for all of them it is no stop, and takes no key from the window
+        at(700);
+        CHECK(spoken().title.empty());
+        CHECK(!rig.ws->key({ funkgui::Key::enter }) && !rig.ws->key({ funkgui::Key::space }));
+        at(412);
+        CHECK(tee::ui::air::airWarningsShown(*rig.ws).front() == all.front());
+        return 0;
+    }
+
     // The outside air (item 15: the engine breathes spec.env.pressure). Its line under the row: the pressure and the
     // temperature as set, the pressure as a height in the standard atmosphere (ICAO Doc 7488, both ways), the app's own
     // prediction where there is one; the absolutes over the stated air; a press on the line opens env's page. Fails
