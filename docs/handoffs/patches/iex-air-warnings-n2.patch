@@ -1,0 +1,40 @@
+From 0744f8deeefebc2fa288621688022fbf96c1c182 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 03:50:29 +0000
+Subject: [PATCH] AIR: the overprint cases with a seventh warning, card N2's,
+ beside the other six
+
+build.overprint.small sets every mismatch bit at once, and build.overprint.heights has a row for it: 415, which is 159 with N2's
+256. They follow n2-scroll-feed-ui, which gives the bit its words, and iex-air-warnings, which gives the seventh line its room.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index 06f3816..e405ac8 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -449,7 +449,7 @@ namespace
+             funkgui::HeadlessHost host(window, 0, 1.0f);
+             for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.efficiency[0]", 0.71 }, std::pair{ "boost.shaftSpeed[0]", 10e3 } })
+                 stage.engine.set(name, v);
+-            for (const int bits : { 0, 1, 3, 7, 15, 31, 159 })
++            for (const int bits : { 0, 1, 3, 7, 15, 31, 159, 415 })
+             {
+                 stage.engine.set("boost.mismatch", bits);
+                 std::string first;
+@@ -509,7 +509,7 @@ namespace
+                 if (with == "surging")
+                     stage.engine.set("boost.flags", 1.0);
+                 if (with == "warnings")
+-                    stage.engine.set("boost.mismatch", 159.0);   // (to 415, card N2's bit 256 with the others, when IE-X's layout patch for AIR's lowest heights is in: the lead's ruling, 24 Dec)
++                    stage.engine.set("boost.mismatch", 415.0);
+                 std::string first;
+                 int bad = 0;
+                 for (int w = 640; w <= 1300; w += 130)
+-- 
+2.43.0
+

@@ -27,9 +27,9 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-gesture.patch` (tests only) | **On the branch: `a396d48`,** 11:09, 23 Dec; made on the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | **On the branch: `949bec3`,** 11:09, 23 Dec; made on the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-listen-moved.patch` (tests only, and one line in `tests/ui/CMakeLists.txt`, granted): the listening case on the shared `Listen.h`, `ui.build.exhauststill` with it | **On the branch: `97a0d1e`,** 18:52, 23 Dec; VER-F's GO, the lead's build | `fee4233fcbc2c8c05a6539989d7715eb367f09d2d4ffc8be0aa5ba5d8fa72e19` |
-| `iex-listen-tail-bore.patch` (one row in that case, the head's lines on it; the V8's filed row taken out, VER-F's change) | `iex-listen-moved.patch`; **only in the same push as `g-solve-open`**: with it 94 listenings, none over; without it 7 are red | `9ad422aa24b566087a83b66d5e47daea7d63bf0373075c71fa75b9c1fb07f5df` |
-| `iex-listen-tail-length.patch` (one row more: the tail's length) | `iex-listen-tail-bore.patch`; **only in the same push as `g-wall-switch`**, over N1's 2 s pipes and `g-solve-open`: with it 107 listenings, none over; without it 13 are red; not yet reviewed | `210ee5b895609c731384b1939fdb41d7ce2b4a7fbcfca7f26b6ca7c9e09e24c3` |
-| `iex-listen-bottle.patch` (`ui.build.exhaustnightly.bottle`: a packed resonator's length) | `iex-listen-tail-length.patch`; **only in the same push as `g-filter-order`**: with it 12 listenings, none over, and 450 over the whole cycle, 0.60 of a bound at the most; without it 12 of 12 are red; not yet reviewed | `8a3bca0fb519ce190b045fe92761e31d3f3b316e578b94ab6c2f48f1961d8061` |
+| `iex-listen-tail-bore.patch` (one row in that case, the head's lines on it; the V8's filed row taken out, VER-F's change) | **On the branch: `66eb372`,** 00:13, 24 Dec, with the fourth window; `iex-listen-moved.patch`; in the same push as `g-solve-open`: with it 94 listenings, none over; without it 7 are red | `9ad422aa24b566087a83b66d5e47daea7d63bf0373075c71fa75b9c1fb07f5df` |
+| `iex-listen-tail-length.patch` (one row more: the tail's length) | `iex-listen-tail-bore.patch`; **only in the same push as `g-wall-switch`**, over N1's 2 s pipes and `g-solve-open`: with it 107 listenings, none over; without it 13 are red; VER-F's GO; waits for the window that carries the steady bake | `210ee5b895609c731384b1939fdb41d7ce2b4a7fbcfca7f26b6ca7c9e09e24c3` |
+| `iex-listen-bottle.patch` (`ui.build.exhaustnightly.bottle`: a packed resonator's length) | `iex-listen-tail-length.patch`; **only in the same push as `g-filter-order`**: with it 12 listenings, none over, and 450 over the whole cycle, 0.60 of a bound at the most; without it 12 of 12 are red; VER-F's GO; waits for the window that carries the steady bake | `8a3bca0fb519ce190b045fe92761e31d3f3b316e578b94ab6c2f48f1961d8061` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `b0fbe177cfeebf57618e0632d8f64f326796abdfbf7931d0a91cae3e0bc86a47` |
@@ -37,6 +37,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
 | `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `1886e0f53b429c1c4d369a626134097ba4e8bafee56296589abb23d8f91ffc96` |
+| `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -344,7 +345,7 @@ Each warning takes a line under AIR's row, and past a point each line came off t
 | the value always the first turn's | `mismatch.keys`, 2 |
 | it takes keys while hidden | `mismatch.keys`, 1 |
 
-**With card N2's line over it** (`n2-scroll-feed-ui`, `9f8433c6`, `git am -3`) and 415, every warning at once, in all three cases: the overprint cases and every view case pass, no golden moves.
+**With card N2's line over it** (`n2-scroll-feed-ui`, `9f8433c6`, `git am -3`) and 415, every warning at once, in all three cases: the overprint cases and every view case pass, no golden moves. The two lines for it are `iex-air-warnings-n2.patch`: without the cards' least, 4 of the 13 failures in `overprint.heights` are 415's.
 
 ## The pipes' sizes, listened to (`iex-exhaust-listen.patch`)
 
