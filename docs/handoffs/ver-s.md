@@ -544,18 +544,65 @@ prediction begins; one asked again while the first still runs never shows an idl
 - **Tier** 1038 of 1038. **`asan`** 485 of 485, and under it `shell.app.settled` and GARAGE's two entries. (The preset's folder can build them: target `tee-shell-app-tests`. With `TEE_BUILD_APP` on it stops in bgfx's shader
   compiler, a stack read past its end in `fcpp/cpp5.c:310`: a third party's tool, not ours.)
 
-# FP's row 7, `fp-stamps-save-as.patch` (efd2ac3a): the mend holds, one gap (24 Dec, 00:53 UTC; its breaks still to run)
+# The round of 24 December: nine of FP's and two of H2's, all GO (04:48 UTC)
 
-*By a script of my own over copies of two builds, A (4 cylinders) and B (6). MEASURED.*
+*On cc7314d7, with FP's eleven in FP's order, then H2's two: one tree. `fp-settled-v2` has its own section above; `fp-stamps-tables` and `fp-stamps-one-run` are VER-E's. MEASURED unless marked.*
 
-| While A's chooser is open | The old code | With the patch |
+| Patch | sha256 | Verdict | The fault on the old code, by me |
+|---|---|---|---|
+| `fp-document-file` (row 7; Open, Undo, Save) | 2f40080e | **GO** | Made: below |
+| `fp-stamps-recorder` (row 11) | 5099e147 | **GO** | Made 3 of 3: `push()` stalled 60 ms in its copy by a page that answers late, the block heads the next file |
+| `fp-stamps-given-up` (row 3) | 32c8f022 | **GO**, C reads it too | Its case is red on the old code |
+| `fp-stamps-run-fails-v2` | ad1fe8ba | **GO** | Its case is red with the mend out |
+| `fp-stamps-asked-v2` (rows 4 to 6) | 292b2256 | **GO**, with VER-E | Its cases are red with the mend out |
+| `fp-stamps-errors-v3` (row 10) | 5d3ff62c | **GO**, C reads it too | Its cases are red with the mend out |
+| `fp-stamps-card-curve` (row 8) | 6ee206b7 | **GO** | The same |
+| `fp-stamps-quality` (row 9) | c005aa0b | **GO** | The same |
+| `fp-stamps-assistant` | 11ba978e | **GO** | Red by the hash, and with no look at all |
+| `h2-stall` | 1e6b3434 | **GO, with `h2-dyno-hold` in the same step** | Its cases are red with parts of the mend out |
+| `h2-dyno-hold` | 9a9b5178 | **GO** | The same |
+
+**Runs.** The thirteen: tier 1067 of 1067, no build warning, lint ok (739 sources). `asan`: the preset 494 of 494; the application's shell entries 118 of 118 (8 of them after building `tee-headless` there); 19 of the host's. `errors-v3` (its test's tries
+alone changed) and `assistant` came after: their cases, the assistant's four entries in dev and under `asan`. Not run: the whole tier with those two (FP: 1077 of 1077), nightly, macOS, Windows, a real window.
+
+## A document and its file
+
+Random sequences over `BuildFile` and `Build` with the real simulator's fields: open, edit, undo, redo, save, save as, save as named later, new, gestures ended or abandoned with loads inside, the bake's write, a rename. Two rules after each step: a
+document that reads clean holds what its file holds; a plain save never puts one engine over another's file.
+
+| | Sequences | Broken |
 |---|---|---|
-| B is opened | the file has **B**, and B's document takes its name | the file is A, byte for byte as asked; B keeps its file, clean |
-| B is opened and undone | A, and the document is that file | A; the document stays B's file, unsaved |
-| A is edited and undone | A | the same |
-| A is edited twice, a bake between | the file has the edits | A as asked; the edits unsaved, and Save writes them |
-| Cancelled; a name that cannot be written | not run | nothing written, said |
-| **B is opened, and the name given is B's own file** | not run | **B.json has A, and the document, still B, reads clean**: closing then loses B unasked |
+| The old code | 300 of 40 steps | **64: one engine saved over another's file** (the shortest: open, undo, save) |
+| With the patch | 300 of 40 steps, 8000 of 60 | **0** |
 
-**Older than the patch, and worse: Open, Undo, Save writes one build over another's file.** A is changed; File, Open takes B with no question; Undo brings A back, but the document's file is still B.json; Save writes A into B.json,
-no question. READ: `BuildFile::open` moves the file and Undo does not move it back, so GARAGE's and the assistant's loads should do the same.
+By hand on the old code: Save as for A, B opened meanwhile: the file has B. On the first mend (`fp-stamps-save-as`, withdrawn): byte for byte A, but named over B's own file it left B reading clean. FP's rule now: the file is A's, B has none and is unsaved.
+**LOW, READ:** X opened, then B, then X again: the second X is not a reading of the first (`open` looks at the document just before), so after a save of it the first, undone to, has no file and Save asks. Nothing is lost.
+
+## The recorder
+
+- With the patch the late block is in its own file, 3 of 3, and `stop()` waits it out (60 ms). 400 takes against a thread that never rests: no sample of another take.
+- **Threads:** its own three cases under the thread sanitizer, 3 runs, no race; my 200 takes the same.
+- **What the audio thread may now do that it could not (READ):** two stores and a load more a block. No wait, lock or allocation. The wait is `stop()`'s, on the interface's thread; it has no limit, so a block that never ended would hold it.
+  Only `push()` makes one, and it ends with the copy.
+
+## H2's question: can a live engine be taken for a stalled one?
+
+84 whole builds (72 ran) through starts, blips, the dyno, a lugged drive, the bench, a fault and a restart: none that could turn by itself stood under 2 rad/s in state 2. 63 stood for about 1 s and turned again, each held at 0 by the engine dyno. Hence the two together:
+`h2-dyno-hold` never asks for 0.
+
+## Breaks: 58, one at a time; 44 fail a case
+
+The fourteen that pass:
+
+| The break | |
+|---|---|
+| **The recorder's `push()` without its `Block`** | **Row 11's fault back, and no case sees it:** the case makes a `Block` itself. Asked of FP, by a page that answers late (no sleep in the recorder) |
+| The bake's stage, or its plan, said after it is given up | FP names both: nothing can read them once the state is Current |
+| GARAGE loads the card chosen now, not the one asked about; the words after a refusal left empty | LOW. The dialog holds the keys while it is open |
+| The dyno's runner kept after a failure; its error kept at Stop; the page's own forgetting | READ: a new start clears each |
+| Two loads in one gesture keep the second's document | READ: undo swaps both back, to the same end |
+| The bake's mark taken from the document looked at last | READ: every frame looks before a bake writes |
+| The speed held by DYNO dropped in `ControlsBox` | The simulator's player does not use it (READ) |
+| The starter's time, or the spent press's, left at a stall | READ: the first is 0 by then; the second needs a stall and a release within 0.15 s of the press |
+
+**Is it a hole that row 3's case does not run on Windows?** No (JUDGEMENT): the mend is one lock and one flag in plain C++, the same everywhere; only the pipe that holds the worker still is missing there. Linux and macOS both build it.
