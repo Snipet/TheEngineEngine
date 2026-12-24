@@ -98,3 +98,48 @@ build, the cell's speed (full pedal, held, 8 to 14 s): torque, knock control's r
   knock control no longer sawing at its stop.
 - What a person hears: far fewer knocks at full load on every phased engine, and most on the hot vee and the V6
   pickup. The torque figures change by about a per cent.
+
+## (d) The cells that still knock after the faults are mended (04:52)
+
+How they were counted:
+- On the part-1 tree (tf5: the three faults' five patches), each of the 28 petrol builds' generated files was taken with
+  its knock table off and `knockLimitAuto` on, which is the spark-again stage's input once `p-cams-spark-again` is in.
+- `tee-dyno --bake-spark` was run on each, and the "!" cells of its printout were counted.
+- All 28 printed tables equal the shipped tables of that bake to 0.05 deg, so these are that bake's own cells.
+
+**7 cells in 5 builds**, all of them phased. The other 23 have none.
+
+| build | cells | where (rpm / load atm) | what the bake measured there |
+|---|---:|---|---|
+| straight-six-twin-turbo-30 | 2 | 1000 / 0.71, 1000 / 0.97 | pedal 0.15: retard at its 14.9 stop, residual 1.5 deg |
+| v12-65 | 2 | 1000 / 0.77, 1000 / 0.88 | pedals 0.15 and 0.25: residuals 14.9 and 11.8 deg |
+| turbo-four-20-gdi | 1 | 1000 / 0.79 | pedal 0.15: residual 5.8 deg |
+| twin-turbo-hot-vee-v8-40 | 1 | 2571 / 1.91 | full pedal, boost 120: residual 1.7 deg |
+| flat-plane-v8-39-twin-turbo | 1 | 2914 / 1.99 | full pedal, boost 130: residual 1.9 deg |
+
+- **Five cells are on the 1000 rpm row, at a light pedal.** The V12's two are large: 15 deg is still knocking after the
+  table's two corrections.
+- **Two are the boosted vees' crests,** where (c) still saw retard: 1.83 and 2.24 deg.
+
+## (e) `stillKnocking` in the shipped files: `p-cams-still-knocking.patch`
+
+- The patch is filed at `docs/handoffs/patches/p-cams-still-knocking.patch` and goes on `p-cams-spark-again`.
+- **cams.py:**
+  - Keeps the saved file's root `"stillKnocking"` in `bake-maps.json` only when its key is the kept `knockLimitKey`.
+  - Drops it on a diesel.
+  - Takes it off both stages' inputs, so a stale field never rides along.
+- **generate.py:**
+  - Writes the field at the root of the archetype file, of `first.json`, and of the tune part. FP's reader takes it
+    in a whole build or a tune part, never in an engine part.
+  - Writes it only when the key matches.
+
+What was checked:
+- **Inert today:** with today's `bake-maps.json`, which has no such field, generating writes every file byte-identical.
+- **With the field:** a field injected for the turbo four lands in its three files. One given a stale key (the flat
+  six) is dropped.
+- **Today's application:** `host/src/Build.cpp` reads only its named root keys (`format`, `version`, `part`, `spec`,
+  `sources`, `name`, `notes`), so an unknown root key is passed over without a warning. A `first.json` carrying the
+  field loads on today's `tee-dyno` with no warning and the same CSV, byte for byte.
+
+**So the patch can land before FP's.** It is inert until FP's `tee-dyno --save` writes the field. After that, the next
+bake carries it through with no change of its own.
