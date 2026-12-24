@@ -72,7 +72,9 @@ Run on it: `tee-shell-tests` 97 cases, `shell.headless.fault*`, `shell.window.fa
 ## 7. FILED: `patches/fp-draw-checked.patch`, sha256 `987be65a7816ebd97e3cf3b3c0dd73275b9865a33a0350eccafccce3c0176a74`, over `fp-stop-words`
 
 `ui.frames.checked` found a frame drawn around the check for refused Canvas calls: one line of `GarageLoadTest.cpp`, mine, from `fp-load-follow`. It draws through `TEE_DRAW` now. A test's line only, nothing of the program. **`fp-load-follow` and all over it are red without this one.** I had run the cases I wrote and not that test.
-Run: `ui.frames.checked`, `shell.app.entries`, GARAGE's 14 cases green; with the check made to refuse, that case is red. Lint clean. The whole tier and `asan` on this top: running, the line follows here.
+Run: `ui.frames.checked`, `shell.app.entries`, GARAGE's 14 cases green; with the check made to refuse, that case is red. Lint clean. 
+
+**The whole default tier: 1099 of 1099 (1380 s). `asan`: 494 of 494.** MEASURED, Linux, ended 09:27 UTC, on all 26 patches through this one, C's restart policy among them (my local 4993af8). Not run: nightly, tsan, macOS, Windows, and A's `a-fault-stop-bound`, which comes over it.
 
 ## Card A's read of the assistant's side (24 Dec, on fp-fault-stop.patch 3daab93a over c-restart-policy bcfc9ebd)
 
