@@ -1,0 +1,133 @@
+# N3: a census of held points over the whole fleet: what is flagged, and what nobody has explained
+
+23 Dec 23:10 to 24 Dec 00:30 UTC (`date -u`). Asked by the lead. Measuring only: no code is proposed. Tree: sim
+5a71fa80, host 5ee0c2b2, content 4d3f86f4; the simulator is unmodified. The air is 288.15 K unless said. MEASURED unless
+marked READ. **Every cell is a held dyno point, not a drive, and one run.** Tonight's earlier page is n3-boost-edges.md.
+
+## 1. What was held, and how
+
+- **Builds:** the 31 archetypes and first.json (1152 cells); then the 5 two-strokes and 13 bike engines (648 cells). There
+  is no two-stroke among the archetypes. The two-strokes and seven of the bike engines are engine files: the rest of each
+  build is the defaults.
+- **Cells:** 12 speeds from the build's idle to its redline less 100 rpm, at pedals 0.15, 0.5 and 1, upwards.
+- **Drive:** the predictor's rig (n3-boost-edges.md section 1) on the program's own dyno. Speeds ramped at 100 rad/s^2.
+- **The heat:** the exhaust, intake and boost settles pressed after two cycles, then once a second (6 times on a boosted
+  build, twice on others), then never again.
+- **The hold:** until three 2 s windows agree (torque 0.7 %, boost 0.5 kPa, shaft 0.4 %), or 130 s.
+- **The read:** 10 s, every sample.
+- **Besides:** the 15 boosted builds from above, full pedal, their six lowest speeds; every build off the dyno, at idle and
+  then at full pedal on its limiter.
+
+**How far to trust a boosted level.** 618 of the 645 boosted cells ended by the windows: they are QUIET, not proven
+settled. The rule passes a creep under 0.7 % in 6 s (the boxer at 3018 rpm passed it at 79 kPa and was at 93, still
+climbing, 300 s later). The 27 that ran the 130 s without agreeing:
+diesel-20-common-rail: 1@2014, 0.15@1711; kei-660-triple-turbo: 1@850, 0.5@850, 0.15@850; pickup-diesel-67-inline-six: 1@952, 0.5@952, 0.5@1154, 0.5@1356, 0.15@1154, 0.15@1356, 0.15@1559, 0.15@1761, from above@1559, from above@952; straight-six-twin-turbo-30: 0.5@1786, from above@2355; tractor-15-inline-six: 1@921, 0.5@1031, 0.15@921, 0.15@1031, 0.15@1142, from above@921, from above@810; turbo-four-20-gdi: 1@6700; v6-35-twin-turbo-pickup: 0.15@650; first: 1@6700.
+
+**Not counted on the rotaries:** lost or doubled events and misses by cylinder. A face's cycle is three turns and the
+count was made for two. Their closings add up to 0.997 to 1.002 of what is due.
+
+## 2. The remainder: what nobody had explained, largest first
+
+No cell gave a fault or a telemetry value that is not a number. 494 of the 1152 archetype cells are flagged, and 63 of the
+648 others. Below, a cell is written pedal@rpm.
+
+| # | build | cells | what it does | cause, as far as traced |
+|---|---|---|---|---|
+| 1 | diesel-20-common-rail | 1@2014 | boost cycles by 65 kPa every 2 s for good; torque 59 N m on 309 | surge against the vanes' loop. A steady state exists at the same point: section 3 |
+| 2 | tractor-15-inline-six | 1@921, 0.5@921, 1@810 | 59, 47 and 39 kPa | the same kind (flow reversing); not traced |
+| 3 | pickup-diesel-67-inline-six | 1@1559, 1@952 | 56 and 14 kPa | the same kind; 1@1559 traced only as far as section 4 |
+| 4 | the three diesels with variable vanes | 20 cells, 18 of them at 0.15 and 0.5 pedal, 700 to 2318 rpm | 5 to 54 kPa about every 0.9 s, or a multiple; no surge | **the back-pressure limit's own loop: section 4** |
+| 5 | the same three | 23 cells, 700 to 2014 rpm, every pedal | the compressor's flow reverses 9 to 60 % of the time, at 5 to 174 kPa | not traced |
+| 6 | twin-turbo-hot-vee-v8-40; flat-plane-v8-39-twin-turbo | 0.5@2300, 0.5@2850; 0.5@2809, 0.5@3445 | in surge at their full 120 and 130 kPa, the flag up 78 to 88 % | half pedal only at the higher speed of each. The target does not fall with the pedal (the link is judgement) |
+| 7 | turbo-four-20-gdi and first.json; v12-65; straight-six-twin-turbo-30; v6-35-twin-turbo-pickup | 0.15 at their idle speed | knock control at its 15 deg stop; on the first three builds named EVERY firing knocks | **the cam map read at light pedal: section 5** |
+| 8 | twin-turbo-hot-vee-v8-40; v6-35-twin-turbo-pickup | 0.5@2300, 0.5@2850, 1@2300; 1@2559 | knock control at its 15 deg stop at full boost, 40 to 58 % of firings knocking | not traced |
+| 9 | four-cam-v8-50 | 18 cells; most at 0.5@1309 | cylinders make 80 to 123 % of the mean work | the cams' overlap: with both parked the spread is 8 %, not 43 |
+| 10 | hot vee, big-block-74, v12-65, big-bore-70, bike-superbike, bike-v4-bigbang and others | about 100 cells | 12 to 40 % between cylinders, the same ones each time | not traced. On fixed cams too |
+| 11 | flat-plane-v8-39-twin-turbo | 1@2173 | 403.3 N m from below, 407.9 from above, after 300 s each | two levels 1 % apart, both in surge (flag 0.90 and 0.41) |
+| 12 | the two-strokes, and the big bike twins, off the dyno | idle | the idle does not hold: section 6 | not traced |
+| 13 | boxer 1@4127; three-cylinder 1@6400 | | 4.5 and 4.2 kPa | small; not traced |
+
+## 3. The common-rail diesel at 2014 rpm: two states
+Full pedal, target 140 kPa, 300 s holds.
+
+| state | boost | N m | least phi/phiK | surge flag |
+|---|---|---|---|---|
+| steady | 140.0 kPa, 6 to 8 of swing | 320.2 | 0.90 | 0 |
+| cycle | 136.4 kPa mean, 68 of swing | 309.7 | -0.58 | 0.18 |
+
+- **The cycle came** from a fresh start at 2014 (settles at 3 and 5 s, or none), from 1700 rpm, and from 3000. On 12
+  copies nudged by up to 1e-5 of the rod's length, all 12 still cycled at 130 s.
+- **The steady state came** from 1711 rpm settled, once, on a path that had given the cycle in the census. At 0.8 pedal it
+  is steady at 138 kPa.
+- **At 300 K** it cycled for over 120 s and then went steady by itself.
+- **A 0.5 s lift** ended the cycle on 9 of the 12 copies. The steady state was not seen to start cycling.
+- N2's own probe reads the steady state. What in the two set-ups decides it is not known.
+
+## 4. The vanes' small cycle: the back-pressure limit hunts
+READ: past 1.4 times the boost, an integral at 3 a second opens the vanes (machine.fm, bpOpen), and the boost loop stops
+integrating while they are held. TRACED at three cells: that opening swings from about 0.02 to 0.33 against the shaft,
+the boost loop's integral frozen, the vanes held 100 % of the time.
+
+Content copies with the limit at 3 in place of 1.4 (last 20 s of 60):
+
+| cell | shipped | limit 3 |
+|---|---|---|
+| diesel-20-common-rail 0.15@1711 | 11.5 kPa | 0.2 kPa |
+| pickup-diesel 0.5@1356 | 29.7 | 9.8, and now in surge |
+| tractor 0.5@1031 | 54.9 | 198, and now in surge |
+
+The limit's loop is the hunt's cause. Raising the limit is no mend: it lets the vanes shut into surge. The large cycles of
+rows 1 and 3 are not this: with the limit at 3 they grow (68 to 109 kPa, 56 to 145).
+
+## 5. Light pedal near idle: the full-load cam, and every firing knocks
+At 0.15 pedal and idle speed the manifold still stands near the outside pressure. The cam map, read by manifold pressure,
+gives its full-load advance. Content copies, one phase at every cell:
+
+| cell | phase | N m | knocks a firing | retard, deg |
+|---|---|---|---|---|
+| turbo four 0.15@750 | 60 (as shipped) | 70 | 1.00 | 15.0 |
+| | 0 | 102 | 0 | 0 |
+| V12 0.15@900 | 50 (as shipped) | 162 | 1.00 | 15.0 |
+| | 0 | 186 | 0 | 0 |
+
+So the default engine loses about a third of its torque there, knocking on every firing. The other two builds of row 7 are
+taken for the same by likeness, not tested.
+
+## 6. Idle, off the dyno
+- **All 32 archetype builds hold their idle's mean,** to the rpm.
+- **The two-strokes do not.** Last 15 s of 25, speed over 0.2 s:
+
+| engine | asked | mean | range |
+|---|---|---|---|
+| kart | 2100 | 2832 | 2548 to 3122 |
+| mx125 | 2100 | 2786 | 2506 to 3056 |
+| road twin | 1500 | 2162 | 1940 to 2388 |
+| triple | 1100 | 1757 | 1527 to 1975 |
+| utility | 2100 | 2677 | 2484 to 2859 |
+
+- **The bike twins wander about the right mean:** twin 180, 1099 to 1391 on 1200; V-twin 90, 1130 to 1348; naked twin,
+  1103 to 1331; adventure twin, 1125 to 1303.
+- Held on the dyno the two-strokes are clean: no misfire in 180 cells, no hunt.
+- **A stalled engine off the dyno reads "Running"** at 0 rpm, and the start key does nothing until the key is turned off
+  (seen on the V12). READ: ecu.fm looks for a stall only when driving. The three builds that met it (V12, supercharged V8,
+  naturally aspirated rotary) had been let go from the dyno with the pedal shut. All start and idle well from the key.
+
+## 7. Flagged, with a cause already known
+| cause | builds | cells |
+|---|---|---|
+| events lost or doubled while a cam moves (n3-boost-edges.md 2) | the 14 phased builds and first.json | 319 cells with a slip: torque swings to 37 % of peak (straight-six-32 0.5@1491), single misses, the straight-six's boost swings of 5 to 13 kPa |
+| deep surge at full pedal (N2) | flat-plane twin turbo 1@2809 (22 kPa); hot vee 1@2300, 1@2850 (14, 30 kPa) | 3 |
+| surge on boost, small swing | V6 pickup 1@2082, 0.5@2082 (57 and 68 kPa) | 2 |
+| flow reversing while hardly spooled, under 30 kPa (N2's second kind) | nine petrol turbo builds | 60 |
+| the wastegate loop's hunt (N2) | turbo four and first.json 1@6700 (28 kPa, 0.47 s); rotary 1@3382 and 1@4027 (15 kPa, 0.77 s) and at 0.5 | 6 |
+| the rotary's second gate | rotary-twin-13 | above 4500 rpm, every pedal but the lightest |
+| the limiter or governor acting 100 rpm under the redline | the three diesels, supercharged V8 (a soft limiter), kart, adventure twin, twin 180 | their top cells |
+| the starved second scroll | the four twin-scroll builds and first.json | not visible as a flag: it lies under all their boosted cells |
+
+Up against down: three cells differed. The boxer at 3018 rpm is one level reached slowly; the tractor at 810 rpm is a
+cycling cell; the flat-plane is row 11.
+
+## 8. Owed, if wanted
+- Rows 2, 5, 8, 10 and 12 traced.
+- The two rotaries' events counted by a three-turn cycle.
+- Every cell's figures are kept locally as they were read (about 1,900 cells), not in the repository.
