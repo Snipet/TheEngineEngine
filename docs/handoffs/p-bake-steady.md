@@ -598,6 +598,32 @@ a state reached only from above after a hot hold is not measured.
   - The bound judges the cam's choice only. Missed charges are S1's to cure and are judged on the held phase.
 - The published figures of §3i (the stepped meter) are superseded by this table.
 
+### 3k. K1's ramp, by measure (the lead's 20:58; 00:54 to 01:14, `date -u`)
+
+On C's v6 tree (c-k2-stack-scratch-v6.patch 12b0de06…, with TEE_K2_HOLD=1 TEE_BOOST_ROUNDS=-1 TEE_KNOCK_MOST=16, the
+window's form): the knock limit's first stage of first.json on the proof's five rod-nudged copies, four ramps.
+
+| ramp | widest knock cell spread | cells over 1 deg | a copy's wall time |
+|---|---|---|---|
+| today's (0 to 1 deg of retard) | 4.52 deg | 3 of 64 | 182 s |
+| wider (0 to 2 deg) | 4.52 | 3 | 181 s |
+| 4 s windows (P_KW=4) | 4.52 | 3 | 184 s |
+| started at 0.5 (0.5 to 1 deg) | 4.52 | 4 | 181 s |
+
+- **No ramp brings the knock limit under the 1 deg bound.** The worst cell is the same on all four: 6500 rpm, load 1.90,
+  0.00 / 2.3 to 3.1 / 3.79 / 4.52 / 0.5 to 1.0 by copy.
+- **Its cause is not the ramp.** The bake's own printout at 6500 rpm, the 91 kPa step:
+  - the held load reads 1.90, 1.83, 1.97, 1.90, 1.90: two copies outside the 0.02 atm tolerance;
+  - the retard at the held load reads 0.0, 0.7, 2.7, 2.5, 0.4 deg.
+  So the hold doesn't land there every time, and where it does, the knock itself varies by 2.7 deg between copies.
+  A wider ramp lowers the cell's slope (one copy 3.13 → 2.31) but not the retard's spread.
+- **The 4 s windows changed nothing, to the bit.** On C's tree the held point's windows come from its own settings
+  (TEE_KNOCK_MOST and the hold's), not from KnockBakeOptions::windowSeconds. So the longer read was not tested here;
+  C to say where its window is set.
+- **Proposed:** keep today's ramp (no variant buys anything measured). The cure is at 6500 rpm's held point: the hold
+  landing within tolerance (C's), and the retard read over windows long enough for its sawtooth there. To be measured
+  with C's window setting, on this cell first.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held
