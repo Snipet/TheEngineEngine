@@ -30,14 +30,20 @@ engine's low end is set by its match.
 2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
    (G's builder takes it as content);
 3. the rotary's second gate (N3: machine.fm:1373-1374, the second gate given the boost unbled by the duty);
-4. (a) with its springs on the mended model. **Its measure on the owner's click is the COUNT of cuts** in X's tour,
-   not their worst (the lead's 23:59, from X): the mild six's row has 94 to 96 cut windows against the all-off
-   reference's 2, each cut like the reference's. My nine-copy figures (shipped 1.36 to 3.00, median 2.66; with (a)
-   1.46 to 1.79, median 1.60) measured mostly how many cuts, not how hard. Owed when (a) is measured again:
-   - the count (shipped 95, the reference 2, (a)'s);
-   - one trace of why a held-shut gate makes the cut repeat: the overrun's cut and the boost's cut-off chasing each
-     other, and at what period, which is what the owner heard.
-   - X files X-092 as a count record.
+4. (a) with its springs on the mended model. **Its measure is THE CUT's HARDNESS, not a count** (the lead's 05:41 and
+   05:52, from X's re-probe; the 23:59 count ruling is withdrawn).
+   - X's "94 to 96 cut windows against the reference's 2" was an artefact of X's row count: it took every event window,
+     where the reference's took only those owning a sample. Mended, X-092's row is 2 against 2, its bound back at 2.76.
+   - **The "95 against 2" this page carried was X's count, never mine.** I took it into this list from the lead's
+     23:59. I made no trace of the gate that counted cuts, so nothing of mine stands apart from X's artefact.
+   - My nine-copy figures (shipped 1.36 to 3.00, median 2.66; with (a) 1.46 to 1.79, median 1.60) are read again as what
+     they were: the worst window. X's 40 copies: the FIRST cut a median 1.31 against the reference's 1.53; **the SECOND
+     a median 2.68 against 1.50**, the judge's "largest step 8.7 times the local level at 9.772 s".
+   - Owed when (a) is measured again: a trace of both cuts, boost.model on and off, sample for sample (the housing's
+     and the plenum's pressures, the gate's and the blow-off valve's positions, the compressor's flow), to show what
+     makes the second cut harder (X's guess, not measured: a charge built up by a gate held shut over the longer full-
+     throttle stretch); and one row of it on the mended stage law.
+   - X-092 stands as filed: a click record, a fault, mine (`kFace`).
 5. the surge tapers, where any surge still stands after all that.
 6. **N3's held census, three rows named** (the lead's 23:32; the unmodified simulator, 288.15 K; N3's
    n3-fleet-census.md). No action tonight.
@@ -1098,6 +1104,16 @@ landed; this is what the content would meet.
   first.json 2.6 dB quieter at 2380 rpm.
 - **My refile at 04:43 (98ce32f9, 3e77f732) did NOT carry the mend.** It was written after N3's message had been sent but
   before I had read it.
+
+**VER-G: GO on 010529dc (05:54).** Its own tier reads 1051 of 1053, with the same two reds. first.json at full load is
+−0.1 dB, where the first filing was −2.6. Its five breaks each fail one of the law's two cases. **No older boost case
+sees any of them: the law's two new cases are all that holds it.** The LOWs that pass both cases follow in the feed's
+refile, each with a case or a line why not:
+- each scroll given the other's share (the swap cannot tell: one scroll's own flow would);
+- the residual split in halves (`w0 = 0.5f`);
+- the compound's first turbine left on `nozzle()`;
+- `ratioK` not reset (a rebuild from two scrolls to one leaves `ratioK[1]` behind; `nozzleFlowMean(1)` leaves it
+  unread).
 
 **THE MEND, the file to read:** docs/handoffs/patches/n2-stage-law.patch, format-patch commit **3401599e** on d843aef9.
 sha256 **010529dcca4e67c78bff0e9e836df79fcbe488420b007af689000628c12cc2e6**, patch-id 66b4f8192e76. It replaces
