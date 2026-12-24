@@ -36,9 +36,9 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-overprint-foot.patch` (tests only) | `iex-air-small-2`; in the same push | `8ffb737b3e266f05b8e7bb6b308c3671af037b27b38f9cfd0ba01aacaeec9c61` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
-| `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `1886e0f53b429c1c4d369a626134097ba4e8bafee56296589abb23d8f91ffc96` |
-| `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | `iex-air-warnings`; before N2's two; not yet reviewed | `ec4404bc79caf2f3bbdd06d423c8e7640cc25fdadce30f599f3b2953aa73fcbe` |
-| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | `iex-air-warnings-2`; before N2's two, which go over it; not yet reviewed | `68580f6a0e3cb0255a4ddd06e61d5d5b4f133ef4f577da050f52a5d0429c5de9` |
+| `iex-air-warnings.patch` | the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `445292733dee870d5608f4af3256ce3f47d5a6b08c29e791873d852c1287e447` |
+| `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
+| `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
@@ -355,7 +355,7 @@ Each warning takes a line under AIR's row, and past a point each line came off t
 - **SURGING, CHOKED or OVER-SPEED stood up to 2.5 px off the map's card** at three heights each: 558 to 560 (inline-five, tractor) and 593 to 595 (hot-vee) with no warning, from 586 with four. It comes up from the card's foot there. `overprint.heights` now surges too, with none, four and all of the warnings: 7.2 s, and 9.1 s with N2's 415 in it.
 - **Broken once each:** SURGING as before, `overprint.heights` 5; and in `mismatch.spoken`: the button first, 14; a turn's texts always the first two, 2; the texts a line too high, 2; one id for all, 7.
 - **Run:** no warning, lint ok, whole default tier **1056 of 1056**, no golden moved; nightly `ui.build.overprint.near.pictures` and `shell.workspace.air`, 2 of 2, the rest not run.
-- **Reviewed:** VER-E's GO for all three ([24, 25, 26](ver-e.md)).
+- **Reviewed:** VER-E's GO for all three ([24, 25, 26](ver-e.md)). VER-E read them as `1886e0f5`, `ec4404bc` and `68580f6a`; filed again since with **the messages alone** changed (no reader hears the application yet; the fault is met in AIR's own window). The code is the same: `git patch-id --stable` before and after, `4f45aee4`, `ef05de40`, `821e1510`.
 - **Only a real reader can settle:** seven questions, below. **None can be asked today.**
 
 **With card N2's line over it** (`n2-scroll-feed-ui`, `9f8433c6`, `git am -3`) and 415, every warning at once, in all three cases: the overprint cases and every view case pass, no golden moves. The two lines for it are `iex-air-warnings-n2.patch`: without the cards' least, 4 of the 13 failures in `overprint.heights` are 415's.

@@ -1,18 +1,20 @@
-From e3293d1b9c1f3275fb3122f5ac814764ac14423e Mon Sep 17 00:00:00 2001
+From c8be8800069b54a2d2a74594bcfa3455fa8c51af Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 05:12:54 +0000
-Subject: [PATCH] AIR: the warnings on the stage are heard, and SURGING stays
- on its card
+Subject: [PATCH 3/3] AIR: the warnings on the stage have accessibility items,
+ and SURGING stays on its card
 
-A screen reader had the warnings with no room for a line (the button's value) and none of those that are drawn, so none at all
-where all have room. Each line on the stage is a text now, "Check: " and its words, in the order they stand and where they are
-drawn; the button with the rest comes after them.
+The page's accessibility items had the warnings with no room for a line (the button's value) and none of those that are drawn,
+so none at all where all have room. Each line on the stage is a text now, "Check: " and its words, in the order they stand and
+where they are drawn; the button with the rest comes after them. No system's screen reader is given these items yet
+(docs/plan/accessibility.md).
 
 SURGING, CHOKED or OVER-SPEED is the last line of the map's numbers. Where the column just had room without it, it stood up to
-2.5 px off the card, in a window 558 to 560 or 593 to 595 px high. It comes up from the card's foot there. No golden moves.
+2.5 px off the card, in AIR's own window, which the command line opens (--detach air), 558 to 560 or 593 to 595 px high with no
+warning. It comes up from the card's foot there. No golden moves.
 
-ui.air.mismatch.spoken: the texts and the button, their order, places and ids, none, one, six and turned, and that the reader is
-told. ui.build.overprint.heights also runs with the simulator's flag up; it fails on the page as it was.
+ui.air.mismatch.spoken: the texts and the button, their order, places and ids, none, one, six and turned, and that the
+accessibility revision moves. ui.build.overprint.heights also runs with the simulator's flag up; it fails on the page as it was.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
