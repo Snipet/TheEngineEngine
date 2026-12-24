@@ -740,7 +740,7 @@ module Engine
             ecu.govInt = 0.0f;
             exh.mdotSlow = 0.36f * vTotal * ecu.idleRpm / 120.0f;
             for (int i = 0; i < 5; ++i)
-                exh.tWall[i] = heat.tAmb + 120.0f * heat.warm;
+                exh.tWall[i] = (double)(heat.tAmb + 120.0f * heat.warm);
             for (int it = 0; it < 400; ++it)
                 exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f);
             for (int i = 0; i < 5; ++i)
