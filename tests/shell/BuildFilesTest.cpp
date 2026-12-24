@@ -290,6 +290,22 @@ TEST_CASE("shell: undo across an open: each build its own file, and a file writt
     REQUIRE(build.undo());               // as b.json was before that save: it holds another now
     CHECK(doc.file() == dir / "b.json");
     CHECK(doc.dirty());
+
+    // the same with another build opened between the two (VER-S): still that file's document
+    REQUIRE(doc.save(error));
+    const std::uint64_t first = build.hash();
+    REQUIRE(doc.open(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "v8.json", BuildPart::Whole, warnings, error));
+    REQUIRE(doc.open(dir / "b.json", BuildPart::Whole, warnings, error));
+    REQUIRE(heavier(21.0));
+    REQUIRE(doc.save(error));
+    REQUIRE(build.undo());
+    REQUIRE(build.undo());
+    CHECK(doc.file().filename() == "v8.json");
+    CHECK_FALSE(doc.dirty());
+    REQUIRE(build.undo());
+    CHECK(build.hash() == first);
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
 }
 
 TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")

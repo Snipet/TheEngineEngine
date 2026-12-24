@@ -287,6 +287,8 @@ namespace
         CHECK(rig.shown.document->file().string() == file);
         CHECK(build.get("spec.car.mass") == mass);
         CHECK(rig.shown.document->dirty());
+        CHECK((rig.garage != nullptr ? rig.garage->message() : rig.view->message())
+              == "This build changed while you were asked: nothing was loaded.");
 
         // asked again, of the build as it now is; the bake's own write meanwhile is nobody's edit: LOAD loads
         REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
@@ -296,6 +298,13 @@ namespace
         REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
         REQUIRE(build.hash() != hash);
         rig.shown.document->absorbBake(hash, build.hash());   // (as ServiceBake's hook tells it)
+        // and another card chosen meanwhile: the yes is to the one in the question (VER-S)
+        std::string second;
+        for (const ui::garage::BuildSummary& b : rig.library().builds())
+            if (b.part == ui::garage::Part::whole && !b.current && b.id != other)
+                second = b.id;
+        REQUIRE_FALSE(second.empty());
+        rig.choose(second);
         rig.frame()->askDialog()->answer(true);
         rig.host->tick(1);
         CHECK(rig.shown.document->file().string() == other);

@@ -331,7 +331,7 @@ namespace tee::files
 
     bool BuildFile::open(const fs::path& file, BuildPart part, std::vector<std::string>& warnings, std::string& error)
     {
-        const Paper was = here();
+        here();
         if (!build_.loadFile(file, part, warnings, error))
             return false;
         if (part == BuildPart::Whole)
@@ -339,7 +339,12 @@ namespace tee::files
             if (build_.name.empty())
                 build_.name = utf8(file.stem());
             const std::uint64_t document = build_.document();
-            papers_[document] = { file, now(), !was.file.empty() && samePath(was.file, file) ? was.line : document };
+            // (a file some document here has already, the last one or one further back: that document again)
+            std::uint64_t line = document;
+            for (const auto& [id, had] : papers_)
+                if (id != document && !had.file.empty() && samePath(had.file, file))
+                    line = had.line;
+            papers_[document] = { file, now(), line };
         }
         recent_.add(file);
         return true;
