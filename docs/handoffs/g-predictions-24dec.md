@@ -1269,3 +1269,11 @@ by-reading claim of 22:04Z): glide v4, the census's order.
 So what stood there IS the default's pack() result, to the bit. Claim held. (My probe's
 throttle line works out to 0 throughout, so this run did not pull. The coefficients
 stood unmoved anyway: nothing writes them but pack().)
+
+Read (22:06Z), the two cases (bounds at 21:56Z):
+- The rule over the 306 in the census's order: 0 of 306 break it on the mend; 28 of 306
+  on glide v4, the SAME 28 the census moved (set equal, none extra, none missing). Held.
+- The load's history: on the mend 0 loads unlike loaded alone. On glide v4 6: the four
+  after the default (dual-x, glasspack, h-pipe-dual: d[48] and d[63] backOn; stock-quiet:
+  those and d[53], d[55] packOn), "a three-pass after a chambered" (d[53], d[55] packOn)
+  and "a dual with an X after a single side" (d[48] backOn). Held as predicted.
