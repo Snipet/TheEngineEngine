@@ -433,8 +433,8 @@ on fee0336a's tree.
 
 ## The case that holds ECONOMY's price: m-economy-torque.patch (tests only, nightly)
 
-`docs/handoffs/patches/m-economy-torque.patch` (one commit, 067ca21d, over m-rate-noise; sha256 `1bf461c2cf6f718e…`;
-`tests/sim/sound/EconomyTorqueTest.cpp` only), tagged `[sound][rate][nightly]`: 2.5 min on 4 cores.
+`docs/handoffs/patches/m-economy-torque.patch` (one commit, 435b50d2, over m-rate-noise; sha256 `0068cc963ba75617…`;
+**refiled at 13:17 UTC** in place of 1bf461c2, VER's GO on the first read, 13:10), tagged `[sound][rate][nightly]`: 2.5 min on 4 cores.
 - **What it plays:** each naturally aspirated archetype's DYNO curve (`tee::predictCurve`) on the 96 kHz and the 48 kHz
   program, the tables as shipped, at its idle end, its middle and its peak of power, each within **1.5 %**. The
   bound is drawn from the table above: −1.10 and +0.72 beside it.
@@ -442,6 +442,9 @@ on fee0336a's tree.
 - **The break:** at a bound of 0.5 %, nine cells are red.
 - **The 14 boosted archetypes** (8 turbos, 5 twin turbos, the supercharged one) are named in it and left out until
   the boost machine's rate dependence is mended (N2's, ordered: `machine.fm:781`), then to join with their own bound.
+- **One hunk lent by the lead** in the host's `tests/host/PredictTest.cpp`, words only, for C to see when it
+  surfaces. Its rate case said "on each shipped build" and holds four builds on the reference's boost (default, v8,
+  v10, large-diesel). Its title now says so, and a comment points here for the archetypes. No check changed.
 - **How it gets the 48 kHz curve:** it makes it on the 48 kHz program itself, as Economy has it.
   `PredictOptions::innerRate` would keep every archetype at 96 kHz, and so does `PredictTest.cpp`'s rate case, which
   therefore compares no archetype at 48.
