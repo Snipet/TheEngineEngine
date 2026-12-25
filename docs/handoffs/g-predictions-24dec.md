@@ -1392,3 +1392,11 @@ own law, the scratch form measured at 00:05Z. Before the runs:
   four-cam V8. Predicted, loudest first: none, straight-through, three-pass, chambered at
   every one of the four points.
 - The census against ae6fbb0c: stock-quiet alone moves.
+
+Read (00:40Z), the runs under way at the pause, on the NOT-FILED three-pass
+(g-three-pass-packed-NOT-FILED.patch), predictions at 00:16Z:
+- census against the refile: only parts/exhausts/stock-quiet moves (held);
+- the 43 switches green; the rule (its chambers by their own law) 0 of 306, and on the
+  refile 1 of 306, stock-quiet with its four chambers unpacked; the load's history 0 (and
+  0 breaking the rule); the walk 0 of 300 (wallOn alone 57, printed).
+Paused: nothing further on it until the owner's question is answered.

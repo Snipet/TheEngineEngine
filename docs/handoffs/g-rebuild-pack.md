@@ -20,7 +20,9 @@
   `parameters.md`); `docs/models/exhaust.md`; the rule case held to "chambers packed by their own law".
   - I began it after the owner's word (the lead 00:08Z). Your pause (00:09Z) and your withdrawal (00:11Z) reached me
     at 00:31Z, after it was written. It is a document, not a decision.
-  - Its cases' and census's runs were under way at the pause, results not read.
+  - Its runs, which were under way at the pause, ended at 00:40Z. The census moves only `stock-quiet` against the
+    refile; the 43 switches, the rule, the load's history and the walk are green; the rule is red on the refile (stock-quiet's
+    four chambers unpacked), as predicted.
   - The figure for the model pages (test 8's insertion loss) is not measured on it.
 - Form 3: `patches/g-rebuild-ahead.patch`, WIP, rebased on the pack's earlier `4d60614d`, NOT FILED. See
   `g-rebuild-corner.md`'s state of 19:06Z and after.
