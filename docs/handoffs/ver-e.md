@@ -1,5 +1,29 @@
 # VER-E: the independent review of the editing packages' patches (22 Dec 2026)
 
+## PAUSED, 25 Dec (00:10 UTC, on the owner's word)
+
+**Verdicts given since the last round** (the sums whole in the sections and the table):
+
+| Patch | sha256 | Verdict | Section |
+|---|---|---|---|
+| `fp-cam-refused-v2`, its `ui/` | `4c8c4095…` | GO; v3 to be diffed | 30 |
+| `fp-own-keys`, `fp-preparing` | `827aa858…`, `701e2e26…` | GO | 31 |
+| `fp-text-past-v2` | `26a90c00…` | GO | 32 |
+| `fp-gears-chart` | `5b0226e4…` | GO | 33 |
+| `fp-gears-road` | `554dac96…` | GO | 34 |
+| `fp-gears-async` (v1) | `75aab08d…` | NO-GO, one MEDIUM | 35 |
+
+**Half done: `fp-gears-async-v2` `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4`. NO VERDICT.**
+- Done: READ whole against v1, no fault found; it needs `b-quality-reason-v4` (`9959adb7…`) under it and then applies as filed; built with no warning, lint ok (751); its seven `build.gears.` cases and `shell.headless.car` (the mend of v1's MEDIUM, on the real program) green, 25 s.
+- NOT done: the default tier, window, nightly, `asan`; my own pictures with no window again; my ThreadSanitizer stress on v2. My stack has C's keys as first filed (`706338cb…`), not `00839d19…`.
+- My breaks of it: ten, running as this is written; the line follows here.
+- Where it lies: only in this container (branch `vere-async2` of a scratch tree); all of it can be made again from the patches named here, in the order of sections 28, 31 to 35.
+
+**Next, when work resumes:** that full run and the verdict on v2; the refile of `fp-car-rows` (not the one filed, `09dcf6c0…`), with the page it leaves on the default build; `fp-cam-refused-v3`; INSP-1's step 8; the five `host.sim.bakes` cases, by name, after the window's bake.
+
+**FOR THE LEAD:** nothing waits on an answer. Older faults told and not mine to follow: `rotary-twin-13`'s clutch (section 33, D's).
+
+
 *Each patch applied as filed, read against [interactive-editing.md](../plan/interactive-editing.md) and the lead's rulings, built, run and broken on Linux
 (clang, the dev preset). MEASURED: run here. READ: in the code. JUDGEMENT: mine. Not run by me for any patch: macOS, Windows, a real window, a person's hand.*
 

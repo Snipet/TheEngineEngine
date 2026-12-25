@@ -1,5 +1,38 @@
 # VER-S: S1's fourth to tenth valvetrain patches, the second measurement
 
+## PAUSED, 25 Dec
+
+Written at 00:11 UTC, at the owner's word by the lead. Nothing of mine is running. All of it Linux only; the figures are in the sections below.
+
+**Verdicts given (name, first eight of the sha256, verdict)**
+
+| Patch | Sum | Verdict |
+|---|---|---|
+| `fp-load-warnings-v6` (all but `ui/`) | 08e938c1 | GO |
+| `fp-status` | d8ac50c8 | GO |
+| `fp-fault-stop` | 3daab93a | GO, its condition met by the next line |
+| `a-fault-stop-bound` | d8bd3abb | GO |
+| `fp-stop-words` | bf0f2de6 | GO |
+| `fp-draw-checked` | 987be65a | GO |
+| `fp-case-folders` | 1382431c | GO |
+| `b-quality-reason-v4` | 9959adb7 | GO |
+| `fp-followup` | 7c615d1c | GO, the round after |
+| `fp-true-stop-v2` | 2587d3b9 | GO, the round after |
+| `a-fault-stop-cases-v3` | f0349605 | GO, the round after |
+| `a-fault-stop-unread-v3` | be5c6be7 | GO, the round after |
+| `n1-remake-carry`, third form | 790a7a48 | GO WITH P's re-bake in its window |
+| `b-simulator-changed`, first form | b46637a4 | NO |
+| `b-simulator-changed`, second form, B's wip | 0149a6de | nothing against it; GO goes with the filed one if its `app/` files are the same |
+
+The verdicts up to the round of 24 December before these stand in their own sections.
+
+**Half done:** `b-simulator-changed`'s second form as filed. B says the code is unchanged (patch-id 2dcf4285ff56, not checked by me) and that its two cases have an entry of their own, `shell.app.quality`, in two shards. Left to do: compare its `app/` files with the wip's, and see that `shell.app.quality` and `shell.app.entries` run each case once. I have not run a whole tier on the second form. My trees and probes are in this container only; if it is replaced, the stack is made again from the lead's list and the probes are written again from the sections below.
+
+**What I would read next:** that filing, then the kept table's tool half when FP files it.
+
+**FOR THE LEAD**
+- Nothing blocks. One thing to give out when work resumes, if it is not given yet: after a true stop in a build with `--checks`, `get_status` still says "running" (you ruled it to C on 24 Dec); I have seen no patch for it.
+
 *22 Dec, Linux container (4 cores), dev preset. This page only is pushed; no code. MEASURED means by me, here, with my own probes
 unless a case is named; READ and JUDGEMENT are marked. The first half is the stack as refiled (e20ee31, ten patches). The second is the first filing (five), kept because its
 findings are what the refile mends.*

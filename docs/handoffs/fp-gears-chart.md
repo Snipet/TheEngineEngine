@@ -95,11 +95,11 @@ What is left, MEASURED at the end of longer drives without that settling: the en
 which is 2 % of speed; the rest is the tyres' slip and the CVT's converter. Why the engine makes less in the car than on the curve I have not looked into.
 **The spread:** six runs of the case as first filed, three side by side under load: the same speeds to 0.1 km/h each time. The nearest to the bound is now the bike, 1.5 of the 5 %. Not measured on another machine or compiler, so the case judges on Linux and reports elsewhere (the lead, 22:02).
 
-## 2b. VER-E's four: `fp-gears-async.patch`
+## 2b. The ask off the frame's thread: `fp-gears-async-v2.patch`
 
-sha256 75aab08d39c7dbc2cee9215d46dd0c1b89e7e3db87bd60aed12436b78b5aaee4, over `fp-gears-road` 554dac96. (VER-E on the chart 5b0226e4: GO; 1,500 random builds, 0 gears wrong.)
+sha256 d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4, over `fp-gears-road` 554dac96, in place of 75aab08d (VER-E: NO-GO, one MEDIUM: a picture with no window did not wait). Plain, with the five before it, over C's keys 00839d19; lint clean on that stack.
 
-- **The ask is off the frame's thread.** MEASURED, Linux: a frame (tick and draw, 1440 x 900) while the mass is dragged with CAR open, 400 frames, three runs; the median, and the worst of all three:
+- **The ask is on a thread of its own.** MEASURED, Linux, headless: a frame (tick and draw, 1440 x 900) while the mass is dragged with CAR open, 400 frames, three runs; medians, and the worst of all three:
 
 | build | no simulator asked | the ask on its own thread | the ask waited for (as the chart was filed) |
 |---|---|---|---|
@@ -108,11 +108,15 @@ sha256 75aab08d39c7dbc2cee9215d46dd0c1b89e7e3db87bd60aed12436b78b5aaee4, over `f
 | `diesel-marine-v12` | 1.5 to 1.6, 2.4 | 1.4 to 1.5, 2.6 | 13.2 to 13.6, 19.5 |
 | `v12-65` | 1.5 to 1.6, 2.7 | 1.4 to 1.5, 2.5 | 7.5, 9.0 |
 
-  The headless frame, not a window's or a GPU's. `build.gears.late` holds it by which thread asks and that `of()` returns with the answer not yet in, not by a clock. The class is run under `asan`, not `tsan`.
-- **The labels.** TOP SPEED goes under its line where the limiter's words are in its way, and drops "(LIMITER)" where the chart has no room. `build.gears.labels`: ten builds, sixteen widths from 1100, with a predicted curve that the limiter holds.
-- **A curve that runs past the limiter** is read at the limiter.
-- **The reference's car's drag and rolling** are held by `build.gears.kinds` against the numbers of its code (0.70, 6.0, 0.45 m2; 0.013, 0.0065) and its state.
-- **The breaks, each red:** `of()` waiting; the drag's last build never asked; the drag from the file; the rolling a compound's; the label over the limiter's; the last point under the limiter; no short label.
+  Mine is WITHOUT the predictor. VER-E's with it, at 60 Hz: 1.8 to 2.6 ms, 5.6 and 6.3 on two builds, the worst 9.7: that share is the predictor's workers', not the chart's. Neither is a real window, a GPU, a Mac or Windows.
+- **Between the ask and the answer** the chart shows the car before the edit: one frame at 60 Hz, two on the marine V12 (VER-E), 17 to 33 ms. Not said on the page (the lead: within a frame or two). `build.gears.redrawn` holds that the answer itself draws the page again.
+- **A picture waits.** `tee-headless`, and a window asked for `--shot`, `--screenshot`, `--detached-shot` or `--resize-sweep`, have the answer to the build as it is. `shell.headless.car` runs the real `tee-headless` three times and compares the charts: as shipped, final drive 5.5 from the launch, and set to 5.5 by a script at the moment of the shot. NOT covered: a picture taken by a script's `shot` line in a WINDOW is up to two frames behind an edit.
+- **Two programs** (a change of QUALITY): an answer of the one before is never drawn; and the service lets go of a program when the player does, CAR shown or not (`build.gears.program`).
+- **The thread's end:** `ServiceCar`'s destructor joins it after one ask at most (15 ms); it is a member of what the frame's owner keeps, gone before `main` returns, and holds a program only while it asks. READ, and run: below.
+- **`tsan`** (Linux, on the round after with C's 00839d19): `build.gears.late`, `.redrawn`, `.program`, `.labels`, `.list`, and a stress of mine (not filed): a drag with CAR open, the predictor running and an engine playing on another thread, the page left and come back to, the frame and service destroyed with an ask in flight, twelve times; then 100 services destroyed at odd moments: 592 assertions, NO REPORT. With the lock taken out of `of()`: reported.
+- **The labels:** TOP SPEED goes under its line where the limiter's words are in its way, and drops "(LIMITER)" where there is no room (`build.gears.labels`: ten builds, sixteen widths, a curve the limiter holds). A curve that runs past the limiter is read at the limiter. The reference's drag and rolling are held by `build.gears.kinds` against its code's numbers and its state.
+- **The breaks, each red:** `of()` waiting; the drag's last build never asked; the late answer not drawing the page (green at first: an edit that moves no gear is now asked too); the program before drawn; the program held; no wait at a picture (the chart's ink 0); the drag from the file; the rolling a compound's; the label over the limiter's; the last point under the limiter; no short label.
+- **The eight pictures before the owner** were made at 21:41 and 21:42 UTC, before any of this: their gears were waited for, and they stand.
 
 **The engine in the car against the predicted curve: closed by P.** On the brake at the car's own coolant (420 K), oil and charge temperatures the flat-plane makes 335.9 kW, the car 332.2, the warm hold 352.0: the car's heat, not the chart.
 
