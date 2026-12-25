@@ -76,9 +76,9 @@ On 31 of the 58 the census's last speed moved by over 10 rpm, on one by 250. **T
 
 - **The tip alone, so nudged, spreads as far:** 330 rpm on the worst build (1098 to 1428), where the patch moved it 250.
 - **Why so wide:** the last instant is one second after the pedal lifts from full, the revs still falling. (I had called it "4 s from cold": wrong.)
-- **Patched and nudged alike, the two spreads lie over each other** on all 31. Seven un-nudged patched runs fall just outside the tip's eleven, by 27 rpm at the most; by chance alone some five would.
+- **Patched and nudged alike, the two spreads lie over each other** on all 31. Seven un-nudged patched runs fall just outside the tip's eleven, by 30 rpm at the most; by chance alone some five would.
 - **A lean I looked at:** with the un-nudged runs left out, the patch's means are lower by a median of 1.4 rpm, two sigma over the 31. The core's temperature at the end does not explain it: on seven builds it differs by 0.08 K at the most, to both sides, no more than a nudge moves it on the tip. I take it as chance, and it is 1 rpm if not.
-- **For the census itself:** on a build with an intercooler its last speed is worth some 20 to 300 rpm. A hash that moves says "a bit moved", and the speed beside it says nothing of how much.
+- **For the census itself:** on a build with an intercooler its last speed is worth some 15 to 330 rpm. A hash that moves says "a bit moved", and the speed beside it says nothing of how much.
 
 | build (rpm at the last instant; * outside the tip's spread) | tip | patch | tip, 11 runs | patch, 11 runs | means, tip / patch |
 |---|---|---|---|---|---|
