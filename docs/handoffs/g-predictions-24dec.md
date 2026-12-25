@@ -1289,7 +1289,7 @@ host.sim.bakes); census 28 of 306 moved against glide v4, the 28 exactly (the sa
 as c5's sim); ref.* 2/2; [rebuild] default 4/4; the three nightly cases 3/3; junction
 nightly 2/2; fuzz 6/6; [guard] 11/11 and 4/4. All as predicted.
 
-## 25 Dec 00:01Z VER-G's GO with two more flags (00:00Z), before the run
+## 25 Dec 00:00Z VER-G's GO with two more flags (00:00Z), before the run
 
 VER-G measured on 4b3a7240: (1) the resonator's link pipe (XO_LINK, d[52], d[67]) keeps a
 packed bottle's packing when resonator 3 is typed to 1 or 2 (no pack() in their branch);
