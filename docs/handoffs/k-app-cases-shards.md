@@ -26,6 +26,11 @@ show the output to B); then, with B's step times and C's small refile, place and
 `k-app-cases-shards` if the count moves. Then the application's round's runs: its five jobs, its long run, and the
 warnings step. Task #14 (shell's 730 and core's 617 entry by entry) after `main` moves.
 
+**The nightly read during the pause (read only):** 25 Dec's scheduled run (51772993977, on 4d2587f3, the code R's)
+is red as on 24 Dec: 249 of 251, #222 and #224, the same six fuzz rows (the guard's bound, mended in the round); combo
+2620 ok + 120 ok-known; silent 145 of 251; the window's nine 9 of 9. A new CPU class on this tree, Intel Xeon 6975P-C:
+gauge 919.85 s (the x1.4 expectation 862 to 914); ui.build.reverse ratio 1.15; the job's wall 6964 s of 18000.
+
 **FOR THE LEAD:** (1) the roadster's case's one red above: B's to see before its filing (I have not told B, by the
 pause). (2) Nothing else waits on you from me.
 
