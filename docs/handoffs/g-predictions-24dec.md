@@ -1349,3 +1349,18 @@ the third-octave bands 50 Hz–20 kHz), the three-pass over the chambered at the
 - packed three-pass (the scratch: both chambers by the chambered's law, tp12).
 Prediction: the packed one stands within +3 dB(A) of the chambered at each of the four.
 If over +3, the label "(quiet)" is not true of it either, said so.
+
+Read (00:08Z), dB(A) at idle over the chambered at the same mufSize:
+| build, size | unpacked three-pass | packed three-pass (both chambers) |
+|---|---|---|
+| first 0.4 | +11.3 | +10.2 |
+| first 0.85 | +15.2 | +14.3 |
+| four-cam V8 0.4 | +14.3 | +9.3 |
+| four-cam V8 0.85 | +19.3 | +12.6 |
+(VER-G's unpacked: +9.3, +12.6, +14.2, +19.3; mine on the V8 agree, on first within 2–3
+dB, the drive and window not the same.)
+My prediction (within +3 dB(A)) MISSED: packed, the three-pass is still 9 to 14 dB(A)
+louder than the chambered. The packing takes the highs; dB(A) at idle is carried lower,
+where the three-pass's geometry rules. By reading: its chambers expand by 1 + 6 mu,
+against the chambered's 1 + 15 mu and 1 + 9 mu, and its turns lose little. So the label
+"(quiet)" is not true of the packed one either.
