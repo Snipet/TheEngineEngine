@@ -1319,3 +1319,22 @@ worked out anew each pass from a threshold on the gas's temperature (VER-G's rea
 two histories may sit either side of it with no leftover.
 Predicted on the mend (pk6): 0 steps with a held flag unlike the built one. On 4b3a7240:
 some (VER-G found 10 in 140 on its walk).
+
+## 00:05Z the three-pass's model (the lead, 00:00Z): the source, and where stock-quiet lands
+
+The source: Y. Fan and Z. Ji, "Three-pass perforated tube muffler with perforated
+bulkheads", Advances in Mechanical Engineering 8 (2016), DOI 10.1177/1687814016676767,
+read at its abstract only (as listed by DOAJ; its page refused a fetch, and the full text
+is not opened). It says a three-pass reactive muffler's attenuation is set by its
+resonances, and that sound-absorbing material in the middle chamber "may improve the
+acoustic attenuation at middle to high frequencies", while lowering it around the
+resonances. A later paper in the same journal (Huang, Ji and Li, 2018) reports the same
+trend for hybrid mufflers: broadband attenuation with the middle chamber filled. The
+abstract gives no dB to size the absorption from.
+Measured in a scratch tree only (nothing on the branch), stock-quiet on the mend with the
+three-pass's chambers packed by the chambered's own law at the part's dial (0.85),
+against its old sound (third-octave rms, worst band):
+- second chamber only: idle 6.8 dB rms (+14.2 at 20 kHz), sharpest ×3.72; pull 5.5 dB.
+- both chambers: idle 2.0 dB rms (+3.8 at 12.7 kHz), level −0.01 dB, sharpest ×1.46;
+  pull 1.8 dB rms (+4.0 at 20 kHz), level −0.39, ×1.21. Nearer than the chambered at 0.4
+  (2.8 dB rms, 315 Hz +9), with no band 9 dB off.
