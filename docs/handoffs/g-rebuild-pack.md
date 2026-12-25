@@ -11,8 +11,12 @@
     kinds, and the random walk.
   - Measured before filing: the census matches `4b3a7240` bit for bit; the 43 switches, the rule, the load's history
     and the walk (0 of 300) are green; on `4b3a7240` the new rows and 4 walk steps are red.
-  - Its whole checks were under way at the pause, results not read. It does NOT land before the owner has chosen what
-    the three-pass is: by itself it makes `stock-quiet` 10 to 24 dB brighter above 1 kHz.
+  - Its whole checks, under way at the pause, ended at 02:06Z (read 02:07Z): the whole default tier: 1052 of 1053 on
+    `ae6fbb0c`, the one red `host.sim.bakes`, as on every head since glide v4; the census's 306 bit for bit with
+    `4b3a7240`; ref 2 of 2; the rebuild cases (956 assertions), the wide (648), the nightly rebuild (953) and
+    junction (490) cases, the fuzz 6 of 6, and the core (1661) and host (1181) guards all green. It does NOT land
+    before the owner has chosen what the three-pass is: by itself it makes `stock-quiet` 10 to 24 dB brighter above
+    1 kHz.
 
 **Half done, where it lies:**
 - `patches/g-three-pass-packed-NOT-FILED.patch` (sha256 `8c2865b1…`, one commit over `ae6fbb0c`): the three-pass's

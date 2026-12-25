@@ -1400,3 +1400,9 @@ Read (00:40Z), the runs under way at the pause, on the NOT-FILED three-pass
   refile 1 of 306, stock-quiet with its four chambers unpacked; the load's history 0 (and
   0 breaking the rule); the walk 0 of 300 (wallOn alone 57, printed).
 Paused: nothing further on it until the owner's question is answered.
+
+Read (02:07Z), the refile's whole checks on ae6fbb0c, under way at the pause (no new
+prediction; the pre-filing claim was "census = 4b3a7240's bits, all else green"):
+- the whole default tier: 1052 of 1053 on ae6fbb0c, only host.sim.bakes red (held);
+- census 306 bit for bit with 4b3a7240 (held); ref 2/2; rebuild, wide, nightly rebuild and
+  junction cases, fuzz 6/6, core and host guards green (held).
