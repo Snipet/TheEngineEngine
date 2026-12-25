@@ -1,0 +1,83 @@
+#include "build/EngineRig.h"
+#include "app/host/PlayedCar.h"
+#include "app/host/HostSources.h"
+#include "views/car/CarRows.h"
+#include "views/car/Car.h"
+#include <cstdlib>
+namespace
+{
+    using namespace tee::test::build;
+    struct Run { double t100 = -1, t60 = -1, v = 0; int gear = 0, stalls = 0, refused = 0; double limiter = 0, top = 0, secs = 0; };
+    BUILD_TEST(scratchLaunch, "scratch.launch")
+    {
+        const int part = std::atoi(std::getenv("TEE_SHARD"));
+        std::FILE* csv = std::fopen((std::string(std::getenv("TEE_OUT")) + "." + std::to_string(part)).c_str(), "w");
+        std::vector<std::filesystem::path> files;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+            if (e.path().extension() == ".json") files.push_back(e.path());
+        std::sort(files.begin(), files.end());
+        PlayedEngine e(rig);
+        int k = 0;
+        for (const auto& file : files)
+        {
+            tee::Build b(rig.sim->fields());
+            std::vector<std::string> notes; std::string error;
+            if (!b.loadFile(file, tee::BuildPart::Whole, notes, error) || b.get("car.model") > 0.5) continue;
+            if (k++ % 4 != part) continue;
+            const std::string n = std::filesystem::relative(file, TEE_UI_BUILDS_DIR).generic_string();
+            Run r[2];
+            const tee::ui::PlayedCar before = rig.car.of(rig.sim, b);
+            tee::ui::PlayedCar after;
+            for (int m = 0; m < 2; ++m)
+            {
+                if (m == 0)
+                    b.set("car.model", 0);
+                else
+                {
+                    tee::ui::BuildDoc doc(b);
+                    for (const auto& [f, v] : tee::ui::car::vehicleFrom(doc, before)) doc.set(f, v);
+                    if (const char* tyre = std::getenv("TEE_TYRE")) if (b.get("car.tyre") == 2.0) b.set("car.tyre", std::atof(tyre));
+                    after = rig.car.of(rig.sim, b);
+                }
+                e.player->reset();
+                e.follow(b, n);
+                auto& c = e.player->controls();
+                const auto rd = [&](const char* p) { double v = std::nan(""); std::string x; e.player->read(p, v, x); return v; };
+                c.mode = 1; c.ignition = 1; e.run(47);
+                c.ignition = 2;
+                for (int i = 0; i < 188 * 8 && rd("tel.engine.state") != 2; ++i) e.run(1);
+                e.run(20); c.ignition = 1; e.run(188);
+                if (rd("tel.engine.state") != 2) { r[m].stalls = -1; continue; }
+                ++c.shiftUp;
+                e.run(94);
+                c.throttle = 1;
+                const double red = rd("tel.engine.redline");
+                const int top = rd("car.truck") > 0.5 || b.get("car.gearbox") == 5 ? 18 : static_cast<int>(before.overall.size());
+                int since = 0, asked = 1, wait = 0; long lim = 0, all = 0; bool was = true;
+                for (int s = 0; s < 188 * 90; ++s)
+                {
+                    e.run(1); ++since; ++all;
+                    const double v = rd("tel.car.speed") * 3.6, w = rd("tel.engine.speed");
+                    const int g = static_cast<int>(std::lround(rd("tel.car.gear")));
+                    const bool on = rd("tel.engine.state") == 2;
+                    if (was && !on) ++r[m].stalls;
+                    was = on;
+                    if (w > 0.985 * red) ++lim;
+                    r[m].top = std::max(r[m].top, v); r[m].v = v; r[m].gear = g; r[m].secs = s / 187.5;
+                    if (r[m].t60 < 0 && v >= 60) r[m].t60 = s / 187.5;
+                    if (v >= 100) { r[m].t100 = s / 187.5; break; }
+                    if (since > 60 && g != asked) { if (++wait == 188) { ++r[m].refused; } }
+                    else wait = 0;
+                    if (since > 188 && g == asked && asked < top && w > 0.95 * red) { ++c.shiftUp; ++asked; since = 0; }
+                }
+                r[m].limiter = static_cast<double>(lim) / static_cast<double>(all);
+            }
+            std::fprintf(csv, "%s|%g|%g|%g|%g|%g", n.c_str(), b.get("car.kind"), b.get("car.mass"), b.get("car.gearbox"), b.get("env.temperature"), b.get("car.autoGearing"));
+            for (const Run& x : r) std::fprintf(csv, "|%.2f|%.2f|%.1f|%d|%d|%d|%.3f", x.t60, x.t100, x.top, x.gear, x.stalls, x.refused, x.limiter);
+            std::fprintf(csv, "|%zu|%zu|%.4f|%.4f|%.4f|%.4f|%.1f|%.1f|%.4f|%.4f", before.overall.size(), after.overall.size(), before.overall.empty() ? 0 : before.overall.back() / after.overall.back(), before.radius / after.radius, before.drag, after.drag, before.roll, after.roll, before.efficiency, after.efficiency);
+            std::fprintf(csv, "\n"); std::fflush(csv);
+        }
+        std::fclose(csv);
+        return 0;
+    }
+}

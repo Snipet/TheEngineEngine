@@ -1,6 +1,16 @@
 # N3: the second hand on `h2-idle-law.patch`
 
-24 Dec, 19:45 to 23:35 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
+## PAUSED, 25 Dec (00:10 UTC, on the owner's word)
+- **Verdicts given:** H2's idle law, 86e949b1: agree. **Since then one row against it, section 3, row 1: the V12 can die when the
+  bench's dyno lets it go under its idle.** VER-F found it; I confirm it. The air conditioner's cause: `n3-air-conditioner.md`, done.
+- **Half done:** the same row on the other 27 petrol archetypes, bench, −90, −60 and −30 rpm after 3 and 20 s: 78 of 162
+  runs read, none dead. The scripts and rows lie only in this machine's scratch; section 7 says how to make them again.
+- **Next:** the rest of those 162; H2's `h2-idle-start` (meant to mend the V12, says VER-F) on my V12 grid, my holds and the race
+  cam's cold restart; then the compressor's patch on my 18 builds at four instants. None has reached me.
+- **FOR THE LEAD:** (1) does 86e949b1 wait for `h2-idle-start`? Today's code dies in the same V12 grid nearly as often (8 of 39 for
+  10), but at other distances. (2) On the bench the reference's ECU never sees a stall (section 5): is that meant?
+
+24 Dec, 19:45 to 23:55 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
 MEASURED unless marked READ, one run a row unless said.
 
 **The file:** 86e949b17bfb…, as H2 filed it at 19:42 UTC (b7c42321). **The tree:** sim 108c8099 with `s1-guard-bounds`
@@ -8,7 +18,7 @@ MEASURED unless marked READ, one run a row unless said.
 58040c4a, SimHost, engine at 96 kHz, 288 K and warm unless said. The sequence is mine, not H2's.
 
 ## 1. The verdict
-**I agree: no latch in any piston engine's row, and nothing that lives today dies, but for two rows in section 3.** The settled
+**I agree: no latch in any piston engine's row, and nothing that lives today dies, but for the three rows in section 3.** The settled
 idles do not move. There is one price a person can feel (section 4).
 
 ## 2. What holds
@@ -54,7 +64,22 @@ idles do not move. There is one price a person can feel (section 4).
 | Air conditioner on, four instants (172), stalls | 59 | 46 |
 
 ## 3. Where it is worse than today
-1. **A race cam in hard cold, restarted after a stall: `v6-35-na`.** At 253 K, after some 60 to 160 s of idle, stalled with the key
+1. **`v12-65` let go by the dyno under its idle, on the BENCH, dies.** VER-F's row; I had missed it: the V12 was not among my
+   ten builds, and I let those go in driving mode. The least speed after the release, rpm on 900, one run each:
+
+   | held for | −120 | −100 | −90 | −80 | −70 | −60 | −50 | −30 | −10 | +5 | +30 | +100 | +200 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+   | law, 3 s | 461 | **dead** | **dead** | **dead** | 229 | **dead** | 260 | 328 | 357 | 375 | 453 | 501 | 369 |
+   | law, 6 s | 485 | **dead** | **dead** | 212 | 151 | **dead** | 277 | 301 | 383 | 346 | 422 | 510 | 431 |
+   | law, 20 s | 468 | 497 | **dead** | **dead** | **dead** | 213 | 260 | 305 | 364 | 391 | 455 | 506 | 358 |
+   | today, 3 s | 618 | 571 | 604 | 637 | 560 | 502 | 494 | 408 | 249 | 361 | 331 | **dead** | **dead** |
+   | today, 6 s | 679 | 729 | 718 | 565 | 552 | 631 | 597 | **dead** | 325 | 243 | 260 | **dead** | **dead** |
+   | today, 20 s | 882 | 847 | 848 | 852 | 803 | 723 | 759 | 636 | 626 | 229 | **dead** | **dead** | **dead** |
+
+   **The law dies 10 of 39, all from 60 to 100 under; today 8 of 39, seven of them at 30 or more over.** So the law moves the hole more than
+   it opens one. **In driving mode the law dies 0 of 39,** the least 844. The single distances differ from VER-F's (dead at −50
+   and −30 after 3 s there, alive here): chance by the moment, the same band.
+2. **A race cam in hard cold, restarted after a stall: `v6-35-na`.** At 253 K, after some 60 to 160 s of idle, stalled with the key
    on, 3 s at a stand, 2 s of START: **the first crank fails 9 of 32; today 0 of 32.** It catches near 450 rpm and dies. The cause as the trace shows it:
    this idle needs the integral near 0.5; the law starts it from 0, today's stands wound at 1. One of these also stood
    after a second crank; the rest ran.
@@ -62,7 +87,7 @@ idles do not move. There is one price a person can feel (section 4).
      cam, 0 of 112: all 28 petrol archetypes, 253 K, half warm.** Stalled a few seconds after a start, six builds with the
      cam at 253 and 288 K and on their own at 253: 0 of 216 (today 1).
    - **My judgement: not a reason to hold the file.** H2 has the row, and names a cure to try (a start position by the coolant).
-2. **`bike-vtwin-45` dies of the air conditioner at one instant of four;** today none of four. H2's page says the same (1 of 14).
+3. **`bike-vtwin-45` dies of the air conditioner at one instant of four;** today none of four. H2's page says the same (1 of 14).
    The compressor's own patch is to cure these.
 
 ## 4. The price: a resting foot holds the idle up
@@ -89,3 +114,9 @@ A lug hard enough to wind the valve far open I did not reach (0.16 at the most).
 
 ## 6. What I did not run
 `tests/`, other rates than 96 kHz, 253 K on the own geometries, and a listening.
+
+## 7. To make the rows again
+SimHost at a host rate of 48 kHz, `warmEngine()`, blocks of 120 to 480. START: key on 1 s, START 2 s, on. STALL: `crank.omega` written to 5
+rad/s for 0.2 s, the key on. HOLD: `ctl.dynoSpeed`, `ctl.mode` 2, then 1 (driving) or 0 (bench). Speeds are 0.2 or 1 s means, the
+least and greatest read each block. The V12's grid: bench, 11 s of idle, the hold, 8 s read. The race cam: intake 310° at the
+seat, 270° at 1 mm, lift 15.2 mm, centre 104; exhaust 316°, 276°, 15 mm, 108.

@@ -1368,3 +1368,27 @@ against the chambered's 1 + 15 mu and 1 + 9 mu, and its turns lose little. So th
 Read (00:09Z), the random walk (bounds 00:02Z): on the mend (pk6), of 300 steps 0 with a
 held flag unlike the build's; 57 with wallOn alone apart (printed, not held). On
 4b3a7240, 4 with a held flag unlike (53 wallOn alone). Held as predicted.
+
+Read (00:15Z), the refile's runs on the mend (pk6), predictions at 00:00Z:
+- the census against 4b3a7240: 0 of 306 differ (held);
+- the 43 switches (the 34 and VER-G's rows) green; on 4b3a7240 the new rows red: resonator
+  3→1 and 3→2 on first, 3→2 on the V8 (d[52], d[67] packOn), settled sharpest 0.31–0.62
+  (held);
+- the rule 0 of 306; the load's history 0 (held).
+
+g-rebuild-pack refiled: head ae6fbb0c (three commits on fda90b36), sha256 e5238d99…df92324.
+Prediction for its whole checks, before the run: the tier all but host.sim.bakes; the
+census the same bits as 4b3a7240 (so the 28 against glide v4); ref.* 2/2; [rebuild] all
+green (default and nightly, the walk among them); junction nightly 2/2; fuzz 6/6;
+[guard] green.
+
+## 00:16Z the packed three-pass, written (the owner's "make it quiet", the lead 00:08Z)
+
+On the pack's refile (ae6fbb0c), the three-pass's two chambers packed by the chambered's
+own law, the scratch form measured at 00:05Z. Before the runs:
+- stock-quiet against its old sound: 2.0 dB rms at idle and 1.8 on a pull, as the
+  scratch (the same arithmetic).
+- The four kinds' loudness at idle, dB(A), mufSize 0.4 and 0.85, on first and the
+  four-cam V8. Predicted, loudest first: none, straight-through, three-pass, chambered at
+  every one of the four points.
+- The census against ae6fbb0c: stock-quiet alone moves.
