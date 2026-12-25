@@ -14,6 +14,11 @@ the two differ in the commit message and one build's notes only, so the trees ar
 wheel 1.82, held at 1.93); VER-F's weighing of the re-measured tip column (§14.3). The sums went to VER-F, VER-G and
 X at 03:04, before the lead's stop reached me. Nothing more goes to them.
 
+**After the pause:** the lead's 00:09, 00:12 and 01:59 reached me only at 03:05. So I ran these after the owner's 00:08
+pause: the window's two columns, the final tree's tier, the nightly fuzz, and the sums to VER-F, VER-G and X. The lead's
+03:04 takes the filing on the record as it stands. The re-measured tip column is for VER-F to weigh at the resume (the
+lead's 01:59). It is not settled by being filed.
+
 **What I would do next:** the shared-port solve (`n1-runner-tally.md` §8). The switch is `joint = customUse != 0 ||
 any modelUse[0..10] != 0` in engine.fm's port solve. Every shipped rotary is on the joint path.
 - **By file:** `sim/engine.fm` (the switch and the shared port's solve); the rotary cases in `tests/sim/core`; the
@@ -23,8 +28,8 @@ any modelUse[0..10] != 0` in engine.fm's port solve. Every shipped rotary is on 
 
 **FOR THE LEAD:** (1) The rows' tip column in the file is the window's measured one (moved up to 0.14 from 24 Dec's);
 the rule, 1.5 times it, is unchanged. Is that the right reading of "measured again before the file is final", or should
-the column stay 24 Dec's with the window's figures beside it? (2) X's cold renders were queued on c1a6a59c, whose tree
-predates the window. Should X judge f3a509ba instead, as my 03:04 sum to X asks?
+the column stay 24 Dec's with the window's figures beside it? (2) Answered by X at 03:04 (its page, 326394e3): on the
+resume its six cold renders run on f3a509ba and its 0.30 twin, and the two warm rows come after the warm seam.
 
 N1, 24 Dec. These are the lead's questions of 04:52, 04:58, 05:35, 07:06 and 08:21. **Measures first. No patch.**
 
