@@ -1,5 +1,7 @@
 # The long, quiet things a person meets and no case plays (HEAT, 24 Dec 2026; measured only, no patch)
 
+**PAUSED, 25 Dec (00:32 UTC).** HEAT's state, what is filed and what is next: the head of `heat-float-steps.md`.
+
 The lead's card of 10:36 UTC. Each of the 31 archetypes, once, for some 26 minutes, through SimHost as the application plays it: cold start at 288 K, 15 minutes of idle, a blip, 5 minutes at 100 km/h, a minute of full pedal, a stop, idle, key off 30 s, start, 2 minutes of idle.
 **Twice:** the tip as it is (0b024f94), and the stack about to land (it, with `s1-guard-bounds`, `heat-coolant` 755552d3 and `h2-idle-law` 9d4a4305). Table by build: `docs/measurements/2026-12-24-long-quiet.md`; every minute: `2026-12-24-long-quiet-minutes.csv`.
 

@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**25 Dec, 00:22 UTC (the lead, by `date -u`). STILL PAUSED. Three reports that crossed the pause, kept here for the
+resume; no ruling was made on them.**
+
+- **HEAT: the census's 4 s speed on `heat-slow-states` 45c99905 IS A COIN ON THE TIP, shown by the control asked at
+  00:02** (page `docs/handoffs/heat-float-steps.md`): the core's first temperature moved by 1 to 10 steps of a float
+  on the TIP: `parts/superchargers/supercharged-v8-62` spreads 330 rpm by itself (1098 to 1428; the patch had moved it
+  250); on all 31 the patched and the tip's spreads overlap (that instant is one second after the pedal lifts from
+  full, the revs still falling). So on a build with an intercooler the speed beside the census's hash is worth 15 to
+  330 rpm and says nothing of how much a patch did. The patch is unchanged; VER may read it as ready (its pause note,
+  `ver-paused-25dec.md`, has it half read: its three cases green, each red with the old file back). HEAT's second
+  commit (both exhausts' walls) is in its tier with a throwaway list; D's word on the list of stated patches is still
+  owed.
+- **N1: the pipes' law's final file is one commit, f44e132 (patch 864d33c5; `sim` 7ab02427), not yet pushed when it
+  wrote:** the audio's hash is equal on d4d7ee42 and 7ab02427 for a typed and a dragged render (a control differs), so
+  every sound figure and the judge's measure stand for it; the tier 1052 of 1053 (the keys), the census 0 of 311, the
+  13 rows, the re-aim case; seed 221 alone 1.93 R (its 4.13 was load); it goes plain over the window's thirteen ONCE
+  `g-solve-open-older-held-v2` is under it (P's failed hunk was the file without v2). Owed at the resume: the tip's
+  own column and the law's rows measured on the window's tree; X's six cold renders.
+- **VER: its note for the pause is on the branch as `docs/handoffs/ver-paused-25dec.md`** (placed by the lead,
+  unedited): its verdicts of the night, `heat-slow-states` and `d-car-speed` 85b4f8d0 half read, and its order for the
+  resume.
+
 **25 Dec, 00:12 UTC (the lead, by `date -u`). A CORRECTION TO THE ENTRY BELOW (00:11), made in the pause: THE OWNER's
 "Make it quiet" IS NOT YET SETTLED INTO A PATCH. Nothing else changes; nothing has landed.**
 

@@ -1,3 +1,5 @@
+wip-heat-exhaust-walls-NOT-FILED.patch: HEAT, 25 Dec, pushed for safekeeping, DO NOT TAKE: both exhausts' walls in double, over s1-guard-bounds, heat-slow-states and d-car-speed 6210875e; not built in this form. Page: docs/handoffs/heat-float-steps.md.
+
 s1-cam-rest-NOT-FILED.patch, s1-volume-clock-NOT-FILED.patch: S1, 25 Dec, half done at the owner's pause; not to be built or landed. The state of each: docs/handoffs/s1-large-size.md, its head.
 
 heat-slow-states.patch: HEAT, 25 Dec, for the tables' window, over s1-guard-bounds: three slow states that stuck in float are doubles: the nitrous bottle, the intercooler's core, the tyre's tread (`sim/boost/machine.fm`, `sim/vehicle/{tyre,vehicle,bike}.fm`; three cases in `ChargerTest.cpp`, `TyreTest.cpp`), one commit. 58 of 306 builds move, every one with an intercooler: P says whether a baked value does. The exhaust's walls are a second patch, after d-car-speed. Page: docs/handoffs/heat-float-steps.md. Not applied.

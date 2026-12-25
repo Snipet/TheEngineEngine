@@ -3,6 +3,35 @@
 *Reviewer's page: verdicts and findings, no code. Each patch is taken at the sha256 its section gives, applied with `git am`, built in both trees, run, and broken on purpose in ways its author did
 not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux container, 4 cores. No macOS, no Windows, no person's hand, nobody has listened.*
 
+## PAUSED, 25 Dec
+
+*The owner asked for a pause; written 00:18 UTC. Nothing of mine is running, nothing is half read.*
+
+**Verdicts since the last pause in the queue** (each in the table and its section):
+
+| Patch | sum | verdict |
+|---|---|---|
+| `g-junction-step` v6 | `3af20f0a` | GO |
+| `g-rebuild-glide` | `5a3935a4` | GO; its whole tier is on its page |
+| `g-leave-layout` v2 | `47450ad6` | GO |
+| `g-rebuild-pack`, first filing | `1aeb3c68` | GO WITH two more flags (section 34); refiled since, **the refile not read** |
+| `g-solve-open-older-held-v2` | `005a3ebd` | GO on the tip's ramp of 2 s |
+| `d-vehsound-level` | `954abc04` | GO |
+| `m-rate-strikes`, `m-rate-noise` | `a37e75f0`, `a4599a10` | GO |
+| `iec-second-event`, `-2` | `62429f7e`, `37940679` | GO |
+| `heat-loudness-highpass` | `dae7bd82` | GO for the sound, on the owner's word |
+
+**What I would read next, in this order:**
+
+1. `g-rebuild-pack` refiled (the branch had `e5238d99` at 00:18): the two flags, every ordered pair of resonators, the seeded walk. My 140 switches are in `probes/verg-switches-140.txt`, the probe in `verg-switches.cpp.txt`.
+2. The three-pass made quiet (the owner: "Make it quiet"), when G files it: a three-pass against a chambered and a straight-through on `first` and the four-cam V8 at sizes 0.4 and 0.85 (today's figures: section 34); the same three-pass built, rebuilt and loaded after another; only `stock-quiet` moving in the census.
+3. N1's `n1-pipes-ramp-law`, when N1 says it is filed: the older half out (red), the reading the same at several ramp lengths, the exhaust's cases in two orders.
+4. The fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+
+**FOR THE LEAD:** nothing to rule.
+
+## The verdicts
+
 | Patch | Verdict |
 |---|---|
 | `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its four gaps are held now (section 7) |
@@ -46,7 +75,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | the same, v4 `ba49a867` | **NO to its removal of two lines** (section 32): they stay, as in v3; my first GO on it withdrawn |
 | the same, v6 `3af20f0a` | **GO** (section 32) |
 | `g-rebuild-glide.patch` `9a914c8c`, `bbb6fb80` | **NO**: each red in the default tier (section 32) |
-| the same, remade, `5a3935a4` | **GO WITH** its whole tier stated on its page (section 32) |
+| the same, remade, `5a3935a4` | **GO** (section 32); its whole tier is stated on its page |
 | `g-solve-open-older-held-v2.patch` `005a3ebd` | **GO** at the ramp's 2 s; its reading still moves with the ramp's length (section 32) |
 | `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
 | `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
@@ -60,6 +89,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `m-rate-noise.patch` refiled, `a4599a10` | **GO**: tests only, the squeal's window (section 31) |
 | `d-vehsound-level.patch` `9a3bf263` | **GO**: the car's three noises held at their level (section 33) |
 | `d-vehsound-level.patch` refiled, `954abc04` | **GO**: my LOW closed (section 33) |
+| `g-rebuild-pack.patch` `1aeb3c68` | **GO WITH** two more flags (section 34); its refile not read |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -868,7 +898,32 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 
 **Refiled as `954abc04`: GO.** Six noises now, and the car's sum against its parts. MEASURED: the three new figures come out the same when I work them out (-20.91, -25.85, -16.57 dB(A)); each of the three 3 dB up is red, and so is the car's sum without its wind, or without its squeal; the sound group's default cases 32 of 32. The whole tier is the author's, stated (1056 of 1057).
 
-## 34. Not shown
+## 34. A build is the one its file says: the flags a rebuild leaves
+
+**`g-rebuild-pack` `1aeb3c68`, over `g-rebuild-glide` `5a3935a4`: GO WITH two more flags.** MEASURED, Linux, unless marked. Its four cases are green on it (34 switches, 306 builds, the loads) and all four red without its mend (5 switches' flags, 28 builds, 6 loads).
+
+**The same fault stays in two places its switches do not reach.** A size typed at 3 s on an idling engine, against the same build made from the start:
+
+| | what stays | heard |
+|---|---|---|
+| a packed bottle typed to a quarter-wave or a Helmholtz | the bottle's packing, on the pipe after the resonator | the octaves from 2 to 16 kHz 3.4 to 8.8 dB down on `first`, 4.5 to 9.7 on the four-cam V8 |
+| a resonator added behind a crossover that sits after the main pipes | the scattering, on the pipe after the crossover | hardly: within 0.6 dB an octave |
+
+- **A scratch mend of both** (`probes/verg-two-flags.diff.txt`): the six switches I tried have the built one's flags, the sound within 0.6 dB an octave, and the patch's four cases stay green.
+- **140 random switches** over twelve fields on three builds: 10 differ on the patch, 4 with the scratch mend. Those four are the walls' flag on two stepped primaries. READ: a threshold on a loss of 0.005 dB, worked out anew as the gas's temperature moves; not a leftover.
+
+**The three-pass is called "(quiet)" and is not,** as the model stands with this patch. Idle, dB(A) over the chambered muffler at the same size:
+
+| | none | straight-through | three-pass |
+|---|---|---|---|
+| `first`, size 0.4 | +16.9 | +12.8 | +9.3 |
+| `first`, size 0.85 | +24.8 | +20.4 | +12.6 |
+| four-cam V8, size 0.4 | +19.6 | +13.8 | +14.2 |
+| four-cam V8, size 0.85 | +30.5 | +22.8 | +19.3 |
+
+The owner's answer, by the lead: "Make it quiet." G writes it.
+
+## 35. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

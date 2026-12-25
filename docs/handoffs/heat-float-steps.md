@@ -1,5 +1,25 @@
 # Slow states that stuck in `float` (HEAT, 24 Dec 2026, from 20:55 UTC; the lead's card, on VER's sweep)
 
+## PAUSED, 25 Dec (00:32 UTC)
+
+**Filed:**
+- `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken. Waits for VER, and VER-F for the boost's two.
+- From before: `heat-coolant.patch` 755552d3, `heat-diesel-noise.patch` 6cb1631d (both wait for their window); `heat-loudness-highpass.patch` 35158fcd (waits for the owner's word).
+
+**Half done:** `patches/wip-heat-exhaust-walls-NOT-FILED.patch` 0cb3f76d…: both exhausts' walls, over `s1-guard-bounds`, `heat-slow-states` and D's refiled `d-car-speed` 6210875e, with its entry in D's list and `refexhaust.fm`'s head as G asked. **In this exact form it has not been built.** The same `sim/` over D's earlier 85b4f8d0, with a throwaway list, was built without a warning; its tier was still running at 00:32 (its line follows here).
+
+**Next, in order:**
+1. Build that form; the whole tier, nightly fuzz, guard, the census; file it. Sum to G (both hunks, and the port's-books case), VER, P (does a baked value move: the values bake waits on this).
+2. H2's and D's patches with everything: my stop, restart and cold-idle script is ready for any new sum.
+3. The stopped engine: only if ruled.
+
+**G's question, which cases compare `refexhaust.fm` with `sim/ref` itself:** none. It is included by `harness.fm` alone, and only the builder is held against it.
+
+**D's reckoning, for the tread:** stuck 12 K warm, a sport, semi-slick or slick tyre, or a bike's, kept 2 to 6 % of grip it had not earned after a stop; a street, economy or truck tyre nothing.
+
+**FOR THE LEAD:** a cold start's idle takes longer to settle with `heat-coolant` (2.1 to 5.4 minutes on the petrol engines, 7.6 to 7.8 on the diesels). It is in the owner's table as its price; is it still wanted so?
+
+
 VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own step does not move. This page: the mend, its cases, what it moves, what is left, and a proposal on a stopped engine.
 
 **Two commits, because one can land and one must wait:**
@@ -7,7 +27,7 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 | commit | what | state |
 |---|---|---|
 | 1 | the nitrous bottle, the intercooler's core, the tyre's tread | **FILED:** `patches/heat-slow-states.patch`, sha256 45c99905a909838e05543c0b7e9b62b1894dbbbb452d55d92c5f7d55a46309c3 |
-| 2 | the exhaust pipes' walls, both exhausts | made, not filed: goes over `d-car-speed.patch`, whose way of making the nulls' reference it needs as a list |
+| 2 | the exhaust pipes' walls, both exhausts | made, NOT FILED: `patches/wip-heat-exhaust-walls-NOT-FILED.patch`, over D's `d-car-speed.patch` and its list |
 
 ## The mend: a `double`, each time
 
@@ -51,7 +71,7 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 - **`exhaust.engine-1`**: the new exhaust laid out as the reference is the older one's sound to the bit. The new walls alone break it. Both together: identical again.
 - **`exhaust.harness`**: the builder against `refexhaust.fm`, the tests' copy of the reference's exhaust. With commit 2: 28 of 29 cases; five readings at -48 to -60 dB for a bound of -60. With the same three lines in a scratch copy of `refexhaust.fm`: **identical in all 26**. That copy was put back and is in no commit.
-- The nulls of the older exhaust against `sim/ref`: not run yet with commit 2.
+- **The nulls of the older exhaust against the reference** (the ten `ref.null` entries of the tier): all pass with commit 2 against the mended copy. Against `sim/ref` as it is: not run.
 - **What `refexhaust.fm` is: ours, so it is edited, with the reason in its head.** It is "a test's copy, card G" of a part of the original's `engine.fm`, in no `SEED.tsv`, and it already differs on purpose (the carved ducts, `settle()`, the parts left out). G's word is wanted on that too.
 - **`sim/ref` is not touched:** its change is `tests/sim/ref-exhaust-walls.patch`, applied to D's copy in the build tree.
 
@@ -69,6 +89,50 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 All four states together: **111 of 306** builds in the census: the 83 on the new exhaust and 28 more with an intercooler. **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
 
 **The tables, for P:** a bake settles the walls and the core by the heat's own large steps (`heatSettle`, 3 s a step), which never stuck. So I expect little from this; not measured.
+
+### Is the speed's change the patch, or a coin? A coin (25 Dec, 00:03 to 00:21 UTC, the lead's question)
+
+On 31 of the 58 the census's last speed moved by over 10 rpm, on one by 250. **The control:** the census's own script on the tip, the core's first temperature moved by 1 to 10 steps of a float (3e-5 K each), which is nothing physical.
+
+- **The tip alone, so nudged, spreads as far:** 330 rpm on the worst build (1098 to 1428), where the patch moved it 250.
+- **Why so wide:** the last instant is one second after the pedal lifts from full, the revs still falling. (I had called it "4 s from cold": wrong.)
+- **Patched and nudged alike, the two spreads lie over each other** on all 31. Seven un-nudged patched runs fall just outside the tip's eleven, by 30 rpm at the most; by chance alone some five would.
+- **A lean I looked at:** with the un-nudged runs left out, the patch's means are lower by a median of 1.4 rpm, two sigma over the 31. The core's temperature at the end does not explain it: on seven builds it differs by 0.08 K at the most, to both sides, no more than a nudge moves it on the tip. I take it as chance, and it is 1 rpm if not.
+- **For the census itself:** on a build with an intercooler its last speed is worth some 15 to 330 rpm. A hash that moves says "a bit moved", and the speed beside it says nothing of how much.
+
+| build (rpm at the last instant; * outside the tip's spread) | tip | patch | tip, 11 runs | patch, 11 runs | means, tip / patch |
+|---|---|---|---|---|---|
+| parts/superchargers/supercharged-v8-62 | 1418 | 1168 | 1098 to 1428 | 1142 to 1373 | 1300 / 1263 |
+| parts/turbos/rotary-twin-13 | 1020 | 887 * | 914 to 1020 | 860 to 989 | 956 / 928 |
+| parts/turbos/tractor-15-inline-six | 864 | 947 | 851 to 951 | 858 to 967 | 889 / 926 |
+| parts/turbos/flat-plane-v8-39-twin-turbo | 940 | 858 * | 865 to 962 | 854 to 967 | 926 / 908 |
+| combo/findings/x026-single-small-pipe | 4408 | 4489 | 4408 to 4501 | 4406 to 4504 | 4454 / 4464 |
+| parts/turbos/inline-five-turbo-rally | 866 | 945 | 851 to 993 | 846 to 983 | 936 / 932 |
+| parts/turbos/diesel-20-common-rail | 928 | 853 * | 860 to 961 | 851 to 960 | 935 / 896 |
+| boost/turbo-four | 2366 | 2437 | 2366 to 2445 | 2367 to 2440 | 2397 / 2403 |
+| parts/turbos/twin-turbo-hot-vee-v8-40 | 960 | 892 | 862 to 961 | 878 to 961 | 933 / 920 |
+| parts/engines/straight-six-twin-turbo-30 | 3884 | 3825 | 3762 to 3893 | 3786 to 3881 | 3849 / 3843 |
+| parts/engines/boxer-four-turbo-unequal | 3636 | 3589 | 3584 to 3636 | 3589 to 3634 | 3620 / 3617 |
+| boost/roots-v8 | 845 | 890 | 840 to 943 | 832 to 983 | 896 / 902 |
+| archetypes/flat-plane-v8-39-twin-turbo | 4660 | 4618 * | 4648 to 4665 | 4617 to 4663 | 4660 / 4645 |
+| parts/turbos/v6-35-twin-turbo-pickup | 859 | 896 | 856 to 961 | 850 to 964 | 907 / 914 |
+| parts/turbos/three-cylinder-10-turbo | 906 | 870 | 851 to 962 | 848 to 1026 | 914 / 910 |
+| archetypes/boxer-four-turbo-unequal | 4078 | 4042 * | 4053 to 4103 | 3977 to 4103 | 4081 / 4073 |
+| parts/turbos/boxer-four-turbo-unequal | 935 | 971 | 850 to 995 | 905 to 983 | 931 / 942 |
+| boost/twin-turbo-v8 | 947 | 918 | 852 to 949 | 842 to 936 | 924 / 888 |
+| parts/engines/twin-turbo-hot-vee-v8-40 | 4025 | 4053 | 3952 to 4054 | 3958 to 4055 | 4026 / 4036 |
+| archetypes/diesel-20-common-rail | 2280 | 2259 | 2257 to 2286 | 2259 to 2287 | 2273 / 2273 |
+| parts/turbos/kei-660-triple-turbo | 958 | 937 * | 958 to 1064 | 917 to 1052 | 1015 / 999 |
+| archetypes/tractor-15-inline-six | 783 | 763 | 762 to 785 | 763 to 788 | 773 / 775 |
+| archetypes/v6-35-twin-turbo-pickup | 3386 | 3366 | 3323 to 3386 | 3322 to 3376 | 3340 / 3341 |
+| archetypes/straight-six-twin-turbo-30 | 4257 | 4274 | 4257 to 4288 | 4211 to 4286 | 4274 / 4267 |
+| parts/turbos/straight-six-twin-turbo-30 | 931 | 948 | 870 to 975 | 855 to 967 | 933 / 908 |
+| archetypes/kei-660-triple-turbo | 4007 | 3990 * | 3991 to 4010 | 3990 to 4012 | 4002 / 4001 |
+| combo/findings/x022-supercharger-itb-small-charge | 859 | 874 | 853 to 894 | 867 to 897 | 869 / 877 |
+| parts/engines/diesel-20-common-rail | 2089 | 2075 | 2059 to 2097 | 2059 to 2095 | 2082 / 2078 |
+| parts/engines/supercharged-v8-62 | 2669 | 2681 | 2667 to 2682 | 2660 to 2681 | 2674 / 2671 |
+| combo/findings/x026-redline | 2062 | 2074 | 2044 to 2093 | 2044 to 2085 | 2073 / 2063 |
+| parts/engines/pickup-diesel-67-inline-six | 1677 | 1667 | 1662 to 1688 | 1663 to 1687 | 1675 / 1673 |
 
 ## Left, on purpose
 

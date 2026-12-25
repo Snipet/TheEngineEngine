@@ -1,5 +1,7 @@
 # HEAT: the coolant under load
 
+**PAUSED, 25 Dec (00:32 UTC).** HEAT's state, what is filed and what is next: the head of `heat-float-steps.md`.
+
 The card: `sim/core/heat.fm`'s coolant runs to its 420 K clamp at full load. Tree: sim 108c8099, host 5ee0c2b2, content
 58040c4a, unmodified. Asked by the lead, 24 Dec.
 
