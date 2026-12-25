@@ -1288,3 +1288,83 @@ Read (23:28Z), g-rebuild-pack's whole checks on 4b3a7240: tier 1052 of 1053 (onl
 host.sim.bakes); census 28 of 306 moved against glide v4, the 28 exactly (the same bits
 as c5's sim); ref.* 2/2; [rebuild] default 4/4; the three nightly cases 3/3; junction
 nightly 2/2; fuzz 6/6; [guard] 11/11 and 4/4. All as predicted.
+
+## 25 Dec 00:00Z VER-G's GO with two more flags (00:00Z), before the run
+
+VER-G measured on 4b3a7240: (1) the resonator's link pipe (XO_LINK, d[52], d[67]) keeps a
+packed bottle's packing when resonator 3 is typed to 1 or 2 (no pack() in their branch);
+(2) the pipe after a crossover (XO_POST, d[49], d[64]), the muffler's inlet with crossAt 1,
+keeps backOn/bComp when a resonator is added after it (my reset looks at XO_MAIN alone).
+The mend (VER-G's scratch form): lk->pack(700, 0, 4000, 0) after lk->extra in the
+branches for 1 and 2, and the inlet-aware reset done for slot(s, XO_POST) as for XO_MAIN.
+Case rows: resonator 3↔1, 3↔2, 1↔2, and crossAt 1 with a resonator added, on first and
+on the four-cam V8 (VER-G's).
+Predictions: the new rows red on 4b3a7240, green mended; the 34 + the new rows green; the
+rule and load cases green; the census the same bits as 4b3a7240 (no shipped build has
+packed-bottle history on a link or a stale post pipe at rest) — said with less
+confidence, since the 28 surprised me once.
+
+## 00:02Z the refile's random walk (the lead, 00:00Z), bounds before its run
+
+The case (nightly): on each of first, the four-cam V8 and the economy four, a running
+engine walked 100 steps (seeded std::mt19937, 2412). Each step sets one field, both
+sides, to a value drawn from its list:
+- mufKind 0–3; resonator 0–3; converter 0–2; crossKind 0–2; crossAt 0–1; bypass 0–3;
+- primStepAt {0, 0.3, 0.5}; flapKind 0–1; mufSize {−1, 0.3, 0.8};
+- crossD {0, 0.05}; mainD {0, 0.06}; tailD {0, 0.055}.
+Each step plays 0.25 s; a second player then builds the same values from the start
+(key, 1 s).
+Held exactly: every used pipe's dUse, packOn, backOn. wallOn printed, NOT held: it is
+worked out anew each pass from a threshold on the gas's temperature (VER-G's reading), so
+two histories may sit either side of it with no leftover.
+Predicted on the mend (pk6): 0 steps with a held flag unlike the built one. On 4b3a7240:
+some (VER-G found 10 in 140 on its walk).
+
+## 00:05Z the three-pass's model (the lead, 00:00Z): the source, and where stock-quiet lands
+
+The source: Y. Fan and Z. Ji, "Three-pass perforated tube muffler with perforated
+bulkheads", Advances in Mechanical Engineering 8 (2016), DOI 10.1177/1687814016676767,
+read at its abstract only (as listed by DOAJ; its page refused a fetch, and the full text
+is not opened). It says a three-pass reactive muffler's attenuation is set by its
+resonances, and that sound-absorbing material in the middle chamber "may improve the
+acoustic attenuation at middle to high frequencies", while lowering it around the
+resonances. A later paper in the same journal (Huang, Ji and Li, 2018) reports the same
+trend for hybrid mufflers: broadband attenuation with the middle chamber filled. The
+abstract gives no dB to size the absorption from.
+Measured in a scratch tree only (nothing on the branch), stock-quiet on the mend with the
+three-pass's chambers packed by the chambered's own law at the part's dial (0.85),
+against its old sound (third-octave rms, worst band):
+- second chamber only: idle 6.8 dB rms (+14.2 at 20 kHz), sharpest ×3.72; pull 5.5 dB.
+- both chambers: idle 2.0 dB rms (+3.8 at 12.7 kHz), level −0.01 dB, sharpest ×1.46;
+  pull 1.8 dB rms (+4.0 at 20 kHz), level −0.39, ×1.21. Nearer than the chambered at 0.4
+  (2.8 dB rms, 315 Hz +9), with no band 9 dB off.
+
+## 00:06Z the packed three-pass's loudness (the lead, 00:05Z), before the run
+
+dB(A) at idle (the census's load and drive, its second 1 s of idle; A-weighting applied to
+the third-octave bands 50 Hz–20 kHz), the three-pass over the chambered at the same size
+(exhaust.mufSize 0.4 and 0.85, both sides), on first and the four-cam V8:
+- unpacked three-pass (the mend, pk6), as a check of VER-G's +9.3, +12.6, +14.2, +19.3
+  (read on its head; mine may differ in drive and window);
+- packed three-pass (the scratch: both chambers by the chambered's law, tp12).
+Prediction: the packed one stands within +3 dB(A) of the chambered at each of the four.
+If over +3, the label "(quiet)" is not true of it either, said so.
+
+Read (00:08Z), dB(A) at idle over the chambered at the same mufSize:
+| build, size | unpacked three-pass | packed three-pass (both chambers) |
+|---|---|---|
+| first 0.4 | +11.3 | +10.2 |
+| first 0.85 | +15.2 | +14.3 |
+| four-cam V8 0.4 | +14.3 | +9.3 |
+| four-cam V8 0.85 | +19.3 | +12.6 |
+(VER-G's unpacked: +9.3, +12.6, +14.2, +19.3; mine on the V8 agree, on first within 2–3
+dB, the drive and window not the same.)
+My prediction (within +3 dB(A)) MISSED: packed, the three-pass is still 9 to 14 dB(A)
+louder than the chambered. The packing takes the highs; dB(A) at idle is carried lower,
+where the three-pass's geometry rules. By reading: its chambers expand by 1 + 6 mu,
+against the chambered's 1 + 15 mu and 1 + 9 mu, and its turns lose little. So the label
+"(quiet)" is not true of the packed one either.
+
+Read (00:09Z), the random walk (bounds 00:02Z): on the mend (pk6), of 300 steps 0 with a
+held flag unlike the build's; 57 with wallOn alone apart (printed, not held). On
+4b3a7240, 4 with a held flag unlike (53 wallOn alone). Held as predicted.
