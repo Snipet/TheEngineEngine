@@ -1288,3 +1288,18 @@ Read (23:28Z), g-rebuild-pack's whole checks on 4b3a7240: tier 1052 of 1053 (onl
 host.sim.bakes); census 28 of 306 moved against glide v4, the 28 exactly (the same bits
 as c5's sim); ref.* 2/2; [rebuild] default 4/4; the three nightly cases 3/3; junction
 nightly 2/2; fuzz 6/6; [guard] 11/11 and 4/4. All as predicted.
+
+## 25 Dec 00:01Z VER-G's GO with two more flags (00:00Z), before the run
+
+VER-G measured on 4b3a7240: (1) the resonator's link pipe (XO_LINK, d[52], d[67]) keeps a
+packed bottle's packing when resonator 3 is typed to 1 or 2 (no pack() in their branch);
+(2) the pipe after a crossover (XO_POST, d[49], d[64]), the muffler's inlet with crossAt 1,
+keeps backOn/bComp when a resonator is added after it (my reset looks at XO_MAIN alone).
+The mend (VER-G's scratch form): lk->pack(700, 0, 4000, 0) after lk->extra in the
+branches for 1 and 2, and the inlet-aware reset done for slot(s, XO_POST) as for XO_MAIN.
+Case rows: resonator 3↔1, 3↔2, 1↔2, and crossAt 1 with a resonator added, on first and
+on the four-cam V8 (VER-G's).
+Predictions: the new rows red on 4b3a7240, green mended; the 34 + the new rows green; the
+rule and load cases green; the census the same bits as 4b3a7240 (no shipped build has
+packed-bottle history on a link or a stale post pipe at rest) — said with less
+confidence, since the 28 surprised me once.
