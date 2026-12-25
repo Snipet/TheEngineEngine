@@ -1375,3 +1375,9 @@ Read (00:15Z), the refile's runs on the mend (pk6), predictions at 00:00Z:
   3→1 and 3→2 on first, 3→2 on the V8 (d[52], d[67] packOn), settled sharpest 0.31–0.62
   (held);
 - the rule 0 of 306; the load's history 0 (held).
+
+g-rebuild-pack refiled: head ae6fbb0c (three commits on fda90b36), sha256 e5238d99…df92324.
+Prediction for its whole checks, before the run: the tier all but host.sim.bakes; the
+census the same bits as 4b3a7240 (so the 28 against glide v4); ref.* 2/2; [rebuild] all
+green (default and nightly, the walk among them); junction nightly 2/2; fuzz 6/6;
+[guard] green.
