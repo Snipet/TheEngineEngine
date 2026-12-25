@@ -1,5 +1,25 @@
 # Slow states that stuck in `float` (HEAT, 24 Dec 2026, from 20:55 UTC; the lead's card, on VER's sweep)
 
+## PAUSED, 25 Dec (00:32 UTC)
+
+**Filed:**
+- `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken. Waits for VER, and VER-F for the boost's two.
+- From before: `heat-coolant.patch` 755552d3, `heat-diesel-noise.patch` 6cb1631d (both wait for their window); `heat-loudness-highpass.patch` 35158fcd (waits for the owner's word).
+
+**Half done:** `patches/wip-heat-exhaust-walls-NOT-FILED.patch` 0cb3f76d…: both exhausts' walls, over `s1-guard-bounds`, `heat-slow-states` and D's refiled `d-car-speed` 6210875e, with its entry in D's list and `refexhaust.fm`'s head as G asked. **In this exact form it has not been built.** The same `sim/` over D's earlier 85b4f8d0, with a throwaway list, was built without a warning; its tier was still running at 00:32 (its line follows here).
+
+**Next, in order:**
+1. Build that form; the whole tier, nightly fuzz, guard, the census; file it. Sum to G (both hunks, and the port's-books case), VER, P (does a baked value move: the values bake waits on this).
+2. H2's and D's patches with everything: my stop, restart and cold-idle script is ready for any new sum.
+3. The stopped engine: only if ruled.
+
+**G's question, which cases compare `refexhaust.fm` with `sim/ref` itself:** none. It is included by `harness.fm` alone, and only the builder is held against it.
+
+**D's reckoning, for the tread:** stuck 12 K warm, a sport, semi-slick or slick tyre, or a bike's, kept 2 to 6 % of grip it had not earned after a stop; a street, economy or truck tyre nothing.
+
+**FOR THE LEAD:** a cold start's idle takes longer to settle with `heat-coolant` (2.1 to 5.4 minutes on the petrol engines, 7.6 to 7.8 on the diesels). It is in the owner's table as its price; is it still wanted so?
+
+
 VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own step does not move. This page: the mend, its cases, what it moves, what is left, and a proposal on a stopped engine.
 
 **Two commits, because one can land and one must wait:**
@@ -7,7 +27,7 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 | commit | what | state |
 |---|---|---|
 | 1 | the nitrous bottle, the intercooler's core, the tyre's tread | **FILED:** `patches/heat-slow-states.patch`, sha256 45c99905a909838e05543c0b7e9b62b1894dbbbb452d55d92c5f7d55a46309c3 |
-| 2 | the exhaust pipes' walls, both exhausts | made, not filed: goes over `d-car-speed.patch`, whose way of making the nulls' reference it needs as a list |
+| 2 | the exhaust pipes' walls, both exhausts | made, NOT FILED: `patches/wip-heat-exhaust-walls-NOT-FILED.patch`, over D's `d-car-speed.patch` and its list |
 
 ## The mend: a `double`, each time
 
@@ -51,7 +71,7 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 - **`exhaust.engine-1`**: the new exhaust laid out as the reference is the older one's sound to the bit. The new walls alone break it. Both together: identical again.
 - **`exhaust.harness`**: the builder against `refexhaust.fm`, the tests' copy of the reference's exhaust. With commit 2: 28 of 29 cases; five readings at -48 to -60 dB for a bound of -60. With the same three lines in a scratch copy of `refexhaust.fm`: **identical in all 26**. That copy was put back and is in no commit.
-- The nulls of the older exhaust against `sim/ref`: not run yet with commit 2.
+- **The nulls of the older exhaust against the reference** (the ten `ref.null` entries of the tier): all pass with commit 2 against the mended copy. Against `sim/ref` as it is: not run.
 - **What `refexhaust.fm` is: ours, so it is edited, with the reason in its head.** It is "a test's copy, card G" of a part of the original's `engine.fm`, in no `SEED.tsv`, and it already differs on purpose (the carved ducts, `settle()`, the parts left out). G's word is wanted on that too.
 - **`sim/ref` is not touched:** its change is `tests/sim/ref-exhaust-walls.patch`, applied to D's copy in the build tree.
 

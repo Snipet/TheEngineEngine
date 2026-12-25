@@ -1,0 +1,339 @@
+From d9d0810e85ca1752aa642ce5181dfc866a134a39 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 22:59:35 +0000
+Subject: [PATCH] The exhaust pipes' walls in double, both exhausts
+
+The walls stepped by less than half a float's step stood still from some ten minutes of idle on, up to 33 K short, and
+the gas in the tail 43 to 59 cents flat (five builds). Both exhausts at once: the builder laid out as the reference is
+the older one's sound to the bit, and stays so. The case: a wall set 5 K under its rest closes on it at the control's
+step as at a tenth of a second.
+
+Not to land before the nulls against the reference have their stated copy of it (card D's way).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ sim/engine.fm                     |  2 +-
+ sim/exhaust/exhaust.fm            | 12 ++++----
+ sim/exhaust/heat2.fm              |  9 +++---
+ tests/sim/exhaust/ExhaustTest.cpp | 50 +++++++++++++++++++++++++++++++
+ tests/sim/exhaust/Rig.h           | 10 +++++++
+ tests/sim/exhaust/refexhaust.fm   | 17 ++++++-----
+ tests/sim/ref-exhaust-walls.patch | 47 +++++++++++++++++++++++++++++
+ tests/support/Ref.h               |  1 +
+ 8 files changed, 130 insertions(+), 18 deletions(-)
+ create mode 100644 tests/sim/ref-exhaust-walls.patch
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index db10c13d..45907966 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -738,7 +738,7 @@ module Engine
+             ecu.govInt = 0.0f;
+             exh.mdotSlow = 0.36f * vTotal * ecu.idleRpm / 120.0f;
+             for (int i = 0; i < 5; ++i)
+-                exh.tWall[i] = heat.tAmb + 120.0f * heat.warm;
++                exh.tWall[i] = (double)(heat.tAmb + 120.0f * heat.warm);
+             for (int it = 0; it < 400; ++it)
+                 exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f);
+             for (int i = 0; i < 5; ++i)
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index e8578ce0..09d787e7 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -105,7 +105,7 @@ module Exhaust
+     float kInM;         // the loss coefficients the noise goes by: the muffler's inlet, its outlet
+     float kOutM;
+     float tGas[5];
+-    float tWall[5];
++    double tWall[5];    // (double: heat2.fm's tWall says why)
+     float tUse[5];
+     float mdotSlow;     // the exhaust's mass flow over half a second
+     float kUse;
+@@ -497,14 +497,14 @@ module Exhaust
+             const float mb = fmaxf(m / br[i], 2.0e-5f);
+             const float ntu = 0.01352f * enh[i] * len[i] * expf(-0.2f * logf(mb) - 0.8f * logf(dia[i]));
+             const float e = expf(-ntu);
+-            const float tw = tWall[i];
++            const float tw = (float)tWall[i];
+             tGas[i] = tw + (t - tw) * (1.0f - e) / ntu;
+             t = tw + (t - tw) * e;
+             const float sOut = 3.14159265f * dia[i] * len[i] * shellK[i];
+             const float gIn = ntu * mb * 1150.0f;
+             const float gOut = (20.0f + 4.0f * vAir + 4.536e-8f * (tw * tw + heat->tAmb * heat->tAmb) * (tw + heat->tAmb)) * sOut;
+             const float tEq = (gIn * tGas[i] + gOut * heat->tAmb) / (gIn + gOut);
+-            tWall[i] = tw + (tEq - tw) * fminf(dt * (gIn + gOut) / (hCap[i] * sOut), 1.0f);
++            tWall[i] += (double)((tEq - tw) * fminf(dt * (gIn + gOut) / (hCap[i] * sOut), 1.0f));
+         }
+     }
+ 
+@@ -1840,7 +1840,7 @@ module Exhaust
+         t->pairs = nPair;
+         t->openEnds = nEnd;
+         t->headerThermocouple = bead(tcNow + (t->headerTemperature - exitTemperature()),
+-                                     model != 0 ? b.heat.tWall[XH_PRIM] : tWall[0]);
++                                     model != 0 ? (float)b.heat.tWall[XH_PRIM] : (float)tWall[0]);
+         t->portCoolantHeat = qCool;
+         t->portWallTemperature = tWallPort;
+         t->portExitTemperature = exitTemperature();
+@@ -1861,14 +1861,14 @@ module Exhaust
+             if (model != 0)
+             {
+                 t->gasTemperature[i] = b.heat.on[i] != 0 ? b.heat.tGas[i] : 0.0f;
+-                t->wallTemperature[i] = b.heat.on[i] != 0 ? b.heat.tWall[i] : 0.0f;
++                t->wallTemperature[i] = b.heat.on[i] != 0 ? (float)b.heat.tWall[i] : 0.0f;
+                 t->mach[i] = b.mach[i];
+             }
+             else
+             {
+                 const int r = secOfRef[i];
+                 t->gasTemperature[i] = r >= 0 ? tGas[r] : 0.0f;
+-                t->wallTemperature[i] = r >= 0 ? tWall[r] : 0.0f;
++                t->wallTemperature[i] = r >= 0 ? (float)tWall[r] : 0.0f;
+                 t->mach[i] = 0.0f;
+             }
+         }
+diff --git a/sim/exhaust/heat2.fm b/sim/exhaust/heat2.fm
+index fe9a60d7..94c4d6f2 100644
+--- a/sim/exhaust/heat2.fm
++++ b/sim/exhaust/heat2.fm
+@@ -37,7 +37,8 @@ module XHeat
+     float shellK[XH_SECT];  // the outside's area over the inside's
+     float heat[XH_SECT];    // J / (m^2 K) of the outside: the wall's steel
+     float tGas[XH_SECT];    // K
+-    float tWall[XH_SECT];
++    double tWall[XH_SECT];  // (double: a float at 380 K moves by 3.1e-5 K or not at all; a wall nearing its rest asks
++                            // less than half of that each 16 samples: it stood still up to 33 K short, minutes in)
+     float tUse[XH_SECT];    // what the pipes are set to
+ 
+     // A section's kind: its enhancement, shell and steel, the reference's (headers 1.5, 1, 9000; collectors 1.2, 1,
+@@ -69,14 +70,14 @@ module XHeat
+             const float mb = fmaxf(m / br[i], 2.0e-5f);
+             const float ntu = 0.01352f * enh[i] * len[i] * expf(-0.2f * logf(mb) - 0.8f * logf(dia[i]));
+             const float e = expf(-ntu);
+-            const float tw = tWall[i];
++            const float tw = (float)tWall[i];
+             tGas[i] = tw + (t - tw) * (1.0f - e) / ntu;
+             t = tw + (t - tw) * e;
+             const float sOut = 3.14159265f * dia[i] * len[i] * shellK[i];
+             const float gIn = ntu * mb * 1150.0f;
+             const float gOut = (20.0f + 4.0f * vAir + 4.536e-8f * (tw * tw + tAmb * tAmb) * (tw + tAmb)) * sOut;
+             const float tEq = (gIn * tGas[i] + gOut * tAmb) / (gIn + gOut);
+-            tWall[i] = tw + (tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f);
++            tWall[i] += (double)((tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f));
+         }
+     }
+ 
+@@ -84,7 +85,7 @@ module XHeat
+     void rest(float tAmb, float warm, float m, float vAir)
+     {
+         for (int i = 0; i < XH_SECT; ++i)
+-            tWall[i] = tAmb + 120.0f * warm;
++            tWall[i] = (double)(tAmb + 120.0f * warm);
+         for (int it = 0; it < 400; ++it)
+             soak(tAmb + 350.0f * warm, m, 3.0f * warm, tAmb, vAir);
+         for (int i = 0; i < XH_SECT; ++i)
+diff --git a/tests/sim/exhaust/ExhaustTest.cpp b/tests/sim/exhaust/ExhaustTest.cpp
+index b7700bd3..379d05de 100644
+--- a/tests/sim/exhaust/ExhaustTest.cpp
++++ b/tests/sim/exhaust/ExhaustTest.cpp
+@@ -617,3 +617,53 @@ static void packedSweep(bool full)
+                 "reference's order those would reach %.4f\n", cases, flagged, worst, worstAt, worstRef);
+     CHECK(worstRef > 1.01);
+ }
++
++// A slow state stepped by less than half its own step stands still (VER's sweep, 24 Dec: an economy four's walls up to
++// 33 K short after 25 minutes of idle). A wall set 5 K under its rest must close on it as the same law says when it is
++// taken in steps of a tenth of a second, large enough for any number. The bound, stated first: 0.05 K after a minute,
++// where every wall has moved by more than 0.2 K.
++TEST_CASE("the walls: near their rest they still move, at the control's step as at a tenth of a second",
++          "[exhaust][heat]")
++{
++    Rig fine(3), coarse(3);
++    std::string error;
++    auto* soak = program().function<void(void*, float, float, float, float, float)>("XHeat::soak", error);
++    INFO(error);
++    REQUIRE(soak != nullptr);
++    fine.configure();
++    coarse.configure();
++    auto heat = [](Rig& r) { return static_cast<void*>(static_cast<char*>(r.instance()) + r.offset("b.heat")); };
++    void *const hFine = heat(fine), *const hCoarse = heat(coarse);
++    // an idle's gas and flow: 700 K at the ports, 3 g/s, a car at rest at 15 C
++    const float tIn = 700.0f, m = 0.003f, air = 288.15f;
++    tee::ScopedFlushDenormals flush;
++    for (int i = 0; i < 20000; ++i)
++        soak(hCoarse, tIn, m, 1.0f, air, 0.0f);
++    double from[7] = {};
++    int sections = 0;
++    for (int i = 0; i < 7; ++i)
++    {
++        const std::string n = "[" + std::to_string(i) + "]";
++        if (coarse.get("b.heat.on" + n) == 0.0)
++            continue;
++        ++sections;
++        from[i] = coarse.get("b.heat.tWall" + n) - 5.0;
++        fine.set("b.heat.tWall" + n, from[i]);
++        coarse.set("b.heat.tWall" + n, from[i]);
++    }
++    REQUIRE(sections >= 3);
++    for (int i = 0; i < 600; ++i)
++        soak(hCoarse, tIn, m, 0.1f, air, 0.0f);
++    for (int i = 0; i < 360000; ++i)
++        soak(hFine, tIn, m, 16.0f / 96000.0f, air, 0.0f);
++    for (int i = 0; i < 7; ++i)
++    {
++        const std::string n = "[" + std::to_string(i) + "]";
++        if (coarse.get("b.heat.on" + n) == 0.0)
++            continue;
++        const double a = fine.get("b.heat.tWall" + n), b = coarse.get("b.heat.tWall" + n);
++        std::printf("wall %d: from %.3f K, a minute on %.3f at the control's step, %.3f at 0.1 s\n", i, from[i], a, b);
++        CHECK(b - from[i] > 0.2);
++        CHECK(std::fabs(a - b) < 0.05);
++    }
++}
+diff --git a/tests/sim/exhaust/Rig.h b/tests/sim/exhaust/Rig.h
+index b0298499..0dbbb5a9 100644
+--- a/tests/sim/exhaust/Rig.h
++++ b/tests/sim/exhaust/Rig.h
+@@ -104,6 +104,16 @@ namespace tee::test::exhaust
+         }
+ 
+         void* instance() { return inst_->data(); }
++        // Where a field or a module held by value stands in the instance, bytes
++        std::size_t offset(const std::string& path) const
++        {
++            std::string error;
++            tee::Schema::Handle h;
++            const bool ok = schema_->find(path, h, error);
++            INFO(path << ": " << error);
++            REQUIRE(ok);
++            return h.offset;
++        }
+         void noise(double k) { noise_(inst_->data(), static_cast<float>(k)); }
+ 
+         void rebuild()
+diff --git a/tests/sim/exhaust/refexhaust.fm b/tests/sim/exhaust/refexhaust.fm
+index af360d80..dcea95af 100644
+--- a/tests/sim/exhaust/refexhaust.fm
++++ b/tests/sim/exhaust/refexhaust.fm
+@@ -3,11 +3,14 @@
+ // The exhaust half of sim/ref/engine.fm (Shared): its pipes, pipes(), soak(), node(), the exhaust part of its
+ // control16 and of its sampleTick, copied as they are, with the cylinders replaced by the flows a test gives each
+ // port. The builder's reference-topology test runs this and the builder side by side on the same flows. What differs
+-// from the reference: nothing in the arithmetic; the Pop is the carved one; the intake's runners, the plenum and
+-// the rest are left out (they do not touch the exhaust's state); its Duct is the carved one (sim/exhaust/duct.fm, the
+-// reference's pipes.fm unchanged); and configure ends with settle(), the builder's
++// from the reference: nothing in the arithmetic but the walls' sum (below); the Pop is the carved one; the intake's
++// runners, the plenum and the rest are left out (they do not touch the exhaust's state); its Duct is the carved one
++// (sim/exhaust/duct.fm, the reference's pipes.fm unchanged); and configure ends with settle(), the builder's
+ // (sim/exhaust/network.fm): the reference clears its pipes before it sizes them, so its steepening pipes start timed for
+ // their old delay and leak their first pulse as a ramp; settled, both start alike.
++// And one stated departure (HEAT, 24 Dec): the five walls (tWall) are doubles, as the simulator's two exhausts' are now,
++// where sim/ref keeps floats, which near their rest cannot add a step's change and stand still, up to 28 K short after 25
++// minutes of idle. The same change, for the null against the whole reference: tests/sim/ref-exhaust-walls.patch.
+ #pragma once
+ #include "../../../sim/exhaust/duct.fm"
+ #include "../../../sim/ref/layouts.fm"
+@@ -62,7 +65,7 @@ module RefExh
+     float kInM;
+     float kOutM;
+     float tGas[5];
+-    float tWall[5];
++    double tWall[5];
+     float tUse[5];
+     float kUse;
+     float jetK;
+@@ -205,7 +208,7 @@ module RefExh
+         const int li = layout < 0 ? 0 : (layout > 16 ? 16 : layout);
+         noiseTrim = sqrtf(sqrtf(exT1[li] / exT[li]));
+         for (int i = 0; i < 5; ++i)
+-            tWall[i] = tAmb + 120.0f * warm;
++            tWall[i] = (double)(tAmb + 120.0f * warm);
+         for (int it = 0; it < 400; ++it)
+             soak(tAmb + 350.0f * warm, mdotSlow, 3.0f * warm);
+         for (int i = 0; i < 5; ++i)
+@@ -265,14 +268,14 @@ module RefExh
+             const float mb = fmaxf(m / br[i], 2.0e-5f);
+             const float ntu = 0.01352f * enh[i] * len[i] * expf(-0.2f * logf(mb) - 0.8f * logf(dia[i]));
+             const float e = expf(-ntu);
+-            const float tw = tWall[i];
++            const float tw = (float)tWall[i];
+             tGas[i] = tw + (t - tw) * (1.0f - e) / ntu;
+             t = tw + (t - tw) * e;
+             const float sOut = 3.14159265f * dia[i] * len[i] * shellK[i];
+             const float gIn = ntu * mb * 1150.0f;
+             const float gOut = (20.0f + 4.0f * vAir + 4.536e-8f * (tw * tw + tAmb * tAmb) * (tw + tAmb)) * sOut;
+             const float tEq = (gIn * tGas[i] + gOut * tAmb) / (gIn + gOut);
+-            tWall[i] = tw + (tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f);
++            tWall[i] += (double)((tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f));
+         }
+     }
+ 
+diff --git a/tests/sim/ref-exhaust-walls.patch b/tests/sim/ref-exhaust-walls.patch
+new file mode 100644
+index 00000000..53252baf
+--- /dev/null
++++ b/tests/sim/ref-exhaust-walls.patch
+@@ -0,0 +1,47 @@
++# tests/sim/ref-exhaust-walls.patch: a stated departure of the null test's reference from sim/ref (HEAT, 24 Dec).
++#
++# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
++# exhaust (engine.fm, soak()) steps its five pipes' walls as floats every 16 samples, and near their rest a step asks
++# less than half of what a float at 380 K can add: the walls stand still from some ten minutes of idle on, 7 to 28 K
++# short of where the same law takes them, and the gas in the tail 43 to 49 cents flat (VER's sweep and HEAT's 25 minutes,
++# docs/handoffs/heat-float-steps.md). The simulator's two exhausts are mended: their walls are doubles. So that the null
++# test keeps comparing the exhaust bit for bit, its reference is a copy of sim/ref built in the build tree with this
++# patch applied beside ref-car-speed.patch (tests/support/Ref.h): the same mend, line for line. sim/ref itself is not
++# touched by a byte. Every hunk must match exactly once, or the null's reference is not built and the test says so.
++--- a/engine.fm
+++++ b/engine.fm
++@@ -291,7 +291,7 @@
++     // main pipe, the muffler, the tail), each part's wall, and what the pipes are set to (the gas's, a third of a second
++     // behind)
++     float tGas[5];
++-    float tWall[5];
+++    double tWall[5];
++     float tUse[5];
++     float mdotSlow;     // the exhaust's mass flow over half a second
++     float kUse;
++@@ -822,7 +822,7 @@
++             govInt = 0.0f;
++             mdotSlow = 0.36f * vTotal * idleRpm / 120.0f;
++             for (int i = 0; i < 5; ++i)
++-                tWall[i] = tAmb + 120.0f * warm;
+++                tWall[i] = (double)(tAmb + 120.0f * warm);
++             for (int it = 0; it < 400; ++it)
++                 soak(tAmb + 350.0f * warm, mdotSlow, 3.0f * warm);
++             for (int i = 0; i < 5; ++i)
++@@ -873,14 +873,14 @@
++             const float mb = fmaxf(m / br[i], 2.0e-5f);
++             const float ntu = 0.01352f * enh[i] * len[i] * expf(-0.2f * logf(mb) - 0.8f * logf(dia[i]));
++             const float e = expf(-ntu);
++-            const float tw = tWall[i];
+++            const float tw = (float)tWall[i];
++             tGas[i] = tw + (t - tw) * (1.0f - e) / ntu;
++             t = tw + (t - tw) * e;
++             const float sOut = 3.14159265f * dia[i] * len[i] * shellK[i];
++             const float gIn = ntu * mb * 1150.0f;
++             const float gOut = (20.0f + 4.0f * vAir + 4.536e-8f * (tw * tw + tAmb * tAmb) * (tw + tAmb)) * sOut;
++             const float tEq = (gIn * tGas[i] + gOut * tAmb) / (gIn + gOut);
++-            tWall[i] = tw + (tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f);
+++            tWall[i] += (double)((tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f));
++         }
++     }
++ 
+diff --git a/tests/support/Ref.h b/tests/support/Ref.h
+index a6c5e47e..18dba629 100644
+--- a/tests/support/Ref.h
++++ b/tests/support/Ref.h
+@@ -41,6 +41,7 @@ namespace tee::test
+     {
+         static const std::vector<std::string> list = {
+             "ref-car-speed.patch",      // the car's speed and its wheels' doubles (card D, 24 Dec)
++            "ref-exhaust-walls.patch",  // the exhaust's five walls doubles (HEAT, 25 Dec)
+         };
+         return list;
+     }
+-- 
+2.43.0
+
