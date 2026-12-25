@@ -1303,3 +1303,19 @@ Predictions: the new rows red on 4b3a7240, green mended; the 34 + the new rows g
 rule and load cases green; the census the same bits as 4b3a7240 (no shipped build has
 packed-bottle history on a link or a stale post pipe at rest) — said with less
 confidence, since the 28 surprised me once.
+
+## 00:03Z the refile's random walk (the lead, 00:00Z), bounds before its run
+
+The case (nightly): on each of first, the four-cam V8 and the economy four, a running
+engine walked 100 steps (seeded std::mt19937, 2412). Each step sets one field, both
+sides, to a value drawn from its list:
+- mufKind 0–3; resonator 0–3; converter 0–2; crossKind 0–2; crossAt 0–1; bypass 0–3;
+- primStepAt {0, 0.3, 0.5}; flapKind 0–1; mufSize {−1, 0.3, 0.8};
+- crossD {0, 0.05}; mainD {0, 0.06}; tailD {0, 0.055}.
+Each step plays 0.25 s; a second player then builds the same values from the start
+(key, 1 s).
+Held exactly: every used pipe's dUse, packOn, backOn. wallOn printed, NOT held: it is
+worked out anew each pass from a threshold on the gas's temperature (VER-G's reading), so
+two histories may sit either side of it with no leftover.
+Predicted on the mend (pk6): 0 steps with a held flag unlike the built one. On 4b3a7240:
+some (VER-G found 10 in 140 on its walk).
