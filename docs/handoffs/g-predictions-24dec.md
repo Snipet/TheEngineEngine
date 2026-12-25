@@ -1364,3 +1364,7 @@ louder than the chambered. The packing takes the highs; dB(A) at idle is carried
 where the three-pass's geometry rules. By reading: its chambers expand by 1 + 6 mu,
 against the chambered's 1 + 15 mu and 1 + 9 mu, and its turns lose little. So the label
 "(quiet)" is not true of the packed one either.
+
+Read (00:09Z), the random walk (bounds 00:02Z): on the mend (pk6), of 300 steps 0 with a
+held flag unlike the build's; 57 with wallOn alone apart (printed, not held). On
+4b3a7240, 4 with a held flag unlike (53 wallOn alone). Held as predicted.
