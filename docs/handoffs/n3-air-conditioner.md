@@ -148,7 +148,8 @@ traced it). Both are on the unmodified tree.
    back to its hunting idle (one run).
 
 ## 6. The idle law's second hand, so far
-**On H2's first file (9d4a4305), since withdrawn;** the same will be run on the new one. "Today" is the tip with
+**On H2's first file (9d4a4305), since withdrawn;** the new one's
+reading is `n3-idle-law.md`. "Today" is the tip with
 `s1-guard-bounds`.
 
 | | today | the withdrawn file |

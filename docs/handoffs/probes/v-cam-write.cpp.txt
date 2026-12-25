@@ -1,0 +1,46 @@
+// r ROOT  RUN...   RUN = FILE;set=val,...;field:from:to,...;T;t0;after   : idle warm to t0, then the fields moved from..to linearly over T s (0: one write), play `after` s
+#include "tee/EnginePlayer.h"
+#include "tee/Instance.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+#include <string>
+#include <vector>
+using P = tee::EnginePlayer;
+static std::vector<std::string> cut(const std::string& s, char c) { std::vector<std::string> v; std::stringstream q(s); std::string x; while (std::getline(q, x, c)) v.push_back(x); return v; }
+int main(int c, char** v)
+{
+    std::setvbuf(stdout, nullptr, _IOLBF, 0);
+    std::string e, root = v[1]; P::Options o; o.directory = root + "/sim";
+    auto p = P::create(o, e); if (!p) { printf("compile %s\n", e.c_str()); return 1; }
+    const int spd = p->telemetryIndex("engine.speed");
+    for (int k = 2; k < c; ++k)
+    {
+        auto a = cut(v[k], ';'); std::string w; tee::EngineBuild b; p->reset();
+        if (!tee::loadBuild(*p, root + "/content/builds/" + a[0] + ".json", b, e, w, false)) { printf("%s LOAD %s\n", v[k], e.c_str()); continue; }
+        tee::applyBuild(*p, b);
+        auto set = [&](const std::string& f, double x) { if (!p->setSpec(f, x, e)) printf("SET %s %s\n", f.c_str(), e.c_str()); };
+        for (auto& s : cut(a[1], ',')) if (s != "-") { auto q = s.find('='); set(s.substr(0, q), atof(s.c_str() + q + 1)); }
+        struct M { std::string f; double a, b; }; std::vector<M> mv;
+        for (auto& s : cut(a[2], ',')) { auto q = cut(s, ':'); double from = 0; if (q[1] == "*") p->read("spec." + q[0], from, e); else from = atof(q[1].c_str()); mv.push_back({ q[0], from, q[2][0] == 'x' ? from * atof(q[2].c_str() + 1) : atof(q[2].c_str()) }); if (q[1] != "*") set(q[0], from); }
+        const double T = atof(a[3].c_str()), t0 = atof(a[4].c_str()), after = atof(a[5].c_str());
+        p->reset(0.0, true);
+        for (auto& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, e);
+        float l[160], r[160]; double ran = -1, lo = 1e9, base = 0, sum = 0, hi = 0; int nb = 0, ns = 0; double dead = -1;
+        for (int i = 0; i < int((t0 + T + after) * 300); ++i)
+        {
+            const double t = i / 300.0; const double n = p->telemetry(spd) * 9.5492966;
+            if (ran < 0 && n > 500) ran = t;
+            p->controls().ignition = t < 1.0 && (ran < 0 || t < ran + 0.1) ? P::kIgnitionStart : P::kIgnitionOn; p->controls().throttle = 0;
+            if (t >= t0) { const double u = T > 0 ? std::min((t - t0) / T, 1.0) : 1.0; if (t - t0 <= T + 0.01) for (auto& m : mv) set(m.f, m.a + (m.b - m.a) * u); }
+            p->process(l, r, 160);
+            const double q = p->telemetry(spd) * 9.5492966;
+            if (t > t0 - 2 && t < t0) base += q, ++nb;
+            if (t > t0) { lo = std::min(lo, q); if (q < 60 && dead < 0) dead = t - t0; if (t < t0 + T + 3) hi = std::max(hi, q); if (t > t0 + T + after - 2) sum += q, ++ns; }
+        }
+        printf("%s %s base %.0f lo %.0f hi %.0f end %.0f dead %.2f\n", v[k], ran < 0 ? "NOSTART" : dead >= 0 ? "DEAD" : "LIVE", base / nb, lo, hi, sum / ns, dead);
+    }
+}
