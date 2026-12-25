@@ -1368,3 +1368,10 @@ against the chambered's 1 + 15 mu and 1 + 9 mu, and its turns lose little. So th
 Read (00:09Z), the random walk (bounds 00:02Z): on the mend (pk6), of 300 steps 0 with a
 held flag unlike the build's; 57 with wallOn alone apart (printed, not held). On
 4b3a7240, 4 with a held flag unlike (53 wallOn alone). Held as predicted.
+
+Read (00:15Z), the refile's runs on the mend (pk6), predictions at 00:00Z:
+- the census against 4b3a7240: 0 of 306 differ (held);
+- the 43 switches (the 34 and VER-G's rows) green; on 4b3a7240 the new rows red: resonator
+  3→1 and 3→2 on first, 3→2 on the V8 (d[52], d[67] packOn), settled sharpest 0.31–0.62
+  (held);
+- the rule 0 of 306; the load's history 0 (held).
