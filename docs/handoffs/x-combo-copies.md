@@ -45,6 +45,16 @@ started. The two nights already under way run to their end, and their lines are 
   - At 22:09 the lead said the file moves once more (cfd0cfc, `sim` 7ab02427). N1's final file and its sum have NOT
     reached X.
 
+- **Both nights were cut off between 00:53 and 00:59 UTC by a restart of this session's worker.** No test process
+  is left, and under the pause they are NOT started again. Proof (iii)'s run file was last written at 00:45:42, the
+  tip night's at 00:58:58. Each counts as half a night, and neither is a verdict.
+  - Proof (iii) ended at 123 of 138, 0 red.
+  - The tip night ended at 70 of 138, 2 red: the two guard fuzz entries above, and nothing else.
+  - The warnings, NEAR rows and X-096's share are NOT read. ctest writes its full log only at the end, and the run
+    files hold only the output of failing entries.
+  - The scratchpad survived. `proof/night.sh <tree> <name> 2` resumes each night on only the entries not yet ended.
+    Those entries' warnings are read from that resume; the ones already ended would need their own re-run.
+
 **Next, on the resume, in this order:**
 1. Read the two nights' ends, if they finished, and write their lines here with hours. If the container was
    replaced, run both again: P by `git am` of the patch on c4103419; W as above.
