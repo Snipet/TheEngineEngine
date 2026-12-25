@@ -1,3 +1,32 @@
+# PAUSED, 25 Dec (00:1x UTC, the owner's pause via the lead)
+
+**Filed:** `patches/c-economy-keys.patch`: the file sha256 00839d19325258a646261e931540dfd5bf406241f21c09465aef19f171dda588
+(commit 5f1e0cf), base 228d61c (the lead's 42 + the round after's six). Taken by the lead (23:12) and by VER (GO with
+one MEDIUM, 00:03). Its tier: passed 1093, failed 0, skipped 0 of 1093; tsan 9250 / asan 9695 clean.
+
+**Half done, NOT FILED:** `patches/c-economy-keys-classes.NOT-FILED.patch` (sha256 36e8c4ae82b707b0…), a diff over
+5f1e0cf, the small refile owed (the lead's 23:12 and 00:03):
+- the classes narrowed, from the platforms' own pages (cited in `ThreadPriority.h`): Linux nice +10 (not SCHED_IDLE),
+  macOS QOS_CLASS_UTILITY (not BACKGROUND), Windows THREAD_PRIORITY_BELOW_NORMAL (not IDLE); checked here: per-thread
+  nice +10 is granted unprivileged and passed to the threads it starts;
+- the class read back by each lowered thread, counted by part (`backgroundCount`: compile, bake, worker);
+- a new nightly case: GATES on the read-back (every one asked is held), REPORTS the player alone / beside 2 x nproc
+  busy threads at our priority / beside them lowered, and the frame's worst wait on the bake's status and on
+  FullRateProgram while a bake and a compile run on a saturated machine.
+NOT built or run yet: that case, its break (VER's: the lowering recorded, not made), the bake's time alone lowered
+against not, the page's macOS/Windows "what to measure". Measured on the nice +10 build before the pause (the
+paced case, three runs, green by its rule): alone 0/0/0 late (worst 5.84/5.30/9.72 ms), beside 1/0/1 late of
+8698/8035/8290 (worst 20.42/9.28/11.79 ms; 99.9th 5.86/4.89/4.92 ms).
+
+**Next:** build that diff; run the new case, then with VER's break (red expected at its read-back CHECKs); time
+host.sim.bakes alone lowered and not; the frame's locks: if the measured wait on `status()` is not small, make the
+frame's side not wait (a try-lock keeping the last snapshot); the page's per-platform measures; lint on the patched
+tree; refile; then the gate.
+
+**FOR THE LEAD:** (1) nice +10 on Linux: the step size is mine (sched(7): a factor of 1.25 a step, about 9:1 at +10);
+rule another if wanted. (2) Windows BELOW_NORMAL also yields to other programs' normal threads (the docs' strict
+priority); the fetched pages say nothing of the system lifting a starved thread, so I claim nothing of it.
+
 # Economy without a bake (C, 24 Dec): `patches/c-economy-keys.patch`, NOT LANDED
 
 **Refiled 24 Dec (the commit 5f1e0cf; the file sha256 00839d19325258a6…) over the lead's whole stack** (its 42, then
