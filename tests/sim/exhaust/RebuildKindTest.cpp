@@ -12,6 +12,7 @@
 #include <fstream>
 #include <sstream>
 #include <map>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -90,9 +91,14 @@ namespace
     // first (or the hot vee) with `key` at `from` (both sides) from the start, typed to `to` at 4 s if typed (else built
     // with `to`); nudge: the walls that many kelvin warmer at 4 s (the floor). Read at 5 s: the used pipes' flags; and
     // the sound in two windows
+    // (a switch's fixed figures, set alike in both runs: the crossover's for the post pipe's rows)
+    std::vector<std::pair<std::string, double>> baseValues;
+
     Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, double nudge = 0.0)
     {
         EngineBuild b = test::engineBuild(p, file);
+        for (const auto& [k, v] : baseValues)
+            b.values[k] = std::vector<double>(2, v);
         b.values[key] = std::vector<double>(2, typed ? from : to);
         p.reset();
         applyBuild(p, b);
@@ -161,7 +167,7 @@ namespace
     }
 }
 
-// The lead, 24 Dec 19:15Z and 19:40Z: the fault's shape is "a flag put right only at configure", and the property is that a
+// The lead, 24 Dec 19:15Z and 19:40Z (and VER-G's rows, 25 Dec): the fault's shape is "a flag put right only at configure", and the property is that a
 // build's sound is the build's, not its history's. Every switch a rebuild makes, set from the start to one and typed to
 // another at 4 s, against the other from the start: every used pipe's flags the same, exactly; and the settled sound the
 // build's: 2.5 to 3 s after the write, the rms within the larger of 10 % and 1.5 times the floor's, the sharpest step
@@ -181,6 +187,7 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags 
         double from;
         double to;
         bool transient;     // named: its first window printed, not held
+        std::vector<std::pair<std::string, double>> base = {};
     };
     std::vector<Switch> all;
     for (int a = 0; a < 4; ++a)
@@ -203,9 +210,18 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags 
     all.push_back({"first", "exhaust.bypass", 1.0, 0.0, false});
     all.push_back({"first", "exhaust.primStepAt", 0.0, 0.5, false});
     all.push_back({"first", "exhaust.primStepAt", 0.5, 0.0, false});
+    // (VER-G, 25 Dec: from one resonator to another, the packed bottle's link left packed; and a resonator added after
+    // a crossover's post pipe that is the muffler's inlet, left scattering)
+    for (auto [a, b] : {std::pair{3.0, 1.0}, std::pair{1.0, 3.0}, std::pair{3.0, 2.0}, std::pair{2.0, 3.0}, std::pair{1.0, 2.0},
+                        std::pair{2.0, 1.0}})
+        all.push_back({"first", "exhaust.resonator", a, b, false});
+    all.push_back({"archetypes/four-cam-v8-50", "exhaust.resonator", 3.0, 2.0, false});
+    for (double r : {1.0, 3.0})
+        all.push_back({"archetypes/four-cam-v8-50", "exhaust.resonator", 0.0, r, false, {{"exhaust.crossKind", 2.0}, {"exhaust.crossAt", 1.0}}});
     int flagsBad = 0, settledBad = 0, earlyBad = 0;
     for (const Switch& s : all)
     {
+        baseValues = s.base;
         const Built given = builtSo(*p, s.file, s.key, s.from, s.to, false);
         const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true);
         const Built floor = builtSo(*p, s.file, s.key, s.from, s.to, false, 0.3);
@@ -244,6 +260,7 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags 
         settledBad += in[1] ? 0 : 1;
         earlyBad += in[0] || s.transient ? 0 : 1;
     }
+    baseValues.clear();
     std::printf("of %zu switches: flags not the build's %d; settled not %d; half a second on, not %d (two named transients "
                 "aside)\n", all.size(), flagsBad, settledBad, earlyBad);
     CHECK(flagsBad == 0);
@@ -506,5 +523,100 @@ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[ex
     }
     std::printf("%d loads not as loaded alone\n", bad);
     CHECK(names.size() > 300);
+    CHECK(bad == 0);
+}
+
+// The lead, 25 Dec 00:00Z: three times a chosen list left a place the next reader found, so also a random walk. On each
+// of three builds a running engine walked 100 steps (seeded), each setting one switchable field, both sides, to a value
+// drawn from its list, 0.25 s each; after each step the same values built from the start on a second player (the key,
+// 1 s). Every used pipe's dUse, packOn and backOn the same, exactly. wallOn is printed, not held: it is worked out anew
+// each pass from a threshold on the gas's temperature, so two histories may sit either side of it with nothing left
+// over (VER-G's reading, 25 Dec). Bounds stated before the first run (g-predictions-24dec.md, 00:02Z)
+TEST_CASE("a random walk of rebuilds stays the build its values say", "[exhaust][engine][rebuild][nightly]")
+{
+    EnginePlayer* walker = test::enginePlayer(48000.0).release();
+    EnginePlayer* fresh = test::enginePlayer(48000.0).release();
+    struct Field
+    {
+        const char* key;
+        std::vector<double> values;
+    };
+    const std::vector<Field> fields = {
+        {"exhaust.mufKind", {0, 1, 2, 3}},       {"exhaust.resonator", {0, 1, 2, 3}},   {"exhaust.converter", {0, 1, 2}},
+        {"exhaust.crossKind", {0, 1, 2}},        {"exhaust.crossAt", {0, 1}},           {"exhaust.bypass", {0, 1, 2, 3}},
+        {"exhaust.primStepAt", {0, 0.3, 0.5}},   {"exhaust.flapKind", {0, 1}},          {"exhaust.mufSize", {-1, 0.3, 0.8}},
+        {"exhaust.crossD", {0, 0.05}},           {"exhaust.mainD", {0, 0.06}},          {"exhaust.tailD", {0, 0.055}},
+    };
+    std::mt19937 rng(2412);
+    int bad = 0, wallOnly = 0, steps = 0;
+    for (const char* file : {"first", "archetypes/four-cam-v8-50", "archetypes/economy-four-15"})
+    {
+        const EngineBuild base = test::engineBuild(*walker, file);
+        std::map<std::string, double> now;
+        walker->reset();
+        applyBuild(*walker, base);
+        walker->reset(48000.0, true);
+        EnginePlayer::Controls& c = walker->controls();
+        c.mode = EnginePlayer::kModeBench;
+        c.throttle = 0.0f;
+        std::vector<float> l(480), r(480);
+        for (int k = 0; k < 200; ++k)
+        {
+            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+            walker->process(l.data(), r.data(), 480);
+        }
+        for (int step = 0; step < 100; ++step, ++steps)
+        {
+            const Field& f = fields[rng() % fields.size()];
+            const double v = f.values[rng() % f.values.size()];
+            now[f.key] = v;
+            const int ix = walker->specIndex(f.key);
+            REQUIRE(ix >= 0);
+            walker->setSpec(static_cast<std::size_t>(ix), v, 0);
+            walker->setSpec(static_cast<std::size_t>(ix), v, 1);
+            for (int k = 0; k < 25; ++k)
+                walker->process(l.data(), r.data(), 480);
+            EngineBuild b = base;
+            for (const auto& [key, value] : now)
+                b.values[key] = std::vector<double>(2, value);
+            fresh->reset();
+            applyBuild(*fresh, b);
+            fresh->reset(48000.0, true);
+            EnginePlayer::Controls& fc = fresh->controls();
+            fc.mode = EnginePlayer::kModeBench;
+            fc.throttle = 0.0f;
+            for (int k = 0; k < 200; ++k)
+            {
+                fc.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+                fresh->process(l.data(), r.data(), 480);
+            }
+            const auto a = flagsOf(*walker), g = flagsOf(*fresh);
+            std::string held, walls;
+            for (const auto& [k, x] : g)
+            {
+                const auto u = a.find(k);
+                const double y = u == a.end() ? -1.0 : u->second;
+                if (y == x)
+                    continue;
+                const std::string item = " " + k + " " + std::to_string(static_cast<int>(x)) + "/" + std::to_string(static_cast<int>(y));
+                if (k.find("wallOn") != std::string::npos)
+                    walls += item;
+                else
+                    held += item;
+            }
+            for (const auto& [k, y] : a)
+                if (g.find(k) == g.end() && k.find("wallOn") == std::string::npos)
+                    held += " " + k + " -/" + std::to_string(static_cast<int>(y));
+            if (!held.empty())
+            {
+                std::printf("%s step %d (%s = %g): built from the start / walked:%s\n", file, step, f.key, v, held.c_str());
+                ++bad;
+            }
+            else if (!walls.empty())
+                ++wallOnly;
+        }
+    }
+    std::printf("of %d steps: %d with a held flag not the build's; %d with wallOn alone apart (printed, not held)\n", steps,
+                bad, wallOnly);
     CHECK(bad == 0);
 }
