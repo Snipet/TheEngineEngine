@@ -1338,3 +1338,14 @@ against its old sound (third-octave rms, worst band):
 - both chambers: idle 2.0 dB rms (+3.8 at 12.7 kHz), level −0.01 dB, sharpest ×1.46;
   pull 1.8 dB rms (+4.0 at 20 kHz), level −0.39, ×1.21. Nearer than the chambered at 0.4
   (2.8 dB rms, 315 Hz +9), with no band 9 dB off.
+
+## 00:06Z the packed three-pass's loudness (the lead, 00:05Z), before the run
+
+dB(A) at idle (the census's load and drive, its second 1 s of idle; A-weighting applied to
+the third-octave bands 50 Hz–20 kHz), the three-pass over the chambered at the same size
+(exhaust.mufSize 0.4 and 0.85, both sides), on first and the four-cam V8:
+- unpacked three-pass (the mend, pk6), as a check of VER-G's +9.3, +12.6, +14.2, +19.3
+  (read on its head; mine may differ in drive and window);
+- packed three-pass (the scratch: both chambers by the chambered's law, tp12).
+Prediction: the packed one stands within +3 dB(A) of the chambered at each of the four.
+If over +3, the label "(quiet)" is not true of it either, said so.
