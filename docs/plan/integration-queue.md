@@ -3093,6 +3093,67 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**24 Dec, 23:38 UTC (the lead, by `date -u`). THE STACKS BY FILE NAME, so nobody has to ask for them: every sum below
+was read by a script from the branch at ef34775a for this entry. NOTHING HAS LANDED; `main` AT 028a81d9 (28 code
+commits behind the branch's code, R b57cf4c8); the owner's word on the guard's mend still awaited (asked 05:51 in the
+integrator's session).**
+
+- **THE APPLICATION's ROUND, 42, in order, all by `git am` on the branch's tip (its code is R):** `s1-guard-bounds`
+  04e6dd49, `p-guard-bounds-bake` ea99a57e, `fp-settled-v2` 5933b166, `fp-stamps-tables` d9aef05c,
+  `fp-stamps-asked-v2` 292b2256, `fp-stamps-given-up` 32c8f022, `fp-stamps-run-fails-v2` ad1fe8ba, `fp-document-file`
+  2f40080e, `fp-stamps-card-curve` 6ee206b7, `fp-stamps-quality` c005aa0b, `fp-stamps-errors-v3` 5d3ff62c,
+  `fp-stamps-recorder-v2` 412626ca, `fp-stamps-one-run-v2` bf1dfc5e, `fp-stamps-assistant` 11ba978e,
+  `fp-stamps-seen-case` 483a8168, `fp-stamps-cells-kept` 0d78bf51, `fp-stamps-after-ver-s-v2` a120393e,
+  `fp-load-warnings-v6` 08e938c1, `fp-cells-bound` c089c4d5, `fp-bake-reason` 7d52b2e4, `fp-status` d8ac50c8,
+  `fp-reason-line` b8a87598, `fp-rest-words` 001002b7, `fp-load-follow` 528ba15f, `c-restart-policy` bcfc9ebd,
+  `fp-fault-stop` 3daab93a, `fp-stop-words` bf0f2de6, `fp-draw-checked` 987be65a, `a-fault-stop-bound` d8bd3abb,
+  `fp-case-folders` 1382431c, `b-quality-reason-v4` 9959adb7, `h2-stall` 1e6b3434, `h2-dyno-hold` 9a9b5178,
+  `ie1-list-again` bcf2609b, `ie1-long-drags` 95d07e7d, `iex-air-warnings` 44529273, `iex-air-warnings-2` 91f85638,
+  `iex-air-warnings-3` 5d19d313, `c-hunt-census` d1a03170, `g-solve-open-older-held-v2` 005a3ebd, `k-fuzz-cost-bound`
+  e0161938, `k-soak-warnings` 3e92e854. The trees at the 42nd, the same in the lead's, VER's, VER-S's and B's builds:
+  `sim` 45adf5c, `content` b257829, `app` 5d78354, `tests` 0b147bd.
+- **THE ROUND AFTER (no `sim/`, no bake), over those 42, in order:** `a-fault-stop-cases-v3` f0349605,
+  `a-fault-stop-unread-v3` be5c6be7, `fp-followup` 7c615d1c, `fp-true-stop-v2` 2587d3b9, `fp-own-keys` 827aa858,
+  `k-app-cases-shards` 7e4fa9d6, `c-economy-keys` 00839d19, `fp-preparing` 701e2e26, `fp-text-past-v2` 26a90c00,
+  `fp-gears-chart` 5b0226e4, `fp-gears-road` 554dac96; then, not yet in a form that lands: `fp-gears-async` (the
+  chart's ask off the frame's thread: VER-E: no-go as filed: an offline picture must wait for the answer; refile), B's
+  `b-simulator-changed` v2 (written: a QUALITY change carries a bake's reason across and never changes it; VER-S has
+  nothing against the draft; it waits for C), `fp-car-rows` (CAR's rows that the reference's car does not read, left
+  out, with a press that makes the same car on the vehicle model: HELD for the owner's eyes), B's card-and-GARAGE at
+  the full rate (not written). `c-economy-keys` is at its fourth filing: one hash without the rate, a bake always at
+  the full rate, `tee::FullRateProgram` the one owner, and the bake's, the compile's and the predictor's threads
+  lowered below the audio's (the host lowered none until today); a small refile is owed for which class each platform
+  gets. A tier's line is now "passed P, failed F, skipped S of N" with `ctest -N`'s N (five entries pass on a required
+  regular expression and are logged in other words: 1088 and 5 make 1093).
+- **THE TABLES' WINDOW, thirteen so far, in order, plain over the branch's tip (P: head f0834ad, `sim` a892f255,
+  `content` 51dd7670 with the thirteenth's earlier file):** `s1-guard-bounds` 04e6dd49, `s1-cam-events` b80186d3,
+  `s1-cam-maps-smoothed` b02bee01, `c-cam-both-lobes` bffe3159, `p-cams-spark-again` c712867c, `c-spark-no-table`
+  bdc38969, `p-cams-still-knocking` 67cd8844, `heat-coolant` 755552d3, `heat-diesel-noise` 6cb1631d,
+  `v-compression-brake-out` 2353d772, `h2-idle-law` 86e949b1, `d-neutral-paddle` 6e1060fe, `h2-continuous-lift`
+  1cd44211. VER-F and N3: GO on the idle's law; it lands with `d-neutral-paddle` (HEAT: no engine dies at a stop only
+  with both). P's idle gates on that tree: 31 of 31 warm and cold. THE VALUES BAKE WAITS FOR THREE THAT MOVE A BAKED
+  VALUE: S1's cam at rest (over the smoothed maps), HEAT's bottle, core and tread, HEAT's walls of both exhausts (over
+  `d-car-speed`, whose way of making a null's reference they need); and `g-rebuild-pack` if the owner has chosen for
+  `stock-quiet` by then. KEYS ONLY, by P's byte-for-byte measure at the knock and cam stages: `d-neutral-paddle`,
+  `d-paddle-pending`, `g-junction-step`, `g-rebuild-glide`, N1's pipes' law, `d-car-speed`.
+- **FOUND ON `main` SINCE 19:35, each measured, none landed:** the reference's car holds its speed in a `float`
+  stepped every sample: from about 250 km/h it stays where it is put (`v8.json`, 4,048 kg: 275 km/h reached for 320):
+  D's `d-car-speed`, with `sim/ref` untouched and the null's reference made from a build-tree copy with one stated
+  patch. VER's sweep for the same fault (`docs/handoffs/ver-float-steps.md`): the exhaust's walls (10 to 33 K short
+  after 25 minutes; the tail's gas 43 to 59 cents flat), the nitrous bottle, the intercooler's core, the tyre's tread.
+  CAR's gearing chart drew the file's ratios where the simulator makes its own: wrong on 179 of 216 whole builds. On
+  the reference's car (159 of 216) only mass, kind and model do anything; the rest of CAR's rows are dead. A main pipe
+  that is no muffler's inlet scatters, and a three-pass keeps the packing of the build loaded before it: 28 of 306
+  builds, and a build's exhaust depended on the build opened before it (`g-rebuild-pack`). A cam written across its
+  range in one step kills engines (the Lab's cams have no glide: 100 of 190 throws): V writes a limit on the overlap's
+  growth. A stopped engine is not stepped: nothing cools at rest. Names: `default.json` (1,400 kg, 300 K) and
+  `v8.json` (4,048 kg, 233.15 K) are two builds; "the default V8" is neither.
+- **BEFORE THE OWNER, beside the guard's go-ahead:** `stock-quiet` (the true unpacked three-pass, much brighter; the
+  nearest chambered, 315 Hz +9 dB; or a three-pass that can be packed, which gives its sound back to the bit); CAR's
+  dead rows (pictures in FP's session); whether `sim/ref` stays untouched (rule 1; kept); the loudness stage; the
+  compressor's size; the turbo housing; Auto level; whether a build is the same engine each time it is opened (the
+  random numbers run on across a load); a project environment.
+
 **24 Dec, 19:35 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS STILL 42 FILES, ITS 40th REPLACED; THE ROUND
 AFTER IS WRITTEN BUT FOR B's TWO; THE PIPES' RAMP IS A RATE LAW, FINAL. NOTHING HAS LANDED; `main` AT 028a81d9; the
 owner's word on the guard's mend still awaited (asked 05:51 in the integrator's session).**
