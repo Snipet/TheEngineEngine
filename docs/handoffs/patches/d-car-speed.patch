@@ -1,4 +1,4 @@
-From 327995afe10ecb4e5b15a4764466f6b95b192416 Mon Sep 17 00:00:00 2001
+From 08e3bc7f5185de9956ffde5568bb0dcaf1e0a9d9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 21:30:45 +0000
 Subject: [PATCH] vehicle: the reference's car's speed and its wheels' are
@@ -19,9 +19,10 @@ What a person drove (the v8 flat out from rest, the paddles up at 95 %, before a
 250 to 260 the error is one-sided and grows (260 km/h in 101 s for 75, 270 in 167 for 86); it never passed 280. It
 settles now at 319.6 km/h (FP reckons 321).
 
-The null test: its reference is sim/ref with one stated departure (tests/sim/ref-car-speed.patch: the same mend in
-the original's car.fm and its three reads in engine.fm), built in the build tree (tests/support/Ref.h,
-refPlayerMended); sim/ref itself is not touched by a byte (docs/plan/01-rules.md rule 1; the lead's ruling, 24 Dec).
+The null test: its reference is sim/ref with its stated departures, a list (tests/support/Ref.h, refStatedPatches:
+each a unified diff in tests/sim/ with its header, applied in order on the text the ones before left, each strict);
+the first is tests/sim/ref-car-speed.patch (the same mend in the original's car.fm and its three reads in engine.fm),
+built in the build tree (refPlayerMended); sim/ref itself is not touched by a byte (docs/plan/01-rules.md rule 1; the lead's ruling, 24 Dec).
 Every row of the null passes against it (11 of 11); against sim/ref as it is, the car's rows fell to 0 dB.
 
 The cases: tests/sim/vehicle/RoadSpeedTest.cpp (coasting from 250 and 300 km/h for 4 s against the drag and rolling,
@@ -37,13 +38,13 @@ Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
  sim/engine.fm                       |  12 +-
  sim/vehicle/car.fm                  |  59 +++++----
  sim/vehicle/vehicle.fm              |  14 ++-
- tests/CMakeLists.txt                |   5 +-
+ tests/CMakeLists.txt                |   6 +-
  tests/sim/NullTest.cpp              |   6 +-
  tests/sim/RefCarTest.cpp            | 183 ++++++++++++++++++++++++++++
  tests/sim/ref-car-speed.patch       | 157 ++++++++++++++++++++++++
  tests/sim/vehicle/RoadSpeedTest.cpp | 128 +++++++++++++++++++
- tests/support/Ref.h                 | 147 ++++++++++++++++++++++
- 9 files changed, 672 insertions(+), 39 deletions(-)
+ tests/support/Ref.h                 | 164 +++++++++++++++++++++++++
+ 9 files changed, 690 insertions(+), 39 deletions(-)
  create mode 100644 tests/sim/RefCarTest.cpp
  create mode 100644 tests/sim/ref-car-speed.patch
  create mode 100644 tests/sim/vehicle/RoadSpeedTest.cpp
@@ -301,32 +302,33 @@ index d161813..611ad0d 100644
              eIn += (double)(tq * wm * dt);
              if (fluid)
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index 9e26879..87fddb2 100644
+index 9e26879..733357a 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -25,7 +25,10 @@ target_link_libraries(tee-tests PRIVATE Tee::host Catch2::Catch2WithMain)
+@@ -25,7 +25,11 @@ target_link_libraries(tee-tests PRIVATE Tee::host Catch2::Catch2WithMain)
  target_compile_definitions(tee-tests PRIVATE
    "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
    "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim/ref\""
 -  "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\"")
 +  "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\""
-+  # the null's reference: sim/ref copied here with tests/sim/ref-car-speed.patch applied (tests/support/Ref.h)
++  # the null's reference: sim/ref copied here with its stated departures applied, in tests/sim/ (tests/support/Ref.h
++  # names them, in order)
 +  "TEE_REF_MENDED_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/ref-mended\""
-+  "TEE_REF_MENDED_PATCH=\"${CMAKE_CURRENT_SOURCE_DIR}/sim/ref-car-speed.patch\"")
++  "TEE_REF_PATCHES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/sim\"")
  # its own prefix (ref.): the reference's and the host's top-level tests, a row of their own in the budget (01-rules.md 3)
  catch_discover_tests(tee-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_PREFIX "ref." PROPERTIES TIMEOUT 900)
  add_subdirectory(host)   # card C: the host's and the tools' tests (tests/host/CMakeLists.txt)
 diff --git a/tests/sim/NullTest.cpp b/tests/sim/NullTest.cpp
-index ed15b98..4959c04 100644
+index ed15b98..defb854 100644
 --- a/tests/sim/NullTest.cpp
 +++ b/tests/sim/NullTest.cpp
 @@ -1,6 +1,8 @@
  // tests/sim/NullTest.cpp: the null test (docs/plan/p0-split.md): for each of the reference's presets (as builds) and
  // each scenario that drives it by pedals, the simulator's output and the reference's, rendered in this process from the
 -// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal.
-+// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal. The reference is sim/ref with one
-+// stated departure (tests/sim/ref-car-speed.patch: the car's speed and its wheels' doubles, as the simulator's own);
-+// rows that drive no car are the same either way.
++// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal. The reference is sim/ref with its
++// stated departures (tests/support/Ref.h lists them, each a file in tests/sim/ saying what it is and why); a row that
++// no departure reaches is the same either way.
  #include "Twin.h"
  
  #include <catch2/catch_test_macros.hpp>
@@ -335,7 +337,7 @@ index ed15b98..4959c04 100644
          {
              p.engine = test::enginePlayer(rate);
 -            p.ref = test::refPlayer(rate);
-+            p.ref = test::refPlayerMended(rate);   // (sim/ref with its one stated departure: tests/sim/ref-car-speed.patch)
++            p.ref = test::refPlayerMended(rate);   // (sim/ref with its stated departures: tests/support/Ref.h)
          }
          return p;
      }
@@ -826,7 +828,7 @@ index 0000000..308a13f
 +    CHECK(top < 330.0);
 +}
 diff --git a/tests/support/Ref.h b/tests/support/Ref.h
-index c539385..d7768ad 100644
+index c539385..a6c5e47 100644
 --- a/tests/support/Ref.h
 +++ b/tests/support/Ref.h
 @@ -6,8 +6,13 @@
@@ -843,15 +845,25 @@ index c539385..d7768ad 100644
  
  namespace tee::test
  {
-@@ -25,6 +30,148 @@ namespace tee::test
+@@ -25,6 +30,165 @@ namespace tee::test
          return player;
      }
  
 +#ifdef TEE_REF_MENDED_DIR
-+    // The null test's reference: sim/ref copied into the build tree with tests/sim/ref-car-speed.patch applied (its
-+    // one stated departure: the car's speed and its wheels' doubles, as the simulator's own; that file says why).
-+    // sim/ref itself is never touched. The patch is a unified diff; every hunk must match its file exactly once, or
-+    // nothing is built and the test fails, naming the hunk. Made once a process.
++    // The null test's reference: sim/ref copied into the build tree with its STATED DEPARTURES applied, each a unified
++    // diff under tests/sim/ headed with what it is and why, applied in this order, each on the text the ones before it
++    // left. sim/ref itself is never touched (docs/plan/01-rules.md rule 1). Every hunk must match its file exactly
++    // once, or nothing is built and the test fails, naming the patch and the hunk. Made once a process.
++    // TO ADD ONE: put its file in tests/sim/ (its header in the first one's form) and append its name here; no other
++    // place names them.
++    inline const std::vector<std::string>& refStatedPatches()
++    {
++        static const std::vector<std::string> list = {
++            "ref-car-speed.patch",      // the car's speed and its wheels' doubles (card D, 24 Dec)
++        };
++        return list;
++    }
++
 +    inline std::string applyUnifiedDiff(const std::string& diff, std::map<std::string, std::string>& files)
 +    {
 +        std::istringstream in(diff);
@@ -953,17 +965,24 @@ index c539385..d7768ad 100644
 +                    text << f.rdbuf();
 +                    files[e.path().filename().string()] = text.str();
 +                }
-+            std::ifstream p(TEE_REF_MENDED_PATCH, std::ios::binary);
-+            std::ostringstream diff;
-+            diff << p.rdbuf();
-+            if (diff.str().empty())
++            for (const std::string& name : refStatedPatches())
 +            {
-+                error = std::string("no patch at ") + TEE_REF_MENDED_PATCH;
-+                return;
++                const fs::path path = fs::path(TEE_REF_PATCHES_DIR) / name;
++                std::ifstream p(path, std::ios::binary);
++                std::ostringstream diff;
++                diff << p.rdbuf();
++                if (diff.str().empty())
++                {
++                    error = "no patch at " + path.string();
++                    return;
++                }
++                error = applyUnifiedDiff(diff.str(), files);
++                if (!error.empty())
++                {
++                    error = name + ": " + error;
++                    return;
++                }
 +            }
-+            error = applyUnifiedDiff(diff.str(), files);
-+            if (!error.empty())
-+                return;
 +            fs::create_directories(to);
 +            for (const auto& [name, text] : files)
 +            {
@@ -971,7 +990,7 @@ index c539385..d7768ad 100644
 +                f << text;
 +            }
 +        });
-+        INFO("the null's reference (sim/ref with tests/sim/ref-car-speed.patch): " << error);
++        INFO("the null's reference (sim/ref with its stated departures, tests/sim/*.patch): " << error);
 +        REQUIRE(error.empty());
 +        return TEE_REF_MENDED_DIR;
 +    }

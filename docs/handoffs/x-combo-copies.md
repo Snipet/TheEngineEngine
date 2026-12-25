@@ -4,6 +4,69 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## PAUSED, 25 Dec
+
+Written by X at 00:11 UTC 25 Dec (`date -u`), at the lead's word of 00:09 relaying the owner's pause. Nothing new is
+started. The two nights already under way run to their end, and their lines are added here when they end.
+
+**Done (each is on this page below, or in the patch file):**
+- The judge's patch, judge-I (`docs/handoffs/patches/x-judge-copies-NOT-FILED.patch`, one commit on c4103419,
+  tests/sim/combo only). NOT FILED.
+- Its default tier on c4103419 + the patch (004b4012): 1053 of 1053 green, 2194 s.
+- Proof (i), on c4103419: green by the judge.
+- Proof (ii), on ba279ff6: six red rows.
+  - Five are the dual's dc, as predicted.
+  - The sixth is the pickup diesel, which is bimodal. X-096 now holds it, with 9 of 15 copies over.
+- The rebuild corner: red at the tailpipe camera (4.40×). Nothing in the engine bay.
+- The pipes' ramp, cold, at 19:06: no click on any of the six (0.56 to 0.58 of the bound).
+  - **CORRECTION:** that run was on N1's earlier law file, fb978da2, whose `sim` tree is 6b3f8c0e. That file did not
+    hold VER-F's `Ramp` mend.
+  - So the verdict is on the UNMENDED form, and it stands as that.
+  - The filed law has only N1's warm reading so far (0.54 to 0.58).
+
+**Half done (in the scratchpad, which is lost if the container is replaced):**
+- **Proof (iii)**, the night on W. W is bb196ea1 + n1-pipes-smooth-v2 + -2s + g-solve-open + g-wall-switch + the
+  patch; tree 7046b36c, `sim` 9f3b4980. Started 19:04.
+  - At 00:11: 84 of 138 done, 0 red.
+  - Predicted: green by the judge, with the census, count and bimodal warnings only.
+- **The tip's night "i2"**, on P (004b4012, `sim` 108c8099). Started 19:57:32.
+  - At 00:11: 56 of 138 done, 2 red.
+  - The two reds are the two seed fuzz entries (seeds 100 to 149 and 200 to 249). Every failing check in them is the
+    guard: corners 133, 202, 247 and 248; random 227 and 248. That is S1's fault, as predicted.
+  - X-096 has not been read yet.
+- **Missed estimate:** my 22:06 estimate that proof (iii) would end "around midnight" was wrong. Its triple shards
+  ran 1000 to 2300 s each at 2 lanes, with all four cores busy.
+- **The six cold renders on N1's law file made again** were prepared but NOT run. The runner, which waited for a
+  free lane, was stopped at 00:10 for the pause.
+  - The trees: the tip 108c8099; the law at 0.43 d4d7ee42 (c1a6a59c over 005a3ebd, matching the lead's own check);
+    the law at 0.30 013a6bc3.
+  - The prediction, written at 20:45:27 before any run, stands: no click on any of the six, each median 0.53 to
+    0.65 of its bound, and the tip's two repeat 19:06's.
+  - At 22:09 the lead said the file moves once more (cfd0cfc, `sim` 7ab02427). N1's final file and its sum have NOT
+    reached X.
+
+**Next, on the resume, in this order:**
+1. Read the two nights' ends, if they finished, and write their lines here with hours. If the container was
+   replaced, run both again: P by `git am` of the patch on c4103419; W as above.
+2. The six cold renders on N1's final file:
+   - `[.xramp]`, with the drag as 94 writes, one a block, and the wheel;
+   - `TEE_SIM_DIR` set to each tree;
+   - `engine.bore` from 0.0825 to 0.10725 at 4.0 s, on `content/builds/first.json`.
+   Then say both `sim` hashes.
+3. The warm seam:
+   - the two lines lent in host/test (`Scenario& warm(bool on = true)`, and `if (timeline_.warm) load.hold =
+     warmEngine();`);
+   - the combo warm kind and a warm-idle scenario;
+   - the hunk to C for its word.
+   Then judge the ramp's rows and G's rebuild corner warm.
+4. Fold it all into the patch, run the tier on the tip of the day, and file. The branch has moved past c4103419, so
+   the tier is owed again.
+
+**FOR THE LEAD:**
+- (a) Is N1's final law file (cfd0cfc) on the branch yet, and under what name? Its sum has not reached X.
+- (b) At filing, is the tier wanted on the branch's tip as it is then, or on c4103419 as built?
+
+
 ## The design as ruled (the lead, 16:12 and 17:00)
 
 **The lead's ruling of 14:08 was reversed at 16:12 on the plant and on N2's trace.** At 14:08 the mild six's tour cut

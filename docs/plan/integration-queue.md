@@ -3093,6 +3093,66 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**25 Dec, 00:12 UTC (the lead, by `date -u`). A CORRECTION TO THE ENTRY BELOW (00:11), made in the pause: THE OWNER's
+"Make it quiet" IS NOT YET SETTLED INTO A PATCH. Nothing else changes; nothing has landed.**
+
+- **WHY:** G's measure of 00:08 crossed the owner's word: dB(A) at idle against the chambered at the same size: the
+  PACKED three-pass still reads +10.2 and +14.3 on `first` (sizes 0.4 and 0.85) and +9.3 and +12.6 on the four-cam V8
+  (unpacked: +11.3, +15.2, +14.3, +19.3; G's prediction of within +3 missed). So packing by default gives
+  `stock-quiet` back the sound it has had (2 dB rms) and does NOT make the three-pass quiet: the help's "three-pass
+  (quiet)" stays untrue of it. The owner answered a question the lead worded as "quiet by design, as its label says"
+  while being told the packing was the expected recommendation: the packing does not deliver that. THE QUESTION GOES
+  BACK TO THEM at the resume, with G's two roads: (i) the help says the order as it is, measured; (ii) the
+  three-pass's geometry and turning losses revisited from a source opened in full, so that it is quiet by design; and
+  what each does to `stock-quiet`. G does NOT begin the three-pass's patch as "the decision"; `g-rebuild-pack` still
+  does not land before the owner has chosen what the three-pass is (by itself it makes `stock-quiet` 10 to 24 dB
+  brighter above 1 kHz); P's tree takes neither until then, and the values bake's wait for the pack is as it was
+  before 00:07: "if the owner has chosen".
+- **ALSO IN, AFTER THE PAUSE WAS CALLED (sent before it reached them):** VER-F: the two-strokes' pair
+  (`h2-chamber-waves` 2b8817c4, then `h2-two-stroke-idle` b272f283) GO, together, over the idle's law: tier 1061 of
+  1062 (the keys); only the five two-strokes move; it needs a bake of its own keys, the pipe's patch first. P:
+  seventeen go plain on the tip in the window's order (the thirteen with `h2-continuous-lift` as 1cd44211,
+  `d-car-speed` 85b4f8d0, `heat-slow-states` 45c99905, `g-junction-step` 3af20f0a, `g-rebuild-glide` 5a3935a4); the
+  bake starts on the lead's word and not before.
+
+**25 Dec, 00:11 UTC (the lead, by `date -u`). PAUSED AT THE OWNER's WORD ("Find a good place to pause for now",
+00:08), after one decision of theirs. NOTHING HAS LANDED; `main` AT 028a81d9; the branch's code at R b57cf4c8; the
+stacks by file name are in the entry below this one (23:38).**
+
+- **THE OWNER's DECISION, 00:07, in their words, to "Should the three-pass muffler be made quiet by design, as its
+  label says?": "Make it quiet".** What it settles: the three-pass's two chambers are packed by default as part of the
+  kind (G's proposal: by the chambered's own packing law at the muffler's dial; the direction from Fan and Ji 2016,
+  the abstract only; the size from the model's own law), written directly over `g-rebuild-pack`'s refile;
+  `stock-quiet` (the only three-pass of the 306) then lands within about 2 dB rms of the sound it has had; the help's
+  "three-pass (quiet)" is made true or changed by measure. `g-rebuild-pack` is no longer held for the owner; it and
+  the three-pass go into the tables' window before the values bake. NOT begun: it is the first thing of G's when work
+  resumes.
+- **THE PAUSE:** every working session was told at 00:09 to finish the step it is in, start nothing new, push its page
+  and any patch file (a half-made one named NOT-FILED), and write at its page's head, under "PAUSED, 25 Dec", what is
+  filed, what is half done and where it lies, what it would do next, and its questions under "FOR THE LEAD"; runs
+  under way may end (X's two nights among them). The lead makes no rulings until the owner is back. P's values bake
+  does not start.
+- **WHERE EACH ROAD STANDS, for the resume:** THE APPLICATION's ROUND (42, every one read, five builds agreeing on its
+  trees): waits only for the guard's mend, which waits only for the owner's word in the integrator's session (asked 24
+  Dec 05:51). THE ROUND AFTER: `c-economy-keys` 00839d19 is VER's GO with one more small refile owed (which priority
+  class each platform gets, not one the system parks; the policy read back as the case; the frame's locks against a
+  lowered thread); `fp-preparing`, `fp-text-past-v2`, `fp-gears-chart`, `fp-gears-road`: VER-E GO; `fp-gears-async-v2`
+  d375a58a: to be read; B's `b-simulator-changed` v2: written, VER-S has nothing against it, K has placed its cases;
+  `fp-car-rows` (with the press that makes the same car): to be refiled, held for the owner's eyes (eight pictures are
+  in FP's session). THE TABLES' WINDOW: thirteen in the tree; the idle's law has VER-F's and N3's GO and lands with
+  `d-neutral-paddle`; the values bake waits for S1's cam at rest (in its checks), HEAT's walls of both exhausts
+  (written, over `d-car-speed` 85b4f8d0), and G's pack refile with the three-pass; filed and to be read:
+  `d-car-speed`, `heat-slow-states` 45c99905 (a control owed on its census's 4 s speed), `s1-cam-maps-smoothed`
+  b02bee01 (VER GO), `h2-chamber-waves` 2b8817c4 and `h2-two-stroke-idle` b272f283 (VER-F reading), `d-paddle-pending`
+  (a last refile written); not filed: N1's pipes' law (cfd0cfc; to be rebased over the window's order; X's six cold
+  renders owed on its final tree), `h2-idle-cases`, `h2-idle-start`, the compressor, S1's large size, V's limit on a
+  cam's overlap, D's rotary clutch.
+- **STILL BEFORE THE OWNER:** the guard's go-ahead (the integrator's session); CAR's dead rows (pictures in FP's
+  session; or the shipped builds moved to the vehicle model); whether `sim/ref` stays untouched (rule 1: kept so far,
+  by a build-tree copy with stated patches for the nulls); the loudness stage; the compressor's size; the turbo
+  housing; Auto level; whether a build is the same engine each time it is opened; a project environment. Parked with
+  them and not to be raised: the 60 Hz frame stutter.
+
 **24 Dec, 23:38 UTC (the lead, by `date -u`). THE STACKS BY FILE NAME, so nobody has to ask for them: every sum below
 was read by a script from the branch at ef34775a for this entry. NOTHING HAS LANDED; `main` AT 028a81d9 (28 code
 commits behind the branch's code, R b57cf4c8); the owner's word on the guard's mend still awaited (asked 05:51 in the

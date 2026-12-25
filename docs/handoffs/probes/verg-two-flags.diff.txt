@@ -1,0 +1,29 @@
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1198,6 +1198,18 @@
+                 net.d[m].backOn = 0;
+                 net.d[m].bComp = 0.0f;
+             }
++            const int po = slot(s, XO_POST);
++            inlet = 0;
++            for (int ss = 0; ss < nSides; ++ss)
++            {
++                if (sideOn[ss] != 0 && byp[ss] == 0 && prevMuf[ss] == po)
++                    inlet = 1;
++            }
++            if (inlet == 0)
++            {
++                net.d[po].backOn = 0;
++                net.d[po].bComp = 0.0f;
++            }
+         }
+         for (int s = 0; s < nSides; ++s)
+         {
+@@ -1320,6 +1332,7 @@
+                 Duct* lk = &net.d[slot(s, XO_LINK)];
+                 lk->set(sp->linkLen, dPipe, aPipe, cL, rate);
+                 lk->extra(0.0f, 0.96f, rate);
++                lk->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+             }
+             else if (res[s] == 3)
+             {

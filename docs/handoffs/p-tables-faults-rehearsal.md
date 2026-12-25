@@ -1,5 +1,74 @@
 # P: the rehearsal of "the tables' faults" window
 
+## PAUSED, 25 Dec (00:10 UTC, `date -u`)
+
+**Filed** (in `docs/handoffs/patches/`):
+- `p-cams-spark-again.patch`, c712867c: the spark baked again from no table.
+- `p-cams-still-knocking.patch`, 67cd8844: a mail patch; `stillKnocking` carried into the shipped files; inert until
+  FP's writer.
+- `p-cams-refusal.patch`, 75ce1726: over `c-idle-gate` 9aa3d7e0, with section (g) below.
+  - Case (1) is green.
+  - Case (2), the re-verdict, was red on the application's side. C's third gate form is to cure it, and is not yet run.
+- `p-guard-bounds-bake.patch`, ea99a57e: the guard's mend bake, keys only, for the integrator.
+
+**Half done, and where it lies:**
+- **The window's values bake: NOT STARTED,** and it does not start during the pause.
+- Its tree, rebuilt from the patch files on any tip by plain `git am` in this order (checked on baaff30, 00:11):
+  1. s1-guard-bounds 04e6dd49
+  2. s1-cam-events b80186d3
+  3. s1-cam-maps-smoothed b02bee01
+  4. c-cam-both-lobes bffe3159
+  5. p-cams-spark-again c712867c
+  6. c-spark-no-table bdc38969
+  7. p-cams-still-knocking 67cd8844
+  8. heat-coolant 755552d3
+  9. heat-diesel-noise 6cb1631d
+  10. v-compression-brake-out 2353d772
+  11. h2-idle-law 86e949b1
+  12. d-neutral-paddle 6e1060fe
+  13. h2-continuous-lift 1cd44211
+  14. d-car-speed 85b4f8d0
+  15. heat-slow-states 45c99905
+  16. g-junction-step 3af20f0a
+  17. g-rebuild-glide 5a3935a4
+- **It waits for** S1's cam at rest (over 3) and HEAT's walls (over 14).
+- **`g-rebuild-pack` is HELD AGAIN** (the lead, 00:12: the packed three-pass is still 9 to 14 dB(A) over a chambered
+  one at idle). It joins the tree only once the owner has chosen again, and if it joins, it re-tosses the hot vee's
+  knock table. The bake starts on the lead's word, and not during the pause.
+- **Measured keys only, at the knock stage and the cam stage:**
+  - d-neutral-paddle; d-paddle-pending over it;
+  - g-junction-step; g-rebuild-glide;
+  - n1-pipes-ramp-law c1a6a59c (its `RadiateTest.cpp:72` hunk does not go over the window's order: N1 rebases);
+  - d-car-speed;
+  - heat-slow-states;
+  - h2-continuous-lift (no sim at all).
+- **Not keys only:** g-rebuild-pack re-tosses the hot vee's knock table: 19 cells, up to 3.8 deg, the size of its
+  own coin.
+- **The bake commit must carry** `docs/manual/builds.md`'s continuous-lift line regenerated from 1cd44211 (the
+  lead's 23:15).
+- **The plan, the case scripts and the manual line:** `docs/handoffs/probes/p-paused/`. That holds
+  `confirm-stack.txt`; `case.sh`, the refusal case; `test_keep.py`, keep()'s seven cases; `mk_refusal.py`; and
+  `h2-lift-manual-line.diff`.
+
+**What I'd do next:**
+1. When the three are filed: the four-minute check on each (knock and cam stages, two or more builds), then the tree
+   in the order above.
+2. The idle gates, warm and cold.
+3. The values bake.
+4. The three comparisons:
+   - the faults against shipped;
+   - HEAT's coolant alone (part 2's tree rebuilt: its bake-maps.json must hash 371dad54);
+   - the idle law alone, against seven copies a build (rod ±1e-5 and +3e-6; coolant hold −0.2, −0.05, +0.05 and
+     +0.2 K, HEAT's way).
+5. Then the owner's table, with:
+   - the twin-turbo six's cruise retard;
+   - HEAT's cold-idle price;
+   - the V12's 1000 rpm row;
+   - the 7 still-knocking cells.
+6. Then case (2) over C's third gate form, and whether p-cams-refusal still applies plain.
+
+**FOR THE LEAD:** none.
+
 24 Dec, 02:50 to 03:19 UTC (`date -u`). Asked by the lead at 02:42: today's bake form with four mends, each found,
 measured and read: the chain (p-cams-spark-again), C's lobe (c-cam-both-lobes), and S1's two (s1-cam-events,
 s1-cam-maps-smoothed). Scratch only; nothing filed or pushed but this page.

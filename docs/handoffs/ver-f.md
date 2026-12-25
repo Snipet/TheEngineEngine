@@ -4,6 +4,27 @@
 the whole default tier, and broken on purpose in ways its author did not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine.
 Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 
+## PAUSED, 25 Dec (00:14 UTC)
+
+**Verdicts given and standing** (the last day's; the table below has all):
+
+| File | sha256 | Verdict | Section |
+|---|---|---|---|
+| `h2-idle-law` | `86e949b1…` | **GO**, with D's `d-neutral-paddle`, and a bake | 58 |
+| `h2-continuous-lift` | `1cd44211…` | **GO**, over the law | 58 |
+| `h2-chamber-waves`, then `h2-two-stroke-idle` | `2b8817c4…`, `b272f283…` | **GO** together, over the law, and a bake | 59 |
+
+**Half done**
+- **`heat-slow-states` `45c99905…`, its two boost hunks:** the bottle and the core are right by my runs; one row of a diesel is not explained (section 60). No verdict yet.
+- **N1's pipes:** the law measured and good (section 57); no verdict, for the final file has not come. `c1a6a59c…` read, its tier stopped by me when the lead said it is superseded.
+
+**Next, in this order:** N1's final file (its arrival and re-aim cases, my breaks again, the whole tier); `h2-idle-start` `c0e1f8d3…`, when filed, with my twenty and sixty holds of the V12 and the four load rows; `h2-idle-cases` `ca175be2…`; the diesel's row.
+Nothing of mine is running. My probes are in this container only; each section states its scene well enough to write them again.
+
+**FOR THE LEAD**
+1. `heat-slow-states`: HEAT's control under a nudge that changes nothing physical is what my diesel's row waits for as well. Is it to be HEAT's run or mine?
+2. None else.
+
 | Patch | Verdict |
 |---|---|
 | `iex-silencer-by-hand.patch` | **GO** (landed since: `413ce13`) |
@@ -59,6 +80,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-idle-law.patch` (`9d4a4305…`) | withdrawn by H2 on my early reads, no verdict; what I measured, and what the next form has to answer (section 56) |
 | `h2-idle-law.patch` refiled (`86e949b1…`) | **GO**, with D's `d-neutral-paddle` (section 58) |
 | `h2-continuous-lift.patch` (`fe85b868…`) | **GO WITH** its cold idle named (section 58) |
+| `h2-continuous-lift.patch` refiled (`1cd44211…`) | **GO**: its cold is named; note and message alone changed |
+| `h2-chamber-waves.patch` (`2b8817c4…`) with `h2-two-stroke-idle.patch` (`b272f283…`) | **GO** for the two together, over `h2-idle-law` (section 59) |
+| `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **no verdict yet**: the arithmetic is right, one row to explain (section 60) |
 | `n1-pipes-ramp.patch` (`e69dbddb…`), then N1's rate law (`n1-pipes-ramp-law.patch` `7973a32f…`, not filed) | the first: **not to land** (0.25 s for every change ticks on a warm engine); the law passes my measures, a GO waits on its refile (section 57) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
@@ -1142,3 +1166,32 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 **`h2-continuous-lift.patch`,** read and run on the law. Warm it is what it says: 710 rpm for 700, back from six blips in 1.5 s, restarts, the air conditioner and the full bench load all lived; the old least lift put back fails its case at three lines. No whole tier by me (H2: 1053 of 1054).
 - **MEDIUM (MEASURED): cold it has too little air.** Its valve stands full open: 606 rpm for 1160 at 253 K, 658 for 1096 at 263, 699 for 1030 at 273, 727 for 931 at 288; at 253 K a crank of one second does not start it, one of three does; at 243 neither does. The old lift started in all of these but one, and idled 400 to 600 high.
   No single figure serves both: 0.04 idles 828 warm and still does not start at 253; 0.06 idles 1195 warm. A real one lifts more when cold (JUDGEMENT). **The note and the page are to say it; a lift by the coolant is a card of its own.**
+
+## 59. The two-strokes' pair refiled (`2b8817c4…`, `b272f283…`), over the idle's law: GO
+
+- **Run on:** `h2-idle-law` `86e949b1…` over `c-hunt-census` `d1a03170…`, clean, no hunk moved. **Whole tier 1061 of 1062,** `host.sim.bakes` alone (five cases, the tables' keys); no compiler warning; lint ok (733 sources). Hashes of 167 builds against the law alone: the five two-strokes move and nothing else; four of them hash as the file of section 55, the utility does not (its screw).
+  A full pedal on the rig: 15 of 15 as before, and the 30 at part pedal as section 55's. **Not run by me:** the two-strokes' nightly cases on this file (H2: 6 of 6), the light-pedal dyno table.
+- **What changed since section 55, compared line by line:** the utility's `tsIdleStop` 1.05 and its note, the words the lead ruled in `chamber.fm`, the commit and the page, three cases. The merge with the law keeps a carburetted engine off the own geometry's loop and off the idle valve (READ).
+- **Its three open breaks are caught now:** the stop not held to the bore, `IdleTest:270`; the waves kept though the number of sections changed, `PipeTest:168`; kept over a reset, `PipeTest:171`. The idle valve put back: `EngineTest:29`, `IdleTest:94`. The own geometry's loop asked for on a two-stroke changes nothing, for its valve is zeroed: not counted.
+- **The utility (MEASURED):** warm, 3075 falling to 3039 for thirteen minutes, and in the fourteenth it steps down (2888 over that minute); 3040 at the twelfth from another settling time. 9 % over what is asked, and no screw does better, as its note says. From cold at 288 K it stands at 2340 for the twelve minutes run. At 80 kPa it is at 2715 from the second minute, at 70 kPa at 2690.
+  **LOW, a word:** its note says a quarter of an hour; I had it for thirteen minutes.
+- The other four are section 55's to the figure: ten minutes held, all caught at 233 K, all held at 80 and 70 kPa; the kart dies at `idleTrim` 0 as named.
+
+**Closed with N3 (theirs, `n3-idle-law.md` section 3):** the V12 let go by the dyno on the BENCH dies by N3's hand too, 10 of 39 on the law, all 60 to 100 rpm under, and 8 of 39 on today's code, seven of them 30 or more over; in driving mode none on the law.
+
+## 60. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: right as far as run, no verdict yet
+
+- **Run on:** `s1-guard-bounds` `04e6dd49…` over `baaff309`, clean; the same tree without the patch beside it. **Not run by me:** any tier, any break, the tyre's hunk (D's), surge.
+- **The bottle (MEASURED, the boost rig, 4000 rpm, full throttle, 10 s; lost over flowed):**
+
+| Shot, kW | 5 | 10 | 30 | 48 | 49 | 60 | 150 | 300 |
+|---|---|---|---|---|---|---|---|---|
+| before | 0 | 0 | 0 | 0 | 0.57 | 1.64 | 1.17 | 1.00 |
+| with it | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+
+- **It empties when it should and then stops:** a bottle of 0.5 kg at 30, 48, 60 and 150 kW in 39.4, 24.6, 19.7 and 7.9 s, for 39.3, 24.6, 19.7 and 7.9 by the law written out; nothing flows after; it ends under 2e-7 kg below nothing, which no line reads as a charge.
+- **The purge** takes what it is due at every shot (0.00281 kg at 30 kW); before, nothing at 60 kW and under.
+- **The core:** let cool from 30, 5, 2 and 0.5 K over the air and 3 K under it, it follows the exponential to 0.0001 K at 20, 60 and 120 s; before, it stood at 2.06 K for good, or where it began.
+- **In the whole engine (MEASURED, one run a build: seven intercooled builds, idle, 3000, 5000, half a minute's idle, 5000, 1800 rpm full):** the charge's temperature, pressure and torque agree within 0.2 K, 0.3 kPa and 1.5 % on most rows, and after the idle the core stands 0.04 to 0.8 K cooler, as it should.
+- **Three rows move by more, and I have not shown why:** `diesel-20-common-rail` at 1800 rpm after all the rest, 263.5 to 239.2 N m, its boost 201 to 183 kPa; the hot vee's first second at 3000, 716.7 to 701.5 N m; the kei's charge after the idle, 300.4 to 301.1 K. The cores stand alike there, at the air's 288.15 K.
+  My guess is a turbo not yet settled, sensitive to the last bit, as HEAT reads its census; a nudge that changes nothing physical would show it. Not done: the pause.
