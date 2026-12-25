@@ -25,7 +25,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 1. `g-rebuild-pack` refiled (the branch had `e5238d99` at 00:18): the two flags, every ordered pair of resonators, the seeded walk. My 140 switches are in `probes/verg-switches-140.txt`, the probe in `verg-switches.cpp.txt`.
 2. The three-pass made quiet (the owner: "Make it quiet"), when G files it: a three-pass against a chambered and a straight-through on `first` and the four-cam V8 at sizes 0.4 and 0.85 (today's figures: section 34); the same three-pass built, rebuilt and loaded after another; only `stock-quiet` moving in the census.
-3. N1's `n1-pipes-ramp-law`, when N1 says it is filed: the older half out (red), the reading the same at several ramp lengths, the exhaust's cases in two orders.
+3. N1's `n1-pipes-ramp-law` `19da62b5`, final and filed (N1, 25 Dec 03:04 UTC, over the window's thirteen and `005a3ebd`; `n1-pipes-ramp.md` section 14), not read: the older half out (red), the reading the same at several ramp lengths, the exhaust's cases in two orders.
 4. The fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 **FOR THE LEAD:** nothing to rule.
