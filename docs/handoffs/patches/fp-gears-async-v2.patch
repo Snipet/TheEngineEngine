@@ -1,4 +1,4 @@
-From cf2f3ed0cfdd6999d57e0dd622a46a3d48b2eb79 Mon Sep 17 00:00:00 2001
+From 7afdc813bee3d1caf4d2ccf632b3b02e0c3a0223 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 23:06:00 +0000
 Subject: [PATCH] ui: CAR's chart asks the simulator off the frame's thread;
@@ -6,9 +6,13 @@ Subject: [PATCH] ui: CAR's chart asks the simulator off the frame's thread;
 
 The ask took 3 to 15 ms of the frame that drew the change, so a drag with CAR
 open did not fit 120 Hz. ServiceCar asks on a thread of its own: of() never
-waits, the chart keeps its last car until the newer answer is in, and of a drag's
-builds only the newest is asked. A frame of such a drag: 1.4 ms, as with no
-simulator, for 6 to 13.
+waits, the chart keeps its last car until the newer answer is in (one frame at
+60 Hz, two on the marine V12), and of a drag's builds only the newest is asked.
+A frame of such a drag: 1.4 ms, as with no simulator, for 6 to 13. It lets go of
+a program the player no longer has, CAR shown or not.
+
+A picture waits: a run with no window, and a window asked for one, has the
+answer to the build as it is (shell.headless.car, on tee-headless itself).
 
 TOP SPEED lay over the limiter's words where the limiter holds the car, and no
 text check drew CAR with a predicted curve: build.gears.labels does, ten builds
@@ -19,15 +23,57 @@ last point under it. The reference's car's drag and rolling, which 159 of the
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- docs/ui/car.md                |   3 +-
- tests/ui/build/BuildKit.h     |   2 +-
- tests/ui/build/GearsTests.cpp | 130 +++++++++++++++++++++++++++++++++-
- ui/app/PlayedCar.h            |   2 +
- ui/app/host/PlayedCar.cpp     | 114 +++++++++++++++++++++++++----
- ui/app/host/PlayedCar.h       |  47 ++++++++++--
- ui/views/car/CarWorkspace.cpp |  20 ++++--
- 7 files changed, 290 insertions(+), 28 deletions(-)
+ app/Offline.cpp                     |  12 +-
+ docs/ui/car.md                      |   3 +-
+ tests/shell/CMakeLists.txt          |  10 ++
+ tests/shell/headless/CarPicture.cpp | 120 +++++++++++++++
+ tests/ui/build/BuildKit.h           |   2 +-
+ tests/ui/build/GearsTests.cpp       | 230 +++++++++++++++++++++++++++-
+ ui/app/PlayedCar.h                  |   2 +
+ ui/app/host/PlayedCar.cpp           | 131 ++++++++++++++--
+ ui/app/host/PlayedCar.h             |  55 ++++++-
+ ui/views/car/CarWorkspace.cpp       |  20 ++-
+ 10 files changed, 551 insertions(+), 34 deletions(-)
+ create mode 100644 tests/shell/headless/CarPicture.cpp
 
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index d94e72a..c55db4a 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -188,8 +188,9 @@ namespace tee::app
+             struct Kept
+             {
+                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
+-                     std::filesystem::path scenarios, input::Controls& controls)
+-                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
++                     std::filesystem::path scenarios, input::Controls& controls, bool pictures)
++                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)),
++                      car(pictures ? ui::ServiceCar::Answers::waited : ui::ServiceCar::Answers::late), file(sim.build()),
+                       library(shipped, Presets::userDirectory()),
+                       garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
+                              Presets::userDirectory()),
+@@ -264,8 +265,10 @@ namespace tee::app
+             // (the warm idle a reused cam map is checked with: content/validation/scenarios)
+             const std::filesystem::path scenarios =
+                 content.empty() ? content : content / "validation" / "scenarios";
++            // (a picture is of the build as it is: a run with no window, and a window asked for one, wait for the car it plays)
++            const bool pictures = !window || !o.shot.empty() || !o.screenshot.empty() || !o.detachedShot.empty() || !o.resizeSweep.empty();
+             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
+-                                                     scenarios, controls);
++                                                     scenarios, controls, pictures);
+             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
+             shown.document = &kept->file;
+             shown.library = &kept->library;
+@@ -322,7 +325,8 @@ namespace tee::app
+                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
+             };
+             shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
+-            shown.frame = [kept, appBusy] {
++            shown.frame = [kept, appBusy, sim = engine.sim] {
++                kept->car.follow(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>());
+                 kept->bake.tick();
+                 kept->assistant.frame(appBusy());
+             };
 diff --git a/docs/ui/car.md b/docs/ui/car.md
 index 2076766..dc43ba5 100644
 --- a/docs/ui/car.md
@@ -42,6 +88,153 @@ index 2076766..dc43ba5 100644
    build's fields: with `car.autoGearing` on, or an eighteen-speed, or `car.model` 0, the simulator does not read those. A
    belt is a fan between its two ends. Before there is a program: no gears, and a line that says so. In a rig with no
    simulator (`playedCar` empty) the document's fields are drawn.
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index d86d5a0..dc0cb17 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -121,6 +121,16 @@ set_tests_properties(shell.headless.ref shell.headless.sim shell.headless.drive
+ set_tests_properties(shell.headless.sim shell.headless.drive shell.headless.ref PROPERTIES LABELS "shell;nightly")
+ 
+ # The garage's Library as the shell implements it (app/GarageLibrary.h): an executable of its own, where the frame is.
++# A picture of CAR is of the build as it is (headless/CarPicture.cpp): three runs of tee-headless and the chart in their pictures.
++if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL)
++  add_executable(tee-car-picture "${CMAKE_CURRENT_SOURCE_DIR}/headless/CarPicture.cpp")
++  tee_target_defaults(tee-car-picture)
++  add_dependencies(tee-car-picture tee-headless)
++  add_test(NAME shell.headless.car COMMAND tee-car-picture "$<TARGET_FILE:tee-headless>" "${PROJECT_SOURCE_DIR}/sim" "${_out}/car"
++    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++  set_tests_properties(shell.headless.car PROPERTIES TIMEOUT 600 LABELS shell)
++endif()
++
+ if(TARGET tee_ui_build AND TARGET tee_ui_test_funkgui AND NOT TEE_PLACEHOLDER_PANEL)
+   add_executable(tee-shell-frame-tests "${CMAKE_CURRENT_SOURCE_DIR}/frame/GarageLibraryTest.cpp"
+                                        "${CMAKE_CURRENT_SOURCE_DIR}/frame/LoadWordsTest.cpp"
+diff --git a/tests/shell/headless/CarPicture.cpp b/tests/shell/headless/CarPicture.cpp
+new file mode 100644
+index 0000000..f2bc14b
+--- /dev/null
++++ b/tests/shell/headless/CarPicture.cpp
+@@ -0,0 +1,120 @@
++// tests/shell/headless/CarPicture.cpp: shell.headless.car: a picture of CAR is of the build as it is, taken by the real tee-headless (VER-E's
++// find, 24 Dec: its chart is asked of the simulator on a thread, and a page first drawn at the shot was drawn without the
++// answer: "NO GEARS YET", or the gears of the build before a script's edit).
++//
++//   tee-car-picture HEADLESS SIM OUT
++//
++// Three runs of flat-plane-v8-45: as shipped; its final drive 5.5 from the launch; and set to 5.5 by a script at the moment of the
++// shot. The gearing chart of the last is the second's, point for point, and not the first's; and each has its lines.
++#include <array>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <iterator>
++#include <string>
++#include <vector>
++
++namespace
++{
++    struct Picture
++    {
++        int w = 0, h = 0, channels = 0;
++        std::vector<unsigned char> rows;   // each a filter byte (0) and its pixels
++        const unsigned char* at(int x, int y) const { return rows.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(1 + w * channels) + 1 + x * channels; }
++    };
++
++    std::uint32_t big(const unsigned char* p) { return static_cast<std::uint32_t>(p[0]) << 24 | static_cast<std::uint32_t>(p[1]) << 16 | static_cast<std::uint32_t>(p[2]) << 8 | p[3]; }
++
++    // shell/files/Png.h's own files: 8 bits a channel, no filter, stored blocks
++    bool read(const std::string& file, Picture& out)
++    {
++        std::ifstream in(file, std::ios::binary);
++        const std::vector<unsigned char> b{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
++        std::vector<unsigned char> z;
++        for (std::size_t at = 8; at + 12 <= b.size();)
++        {
++            const std::size_t n = big(&b[at]);
++            const std::string kind(b.begin() + static_cast<std::ptrdiff_t>(at) + 4, b.begin() + static_cast<std::ptrdiff_t>(at) + 8);
++            if (at + 12 + n > b.size())
++                return false;
++            if (kind == "IHDR")
++            {
++                out.w = static_cast<int>(big(&b[at + 8]));
++                out.h = static_cast<int>(big(&b[at + 12]));
++                out.channels = b[at + 17] == 6 ? 4 : b[at + 17] == 2 ? 3 : 0;
++            }
++            else if (kind == "IDAT")
++                z.insert(z.end(), b.begin() + static_cast<std::ptrdiff_t>(at) + 8, b.begin() + static_cast<std::ptrdiff_t>(at + 8 + n));
++            at += 12 + n;
++        }
++        for (std::size_t at = 2; at + 5 <= z.size();)
++        {
++            const bool last = (z[at] & 1) != 0, stored = (z[at] & 6) == 0;
++            const std::size_t n = z[at + 1] | static_cast<std::size_t>(z[at + 2]) << 8;
++            if (!stored || at + 5 + n > z.size())
++                return false;
++            out.rows.insert(out.rows.end(), z.begin() + static_cast<std::ptrdiff_t>(at) + 5, z.begin() + static_cast<std::ptrdiff_t>(at + 5 + n));
++            at += 5 + n;
++            if (last)
++                break;
++        }
++        return out.w > 0 && out.channels > 0 && out.rows.size() == static_cast<std::size_t>(out.h) * static_cast<std::size_t>(1 + out.w * out.channels);
++    }
++}
++
++int main(int argc, char** argv)
++{
++    if (argc != 4)
++        return 2;
++    const std::filesystem::path out = argv[3];
++    std::filesystem::create_directories(out);
++    const auto file = [&](const char* name) { return (out / name).generic_string(); };
++    {
++        std::ofstream script(file("car-edit.txt"));
++        script << "0.05 set car.finalDrive 5.5\n0.05 shot " << file("car-edited.png") << "\n";
++    }
++    const std::string call = "\"" + std::string(argv[1]) + "\" --sim \"" + argv[2] + "\" --preset archetypes/flat-plane-v8-45 --workspace car --size 1440x900 ";
++    const std::array<std::pair<const char*, std::string>, 3> runs{ { { "car-shipped.png", "--frames 5 --shot \"" + file("car-shipped.png") + "\"" },
++                                                                     { "car-launched.png", "--frames 5 --set car.finalDrive=5.5 --shot \"" + file("car-launched.png") + "\"" },
++                                                                     { "car-edited.png", "--script \"" + file("car-edit.txt") + "\"" } } };
++    std::array<Picture, 3> pictures;
++    for (std::size_t i = 0; i < runs.size(); ++i)
++    {
++        std::filesystem::remove(file(runs[i].first));
++#if defined(_WIN32)
++        const std::string line = "\"" + call + runs[i].second + "\"";   // (cmd takes the outer quotes away)
++#else
++        const std::string line = call + runs[i].second;
++#endif
++        if (std::system(line.c_str()) != 0 || !read(file(runs[i].first), pictures[i]) || pictures[i].w != 1440)
++        {
++            std::printf("FAILED: no picture %s\n", runs[i].first);
++            return 1;
++        }
++    }
++    // The gearing card's inside (1440 x 900: CarWorkspace::layout), without its frame.
++    constexpr int x0 = 552, x1 = 1062, y0 = 432, y1 = 804;
++    std::array<int, 3> ink{};
++    int edited = 0, shipped = 0;
++    for (int y = y0; y < y1; ++y)
++        for (int x = x0; x < x1; ++x)
++        {
++            const auto differs = [&](std::size_t a, std::size_t b) {
++                const unsigned char *p = pictures[a].at(x, y), *q = pictures[b].at(x, y);
++                return p[0] != q[0] || p[1] != q[1] || p[2] != q[2];
++            };
++            edited += differs(1, 2) ? 1 : 0;
++            shipped += differs(0, 1) ? 1 : 0;
++            for (std::size_t i = 0; i < 3; ++i)
++                if (const unsigned char* p = pictures[i].at(x, y); p[0] > 150 && p[1] > 150 && p[2] > 150)
++                    ++ink[i];
++        }
++    std::printf("the chart's ink %d, %d, %d; the edited one's differs from the launched one's at %d points, the shipped one's at %d\n", ink[0], ink[1], ink[2], edited, shipped);
++    bool ok = edited == 0 && shipped > 500;
++    for (const int n : ink)
++        ok = ok && n > 800;   // (seven lines and their words are some 1,300; a card that says there are no gears, some 100)
++    std::printf(ok ? "ok\n" : "FAILED: a picture of CAR is not of the build as it was\n");
++    return ok ? 0 : 1;
++}
 diff --git a/tests/ui/build/BuildKit.h b/tests/ui/build/BuildKit.h
 index ddce4a7..ad56123 100644
 --- a/tests/ui/build/BuildKit.h
@@ -56,7 +249,7 @@ index ddce4a7..ad56123 100644
          // The build's services as the application gives them to its frame: CAR's chart asks this simulator for the car it plays.
          tee::ui::FrameServices servicesOf(tee::Build& of)
 diff --git a/tests/ui/build/GearsTests.cpp b/tests/ui/build/GearsTests.cpp
-index a9706e4..3f3632e 100644
+index a9706e4..f81a0b1 100644
 --- a/tests/ui/build/GearsTests.cpp
 +++ b/tests/ui/build/GearsTests.cpp
 @@ -50,12 +50,22 @@ namespace
@@ -110,7 +303,7 @@ index a9706e4..3f3632e 100644
          for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
          {
              if (e.path().extension() != ".json")
-@@ -413,6 +427,118 @@ namespace
+@@ -413,6 +427,218 @@ namespace
          return 0;
      }
  
@@ -157,6 +350,106 @@ index a9706e4..3f3632e 100644
 +        CHECK(!service.of(nullptr, *rig.build).known());
 +        settle();
 +        CHECK(service.of(rig.sim, *rig.build).known() || !service.current());
++        return 0;
++    }
++
++    // The page follows the late answer: the edit's frame keeps the car before it, and the page is drawn again when the answer is
++    // in, by nothing but that answer. MEASURED (VER-E): one frame at 60 Hz, two on the marine V12.
++    // Fails under: the answer left out of CarWorkspace::drawKey (the old gears would stand until something else moved).
++    BUILD_TEST(gearsRedrawn, "build.gears.redrawn")
++    {
++        tee::ui::ServiceCar service;
++        std::vector<std::string> notes;
++        std::string error;
++        CHECK_MSG(rig.build->loadFile(shipped("archetypes/flat-plane-v8-45"), tee::BuildPart::Whole, notes, error), error);
++        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
++        services.playedCar = [&]() -> const PlayedCar& { return service.of(rig.sim, *rig.build); };
++        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        host.resize(1440, 900);
++        frame.show(frame.find("car"));
++        const auto rest = [&] {
++            for (int i = 0; i < 4000 && !service.current(); ++i)
++            {
++                std::this_thread::sleep_for(std::chrono::milliseconds(1));
++                service.of(rig.sim, *rig.build);
++            }
++            CHECK(service.current());
++        };
++        rest();
++        host.tick(30);
++        TEE_DRAW(host);
++        const int fd = rig.doc->find("car.finalDrive");
++        int followed = 0;
++        for (const double v : { 5.5, 3.0, 5.0, 2.8 })
++        {
++            rig.doc->set(fd, v);
++            const std::uint64_t asked = service.questions();
++            const std::uint64_t before = frame.current().drawKey();   // (asks: the document's revision is in it already)
++            if (service.current() || service.questions() == asked)
++                continue;                                             // (the answer was in before the call came back: nothing to see)
++            rest();
++            CHECK_MSG(frame.current().drawKey() != before, "the late answer does not draw the page again");
++            ++followed;
++            host.tick(2);
++            const std::string top = "7 " + std::to_string(std::lround(service.of(rig.sim, *rig.build).speedAt(tee::ui::engine::revLimitOf(*rig.doc).rpm * tee::ui::chart::kRpm, 6) * 3.6)) + " km/h";
++            bool said = false;
++            for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(host)))
++                said = said || w.text == top;
++            CHECK_MSG(said, "not written: " + top);
++        }
++        CHECK_MSG(followed >= 2, std::to_string(followed));
++        // (an answer that moves no gear moves the page too: the drag area is in the top speed)
++        rig.doc->set(rig.doc->find("car.cdA"), 1.4);
++        const std::uint64_t before = frame.current().drawKey();
++        const bool late = !service.current();
++        rest();
++        CHECK_MSG(!late || frame.current().drawKey() != before, "an answer with the same gears does not draw the page again");
++        return 0;
++    }
++
++    // Two programs, as QUALITY changes them: an answer of the one before is never given for the one now, however late it comes, and
++    // the service holds no program the player has let go, CAR shown or not.
++    // Fails under: any answer newer than the last taken; the program kept until CAR is opened again.
++    BUILD_TEST(gearsProgram, "build.gears.program")
++    {
++        tee::Sim::Options economy;
++        economy.defines[std::string(tee::kEngineRateDefine) + "48000"] = "1";
++        std::string errors;
++        std::shared_ptr<tee::Sim> other = tee::Sim::compile(TEE_UI_SIM_DIR, economy, errors);
++        CHECK_MSG(other != nullptr, errors);
++        if (other == nullptr)
++            return 0;
++        tee::ui::ServiceCar service;
++        const int mass = rig.doc->find("car.mass");
++        int crossed = 0;
++        for (int i = 0; i < 40; ++i)
++        {
++            const std::shared_ptr<tee::Sim>& now = i % 2 == 0 ? rig.sim : other;
++            const std::shared_ptr<tee::Sim>& next = i % 2 == 0 ? other : rig.sim;
++            rig.doc->set(mass, 1200.0 + i);
++            service.of(now, *rig.build);                       // asked, and
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));   // begun
++            crossed += service.current() ? 0 : 1;
++            CHECK(!service.of(next, *rig.build).known() || service.current());
++            const std::uint64_t first = service.questions();
++            for (int k = 0; k < 4000 && !service.current(); ++k)
++            {
++                const PlayedCar& car = service.of(next, *rig.build);
++                CHECK_MSG(!car.known() || car.answer >= first, "an answer of the program before is drawn");
++                std::this_thread::sleep_for(std::chrono::microseconds(200));
++            }
++            CHECK(service.current());
++        }
++        CHECK_MSG(crossed > 20, std::to_string(crossed) + " of 40 were on their way at the change");
++        service.of(other, *rig.build);
++        const std::weak_ptr<tee::Sim> held = other;
++        other.reset();
++        service.follow(rig.sim);
++        for (int k = 0; k < 2000 && !held.expired(); ++k)
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++        CHECK_MSG(held.expired(), "the program let go by the player is held");
++        CHECK(!service.of(nullptr, *rig.build).known());
 +        return 0;
 +    }
 +
@@ -250,7 +543,7 @@ index 07a1fc8..1344d0d 100644
  
          bool known() const noexcept { return drive != Drive::unknown && !overall.empty(); }
 diff --git a/ui/app/host/PlayedCar.cpp b/ui/app/host/PlayedCar.cpp
-index 2d73a0c..2a69321 100644
+index 2d73a0c..504c958 100644
 --- a/ui/app/host/PlayedCar.cpp
 +++ b/ui/app/host/PlayedCar.cpp
 @@ -18,16 +18,31 @@ namespace tee::ui
@@ -321,7 +614,7 @@ index 2d73a0c..2a69321 100644
              p.set("ctl.mode", kModeDrive);
              p.set("ctl.ignition", kIgnitionStart);
              p.run(kSettle);
-@@ -150,6 +160,53 @@ namespace tee::ui
+@@ -150,21 +160,108 @@ namespace tee::ui
          }
      }
  
@@ -353,16 +646,18 @@ index 2d73a0c..2a69321 100644
 +        std::unique_lock<std::mutex> lock(mutex_);
 +        for (;;)
 +        {
-+            wake_.wait(lock, [&] { return stop_ || question_ != answered_; });
++            wake_.wait(lock, [&] { return stop_ || (question_ != answered_ && askSim_ != nullptr); });
 +            if (stop_)
 +                return;
 +            const std::uint64_t question = question_;
-+            const std::shared_ptr<tee::Sim> sim = askSim_;
++            std::shared_ptr<tee::Sim> sim = std::move(askSim_);
++            askSim_.reset();
 +            const Spec spec = std::move(askSpec_);
 +            askSpec_.clear();
 +            lock.unlock();
 +            PlayedCar car = ask(*sim, spec);
 +            car.answer = question;
++            sim.reset();
 +            lock.lock();
 +            answer_ = std::move(car);
 +            answered_ = question;
@@ -372,14 +667,27 @@ index 2d73a0c..2a69321 100644
 +        }
 +    }
 +
++    void ServiceCar::follow(const std::shared_ptr<tee::Sim>& sim)
++    {
++        if (sim_ == nullptr || sim == sim_)
++            return;
++        sim_.reset();
++        car_ = {};
++        first_ = wanted_ + 1;          // (an answer still on its way is that program's: never drawn)
++        shown_ = wanted_;
++        const std::lock_guard<std::mutex> lock(mutex_);
++        askSim_.reset();               // (a question not yet begun is not asked)
++        answered_ = question_;
++    }
++
      const PlayedCar& ServiceCar::of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build)
      {
          // (a program compiled with the checks plays for one host at a time, Sim.h: it is not asked)
-@@ -157,14 +214,41 @@ namespace tee::ui
+         if (sim == nullptr || sim->options().checks)
          {
-             sim_.reset();
-             car_ = {};
-+            shown_ = wanted_;
+-            sim_.reset();
+-            car_ = {};
++            follow(nullptr);
              return car_;
          }
          if (const std::uint64_t hash = build.hash(); sim != sim_ || hash != hash_)
@@ -420,10 +728,10 @@ index 2d73a0c..2a69321 100644
          return car_;
      }
 diff --git a/ui/app/host/PlayedCar.h b/ui/app/host/PlayedCar.h
-index b9abe97..534594f 100644
+index b9abe97..42c7d95 100644
 --- a/ui/app/host/PlayedCar.h
 +++ b/ui/app/host/PlayedCar.h
-@@ -6,25 +6,64 @@
+@@ -6,25 +6,72 @@
  #include "tee/Build.h"
  #include "tee/Sim.h"
  
@@ -447,13 +755,17 @@ index b9abe97..534594f 100644
 +    // NOT ON THE FRAME'S THREAD (the lead, 24 Dec: nothing new goes there that can take a frame): a thread of its own asks. of()
 +    // never waits: it gives the newest answer there is, of the build a moment ago while the next one is made (a drag's chart is
 +    // a frame or two late, and no frame is), and of a drag's many builds only the newest is asked. UI thread.
++    // The thread holds a program (a Sim) only while it asks; the destructor lets that ask end (15 ms at the worst) and joins it, so
++    // no program is held past the service, which is the frame's owner's and gone before main returns. follow() lets go of a
++    // program the player no longer has, CAR shown or not.
      class ServiceCar
      {
      public:
 +        enum class Answers
 +        {
-+            late,      // the application's
-+            waited,    // of() waits for the answer to the build as it is: a test's, which looks at the frame it draws next
++            late,      // the application's window
++            waited,    // of() waits for the answer to the build as it is: where a picture is taken of the frame drawn next (a run
++                       // with no window, --shot, a test), for a picture is never of an answer that has not come
 +        };
 +        explicit ServiceCar(Answers answers = Answers::late) : answers_(answers) {}
 +        ~ServiceCar();
@@ -462,6 +774,10 @@ index b9abe97..534594f 100644
 +
          const PlayedCar& of(const std::shared_ptr<tee::Sim>& sim, const tee::Build& build);
 -        int asked() const noexcept { return asked_; }   // probes made: tests
++        // Once a frame, whatever page is shown: the player's program now (null: none, or it is being made).
++        void follow(const std::shared_ptr<tee::Sim>& sim);
++        // Questions put so far; an answer's own number is PlayedCar::answer.
++        std::uint64_t questions() const noexcept { return wanted_; }
 +        // The last of()'s answer is of that build as it was then, not of one before it.
 +        bool current() const noexcept { return shown_ == wanted_; }
 +        int asked() const;                   // probes made, and the thread the last was made on: tests
