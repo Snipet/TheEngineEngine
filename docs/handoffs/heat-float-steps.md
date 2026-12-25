@@ -6,10 +6,13 @@
 - `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken. Waits for VER, and VER-F for the boost's two.
 - From before: `heat-coolant.patch` 755552d3, `heat-diesel-noise.patch` 6cb1631d (both wait for their window); `heat-loudness-highpass.patch` 35158fcd (waits for the owner's word).
 
-**Half done:** `patches/wip-heat-exhaust-walls-NOT-FILED.patch` 0cb3f76d…: both exhausts' walls, over `s1-guard-bounds`, `heat-slow-states` and D's refiled `d-car-speed` 6210875e, with its entry in D's list and `refexhaust.fm`'s head as G asked. **In this exact form it has not been built.** The same `sim/` over D's earlier 85b4f8d0, with a throwaway list, was built without a warning; its tier was still running at 00:32 (its line follows here).
+**Half done:** `patches/wip-heat-exhaust-walls-NOT-FILED.patch` 0cb3f76d…: both exhausts' walls, over `s1-guard-bounds`, `heat-slow-states` and D's refiled `d-car-speed` 6210875e, with its entry in D's list and `refexhaust.fm`'s head as G asked. **In this exact form it has not been built.** The same `sim/` over D's earlier 85b4f8d0, with a throwaway list, was built without a warning; its whole tier, ended 00:38 UTC: **1055 passed, 2 failed, 0 skipped of 1057.**
+- `host.sim.bakes`: the keys, by design.
+- **`ref.sim: the Scope holds cylinder 1's last whole cycle...`: RED AND OPEN** (`ContractTest.cpp:314`): that cycle's peak pressure 977 kPa for a bound of over 1000. Commit 1's tier passed it, so it came with this commit or with `d-car-speed`: which, I have not looked at. It may be one weak cycle at the edge of a round bound, moved by a last bit, as the census's speeds are; not shown. Not re-run, and the bound is not to be touched for it.
+- The ten `ref.null` entries, `exhaust.harness` and `exhaust.engine-1` pass.
 
 **Next, in order:**
-1. Build that form; the whole tier, nightly fuzz, guard, the census; file it. Sum to G (both hunks, and the port's-books case), VER, P (does a baked value move: the values bake waits on this).
+1. The Scope's red first: the same case on `d-car-speed` alone, and the peaks of some forty cycles on each tree. Then build that form; the whole tier, nightly fuzz, guard, the census; file it. Sum to G (both hunks, and the port's-books case), VER, P (does a baked value move: the values bake waits on this).
 2. H2's and D's patches with everything: my stop, restart and cold-idle script is ready for any new sum.
 3. The stopped engine: only if ruled.
 
