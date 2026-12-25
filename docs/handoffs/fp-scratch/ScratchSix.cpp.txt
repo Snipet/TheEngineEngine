@@ -1,0 +1,48 @@
+#include "build/EngineRig.h"
+#include "app/host/PlayedCar.h"
+#include "views/car/CarRows.h"
+#include <algorithm>
+#include <cstdlib>
+namespace
+{
+    using namespace tee::test::build;
+    BUILD_TEST(scratchSix, "scratch.six")
+    {
+        const double warm = std::atof(std::getenv("TEE_WARM"));
+        for (const char* n : { "v10", "engines/w16", "engines/v16-45", "engines/ref-16-rotary-2", "parts/superchargers/supercharged-v8-62", "combo/pack/v8-custom", "combo/turbo-v8-dual", "default" })
+        {
+            for (int m = 0; m < 3; ++m)
+            {
+                tee::Build b(rig.sim->fields());
+                std::vector<std::string> notes; std::string error;
+                b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / (std::string(n) + ".json"), tee::BuildPart::Whole, notes, error);
+                const tee::ui::PlayedCar was = rig.car.of(rig.sim, b);
+                if (m) { tee::ui::BuildDoc doc(b); for (const auto& [f, v] : tee::ui::car::vehicleFrom(doc, was)) doc.set(f, v); }
+                PlayedEngine e(rig);
+                e.follow(b, n);
+                auto& c = e.player->controls();
+                const auto rd = [&](const std::string& p) { double v = std::nan(""); std::string x; e.player->read(p, v, x); return v; };
+                c.mode = 1; c.ignition = 1; e.run(47); c.ignition = 2; e.run(376); c.ignition = 1; e.run(188); ++c.shiftUp; e.run(94);
+                c.throttle = 1;
+                const double red = rd("tel.engine.redline");
+                const int top = static_cast<int>(was.overall.size());
+                int asked = 1, since = 0; double t60 = -1, t100 = -1, v1 = 0, slip = 0, slipN = 0, temp0 = rd("car.m1.tyre[0].temp"); std::string shifts;
+                for (int s = 0; s < 60 * 188; ++s)
+                {
+                    if (m == 2) for (int i = 0; i < 4; ++i) { std::string x; e.player->instance().write(e.player->schema(), "car.m1.tyre[" + std::to_string(i) + "].temp", warm, x); }
+                    e.run(1); ++since;
+                    const double v = rd("tel.car.speed") * 3.6, w = rd("tel.engine.speed");
+                    if (m) { double k = 0; for (int i = 0; i < 4; ++i) k = std::max(k, rd("tel.car.wheelSlip[" + std::to_string(i) + "]")); if (v > 5) { slip += k; ++slipN; } }
+                    if (t60 < 0 && v >= 60) t60 = s / 187.5;
+                    if (v >= 100) { t100 = s / 187.5; break; }
+                    const double a = s % 47 == 0 ? (v - v1) : 9.0;   // km/h in a quarter of a second
+                    if (s % 47 == 0) v1 = v;
+                    if (since > 188 && std::lround(rd("tel.car.gear")) == asked && asked < top && (w > 0.95 * red || (since > 376 && a < 0.25))) { ++c.shiftUp; ++asked; since = 0; shifts += " " + std::to_string(static_cast<int>(w * 9.5493)) + "rpm@" + std::to_string(static_cast<int>(v)); }
+                }
+                std::printf("  %s, %s: 60 in %.2f, 100 in %.2f; slip mean %.3f; tyres %.0f to %.0f K; redline %.0f; shifts%s\n", n, m == 0 ? "reference" : m == 1 ? "pressed" : "pressed, tyres held warm", t60, t100, slipN > 0 ? slip / slipN : 0.0, temp0, rd("car.m1.tyre[2].temp"), red * 9.5493, shifts.c_str());
+                std::fflush(stdout);
+            }
+        }
+        return 0;
+    }
+}

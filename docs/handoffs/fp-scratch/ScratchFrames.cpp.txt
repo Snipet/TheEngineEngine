@@ -1,0 +1,48 @@
+#include "build/BuildKit.h"
+#include "app/host/HostSources.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdlib>
+#include <thread>
+namespace
+{
+    using namespace tee::test::build;
+    BUILD_TEST(scratchFrames, "scratch.frames")
+    {
+        // CAR open, final drive or bore dragged, a frame a step: how long a frame (tick and draw) takes, the ask late, waited, or no simulator.
+        for (const char* n : { "v8", "archetypes/flat-plane-v8-45", "diesel-marine-v12", "archetypes/v12-65" })
+            for (int mode = 0; mode < 3; ++mode)
+            {
+                std::vector<std::string> notes; std::string error;
+                tee::Build b(rig.sim->fields());
+                if (!b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / (std::string(n) + ".json"), tee::BuildPart::Whole, notes, error)) continue;
+                tee::ui::BuildDoc doc(b);
+                tee::ui::ServiceCar late, waited{ tee::ui::ServiceCar::Answers::waited };
+                tee::ui::Units units;
+                auto sv = tee::ui::buildServices(b, TEE_UI_BUILDS_DIR, rig.user, {});
+                if (mode == 1) sv.playedCar = [&]() -> const tee::ui::PlayedCar& { return late.of(rig.sim, b); };
+                if (mode == 2) sv.playedCar = [&]() -> const tee::ui::PlayedCar& { return waited.of(rig.sim, b); };
+                tee::ui::AppFrame frame(doc, units, rig.telemetry, sv);
+                funkgui::HeadlessHost host(frame, 0, 2.0f);
+                host.resize(1440, 900);
+                frame.show(frame.find("car"));
+                host.tick(30); TEE_DRAW(host);
+                std::vector<double> ms;
+                const int f = doc.find("engine.boost") >= 0 ? doc.find("engine.boost") : doc.find("car.mass");
+                doc.beginGesture();
+                for (int i = 0; i < 400; ++i)
+                {
+                    doc.set(f, 1200.0 + 2.0 * i);
+                    const auto t = std::chrono::steady_clock::now();
+                    host.tick(1);
+                    TEE_DRAW(host);
+                    ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count());
+                    std::this_thread::sleep_for(std::chrono::microseconds(4000));
+                }
+                doc.endGesture();
+                std::sort(ms.begin(), ms.end());
+                std::printf("  %s, %s: median %.2f ms, 99 %% %.2f, worst %.2f\n", n, mode == 0 ? "no simulator" : mode == 1 ? "the ask late" : "the ask waited for", ms[200], ms[396], ms[399]);
+            }
+        return 0;
+    }
+}

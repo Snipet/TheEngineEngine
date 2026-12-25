@@ -1,0 +1,34 @@
+#include "build/BuildKit.h"
+#include "app/host/HostSources.h"
+#include <chrono>
+#include <cstdlib>
+#include <thread>
+namespace
+{
+    using namespace tee::test::build;
+    BUILD_TEST(scratchPics, "scratch.pics")
+    {
+        const std::string out = std::getenv("TEE_PICS");
+        for (const char* n : { "v8", "truck-15l-six" })
+        {
+            std::vector<std::string> notes; std::string error;
+            tee::Build b(rig.sim->fields());
+            b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / (std::string(n) + ".json"), tee::BuildPart::Whole, notes, error);
+            tee::ui::BuildDoc doc(b);
+            tee::ui::ServiceDyno dyno(rig.sim, b);
+            tee::ui::Units units;
+            tee::ui::AppFrame frame(doc, units, rig.telemetry, rig.servicesOf(b), &dyno, nullptr, tee::ui::defaultSlots(), 1440, 900);
+            funkgui::HeadlessHost host(frame, 0, 1.0f);
+            frame.show(frame.find("car"));
+            for (int k = 0; k < 6000 && !dyno.predictedCurrent(); ++k) { host.tick(1); std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+            for (const auto& [w, h] : { std::pair{ 1100, 700 }, std::pair{ 1920, 1080 } })
+            {
+                host.resize(w, h);
+                host.tick(20);
+                TEE_DRAW(host);
+                TEE_PICTURE(host, out + "/car-" + n + "-" + std::to_string(w) + ".png");
+            }
+        }
+        return 0;
+    }
+}

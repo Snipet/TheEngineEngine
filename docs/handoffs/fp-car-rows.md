@@ -1,3 +1,5 @@
+**PAUSED, 25 Dec: the patch below, 09dcf6c0, is held and is to be replaced: its button lands in a slower car. The v2 in hand, and what it owes: `fp-standing.md`.**
+
 # CAR's page without the rows that do nothing (FP, 24 Dec)
 
 **`fp-car-rows.patch`, sha256 09dcf6c03947a60233a72c728dbd786c8743984efc7cf97304e48f1943aa3e0f, over `fp-gears-road` (the round after's order, C's keys 40fb587d under it). IT LANDS ONLY AFTER THE OWNER HAS SEEN THE PICTURES (the lead, 21:03).** No line of `sim/`, `host/` or FunkGui.
