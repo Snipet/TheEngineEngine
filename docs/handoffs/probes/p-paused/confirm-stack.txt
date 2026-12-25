@@ -1,0 +1,30 @@
+(Recreated 19:53; the old /tmp/claude-0/sp record was lost with the container.)
+CONFIRMING RUN, the tables' window. Starts once the guard's mend has landed, S1 has refiled the smoothed maps, and VER-F has given its GO on h2-idle-law.
+Order: s1-guard-bounds (if not landed), s1-cam-events b80186d3, S1 smoothed (refile), c-cam-both-lobes bffe3159, p-cams-spark-again c712867c,
+ c-spark-no-table bdc38969, p-cams-still-knocking 67cd8844, heat-coolant 755552d3, heat-diesel-noise 6cb1631d, v-compression-brake-out 2353d772,
+ h2-idle-law 86e949b1, then the bake.
+Plain git am of all but S1's: ok on 1ced1d8 (19:50).
+Comparisons:
+ (a) the three faults against shipped;
+ (b) HEAT alone (part 2 against part 1): rebuild part 2's tree, and check its bake-maps.json hashes 371dad54 (part 1 c6e057eb);
+ (c) the idle law alone, against 7 copies a build. Watch the 1000 rpm light-pedal cells and the 5 still-knocking cells there.
+Copies (7 a build): rod +1e-5, -1e-5, +3e-6; coolant hold only (HEAT's Warm.h DT env edit, scratch build): -0.2, -0.05, +0.05, +0.2 K.
+Also report:
+ - the twin-turbo six's cruise retard (1675 rpm, 0.14 pedal) on the baked table: HEAT 12.6 none / 8.0 shipped / 2.7 clean; mine 7.4 at 1814/0.966;
+ - HEAT's cold-idle price in the owner's table: 284 s vs 145, 291 vs 142, 468 vs 175;
+ - the V12 1000-row camIn 0/0/50/50 by load.
+NEXT WINDOW: c-tee-dyno-options (inert, shown), c-idle-gate (third form coming) + p-cams-refusal 75ce1726 (re-run case 2 over C's refile;
+ say whether it applies plain), n1-remake-carry 5b120ecb (keys only?). Its bake: every phased build gains camInIdleKey and camInRefused 0.
+Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, test_keep.py. Tree with the case: scratchpad/ig.
+(23:16) Window tree w2: f03d3c4 + 13 plain (s1-guard-bounds, s1-cam-events, s1-cam-maps-smoothed b02bee01, c-cam-both-lobes, p-cams-spark-again, c-spark-no-table, p-cams-still-knocking, heat-coolant, heat-diesel-noise, v-compression-brake-out, h2-idle-law, d-neutral-paddle, h2-continuous-lift). Head f0834ad, sim a892f255, content 51dd7670. Gates 31/31.
+ The values bake waits for N1's pipes' law, S1's cam at rest and large size, and HEAT's slow states (g-rebuild-pack if the owner chooses).
+ The bake commit must carry docs/manual/builds.md's regenerated continuous-lift line (w/h2-lift-manual-line.diff).
+ Keys only at both stages: d-neutral-paddle, d-paddle-pending, g-junction-step, g-rebuild-glide.
+(23:22) n1-pipes-ramp-law c1a6a59c: keys only (knock x2, cam x1), but its RadiateTest.cpp:72 hunk fails over the window tree; d-car-speed 85b4f8d0: keys only, plain. Bake waits for S1 cam at rest, HEAT first commit (bottle/core/tread), HEAT walls (over d-car-speed), g-rebuild-pack if chosen. S1 large size: 4-minute check when filed.
+ The bake commit's words: the continuous-lift manual line rides in it (lead 23:15).
+(23:36) h2-continuous-lift refiled 1cd44211 (note only; replaces fe85b868 as the 13th). Regenerate the builds.md line from it in the bake commit.
+ h2-idle-start c0e1f8d3, when filed: knock and cam check, plus both idle gates (cold by name).
+ Two-strokes' pair: not in the values bake (no archetype is a two-stroke).
+(00:07) heat-slow-states 45c99905: keys only (knock x3 boosted, cam x1), plain. Bake waits for: S1 cam at rest; HEAT walls over d-car-speed; g-rebuild-pack if chosen.
+(00:11) The lead's order (00:08): the 13 (13th 1cd44211), d-car-speed 85b4f8d0, heat-slow-states 45c99905, HEAT walls, S1 cam at rest (over the third), g-junction-step 3af20f0a, g-rebuild-glide 5a3935a4, g-rebuild-pack (refile), G's three-pass; keys-only others before or after.
+ The first 17 apply plain on baaff30. Waiting: HEAT walls, S1 cam at rest, G pack refile + three-pass. The owner chose "make it quiet": pack is IN.

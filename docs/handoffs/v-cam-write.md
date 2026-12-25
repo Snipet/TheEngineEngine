@@ -1,5 +1,30 @@
 # A cam written across its range in one step (V, 24 Dec 2026)
 
+## PAUSED, 25 Dec (00:11 UTC, on the owner's word)
+
+**The lead's ruling of 24 Dec, 23:19:** go for a patch in the form of section 4; its two rates to be chosen on the window's tree, S1's cam at rest included.
+
+**Filed:** nothing. This page and the probes are on the branch.
+
+**Half done: `patches/wip-v-cam-write-NOT-FILED.patch`** (sha256 7a4120d6...), one commit over the window's thirteen patches, in the lead's order of 23:20, on 83516c83. All thirteen go in by plain `git am`, and mine after them.
+- **In it:** the limit (`sim/valvetrain/lobes.fm`, new, with both rates), the three Lab cases restated with what each held before, and five new cases in `CamWriteTest.cpp` (one a nightly).
+- **Checked on that tree:** the four quick new cases and the restated ones pass. Nine breaks: each turns a case red, among them the limit taken out of either model and the old fault of the floating drag. No compiler warning; lint clean.
+- **Not run on it:** the whole tier, the new nightly, the hashes of the builds nobody touches. (The scratch form of section 5 had its tier and its hashes.)
+
+**The rates so far, on the window's tree WITHOUT S1's cam at rest:** 66 Lab builds, four lobes each thrown to the end, and the wild cam on the 31 archetypes, two instants, dead of 590: **51 at 35 degrees a second, 37 at 25.** Not a verdict: S1's cure is not in it.
+- 25 saves some that can idle on the cam they are given: `archetypes/four-cam-v8-50` and `archetypes/pushrod-v6-38` (exhaust centre), `archetypes/twin-turbo-hot-vee-v8-40` (intake duration). By the lead's rule that points to **25**.
+- It also loses a few that 35 keeps: `v12-65` (the wild cam), `v6-35-na` and `v6-35-twin-turbo-pickup` (intake centre). All three have phasers.
+- The control's 0.55 against 0.5 was not yet compared on this tree.
+
+**Next, in this order:**
+1. S1's cam at rest over patch 3, when it is filed; the throws again at 35 and 25, and the control at 0.55 and 0.5. For each death, whether the build runs when started on that cam.
+2. The rate chosen, in `lobes.fm` and in the two test files that hold it as a number.
+3. The whole tier, the nightly, the hashes; then the patch filed, for VER.
+
+**FOR THE LEAD:** no question that stops me. One thing to know: a build loaded over a running engine that needs no configure takes a cam with more overlap at the rate, not at once (READ; not tried). You ruled "a load as today"; I read this case as within the mend's purpose, and will do as you say.
+
+---
+
 Asked by the lead (21:04), found by H2 (`h2.md`, 13b). **No patch: what exists, what I measured, a proposal to be ruled.** MEASURED unless marked READ or JUDGEMENT.
 The valvetrain is package E's by its files' heads (READ); I took the question as it was sent to me.
 
