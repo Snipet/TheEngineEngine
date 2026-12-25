@@ -1304,7 +1304,7 @@ rule and load cases green; the census the same bits as 4b3a7240 (no shipped buil
 packed-bottle history on a link or a stale post pipe at rest) — said with less
 confidence, since the 28 surprised me once.
 
-## 00:03Z the refile's random walk (the lead, 00:00Z), bounds before its run
+## 00:02Z the refile's random walk (the lead, 00:00Z), bounds before its run
 
 The case (nightly): on each of first, the four-cam V8 and the economy four, a running
 engine walked 100 steps (seeded std::mt19937, 2412). Each step sets one field, both
