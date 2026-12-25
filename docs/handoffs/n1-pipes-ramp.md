@@ -1,5 +1,31 @@
 # The pipes' ramp (`kPipesSettle`): how fast a pipe can follow the hand (a table for the lead, then a proposal)
 
+## PAUSED, 25 Dec (03:05Z; the owner's pause of 00:08, the lead's 03:04)
+
+**Filed, as it stands:** `docs/handoffs/patches/n1-pipes-ramp-law.patch`, sha256
+`19da62b5799641b268ba7b25b32b7510cf576bee4bf167d5fddb60ce60e11f98` (pushed in 61e287a). One commit, 71ee79e, over
+the sim window's tree: branch tip d3b9745, then the thirteen by plain `git am` in the lead's order, then v2 (005a3ebd),
+which gives e7917a3, `sim` `a892f255`. The file's tree has `sim` `f3a509ba`, clean. The checks are in §14.4: the tier
+1058/1059 (`host.sim.bakes`, red on the window's base too: the keys), census 0 of 310, the 13 rows on the window's
+re-measured column, nightly fuzz 6/6. Built with h2-continuous-lift fe85b868. The lead says the window's is 1cd44211;
+the two differ in the commit message and one build's notes only, so the trees are the same.
+
+**Waiting for the resume:** VER-F's and VER-G's reading; X's judge on rows 5 and 6 (newer +30 % dragged 1.67, by the
+wheel 1.82, held at 1.93); VER-F's weighing of the re-measured tip column (§14.3). The sums went to VER-F, VER-G and
+X at 03:04, before the lead's stop reached me. Nothing more goes to them.
+
+**What I would do next:** the shared-port solve (`n1-runner-tally.md` §8). The switch is `joint = customUse != 0 ||
+any modelUse[0..10] != 0` in engine.fm's port solve. Every shipped rotary is on the joint path.
+- **By file:** `sim/engine.fm` (the switch and the shared port's solve); the rotary cases in `tests/sim/core`; the
+  rotaries' table.
+- **Then:** the cost by cachegrind, beside R; the census over the shipped builds; P's bake for the keys.
+- **The table against real engines:** each shipped rotary's torque and airflow at its sourced points, before and after.
+
+**FOR THE LEAD:** (1) The rows' tip column in the file is the window's measured one (moved up to 0.14 from 24 Dec's);
+the rule, 1.5 times it, is unchanged. Is that the right reading of "measured again before the file is final", or should
+the column stay 24 Dec's with the window's figures beside it? (2) X's cold renders were queued on c1a6a59c, whose tree
+predates the window. Should X judge f3a509ba instead, as my 03:04 sum to X asks?
+
 N1, 24 Dec. These are the lead's questions of 04:52, 04:58, 05:35, 07:06 and 08:21. **Measures first. No patch.**
 
 Two trees, each measured on its own binary with `kPipesSettle` set in its sim and nothing else changed:
