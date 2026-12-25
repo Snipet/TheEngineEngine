@@ -1,5 +1,8 @@
 # Charges lost and given twice while a cam's phase moves (S1, 24 Dec)
 
+**PAUSED, 25 Dec.** Both patches of this page are filed; nothing here is half done. S1's whole state: the head of `s1-large-size.md`.
+
+
 *[`patches/s1-cam-events.patch`](patches/s1-cam-events.patch), for the steady bake's window, not applied. VER: GO. N3 found the lost charges. All figures are mine unless a name stands by them, on the unmodified simulator of the tip (sim of b458b75), dev build, Linux.*
 
 **The answer.** On 13 of the 17 shipped four-strokes whose cams move or switch, `first.json` among them, about one cycle in a hundred at some speeds had no charge, or had it twice. The simulator found a valve's closing by asking whether the crank passed its angle between two samples, and the cam's phaser moves that angle. The patch makes each event come once a cycle. **No shipped build I counted loses or doubles one with it.**
@@ -230,7 +233,7 @@ Seven held points: a map steep in speed, two steep in load at part pedal, the sc
 - **`host.sim.bakes`:** its table waits for the window's bake, as before.
 - **`host.sim.cases`, "a boost-hunting point carries its size": a coin in the predicted curve, not this patch.** It wants the turbo four's top point, 6700 rpm, told as hunting. The engine hunts there on all three simulators alike, some 25 to 30 kPa over a hold of 40 s. But the predictor sometimes calls the point settled at about 90 cycles, just past the 1.5 s it waits. With the rod changed by a millionth to a hundred-thousandth, six copies each: **not told as hunting in 4 of 6 with the first patch alone, and in 3 of 6 with both.** So the case can go red at any change of the simulator. Its cure is in `Predict.cpp`, the host's. The lead has placed it with C.
 
-**REFILED 24 Dec 22:56 UTC over the guard's mend, sha256 `b02bee013811e3f3410ed2704b9a85e3edf5139dfebec3be3d4bf72500c8c10a`.** The file above (4df39a54) does not go over `s1-guard-bounds` (04e6dd49): both write in the guard's list. The new one is the same change on the new lines: guard's mend, then `s1-cam-events` (b80186d3), then this. Nothing else differs. Run on that stack:
+**REFILED 24 Dec 22:55 UTC over the guard's mend, sha256 `b02bee013811e3f3410ed2704b9a85e3edf5139dfebec3be3d4bf72500c8c10a`.** The file above (4df39a54) does not go over `s1-guard-bounds` (04e6dd49): both write in the guard's list. The new one is the same change on the new lines: guard's mend, then `s1-cam-events` (b80186d3), then this. Nothing else differs. Run on that stack:
 
 - **The tier: 1051 passed, 2 failed, 0 skipped of 1053.** Red: `host.sim.bakes` (the bake), and `host.sim.cases` at `EngineTest.cpp:636`, the coin that `c-hunt-census` narrows.
 - **The nightlies** of the valves, core, ECU and boost: 21 of 21. **The six long fuzz entries:** 6 of 6.
