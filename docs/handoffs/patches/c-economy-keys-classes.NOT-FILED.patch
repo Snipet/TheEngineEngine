@@ -1,0 +1,369 @@
+diff --git a/host/include/tee/ThreadPriority.h b/host/include/tee/ThreadPriority.h
+index a282efa..840f8bb 100644
+--- a/host/include/tee/ThreadPriority.h
++++ b/host/include/tee/ThreadPriority.h
+@@ -1,20 +1,50 @@
+-// host/include/tee/ThreadPriority.h: background work below the audio. The bake (its coordinator and the predictor's
+-// workers it starts) and the full-rate compile run at the lowest scheduling class the platform gives, so that on a
+-// machine with as many runnable threads as cores they yield to the engine's player (the lead's ruling, 24 Dec: VER saw
+-// a late block beside a compile and a bake that ran as the player's equals).
++// host/include/tee/ThreadPriority.h: background work below our own audio and frame threads. The bake (its coordinator
++// and the predictor's workers it starts) and the full-rate compile yield to the engine's player and to the window's
++// frame, so that on a machine with as many runnable threads as cores they do not make a block late (VER saw one
++// beside a compile and a bake that ran as the player's equals). They are still work a person watches (a status line,
++// a card filling in), not maintenance: one step below, not the lowest class (the lead's ruling, 24 Dec):
+ //
+-//   Linux    SCHED_IDLE (pthread_setschedparam; no privilege needed): runs only on a core nothing else wants
+-//   macOS    QOS_CLASS_BACKGROUND (pthread_set_qos_class_self_np)
+-//   Windows  THREAD_PRIORITY_IDLE (SetThreadPriority)
++//   Linux    nice +10, the calling thread's own (setpriority on its thread id; on Linux the nice value is a per-thread
++//            attribute, sched(7)). Each step of nice is a factor of 1.25 in the scheduler's favour (sched(7)), so our
++//            threads at 0 are favoured about 9 to 1 where they contend, and the bake still runs beside them. Not
++//            SCHED_IDLE, which sched(7) gives "for running jobs at extremely low priority (lower even than a +19
++//            nice value)".
++//   macOS    QOS_CLASS_UTILITY: Apple's class for "work that may take some time to complete and doesn't require an
++//            immediate result", whose tasks "typically have a progress bar that is visible to the user"; not
++//            BACKGROUND, "work that ... isn't visible to the user", which the system may defer (Energy Efficiency
++//            Guide for Mac Apps, Prioritize Work at the Task Level).
++//   Windows  THREAD_PRIORITY_BELOW_NORMAL: base priority 7 in a normal process, against 8 for our frame thread
++//            (Scheduling Priorities). Windows schedules strictly by priority ("only when there are no executable
++//            threads at a higher level does scheduling of threads at a lower level take place", SetThreadPriority),
++//            so it also yields to other programs' normal threads; not THREAD_PRIORITY_IDLE (base 1).
+ //
+-// A thread's own: Linux and macOS pass it to the threads it starts, Windows does not, so a pool asks
+-// thisThreadLowered() and lowers its own workers (Predict.cpp).
++// Only Linux's has run (docs/handoffs/c-economy-keys.md: what to measure on the other two). A thread's own: Linux and
++// macOS pass it to the threads it starts, Windows does not, so a pool asks thisThreadLowered() and lowers its own
++// workers (Predict.cpp).
+ #pragma once
+ 
+ namespace tee
+ {
+-    // Lowers the calling thread, for good. False when the platform refused (the work runs on, at its old priority).
+-    bool lowerThisThread() noexcept;
+-    // Whether lowerThisThread() ran on the calling thread (and was granted)
++    // The background threads that lower themselves, by their part (for the read-back below)
++    enum class Background
++    {
++        Compile,   // FullRateProgram's compile
++        Bake,      // CalibrationBakeService's coordinator
++        Worker     // a predictor's worker started by a lowered thread (Predict.cpp's pool)
++    };
++
++    // Lowers the calling thread, for good, and reads its class back: true only when the class read back is the one
++    // asked (false, and the work runs on at its old priority, when the platform refused).
++    bool lowerThisThread(Background part) noexcept;
++    // Whether lowerThisThread() ran on the calling thread and its class read back as asked
+     bool thisThreadLowered() noexcept;
++
++    // How many threads of a part asked to be lowered in this process, and how many read their class back as asked
++    // (cases: every one asked is held; VER's break, a lowering recorded but not made, reads back otherwise)
++    struct BackgroundCount
++    {
++        int asked = 0;
++        int held = 0;
++    };
++    BackgroundCount backgroundCount(Background part) noexcept;
+ } // namespace tee
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 7ac54d6..6e4070c 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -2022,7 +2022,7 @@ namespace tee
+ 
+     void CalibrationBakeService::coordinator()
+     {
+-        lowerThisThread();   // the bake below the audio, and the predictor's workers it starts (ThreadPriority.h)
++        lowerThisThread(Background::Bake);   // below our audio and frame, with the workers it starts (ThreadPriority.h)
+         std::unique_lock<std::mutex> lock(mutex_);
+         while (!stop_)
+         {
+diff --git a/host/src/FullRateProgram.cpp b/host/src/FullRateProgram.cpp
+index 4d86511..1aae793 100644
+--- a/host/src/FullRateProgram.cpp
++++ b/host/src/FullRateProgram.cpp
+@@ -116,7 +116,7 @@ namespace tee
+             auto ended = std::make_shared<std::atomic<bool>>(false);
+             // (the thread holds copies of the directory and the options, never the Sim asked of nor the object)
+             std::thread compile([this, key, ended, directory = sim->directory(), o = fullRateOptions(*sim)] {
+-                lowerThisThread();   // below the audio (ThreadPriority.h)
++                lowerThisThread(Background::Compile);   // below our audio and frame (ThreadPriority.h)
+                 std::string error;
+                 std::shared_ptr<Sim> full = Sim::compile(directory, o, error);
+                 std::shared_ptr<FullRateProgram> into;
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index ab9f488..8d808dc 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -1113,7 +1113,7 @@ namespace tee
+             for (int k = 1; k < threads; ++k)
+                 pool.emplace_back([&work, low, k] {
+                     if (low)
+-                        lowerThisThread();
++                        lowerThisThread(Background::Worker);
+                     work(k);
+                 });
+             work(0);
+diff --git a/host/src/ThreadPriority.cpp b/host/src/ThreadPriority.cpp
+index 49ba0ef..6a7ac54 100644
+--- a/host/src/ThreadPriority.cpp
++++ b/host/src/ThreadPriority.cpp
+@@ -1,14 +1,19 @@
+ // host/src/ThreadPriority.cpp: see the header.
+ #include "tee/ThreadPriority.h"
+ 
++#include <atomic>
++
+ #if defined(_WIN32)
+ #include <windows.h>
+ #elif defined(__APPLE__)
+ #include <pthread.h>
++#include <pthread/qos.h>
+ #include <sys/qos.h>
+ #else
+-#include <pthread.h>
+-#include <sched.h>
++#include <cerrno>
++#include <sys/resource.h>
++#include <sys/syscall.h>
++#include <unistd.h>
+ #endif
+ 
+ namespace tee
+@@ -16,19 +21,34 @@ namespace tee
+     namespace
+     {
+         thread_local bool lowered = false;
+-    }
++        std::atomic<int> asked[3]{}, held[3]{};
+ 
+-    bool lowerThisThread() noexcept
+-    {
++        // The calling thread made one step below ours, and its class read back (true: read back as asked)
++        bool lowerAndReadBack() noexcept
++        {
+ #if defined(_WIN32)
+-        lowered = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE) != 0;
++            return SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) != 0
++                   && GetThreadPriority(GetCurrentThread()) == THREAD_PRIORITY_BELOW_NORMAL;
+ #elif defined(__APPLE__)
+-        lowered = pthread_set_qos_class_self_np(QOS_CLASS_BACKGROUND, 0) == 0;
++            return pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0) == 0 && qos_class_self() == QOS_CLASS_UTILITY;
+ #else
+-        sched_param p{};
+-        p.sched_priority = 0;
+-        lowered = pthread_setschedparam(pthread_self(), SCHED_IDLE, &p) == 0;
++            const auto tid = static_cast<id_t>(syscall(SYS_gettid));
++            if (setpriority(PRIO_PROCESS, tid, 10) != 0)
++                return false;
++            errno = 0;
++            const int nice = getpriority(PRIO_PROCESS, tid);   // (-1 is a nice value too: errno tells)
++            return errno == 0 && nice == 10;
+ #endif
++        }
++    } // namespace
++
++    bool lowerThisThread(Background part) noexcept
++    {
++        const auto i = static_cast<int>(part);
++        ++asked[i];
++        lowered = lowerAndReadBack();
++        if (lowered)
++            ++held[i];
+         return lowered;
+     }
+ 
+@@ -36,4 +56,10 @@ namespace tee
+     {
+         return lowered;
+     }
++
++    BackgroundCount backgroundCount(Background part) noexcept
++    {
++        const auto i = static_cast<int>(part);
++        return {asked[i].load(), held[i].load()};
++    }
+ } // namespace tee
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 8439183..c04951c 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -6,6 +6,7 @@
+ #include "tee/Bake.h"
+ #include "tee/Dyno.h"
+ #include "tee/FullRateProgram.h"
++#include "tee/ThreadPriority.h"
+ #include "tee/Timeline.h"
+ #include "tee/EnginePlayer.h"
+ 
+@@ -3512,3 +3513,170 @@ TEST_CASE("a quit within a compile: the process ends once the compile does", "[e
+     WARN("the process lingered " << lingered << " s past its case, its compile's end");
+ #endif
+ }
++
++// The bake's threads are below ours, read back; and on a saturated machine (the lead's of 00:03, VER's measure: the
++// paced case alone cannot tell lowered from not on a quiet machine). GATES on the read-back alone: every compile's
++// thread, bake coordinator and predictor worker that asked to be lowered reads its class back as asked
++// (ThreadPriority.h; red with VER's break, a lowering recorded but not made). REPORTS, does not gate (its name says so),
++// what discriminates: the paced 48 kHz player alone, beside twice nproc busy threads at our priority, and beside them
++// lowered; then a frame thread at 60 Hz reading the bake's status (CalibrationBakeService's mutex_) and the full-rate
++// program (FullRateProgram's registry and the object's own lock) while a Full bake and an Economy compile run, lowered,
++// beside those busy threads at our priority: its worst wait on each, the priority inversion VER named.
++TEST_CASE("the bake's threads read back below ours; a saturated machine's player and frame figures (reports)",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto full = compiled(simDir(), {}, error);
++    REQUIRE(full != nullptr);
++    const auto economy = simAtInnerRate(full, 48000.0, error);
++    if (economy == nullptr)
++        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
++    const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
++    const BackgroundCount compileBefore = backgroundCount(Background::Compile);
++    const BackgroundCount bakeBefore = backgroundCount(Background::Bake);
++    const BackgroundCount workerBefore = backgroundCount(Background::Worker);
++
++    // the paced player, its blocks' work in ms by phase
++    SimHost host;
++    LoadOptions lo;
++    lo.sampleRate = 48000.0;
++    lo.maxBlock = 512;
++    REQUIRE(host.attach(economy, lo, error));
++    host.prepare(48000.0, 512);
++    SimControls c;
++    c.ignition = 2;
++    host.setControls(c);
++    std::atomic<int> phase{0};
++    std::mutex playedMutex;
++    std::vector<std::pair<int, double>> played;
++    std::atomic<bool> playing{true};
++    std::thread device([&] {
++        std::vector<float> l(512), r(512);
++        const auto period = std::chrono::nanoseconds(10'666'667);
++        auto due = std::chrono::steady_clock::now();
++        while (playing.load())
++        {
++            const auto from = std::chrono::steady_clock::now();
++            host.process(l.data(), r.data(), 512);
++            const double ms =
++                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
++            {
++                const std::lock_guard<std::mutex> lock(playedMutex);
++                played.emplace_back(phase.load(), ms);
++            }
++            due += period;
++            std::this_thread::sleep_until(due);
++        }
++    });
++    std::this_thread::sleep_for(std::chrono::seconds(2));
++    c.ignition = 1;
++    c.throttle = 0.3f;
++    host.setControls(c);
++    std::this_thread::sleep_for(std::chrono::seconds(2));
++
++    // busy threads: twice the cores, spinning, at our priority or lowered
++    std::atomic<bool> busy{false};
++    std::vector<std::thread> spinners;
++    const auto startBusy = [&](bool lowered) {
++        busy = true;
++        for (unsigned i = 0; i < 2 * cores; ++i)
++            spinners.emplace_back([&busy, lowered] {
++                if (lowered)
++                    lowerThisThread(Background::Worker);
++                volatile double x = 1.0;
++                while (busy.load(std::memory_order_relaxed))
++                    x = x * 1.0000001 + 1e-9;
++            });
++    };
++    const auto stopBusy = [&] {
++        busy = false;
++        for (std::thread& t : spinners)
++            t.join();
++        spinners.clear();
++    };
++    phase = 1;   // alone
++    std::this_thread::sleep_for(std::chrono::seconds(10));
++    phase = 2;   // beside busy threads at our priority
++    startBusy(false);
++    std::this_thread::sleep_for(std::chrono::seconds(10));
++    stopBusy();
++    phase = 3;   // beside busy threads lowered
++    startBusy(true);
++    std::this_thread::sleep_for(std::chrono::seconds(10));
++    stopBusy();
++
++    // the frame's waits on the bake's and the compile's locks, beside busy threads at our priority
++    phase = 4;
++    startBusy(false);
++    std::vector<std::string> warnings;
++    Build edited(full->fields());
++    REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                            BuildPart::Whole, warnings, error));
++    REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));
++    CalibrationBakeOptions options;
++    options.debounceSeconds = 0.0;
++    double worstStatus = 0.0, worstProgram = 0.0;
++    int frames = 0;
++    {
++        CalibrationBakeService bakes(full, options);   // the Full bake: its coordinator and the predictor's workers
++        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++        const auto compile = FullRateProgram::of(economy);   // an Economy compile: its thread
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
++        auto due = std::chrono::steady_clock::now();
++        while (std::chrono::steady_clock::now() < until)
++        {
++            auto from = std::chrono::steady_clock::now();
++            (void)bakes.status();
++            worstStatus = std::max(worstStatus, std::chrono::duration<double, std::milli>(
++                                                    std::chrono::steady_clock::now() - from).count());
++            from = std::chrono::steady_clock::now();
++            (void)FullRateProgram::of(economy)->ready();
++            worstProgram = std::max(worstProgram, std::chrono::duration<double, std::milli>(
++                                                      std::chrono::steady_clock::now() - from).count());
++            ++frames;
++            due += std::chrono::microseconds(16'667);
++            std::this_thread::sleep_until(due);
++        }
++    }   // the service let go at once; the compile goes on alone (joined at the run's end)
++    stopBusy();
++    playing = false;
++    device.join();
++
++    // the read-back: every one asked is held (the gate)
++    const BackgroundCount compileAfter = backgroundCount(Background::Compile);
++    const BackgroundCount bakeAfter = backgroundCount(Background::Bake);
++    const BackgroundCount workerAfter = backgroundCount(Background::Worker);
++    CAPTURE(compileAfter.asked - compileBefore.asked, bakeAfter.asked - bakeBefore.asked,
++            workerAfter.asked - workerBefore.asked);
++    CHECK(compileAfter.asked - compileBefore.asked >= 1);
++    CHECK(bakeAfter.asked - bakeBefore.asked >= 1);
++    CHECK(workerAfter.asked - workerBefore.asked >= 1);
++    CHECK(compileAfter.held - compileBefore.held == compileAfter.asked - compileBefore.asked);
++    CHECK(bakeAfter.held - bakeBefore.held == bakeAfter.asked - bakeBefore.asked);
++    CHECK(workerAfter.held - workerBefore.held == workerAfter.asked - workerBefore.asked);
++
++    // the figures, reported
++    const auto figures = [&](int which) {
++        std::vector<double> ms;
++        for (const auto& [p, t] : played)
++            if (p == which)
++                ms.push_back(t);
++        std::ostringstream o;
++        if (ms.empty())
++            return std::string("no blocks");
++        std::sort(ms.begin(), ms.end());
++        std::size_t late = 0;
++        for (const double t : ms)
++            late += t > 10.666667 ? 1 : 0;
++        o << ms.size() << " blocks, " << late << " late, worst " << ms.back() << " ms, 99.9th "
++          << ms[std::min(ms.size() - 1, static_cast<std::size_t>(0.999 * static_cast<double>(ms.size())))] << " ms";
++        return o.str();
++    };
++    WARN(cores << " cores; the player alone: " << figures(1) << "; beside " << 2 * cores
++               << " busy threads at our priority: " << figures(2) << "; beside them lowered: " << figures(3)
++               << "; beside busy threads, a bake and a compile: " << figures(4) << ". The frame (" << frames
++               << " frames at 60 Hz): worst wait on the bake's status " << worstStatus << " ms, on the full-rate program "
++               << worstProgram << " ms");
++}

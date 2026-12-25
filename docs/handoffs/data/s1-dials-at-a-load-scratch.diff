@@ -1,0 +1,13 @@
+--- /dev/fd/63	2026-12-25 00:11:44.743297468 +0000
++++ /tmp/claude-0/s/663397370531/scratchpad/w4/dm/sim/engine.fm	2026-12-24 18:35:51.564168044 +0000
+@@ -1499,7 +1499,9 @@
+     bool dialsMoved()
+     {
+         return set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
+-               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen;
++               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen
++               || exh.smMuf != set.muffler || exh.smHdr != set.headers || exh.smPipe != set.pipe || exh.smXp != set.xpipe
++               || boost.smTb != set.turbo || boost.smTs != boost.tsOf(set.tsize) || vt.smCam != set.cam;
+     }
+ 
+     int keyDown(float note, float vel)

@@ -1,6 +1,31 @@
 # A big size typed on a running engine: the ticks, and an engine that stalls (S1, 24 Dec)
 
-*A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7). The proposal's last rows are running.*
+## PAUSED, 25 Dec (the owner's pause; the lead, 00:09 UTC). S1's whole state
+
+**Filed, nothing landed:**
+
+| Patch | sha256 | Read |
+|---|---|---|
+| `s1-guard-bounds.patch` | `04e6dd49...` | VER: GO; the integrator took it; waits for the owner's word |
+| `s1-cam-events.patch` | `b80186d3...` | VER: GO |
+| `s1-cam-maps-smoothed.patch`, refiled over those two | `b02bee01...` | VER: GO on 4df39a54, the same change; the refile not read |
+
+**Half done, in `patches/`, both named NOT-FILED:**
+
+1. **The cam at rest near the idle** (`s1-cam-rest-NOT-FILED.patch`, on the three above; page `s1-cam-rest.md`, its own head). Its checks have ended with **one red of its own, not explained**. It must not be built into the tables' tree yet.
+2. **The large size, this page** (`s1-volume-clock-NOT-FILED.patch`, sha256 `2845e8c2d059bd7d1b9dc615fa8af8b3b206445625f7dcf2abf5dcaf07af3be2`). It lies over `g-solve-open-older-held-v2` and N1's law c1a6a59c. **N1's file has moved since (the lead: cfd0cfc), so it wants rebasing.** Measured in full (below); its two quick cases passed; **its tier, its nightlies, N1's nightly sound rows, the census and the long fuzz have not run.** I stopped them for the cam's order.
+3. **The dials eased at a load:** one line in `dialsMoved()`, tried in scratch only (`data/s1-dials-at-a-load-scratch.diff`). No case, no checks.
+
+**What I would do next, in this order:** find the cam at rest's red; its bake with P's idle gates, and H2's rows; file it. Rebase the large size on N1's final file, run its checks, file it to N1, VER-F and X. The dials.
+
+**FOR THE LEAD:**
+
+- **The cam at rest changes 15 of the 306 builds, not the V12 alone:** the 14 archetypes with a cam map and `first.json`, in one second of idle, one of full throttle and one after the lift. By how much is not measured.
+- **N1's nightly row, newer exhaust, +12 % typed, is bounded at 1.66. I read 1.71 there with my patch, and 1.66 with N1's law alone,** where N1 reads 1.29: our moments differ. N1's own case on my patch decides, and has not run. If it is red, is the row's bound N1's to restate, or my pace to slow?
+- **The hot vee typed to 250 mm reads 2.87 with the patch,** the highest of all. I did not measure it before the patch, so I cannot say it is better.
+
+
+*A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7).*
 
 **The answer so far.** The bore from 82.5 to 250 mm in one write **kills the engine in 0.3 s**, on both exhausts. The same engine started at 250 mm idles at 750 rpm. The cylinders grow nine times in volume over the dials' 80 ms, while the throttle and the plenum stay the small engine's for half a second: it starves. The ticks N1 found come from the same mismatch, not from the pipes' ramp.
 
@@ -73,7 +98,37 @@ Each part taken out by itself in a scratch simulator (one engine, one write, 4 m
 - **What it costs:** the cylinders follow a typed +30 % in half a second, where today they are 95 % there in a quarter. The newer at +12 % reads 1.72 against 1.66, near N1's row bound: to be watched in N1's own case.
 - **The pipes made from the volume, too, was my first form, and it is worse:** 3.84 on the older at +12 % (8 moments). N1 had said why.
 
-*(The drag, the wheel, the roadster, the hot vee, a listed engine and the stroke are running.)*
+### The patch as written (twenty moments; the worst, then the median)
+
+| `first` | | N1's law alone: dragged | with the patch | the wheel | with the patch |
+|---|---|---|---|---|---|
+| +12 % | newer | 1.06 (1.02) | 1.12 (1.03) | 1.16 (1.05) | 1.11 (1.02) |
+| | older | 0.92 (0.87) | 0.95 (0.89) | 0.96 (0.88) | 0.94 (0.91) |
+| +30 % | newer | 1.25 (1.12) | 1.17 (1.08) | 1.53 (1.26) | 1.16 (0.98) |
+| | older | 1.14 (0.99) | 1.15 (1.03) | 1.15 (1.06) | 1.15 (1.06) |
+| 170 mm | newer | 1.36 (1.24) | 1.31 (1.21) | 1.44 (1.31) | 1.51 (1.32) |
+| | older | 1.61 (1.53) | 1.56 (1.50) | 1.91 (1.70) | 1.86 (1.69) |
+| 250 mm | newer | 1.15 (0.99) | 1.07 (0.92) | 1.45 (1.22) | 0.98 (0.88) |
+| | older | 1.92 (1.84) | 2.00 (1.84) | 2.35 (2.24) | 2.10 (2.01) |
+
+| Typed, other builds and sizes | N1's law alone | With the patch |
+|---|---|---|
+| The roadster, bore to 170 mm | 4.11 (2.26) | 1.10 (1.00) |
+| The roadster, bore to 250 mm | 2.70, **dead** | 1.10 (1.00) |
+| **The default V8, displacement to 20 l** | 1.35, **dead** | 1.93 (1.73) |
+| The small four, displacement to 20 l | 2.07 (8 moments, the tip) | 2.14 (1.97) |
+| The hot-vee V8, bore to 170, 250 mm | not measured | 2.40 (2.31), 2.87 (2.65) |
+| `first`, stroke to 250 mm, newer, older | 1.00, 0.94 (8 moments, the tip) | 0.93, 0.94 |
+
+Typed on `first`, with the patch: +12 % 1.71 newer, 1.17 older; +30 % 1.75 and 1.33; 170 mm 1.49 and 2.11; 250 mm 1.29 and 1.91. **None stalls, in any row.** Every row as printed: `data/s1-large-size-rows.txt`.
+
+**How it follows the hand** (`first`, newer; seconds after the change begins):
+
+| Bore +30 % | The volume half there, today / patch | 95 % there | The pipes 95 % there, N1's law / patch |
+|---|---|---|---|
+| dragged over 1 s (the hand: 0.54, 0.96) | 0.58 / 0.57 | 1.00 / 0.99 | 1.09 / 1.09 |
+| the wheel (the hand: 0.41, 0.71) | 0.42 / 0.43 | 0.76 / 0.74 | 0.85 / 0.85 |
+| typed | 0.03 / 0.14 | **0.12 / 0.23** | 0.52 / 0.52 |
 
 ## The older low item: the pipe dials that ease at a load
 
