@@ -1381,3 +1381,14 @@ Prediction for its whole checks, before the run: the tier all but host.sim.bakes
 census the same bits as 4b3a7240 (so the 28 against glide v4); ref.* 2/2; [rebuild] all
 green (default and nightly, the walk among them); junction nightly 2/2; fuzz 6/6;
 [guard] green.
+
+## 00:16Z the packed three-pass, written (the owner's "make it quiet", the lead 00:08Z)
+
+On the pack's refile (ae6fbb0c), the three-pass's two chambers packed by the chambered's
+own law, the scratch form measured at 00:05Z. Before the runs:
+- stock-quiet against its old sound: 2.0 dB rms at idle and 1.8 on a pull, as the
+  scratch (the same arithmetic).
+- The four kinds' loudness at idle, dB(A), mufSize 0.4 and 0.85, on first and the
+  four-cam V8. Predicted, loudest first: none, straight-through, three-pass, chambered at
+  every one of the four points.
+- The census against ae6fbb0c: stock-quiet alone moves.
