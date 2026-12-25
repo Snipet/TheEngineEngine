@@ -1,4 +1,4 @@
-From 4bce0926022f82b803b6c0ed35e40212475caf3d Mon Sep 17 00:00:00 2001
+From 787d7798c40c96a9fbd950ba2957df77265a9243 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:58:48 +0000
 Subject: [PATCH] vehicle: a paddle press made during a shift is kept for its
@@ -12,7 +12,13 @@ the shift ends through asked()'s usual refusals. A press past the one kept, or a
 0.3 s: a level a panel reads, not an edge (a sign one call long, under a millisecond, no panel frame and no
 telemetry block is sure to catch). No source
 for what a particular make does: it stands on what a person tapping twice expects, two shifts, and on the box never
-losing a press without a sign (the lead's ruling, 24 Dec). The automatic has no manual mode in this model (its gear is
+losing a press without a sign (the lead's ruling, 24 Dec). The lever's refusal (into reverse at speed, a gear the
+synchromesh will not take) is held 0.3 s too, as one sign of one kind (VER's note, the lead's ruling): before, a lever
+moved into such a gear and straight out showed it only the milliseconds it stood there. New behaviour a person meets
+(VER's C): two taps up from neutral at a stand are first and then second, so the car launches in second (no stall: its
+lowest 934, 1030 and 773 rpm on VER's three manuals). ups and downs are one call's counter deltas (16 samples): an up
+and a down inside one call cancel, a counter moving by 2 counts once; a script could, a person cannot: said in the
+code, no mend (VER's LOW 1). The automatic has no manual mode in this model (its gear is
 the lever's R, N, D and its schedule; it reads no presses), so it has nothing to keep.
 
 The cases (tests/sim/vehicle/PaddleTest.cpp), the supercharged V8 (manual paddles), the rally five (sequential) and
@@ -20,18 +26,19 @@ the turbo four (dual clutch):
 up then down inside the up ends in first; up, up from first ends in third; three ups end in third with the sign, read as a level 5, 100, 200
 and 280 ms after the refused tap; a down kept from inside an up out of first at its top (642 of 649, 722 of 733, 693
 of 712 rad/s) is refused at the shift's end with
-its sign and the box stays in second. Before: every double tap ended in second and no sign was seen (27 of 51 red).
+its sign and the box stays in second. Before: every double tap ended in second and no sign was seen (27 of 51 red). The lever: away in first, the lever into reverse at speed for 20 ms and back: car.shift 3 at 100, 200
+and 280 ms after it came back, and over by 450 (before, 0 at all three).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
- sim/vehicle/gearbox.fm           |  62 +++++++++++++++--
- tests/sim/vehicle/PaddleTest.cpp | 113 +++++++++++++++++++++++++++++++
- 2 files changed, 168 insertions(+), 7 deletions(-)
+ sim/vehicle/gearbox.fm           |  72 ++++++++++++++--
+ tests/sim/vehicle/PaddleTest.cpp | 138 +++++++++++++++++++++++++++++++
+ 2 files changed, 201 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/vehicle/PaddleTest.cpp
 
 diff --git a/sim/vehicle/gearbox.fm b/sim/vehicle/gearbox.fm
-index 27a1223..4cf0252 100644
+index 27a1223..576d109 100644
 --- a/sim/vehicle/gearbox.fm
 +++ b/sim/vehicle/gearbox.fm
 @@ -48,6 +48,11 @@ module VehGearbox
@@ -40,7 +47,7 @@ index 27a1223..4cf0252 100644
      bool refused;
 +    int held;           // a paddle's request made during a shift, kept for its end: -1, 0 or +1, net (an up and a down
 +                        // cancel); a press past it is refused (card D, the lead's ruling, 24 Dec)
-+    float refusedFor;   // a paddle's refusal shown this many seconds more: a sign one call long (16 samples) is under a
++    float refusedFor;   // a refusal (a paddle's or the lever's) shown this many seconds more: a sign one call long (16 samples) is under a
 +                        // millisecond, which no panel's frame and no telemetry block is sure to catch; 0.3 s is some 18
 +                        // frames of a 60 Hz panel
      int lastLever;
@@ -55,7 +62,7 @@ index 27a1223..4cf0252 100644
          lastLever = 0;
          paddles = true;
          shifting = false;
-@@ -133,6 +140,33 @@ module VehGearbox
+@@ -133,6 +140,36 @@ module VehGearbox
          robotHeld = robot;
      }
  
@@ -72,6 +79,9 @@ index 27a1223..4cf0252 100644
 +
 +    int paddleRequest(int ups, int downs)
 +    {
++        // (ups and downs are one call's counter deltas, 16 samples: an up and a down inside one call cancel, and a
++        // counter that moves by 2 in one call counts once. A script could do that; a person cannot: no mend. VER's
++        // LOW 1, 24 Dec)
 +        const int now = ups - downs > 0 ? 1 : (ups - downs < 0 ? -1 : 0);
 +        const int want = held + now;
 +        if (want > 1 || want < -1)
@@ -89,7 +99,7 @@ index 27a1223..4cf0252 100644
      // The gear the counters ask for from `g`, within lo to hi; into reverse only at a crawl, never down into a gear
      // that would take the engine past its redline
      int asked(int g, int ups, int downs, float wOut, float redW, float kmh)
-@@ -162,7 +196,8 @@ module VehGearbox
+@@ -162,7 +199,8 @@ module VehGearbox
          lastUp = upCount;
          lastDown = downCount;
          sinceShift += d16;
@@ -99,7 +109,7 @@ index 27a1223..4cf0252 100644
          // the automatic clutch for pulling away: it closes with the revs from just over idle (as the reference's paddles)
          const float x = fminf(fmaxf((w - idleW - 15.7f) / 94.2f, 0.0f), 1.0f);
          float launch = x * x * (3.0f - 2.0f * x);
-@@ -195,6 +230,7 @@ module VehGearbox
+@@ -195,6 +233,7 @@ module VehGearbox
              if (h != lastLever)
              {
                  lastLever = h;
@@ -107,7 +117,22 @@ index 27a1223..4cf0252 100644
                  pend = h;
                  paddles = h == 0;
                  shifting = false;
-@@ -215,9 +251,12 @@ module VehGearbox
+@@ -205,19 +244,25 @@ module VehGearbox
+             if (!paddles && pend != gear)
+             {
+                 const float want = ratioOf(pend) * wOut;
++                // (a refusal here is the paddles' sign too, held 0.3 s: a lever moved into a gear that will not go in
++                // and straight out again showed it only while it stood there, a few milliseconds; VER's note, the
++                // lead's ruling, 24 Dec)
+                 if (pend == -1 && kmh > 5.0f)
+-                    refused = true;
++                    refuse();
+                 else if (engage < 0.05f || fabsf(w - want) < 30.0f)
+                     gear = pend;
+                 else
+-                    refused = true;
++                    refuse();
+             }
              robot = 1.0f;
              if (paddles)
              {
@@ -122,7 +147,7 @@ index 27a1223..4cf0252 100644
                      // into neutral: the dogs out at once, as the sequential's (a shift's timeline closed the clutch
                      // from 60 ms while the drive still ran through the gear it left: into first on a standing car, it
                      // pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of 16 manuals standing,
-@@ -255,9 +294,13 @@ module VehGearbox
+@@ -255,9 +300,13 @@ module VehGearbox
  
          if (kind == VEH_SEQUENTIAL)
          {
@@ -138,7 +163,7 @@ index 27a1223..4cf0252 100644
                  if (k != gear)
                  {
                      if (gear == 0 || k == 0 || gear == -1)
-@@ -304,9 +347,14 @@ module VehGearbox
+@@ -304,9 +353,14 @@ module VehGearbox
  
          if (kind == VEH_DUALCLUTCH)
          {
@@ -157,10 +182,10 @@ index 27a1223..4cf0252 100644
                      if (gear == 0 || k == 0 || gear == -1 || k == -1)
 diff --git a/tests/sim/vehicle/PaddleTest.cpp b/tests/sim/vehicle/PaddleTest.cpp
 new file mode 100644
-index 0000000..25b159e
+index 0000000..ebb42b2
 --- /dev/null
 +++ b/tests/sim/vehicle/PaddleTest.cpp
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,138 @@
 +// PaddleTest.cpp: a paddle press made during another shift is kept for the shift's end, not lost. A paddle box (the
 +// manual's paddles, the sequential, the dual clutch) read its presses only between shifts, so a press made inside
 +// another shift (the manual's 210 ms, the sequential's 60 to 100, the dual clutch's shift time) was used up and lost
@@ -274,6 +299,31 @@ index 0000000..25b159e
 +    }
 +}
 +
++TEST_CASE("paddles: the lever's refusal holds its sign 0.3 s, as a paddle's does", "[vehicle][paddles]")
++{
++    // away in first on the paddles, then the lever into reverse at speed (refused) for 20 ms and back to neutral: the
++    // sign is a level a panel reads, held 0.3 s after the lever came back (before, only the 20 ms it stood there)
++    const std::string build = "supercharged-v8-62";
++    tee::test::Scenario s("archetypes/" + build);
++    s.block(16);
++    s.at(0.0).mode(1).lever(0).clutch(0.0).brake(0.0).throttle(0.0).ignition(tee::On);
++    s.at(0.25).ignition(tee::Start).until(2.0).ignition(tee::On);
++    s.at(6.0).shiftUp();
++    s.at(6.5).throttle(0.3).ramp(0.3);
++    s.at(9.0).throttle(0.0).ramp(0.05);
++    s.at(9.2).lever(-1);
++    s.at(9.22).lever(0);
++    const tee::test::Run r = s.run(10.0);
++    INFO(r.error());
++    REQUIRE(r.ok());
++    REQUIRE(r.tel("car.speed").at(9.19) > 3.0);     // (the setting: rolling, so reverse is refused)
++    for (const double d : {0.1, 0.2, 0.28})
++    {
++        INFO("car.shift " << d << " s after the lever came back: " << r.tel("car.shift").at(9.22 + d));
++        CHECK(r.tel("car.shift").at(9.22 + d) == 3.0);
++    }
++    CHECK(r.tel("car.shift").at(9.22 + 0.45) != 3.0);   // (and it ends)
++}
 -- 
 2.43.0
 
