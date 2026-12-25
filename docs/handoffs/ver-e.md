@@ -16,7 +16,7 @@
 **Half done: `fp-gears-async-v2` `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4`. NO VERDICT.**
 - Done: READ whole against v1, no fault found; it needs `b-quality-reason-v4` (`9959adb7…`) under it and then applies as filed; built with no warning, lint ok (751); its seven `build.gears.` cases and `shell.headless.car` (the mend of v1's MEDIUM, on the real program) green, 25 s.
 - NOT done: the default tier, window, nightly, `asan`; my own pictures with no window again; my ThreadSanitizer stress on v2. My stack has C's keys as first filed (`706338cb…`), not `00839d19…`.
-- My breaks of it: ten, running as this is written; the line follows here.
+- My breaks of it: ten (ended 00:17 UTC), 5 caught: the late answer not drawing the page and the old program's answer drawn (both open on v1), the car kept over a change of program, a question not begun kept, `tee-headless` not waiting. Two show nothing (READ: `follow`'s first number one short; the program let go a few lines later). LOW, no case: a drag's answers shown on the way; how far under the limiter's words the label goes; the application's own call that lets a program go (`Offline.cpp`, `follow` each frame).
 - Where it lies: only in this container (branch `vere-async2` of a scratch tree); all of it can be made again from the patches named here, in the order of sections 28, 31 to 35.
 
 **Next, when work resumes:** that full run and the verdict on v2; the refile of `fp-car-rows` (not the one filed, `09dcf6c0…`), with the page it leaves on the default build; `fp-cam-refused-v3`; INSP-1's step 8; the five `host.sim.bakes` cases, by name, after the window's bake.
