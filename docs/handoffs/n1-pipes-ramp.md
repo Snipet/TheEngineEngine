@@ -466,3 +466,112 @@ each scratch variant, then wiped it. I copied that tree's `engine.fm` into the l
 **Now:** sha256 `c1a6a59c3dace5925552cd0c12adadbaf028e6a366ba7587da5d9db179cb3bc2`, one commit (617c011) over the
 tip and v2, sim `d4d7ee42`. Its `engine.fm` has the same code as the measured sim, every line; only comments differ (VER-F's
 words). All of the refile's checks are run again on it.
+
+## 14. The file moves again: a ramp at rest holds `len` 0; the re-aim case; the window's tree (25 Dec 00:00Z to 03:00Z)
+
+**Why it moved:** my own tier on `d4d7ee42` found it. In "geometry in place: … to the bit lands on the fresh start's
+engine", `fPipeD.len` and `fTailD.len` read 0.25 in place against 0 fresh. A finished Ramp set `from`, `rate0` and `s`
+back to rest but left `len` at its last length; `reset()` gives 0. The mend is in the simulator (`len = 0.0f` at the
+ramp's end), not a name in the test. With it goes the re-aim case (default tier, `[part-2]`): a bore moved twice the same
+way, the second mid-ramp. Its rate must carry across the re-aim: the step's change of rate near the re-aim under twice
+that elsewhere. It reads 95.5 times on the file without the Ramp mend (`6b3f8c0e`), red; 0.33 times on the file, green.
+
+**On the way:** one commit, f44e132, over 6f84f7a (the tip a391343 and v2), `sim` `7ab02427`, clean (sha256
+`864d33c5…0a3d`, not pushed). Its tree is cfd0cfc's (617c011, then the `len` line and the re-aim case), folded so the
+file is one commit. The file pushed now is that commit moved over the window's tree (§14.3).
+
+### 14.1 Nothing heard moves between `d4d7ee42` and `7ab02427` (shown, the lead's 22:08)
+
+One `tee-render` binary, `--build first`, warm, the newer exhaust, the bore +30 % at 4 s, 9 s at 48 kHz in blocks of
+512. Only `--sim` differs: `git archive` of 617c011:sim and cfd0cfc:sim.
+
+| Render | `d4d7ee42` | `7ab02427` |
+|---|---|---|
+| typed (one write) | `9b70bcac…89ae1` | `9b70bcac…89ae1` |
+| dragged (94 writes, 1 s) | `324d400b…44985` | `324d400b…44985` |
+| control: `7ab02427` with `kPipesRate` 0.30, typed | | `b58b36be…` (differs: `--sim` takes effect) |
+
+The scenarios and the full hashes: `docs/handoffs/data/n1-ramp-audio-equal.txt`.
+
+The tail moved 0.0500 → 0.0631 m in both, so the ramp ran. **So every sound figure and X's measure taken on
+`d4d7ee42` (§11–§13) stands for `7ab02427` as it is.** Only the cases, the census and the tier needed the new tree.
+
+### 14.2 The checks on `7ab02427` (cfd0cfc, `git status` clean)
+
+| Check | Result |
+|---|---|
+| exhaust `[engine][part-2]~[nightly]` | 12/12 (the eleven and the re-aim) |
+| G's case (v2) | 2.01 times the engine's own |
+| intake size set back to 0 | 68/68 assertions |
+| exhaust `~[nightly]`, `--order decl` and `--order rand --rng-seed 1224` | 47/47 both |
+| G's case with the older half out | 13.12, red as it must be |
+| the older ramp at 0.25 s and at 2 s | 1.99 and 1.99 |
+| census (`[.simhash]` parts, tip against law) | 0 of 311 lines differ |
+| default tier (`ctest -LE nightly`) | 1052/1053; the one red `host.sim.bakes`: the V12's tables stale against the new sim (keys only, P's 23:21 measure) |
+| the 13 nightly sound rows | 13/13 |
+
+Over the guard (s1-guard-bounds over cfd0cfc, local 9445a29, `sim` `903b60ff`, clean): `[guard]` 11/11; the six
+nightly fuzz cases 6/6.
+
+**The fuzz's one red on 617c011 over the guard** (`sim` `41f3b3c2`): random seed 221 cost 4.13 R against the bound of
+4, while four sound rows held the cores. Alone, seeds 200 to 249: 221 reads 1.93 R on the guard base without the law
+(gv2g, `sim` `45adf5c7`) and 1.95 R with it (`903b60ff`). I predicted near 4 on both; **wrong**: the 4.13 was the load.
+The law's share is 1 %, within the timing's noise.
+
+### 14.3 Over the window's tree (the lead's 23:21)
+
+The window's tree: the branch's tip d3b9745 and, by plain `git am` in the lead's order, the thirteen (s1-guard-bounds
+04e6dd49, s1-cam-events b80186d3, s1-cam-maps-smoothed b02bee01, c-cam-both-lobes bffe3159, p-cams-spark-again c712867c,
+c-spark-no-table bdc38969, p-cams-still-knocking 67cd8844, heat-coolant 755552d3, heat-diesel-noise 6cb1631d,
+v-compression-brake-out 2353d772, h2-idle-law 86e949b1, d-neutral-paddle 6e1060fe, h2-continuous-lift fe85b868), then
+v2 (005a3ebd): e7917a3, `sim` `a892f255`. h2-continuous-lift on the tip now reads 1cd44211 (H2's 638d985 at 23:31,
+after the lead's read): the two differ in the commit message and a build's notes only, nothing under `sim/` and nothing
+the rows read.
+
+**The file goes plainly over it.** Of the fourteen, only v2 touches `tests/sim/exhaust/RadiateTest.cpp`; the hunk P
+found failing at :72 is the file with v2 absent. Over e7917a3 the law's diff equals the one over 6f84f7a, index and
+`@@` lines aside.
+
+**The rows' tip column moved with the window** (heat-coolant's warm state and H2's idle: every row is warm, at throttle 0).
+Measured there (e7917a3's `sim`, `a892f255`), and the law over it (01cf9f1, `sim` `f3a509ba`), the same binary:
+
+| Row | Model | Move | Tip's 2 s, plain tip (24 Dec) | Tip's 2 s, window | Law, plain tip (`7ab02427`) | Law, window (`f3a509ba`) | Bound (1.5 × window tip) |
+|---|---|---|---|---|---|---|---|
+| 1 | newer | +12 % typed | 1.11 | 1.15 | 1.30 | 1.31 | 1.72 |
+| 2 | newer | +12 % dragged | 1.07 | 1.10 | 1.10 | 1.15 | 1.65 |
+| 3 | newer | +12 % wheel | 1.09 | 1.13 | 1.22 | 1.13 | 1.69 |
+| 4 | newer | +30 % typed | 1.29 | 1.18 | 1.41 | 1.44 | 1.77 |
+| 5 | newer | +30 % dragged | 1.05 | 1.04 | 1.62 | 1.67 | held at 1.93 |
+| 6 | newer | +30 % wheel | 1.03 | 1.03 | 1.84 | 1.82 | held at 1.93 |
+| 7 | older | +6 % typed | 1.15 | 1.01 | 1.09 | 1.00 | 1.52 |
+| 8 | older | +12 % typed | 1.09 | 1.15 | 1.19 | 1.24 | 1.72 |
+| 9 | older | +12 % dragged | 1.11 | 1.12 | 1.22 | 1.27 | 1.68 |
+| 10 | older | +12 % wheel | 1.20 | 1.14 | 1.18 | 1.12 | 1.71 |
+| 11 | older | +30 % typed | 1.68 | 1.73 | 1.68 | 1.73 | 2.59 |
+| 12 | older | +30 % dragged | 1.26 | 1.35 | 1.27 | 1.27 | 2.03 |
+| 13 | older | +30 % wheel | 1.26 | 1.37 | 1.55 | 1.66 | 2.06 |
+
+I predicted the tip's column would move under 0.1: **wrong for three rows** (7 by 0.14, 4 by 0.11, 13 by 0.11). The law
+is under 1.5 times the window's column on every judged row; rows 5 and 6 are still over 1.5 times theirs and stay held
+at 1.93, where X's judge is asked again on the final tree. G's case (v2) reads 1.94 on the window (the engine's own
+corner 0.000156 there, 0.000154 on the plain tip).
+
+**The final file:** one commit, 71ee79e, over e7917a3; the window's column in the rows' table (tests only), `sim`
+`f3a509ba`, clean. sha256 `19da62b5799641b268ba7b25b32b7510cf576bee4bf167d5fddb60ce60e11f98`.
+
+### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
+
+| Check | Result |
+|---|---|
+| exhaust `[engine][part-2]~[nightly]` | 12/12 |
+| G's case (v2) | 1.94 times the engine's own |
+| intake size set back to 0 | 68/68 assertions |
+| exhaust `~[nightly]`, `--order decl` and `--order rand --rng-seed 1224` | 47/47 both |
+| census (`[.simhash]` parts, the window's base `a892f255` against the law) | 0 of 310 lines differ |
+| `[guard]` (s1-guard-bounds is in the window) | 11/11 |
+| the 13 nightly sound rows, the window's column in the table | 13/13, the figures of §14.3 |
+| default tier (`ctest -LE nightly`) | 1058/1059; the one red `host.sim.bakes`, red on the window's base `sim` too (its keys) |
+| the six nightly fuzz cases | 6/6 |
+
+**Not yet on the final tree:** X's judge (cold and warm) on rows 5 and 6. X's warm pass of 24 Dec 19:24Z was on the
+plain tip.
