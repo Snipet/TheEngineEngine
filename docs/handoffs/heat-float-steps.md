@@ -70,6 +70,50 @@ All four states together: **111 of 306** builds in the census: the 83 on the new
 
 **The tables, for P:** a bake settles the walls and the core by the heat's own large steps (`heatSettle`, 3 s a step), which never stuck. So I expect little from this; not measured.
 
+### Is the speed's change the patch, or a coin? A coin (25 Dec, 00:03 to 00:21 UTC, the lead's question)
+
+On 31 of the 58 the census's last speed moved by over 10 rpm, on one by 250. **The control:** the census's own script on the tip, the core's first temperature moved by 1 to 10 steps of a float (3e-5 K each), which is nothing physical.
+
+- **The tip alone, so nudged, spreads as far:** 330 rpm on the worst build (1098 to 1428), where the patch moved it 250.
+- **Why so wide:** the last instant is one second after the pedal lifts from full, the revs still falling. (I had called it "4 s from cold": wrong.)
+- **Patched and nudged alike, the two spreads lie over each other** on all 31. Seven un-nudged patched runs fall just outside the tip's eleven, by 27 rpm at the most; by chance alone some five would.
+- **A lean I looked at:** with the un-nudged runs left out, the patch's means are lower by a median of 1.4 rpm, two sigma over the 31. The core's temperature at the end does not explain it: on seven builds it differs by 0.08 K at the most, to both sides, no more than a nudge moves it on the tip. I take it as chance, and it is 1 rpm if not.
+- **For the census itself:** on a build with an intercooler its last speed is worth some 20 to 300 rpm. A hash that moves says "a bit moved", and the speed beside it says nothing of how much.
+
+| build (rpm at the last instant; * outside the tip's spread) | tip | patch | tip, 11 runs | patch, 11 runs | means, tip / patch |
+|---|---|---|---|---|---|
+| parts/superchargers/supercharged-v8-62 | 1418 | 1168 | 1098 to 1428 | 1142 to 1373 | 1300 / 1263 |
+| parts/turbos/rotary-twin-13 | 1020 | 887 * | 914 to 1020 | 860 to 989 | 956 / 928 |
+| parts/turbos/tractor-15-inline-six | 864 | 947 | 851 to 951 | 858 to 967 | 889 / 926 |
+| parts/turbos/flat-plane-v8-39-twin-turbo | 940 | 858 * | 865 to 962 | 854 to 967 | 926 / 908 |
+| combo/findings/x026-single-small-pipe | 4408 | 4489 | 4408 to 4501 | 4406 to 4504 | 4454 / 4464 |
+| parts/turbos/inline-five-turbo-rally | 866 | 945 | 851 to 993 | 846 to 983 | 936 / 932 |
+| parts/turbos/diesel-20-common-rail | 928 | 853 * | 860 to 961 | 851 to 960 | 935 / 896 |
+| boost/turbo-four | 2366 | 2437 | 2366 to 2445 | 2367 to 2440 | 2397 / 2403 |
+| parts/turbos/twin-turbo-hot-vee-v8-40 | 960 | 892 | 862 to 961 | 878 to 961 | 933 / 920 |
+| parts/engines/straight-six-twin-turbo-30 | 3884 | 3825 | 3762 to 3893 | 3786 to 3881 | 3849 / 3843 |
+| parts/engines/boxer-four-turbo-unequal | 3636 | 3589 | 3584 to 3636 | 3589 to 3634 | 3620 / 3617 |
+| boost/roots-v8 | 845 | 890 | 840 to 943 | 832 to 983 | 896 / 902 |
+| archetypes/flat-plane-v8-39-twin-turbo | 4660 | 4618 * | 4648 to 4665 | 4617 to 4663 | 4660 / 4645 |
+| parts/turbos/v6-35-twin-turbo-pickup | 859 | 896 | 856 to 961 | 850 to 964 | 907 / 914 |
+| parts/turbos/three-cylinder-10-turbo | 906 | 870 | 851 to 962 | 848 to 1026 | 914 / 910 |
+| archetypes/boxer-four-turbo-unequal | 4078 | 4042 * | 4053 to 4103 | 3977 to 4103 | 4081 / 4073 |
+| parts/turbos/boxer-four-turbo-unequal | 935 | 971 | 850 to 995 | 905 to 983 | 931 / 942 |
+| boost/twin-turbo-v8 | 947 | 918 | 852 to 949 | 842 to 936 | 924 / 888 |
+| parts/engines/twin-turbo-hot-vee-v8-40 | 4025 | 4053 | 3952 to 4054 | 3958 to 4055 | 4026 / 4036 |
+| archetypes/diesel-20-common-rail | 2280 | 2259 | 2257 to 2286 | 2259 to 2287 | 2273 / 2273 |
+| parts/turbos/kei-660-triple-turbo | 958 | 937 * | 958 to 1064 | 917 to 1052 | 1015 / 999 |
+| archetypes/tractor-15-inline-six | 783 | 763 | 762 to 785 | 763 to 788 | 773 / 775 |
+| archetypes/v6-35-twin-turbo-pickup | 3386 | 3366 | 3323 to 3386 | 3322 to 3376 | 3340 / 3341 |
+| archetypes/straight-six-twin-turbo-30 | 4257 | 4274 | 4257 to 4288 | 4211 to 4286 | 4274 / 4267 |
+| parts/turbos/straight-six-twin-turbo-30 | 931 | 948 | 870 to 975 | 855 to 967 | 933 / 908 |
+| archetypes/kei-660-triple-turbo | 4007 | 3990 * | 3991 to 4010 | 3990 to 4012 | 4002 / 4001 |
+| combo/findings/x022-supercharger-itb-small-charge | 859 | 874 | 853 to 894 | 867 to 897 | 869 / 877 |
+| parts/engines/diesel-20-common-rail | 2089 | 2075 | 2059 to 2097 | 2059 to 2095 | 2082 / 2078 |
+| parts/engines/supercharged-v8-62 | 2669 | 2681 | 2667 to 2682 | 2660 to 2681 | 2674 / 2671 |
+| combo/findings/x026-redline | 2062 | 2074 | 2044 to 2093 | 2044 to 2085 | 2073 / 2063 |
+| parts/engines/pickup-diesel-67-inline-six | 1677 | 1667 | 1662 to 1688 | 1663 to 1687 | 1675 / 1673 |
+
 ## Left, on purpose
 
 - **The exhaust port's wall** (`exhaust.fm:874`): 0.4 to 0.8 K, on gas hundreds of kelvin hotter.
