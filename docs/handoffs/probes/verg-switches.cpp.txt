@@ -1,0 +1,31 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <sstream>
+// Built with VG_A and typed to VG_T at 3 s, against VG_A+VG_T from the start: every used pipe's flags at VG_END - 1, the sound's bytes of the last second to VG_OUT
+TEST_CASE("vg p", "[.vgp]")
+{
+    std::string e; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); [[maybe_unused]] static auto* keep = new std::shared_ptr<tee::Sim>(s); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    auto parse = [](const char* t) { std::map<std::string, double> m; std::stringstream q(t); std::string a; while (std::getline(q, a, ';')) { const auto k = a.find('='); m[a.substr(0, k)] = std::atof(a.c_str() + k + 1); } return m; };
+    std::FILE* list = std::fopen(std::getenv("VG_LIST"), "r"); REQUIRE(list != nullptr); char line[2000]; int row = 0; const int END = std::atoi(std::getenv("VG_END"));
+    while (std::fgets(line, sizeof line, list))
+    {
+        std::stringstream q(line); std::string b, a, t; std::getline(q, b, '\t'); std::getline(q, a, '\t'); std::getline(q, t, '\n'); const auto A = parse(a.c_str()), T = parse(t.c_str());
+        std::map<std::string, double> fl[2]; std::vector<float> snd[2];
+        for (int typed = 0; typed < 2; ++typed)
+        {
+            tee::EngineBuild eb; std::string w; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, w, false)); for (auto& [k, v] : A) eb.values[k] = std::vector<double>(2, v); if (!typed) for (auto& [k, v] : T) eb.values[k] = std::vector<double>(2, v);
+            p->reset(); tee::applyBuild(*p, eb); p->reset(48000.0, true); auto& c = p->controls(); c.mode = 0; c.throttle = 0; std::vector<float> l(480), r(480);
+            for (int k = 0; k < END * 100; ++k) { c.ignition = k < 100 ? 2 : 1; if (typed && k == 300) for (auto& [f, v] : T) { const int ix = p->specIndex(f.c_str()); REQUIRE(ix >= 0); for (int j = 0; j < 2; ++j) p->setSpec(std::size_t(ix), v, std::size_t(j)); } p->process(l.data(), r.data(), 480); if (k >= END * 100 - 200) { snd[typed].insert(snd[typed].end(), l.begin(), l.end()); } }
+            for (int i = 0; i < 84; ++i) { double u = 0; std::string er; const std::string n = std::to_string(i); if (!p->read("exh.b.net.dUse[" + n + "]", u, er)) continue; fl[typed]["use" + n] = u; if (u == 0) continue; for (const char* f : { "packOn", "backOn", "bComp", "wallOn", "lp", "steep" }) { double v = 0; if (p->read("exh.b.net.d[" + n + "]." + f, v, er)) fl[typed][n + "." + f] = v; } }
+        }
+        std::string d; int n = 0; for (auto& [k, v] : fl[0]) { const double u = fl[1].count(k) ? fl[1][k] : -999; const bool same = k.find("bComp") != std::string::npos || k.find("lp") != std::string::npos ? std::fabs(u - v) <= 0.02 * std::max(std::fabs(v), 0.05) : u == v; if (!same) { ++n; if (n < 9) { char z[90]; std::snprintf(z, sizeof z, " %s %.3g/%.3g", k.c_str(), v, u); d += z; } } }
+        std::printf("P\t%d\t%s\t%s\t%s\t%d\t%s\n", row, b.c_str(), a.c_str(), t.c_str(), n, d.c_str()); std::fflush(stdout);
+        if (const char* of = std::getenv("VG_OUT")) { std::FILE* f = std::fopen((std::string(of) + "_" + std::to_string(row) + ".raw").c_str(), "wb"); for (auto& x : snd) std::fwrite(x.data(), 4, x.size(), f); std::fclose(f); } ++row;
+    }
+}
