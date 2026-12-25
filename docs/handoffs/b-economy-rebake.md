@@ -1,4 +1,51 @@
-# B: picking ECONOMY re-bakes every shipped table (measured, 24 Dec, 06:28 UTC)
+# B: picking ECONOMY re-bakes every shipped table; the words of a bake begun by a new program
+
+## PAUSED, 25 Dec (00:11 UTC, by `date -u`)
+
+**Filed:**
+- `b-quality-reason-v4.patch` 9959adb7: in the application's round (VER-S GO; taken by the lead).
+- `b-simulator-changed.patch` b46637a4: **WITHDRAWN, DO NOT LAND.** VER-S found it naming "the simulator" when only
+  QUALITY changed, if an edit left a bake to do. v2 replaces it.
+
+**Half done: `b-simulator-changed` v2, NOT FILED:**
+- Where it lies: `docs/handoffs/patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (two commits, the second a WIP).
+- Its base: the 48 of the lead's 19:35 entry (`g-solve-open-older-held-v2` as the 40th), then C's `c-economy-keys`
+  00839d19, FP's `fp-preparing`, `fp-text-past-v2` and `fp-gears-chart`: 52, all applied clean by `git am -3`.
+- **The code is done** (`app/FrameSources.*`; patch-id 2dcf4285ff56). LateBake carries the reason a new program's bake
+  is said to have:
+  - a program keyed otherwise (`Sim::bakeHash`): "the simulator";
+  - a QUALITY change while the old bake worked: the reason the old one showed, carried and never changed (the lead's
+    rule, 21:27);
+  - otherwise none.
+- On the two-case layout of commit eceb8c5, all five breaks were red and the restored code green, 72 assertions. VER-S:
+  GO on those `app/` files, with fifteen runs of the words right.
+- **The cases are mid-split, by K's word of 23:37** (cases of some 40 s or less; the roadster's nightly). In the WIP
+  commit:
+  - Three by-day cases on the mild six, in `shell.app.quality` (3 shards), `[quality]` taken out of `shell.app.cases`:
+    - (i)+(ii): green, 42 s;
+    - (iii): green, 27 s;
+    - (iv): **RED at `QualityBakeTest.cpp:322`**: after the switch the new program shows no bake words within 60 s.
+      By reading only, not measured: the six's edit bake (some 3 s) ends on the old program during the switch's
+      compile (some 10 s), so the new one has nothing to bake. (iv) passed in the two-case form, where it came after
+      (iii) on a program already at ECONOMY. Its new form starts at FULL, and the bake at ECONOMY prepares first.
+  - The roadster's case, (v)+(vi): `[nightly]` and so named; green, 62 s.
+  - None of this split form has had its breaks or a tier.
+
+**Next, when the pause ends:**
+1. Make (iv) meet the fault by day. Either make the edit while the switch's compile runs (the person who switches and
+   goes on dragging; VER-S's own form), or start the case at ECONOMY. Then confirm b46637a4's rule is red on it.
+2. The five breaks on the split form, the whole tier from empty, `scripts/test-budget.sh` on the app shards for K.
+3. File as `b-simulator-changed-v2` with its sum. Remove the two wip files.
+4. Then the card-and-GARAGE patch over C's `tee::FullRateProgram` (not begun), its price measured as ruled. Then "the
+   engine is not starting".
+
+**FOR THE LEAD:**
+- K reports that `c-economy-keys` 00839d19 does not apply on its stack of the round after. On mine it does: the 48,
+  then the six, then it, all by `git am -3`, on the branch's tip of 23:2x. K may be applying without `-3`, or on another
+  base: worth one look by K and C together before the next round.
+- Owed by C, not mine: an edit during a changed simulator's FIRST rest restarts the bake with no field named
+  (`host/src/Bake.cpp` ~:1807 to :1820, `askedBuild_` empty then). C has taken it for its next pass.
+
 
 The lead asked (04:42) for a measurement of C's reading: `LateBake` bakes on the player's live program, the bake's keys hold
 `Sim::sourceHash`, which hashes the compile defines, and ECONOMY compiles with `TEE_ENGINE_RATE_48000`. So every shipped
