@@ -1,5 +1,48 @@
 # G: a build is the one its file says: the exhaust's stale flags (`patches/g-rebuild-pack.patch`)
 
+## PAUSED, 25 Dec (00:32Z, G)
+
+**Filed:**
+- `g-junction-step` v6 (sha256 `3af20f0a…`): VER-G GO.
+- `g-rebuild-glide` v4 (`5a3935a4…`, head `fd0da2f7`): VER-G GO. The whole default tier is 1052 of 1053.
+- `g-leave-layout` v2 (`47450ad6…`): VER-G GO.
+- `g-rebuild-pack`, refiled: head `ae6fbb0c` (three commits on `fda90b36`), sha256 `e5238d99…df92324`.
+  - It carries VER-G's two flags (the resonator's link, the pipe after a crossover), every ordered pair of resonator
+    kinds, and the random walk.
+  - Measured before filing: the census matches `4b3a7240` bit for bit; the 43 switches, the rule, the load's history
+    and the walk (0 of 300) are green; on `4b3a7240` the new rows and 4 walk steps are red.
+  - Its whole checks were under way at the pause, results not read. It does NOT land before the owner has chosen what
+    the three-pass is: by itself it makes `stock-quiet` 10 to 24 dB brighter above 1 kHz.
+
+**Half done, where it lies:**
+- `patches/g-three-pass-packed-NOT-FILED.patch` (sha256 `8c2865b1…`, one commit over `ae6fbb0c`): the three-pass's
+  chambers packed by default; the help's words the measured order (Spec, `docs/manual/help.tsv`, both
+  `parameters.md`); `docs/models/exhaust.md`; the rule case held to "chambers packed by their own law".
+  - I began it after the owner's word (the lead 00:08Z). Your pause (00:09Z) and your withdrawal (00:11Z) reached me
+    at 00:31Z, after it was written. It is a document, not a decision.
+  - Its cases' and census's runs were under way at the pause, results not read.
+  - The figure for the model pages (test 8's insertion loss) is not measured on it.
+- Form 3: `patches/g-rebuild-ahead.patch`, WIP, rebased on the pack's earlier `4d60614d`, NOT FILED. See
+  `g-rebuild-corner.md`'s state of 19:06Z and after.
+
+**What I'd do next, on the resume:**
+1. Read the pack refile's whole checks and file its line. VER-G reads it.
+2. Rebase form 3 on `ae6fbb0c` and run its whole checks. Owed with it: C's host half for `ctl.hostLoad`, S1's word on
+   the `engine.fm` lines, N2's read of the boost peeks.
+3. Read HEAT's walls' hunks, and run the port's-books case on them.
+
+**FOR THE LEAD:**
+1. Your 00:11Z withdrawal is taken: the three-pass's question goes back to the owner with the two roads:
+   - (i) the help says the order as measured;
+   - (ii) the geometry and turning losses revisited from a source opened in full.
+   What each does to `stock-quiet`:
+   - (i), with packing: about 2 dB rms from its old sound, still +9 to +14 dB(A) over a chambered.
+   - (i), unpacked as written: much brighter.
+   - (ii): not measured; it needs the source.
+2. Do you want the NOT-FILED patch's help words ("the four in the order they are loud") kept whichever road is chosen?
+   They are true on both.
+
+
 **Status: FOR READING (24 Dec 23:28Z). IT LANDS ONLY WHEN THE OWNER HAS CHOSEN FOR `stock-quiet` (below), as the lead
 ruled at 22:05Z.** The whole default tier: 1052 of 1053 on `4b3a7240` (the one red is `host.sim.bakes`, the
 program-keyed table).
