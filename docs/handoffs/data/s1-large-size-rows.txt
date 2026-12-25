@@ -1,0 +1,65 @@
+first newer engine.bore 0.0924 typed | law 1.66 (1.46) t0.57 | 3 1.72 (1.56) t0.37 | 3@2/0.25 1.72 (1.56) t0.37 | 3@2/0.1 1.70 (1.54) t0.29
+first newer engine.bore 0.10725 typed | law 1.48 (1.28) t0.80 | 3 1.60 (1.41) t0.71 | 3@2/0.25 1.57 (1.43) t0.48 | 3@2/0.1 1.57 (1.43) t0.48
+first newer engine.bore 0.17 typed | law 5.28 (3.64) t0.91 | 3 1.49 (1.31) t1.22 | 3@2/0.25 1.19 (1.13) t2.55 | 3@2/0.1 1.19 (1.13) t2.55
+first newer engine.bore 0.25 typed | law 4.02 (3.80) t0.53 DEAD | 3 1.29 (1.18) t1.15 | 3@2/0.25 1.38 (1.34) t1.06 | 3@2/0.1 1.38 (1.34) t1.06
+first older engine.bore 0.0924 typed | law 1.24 (1.04) t1.05 | 3 1.10 (0.97) t0.77 | 3@2/0.25 1.10 (0.97) t0.77 | 3@2/0.1 1.05 (0.97) t0.58
+first older engine.bore 0.10725 typed | law 1.69 (1.22) t0.07 | 3 1.42 (1.14) t1.46 | 3@2/0.25 1.21 (1.14) t1.41 | 3@2/0.1 1.21 (1.14) t1.41
+first older engine.bore 0.17 typed | law 110.45 (8.70) t0.84 DEAD | 3 2.11 (2.03) t1.26 | 3@2/0.25 2.44 (2.35) t1.09 | 3@2/0.1 2.44 (2.35) t1.09
+first older engine.bore 0.25 typed | law 3.43 (2.98) t0.01 DEAD | 3 1.91 (1.79) t1.12 | 3@2/0.25 3.30 (3.21) t1.04 | 3@2/0.1 3.30 (3.21) t1.04
+
+bs twin-cam-roadster-18 asis engine.bore 0.17 typed | law 4.11 (2.26) t0.81
+bs twin-cam-roadster-18 asis engine.bore 0.25 typed | law 2.70 (2.11) t0.02 DEAD
+bs twin-turbo-hot-vee-v8-40 asis engine.bore 0.17 typed | law 75.45 (4.77) t0.87 DEAD
+bs twin-turbo-hot-vee-v8-40 asis engine.bore 0.25 typed | law 6.87 (5.27) t0.02 DEAD
+bs small-four asis engine.displacement 0.02 typed | law 2.18 (1.89) t5.32
+bs default asis engine.displacement 0.02 typed | law 1.35 (1.12) t0.05 DEAD
+bs first newer engine.bore 0.0924 dragged | law 1.06 (1.02) t2.61
+bs first newer engine.bore 0.10725 dragged | law 1.25 (1.12) t2.17
+bs first newer engine.bore 0.17 dragged | law 1.36 (1.24) t2.14
+bs first newer engine.bore 0.25 dragged | law 1.15 (0.99) t2.01
+bs first newer engine.stroke 0.25 typed | law 0.92 (0.88) t1.54
+bs first newer engine.bore 0.0924 wheel | law 1.16 (1.05) t2.51
+bs first newer engine.bore 0.10725 wheel | law 1.53 (1.26) t0.65
+bs first newer engine.bore 0.17 wheel | law 1.44 (1.31) t1.12
+bs first newer engine.bore 0.25 wheel | law 1.45 (1.22) t1.53
+bs first older engine.bore 0.0924 dragged | law 0.92 (0.87) t5.30
+bs first older engine.bore 0.10725 dragged | law 1.14 (0.99) t2.27
+bs first older engine.bore 0.17 dragged | law 1.61 (1.53) t2.17
+bs first older engine.bore 0.25 dragged | law 1.92 (1.84) t1.87
+bs first older engine.stroke 0.25 typed | law 0.95 (0.90) t3.66
+bs first older engine.bore 0.0924 wheel | law 0.96 (0.88) t1.59
+bs first older engine.bore 0.10725 wheel | law 1.15 (1.06) t1.10
+bs first older engine.bore 0.17 wheel | law 1.91 (1.70) t1.74
+bs first older engine.bore 0.25 wheel | law 2.35 (2.24) t1.79
+ck twin-cam-roadster-18 asis engine.bore 0.17 typed | law 1.10 (1.00) t3.36
+ck twin-cam-roadster-18 asis engine.bore 0.25 typed | law 1.10 (1.00) t4.33
+ck twin-turbo-hot-vee-v8-40 asis engine.bore 0.17 typed | law 2.40 (2.31) t1.01
+ck twin-turbo-hot-vee-v8-40 asis engine.bore 0.25 typed | law 2.87 (2.65) t1.14
+ck small-four asis engine.displacement 0.02 typed | law 2.14 (1.97) t4.50
+ck default asis engine.displacement 0.02 typed | law 1.93 (1.73) t4.22
+ck first newer engine.bore 0.0924 dragged | law 1.12 (1.03) t1.90
+ck first newer engine.bore 0.10725 dragged | law 1.17 (1.08) t2.12
+ck first newer engine.bore 0.17 dragged | law 1.31 (1.21) t0.77
+ck first newer engine.bore 0.25 dragged | law 1.07 (0.92) t2.91
+ck first newer engine.bore 0.0924 typed | law 1.71 (1.55) t0.37
+ck first newer engine.bore 0.10725 typed | law 1.75 (1.44) t0.82
+ck first newer engine.bore 0.17 typed | law 1.49 (1.31) t1.22
+ck first newer engine.bore 0.25 typed | law 1.29 (1.18) t1.15
+ck first newer engine.stroke 0.25 typed | law 0.93 (0.87) t4.49
+ck first newer engine.bore 0.0924 wheel | law 1.11 (1.02) t2.56
+ck first newer engine.bore 0.10725 wheel | law 1.16 (0.98) t1.77
+ck first newer engine.bore 0.17 wheel | law 1.51 (1.32) t1.13
+ck first newer engine.bore 0.25 wheel | law 0.98 (0.88) t5.79
+ck first older engine.bore 0.0924 dragged | law 0.95 (0.89) t2.29
+ck first older engine.bore 0.10725 dragged | law 1.15 (1.03) t1.95
+ck first older engine.bore 0.17 dragged | law 1.56 (1.50) t2.64
+ck first older engine.bore 0.25 dragged | law 2.00 (1.84) t1.88
+ck first older engine.bore 0.0924 typed | law 1.17 (0.97) t0.75
+ck first older engine.bore 0.10725 typed | law 1.33 (1.13) t1.37
+ck first older engine.bore 0.17 typed | law 2.11 (2.03) t1.26
+ck first older engine.bore 0.25 typed | law 1.91 (1.79) t1.12
+ck first older engine.stroke 0.25 typed | law 0.94 (0.89) t5.44
+ck first older engine.bore 0.0924 wheel | law 0.94 (0.91) t4.72
+ck first older engine.bore 0.10725 wheel | law 1.15 (1.06) t1.06
+ck first older engine.bore 0.17 wheel | law 1.86 (1.69) t1.67
+ck first older engine.bore 0.25 wheel | law 2.10 (2.01) t1.81
