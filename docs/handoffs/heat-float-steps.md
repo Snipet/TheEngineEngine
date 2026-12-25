@@ -6,8 +6,8 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 
 | commit | what | state |
 |---|---|---|
-| 1 | the nitrous bottle, the intercooler's core, the tyre's tread | CHECKS RUNNING (not filed) |
-| 2 | the exhaust pipes' walls, both exhausts | made, held: waits for D's way of making the nulls' reference |
+| 1 | the nitrous bottle, the intercooler's core, the tyre's tread | **FILED:** `patches/heat-slow-states.patch`, sha256 45c99905a909838e05543c0b7e9b62b1894dbbbb452d55d92c5f7d55a46309c3 |
+| 2 | the exhaust pipes' walls, both exhausts | made, not filed: goes over `d-car-speed.patch`, whose way of making the nulls' reference it needs as a list |
 
 ## The mend: a `double`, each time
 
@@ -52,11 +52,21 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 - **`exhaust.engine-1`**: the new exhaust laid out as the reference is the older one's sound to the bit. The new walls alone break it. Both together: identical again.
 - **`exhaust.harness`**: the builder against `refexhaust.fm`, the tests' copy of the reference's exhaust. With commit 2: 28 of 29 cases; five readings at -48 to -60 dB for a bound of -60. With the same three lines in a scratch copy of `refexhaust.fm`: **identical in all 26**. That copy was put back and is in no commit.
 - The nulls of the older exhaust against `sim/ref`: not run yet with commit 2.
-- **So D's stated change is wanted in two places:** `sim/ref/engine.fm:294, :883` and `tests/sim/exhaust/refexhaust.fm`.
+- **What `refexhaust.fm` is: ours, so it is edited, with the reason in its head.** It is "a test's copy, card G" of a part of the original's `engine.fm`, in no `SEED.tsv`, and it already differs on purpose (the carved ducts, `settle()`, the parts left out). G's word is wanted on that too.
+- **`sim/ref` is not touched:** its change is `tests/sim/ref-exhaust-walls.patch`, applied to D's copy in the build tree.
+
+## Commit 1's own checks (581080b5 over `s1-guard-bounds` 04e6dd49; `sim/` 300f5170, `tests/` 822ce8af)
+
+- Build: no warning. Lint: ok, 731 sources.
+- **The whole tier: 1053 passed, 1 failed, 0 skipped of 1054.** The one: `host.sim.bakes`, the tables' keys, by design.
+- Nightly fuzz and guard entries 8 of 8; the core package's `[guard]` 11 of 11.
+- Applies after `heat-coolant`, `d-neutral-paddle`, `h2-idle-law` and `d-car-speed`, in that order, without a conflict (not built so).
+
+**An earlier red, not this patch's:** without the guard's patch the nightly fuzz fails shards 100 to 149 and 200 to 249, on the untouched tip as with mine.
 
 ## What moves
 
-All four states together: **111 of 306** builds in the census: the 83 on the new exhaust and 28 more with an intercooler. (Commit 1 alone: with its checks.)
+All four states together: **111 of 306** builds in the census: the 83 on the new exhaust and 28 more with an intercooler. **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
 
 **The tables, for P:** a bake settles the walls and the core by the heat's own large steps (`heatSettle`, 3 s a step), which never stuck. So I expect little from this; not measured.
 

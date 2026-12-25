@@ -1,0 +1,294 @@
+From 581080b5448588ff4b3391c9b350fd16f3d6eba1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 22:54:43 +0000
+Subject: [PATCH] Three slow states in double: the nitrous bottle, the
+ intercooler's core, the tyre's tread
+
+A float stepped by less than half its own step does not move (VER's sweep, 24 Dec): a nitrous shot under some 49 kW
+never emptied its bottle and a larger one took up to 1.6 times what flowed; an intercooler's core stood 2 K and more
+warm for good, a tyre's tread up to 12 K. Each is now a double, the arithmetic of its step as it was. Three cases, each
+red before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ sim/boost/machine.fm            | 30 +++++++++++----------
+ sim/vehicle/bike.fm             |  4 +--
+ sim/vehicle/tyre.fm             | 16 +++++++-----
+ sim/vehicle/vehicle.fm          |  4 +--
+ tests/sim/boost/ChargerTest.cpp | 46 +++++++++++++++++++++++++++++++++
+ tests/sim/vehicle/TyreTest.cpp  | 24 +++++++++++++++++
+ 6 files changed, 99 insertions(+), 25 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8b..bf9a8c31 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -151,7 +151,8 @@ module BoostMachine
+     float mIc;
+     float mNa;          // a natural engine's (nitrous only): the inlet's duct straight into v1
+     float icEff;
+-    float tCore;
++    double tCore;       // (double: near its rest it asks less than half a float's step each 16 samples, and stopped
++                        // short: net heat under some 400 W was not seen)
+     float qCore;        // the heat into the core over the last 16 samples, J (integrated at the control rate: a
+                         // sample's warming is under a float's step at 300 K)
+     float cCore;
+@@ -212,7 +213,8 @@ module BoostMachine
+     float nShot;
+     float nRated;
+     float nBottle;
+-    float nLeft;
++    double nLeft;       // the bottle's charge, kg (double: a shot under some 49 kW takes less than half a float's
++                        // step a sample from 4.5 kg, and never emptied it)
+     int cmdNitrous;     // the ECU's window: 1 open
+     int cmdPurge;       // counts purges
+     int purgeSeen;
+@@ -359,7 +361,7 @@ module BoostMachine
+         tBack = tOut;
+         mIc = 0.0f;
+         mNa = 0.0f;
+-        tCore = tOut;
++        tCore = (double)tOut;
+         cellHeld = 0;
+         mIcSlow = 0.0f;
+         tIcInSlow = tOut;
+@@ -384,7 +386,7 @@ module BoostMachine
+         scDrive = 0.0f;
+         crankTorque = 0.0f;
+         driveSum = 0.0f;
+-        nLeft = nBottle;
++        nLeft = (double)nBottle;
+         purge = 0.0f;
+         mNitrous = 0.0f;
+         alPool = 0.0f;
+@@ -1142,7 +1144,7 @@ module BoostMachine
+         {
+             const float m = mIc;
+             const float tin = m >= 0.0f ? v1.t : v2.t;
+-            const float q = icEff * fabsf(m) * kBoostCpA * (tin - tCore);
++            const float q = icEff * fabsf(m) * kBoostCpA * (tin - (float)tCore);
+             tIcOut = tin - (fabsf(m) > 1.0e-7f ? q / (fabsf(m) * kBoostCpA) : 0.0f);
+             if (m >= 0.0f)
+             {
+@@ -1173,17 +1175,17 @@ module BoostMachine
+         }
+         // nitrous: into the charge before the throttle, its evaporation taking heat
+         mNitrous = 0.0f;
+-        if (nRated > 0.0f && cmdNitrous != 0 && nLeft > 0.0f)
++        if (nRated > 0.0f && cmdNitrous != 0 && nLeft > 0.0)
+         {
+-            const float full = nLeft / fmaxf(nBottle, 0.01f);
++            const float full = (float)nLeft / fmaxf(nBottle, 0.01f);
+             mNitrous = nRated * sqrtf(0.65f + 0.35f * full);
+-            nLeft -= mNitrous * dt;
++            nLeft -= (double)(mNitrous * dt);
+             v2.flow(mNitrous, 288.0f, 0.364f);
+             v2.heat(-mNitrous * 3.0e5f);
+             sumMNitrous += (double)(mNitrous * dt);
+         }
+-        if (purge > 0.0f && nLeft > 0.0f)
+-            nLeft -= 0.5f * nRated * purge * dt;
++        if (purge > 0.0f && nLeft > 0.0)
++            nLeft -= (double)(0.5f * nRated * purge * dt);
+         // the intake's draw
+         v2.flow(-mDraw, v2.t, v2.o2);
+         sumMDraw += (double)(mDraw * dt);
+@@ -1266,9 +1268,9 @@ module BoostMachine
+     void settleCore()
+     {
+         const float h = icEff * mIcSlow * kBoostCpA;
+-        tCore = (h * tIcInSlow + gCool * tOut) / fmaxf(h + gCool, 1.0e-3f);
++        tCore = (double)((h * tIcInSlow + gCool * tOut) / fmaxf(h + gCool, 1.0e-3f));
+         if (cellHeld != 0)
+-            tCore = tOut;
++            tCore = (double)tOut;
+     }
+ 
+     // ---- every 16 samples -------------------------------------------------------------------------------------------
+@@ -1509,9 +1511,9 @@ module BoostMachine
+             tIcInSlow += (tin - tIcInSlow) * kS;
+         }
+         if (cellHeld != 0)
+-            tCore = tOut;
++            tCore = (double)tOut;
+         else
+-            tCore += (qCore - d16 * gCool * (tCore - tOut)) / fmaxf(cCore, 1.0f);
++            tCore += (double)((qCore - d16 * gCool * ((float)tCore - tOut)) / fmaxf(cCore, 1.0f));
+         qCore = 0.0f;
+         // nitrous: its purge
+         if (cmdPurge != purgeSeen)
+diff --git a/sim/vehicle/bike.fm b/sim/vehicle/bike.fm
+index 44de2081..74216bab 100644
+--- a/sim/vehicle/bike.fm
++++ b/sim/vehicle/bike.fm
+@@ -693,13 +693,13 @@ module Bike
+         tel.wheelSlip[0] = front.kappa;
+         tel.wheelLoad[0] = front.fz;
+         tel.wheelForce[0] = front.force;
+-        tel.wheelTemp[0] = front.temp;
++        tel.wheelTemp[0] = (float)front.temp;
+         tel.wheelSpeed[2] = (float)wr;
+         tel.wheelSlip[2] = rear.kappa;
+         tel.wheelLoad[2] = rear.fz;
+         tel.wheelForce[2] = rear.force;
+         tel.wheelTorque[2] = tsh;
+-        tel.wheelTemp[2] = rear.temp;
++        tel.wheelTemp[2] = (float)rear.temp;
+         int flags = 0;
+         if (rear.kappa > 1.5f * curve.kPeak)
+             flags |= VEH_FLAG_SPIN;
+diff --git a/sim/vehicle/tyre.fm b/sim/vehicle/tyre.fm
+index efd746ed..ecdb4fed 100644
+--- a/sim/vehicle/tyre.fm
++++ b/sim/vehicle/tyre.fm
+@@ -177,7 +177,8 @@ module VehTyre
+ {
+     double u;           // the tread's deflection along the road, m (a double: a car at rest moves it by less than
+                         // a float's resolution in a sample, and a spring that cannot move lets the car drift)
+-    float temp;         // the tread's temperature, K
++    double temp;        // the tread's temperature, K (double: cooling, it asks less than half a float's step each 16
++                        // samples from some 12 K over the air down, and stood there)
+     float fz;           // its load, N
+     float d;            // its peak force now (fz times the grip), N
+     float sigma;        // the relaxation length, m
+@@ -195,7 +196,7 @@ module VehTyre
+     {
+         u = 0.0f;
+         rate = 0.0f;
+-        temp = ambient;
++        temp = (double)ambient;
+         force = 0.0f;
+         slipV = 0.0f;
+         kappa = 0.0f;
+@@ -213,13 +214,14 @@ module VehTyre
+         uMax = sigma;
+         // the temperature: half the slip's power into the tread, out by a rate that grows with the speed
+         const float heat = 0.5f * fabsf(force * slipV);
+-        const float cool = (15.0f + 8.0f * sqrtf(fabsf(v))) * (temp - ambient);
+-        temp += (heat - cool) / vehCompoundValue(c, 12) * dt16;
+-        temp = fminf(fmaxf(temp, 200.0f), 700.0f);
++        const float cool = (15.0f + 8.0f * sqrtf(fabsf(v))) * ((float)temp - ambient);
++        temp += (double)((heat - cool) / vehCompoundValue(c, 12) * dt16);
++        temp = temp < 200.0 ? 200.0 : (temp > 700.0 ? 700.0 : temp);
++        const float now = (float)temp;
+         const float lo = vehCompoundValue(c, 7) - vehCompoundValue(c, 8);
+         const float hi = vehCompoundValue(c, 7) + vehCompoundValue(c, 8);
+-        const float cold = fminf(fmaxf((lo - temp) / 40.0f, 0.0f), 1.0f) * vehCompoundValue(c, 9);
+-        const float hot = fminf(fmaxf((temp - hi) / 60.0f, 0.0f), 1.0f) * vehCompoundValue(c, 10);
++        const float cold = fminf(fmaxf((lo - now) / 40.0f, 0.0f), 1.0f) * vehCompoundValue(c, 9);
++        const float hot = fminf(fmaxf((now - hi) / 60.0f, 0.0f), 1.0f) * vehCompoundValue(c, 10);
+         grip = 1.0f - cold - hot;
+         // the load's sensitivity: less grip per newton as the load rises, never below half
+         const float fz0 = vehCompoundValue(c, 5);
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index d1618134..03875e46 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -336,7 +336,7 @@ module Vehicle
+     void seedTyres(bool warm)
+     {
+         for (int i = 0; i < VEH_WHEELS; ++i)
+-            tyre[i].temp = warm ? vehCompoundValue(spec.tyre, 7) : ambient();
++            tyre[i].temp = (double)(warm ? vehCompoundValue(spec.tyre, 7) : ambient());
+     }
+ 
+     void apply()
+@@ -809,7 +809,7 @@ module Vehicle
+             tel.wheelLoad[i] = tyre[i].fz;
+             tel.wheelForce[i] = tyre[i].force;
+             tel.wheelTorque[i] = tDrive[i];
+-            tel.wheelTemp[i] = tyre[i].temp;
++            tel.wheelTemp[i] = (float)tyre[i].temp;
+             power += tDrive[i] * ww[i];
+             if (share[i] > 0.0f && tyre[i].kappa > 1.5f * curve.kPeak)
+                 flags |= VEH_FLAG_SPIN;
+diff --git a/tests/sim/boost/ChargerTest.cpp b/tests/sim/boost/ChargerTest.cpp
+index 2b3c16c8..92b64a85 100644
+--- a/tests/sim/boost/ChargerTest.cpp
++++ b/tests/sim/boost/ChargerTest.cpp
+@@ -236,3 +236,49 @@ TEST_CASE("boost: nitrous's torque step is its rating's, within 15 %", "[boost][
+         CHECK(wet - dry == Catch::Approx(expected).epsilon(0.15));
+     }
+ }
++
++// The bottle loses what the engine is given, small shots as large (VER's sweep, 24 Dec: a float's step at 4.5 kg is
++// 4.8e-7 kg, so a sample of a 30 kW shot left it as it was and one of a 60 kW took 1.6 times too much). The bound,
++// stated first: 1 % of what flowed.
++TEST_CASE("boost: the nitrous bottle loses what flowed, by the shot", "[boost][nitrous]")
++{
++    for (double shot : {30000.0, 60000.0, 111855.0})
++    {
++        Rig rig;
++        rig.set("spec.kind", 0);
++        rig.set("spec.model", 1);
++        rig.set("spec.nitrousShot", shot);
++        rig.spec("rev", 0);
++        rig.set("rpm", 4000.0);
++        rig.set("throttle", 1.0);
++        rig.run(0.5);
++        const double full = rig.get("boost.nLeft");
++        rig.set("boost.cmdNitrous", 1);
++        rig.run(4.0);
++        const double left = full - rig.get("boost.nLeft"), flowed = rig.get("boost.sumMNitrous");
++        std::printf("%.0f kW: %.5f kg flowed, the bottle of %.2f kg lost %.5f\n", shot / 1000.0, flowed, full, left);
++        CHECK(flowed > 0.02);
++        CHECK(left == Catch::Approx(flowed).epsilon(0.01));
++    }
++}
++
++// The intercooler's core, warm in still air with no charge through it, cools by exp(-t gCool / cCore) (VER's sweep:
++// it stood 2 to 12 K warm for good). The bound, stated first: 2 % of the 2 K it starts with.
++TEST_CASE("boost: a warm intercooler core cools all the way", "[boost][intercooler]")
++{
++    Rig rig;
++    rig.set("spec.kind", 1);
++    rig.set("spec.model", 1);
++    rig.spec("rev", 0);
++    rig.set("rpm", 0.0);
++    rig.set("throttle", 0.0);
++    rig.set("tExhaust", 293.15);
++    rig.run(1.0);
++    const double air = rig.get("boost.tOut"), tau = rig.get("boost.cCore") / rig.get("boost.gCool");
++    rig.set("boost.tCore", air + 2.0);
++    rig.run(20.0);
++    const double over = rig.get("boost.tCore") - air, due = 2.0 * std::exp(-20.0 / tau);
++    std::printf("the core 2 K over the air: %.3f K over it 20 s on, %.3f due (%.0f s)\n", over, due, tau);
++    CHECK(due < 1.8);
++    CHECK(over == Catch::Approx(due).margin(0.04));
++}
+diff --git a/tests/sim/vehicle/TyreTest.cpp b/tests/sim/vehicle/TyreTest.cpp
+index 89d5e7ee..f5d5dc75 100644
+--- a/tests/sim/vehicle/TyreTest.cpp
++++ b/tests/sim/vehicle/TyreTest.cpp
+@@ -121,3 +121,27 @@ TEST_CASE("tyre.braking: with ABS a car stops near its tyres' peak, without it o
+     CHECK(locked == Catch::Approx(0.75 * 0.99).margin(0.06));
+     CHECK(locked < withAbs);
+ }
++
++// A tread warm over the air cools all the way, at rest (VER's sweep, 24 Dec: it stood 12 K over it for good). Alone,
++// no slip: exp(-t 15 W/K / its heat). The bound, stated first: 1 % of the 8 K it starts with.
++TEST_CASE("tyre.cools: a warm tread at rest cools towards the air as its law says", "[vehicle][tyre]")
++{
++    Rig rig;
++    auto* reset = rig.function<void(void*, float)>("VehTyre::reset");
++    auto* control = rig.function<void(void*, float, float, void*, int, float, float, float)>("VehTyre::control");
++    auto* value = rig.function<float(int, int)>("vehCompoundValue");
++    void* tyre = rig.at("car.tyre[2]");
++    void* curve = rig.at("car.curve");
++    const float air = 293.15f, step = 16.0f / 96000.0f;
++    for (int c = 0; c < 10; ++c)
++    {
++        reset(tyre, air);
++        rig.set("car.tyre[2].temp", air + 8.0);
++        for (int i = 0; i < 360000; ++i)
++            control(tyre, 4000.0f, 1.0f, curve, c, 0.0f, air, step);
++        const double over = rig.get("car.tyre[2].temp") - air, due = 8.0 * std::exp(-60.0 * 15.0 / value(c, 12));
++        std::printf("compound %d: 8 K over the air, a minute on %.3f K, %.3f due\n", c, over, due);
++        CHECK(over == Catch::Approx(due).margin(0.08));
++        CHECK(due < 7.9);
++    }
++}
+-- 
+2.43.0
+
