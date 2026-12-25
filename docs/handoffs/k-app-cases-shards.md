@@ -1,5 +1,35 @@
 # shell.app.cases: 8 shards, not 5 (K, 24 Dec; the round after the application's)
 
+## PAUSED, 25 Dec (K, the steward; 00:10 UTC, on the lead's word of 00:09)
+
+**Filed** (all mail files, `git am`; read back by patch-id):
+- `k-fuzz-cost-bound.patch` e0161938, patch-id 6815bcca619a: the application's round, 41st of 42.
+- `k-soak-warnings.patch` 3e92e854, patch-id 77162bad238e: the application's round, 42nd; on its long run, read the
+  step "The soak's warnings": rc 0 and "none" (or the list).
+- `k-app-cases-shards.patch` 7e4fa9d6, patch-id 4b2561f5fab7: the round after, 6th. Page `k-fuzz-cost-bound.md` holds
+  the first two.
+
+**Half done:** placing B's two QualityBakeTest cases (b-simulator-changed v2, not filed). Ruled by me and taken by the
+lead (23:38): `[quality]` and an entry of their own, `shell.app.quality`; the roadster's case nightly, said in its
+name; the mild six by day, split at its steps. B owes the times of steps (i) to (iv), and the shard count comes from them.
+- **Measured, the last step before the pause** (00:00 UTC, not repeated): the queue's 0f7dbaa list, every sum checked,
+  the 42 + seven of the round after through `c-economy-keys` 00839d19 + B's wip v2: 50 by plain `git am`, trees at
+  the 42nd as the queue's. Dev build, Linux, 4 cores. `shell.app.cases.1` to `.8` alone, one after another: 14.90,
+  24.44, 22.50, 0.01, 6.63, 36.20, 37.81, and **`.8` FAILED at 182.43 s**. The mild six's case 78.17 s, passed. The
+  roadster's case ("across a QUALITY change mid-bake the reason is carried unchanged …") **FAILED once**:
+  QualityBakeTest.cpp:301, `REQUIRE( rig.until([&] { return prepared; }, 60.0, across) >= 0.0 )`, -1.0: no
+  "Preparing to bake" within 60 s. 80 of 81 assertions. VER-S had it green; not re-run (the pause).
+- **Lies in:** this container's scratchpad only (wt48, its build); nothing of it is on the branch but this paragraph.
+
+**Next, when work resumes:** re-run the roadster's case alone on the same stack (once, to see whether it repeats, and
+show the output to B); then, with B's step times and C's small refile, place and measure the shards and refile
+`k-app-cases-shards` if the count moves. Then the application's round's runs: its five jobs, its long run, and the
+warnings step. Task #14 (shell's 730 and core's 617 entry by entry) after `main` moves.
+
+**FOR THE LEAD:** (1) the roadster's case's one red above: B's to see before its filing (I have not told B, by the
+pause). (2) Nothing else waits on you from me.
+
+
 *[`patches/k-app-cases-shards.patch`](patches/k-app-cases-shards.patch), not applied: one number in
 `tests/shell/CMakeLists.txt` (5 to 8) and a three-line comment. It applies on the round-after stack, not on the
 branch's tip (the tip's `shell.app.cases` is one entry).*
