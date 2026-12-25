@@ -1,3 +1,21 @@
+# PAUSED, 25 Dec (00:1x UTC, the owner's pause via the lead)
+
+**Filed:** nothing new of the gate since c-idle-gate 9aa3d7e0 (and the third form's NOT-FILED c-idle-gate-v2).
+
+**Half done, NOT FILED:** `patches/c-idle-gate-v3.NOT-FILED.patch` (sha256 d0dbbed9a4a44b37…): the gate's three
+commits (c-tee-dyno-options, c-cam-both-lobes, c-idle-gate's third form) rebased over c-economy-keys 5f1e0cf: the
+seams mended (a verdict-only job at Economy silent, no "preparing"; the failed full-rate compile clears checkingIdle;
+the gate's idles on the full-rate program `m`); VER's (7) case added: "the idle gate's verdict is the same from a
+service at Economy as at full" (nightly, green: 5448 assertions, 185 s; the break, the idles judged on the 48 kHz
+program: red at EngineTest.cpp:4170, the refusal's words sd 24 against 25, cold 502 against 503 rpm). Its tier on
+5f1e0cf: passed 1092, failed 1 (host.sim.bakes: the shipped V12 stale at EngineTest.cpp:1550, the gate's red by
+design: its two new Spec fields move the program's hash until the window's bake), skipped 0 of 1093 (the same five
+regex-passed entries). Not run: sanitizers on its cases.
+
+**Next:** rebase it over the classes refile; answer the lead's question: the break shows only in rounded words; measure
+the unrounded idle figures from both programs, and if they are as close as the words, compare the gate's raw figures
+(not words) or widen the case; sanitizers; refile; sums to the lead, VER, FP, P.
+
 # The idle gate's verdict with a key of its own (C, 24 Dec): the table before code
 
 The lead's rulings of 11:07, 11:43 and 11:47: a field of its own for the refusal; the verdict follows its own inputs,

@@ -1,5 +1,8 @@
 # The guard's bounds: six builds of the long run it should not have stopped (S1, 24 Dec)
 
+**PAUSED, 25 Dec.** Filed (04e6dd49), VER: GO; it waits for the owner. S1's whole state: the head of `s1-large-size.md`.
+
+
 *[`patches/s1-guard-bounds.patch`](patches/s1-guard-bounds.patch), not applied. Figures are mine unless a name stands by them: dev build, Linux, the fuzz as the long run runs it (`tee-fuzz --seed N [--corners]`, 10 s).*
 
 **The term that trips, in all six rows: `off(cyl[c].rvMass, 1.0f)` in `Engine::carried()`.** My bound was wrong and the engines were not diverging. `rvMass` is a running tally of the gas the intake has pushed back into its runner. Nothing caps it. I had held it to 1 kg, as if it were the gas in a cylinder.

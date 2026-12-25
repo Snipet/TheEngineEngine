@@ -1,6 +1,8 @@
 # d-car-speed: the reference's car reaches its top speed (card D, 24 Dec)
 
-`docs/handoffs/patches/d-car-speed.patch`: one commit (327995a), sha256 85b4f8d01ce21d61…, over the guard stack
+`docs/handoffs/patches/d-car-speed.patch`: one commit (08e3bc7), sha256 6210875e0ee49047…: the refile of 00:10
+25 Dec, which replaces 327995a / 85b4f8d0. Its sim/ tree is the same (883d01e); only the null's reference became a
+list of stated patches (below). It goes over the guard stack
 (e97ac65b + s1-guard-bounds + p-guard-bounds-bake). The sim tree with it is 883d01e. It lands in a simulator window
 with P's bake (keys), on the owner's word in my session.
 
@@ -32,8 +34,12 @@ adds 2.6e-6 in a sample: under half a step, so it added nothing. FP's rows (the 
 same float `v` and `wW`. With only the simulator's car mended, the null's car rows fell to about 0 dB on every preset
 (the engine is chaotic: any change of rounding re-rolls it).
 
-- **The null's reference is now `sim/ref` with one stated patch,** `tests/sim/ref-car-speed.patch`: the same mend in
-  the original's `car.fm` and its three reads in `engine.fm`, 10 hunks.
+- **The null's reference is now `sim/ref` with its stated departures, a list** (`tests/support/Ref.h`,
+  `refStatedPatches()`), applied in order, each on the text the ones before left, each strict. The first is
+  `tests/sim/ref-car-speed.patch` (sha256 29bf704f00726e48…): the same mend in the original's `car.fm` and its three
+  reads in `engine.fm`, 10 hunks.
+- **To add a departure:** put its file in `tests/sim/` with its header in that file's form, and append its name to
+  `refStatedPatches()`. No other place names them. HEAT's exhaust walls (`ref-exhaust-walls.patch`) are the second.
 - It is built in the build tree by `tests/support/Ref.h` (`refPlayerMended`). Every hunk must match its file exactly
   once, or the reference is not built and the test fails naming the hunk.
 - **`sim/ref` is not touched by a byte.** A new case checks every one of its files against `SEED.tsv`'s sha256.
@@ -91,4 +97,7 @@ The `v8` flat out from rest, the same driver, before and after:
 - The six nightly fuzz entries #220-#225: 6 of 6.
 - The vehicle group's default tests: 37 of 37.
 - The null, every row: 11 of 11 (21:36-21:40).
-- **The whole default tier** (`ctest -LE nightly -j4`, 22:14-22:54 UTC, built with 0 warnings): **1055 passed, 1 failed, 0 skipped of 1056**. The one failure is `host.sim.bakes`, the 5 stale-key cases at EngineTest.cpp:1422, as with any change under sim/; it goes green with the window's bake.
+- **The whole default tier** of 327995a (`ctest -LE nightly -j4`, 22:14-22:54 UTC, built with 0 warnings): **1055 passed, 1 failed, 0 skipped of 1056**. The one failure is `host.sim.bakes`, the 5 stale-key cases at EngineTest.cpp:1422, as with any change under sim/; it goes green with the window's bake.
+
+**The refile (08e3bc7, the list):** the null 11 of 11 and [seed], [record] green on it (00:05-00:10 25 Dec). Its own
+whole tier follows when the cores are free; its sim/ tree is 327995a's, so the census, [guard] and the fuzz carry.

@@ -1,0 +1,24 @@
+#include "sim/core/Engine.h"
+#include "sim/core/FieldDiff.h"
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
+using tee::test::core::Bench;
+
+TEST_CASE("lo", "[.lo]")
+{
+    const std::string build = std::getenv("BB") ? std::getenv("BB") : "default", before = std::getenv("BA") ? std::getenv("BA") : "first";
+    auto snap = [](Bench& b) { const auto* d = static_cast<const unsigned char*>(b.player().instance().data()); return std::vector<unsigned char>(d, d + b.player().instance().size()); };
+    auto run = [](Bench& b) { std::vector<float> x; b.ctl().ignition = 2; for (int i = 0; i < 375; ++i) { if (i == 188) b.ctl().ignition = 1; b.play(256.0 / 48000); x.insert(x.end(), b.left().begin(), b.left().end()); } return x; };
+    std::vector<unsigned char> alone; std::vector<float> ref; { Bench b(build); b.play(0.1); alone = snap(b); ref = run(b); }
+    auto second = [&] { auto b = std::make_unique<Bench>(before); b->play(0.05); std::string e, w; tee::EngineBuild x; REQUIRE(tee::loadBuild(b->player(), std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (build + ".json"), x, e, w)); tee::applyBuild(b->player(), x); b->play(0.05); return b; };
+    std::vector<tee::test::core::Diff> d; { auto b = second(); auto s = snap(*b); tee::test::core::walk(b->player().schema().fields(), 0, "", alone.data(), s.data(), d); }
+    auto top = [](const std::string& p) { std::string t = p.substr(0, p.find_first_of(".[")); if (t == "boost" || t == "listen" || t == "exh") { auto k = p.find('.'); auto r = p.substr(k + 1); t += "." + r.substr(0, r.find_first_of(".[")); } return t; };
+    std::map<std::string, int> tops; for (auto& q : d) if (q.path.rfind("spec", 0) != 0) ++tops[top(q.path)];
+    auto far = [&](const std::vector<float>& x) { double m = 0; std::size_t first = x.size(); for (std::size_t i = 0; i < x.size(); ++i) { const double e = std::fabs(double(x[i]) - ref[i]); if (e > 0 && first == x.size()) first = i; m = std::max(m, e); } char s[80]; std::snprintf(s, sizeof s, "%.3g from %.4f s", m, first / 48000.0); return std::string(m == 0 ? "SAME" : s); };
+    auto with = [&](auto keep) { auto b = second(); std::string e; for (auto& q : d) if (q.path.rfind("spec", 0) != 0 && keep(top(q.path))) b->player().instance().write(b->player().schema(), q.path, q.a, e); return far(run(*b)); };
+    std::printf("O %s after %s: nothing put back: %s; all put back: %s\n", build.c_str(), before.c_str(), with([](const std::string&) { return false; }).c_str(), with([](const std::string&) { return true; }).c_str());
+    for (auto& [g, n] : tops) { std::printf("O   %-18s x%-4d put back alone: %-24s all but it: %s\n", g.c_str(), n, with([&](const std::string& t) { return t == g; }).c_str(), with([&](const std::string& t) { return t != g; }).c_str()); std::fflush(stdout); }
+}

@@ -1,0 +1,17 @@
+#include "sim/core/Engine.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+using tee::test::core::Bench;
+TEST_CASE("lg", "[.lg]")
+{
+    for (double f : {1.06, 1.12, 1.30}) for (int drive : {0, 1, 2})
+    {
+        Bench b("first"); b.start(2.0); const double was = b.field("spec.engine.bore"), v0 = b.field("smSwept"); std::string e; std::vector<double> hand, vol, pipe; const double p0 = b.field("lay.pipeD");
+        const int steps = drive == 0 ? 1 : drive == 1 ? 188 : 8, gap = drive == 2 ? 19 : 1; double h = 1;
+        for (int i = 0; i < 1000; ++i) { if (i % gap == 0 && i / gap < steps) { h = 1 + (f - 1) * (i / gap + 1) / steps; REQUIRE(b.player().setSpec("engine.bore", was * h, e)); } b.play(256.0 / 48000); hand.push_back(h * h); vol.push_back(b.field("smSwept") / v0); pipe.push_back(b.field("lay.pipeD") / p0); }
+        const double full = f * f, pf = pipe.back(); auto when = [&](const std::vector<double>& x, double share, double end) { for (std::size_t i = 0; i < x.size(); ++i) if (x[i] >= 1 + share * (end - 1) - 1e-9) return (i + 1) * 256.0 / 48000; return -1.0; };
+        std::printf("G bore +%.0f %% %s: half: hand %.2f volume %.2f pipes %.2f | 95 %%: hand %.2f volume %.2f pipes %.2f s\n", (f - 1) * 100, drive == 0 ? "typed" : drive == 1 ? "dragged" : "wheel", when(hand, .5, full), when(vol, .5, full), when(pipe, .5, pf), when(hand, .95, full), when(vol, .95, full), when(pipe, .95, pf));
+    }
+}

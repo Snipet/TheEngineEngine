@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**25 Dec, 00:12 UTC (the lead, by `date -u`). A CORRECTION TO THE ENTRY BELOW (00:11), made in the pause: THE OWNER's
+"Make it quiet" IS NOT YET SETTLED INTO A PATCH. Nothing else changes; nothing has landed.**
+
+- **WHY:** G's measure of 00:08 crossed the owner's word: dB(A) at idle against the chambered at the same size: the
+  PACKED three-pass still reads +10.2 and +14.3 on `first` (sizes 0.4 and 0.85) and +9.3 and +12.6 on the four-cam V8
+  (unpacked: +11.3, +15.2, +14.3, +19.3; G's prediction of within +3 missed). So packing by default gives
+  `stock-quiet` back the sound it has had (2 dB rms) and does NOT make the three-pass quiet: the help's "three-pass
+  (quiet)" stays untrue of it. The owner answered a question the lead worded as "quiet by design, as its label says"
+  while being told the packing was the expected recommendation: the packing does not deliver that. THE QUESTION GOES
+  BACK TO THEM at the resume, with G's two roads: (i) the help says the order as it is, measured; (ii) the
+  three-pass's geometry and turning losses revisited from a source opened in full, so that it is quiet by design; and
+  what each does to `stock-quiet`. G does NOT begin the three-pass's patch as "the decision"; `g-rebuild-pack` still
+  does not land before the owner has chosen what the three-pass is (by itself it makes `stock-quiet` 10 to 24 dB
+  brighter above 1 kHz); P's tree takes neither until then, and the values bake's wait for the pack is as it was
+  before 00:07: "if the owner has chosen".
+- **ALSO IN, AFTER THE PAUSE WAS CALLED (sent before it reached them):** VER-F: the two-strokes' pair
+  (`h2-chamber-waves` 2b8817c4, then `h2-two-stroke-idle` b272f283) GO, together, over the idle's law: tier 1061 of
+  1062 (the keys); only the five two-strokes move; it needs a bake of its own keys, the pipe's patch first. P:
+  seventeen go plain on the tip in the window's order (the thirteen with `h2-continuous-lift` as 1cd44211,
+  `d-car-speed` 85b4f8d0, `heat-slow-states` 45c99905, `g-junction-step` 3af20f0a, `g-rebuild-glide` 5a3935a4); the
+  bake starts on the lead's word and not before.
+
 **25 Dec, 00:11 UTC (the lead, by `date -u`). PAUSED AT THE OWNER's WORD ("Find a good place to pause for now",
 00:08), after one decision of theirs. NOTHING HAS LANDED; `main` AT 028a81d9; the branch's code at R b57cf4c8; the
 stacks by file name are in the entry below this one (23:38).**

@@ -27,4 +27,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
  Two-strokes' pair: not in the values bake (no archetype is a two-stroke).
 (00:07) heat-slow-states 45c99905: keys only (knock x3 boosted, cam x1), plain. Bake waits for: S1 cam at rest; HEAT walls over d-car-speed; g-rebuild-pack if chosen.
 (00:11) The lead's order (00:08): the 13 (13th 1cd44211), d-car-speed 85b4f8d0, heat-slow-states 45c99905, HEAT walls, S1 cam at rest (over the third), g-junction-step 3af20f0a, g-rebuild-glide 5a3935a4, g-rebuild-pack (refile), G's three-pass; keys-only others before or after.
- The first 17 apply plain on baaff30. Waiting: HEAT walls, S1 cam at rest, G pack refile + three-pass. The owner chose "make it quiet": pack is IN.
+ The first 17 apply plain on baaff30. Waiting: HEAT walls, S1 cam at rest. g-rebuild-pack HELD AGAIN (lead 00:12) until the owner chooses again.

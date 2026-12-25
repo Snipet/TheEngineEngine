@@ -31,8 +31,10 @@
   15. heat-slow-states 45c99905
   16. g-junction-step 3af20f0a
   17. g-rebuild-glide 5a3935a4
-- **It waits for** S1's cam at rest (over 3), HEAT's walls (over 14), and G's refiled `g-rebuild-pack` with the
-  three-pass over it (the owner: "make it quiet").
+- **It waits for** S1's cam at rest (over 3) and HEAT's walls (over 14).
+- **`g-rebuild-pack` is HELD AGAIN** (the lead, 00:12: the packed three-pass is still 9 to 14 dB(A) over a chambered
+  one at idle). It joins the tree only once the owner has chosen again, and if it joins, it re-tosses the hot vee's
+  knock table. The bake starts on the lead's word, and not during the pause.
 - **Measured keys only, at the knock stage and the cam stage:**
   - d-neutral-paddle; d-paddle-pending over it;
   - g-junction-step; g-rebuild-glide;
