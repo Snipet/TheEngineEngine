@@ -124,7 +124,7 @@ spec.exhaust.resHz	The note a resonator is tuned to cancel
 spec.exhaust.resVol	A Helmholtz resonator's chamber volume
 spec.exhaust.resLen	A packed bottle's length
 spec.exhaust.linkLen	The pipe after the resonator
-spec.exhaust.mufKind	Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)
+spec.exhaust.mufKind	Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size (from 0.2 up) the chambered is the quietest, then the three-pass, the straight-through, and none
 spec.exhaust.bypass	A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU
 spec.exhaust.bypassRpm	The bypass valve opens above this speed
 spec.exhaust.bypassLoad	... and above this load

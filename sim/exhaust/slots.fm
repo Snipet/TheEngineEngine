@@ -1469,7 +1469,7 @@ module XBuild
             }
             else if (muf[s] == 3)
             {
-                // a three-pass: two chambers the gas turns round in, joined by tubes the pipe's bore, unpacked; it
+                // a three-pass: two chambers the gas turns round in, packed, joined by tubes the pipe's bore; it
                 // reflects at each change of area, a smaller one than the chambered's, and loses at each turn (a
                 // sudden expansion and a contraction per pass)
                 const float ratio = 1.0f + 6.0f * mu;
@@ -1486,12 +1486,17 @@ module XBuild
                 c2->extra(0.0f, 0.95f, rate);
                 t2->set(0.8f * muff, dPipe, aPipe, cM, rate);
                 t2->extra(0.0f, 0.95f, rate);
-                // (unpacked, said so: a rebuild from another kind reuses these slots, and the chambered packs +0 and
-                // +2, the straight-through +0; packOn is put to 0 only at configure, so a chambered muffler typed to a
-                // three-pass kept its packing, and its sound was the packed one's, not the three-pass's; G, 24 Dec)
-                c1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                // its two chambers packed (absorbent in a three-pass's chambers takes the middle
+                // and high frequencies: Y. Fan and Z. Ji, Advances in Mechanical Engineering 8, 2016, its abstract; the
+                // amount is the model's own chambered law, a chamber's length and the flow grazing it, not the paper's);
+                // its tubes unpacked. Every build sets all four, so nothing of another kind is left on these slots (the
+                // chambered packs +0 and +2, the straight-through +0). The owner's choice, 30 Dec: keep stock-quiet's familiar
+                // sound and make the label true
+                const float lkc1 = (c1->len / 0.45f) / (1.0f + 1.5f * c1->mach);
+                const float lkc2 = (c2->len / 0.45f) / (1.0f + 1.5f * c2->mach);
+                c1->pack(1100.0f, (1.5f + 5.0f * mu) * lkc1, 5000.0f, (3.0f + 14.0f * mu) * lkc1, rate);
                 t1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
-                c2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                c2->pack(1100.0f, (1.5f + 5.0f * mu) * lkc2, 5000.0f, (3.0f + 14.0f * mu) * lkc2, rate);
                 t2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
                 const float sc = 25.0f * e;
                 scIn = sc;

@@ -300,7 +300,9 @@ namespace
     }
 
     // The rule a build at any moment holds: a side's main pipe (XD_SIDE + 15 s) scatters only as some side's muffler
-    // inlet; a three-pass's four pipes (XO_MUF + 0 to 3) are unpacked. Returns what breaks it, empty if nothing
+    // inlet; a three-pass's tubes (XO_MUF + 1, + 3) are unpacked and its chambers (+0, +2) packed by its own law (to
+    // 0.01 in each shelf's coefficients: the flow it grazes moves between the law's last pass and this read), by
+    // nothing left over. Returns what breaks it, empty if nothing
     std::string ruleBroken(EnginePlayer& p)
     {
         std::string out;
@@ -320,9 +322,52 @@ namespace
             if (inlet == 0 && at(p, "exh.b.net.dUse[" + std::to_string(m) + "]") != 0.0 && at(p, d + ".backOn") != 0.0)
                 out += " main pipe " + std::to_string(m) + " scatters, no inlet";
             if (static_cast<int>(at(p, "exh.b.muf[" + std::to_string(s) + "]")) == 3)
+            {
+                // a three-pass: its tubes (+1, +3) unpacked; its chambers (+0, +2) packed by its own law and by nothing
+                // left over: the chambered's law at the muffler's size, a chamber's length and the flow grazing it
+                const double size = at(p, "exh.b.gs.mufSize[" + std::to_string(s) + "]");
+                const float mu = static_cast<float>(size >= 0.0 ? size : at(p, "exh.b.eng.smMuf"));
+                const float rate = static_cast<float>(at(p, "exh.b.rate"));
                 for (int q = 0; q < 4; ++q)
-                    if (at(p, "exh.b.net.d[" + std::to_string(m + 5 + q) + "].packOn") != 0.0)
-                        out += " three-pass pipe " + std::to_string(m + 5 + q) + " packed";
+                {
+                    const std::string dq = "exh.b.net.d[" + std::to_string(m + 5 + q) + "]";
+                    if (q == 1 || q == 3)
+                    {
+                        if (at(p, dq + ".packOn") != 0.0)
+                            out += " three-pass tube " + std::to_string(m + 5 + q) + " packed";
+                        continue;
+                    }
+                    const float lk = (static_cast<float>(at(p, dq + ".len")) / 0.45f) /
+                                     (1.0f + 1.5f * static_cast<float>(at(p, dq + ".mach")));
+                    float shelf[2][3];
+                    const float fc[2] = {1100.0f, 5000.0f};
+                    const float depth[2] = {(1.5f + 5.0f * mu) * lk, (3.0f + 14.0f * mu) * lk};
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        // (Duct::packShelf)
+                        const float g = std::exp(-0.11512925f * std::max(depth[i], 0.0f));
+                        const float wk = 3.14159265f * std::min(fc[i], 0.45f * rate) / rate;
+                        const float k = std::sin(wk) / std::cos(wk);
+                        const float sg = std::sqrt(g);
+                        const float iz = sg / k, ip = 1.0f / (k * sg), nrm = 1.0f / (1.0f + ip);
+                        shelf[i][0] = (1.0f + iz) * nrm;
+                        shelf[i][1] = (1.0f - iz) * nrm;
+                        shelf[i][2] = (1.0f - ip) * nrm;
+                    }
+                    const bool packed = depth[0] + depth[1] > 0.05f;
+                    if ((at(p, dq + ".packOn") != 0.0) != packed)
+                        out += " three-pass chamber " + std::to_string(m + 5 + q) + (packed ? " unpacked" : " packed");
+                    else if (packed)
+                    {
+                        const char* names[3] = {"pb0", "pb1", "pa1"};
+                        for (int i = 0; i < 2; ++i)
+                            for (int c = 0; c < 3; ++c)
+                                if (std::fabs(at(p, dq + "." + names[c] + "[" + std::to_string(i) + "]") - shelf[i][c]) > 0.01)
+                                    out += " three-pass chamber " + std::to_string(m + 5 + q) + " " + names[c] + "[" +
+                                           std::to_string(i) + "] not its own law's";
+                    }
+                }
+            }
         }
         return out;
     }
@@ -392,9 +437,11 @@ namespace
 }
 
 // The rule itself, over every shipped build loaded as the census and the application load it: no main pipe scatters but
-// as a muffler's inlet, no three-pass pipe is packed, at any moment of the census's drive (each 10 blocks). On glide v4
+// as a muffler's inlet; a three-pass's tubes unpacked and its chambers packed by its own law, nothing left over (the
+// owner's "make it quiet", 25 Dec; until then: no three-pass pipe packed), at any moment of the census's drive (each 10
+// blocks). On glide v4
 // the 28 builds the census moved break it (24 within one configure, 4 carried from the default's before theirs)
-TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and no three-pass is packed",
+TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over",
           "[exhaust][engine][rebuild][nightly]")
 {
     EnginePlayer* p = test::enginePlayer(48000.0).release();
@@ -434,6 +481,7 @@ TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters b
 TEST_CASE("a build loaded after another has the flags it has loaded alone", "[exhaust][engine][rebuild][nightly]")
 {
     EnginePlayer* p = test::enginePlayer(48000.0).release();
+    int ruleBad = 0;
     const auto flagsAfterKey = [&](const EngineBuild& b, const EngineBuild* before, bool afterDefault) {
         loadOn(*p, b, before, afterDefault);
         EnginePlayer::Controls& c = p->controls();
@@ -444,6 +492,13 @@ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[ex
         {
             c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
             p->process(l.data(), r.data(), 480);
+        }
+        // (and the rule, which holds a three-pass's chambers to their own law's coefficients)
+        const std::string why = ruleBroken(*p);
+        if (!why.empty())
+        {
+            std::printf("  loaded so, the rule broken:%s\n", why.c_str());
+            ++ruleBad;
         }
         return flagsOf(*p);
     };
@@ -521,9 +576,10 @@ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[ex
         if (n != 0)
             ++bad;
     }
-    std::printf("%d loads not as loaded alone\n", bad);
+    std::printf("%d loads not as loaded alone; %d loads breaking the rule\n", bad, ruleBad);
     CHECK(names.size() > 300);
     CHECK(bad == 0);
+    CHECK(ruleBad == 0);
 }
 
 // The lead, 25 Dec 00:00Z: three times a chosen list left a place the next reader found, so also a random walk. On each
@@ -607,6 +663,9 @@ TEST_CASE("a random walk of rebuilds stays the build its values say", "[exhaust]
             for (const auto& [k, y] : a)
                 if (g.find(k) == g.end() && k.find("wallOn") == std::string::npos)
                     held += " " + k + " -/" + std::to_string(static_cast<int>(y));
+            const std::string why = ruleBroken(*walker);
+            if (!why.empty())
+                held += " (the rule:" + why + ")";
             if (!held.empty())
             {
                 std::printf("%s step %d (%s = %g): built from the start / walked:%s\n", file, step, f.key, v, held.c_str());

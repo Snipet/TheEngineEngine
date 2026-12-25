@@ -253,7 +253,7 @@
 | `resVol` | Chamber volume | array | 0.0002 to 0.02 | 0.003 | volume | A Helmholtz resonator's chamber volume |
 | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
 | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
-| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet) |
+| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size (from 0.2 up) the chambered is the quietest, then the three-pass, the straight-through, and none |
 | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
 | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
 | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
