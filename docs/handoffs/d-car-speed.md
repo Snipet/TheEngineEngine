@@ -100,4 +100,6 @@ The `v8` flat out from rest, the same driver, before and after:
 - **The whole default tier** of 327995a (`ctest -LE nightly -j4`, 22:14-22:54 UTC, built with 0 warnings): **1055 passed, 1 failed, 0 skipped of 1056**. The one failure is `host.sim.bakes`, the 5 stale-key cases at EngineTest.cpp:1422, as with any change under sim/; it goes green with the window's bake.
 
 **The refile (08e3bc7, the list):** the null 11 of 11 and [seed], [record] green on it (00:05-00:10 25 Dec). Its own
-whole tier follows when the cores are free; its sim/ tree is 327995a's, so the census, [guard] and the fuzz carry.
+whole tier (`ctest -LE nightly -j4`, 01:03-01:36 UTC 25 Dec, built with 0 warnings): **1055 passed, 1 failed, 0
+skipped of 1056**, the one failure `host.sim.bakes`'s 5 stale-key cases. Its sim/ tree is 327995a's, so the census,
+[guard] and the fuzz carry.

@@ -1,10 +1,10 @@
 # d-paddle-pending: a paddle press made during a shift is kept for its end (card D, 24 Dec)
 
-`docs/handoffs/patches/d-paddle-pending.patch`: one commit (4bce092), sha256 eb1578d403243941…: the refile of 19:17, which replaces
-7a35f07 / 58cabb19 and adds the dual clutch and the level case (the lead's ruling, 19:11). It answers the lead's
+`docs/handoffs/patches/d-paddle-pending.patch`: one commit (787d779), sha256 bc7e4df2fe987595…: the refile of 21:50, which replaces 4bce092 / eb1578d4
+(itself the refile of 19:17, replacing 7a35f07 / 58cabb19) and adds the dual clutch and the level case (the lead's ruling, 19:11). It answers the lead's
 ruling of 17:47 on VER's find (`d-neutral-paddle.md`, "Older than this patch").
 
-**Base:** the guard stack + d-neutral-paddle (3cf8dbf). The sim tree with it is 3365fcc. It touches
+**Base:** the guard stack + d-neutral-paddle (3cf8dbf). The sim tree with it is acd68d3. It touches
 `sim/vehicle/gearbox.fm` and adds `tests/sim/vehicle/PaddleTest.cpp`. It lands in a simulator
 window after d-neutral-paddle, on the owner's word in my session.
 
@@ -70,3 +70,28 @@ over-rev case presses at its own top, traced: the rally five 381 rad/s at 9 s an
 - **The whole default tier** (`ctest -LE nightly -j4`, 19:52-20:37 UTC, built with 0 warnings): **1056 of 1057**. The
   one red is `host.sim.bakes`, the 5 stale-key cases at EngineTest.cpp:1422.
 - **Movers:** none but the new cases.
+
+## The last refile (787d779: VER's GO WITH 2 LOW and its note, the lead's 19:17)
+
+- **The lever's refusal holds its sign 0.3 s too** (VER's note, ruled in), as one sign of one kind. Before, a lever
+  moved into a gear that will not go in (reverse at speed, a gear the synchromesh refuses) and straight out showed it
+  only the milliseconds it stood there. The case: away in first, the lever into reverse at speed for 20 ms and back to
+  neutral. car.shift reads 3 at 100, 200 and 280 ms after the lever came back, and is over by 450. Before the refile, 0
+  at all three.
+- **VER's LOW 1, said in the code, no mend:** `ups` and `downs` are one call's counter deltas (16 samples). An up and a
+  down inside one call cancel, and a counter that moves by 2 in one call counts once. A script could do that; a person
+  cannot.
+- **VER's C, new behaviour a person meets:** two taps up from neutral at a stand are first and then second, so the car
+  launches in second. It doesn't stall: its lowest 934, 1030 and 773 rpm on VER's three manuals.
+- **The blank line at the end of PaddleTest.cpp is out;** `git am` applies the patch with no warning (checked on a
+  clean worktree over 3cf8dbf).
+- **The cases:** 57 assertions in 3 cases, green.
+
+**Its checks** (787d779 over 3cf8dbf; dev RelWithDebInfo):
+- **The census** (3cf8dbf's sim against 787d779's, 22:56-23:14 UTC): **0 of 306 differ**, a lower bound.
+- **[guard]:** 11 of 11.
+- **The six nightly fuzz entries:** 6 of 6.
+- **The vehicle group:** 41 of 41.
+- **The whole default tier** (`ctest -LE nightly -j4`, 00:22-01:02 UTC 25 Dec, after the machine's restart cut the
+  first run at test 309): **1057 passed, 1 failed, 0 skipped of 1058**. The one failure is `host.sim.bakes`, the 5
+  stale-key cases.
