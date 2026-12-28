@@ -33,7 +33,19 @@ gauge 919.85 s (the x1.4 expectation 862 to 914); ui.build.reverse ratio 1.15; t
 f1d33633) the same: 249 of 251, the same six rows; AMD EPYC 9V45, gauge 839.64 s (+5.2 % on this tree's 798.18);
 ui.build.reverse ratio 1.22; the job's wall 6286 s.
 
-**FOR THE LEAD:** (1) the roadster's case's one red above: B's to see before its filing (I have not told B, by the
+27 and 28 Dec: the same red (EPYC 9V74, gauge 1233.30; Xeon Platinum 8573C, gauge 1259.16).
+
+**A FAULT OF MINE, found by the 28 Dec night:** the scheduled run's "the tip has its long run already" never sees a
+scheduled night's own long run. The platforms step (`build.yml`, `schedule)`) lists
+`actions/runs?branch=claude/awesome-gates-ntdb58`, and a scheduled run is `main`'s: its `head_branch` is `main` and
+its jobs' `head_sha` is main's 028a81d9, not the branch sha it checks out. So 28 Dec soaked cbc7abf4 a second time
+(27 Dec had), and the same tip is soaked every night until something is pushed with `[soak]`. Harmless to the
+verdict, about 2.5 h of a runner a night. The mend (not made, the pause): also read the last scheduled runs and take
+the sha each one named ("the nightly long run: <sha>" in its platforms job, or a job name carrying the sha), then
+count a completed, not-cancelled soak job of a run that named the tip. A workflow change, a commit of mine, a run to
+prove it.
+
+**FOR THE LEAD:** (0) the fault above: mend it when work resumes? (1) the roadster's case's one red above: B's to see before its filing (I have not told B, by the
 pause). (2) Nothing else waits on you from me.
 
 
