@@ -53,10 +53,11 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 
 **(b) The turbine's: HALF OF IT IS STARVED, and it stands on its threshold.** On the four twin-scroll archetypes read or named before (the vee, the straight six, the flat-plane 3.9, the turbo four) the second scroll gets no gas: at full pedal the vee's houses stand at 1052 K and 285 K, the empty one under the outside's pressure (97 kPa; the flat-plane's 60). **Known since 23 December and mended on file: N2's `twin-scroll-feed.md`,** waiting for the owner's word and a new match.
 - `tel.boost.turbineInTemp` shows the mean of the two: some 670 K where the gas is 1050. A wrong gauge on these builds, and nobody should judge the spool by it.
+  **It goes with N2's series** (read in `n2-scroll-feed.patch`, `telemetry()`): a turbo fed by one collector shows its one house. The same lines mend two more that show the mean today: the turbine's inlet pressure and its ratio over the intake's (the vee at 2000: some 116 kPa shown for 135).
 - The starved half flatters the low end: the same vee as one scroll, not matched again, makes 409 N m at 2000 for 521 and 526 at 2500 for 691; the turbo four at 1800 219 for 383. The wait then goes (it is off the steep), with the boost.
 - So any tuning of the spool or the sizes on these four is on half a turbine. **The scroll's feed and its match come before the spool card on them;** the boxer (one scroll) is the clean engine to work on.
 
-## The order I propose, after the window
+## The order, agreed by the lead (30 Dec 21:19), after the window
 
 1. The owner's word on N2's twin-scroll series, and its match.
 2. The header's loss: a source for a real manifold's, then the factor and the hot vee's length. It moves every turbo build's low end: a values bake.
