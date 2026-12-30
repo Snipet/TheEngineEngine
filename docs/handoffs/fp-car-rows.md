@@ -3,6 +3,22 @@
 **`fp-car-rows-v4.patch`, sha256 6ece9f40d8327d1205784db4cf29eac639d1aeb63059a03673e156533684e5a1, over `fp-gears-async-v2` (the round after's order, C's keys 00839d19 under it). HELD: it lands only after the owner has seen it.** In place of v3
 (6468b3e0): one more row that did nothing, found by myself: **Shift time** with a Manual, a Sequential or the Eighteen-speed (READ, `gearbox.fm:131`: its only readers are the Dual clutch's, the Automatic's and the CVT's; SHOWN: moved, the drive the same bit for bit). v3 was in place of v2 (d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
 
+## What v5 changes (written, `patches/wip-fp-car-rows-v5-NOT-FILED.patch` 20f199a8; filed after VER-E's word on v4: one sum, not two)
+
+By the lead's rulings of 30 Dec, 12:28 to 12:31, on what VER-E found:
+
+- **Where the press would give another vehicle there is no button:** a motorcycle, or a gearbox of the build's own with another number of gears. A sentence stands in its place. Nothing is left to press or to remember.
+- **The search names the button only where the page has it** (CAR's whole page, a part's, and DRIVE's road).
+- **A truck's one difference is said,** in the hover and under the button: "A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %."
+- "Nothing yet: the engine is still being made ready." goes when the build it was said of changes.
+- An action's help may be 480 characters (400): a truck's hover is seven lines, all in sight at 1100 x 700.
+- Its nine breaks are red. One was green at first: no case looked at a part's page or DRIVE's; now one does.
+
+## A card for the kit: a dimmed button on a page (after this patch, a patch of its own; the lead, 12:31)
+
+`Button::setEnabled` exists (`ui/kit/widgets/Basic.h:30-33`: dim, no press, hold or key), but a page's button is an outline `action`, which carries `lit` alone (`Outline.h:30`, `:55`). Wanted: `enabled` on the outline's action and the `.gui` one. Its cases: dimmed it draws dim,
+takes no press, hold or key, **and still shows its hover** (nobody has looked whether a disabled button does). First user: this button beside its sentence; then the rows that wait on a switch, but a plain ROW has no dimmed state at all: more than this card.
+
 ## What v3 changed
 
 1. **The press, kind by kind** (the bound, a tenth of the time to 100 km/h, set before): offered for a **car** and a **truck**; **not offered for a motorcycle**, nor for a build whose own gearbox has another number of gears than the car plays
@@ -89,7 +105,7 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
   ruled not dead. The lead's to say.
 - Clutch torque on the Automatic and the CVT: the same in my drive; not proven unread. D has that field in hand.
 
-**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: RUNNING, the line follows here.
+**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: **`asan` passed 496, failed 0 of 496; the tier passed 1106, failed 0, skipped 0 of 1106, `host.sim.bakes` (:2447 and all) green.**
 
 ## The pictures
 
