@@ -8,3 +8,9 @@ the 23's bake-maps.json 958ef458.
 - Cam (14 bakes): no faults; every nan is an unmeasured half-step cell (finite cells in partial columns = the
   printout's half-step count on each build).
 So no bake stage cranks an engine that has idled, on the 23.
+
+CORRECTION (19:47 UTC, VER-S's measure): the supercharged-v8-62 5900 / 1.00 point is LIMITED, not faulted. tee-dyno's
+"(fault)" prints for !cell.valid, and Bake.cpp:1145 sets cell.valid = p.valid && !p.limited. VER-S: valid 1, limited 1,
+curve.faults 0, 710.3 N m. The build's Soft limiter (band 300 rpm below 6200) begins at 5900, the bake's top speed.
+So the 23's bake has ZERO true faulted points (!p.valid), and one limited point. Predict.cpp ~1076's re-start runs
+only on !p.valid and is never taken. The finding "the V8 faults at 5900" is withdrawn.
