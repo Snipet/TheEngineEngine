@@ -937,7 +937,7 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 | four-cam V8 | 0.4 | +9.8 / +9.1 / +7.1 | +5.3 / +5.1 / +4.0 | +4.9 / +5.3 / +3.8 | +2.4 / +2.6 / +2.4 |
 | four-cam V8 | 0.85 | +17.2 / +15.9 / +8.3 | +11.8 / +11.4 / +7.0 | +10.6 / +10.9 / +5.4 | +8.0 / +8.2 / +5.8 |
 
-- **On `first`, the engine a person meets first, the three-pass is the quieter one at full pedal** from some 4000 rpm. On the V8, the economy four and the V6 the straight-through passes no muffler at all by up to 2.4 dB at high revs.
+- **On `first`, the engine a person meets first, the three-pass is the quieter one at full pedal** from some 4000 rpm. On the V8, the economy four and the V6 the straight-through passes no muffler at all by up to 2.3 dB at high revs.
 - **At idle** the order holds on four builds at every size from 0.2 up. At 0 and 0.1 the three-pass and the straight-through trade places by up to 1 dB.
 - **The words asked for:** "at idle" before the order; that is what was measured. The model's page (`exhaust.md`) says "at idle" over its table and not in the sentence before it.
 - **LOW, words:** the comment in `slots.fm` still calls it "a road car's quiet three-pass" and gives the owner's earlier word, "make it quiet"; the choice since is the other.
