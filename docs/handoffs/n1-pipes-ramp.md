@@ -1049,6 +1049,13 @@ The same holds as in the other form: row 4 and the train hold "not a quarter"; r
 an eighth"; all seven "not a sixteenth". **Section 14.14's row figures are of five other engines with the heat held:
 read these.**
 
+**The whole default tier.** VER-G ran it over the 23 with the law and 4cd1909a (ver-g.md section 43): 25 minutes, two
+red, `host.sim.bakes` and `ui.build`, both the shipped tables found stale before a bake. My own run on 5aee07c2 is
+running; its line follows here when it ends. VER-G: GO on bccb5976.
+
+LOW, for the next change to engine.fm (VER-G): the comment's "a pipe's size changed at full pedal swells the treble"
+should say it is the BORE that was changed.
+
 ### 14.14 FILED 30 Dec 22:2xZ: the newer exhaust at least 0.25 s, 0.65 a second (the lead's ruling of 20:55)
 
 `n1-pipes-ramp-law.patch` **bccb5976** (replaces 40d9d7c8) and `n1-pipes-ramp-law-rows.patch` **4cd1909a** (replaces
