@@ -1656,3 +1656,19 @@ A FAULT IN MY METHOD (HEAT's catch): nudged runs share one random stream and are
 independent. My 12:54Z nudge spreads are weaker evidence than I stated, and so is the
 case's floor (one run, walls +0.3 K). The cases' mend: means over seeds, under tests/ only.
 I will confirm (c) with my own seeds.
+
+Read (13:04Z), the edge's census [.wallscratch4], 306 builds loaded alone, kap * 100 within 1 %
+of 0.5. My prediction (fewer than 10) MISSED:
+- base: 27 ducts in 26 builds at the read, 28 in 25 settled;
+- walls: 26 in 25 at the read, 27 in 24 settled.
+- d[4] of v6-35-na settled: 0.534089 and 0.534261 (base), 0.534447 and 0.534147 (walls),
+  6.8 % above the threshold, so the lead's condition (1) holds for it.
+- Many of the near ducts read the same at the read and settled (cold pipes, which cannot
+  cross: d[48] 0.498746 in three combo findings, diesel-v8-truck d[0] and d[5] 0.495159).
+- Others settle near it (v6-35-na d[3] 0.503, pushrod-v6-38 d[3] 0.502): those can be the
+  next coins. The card's cure (a shelf over a width) is the cure for them.
+The nudged typed runs [.wallscratch5] are not independent (HEAT's catch) and settle
+nothing; not read further.
+Prediction (before [.wallscratch7], base only): the seeds' spread of typed over built
+(12 seeds, two rows a family), sd of the settled rms: first and four-cam under 5 %; the
+hot vee at idle 10 to 25 %; the hot vee at a held dyno speed (1500 rpm) under 5 %.
