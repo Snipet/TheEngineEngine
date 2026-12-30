@@ -1,6 +1,32 @@
 # The click case restated against a no-write control (30 Dec; the lead's ruling of 09:47, S1's reading in `s1-cam-rest.md`)
 
-## ON TOP OF THE WINDOW, 30 Dec 19:0xZ: `n1-click-day-night.patch` 9e51dc8e (the lead's ruling of 18:10)
+## v2 ON TOP OF THE WINDOW, 30 Dec 19:15Z: `n1-click-day-night.patch` a3aefb07 (the lead's rulings of 19:00 and 19:03); replaces 9e51dc8e
+
+One commit, tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged; tests `d009e2bb`). Against
+9e51dc8e (by `git range-diff`) two things moved, nothing else:
+- **By day two writes** (up, back), not four: K timed four at some 40 s on the slowest runner class.
+- **The comment says what the case holds of the ramp's length** since `g-junction-step` (VER3's read of 19:03):
+  "not stepped" and "not shorter than some 10 ms"; the 2 s itself is held by no test on this tree.
+
+The day case, two writes, first.json, the window's `sim` with `kPipesSettle` swapped, the bound 2.4 (the machine loaded
+by a tier on three jobs: alone it is less):
+
+| `kPipesSettle` | up | back | | time |
+|---|---|---|---|---|
+| 2 s (the window's) | 1.19 | 1.11 | green | 16 s |
+| 80 ms | 1.12 | 1.17 | green | 15 s |
+| 40 ms | 1.19 | 1.15 | green | 16 s |
+| 20 ms | 1.51 | 1.14 | green | 17 s |
+| 10 ms | 1.44 | **2.76** | red | 16 s |
+| 5 ms | 1.04 | **5.45** | red | 17 s |
+| 1 ms | 1.88 | **19.67** | red | 16 s |
+| stepped (1e-4) | **19.43** | **75.21** | red | 16 s |
+
+So the longest ramp red is 10 ms and the shortest green is 20 ms. At 10 and 5 ms it is the back write that is red; one write
+would hold "stepped" alone, which is why there are two. The night's entries are as in 9e51dc8e.
+
+
+## (SUPERSEDED by the v2 above) ON TOP OF THE WINDOW, 30 Dec 18:54Z: `n1-click-day-night.patch` 9e51dc8e (the lead's ruling of 18:10)
 
 Tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged by it). `n1-click-against-control` cf07fbec keeps
 its place and its sum; this goes after the 23.
