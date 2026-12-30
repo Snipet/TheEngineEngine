@@ -66,7 +66,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
 | *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 | *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
-| `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both (section 65) |
+| `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both; **the window without the let-go kills the V12 let go at about 800 rpm** (section 65) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1503,5 +1503,36 @@ Five rows, the first twenty blocks, both trees, four more seeds of `noise.rs` (1
 - **LOW, the four that pass:** none hides a fault; a later file may take them.
 - **LOW, to be named on H2's page: a dyno sweep that starts under the idle carries the valve up with it.** After 10 s at 650 rpm, 1400 rpm at 0.15 pedal reads 263.8 for 260.2 N m on `ref-12-v8-cross` (+1.4 %), 0.3 % or less on three others.
   Bounded at 0.2; the tip winds it to its end. At points from 1000 rpm up without that, equal to 0.1 %, full pedal too. **H2's own question, a hold right at the idle:** 5 rpm over for 20 s the valve creeps from 0.132 to 0.133. Nothing.
-- **Do the findings stop it landing in this window? No.** Does the window need it? Also no: without it none of 84 holds dies.
+- **Do the findings stop it landing in this window? No.** Does the window need it? **I said no, for none of 84 holds dies without it. That was wrong: my distances stepped over the place. See the correction below.**
 - **Not run:** the other nightly cases, the fuzz, the two on the application's side, a listen. One run a hold, all on the one random stream (heat-seeds.md); the seeds follow.
+
+### Corrected 30 December, 14:35 UTC: in the window's twenty the V12 does die, let go at 800 rpm
+
+N3 found 2 of its 39 holds dead on the window's tree, both 100 rpm under. Mine went from 90 under to 120 and further (400), as long as 20 s, and had no 100. In my own drive, on the same tree:
+
+| let go, rpm under 900 | the twenty: least speed, or dead | the twenty-two |
+|---|---|---|
+| 95 | 195 to 233, four seeds | 440 to 534 |
+| 98 | 152 to 177 and **1 dead of 4 seeds** | 443 to 498 |
+| **100** | **13 dead of 22** (6 and 20 s; five idles before, one seed; one idle, six seeds) | the 13 again: **none dead**, 412 to 583 |
+| 102 | **2 dead of 4 seeds**, 359, 413 | 443 to 539 |
+| 105, 108 | 273 to 524, eight | 431 to 557 |
+| 110, 140, 160 | none of 30, the lowest 213 | not run |
+
+- **A hole some 5 rpm wide, at about 800 rpm, and there more than half die.** Narrow, but 800 is a round number to type on a dyno. The let-go closes it.
+- **At the distances I had, over seven more seeds:** the twenty 0 of 38 dead (lowest 165), the twenty-two 0 of 42 (four of the twenty's runs were cut off by me and are not counted). **The law alone on the tip dies at 80 and at 60 under at every one of eight seeds.**
+- **What I owe the method:** a hole of 5 rpm is not found by steps of 10 to 30, however many runs. The nightly row steps by 10 from 90 to 60 under: with the let-go in, 100 belongs in it.
+
+### My counts of this week, by HEAT's rule (heat-seeds.md)
+
+| count | what it is |
+|---|---|
+| the diesel at 1800, "16 starts of 16" end in the lower state | a nudge's own question, and a yes. **The times (15 to 25 s) are one draw's: too narrow, no rate** |
+| the hot vee at 2000, "4 of 4" go into deep surge | a yes. The 35 to 50 s, the same caution |
+| "eight nudges agree within 1 %" (turbo four), the flat-plane's two branches | the spread is too narrow as given; the two branches are 4 % apart by the approach, one seed: they stand as "it can" |
+| section 62's 240 to 260 N m over eight nudges | the same caution; its verdict rests on the two trees reading alike, not on the spread |
+| "27 of 60 dead" on the law | not a rate: sixty distances and times, one draw. At two of those distances every one of eight seeds dies |
+| "10 of 60" (section 58), the load rows' "7 of 184", "2", "0" | not rates: distances and builds, one draw each. "Can" and "did not here" |
+| the forty blocks, "none of 1000 random twenties" | withdrawn (section 64) |
+
+No bound in a case I have passed was set by me from such runs. N1's rows were the one whose bound I read closely, and they are being restated.
