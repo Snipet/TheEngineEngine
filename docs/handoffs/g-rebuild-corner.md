@@ -22,6 +22,18 @@
       initial condition.
   - **The measure that tells them apart:** the into-X rows with the added part started at the joined pipes'
     temperature. If they read 1.00, it is (B); if they stay at 0.91, it is not.
+  - **HEAT, 15:24Z (by the code, and measured by HEAT): (B) is unlikely.** An added section already carries its
+    neighbour's gas (`heat2.fm`, `soak` with `on` 0: `tGas[i] = t`); only its wall starts at the last rest's, about
+    0.5 K off at idle. HEAT gets the dip on the four-cam (0.907, 0.911) with the walls within 0.02 K, and on the hot
+    vee 0 -> 2 the link's gas runs 4 K hotter, not colder. HEAT expects the measure above to read 0.91. Were a first
+    temperature ever wanted, the state is HEAT's (`XHeat`) and the moment mine (`build`).
+  - **(C), HEAT's lead, not shown: the engine is still settling to its new exhaust.** Four-cam 0 -> 2, 12 seeds,
+    typed over built: the smoothed exhaust flow 0.967 at the switch, 0.985 half a second on, 0.992 at 1 s, 0.998 at
+    2 s; the port's gas 1.020, 1.013, 1.009, 1.003; the speed equal. It fades on the dip's own scale, but the flow is
+    1.5 % short where the sound is 9 %, so it cannot be the whole. The measure: start from the built run's whole
+    engine state with only the exhaust's waves cleared, against the typed run. If that reads 1.00, it is the engine's
+    and form 3 will not cure it.
+  - The case's comment (the 21st) says the cause is open, on this card.
   - The case's comment names the card once the right cure is known.
   - Who owns (B)'s line: me in the rebuild (`slots.fm`, the build), or HEAT in the states (`heat2.fm`). To say between
     us. Not before the window.
