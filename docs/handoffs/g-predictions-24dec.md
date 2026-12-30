@@ -1992,3 +1992,9 @@ b10: the exhaust's output held at 0.75 for a real second after the change (as b9
 0.85). Prediction: red on 45 of 45 half a second on. The rows that b9 left at 0.900 to 0.921
 fall to some 0.81 to 0.85; the into-X rows to some 0.66 to 0.70. If a row still passes, the
 next is 0.70.
+
+(16:17Z) The window's final tree, by the lead's list (16:16Z): 2ad8e81 with the 23 by plain git
+am, sums checked, h2-idle-let-go-held after h2-idle-let-go. It gives sim 42261eba, content
+f5b5c6ac, tests 4d2df582, host 68a26e1a, tools b953fe4a: equal to P's on all five. My
+first try had left the held mend out (my 22 were P's 22, right as far as they went), then
+tried it in let-go's place (it did not apply). Building.
