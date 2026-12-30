@@ -1,8 +1,8 @@
-diff --git a/docs-n4-stand/h.c b/docs-n4-stand/h.c
+diff --git a/n4-wip/h.c b/n4-wip/h.c
 new file mode 100644
 index 0000000..0748f4c
 --- /dev/null
-+++ b/docs-n4-stand/h.c
++++ b/n4-wip/h.c
 @@ -0,0 +1,51 @@
 +#include <stdio.h>
 +#include <stdlib.h>
@@ -55,11 +55,305 @@ index 0000000..0748f4c
 +  if(!got){printf("amp %.2f: surging at 1.9: reversal %.0f Hz\n",amp,b.hz);continue;}
 +  printf("amp %.2f: holds down to mean %.3f knee (%.2f of line), flow %.2f..%.2f (+-%.0f%%), p2 swing %.1f; next: surge %.1f Hz p2 swing %.0f, first rev %.1f s\n",amp,q.mean,q.mean/.9,q.lo,q.hi,50*(q.hi-q.lo)/q.mean,q.sw,b.hz,b.sw,b.t);
 + }}
-diff --git a/docs-n4-stand/size.py b/docs-n4-stand/size.py
+diff --git a/n4-wip/held.cpp b/n4-wip/held.cpp
+new file mode 100644
+index 0000000..c91484d
+--- /dev/null
++++ b/n4-wip/held.cpp
+@@ -0,0 +1,62 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    load.sampleRate = 48000.0; load.maxBlock = 64; load.worker = false;
++    load.hold = tee::warmEngine(); load.initial = tee::warmEngine();
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host);
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(64), r(64);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { long n = long(s * 750 + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), 64); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+diff --git a/n4-wip/pred.txt b/n4-wip/pred.txt
+new file mode 100644
+index 0000000..841ec2c
+--- /dev/null
++++ b/n4-wip/pred.txt
+@@ -0,0 +1,7 @@
++Wed Dec 30 11:53:21 UTC 2026 written before the first run. A gas stand made of the model's own compressor.fm, v1, cooler duct, v2 (a mirror in C),
++the shaft held, the draw from v2 an engine's (flow by v2's pressure), closed slowly; the 2.0 diesel's wheel (38.4 mm), volume 3.9 L.
++P1 steady draw: first flow reversal with the mean at 0.94 to 0.97 of the knee (1.04 to 1.08 of the flag's line), as the page measured.
++P2 a draw pulsing at 60 Hz (a four at 1800) that swings the compressor's flow +-20 %: reversal begins at a HIGHER mean flow,
++   1.05 of the knee or more (1.17 of the line), so the model loses range by pulses. The sources (Galindo 2009's abstract)
++   have pulses at 40 to 67 Hz WIDEN the range. If so, the law, not only the sizing, is at fault.
++P3 with a lag on the map's rise (Greitzer's relaxation) of one to two turns of the shaft (0.5 to 1 ms), P2 moves by under 0.03.
+diff --git a/n4-wip/pred10.txt b/n4-wip/pred10.txt
+new file mode 100644
+index 0000000..eb01107
+--- /dev/null
++++ b/n4-wip/pred10.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:08:31 UTC 2026, before the run. c6 = rule + slower loop, the line as shipped: 1800 steady (317+). c7 = slower loop ALONE on the shipped wheel: surges as shipped (240 to 260). c5 at 1500: still surging, 235 to 260; 1600: 270 to 300; pickup 1300 over 950; tractor 900 no flag.
+diff --git a/n4-wip/pred2.txt b/n4-wip/pred2.txt
+new file mode 100644
+index 0000000..25aa2dd
+--- /dev/null
++++ b/n4-wip/pred2.txt
+@@ -0,0 +1,4 @@
++Wed Dec 30 11:54:12 UTC 2026 second round of the stand, before the run. The first round scanned to a first REVERSAL, which counts a forced swing through
++zero (amplitudes that no engine gives) as surge. Now: the amplitude chosen by the COMPRESSOR's own swing (+-5, 10, 20, 30 % of its
++mean), the point held 20 s, and surge = the flow still reversing at the end with a line below half the pulse's rate (its period
++over 1.5 pulses). Prediction: at +-20 % at 60 Hz the least mean that holds is 1.05 to 1.15 of the knee (steady 0.96).
+diff --git a/n4-wip/pred3.txt b/n4-wip/pred3.txt
+new file mode 100644
+index 0000000..0d9428e
+--- /dev/null
++++ b/n4-wip/pred3.txt
+@@ -0,0 +1,4 @@
++Wed Dec 30 11:56:52 UTC 2026 third round, before the run: (i) real pulses are not at the stand's worst rate: the stand's onset near 60 Hz locks to half the
++pulse rate (30 Hz) and the charge path's own mode is ~31 Hz: so the narrowing is a resonance (pulse = 2 x mode). Prediction: at
++120 Hz the +-15 % case holds to under 1.05 knee; with half the volume at 60 Hz (mode ~43 Hz) likewise under 1.06.
++(ii) six cylinders at 1300 (65 Hz), 14 L, the pickup's 64.7 mm wheel: mode 26 Hz, narrowing smaller, 1.03 to 1.08.
+diff --git a/n4-wip/pred4.txt b/n4-wip/pred4.txt
+new file mode 100644
+index 0000000..e44763d
+--- /dev/null
++++ b/n4-wip/pred4.txt
+@@ -0,0 +1,2 @@
++Wed Dec 30 11:59:58 UTC 2026, before the first engine run. Reproduce VER-F on the shipped tree: the 2.0 at 1800, full: 240 to 256 N m, flag 0.35 or more by 30 s.
++Mended rule alone: the 2.0 to the digit the same (its rated end sizes it). Rule + peak 1750 (183.26 rad/s): 300 to 320 N m, flag under 0.2.
+diff --git a/n4-wip/pred5.txt b/n4-wip/pred5.txt
+new file mode 100644
+index 0000000..b68026a
+--- /dev/null
++++ b/n4-wip/pred5.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:00:45 UTC 2026, before the run. The line's curvature jumps some 11 times at the knee (left 0.72, right 0.064 of tauK a (phi/phiK)^2). A line whose
++left side starts with the right side's own curvature, same knee, same shut-off (0.88), same reverse branch. Predicted: steady onset
++0.93 to 0.98 of the knee; +-15 % at 60 Hz to 1.02 to 1.05 (from 1.10); +-22 % to 1.06 (from 1.13). If the narrowing stays, the kink is not the cause.
+diff --git a/n4-wip/pred6.txt b/n4-wip/pred6.txt
+new file mode 100644
+index 0000000..4ba137b
+--- /dev/null
++++ b/n4-wip/pred6.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:01:51 UTC 2026, before the run. m1 the rule; m2 the smooth peak; m12 both; the 2.0 with peak 1750 where the rule is in.
++2.0 at 1800: m2 alone 285 to 310, bursts; m12 320, none. At 1600: m12 280 or more; at 1500: m12 still surges (240 to 280). Hot vee 2500: m2 cures or
++halves the flagged share (its troughs reach 0.8 of the line: likely NOT a full cure); 2000: quiet for 60 s. Pickup 1300: m12 over 900. Tractor 900: m12 none.
+diff --git a/n4-wip/pred7.txt b/n4-wip/pred7.txt
+new file mode 100644
+index 0000000..b3ac85e
+--- /dev/null
++++ b/n4-wip/pred7.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:04:18 UTC 2026, before the run. The ring at 1800 on m12 is the back-pressure limit's integral (3 a second, no proportional part) against the shaft's
++lag: c1 (no limit) stops the 1 Hz ring (but may pump: p3 up, torque down); c2 (the limit given a proportional part 1.0) stops it at 315+ N m;
++c3 (boost integral 0.3) does not.
+diff --git a/n4-wip/pred8.txt b/n4-wip/pred8.txt
+new file mode 100644
+index 0000000..6d15de1
+--- /dev/null
++++ b/n4-wip/pred8.txt
+@@ -0,0 +1,2 @@
++Wed Dec 30 12:05:53 UTC 2026, before the run. The vanes pinned (no loop), the 2.0, 1800, peak 1750: at the opening that gives 130 to 145 kPa: m12 stands quiet (no
++flag after 15 s) at 315 to 320 N m; m1 alone (the kinked line) quiet or in bursts. Hot vee 2500: size 0.8 cures with m2, not without; top end -5 % at 6000.
+diff --git a/n4-wip/pred9.txt b/n4-wip/pred9.txt
+new file mode 100644
+index 0000000..8888a31
+--- /dev/null
++++ b/n4-wip/pred9.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:07:43 UTC 2026, before the run. Shipped wheel, vanes pinned at 0.38 and 0.34, 1800: surges on the climb, before 130 kPa (else the sizing claim falls). c5 (both gains lower) rings less, still over 10 kPa of swing.
+diff --git a/n4-wip/scratch-c5.diff b/n4-wip/scratch-c5.diff
+new file mode 100644
+index 0000000..b1e2adb
+--- /dev/null
++++ b/n4-wip/scratch-c5.diff
+@@ -0,0 +1,68 @@
++diff -ru ship/sim/boost/compressor.fm c5/sim/boost/compressor.fm
++--- ship/sim/boost/compressor.fm	2026-12-30 11:59:48.003324310 +0000
+++++ c5/sim/boost/compressor.fm	2026-12-30 12:07:43.975136917 +0000
++@@ -151,9 +151,13 @@
++         }
++         if (phi < phiK)
++         {
++-            const float x = phi / phiK;
++-            dtau = (tauK - tau0) * 6.0f * x * (1.0f - x) / phiK;
++-            return tau0 + (tauK - tau0) * x * x * (3.0f - 2.0f * x);
+++            const float w = 1.0f - phiK;
+++            const float v = 1.0f - phi / phiK;
+++            const float a2 = fminf(0.5f * (tauK - tauC) * phiK * phiK / (w * w * fmaxf(tauK - tau0, 1.0e-6f)), 3.0f);
+++            const float a3 = 4.0f - 2.0f * a2;
+++            const float a4 = a2 - 3.0f;
+++            dtau = (tauK - tau0) * v * (2.0f * a2 + v * (3.0f * a3 + v * 4.0f * a4)) / phiK;
+++            return tauK - (tauK - tau0) * v * v * (a2 + v * (a3 + v * a4));
++         }
++         if (phi < 1.0f)
++         {
++diff -ru ship/sim/boost/machine.fm c5/sim/boost/machine.fm
++--- ship/sim/boost/machine.fm	2026-12-30 11:59:48.003358254 +0000
+++++ c5/sim/boost/machine.fm	2026-12-30 12:07:43.983161072 +0000
++@@ -526,7 +526,7 @@
++                     const float tau = expf(logf(pr) / 3.5f) - 1.0f;
++                     float m = 1.0f;
++                     for (int it = 0; it < 12; ++it)
++-                        m = sqrtf(tau / (0.9966f * 0.4f * (0.608f - 0.157f * (m - 1.0f))));
+++                        m = sqrtf(tau / (0.4f * (0.608f - 0.157f * (m - 1.0f))));
++                     const float kn = fminf(fmaxf((0.349f + 0.551f * (fmaxf(m, 0.67f) - 1.0f)) * kArS, 0.15f), 0.9f);
++                     // (the compressor's efficiency at the margin's own point on the map, 0.99 of the knee, not its
++                     // peak (compressor.fm's efficiency()); the charge after the cooler's icEffect; the cooler's pressure
++@@ -534,7 +534,7 @@
++                     // gives it (the lead's ruling, 25 Nov; guard-removed.md))
++                     const float dm = fmaxf(m, 0.67f) - 1.1f;
++                     const float phiB = kn + 0.61f * (1.0f - kn);
++-                    const float dp = 0.99f * kn - phiB;
+++                    const float dp = 1.1f * kn - phiB;
++                     const float etaHere = fmaxf(s->compEta - 0.25f * dm * dm - 0.9f * dp * dp, 0.3f);
++                     const float t2 = tOut * (1.0f + tau / etaHere);
++                     const float tc = t2 - s->icEffect * (t2 - tOut);
++@@ -543,7 +543,7 @@
++                     const float p2 = fmaxf(pr * pOut - s->icDrop * icR * icR, pOut);
++                     const float flow = whole0 * (p2 / (pr * pOut)) * share * s->size;
++                     const float cf = 0.3f + 0.7f * fminf(m / 1.63f, 1.0f);
++-                    const float a = flow / (1.1f * 0.9f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
+++                    const float a = flow / (1.1f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
++                     best = fminf(best, a);
++                 }
++                 aAnn = fminf(aRated, best);
++@@ -1317,14 +1317,14 @@
++                 // tractor's step to rated and the truck's re-application at 1300 rpm (vgt-windup.md). Not
++                 // back-calculation: that needs a tracking time, a number this loop has no source for; here the stops
++                 // the vanes have decide, and nothing new is chosen)
++-                const float uRaw = 0.5f * e + integ;
+++                const float uRaw = 0.25f * e + integ;
++                 const int cannotShut = e > 0.0f && (uRaw >= 0.95f || vanesHeld != 0);
++                 const int cannotOpen = e < 0.0f && uRaw <= 0.0f;
++                 // (and held while the ECU owns the vanes, an engine brake: the boost's error then means nothing, the brake
++                 // blowing the manifold up on purpose; at release the loop starts where it stood (D2's point, 25 Nov))
++                 if (cannotShut == 0 && cannotOpen == 0 && cmdVanes < 0.0f)
++-                    integ = fminf(fmaxf(integ + 1.0f * e * d16, -0.5f), 1.0f);
++-                u = fminf(fmaxf(0.5f * e + integ, 0.0f), 0.95f);
+++                    integ = fminf(fmaxf(integ + 0.15f * e * d16, -0.5f), 1.0f);
+++                u = fminf(fmaxf(0.25f * e + integ, 0.0f), 0.95f);
++             }
++             else
++             {
+diff --git a/n4-wip/scratch-m1.diff b/n4-wip/scratch-m1.diff
+new file mode 100644
+index 0000000..9ca3d31
+--- /dev/null
++++ b/n4-wip/scratch-m1.diff
+@@ -0,0 +1,30 @@
++diff -ru ship/sim/boost/machine.fm m1/sim/boost/machine.fm
++--- ship/sim/boost/machine.fm	2026-12-30 11:59:48.003358254 +0000
+++++ m1/sim/boost/machine.fm	2026-12-30 11:59:48.042687687 +0000
++@@ -526,7 +526,7 @@
++                     const float tau = expf(logf(pr) / 3.5f) - 1.0f;
++                     float m = 1.0f;
++                     for (int it = 0; it < 12; ++it)
++-                        m = sqrtf(tau / (0.9966f * 0.4f * (0.608f - 0.157f * (m - 1.0f))));
+++                        m = sqrtf(tau / (0.4f * (0.608f - 0.157f * (m - 1.0f))));
++                     const float kn = fminf(fmaxf((0.349f + 0.551f * (fmaxf(m, 0.67f) - 1.0f)) * kArS, 0.15f), 0.9f);
++                     // (the compressor's efficiency at the margin's own point on the map, 0.99 of the knee, not its
++                     // peak (compressor.fm's efficiency()); the charge after the cooler's icEffect; the cooler's pressure
++@@ -534,7 +534,7 @@
++                     // gives it (the lead's ruling, 25 Nov; guard-removed.md))
++                     const float dm = fmaxf(m, 0.67f) - 1.1f;
++                     const float phiB = kn + 0.61f * (1.0f - kn);
++-                    const float dp = 0.99f * kn - phiB;
+++                    const float dp = 1.1f * kn - phiB;
++                     const float etaHere = fmaxf(s->compEta - 0.25f * dm * dm - 0.9f * dp * dp, 0.3f);
++                     const float t2 = tOut * (1.0f + tau / etaHere);
++                     const float tc = t2 - s->icEffect * (t2 - tOut);
++@@ -543,7 +543,7 @@
++                     const float p2 = fmaxf(pr * pOut - s->icDrop * icR * icR, pOut);
++                     const float flow = whole0 * (p2 / (pr * pOut)) * share * s->size;
++                     const float cf = 0.3f + 0.7f * fminf(m / 1.63f, 1.0f);
++-                    const float a = flow / (1.1f * 0.9f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
+++                    const float a = flow / (1.1f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
++                     best = fminf(best, a);
++                 }
++                 aAnn = fminf(aRated, best);
+diff --git a/n4-wip/scratch-m2.diff b/n4-wip/scratch-m2.diff
+new file mode 100644
+index 0000000..7a196eb
+--- /dev/null
++++ b/n4-wip/scratch-m2.diff
+@@ -0,0 +1,20 @@
++diff -ru ship/sim/boost/compressor.fm m2/sim/boost/compressor.fm
++--- ship/sim/boost/compressor.fm	2026-12-30 11:59:48.003324310 +0000
+++++ m2/sim/boost/compressor.fm	2026-12-30 12:01:51.081097908 +0000
++@@ -151,9 +151,13 @@
++         }
++         if (phi < phiK)
++         {
++-            const float x = phi / phiK;
++-            dtau = (tauK - tau0) * 6.0f * x * (1.0f - x) / phiK;
++-            return tau0 + (tauK - tau0) * x * x * (3.0f - 2.0f * x);
+++            const float w = 1.0f - phiK;
+++            const float v = 1.0f - phi / phiK;
+++            const float a2 = fminf(0.5f * (tauK - tauC) * phiK * phiK / (w * w * fmaxf(tauK - tau0, 1.0e-6f)), 3.0f);
+++            const float a3 = 4.0f - 2.0f * a2;
+++            const float a4 = a2 - 3.0f;
+++            dtau = (tauK - tau0) * v * (2.0f * a2 + v * (3.0f * a3 + v * 4.0f * a4)) / phiK;
+++            return tauK - (tauK - tau0) * v * v * (a2 + v * (a3 + v * a4));
++         }
++         if (phi < 1.0f)
++         {
+diff --git a/n4-wip/size.py b/n4-wip/size.py
 new file mode 100644
 index 0000000..39c61b4
 --- /dev/null
-+++ b/docs-n4-stand/size.py
++++ b/n4-wip/size.py
 @@ -0,0 +1,32 @@
 +from math import *
 +R,CP,P0,T0=287.,1004.5,101325.,288.15
@@ -93,36 +387,3 @@ index 0000000..39c61b4
 +    for pk in v[7]:
 +        for nm,mg,fr in(('shipped',1.1,.9),('knee',1.1,1.)):
 +            r,p,at=sizes(*v[:7],pk,mg,fr); print(f"{k:11s} peak {pk} {nm:8s} rated end {r:.1f} mm, low end {p:.1f} mm (binds at PR {at:.2f}) -> {min(r,p):.1f} mm, area {min(r,p)**2/min(r,sizes(*v[:7],v[7][0])[1])**2:.2f}")
-diff --git a/docs-n4-stand/pred.txt b/docs-n4-stand/pred.txt
-new file mode 100644
-index 0000000..841ec2c
---- /dev/null
-+++ b/docs-n4-stand/pred.txt
-@@ -0,0 +1,7 @@
-+Wed Dec 30 11:53:21 UTC 2026 written before the first run. A gas stand made of the model's own compressor.fm, v1, cooler duct, v2 (a mirror in C),
-+the shaft held, the draw from v2 an engine's (flow by v2's pressure), closed slowly; the 2.0 diesel's wheel (38.4 mm), volume 3.9 L.
-+P1 steady draw: first flow reversal with the mean at 0.94 to 0.97 of the knee (1.04 to 1.08 of the flag's line), as the page measured.
-+P2 a draw pulsing at 60 Hz (a four at 1800) that swings the compressor's flow +-20 %: reversal begins at a HIGHER mean flow,
-+   1.05 of the knee or more (1.17 of the line), so the model loses range by pulses. The sources (Galindo 2009's abstract)
-+   have pulses at 40 to 67 Hz WIDEN the range. If so, the law, not only the sizing, is at fault.
-+P3 with a lag on the map's rise (Greitzer's relaxation) of one to two turns of the shaft (0.5 to 1 ms), P2 moves by under 0.03.
-diff --git a/docs-n4-stand/pred2.txt b/docs-n4-stand/pred2.txt
-new file mode 100644
-index 0000000..25aa2dd
---- /dev/null
-+++ b/docs-n4-stand/pred2.txt
-@@ -0,0 +1,4 @@
-+Wed Dec 30 11:54:12 UTC 2026 second round of the stand, before the run. The first round scanned to a first REVERSAL, which counts a forced swing through
-+zero (amplitudes that no engine gives) as surge. Now: the amplitude chosen by the COMPRESSOR's own swing (+-5, 10, 20, 30 % of its
-+mean), the point held 20 s, and surge = the flow still reversing at the end with a line below half the pulse's rate (its period
-+over 1.5 pulses). Prediction: at +-20 % at 60 Hz the least mean that holds is 1.05 to 1.15 of the knee (steady 0.96).
-diff --git a/docs-n4-stand/pred3.txt b/docs-n4-stand/pred3.txt
-new file mode 100644
-index 0000000..0d9428e
---- /dev/null
-+++ b/docs-n4-stand/pred3.txt
-@@ -0,0 +1,4 @@
-+Wed Dec 30 11:56:52 UTC 2026 third round, before the run: (i) real pulses are not at the stand's worst rate: the stand's onset near 60 Hz locks to half the
-+pulse rate (30 Hz) and the charge path's own mode is ~31 Hz: so the narrowing is a resonance (pulse = 2 x mode). Prediction: at
-+120 Hz the +-15 % case holds to under 1.05 knee; with half the volume at 60 Hz (mode ~43 Hz) likewise under 1.06.
-+(ii) six cylinders at 1300 (65 Hz), 14 L, the pickup's 64.7 mm wheel: mode 26 Hz, narrowing smaller, 1.03 to 1.08.

@@ -25,6 +25,19 @@ namespace combo
     } // namespace
 
 
+    void costWarning(const Verdict& v, const std::string& name)
+    {
+        if (v.costR > 4.0 && v.costR <= 8.0)
+        {
+            // a GitHub annotation where the line reaches the job's log (a failing entry's output), and the entry's own
+            // log (LastTest.log, kept with the long run's tests) every night
+            std::printf("::warning::fuzz cost: %s at %.2f R, over 4 R (the bound is 8 R: Combo.cpp, judgeFuzz)\n",
+                        name.c_str(), v.costR);
+            std::fflush(stdout);
+            WARN("fuzz cost: " << name << " at " << v.costR << " R, over 4 R (the bound is 8 R)");
+        }
+    }
+
     int report(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario)
     {
         // R costs three runs a process: measured only when a cost is judged (the fuzz, which asks for it) or asked

@@ -72,8 +72,10 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | the same, refiled, `e5238d99` | **GO** (section 34) |
 | `g-three-pass-packed.patch` `04ece1fc` | **GO WITH** the help's words made true at full pedal too, and its whole tier stated (section 35) |
 | the same, `a78c81e4` | **GO**, once its whole tier is stated on its page (section 35) |
+| the same, `6676e6ae` | **GO** (section 35) |
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
 | `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
+| the same, refiled, `cf07fbec` | **GO** (section 37) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -950,6 +952,8 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 
 - **The open LOW is closed, nothing to add.** MEASURED: the packing's choking taken out of the first chamber, or of both, is red in the shipped builds' case: `stock-quiet`, on the full-pedal pull. As filed, 0 of 306 break the rule.
 
+**Refiled as `6676e6ae`: GO.** Words alone again ("from 0.2 up" in the help, true by my sweep). Its author's whole tier read 1051 of 1053, the second red `ui.build`: a bake over its 600 s limit on a loaded machine. MEASURED here, the whole default tier once, on `9c15a372` with the four patches of the stack (sim `3f0b2fcb`), nothing else running: **1052 of 1053**, `ui.build` passed in 177 s; the one red is `host.sim.bakes`, the stale keys.
+
 ## 36. The pipes' ramps bounded in rate
 
 **`n1-pipes-ramp-law` `19da62b5`, on the window's thirteen and `g-solve-open-older-held-v2` (sim `f3a509ba`): GO for what I was given,** its hunk over v2 and three checks. MEASURED, Linux.
@@ -1000,6 +1004,17 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 - **With `n1-pipes-ramp-law`, one case by name:** "after a typed bore the pipes arrive at the law's length, the least's, the rate's or the cap's" (default tier): red with both models' ramps at some 80 ms, the other 46 green.
 
 **Its time.** The roadster's control is run twice, once for the bore and once for the stroke, and is the same run: shared, one run in eight is saved. Ten writes catch the 80 ms ramp as well at 2.4 (10 and 8 of 10): ten by default and twenty nightly would halve it.
+
+**Refiled as `cf07fbec`: GO.** Tests only. The bound is 2.4 with its history told, the roadster's control is shared, ten writes by default and twenty nightly. MEASURED, each change held in the source for the whole run:
+
+| | writes over 2.4, of 40 | the older high-band case |
+|---|---|---|
+| as filed | none, 1.47 at most | green |
+| a ramp of 0.25 s | none, 1.77 at most | green, +1.9 dB at most |
+| a ramp of 80 ms | 16, on `first` and the turbo four | **green**, +2.7 dB at most of its 5 |
+| the tail alone stepped | 40 | red |
+
+- **"On the tip nothing else in the default tier holds the ramp's length" is as far as I have looked.** I had said it without trying "a larger bore at idle makes nothing over its null in the high band", which stands in the same file. It lets the 80 ms ramp through. I did not run the whole tier with it.
 
 ## 38. Rows 5 and 6 of the ramp law, by the high band
 
