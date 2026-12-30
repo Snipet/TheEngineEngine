@@ -1844,3 +1844,15 @@ each of the 306 loaded alone: 214 have two exhaust sides and can be typed into a
 them are on exhaust.model 1. crossKind as shipped: H 212, X 2, none 0. The switch case types
 an X on the hot vee alone. The 21st is amended locally (0b8c30bf, patch ea748803…): the
 switches into crossKind 2 named as one transient, floor 0.82; not yet filed.
+
+## 15:09Z: the lead's 15:08Z: (a) (b) (d) (e) agreed; (c) the four-cam V8 as a second build
+
+Seen in my own table and not said, the lead's catch: the hot vee 1 -> 2 moves from 0.924
+(0.021) on the base to 0.898 (0.022) on the walls tree, 0.026 on 12 seeds a side, about 3
+standard errors. The walls move that switch by about a quarter of a decibel for half a
+second, where 0 -> 2 does not move (0.904 against 0.909). Not a blocker. To HEAT with the
+figures. My reading, not shown: with crossKind 1 (an H) before the switch, the X's mouth
+sits on pipes whose walls the H had warmed, and in double those walls now carry it.
+Prediction (before [.wallscratch7] fc2: four-cam V8 NA at idle, as the case runs it; 12
+seeds; both trees): crossKind 0 -> 2 and 1 -> 2 half a second on read 0.97 to 1.03 in rms,
+like 2 -> 0. The shortfall is the hot vee's: it has turbines between the banks and the X.
