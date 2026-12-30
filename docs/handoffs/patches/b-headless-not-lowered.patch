@@ -1,4 +1,4 @@
-From e571dcdf431abda9bc1b944ea59ea9fc75537780 Mon Sep 17 00:00:00 2001
+From b0e2c11b23066f338855e16b9baf8491c5a990fb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 12:34:46 +0000
 Subject: [PATCH] app: a bake where no audio device plays is not lowered
