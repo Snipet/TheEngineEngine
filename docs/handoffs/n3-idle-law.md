@@ -7,7 +7,8 @@
 - **The lead's answers (30 Dec):** the law does not wait for `h2-idle-start`, which is a patch of its own over it. The bench's unseen
   stall is not meant, and H2's `h2-stall` answers it in the application; the simulator's state is left.
 - **`h2-idle-cold-start.patch`, 768b081d: my agreement of 13:43 is WITHDRAWN.** It held at 60 to 160 s of idle and does not at
-  600 (sections 8 and 9). The lead has ruled it out of the window; H2's next form (a remembered idle, "E7") is awaited.
+  600 (sections 8 and 9). The lead has ruled it out of the window.
+- **H2's F14 (`h2-idle-cold-start-F14-NOT-FILED.patch`, 099dc334): AGREE** (30 Dec, 23:13 UTC; section 10).
 - **Next, when they are filed:** the V12's half of `h2-idle-start`, on section 3's grid; the compressor's patch on my 18 builds at four instants.
 
 24 Dec, 19:45 to 23:55 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
@@ -187,7 +188,7 @@ After a minute at 100 under some flare 280 to 294 rpm over (49 to 53 without it)
 | 300 s (299 K) | 2; 0, 1, 1 | | | |
 | 400 s (309 K) | 1; 1, 0, 4 | 0; 0, 0, 0 | | 0; 0, 0, 0 (344 K) |
 | 500 s (317 K) | 2; 2, 2, 3 | 1; 0 at seven | 2; 0, 0, 0 | 0; 0, 0, 0 (354 K) |
-| 600 s (324 K) | 1; 2, 2 | 0; 5 of 56 | 1; 0, 2, 0 | 0; 0 of 32 (362 K) |
+| 600 s (324 K) | 1; 2, 2, 2 | 0; 5 of 56 | 1; 0, 2, 0 | 0; 0 of 32 (362 K) |
 | 700 s (330 K) | 0; 0, 0 | 0; 0, 0 | 0; 0 | 0 |
 | 800 s (336 K) | 0; 0, 0 | 0; 0, 0 | 0 | 0 |
 | 1000 s (346 K) | 0; 0, 0 | 0; 0 | 0 | 0 |
@@ -215,3 +216,59 @@ at 600, burning a part of its charge. **I told the lead that more valve adds no 
 ### 9d. Every petrol archetype on its own cam
 The 23, 253 K, the default engine, 28 cranks a build from 80 to some 450 s of idle, 6 s of idle between: **0 of 784 dead, all 28 builds;** the
 least 660 rpm. The form is milder than 9b's: the race cam in it lost 2 of 112.
+
+## 10. The remembered idle: E7 to F14 (30 Dec, 20:03 to 23:13 UTC)
+H2's forms over the 23, `sim/ecu/idle.fm`: an engine cranks on no less than it last idled on (E7, 1ef7c00c); a start that sags is wound faster (F9
+60c22acd, F11 3f473341); the valve opened at once only from 300 rpm under, and only a free engine helped (F13 c8d3b146); nothing for one that was
+held since its catch (**F14 099dc334, `sim` c28f1300**). The default engine first, as in section 9.
+
+**The verdict on F14: agree.** I found no crank, hold or restart that it loses and today's code keeps.
+
+### 10a. Fitting a big cam while the engine stands (VER-F's row)
+Warm, 20 s of idle, key off, my race cam set at the stand, START, 60 s read.
+- **It is the mode that decides:** on the bench the V6 dies on the 23, 4 of 4 at 1.2 to 1.4 s; in driving mode 0 of 16, whatever the key does. VER-F, alone, found
+  the same.
+- **Which builds may be asked:** with the cam in the file, warm, today's code idles 60 s on 26 of 28 driving and 25 of 28 on the bench. **`v12-65` and
+  `straight-six-twin-turbo-30` cannot idle on it on any tree tried;** nor, opened with it on the bench, `v6-35-twin-turbo-pickup`. My first V12 counts read only 10 s and were wrong.
+- **On the bench, 25 builds, the default engine:** today 0 dead; the 23 loses the V6 and the hot-vee V8, on three cranks in a row; E7 and F9 none.
+
+The least speed of the first start, the default engine and three moments, rpm:
+
+| | today | E7 (one or two runs) | F9 | F11 | **F13** |
+|---|---|---|---|---|---|
+| bench: V6 | 638 to 647 | 349 | 414 to 467 | 538 to 585 | **432 to 480** |
+| bench: hot vee | 616 to 627 | 248 | 275 to 338 | 433 to 455 | **344 to 439** |
+| bench: pickup V6 | 563 to 580 | | 293 to 298 | 495 to 533 | **475 to 499** |
+| driving: V6 | 623 to 636 | | 521 to 528 | 550 to 554 | **520 to 543** |
+| driving: hot vee | 606 to 616 | | 436 to 451 | 502 to 542 | **393 to 476** |
+| driving: pickup V6 | 532 to 562 | | 398 to 408 | 515 to 542 | **436 to 472** |
+
+None dead in any of these. F11 was better here and was dropped for a second kick on ordinary cold starts (VER3).
+
+### 10b. The cold row (section 9b), dead of 8 a cell
+
+| | driving, 300 to 600 s | bench, 300 and 500 s (key off after the stall) |
+|---|---|---|
+| today | 0 at 400 to 600 s | 0, 0; least 901 |
+| the 23 | section 9b | 1, 3 |
+| E7 | 0 of 128, the default engine and three moments; least 634 | |
+| F11 | 0 of 32; least 667 | 0 of 64; least 649 |
+| **F13** | 0 of 16 (500, 600 s); least 669 | 0 of 16; least 638 |
+
+An edit of the air by half a degree between the stall and the crank: F11 0 of 32.
+
+### 10c. A stop and a restart after the idle was disturbed (F14)
+Ten builds; the dyno at 100 and 30 under, at the idle, 30 and 300 over for 30 s, let go, and stopped while held; a foot at 0.03 and 0.05; a blip; the
+air conditioner on and off; another idle asked and back; three starts in a second; a lug up a grade and a hill, three cars. **196 rows: 195 alive, none
+high, all back within 3.6 s.** The one death, `kei-660-triple-turbo` started with the air conditioner on, is on the 23 and today's code too.
+
+### 10d. A stale memory (F14)
+**Can a person do it?** (READ, `heat.fm`; MEASURED.) Moving the air while the engine stands takes its coolant, oil and walls there at once, but only if it is less than half
+warm; a warm engine stays warm. A cold start from the settings is the next launch's, with nothing remembered.
+- **Made warm (317 to 325 K), used at 253 K:** V6 with the race cam 0 of 6 dead; all 28 on their own cams 0 of 28.
+- **Made cold, used warm (313, 368 K):** V6 0 of 4; own cams 0 of 13 read.
+- The highest flare is 283 rpm, back in 3.6 s; the V6's 273, back in 4.6 s.
+
+### 10e. Ordinary cold first starts, 28 archetypes, 253 K (F13)
+Over the settled idle, mean: F13 63 driving and 66 on the bench; the 23 62 and 65; today 56 and 60. One build is more than 30 over today's:
+`straight-six-32-high-rev`, 45 and 52 for 5 (the 23 15).
