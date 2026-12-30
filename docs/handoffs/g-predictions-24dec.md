@@ -1588,3 +1588,12 @@ different moments. The pipe is warming through the read (c 334 at the key, 402 a
 threshold's moment. Not a fault in the walls. It is a flag decided by a cache at a warming
 instant, which the walk already prints and does not hold ("wallOn alone").
 (b) and (c) are not yet read.
+
+Prediction (12:48Z, before the probe [.wallscratch2], scratch only), on (b). The hot vee
+crossKind 1 -> 2 typed at block 400, against 2 from the start, the heat's seven sections
+at blocks 399, 499 and 699:
+- on the walls tree, a section's wall in the typed run stands more than 0.3 K (the
+  floor's nudge) from the one built from the start at 699. The rebuilt system's walls
+  carry their history, where the floats' stood at rest;
+- on the base, every section is within 0.3 K.
+If the walls agree within 0.3 K on the walls tree too, (b) lies elsewhere.
