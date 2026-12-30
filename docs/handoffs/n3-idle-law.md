@@ -1,14 +1,13 @@
 # N3: the second hand on `h2-idle-law.patch`
 
-## PAUSED, 25 Dec (00:10 UTC, on the owner's word)
-- **Verdicts given:** H2's idle law, 86e949b1: agree. **Since then one row against it, section 3, row 1: the V12 can die when the
-  bench's dyno lets it go under its idle.** VER-F found it; I confirm it. The air conditioner's cause: `n3-air-conditioner.md`, done.
-- **Half done:** the same row on the other 27 petrol archetypes, bench, −90, −60 and −30 rpm after 3 and 20 s: 78 of 162
-  runs read, none dead. The scripts and rows lie only in this machine's scratch; section 7 says how to make them again.
-- **Next:** the rest of those 162; H2's `h2-idle-start` (meant to mend the V12, says VER-F) on my V12 grid, my holds and the race
-  cam's cold restart; then the compressor's patch on my 18 builds at four instants. None has reached me.
-- **FOR THE LEAD:** (1) does 86e949b1 wait for `h2-idle-start`? Today's code dies in the same V12 grid nearly as often (8 of 39 for
-  10), but at other distances. (2) On the bench the reference's ECU never sees a stall (section 5): is that meant?
+## Where this stands, 30 Dec (09:45 UTC)
+- **Verdicts given:** H2's idle law, 86e949b1: agree, with the three rows of section 3 against it. The air conditioner's cause:
+  `n3-air-conditioner.md`, done.
+- **Finished since the pause:** the V12's row on the other 27 petrol archetypes: 0 of 162 dead (section 3, row 1).
+- **The lead's answers (30 Dec):** the law does not wait for `h2-idle-start`, which is a patch of its own over it. The bench's unseen
+  stall is not meant, and H2's `h2-stall` answers it in the application; the simulator's state is left.
+- **Next, when they are filed:** `h2-idle-start` (today NOT FILED, its tier red) on every petrol archetype's own cam at 253 K, the six race cams
+  and the V12's grid; then the compressor's patch on my 18 builds at four instants.
 
 24 Dec, 19:45 to 23:55 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
 MEASURED unless marked READ, one run a row unless said.
@@ -77,7 +76,8 @@ idles do not move. There is one price a person can feel (section 4).
    | today, 20 s | 882 | 847 | 848 | 852 | 803 | 723 | 759 | 636 | 626 | 229 | **dead** | **dead** | **dead** |
 
    **The law dies 10 of 39, all from 60 to 100 under; today 8 of 39, seven of them at 30 or more over.** So the law moves the hole more than
-   it opens one. **In driving mode the law dies 0 of 39,** the least 844. The single distances differ from VER-F's (dead at −50
+   it opens one. **No other petrol archetype does it:** the other 27 on the bench,
+   90, 60 and 30 under after 3 and 20 s: 0 of 162 dead, the least 412 rpm. **In driving mode the law dies 0 of 39,** the least 844. The single distances differ from VER-F's (dead at −50
    and −30 after 3 s there, alive here): chance by the moment, the same band.
 2. **A race cam in hard cold, restarted after a stall: `v6-35-na`.** At 253 K, after some 60 to 160 s of idle, stalled with the key
    on, 3 s at a stand, 2 s of START: **the first crank fails 9 of 32; today 0 of 32.** It catches near 450 rpm and dies. The cause as the trace shows it:
