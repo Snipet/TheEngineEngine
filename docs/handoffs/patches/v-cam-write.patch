@@ -1,25 +1,25 @@
-From d0707ab9b50e9cdf071f5c7c083ec1db52071646 Mon Sep 17 00:00:00 2001
+From c5da9fb080e6d4ab3fc517cec291033f20af0ec2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 00:11:05 +0000
 Subject: [PATCH] valvetrain: a cam written far in one step no longer stops an
  idling engine
 
-More valve overlap given at once leaves the charge mostly spent gas before the
-idle can answer, and the engine stops, though it idles on that same cam given
+Three ways to move a cam make an idling engine want more air at once than its
+idle's valve can give in time: more overlap, an intake that closes later, an
+exhaust that opens later. It stops, though it idles on that same cam given
 slowly. One write of the CAM dial from 0.35 to 0.9 killed engines/v10-90,
-v16-45, w12 and w16 at 14 instants of 14 (H2's row); a duration or a centre
-thrown to its end killed nearly every archetype.
+v16-45, w12 and w16 at 14 instants of 14 (H2's row); both lobes later, hardly
+any overlap added, killed archetypes/four-cam-v8-50 (VER's).
 
-The overlap's growth, and nothing else, is held to a rate (the lead's ruling,
-24 and 30 Dec): the dial 0.55 of its range a second upwards, the lab's lobes 25
-degrees of overlap a second (sim/valvetrain/lobes.fm). A change that adds no
-overlap, an engine that stands still and a configure take it at once, as before.
-A build loaded over a running engine that needs no configure takes it at the
-rate.
+The furthest of the three is held to a rate, 25 degrees a second
+(sim/valvetrain/lobes.fm), every field of that write going with it, so that what
+stands on the way is a cam between the two. The CAM dial, whose lobes move one
+way together, is held to 0.55 of its range a second upwards. A write that asks
+for none of the three, an engine that stands still and a configure take it at
+once, as before. A build loaded over a running engine that needs no configure
+takes it at the rate.
 
-Three of the lab's cases restated, each saying what it held before: an edited
-cam was in within two turns; now it is where the overlap does not grow, and
-within the rate's time and two turns where it does. New cases in
+Four of the lab's cases restated, each saying what it held before. New cases in
 tests/sim/valvetrain/CamWriteTest.cpp, red without the limit.
 
 NEEDS A BAKE OF THE KEYS: the simulator's source text moves. No build whose cam
@@ -29,12 +29,12 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
 ---
  sim/engine.fm                              |   5 +-
- sim/valvetrain/lab.fm                      |  98 +++++++++--
- sim/valvetrain/lobes.fm                    |  80 +++++++++
+ sim/valvetrain/lab.fm                      | 100 ++++++++--
+ sim/valvetrain/lobes.fm                    |  81 ++++++++
  sim/valvetrain/valvetrain.fm               |  14 +-
- tests/sim/valvetrain/CamWriteTest.cpp      | 189 +++++++++++++++++++++
- tests/sim/valvetrain/ValvetrainLabTest.cpp |  84 +++++++--
- 6 files changed, 438 insertions(+), 32 deletions(-)
+ tests/sim/valvetrain/CamWriteTest.cpp      | 216 +++++++++++++++++++++
+ tests/sim/valvetrain/ValvetrainLabTest.cpp |  94 +++++++--
+ 6 files changed, 476 insertions(+), 34 deletions(-)
  create mode 100644 sim/valvetrain/lobes.fm
  create mode 100644 tests/sim/valvetrain/CamWriteTest.cpp
 
@@ -62,7 +62,7 @@ index 2e153125..463ad447 100644
              valves();
          // the compression: the cylinders' clearance follows it (the gas in them takes the change as the piston's)
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
-index 0e0ad4a5..273152bc 100644
+index 0e0ad4a5..6a488496 100644
 --- a/sim/valvetrain/lab.fm
 +++ b/sim/valvetrain/lab.fm
 @@ -26,6 +26,7 @@
@@ -98,31 +98,33 @@ index 0e0ad4a5..273152bc 100644
          stageWant = 0;
          deacWant = 0;
          for (int c = 0; c < VT_MAXCYL; ++c)
-@@ -155,6 +167,57 @@ module ValveLab
+@@ -155,6 +167,59 @@ module ValveLab
          return i + VT_PROFILES * front[i];
      }
  
-+    // The overlap at the seat (degrees; below 0 the valves are never open together): the exhaust's closing less the
-+    // intake's opening, a free valve's the angle it is given
-+    float overlapOf(float inOpen, float exClose, float inDur, float inCentre, float exDur, float exCentre)
++    // How far (degrees, at least 0) the way from the lobes as they stand to what the Spec asks takes one stage's events
++    // the ways an idle cannot follow at once: the most of the overlap's growth (the exhaust's closing less the intake's
++    // opening), the intake's closing later and the exhaust's opening later. A free valve's events are the angles given
++    float harmOf(float inDur, float inCentre, float exDur, float exCentre, float inDurTo, float inCentreTo, float exDurTo, float exCentreTo)
 +    {
-+        const float io = inKind == 1 ? inOpen : 360.0f + inCentre - 0.5f * inDur;
-+        const float ec = exKind == 1 ? exClose : 360.0f - exCentre + 0.5f * exDur;
-+        return ec - io;
++        ValveSpec* s = asked;
++        const float inOpens = inKind == 1 ? s->freeInOpen - lobes.freeInOpen : (inCentreTo - 0.5f * inDurTo) - (inCentre - 0.5f * inDur);
++        const float inCloses = inKind == 1 ? s->freeInClose - lobes.freeInClose : (inCentreTo + 0.5f * inDurTo) - (inCentre + 0.5f * inDur);
++        const float exOpens = exKind == 1 ? s->freeExOpen - lobes.freeExOpen : (exCentre + 0.5f * exDur) - (exCentreTo + 0.5f * exDurTo);
++        const float exCloses = exKind == 1 ? s->freeExClose - lobes.freeExClose : (exCentre - 0.5f * exDur) - (exCentreTo - 0.5f * exDurTo);
++        return fmaxf(fmaxf(exCloses - inOpens, 0.0f), fmaxf(inCloses, exOpens));
 +    }
 +
-+    // One step of the lobes toward what the Spec asks, all of them by one share: all the way unless that adds more than
-+    // `most` degrees of overlap (with two stages, of either's)
++    // One step of the lobes toward what the Spec asks, every field by one share, so that what stands on the way is a cam
++    // between the two: all the way unless that is more than `most` degrees of harm (with two stages, of either's)
 +    void lobesStep(float most)
 +    {
 +        ValveSpec* s = asked;
-+        float grows = overlapOf(s->freeInOpen, s->freeExClose, s->inDurSeat, s->inCentre, s->exDurSeat, s->exCentre)
-+                      - overlapOf(lobes.freeInOpen, lobes.freeExClose, lobes.inDurSeat, lobes.inCentre, lobes.exDurSeat, lobes.exCentre);
++        float far = harmOf(lobes.inDurSeat, lobes.inCentre, lobes.exDurSeat, lobes.exCentre, s->inDurSeat, s->inCentre, s->exDurSeat, s->exCentre);
 +        if (stagesOn != 0)
-+            grows = fmaxf(grows, overlapOf(s->freeInOpen, s->freeExClose, s->inDurSeatB, s->inCentreB, s->exDurSeatB, s->exCentreB)
-+                                 - overlapOf(lobes.freeInOpen, lobes.freeExClose, lobes.inDurSeatB, lobes.inCentreB, lobes.exDurSeatB, lobes.exCentreB));
-+        lobesMoving = grows > most + 1.0e-3f ? 1 : 0;
-+        lobes.toward(s, lobesMoving != 0 ? most / grows : 1.0f);
++            far = fmaxf(far, harmOf(lobes.inDurSeatB, lobes.inCentreB, lobes.exDurSeatB, lobes.exCentreB, s->inDurSeatB, s->inCentreB, s->exDurSeatB, s->exCentreB));
++        lobesMoving = far > most + 1.0e-3f ? 1 : 0;
++        lobes.toward(s, lobesMoving != 0 ? most / far : 1.0f);
 +    }
 +
 +    // The lobes as they stand, asked of the cams, and those that differ queued
@@ -156,7 +158,7 @@ index 0e0ad4a5..273152bc 100644
      // The Spec's section: what it says becomes requests, and the profiles whose request changed are queued. now 1:
      // build every profile at once into its first copy, and every cylinder reads it (in init, off the audio thread);
      // 0: one table a tick, each cylinder moving to it with its valve shut
-@@ -168,27 +231,17 @@ module ValveLab
+@@ -168,27 +233,17 @@ module ValveLab
          qInAsk = s->portIn;
          qExAsk = s->portEx;
          head.setup(s->valves, bore, s->dIn, s->dEx, s->portIn, s->portEx);
@@ -192,7 +194,7 @@ index 0e0ad4a5..273152bc 100644
          stageUp = s->stageSpeed;
          stageHyst = s->stageHyst;
          liftOn = s->liftControl;
-@@ -439,6 +492,15 @@ module ValveLab
+@@ -439,6 +494,15 @@ module ValveLab
      void control(float d16, float omega, float omegaSlow, float redline, float load, float pOil, float tOil, float* ang,
                   float inTarget, float exTarget, float liftTarget)
      {
@@ -201,7 +203,7 @@ index 0e0ad4a5..273152bc 100644
 +        turning = omega > 1.0f ? 1 : 0;
 +        if (lobesMoving != 0)
 +        {
-+            lobesStep(turning != 0 ? kOverlapRate * d16 : 1.0e30f);
++            lobesStep(turning != 0 ? kEventRate * d16 : 1.0e30f);
 +            if (dirty == 0 || lobesMoving == 0)
 +                requests();
 +        }
@@ -210,29 +212,30 @@ index 0e0ad4a5..273152bc 100644
              buildNext();
 diff --git a/sim/valvetrain/lobes.fm b/sim/valvetrain/lobes.fm
 new file mode 100644
-index 00000000..bb1a2dd6
+index 00000000..efd52fc8
 --- /dev/null
 +++ b/sim/valvetrain/lobes.fm
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,81 @@
 +// valvetrain/lobes.fm: the lobes a person has set, and how fast a running engine is given them. Owner: package E.
 +//
-+// A cam that opens the valves together for longer (more overlap) leaves more spent gas in the charge at idle. Given at
-+// once it kills an engine that idles well on that same cam given slowly: the manifold fills and the burnt share falls
-+// from 1.00 to 0.05 in a turn or two, before the idle's valve can answer (H2, docs/handoffs/h2.md, 13b; V,
-+// docs/handoffs/v-cam-write.md: one write of the CAM dial from 0.35 to 0.9 killed engines/v10-90, v16-45, w12 and w16
-+// at 14 instants of 14, a duration typed to its end nearly every archetype). Only the overlap's growth does it: lift,
-+// the lobe's shape, the ports, and every change that takes overlap away never killed one. So only its growth is held to
-+// a rate, on both models; a change that adds none is taken at once, and so is any change on an engine that stands still.
-+// A rate and not a ramp: a hand slower than it moves the cam as it always did.
++// Three ways to move a cam make an idling engine want more air at once than its idle's valve can give in time, and it
++// stops, though it idles on that same cam given slowly (docs/handoffs/v-cam-write.md):
++//   more overlap (the exhaust closes later, the intake opens sooner): spent gas stays in the charge, the burnt share falls
++//     from 1.00 to 0.05 in a turn or two (H2, docs/handoffs/h2.md, 13b: the CAM dial from 0.35 to 0.9 in one write);
++//   the intake closes later: the piston pushes part of the charge back out;
++//   the exhaust opens later: the spent gas is pushed out by the piston and not by itself (these two VER's, 30 Dec: both
++//     lobes later on archetypes/four-cam-v8-50, hardly any overlap added).
++// So the furthest any of the three has to go is held to a rate. Every field of the same write goes with it by one share
++// (its lift, its shape), so that what stands on the way is a cam between the two. A write that asks for none of the three
++// is taken at once, and so is any on an engine that stands still. The CAM dial moves its lobes one way, all three
++// together: a rate of its own. A rate and not a ramp: a hand slower than it moves the cam as it always did.
 +#pragma once
 +#include "spec/valve.fm"
 +
 +// The CAM dial's most, a second upwards (its whole range is 88 degrees of overlap)
 +const float kCamRate = 0.55f;
-+// The lab's most, degrees of overlap at the seat a second. At 35 eight shipped builds still stopped on a cam they can
-+// idle on (archetypes/four-cam-v8-50, pushrod-v6-38, twin-turbo-hot-vee-v8-40 among them) that at 25 do not, and 18 saves
-+// no more (V, 30 Dec). The largest throw of one lobe then takes 2.6 s
-+const float kOverlapRate = 25.0f;
++// The lab's most, degrees a second of the furthest of the three
++const float kEventRate = 25.0f;
 +
 +// The lobes of both stages and the free valves' angles, as spec.valve has them
 +module Lobes
@@ -335,14 +338,15 @@ index cecb8c20..9c22dba3 100644
      {
 diff --git a/tests/sim/valvetrain/CamWriteTest.cpp b/tests/sim/valvetrain/CamWriteTest.cpp
 new file mode 100644
-index 00000000..a87fcebb
+index 00000000..e28c7085
 --- /dev/null
 +++ b/tests/sim/valvetrain/CamWriteTest.cpp
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,216 @@
 +// tests/sim/valvetrain/CamWriteTest.cpp: a cam written far in one step on an idling engine (V, 24 Dec; the lead's ruling
 +// of 23:19; docs/handoffs/v-cam-write.md). More overlap given at once leaves the charge mostly spent gas before the idle
-+// can answer, and the engine stops, though it idles on that same cam given slowly. sim/valvetrain/lobes.fm holds the
-+// overlap's growth, and nothing else, to a rate. Without it the first case is red: every one of its engines stands still
++// can answer, and the engine stops, though it idles on that same cam given slowly; an intake that closes later traps less
++// of the charge, an exhaust that opens later throws less of it out (VER, 30 Dec), and the engine wants more air than the
++// idle has. sim/valvetrain/lobes.fm holds those three, and nothing else, to a rate. Without it the first case is red: every one of its engines stands still
 +// inside half a second.
 +#include "Engine.h"
 +
@@ -360,7 +364,7 @@ index 00000000..a87fcebb
 +{
 +    constexpr double kBlockSeconds = Rig::kBlock / Rig::kRate;
 +    constexpr double kCamRate = 0.55;       // lobes.fm's: the CAM dial, a second upwards
-+    constexpr double kOverlapRate = 25.0;   // lobes.fm's: the lab, degrees of overlap a second
++    constexpr double kEventRate = 25.0;   // lobes.fm's: the lab, degrees of an event a second
 +
 +    double rpm(const Rig& r) { return r.tel("engine.speed") * 30.0 / 3.14159265358979; }
 +
@@ -393,6 +397,10 @@ index 00000000..a87fcebb
 +    CHECK(leastAfter({"engines/w16", {{"valve.cam", 0.9}}}, 5.0, 4.0) > 200.0);
 +    CHECK(leastAfter({"archetypes/small-block-57-carb", {{"valve.inDurSeat", 360.0}}}, 5.0, 4.0) > 200.0);
 +    CHECK(leastAfter({"archetypes/small-block-57-carb", {{"valve.exCentre", 60.0}}}, 5.0, 4.0) > 200.0);
++    // both lobes later, with little overlap added (VER's row): the intake closes 22 degrees later, the exhaust opens 38
++    CHECK(leastAfter({"archetypes/four-cam-v8-50", {{"valve.inCentre", 150.0}, {"valve.exCentre", 74.0}}}, 5.0, 4.0) > 200.0);
++    // a longer intake that opens where it did and closes 60 degrees later: no overlap at all
++    CHECK(leastAfter({"archetypes/flat-plane-v8-45", {{"valve.inDurSeat", 346.0}, {"valve.inCentre", 156.0}}}, 5.0, 4.0) > 200.0);
 +}
 +
 +TEST_CASE("the CAM dial: down at once, up at its rate, and a second's drag by hand as its filter alone has it",
@@ -424,7 +432,7 @@ index 00000000..a87fcebb
 +    CHECK(up < 0.5 * 0.55 / kCamRate + 0.08);
 +}
 +
-+TEST_CASE("the lab's lobes: overlap grows at its rate, a change that adds none is taken at once, and so is any at a stand",
++TEST_CASE("the lab's lobes: overlap, a later closing and a later opening come at the rate, all else at once, and so does any at a stand",
 +          "[valvetrain][integrated][part-1]")
 +{
 +    Rig r("archetypes/twin-cam-roadster-18");
@@ -448,24 +456,40 @@ index 00000000..a87fcebb
 +            there = t;
 +    });
 +    INFO("there after " << there << " s, at most " << most << " degrees of overlap a second");
-+    CHECK(there == Catch::Approx(30.0 / kOverlapRate).margin(2.0 * kBlockSeconds));
-+    CHECK(most < 1.01 * kOverlapRate);
++    CHECK(there == Catch::Approx(30.0 / kEventRate).margin(2.0 * kBlockSeconds));
++    CHECK(most < 1.01 * kEventRate);
 +    CHECK(r.field("vt.lab.lobes.inDurSeat") == float(dur + 60.0));
 +    CHECK(r.field("vt.lab.cam[0].durSeat") == float(dur + 60.0));
-+    // back, a lift, a centre further out, and a longer duration whose centre goes out with it: no overlap added
-+    const auto atOnce = [&](const std::vector<std::pair<std::string, double>>& to) {
++    const auto put = [&](const std::vector<std::pair<std::string, double>>& to) {
 +        for (const auto& [path, value] : to)
 +            r.set("valve." + path, value);
-+        r.play(kBlockSeconds);
-+        CHECK(r.field("vt.lab.lobesMoving") == 0.0);
++    };
++    // the seconds a write takes to be there
++    const auto taken = [&](const std::vector<std::pair<std::string, double>>& to) {
++        put(to);
++        double at = 0.0;
++        for (; at < 4.0; at += kBlockSeconds)
++        {
++            r.play(kBlockSeconds);
++            if (r.field("vt.lab.lobesMoving") == 0.0)
++                break;
++        }
 +        for (const auto& [path, value] : to)
 +            CHECK(r.field("vt.lab.lobes." + path) == float(value));
 +        r.play(0.5);
++        return at + kBlockSeconds;
 +    };
-+    atOnce({{"inDurSeat", dur}});
-+    atOnce({{"inLift", 1.2 * lift}});
-+    atOnce({{"inCentre", centre + 10.0}});
-+    atOnce({{"inDurSeat", dur + 20.0}, {"inCentre", centre + 20.0}});
++    const double ex = r.field("spec.valve.exDurSeat"), exCentre = r.field("spec.valve.exCentre");
++    // back (the intake closes sooner, less overlap), a lift, the exhaust's lobe sooner: at once
++    CHECK(taken({{"inDurSeat", dur}}) < 1.5 * kBlockSeconds);
++    CHECK(taken({{"inLift", 1.2 * lift}}) < 1.5 * kBlockSeconds);
++    CHECK(taken({{"exCentre", exCentre + 10.0}}) < 1.5 * kBlockSeconds);
++    CHECK(taken({{"exDurSeat", ex + 20.0}, {"exCentre", exCentre + 20.0}}) < 1.5 * kBlockSeconds);     // (opens 20 sooner, closes where it did)
++    // no overlap added: the intake's closing 20 later; the exhaust's opening 20 later
++    CHECK(taken({{"inDurSeat", dur + 20.0}, {"inCentre", centre + 10.0}}) == Catch::Approx(20.0 / kEventRate).margin(2.0 * kBlockSeconds));
++    CHECK(taken({{"exDurSeat", ex}, {"exCentre", exCentre + 10.0}}) == Catch::Approx(20.0 / kEventRate).margin(2.0 * kBlockSeconds));
++    // three at once: the furthest of them, not their sum. A lift in the same write comes with the rest
++    CHECK(taken({{"inDurSeat", dur + 60.0}, {"exCentre", exCentre}, {"inLift", lift}}) == Catch::Approx(30.0 / kEventRate).margin(2.0 * kBlockSeconds));
 +    CHECK(rpm(r) > 400.0);
 +}
 +
@@ -481,7 +505,13 @@ index 00000000..a87fcebb
 +        for (const auto& to : std::vector<std::pair<std::string, double>>{
 +                 {"valve.inDurSeat", 360.0}, {"valve.exDurSeat", 360.0}, {"valve.inCentre", 60.0}, {"valve.exCentre", 60.0}})
 +            for (int k = 0; k < 3; ++k)
-+                CHECK(leastAfter({build, {to}}, 5.0 + 0.23 * k, 5.0) > 100.0);
++                CHECK(leastAfter({build, {to}}, 5.0 + 2.03 * k, 5.0) > 100.0);
++    // and those that add little overlap or none
++    for (int k = 0; k < 4; ++k)
++    {
++        CHECK(leastAfter({"archetypes/four-cam-v8-50", {{"valve.inCentre", 150.0}, {"valve.exCentre", 74.0}}}, 5.0 + 2.03 * k, 5.0) > 200.0);
++        CHECK(leastAfter({"archetypes/flat-plane-v8-45", {{"valve.inDurSeat", 346.0}, {"valve.inCentre", 156.0}}}, 5.0 + 2.03 * k, 5.0) > 200.0);
++    }
 +}
 +
 +TEST_CASE("lobes on their way when the engine is configured again stand where the build asks", "[valvetrain][integrated][part-1]")
@@ -529,7 +559,7 @@ index 00000000..a87fcebb
 +    CHECK(r.field("vt.lab.cam[0].durSeat") == 360.0);
 +}
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-index 6c98a3fa..f97db20e 100644
+index 6c98a3fa..4e325664 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
 +++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 @@ -18,6 +18,11 @@
@@ -538,7 +568,7 @@ index 6c98a3fa..f97db20e 100644
  
 +namespace
 +{
-+    constexpr double kOverlapRate = 25.0;   // sim/valvetrain/lobes.fm's: degrees of overlap a second
++    constexpr double kEventRate = 25.0;   // sim/valvetrain/lobes.fm's: degrees of an event a second
 +}
 +
  namespace
@@ -548,9 +578,9 @@ index 6c98a3fa..f97db20e 100644
          CHECK(static_cast<int>(v.lab.get("useIn[" + std::to_string(c) + "]")) % 10 == 0);
  }
  
-+// (Until 24 Dec the edited cam was in every cylinder within two turns of the cam, whatever the change. Now one that adds
-+// overlap arrives at the overlap's rate, in steps, each still with the valve shut, and is in within that time and two
-+// turns; one that adds none is in within the two turns, as before: lobes.fm)
++// (Until 30 Dec the edited cam was in every cylinder within two turns of the cam, whatever the change. Now one that adds
++// overlap, closes the intake later or opens the exhaust later arrives at a rate, in steps, each still with the valve
++// shut, and is in within that time and two turns; any other is in within the two turns, as before: lobes.fm)
  TEST_CASE("a cam edited while the engine runs: each cylinder takes the new one with its valve shut", "[valvetrain][stages]")
  {
      V8Lab v;
@@ -569,7 +599,7 @@ index 6c98a3fa..f97db20e 100644
 +        return all;
 +    };
 +    const int cycle = static_cast<int>(4.0 * 3.14159265 / omega / dt);
-+    const int law = static_cast<int>(15.5 / kOverlapRate / dt);     // 31 degrees more at the seat: 15.5 of overlap
++    const int law = static_cast<int>(15.5 / kEventRate / dt);     // 31 degrees more at the seat: 15.5 at each end
 +    const int back = 4000 + law + 4 * cycle;
 +    int bigIn = -1;
 +    int backIn = -1;
@@ -586,7 +616,7 @@ index 6c98a3fa..f97db20e 100644
 +            const double span = v.lab.get(t + ".span");
 +            CHECK(std::fmod(ivc(v.lab.data(), 3) - ivo(v.lab.data(), 3) + 720.0, 720.0) == Catch::Approx(span).margin(1e-3));
 +            CHECK(span > 262.0);
-+            v.spec.set("inDurSeat", 231.0);     // and back: no overlap added
++            v.spec.set("inDurSeat", 231.0);     // and back: the intake opens later and closes sooner
 +            v.spec.set("inDur1mm", 212.0);
 +            apply(v.lab.data(), v.spec.data(), 0);
 +        }
@@ -632,26 +662,31 @@ index 6c98a3fa..f97db20e 100644
  }
  
  TEST_CASE("deactivation: chosen cylinders rest in their power stroke, exhaust shut, and come back", "[valvetrain][deac]")
-@@ -740,6 +780,10 @@ TEST_CASE("a cam dragged while the engine floats: each step is taken up within t
-         v.spec.set("inDur1mm", 212.0 + 2.0 * edit);
+@@ -736,10 +776,14 @@ TEST_CASE("a cam dragged while the engine floats: each step is taken up within t
+     for (int edit = 1; edit <= 12; ++edit)
+     {
+         // a step each 5 ms, under a cycle's 12.6: faster than a cylinder can follow; the last three are waited out
+-        v.spec.set("inDurSeat", 231.0 + 2.0 * edit);
+-        v.spec.set("inDur1mm", 212.0 + 2.0 * edit);
++        // (each step opens the exhaust sooner and closes it where it did, and makes the intake's lobe fuller between its
++        // ends: nothing that comes at a rate since 30 Dec, lobes.fm, which is asked for below. Before, both lobes grew about
++        // their centres and every step was held to the two turns)
++        v.spec.set("inDur1mm", 212.0 + 0.5 * edit);
++        v.spec.set("inLift", 0.010 + 0.0001 * edit);
          v.spec.set("exDurSeat", 231.0 + 2.0 * edit);
          v.spec.set("exDur1mm", 212.0 + 2.0 * edit);
-+        // (the centres go out as the lobes grow, so no step adds overlap: one that does arrives at the overlap's rate since
-+        // 24 Dec, lobes.fm, and is asked for below. Before, every step was held to the two turns)
-+        v.spec.set("inCentre", 110.0 + edit);
 +        v.spec.set("exCentre", 110.0 + edit);
          v.lab.call<void>("apply", v.spec.data(), 0);
          double turned = 0.0;
          for (int i = 0; edit < 10 ? i < 30 : (i < 2000 && !taken()); ++i, turned += step)
-@@ -753,6 +797,18 @@ TEST_CASE("a cam dragged while the engine floats: each step is taken up within t
+@@ -753,6 +797,17 @@ TEST_CASE("a cam dragged while the engine floats: each step is taken up within t
      }
      std::printf("[valvetrain] a cam dragged while the engine floats: taken up in %.2f cycles at most\n", worst / 720.0);
      CHECK(worst <= 2.0 * 720.0 + 16.0 * step);
-+    // the centres back in, 24 degrees of overlap: within the law's time and two turns, floating or not
-+    v.spec.set("inCentre", 110.0);
++    // the exhaust's centre back in, 12 degrees of overlap: within the rate's time and two turns, floating or not
 +    v.spec.set("exCentre", 110.0);
 +    v.lab.call<void>("apply", v.spec.data(), 0);
-+    const double law = 24.0 / kOverlapRate * omega * 57.2957795;
++    const double law = 12.0 / kEventRate * omega * 57.2957795;
 +    double turned = 0.0;
 +    for (; turned <= law + 2.0 * 720.0 + 16.0 * step && (v.lab.get("lobesMoving") != 0.0 || !taken()); turned += step)
 +        tick();
@@ -662,15 +697,37 @@ index 6c98a3fa..f97db20e 100644
  }
  
  namespace
-@@ -1379,7 +1435,11 @@ TEST_CASE("two stages: the second lobe dragged into float and out while the engi
+@@ -1207,6 +1262,9 @@ TEST_CASE("float: the bounce is on the valve that floats, though the other stops
+     for (const bool intakeFloats : {true, false, true})
+     {
+         lobes(intakeFloats);
++        // (the swap in one step, as an engine standing still takes it: on a running one it comes at a rate since 30 Dec,
++        // lobes.fm, for the shorter exhaust opens later and the longer intake closes later. The fault was of one step)
++        v.lab.set("haveLobes", 0);
+         v.lab.call<void>("apply", v.spec.data(), 0);
+         run();
+         INFO((intakeFloats ? "the intake" : "the exhaust") << " floats: severities " << v.lab.get("flt.sevIn") << ", " << v.lab.get("flt.sevEx"));
+@@ -1371,15 +1429,23 @@ TEST_CASE("two stages: the second lobe dragged into float and out while the engi
+         CHECK(t.v.lab.get(sev) == 0.0);
+         for (int turn = 0; turn < 2; ++turn)
+         {
++            // (61 degrees at the seat, 30.5 at each end. Until 30 Dec 400 ticks were enough for either way; since, what an
++            // idle cannot follow comes at a rate, lobes.fm: a longer lobe's overlap, and a shorter exhaust's later opening)
++            const int law = static_cast<int>(30.5 / kEventRate * 6000.0);
+             t.lobe(side, "B", true);
+             t.apply();
+             t.run(620.0f, 400);
++            CHECK(t.v.lab.get("lobesMoving") == (side == "ex" ? 1.0 : 0.0));
++            if (side == "ex")
++                t.run(620.0f, law);
+             CHECK(t.v.lab.get(sev) > 0.1);
+             // the clatter is of the valve that floats, whichever it is
              CHECK(t.v.lab.get("clatter") == Catch::Approx(t.v.lab.get(sev)).epsilon(1e-6));
              t.lobe(side, "B", false);
              t.apply();
-+            // (61 degrees more at the seat, 30.5 of overlap: since 24 Dec it arrives at the overlap's rate, lobes.fm.
-+            // Before, the 400 ticks were enough; the way into the float, which adds none, still has only them)
              t.run(620.0f, 400);
-+            CHECK(t.v.lab.get("lobesMoving") == 1.0);     // (the second stage's overlap counts as the first's does)
-+            t.run(620.0f, static_cast<int>(30.5 / kOverlapRate * 6000.0));
++            CHECK(t.v.lab.get("lobesMoving") == 1.0);     // (the second stage's events count as the first's do)
++            t.run(620.0f, law);
              CHECK(t.v.lab.get(sev) == 0.0);
          }
      }
