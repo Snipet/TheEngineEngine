@@ -1892,3 +1892,18 @@ four-cam's two into an X named at their floor 0.891), on the walls tree:
 - b6 (the fade's rise 0.6 s): the into-2 rows under their floors, by 0.03 or more.
 - b7 (built at warm 0): the into-2 rows under their floors. If over, told to the lead
   before filing.
+
+HEAT's test of the hot vee's 1 -> 2 move (15:21Z, measured by HEAT, cited as HEAT's;
+docs/handoffs/heat-float-steps.md). The walls are NOT found in it. Paired difference of
+typed over built, walls tree less base, 0.5 to 1 s on, at 1500 rpm:
+- pedal closed, 36 fresh seeds: -0.006 (se 0.007); my twelve seeds: -0.002 (0.009);
+- pedal 0.4: -0.005 (0.007); full pedal: +0.005 (0.004).
+- The carrier I proposed is too small: typed and built walls stand 0.005 K apart at the
+  switch (0.08 K at the most).
+So my 15:08Z line ("the walls move 1 -> 2 by 0.026, three standard errors") is withdrawn.
+It compared two unpaired sets of twelve; HEAT's paired 36 do not show it.
+A correction to HEAT's reading of my base: my 13:12Z 0.900 and 15:06Z 0.924 are two
+SEEDINGS (mine at block 5, too close; then HEAT's recipe), not the base drifting.
+An open gap: HEAT reads 0.97 to 0.99 at every hold it tried, where I read 0.92. The
+harnesses differ (mine cranks 1 s on Start, then holds 1500 from the key's end, pedal
+closed). Sent to HEAT to run on mine.
