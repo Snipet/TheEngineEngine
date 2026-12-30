@@ -1759,3 +1759,21 @@ The case's sds (the largest of a family's regular rows): first {0.033, 0.120}, {
 The named, held below at mean - 4 sd / 2: the hot vee 1 -> 2 rms 0.882; first mufKind
 0 -> 2 rms 0.861; bypass 0 -> 1 sharpest 0.195. That last holds little; it is the
 bypass's own spread (sd 0.26), said so.
+
+## 13:34Z: the 21st committed (2143a821 on 3ac12a32; patch sha256 c9387989…), predictions before its runs
+
+On the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named held at their own
+  figures);
+- the load case: 0 of 306 and 0 of 12 pairs; the rule 0;
+- the walk, [part-2] and the rule case unedited: green.
+The breaks (each one mend out of the walls tree's sim/), by case:
+- b1, the tubes not unpacked: caught by none (no kind packs +1, +3);
+- b2, the chambers not packed by their law: rule, p2, sw (flags), load (its rule);
+- b3, the main pipe's reset out: load, sw (flags), walk;
+- b4, the post pipe's reset out: sw (the four-cam crossover rows' flags), walk;
+- b5, the link's unpack out: sw (the resonator rows' flags), walk.
+On the window's tree (2ad8e81 with P's twenty, sim e09e5bbe, with the 21st): the whole
+default tier: 1052 passed, 1 failed (host.sim.bakes, the keys), 0 skipped of 1053. The
+21st's cases there as on the walls tree.
+Cost: the switch case 344 runs; on a quiet machine about 30 min.
