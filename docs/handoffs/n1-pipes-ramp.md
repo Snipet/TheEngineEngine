@@ -607,6 +607,51 @@ right for row 13 (by 0.08), **wrong for rows 4 and 7**, which do not move at all
 tree, not by their scatter. Row 13 moved about as far as its own grid scatter. The law's row 13 (1.66) is under 1.5
 times even its lowest grid figure (1.94).
 
+### 14.3b The rows on distinct blocks: ROWS 5 AND 6 RED (30 Dec 11:23Z; VER-F's verdict, the lead's ruling of 10:43). NOT FILED
+
+**What §14.3 and §14.3a got wrong.** The twenty moments were 5.3 ms apart, but a write lands on a block of 512 samples
+(10.7 ms): they fell on ten blocks, 375 to 384, each twice (VER-F). The grid moved by a third and two thirds of a step
+gave the same ten, so §14.3a's "rows 4 and 7 do not move" showed nothing: they could not.
+
+**Now** (tests only, `docs/handoffs/patches/n1-pipes-ramp-law-rows-NOT-FILED.diff`, sha256 `4ad75456`, over the law
+rebased on the restated click case, db8af66): moment i at block 375 + 16 i (sixteen blocks, 0.17 s, apart: a turn-pair at
+750 rpm is fifteen), each required distinct; each run 5 s past its moment. Both columns from the same twenty moments,
+each row's worst of the even and of the odd moments printed (its own scatter).
+
+The tip's column on the window's tree (`sim` `a892f255`), read first, and the bounds it gives, stated before the law's
+column was read; then the law's (`sim` `f3a509ba`):
+
+| Row | Tip (even / odd) | Bound | Law (even / odd) | |
+|---|---|---|---|---|
+| 1 newer +12 % typed | 1.12 (1.12 / 1.10) | 1.68 | 1.57 (1.57 / 1.55) | green; **thin**, see below |
+| 2 newer +12 % dragged | 1.19 (1.11 / 1.19) | 1.79 | 1.17 | green |
+| 3 newer +12 % wheel | 1.13 (1.11 / 1.13) | 1.70 | 1.21 | green |
+| 4 newer +30 % typed | 1.39 (1.32 / 1.39) | 2.09 | 1.57 | green |
+| 5 newer +30 % dragged | 1.17 (1.17 / 1.13) | held 1.93 | **2.01** (1.56 / 2.01) | **RED** |
+| 6 newer +30 % wheel | 1.16 (1.08 / 1.16) | held 1.93 | **2.00** (1.79 / 2.00) | **RED** |
+| 7 older +6 % typed | 1.17 (1.15 / 1.17) | 1.76 | 1.37 | green |
+| 8 older +12 % typed | 1.41 (1.41 / 1.20) | 2.12 | 1.64 | green |
+| 9 older +12 % dragged | 1.17 (1.17 / 1.10) | 1.76 | 1.20 | green |
+| 10 older +12 % wheel | 1.31 (1.14 / 1.31) | 1.97 | 1.19 | green |
+| 11 older +30 % typed | 1.73 (1.73 / 1.67) | 2.60 | 1.73 | green |
+| 12 older +30 % dragged | 1.38 (1.38 / 1.30) | 2.07 | 1.49 | green |
+| 13 older +30 % wheel | 1.42 (1.37 / 1.42) | 2.13 | 1.60 | green |
+
+**Rows 5 and 6 are red.** The two held rows read 2.01 and 2.00 against the held 1.93; on the ten doubled blocks they read
+1.67 and 1.82, on VER-F's forty consecutive blocks 1.81. The 1.93 is a ruling, not mine to move; X's judge on these two
+rows on `f3a509ba` is running. This waits for the lead.
+
+**Row 1 is thin.** On these moments 1.57 against 1.68 (0.11 under). Its own even/odd scatter is 0.02, but across moment
+sets it has read 1.31 (the ten doubled blocks), 1.57 (these twenty) and 1.66 (VER-F's forty): a spread of 0.35, more
+than its margin. So it is a row the next tree can turn red, and I say so now.
+
+**VER-F's LOW, mended in the same diff.** The arrival case gains the way back: the bore typed down from the larger
+engine, 30 % on the newer (the pipes shrink 27.2 %: the law's 0.633 s by the rate) and 15 % on the older (13.3 %:
+1.243 s by the rate); on the law 0.6325 s and 1.2428 s, green. The break "the pipes shrink at the least whatever the
+change" reads 0.250 s and 0.9998 s: red on both. (I predicted the pipes would shrink 14.8 % for 30 %: wrong; they follow
+the bore near its 0.9 power here, the displacement's 0.45.) The two stale names (`kPipesSettle`,
+`kPipesSettleOlder`, RadiateTest.cpp:76 and :303) are restated.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |

@@ -73,6 +73,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-three-pass-packed.patch` `04ece1fc` | **GO WITH** the help's words made true at full pedal too, and its whole tier stated (section 35) |
 | the same, `a78c81e4` | **GO**, once its whole tier is stated on its page (section 35) |
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
+| `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -964,7 +965,58 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 - **Nine breaks, all caught:** a new target read on the new length, a finished ramp's length kept, the tail given the pipes' length, no cap, the newer exhaust's least or rate on the older, the engine's own throttle or plenum not renewed in place, and the older half out.
 - **Not mine:** the rows' sound, and X's judge on the two rows held above their rule, still open on N1's page.
 
-## 37. Not shown
+## 37. The click case against a control
+
+**`n1-click-against-control` `9f8b3bfe`, tests only, on the tip (sim `45adf5c7`): GO,** with two things to put right, which may follow. MEASURED, Linux; my own drive and measure beside the author's (`probes/verg-click.cpp.txt`). Green here as filed, the author's figures to the last digit: 1.47 at most in the default case, 1.60 in the nightly one.
+
+**The control is a fair null.** A second control, its key held 0.3 s longer, so that no firing is shared, against the first, window by window:
+
+| | median | least and most of 20 |
+|---|---|---|
+| the roadster | 1.00 | 0.90 and 1.15 |
+| `first`, the turbo four | 1.00 | 0.94 and 1.05 |
+
+- Three seconds of firings have the same sharpest corner whichever firings they are, so a fresh pair for each write would buy nothing.
+- The same window matters: the roadster's own corner falls to 0.61 of itself over the minute, as it warms. The control falls with it.
+- The larger engine left alone reads 1.05 to 1.20 times the control (most 1.53): most of what the green case reads.
+
+**What passes under 3.** The sharpest corner over the control's, median and most of 20 writes, and how many are over each bound:
+
+| | `first`, bore | turbo four, bore | over 3 | over 2.4 |
+|---|---|---|---|---|
+| the tip, 2 s | 1.15, 1.31 | 1.10, 1.34 | none | none |
+| a ramp of 0.25 s | 1.35, 1.69 | 1.35, 1.53 | none | none |
+| **a ramp of 80 ms** | 2.80, 3.16 | 2.69, 3.08 | **4 and 2** | **19 and 17** |
+| a tenth of the way at once | 31, 87 | 35, 85 | 18 and 19 | 18 and 19 |
+| the tail alone stepped | 380, 1012 | 314, 975 | all | all |
+
+- **The 80 ms ramp is a tick:** its loudest 2 ms between 4 and 16 kHz stand 6 dB over the control's, 8 to 9 at most, where the tip's stand 0.7 over. At 3 the case catches it by luck, on the few writes that pass; at 2.4 on nearly all.
+- **2.4 is the week's rule,** 1.5 times the highest green reading (1.60, the big block), not a number drawn from the break. The ramp law's 1.55 stays well under it.
+- On the roadster neither an 80 ms ramp nor, for its stroke, a tenth of the way at once is told from the tip; nor is it in that band. No click there to miss.
+
+**What holds the ramp's length:**
+
+- **On the tip, nothing I tried.** With the ramp at 80 ms the exhaust's 47 default cases, `ui.build.listen` and the nightly `ui.build.enginenightly` all pass. So the comment's "the exhaust's radiate cases do" is not true there.
+- **With `n1-pipes-ramp-law`, one case by name:** "after a typed bore the pipes arrive at the law's length, the least's, the rate's or the cap's" (default tier): red with both models' ramps at some 80 ms, the other 46 green.
+
+**Its time.** The roadster's control is run twice, once for the bore and once for the stroke, and is the same run: shared, one run in eight is saved. Ten writes catch the 80 ms ramp as well at 2.4 (10 and 8 of 10): ten by default and twenty nightly would halve it.
+
+## 38. Rows 5 and 6 of the ramp law, by the high band
+
+**The line, set at 11:27 UTC on 30 Dec, before any of the two rows was read:** the loudest 2 ms between 4 and 16 kHz in the 3 s from the write, over the louder of the engine left alone and the engine it becomes: a block over 3 dB is a tick (over the engine left alone only: 4 dB).
+
+From the click case's writes of section 37, in dB over the louder of the two, least, median and most of 20:
+
+| | the tip | a ramp of 0.25 s | a ramp of 80 ms |
+|---|---|---|---|
+| roadster, bore | -1.7, -0.4, +1.0 | -1.6, -0.5, +0.9 | -1.8, -0.5, +0.9 |
+| roadster, stroke | -2.5, -0.6, +0.6 | -2.2, -0.7, +0.5 | -2.5, -0.7, +0.7 |
+| `first`, bore | -1.9, -0.2, +2.3 | -1.5, -0.1, +1.8 | **+3.6, +5.7, +7.4** |
+| turbo four, bore | -3.3, 0.0, +2.5 | -3.0, +0.3, +1.7 | **+2.5, +5.6, +7.2** |
+
+Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is not shown.
+
+## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

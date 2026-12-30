@@ -933,6 +933,45 @@ choice matters between them.
   move with the coin: the lower advance, or the shipped one within the tie's band.
 - Beside it: K1's cliff (HEAT's air-cooled six, `heat.md` §10), the windows, the settled retard and the idle row.
 
+### 3v. Boosted cells at their spool point: one run reads a boost with two states (30 Dec, 11:10 UTC)
+
+VER-F measured on the tip, in `ver-f.md`, a boost that settles in one of two states at low speed and full load, chosen
+by a nudge of a few float steps:
+- the 2.0 diesel at 1800 rpm: 183 or 200 kPa, 238.7 to 263.5 N m (9 %);
+- the hot vee at its point: 699 to 717 N m (2.5 %).
+
+**What the bake does there:**
+- **No stage reads a diesel.** No diesel ships a knock table, and none is phased.
+- **Every boosted cell is read by ONE run.** The knock stage reads each speed × pedal cell once, over its windows,
+  and writes its retard from that reading. The cam stage reads one torque per advance per speed, from one curve.
+
+**Where the coin sits, the hot vee:** two rod copies (±1e-5) on the window's tree (head f0834ad).
+- +1e-5: 30 cells move, none by more than 1 deg.
+- −1e-5: 28 cells move. The three that move by more than 1 deg are all at 2571 rpm, on its full-boost cells:
+
+| load | the tree | the −1e-5 copy |
+|---|---|---|
+| 1.94 atm | 15.3 deg | 18.9 deg |
+| 2.23 atm | 17.8 deg | 15.3 deg |
+| 1.07 atm | 0.0 deg | 2.4 deg |
+
+- The load axis's top, the most boost measured, moves with them.
+- 2571 rpm is the hot vee's spool point at full load: knock control corrects twice there, with a residual of 0.4 deg.
+- At every other speed the copies move cells by under 1 deg: the flat tops (C1) and K1's 0.5 deg cliff.
+
+**The same shape, expected:**
+- §3u: the flat-plane 3.9 at 2310 rpm, on its spool knee, a cam tie worth 4 to 9 %.
+- §3t: the turbo four at 1786 rpm, +55 % between its two states.
+
+**Ruled (the lead, 11:00):**
+- The values bake does not wait for this: the shipped tables were read the same way.
+- Its commit names the cells that are coins by the rod copies, so that nobody reads a later move there as a patch's
+  doing.
+- The form for such a cell, read from both sides (spooling up and down) or held until the boost has one value, is
+  decided after VER-F's map. If a mend makes the state unique, the form needs no change. If the model truly has two
+  branches, this is the card, with its cost in bake time said first. VER-F's candidate: the rotor's `float omega`
+  (`boost/shaft.fm:58`) and model 0's spool filter, in double.
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held

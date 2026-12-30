@@ -61,7 +61,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-continuous-lift.patch` (`fe85b868…`) | **GO WITH** its cold idle named (section 58) |
 | `h2-continuous-lift.patch` refiled (`1cd44211…`) | **GO**: its cold is named; note and message alone changed |
 | `h2-chamber-waves.patch` (`2b8817c4…`) with `h2-two-stroke-idle.patch` (`b272f283…`) | **GO** for the two together, over `h2-idle-law` (section 59) |
-| `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **no verdict yet**: the arithmetic is right, one row to explain (section 60) |
+| `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **GO** for those two; the tyre's is D's, the whole VER's (sections 60, 62) |
 | `n1-pipes-ramp.patch` (`e69dbddb…`) | not to land: 0.25 s for every change ticks on a warm engine (section 57) |
 | `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
 
@@ -1159,7 +1159,7 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 
 **Closed with N3 (theirs, `n3-idle-law.md` section 3):** the V12 let go by the dyno on the BENCH dies by N3's hand too, 10 of 39 on the law, all 60 to 100 rpm under, and 8 of 39 on today's code, seven of them 30 or more over; in driving mode none on the law.
 
-## 60. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: right as far as run, no verdict yet
+## 60. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: right as far as run; the verdict is in section 62
 
 - **Run on:** `s1-guard-bounds` `04e6dd49…` over `baaff309`, clean; the same tree without the patch beside it. **Not run by me:** any tier, any break, the tyre's hunk (D's), surge.
 - **The bottle (MEASURED, the boost rig, 4000 rpm, full throttle, 10 s; lost over flowed):**
@@ -1221,3 +1221,29 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 
 - **LOW, words:** `RadiateTest.cpp:76` and `:303` still name `kPipesSettleOlder` and `kPipesSettle`, which are gone.
 - **Not run by me:** the thirteen nightly rows as filed, the fuzz, X's judge (no click on rows 5 and 6, warm and cold, by X).
+
+## 62. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: GO; the three rows of section 60 are the turbo's own two states
+
+- **Run on:** the branch at `424385ef`, the guard landed in it, clean. The scene of section 60, eight runs a build and a tree: the core's temperature moved once after the start by 0, 1, -1, 3, -5, 8, 12 and -20 steps of a float (3e-5 K each), which is nothing physical.
+
+| Row | Without the patch, eight nudges | With it, the same eight |
+|---|---|---|
+| `diesel-20-common-rail`, 1800 rpm full, N m | 238.7 to 263.5 | 239.2 to 263.2 |
+| the hot vee, the ninth second at 3000 full, N m | 699.0 to 717.4 | 695.8 to 717.9 |
+| the kei, its charge at 5000 after the idle, K | 300.2 to 301.1 | 300.0 to 301.1 |
+
+- **So none of the three is the patch's.** The diesel's is two states and not a spread: near 240 N m at 183 kPa, or near 260 at 197 to 202, by the last bit of a temperature: six near the lower (one of them 246) to two on the tip, four to four with the patch. My guess of section 60 holds.
+  **For whoever owns a held point: this diesel at 1800 rpm full throttle has two answers 9 % apart, on the tip as well.** One run there says nothing.
+- **Everything else of section 60 stands:** the bottle loses what flows, by any shot; it stops when empty; the core cools all the way.
+
+| My break | The boost package by day |
+|---|---|
+| The shot taken off as a float again | `ChargerTest:261`, three times |
+| The core stepped as a float again | `:283` |
+| **The purge taken off as a float again; the purge taking nothing** | **NO TEST FAILS**, either |
+| **An empty bottle flows on** | **NO TEST FAILS** |
+| **The flow not falling as the bottle empties** | **NO TEST FAILS** |
+
+- **LOW:** the last four were so before the patch. One case, a small bottle purged and then run dry, would hold them all.
+- **A fault of mine, mended before it was counted:** my first round ran a test program built before the patch was on the tree, and every break passed in it. Built again, and run again.
+- **Not run by me:** the whole tier, the census (HEAT's, VER's), surge.
