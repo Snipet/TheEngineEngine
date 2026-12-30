@@ -1,6 +1,6 @@
 # G: a rebuild's switches held over four engines, not one run; the load's flags read settled (`patches/g-rebuild-seeds.patch`)
 
-**Status: FILED; VER-G GO, no condition (17:24Z); THE LAST RUN GOING** (30 Dec). The window's 24th: tests only, `tests/sim/exhaust/RebuildKindTest.cpp`
+**Status: FILED; VER-G GO, no condition (17:24Z); IN THE WINDOW AS FILED; THE LAST RUN READ** (30 Dec). The window's 24th: tests only, `tests/sim/exhaust/RebuildKindTest.cpp`
 alone, one commit `fb16e2b2` over `g-three-pass-packed` (`3ac12a32`). The patch's sha256 is
 `2c8964b0e651fb885b883763f30bebb5e7cd9872ab1b0fb1febc2402153e20dd`. It applies plainly on the window's 23 (head
 `3f6dc183`; `sim` 42261eba as P's, `tests` 07a1898a with it). The last run on that tree (the day's tier, `[part-2]`,
@@ -72,7 +72,7 @@ My first b9 lasted half a second, not one: `fade()` runs twice a sample. That wa
 | b3, the main pipe's reset out | the load case (5 loads, 53 breaking the rule), the walk (36 of 300) |
 | b4, the post pipe's reset out | the switches (flags in 2 rows). The walk is green: a miss of my prediction |
 | b5, the link's unpack out | the switches (flags 3, settled 2, early 2), the walk (4 of 300) |
-| b1, the tubes not unpacked | none, as predicted: no kind packs those slots. `[part-2]`, load, rule and walk green; the switch case's run is going |
+| b1, the tubes not unpacked | none, as predicted: no kind packs those slots. `[part-2]`, load, rule, walk and the 45 switches all green (read 18:08Z) |
 
 ## Measured on the walls tree (663d0269 with it), the final form
 
@@ -103,7 +103,13 @@ engine.
 
 - On 2ad8e81 with P's twenty (14:53Z): 1097 passed, 2 failed, 0 skipped of 1099. The two are the keys
   (`host.sim.bakes`, `ui.build`), as on every `sim/` patch before its bake.
-- On the 23: going.
+- **On the 23, with it (read 18:02Z; head 3f6dc183, `sim` 42261eba, `tests` 07a1898a):** 1098 passed, 2 failed, 0
+  skipped of 1100. The two are the keys, the same pair (`host.sim.bakes`; `ui.build`'s `BakeTablesTests.cpp:90` and
+  `:156`, "waiting to bake"), green with P's bake commit. Run 17:01Z to 17:43Z.
+- On the same tree:
+  - `[part-2]`: 57028 assertions in 14 cases, green;
+  - the walk: 0 of 300, green;
+  - the 45 switches: flags 0, settled 0, half a second on 0, green, 1102 s.
 
 ## VER-G's read (17:24Z, measured by VER-G on the 23, cited as VER-G's)
 
