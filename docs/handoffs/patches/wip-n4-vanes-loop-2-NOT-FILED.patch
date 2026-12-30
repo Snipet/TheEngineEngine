@@ -1,4 +1,4 @@
-From 118b5b7cc861bc59b54b735926e5fe29c2e4295e Mon Sep 17 00:00:00 2001
+From 421ece2eaf27cabb8e7fa5f72726d36f12ce93f2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 17:08:49 +0000
 Subject: [PATCH] sim/boost: the vanes' boost loop takes its gains from its own
@@ -14,7 +14,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
 ---
  sim/boost/machine.fm                     |  78 ++++++++++-
  tests/sim/calibration/boost/GateTest.cpp | 165 +++++++++++++++++++++++
- 2 files changed, 236 insertions(+), 7 deletions(-)
+ tests/sim/diesel/BrakeTest.cpp           |  13 +-
+ 3 files changed, 247 insertions(+), 9 deletions(-)
 
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
 index edb87475..effdfd0a 100644
@@ -327,6 +328,44 @@ index eadd3c79..ac1e56ce 100644
  TEST_CASE("calibration boost: a sequential pair with a stated join speed changes over without a hunt", "[calibration][boost][state]")
  {
      // (the lead's ruling on the join: on a build that states spec.boost.seqRpm the pair changes over on engine speed and
+diff --git a/tests/sim/diesel/BrakeTest.cpp b/tests/sim/diesel/BrakeTest.cpp
+index dd5621fb..028081c1 100644
+--- a/tests/sim/diesel/BrakeTest.cpp
++++ b/tests/sim/diesel/BrakeTest.cpp
+@@ -168,7 +168,7 @@ namespace
+     // the pedal up and the brake at `stage` for `seconds`. inducer: the compressor's wheel (0: matched to the engine).
+     // (Straight after a cold start the turbine has a cold exhaust's gas and no fuel to warm it, and on the valves' true
+     // mass (G's 15fcdd84) it spooled to some 7000 rad/s: 247 kW at 183 kPa, a cold engine's brake, not a truck's)
+-    VgtBrake vgtBrake(int stage, double inducer, double rpm, double seconds)
++    VgtBrake vgtBrake(int stage, double inducer, double rpm, double seconds, double climb = 4.0)
+     {
+         Engine e("truck-15l-six");
+         e.spec("exhaust.model", 1);
+@@ -195,7 +195,7 @@ namespace
+         play(1.0);
+         e.spec("exhaust.heatSettle", 1);
+         e.spec("boost.heatSettle", 1);
+-        play(4.0);
++        play(climb);
+         e.dyno(rpm, 0.0f);
+         VgtBrake b;
+         b.omegaMax = e.get("boost.mach.omegaMax[0]");
+@@ -276,6 +276,15 @@ TEST_CASE("diesel brake, full: the variable-vane brake holds the shaft's limit a
+         if (rpm == 2000.0)
+             CHECK(b.kw > 330.0);
+     }
++    // (and at 1500 wherever in the climb it comes, eight moments 0.3 s apart: a boost that hunted under a vanes' loop too
++    // quick for this engine gave the brake a shaft at 0.93 to 1.06 of its limit by the moment, and the one above passed
++    // by luck; 0.93 to 0.96 with the fixed gains, 0.96 to 0.99 as it stands: docs/handoffs/n4.md)
++    for (int k = 0; k < 8; ++k)
++    {
++        const VgtBrake b = vgtBrake(3, 0.0, 1500.0, 4.0, 4.0 + 0.3 * k);
++        INFO("the brake " << 4.0 + 0.3 * k << " s after the heat is settled");
++        CHECK(b.shaftMost <= b.omegaMax);
++    }
+ }
+ 
+ TEST_CASE("diesel brake: card G's butterfly as the exhaust brake holds its back pressure and retards", "[diesel][brake]")
 -- 
 2.43.0
 

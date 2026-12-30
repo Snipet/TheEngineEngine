@@ -1729,3 +1729,19 @@ Floored from a tenth pedal at a held speed, 15 s; kPa over the outside. "Back" i
 | tractor at 1500 | 282 (+8 %); 3.4; 1.0 | 260; 3.2; at once |
 
 **The gain is kept:** 60 s held, N m: 1500 224 (203 shipped), 1800 319 with no surge (245), 2000 320 with none (307), 4000 303 (304).
+
+### The second draft (`wip-n4-vanes-loop-2-NOT-FILED`, f1f3ef28, over the margin and the peak, `sim` 7e8d0b74), 17:28 to 17:37 UTC. Still no verdict
+
+- **In my drive, as above:** every point inside the bar, 3600 too. Peak over the settled boost, and back: 1800 none (90 % at 7.6 s); 2200 +1 %, at once; 2600 +6 %, 1.5 s; 3000 +12 %, 2.0; **3600 +8 %, 1.5**; the pickup at 2200 +1 %, 2.7; the tractor at 1500 none.
+- **The gain kept:** 1500 224, 1800 319 without surge, 2000 320, 4000 303.
+- **The vanes' four cases and the diesels' turbo and governor cases, nightlies with them: pass.** The 15 L I did not drive by hand; its new case does.
+
+| My break | What fails |
+|---|---|
+| The plenum out of the delay (what hunted) | `GateTest:351`; `BrakeTest:275` |
+| No place by the engine's speed | `GateTest:322`, `:323`, `:453`, `:454`, `:458`; `BrakeTest`, `GovernorTest`, `TurboTest` |
+| That place 20 % off | `GateTest:454`, `:458` |
+| The integral not drained in a spool | `GateTest:454`, `:458` |
+| A stalled spool never ended | `GateTest:323` |
+| **The integral doubled** | **NO TEST FAILS** (4 cases and 14) |
+| **The torque peak taken as the rated speed** | **NO TEST FAILS.** READ: the engine's speed cancels out of the slope (the flow goes up with it, the vanes' share down); only the filling time in the delay keeps it, and little of that. LOW: the words "taken at the torque peak, where the slope is steepest" say more than the rule does |
