@@ -354,6 +354,8 @@ namespace combo
     tee::test::Scenario fuzzScenario(const std::vector<Value>& spec, std::uint64_t seed, double seconds, Times& times);
     // A fuzz run's own judge: finite, no guard, no blast, not silent while it says it runs, not far over budget.
     Verdict judgeFuzz(const tee::test::Run& run, const Times& times);
+    // A fuzz row's cost between 4 R and its bound of 8 R: a warning with the row's name and R, never a failure
+    void costWarning(const Verdict& v, const std::string& name);
     // A build file holding these values (for a finding's reproduction).
     std::string buildJson(const std::vector<Value>& spec, const std::string& name, const std::string& notes);
 } // namespace combo

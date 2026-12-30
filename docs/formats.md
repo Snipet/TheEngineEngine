@@ -307,6 +307,13 @@ least. Torque in N m; `se` is the point's own standard error (`PredictPoint::tor
 | turbo-four-20-gdi (knock-limited) | 4047 | 357.24 (se 0.08) | 357.55 | 357.04 | 357.82 | 0.22 % |
 | turbo-four-20-gdi (knock-limited, hunting) | 3247 | 343.90 (se 1.69) | 340.33 | 343.90 | 343.67 | 1.04 % |
 
+A point said hunting (`PredictPoint::boostHunting`: its boost still moving after `boostHuntSeconds`) is drawn as the mean
+over windows with its size beside it. OPEN until the predictor's span rule (c-predict-hunt): the predictor may call a
+hunting point settled. The turbo four's 6700 rpm top point hunts on every simulator tried, and was called settled at some
+90 cycles on 3 to 4 of 6 rod-nudged copies (S1, 24 Dec): the rule takes the first cycle after the hunt's window, and near
+the swing's top that cycle barely moves. So the same point may be drawn steady one day and hunting another; the host's
+case prints which way it fell (`host.sim.cases`, "a predicted point carries its size as it is said").
+
 On these six points the spread is one to two of the point's standard errors, and no direction repeats (neither from
 above nor the longer hold reads consistently higher or lower). That is what was measured; it is not a proof for every
 build and speed. A part with hysteresis is different, and is handled: the two-stage cam's switch holds its stage
