@@ -66,6 +66,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
 | *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 | *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
+| `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both (section 65) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1436,3 +1437,51 @@ blocks. **Bold: the least room is no larger than its own scatter.***
 - **Tens are too few:** split in four tens, row 1's room by the third worst falls to 0.02. Twenty is the least I would hold a row to.
 - **One limit:** my forty lie side by side and cover 0.43 s; N1's twenty, 16 blocks apart, cover 3.4 s and read rows 5 and 6 higher (2.01, 2.00) than any of mine. So the scatter over a longer time may be larger than
   this table's. N1 has the twenty figures in hand: the third worst should be read from them before the rows are restated.
+
+## 65. `h2-idle-cases.patch` (`ca175be2…`) and `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window: GO for both
+
+*30 December, 12:31 to 13:47 UTC. Both sums read again before this verdict.*
+
+- **Tree:** the round's head `2ad8e81` with P's twenty in P's order: `sim` e09e5bbe, `content` f5b5c6ac, `tests` 7b308591, P's own sums. With the two after `h2-continuous-lift`: 22 of 22 go on plain, no hunk
+  moved: **`sim` 9fb1a4f7, `content` f5b5c6ac, `tests` f57970c9.** The two add `idle.fm`, `OwnIdleTest.cpp` and `EcuTest.cpp`, nothing else.
+- **Built with no warning; lint ok (755). The whole default tier, by itself, 13:04:39 to 13:31:52: 1098 of 1100.** Red: `host.sim.bakes` (`EngineTest.cpp:1606`, five times) and `ui.build` (`BakeTablesTests.cpp:90`, `:156`, `:157`): both the keys
+  of tables not yet baked on this simulator.
+- **An engine not let go by a dyno (the lead's question): nothing moves.** READ: the one branch changed is reached only with the engine's own dyno holding a running engine. MEASURED: my
+  hashes of 167 shipped builds, 0 differ from the twenty's tree. (H2's and P's census counts 306; I ran mine.)
+
+**The V12 let go by the dyno** (`archetypes/v12-65`, idle asked 900):
+
+| holds | tree | dead | least speed, median; lowest | back within |
+|---|---|---|---|---|
+| 60: -120 to +30 rpm, 3 and 20 s, three idles before | the tip | 4 | 573; 0 | (6 s: several latched high) |
+| | the law alone on the tip | **27** | 179; 0 | |
+| | and the let-go, on the tip | 1 | 464; 0 | |
+| | **the window's twenty (the law in it)** | **0** | 301; 165 | 3.4 s |
+| | **the twenty-two** | **0** | 514; 303 | 2.8 s |
+| 24: -400 to +1100 rpm, 6 s, four idles | the tip | 10 | 524; 0 | |
+| | the twenty; the twenty-two | 0; 0 | 495; 493 | 3.3; 3.1 s |
+
+- **So the fault H2 mends is not one of the window's:** some other patch in the twenty takes it away (not parted; the V12's cam at idle would be my guess). The let-go makes the dips shallower (the median least speed 514 for 301), and guards the V12 against the next change to that cam.
+- **Six other engines, eight holds each, on the tip's tree:** held 60 s under their idle the tip lets the petrol ones come back 100 to 540 rpm high; the let-go brings them back in 2.5 s or less. One engine dies with the law and with the let-go: `engines/twin-180` held 250 under
+  its 700 (on the tip for 3 s, not for 60). LOW: 450 rpm is no speed to hold it at.
+
+| My break (none in H2's list) | What fails |
+|---|---|
+| The let-go taken out (the twenty's tree) | `EcuTest:256`; the nightly row, `OwnIdleTest:285` three times, `:286`: so the row holds the patch in this window too, by the dip |
+| Opening no further than 0.12 | `EcuTest:256`; the nightly row four times |
+| Opening only from 60 rpm under | `EcuTest:256` |
+| Pulled down to 0.2 from above, and over the target | `EcuTest:255`, `:257`; `OwnIdleTest:225`, `:286` |
+| The dyno not seen by the engines' own-geometry loop | `OwnIdleTest:225` twice, `:286`; nightly `:285` four times |
+| **Opening at a tenth of the pace** | **NO TEST FAILS** |
+| The start's three seconds made six | `EcuTest:288` |
+| **Made 2.2** | **NO TEST FAILS** (the case looks at 2 s) |
+| The big twin's hand at 0.3, not 0.1 | `OwnIdleTest:551` |
+| The hand's slope 1.0, not 2.5 | `OwnIdleTest:551`, `:285`, `:286` |
+| **The clutch seen as down from 0.2, not 0.75** | **NO TEST FAILS** |
+| **The own-geometry valve emptied as the engine runs down, not at the stand** | **NO TEST FAILS** (the comment says a flicked key needs it) |
+
+- **LOW, the four that pass:** none hides a fault; a later file may take them.
+- **LOW, to be named on H2's page: a dyno sweep that starts under the idle carries the valve up with it.** After 10 s at 650 rpm, 1400 rpm at 0.15 pedal reads 263.8 for 260.2 N m on `ref-12-v8-cross` (+1.4 %), 0.3 % or less on three others.
+  Bounded at 0.2; the tip winds it to its end. At points from 1000 rpm up without that, equal to 0.1 %, full pedal too. **H2's own question, a hold right at the idle:** 5 rpm over for 20 s the valve creeps from 0.132 to 0.133. Nothing.
+- **Do the findings stop it landing in this window? No.** Does the window need it? Also no: without it none of 84 holds dies.
+- **Not run:** the other nightly cases, the fuzz, the two on the application's side, a listen. One run a hold, all on the one random stream (heat-seeds.md); the seeds follow.
