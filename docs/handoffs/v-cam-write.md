@@ -24,11 +24,72 @@ Then the 32 throws that killed at either rate, at four instants each, and each e
 - **25 and not 35.** Eight builds that can run on their cam stop at 35 and not at 25: `archetypes/four-cam-v8-50` (both centres), `pushrod-v6-38`, `straight-six-twin-turbo-30`, `v6-35-na` (exhaust centre), `turbo-four-20-gdi` and `first` (intake centre),
   `twin-turbo-hot-vee-v8-40` (intake duration), `two-stage-cam-20` (the wild cam).
 - **Not slower than 25:** 18 saves no further build outright, and stops `turbo-four-20-gdi` and `first` once each.
-- **Four builds still stop at 25 on a cam they can start on:** `cams/hot-street` (H2's hunting cam, in 1 to 3 instants of 4), `cams/early-intake-closing` (3 of 4), and two with phasers, `archetypes/v6-35-na` (intake duration and centre) and `archetypes/v12-65` (intake centre; it
-  started on that cam once of two). **`v6-35-na`'s intake centre is worse at 25 (4 of 4) than at 35 (0 of 4).** I did not trace it. S1's cam at rest may cure the two with phasers; **it is not filed, so this is to be measured again when it is.**
+- **Four builds still stop at 25 on a cam they can start on:** the next section, each with its cause.
 - The other 16 throws are cams on which the engine did not start.
 
 **The control: 0.55.** H2's row and two others on its five engines, and 0 to 1 on all 60 builds that use it: at 0.55 and at 0.5 the same runs die, `engines/rotary-4` (H2's) and `v10.json` (which does not start at 0). 0.5 saves nothing. The least rpm on the five engines is 428 for 450.
+
+### OPEN: who still stops at 25, and why (30 Dec, after the filing; the patch is unchanged)
+
+Moments 2.03 s apart, eight of them, so that no two share a run of firings (S1's finding).
+
+**1. `archetypes/v6-35-na`, intake centre to 60. Not a coin, and not the limit: its own cam map.**
+
+| | 25 | 35 | 25, S1's cam at rest | 35, S1's cam at rest |
+|---|---:|---:|---:|---:|
+| Dead of 8 | **8** | 0 | **0** | 0 |
+| Least rpm | 0 | 214 to 270 | **527 to 555** | 213 to 252 |
+
+- **What moves at that instant is the phaser.** At 25, 2.0 s after the write, the engine stands at 547 rpm with 53 degrees of overlap and the manifold at 77 kPa, and is catching itself: 635 rpm at 2.2 s. Then the manifold passes 80 kPa, the map takes that for load
+  and adds 10, 22, 35, 40 degrees within half a second, on top of the cam's own. 398 rpm, 166, 0.
+- **At 35 it is luck.** The engine falls faster, to 262 rpm, which opens the idle valve to 0.46 before the map's 40 degrees are in; that air throws it back to 824. It lives on the valve, not on the rate.
+- **With S1's cam at rest** (`s1-cam-rest-NOT-FILED` b406207f, over patch 3) the phaser stays at 0 and it idles on.
+
+**2. The same build, intake duration to 360: 8 of 8 dead at 25 and 35, with the cam at rest or without. Not the rate:** ramps of 4, 6 and 9 s kill it too (one of 12 s did not). It does idle when started on that cam (641 rpm at the least in 28 s). So long an event closes the intake so late that the
+charge is pushed back out: the manifold stands at 100 kPa by the end of the throw with nothing left to give. H2's to know; no rate of ours closes it.
+
+**3. `cams/hot-street`: it dies of its own hunt.** Left alone on its own cam it swings between some 300 and 1600 rpm (section 5 of `v-cams-start.md`). The write kills it when it lands near the bottom of a swing, and not when it lands elsewhere:
+
+| Dead of 8 | 35 | **25** | 12 | 6 |
+|---|---:|---:|---:|---:|
+| exhaust centre to 60 | 3 | **3** | 2 | 0 |
+| intake centre to 60 | 2 | **2** | 0 | 0 |
+| exhaust duration to 360 | 5 | **5** | 3 | 2 |
+| *the largest throw of one lobe takes* | *1.8 s* | *2.6 s* | *5.4 s* | *10.8 s* |
+
+**4. `cams/early-intake-closing`, exhaust centre to 60: the same, and no rate closes it.** It hunts between 506 and 930 rpm on its own cam. Dead of 8: 7 at 35, **7 at 25**, 5 at 12, **8 at 6**.
+
+**So 3 and 4 wait for a cure of their hunting (H2's list), and I would not buy them with the rate:** 10.8 s for a typed cam, and one of the two dies all the same.
+
+### With S1's cam at rest: 25 stands
+
+| Dead of 590 | 35 | **25** |
+|---|---:|---:|
+| the thirteen | 51 | **37** |
+| the thirteen and S1's cam at rest | 32 | **21** |
+
+- **It cures `archetypes/v12-65` whole** (all five throws), and every wild cam but `two-stage-cam-20`'s (dead twice of 6).
+- **35 still loses builds that can run, all four times of four:** `archetypes/four-cam-v8-50` (both centres) and `pushrod-v6-38`. At 25 none of these. So the number does not turn when S1's is in.
+- **By the ruled measure, at 25 with S1's in:** the throws left on a cam the build can start on are the ones above (2, 3, 4) and `two-stage-cam-20`'s wild cam, in 2 of 6 (not traced; no slower rate tried on this tree).
+- **One thing for S1:** with the cam at rest two throws go the other way. Intake duration to 360 on `archetypes/twin-turbo-hot-vee-v8-40` (0 of 6 dead without it, 6 of 6 with it) and on `three-cylinder-10-turbo` (0 of 2, 2 of 2). Neither then starts on that cam, where the hot vee did without it: the map's advance
+  closed the late intake earlier, and that was what let it run. An extreme cam; it is S1's trade to weigh.
+
+### In gear (the thirteen, two moments each)
+
+Third gear, the pedal held, the whole throw in one write:
+
+| | pedal | without the limit | with it, 25 |
+|---|---|---|---|
+| `archetypes/small-block-57-carb`, intake duration to 360 | 0.2 and 0.4, pulling, 2700 to 4100 rpm | lives | lives, no dip |
+| | 0.05, 911 rpm | 545 rpm at the least | 869 |
+| | up, at a stand | **dead** | 641 |
+| `engines/w16`, the control 0.35 to 0.9 | 0.2 and 0.4, 3600 to 6600 rpm | lives | lives, no dip |
+| | 0.05, 974 rpm | 455 | 984 |
+| `archetypes/v12-65`, exhaust centre to 60 | 0.2 and 0.4 | lives | lives, no dip |
+| | 0.05, 1114 rpm | **dead** | 572 |
+| | up, at a stand | **dead** | 247 |
+
+**Under a real pedal a throw kills nothing, with the limit or without; it is idle and near it that kill.** (`engines/w16` with the pedal up stalls as my probe takes third at a stand, before any write; `v6-35-na` is an automatic my probe left in neutral: neither is counted.)
 
 ### The price
 
@@ -54,7 +115,7 @@ Then the 32 throws that killed at either rate, at four instants each, and each e
 
 **With the window's other patches:** over the thirteen and then `d-car-speed`, `heat-slow-states`, `g-junction-step` and `g-rebuild-glide` it goes in by plain `git am` (applied only, not run).
 
-**Not done:** a car in gear or a load; macOS and Windows; listening.
+**Not done:** the dyno's load; N1's pipes' law under this patch (its base is moving); macOS and Windows; listening.
 
 ---
 
