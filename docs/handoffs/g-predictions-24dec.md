@@ -1998,3 +1998,33 @@ am, sums checked, h2-idle-let-go-held after h2-idle-let-go. It gives sim 42261eb
 f5b5c6ac, tests 4d2df582, host 68a26e1a, tools b953fe4a: equal to P's on all five. My
 first try had left the held mend out (my 22 were P's 22, right as far as they went), then
 tried it in let-go's place (it did not apply). Building.
+
+## 16:24Z: the lead's 16:22Z correction to the seeds' rule (N4's, on heat-seeds.md)
+
+WHICH KIND MY TWELVE SEEDS WERE: written after reset(rate, true) and before the first
+block, by HEAT's recipe: the third kind, ANOTHER ENGINE OFF THE LINE each (each cylinder's
+bias redrawn). The floors 0.82 and 0.891 and every sd in the case were set on those.
+The case now takes the default engine (no seed written) as the first of its four, and three
+other engines.
+Prediction (before [.wallscratch10], the default engine by itself, walls tree): the
+into-X rows half a second on read 0.86 to 0.93 (inside the seeded engines' spread, above
+the floors 0.82 and 0.891); the senses out of an X and first's other rows 0.95 to 1.05;
+under b10 (0.75) every row about 0.80 or under, so red.
+
+Read (16:27Z), the DEFAULT ENGINE by itself (no seed written), walls tree, half a second on, rms
+(sharpest) typed over built; unbroken | under b10 (0.75 for a second):
+- hot vee held, crossKind 1 -> 2: 0.903 (1.091) | 0.704 (0.873)
+- hot vee held, 0 -> 2: 0.880 (0.868) | 0.679 (0.689)
+- four-cam, 0 -> 2: 0.914 (0.960) | 0.712 (0.751)
+- four-cam, 1 -> 2: 0.906 (0.862) | 0.706 (0.666)
+- first mufKind 0 -> 2: 0.923 (1.013) | 0.713 (0.776)
+- first mufKind 1 -> 0: 0.946 (1.344) | 0.795 (1.129)
+- first resonator 1 -> 2: 0.990 (0.995) | 0.831 (1.050)
+- hot vee held, 2 -> 0: 0.980 (1.114) | 0.824 (0.934)
+Settled, every row 0.986 to 1.027 on both.
+The default engine sits INSIDE every floor: into-X 0.880 to 0.914 against 0.82 and 0.891;
+first's mufKind 0 -> 2 0.923 against 0.861. The prediction held for the into-X rows (0.86
+to 0.93), and MISSED by a hair for first mufKind 1 -> 0 (0.946 against 0.95 to 1.05). Under
+b10 every row reads 0.831 or under. first mufKind 1 -> 0's sharpest step 1.344 is the
+default engine's own draw: the one draw I read as a red at 12:24Z, which HEAT's sixty
+seeds put at 0.982 in the mean.

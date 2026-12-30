@@ -1660,3 +1660,13 @@ three want 220 to 260 s, the V6 pickup over 200. My "within 0.2 %" set (turbo fo
 - Fresh seeds, rows 2 and 5: 1.135 for 1.513; 1.292 for 1.551.
 - **LOW: row 7 (+6 %, typed, older) does not hold the law against four times its pace.** On N1's seeds only the second line catches it; on five fresh ones NOTHING does (1.539 for 1.564; worst 1.854 for 2.168). Row 9, 1.700 for 1.695 on N1's, reads 2.678 on mine: caught. The day's arrival case
   holds the pace to a control step, so nothing is open. The row's words should not claim it.
+
+## 70. Which engine my figures of 30 December are (the lead's correction, 16:22 UTC)
+
+A seed written before the first block redraws each cylinder's fixed bias too: another engine off the line. The application always plays the default one. **Every seed of mine was of that kind;** none was written after the first block.
+
+- **The V12 let go at 800 rpm on the window's twenty (section 65), 13 of 22, parted:** the default engine, after 6 s: **dead 5 of 5** (five idles before); after 20 s: 0 of 5, least 303 to 410. Seeded engines: 8 of 12, four of six for either hold.
+  Today's tip, default: 0 of 10. With the let-go held (section 66), default: 0 of 10, least 349.
+- **Default engine:** the 60 and 24 holds; section 63's holds, grid, traces and pulls; the 200 to 300 s holds; section 67's table of which patch does what and the petrols' loss; every tier, case and hash of the shipped builds.
+- **Seeded engines alone:** section 67's gain table and its overshoot at 3000 (four each); section 66's equal hashes (which do not hang on the engine); section 69's rows, as filed. The gain table is being read on the default engine now.
+- **Both:** section 64's five rows (one default, four seeded).
