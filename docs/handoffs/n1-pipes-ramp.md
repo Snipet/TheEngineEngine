@@ -748,6 +748,45 @@ control's and the drive's the same: the A against B pair it should be): green on
 1.41 (the default 1.47), the bound 2.4; the control's own spread at most 1.17 to 1.27. Its margin (some 1.0) is many
 times the seeds' spread (some 0.2): it stands as filed.
 
+### 14.5 REFILED at 0.30 (30 Dec 15:5xZ; the lead's rulings of 11:48, 12:00 and 13:08)
+
+**The price, first:** the newer exhaust's pipes follow a +30 % bore in 0.87 s (0.61 s at the old 0.43; today's tip
+2 s), a +12 % in 0.35 s, every change under some 7.5 % of the pipes at the least, 0.25 s; the cap, 2 s, from a 60 %
+change of the pipes (a bore some +70 %). The older exhaust unchanged.
+
+**Two files, over the window's order** (the tip, `n1-click-against-control` cf07fbec, the twelve; v2 has since landed on the tip, f278f3d4; then). Checked on 0258968 + click + the twelve + v2; at push the tip's sim is the same (`45adf5c7`) and both files go plainly over it, the click case and the twelve, to the same `sim` and the same exhaust and core tests to the byte:
+- `docs/handoffs/patches/n1-pipes-ramp-law.patch`: the law with `kPipesRate` 0.30, its head comment restated (the rate's
+  history, the price at 0.30, the cap at 60 %), and the arrival case's newer rate with it. One commit, `sim` `0a16b4c6`.
+  sha256 `40d9d7c835ea66486fdee6fc9a12d66c2ca925455bb4f56f4e68d55e276ac978`. It replaces 19da62b5; the `sim/` part
+  differs from it in the one constant and its comment.
+- `docs/handoffs/patches/n1-pipes-ramp-law-rows.patch`: tests only, over the law: the nightly rows on distinct blocks,
+  held by the third worst of twenty (1.5 times the tip's own third worst) and by the worst (twice the tip's own); the
+  table from the tip's column on the window's tree, read first; the arrival case's way back; two stale names restated.
+  sha256 `47a2e195a271b4f518889bc50e5bafbeb728c968aeb416595f79c50d0b6d544c`. It replaces the NOT-FILED diff 4ad75456.
+
+**The checks, on the two over the window's order** (54adb2e, `sim` `0a16b4c6`, `git status` clean):
+
+| Check | Result |
+|---|---|
+| exhaust `[engine][part-2]~[nightly]` | 12/12; the way back: newer -30 % 0.9067 s for the law's 0.9067 (the rate), older -15 % as before |
+| G's case (v2) | 1.94 times the engine's own |
+| intake size set back to 0 | 68/68 |
+| exhaust `~[nightly]`, `--order decl` and `--order rand --rng-seed 1224` | 47/47 both |
+| census (the window's base `a892f255` against the law) | 0 of 310 lines differ |
+| `[guard]` | 11/11 |
+| the 13 nightly rows | 13/13 (below) |
+| default tier | 1058/1059; the one red `host.sim.bakes`, red on the window's base too (its keys) |
+| the six nightly fuzz cases | 6/6 |
+
+The rows (the third worst of twenty and its bound; the worst and its line): 1: 1.232 (1.653), 1.271 (2.244); 2: 1.137
+(1.660), 1.170; 3: 1.127 (1.665), 1.207; 4: 1.320 (1.856), 1.393; 5: 1.289 (1.611), 1.509 (2.340); 6: 1.363 (1.615),
+1.444 (2.328); 7: 1.237 (1.656), 1.367; 8: 1.428 (1.787), 1.641; 9: 1.168 (1.669), 1.199; 10: 1.160 (1.707), 1.185;
+11: 1.551 (2.326), 1.735; 12: 1.307 (1.953), 1.491; 13: 1.323 (2.035), 1.602. The same to the digit as the scratch
+runs of §14.3d and §14.3e on the same moments and seed.
+
+**For the reviewers:** VER-F and VER-G the constant's hunk (`engine.fm`: `kPipesRate` and its comment; the arrival case's
+`rate`); the rest of the law stands on their GO. S1's large size measured again on it; P's keys-only check again.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |

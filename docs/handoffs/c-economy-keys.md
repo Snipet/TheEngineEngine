@@ -1,5 +1,7 @@
 # The classes refile (C, 30 Dec): `patches/c-economy-keys-classes.patch`, over c-economy-keys
 
+**VER2: GO on 37a1ee07 (14:58).** Its one LOW, for my next patch to that file: `stopBusy()` before the read-back's last wait, so a broken pool ends quickly. The race `tsan` found is filed apart: `c-prepare-lock.md`.
+
 **THE FORM TO READ NOW (the lead's 13:14, with VER2's read taken in): `patches/c-economy-keys-classes-v2.patch`**,
 the file sha256 37a1ee07a6667e959f67ffa9545f8d21dbd46ab9ef7ea58d2940276f2853dabc. BASE **2ad8e81**, two commits:
 2c6acd90 (c-economy-keys, unchanged: `git range-diff` says "="), then **3bbe2b28** (the classes; by range-diff only
