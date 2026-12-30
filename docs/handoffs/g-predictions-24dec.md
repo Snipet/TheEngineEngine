@@ -2066,3 +2066,17 @@ Read (16:35Z), on the APPLICATION's engine (reset(rate), then applyBuild), walls
 The stale b10 45-row run (the case's earlier form) was stopped unread. The final form
 (the application's engine first of four, the comment's words, b10's 25 %) runs now:
 unbroken and b10 on the walls tree, predicted green and red on 45 of 45.
+
+Read (16:47Z), the breaks on the final binary (86acdf4c's code), walls tree:
+- b1 (the tubes not unpacked): p2, load and rule GREEN (held: no kind packs +1, +3). Its
+  sw and walk were KILLED by my own pkill at 16:34, which matched their binary's path when
+  I meant the stale b10 run. My fault; no result. Run again.
+- b2: the rule RED, 1 of 306 (stock-quiet) (held). Earlier: p2, load, sw, walk red.
+- b3 (the main pipe's reset out): load RED (5 loads not as alone, 53 breaking the rule);
+  walk RED (36 of 300) (held).
+- b4 (the post pipe's reset out): sw RED (flags not the build's in 2 rows) (held); walk
+  GREEN, 0 of 300. My prediction (the walk) MISSED: the walk's random fields never set
+  crossAt 1 with a resonator, so it does not reach the post pipe as an inlet. Not shown.
+- b5 (the link's unpack out): sw RED (flags 3, settled 2, early 2); walk RED (4 of 300)
+  (held).
+So every break of the pack's is caught by at least one case; b1 is no break.
