@@ -8,7 +8,7 @@
   stall is not meant, and H2's `h2-stall` answers it in the application; the simulator's state is left.
 - **`h2-idle-cold-start.patch`, 768b081d: my agreement of 13:43 is WITHDRAWN.** It held at 60 to 160 s of idle and does not at
   600 (sections 8 and 9). The lead has ruled it out of the window.
-- **H2's F14 (`h2-idle-cold-start-F14-NOT-FILED.patch`, 099dc334): AGREE** (30 Dec, 23:13 UTC; section 10).
+- **H2's F14, filed as `h2-idle-cold-start.patch` 701f00ce (`sim` c28f1300, the same): AGREE** (30 Dec, 23:13 UTC; section 10).
 - **Next, when they are filed:** the V12's half of `h2-idle-start`, on section 3's grid; the compressor's patch on my 18 builds at four instants.
 
 24 Dec, 19:45 to 23:55 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
@@ -243,7 +243,8 @@ The least speed of the first start, the default engine and three moments, rpm:
 | driving: hot vee | 606 to 616 | | 436 to 451 | 502 to 542 | **393 to 476** |
 | driving: pickup V6 | 532 to 562 | | 398 to 408 | 515 to 542 | **436 to 472** |
 
-None dead in any of these. F11 was better here and was dropped for a second kick on ordinary cold starts (VER3).
+None dead in any of these. **F14 gives F13's 24 runs again, equal to every printed figure. On the whole list F14 loses none:** 26 builds driving and 26 on the
+bench, the default engine, three cranks each; the lowest 402 (hot vee, bench). F11 was better here and was dropped for a second kick on ordinary cold starts (VER3).
 
 ### 10b. The cold row (section 9b), dead of 8 a cell
 
@@ -266,9 +267,15 @@ high, all back within 3.6 s.** The one death, `kei-660-triple-turbo` started wit
 **Can a person do it?** (READ, `heat.fm`; MEASURED.) Moving the air while the engine stands takes its coolant, oil and walls there at once, but only if it is less than half
 warm; a warm engine stays warm. A cold start from the settings is the next launch's, with nothing remembered.
 - **Made warm (317 to 325 K), used at 253 K:** V6 with the race cam 0 of 6 dead; all 28 on their own cams 0 of 28.
-- **Made cold, used warm (313, 368 K):** V6 0 of 4; own cams 0 of 13 read.
+- **Made cold, used warm (313, 368 K):** V6 0 of 4; own cams 0 of 28.
 - The highest flare is 283 rpm, back in 3.6 s; the V6's 273, back in 4.6 s.
 
 ### 10e. Ordinary cold first starts, 28 archetypes, 253 K (F13)
 Over the settled idle, mean: F13 63 driving and 66 on the bench; the 23 62 and 65; today 56 and 60. One build is more than 30 over today's:
 `straight-six-32-high-rev`, 45 and 52 for 5 (the 23 15).
+
+### 10f. The reference's ECU at 253 K: `default.json` and `v8.json`
+A first start, a stall and a restart, a stop of 3 s and a restart, 60 s each, bench (the key off after the stall) and driving; one run each. **None dead.**
+- **The filed patch and the 23 are the same** in all four, to every printed figure (0.2 s means). So are H2's law alone and today's code.
+- **The 23 is not the same as today's code,** and it is not H2's law: the difference comes in with `heat-exhaust-walls` and the two under it (`d-car-speed`,
+  `heat-slow-states`), which I did not split. Greatest in any 0.2 s: 9 to 19 rpm driving; 360 to 377 on the bench, in a start; the settled speeds are within 9 rpm.
