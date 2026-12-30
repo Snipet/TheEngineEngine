@@ -69,7 +69,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both; **the window without the let-go kills the V12 let go at about 800 rpm** (section 65) |
 | `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
 | `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO; GO WITH** its overshoot told; **NO-GO** for the give (section 67) |
-| `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`47a2e195…`) | **GO** for both (section 68) |
+| `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1649,3 +1649,14 @@ three want 220 to 260 s, the V6 pickup over 200. My "within 0.2 %" set (turbo fo
 - **LOW, for the lead: the rows are twenty moments of ONE seed,** not five seeds by four as ruled at 14:14. N1 read rows 5 and 6 over five seeds beside the file: the law's third worst never above 1.42, and by the same seed's tip under its bound at each. With room of 0.25 to 0.55 on
   the rows I ran, against a scatter of about 0.1 from seed to seed, I would not hold the file for it.
 - **Not run:** the whole tier (N1's: 1058 of 1059), X's judge, a listen.
+
+## 69. N1's rows as five seeds by four moments (`9303d706…`): GO
+
+*30 December, 16:05 to 16:19 UTC. Over the law `40d9d7c8` on the window's order: plain, `sim` 0a16b4c6, no warning. A short read; the whole tier not run by me.*
+
+- **READ, the form:** as ruled: seeds 1 + 1000003 k, k 1 to 5, written after the reset and before the first block; four distinct blocks each; the same in all three renders. N1's data file says the tip's column is the same twenty.
+- **Row 6, which N1 marks as short of room (0.207 for a scatter of 0.222): it has enough.** That scatter is of ONE seed's worst of four; what the row is held by is the third worst of five seeds, and that is steadier. Read on ten seeds nobody
+  had read, five at a time: 1.283 (N1's, the same to the digit), **1.312, 1.273**, for a bound of 1.490. The tip on five of the fresh ones: 1.108, so its own bound would be 1.66.
+- Fresh seeds, rows 2 and 5: 1.135 for 1.513; 1.292 for 1.551.
+- **LOW: row 7 (+6 %, typed, older) does not hold the law against four times its pace.** On N1's seeds only the second line catches it; on five fresh ones NOTHING does (1.539 for 1.564; worst 1.854 for 2.168). Row 9, 1.700 for 1.695 on N1's, reads 2.678 on mine: caught. The day's arrival case
+  holds the pace to a control step, so nothing is open. The row's words should not claim it.
