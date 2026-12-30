@@ -65,6 +65,7 @@
 | `ie1-held-by-day.patch` | `ad5afd0a…` | **GO** (section 38) |
 | `iec-listen-idles.patch` | `50c99ff5…` | **GO**, one LOW, its cure a patch after it, `iec-listen-due` (section 39) |
 | `iec-second-event.patch`, `-2`: the golden `valves.lab` only | `62429f7e…`, `37940679…` | **GO** for the moved golden (section 40) |
+| `iec-listen-due.patch` | `d1c01eef…` | **GO** (section 41); it closes section 39's LOW |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1129,3 +1130,12 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **No other golden moves:** all 380 view cases ok with the two in, over `b8aa4a4` and `v-compression-brake-out`.
 
 **`k-app-cases-shards` `7e4fa9d6…`: VER-S's verdict (GO), not mine.** A second hand on it: plain on `b8aa4a4`; the 21 cases there, listed by the entries' own arguments, fall in 8 shards, each once, none empty. Listed, not run.
+
+## 41. The listener counts its drags (verdict 18:43 UTC, 30 Dec)
+
+**GO for `iec-listen-due` `d1c01eef70686bc1237656444d0b99fd55a587dbc7ceda8273d52c9b0f32aa9c`, over `iec-listen-idles` `50c99ff5…`. No finding. It closes section 39's LOW.** Applied as filed, no hunk moved. READ whole, no fault: `tests/ui/build/Listen.h` alone; what is due comes from the lists, and `playsHere` is not asked.
+
+- **Breaks, eight kinds, all red, MEASURED.** My three of section 39: `playsHere` never true (heard at none, due at 5520); "none plays" made "one does not play" (the night's form, and the valves' four hands); the cycle made to keep `once`. Five more: the hand at the last moment for the first (heard at 4960, due at 5520: a bare count would pass it); a drag counted twice; no hands; no moments; the hand played 5520 samples early, which the bounds catch, not the count.
+- **Nothing else moves:** the three nightly listens and the night's form print the same as under section 39 but for wall times and the new line: 22 of 22, 20 of 20, 94 of 94 (30, 30, 34), 5 of 5.
+- **IE-C's question, a list that goes back to a file (A, B, A):** READ: a hand played `once` would play twice and be red. JUDGEMENT: right so: it is louder than a drag nobody asked for, and no case has such a list.
+- **Run** (`9ff9e7c1`): no warning, lint ok (746); the default tier's `ui.` entries 497 of 497, and the same 497 under `asan` with the night's form, no report. The rest of the tier not run again: section 39 has it at the patch below, and no other program includes the file. Not run: macOS, Windows, a CI runner.
