@@ -1,0 +1,45 @@
+== tree=tee-today build=first taskset=0,1
+cost: build=first mode=card cores=4 seconds=6.09 cpu=11.88 blocks=1141 late=0 lateWakes=0 bake=""
+cost: seen while waiting: "Predicted torque and power"
+cost: seen while waiting: "no curve yet"
+cost: the card's curve during the wait: a curve shown (the old one) for some of it; resident 225.1 MB with the curve
+== tree=tee-trial build=first taskset=0,1
+cost: build=first mode=card cores=4 seconds=18.09 cpu=28.82 blocks=3391 late=0 lateWakes=0 bake=""
+cost: seen while waiting: "Predicted torque and power"
+cost: seen while waiting: "Preparing the curve: the engine at its full rate, a few seconds"
+cost: seen while waiting: "no curve yet"
+cost: the card's curve during the wait: a curve shown (the old one) for some of it; resident 289.3 MB with the curve
+== tree=tee-today build=v12 taskset=0,1
+cost: build=v12 mode=card cores=4 seconds=4.87 cpu=8.34 blocks=913 late=0 lateWakes=0 bake=""
+cost: seen while waiting: "Predicted torque and power"
+cost: seen while waiting: "no curve yet"
+cost: the card's curve during the wait: a curve shown (the old one) for some of it; resident 225.5 MB with the curve
+== tree=tee-trial build=v12 taskset=0,1
+cost: build=v12 mode=card cores=4 seconds=15.05 cpu=22.34 blocks=2822 late=0 lateWakes=0 bake=""
+cost: seen while waiting: "Predicted torque and power"
+cost: seen while waiting: "Preparing the curve: the engine at its full rate, a few seconds"
+cost: seen while waiting: "no curve yet"
+cost: the card's curve during the wait: a curve shown (the old one) for some of it; resident 289.5 MB with the curve
+== tree=tee-today build=marine taskset=0,1
+cost: build=marine mode=card cores=4 seconds=3.62 cpu=7.20 blocks=679 late=0 lateWakes=0 bake=""
+cost: seen while waiting: "Predicted torque and power"
+cost: seen while waiting: "no curve yet"
+cost: the card's curve during the wait: a curve shown (the old one) for some of it; resident 225.3 MB with the curve
+== tree=tee-trial build=marine taskset=0,1
+cost: build=marine mode=card cores=4 seconds=14.12 cpu=20.69 blocks=2647 late=0 lateWakes=0 bake=""
+cost: seen while waiting: "Predicted torque and power"
+cost: seen while waiting: "Preparing the curve: the engine at its full rate, a few seconds"
+cost: seen while waiting: "no curve yet"
+cost: the card's curve during the wait: a curve shown (the old one) for some of it; resident 289.2 MB with the curve
+== tree=tee-today build=first taskset=0
+cost: build=first mode=card cores=4 seconds=12.07 cpu=12.05 blocks=2263 late=0 lateWakes=0 bake=""
+cost: the card's curve during the wait: a curve shown for some of it; the first curve (coarse or whole) at 5.19 s; "Preparing" last seen at -1.00 s; resident 226.0 MB with the curve
+== tree=tee-trial build=first taskset=0
+cost: build=first mode=card cores=4 seconds=32.17 cpu=32.11 blocks=6031 late=0 lateWakes=0 bake=""
+cost: the card's curve during the wait: a curve shown for some of it; the first curve (coarse or whole) at 16.41 s; "Preparing" last seen at 6.07 s; resident 289.5 MB with the curve
+== tree=tee-today build=first taskset=0,1
+cost: build=first mode=card cores=4 seconds=6.25 cpu=12.36 blocks=1172 late=0 lateWakes=0 bake=""
+cost: the card's curve during the wait: a curve shown for some of it; the first curve (coarse or whole) at 3.49 s; "Preparing" last seen at -1.00 s; resident 225.5 MB with the curve
+== tree=tee-trial build=first taskset=0,1
+cost: build=first mode=card cores=4 seconds=18.10 cpu=28.97 blocks=3395 late=0 lateWakes=0 bake=""
+cost: the card's curve during the wait: a curve shown for some of it; the first curve (coarse or whole) at 11.97 s; "Preparing" last seen at 5.05 s; resident 290.0 MB with the curve

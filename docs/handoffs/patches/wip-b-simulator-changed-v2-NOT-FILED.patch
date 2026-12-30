@@ -1,4 +1,4 @@
-From d0559d8f14b45599b08f15343e060a2e8dcc7f6c Mon Sep 17 00:00:00 2001
+From 687cda411651467ff72b04f334eb864c585aefce Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 09:55:39 +0000
 Subject: [PATCH] app: a bake begun by a new simulator says "restarted: the
@@ -44,11 +44,11 @@ never set :265-:269 :401.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
 ---
- app/FrameSources.cpp                |  28 ++-
+ app/FrameSources.cpp                |  28 +-
  app/FrameSources.h                  |  21 +-
  tests/shell/CMakeLists.txt          |   7 +-
- tests/shell/app/QualityBakeTest.cpp | 371 +++++++++++++++++++++++-----
- 4 files changed, 355 insertions(+), 72 deletions(-)
+ tests/shell/app/QualityBakeTest.cpp | 407 ++++++++++++++++++++++++----
+ 4 files changed, 392 insertions(+), 71 deletions(-)
 
 diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
 index d9303ee..c0a8f89 100644
@@ -170,7 +170,7 @@ index e78201b..bed7058 100644
    tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
    tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
 diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
-index 3b636ba..e3346d5 100644
+index 3b636ba..a822b9e 100644
 --- a/tests/shell/app/QualityBakeTest.cpp
 +++ b/tests/shell/app/QualityBakeTest.cpp
 @@ -1,10 +1,13 @@
@@ -219,7 +219,7 @@ index 3b636ba..e3346d5 100644
  
      struct Rig
      {
-@@ -105,19 +110,41 @@ namespace
+@@ -105,19 +110,43 @@ namespace
          int where = 0;
          for (const funkgui::A11yItem& it : host.accessibility())
          {
@@ -243,6 +243,7 @@ index 3b636ba..e3346d5 100644
 +        const fs::path copy = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / ("sim-changed-" + std::to_string(edition));
 +        std::error_code ec;
 +        fs::remove_all(copy, ec);
++        fs::create_directories(copy.parent_path(), ec);   // (out/shell/ is not there in a fresh tree: C, 30 Dec)
 +        fs::copy(fs::path(TEE_SOURCE_SIM_DIR), copy, fs::copy_options::recursive, ec);
 +        if (ec)
 +        {
@@ -259,13 +260,14 @@ index 3b636ba..e3346d5 100644
  
 -TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names its own field",
 -          "[app][bake][quality]")
-+// Each case its own Rig, the mild six opened and its launch bake over (some 15 s): cases of some 40 s or less, so a shard
-+// holds them (K, 24 Dec). The roadster's, which needs a bake that outlasts the QUALITY's compile, is nightly (below).
-+TEST_CASE("app: a QUALITY change bakes nothing and an edit at ECONOMY never names the simulator", "[app][bake][quality]")
++// Each case its own Rig, the mild six opened and its launch bake over (some 9 s). (i) and (ii) are cases of their own,
++// and the quiet watch two seconds, to keep each nearer the default run's time (K, 30 Dec: docs/plan/01-rules.md
++// section 3). The roadster's, which needs a bake that outlasts the QUALITY's compile, is nightly (below).
++TEST_CASE("app: a QUALITY change bakes nothing", "[app][bake][quality]")
  {
      Rig rig;
      REQUIRE(rig.frame() != nullptr);
-@@ -127,56 +154,288 @@ TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names it
+@@ -127,56 +156,324 @@ TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names it
      const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
      REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
      INFO(error);
@@ -334,24 +336,17 @@ index 3b636ba..e3346d5 100644
      };
 -    switchTo(1, 1100);
 -    switchTo(0, 1400);
-+    rig.until([] { return false; }, 5.0, watchQuiet);   // five seconds of frames on the new program
++    // two seconds of frames on the new program: a bake it asked for would say so on its first (its "Bakes in a
++    // moment"); two, not five, keep the case under the default run's time (K, 30 Dec: docs/plan/01-rules.md section 3)
++    rig.until([] { return false; }, 2.0, watchQuiet);
 +    INFO("the words after the QUALITY change: " << anyWords);
 +    CHECK(anyWords.empty());
 +    CHECK(b.hash() == hashBefore);
 +    CHECK(b.get("ecu.maps.knockLimitAuto") == autoBefore);
-+
-+    // (ii) an edit at ECONOMY: its bake (the full-rate program prepared first) never names the simulator
-+    sawSimulator = false;
-+    REQUIRE(b.set("spec.engine.compression", was + 0.5));
-+    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
-+    REQUIRE(rig.settled(600.0, edit));
-+    CHECK(sawEdit);
-+    CHECK_FALSE(sawSimulator);
-+
 +}
  
 -    // (3) after it, an edit's bake never names QUALITY
-+TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator changed in every phase", "[app][bake][quality]")
++TEST_CASE("app: an edit at ECONOMY never names the simulator", "[app][bake][quality]")
 +{
 +    Rig rig;
 +    REQUIRE(rig.frame() != nullptr);
@@ -376,9 +371,51 @@ index 3b636ba..e3346d5 100644
 +    REQUIRE(rig.settled(120.0, noSimulator));
 +    CHECK_FALSE(sawSimulator);
      const double was = b.get("spec.engine.compression");
--    REQUIRE(b.set("spec.engine.compression", was + 0.5));
++    (void) edit;
++    (void) was;
++
++    // at ECONOMY first (its tables current by their keys: nothing baked)
++    rig.engine.sim->requestQuality(1);
++    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    REQUIRE(rig.settled(120.0));
++
++    // (ii) an edit at ECONOMY: its bake (the full-rate program prepared first) never names the simulator
++    sawSimulator = false;
+     REQUIRE(b.set("spec.engine.compression", was + 0.5));
 -    bool sawEdit = false, sawQualityAfter = false;
 -    const auto after = [&](const std::string& w) {
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
++    REQUIRE(rig.settled(600.0, edit));
++    CHECK(sawEdit);
++    CHECK_FALSE(sawSimulator);
++}
++
++TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator changed in every phase", "[app][bake][quality]")
++{
++    Rig rig;
++    REQUIRE(rig.frame() != nullptr);
++    REQUIRE(rig.shown.bakeWords);
++    std::vector<std::string> warnings;
++    std::string error;
++    const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
++    REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
++    INFO(error);
++    Build& b = rig.shown.document->build();
++    rig.host->resize(1100, 760);
++    rig.host->tick(2);
++    // its bake at launch (the spark map alone: seconds): no simulator in its words
++    bool sawSimulator = false, sawEdit = false;
++    const auto noSimulator = [&](const std::string& w) { sawSimulator = sawSimulator || has(w, "simulator"); };
++    const auto edit = [&](const std::string& w) {
++        sawEdit = sawEdit || !w.empty();
++        noSimulator(w);
++        if (!w.empty())
++            noSimulator(rig.frame()->waitingOn());
++    };
++    REQUIRE(rig.settled(120.0, noSimulator));
++    CHECK_FALSE(sawSimulator);
++    const double was = b.get("spec.engine.compression");
 +    (void) edit;
 +    (void) was;
 +
