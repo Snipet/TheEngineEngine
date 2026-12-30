@@ -67,6 +67,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 | *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
 | `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both; **the window without the let-go kills the V12 let go at about 800 rpm** (section 65) |
+| `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
+| `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO; GO WITH** its overshoot told; **NO-GO** for the give (section 67) |
+| `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`47a2e195…`) | **GO** for both (section 68) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1538,3 +1541,111 @@ N3 found 2 of its 39 holds dead on the window's tree, both 100 rpm under. Mine w
 | the forty blocks, "none of 1000 random twenties" | withdrawn (section 64) |
 
 No bound in a case I have passed was set by me from such runs. N1's rows were the one whose bound I read closely, and they are being restated.
+
+## 66. `h2-idle-let-go-held.patch` (`5f09fd12…`) over the twenty-two: GO, a short read ahead of the rest
+
+*30 December, read to 15:54 UTC. `sim` 42261eba over P's twenty with H2's cases and let-go. The tier and my breaks: not run by me.*
+
+- **READ:** held is the dyno's own mode on a running engine; any tick that is not held gives what waited, once (the larger of the valve and it), and empties it; a stand in the same tick empties the valve after it.
+- **My 22 rows at 800 rpm (section 65): 0 dead.** Least speed 349 to 516, under 500 rpm for 0.29 s at the most, back in 2.3 to 2.8 s after a rise to some 1150.
+- **A held point is the law's to the bit:** crank speed, valve, torque, plenum pressure and both ECUs' integrals, hashed each block over 6 s on the V12, at 0, 5, 60, 100 and 250 under the idle, pedal 0 or 0.15: eight holds of eight equal
+  to the twenty's; the let-go as filed first differs at each.
+- **At 60 under** it dips to 579 to 591 (three seeds), the first let-go to 424 to 526, the twenty to 236 to 265. Let go into driving or onto the rollers: 802 at the least.
+- **LOW, READ:** what waited stays through a sweep and is given wherever the dyno lets go; never over 0.2.
+
+## 67. N4's four boost patches, together and one by one
+
+*30 December, 14:26 to 15:55 UTC. `n4-surge-margin` 2991773a, `n4-diesel-peak` 0743e562, `n4-housing-give` 8103647a, `n4-vanes-loop` 25e5dd34, over `e4faaab`: all plain, in that order; `sim` e10086a7 with all four, `content` 0f61d5ce, `tests` e8dd4fa4.*
+
+| Patch | Verdict (none lands before the owner's table) |
+|---|---|
+| `n4-surge-margin` | **GO** |
+| `n4-diesel-peak` | **GO**, with the first; alone it does little (section 63) |
+| `n4-vanes-loop` | **GO WITH** its price told to the owner: more overshoot on the floored 2.0 |
+| `n4-housing-give` | **NO-GO as it stands**, though its arithmetic is right: it takes 5 to 7 % from petrol engines at their spool |
+
+- **The four together:** no warning, lint ok, **1087 of 1089** (red: `host.sim.bakes`, `ui.build`, the keys). Nightlies: diesel 8 cases (the truck's brakes among them), boost, back-flow, the boost calibration's: all pass. The first two with the loop and without the housing's give (`sim` e65248c7): their tier is queued, not yet run.
+- **READ, the first's premise:** the fit's own table bears it out: the map's knee over the published surge flow averages 0.92 to 0.95 at ratios under 2.3 and 1.02 above.
+
+**The gain, four seeds each, full pedal, 40 s, least to most N m; share of time flagged:**
+
+| | shipped | the four |
+|---|---|---|
+| 2.0 at 1500 | 201 to 206; 0.49 | 221 to 226; 0.36 |
+| 1600 | 217 to 223; 0.42 | 234 to 250; 0.35 |
+| **1800** | 240 to 247; 0.43 | **315 to 320; 0** |
+| 2000 | 310 to 312; 0.17 | 320; 0 |
+| 4000 | 300 to 307; 0 | 300 to 306; 0 |
+| pickup at 1000 | 640 to 657; 0.53 | 664 to 676; 0.53 |
+| **pickup at 1300** | 828 to 848; 0.49 | 862 to 881; **0.47: still surges** |
+| pickup at 1700 | 989 to 1003; 0 | 989 to 1004; 0 |
+| tractor at 900 | 2379 to 2411; 0.18 | 2380 to 2419; 0.07 |
+| tractor at 1300 | 2760 to 2810; 0 | 2774 to 2820; 0 |
+
+In sixth gear from 1300 rpm, full pedal, three starts: through 1800 at 246 to 254 N m, surging, then at 302 to 315 without, 1.5 s sooner. In fourth: 234 to 239, then 257.
+
+**Which patch does what** (one seed; the 2.0 with its peak stated unless said):
+
+| at 1800, 60 s, N m; flagged | |
+|---|---|
+| shipped; the housing's give alone; the loop alone | 245, 0.42; 245, 0.42; 246, 0.43 |
+| the margin (with the peak) | 300, 0.19, bursts |
+| the margin and the housing's give | 300, 0.19 |
+| **the margin and the loop** | **320, none** |
+
+**So the margin and the loop carry the gain, each needed; the housing's give adds nothing to it.**
+
+- **The overshoot is the loop's.** Floored at a held 2200 rpm the 2.0 peaks, over a target of 140 kPa, at 148 with the margin alone, **163 with the loop**; at 3000, 158 to 159 shipped, 168 to 170 with the four. It then settles within 2 s; the shipped one rings on, 131 to 148.
+- **The petrols' loss is the housing's give's, alone** (the other three touch no petrol build). One seed, held until flat:
+
+| full pedal, N m / kPa | shipped | with the give |
+|---|---|---|
+| boxer at 3000, 300 s, from below; 200 s, from above | 300 / 55; 300 / 55 | **285 / 48; 283 / 47** |
+| three-cylinder at 2500 | 147 / 58; 147 / 58 | **137 / 45; 137 / 45** |
+| V6 pickup at 2200, 200 s, still climbing | 626 / 100 | 587 / 85 |
+| kei at 3000 | 75 / 31 | 73 / 28 |
+| inline five at 3000 | on target after 80 s | after 100 s |
+| turbo four at 2200, flat-plane 3.9 at 3000, six at 2000 (each on its target) | | the same |
+
+  N4 read 400 for 327 on the boxer and 171 for 147 on the three, over shorter or other holds; the sign and the size agree. **Its arithmetic is right:** a sample's length should not show in a pressure. **But the shipped turbines were matched with
+  that fault in them, and at a spool knee a hundredth in the pressure before the turbine is a tenth in the boost.** It wants the petrol builds' match read again with it, or the owner's yes to the loss.
+- **The engine runs at 96 kHz inside whatever the host's rate** (READ, `engine.fm:231`), so all of these are 96 kHz figures; N4's "engines at 48 kHz" are too. The prediction service's copy runs at 48 (READ): the fault is twice as large there, so the predicted curve and
+  the engine part at a spool point. Worth one reading by whoever holds the predictor.
+
+**Is 40 s settled (the lead's question)?** Yes for the diesels at 1800, 2000 and 4000 (flat from 40 to 60 s, to 200 s where I looked) and for any engine on its target. The pickup at 1300 still gains 2 % from 60 to 200 s. **No for a petrol short of its target:** the boxer and the
+three want 220 to 260 s, the V6 pickup over 200. My "within 0.2 %" set (turbo four 2500, hot vee 4000, rotary 4500, kei 4000) was all on target, so it could not have shown the give's loss.
+
+**Seen on the way, shipped, full pedal, flagged: the straight six at 2000 rpm 0.75, the flat-plane 3.9 at 3000 0.49.** With the hot vee that is three petrol builds in surge at full load.
+
+| My break | What fails |
+|---|---|
+| The margin 1.05, not 1.10 | `MapTest:93`; `GovernorTest:285` |
+| **The efficiency read at 0.7 of the knee, not 1.1** | **NO TEST FAILS** |
+| `gone` left out | `RestTest:102`, `:103`; `SafetyTest:226`, `:227` |
+| **The forecast left out (`pn - ps`)** | **NO TEST FAILS** |
+| The gate still from `p` | `SafetyTest:226`, `:227` |
+| **A twin scroll's sum still from `p`** | **NO TEST FAILS** (the case has one scroll) |
+| The loop's gain doubled; halved | `GateTest:322`, `:323`, `GovernorTest:285`, `TurboTest:89`, `:109`, `:190`; `GateTest:322` |
+| Its delay without the volumes' filling | `GateTest:322`, `:323`; `GovernorTest:283` |
+| **Its integral doubled** | **NO TEST FAILS** |
+| **Its torque peak taken as the rated speed** | **NO TEST FAILS** |
+
+- **MEDIUM: nothing holds the overshoot.** No case reads the peak after a floored pedal on a vaned diesel at 2200 or 3000 as shipped; it could grow unseen. Wanted with the loop, with a bound the owner accepts.
+- **LOW: the five breaks that pass.**
+- **`GovernorTest:285` stands near its bound:** 9.6 N m of swing allowed at 3000 rpm, and a small change of wheel turned it (10.1). It is one draw on one seed.
+- **Not run:** the build generator's idle check on the stated peak, P's tables, a listen, 5th gear, a hill, another air.
+
+## 68. N1's ramp law refiled at 0.30 (`40d9d7c8…`) and its rows (`47a2e195…`): GO for both
+
+**The rows' file was withdrawn by N1 at 15:20 (the lead, 16:02) and comes again as five seeds by four moments: my GO for it is for a file that will not land. The law's stands.**
+
+*30 December, to 16:01 UTC. Over the branch at f48b5c70 with the click case and the window's twelve: plain; `sim` 0a16b4c6, N1's figure.*
+
+- **READ, the law:** against 19da62b5 the one constant (`kPipesRate` 0.43 to 0.30), its comment, and the arrival case's rate. My GO of sections 57 and 61 carries over.
+- **The rows as filed, run by me:** the day's `[radiate]` cases pass. Nightly, third worst for its bound: row 1 1.232 for 1.653; 5 1.289 for 1.611; 6 1.363 for 1.615; 7 1.237 for 1.656; 8 1.428 for 1.787; 10 1.160 for 1.707. Every worst is under its line by 0.8 or more. Rows 2, 3, 4, 9, 11, 12 and 13 of the law: not run by me.
+- **My break, four times the pace on both exhausts: caught on all seven rows tried** (2, 7, 9, 10, 11, 12, 13). I had feared row 7 would let it by, for its bound rose to 1.656: it reads 1.971. Row 9 is the thinnest, 1.678 for 1.669, and there the
+  second line catches it well (3.118 for 2.340): the two lines earn their keep. Rows 1, 3, 4, 5, 6 and 8 with the break: not run on this file.
+- **My earlier break that nothing held, the pipes shrinking at the least whatever the change: now caught** (`RadiateTest:527`, twice).
+- **LOW, for the lead: the rows are twenty moments of ONE seed,** not five seeds by four as ruled at 14:14. N1 read rows 5 and 6 over five seeds beside the file: the law's third worst never above 1.42, and by the same seed's tip under its bound at each. With room of 0.25 to 0.55 on
+  the rows I ran, against a scatter of about 0.1 from seed to seed, I would not hold the file for it.
+- **Not run:** the whole tier (N1's: 1058 of 1059), X's judge, a listen.

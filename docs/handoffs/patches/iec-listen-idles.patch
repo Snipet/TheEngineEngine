@@ -1,0 +1,62 @@
+From bf9a5fbaebc151cf3156c2dc5a3c22002aba4a85 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 15:55:39 +0000
+Subject: [PATCH] tests/ui/build: the one listener does not play the engine
+ alone where no hand plays
+
+A case names three moments of the cycle at the least, and a hand played `once`
+is played at the first. Where every hand is, the engine alone was still played
+at the other moments, against nothing: the held page's case by day played five
+times and needed three. It is said in the log now and not played: 9.3 s here
+for 15.4.
+
+What a drag is heard against is unchanged: the engine alone at that drag's own
+moment, each playing from a reset. The other listening cases play a hand at
+every moment they name; they print what they printed, line for line, and so
+does the drag that is left. Over a whole cycle (TEE_LISTEN_EVERY) every hand
+plays at every moment, as before.
+
+Each case still fails with nothing sent, and with one sample of 0.01 added at
+each write in one ear, on every drag; and a drag held to another moment's
+engine alone fails, each one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/build/Listen.h | 15 ++++++++++++---
+ 1 file changed, 12 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/build/Listen.h b/tests/ui/build/Listen.h
+index 6c1df80..769eeca 100644
+--- a/tests/ui/build/Listen.h
++++ b/tests/ui/build/Listen.h
+@@ -361,14 +361,23 @@ namespace tee::test::listen
+         std::size_t soonest = 48000;
+         for (const Turn& turn : turns)
+         {
++            const bool again = turn.file == before;
++            before = turn.file;
++            const auto playsHere = [&](const Hand& h) { return !(again && h.once && apart < 80); };
++            // The engine alone is what the hands of this moment are heard against, and nothing else: each playing begins from a reset. So
++            // where no hand plays it is not played either, and the moment is said, for it is named and not listened to (over a whole
++            // cycle every hand plays at every moment).
++            if (std::none_of(hands.begin(), hands.end(), playsHere))
++            {
++                std::printf("  %s, %d samples on: no hand plays here, and so the engine alone does not\n", turn.file, turn.later);
++                continue;
++            }
+             const Heard alone = play(rig, *player, stage, turn, nullptr);
+             const double idleAlone = alone.peak(), tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
+             CHECK_MSG(idleAlone > 0.005, std::string(turn.file) + " is not heard");
+-            const bool again = turn.file == before;
+-            before = turn.file;
+             for (const Hand& hand : hands)
+             {
+-                if (again && hand.once && apart < 80)
++                if (!playsHere(hand))
+                     continue;
+                 const Heard h = play(rig, *player, stage, turn, &hand);
+                 const std::string what = std::string(turn.file) + ", " + std::to_string(turn.later) + " samples on, " + hand.name;
+-- 
+2.43.0
+

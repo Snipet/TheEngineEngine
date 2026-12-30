@@ -16,7 +16,9 @@
   - It is held one-sided in the 21st (floors 0.82 and 0.891), to be tightened when its cure lands.
   - Two cures, not yet told apart:
     - **(A)** form 3 (`g-rebuild-ahead`): the new system runs ahead before it is heard.
-    - **(B)** smaller and nearer: an added part starts at its neighbours' state (the gas and walls where it joins),
+    - **(B), STRUCK (15:35Z, the lead 15:33Z), unless a measure brings it back:** HEAT finds an added part's gas already
+      follows its neighbour's and its walls within 0.5 K, so there is no cold start to cure. The original text, kept:
+      smaller and nearer: an added part starts at its neighbours' state (the gas and walls where it joins),
       not at the last rest's temperature. A part a rebuild adds starts at the last rest's (HEAT's reading of the
       code), and an X typed in is one. Then the tenth is the cold gas in the new part, and the cure is one line of
       initial condition.
@@ -33,7 +35,22 @@
     1.5 % short where the sound is 9 %, so it cannot be the whole. The measure: start from the built run's whole
     engine state with only the exhaust's waves cleared, against the typed run. If that reads 1.00, it is the engine's
     and form 3 will not cure it.
-  - The case's comment (the 21st) says the cause is open, on this card.
+  - HEAT on G's harness (15:27Z): the hot vee 1 -> 2 dip reproduced on both trees, 36 seeds (0.913, 0.911; paired
+    -0.002, se 0.007): not the walls. The hold decides how deep: 0.91 at G's hold, 0.99 on HEAT's dyno with the pedal
+    shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
+    are at work.
+  - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
+- **CARD (the lead, 15:33Z; written 15:35Z): a fade's rise twenty times too long passes every case.** My break b6 set the
+  fade's rise (`exhaust.fm` `fadeUp`) twenty-fold longer, 0.3 s for some 6 ms (`fade()` runs twice a sample, so the
+  constants' 12 ms and 0.6 s are 6 ms and 0.3 s), and the 45 switches stayed green: the window opens at
+  0.5 s, when such a rise is mostly over. A search of `tests/` for `fadeG` and `fadeUp` finds one case,
+  `EngineTest.cpp` "lengths and bores dragged glide, kinds rebuild", and it holds only that a kind's change brings the
+  fade down (its least under 0.5), not how fast it comes back. So nothing holds the rise.
+  - What a person would hear of it: every rebuild (a kind typed, a muffler, a resonator, a crossover) coming back
+    over half a second, a swell, where today it is back within some 6 ms. The sharpest step's bound would not see it; the
+    rms half a second on would barely see it.
+  - The case it wants: the level 0.1 s after a change, held to the build's, or `exh.fadeG` read to be 1 by 0.05 s
+    after the change. To write after the window.
   - The case's comment names the card once the right cure is known.
   - Who owns (B)'s line: me in the rebuild (`slots.fm`, the build), or HEAT in the states (`heat2.fm`). To say between
     us. Not before the window.

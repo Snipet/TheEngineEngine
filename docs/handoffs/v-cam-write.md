@@ -1,6 +1,45 @@
 # A cam written across its range in one step (V, 24 Dec 2026)
 
-## FILED AGAIN, 30 Dec: `patches/v-cam-write.patch`: three ways a cam kills an idle, not one
+## FILED, 30 Dec, the third time: `patches/v-cam-write.patch`: 22 degrees a second, chosen on seeds
+
+sha256 `0ce58c5bb14a4d83b5a107442a01989a29772c91c1f0ff5b1e252b80abfcb61d`, one commit (c38d20d3) over the tables' window's twenty on the round's head (`sim` e09e5bbe, `content` f5b5c6ac, `tests` 7b308591, as P's), by plain `git am`. **It replaces 0e3980a3 and 4033bf31.** The rule is the second filing's, below; only its number
+moved, from 25 to 22, with the comment and the two test files that hold it.
+
+**Why again.** HEAT's rule (`heat-seeds.md`): my moments all shared one stream of the engine's noise, so my counts said *that* a throw can kill, not how often. Every throw that decided the number was run again on seeds (`noise.rs`, 1 + 1000003 k):
+
+| Dead, of 8 seeds, on the thirteen | no limit | 35 | 25 | **22** | 18 |
+|---|---:|---:|---:|---:|---:|
+| `archetypes/four-cam-v8-50`, exhaust centre to 60; intake centre to 60 | 8; 8 | 8; 8 | 0; 0 | **0; 0** | 0; 0 |
+| `pushrod-v6-38`, exhaust centre to 60 | 8 | 8 | 0 | **0** | 0 |
+| `straight-six-twin-turbo-30`, the same | 8 | 8 | 0 | **0** | 0 |
+| `twin-turbo-hot-vee-v8-40`, intake duration to 360 | 8 | 8 | 0 | **0** | 0 |
+| `two-stage-cam-20`, the wild cam | 8 | 6 | 2 | **0** | 0 |
+| `turbo-four-20-gdi` and `first`, intake centre to 60 | 8 | 4 | 6 | **0** | 3 |
+| `v6-35-na`, exhaust centre to 60 | 8 | 1 | 0 | **6** | 0 |
+| `v6-35-na`, intake centre to 60 | 8 | 0 | 8 | **8** | 8 |
+| `four-cam-v8-50`, both lobes later (VER's) | 8 | 0 | 0 | **0** | 0 |
+| `flat-plane-v8-45` and `v12-65`, the intake closing later | 8 | 0 | 0 | **0** | 0 |
+| `engines/v10-90`, `v16-45`, `w12`, `w16`, the control (H2's row) | 8 | 0 | 0 | **0** | 0 |
+
+- **`two-stage-cam-20` decides it.** With more seeds, over S1's cam at rest: **22 dead of 60 at 25, 0 of 60 at 22,** and 0 of 12 each at 20, 18, 15 and 12. So 25 was not the fastest rate that spares it; 22 is, of those tried.
+- **Two things I had said and take back:** that 25 saves `turbo-four-20-gdi` and `first` (chance: 6 of 8 die there), and that 18 saves nothing more.
+- **The rows that jump about are builds with a cam map** (the turbo four, `first`, `v6-35-na`): the map strikes, or not, as the engine happens to stand. Over S1's cam at rest (b406207f, which S1 has since withdrawn to refile) every one of them is 0 of 12, at 25, 22 and 18. **To be run again on the refile.**
+- **What a rate cannot save,** 12 seeds each, over the cam at rest: `cams/early-intake-closing` 12 dead at 25, 22, 20, 15 and 12 (1 at 18: a window in its hunt); `cams/hot-street` 1 to 3 dead on each of its three throws at any rate; `v6-35-na`'s intake duration to 360, 12 at every rate.
+
+**On the window's own tree at 22:** the 590 throws of 24 Dec: 38 dead (255 without a limit, on the thirteen). They are the hunting cams, cams the build does not start on, the builds with a cam map, and one of two of `cams/two-stage`'s exhaust centre (not traced).
+
+**The price at 22:** the largest one-lobe throws take 2.9 s (a duration to 360), 2.3 s (a centre by 50 degrees) and 2.1 s (the exhaust's duration down to 140); 10 degrees of centre 0.45 s.
+
+**The checks, on the file as filed, over the twenty:**
+
+- **The whole default tier: passed 1097, failed 2, skipped 0 of 1099.** `host.sim.bakes`, and `ui.build` (its `bake.cells` and `bake.checked`: "waiting to bake" for "baked"). **Both of `ui.build`'s are red on the twenty without this patch as well,** tried: the tree has no bake yet. Both want the window's bake of the keys. No compiler warning; lint clean.
+- **The nightly: passed,** 126 throws, none dead, the least 444 rpm. **`[.simhash]`:** 166 of 166 whole builds equal to the twenty's.
+- The 13 breaks were run at 25; only the number has moved since.
+- **Not done:** as below, and over G's twenty-first (tests only, not filed yet).
+
+---
+
+## The second filing, 30 Dec (0e3980a3, replaced): three ways a cam kills an idle, not one
 
 sha256 `0e3980a3cc44d204eb70307f2c4594ba0a44a5ae27d2c6921c75df5b0c133c85`, one commit (c5da9fb0) over the tables' window's thirteen, by plain `git am`. **It replaces 4033bf31,** after VER's reading: both lobes 38 degrees later, with hardly any overlap added, killed
 `archetypes/four-cam-v8-50` through my limit. VER is right: overlap was not the whole quantity.

@@ -1907,3 +1907,64 @@ SEEDINGS (mine at block 5, too close; then HEAT's recipe), not the base drifting
 An open gap: HEAT reads 0.97 to 0.99 at every hold it tried, where I read 0.92. The
 harnesses differ (mine cranks 1 s on Start, then holds 1500 from the key's end, pedal
 closed). Sent to HEAT to run on mine.
+
+HEAT on my harness (15:24 to 15:27Z, measured by HEAT, cited as HEAT's): the hot vee 1 -> 2
+held at 1500 from k 100, seeds by the recipe, the same seeds on both trees. 36 fresh seeds:
+base 0.913 (0.025), walls 0.911 (0.036), paired -0.002 (se 0.007); eleven of my seeds:
+0.906 and 0.899, -0.007 (0.012); settled 0.999 and 1.003. The dip is real and reproduced
+on both trees; the walls are not in it. HEAT's harness gap was the hold: on the dyno with
+the pedal shut, 0.99, and 0.977 at 0.4 and at full pedal; held by its own pedal (mine),
+0.91. HEAT's lead (card (C)): most of it goes where the pedal and the idle's controls are
+at work, the engine finding its way to the new exhaust. Not shown.
+
+Read (15:33Z), the final case (86acdf4c's code, 45 switches, 4 seeds) on the walls tree, 928 s
+alone on a quieter machine:
+- ok: GREEN. Flags 0, settled 0, half a second on 0. The into-X rows: the hot vee 1 -> 2
+  0.896 and 0 -> 2 0.884 (floor 0.82); the four-cam 0 -> 2 and 1 -> 2 0.908 (floor
+  0.891). HELD.
+- b6 (the fade's rise 0.6 s): NOT RED. The into-X rows 0.893, 0.881, 0.915, 0.916. My
+  prediction (under the floors by 0.03) MISSED. My design was wrong: a 0.6 s rise from the
+  write is mostly over by the window (0.5 to 1 s), so it costs about 2 % rms at the most.
+- b7 (the rebuilt system built at warm 0): NOT RED, and the same to three places as ok.
+  The build's warm does not reach the kept heat. My prediction MISSED.
+So neither break shows the floor can be crossed. Told to the lead before filing.
+Prediction (before b8, the fade's rise 1.5 s, so the gain is a third at 0.5 s and two
+thirds at 1 s): every row's rms half a second on about 0.5 of the built; the into-X rows
+under their floors by more than 0.3.
+
+## 15:34Z: the lead's 15:33Z: the closer break (b9) is the one filed
+
+b9: the rebuilt system's output held at 0.85 for the first second after the change (the
+fade's gain capped at 0.85 for 48000 samples after apply()), on the walls tree's sim/.
+Prediction (the lead's figures): RED ON EVERY ROW half a second on. The hot vee's into-X
+rows near 0.75 (floor 0.82), the four-cam's near 0.77 (floor 0.891), the others near 0.85
+(bound 0.90). If a row is not red, the fade's gain is not on that row's heard path, said.
+
+Read (15:35Z), the first break run (the 21st's first form, 2143a821, old seeding: valid for
+its flags, not for its sound bounds). It was STOPPED at the two-hour limit.
+- b2 (the three-pass's chambers not packed by their law), caught as predicted:
+  - p2 red: 2 of 252 flags;
+  - the load case red: 2 loads not as alone, 4 breaking the rule;
+  - the switches red: flags not the build's in 2 rows;
+  - the walk red: 76 of 300 steps with a held flag not the build's.
+  - Its rule case was not finished.
+- b3 [part-2] green (as predicted: its flags are not the main pipe's); b3's others, b4, b5
+  and b1 were not run.
+The rest are run again on the final binary (86acdf4c's code), each break on the cases
+predicted to catch it, and b1 on all five.
+
+Read (15:49Z), b8 (the fade's rise 1.5 s) on the final case, walls tree, 947 s: RED ON ALL 45
+half a second on (flags 0, settled 0). Every row's rms 0.488 to 0.714 of the built; the
+into-X rows: hot vee 0.502 and 0.490 (floor 0.82), four-cam 0.505 and 0.505 (floor
+0.891). HELD (about 0.5; the into-X rows under their floors by more than 0.3). It shows a
+dip under the floor is read at all; it is a gross break of the whole rebuild.
+
+Read (15:52Z), b9 on the final case: NOT RED on any row (the into-X rows 0.898, 0.886, 0.916,
+0.917). My prediction MISSED, and the fault was my break's. A probe of exh.fadeG and its
+counter, block by block: fade() runs TWICE A SAMPLE (the counter falls 960 a 480-sample
+block). So my 48000 lasted half a second and ended at block 450, where the window opens.
+The same factor halves my readings of the fade's times: the rise is some 6 ms as shipped,
+not 12; b6's 0.6 s was some 0.3 s; b8's 1.5 s some 0.75 s.
+b9 is set again to 96000 calls, one second (the probe: fadeG 0.85 through block 499).
+Prediction unchanged: red on every row half a second on, the into-X rows near 0.75 and 0.77,
+the others near 0.85.

@@ -748,7 +748,7 @@ control's and the drive's the same: the A against B pair it should be): green on
 1.41 (the default 1.47), the bound 2.4; the control's own spread at most 1.17 to 1.27. Its margin (some 1.0) is many
 times the seeds' spread (some 0.2): it stands as filed.
 
-### 14.5 REFILED at 0.30 (30 Dec 15:5xZ; the lead's rulings of 11:48, 12:00 and 13:08)
+### 14.5 REFILED at 0.30 (30 Dec 15:1xZ; the lead's rulings of 11:48, 12:00 and 13:08). Its rows patch (47a2e195) REPLACED by §14.6
 
 **The price, first:** the newer exhaust's pipes follow a +30 % bore in 0.87 s (0.61 s at the old 0.43; today's tip
 2 s), a +12 % in 0.35 s, every change under some 7.5 % of the pipes at the least, 0.25 s; the cap, 2 s, from a 60 %
@@ -786,6 +786,53 @@ runs of §14.3d and §14.3e on the same moments and seed.
 
 **For the reviewers:** VER-F and VER-G the constant's hunk (`engine.fm`: `kPipesRate` and its comment; the arrival case's
 `rate`); the rest of the law stands on their GO. S1's large size measured again on it; P's keys-only check again.
+
+### 14.6 The rows REFILED as five seeds by four moments (30 Dec 15:5xZ; the lead's ruling of 14:07, VER-F's §64): `n1-pipes-ramp-law-rows.patch` 9303d706
+
+§14.5's rows patch (47a2e195) was in the superseded form, twenty moments on one seed: VER-F found twenty moments of one
+run worth some two draws, a whole run sitting high or low with its seed. It is replaced. The law (40d9d7c8, `kPipesRate`
+0.30) stands as filed.
+
+**The form.** Each row's twenty renders are five seeds (`noise.rs` = 1 + 1000003 k, k = 1 to 5, written after the reset
+and before the first block, the same seeds in the tip's column and the law's) by four moments (blocks 375 + 16 i, i = 0
+to 3). The third worst of the twenty within 1.5 times the tip's own third worst; the worst within twice the tip's own
+worst. **Scatter**, as I state it here: the spread over the five seeds of each seed's worst of its four moments (a run's
+seed-to-seed swing, which VER-F found is where the chance lies). **Room**: the bound less the law's third worst. The cost:
+the same twenty renders a row as before.
+
+The tip's column read first (window's base, `sim` `a892f255`); then the law (`sim` `0a16b4c6`); then the law at four
+times its pace (both rates x4, both leasts and the cap /4: every length a quarter). The whole table:
+`docs/handoffs/data/n1-ramp-rows-seeded.txt`.
+
+| Row | Tip: third / worst | Bound / line | Law: third / worst | Scatter | Room | Room over scatter | x4 pace: third worst |
+|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.108 / 1.124 | 1.662 / 2.248 | 1.213 / 1.273 | 0.177 | 0.449 | yes | 3.434 red |
+| 2 dragged | 1.009 / 1.039 | 1.513 / 2.078 | 1.253 / 1.291 | 0.195 | 0.260 | yes | 2.693 red |
+| 3 wheel | 1.066 / 1.099 | 1.599 / 2.198 | 1.213 / 1.262 | 0.189 | 0.386 | yes | 2.990 red |
+| 4 newer +30 % typed | 1.137 / 1.243 | 1.706 / 2.486 | 1.284 / 1.339 | 0.104 | 0.421 | yes | 3.855 red |
+| 5 dragged | 1.034 / 1.158 | 1.551 / 2.316 | 1.217 / 1.354 | 0.209 | 0.334 | yes | 3.840 red |
+| **6 wheel** | 0.993 / 1.009 | 1.490 / 2.018 | 1.283 / 1.366 | 0.222 | **0.207** | **NO, by 0.015** | 3.326 red |
+| 7 older +6 % typed | 1.043 / 1.084 | 1.564 / 2.168 | 1.048 / 1.161 | 0.308 | 0.516 | yes | **1.513: not red by the third worst; red by the worst, 2.705 for its line 2.168** |
+| 8 older +12 % typed | 1.151 / 1.207 | 1.727 / 2.414 | 1.202 / 1.297 | 0.196 | 0.525 | yes | 2.287 red |
+| 9 dragged | 1.130 / 1.176 | 1.695 / 2.352 | 1.167 / 1.199 | 0.206 | 0.528 | yes | **1.700 red, by 0.005** |
+| 10 wheel | 1.214 / 1.391 | 1.821 / 2.782 | 1.169 / 1.193 | 0.219 | 0.652 | yes | 2.504 red |
+| 11 older +30 % typed | 1.491 / 1.521 | 2.237 / 3.042 | 1.491 / 1.521 | 0.135 | 0.746 | yes | 2.935 red |
+| 12 dragged | 1.273 / 1.298 | 1.909 / 2.596 | 1.294 / 1.362 | 0.146 | 0.615 | yes | 2.505 red |
+| 13 wheel | 1.296 / 1.378 | 1.944 / 2.756 | 1.312 / 1.400 | 0.168 | 0.632 | yes | 2.518 red |
+
+**Said plainly, as the lead asked:**
+- **Row 6 (the newer +30 % by the wheel) has less room than scatter:** 0.207 for 0.222. It is green, but a row the next
+  tree or seed set can turn red. (Row 11 reads the same on the law as on the tip: its change asks more than 2 s, so the
+  cap governs both.)
+- **The break, four times the pace, over five seeds:** every row goes red, but **row 7 only by its second line** (its
+  third worst 1.513 under the bound 1.564; its worst 2.705 over its line 2.168), and **row 9 by 0.005** on the third
+  worst. On one stream VER-F found rows 7 and 10 the thinnest; over seeds it is rows 7 and 9.
+
+**The checks on the refiled pair** (the tip, cf07fbec, the twelve, the law 40d9d7c8, these rows 9303d706; `sim`
+`0a16b4c6`, clean): the 13 rows 13/13 on the committed tree, the figures above to the digit; part-2 12/12; G's case
+1.94; `~[nightly]` declared 47/47. The tier, census, the second order, `[guard]` and the fuzz of §14.5 were on the same
+`sim` and a tests tree that differs only in the nightly rows and the drive's seed parameter (0 by default: every other
+caller as it was).
 
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
