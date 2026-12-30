@@ -2092,3 +2092,6 @@ tests 07a1898a). The day's tier: 1098 passed, 2 failed, 0 skipped of 1100; the t
 keys (host.sim.bakes; ui.build's BakeTablesTests.cpp:90 and :156, "waiting to bake"), as
 every sim/ patch before its bake. [part-2] 57028 assertions in 14 cases green; the walk 0 of
 300 green; the 45 switches green (flags 0, settled 0, early 0), 1102 s. HELD.
+
+Read (18:08Z), b1 (the three-pass's tubes not unpacked) on the 45 switches: green (flags 0,
+settled 0, early 0). HELD: b1 is no break. Every break of the pack's is read.

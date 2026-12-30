@@ -72,7 +72,7 @@ My first b9 lasted half a second, not one: `fade()` runs twice a sample. That wa
 | b3, the main pipe's reset out | the load case (5 loads, 53 breaking the rule), the walk (36 of 300) |
 | b4, the post pipe's reset out | the switches (flags in 2 rows). The walk is green: a miss of my prediction |
 | b5, the link's unpack out | the switches (flags 3, settled 2, early 2), the walk (4 of 300) |
-| b1, the tubes not unpacked | none, as predicted: no kind packs those slots. `[part-2]`, load, rule and walk green; the switch case's run is going |
+| b1, the tubes not unpacked | none, as predicted: no kind packs those slots. `[part-2]`, load, rule, walk and the 45 switches all green (read 18:08Z) |
 
 ## Measured on the walls tree (663d0269 with it), the final form
 
