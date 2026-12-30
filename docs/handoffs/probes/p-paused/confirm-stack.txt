@@ -37,3 +37,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (30 Dec 10:18) HEAT heat.md s11: oil at power likely ~50 K over coolant (a V8, 4000 rpm WOT), so the warm hold would be ~418 K, not 378. A card AFTER this window: its own values bake when it comes.
 (30 Dec 10:46) v-cam-write 4033bf31: keys only (cam stage turbo four + hot vee, knock turbo four; same curves, no measurable time). Walls: VER GO, waiting G's read. Three-pass: check the words-only refile, not 04ece1fc.
 (30 Dec 10:58) g-three-pass-packed a78c81e4: keys only over the pack (knock hot vee + turbo four, cam turbo four); no archetype has a three-pass. It edits docs/manual/help.tsv and parameters.md (G's lines: keep them).
+(30 Dec 10:51) g-three-pass-packed refiled 6676e6ae: sim code equal to a78c81e4 (stripped diff, 6 code lines); only the help string differs -> keys only. The bake takes 6676e6ae over the pack e5238d99.
