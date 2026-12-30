@@ -65,6 +65,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n1-pipes-ramp.patch` (`e69dbddb…`) | not to land: 0.25 s for every change ticks on a warm engine (section 57) |
 | `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
 | *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
+| *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1362,3 +1363,53 @@ real too, from friction in the vane's actuator, but it cannot be cited here: the
 
 **Not run:** other builds than these five; other air; a build of 60 or 96 kHz; a nudge other than the shaft's speed. **Mine that went wrong:** a first nudge, of
 the intercooler's core, changed nothing (eight identical runs, counted as one); a first pull stalled the engine and its figures are thrown away.
+
+### Added at the lead's word (11:00 and 11:02 UTC): three petrol points, and the shaft in double
+
+Full pedal, eight nudges from below, three from above, then one of each held 300 s where the two differ.
+
+| Point | From below | From above | What it is |
+|---|---|---|---|
+| **turbo four, 1786** | 203 at 5 s, 243 at 10 s, 264 at 60 s; **jumps to 381 (221 kPa) after 200 to 220 s and stays** | 308 at 5 s, 260 at 15 s, 280 at 60 s; to 381 after 140 to 160 s | **One end state, reached in minutes.** Eight nudges agree within 1 %. No surge |
+| **hot vee, 2571** | 460 to 467 at 5 s, 664 at 10 s, 652 at 40 s | 641 to 649 | One state, **deep surge**, from both. No memory; every reading is taken inside the surge |
+| **flat-plane 3.9, 2310** | **425 (131 kPa), no surge, at 300 s** | **442 (135 kPa), surging, at 300 s** | **Two true branches, 4 % apart, by the approach**: a hysteresis. Nudges change nothing |
+
+- **P's +55 % on the turbo four is this creep:** 243 at 10 s and 381 at the end are 57 % apart. A run read before the jump writes the wrong cell whichever way it came. It is not chance: it needs a hold until the boost is
+  still, or a start near the end state. Something slow carries it (heat in the exhaust, JUDGEMENT; not traced).
+- **The hot vee's knock retard** is read in a flutter with the flow reversed two fifths of the time. More seconds would steady the reading; they would not make it the engine's.
+- **The rotor's speed in double (a scratch tree, `boost/shaft.fm`):** the diesel at 1800, eight nudges: the same bursts, the same end (240 to 243, flag 0.42) at the same 15 to 25 s. The three petrol points: the same figures within 1 %.
+  **So single precision holds nothing here.** The spool filter of `boost/boost.fm:171` I did not change: it is model 0's, and these five are on the Machine model.
+- **Approach or chance, for each:** the diesel's 1800, chance in time and one end; the hot vee, neither; the turbo four, time; the flat-plane, the approach.
+
+## 64. The ramp law's thirteen rows: which statistic to hold them to
+
+*30 December, the lead's question of 11:25 UTC. From the forty blocks of section 61 (375 to 414, both trees), and, new, two breaks on the first twenty.
+A bound is 1.5 times the tip's own by the same statistic at the same blocks. "Least room" and "scatter" are over four twenties: the first, the last, the even and the odd
+blocks. **Bold: the least room is no larger than its own scatter.***
+
+| Row | worst: law / bound; least room, its scatter | third worst | median | four times too fast, third worst of 20 / bound |
+|---|---|---|---|---|
+| 1 newer +12 % typed | **1.66 / 1.72; 0.03, 0.32** | **1.47 / 1.69; 0.19, 0.20** | **1.27 / 1.46; 0.13, 0.16** | 4.09 / 1.69 |
+| 2 dragged | 1.15 / 1.66; 0.51, 0.03 | 1.13 / 1.65; 0.46, 0.06 | 1.03 / 1.40; 0.37, 0.05 | 2.33 / 1.64 |
+| 3 wheel | 1.18 / 1.68; 0.49, 0.04 | 1.14 / 1.67; 0.47, 0.09 | 1.06 / 1.43; 0.33, 0.16 | 2.81 / 1.67 |
+| 4 newer +30 % typed | **1.67 / 1.88; 0.20, 0.25** | 1.48 / 1.83; 0.27, 0.08 | 1.32 / 1.58; 0.21, 0.11 | 4.33 / 1.77 |
+| 5 dragged | **1.81 / 1.73; -0.07, 0.05** | **1.67 / 1.69; 0.03, 0.08** | **1.45 / 1.49; 0.01, 0.08** | 4.54 / 1.68 |
+| 6 wheel | **1.81 / 1.70; -0.30, 0.38** | **1.62 / 1.64; -0.12, 0.24** | **1.38 / 1.44; 0.02, 0.10** | 4.45 / 1.49 |
+| 7 older +6 % typed | 1.02 / 1.51; 0.49, 0.02 | 1.00 / 1.51; 0.48, 0.01 | 0.95 / 1.41; 0.42, 0.05 | 1.52 / 1.48 |
+| 8 older +12 % typed | 1.47 / 1.74; 0.27, 0.22 | 1.21 / 1.66; 0.41, 0.05 | 1.10 / 1.47; 0.36, 0.05 | 3.40 / 1.60 |
+| 9 dragged | 1.27 / 1.68; 0.38, 0.05 | 1.18 / 1.60; 0.41, 0.03 | 1.02 / 1.47; 0.42, 0.09 | 2.00 / 1.60 |
+| 10 wheel | 1.22 / 1.81; 0.42, 0.18 | 1.21 / 1.65; 0.40, 0.04 | 1.01 / 1.50; 0.38, 0.21 | 1.71 / 1.65 |
+| 11 older +30 % typed | 1.74 / 2.60; 0.85, 0.01 | 1.62 / 2.43; 0.80, 0.01 | 1.48 / 2.22; 0.70, 0.06 | 2.61 / 2.39 |
+| 12 dragged | 1.35 / 2.04; 0.69, 0.07 | 1.28 / 2.03; 0.67, 0.08 | 1.19 / 1.86; 0.65, 0.04 | 2.85 / 1.91 |
+| 13 wheel | 1.60 / 2.10; 0.45, 0.28 | 1.32 / 2.02; 0.59, 0.08 | 1.22 / 1.86; 0.63, 0.01 | 2.57 / 1.97 |
+
+- **Recommended: the THIRD WORST of twenty.** One or two odd moments no longer decide a row. With it ten rows have several times more room than scatter, and row 1 as much as its scatter (0.19 for 0.20: it no longer turns red, in none of a thousand random twenties). Row 1 goes from 0.07 of room over all forty to 0.23, row 4 from 0.21 to
+  0.35, row 8 from 0.27 to 0.45, row 13 from 0.50 to 0.69. It is the 90th percentile, nearly; the third worst is easier to say and to check.
+- **It still catches.** The law at four times its pace fails all thirteen rows, snapped at once all thirteen by seven times or more. Rows 7 and 10 are the thinnest: 1.52 for 1.48, 1.71 for 1.65.
+- **Not the median:** it is the steadiest, and it lets the pace of four pass on rows 7 and 9 (1.23 for 1.41; 1.37 for 1.53).
+- **Keep the worst as a second, looser line: twice the tip's own worst.** A single loud click must not hide behind the third. The law's largest is 1.59 times (row 6), so it has room.
+- **Rows 5 and 6 have room under no statistic** (the law 1.62 to 1.67 against 1.64 to 1.69; over random twenties of the forty the third worst fails in 11 % and 43 %). They are not coins to be steadied: the law is about 1.5 to 1.6 times
+  the tip there. Either those two get a stated bound of their own, twice the tip's by the third worst (2.2; four times the pace reads 4.5), if X's ear and VER-G agree, or the law changes. That is the lead's.
+- **Tens are too few:** split in four tens, row 1's room by the third worst falls to 0.02. Twenty is the least I would hold a row to.
+- **One limit:** my forty lie side by side and cover 0.43 s; N1's twenty, 16 blocks apart, cover 3.4 s and read rows 5 and 6 higher (2.01, 2.00) than any of mine. So the scatter over a longer time may be larger than
+  this table's. N1 has the twenty figures in hand: the third worst should be read from them before the rows are restated.
