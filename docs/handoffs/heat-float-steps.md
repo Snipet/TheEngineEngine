@@ -11,8 +11,14 @@
 - **The whole tier: 1056 passed, 1 failed, 0 skipped of 1057:** `host.sim.bakes`, the keys, by design. The ten `ref.null` entries, `exhaust.harness` and `exhaust.engine-1` pass, bit for bit against the mended copy.
 - Nightly: fuzz, guard, and "model 1 at its defaults is model 0 in the engine, every layout, in full", 9 of 9; core's `[guard]` 11 of 11.
 - Applies after `heat-coolant`, `d-neutral-paddle`, `h2-idle-law`, `heat-slow-states` and `d-car-speed` without a conflict; not built so.
+- **The census: 297 of 306 move** (against `d-car-speed`'s tree). The nine that do not: the five two-strokes, `cams/compression-brake` and three of `combo/findings`.
 
-**The Scope's case, red on 25 Dec: the case was wrong, not the mend.** It held ONE idle cycle's peak pressure to 1.0 MPa. Idle cycles peak from 0.94 to 1.47 (sd 0.1). Twelve runs a float's step apart: red on 4 without the walls, on 5 with them; 480 later cycles a tree: mean 1173 and 1175 kPa, sd 99 and 100. The bound stays (34 kPa in the plenum compressed ten to one is some 0.7 MPa: it does tell a burn); the mean of ten cycles is held to it: 1.15 to 1.17 on all 24 runs. Second commit of the patch, so it can be refused alone.
+**The nulls of the older exhaust against `sim/ref` as it is, without the stated change:** all ten `ref.null` entries fail, at -3 to 17 dB for a bound of 100: every preset, every layout, all views and rates. **They part at once, not after minutes:** the first sample that differs comes 0.05 s after the key on `v8.json`, 0.08 on `v10.json`, 0.23 on `combo/small-four`. By the second second the v8 is at 7 dB, and all three are at -2 to -4 from the pedal on. One last bit in a wall sends the two engines apart. With the change all ten pass. So nothing compares with the untouched original any more but through the stated patch, as with D's.
+
+**The Scope's case, red on 25 Dec: the case was wrong, not the mend.** It held ONE idle cycle's peak pressure to 1.0 MPa. Idle cycles peak from 0.94 to 1.47 (sd 0.1). Twelve runs a float's step apart: red on 4 without the walls, on 5 with them; 480 later cycles a tree: mean 1173 and 1175 kPa, sd 99 and 100. The bound stays (34 kPa in the plenum compressed ten to one is some 0.7 MPa: it does tell a burn); the mean of ten cycles is held to it: 1.15 to 1.17 on all 24 runs. Second commit of the patch; the lead's ruling: accepted, with VER's read.
+  - **Which way the bound reads: AT LEAST.** The mean peak must be over 1.0 MPa; 1.15 to 1.17 passes with some 15 % in hand.
+  - **What the case is for:** that the Scope's pressure trace is cylinder 1's own, whole and in Pa: compression with a burn on it, its top near the top of compression (the next check). It catches a trace too low by a seventh or more, or one without its burn (some 0.7 MPa, by arithmetic).
+  - **A break still red:** the trace written a fifth low in `scopeTap` (`engine.fm:1854, :1930`): mean 928 kPa, red. **What it does not catch:** a trace a tenth low passes. The old form was no sharper: it read one cycle against the same figure.
 
 **G's question, which cases compare `refexhaust.fm` with `sim/ref` itself:** none. It is included by `harness.fm` alone, and only the builder is held against it.
 
@@ -69,7 +75,7 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 - **`exhaust.engine-1`**: the new exhaust laid out as the reference is the older one's sound to the bit. The new walls alone break it. Both together: identical again.
 - **`exhaust.harness`**: the builder against `refexhaust.fm`, the tests' copy of the reference's exhaust. With commit 2: 28 of 29 cases; five readings at -48 to -60 dB for a bound of -60. With the same three lines in a scratch copy of `refexhaust.fm`: **identical in all 26**. That copy was put back and is in no commit.
-- **The nulls of the older exhaust against the reference** (the ten `ref.null` entries of the tier): all pass with commit 2 against the mended copy. Against `sim/ref` as it is: not run.
+- **The nulls of the older exhaust against the reference** (the ten `ref.null` entries of the tier): all pass with commit 2 against the mended copy. Against `sim/ref` as it is all ten fail: the head of this page.
 - **What `refexhaust.fm` is: ours, so it is edited, with the reason in its head.** It is "a test's copy, card G" of a part of the original's `engine.fm`, in no `SEED.tsv`, and it already differs on purpose (the carved ducts, `settle()`, the parts left out). G's word is wanted on that too.
 - **`sim/ref` is not touched:** its change is `tests/sim/ref-exhaust-walls.patch`, applied to D's copy in the build tree.
 
@@ -84,9 +90,9 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 ## What moves
 
-All four states together: **111 of 306** builds in the census: the 83 on the new exhaust and 28 more with an intercooler. **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
+As filed, the walls' patch moves **297 of 306**, since the older exhaust is in it. (The first form, the new exhaust's walls with the three others: 111, the 83 on the new exhaust and 28 more with an intercooler.) **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
 
-**The tables, for P:** a bake settles the walls and the core by the heat's own large steps (`heatSettle`, 3 s a step), which never stuck. So I expect little from this; not measured.
+**The tables: baked values move with the walls** (P, 30 Dec 10:08, the knock stage against the window's tree): turbo four 26 of 64 cells, the most 3.2 degrees and only one over 1; hot vee 26, most 0.7; hot hatch 3 and flat-plane 4.5 5, most 0.2. The turbo four's cam torques move by 0.1 to 1.6 N m, its chosen advances by one or two 5 degree steps, on flat tops. It is the drift after the settle, which float walls could not make. **I had expected little; so the walls go in before the values bake.** `heat-slow-states` moves keys only.
 
 ### Is the speed's change the patch, or a coin? A coin (25 Dec, 00:03 to 00:21 UTC, the lead's question)
 
@@ -160,3 +166,28 @@ By these laws a warm 5.7 V8 in 15 C air restarts, after ten minutes, at some 338
 3. Three rulings: whether time with the application closed counts (I would say no: it starts warm by its own setting); whether a held warm engine (the dyno, the bakes) is left alone (yes); and that a test which stops, waits in silence and starts again will move.
 
 **Its worth:** a hot restart after a pause sounds hot for a pause of any length now. Small beside the walls, and it can wait.
+
+### The lead's rulings (30 Dec, 10:14): a card after the window, to the owner first; nothing built until they say
+
+1. Time with the application closed does not count.
+2. A held warm engine (the dyno, the bakes, any case that holds a temperature) is left alone.
+3. A test that stops, waits in silence and starts again will move: each named before the patch with what it will read; no golden made again without its measured reason.
+
+### How long a real engine takes to cool: about 100 minutes, not 21 or 52 (read 30 Dec)
+
+**California Air Resources Board, "Study to define cold and hot start emissions", 93-322 (ww2.arb.ca.gov, open), figure III-5:** a 1996 four-cylinder Honda Accord, its coolant's temperature at the start after soaks of 0 to 720 minutes, in air at 50, 75 and 100 F. Read off the plot to 2 K:
+
+| air | after 10 min | 30 | 60 | 120 | 180 | time constant, from the 10 min point |
+|---|---|---|---|---|---|---|
+| 10 C | 102 C | 81 | 66 | 44 | 27 | 100 to 112 min (60 to 180 min) |
+| 24 C | 103 | 85 | 75 | 53 | 39 | 105 to 115 |
+| 38 C | 104 | 91 | 81 | 63 | 50 | 101 to 118 |
+
+- **It first RISES for some ten minutes**, by 5 to 12 K: the block's heat with no flow to carry it. We have none of that.
+- Faster at first (some 80 min over 10 to 30), slower at the end (some 145 at 300).
+- Its 50 minute points lie under its 60 minute ones. The report's reason: that test followed one cold overnight start, the 60 minute one several short soaks. I left them out.
+- **A second, coarser:** a lorry's log (OSTI 1766833, page 11): near 90 C to near 80 C over a 17 minute stop: some 100 to 130 minutes for air at 10 to 25 C. Its air is not given.
+
+**Ours, by the law of `heat.fm`:** a 2.0 litre 17 minutes, 42 with `heat-coolant`; a 5.7 V8 21 and 52. **So a stopped engine would cool some two to two and a half times too fast even with `heat-coolant`, and five to six times without** (the V8 against a four's figure: no V8 was found). The loss with the thermostat shut (10 W/K by the litre to the 0.7) is too large for a car standing. If the card is built, the standing loss wants a figure of its own, some 0.4 to 0.5 of that; the running one is another matter, with air moving over the block.
+
+**What a person would hear:** the cold idle ends at 55 C. At 100 minutes, a warm engine in 15 C air is at some 80 C after twenty minutes and 59 after an hour: **no cold idle after either.** By today's law it would be at 46 and 20 (the 5.7 V8), with `heat-coolant` at 69 and 40. So the line to the owner should not promise a cold idle after a twenty minute pause: a real engine has none.
