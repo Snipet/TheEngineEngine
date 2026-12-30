@@ -1,0 +1,638 @@
+From 383a0aeae8e866953a74975ca53381a659d0201b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 20:14:07 +0000
+Subject: [PATCH] host: a reload carries a pointer into the instance as the
+ same place, and swaps the program under the worker's lock
+
+VER3's crash (30 Dec): SimHost::reload of the real simulator with a build running died inside the compiled program
+(rc 139 on first and engines/twin-180, within 300 blocks). The carry copied every plain field and skipped pointers, on
+the premise that init takes each pointer's memory; valvetrain sets spec in apply() and cyl in events(), at configure,
+so haveSpec, model and nCyl arrived set beside pointers still null, and spec->model was read through null (boost and
+intake hold the same pair).
+- carryState takes where the old instance stood when its bytes were taken (SimHost: the audio thread, or reload when
+  nobody plays, records it beside the snapshot). A pointer into it is carried as the same place in the new instance,
+  by its fields' names and indexes; null stays null; one outside it (memory init took) keeps the new instance's own.
+- The lead's ruling: a module with a pointer to a place the new program lacks is not carried at all (its nested
+  modules each by itself) and starts as init made it; SimHost says how many and which in stopReason(). What a person
+  would notice is said in Reload.h.
+- Cases: "a reload of the real simulator carrying the state, a build running" (default; red today, SIGSEGV), the same
+  to the program compiled again (nightly), and the stand-in made to point at configure ("a reload carries a pointer set
+  at configure as the same place; a pointer whose place is gone leaves its module as init made it"). Breaks: pointers
+  not carried, red (SIGSEGV) at ReplayReloadTest.cpp:182 and ReloadRealTest.cpp:68; the lost rule silenced, red
+  (SIGSEGV) at ReplayReloadTest.cpp:192.
+
+VER2's LOW 4 (#92): reloadWith wrote sim_ under producers_ alone while the worker's service() reads it for each restart.
+The swap, its words and the pending hand-over now run under serviceMutex_ too, in service()'s own order (serviceMutex_,
+then producers_). Case: "simhost: a reload on a host whose worker restarts faulted engines: nothing raced": under tsan
+red 36 of 36 before (the write at reloadWith's sim_ = next), 0 of 36 after.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Reload.h       |  22 +++-
+ host/include/tee/SimHost.h      |   1 +
+ host/src/Reload.cpp             | 181 +++++++++++++++++++++++++++++---
+ host/src/SimHost.cpp            |  22 +++-
+ tests/host/ReloadRealTest.cpp   | 100 ++++++++++++++++++
+ tests/host/ReplayReloadTest.cpp |  76 ++++++++++++++
+ tests/host/SimHostTest.cpp      |  37 +++++++
+ 7 files changed, 419 insertions(+), 20 deletions(-)
+ create mode 100644 tests/host/ReloadRealTest.cpp
+
+diff --git a/host/include/tee/Reload.h b/host/include/tee/Reload.h
+index fc19ceb0..a0ae7951 100644
+--- a/host/include/tee/Reload.h
++++ b/host/include/tee/Reload.h
+@@ -4,7 +4,16 @@
+ // FMinus's desktop experiment does (docs/research/desktop/experiments/host.cpp): a field of the same name and the same
+ // type takes the old value; a nested module is carried field by field (each element of an array of modules alike); a
+ // field the edit added keeps what the new instance has (0, or its default); an array whose size changed is a field of
+-// another type, so it starts afresh; a pointer is never carried (the new instance's init took its own memory).
++// another type, so it starts afresh. A pointer into the instance is carried as the same place in the new one (one set
++// at configure, as valvetrain's spec and cyl are, beside flags that say so: dropped, the flags arrived alone and the
++// first read was through null; VER3, 30 Dec); a pointer to memory init took keeps the new instance's own. A module
++// with a pointer to a place the edited program lacks is not carried at all (the lead's ruling, 30 Dec: a module half
++// carried is the fault; one started afresh is sayable): it plays as at load until its next configure points it again.
++// What a person would notice: that module's own fields as at load (its nested modules are carried each by itself).
++// In the simulator the modules that point into the instance from configure are valvetrain, boost and intake, each at
++// its Spec section. Of boost, say: the reference model's spool and boost start from setup's 0, so the reference
++// turbo's whistle and boost build again; the machine model's shafts (BoostMachine, nested) carry on. Only an edit that
++// removes the field a pointer names does this. SimHost says how many and which in stopReason().
+ //
+ // Reloader watches a directory (the simulator's files' times and sizes, looked at every quarter second), compiles on a
+ // thread of its own when they change, and hands a program that compiled to SimHost::reload on the caller's thread
+@@ -23,13 +32,20 @@
+ #include <mutex>
+ #include <string>
+ #include <thread>
++#include <vector>
+ 
+ namespace tee
+ {
+     class SimHost;
+ 
+-    // How many fields were carried.
+-    std::size_t carryState(const Schema& from, const void* source, const Schema& to, void* destination);
++    // How many fields were carried. `sourceAddress` is where the old instance stood when `source`'s `sourceSize` bytes
++    // were taken from it: a pointer into it is carried as the same place in the new one, by its fields' names and
++    // indexes; a pointer outside it (memory init took) keeps the new instance's own. A module with a pointer to a
++    // place the new program lacks is not carried at all (its nested modules each by itself): it stays as the new
++    // instance's init made it, and its path is added to `afresh`. With no `sourceAddress`, no pointer is carried.
++    std::size_t carryState(const Schema& from, const void* source, const Schema& to, void* destination,
++                           const void* sourceAddress = nullptr, std::size_t sourceSize = 0,
++                           std::vector<std::string>* afresh = nullptr);
+     // The same for one field of each (a block: "spec"), found by name in both.
+     std::size_t carryField(const Schema& from, const void* source, const Schema& to, void* destination,
+                            std::string_view name);
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index abf563c0..d3fdcf40 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -335,6 +335,7 @@ namespace tee
+         // a reload's snapshot of the playing instance, taken by the audio thread at a block's end
+         std::vector<unsigned char> snapshot_;
+         std::atomic<int> snapshotState_{0};   // 1 asked, 2 taken
++        const void* snapshotAddress_ = nullptr; // where the instance stood when its bytes were taken (its pointers' base)
+ 
+         // the log
+         struct LogRing;
+diff --git a/host/src/Reload.cpp b/host/src/Reload.cpp
+index 0cf4dd46..0a8d60af 100644
+--- a/host/src/Reload.cpp
++++ b/host/src/Reload.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include <chrono>
+ #include <cstdlib>
++#include <cstdint>
+ #include <cstring>
+ #include <map>
+ 
+@@ -13,30 +14,173 @@ namespace tee
+ {
+     namespace
+     {
+-        std::size_t carryNodes(const std::vector<Schema::Node>& from, const unsigned char* source,
+-                               const std::vector<Schema::Node>& to, unsigned char* destination)
++        // One step of a place in an instance: a field by name, and which of its elements.
++        struct Step
+         {
++            const std::string* name;
++            std::size_t index;
++        };
++
++        // The place `offset` bytes into an instance of `nodes`' module: the fields down to the leaf that holds it,
++        // and how far into that leaf's element it lies. False when no field holds it (padding, or past the end).
++        bool locate(const std::vector<Schema::Node>& nodes, std::size_t offset, std::vector<Step>& path,
++                    std::size_t& rest)
++        {
++            for (const Schema::Node& field : nodes)
++            {
++                if (field.parameter || field.size == 0 || offset < field.offset || offset >= field.offset + field.size)
++                    continue;
++                const std::size_t stride = field.stride != 0 ? field.stride : field.size;
++                const std::size_t index = (offset - field.offset) / stride;
++                const std::size_t within = (offset - field.offset) % stride;
++                path.push_back({&field.name, index});
++                if (!field.children.empty())
++                    return locate(field.children, within, path, rest);
++                rest = within;
++                return true;
++            }
++            return false;
++        }
++
++        // The same place in an instance of `nodes`' module, by the names and indexes: its offset. False when the new
++        // module lacks a field on the way, or an element, or the leaf's element is smaller than `rest`.
++        bool find(const std::vector<Schema::Node>& nodes, const std::vector<Step>& path, std::size_t at,
++                  std::size_t rest, std::size_t& offset)
++        {
++            offset = 0;
++            const std::vector<Schema::Node>* level = &nodes;
++            for (std::size_t k = at; k < path.size(); ++k)
++            {
++                const Schema::Node* field = nullptr;
++                for (const Schema::Node& candidate : *level)
++                    if (!candidate.parameter && candidate.name == *path[k].name)
++                        field = &candidate;
++                if (field == nullptr || path[k].index >= field->count())
++                    return false;
++                const std::size_t stride = field->stride != 0 ? field->stride : field->size;
++                offset += field->offset + path[k].index * stride;
++                if (k + 1 == path.size())
++                {
++                    if (rest >= stride)
++                        return false;
++                    offset += rest;
++                    return true;
++                }
++                level = &field->children;
++            }
++            return false;
++        }
++
++        struct Carry
++        {
++            const std::vector<Schema::Node>* fromTop;
++            const std::vector<Schema::Node>* toTop;
++            const unsigned char* sourceBase;   // where the old instance was when its bytes were taken; null: no pointer
++            std::size_t sourceSize;
++            unsigned char* destinationBase;
++        };
++
++        enum class PointerCarry
++        {
++            Carried,   // null, or the same place in the new instance
++            Own,       // outside the old instance (memory init took): the new instance's own is kept
++            Lost,      // a place in the old instance that the new program lacks
++        };
++
++        // A pointer into the old instance, made the same place in the new one: its value for the new instance.
++        PointerCarry carryPointer(const Carry& c, const unsigned char* source, std::uintptr_t& now)
++        {
++            std::uintptr_t was = 0;
++            std::memcpy(&was, source, sizeof was);
++            now = 0;
++            if (was == 0)
++                return PointerCarry::Carried;
++            const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(c.sourceBase);
++            if (was < base || was >= base + c.sourceSize)
++                return PointerCarry::Own;
++            std::vector<Step> path;
++            std::size_t rest = 0, offset = 0;
++            if (!locate(*c.fromTop, static_cast<std::size_t>(was - base), path, rest)
++                || !find(*c.toTop, path, 0, rest, offset))
++                return PointerCarry::Lost;
++            now = reinterpret_cast<std::uintptr_t>(c.destinationBase) + offset;
++            return PointerCarry::Carried;
++        }
++
++        const Schema::Node* sameField(const std::vector<Schema::Node>& from, const Schema::Node& field)
++        {
++            const Schema::Node* old = nullptr;
++            for (const Schema::Node& candidate : from)
++                if (candidate.name == field.name)
++                    old = &candidate;
++            if (old == nullptr || old->type != field.type || old->parameter || field.parameter)
++                return nullptr;
++            return old;
++        }
++
++        std::size_t carryNodes(const Carry& c, const std::vector<Schema::Node>& from, const unsigned char* source,
++                               const std::vector<Schema::Node>& to, unsigned char* destination,
++                               const std::string& where, std::vector<std::string>* afresh)
++        {
++            // A module's pointers first. One whose place the new program lacks leaves the whole module (its own
++            // fields; its nested modules are carried each by itself) as the new instance's init made it: its flags
++            // and counts say what its pointers point to (valvetrain's haveSpec beside spec), and a flag carried
++            // beside a pointer not carried is a null read (VER3, 30 Dec: the real simulator's reload died so).
++            struct Move
++            {
++                std::size_t offset;
++                std::uintptr_t value;
++            };
++            std::vector<Move> moves;
++            bool lost = false;
++            if (c.sourceBase != nullptr)
++                for (const Schema::Node& field : to)
++                {
++                    const Schema::Node* old = sameField(from, field);
++                    if (old == nullptr || field.scalar != Scalar::Pointer || !field.children.empty()
++                        || old->size != field.size || field.size % sizeof(void*) != 0)
++                        continue;
++                    for (std::size_t k = 0; k < field.size; k += sizeof(void*))
++                    {
++                        std::uintptr_t now = 0;
++                        const PointerCarry how = carryPointer(c, source + old->offset + k, now);
++                        if (how == PointerCarry::Lost)
++                            lost = true;
++                        else if (how == PointerCarry::Carried)
++                            moves.push_back({field.offset + k, now});
++                    }
++                }
++            if (lost && afresh != nullptr)
++                afresh->push_back(where.empty() ? std::string("(the program's module)") : where);
++
+             std::size_t carried = 0;
++            if (!lost)
++                for (const Move& m : moves)
++                    std::memcpy(destination + m.offset, &m.value, sizeof m.value);
+             for (const Schema::Node& field : to)
+             {
+-                const Schema::Node* old = nullptr;
+-                for (const Schema::Node& candidate : from)
+-                    if (candidate.name == field.name)
+-                        old = &candidate;
+-                if (old == nullptr || old->type != field.type || old->parameter || field.parameter)
+-                    continue;
+-                if (field.scalar == Scalar::Pointer)
++                const Schema::Node* old = sameField(from, field);
++                if (old == nullptr)
+                     continue;
+                 if (!field.children.empty() && !old->children.empty())
+                 {
+                     const std::size_t n = field.count();
+                     for (std::size_t i = 0; i < n; ++i)
+-                        carried += carryNodes(old->children, source + old->offset + i * old->stride, field.children,
+-                                              destination + field.offset + i * field.stride);
++                    {
++                        const std::string inner = (where.empty() ? "" : where + ".") + field.name
++                                                  + (n > 1 ? "[" + std::to_string(i) + "]" : std::string());
++                        carried += carryNodes(c, old->children, source + old->offset + i * old->stride, field.children,
++                                              destination + field.offset + i * field.stride, inner, afresh);
++                    }
+                     continue;
+                 }
+-                if (field.scalar == Scalar::None || old->size != field.size)
++                if (lost || field.scalar == Scalar::None || old->size != field.size)
+                     continue;
++                if (field.scalar == Scalar::Pointer)
++                {
++                    carried += c.sourceBase != nullptr ? 1 : 0;   // (moved above, or the new instance's own kept)
++                    continue;
++                }
+                 std::memcpy(destination + field.offset, source + old->offset, field.size);
+                 ++carried;
+             }
+@@ -44,10 +188,13 @@ namespace tee
+         }
+     } // namespace
+ 
+-    std::size_t carryState(const Schema& from, const void* source, const Schema& to, void* destination)
++    std::size_t carryState(const Schema& from, const void* source, const Schema& to, void* destination,
++                           const void* sourceAddress, std::size_t sourceSize, std::vector<std::string>* afresh)
+     {
+-        return carryNodes(from.fields(), static_cast<const unsigned char*>(source), to.fields(),
+-                          static_cast<unsigned char*>(destination));
++        const Carry c{&from.fields(), &to.fields(), static_cast<const unsigned char*>(sourceAddress), sourceSize,
++                      static_cast<unsigned char*>(destination)};
++        return carryNodes(c, from.fields(), static_cast<const unsigned char*>(source), to.fields(),
++                          static_cast<unsigned char*>(destination), std::string(), afresh);
+     }
+ 
+     std::size_t carryField(const Schema& from, const void* source, const Schema& to, void* destination,
+@@ -60,7 +207,9 @@ namespace tee
+         for (const Schema::Node& n : to.fields())
+             if (n.name == name)
+                 b.push_back(n);
+-        return carryNodes(a, static_cast<const unsigned char*>(source), b, static_cast<unsigned char*>(destination));
++        const Carry c{&a, &b, nullptr, 0, static_cast<unsigned char*>(destination)};
++        return carryNodes(c, a, static_cast<const unsigned char*>(source), b, static_cast<unsigned char*>(destination),
++                          std::string(), nullptr);
+     }
+ 
+     bool devMode() noexcept
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index cc4a479f..421696c8 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -782,6 +782,7 @@ namespace tee
+ 
+         // the playing instance's bytes, taken by the audio thread at a block's end (or here, when it is not running)
+         snapshot_.assign(old->module().size, 0);
++        snapshotAddress_ = nullptr;
+         snapshotState_.store(1, std::memory_order_release);
+         const Clock::time_point asked = Clock::now();
+         while (snapshotState_.load(std::memory_order_acquire) != 2 && seconds(asked, Clock::now()) < 0.3)
+@@ -791,7 +792,10 @@ namespace tee
+         {
+             // nobody plays: the audio thread is stopped, and its instance is ours to read
+             if (live_ != nullptr && live_->instance)
++            {
+                 std::memcpy(snapshot_.data(), live_->instance->data(), std::min(snapshot_.size(), live_->moduleSize));
++                snapshotAddress_ = live_->instance->data();
++            }
+         }
+         snapshotState_.store(0, std::memory_order_release);
+ 
+@@ -835,8 +839,10 @@ namespace tee
+             next->init()(data, static_cast<float>(rate_));
+             live->begun = true;
+         }
++        std::vector<std::string> afresh;
+         if (carry)
+-            carryState(old->schema(), snapshot_.data(), next->schema(), data);
++            carryState(old->schema(), snapshot_.data(), next->schema(), data, snapshotAddress_, snapshot_.size(),
++                       &afresh);
+         else
+             // a swap carries no state but the engine's heat: an engine that has cooled or warmed does not jump
+             // (to its initial temperatures, or to cold)
+@@ -859,6 +865,9 @@ namespace tee
+             std::memcpy(shadow.data() + s.revOffset, &rev, 4);
+         }
+ 
++        // under the worker's lock too: its service() reads sim_ for each restart (VER2's LOW 4); the order is
++        // service()'s own, serviceMutex_ then producers_ (makeLive's)
++        const std::lock_guard<std::mutex> worker(serviceMutex_);
+         {
+             const std::lock_guard<std::mutex> lock(producers_);
+             shadow_.swap(shadow);
+@@ -867,6 +876,16 @@ namespace tee
+         }
+         if (old->options().checks)
+             old->release();
++        if (!afresh.empty())
++        {
++            std::string words = "reloaded: " + std::to_string(afresh.size())
++                                + (afresh.size() == 1 ? " module" : " modules")
++                                + " started as the new program's init made them (a pointer's place is gone in it):";
++            for (const std::string& m : afresh)
++                words += " " + m;
++            const std::lock_guard<std::mutex> lock(reasonMutex_);
++            stopReason_ = words;
++        }
+         pendingIsReload_.store(carry ? 1 : 2, std::memory_order_relaxed);
+         if (Live* previous = pending_.exchange(live.release(), std::memory_order_acq_rel))
+             destroyLive(previous);
+@@ -1308,6 +1327,7 @@ namespace tee
+         if (snapshotState_.load(std::memory_order_acquire) == 1)
+         {
+             std::memcpy(snapshot_.data(), live->instance->data(), std::min(snapshot_.size(), live->moduleSize));
++            snapshotAddress_ = live->instance->data();
+             snapshotState_.store(2, std::memory_order_release);
+         }
+         if (stoppedByFaults_)
+diff --git a/tests/host/ReloadRealTest.cpp b/tests/host/ReloadRealTest.cpp
+new file mode 100644
+index 00000000..c3948392
+--- /dev/null
++++ b/tests/host/ReloadRealTest.cpp
+@@ -0,0 +1,100 @@
++// tests/host/ReloadRealTest.cpp: a state-carrying reload of the real simulator, with a build running, plays on (VER3's
++// reproduction of 30 Dec: on b8aa4a4, `first` and `engines/twin-180` died inside the compiled program within 300 blocks
++// of the reload; the default engine lived).
++#include "Support.h"
++
++#include "tee/Build.h"
++
++#include <cmath>
++#include <filesystem>
++#include <catch2/catch_test_macros.hpp>
++
++using namespace tee;
++using namespace tee::test;
++
++namespace
++{
++    std::filesystem::path simDir()
++    {
++        return std::filesystem::path(TEE_SOURCE_DIR) / "sim";
++    }
++} // namespace
++
++namespace
++{
++    // `first` and `engines/twin-180`, each: a build running 200 blocks, a reload to `next` carrying the state, 300
++    // blocks after it; the engine plays on at about its speed, nothing restarted.
++    void reloadPlaysOn(const std::shared_ptr<Sim>& sim, const std::shared_ptr<Sim>& next)
++    {
++        std::string error;
++        for (const char* name : {"first", "engines/twin-180"})
++        {
++            CAPTURE(name, next == sim);
++            SimHost host;
++            REQUIRE(host.attach(sim, offline(48000.0, 512), error));
++            Build build(host.fields());
++            std::vector<std::string> warnings;
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds"
++                                       / (std::string(name) + ".json"),
++                                   BuildPart::Whole, warnings, error));
++            build.attach(&host);
++            build.flush();
++            SimControls c;
++            c.ignition = 2;
++            c.throttle = 0.2f;
++            host.setControls(c);
++            std::vector<float> l(512), r(512);
++            bool finite = true;
++            const auto play = [&](int blocks) {
++                for (int i = 0; i < blocks; ++i)
++                {
++                    host.process(l.data(), r.data(), 512);
++                    host.service();
++                    for (int k = 0; k < 512; ++k)
++                        finite = finite && std::isfinite(l[k]) && std::isfinite(r[k]);
++                }
++            };
++            play(200);
++            TelemetryFrame t;
++            REQUIRE(host.telemetry(t));
++            const double before = tel(host, t, "tel.engine.speed");
++            CHECK(before > 300.0);
++
++            REQUIRE(host.reload(next, error));
++            play(300);
++            REQUIRE(host.telemetry(t));
++            CHECK(finite);
++            CHECK(t.host.reloads == 1);
++            CHECK(t.host.restarts == 0);
++            CHECK(tel(host, t, "tel.engine.state") == 2);
++            CHECK(std::fabs(tel(host, t, "tel.engine.speed") - before) < 0.5 * before);
++            CHECK(host.stopReason().find("reloaded: ") == std::string::npos);   // every pointer carried
++        }
++    }
++} // namespace
++
++TEST_CASE("a reload of the real simulator carrying the state, a build running: it plays on, the build's engine",
++          "[engine][sim][simhost][reload]")
++{
++    if (!std::filesystem::exists(simDir() / "engine.fm"))
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    reloadPlaysOn(sim, sim);
++}
++
++TEST_CASE("a reload of the real simulator to the program compiled again, a build running: it plays on",
++          "[engine][sim][simhost][reload][nightly]")
++{
++    if (!std::filesystem::exists(simDir() / "engine.fm"))
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    // as the reloader hands over: its own Sim, its own memory (not compiled(), which keeps one per process)
++    const auto again = Sim::compile(simDir(), {}, error);
++    INFO(error);
++    REQUIRE(again != nullptr);
++    reloadPlaysOn(sim, again);
++}
+diff --git a/tests/host/ReplayReloadTest.cpp b/tests/host/ReplayReloadTest.cpp
+index bdc92eeb..346b1b52 100644
+--- a/tests/host/ReplayReloadTest.cpp
++++ b/tests/host/ReplayReloadTest.cpp
+@@ -127,6 +127,82 @@ TEST_CASE("a reload carries a running engine's speed across and crossfades", "[r
+     CHECK(measure::finite(l));
+ }
+ 
++TEST_CASE("a reload carries a pointer set at configure as the same place; a pointer whose place is gone leaves its "
++          "module as init made it",
++          "[reload]")
++{
++    // The real simulator's modules point at their Spec sections and cylinders from configure, beside flags that say
++    // so (valvetrain's spec and haveSpec): the stand-in made to do the same. The carry dropped every pointer and took
++    // the flags, and the first read was through null (VER3, 30 Dec: rc 139 on the real simulator).
++    std::string error;
++    Program::Files files = standinFiles();
++    files["engine.fm"] = replaced(files["engine.fm"], "    float heard;",
++                                  "    float heard;\n    float target;\n    float* at;\n    int have;\n    float seen;");
++    files["engine.fm"] = replaced(files["engine.fm"], "    void control16()\n    {",
++                                  "    void control16()\n    {\n        target = speed;\n"
++                                  "        if (have == 0)\n        {\n            at = &target;\n            have = 1;\n        }\n"
++                                  "        seen = *at;");
++    auto first = edited(files, error);
++    INFO(error);
++    REQUIRE(first != nullptr);
++    // the same program again (its own memory), and one where the field it points at is renamed
++    auto again = edited(files, error);
++    REQUIRE(again != nullptr);
++    Program::Files renamed = files;
++    renamed["engine.fm"] = replaced(replaced(replaced(renamed["engine.fm"], "    float target;", "    float aim;"),
++                                             "        target = speed;", "        aim = speed;"),
++                                    "            at = &target;", "            at = &aim;");
++    auto gone = edited(renamed, error);
++    INFO(error);
++    REQUIRE(gone != nullptr);
++
++    SimHost host;
++    REQUIRE(host.attach(first, offline(), error));
++    Build build(host.fields());
++    build.set("engine.idle", 100);
++    build.attach(&host);
++    SimControls c;
++    c.ignition = 2;
++    c.throttle = 0.3f;
++    host.setControls(c);
++    std::vector<float> l(512), r(512);
++    const auto play = [&](int blocks) {
++        for (int i = 0; i < blocks; ++i)
++        {
++            host.process(l.data(), r.data(), 512);
++            host.service();
++        }
++    };
++    play(150);
++    double speed = 0, seen = 0, have = 0;
++    REQUIRE(host.readState("speed", speed));
++    REQUIRE(speed > 100.0);
++
++    // (1) the same program: the pointer is the new instance's own target, so what it reads moves with the engine
++    REQUIRE(host.reload(again, error));
++    play(1);
++    REQUIRE(host.readState("seen", seen));
++    REQUIRE(host.readState("target", speed));
++    CHECK(seen == speed);
++    CHECK(speed > 100.0);   // and the state carried
++    CHECK(host.stopReason().find("reloaded: ") == std::string::npos);
++
++    // (2) the place is gone: the module is not carried; its init's own state (have 0) points again
++    build.rebind(host.fields());
++    REQUIRE(host.reload(gone, error));
++    play(1);
++    REQUIRE(host.readState("have", have));
++    REQUIRE(host.readState("seen", seen));
++    REQUIRE(host.readState("aim", speed));
++    CHECK(have == 1.0);
++    CHECK(seen == speed);
++    CHECK(host.stopReason().find("reloaded: 1 module started as the new program's init made them") != std::string::npos);
++    CHECK(measure::finite(l));
++    TelemetryFrame t;
++    REQUIRE(host.telemetry(t));
++    CHECK(t.host.reloads == 2);
++}
++
+ TEST_CASE("a reload while a made-up audio thread plays: the audio thread takes the snapshot", "[reload][threads]")
+ {
+     std::string error;
+diff --git a/tests/host/SimHostTest.cpp b/tests/host/SimHostTest.cpp
+index 3d5e5d25..39d891bb 100644
+--- a/tests/host/SimHostTest.cpp
++++ b/tests/host/SimHostTest.cpp
+@@ -325,6 +325,43 @@ TEST_CASE("simhost: prepare on a host whose worker runs: each rate taken, nothin
+     CHECK(tel(host, t, "tel.probe.calls") > 0);
+ }
+ 
++TEST_CASE("simhost: a reload on a host whose worker restarts faulted engines: nothing raced", "[simhost][reload]")
++{
++    // VER2's LOW 4: reloadWith wrote sim_ under producers_ alone, while the worker's service() reads it for each
++    // restart. A planted NaN keeps the guard tripping, so service() wants a restart (and reads sim_) all through.
++    SimHost host;
++    std::string errors;
++    LoadOptions options = offline();
++    options.worker = true;
++    options.faultsToStop = 1000000;   // the policy never stops it: a restart wanted all the while
++    const std::shared_ptr<Sim> a = standinSim(), b = standinSim();
++    REQUIRE(host.attach(a, options, errors));
++    host.setControls(running());
++    const float nan = std::numeric_limits<float>::quiet_NaN();
++    REQUIRE(host.setBytes(ref(host, "spec.sound.level"), &nan, sizeof nan));
++    std::atomic<bool> going{true};
++    std::thread servicing([&] {
++        while (going.load())
++            host.service();
++    });
++    Blocks blocks(256);
++    for (int i = 0; i < 200; ++i)
++    {
++        blocks.play(host, 2);
++        CHECK(host.reload(i % 2 == 0 ? b : a, errors));
++        CHECK(blocks.finite());
++    }
++    going = false;
++    servicing.join();
++    blocks.play(host, 2);
++    TelemetryFrame t;
++    REQUIRE(host.telemetry(t));
++    // (a restart made after a reload's swap is the new program's instance, and stands in for the reload's)
++    CHECK(t.host.reloads > 100);
++    CHECK(t.host.restarts > 0);
++    CHECK(t.generation == a->fields().generation());   // the last reload's program: the 200th was a
++}
++
+ TEST_CASE("the scope is copied only while asked for, and ctl.scopeOn says so", "[simhost][scope]")
+ {
+     SimHost host;
+-- 
+2.43.0
+
