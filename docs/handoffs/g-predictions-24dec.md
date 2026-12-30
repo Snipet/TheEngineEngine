@@ -1958,3 +1958,13 @@ half a second on (flags 0, settled 0). Every row's rms 0.488 to 0.714 of the bui
 into-X rows: hot vee 0.502 and 0.490 (floor 0.82), four-cam 0.505 and 0.505 (floor
 0.891). HELD (about 0.5; the into-X rows under their floors by more than 0.3). It shows a
 dip under the floor is read at all; it is a gross break of the whole rebuild.
+
+Read (15:52Z), b9 on the final case: NOT RED on any row (the into-X rows 0.898, 0.886, 0.916,
+0.917). My prediction MISSED, and the fault was my break's. A probe of exh.fadeG and its
+counter, block by block: fade() runs TWICE A SAMPLE (the counter falls 960 a 480-sample
+block). So my 48000 lasted half a second and ended at block 450, where the window opens.
+The same factor halves my readings of the fade's times: the rise is some 6 ms as shipped,
+not 12; b6's 0.6 s was some 0.3 s; b8's 1.5 s some 0.75 s.
+b9 is set again to 96000 calls, one second (the probe: fadeG 0.85 through block 499).
+Prediction unchanged: red on every row half a second on, the into-X rows near 0.75 and 0.77,
+the others near 0.85.
