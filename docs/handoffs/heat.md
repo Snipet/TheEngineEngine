@@ -431,7 +431,9 @@ heat model left to ripple, tf5 reads 0.470 at 2543 rpm, the frozen tree's figure
 **For the owner's table:** that row is the bake's own coin, 0 or 2.6 degrees on a cell with half a degree of knock; the torque at stake is that of 2.6 degrees of spark there, not measured. **For the bake's owner (C):** the step at 0.5 degrees, met by a one-second mean, can flip any cell that sits on it, on any change under `sim/`. A limit that
 starts from 0 at the threshold, or a longer mean near it, would end that; not tried.
 
-## 11. The oil warms too slowly (P's question from FP's drive, 30 Dec; sources and a direction, no patch)
+## 11. The oil has no heat of its own at power (P's question from FP's drive, 30 Dec; sources and a direction, no patch)
+
+**CORRECTED the same day by a petrol engine (below): "too slow at a light load already" held for one diesel and does not hold in general.** On a petrol car in town our 240 s is right to 2 K. What stands is high power.
 
 **The question:** the flat-plane 4.5, five minutes flat out with `heat-coolant`: oil 354 K and still climbing, 4.2 % under the curve (P). `heat.fm` has the oil follow the coolant + 10 K, 240 s behind, whatever the power. No heat of its own reaches it. `heat-coolant` does not touch that line; before it the oil only looked quicker because it chased a coolant that was too hot.
 
@@ -453,3 +455,30 @@ starts from 0 at the threshold, or a longer mean near it, would end that; not tr
 **What it would touch:** a car's first minutes (friction, by the oil's thickness). The curves and the bakes hold the oil at 378 K: its lag cannot move them, but if the oil should stand hotter than that at full power, the hold itself is the question, and that would.
 
 **The size, if the hold should move** (P, 30 Dec 09:47, measured on the flat-plane 4.5 at 7878 rpm, full pedal): fmep 2.387 bar with the oil held at 378 K, 2.305 at 389, 2.102 at 430 (coolant and walls raised with it). So a hotter hold in `Warm.h` moves every baked cell's torque, the cam's best advance and the knock's spark: a values bake of its own, in the window it lands in. The lag alone moves no bake.
+
+### Petrol engines, found and read 30 Dec (the lead's reading card, 10:14)
+
+**(a) A light load, measured: our law is right there.** Li, Andrews, Zhu et al., Leeds, SAE 2005-01-3896 (eprints.whiterose.ac.uk 2041, open; figures 6 and 7, read off the plots to 2 K): a 1.8 petrol Ford Orion on a town circuit, water and oil logged, two oil probes.
+
+| | water, C, at 100 / 200 / 300 / 400 s | oil at the top of the sump | our law on that water |
+|---|---|---|---|
+| summer | 45 / 71 / 85 / 85 | 31 / 44 / 57 / 70 | 29 / 43 / 58 / 71: **1.6 K rms over 700 s** |
+| winter | 31 / 56 / 62 / 78 | 24 / 42 / 48 / 59 | 13 / 27 / 41 / 55: 6.7 K rms, ours the colder early |
+
+- The bottom of the sump, which the pump draws, runs 10 to 30 K colder still for the first five minutes. Against it our oil is 7 K (summer) to 11 K (winter) too WARM.
+- So at light load the two engines disagree: Torregrosa's diesel wants some 125 s, the Ford 250 at the top of its sump and 330 to 390 at the bottom. **240 s stays inside what is measured. No change is asked for there.**
+
+**(b) High power: the steady gap, not the lag.** A V8 petrol engine's oil model held against its dynamometer data, by a summary (Bob is the Oil Guy, copied at gomog.com/allmorgan/sumptemps.html): **the sump 18 to 20 K over the coolant at 2000 rpm, some 50 K over it at 4000 rpm full throttle.** Where the oil's heat comes from:
+
+| | 2000 rpm | 4000 rpm |
+|---|---|---|
+| the piston's underside | 76 % | 72 % |
+| main and big-end bearings | 13 % | 19 % |
+| the pump | 8 % | not given |
+| head, cam bearings | 3 % | not given |
+
+**A second hand's words, not the paper's:** it is likely SAE 2001-01-1073 (a V8 spark-ignited engine's lubrication model); its page refused a program, so I have not checked one figure against it. Ours is + 10 K at every speed and load.
+
+**What the card now has:** at light load, leave the 240 s and the + 10 to 20. At power, a gap that grows with the piston's heat, to some + 50 K at 4000 rpm full load on a V8, three quarters of it from the pistons.
+**Still not found:** a petrol engine's oil against TIME at high load; the first paper itself; the oil's mass by engine. So the target is sourced (second hand), its speed is not.
+**And it meets the hold:** + 50 K over a 368 K coolant is 418 K, for `Warm.h`'s 378. By P's figures (2.387 bar at 378, 2.305 at 389) that moves every full-load cell. Engines with an oil cooler sit lower; none of ours says whether it has one.

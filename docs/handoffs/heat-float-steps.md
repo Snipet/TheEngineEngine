@@ -166,3 +166,28 @@ By these laws a warm 5.7 V8 in 15 C air restarts, after ten minutes, at some 338
 3. Three rulings: whether time with the application closed counts (I would say no: it starts warm by its own setting); whether a held warm engine (the dyno, the bakes) is left alone (yes); and that a test which stops, waits in silence and starts again will move.
 
 **Its worth:** a hot restart after a pause sounds hot for a pause of any length now. Small beside the walls, and it can wait.
+
+### The lead's rulings (30 Dec, 10:14): a card after the window, to the owner first; nothing built until they say
+
+1. Time with the application closed does not count.
+2. A held warm engine (the dyno, the bakes, any case that holds a temperature) is left alone.
+3. A test that stops, waits in silence and starts again will move: each named before the patch with what it will read; no golden made again without its measured reason.
+
+### How long a real engine takes to cool: about 100 minutes, not 21 or 52 (read 30 Dec)
+
+**California Air Resources Board, "Study to define cold and hot start emissions", 93-322 (ww2.arb.ca.gov, open), figure III-5:** a 1996 four-cylinder Honda Accord, its coolant's temperature at the start after soaks of 0 to 720 minutes, in air at 50, 75 and 100 F. Read off the plot to 2 K:
+
+| air | after 10 min | 30 | 60 | 120 | 180 | time constant, from the 10 min point |
+|---|---|---|---|---|---|---|
+| 10 C | 102 C | 81 | 66 | 44 | 27 | 100 to 112 min (60 to 180 min) |
+| 24 C | 103 | 85 | 75 | 53 | 39 | 105 to 115 |
+| 38 C | 104 | 91 | 81 | 63 | 50 | 101 to 118 |
+
+- **It first RISES for some ten minutes**, by 5 to 12 K: the block's heat with no flow to carry it. We have none of that.
+- Faster at first (some 80 min over 10 to 30), slower at the end (some 145 at 300).
+- Its 50 minute points lie under its 60 minute ones. The report's reason: that test followed one cold overnight start, the 60 minute one several short soaks. I left them out.
+- **A second, coarser:** a lorry's log (OSTI 1766833, page 11): near 90 C to near 80 C over a 17 minute stop: some 100 to 130 minutes for air at 10 to 25 C. Its air is not given.
+
+**Ours, by the law of `heat.fm`:** a 2.0 litre 17 minutes, 42 with `heat-coolant`; a 5.7 V8 21 and 52. **So a stopped engine would cool some two to two and a half times too fast even with `heat-coolant`, and five to six times without** (the V8 against a four's figure: no V8 was found). The loss with the thermostat shut (10 W/K by the litre to the 0.7) is too large for a car standing. If the card is built, the standing loss wants a figure of its own, some 0.4 to 0.5 of that; the running one is another matter, with air moving over the block.
+
+**What a person would hear:** the cold idle ends at 55 C. At 100 minutes, a warm engine in 15 C air is at some 80 C after twenty minutes and 59 after an hour: **no cold idle after either.** By today's law it would be at 46 and 20 (the 5.7 V8), with `heat-coolant` at 69 and 40. So the line to the owner should not promise a cold idle after a twenty minute pause: a real engine has none.
