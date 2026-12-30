@@ -1,5 +1,15 @@
 # P: the rehearsal of "the tables' faults" window
 
+## RESUMED, 30 Dec (09:36 UTC, `date -u`)
+
+- The pause is lifted. The values bake still waits for S1's cam at rest and HEAT's walls, plus `g-rebuild-pack` if the
+  owner chooses.
+- `d-car-speed` refiled 6210875e: its `sim/` part is identical to 85b4f8d0's, so it stays keys only.
+- `n1-pipes-ramp-law` final 19da62b5:
+  - Its `sim/` part adds one line to c1a6a59c's (`len = 0.0f;`).
+  - Measured again: keys only (the knock stage on the turbo four and the hot hatch, the cam stage on the turbo four).
+  - It is plain over the window's tree with `g-solve-open-older-held-v2` 005a3ebd, which is test-only, under it.
+
 ## PAUSED, 25 Dec (00:10 UTC, `date -u`)
 
 **Filed** (in `docs/handoffs/patches/`):
