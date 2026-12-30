@@ -1534,3 +1534,8 @@ Also found: my walls script's two "in full" cases have commas in their names, wh
 Catch splits. So port-base.txt and settle-base.txt are the short cases. Both are run
 again by tag ([port][nightly], [settle][nightly]), on the base binary kept aside and on
 the walls'.
+
+Read (12:20Z), g-three-pass-packed 3ac12a32: the census against ae6fbb0c moves stock-quiet
+alone (held); ref 2/2 (held). ui.build's red is shown to be the load: VER-G's whole tier
+on a quiet machine (9c15a372, the four of my stack), 1052 of 1053, ui.build passed in
+177 s.

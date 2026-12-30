@@ -1,6 +1,6 @@
 # G: a three-pass's two chambers packed by the chambered's own law; the help says the four kinds as measured (`patches/g-three-pass-packed.patch`)
 
-**Status: CHECKS RUNNING, NOT YET FOR READING** (30 Dec 10:45Z). One commit, `3ac12a32`, on `g-rebuild-pack`'s head
+**Status: FILED; VER-G GO, no condition left (12:19Z)** (30 Dec 12:20Z). One commit, `3ac12a32`, on `g-rebuild-pack`'s head
 `ae6fbb0c`. The patch's sha256 is `6676e6ae…2c11a218`.
 - It replaces `3f92df1b` (`04ece1fc…`, which VER-G read) and `c289e8aa` (`a78c81e4…`).
 - **Words only** (VER-G 10:27Z, the lead 10:28Z):
@@ -13,6 +13,21 @@
 - Its whole checks were begun again on `3ac12a32`. The runs on `3f92df1b` and `c289e8aa` were stopped before their
   tiers ended, so their results are not stated. It supersedes `patches/g-three-pass-packed-NOT-FILED.patch`
   (`8c2865b1…`).
+
+**The whole default tier:**
+- Mine, on `3ac12a32`, with three pipelines on the machine: 1051 passed, 2 failed, 0 skipped of 1053. The reds are
+  `host.sim.bakes` (as on every head) and `ui.build`: its bake is held to 600 s and read "baking spark map again 17
+  of 18" at 601 s.
+- VER-G's (measured, Linux, a quiet machine, cited with leave), once on `9c15a372`: the junction step, the glide, the
+  pack and this one (`sim/` `3f0b2fcb`). 1052 of 1053: `ui.build` passed in 177 s, and the one red is
+  `host.sim.bakes`.
+- So `ui.build`'s red was the load, shown by VER-G's run.
+
+**Read on `3ac12a32` (12:20Z):**
+- The census against `ae6fbb0c`: `parts/exhausts/stock-quiet` alone moves (`360d0eee…` to `2d31f337…`), the other
+  305 bit for bit.
+- `ref.*` 2 of 2.
+- The rebuild cases, the fuzz and `[guard]`: running.
 
 **VER-G:** GO for the sound (10:27Z): `stock-quiet` is 2.0, 2.1 and 1.8 dB rms off the sound it has had at idle, half
 and full pedal. GO for the words (10:38Z), once the whole tier is stated.
