@@ -1,6 +1,8 @@
 # VER-S: S1's fourth to tenth valvetrain patches, the second measurement
 
-## PAUSED, 25 Dec
+## WHERE I STAND, 30 Dec
+
+The pause of 25 Dec is lifted (the lead, 09:29 UTC). Waiting for `b-simulator-changed` v2's filing, which waits for C's refile of the keys; nothing else is open. The rest of this section is as written at the pause.
 
 Written at 00:11 UTC, at the owner's word by the lead. Nothing of mine is running. All of it Linux only; the figures are in the sections below.
 
