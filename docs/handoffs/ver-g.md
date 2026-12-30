@@ -1061,6 +1061,20 @@ Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is 
 
 Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the same blocks: 1.0 at most in 3 s, 1.6 in 4.9.
 
+**Do my blocks share the random stream in a way that matters?** (Asked by the lead, 30 Dec, after HEAT's find that nudged runs share one.) They share it, and the line still holds. MEASURED, `f3a509ba` at 0.30, the engine's own noise started from four other seeds (`noise.rs` in `setupAll`), twenty blocks each, a seed judged against its own untouched engines:
+
+| seed | dragged: median, most | wheel: median, most |
+|---|---|---|
+| as shipped | +0.2, +2.0 | +0.6, +1.7 |
+| second | +0.1, +1.6 | +0.1, +1.5 |
+| third | +0.1, +1.4 | -0.1, +1.1 |
+| fourth | +0.2, +1.9 | +0.5, +1.4 |
+| fifth | +0.6, +1.8 | +0.7, +1.9 |
+
+- **None of the 100 blocks a row is over 2.5 dB,** nor against one reference pooled over all five seeds (+2.0 at most on both rows).
+- **What twenty blocks of one seed are not:** twenty independent readings of the untouched engine. Its 3 s windows, 0.17 s apart, overlap nearly whole: its loudest 2 ms move by 0.2 to 0.5 dB over the blocks and by 0.7 over the seeds. The block varies where in the firing the write falls; the seed varies the engine. One block at 3.1 on the law at 0.43 was read on one seed.
+- **Not shown:** that the five are independent by a measure. Their samples differ; the correlation of their levels, 0.92 to 0.94, says only that an idle repeats itself. The other noise sources kept their seeds.
+
 ## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
