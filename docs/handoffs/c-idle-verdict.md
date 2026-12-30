@@ -1,4 +1,52 @@
-# The gate (C, 30 Dec): its third form goes over the classes refile next (c-economy-keys.md); paused 25 Dec as below
+# The gate's third form (C, 30 Dec): `patches/c-idle-gate-v3.patch`, over the classes v2
+
+**Filed:** `patches/c-idle-gate-v3.patch`, the file sha256 740417b870605eba98cbd3a55cb93a02c1f3df772973b3a766007f794526ce09.
+FOUR commits over **3bbe2b28**, which is c-economy-keys-classes-v2 (37a1ee07, VER2's GO) over the round's head 2ad8e81:
+fa4f6af7, 7e396438, 922ccc24 (the gate's three, rebased), and d1453528 (this form's own).
+- By `git range-diff` against the earlier three (3e01e18a, 18268756, 31553d95 over 5f1e0cf): the second and third are
+  "=". The first moved only in where its two tee-dyno cases are appended at EngineTest.cpp's end: the one conflict,
+  with the classes' cases, kept both, the gate's after.
+- `sim/` and every host hunk of the three are unchanged by that rebase.
+
+**d1453528, this form's own:**
+- **`tee-dyno --bake-calibration` bakes unlowered** (`lowered = false`): an offline tool has nothing of ours to yield
+  to (the lead's 10:59). The gate's host cases that test what a bake computes say `lowered = false` too: the verdict
+  both ways; the same from a service at Economy as at full; the empty-map row's service.
+- **Is the 48 kHz break far enough from the pass? It is now: any difference is red.**
+  - Measured unrounded: with the gate's idles judged on the 48 kHz program (the break: the cam stage given `sim_` for
+    `m`), the economy four's refusal at 250 rpm differed from the full program's by 0.08 rpm in its warm mean (350.00
+    against 350.08), 1.4 in its warm sd (24.01 against 25.43) and 0.2 in its cold mean (502.31 against 502.53).
+  - The words round to the rpm, so they told the two apart only by the warm sd and by a cold mean that happened to
+    straddle 502.5. The verdict (pass) was the same on both programs, at 250 and at 800.
+  - So `BakeStatus::camRefusedIdle` (and `CalibrationBakeResult`'s) now carries the gate's measure behind the words,
+    unrounded, with the same key. The case compares the four figures to the bit.
+  - Pass: green (3380 assertions). The break: RED at EngineTest.cpp:4559 (the words) and at :4564, :4565, :4566,
+    :4567 (each figure).
+- **VER2's line in the read-back case:** `stopBusy()` once its 30 s are read. With the predictor pool's lowering taken
+  out, the case is red in 115 s (`EngineTest.cpp:3819`, `0 >= 1`); without the line VER2 stopped it after more than
+  seven minutes with no verdict.
+
+**Its tier, run alone on d1453528:** passed 1088, failed 2, skipped 0 of 1090 (1591 s). Lint ok; no build warnings.
+Both reds have the gate's one cause, by design: its two new Spec fields move the program's hash, so every shipped
+table is stale until the window's bake.
+- `host.sim.bakes`: the shipped V12 stale at EngineTest.cpp:1558 (as on 5f1e0cf, at :1550 then).
+- `ui.build`: `ui.build.bake.cells` (BakeTablesTests.cpp:90) and `ui.build.bake.checked` (:156, :157). A shipped
+  build opened is "waiting to bake", not "baked".
+- Measured: four shipped builds' spark keys on the classes tree against the gate tree. On the classes tree all four
+  are current; on the gate tree, none.
+
+  | Build | Classes tree: key | Gate tree: key |
+  |---|---|---|
+  | big-block-74-pushrod-v8 | 1996315325 (current) | 1334209689 (stale) |
+  | v12-65 | 342161606 (current) | 485650394 (stale) |
+  | small-block-57-carb | 1455822904 (current) | 1474517276 (stale) |
+  | economy-four-15 | 456480596 (current) | 1490021168 (stale) |
+
+**Sanitizers** on the two changed cases (the verdict both ways; the same at Economy as at full): tsan clean (4329 and
+5974 assertions) and asan clean (4319 and 5771).
+
+---
+
 
 **Filed:** nothing new of the gate since c-idle-gate 9aa3d7e0 (and the third form's NOT-FILED c-idle-gate-v2).
 
