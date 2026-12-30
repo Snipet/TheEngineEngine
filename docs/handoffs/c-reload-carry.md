@@ -2,6 +2,11 @@
 
 **Filed:** `patches/c-reload-carry.patch`, the file sha256 e71017aa257e226cf258525692d01e10b34fcff976d86b786ec7df2c568e7fae, ONE commit **383a0aea** over **a54173e3**
 (c-after-first-v2). For the round after the application's 23 (the lead's 19:20). Its reader is VER3.
+- **VER3: GO, nothing owed** (21:39 UTC). All 166 whole builds were reloaded while running: no crash, and no fault or
+  restart beyond the run without a reload. Four breaks of VER3's own were red: pointers not carried
+  (ReplayReloadTest.cpp:182); the lost rule silenced (:192); the old address carried as it is (:186, :192); the new
+  place four bytes off (ReloadRealTest.cpp:63, ReplayReloadTest.cpp:186). Not run by VER3: tsan, asan, the tier, a
+  reload to a really edited simulator.
 - Its tier, run alone: passed 1093, failed 0, skipped 0 of 1093 (1636 s). Lint ok; the build has no warnings.
 - tsan: the race case was red 36 of 36 before the cure and 0 of 36 after; the [reload] cases are clean (551 assertions).
 
