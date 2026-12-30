@@ -1,6 +1,6 @@
 # G: the exhaust's rebuild under its fade: a front and a hole at every edit that rebuilds (predictions, no code)
 
-## RESUMED, 30 Dec (09:40Z, G): the lead lifted the pause at 09:29Z
+## RESUMED, 30 Dec (09:33Z, G): the lead lifted the pause at 09:29Z
 
 - The pack (`ae6fbb0c`) is taken and with VER-G; it does not land before the owner's word on the three-pass. The
   help's words keep the measured order on either road (the lead's answer to my question 2).
