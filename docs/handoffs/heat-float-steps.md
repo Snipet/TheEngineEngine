@@ -6,7 +6,7 @@
 - `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken.
 - **`patches/heat-exhaust-walls.patch`, sha256 549c39138b9fda2a95f0f6b5ffa10ea0b7cd853b0130305db45882ed23da566e**: both exhausts' walls, over `s1-guard-bounds` 04e6dd49, `heat-slow-states` and `d-car-speed` 6210875e. Two commits; `sim/` f1cbd1f5, `tests/` 089e3d98.
 
-**VER: GO, both commits** (30 Dec 10:38; its own tier the same; the economy four's walls after 1500 s within 0.01 K of its own double-wall copy). G's read of the exhaust hunks remains.
+**VER: GO, both commits** (30 Dec 10:38; its own tier the same; the economy four's walls after 1500 s within 0.01 K of its own double-wall copy). **G: GO** (12:21; one run of its own still to end). P's values bake runs with it since 12:21, 16th of the tables' twenty. Reader from now: VER2.
 
 **Its checks, on that very tree (a50a266c):**
 - Build: no warning. Lint: ok, 733 sources.
@@ -22,7 +22,9 @@
   - **What the case is for:** that the Scope's pressure trace is cylinder 1's own, whole and in Pa: compression with a burn on it, its top near the top of compression (the next check). It catches a trace too low by a seventh or more, or one without its burn (some 0.7 MPa, by arithmetic).
   - **A break still red:** the trace written a fifth low in `scopeTap` (`engine.fm:1854, :1930`): mean 928 kPa, red. **And the burn put out, by measure (30 Dec 10:40, VER's open point):** cylinder 1's heat set to 0 (`cy->qTot`, all five places in `combustion.fm`), the engine running on the rest: ten cycles' mean **720 kPa, red**; the cycles 700 to 734, at the top of compression. So the bound stands 0.28 MPa over compression alone and 0.15 under the burning mean. (My first two tries broke `charge1()`'s firing, which the default build does not use: nothing moved by a bit, and the case passed for that reason.) **What it does not catch:** a trace a tenth low passes. The old form was no sharper: it read one cycle against the same figure.
 
-**To ride with a refile of `heat-exhaust-walls.patch`, if one comes for another reason, not for this alone** (the lead, 30 Dec 10:05; D's words, VER's LOW), above `applyUnifiedDiff()` in `tests/support/Ref.h`:
+**For HEAT's NEXT patch, words only, never while a bake runs (a comment under `sim/` moves the keys):**
+- G's nit: `heat2.fm` says "up to 33 K short", `refexhaust.fm` and `ref-exhaust-walls.patch` "up to 28 K". Both are true, of different exhausts. One wording for all: "after 25 minutes of idle from cold, 10 to 33 K short on three builds of the new exhaust, 7 to 28 K on two of the older".
+- D's line (the lead, 30 Dec 10:05; D's words, VER's LOW), above `applyUnifiedDiff()` in `tests/support/Ref.h`:
 
 ```
     // (the applier reads sim/ref's top level only, and skips a hunk line that is wholly empty: a context line whose
