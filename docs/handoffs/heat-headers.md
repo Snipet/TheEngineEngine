@@ -223,7 +223,7 @@ The engine runs at 96 kHz inside, or 48 in Economy; the device's rate (44.1, 48,
 | `colLen` 0.06, Economy | 4.4 | 4.1 | **2.6, still over the 2** |
 | `primLen` 0.14, 96 kHz / Economy | 19.1 / 9.6 | 17.7 / 8.8 | 11.3 / 5.7 |
 
-So 0.06 m may stand. **Under 0.046 m a strong pulse in Economy would meet the stop:** no neck below 0.05.
+So 0.06 m may stand. **RULE, beside every length: NO NECK (`colLen`) UNDER 0.05 m.** Under 0.046 a strong pulse in Economy meets the stop, and nothing says so.
 
 **The same engine in Economy?** N m at 3, 5, 10 s, 90 % of the last boost, floored as before:
 
@@ -233,7 +233,7 @@ So 0.06 m may stand. **Under 0.046 m a strong pulse in Economy would meet the st
 | six, 1800 | 530, 568, 566; 3.3 | 542, 564, 568; 3.1 | 444, 472, 473; 19 |
 | four, 1800 | 288, 325, 377; 6.6 | 295, 348, 375; 5.5 | 267, 282, 299; 28 |
 
-Within 2 % but the four's 7 % at 5 s, on the steep of its boost. Economy comes up a little sooner, with today's pipes too (the four's 299 for 280 at 10 s). The note in Economy: not compared.
+Within 2 % but the four's 7 % at 5 s, on the steep of its boost. Economy comes up a little sooner, with today's pipes too (the four's 299 for 280 at 10 s). The note in Economy: section 8.
 
 ### (2) The other turbo builds: a length each, and each run
 
@@ -277,4 +277,27 @@ Within 2 % but the four's 7 % at 5 s, on the steep of its boost. Economy comes u
 
 **The manual is behind the program:** `docs/manual/workspaces/exhaust.md` opens with "the builder's settings change the drawing ... but not the sound or the power". On these builds they change both. P's page, told to the lead.
 
-### (4) After VER-E's yes: the census, the goldens by name, the tables, the pull in sixth.
+## 8. (4), begun: the vee, the six and the four (30 Dec, by 23:58 UTC)
+
+**The note in Economy: the pipes do the same to it.** New less old agrees between 96 kHz and Economy within 0.7 dB in every octave from 31 Hz to 8 kHz floored at 3000 rpm, within 1.0 at idle. Economy itself, on the new pipes against 96 kHz: floored within 0.7 dB to 4 kHz, 1.9 to 2.6 less at 8 kHz, as on today's pipes (1.7 to 2.6).
+
+**The census, by construction:** the change is content, so a file whose text does not change cannot move. **Six of the 306 do:** the three archetypes and the three `parts/engines/` of the same names (the engine part carries the exhaust). It is written in `content/builds/archetypes/generate.py`, which makes both, never in the files by hand. The other parts of these names (cams, turbos, tunes) carry no exhaust.
+
+**What opens these builds by name, so must be read again** (searched, not run):
+
+| | which of the three |
+|---|---|
+| targets: `content/validation/archetypes/`, its `scenarios/qm/` | all: torque, power, the quarter mile |
+| `tests/host/EngineTest.cpp` (`host.sim.cases`, `host.sim.bakes`), `LoaderTest.cpp` | six, four; four |
+| `tests/sim/calibration/boost/GateTest.cpp`, its harness | six, four; four |
+| `tests/sim/calibration/na/` `WarmStartTest`, `StartTest` | all; four |
+| `tests/sim/core/` `EngineTest`, `GearsTest`, `GeometryInPlaceTest` | four; four; vee, four |
+| `tests/sim/exhaust/` `EngineTest`, `ValveTest` | six, four; all |
+| `tests/sim/combo/` `ComboTest`, `LeverTest` | vee |
+| `tests/ui/build/` (text, overprint, listening) | all: the page would show two lengths typed where it shows the layout's |
+
+Which of them hold a number that moves is known only by running them, on the tree they land on.
+
+**The tables:** the three's knock limits and cam maps are baked for the old pipes (`data/bake-maps.json`, `cam-maps.json`): all three again, a values bake. N4 bakes its own for its rows; the ones that land are P's.
+
+**Not started, and why:** the tier with the change in it. It belongs on `main` after the window, over N2's five, with the tables baked. On anything earlier its reds would be the old tables'.
