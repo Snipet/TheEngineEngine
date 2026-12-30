@@ -1,0 +1,142 @@
+From b54e81ea640998d79226f722fba5b526a16ad3d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:12:02 +0000
+Subject: [PATCH] sim/boost: a governed diesel's wheel keeps its tenth from the
+ published surge line again
+
+The rule that sizes a governed diesel's compressor at its torque peak took its 10 % from the surge flag's line, 0.9 of
+the map's knee, which was where the published surge line then stood. The fit to the seven published maps moved the knee
+itself onto that line and the 0.9 stayed, so the wheel stood 1 % left of the line. It is taken from the knee now.
+
+The pickup diesel's wheel goes from 64.7 to 62.9 mm and the tractor's from 72.4 to 69.0; the 2.0 diesel's is sized by
+its rated end and does not move until its build states its torque peak. docs/handoffs/n4.md.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm        | 20 ++++++++++-------
+ tests/sim/boost/MapTest.cpp | 43 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 55 insertions(+), 8 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8..edb8747 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -498,8 +498,9 @@ module BoostMachine
+             const float mt = mMatch * share * s->size * (layout == BOOST_COMPOUND && t == 0 ? 0.65f : 1.0f);
+             const float wide = expf(0.25f * logf(fmaxf(s->compAR, 0.2f) / 0.6f));
+             const float aRated = 1.15f * mt / (0.506f * 1.204f * 343.2f * wide * chokeAt);
+-            // (the lead's ruling (b), 25 Nov: a governed diesel's wheel also held 10 % right of the surge flag's line
+-            // (0.9 of the knee: compressor.fm) along the whole climb to its design ratio at its torque-peak speed
++            // (the lead's ruling (b), 25 Nov: a governed diesel's wheel also held 10 % right of the published surge line,
++            // which is the map's knee since the map was fitted to the published ones (map-shape-fit.md: phiK mc against
++            // each published surge flow; compressor.fm), along the whole climb to its design ratio at its torque-peak speed
+             // (BorgWarner's "10-percent or more to the right of the surge line"; Woollenweber, US 5,025,629: "matched to
+             // the engine to avoid the surge area at torque peak"); F's 1.15 at rated kept where it gives the smaller
+             // wheel. The engine's air there in the model's own terms: VE 0.9 (F's) less the back pressure's cost to the
+@@ -508,8 +509,11 @@ module BoostMachine
+             // it: rc/(rc-1) - (pe/pi)/(gamma (rc-1)), read against its own value at pe = pi: (gamma rc - pe/pi) /
+             // (gamma rc - 1); THE PAGE NOT CHECKED) at the build's back-pressure limit (the tractor at 1.4, 17:1: 0.982;
+             // measured 0.879 against its 0.9 x 0.982 = 0.884 at 1000 rpm, after-burn-cure.md); the charge at each
+-            // ratio as tCharge's; the speed line through each ratio's flag point the map's own (tau at 0.9 of the knee
+-            // 0.9966 of the knee's rise: compressor.fm's smooth step at x = 0.9); no pulse term (0.998 measured at the boosted state))
++            // ratio as tCharge's; the speed line the one whose knee is at each ratio; no pulse term (0.998 measured at the
++            // boosted state). The margin was first taken from the surge flag's line, 0.9 of the knee, when the published line
++            // was put there; the fit moved the knee onto the published line and the 0.9 stayed, so that the wheel stood 1 %
++            // left of the line it was to keep 10 % right of, and the 2.0, the pickup and the tractor surged at full load
++            // near their torque peaks (docs/handoffs/n4.md))
+             float aAnn = aRated;
+             if (dsl != 0 && peakRpm > 0.0f && layout != BOOST_COMPOUND)
+             {
+@@ -526,15 +530,15 @@ module BoostMachine
+                     const float tau = expf(logf(pr) / 3.5f) - 1.0f;
+                     float m = 1.0f;
+                     for (int it = 0; it < 12; ++it)
+-                        m = sqrtf(tau / (0.9966f * 0.4f * (0.608f - 0.157f * (m - 1.0f))));
++                        m = sqrtf(tau / (0.4f * (0.608f - 0.157f * (m - 1.0f))));
+                     const float kn = fminf(fmaxf((0.349f + 0.551f * (fmaxf(m, 0.67f) - 1.0f)) * kArS, 0.15f), 0.9f);
+-                    // (the compressor's efficiency at the margin's own point on the map, 0.99 of the knee, not its
++                    // (the compressor's efficiency at the margin's own point on the map, 1.1 of the knee, not its
+                     // peak (compressor.fm's efficiency()); the charge after the cooler's icEffect; the cooler's pressure
+                     // drop at the engine's whole flow, icDrop at icFlow, squared: the charge as the build's own model
+                     // gives it (the lead's ruling, 25 Nov; guard-removed.md))
+                     const float dm = fmaxf(m, 0.67f) - 1.1f;
+                     const float phiB = kn + 0.61f * (1.0f - kn);
+-                    const float dp = 0.99f * kn - phiB;
++                    const float dp = 1.1f * kn - phiB;
+                     const float etaHere = fmaxf(s->compEta - 0.25f * dm * dm - 0.9f * dp * dp, 0.3f);
+                     const float t2 = tOut * (1.0f + tau / etaHere);
+                     const float tc = t2 - s->icEffect * (t2 - tOut);
+@@ -543,7 +547,7 @@ module BoostMachine
+                     const float p2 = fmaxf(pr * pOut - s->icDrop * icR * icR, pOut);
+                     const float flow = whole0 * (p2 / (pr * pOut)) * share * s->size;
+                     const float cf = 0.3f + 0.7f * fminf(m / 1.63f, 1.0f);
+-                    const float a = flow / (1.1f * 0.9f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
++                    const float a = flow / (1.1f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
+                     best = fminf(best, a);
+                 }
+                 aAnn = fminf(aRated, best);
+diff --git a/tests/sim/boost/MapTest.cpp b/tests/sim/boost/MapTest.cpp
+index ae68742..4aee1d5 100644
+--- a/tests/sim/boost/MapTest.cpp
++++ b/tests/sim/boost/MapTest.cpp
+@@ -5,6 +5,7 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <cmath>
++#include <cstdio>
+ 
+ using tee::test::boost::Rig;
+ 
+@@ -51,6 +52,48 @@ namespace
+     }
+ } // namespace
+ 
++TEST_CASE("boost: a governed diesel's matched wheel stands a tenth right of the surge line at its torque peak", "[boost][map]")
++{
++    // A 2 L diesel rated at 4000 rpm whose torque peak, 1500, is low enough that the peak sizes its wheel and not the
++    // rated end. The published surge line is the map's knee (map-shape-fit.md). The margin is BorgWarner's "10-percent or
++    // more to the right of the surge line" (machine.fm, apply). Measured from the surge flag's line, 0.9 of the knee, as
++    // the rule did before docs/handoffs/n4.md, the wheel stands at 0.99 of the knee here.
++    constexpr double kVd = 0.002, kPeak = 1500.0, kTarget = 140000.0;
++    Rig rig(kVd, 4, 4600.0);
++    rig.set("boost.designRpm", 4000.0);
++    rig.set("spec.kind", 1);
++    rig.set("spec.target", kTarget);
++    rig.set("spec.peakRpm", kPeak);
++    rig.spec("model", 1);
++    rig.run(1.0 / 96000.0);
++    const double rated = rig.get("boost.sizeRated"), peak = rig.get("boost.sizePeak");
++    REQUIRE(peak < 0.95 * rated);
++
++    // the shaft speed whose knee is at the design ratio
++    const double pOut = rig.get("boost.pOut"), tOut = rig.get("boost.tOut");
++    const double want = (pOut + kTarget) / pOut;
++    double lo = 1000.0, hi = 40000.0;
++    for (int i = 0; i < 50; ++i)
++    {
++        const double mid = 0.5 * (lo + hi);
++        (ratio(rig, knee(rig, mid), mid) < want ? lo : hi) = mid;
++    }
++    const double omega = hi, kn = knee(rig, omega);
++    // the engine's air at the torque peak at that ratio: 0.9 less the back pressure's cost, the charge cooled, the cooler's
++    // drop (the model's own terms, written again here)
++    const double rc = rig.get("boost.compression"), bp = rig.get("spec.backPressure");
++    const double ve = 0.9 * (1.4 * rc - bp) / (1.4 * rc - 1.0);
++    const double t2 = tOut * (1.0 + (std::pow(want, 1.0 / 3.5) - 1.0) / eta(rig, 1.1 * kn, omega));
++    const double tc = t2 - rig.get("spec.icEffect") * (t2 - tOut);
++    const double air = kVd * kPeak / 120.0 * want * pOut / (287.0 * tc) * ve;
++    const double drop = rig.get("spec.icDrop") * std::pow(air / rig.get("spec.icFlow"), 2.0);
++    const double flow = air * (want * pOut - drop) / (want * pOut);
++    const double share = flow / (kn * choke(rig, omega));
++    std::printf("torque peak's flow over the surge line's at %.2f: %.3f (wheel %.3f of the rated end's)\n", want, share, peak / rated);
++    CHECK(share > 1.08);
++    CHECK(share < 1.13);
++}
++
+ TEST_CASE("boost: the choke flow scales with the inducer's area", "[boost][map]")
+ {
+     Rig small;
+-- 
+2.43.0
+
