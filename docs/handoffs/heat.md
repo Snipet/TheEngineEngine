@@ -512,7 +512,7 @@ The boxer's and the five's rows on `main` are N4's figures again (388 for 405, 4
 
 **What stays after the window:** the builds on the reference's walls (231 of the 306 files, `default` among them) keep the original's coolant to the bit, for the null test, and run to 420 K at full load. On `default` at 5000 rpm it costs 1.4 % of the torque. To mend those would leave the owner's original, so it is the owner's word, not a card.
 
-### 12b. On the road (the lead's rows of 19:34 and 19:42, VER-E's and N4's cars; run 30 Dec, before 20:02 UTC)
+### 12b. On the road (the lead's rows of 19:34 and 19:42, VER-E's and N4's cars; run 30 Dec, by 19:59 UTC)
 
 Full pedal from rest through the gears for 60 s, a manual shifted at 0.9 of its redline, the road's wind on, warm start, heat free. One run each; the same two simulators.
 
