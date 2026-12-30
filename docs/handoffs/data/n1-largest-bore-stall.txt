@@ -1,0 +1,26 @@
+# the largest bore typed on first.json (82.5 -> 250 mm and back, 4 writes, seed 0: the application's engine), 30 Dec 19:05Z
+# scratch case in $N/day (window head e658e28e + the case), sims swapped: window 42261eba, law abcf154b, proposal c8a93964
+== window2
+run 0: state 2 speed 104.6
+run 1: state 2 speed 104.5
+run 2: state 2 speed 0.0
+write 0 (up): drive 0.00051, left alone 0.00014, the engine it becomes 0.00032: over the louder 1.61
+write 1 (back): drive 0.00419, left alone 0.00015, the engine it becomes 0.00035: over the louder 11.88
+write 2 (up): drive 0.00755, left alone 0.00013, the engine it becomes 0.00032: over the louder 23.75
+write 3 (back): drive 0.00561, left alone 0.00014, the engine it becomes 0.00036: over the louder 15.38
+== law
+run 0: state 2 speed 104.6
+run 1: state 2 speed 104.5
+run 2: state 2 speed 0.0
+write 0 (up): drive 0.00051, left alone 0.00014, the engine it becomes 0.00032: over the louder 1.61
+write 1 (back): drive 0.00419, left alone 0.00015, the engine it becomes 0.00035: over the louder 11.88
+write 2 (up): drive 0.00755, left alone 0.00013, the engine it becomes 0.00032: over the louder 23.75
+write 3 (back): drive 0.00561, left alone 0.00014, the engine it becomes 0.00036: over the louder 15.38
+== prop
+run 0: state 2 speed 104.6
+run 1: state 2 speed 104.5
+run 2: state 2 speed 0.0
+write 0 (up): drive 0.00051, left alone 0.00014, the engine it becomes 0.00032: over the louder 1.61
+write 1 (back): drive 0.00465, left alone 0.00015, the engine it becomes 0.00035: over the louder 13.20
+write 2 (up): drive 0.00738, left alone 0.00013, the engine it becomes 0.00032: over the louder 23.21
+write 3 (back): drive 0.00516, left alone 0.00014, the engine it becomes 0.00036: over the louder 14.15
