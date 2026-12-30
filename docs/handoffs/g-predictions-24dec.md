@@ -1574,3 +1574,17 @@ kap * 100 > 0.5, kap from the gas's sound speed, so from its temperature). On bo
 its kap * 100 reads within 1 % of 0.5. On the walls tree the two routes (alone, after the
 default) lie on either side of it, from a difference in the heat a load carries over that
 the floats' walls dropped. If kap * 100 is not near 0.5, this reading is wrong.
+
+Read (12:47Z), the probe on (a). Prediction HELD: d[4] on v6-35-na sits at the wall's
+threshold. kap * 100 at the case's read (block 199, 2 s after the key):
+- base: alone 0.500758 (on), after the default 0.500747 (on);
+- walls: alone 0.499702 (off), after the default 0.500778 (on).
+Refined: kap is computed on the CACHED sound speed (cWall), refreshed by Duct::wall() only
+when c moves past its tolerance. The live c differs by 0.03 % between the walls' routes
+(466.69 against 466.85); the caches by 0.3 % (465.23 against 466.73), refreshed at
+different moments. The pipe is warming through the read (c 334 at the key, 402 at 1 s,
+466 at 2 s), so the case reads it at its crossing. The walls bring the routes' gas
+0.03 % apart where the floats had 0.004 %: enough to move the cache's refresh across the
+threshold's moment. Not a fault in the walls. It is a flag decided by a cache at a warming
+instant, which the walk already prints and does not hold ("wallOn alone").
+(b) and (c) are not yet read.
