@@ -1468,3 +1468,40 @@ d-car-speed and the walls applied over it):
   settled; over 3 times that not settled): all green. The settle's unsettled move grows
   (the walls no longer stand still);
 - [rebuild] with its nightly cases, [junction][nightly], the glide's cases: green.
+
+## 10:30Z: VER-G's open point on g-three-pass-packed (the lead 10:28Z): the choking taken out
+
+The refile's head is 3ac12a32: words only over 3f92df1b. The help gains "at idle and the same
+size (from 0.2 up)", the size cited from VER-G; exhaust.md gains VER-G's full-pedal
+figures; slots.fm's comment gives the owner's later word.
+
+A mutant, its chambers' law without the choking (lkc = len / 0.45, no "/ (1 + 1.5 mach)"),
+on 3ac12a32. Prediction: the shipped builds' rule case catches it. Its one three-pass,
+stock-quiet, is read every block through the census's 1 s of full throttle. There the
+grazing mach takes the depth more than 0.01 from the law. The walk (it idles) and
+[part-2] (flags only) do not catch it.
+
+Read (10:44Z), the mutant (3ac12a32 with lkc1, lkc2 = len / 0.45, no choking):
+- the shipped builds' rule case is RED, as predicted. parts/exhausts/stock-quiet fails at
+  block 350, in the census's second of full throttle (blocks 328 to 421): chambers 53, 55,
+  68 and 70, pb0[1] not their own law's;
+- [part-2] (flags only) is green on it, as predicted;
+- the walk: running.
+So a case with a pull catches it already, and no assertion is added.
+
+Read (10:44Z), form 3 on ae6fbb0c (bcc2fb23), the whole default tier: 1050 passed, 3 failed,
+0 skipped of 1053. MISSED: I predicted 1051. The three reds:
+- host.sim.bakes, as every head;
+- host.sim.cases (SimControls lacks hostLoad), as predicted;
+- NOT predicted: "core: the engine's cases, one process", tests/sim/core/EngineTest.cpp:861,
+  first.json's two routes after the key: exh.revHeard, written after init 426,
+  initialised over it 479. revHeard is form 3's own field, the Spec's revision copied
+  where heatUp last caught it. That is the kind FieldDiff.h already names inert for
+  exh.seenRev and the .rev fields ("each route writes the Spec ... a different number of
+  times"). The two routes' writes differ in count and the field is a copy of that count.
+  Naming it needs tests/sim/core/FieldDiff.h, which is not mine: asked of the lead. On
+  9b564d98 the case was green (that tier's reds were host.sim.bakes, host.sim.cases,
+  AirTest and exhaust.engine-2). revHeard is in form 3 from its first commit, so the
+  difference lies between the two bases (4d60614d's line against ae6fbb0c's): to be found.
+  (Corrected in place: I had first written "revHeard came in with 8ecb0af5", unchecked and
+  wrong.)

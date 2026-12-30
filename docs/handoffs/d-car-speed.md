@@ -43,7 +43,7 @@ same float `v` and `wW`. With only the simulator's car mended, the null's car ro
 - It is built in the build tree by `tests/support/Ref.h` (`refPlayerMended`). Every hunk must match its file exactly
   once, or the reference is not built and the test fails naming the hunk.
 - **`sim/ref` is not touched by a byte.** A new case checks every one of its files against `SEED.tsv`'s sha256.
-- **Every row of the null passes** against it: 11 of 11.
+- **Every row of the null passes** against it: its 10 test cases (11 ctest entries, 242 assertions by VER's count).
 - **The record** (`tests/sim/RefCarTest.cpp`): the original's car coasting from 250 km/h at 4,048 kg loses −2.9375
   m/s where its forces say −2.4179, an EXPECTED difference and the departure's reason, not a failure to mend. The copy
   with the stated mend loses −2.4240.
@@ -84,7 +84,7 @@ The `v8` flat out from rest, the same driver, before and after:
 ## What moves (an intended change of a golden; its measured reason is this page)
 
 - The census: 0 of 306 differ (its window drives no car).
-- The null: against the mended copy, 11 of 11; against `sim/ref` as it is, the car's rows #11 and #13 would fall to
+- The null: against the mended copy, its 10 test cases (11 ctest entries); against `sim/ref` as it is, the car's rows #11 and #13 would fall to
   about 0 dB. That is why the departure is stated.
 - Combo and fuzz rows that drive the vehicle model move in trajectory by `won`'s step. Their verdicts: the six nightly
   fuzz entries 6 of 6.
@@ -96,10 +96,16 @@ The `v8` flat out from rest, the same driver, before and after:
 - [guard]: 11 of 11, 1661 assertions.
 - The six nightly fuzz entries #220-#225: 6 of 6.
 - The vehicle group's default tests: 37 of 37.
-- The null, every row: 11 of 11 (21:36-21:40).
+- The null, every row: 11 ctest entries, its 10 test cases (21:36-21:40).
 - **The whole default tier** of 327995a (`ctest -LE nightly -j4`, 22:14-22:54 UTC, built with 0 warnings): **1055 passed, 1 failed, 0 skipped of 1056**. The one failure is `host.sim.bakes`, the 5 stale-key cases at EngineTest.cpp:1422, as with any change under sim/; it goes green with the window's bake.
 
-**The refile (08e3bc7, the list):** the null 11 of 11 and [seed], [record] green on it (00:05-00:10 25 Dec). Its own
+**The refile (08e3bc7, the list):** the null's 11 ctest entries (10 test cases) and [seed], [record] green on it (00:05-00:10 25 Dec). Its own
 whole tier (`ctest -LE nightly -j4`, 01:03-01:36 UTC 25 Dec, built with 0 warnings): **1055 passed, 1 failed, 0
 skipped of 1056**, the one failure `host.sim.bakes`'s 5 stale-key cases. Its sim/ tree is 327995a's, so the census,
 [guard] and the fuzz carry.
+
+**VER's read (30 Dec): GO WITH 1 LOW.** The LOW: the applier reads sim/ref's top level only and skips a hunk line that is
+wholly empty, so a stated patch whose context line lost its one space to an editor fails to match: a red naming the
+hunk, never a silent pass. The comment saying so rides in HEAT's walls' commit, which edits Ref.h's list anyway (the
+words sent to HEAT 30 Dec); 6210875e is not refiled for it. And a count put right by VER: the null has 10 TEST_CASEs;
+my "11" was ctest's entries.

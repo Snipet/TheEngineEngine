@@ -1,9 +1,26 @@
 # G: a three-pass's two chambers packed by the chambered's own law; the help says the four kinds as measured (`patches/g-three-pass-packed.patch`)
 
-**Status: CHECKS RUNNING, NOT YET FOR READING** (30 Dec 09:46Z). One commit, `3f92df1b`, on `g-rebuild-pack`'s head
-`ae6fbb0c`. The patch's sha256 is `04ece1fc…0d5ccb7`. It supersedes
-`patches/g-three-pass-packed-NOT-FILED.patch` (`8c2865b1…`): the same `sim/`, with the rule case renamed, the
-commit's message and the model page's words.
+**Status: CHECKS RUNNING, NOT YET FOR READING** (30 Dec 10:45Z). One commit, `3ac12a32`, on `g-rebuild-pack`'s head
+`ae6fbb0c`. The patch's sha256 is `6676e6ae…2c11a218`.
+- It replaces `3f92df1b` (`04ece1fc…`, which VER-G read) and `c289e8aa` (`a78c81e4…`).
+- **Words only** (VER-G 10:27Z, the lead 10:28Z):
+  - "at idle and the same size (from 0.2 up)" before the order in the help's four places;
+  - in `exhaust.md`, "at idle" and VER-G's measured figures: the size from which the order holds, and the full pedal
+    on `first` and on the V8, the economy four and the V6;
+  - `slots.fm`'s comment gives the owner's later word, in place of "a road car's quiet three-pass" and "make it quiet".
+- **The `sim/` code is equal to `3f92df1b`'s.** With `//` comments and the `ui::help` string stripped, `slots.fm` and
+  `spec/exhaust.fm` are identical (diff of the two stripped trees: none).
+- Its whole checks were begun again on `3ac12a32`. The runs on `3f92df1b` and `c289e8aa` were stopped before their
+  tiers ended, so their results are not stated. It supersedes `patches/g-three-pass-packed-NOT-FILED.patch`
+  (`8c2865b1…`).
+
+**VER-G:** GO for the sound (10:27Z): `stock-quiet` is 2.0, 2.1 and 1.8 dB rms off the sound it has had at idle, half
+and full pedal. GO for the words (10:38Z), once the whole tier is stated.
+
+**The choking, closed.** The chambers' law was taken out of its choking (`lkc = len / 0.45`, no `/ (1 + 1.5 mach)`).
+The shipped builds' rule case is red on it: `stock-quiet` at block 350, in the census's second of full throttle, on
+chambers 53, 55, 68 and 70 (`pb0[1]`). I measured this and VER-G measured it too. As filed, 0 of 306 builds break the
+rule. So a case with a pull catches it, and nothing is added.
 
 ## Why
 
@@ -20,8 +37,8 @@ with the packing.
   chambered's own at the muffler's dial: (1.5 + 5 mu) dB above 1.1 kHz and (3 + 14 mu) above 5 kHz a pass, times the
   chamber's length over 0.45 m, choking with grazing flow. Its two tubes stay unpacked, every build.
 - **The help** (`sim/spec/exhaust.fm`, `docs/manual/help.tsv`, `docs/parameters.md`, `docs/manual/parameters.md`):
-  "Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the
-  chambered is the quietest, then the three-pass, the straight-through, and none". There is no "(quiet)" and no
+  "Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same
+  size the chambered is the quietest, then the three-pass, the straight-through, and none". There is no "(quiet)" and no
   "(loud)".
 - **`docs/models/exhaust.md`:** the packing, its source at the depth read, the loudness table, and how the
   three-pass was quiet only by accident before.
@@ -51,7 +68,10 @@ census's load and drive, and the weighting is A-weighting on third octaves from 
 | four-cam V8, 0.4 | +19.7 | +13.4 | +9.3 | 0 |
 | four-cam V8, 0.85 | +30.6 | +22.5 | +12.6 | 0 |
 
-The order is the same at all four points, and it is the order the help states.
+The order is the same at all four points, and it is the order the help states, at idle. The order is an idle's. At
+full pedal (VER-G, measured), the packed three-pass is quieter than the chambered on `first`: -1.6 and -1.2 dB(A) at
+5000 and 6000 rpm at size 0.4, and -3.8 to -2.4 from 4000 to 6000 at 0.85. On the four-cam V8, the economy four and
+the V6, the straight-through passes none by up to 2.3 dB at high revs.
 
 **`stock-quiet` against the sound it has had** (glide v4, the census's drive), third octaves from 50 Hz:
 
@@ -67,7 +87,7 @@ The order is the same at all four points, and it is the order the help states.
 - The load's history: 0 differ, and 0 break the rule.
 - The walk: 0 of 300 steps differ.
 
-**To come on `3f92df1b`:**
+**To come on `3ac12a32`:**
 - the whole default tier, as passed, failed and skipped of N;
 - the census against `ae6fbb0c`;
 - `ref.*`, `[rebuild]` with its nightly cases, the fuzz, and `[guard]`.

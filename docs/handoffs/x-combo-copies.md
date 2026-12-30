@@ -60,7 +60,16 @@ scratchpad). The section below this one is kept as written in the pause.
       highest 0.73 of its bound, no warnings and no NEAR row. Predicted: green, 5 to 15 min. It held.
   - The combo suite's fast cases on the filing tree: 28 cases, all green.
 - **Folded in:** the warm seam is now part of the judge's commit, which is still one signed commit: 989e0cff, over
-  the branch's tip d209c857. Its tier on that tree is running, and the patch file is replaced when it ends green.
+  the branch's tip d209c857.
+  - **Its default tier on that tree is green:** 1053 of 1053, 10:04:02 to 10:20:14 at 4 lanes (a plain worktree,
+    `sim` 108c8099). Predicted: green, 25 to 45 min. Green held; the time missed (16 min).
+  - The tier of c4103419 + judge-I (004b4012), 1053 of 1053 on the 24th, is kept beside it as the one first built
+    (the lead's (b)).
+  - **The patch file is replaced:** `x-judge-copies-NOT-FILED.patch` is now 989e0cff, sha256 5f4ee8fd, one signed
+    commit over d209c857, with the author noreply.
+  - **Still NOT FILED:** the whole night on this tree (the combo entries, 4 lanes) began at 10:24. Predicted: only the
+    guard's two seed fuzz entries red (S1's), nothing of the judge's, X-096 held, the warm idle green, 3 to 4 h. I
+    file when it ends as predicted.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.

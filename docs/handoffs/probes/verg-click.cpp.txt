@@ -1,0 +1,17 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+// VG_KIND: 0 control, 1 the drive (field times factor and back every 286 blocks, 20 writes), 2 control with the key held 0.3 s longer, 3 at the factor from the start
+TEST_CASE("vg c", "[.vgc]")
+{
+    std::string e; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); [[maybe_unused]] static auto* keep = new std::shared_ptr<tee::Sim>(s); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    const int kind = std::atoi(std::getenv("VG_KIND")); const std::string f = std::getenv("VG_FIELD"); const double k = std::atof(std::getenv("VG_X"));
+    tee::EngineBuild eb; std::string w; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(std::getenv("VG_B")) + ".json"), eb, e, w, false)); p->reset(); tee::applyBuild(*p, eb); const int ix = p->specIndex(f.c_str()); REQUIRE(ix >= 0); const double was = p->spec(std::size_t(ix)); REQUIRE(was > 0); if (kind == 3) p->setSpec(std::size_t(ix), was * k); p->reset(48000.0, true);
+    std::FILE* out = std::fopen(std::getenv("VG_OUT"), "wb"); float l[512], r[512]; auto& c = p->controls(); c.mode = 0; c.throttle = 0; const int key = 94 + (kind == 2 ? 28 : 0), st = key + 141;
+    for (int i = 0; i < st; ++i) { c.ignition = i < key ? 2 : 1; p->process(l, r, 512); } c.ignition = 1;
+    for (int i = 0; i < 94 + 20 * 286; ++i) { const int q = i - 94; if (kind == 1 && q >= 0 && q % 286 == 0) p->setSpec(std::size_t(ix), (q / 286) % 2 == 0 ? was * k : was); p->process(l, r, 512); std::fwrite(l, 4, 512, out); std::fwrite(r, 4, 512, out); }
+    std::fclose(out);
+}

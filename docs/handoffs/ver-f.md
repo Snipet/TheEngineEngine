@@ -4,27 +4,6 @@
 the whole default tier, and broken on purpose in ways its author did not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine.
 Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 
-## PAUSED, 25 Dec (00:14 UTC)
-
-**Verdicts given and standing** (the last day's; the table below has all):
-
-| File | sha256 | Verdict | Section |
-|---|---|---|---|
-| `h2-idle-law` | `86e949b1…` | **GO**, with D's `d-neutral-paddle`, and a bake | 58 |
-| `h2-continuous-lift` | `1cd44211…` | **GO**, over the law | 58 |
-| `h2-chamber-waves`, then `h2-two-stroke-idle` | `2b8817c4…`, `b272f283…` | **GO** together, over the law, and a bake | 59 |
-
-**Half done**
-- **`heat-slow-states` `45c99905…`, its two boost hunks:** the bottle and the core are right by my runs; one row of a diesel is not explained (section 60). No verdict yet.
-- **N1's pipes:** the law measured and good (section 57); no verdict. The final file came in the pause, `19da62b5…` (N1, 03:04 UTC): by N1's word one line of `sim/` since `c1a6a59c…`, which I had read, and a re-aim case. **Not read, not run: it waits for the word to go on.** It lies over the window's tree.
-
-**Next, in this order:** N1's `19da62b5…` (its arrival and re-aim cases, my breaks again, the whole tier); `h2-idle-start` `c0e1f8d3…`, when filed, with my twenty and sixty holds of the V12 and the four load rows; `h2-idle-cases` `ca175be2…`; the diesel's row.
-Nothing of mine is running. My probes are in this container only; each section states its scene well enough to write them again.
-
-**FOR THE LEAD**
-1. `heat-slow-states`: HEAT's control under a nudge that changes nothing physical is what my diesel's row waits for as well. Is it to be HEAT's run or mine?
-2. None else.
-
 | Patch | Verdict |
 |---|---|
 | `iex-silencer-by-hand.patch` | **GO** (landed since: `413ce13`) |
@@ -82,8 +61,9 @@ Nothing of mine is running. My probes are in this container only; each section s
 | `h2-continuous-lift.patch` (`fe85b868…`) | **GO WITH** its cold idle named (section 58) |
 | `h2-continuous-lift.patch` refiled (`1cd44211…`) | **GO**: its cold is named; note and message alone changed |
 | `h2-chamber-waves.patch` (`2b8817c4…`) with `h2-two-stroke-idle.patch` (`b272f283…`) | **GO** for the two together, over `h2-idle-law` (section 59) |
-| `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **no verdict yet**: the arithmetic is right, one row to explain (section 60) |
-| `n1-pipes-ramp.patch` (`e69dbddb…`), then N1's rate law (`n1-pipes-ramp-law.patch` `7973a32f…`, not filed) | the first: **not to land** (0.25 s for every change ticks on a warm engine); the law passes my measures, a GO waits on its refile (section 57) |
+| `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **GO** for those two; the tyre's is D's, the whole VER's (sections 60, 62) |
+| `n1-pipes-ramp.patch` (`e69dbddb…`) | not to land: 0.25 s for every change ticks on a warm engine (section 57) |
+| `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1179,7 +1159,7 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 
 **Closed with N3 (theirs, `n3-idle-law.md` section 3):** the V12 let go by the dyno on the BENCH dies by N3's hand too, 10 of 39 on the law, all 60 to 100 rpm under, and 8 of 39 on today's code, seven of them 30 or more over; in driving mode none on the law.
 
-## 60. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: right as far as run, no verdict yet
+## 60. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: right as far as run; the verdict is in section 62
 
 - **Run on:** `s1-guard-bounds` `04e6dd49…` over `baaff309`, clean; the same tree without the patch beside it. **Not run by me:** any tier, any break, the tyre's hunk (D's), surge.
 - **The bottle (MEASURED, the boost rig, 4000 rpm, full throttle, 10 s; lost over flowed):**
@@ -1195,3 +1175,75 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 - **In the whole engine (MEASURED, one run a build: seven intercooled builds, idle, 3000, 5000, half a minute's idle, 5000, 1800 rpm full):** the charge's temperature, pressure and torque agree within 0.2 K, 0.3 kPa and 1.5 % on most rows, and after the idle the core stands 0.04 to 0.8 K cooler, as it should.
 - **Three rows move by more, and I have not shown why:** `diesel-20-common-rail` at 1800 rpm after all the rest, 263.5 to 239.2 N m, its boost 201 to 183 kPa; the hot vee's first second at 3000, 716.7 to 701.5 N m; the kei's charge after the idle, 300.4 to 301.1 K. The cores stand alike there, at the air's 288.15 K.
   My guess is a turbo not yet settled, sensitive to the last bit, as HEAT reads its census; a nudge that changes nothing physical would show it. Not done: the pause.
+
+## 61. `n1-pipes-ramp-law.patch`, the final file (`19da62b5…`): GO; its nightly rows play ten moments, not twenty
+
+- **Run on:** the window's thirteen and `g-solve-open-older-held-v2` over `6c784f52`, clean; the trees are N1's own, `a892f255` without it and `f3a509ba` with it. (`h2-continuous-lift` is `1cd44211…`, nothing under `sim/` apart.) No compiler warning; lint ok (736 sources). Hashes of 166 builds: none moves.
+- **Whole tier: 1057 of 1059.** Red: `host.sim.bakes` (the keys), and **`core: the engine's cases, one process`, timed out at its 900 s** while I ran three renders of my own beside the tier. I ran it by itself afterwards to know which it was: passed in 412 s. The time is my load's; N1 met the same on the 24th. **LOW, whoever owns that entry: 412 s of 900 on a quiet machine leaves little.**
+- **The simulator (READ):** since `c1a6a59c…`, one line, `len` put to 0 at a ramp's end. The law, its rates and the kept length are as section 57 measured them.
+
+**MEDIUM, tests only: the twenty moments are ten, each played twice (READ, then MEASURED).** A write lands at a block of 512 samples, 10.7 ms; the case's moments are 5.3 ms apart, so `at * 48000 / 512` gives blocks 375 to 384 and no other. They span 0.10 s, and an idle turn-pair at 750 rpm is 0.16 s.
+**The grid moved by a third and by two thirds of its step gives the same ten blocks,** so N1's rows 4 and 7 (14.3a) could not have moved: that check shows nothing. The wheel's did, for its notches land one by one.
+
+**So I drew forty (MEASURED): the write at each block from 375 to 414, all thirteen rows, both trees.** The first ten give N1's figures, to 0.01 on all rows but the law's rows 3 and 10 and 13 by the wheel (1.16, 1.05, 1.60 for 1.13, 1.12, 1.66), my notches being placed from the write's block. The worst of each ten, then of all:
+
+| Row | The tip's 2 s, by tens | All | The law, by tens | All | Its bound |
+|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.15 1.12 1.11 1.13 | 1.15 | 1.31 1.37 1.34 **1.66** | **1.66** | 1.72 |
+| 2 dragged | 1.10 1.11 1.06 1.11 | 1.11 | 1.15 1.13 1.06 1.12 | 1.15 | 1.65 |
+| 3 wheel | 1.12 1.11 1.08 1.08 | 1.12 | 1.16 1.18 1.10 1.12 | 1.18 | 1.69 |
+| 4 newer +30 % typed | 1.18 1.25 1.25 1.12 | 1.25 | 1.44 **1.67** 1.42 1.43 | 1.67 | 1.77 |
+| 5 dragged | 1.04 1.13 1.05 1.16 | 1.16 | 1.67 1.72 1.47 1.81 | 1.81 | 1.93 held |
+| 6 wheel | 1.01 0.99 1.14 1.09 | 1.14 | 1.81 1.55 1.62 1.56 | 1.81 | 1.93 held |
+| 7 older +6 % typed | 1.01 0.99 0.98 1.01 | 1.01 | 1.00 1.00 1.00 1.02 | 1.02 | 1.52 |
+| 8 older +12 % typed | 1.16 1.10 1.16 1.11 | 1.16 | 1.24 1.16 1.21 1.47 | 1.47 | 1.72 |
+| 9 dragged | 1.12 1.04 1.05 1.00 | 1.12 | 1.27 1.14 1.12 1.14 | 1.27 | 1.68 |
+| 10 wheel | 1.10 1.21 1.08 1.06 | 1.21 | 1.05 1.22 1.20 1.18 | 1.22 | 1.71 |
+| 11 older +30 % typed | 1.74 1.59 1.62 1.71 | 1.74 | the same renders | 1.74 | 2.59 |
+| 12 dragged | 1.35 1.25 1.36 1.33 | 1.36 | 1.27 1.26 1.28 1.35 | 1.35 | 2.03 |
+| 13 wheel | 1.37 1.40 1.34 1.34 | 1.40 | 1.60 1.32 1.28 1.29 | 1.60 | 2.06 |
+
+- **The law is under every bound at all forty.** So the simulator has my GO without waiting for the rows.
+- **The lead's question, is a 0.14 move a row's own scatter:** the tip's worst of ten scatters by 0.03 on row 7 and by up to 0.15 on the others. **Row 7's 0.14 is the tree's; row 4's 0.11 is inside its scatter (0.13), and so I would not call it either way; row 13's 0.11 is about twice what I see (0.06), and near N1's own (0.08).** A bound from one draw of ten can be off by some 0.1 to 0.2 of itself. None of these is thin enough for that to matter today but **row 1: 1.66 at one of the other thirty moments, for 1.72.** On one tree the case is no coin, for it always plays the same ten; the next tree draws again.
+- **Wanted:** moments a whole block apart, sixteen or more, to cover the turn-pair; both columns from the same moments. Twenty distinct ones cost what the ten doubled cost now. Its words (`twenty moments`, `254 samples`) and page 14.3a with it. Tests only: it may come with the restated case the lead names.
+
+| My break | What fails |
+|---|---|
+| Both leasts at 2 s, today's pace | `RadiateTest:506`, eight times (section 57 found nothing holding it) |
+| `len` left at a ramp's end | `GeometryInPlaceTest:239`, `:245` |
+| The old cubic read at the new length | `RadiateTest:582` |
+| The carried rate dropped at a re-aim | `:582` |
+| The two exhausts' figures swapped | `:506`, `:507` |
+| The tail's change taken in metres, not as a share | `:507` |
+| The idle valve's area not following a stated throttle | `IntakeZeroTest:56` |
+| The plenum's gas not following its volume | `IntakeZeroTest:51` |
+| **The pipes shrinking at the least whatever the change** | **NO TEST FAILS** by day: every size in the arrival's case grows. LOW: one row back from +30 % would hold it |
+
+- **LOW, words:** `RadiateTest.cpp:76` and `:303` still name `kPipesSettleOlder` and `kPipesSettle`, which are gone.
+- **Not run by me:** the thirteen nightly rows as filed, the fuzz, X's judge (no click on rows 5 and 6, warm and cold, by X).
+
+## 62. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: GO; the three rows of section 60 are the turbo's own two states
+
+- **Run on:** the branch at `424385ef`, the guard landed in it, clean. The scene of section 60, eight runs a build and a tree: the core's temperature moved once after the start by 0, 1, -1, 3, -5, 8, 12 and -20 steps of a float (3e-5 K each), which is nothing physical.
+
+| Row | Without the patch, eight nudges | With it, the same eight |
+|---|---|---|
+| `diesel-20-common-rail`, 1800 rpm full, N m | 238.7 to 263.5 | 239.2 to 263.2 |
+| the hot vee, the ninth second at 3000 full, N m | 699.0 to 717.4 | 695.8 to 717.9 |
+| the kei, its charge at 5000 after the idle, K | 300.2 to 301.1 | 300.0 to 301.1 |
+
+- **So none of the three is the patch's.** The diesel's is two states and not a spread: near 240 N m at 183 kPa, or near 260 at 197 to 202, by the last bit of a temperature: six near the lower (one of them 246) to two on the tip, four to four with the patch. My guess of section 60 holds.
+  **For whoever owns a held point: this diesel at 1800 rpm full throttle has two answers 9 % apart, on the tip as well.** One run there says nothing.
+- **Everything else of section 60 stands:** the bottle loses what flows, by any shot; it stops when empty; the core cools all the way.
+
+| My break | The boost package by day |
+|---|---|
+| The shot taken off as a float again | `ChargerTest:261`, three times |
+| The core stepped as a float again | `:283` |
+| **The purge taken off as a float again; the purge taking nothing** | **NO TEST FAILS**, either |
+| **An empty bottle flows on** | **NO TEST FAILS** |
+| **The flow not falling as the bottle empties** | **NO TEST FAILS** |
+
+- **LOW:** the last four were so before the patch. One case, a small bottle purged and then run dry, would hold them all.
+- **A fault of mine, mended before it was counted:** my first round ran a test program built before the patch was on the tree, and every break passed in it. Built again, and run again.
+- **Not run by me:** the whole tier, the census (HEAT's, VER's), surge.

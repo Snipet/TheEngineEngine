@@ -1,4 +1,4 @@
-From 637657bee4c0c96ae2d9384aaf015a9d4b529bd4 Mon Sep 17 00:00:00 2001
+From c122e1b8c9e09115261bce73f560b754f433d0d4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 23:36:12 +0000
 Subject: [PATCH] engine: the air conditioner is a torque, and the idle valve
@@ -18,7 +18,7 @@ their own geometry 18 stopped at least once when it was switched on at their idl
 All of those 18 but the hunting rotaries go on idling. 18 N m is more than a 373 cc single has at its idle: it runs on some 30 to
 100 rpm low. Whether a motorcycle should have one at all is the owner's.
 
-No shipped build has it switched on: none moves. The simulator's source moves, so it lands with a bake. On h2-idle-start.
+No shipped build has it switched on: none moves. The simulator's source moves, so it lands with a bake. On h2-idle-law, h2-continuous-lift and h2-idle-cases.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
@@ -28,12 +28,12 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  docs/models/mechanics.md       |  6 ++--
  docs/parameters.md             |  2 +-
  sim/core/friction.fm           | 19 +++++++---
- sim/ecu/ecu.fm                 | 17 ++++++++-
+ sim/ecu/ecu.fm                 | 18 +++++++++-
  sim/engine.fm                  |  4 +++
  sim/intake/intake.fm           | 17 +++++++++
  sim/spec/engine.fm             |  2 +-
  tests/sim/core/OwnIdleTest.cpp | 64 +++++++++++++++++++++++++++++++---
- 10 files changed, 118 insertions(+), 17 deletions(-)
+ 10 files changed, 119 insertions(+), 17 deletions(-)
 
 diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
 index 92a2e29e..a5416f0a 100644
@@ -158,7 +158,7 @@ index 49c5bb04..069d67bf 100644
          fmep = rings + bearings + valves + constant + accessories;
          // (it holds the crank, it never turns it: none at rest, as the reference's fades in over the first 5 rad/s)
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
-index a7e0ffc1..b62f8a18 100644
+index a7e0ffc1..f7edbdfe 100644
 --- a/sim/ecu/ecu.fm
 +++ b/sim/ecu/ecu.fm
 @@ -40,6 +40,13 @@ const float OWN_QUICK_FROM = 0.08f;
@@ -175,29 +175,37 @@ index a7e0ffc1..b62f8a18 100644
  module Ecu
  {
      // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
-@@ -109,6 +116,10 @@ module Ecu
-     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
-     int cylinders;
-     int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
+@@ -106,6 +113,10 @@ module Ecu
+     float camIn;
+     int lastGear;
+     int bakeSeen;
 +    int airCon;         // 1: the air conditioner is asked for (Engine sets these two)
 +    float airConAir;    // the share of the idle valve that carries its compressor at the idle asked
 +    int airConOn;       // 1: its clutch is closed: on a running engine, AIR_CON_AFTER from its start, AIR_CON_LEAD after the valve opened for it
 +    float airConWait;   // s since it opened
-     float fireGap;      // and the longest gap between two of its firings, crank degrees
-     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
-     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
-@@ -378,6 +389,10 @@ module Ecu
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
+     int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
+@@ -279,6 +290,9 @@ module Ecu
+                       + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
+         }
+         bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
++        // (over it, what carries the air conditioner's compressor)
++        if (airConWait > 0.0f)
++            bypass = fminf(bypass + airConAir, 1.0f);
+         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
+         trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
+         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
+@@ -377,6 +391,8 @@ module Ecu
+                  bool shiftCut, int gear, float clutch, float omega, float manifold, float carSpeed, float gasT)
      {
          const float plateWas = throttle;
-         const bool rest = control0(d16, pedIn, drive, modwheel, pressure, rpm, fuelUse, warm, shiftCut, gear, clutch, omega);
 +        airConWait = airCon != 0 && state == 2 && sinceStart >= AIR_CON_AFTER ? fminf(airConWait + d16, 1.0f) : 0.0f;
 +        airConOn = airConWait >= AIR_CON_LEAD ? 1 : 0;
-+        if (airConWait > 0.0f && !model1())
-+            bypass = fminf(bypass + airConAir, 1.0f);
+         const bool rest = control0(d16, pedIn, drive, modwheel, pressure, rpm, fuelUse, warm, shiftCut, gear, clutch, omega);
          if (model1())
              control1(d16, drive, fuelUse, warm, gear, clutch, omega, manifold, carSpeed, gasT, plateWas);
-         return rest;
-@@ -446,7 +461,7 @@ module Ecu
+@@ -446,7 +462,7 @@ module Ecu
              bypass = one.bypass;           // a diesel's idle governor: its fuel (Combustion::chargeDiesel)
          if (fuelUse == 0)
          {
@@ -284,7 +292,7 @@ index 706ed6e4..cd802f46 100644
      float redlineSpeed [[fminus::range(0, 2500)]] [[fminus::default(0)]] [[ui::label("Redline")]] [[ui::quantity("rotation")]]
          [[ui::help("0: by piston speed (25 m/s; a diesel's 13.5).")]];
 diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
-index 014b5254..4955be62 100644
+index f0888c28..6344054b 100644
 --- a/tests/sim/core/OwnIdleTest.cpp
 +++ b/tests/sim/core/OwnIdleTest.cpp
 @@ -4,6 +4,8 @@
@@ -321,9 +329,9 @@ index 014b5254..4955be62 100644
  TEST_CASE("a load the idle feels at once stalls no engine that its firings let answer it", "[core][engine][idle]")
  {
      camDragged("engines/inline-8");
-@@ -614,3 +618,55 @@ TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[cor
-     for (const double over : {-90.0, -80.0, -70.0, -60.0})
-         letGo("archetypes/v12-65", over, 20.0, 0.25);
+@@ -564,3 +568,55 @@ TEST_CASE("at a stand the idle valve's integral goes back to its start's value",
+         CHECK(std::fabs(b.field(s.field) - s.value) < 1.0e-6);
+     }
  }
 +
 +// It was 2500 W at any speed: more torque the slower the engine turned, and nothing told the ECU: 18 of 46 stopped (N3)

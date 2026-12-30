@@ -1,0 +1,21 @@
+#include "sim/core/Engine.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+using tee::test::core::Bench;
+TEST_CASE("ct", "[.ct]")
+{
+    const std::string build = std::getenv("BB") ? std::getenv("BB") : "first"; const double f = std::getenv("BX") ? std::atof(std::getenv("BX")) : 1.1145; const bool all = std::getenv("BT") != nullptr;
+    const int moments = std::getenv("BN") ? std::atoi(std::getenv("BN")) : 1;
+    for (int m = 0; m < moments; ++m)
+    {
+        Bench b(build); b.start(1.5); b.play(2.0 + m * (std::getenv("BS") ? std::atof(std::getenv("BS")) : 0.032)); double before = 0; auto pk = [&] { double x = 0; for (std::size_t i = 0; i < b.left().size(); ++i) x = std::max({x, std::fabs(double(b.left()[i])), std::fabs(double(b.right()[i]))}); return x; };
+        b.play(1.0, [&] { before = std::max(before, pk()); }); std::string e; const double was = b.field("spec.engine.bore"); REQUIRE(b.player().setSpec("engine.bore", was * f, e));
+        double t = 0, after = 0, at = 0, next = 0, camMost = 0, loadMost = 0, low = 1e9, tqMost = -1e9, px = 0, cm = 0, tq = -1e9;
+        b.play(3.0, [&] { t += double(Bench::kBlock) / Bench::kRate; const double p = pk(); if (p > after) { after = p; at = t; } const double c = b.field("vt.lab.phIn.phase"), l = b.field("intk.pPlenum") / b.field("spec.env.pressure"), r = b.field("crank.omega") * 9.5493, q = b.field("tel.engine.gasTorque"); camMost = std::max(camMost, c); loadMost = std::max(loadMost, l); low = std::min(low, r); tqMost = std::max(tqMost, q); px = std::max(px, p); cm = std::max(cm, c); tq = std::max(tq, q);
+            if (all && m == 0 && t >= next && t < 2.0) { std::printf("C  %.2f s rpm %4.0f avg %4.0f load %.2f avg %.2f cam asked %4.1f at %4.1f gas torque %5.1f idle valve %.2f sample %.4f\n", t, r, b.field("ecu.rpmAvg"), l, b.field("ecu.one.loadAvg"), b.field("vt.lab.phIn.target"), cm, tq, b.field("ecu.one.idle.bypass"), px); next += 0.1; px = 0; cm = 0; tq = -1e9; } });
+        std::printf("C %s x%.4f moment %d: %.4f before, %.4f after (%.2f) at %.2f s; cam most %.1f, manifold most %.2f, least %.0f rpm, gas torque most %.0f\n", build.c_str(), f, m, before, after, after / before, at, camMost, loadMost, low, tqMost); std::fflush(stdout);
+    }
+}
