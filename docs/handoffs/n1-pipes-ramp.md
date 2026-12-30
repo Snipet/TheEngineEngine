@@ -590,6 +590,23 @@ corner 0.000156 there, 0.000154 on the plain tip).
 **The final file:** one commit, 71ee79e, over e7917a3; the window's column in the rows' table (tests only), `sim`
 `f3a509ba`, clean. sha256 `19da62b5799641b268ba7b25b32b7510cf576bee4bf167d5fddb60ce60e11f98`.
 
+### 14.3a The moved rows: stable, or a draw of their own scatter? (30 Dec 09:45Z; the lead's ruling of 09:29)
+
+The tip's own 2 s on the window's tree (e7917a3, `sim` `a892f255`), the filed test binary, three times. Then the
+twenty moments' grid moved by a third and by two thirds of its 5.3 ms step (a scratch build reading the grid's start
+from the environment; put back after, the tree clean):
+
+| Row | Three runs | Grid +1.77 ms | Grid +3.53 ms | Moved from 24 Dec's |
+|---|---|---|---|---|
+| 4 (newer +30 % typed) | 1.18, 1.18, 1.18 | 1.18 | 1.18 | 0.11 |
+| 7 (older +6 % typed) | 1.01, 1.01, 1.01 | 1.01 | 1.01 | 0.14 |
+| 13 (older +30 % wheel) | 1.37, 1.37, 1.37 | 1.29 | 1.33 | 0.11 |
+
+The runs are the same to the digit: the drive has no seed. I predicted the grid would move each row by up to 0.1:
+right for row 13 (by 0.08), **wrong for rows 4 and 7**, which do not move at all. So rows 4 and 7 moved with the
+tree, not by their scatter. Row 13 moved about as far as its own grid scatter. The law's row 13 (1.66) is under 1.5
+times even its lowest grid figure (1.94).
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
