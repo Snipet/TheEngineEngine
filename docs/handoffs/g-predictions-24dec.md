@@ -1556,3 +1556,14 @@ cases, which also passed.
 - My stack's cases on the walls ([rebuild] with the 43 switches' +0.3 K, [junction]
   part-2 and nightly, the nightly rebuild): running. On the base, all green (957, 17,
   490, 954 assertions).
+
+Read (12:46Z), HEAT's walls, my stack's cases on the walls tree (663d0269): [rebuild] RED,
+3 of 957 assertions. My prediction (all green) MISSED. The base (3f92df1b) is all green.
+- (a) The load's history: archetypes/v6-35-na after the default, d[4].wallOn 0 against 1
+  loaded alone.
+- (b) The 43 switches, settled: the hot vee's crossKind 1 -> 2 and 0 -> 2, rms 0.733 and
+  0.825 of the build's (floor 1.094).
+- (c) The 43 switches, half a second on: first mufKind 1 -> 0, sharpest 1.344 (floor
+  1.078).
+[junction] part-2 is green on the walls (17 of 17). My 12:21Z GO to the lead is
+withdrawn at 12:24Z: not GO until these are read. Nothing is loosened.
