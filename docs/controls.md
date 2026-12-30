@@ -32,7 +32,13 @@ asks (below), and Z and X then toggle from there.
 
 **The start key.** Press it and the starter cranks the engine; it goes on cranking by itself until the engine
 runs (two seconds at the most: an engine that will not catch is left on, not cranking; press again). Hold it for a second while the engine runs and the engine is switched off. A tap is enough to start: a press
-shorter than a frame is still held for 0.15 s.
+shorter than a frame is still held for 0.15 s. An engine that stalls is switched off, on the BENCH as in the
+car: press START again.
+
+**The mode button** (beside START) goes round DRIVE, BENCH and DYNO. BENCH is the engine alone, free. DYNO holds it at the
+speed it has as you press, never under its idle, whatever the pedal; an engine started in DYNO is held at its idle. To hold
+another speed, take the engine there in BENCH and press again. (The DYNO page's runs are an engine of their own: they
+neither read nor move this speed.)
 
 **The gears.** The clutch is the driver's setting, not the car's (the settings file's `driver.autoClutch` and
 `driver.shifterLever`, never in a build), three ways, switched at once by F9, "Clutch", with a line of what it means

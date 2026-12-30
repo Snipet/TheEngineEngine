@@ -1,0 +1,34 @@
+# The mode button round on a running engine: DRIVE, BENCH, DYNO, DRIVE. It runs in each, and in DYNO a full pedal does not
+# move it: held at the speed it had at the click, never under its idle (the first build's, 700 rpm; 40 rpm either way is
+# the band, the crank's own ripple some 10). Then from a full pedal: held up there, the pedal down or let go. Before, DYNO
+# held the crank at 0. shell.headless.modes runs this.
+0.20 key return down
+0.50 key return up
+2.50 expect engine.state == 2
+2.60 pointer click 134 760
+3.60 expect engine.state == 2
+3.60 expect rpm > 500
+3.70 pointer click 134 760
+5.00 expect engine.state == 2
+5.00 expect rpm > 660
+5.00 expect rpm < 740
+5.10 key w down
+5.60 expect rpm < 740
+6.60 expect rpm > 660
+6.60 expect rpm < 740
+6.70 key w up
+7.50 expect engine.state == 2
+7.50 expect rpm > 660
+7.60 pointer click 134 760
+9.50 expect engine.state == 2
+9.50 expect rpm > 500
+9.60 pointer click 134 760
+9.70 key w down
+10.20 pointer click 134 760
+11.00 expect rpm > 3000
+11.10 key w up
+12.50 expect rpm > 3000
+12.60 pointer click 134 760
+15.50 expect engine.state == 2
+15.50 expect rpm < 2000
+15.50 end

@@ -109,7 +109,9 @@ namespace tee::app
         ~LateBake();
         void tick();
         std::string state() const;
-        ui::BakeStatus status() const;   // the same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting
+        // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a change
+        // of QUALITY says so: restartedBy "QUALITY" ("restarted: QUALITY changed"), while it works.
+        ui::BakeStatus status() const;
         std::vector<std::vector<bool>> stillKnocking() const;
         // Told of the bake's own writes into the build (ServiceBake::wrote), whichever program's bake made them.
         std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
@@ -121,6 +123,11 @@ namespace tee::app
         std::shared_ptr<Sim> made_;
         const ui::ServiceDyno* yieldedTo_ = nullptr;
         std::unique_ptr<ui::ServiceBake> inner_;
+        // The bake begun by a change of QUALITY (the lead's 06:30 ruling, (2)(b)): the quality the service was made for,
+        // and whether this one was made because it changed. While that bake works its status names QUALITY as the reason
+        // (restartedBy); once it ends (baked, checked or failed) a later bake names its own.
+        int madeQuality_ = -1;
+        bool byQuality_ = false;
     };
 
     // Ticks `dyno` (this machine's time) until a predicted curve is in, it reports an error, or `seconds` pass. True:

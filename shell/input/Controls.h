@@ -68,6 +68,10 @@ namespace tee::input
         // after Claude's press is let go and no crank goes on, how long the engine's state has to follow before the line
         // says the press did not start (or stop) it
         static constexpr float kOutcomeSeconds = 0.5f;
+        // a crank slower than this (rad/s) stands still: the simulator's own bound for an engine that has run down
+        // (sim/ecu/ecu.fm); and how long it stands, said to be running, before it has stalled (the ECU's 0.08 s and a frame)
+        static constexpr double kRestSpeed = 2.0;
+        static constexpr float kStallSeconds = 0.1f;
         std::uint64_t assistantPress(bool start, std::string& why);
         // Let go of that press now (idempotent; any token: nothing).
         void assistantRelease(std::uint64_t token);
@@ -103,6 +107,10 @@ namespace tee::input
         std::string status_;
         bool typing_ = false;
         int speedHandle_ = -1;                          // engine.speed (rad/s)
+        int idleHandle_ = -1;                           // engine.idle (rad/s)
+        // the engine says it runs and its crank stands still: for how long (-1: it turns), and long enough to be a stall
+        float stoodFor_ = -1.0f;
+        bool stalled_ = false;
         // the assistant's press (one at a time), and when a frame last ticked
         enum class PressState : std::uint8_t { none, pressing, done, taken };
         PressState pressState_ = PressState::none;

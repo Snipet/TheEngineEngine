@@ -1,0 +1,17 @@
+# An engine stalled on the BENCH, as a person can (N3's finding, 23 Dec): START, the mode button to BENCH, the idle speed
+# turned to its least. The simulator tests for a stall only in a vehicle, so it went on saying it ran at 0 rpm and START
+# did nothing. shell.headless.stall runs this with the V10.
+0.20 key return down
+0.50 key return up
+2.50 expect engine.state == 2
+2.60 pointer click 134 760
+3.00 set ecu.idle.speed 0.1
+3.10 expect sent ecu.idle.speed < 1
+6.50 expect rpm < 1
+6.50 expect engine.state == 0
+6.60 set ecu.idle.speed 0
+6.70 key return down
+6.90 key return up
+9.50 expect engine.state == 2
+9.50 expect rpm > 400
+9.60 end

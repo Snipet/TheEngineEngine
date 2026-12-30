@@ -9,6 +9,9 @@
 // for offHold seconds on an engine that was running when it went down, it says 0 (off). The reference engine applies
 // the same second itself while its start key is held (sim/ref/engine.fm, "the start key held a second switches it
 // off"), which is why the frame goes on saying 2 until the key comes up: the two clocks never race.
+// An engine that has stalled but still says it runs (EngineSeen::stalled: the simulator tests for a stall only in a
+// vehicle, not on the BENCH) is switched off here, as a second's hold would: the frame says 0 until the engine says it is
+// off. A press made on the stalled engine then cranks it; a key that was already down when it stalled does not.
 //
 // The gears. The shift keys count presses (shiftUp, shiftDown). With the automatic clutch on (the default) a gear key
 // asks for that gear through the same presses, one at a time until the gearbox says it is there, so the lever stays in
@@ -57,6 +60,7 @@ namespace tee::input
     //   automatic  everything sought and robotised, the shifter's gates too: a shifter without the pedal
     //   yours      the keys move the lever too; the clutch is yours (Left Shift, or the wheel's pedal)
     enum class ClutchMode : std::uint8_t { shifter, automatic, yours };
+    inline constexpr int kModeDyno = 2;        // ControlsFrame::mode's MODE_DYNO_ENGINE
     inline constexpr float kCrawlKmh = 5.0f;   // the automatic's own crawl (gearbox.fm: into R only under it)
 
     // Who holds an action: each source lets go of only what it pressed.
@@ -94,6 +98,9 @@ namespace tee::input
     struct EngineSeen
     {
         bool running = false;
+        float speed = 0.0f;         // the crank's (engine.speed) and the idle's (engine.idle), rad/s, for DYNO's hold
+        float idle = 0.0f;
+        bool stalled = false;       // it says it runs, and its crank stands still (Controls::tick)
         bool gearKnown = false;     // false: no gearbox to ask (the gear keys then do nothing with the automatic clutch)
         int gear = 0;
         float kmh = 0.0f;           // the car's speed (car.speed), for the selector's step out of D
@@ -154,7 +161,8 @@ namespace tee::input
         void setStartEnabled(bool on) noexcept;
         bool startEnabled() const noexcept { return startEnabled_; }
 
-        // The frame's mode from now on (ControlsFrame::mode: MODE_BENCH 0, MODE_DRIVE 1, MODE_DYNO_ENGINE 2).
+        // The frame's mode from now on (ControlsFrame::mode: MODE_BENCH 0, MODE_DRIVE 1, MODE_DYNO_ENGINE 2). DYNO holds
+        // the crank at the speed it has as the mode is asked, never under the idle; an engine started in DYNO, at its idle
         void setMode(int mode);
 
         // The gearbox the presses drive (a change: the selector and the lever back to neutral, as the box goes).
@@ -189,9 +197,11 @@ namespace tee::input
         // the start key
         bool startWas_ = false;
         bool startOnRunning_ = false;
+        bool startSpent_ = false;   // the engine stalled under a held start key: that press cranks nothing more
         float startHeld_ = 0;
         float startLatch_ = 0;
         bool startLatchFresh_ = false;
+        float dynoHold_ = 0;        // the speed DYNO holds, rad/s
         float crankLeft_ = 0;
         bool startEnabled_ = true;
         int latched_ = 0;               // the toggles' ctl.buttons bits (splitter, range, engine brake)           // seconds the starter still cranks a stopped engine after a press  // set by a press: the frame that sees it first does not count down      // seconds the start is still said after a press, whatever the key does

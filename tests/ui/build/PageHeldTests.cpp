@@ -6,23 +6,26 @@
 //
 //   build.page.held          the drag follows the hand to its end; one step of undo
 //   build.page.held.wheel    three quick notches, the page held in their burst: none is lost, and they are one step of undo
-//   build.listen.held        Bore dragged 7 px by its row in the application's frame, the roadster idling: Listen.h's meters and
-//                            bounds, at three moments of the cycle. Of 75, on the simulator of 23 Dec (b458b753): the tick 1.26 to
-//                            2.68 times the idle's own, the bound being 3, the worst with the starter held 3920 samples longer;
-//                            the thump 1.08 at the most, for 1.7. The idle's beat moves with the simulator: see Listen.h.
-//                            With TEE_HELD_FAR=1 it drags 10, 25 and 45 px, which no entry of ours does: they TICK today. Half a
-//                            second after the drag begins the simulator still sets something in one step: one sample's corner,
-//                            growing with the size the bore has got. Times the idle's own, at the worst of three moments:
-//                                         10 px   25 px   45 px
-//                                tick     4.53    11.3    15.2    for 3
-//                                thump    1.06    1.63    2.12    for 1.7
-//                            They wait for N1's pipes, n1-pipes-smooth, in the fourth window. When it is in, drag these always.
-//                            By hand: TEE_HELD_FAR=1 tee-ui-build-tests build.listen.held
+//   build.listen.held        Bore dragged 45 px by its row in the application's frame, 83 to 127 mm, the roadster idling; and 25 and
+//                            10 px once: Listen.h's meters and bounds, held to the louder of two idles, the engine's own and the one it
+//                            comes to (Bounds::there): at 127 mm it idles 1.7 times as loud by itself. Of 75 moments of the cycle, on
+//                            the simulator of 24 Dec (a016acf6), the most, times that idle, and where for the worst (the starter held so
+//                            many samples longer):
+//                                                    10 px         25 px         45 px
+//                                tick, for 3         1.07          1.04          1.15 (5520)
+//                                thump, for 1.7      1.04          1.16 (4640)   1.04
+//                                loudest, for 2      1.01          1.02          1.01 (4960)
+//                            They ticked at 4.5, 11.3 and 15.2 times the first idle's. Two mends ended it, either enough at these sizes: the
+//                            pipes' ramp (e76c023a, ff57c381) and the open end's sound (2a4626dd). THIS CASE HEARS THE TICK ONLY WITH BOTH
+//                            LOST: of the tick's bound, 0.52 with the ramp cut from 2 s to 0.08, 0.49 without the open end's, 4.60 without
+//                            either (VER-E, 24 Dec). Each alone, taken out in turn that day: the open end's is held by RadiateTest.cpp's "a
+//                            tail bore typed while idling is not heard as a tick" (its half in network.fm; exhaust.fm's only with the ramp
+//                            cut too); the ramp by GeometryInPlaceTest.cpp's "makes no click" and "high band" cases when the pipes step at
+//                            once, and by no case of either file, nor of tests/ui's listening, when it is cut to 0.08 s.
 #include "build/Listen.h"
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <utility>
 #include <vector>
 
@@ -182,11 +185,12 @@ namespace
         }
     };
 
-    listen::Hand drag(float px)
+    listen::Hand drag(float px, bool once)
     {
         listen::Hand h{ "Bore dragged " + std::to_string(static_cast<int>(px)) + " px by its row", "engine.bore", 0.0009 * static_cast<double>(px) };
         h.way = [px](const tee::ui::Workspace&) { return funkgui::Point{ px, 0.0f }; };
         h.frames = 53;
+        h.once = once;
         return h;
     }
 
@@ -196,9 +200,7 @@ namespace
         tee::Build spare(rig.sim->fields());
         listen::Stage stage;
         stage.open = [&spare](tee::ui::BuildDoc& doc) { return std::make_unique<RowPage>(spare, doc); };
-        std::vector<listen::Hand> hands{ drag(7.0f) };
-        if (std::getenv("TEE_HELD_FAR") != nullptr)
-            hands = { drag(10.0f), drag(25.0f), drag(45.0f) };
+        const std::vector<listen::Hand> hands{ drag(45.0f, false), drag(25.0f, true), drag(10.0f, true) };
         const char* roadster = "archetypes/twin-cam-roadster-18.json";
         listen::Bounds bounds{};
         bounds.tick = 3.0;
@@ -207,7 +209,8 @@ namespace
         // (of 75 moments: in 10 ms 0.01 and 0.00 at the most; in 50 ms 0.51 and 0.66; and it is heard after 199 samples at the soonest)
         bounds.begun = { { 10, 0.3, 0.1 }, { 50, 1.0, 1.25 } };
         bounds.silent = 96;
-        listen::play(rig, stage, hands, { { roadster, 0 }, { roadster, 3920 }, { roadster, 5200 } }, bounds);
+        bounds.there = true;             // (127 mm is another engine, and idles louder: held to the louder of the two idles)
+        listen::play(rig, stage, hands, { { roadster, 4640 }, { roadster, 4960 }, { roadster, 5520 } }, bounds);
         return 0;
     }
 }
