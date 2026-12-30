@@ -1745,3 +1745,6 @@ Floored from a tenth pedal at a held speed, 15 s; kPa over the outside. "Back" i
 | A stalled spool never ended | `GateTest:323` |
 | **The integral doubled** | **NO TEST FAILS** (4 cases and 14) |
 | **The torque peak taken as the rated speed** | **NO TEST FAILS.** READ: the engine's speed cancels out of the slope (the flow goes up with it, the vanes' share down); only the filling time in the delay keeps it, and little of that. LOW: the words "taken at the torque peak, where the slope is steepest" say more than the rule does |
+
+**How my breaks reach the program (VER3's trap, 17:42 UTC: `build-dev/bin/sim` is a copy).** A mutated `sim/` is mounted over the tree's own, and the program reads that path. MEASURED at 17:45 on the six programs used on 30 December (calibration boost, diesel, boost, ecu, core, exhaust): with `build-dev/bin/sim` emptied they run
+as before; with the tree's `sim/` emptied all fail. No green break of that day met the copy.
