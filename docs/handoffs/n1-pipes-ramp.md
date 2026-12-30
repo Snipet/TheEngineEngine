@@ -652,7 +652,7 @@ change" reads 0.250 s and 0.9998 s: red on both. (I predicted the pipes would sh
 the bore near its 0.9 power here, the displacement's 0.45.) The two stale names (`kPipesSettle`,
 `kPipesSettleOlder`, RadiateTest.cpp:76 and :303) are restated.
 
-### 14.3c The newer rate, chosen by the lead's rule of 11:48 (30 Dec 12:3xZ): 0.30 a second. NOT YET FILED
+### 14.3c The newer rate, chosen by the lead's rule of 11:48 on the worst of twenty (30 Dec 12:3xZ): 0.30 a second. REPLACED by §14.3d (the ruled statistic)
 
 **The price, first** (the owner asked that the pipes follow the hand faster; this is what it costs). The newer
 exhaust's pipes at 0.30 a second: a +30 % bore (the pipes 26.2 %) in 0.87 s (0.61 s at 0.43; today's tip 2 s); +12 %
@@ -685,6 +685,41 @@ Predicted before the run (VER-G's 0.36 and 0.30 figures): rows 5 and 6 at about 
 0.30: right.
 
 **So 0.30 by the rule**, waiting on VER-G's high band at 0.30 at every block (its 0.36 read +2.4 and +1.6 dB).
+
+### 14.3d The newer rate on the ruled statistic, the third worst (30 Dec 13:2xZ; the lead's ruling of 12:00): 0.33 a second. NOT YET FILED. §14.3c's 0.30 is replaced
+
+**The price, first.** The newer exhaust's pipes at 0.33 a second: a +30 % bore (the pipes 26.2 %) in 0.79 s (0.61 s at
+0.43, 0.87 s at 0.30; today's tip 2 s); +12 % (some 10.6 %) in 0.32 s; every change under some 8.3 % of the pipes at
+the least, 0.25 s; the cap, 2 s, from a 66 % change of the pipes. Two and a half times as fast as today's 2 s on a large
+drag.
+
+**Why the choice changed from §14.3c.** §14.3c read the worst of twenty. The lead then ruled VER-F's statistic (12:00):
+a row is held by the **third worst** of its twenty, within 1.5 times the tip's own third worst on the same moments, and
+by its worst, a looser second line, within twice the tip's own worst. On that statistic 0.33 clears where on the worst
+it did not; so by the same rule (the fastest of 0.36, 0.33, 0.30 that clears with room over its scatter) the rate is
+0.33. The tip's column was read first, again, on the same twenty moments (A, 375 + 16 i) and on a second twenty (B,
+383 + 16 i): the tip's own third worst for rows 5 and 6 is 1.074 and 1.077, so their bounds are 1.611 and 1.615 (tighter
+than the worst gave).
+
+Rows 5 and 6 (scatter: the larger of the even and odd moments' second worst apart, on A and on B, and A's third worst
+against B's; room: the bound less the larger of A's and B's third worst):
+
+| Row (bound) | Rate | Third worst A / B | Worst A / B (line) | Scatter | Room | |
+|---|---|---|---|---|---|---|
+| 5 newer +30 % dragged (1.611) | 0.36 | 1.564 / 1.489 | 1.672 / 1.602 (2.340) | 0.129 | 0.047 | no |
+| | **0.33** | 1.343 / 1.392 | 1.620 / 1.451 | 0.049 | 0.219 | **yes** |
+| | 0.30 | 1.289 / 1.316 | 1.509 / 1.401 | 0.046 | 0.295 | yes |
+| 6 newer +30 % wheel (1.615) | 0.36 | 1.472 / 1.450 | 1.639 / 1.513 (2.328) | 0.022 | 0.143 | yes |
+| | **0.33** | 1.441 / 1.471 | 1.510 / 1.576 | 0.109 | 0.144 | **yes** |
+| | 0.30 | 1.363 / 1.434 | 1.444 / 1.455 | 0.102 | 0.181 | yes |
+
+Rows 1 to 4 clear at all three rates with 0.30 or more of room (row 1's third worst 1.353, 1.257, 1.232 at 0.36, 0.33,
+0.30, for 1.653). The older rows 7 to 13 do not depend on the newer rate; on the third worst every one clears with room
+over its scatter (the least room row 8's 0.359 over 0.155). Every row's worst is under its line by 0.6 or more. The
+whole table, all thirteen rows, both sets, all three rates: `docs/handoffs/data/n1-ramp-rate-third-worst.txt`.
+
+**Waiting on:** VER-G's high band at 0.33 at every one of the twenty blocks (under 3 dB with half a dB to spare; its
+0.36 read +2.4 and +1.6). If it does not clear, the rule falls to 0.30, which clears here with more room.
 
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
