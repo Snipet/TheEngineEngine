@@ -70,6 +70,25 @@ scratchpad). The section below this one is kept as written in the pause.
   - **Still NOT FILED:** the whole night on this tree (the combo entries, 4 lanes) began at 10:24. Predicted: only the
     guard's two seed fuzz entries red (S1's), nothing of the judge's, X-096 held, the warm idle green, 3 to 4 h. I
     file when it ends as predicted.
+  - **The night has ended: 137 of 139 green, 2 red.** The 2 reds are the guard's two seed fuzz entries, every failing
+    check in them the guard (the same six rows as on the 24th). The guard's mend, f1e0b62 and 3f827d9, came onto the
+    branch after d209c857 and is not in this tree.
+    - Nothing red is the judge's. X-096 is held (9 of 15 copies over its bound), and the warm idle is green.
+    - **Six NEAR rows, warnings with no record, none red.** I did not predict them:
+      - as built / flat-plane-v8-39-twin-turbo / pull / shift 1-2: 1.021 (interval 0.959 to 1.151);
+      - boost.model+exhaust.model+voices.model / turbo-six-mild / pull / shift 2-3: 0.870 (0.730 to 1.001);
+      - boost.model+fuel.model+ecu.model / turbo-six-mild / pull / lift: 0.969 (0.819 to 1.124);
+      - boost.model+fuel.model+sound.model / turbo-six-mild / pull / shift 2-3: 0.881 (0.803 to 1.009);
+      - engine.wallHeat+valve.model+boost.model / turbo-six-mild / pull / shift 3-2: 1.024 (0.976 to 1.072);
+      - flip car.model / turbo-six / flip: 0.932 (0.895 to 1.007).
+      These are from the night's second part only. The first part's warnings were lost: my runner hit its own 2-hour
+      job limit at 12:24, before ctest's log was copied.
+    - The hours: 10:24:51 to 12:24 (58 entries), then 12:25:57 to 13:26:26 (81 entries), at 4 lanes. The four triple
+      shards in flight at the kill were run again. Predicted 3 to 4 h; it took 3 h 0 min of running.
+  - **Not filed yet**, for one reason: HEAT's finding of today (13:09, the lead's relay) is that runs nudged by
+    temperature share one random stream. This judge's copies are nudges, so its bound and its copy intervals may rest
+    on one draw. The six NEAR rows above are exactly where that matters. Seeded references beside the nudged ones are
+    running (13:3x), and I file only after their result is on this page.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.
