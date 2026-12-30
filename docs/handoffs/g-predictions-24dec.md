@@ -2095,3 +2095,18 @@ every sim/ patch before its bake. [part-2] 57028 assertions in 14 cases green; t
 
 Read (18:08Z), b1 (the three-pass's tubes not unpacked) on the 45 switches: green (flags 0,
 settled 0, early 0). HELD: b1 is no break. Every break of the pack's is read.
+
+## 18:42Z: the lead's 18:37Z: the five moments by day are too slow (VER3: 34.4 s alone; the entry 169 s)
+
+Read (18:42Z), exhaust.engine-2 alone on the window's 23 with g-rebuild-seeds, --durations: the
+entry 169 s. Mine in it, 70.4 s: the five moments 35.1, a three-pass at idle 13.5, the
+pack's [part-2] 11.6, the glide's 10.2. The others: an engine bore dragged on the older
+exhaust 21.2, a tail bore typed while idling (the older case) 14.3, the kinds' glide 14.7,
+the older exhaust at 8 times the ramp 13.8, the bangs' books 10.8, and five more, 21.1.
+b11: bc07e8f6's spreading cut back to one sample (Duct::zJ and XEnd's design jump once a
+control step again: the stair), on the 23's sim/.
+Prediction (before [.tailscratch]): first, the five moments, typed over alone,
+- unbroken: under 2.51 at all five, on both engines (the case's and the application's);
+- b11: over 2.51 at all five, on both: one moment by day is enough. The figures of 24 Dec
+  (the junction's part out alone: 75 of 75 over; the end's out alone: 60 of 75) say the
+  whole stair is caught at nearly every moment.
