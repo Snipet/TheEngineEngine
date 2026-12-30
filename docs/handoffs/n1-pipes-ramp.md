@@ -988,8 +988,9 @@ engine left alone and the engine it becomes:
 - the law: the same (it asks 5.7 s, the cap);
 - the proposal: 1.61, then 13.2 / 23.2 / 14.2.
 
-The ramp's share is nil: the first write is the same to three figures on all three. Owed when a machine is free: the
-same write on `main` (b8aa4a4). If it stalls there, it joins the list of what is known and not mended.
+The ramp's share is nil: the first write is the same to three figures on all three. **On `main` (b8aa4a4, `sim`
+45adf5c7; run 19:16Z) it stalls the same way**: speed 106 at 1.0 s, 0 at 1.5 s; 1.84 up, then 16.8 / 32.2 / 23.3. So it
+joins the list of what is known and not mended.
 
 `engine.state` stays 2 while the speed is 0. That follows the code, not a second fault: ecu.fm declares a stall
 (state 3) only when driven (drive != 0, ecu.fm:357-370), and on the bench nothing does.
