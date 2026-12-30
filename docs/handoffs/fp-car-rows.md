@@ -21,7 +21,7 @@ slower car. No line of `sim/`, `host/` or FunkGui.
 
 MEASURED, Linux; the bound, a tenth, set before:
 
-| | before the press for after |
+| | after the press, against before |
 |---|---|
 | 0 to 100 km/h (147 get there) | **144 within a tenth, 142 within 5 %**; the median 1.005 times |
 | the top speed (155 that start; the chart's reckoning, one curve for both) | **155 within a tenth**; the median 0.996, 0.951 to 1.070 |
@@ -32,7 +32,7 @@ The three over, each with its reason:
 - `combo/turbo-v8-dual`, 2.86 to 3.65 s, and `engines/ref-16-rotary-2`, 3.99 to 4.48: SHOWN: all four tyres turn at a slip of up to 1.0. A real tyre lets go past its peak; the reference's never does. (The first keeps its file's own Sport tyres.)
 - `combo/pack/v8-custom`, 4.43 to 5.12: no slip (0.03). READ (`engine.fm:1981`): the vehicle model turns a custom engine's own crank, the reference's car the flywheel dial's; `combo/v8`, the same car without the custom engine, is at 1.03.
 
-**What I had wrong before:** the six strong engines were not on cold tyres. SHOWN: held at 365 K they gained a third of the gap at most. One wheel spun alone on open differentials; locked, `w16` takes 3.33 s for 3.33. And `v10`'s "17 s for 25" was my
+**What I had wrong before:** the six strong engines were not on cold tyres. SHOWN: held at 365 K they won back less than half of the gap (`w16` 0.12 of 0.42 s). One wheel spun alone on open differentials; locked, `w16` takes 3.33 s for 3.33. And `v10`'s "17 s for 25" was my
 driver, shifting too late on both cars: 12.33 s for 12.45.
 
 **The price:** the press writes gears, so "Gear it for the engine" is off after it: an engine changed later keeps those gears, where the reference's car would have geared itself anew. Switching it on again gives that back (its ratios some 1 to 6 % from the reference's).
