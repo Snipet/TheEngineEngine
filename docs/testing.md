@@ -381,7 +381,7 @@ The first such log (run 46155625398, 73924cf3):
   not diverging); c8c2b694, the guard's own commit, fails them alone. The tier and the nightlies of the valves, core,
   ECU and boost were run on the window, but no one ran the long fuzz, and those two entries would have shown it.
 
-## An entry's room under its limit, and whose time a nightly line is (the lead's rules, 30 Dec; K)
+## An entry's room under its limit, whose time a nightly line is, and a break that reaches its program (the lead's rules, 30 Dec; K)
 
 - **Room under a limit:** an entry fits when its time on the slowest runner class a long run has drawn, carried there
   by the gauge (host.sim.nightly's seconds, class against class), is under two thirds of its ctest `TIMEOUT`. "Past
@@ -390,3 +390,30 @@ The first such log (run 46155625398, 73924cf3):
 - **A nightly line is the entry's:** a filing's line for a nightly set comes from `ctest` running the entry (its name,
   its limit, its time), never from the test program run by hand. A program run by hand has no limit and proves no fit
   (30 Dec: an entry that would have timed out in the window's long run was reported "22 of 22" three times).
+- **A break in `sim/` must reach the program that runs it, and a break harness proves itself first (the lead's rule,
+  30 Dec; VER3's finding).** `build-<preset>/bin/sim` is a COPY of the tree's `sim/`, not a link. The target
+  `tee_app_data` makes it (`app/CMakeLists.txt`, `copy_directory_if_different`). It is an `ALL` target and
+  `tee-headless` depends on it, so the copy is refreshed by a build of the whole tree or of `tee-headless`, and at no
+  other time. It only adds and replaces: a file deleted from `sim/` stays in the copy. A macOS bundle has a second copy
+  of its own, `Contents/Resources/sim`, made when `TheEngineEngine` links.
+  - **Who reads which `sim/`:**
+    - The application's programs read the copy, unless given `--sim` or `TEE_SIM_DIR`. These are the programs on
+      `tee_app`'s `findSim` (`app/Engine.cpp`): `tee-headless`, `TheEngineEngine`, and `tee-shell-tests`' cases that
+      load an engine without naming a `sim/`.
+    - Three kinds of program read the tree's `sim/` itself:
+      - `tee-tests-core` reads `TEE_CORE_SIM`, else the source tree's `sim/` (`tests/sim/core/Engine.h`).
+      - The simulator packages' tests on `Tee::test` read the checkout's, unless given `TEE_SIM_DIR`
+        (`host/test/CMakeLists.txt`).
+      - The tools read `--sim`, else `TEE_SIM_DIR`, else the checkout's (`tools/CMakeLists.txt`). So do the `shell.`
+        entries that pass `--sim ${PROJECT_SOURCE_DIR}/sim`.
+  - **The trap:** a break made by editing the tree's `sim/` without a build, or by binding a broken tree over `sim/`
+    alone, never reaches a program that reads the copy. That case then reads GREEN: a false "this break is not caught".
+  - **The rule:** make a break in `sim/` in one of three ways:
+    - by a build, which refreshes the copy;
+    - by the variable the program reads: `TEE_CORE_SIM` for `tee-tests-core`; `TEE_SIM_DIR` (or `--sim`) for
+      `tee_app`'s programs, the tools and `Tee::test`'s tests;
+    - by binding over BOTH the tree's `sim/` and the build's copy.
+  - **EVERY BREAK HARNESS PROVES ITSELF FIRST WITH A CONTROL:** one break known to go red, run the same way before the
+    breaks under test. VER3's control: a cam's phase read by the load of the moment turns "a cam's phase rests at a held
+    speed" red (`EventsTest.cpp:190`, `tee-tests-core`). If the control stays green, the harness is not reaching the
+    program, and none of its greens count.
