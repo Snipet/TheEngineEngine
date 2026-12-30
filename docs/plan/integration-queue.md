@@ -3093,6 +3093,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 17:00 UTC (the lead, by `date -u`). `main` IS AT b8aa4a4 (fast-forwarded from 028a81d9 at 16:59:35, never
+forced): THE ROUND's CHECKPOINT IS COMPLETE. The rule "documents only" is lifted; code is pushed only as a window or a
+round the lead calls. NEXT: the tables' window (23 and two tests-only patches, then P's bake), then the application's
+round.**
+
+- **THE CHECKPOINT, read by the lead from GitHub:** run 52755198891 on b8aa4a4: linux-x64 1089 of 1089 with the
+  window's 21 and the verdict step; linux-x64-asan 497 of 497; windows-x64 1078 of 1078; macos-arm64 passed 1088 of
+  1088 at 16:58:03, its fourth start (16:15:49 by the lead; a runner at 16:20:55; the first three cancelled unacquired
+  with no step run): the job's log read by the lead: 100 % of 1088, no annotation, no warning from our tree. The long
+  run on 2ad8e81 (the same trees but `.github`): 251 of 251, its warnings' step: none. `docs/plan/STATUS.md` has the
+  entry.
+- **A RULE OF METHOD, CORRECTED TWICE SINCE 16:22, NOW AT THE HEAD OF `docs/handoffs/heat-seeds.md` (HEAT), which is
+  what sessions follow:** a seed written before the first block (or through SimHost's `initial`) redraws each
+  cylinder's fixed bias: ANOTHER ENGINE off the line; the application's engine is the FRESH-OPEN one, made in a probe
+  by `reset(rate)` then `applyBuild` and no second reset (the tests' other order is the application's engine for eight
+  cylinders only); a moment of that engine is a seed written AFTER the first block; a probe that HOLDS the engine's
+  temperatures is not the engine a person drives. Every figure says which engine and whether its heat was free. Found
+  on the way: the biases are drawn again at every configure from wherever the stream stands, so a build opened after
+  another has run is a slightly other engine (HEAT's card `heat-same-engine.md`, form A: one patch with a values bake,
+  after the window). ON THE APPLICATION's ENGINE: the V12 let go at 800 rpm after 6 s: dead 5 of 5 on the twenty, 0 of
+  10 today, 0 of 10 on the 23 (VER-F).
+- **THE TABLES' WINDOW, what is left:** G's mend of `RebuildKindTest.cpp` (the application's engine first of its four;
+  the bounds as ruled; the filed break sized to the claim: the exhaust at 0.75 for a second, red on every row; `first`
+  mufKind 1 to 0 read on the application's engine: no finding); H2's split of its idle rows into SIX nightly entries
+  (each row listening to 1.5 s past its bound, not 15 s; a table of the latest deaths on record and a sentinel of each
+  kind at the full 15 s; a `COST` on each so that they start first; nightly entries 251 to 257); VER-G and VER-F read
+  them; then P's tier on the final tree and its bake's commit. N1 FOUND ON THE 23 that a drag of a pipe's size on the
+  newer exhaust no longer hears the pipes' rate (rows 1 to 6 the same at 0.30 and at 0.43): it is cutting for the
+  patch; G asked by reading: THE WINDOW IS NOT PUSHED BEFORE THAT IS UNDERSTOOD. THE LONG RUN's JOB will stand a
+  little over two thirds of its limit on the slowest runner class with H2's six (some 12,500 to 13,000 s of 18,000):
+  recorded, not hidden; the mend (two jobs) is the owner's to say. THE COLD START is parked (VER-F: nothing for it to
+  mend on the window's tree; N3's counts at 300 to 500 s of idle may bring it back).
+- **ALSO SINCE 16:11:** VER2 handed on (`docs/handoffs/ver2-handoff-30dec.md`); VER3
+  (`session_01LFAGgSYf2pubdnZQchLgv1`) takes V's and S1's refiles; VER2 keeps C's gate v3 (interim: a case on the
+  gate's own edge), `c-prepare-lock`'s refiled case and D's tests-only refile (K: the rotary's and the triple's cases
+  by night). VER-S: GO on `b-headless-not-lowered-v3` 8bd3e6a0 and `b-bake-waits-by-progress-v2` a723d38b. IE-C
+  applied the application's round whole (19 patches, tree 4ec698ca; `sim`, `content`, `shell`, `tools` as b8aa4a4: no
+  bake) and is running it. N4's vane loop is HELD: floored at 3000 the 2.0 goes to 169 kPa for 140 and stands over 160
+  for five seconds (the bar: 16 % and 3 s, from a real 2.0 diesel's steps): mended before it lands. N4's figures of
+  today were of an engine kept too cool and are withdrawn; its table is being made again on the application's engine,
+  heat free.
+
 **30 Dec, 16:11 UTC (the lead, by `date -u`). THE TABLES' WINDOW IS TWENTY-THREE: H2's LET-GO AND ITS MEND ARE RULED
 IN; P's chain on the 23 equals the twenty's bake to the last digit. `main` NOT MOVED: it waits for a macOS runner on
 b8aa4a4 (cancelled unacquired four times; the lead starts it again hourly). Nothing but documents is pushed.**

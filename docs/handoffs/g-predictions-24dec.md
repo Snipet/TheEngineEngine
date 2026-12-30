@@ -2038,3 +2038,45 @@ moment, walls tree [.wallscratch11].
 Prediction: the sharpest step half a second on, mean 1.00 to 1.10 over the twelve, sd
 0.08 to 0.15, at most 2 of 12 over 1.30: that moment's chance (the lead's case (a)). If 3
 or more are over, it is the played engine's own step (case (b)).
+
+(16:31Z) The lead's 16:29Z, from HEAT's head of heat-seeds.md: the "default engine" of my
+harness is NOT the application's. My case's order (reset(), applyBuild, reset(rate, true))
+draws other biases. reset(rate) then applyBuild is the application's (a fresh open, the
+census). So my 16:27 "default engine" figures were one more engine off the line, and are
+read once more. The case's first run takes the application's order now; its three seeded
+runs keep their route (they redraw the biases, kind 3). The twelve-moment run of 16:29
+was stopped unread (the same wrong engine).
+Prediction (the application's engine, walls tree): the into-X rows 0.86 to 0.93, inside
+their floors; first mufKind 1 -> 0 at twelve moments (seed after the first block), the
+sharpest step half a second on, mean 1.00 to 1.10, at most 2 of 12 over 1.30; under b10
+every row 0.85 or under.
+
+Read (16:35Z), on the APPLICATION's engine (reset(rate), then applyBuild), walls tree:
+- first mufKind 1 -> 0 at twelve moments (seed after the first block): the sharpest step
+  half a second on, mean 1.022, sd 0.083, 0 of 12 over 1.30 (least 0.875, most 1.149);
+  rms mean 1.004. The application's own draw: 0.930 (rms 1.000). HELD: it is chance and
+  not the played engine's step (the lead's case (a)). The 1.344 of 16:27 was my harness's
+  other engine.
+- The rows of 16:27, on the application's engine, unbroken | b10: hot vee 1 -> 2 0.903 |
+  0.704; 0 -> 2 0.880 | 0.679; four-cam 0 -> 2 0.914 | 0.712; 1 -> 2 0.906 | 0.706; first
+  mufKind 0 -> 2 0.909 | 0.700; 1 -> 0 1.000 | 0.840; resonator 1 -> 2 0.982 | 0.823; hot
+  vee 2 -> 0 0.980 | 0.824. Inside every floor unbroken; 0.840 or under under b10. HELD.
+- The hot vee's and four-cam's rows read the same to three places on both orders of calls;
+  first's moved. Not looked into.
+The stale b10 45-row run (the case's earlier form) was stopped unread. The final form
+(the application's engine first of four, the comment's words, b10's 25 %) runs now:
+unbroken and b10 on the walls tree, predicted green and red on 45 of 45.
+
+Read (16:47Z), the breaks on the final binary (86acdf4c's code), walls tree:
+- b1 (the tubes not unpacked): p2, load and rule GREEN (held: no kind packs +1, +3). Its
+  sw and walk were KILLED by my own pkill at 16:34, which matched their binary's path when
+  I meant the stale b10 run. My fault; no result. Run again.
+- b2: the rule RED, 1 of 306 (stock-quiet) (held). Earlier: p2, load, sw, walk red.
+- b3 (the main pipe's reset out): load RED (5 loads not as alone, 53 breaking the rule);
+  walk RED (36 of 300) (held).
+- b4 (the post pipe's reset out): sw RED (flags not the build's in 2 rows) (held); walk
+  GREEN, 0 of 300. My prediction (the walk) MISSED: the walk's random fields never set
+  crossAt 1 with a resonator, so it does not reach the post pipe as an inlet. Not shown.
+- b5 (the link's unpack out): sw RED (flags 3, settled 2, early 2); walk RED (4 of 300)
+  (held).
+So every break of the pack's is caught by at least one case; b1 is no break.
