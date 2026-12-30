@@ -42,7 +42,7 @@ int main(int c, char** v)
             p->process(l, r, 160);
             if (tr && t >= t0 - 0.2 && i % 6 == 0) { auto R = [&](const char* f) { double x = 0; std::string er; return p->read(f, x, er) ? x : -9999.0; };
                 const double ov = 0.5 * (R("vt.lab.cam[0].durSeat") + R("vt.lab.cam[2].durSeat")) - (R("vt.lab.cam[0].centre") - 360) - (360 - R("vt.lab.cam[2].centre"));
-                printf("  %.2f rpm %.0f overlap %.1f asked %.1f phIn %.1f to %.1f phEx %.1f pPl %.0f moving %.0f byp %.3f x %.2f\n", t - t0, p->telemetry(spd) * 9.5493, ov, 0.5 * (R("vt.lab.lobes.inDurSeat") + R("vt.lab.lobes.exDurSeat")) - R("vt.lab.lobes.inCentre") - R("vt.lab.lobes.exCentre"), R("vt.lab.phIn.phase"), R("vt.lab.phIn.target"), R("vt.lab.phEx.phase"), R("intk.pPlenum") / 1000, R("vt.lab.lobesMoving"), R("ecu.bypass"), R("cyl[0].xb")); }
+                printf("  %.2f rpm %.0f ov %.1f ivc %.0f evo %.0f phIn %.1f to %.1f phEx %.1f pPl %.0f mv %.0f byp %.3f tq %.0f idle %.0f air %.2f\n", t - t0, p->telemetry(spd) * 9.5493, ov, R("vt.lab.showIvc"), R("vt.lab.showEvo"), R("vt.lab.phIn.phase"), R("vt.lab.phIn.target"), R("vt.lab.phEx.phase"), R("intk.pPlenum") / 1000, R("vt.lab.lobesMoving"), R("ecu.bypass"), R("tel.engine.torque"), R("ecu.idleTarget"), R("tel.engine.airPerCycle")); }
             const double q = p->telemetry(spd) * 9.5492966;
             if (t > t0 - 2 && t < t0) base += q, ++nb;
             if (t > t0) { lo = std::min(lo, q); if (q < 60 && dead < 0) dead = t - t0; if (t < t0 + T + 3) hi = std::max(hi, q); if (t > t0 + T + after - 2) sum += q, ++ns; }

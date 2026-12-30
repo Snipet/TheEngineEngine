@@ -1091,6 +1091,17 @@ Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the
 - The click case's bound of 2.4: over the same 400 writes its corner is 1.52 at most.
 - The five seeds of the table before this one were set in the source, far apart, and stand as the recipe asks.
 
+**At 0.33 a second** (N1, 13:29: the fastest by the third worst corner of twenty, the statistic ruled at 12:00): **row 5 is over the half decibel to spare; the rule falls to 0.30.** MEASURED, 30 Dec 13:36 UTC, `f3a509ba` with `kPipesRate` alone at 0.33. Said before the run: the twenty blocks 375 + 16 i on the shipped seed decide; the rest is told beside.
+
+| | row 5, dragged: most, blocks over 2.5 | row 6, the wheel: most, blocks over 2.5 |
+|---|---|---|
+| **the twenty blocks, shipped seed** | **+2.6, one (663)** | +1.5, none |
+| the same, four other seeds | +2.7, +1.0, +3.0, +2.1; four | +1.3, +1.5, +2.1, +2.1; none |
+| 383 + 16 i, shipped seed | +1.6, none | +1.9, none |
+| all 120 | +3.0; five over 2.5, one over 3 | +2.1; none |
+
+At 0.30, 100 blocks a row over the same number of seeds have none over 2.5 (above). The third worst corners at 0.33 are N1's: 1.34 and 1.39, 1.44 and 1.47.
+
 ## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.

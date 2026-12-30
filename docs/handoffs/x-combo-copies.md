@@ -128,6 +128,41 @@ the tour's all-off reference, 20 copies each:
   - That needs one more line in host/test, the probe's `initialValue` (`load.initial`) or a `seed(n)`, beside the two
     lent ones, and the judge's copies changed from dT to seed. It changes every bound by up to the 6 % above.
   - Until that is ruled, the patch stays NOT FILED. It needs about an hour of my time and a night to re-prove.
+
+**The seeded judge (the lead's ruling, 13:32: YES, the copies go from nudges to seeds).**
+- **The base** is the code's head after the application's round, b8aa4a4.
+  - Of the round's 212 commits (232 files), one touches files of this patch: K's `k-fuzz-cost-bound` (f796d0da),
+    in `Combo.cpp`, `Combo.h` and `Report.cpp`, 38 lines.
+  - The patch applied over it by `git am -3` with no conflict.
+  - The guard's mend (f1e0b62, 3f827d9) is in this base.
+- **The change:**
+  - A copy is still named by its dT, but it plays at the scenario's own temperature.
+  - `copySeed(dT)` writes `noise.rs` = 1 + 1000003 (k + 1000), k = dT / 0.005, before the first block. Copy 0 (the
+    default tier's single draw) is the program's own stream.
+  - So a row's copy k and its reference's copy k share one draw.
+  - The 19 nudge sites (Combo.cpp, ComboTest.cpp, SwitchTest.cpp, TargetsTest.cpp) now call
+    `.seed(copySeed(dT))`.
+  - BoundRulesTest checks the seeds (distinct, copy 0 none, a row's k = its reference's k).
+  - The reference's line now reads "(seeds k = -m to m)".
+  - The kept references key on the executable's own hash, so no nudged set is read again.
+- **The third lent line (C's yes, 14:14):**
+  - `Scenario::seed(unsigned)` and its member, in Scenario.h;
+  - in run(), `if (seed_ != 0) load.initial.push_back({"noise.rs", ...});`.
+  - C checked: initial is written once after each init, prepare and restart; 0 is "the program's own"; it sits over
+    the warm lines and is filed with them, in that order.
+- **The commit:** d8065a4f, one signed commit over b8aa4a4, `sim` 45adf5c7.
+  - The combo fast cases: 29, green.
+  - **The default tier: 1089 of 1089 green**, 13:50:35 to 14:11:56 at 4 lanes. Predicted: green, 15 to 25 min. It
+    held.
+- **Its night began 14:14:27** (139 entries, 4 lanes, detached so no job limit can stop it). The prediction, written
+  13:39:36 before it:
+  - (a) none red of the judge's, and the guard's two fuzz entries green now;
+  - (b) X-096 held;
+  - (c) of the six NEAR rows, at most two NEAR again and none red; the turbo-six-mild rows, if near again, near on
+    more than one seed (a state, N4's surge) rather than one copy;
+  - (d) the warm idle green;
+  - (e) 3 to 4 h.
+- 5f4ee8fd stays NOT FILED until it ends.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.

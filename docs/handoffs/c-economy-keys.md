@@ -1,6 +1,32 @@
 # The classes refile (C, 30 Dec): `patches/c-economy-keys-classes.patch`, over c-economy-keys
 
-**THE FORM TO READ (the lead's 12:06): `patches/c-economy-keys-classes-2ad8e81.patch`**, the file sha256
+**THE FORM TO READ NOW (the lead's 13:14, with VER2's read taken in): `patches/c-economy-keys-classes-v2.patch`**,
+the file sha256 37a1ee07a6667e959f67ffa9545f8d21dbd46ab9ef7ea58d2940276f2853dabc. BASE **2ad8e81**, two commits:
+2c6acd90 (c-economy-keys, unchanged: `git range-diff` says "="), then **3bbe2b28** (the classes; by range-diff only
+its message, `tests/host/EngineTest.cpp` and the new `tests/host/ThreadPriorityTest.cpp` moved). Its tier, run
+alone on 3bbe2b28: passed 1090, failed 0, skipped 0 of 1090 (1497 s). Lint ok (752 sources); the build has no warnings.
+
+VER2's read, taken in:
+- **MEDIUM, the read-back did not hold the predictor's workers.** The counts are now taken after phase 3, whose
+  spinners are lowered as Background::Worker too. Before, they met the workers' count by themselves. The wait for a
+  worker also ends when the bake does, so a bake that ended with no worker asked is red at once.
+  - Green: 13 assertions.
+  - With the pool's lowering taken out (Predict.cpp:1116, the one line that lowers the workers on Windows): RED at
+    EngineTest.cpp:3735 (`0 >= 1`).
+  - With VER's break (the lowering recorded, not made): RED at :3735, :3736, :3737. With the coordinator's read-back
+    failing, its pool is not lowered either.
+- **LOW, the other-sessions case's children outlived it.** Each child now has `prctl(PR_SET_PDEATHSIG, SIGKILL)` and
+  exits if its parent is already gone. Killed by `kill -9` with its 8 children up: none left. Still green, its table
+  in 11.8 s.
+- **LOW, nothing in the default tier held the lowering.** New `ThreadPriorityTest.cpp`, default tier, milliseconds:
+  a thread lowered reads its class back and is counted as held; the asking thread is not lowered;
+  `CalibrationBakeOptions{}.lowered` is true. VER's break: RED at ThreadPriorityTest.cpp:24, :25, :28.
+- **Measured, the frame's wait in `FullRateProgram::of`.** `of()` joins an ended compile's thread under the
+  registry's lock. That thread has freed its program and stored its end before, so the join waits for its exit alone.
+  Measured on a stand-in program (400 joins each, a nice +10 thread, the joiner polling as fast as it can): worst
+  0.104 ms alone, 0.020 ms beside 8 busy threads of ours. Bounded, so it is left as it is.
+
+**Read for content only, superseded:** `patches/c-economy-keys-classes-2ad8e81.patch`, the file sha256
 3ad1947ba6b6459b89572c5da1eac6712454e49afb609ae83b5e13d30711e0f0. TWO commits over the round's head **2ad8e81**, which
 does not hold c-economy-keys: 2c6acd90 (c-economy-keys, unchanged) and 7497aca1 (the classes). Both apply plainly by
 `git am`, and `git range-diff` shows each equal to 5f1e0cf and 8fee66b. Its build was warning-free and lint ok (751

@@ -6,8 +6,8 @@
 - **Finished since the pause:** the V12's row on the other 27 petrol archetypes: 0 of 162 dead (section 3, row 1).
 - **The lead's answers (30 Dec):** the law does not wait for `h2-idle-start`, which is a patch of its own over it. The bench's unseen
   stall is not meant, and H2's `h2-stall` answers it in the application; the simulator's state is left.
-- **Next, when they are filed:** `h2-idle-start` (today NOT FILED, its tier red) on every petrol archetype's own cam at 253 K, the six race cams
-  and the V12's grid; then the compressor's patch on my 18 builds at four instants.
+- **`h2-idle-cold-start.patch`, 768b081d: agree** (section 8, 30 Dec).
+- **Next, when they are filed:** the V12's half of `h2-idle-start`, on section 3's grid; the compressor's patch on my 18 builds at four instants.
 
 24 Dec, 19:45 to 23:55 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
 MEASURED unless marked READ, one run a row unless said.
@@ -120,3 +120,40 @@ SimHost at a host rate of 48 kHz, `warmEngine()`, blocks of 120 to 480. START: k
 rad/s for 0.2 s, the key on. HOLD: `ctl.dynoSpeed`, `ctl.mode` 2, then 1 (driving) or 0 (bench). Speeds are 0.2 or 1 s means, the
 least and greatest read each block. The V12's grid: bench, 11 s of idle, the hold, 8 s read. The race cam: intake 310° at the
 seat, 270° at 1 mm, lift 15.2 mm, centre 104; exhaust 316°, 276°, 15 mm, 108.
+
+## 8. `h2-idle-cold-start.patch` (768b081d, filed 30 Dec, 12:50 UTC): I agree
+30 Dec, 12:52 to 13:43 UTC. The tree of the sections above with this patch over it; its `idle.fm` is the patch's own blob, b8724cd1. "The law" is
+that tree without it. (`h2-continuous-lift` and `h2-idle-cases` change nothing under `sim/`.) Driving, engine stone cold at the air's
+temperature unless said, one run each.
+
+**The race-cam V6, `v6-35-na`, stalled half warm with the key on, first crank dead:**
+
+| Air | Today | The law | With the patch |
+|---|---|---|---|
+| 253 K, my 32 instants again | 0 of 32 | 9 of 32 | **0 of 32** |
+| 253 K, 16 instants more | | | **0 of 16** |
+| 240 K, 16 instants | 1 of 16 | 5 of 16 | 1 of 16 |
+
+**The margin is thin, as H2 says:** the least speed of a crank that lived is 339 rpm at 253 K and 305 at 240 K (means over 0.2 s; today at
+240 K, 983). At 240 K it is as good as today, not better.
+
+**Every petrol archetype on its own cam,** 253 K, 100 s of idle, stalled, cranked: **0 of 112 dead.** The other five race-cam builds: 0 of 30.
+
+**Does a cold start flare or hunt with it?** All 28 petrol archetypes, 25 s from a first cold start, the patch against the law:
+
+| | the flare, median and greatest change, rpm | the hunt (sd), greatest rise |
+|---|---|---|
+| own cam, 240 K | 0, +98 (`three-cylinder-10-turbo`; the least −60) | 0.3 |
+| own cam, 253 K | 0, +2 | 0.2 |
+| own cam, 273 K | 0, +2 | 0.2 |
+| own cam, 293 K | 0, +1 | 0.3 |
+| race cam, 253 K | 0, +318 (the straight-six below; no other stops) | |
+| idle asked 1500, 253 K | −1, +6 | 0.5 |
+| a foot at 0.05 for 6 s, then lifted, 253 K | +1, +18 | |
+| the V6 pickup put in D on the brake 1 s after the start, 253 and 293 K | −2 and −1 | 0 |
+
+**A warm start is the same:** the turbo four's start, restart and key-on stall read the same to every printed figure.
+
+**One build cannot idle there on any tree, and it is not these patches':** `straight-six-twin-turbo-30` with the race cam at 253 K dies on its first
+start, 3.6 s after START is let go on today's code and on the law, 8.2 s after with the patch, the valve wide open; a second crank dies too.
+(Eight start times gave the same run each: from a stand it is one reading, not eight.) The cam is far outside what that engine has.
