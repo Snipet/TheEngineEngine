@@ -11,6 +11,9 @@
 - **The whole tier: 1056 passed, 1 failed, 0 skipped of 1057:** `host.sim.bakes`, the keys, by design. The ten `ref.null` entries, `exhaust.harness` and `exhaust.engine-1` pass, bit for bit against the mended copy.
 - Nightly: fuzz, guard, and "model 1 at its defaults is model 0 in the engine, every layout, in full", 9 of 9; core's `[guard]` 11 of 11.
 - Applies after `heat-coolant`, `d-neutral-paddle`, `h2-idle-law`, `heat-slow-states` and `d-car-speed` without a conflict; not built so.
+- **The census: 297 of 306 move** (against `d-car-speed`'s tree). The nine that do not: the five two-strokes, `cams/compression-brake` and three of `combo/findings`.
+
+**The nulls of the older exhaust against `sim/ref` as it is, without the stated change:** all ten `ref.null` entries fail, some 0 to 5 dB deep for a bound of 100: every preset, every layout, all views and rates. One last bit in a wall sends the two engines apart. With the change all ten pass. So nothing compares with the untouched original any more but through the stated patch, as with D's.
 
 **The Scope's case, red on 25 Dec: the case was wrong, not the mend.** It held ONE idle cycle's peak pressure to 1.0 MPa. Idle cycles peak from 0.94 to 1.47 (sd 0.1). Twelve runs a float's step apart: red on 4 without the walls, on 5 with them; 480 later cycles a tree: mean 1173 and 1175 kPa, sd 99 and 100. The bound stays (34 kPa in the plenum compressed ten to one is some 0.7 MPa: it does tell a burn); the mean of ten cycles is held to it: 1.15 to 1.17 on all 24 runs. Second commit of the patch, so it can be refused alone.
 
@@ -69,7 +72,7 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 - **`exhaust.engine-1`**: the new exhaust laid out as the reference is the older one's sound to the bit. The new walls alone break it. Both together: identical again.
 - **`exhaust.harness`**: the builder against `refexhaust.fm`, the tests' copy of the reference's exhaust. With commit 2: 28 of 29 cases; five readings at -48 to -60 dB for a bound of -60. With the same three lines in a scratch copy of `refexhaust.fm`: **identical in all 26**. That copy was put back and is in no commit.
-- **The nulls of the older exhaust against the reference** (the ten `ref.null` entries of the tier): all pass with commit 2 against the mended copy. Against `sim/ref` as it is: not run.
+- **The nulls of the older exhaust against the reference** (the ten `ref.null` entries of the tier): all pass with commit 2 against the mended copy. Against `sim/ref` as it is all ten fail: the head of this page.
 - **What `refexhaust.fm` is: ours, so it is edited, with the reason in its head.** It is "a test's copy, card G" of a part of the original's `engine.fm`, in no `SEED.tsv`, and it already differs on purpose (the carved ducts, `settle()`, the parts left out). G's word is wanted on that too.
 - **`sim/ref` is not touched:** its change is `tests/sim/ref-exhaust-walls.patch`, applied to D's copy in the build tree.
 
@@ -84,7 +87,7 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 ## What moves
 
-All four states together: **111 of 306** builds in the census: the 83 on the new exhaust and 28 more with an intercooler. **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
+As filed, the walls' patch moves **297 of 306**, since the older exhaust is in it. (The first form, the new exhaust's walls with the three others: 111, the 83 on the new exhaust and 28 more with an intercooler.) **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
 
 **The tables, for P:** a bake settles the walls and the core by the heat's own large steps (`heatSettle`, 3 s a step), which never stuck. So I expect little from this; not measured.
 
