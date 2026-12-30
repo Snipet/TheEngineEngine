@@ -1,6 +1,13 @@
 # The classes refile (C, 30 Dec): `patches/c-economy-keys-classes.patch`, over c-economy-keys
 
-**Filed:** `patches/c-economy-keys-classes.patch`, the file sha256 6548f3140ca37839e6ec0212083241c7971615592d06caf747e46b3767c7c613 (commit 8fee66b), ONE commit over
+**THE FORM TO READ (the lead's 12:06): `patches/c-economy-keys-classes-2ad8e81.patch`**, the file sha256
+3ad1947ba6b6459b89572c5da1eac6712454e49afb609ae83b5e13d30711e0f0. TWO commits over the round's head **2ad8e81**, which
+does not hold c-economy-keys: 2c6acd90 (c-economy-keys, unchanged) and 7497aca1 (the classes). Both apply plainly by
+`git am`, and `git range-diff` shows each equal to 5f1e0cf and 8fee66b. Its build was warning-free and lint ok (751
+sources). Its tier, run alone: passed 1089, failed 0, skipped 0 of 1089 (1441 s). Every line number below is the same
+in this tree. The sanitizer runs below were on the 5f1e0cf form.
+
+**The first filing, the same content over 5f1e0cf:** `patches/c-economy-keys-classes.patch`, the file sha256 6548f3140ca37839e6ec0212083241c7971615592d06caf747e46b3767c7c613 (commit 8fee66b), ONE commit over
 c-economy-keys (the file 00839d19…, its commit 5f1e0cf; base 228d61c). The lead's rulings of 23:12 (24 Dec), 00:03,
 09:29 and 10:59 (30 Dec). For VER to read; B's v2 goes over it. Its tier, alone: passed 1093, failed 0, skipped 0 of 1093 (1741 s; the duplicate `lowered = false` line in `slowToStart` and the lint guard were mended after it: neither changes what runs). Lint ok on the patched tree (750 sources). Sanitizers on the changed cases: asan (the preset's ASAN_OPTIONS) clean on six: the other-sessions case, the read-back, the BakeGivenUp three, the keys-and-rate case, the stale-tables case. tsan clean on five; on the read-back case ONE race, NOT this refile's: `SimHost::prepare` (SimHost.cpp:872, `rate_`) writes after `attach` while the host's own worker reads it in `service()` (SimHost.cpp:565, under `serviceMutex_`). The filed paced case and SimHostTest.cpp:282 call prepare after attach in the same way. Under the tsan preset's halt_on_error the read-back case stops there. The cure belongs in SimHost's threading contract (pause the worker across prepare, or hold `serviceMutex_` over prepare's body after its own `service()`): its own small patch and case, on the lead's window.
 
