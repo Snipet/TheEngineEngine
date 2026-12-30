@@ -58,8 +58,8 @@ namespace tee::app
     }
 
     LateBake::LateBake(player::SimAdapter& player, const LateDyno& dyno, std::filesystem::path cache,
-                       std::filesystem::path scenarios)
-        : player_(player), dyno_(dyno), cache_(std::move(cache)), scenarios_(std::move(scenarios))
+                       std::filesystem::path scenarios, bool lowered)
+        : player_(player), dyno_(dyno), cache_(std::move(cache)), scenarios_(std::move(scenarios)), lowered_(lowered)
     {
     }
     LateBake::~LateBake()
@@ -78,6 +78,7 @@ namespace tee::app
                 tee::CalibrationBakeOptions options;
                 options.cacheDirectory = cache_;
                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
+                options.lowered = lowered_;
                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
                 // the reason the new service's bake is said to have (FrameSources.h, carried_):
                 //  - a program whose tables are keyed otherwise than the last one's (a compile of sim/ played anew,

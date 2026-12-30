@@ -188,8 +188,9 @@ namespace tee::app
             struct Kept
             {
                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
-                     std::filesystem::path scenarios, input::Controls& controls, bool pictures)
-                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)),
+                     std::filesystem::path scenarios, input::Controls& controls, bool pictures, bool lowered)
+                    : doc(sim.build()), scope(sim.host()), dyno(sim),
+                      bake(sim, dyno, std::move(bakes), std::move(scenarios), lowered),
                       car(pictures ? ui::ServiceCar::Answers::waited : ui::ServiceCar::Answers::late), file(sim.build()),
                       library(shipped, Presets::userDirectory()),
                       garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
@@ -268,7 +269,8 @@ namespace tee::app
             // (a picture is of the build as it is: a run with no window, and a window asked for one, wait for the car it plays)
             const bool pictures = !window || !o.shot.empty() || !o.screenshot.empty() || !o.detachedShot.empty() || !o.resizeSweep.empty();
             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
-                                                     scenarios, controls, pictures);
+                                                     scenarios, controls, pictures,
+                                                     /* the bake below the audio where one plays */ !o.noAudio);
             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
             shown.document = &kept->file;
             shown.library = &kept->library;
@@ -325,6 +327,7 @@ namespace tee::app
                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
             };
             shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
+            shown.bakeLowered = [kept] { return kept->bake.lowered(); };
             shown.frame = [kept, appBusy, sim = engine.sim] {
                 kept->car.follow(sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>());
                 kept->bake.tick();
@@ -555,6 +558,14 @@ namespace tee::app
         std::printf("FunkGui %s\n", funkgui::version());
     }
 
+    Options offlinePanelOptions(const Options& o)
+    {
+        // no audio device here: the bake has nothing of ours to yield to, so it is not lowered (C, 30 Dec)
+        Options offline = o;
+        offline.noAudio = true;
+        return offline;
+    }
+
     int runOffline(const Options& o)
     {
         // ---- the script and the length ------------------------------------------------------------------------------
@@ -607,7 +618,7 @@ namespace tee::app
         input::Controls controls(player, player);
         controls.setStatus(engine.error.empty() ? engine.name + "   no audio device (rendering offline)"
                                                 : "error: the program did not start\n" + engine.error);
-        const Shown shown = makePanel(o, engine, controls);
+        const Shown shown = makePanel(offlinePanelOptions(o), engine, controls);
         if (!shown.problem.empty())
         {
             std::fprintf(stderr, "error: %s\n", shown.problem.c_str());

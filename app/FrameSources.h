@@ -104,10 +104,13 @@ namespace tee::app
         // `dyno`: the ribbon's, whose predictor the bake yields to (between its points while a curve is wanted).
         // `scenarios`: content/validation/scenarios (CalibrationBakeOptions::idleScenarios: the warm idle a reused cam
         // map is checked with); empty: no cam map is reused.
+        // `lowered`: the bake below our own audio and frame (CalibrationBakeOptions::lowered, C's): the application's,
+        // where an audio device plays; false where there is none (tee-headless, --no-audio): nothing of ours to yield to
         LateBake(player::SimAdapter& player, const LateDyno& dyno, std::filesystem::path cache,
-                 std::filesystem::path scenarios);
+                 std::filesystem::path scenarios, bool lowered = true);
         ~LateBake();
         void tick();
+        bool lowered() const noexcept { return lowered_; }   // the bakes it makes below our audio (a test's read)
         std::string state() const;
         // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a new
         // simulator says so: restartedBy "the simulator" ("restarted: the simulator changed"), while it works; across a
@@ -121,6 +124,7 @@ namespace tee::app
         player::SimAdapter& player_;
         const LateDyno& dyno_;
         std::filesystem::path cache_, scenarios_;
+        bool lowered_ = true;
         std::shared_ptr<Sim> made_;
         const ui::ServiceDyno* yieldedTo_ = nullptr;
         std::unique_ptr<ui::ServiceBake> inner_;
