@@ -208,3 +208,73 @@ Mine: the port 0.08; along the row one bore spacing for four (0.09) or two third
 The shorter the whole, the deeper the note. The long end changes it least, one more reason to lean to it.
 
 **The unblown builds' 0.38 m, only said:** there it is no path to a turbine but the pipe between the merge and the main pipe, which begins behind it. It reads as a tubular header's collector and front pipe, and splits one long pipe in two. I see nothing wrong in it and have not looked for a source. Not to be touched in this.
+
+## 7. The lead's 23:40: what is owed before this is a proposal (30 Dec, by 23:52 UTC)
+
+**Every length below: by rule and judgement, no measured manifold.** Provisional until VER-E's yes.
+
+### (1) The shortest pipe: nothing clamps, at any rate the application offers
+
+The engine runs at 96 kHz inside, or 48 in Economy; the device's rate (44.1, 48, 96) sets only the listener's last step (read: `engine.fm` `setupAll`). A pipe is a delay with a fraction, held to at least 2 samples (`duct.fm` `setDelay`), said nowhere. Read from the turbo four running floored, samples:
+
+| | 2000 rpm | 5500 rpm, the hottest | the least a strong pulse can make it (its law, at the most 1.56 times quicker) |
+|---|---|---|---|
+| `colLen` 0.06, 96 kHz | 8.8 | 8.1 | 5.2 |
+| `colLen` 0.06, Economy | 4.4 | 4.1 | **2.6, still over the 2** |
+| `primLen` 0.14, 96 kHz / Economy | 19.1 / 9.6 | 17.7 / 8.8 | 11.3 / 5.7 |
+
+So 0.06 m may stand. **Under 0.046 m a strong pulse in Economy would meet the stop:** no neck below 0.05.
+
+**The same engine in Economy?** N m at 3, 5, 10 s, 90 % of the last boost, floored as before:
+
+| build, rpm | 96 kHz | Economy | Economy, today's pipes |
+|---|---|---|---|
+| vee, 2000 | 468, 503, 529; 9.6 s | 472, 513, 539; 9.2 | 437, 456, 478; 29 |
+| six, 1800 | 530, 568, 566; 3.3 | 542, 564, 568; 3.1 | 444, 472, 473; 19 |
+| four, 1800 | 288, 325, 377; 6.6 | 295, 348, 375; 5.5 | 267, 282, 299; 28 |
+
+Within 2 % but the four's 7 % at 5 s, on the steep of its boost. Economy comes up a little sooner, with today's pipes too (the four's 299 for 280 at 10 s). The note in Economy: not compared.
+
+### (2) The other turbo builds: a length each, and each run
+
+`primLen` = the port, the run out, and the mean run along the row (one spacing for four, two thirds for three, 1.2 for five, 1.5 for six into one); `colLen` 0.06 (the tractor 0.07). Bore spacings by rule from the bores.
+
+| build, rpm | `primLen` + `colLen`, m | today, m | N m at 3, 10, 60 s: today | with it | boost's swing, kPa: today, with it |
+|---|---|---|---|---|---|
+| 2.0 diesel, 1750 | 0.20 + 0.06 | 0.75 | 245, 238, 250 | 265, 248, 257 | 8.7, 9.4 |
+| pickup diesel, 1300 | 0.32 + 0.06 | 0.72 | 721, 821, 852 | 773, 869, 882 | 8.6, 9.1 |
+| tractor, 1000 | 0.42 + 0.07 | 0.72 | 1892, 2572, 2549 | 1963, 2510, 2552 | 0.9, 1.1 |
+| V6 pickup, 1800 | 0.185 + 0.06 | 0.72 | 414, 421, 426 | 450, 457, 467 | 0.2, 0.2 |
+| five, 2500 | 0.22 + 0.06 | 0.78 | 238, 233, 234 | 268, 266, 267 | 0.4, 0.4 |
+| three, 2000 | 0.155 + 0.06 | 0.72 | 109, 110, 111 | 118, 120, 119 | 1.8, 2.4 |
+| kei, 3500 | 0.14 + 0.06 | 0.72 | 95, 94, 95 | 96, 96, 96 | 2.1, 1.9 |
+| rotary, 3000 | 0.17 + 0.06 | 0.83 | 305, 307, 311 | 316, 317, 316 | 3.2, 0.4 |
+
+- **The boxer and the flat-plane are left:** their classes carry long tubes (the boxer's unequal headers are its point; the flat-plane's by its maker's word).
+- **The petrols on their threshold gain most:** the V6 and the five 9 to 14 %, the three 8. The kei and the rotary hardly move.
+- **The diesels gain 3 to 6 % and still flutter as they did:** N4's vanes were tuned on the long pipes, and whether they hunt on these is N4's to read, with N4's patches. These rows are without them.
+- One run each. 80 N m before the step, but the big diesels (77 to 98, and 5 to 11 on the tractor).
+
+### (3) For the owner's ear, in the application as it is on `main`
+
+**Four build files, ready,** in `docs/handoffs/probes/headers-listen/`: `four-proposed.json`, `four-long-end.json`, `six-proposed.json`, `six-long-end.json`. The shipped builds with these two fields and their name changed. Loaded and played headless on `main`'s simulator (idle, a blip, floored at 1500, 3000 and 3500 rpm): no fault, peaks within 0.15.
+
+1. **Ctrl+O** (Cmd+O on a Mac): the shipped build first, `content/builds/archetypes/turbo-four-20-gdi.json`; later the two files. The six: `straight-six-twin-turbo-30.json`.
+2. **Return** starts it. Listen to 5 s of idle, then tap **W** twice.
+3. **DYNO**: an engine run in steps, 1500 to 3500 rpm, dwell 5 s, pedal 1: **START RUN**. It passes 3000 at its fourth step.
+4. The next file, and the same again. The program may say its knock table is old: it is, it was baked for the long pipes. Leave it for a first listen.
+
+**By hand instead, on EXHAUST:** click a primary, then **Primary length**, and type `140 mm`; every cylinder's is its own (four on the four, six on the six). Click the collector, then **Collector pipe length**, `60 mm` (two on the six). The range is 0 to 3 m and 0 to 1.5 m; **0 is not "none" but the layout's**. A value may be typed with its unit, dragged or wheeled.
+
+**Heard by the meter on `main`,** less today's, dB, 63 / 125 / 250 / 500 / 1000 / 2000 Hz:
+
+| | idle | 3000 floored |
+|---|---|---|
+| four, proposed | +1.3 -2.8 -3.3 +4.0 -3.3 +0.6 | +4.2 +3.7 +4.8 -2.9 -2.5 -1.9 |
+| four, the long end | +1.4 -2.0 -1.7 +2.5 -0.1 +1.4 | +1.6 +3.2 +3.9 -2.6 -1.7 -1.4 |
+| six, proposed | +0.8 -3.8 +1.9 +1.0 -2.6 +1.0 | +4.0 +3.1 +1.8 -4.0 -1.9 +0.5 |
+| six, the long end | +0.3 -4.4 +1.5 +0.2 -0.4 +1.2 | +3.6 +2.7 +1.4 -4.3 -0.1 -0.3 |
+
+**The manual is behind the program:** `docs/manual/workspaces/exhaust.md` opens with "the builder's settings change the drawing ... but not the sound or the power". On these builds they change both. P's page, told to the lead.
+
+### (4) After VER-E's yes: the census, the goldens by name, the tables, the pull in sixth.
