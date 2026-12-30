@@ -1,0 +1,60 @@
+The tables' window: the order for the push, on b8aa4a4 (P's tree fx, head 54cde994).
+leg | author | patch | sha256 (first 16) | commits on P's tree (oldest first) | subject of the first
+ 1 | N1 | n1-click-against-control | cf07fbec5f6d9c60 | d66ab72b | tests: geometry in place: the click case judged against a no-write con
+ 2 | S1 | s1-cam-events | b80186d30a914f47 | 69ab04df | cylinder: each valve event comes once a cycle, however its angle moves
+ 3 | S1 | s1-cam-maps-smoothed | b02bee013811e3f3 | ec81fffe | ecu: the cams' maps go by the averaged speed and load, the valvetrain'
+ 4 | C | c-cam-both-lobes | bffe3159acdab556 | 9331c8a0 | bake: an intake cam advance moves a two-stage cam's second lobe with t
+ 5 | P | p-cams-spark-again | c712867c7265a233 | 392b6db5 | cams.py: the spark baked again from no table: the cam's output carried
+ 6 | C | c-spark-no-table | bdc38969a5f71b10 | da8de1ba | bake: the knock bake measures with no table, whatever table the build 
+ 7 | P | p-cams-still-knocking | 67cd8844a2d72631 | 1d3b1b44 | cams.py, generate.py: the bake's still-knocking cells carried into the
+ 8 | HEAT | heat-coolant | 755552d364fbd834 | d9cf1f90 | heat: the coolant takes the engine's own heat, held by a radiator of i
+ 9 | HEAT | heat-diesel-noise | 6cb1631d3b0355b9 | 37de59fe | tests: diesel: later timing lowers the noise, asked where some fuel bu
+10 | V | v-compression-brake-out | 2353d772c2f51a03 | ceb7c3a8 | content: the camshaft that never lets its engine start leaves the ship
+11 | H2 | h2-idle-law | 86e949b17bfbb381 | cdb49fe6 | idle: the valve's integral empties at a stand, does not latch, and an 
+12 | D | d-neutral-paddle | 6e1060fe02757105 | af7d2952 | vehicle: a manual's paddle into neutral takes the dogs out at once: th
+13 | H2 | h2-continuous-lift | 1cd4421107883570 | 3411e96a | builds: the continuous lift's least lift is 0.29 mm, and it idles
+14 | H2 | h2-idle-cases | ca175be29b673165 | 7748b823 | tests: the idle's law: a case for each term that no case held
+15 | H2 | h2-idle-let-go | 538acf6cd7763420 | 0f7fc65c | idle: held under its idle by the dyno, the valve opens to an idle's ai
+16 | H2 | h2-idle-let-go-held | 5f09fd123c4c7451 | 64f41a62 | idle: the hand for an engine held under its idle is given as the dyno 
+17 | D | d-car-speed | 6210875e0ee49047 | 48f0b9aa | vehicle: the reference's car's speed and its wheels' are doubles, and 
+18 | HEAT | heat-slow-states | 45c99905a909838e | 46bf4592 | Three slow states in double: the nitrous bottle, the intercooler's cor
+19 | HEAT | heat-exhaust-walls | 549c39138b9fda2a | 9c7c53a1 1345c7f7 | The exhaust pipes' walls in double, both exhausts
+20 | G | g-junction-step | 3af20f0aad72e635 | 530c7899 540ce44b cd16bcb4 652d454c | exhaust: a size gliding moves what a junction and the open end see a s
+21 | G | g-rebuild-glide | 5a3935a44c70caf0 | fcfcb28e 5cc42f17 | exhaust: a rebuild while a size glides leaves nothing of the moves beh
+22 | G | g-rebuild-pack | e5238d998de0f6b0 | f2a758f1 50a05dd4 8da3dd7b | exhaust: a muffler typed to a three-pass is the one built from the sta
+23 | G | g-three-pass-packed | 6676e6aeea85abcf | 718e156e | exhaust: a three-pass's two chambers are packed by the chambered's own
+24 | G | g-rebuild-seeds | 2c8964b0e651fb88 | 54cde994 | tests: exhaust: a rebuild's switches held over four engines, not one r
+commits counted 31 of 31 on the tree
+
+patch-ids (git patch-id --stable), commit by commit, oldest first: match a leg's commits by these, since commit ids differ by commit time:
+4c7f816640d9e43d d66ab72b tests: geometry in place: the click case judged against a no
+a05549a151a07ce6 69ab04df cylinder: each valve event comes once a cycle, however its a
+affd62242aaa7ac3 ec81fffe ecu: the cams' maps go by the averaged speed and load, the v
+0dd67e4e7ee1d801 9331c8a0 bake: an intake cam advance moves a two-stage cam's second l
+a2600af0f325ffff 392b6db5 cams.py: the spark baked again from no table: the cam's outp
+4aada29d83c4f35d da8de1ba bake: the knock bake measures with no table, whatever table 
+ff435d09d423d47b 1d3b1b44 cams.py, generate.py: the bake's still-knocking cells carrie
+b82f7372ef702476 d9cf1f90 heat: the coolant takes the engine's own heat, held by a rad
+78c298ffeef4019d 37de59fe tests: diesel: later timing lowers the noise, asked where so
+e884e41277d5d527 ceb7c3a8 content: the camshaft that never lets its engine start leave
+bd4f3f302208f5b4 cdb49fe6 idle: the valve's integral empties at a stand, does not latc
+0fbccd4bf288f2c3 af7d2952 vehicle: a manual's paddle into neutral takes the dogs out a
+8e51644525769cde 3411e96a builds: the continuous lift's least lift is 0.29 mm, and it 
+2e05a775247bf896 7748b823 tests: the idle's law: a case for each term that no case hel
+3f3b32de1b7b5038 0f7fc65c idle: held under its idle by the dyno, the valve opens to an
+8a7d2356b8710834 64f41a62 idle: the hand for an engine held under its idle is given as
+27881e9a3ec48228 48f0b9aa vehicle: the reference's car's speed and its wheels' are dou
+5a69beab0a819f79 46bf4592 Three slow states in double: the nitrous bottle, the interco
+3335e885e61e0001 9c7c53a1 The exhaust pipes' walls in double, both exhausts
+3988ef30780dd566 1345c7f7 sim: the Scope's case reads ten cycles' mean peak, not one i
+b48df00bc64f7a95 530c7899 exhaust: a size gliding moves what a junction and the open e
+51f559070f70ab30 540ce44b tests: exhaust: a tail bore typed while idling is not heard 
+b4a38b6babaab1d8 cd16bcb4 exhaust: a size's move landed leaves nothing of the move beh
+7c3b5088fe6cf49b 652d454c tests: exhaust: a size typed on a three-pass muffler is not 
+5e2040242807e17b fcfcb28e exhaust: a rebuild while a size glides leaves nothing of the
+862f0978b2feabfa 5cc42f17 tests: exhaust: a rebuild while a size glides leaves nothing
+9e31a62fc6216ad1 f2a758f1 exhaust: a muffler typed to a three-pass is the one built fr
+1a6f6e318c48b572 50a05dd4 exhaust: a main pipe scatters only as a muffler's inlet; a b
+5cd7613f9d79a566 8da3dd7b exhaust: the resonator's link and the pipe after a crossover
+90ad9805e1deb9e4 718e156e exhaust: a three-pass's two chambers are packed by the chamb
+428368f7c66c4d8d 54cde994 tests: exhaust: a rebuild's switches held over four engines,
