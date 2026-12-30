@@ -1,4 +1,4 @@
-# PAUSED, 25 Dec (00:1x UTC, the owner's pause via the lead)
+# The gate (C, 30 Dec): its third form goes over the classes refile next (c-economy-keys.md); paused 25 Dec as below
 
 **Filed:** nothing new of the gate since c-idle-gate 9aa3d7e0 (and the third form's NOT-FILED c-idle-gate-v2).
 

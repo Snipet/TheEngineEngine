@@ -1,0 +1,915 @@
+From 8fee66b29f8f81c59f86b535032b688bcc913c0c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:12:35 +0000
+Subject: [PATCH] host: the bake's threads one step below ours, not the lowest:
+ their class read back, and what holds them measured
+
+Over c-economy-keys (00839d19; its commit 5f1e0cf), the lead's rulings of 23:12 (24 Dec), 00:03 and 09:29 (30 Dec):
+the bake, the full-rate compile and the predictor's workers they start yield to our own audio and frame threads, and
+are still work a person watches (a status line, a card filling in), not maintenance. From the platforms' own pages,
+cited in host/include/tee/ThreadPriority.h:
+- Linux: nice +10 on the calling thread (setpriority on its thread id; the nice value is a per-thread attribute on
+  Linux, sched(7): a factor of 1.25 a step, so our threads at 0 are favoured about 9 to 1 where they contend). Not
+  SCHED_IDLE, "for running jobs at extremely low priority (lower even than a +19 nice value)". Checked here: granted
+  without privilege and passed to the threads it starts.
+- macOS: QOS_CLASS_UTILITY, Apple's class for long work whose tasks "typically have a progress bar that is visible to
+  the user"; not BACKGROUND, "work that ... isn't visible to the user", which the system may defer.
+- Windows: THREAD_PRIORITY_BELOW_NORMAL, base 7 against our frame thread's 8; not IDLE (base 1). Windows schedules
+  strictly by priority, so it also yields to other programs' normal threads; nothing in the pages read says the system
+  lifts a thread kept waiting, and nothing here claims it.
+macOS's and Windows' have never been run.
+
+The class read back: lowerThisThread(Background part) sets the class, reads it back on the thread (getpriority;
+qos_class_self; GetThreadPriority), and counts by part how many asked and how many were held (backgroundCount: the
+compile, the bake's coordinator, the predictor's workers).
+
+Case (nightly): "the bake's threads read back below ours; a saturated machine's player and frame figures (reports)".
+It GATES on the read-back alone: every compile thread, coordinator and worker that asked is held. Break (VER's: the
+lowering recorded, not made): red at EngineTest.cpp:3725, :3726, :3727. It REPORTS, its name says so, what the
+lowering does where it matters: the paced 48 kHz player alone, beside twice nproc busy threads at our priority, and
+beside them lowered; and the frame's waits on every lock it shares with a lowered thread, while a Full bake and an
+Economy compile run beside busy threads at our priority.
+
+The frame's locks (the lead's 00:03, VER's priority inversion): the audio's thread takes none (SimHost's player is
+lock-free). The frame's, each tick, takes CalibrationBakeService's mutex_ (ServiceBake::tick: takeAndApply; the status
+line: state, status; consider on an edit), which the coordinator takes only for bookkeeping (no bake work under it);
+and, once B's readers come, FullRateProgram's registry lock (of) and the object's own (ready, program), which the
+compile's thread takes to hand its program in. No lowered thread takes the predictor's results (the ribbon's
+PredictService is not lowered; the bake yields to it by an atomic flag) or anything of LateBake (it has no lock of its
+own). Measured on a saturated 4-core machine (8 busy threads at our priority beside a lowered bake and compile, 1800
+frames at 60 Hz, two runs): the frame's worst wait on the bake's lock 0.043 and 0.054 ms (99.9th 0.041, 0.033), on
+the full-rate program's 0.043 and 0.026 ms (99.9th 0.022, 0.025): bounded, so the frame's side is left to wait as it does.
+
+The lowering is the application's policy, not the bake's nature (the lead's ruling of 10:59, 30 Dec):
+CalibrationBakeOptions::lowered, default true, taken by the coordinator and the full-rate compile it asks for
+(FullRateProgram::of(sim, lowered); a compile already running keeps its first asker's class); KnockBakeService takes it
+as its fourth argument. A caller that says false has nothing of ours to yield to: an offline tool (none in this tree
+makes a CalibrationBakeService: tee-dyno calls the bakes on its own thread; the gate's --bake-calibration, filed after
+this, says false), and the host cases that test what a bake COMPUTES (each marked at its options, the list on the page).
+
+The cases of the application's road run as shipped, lowered: the paced Economy player, the quit within a compile, the
+read-back. They wait BY THE BAKE's OWN PROGRESS (untilByProgress, EngineTest.cpp): red when nothing the service shows
+(its state, its points done and asked, its "Preparing") has moved for kBakeStallSeconds, ctest's TIMEOUT the outer
+wall. The number, stated first: 300 s; its reason: the longest still span measured, an Economy compile and the first
+point together, 188.6 s (an economy-four bake at nice +10 beside 2 x nproc busy threads of ours in its session).
+
+Case (nightly, Linux): "a lowered bake finishes beside busy programs in other sessions". Nice counts only within a
+session's autogroup (sched(7); on here and on most desktops), so the shipped form beside a busy machine's OTHER
+programs: 2 x nproc busy processes each in a session of its own (setsid), the economy four's spark bake as shipped,
+waited for by its progress. Here: its table in 8.9 s beside 8. Broken by hand: the busy processes left in the bake's
+session, green and 35.6 s (the case sees the session); the class SCHED_IDLE, green and 30.3 s (another session's
+load does not reach within ours); SCHED_IDLE with the processes in its session, red at its progress CHECK after 300 s
+unmoved (the stall rule's own red).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Bake.h            |   8 +-
+ host/include/tee/FullRateProgram.h |   5 +-
+ host/include/tee/ThreadPriority.h  |  54 ++++-
+ host/src/Bake.cpp                  |  13 +-
+ host/src/FullRateProgram.cpp       |  11 +-
+ host/src/Predict.cpp               |   2 +-
+ host/src/ThreadPriority.cpp        |  46 +++-
+ tests/host/BakeGivenUpTest.cpp     |   1 +
+ tests/host/EngineTest.cpp          | 353 +++++++++++++++++++++++++++--
+ 9 files changed, 442 insertions(+), 51 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index 8b4e797..d4aa1f8 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -285,6 +285,11 @@ namespace tee
+         KnockBakeOptions spark;
+         CamBakeOptions cam;
+         bool bakeCam = true;           // the intake cam too (where the program and the build have a phaser to bake)
++        // Below our own audio and frame (ThreadPriority.h): the bake's coordinator, the predictor's workers it starts
++        // and its full-rate compile. The application's policy, not the bake's nature (the lead's ruling, 30 Dec): a
++        // bake made where there is neither, an offline tool's or a case that tests what a bake computes, has nothing
++        // of ours to yield to and is not lowered (false). Default true, so that the application never forgets it.
++        bool lowered = true;
+         // The wait for the edits to rest before a bake starts (the owner's choice 27 Nov, docs/plan/bake-across-edits.md
+         // option 2): the larger of debounceSeconds and debounceShare of the expected bake (its points at this machine's
+         // measured seconds a point), at most debounceMostSeconds; each edit starts it again. With no measurement yet (no
+@@ -508,6 +513,7 @@ namespace tee
+     class KnockBakeService : public CalibrationBakeService
+     {
+     public:
+-        explicit KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options = {}, double debounceSeconds = 1.5);
++        explicit KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options = {}, double debounceSeconds = 1.5,
++                                  bool lowered = true);
+     };
+ } // namespace tee
+diff --git a/host/include/tee/FullRateProgram.h b/host/include/tee/FullRateProgram.h
+index e11aac7..10ae100 100644
+--- a/host/include/tee/FullRateProgram.h
++++ b/host/include/tee/FullRateProgram.h
+@@ -41,8 +41,9 @@ namespace tee
+     class FullRateProgram
+     {
+     public:
+-        // The full-rate program of `sim`. Never blocks (a compile it starts runs on a thread of its own).
+-        static std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim);
++        // The full-rate program of `sim`. Never blocks (a compile it starts runs on a thread of its own, below our
++        // audio and frame when `lowered`, ThreadPriority.h: the asker's policy; a compile already running keeps its own).
++        static std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim, bool lowered = true);
+ 
+         bool ready() const;                                   // compiled, or failed
+         bool waitFor(std::chrono::milliseconds most) const;   // ready within `most`
+diff --git a/host/include/tee/ThreadPriority.h b/host/include/tee/ThreadPriority.h
+index a282efa..840f8bb 100644
+--- a/host/include/tee/ThreadPriority.h
++++ b/host/include/tee/ThreadPriority.h
+@@ -1,20 +1,50 @@
+-// host/include/tee/ThreadPriority.h: background work below the audio. The bake (its coordinator and the predictor's
+-// workers it starts) and the full-rate compile run at the lowest scheduling class the platform gives, so that on a
+-// machine with as many runnable threads as cores they yield to the engine's player (the lead's ruling, 24 Dec: VER saw
+-// a late block beside a compile and a bake that ran as the player's equals).
++// host/include/tee/ThreadPriority.h: background work below our own audio and frame threads. The bake (its coordinator
++// and the predictor's workers it starts) and the full-rate compile yield to the engine's player and to the window's
++// frame, so that on a machine with as many runnable threads as cores they do not make a block late (VER saw one
++// beside a compile and a bake that ran as the player's equals). They are still work a person watches (a status line,
++// a card filling in), not maintenance: one step below, not the lowest class (the lead's ruling, 24 Dec):
+ //
+-//   Linux    SCHED_IDLE (pthread_setschedparam; no privilege needed): runs only on a core nothing else wants
+-//   macOS    QOS_CLASS_BACKGROUND (pthread_set_qos_class_self_np)
+-//   Windows  THREAD_PRIORITY_IDLE (SetThreadPriority)
++//   Linux    nice +10, the calling thread's own (setpriority on its thread id; on Linux the nice value is a per-thread
++//            attribute, sched(7)). Each step of nice is a factor of 1.25 in the scheduler's favour (sched(7)), so our
++//            threads at 0 are favoured about 9 to 1 where they contend, and the bake still runs beside them. Not
++//            SCHED_IDLE, which sched(7) gives "for running jobs at extremely low priority (lower even than a +19
++//            nice value)".
++//   macOS    QOS_CLASS_UTILITY: Apple's class for "work that may take some time to complete and doesn't require an
++//            immediate result", whose tasks "typically have a progress bar that is visible to the user"; not
++//            BACKGROUND, "work that ... isn't visible to the user", which the system may defer (Energy Efficiency
++//            Guide for Mac Apps, Prioritize Work at the Task Level).
++//   Windows  THREAD_PRIORITY_BELOW_NORMAL: base priority 7 in a normal process, against 8 for our frame thread
++//            (Scheduling Priorities). Windows schedules strictly by priority ("only when there are no executable
++//            threads at a higher level does scheduling of threads at a lower level take place", SetThreadPriority),
++//            so it also yields to other programs' normal threads; not THREAD_PRIORITY_IDLE (base 1).
+ //
+-// A thread's own: Linux and macOS pass it to the threads it starts, Windows does not, so a pool asks
+-// thisThreadLowered() and lowers its own workers (Predict.cpp).
++// Only Linux's has run (docs/handoffs/c-economy-keys.md: what to measure on the other two). A thread's own: Linux and
++// macOS pass it to the threads it starts, Windows does not, so a pool asks thisThreadLowered() and lowers its own
++// workers (Predict.cpp).
+ #pragma once
+ 
+ namespace tee
+ {
+-    // Lowers the calling thread, for good. False when the platform refused (the work runs on, at its old priority).
+-    bool lowerThisThread() noexcept;
+-    // Whether lowerThisThread() ran on the calling thread (and was granted)
++    // The background threads that lower themselves, by their part (for the read-back below)
++    enum class Background
++    {
++        Compile,   // FullRateProgram's compile
++        Bake,      // CalibrationBakeService's coordinator
++        Worker     // a predictor's worker started by a lowered thread (Predict.cpp's pool)
++    };
++
++    // Lowers the calling thread, for good, and reads its class back: true only when the class read back is the one
++    // asked (false, and the work runs on at its old priority, when the platform refused).
++    bool lowerThisThread(Background part) noexcept;
++    // Whether lowerThisThread() ran on the calling thread and its class read back as asked
+     bool thisThreadLowered() noexcept;
++
++    // How many threads of a part asked to be lowered in this process, and how many read their class back as asked
++    // (cases: every one asked is held; VER's break, a lowering recorded but not made, reads back otherwise)
++    struct BackgroundCount
++    {
++        int asked = 0;
++        int held = 0;
++    };
++    BackgroundCount backgroundCount(Background part) noexcept;
+ } // namespace tee
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 7ac54d6..268a432 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -1572,12 +1572,13 @@ namespace tee
+                    && build.fieldOf("ecu.maps.knockLimitKey") >= 0;
+         }
+ 
+-        CalibrationBakeOptions sparkOnly(KnockBakeOptions spark, double debounce)
++        CalibrationBakeOptions sparkOnly(KnockBakeOptions spark, double debounce, bool lowered)
+         {
+             CalibrationBakeOptions o;
+             o.spark = std::move(spark);
+             o.bakeCam = false;
+             o.debounceSeconds = debounce;
++            o.lowered = lowered;
+             return o;
+         }
+     } // namespace
+@@ -1590,8 +1591,9 @@ namespace tee
+         thread_ = std::thread([this] { coordinator(); });
+     }
+ 
+-    KnockBakeService::KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options, double debounceSeconds)
+-        : CalibrationBakeService(std::move(sim), sparkOnly(std::move(options), debounceSeconds))
++    KnockBakeService::KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options, double debounceSeconds,
++                                       bool lowered)
++        : CalibrationBakeService(std::move(sim), sparkOnly(std::move(options), debounceSeconds, lowered))
+     {
+     }
+ 
+@@ -2022,7 +2024,8 @@ namespace tee
+ 
+     void CalibrationBakeService::coordinator()
+     {
+-        lowerThisThread();   // the bake below the audio, and the predictor's workers it starts (ThreadPriority.h)
++        if (options_.lowered)   // below our audio and frame, with the workers it starts (ThreadPriority.h)
++            lowerThisThread(Background::Bake);
+         std::unique_lock<std::mutex> lock(mutex_);
+         while (!stop_)
+         {
+@@ -2071,7 +2074,7 @@ namespace tee
+             if (economy)
+             {
+                 if (!fullRate_)   // the full-rate program: this program's, shared (one compile in flight for it)
+-                    fullRate_ = FullRateProgram::of(sim_);
++                    fullRate_ = FullRateProgram::of(sim_, options_.lowered);
+                 if (!fullRate_->ready())
+                 {
+                     {
+diff --git a/host/src/FullRateProgram.cpp b/host/src/FullRateProgram.cpp
+index 4d86511..452fd1c 100644
+--- a/host/src/FullRateProgram.cpp
++++ b/host/src/FullRateProgram.cpp
+@@ -91,7 +91,7 @@ namespace tee
+                 it = it->second.program.expired() && !it->second.compiling ? programs.erase(it) : std::next(it);
+         }
+ 
+-        std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim)
++        std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim, bool lowered)
+         {
+             const Key key = keyOf(*sim);
+             const std::lock_guard<std::mutex> lock(mutex);
+@@ -115,8 +115,9 @@ namespace tee
+             ++compilesStarted_;
+             auto ended = std::make_shared<std::atomic<bool>>(false);
+             // (the thread holds copies of the directory and the options, never the Sim asked of nor the object)
+-            std::thread compile([this, key, ended, directory = sim->directory(), o = fullRateOptions(*sim)] {
+-                lowerThisThread();   // below the audio (ThreadPriority.h)
++            std::thread compile([this, key, ended, lowered, directory = sim->directory(), o = fullRateOptions(*sim)] {
++                if (lowered)   // below our audio and frame (ThreadPriority.h): the first asker's policy
++                    lowerThisThread(Background::Compile);
+                 std::string error;
+                 std::shared_ptr<Sim> full = Sim::compile(directory, o, error);
+                 std::shared_ptr<FullRateProgram> into;
+@@ -153,9 +154,9 @@ namespace tee
+ 
+     FullRateProgram::FullRateProgram(const Made&) {}
+ 
+-    std::shared_ptr<FullRateProgram> FullRateProgram::of(const std::shared_ptr<Sim>& sim)
++    std::shared_ptr<FullRateProgram> FullRateProgram::of(const std::shared_ptr<Sim>& sim, bool lowered)
+     {
+-        return FullRateCompiles::the().of(sim);
++        return FullRateCompiles::the().of(sim, lowered);
+     }
+ 
+     void FullRateProgram::finishAll()
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index ab9f488..8d808dc 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -1113,7 +1113,7 @@ namespace tee
+             for (int k = 1; k < threads; ++k)
+                 pool.emplace_back([&work, low, k] {
+                     if (low)
+-                        lowerThisThread();
++                        lowerThisThread(Background::Worker);
+                     work(k);
+                 });
+             work(0);
+diff --git a/host/src/ThreadPriority.cpp b/host/src/ThreadPriority.cpp
+index 49ba0ef..6a7ac54 100644
+--- a/host/src/ThreadPriority.cpp
++++ b/host/src/ThreadPriority.cpp
+@@ -1,14 +1,19 @@
+ // host/src/ThreadPriority.cpp: see the header.
+ #include "tee/ThreadPriority.h"
+ 
++#include <atomic>
++
+ #if defined(_WIN32)
+ #include <windows.h>
+ #elif defined(__APPLE__)
+ #include <pthread.h>
++#include <pthread/qos.h>
+ #include <sys/qos.h>
+ #else
+-#include <pthread.h>
+-#include <sched.h>
++#include <cerrno>
++#include <sys/resource.h>
++#include <sys/syscall.h>
++#include <unistd.h>
+ #endif
+ 
+ namespace tee
+@@ -16,19 +21,34 @@ namespace tee
+     namespace
+     {
+         thread_local bool lowered = false;
+-    }
++        std::atomic<int> asked[3]{}, held[3]{};
+ 
+-    bool lowerThisThread() noexcept
+-    {
++        // The calling thread made one step below ours, and its class read back (true: read back as asked)
++        bool lowerAndReadBack() noexcept
++        {
+ #if defined(_WIN32)
+-        lowered = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE) != 0;
++            return SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) != 0
++                   && GetThreadPriority(GetCurrentThread()) == THREAD_PRIORITY_BELOW_NORMAL;
+ #elif defined(__APPLE__)
+-        lowered = pthread_set_qos_class_self_np(QOS_CLASS_BACKGROUND, 0) == 0;
++            return pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0) == 0 && qos_class_self() == QOS_CLASS_UTILITY;
+ #else
+-        sched_param p{};
+-        p.sched_priority = 0;
+-        lowered = pthread_setschedparam(pthread_self(), SCHED_IDLE, &p) == 0;
++            const auto tid = static_cast<id_t>(syscall(SYS_gettid));
++            if (setpriority(PRIO_PROCESS, tid, 10) != 0)
++                return false;
++            errno = 0;
++            const int nice = getpriority(PRIO_PROCESS, tid);   // (-1 is a nice value too: errno tells)
++            return errno == 0 && nice == 10;
+ #endif
++        }
++    } // namespace
++
++    bool lowerThisThread(Background part) noexcept
++    {
++        const auto i = static_cast<int>(part);
++        ++asked[i];
++        lowered = lowerAndReadBack();
++        if (lowered)
++            ++held[i];
+         return lowered;
+     }
+ 
+@@ -36,4 +56,10 @@ namespace tee
+     {
+         return lowered;
+     }
++
++    BackgroundCount backgroundCount(Background part) noexcept
++    {
++        const auto i = static_cast<int>(part);
++        return {asked[i].load(), held[i].load()};
++    }
+ } // namespace tee
+diff --git a/tests/host/BakeGivenUpTest.cpp b/tests/host/BakeGivenUpTest.cpp
+index 6a43c2c..17f8989 100644
+--- a/tests/host/BakeGivenUpTest.cpp
++++ b/tests/host/BakeGivenUpTest.cpp
+@@ -106,6 +106,7 @@ namespace
+             CalibrationBakeOptions o;
+             o.debounceSeconds = 0.0;
+             o.cacheDirectory = cache;
++            o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+             return o;
+         }
+     };
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 8439183..03a4538 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -6,6 +6,7 @@
+ #include "tee/Bake.h"
+ #include "tee/Dyno.h"
+ #include "tee/FullRateProgram.h"
++#include "tee/ThreadPriority.h"
+ #include "tee/Timeline.h"
+ #include "tee/EnginePlayer.h"
+ 
+@@ -21,10 +22,16 @@
+ #include <set>
+ #include <sstream>
+ #include <thread>
++#include <tuple>
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <cstring>
++#if defined(__linux__) && !defined(_WIN32)   // the other-sessions case (setsid): Linux only, skipped elsewhere
++#include <csignal>
++#include <sys/wait.h>
++#include <unistd.h>
++#endif
+ 
+ using namespace tee;
+ using namespace tee::test;
+@@ -1385,7 +1392,7 @@ TEST_CASE("the background bake: a stale table not seen current here set aside at
+     options.pedals = {1.0};
+     options.boostSteps = 1;
+     options.predict.threads = 2;
+-    KnockBakeService bakes(sim, options, 0.05);
++    KnockBakeService bakes(sim, options, 0.05, false);   // what a bake computes: at our priority (Bake.h)
+ 
+     // a table of another build (a key not this one's), in use: set aside at once, a bake asked
+     build.set("ecu.maps.knockLimitAuto", 0.0);
+@@ -1472,9 +1479,45 @@ namespace
+     CalibrationBakeOptions slowToStart(double floor = 600.0)
+     {
+         CalibrationBakeOptions o;
++        o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         o.debounceSeconds = floor;   // no bake starts within the case
+         return o;
+     }
++
++    // The cases of the application's road bake as shipped, LOWERED (ThreadPriority.h), so a busy machine (the tier
++    // itself: ctest's children share one session's autogroup) may take their time. They wait BY THE BAKE's OWN
++    // PROGRESS, not a fixed span: red when nothing the service shows (its state, its points done and asked, its
++    // "Preparing") has moved for kBakeStallSeconds; ctest's own TIMEOUT is the outer wall. THE NUMBER, stated before
++    // any run against it: 300 s. ITS REASON: the longest still span measured is the Economy compile and the first
++    // point together, 188.6 s, for an economy-four bake lowered (nice +10) beside 2 x nproc busy threads of our
++    // priority in the same session (c-economy-keys.md); 300 s is that and three fifths again.
++    constexpr double kBakeStallSeconds = 300.0;
++
++    template <class Done>
++    bool untilByProgress(const CalibrationBakeService& service, Done done)
++    {
++        const auto mark = [&service] {
++            const CalibrationBakeService::Progress p = service.progress();
++            return std::tuple<int, int, int, bool>(static_cast<int>(service.state()), p.done, p.total,
++                                                   service.status().preparing);
++        };
++        auto last = mark();
++        auto moved = std::chrono::steady_clock::now();
++        while (!done())
++        {
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++            const auto now = std::chrono::steady_clock::now();
++            const auto m = mark();
++            if (m != last)
++            {
++                last = m;
++                moved = now;
++            }
++            else if (std::chrono::duration<double>(now - moved).count() > kBakeStallSeconds)
++                return false;   // unmoved for the stated span: a stall, not a slow machine
++        }
++        return true;
++    }
+ } // namespace
+ 
+ TEST_CASE("an edit keeps the stale tables playing and undone is current at once", "[engine][sim][bake]")
+@@ -1816,6 +1859,7 @@ TEST_CASE("the wait for the edits to rest: the floor, a share of the expected ba
+     for (const double rate : {0.01, 0.5, 100.0})
+     {
+         CalibrationBakeOptions o;
++        o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         o.debounceSeconds = 1.5;
+         o.debounceMostSeconds = 15.0;
+         o.secondsPerPoint = rate;
+@@ -1840,6 +1884,7 @@ TEST_CASE("the wait for the edits to rest: the floor, a share of the expected ba
+     // a load (nothing plays meanwhile): the floor whatever the rate
+     {
+         CalibrationBakeOptions o;
++        o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         o.debounceSeconds = 1.5;
+         o.secondsPerPoint = 100.0;
+         CalibrationBakeService bakes(v.sim, o);
+@@ -1866,6 +1911,7 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
+     // started a bake of its own, cancelled by the next
+     {
+         CalibrationBakeOptions o;
++        o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         o.debounceSeconds = 1.5;
+         o.debounceMostSeconds = 4.0;
+         o.secondsPerPoint = 100.0;
+@@ -1929,6 +1975,7 @@ TEST_CASE("edits a little apart start one bake; one undone during the wait start
+     // undone during the wait: none starts
+     {
+         CalibrationBakeOptions o;
++        o.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         o.debounceSeconds = 1.0;
+         CalibrationBakeService bakes(v.sim, o);
+         REQUIRE(bakes.consider(v.build) == KnockBakeState::Current);
+@@ -2245,6 +2292,7 @@ TEST_CASE("the calibration baked in the background: the spark, the cam on that s
+         SKIP("the program has no knock-limit or cam key yet");
+     REQUIRE(build.get("valve.inPhaseRange") > 0.0);
+     CalibrationBakeOptions options;   // small, for the test
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.spark.speeds = 3;
+     options.spark.pedals = {1.0};
+     options.cam.step = 25.0;
+@@ -2309,6 +2357,7 @@ TEST_CASE("the calibration bake service survives an edit in every phase of a bak
+     unbaked(base);
+     // (the service counts each stage's points itself, progress(); it owns the bakes' onPoint)
+     CalibrationBakeOptions options;   // small: every phase in a few points
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.debounceSeconds = 0.0;
+     options.spark.speeds = 2;
+     options.spark.pedals = {1.0};
+@@ -2429,6 +2478,7 @@ TEST_CASE("a prediction asked while a calibration bake runs goes first: its time
+     econ.set("engine.compression", econ.get("engine.compression") - 0.1);   // another curve: not from the cache
+ 
+     CalibrationBakeOptions bo;
++    bo.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     bo.debounceSeconds = 0.0;
+     bo.bakeCam = false;
+     bo.spark.predict.threads = 2;
+@@ -2514,6 +2564,7 @@ TEST_CASE("a diesel has no spark table to bake: the calibration reads current, a
+         SKIP("the program has no knock-limit table yet");
+     REQUIRE(build.get("fuel.kind") == 1.0);   // diesel
+     CalibrationBakeOptions options;
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.debounceSeconds = 0.0;
+     CalibrationBakeService bakes(sim, options);
+     const double knockAuto = build.get("ecu.maps.knockLimitAuto");
+@@ -2615,6 +2666,7 @@ TEST_CASE("the verified reuse: a table baked under another program is checked, n
+ 
+     ScratchFolder scratch("tee-reuse");
+     CalibrationBakeOptions options;
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.debounceSeconds = 0.0;
+     options.bakeCam = true;    // the cam's check too: its full-load row and a warm idle
+     options.spark.pedals = {1.0};
+@@ -2720,6 +2772,7 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key
+     const std::string unbakedJson = build.save();
+     ScratchFolder scratch("tee-reuse1");
+     CalibrationBakeOptions options;
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.debounceSeconds = 0.0;
+     options.bakeCam = false;
+     options.spark.pedals = {1.0};
+@@ -2835,6 +2888,7 @@ TEST_CASE("the calibration bake's cache in a folder named outside the ANSI code
+     ScratchFolder scratch("tee-cache-names");
+     const std::filesystem::path cache = scratch.dir / std::filesystem::path(u8"bakes-\u03b5\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac-\u65e5\u672c");
+     CalibrationBakeOptions options;
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.debounceSeconds = 0.0;
+     options.bakeCam = false;
+     options.spark.pedals = {1.0};
+@@ -2887,6 +2941,7 @@ TEST_CASE("the bake's writes are no undo step: undo takes back the owner's edit
+         SKIP("the program has no knock-limit table yet");
+     ScratchFolder scratch("tee-undo");
+     CalibrationBakeOptions options;
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.debounceSeconds = 0.05;
+     options.bakeCam = false;
+     options.spark.pedals = {1.0};
+@@ -3069,7 +3124,9 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
+         CAPTURE(++step);
+         Build b(sim->fields());
+         REQUIRE(b.load(build.save(), BuildPart::Whole, warnings, error));
+-        CalibrationBakeService bakes(sim);
++        CalibrationBakeOptions computing;
++        computing.lowered = false;   // what a bake computes: at our priority (Bake.h)
++        CalibrationBakeService bakes(sim, computing);
+         CHECK(bakes.consider(b) == KnockBakeState::Current);
+         const BakeStatus s = bakes.status();
+         CHECK(s.sparkSetAsideBy.empty());
+@@ -3100,6 +3157,7 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
+         REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
+         REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));   // both tables stale
+         CalibrationBakeOptions quick;
++        quick.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         quick.debounceSeconds = 0.0;
+         const int compilesBefore = FullRateProgram::compilesStarted();
+         const auto dropWhilePreparing = [&] {
+@@ -3179,6 +3237,7 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
+         Build before(fromMemory->fields());
+         REQUIRE(before.load(b.save(), BuildPart::Whole, loaded, error));
+         CalibrationBakeOptions quick;
++        quick.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         quick.debounceSeconds = 0.0;
+         CalibrationBakeService bakes(fromMemory, quick);
+         REQUIRE(bakes.consider(b) != KnockBakeState::Current);
+@@ -3205,6 +3264,7 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
+         REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                                 BuildPart::Whole, loaded, error));
+         CalibrationBakeOptions quick;
++        quick.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         quick.debounceSeconds = 0.0;
+         const int compilesBefore = FullRateProgram::compilesStarted();
+         for (int toggle = 0; toggle < 10; ++toggle)
+@@ -3225,6 +3285,7 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
+     }
+ 
+     CalibrationBakeOptions options;
++    options.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+     options.spark.speeds = 3;
+     options.spark.predict.points = 3;
+     options.cam.predict.points = options.cam.predict.coarse = 3;
+@@ -3397,21 +3458,16 @@ TEST_CASE("an Economy player keeps its blocks beside a compile let go and a bake
+     {
+         auto dropped = std::make_unique<CalibrationBakeService>(economy, options);
+         REQUIRE(dropped->consider(edited) != KnockBakeState::Current);
+-        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+-        while (!dropped->status().preparing && std::chrono::steady_clock::now() < until)
+-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+-        REQUIRE(dropped->status().preparing);
++        REQUIRE(untilByProgress(*dropped, [&] { return dropped->status().preparing; }));
+     }   // let go mid-compile
+     {
+         CalibrationBakeService bakes(economy, options);
+         REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+-        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(900);
+-        while (!applied && std::chrono::steady_clock::now() < until)
+-        {
++        CHECK(untilByProgress(bakes, [&] {
+             REQUIRE(bakes.state() != KnockBakeState::Failed);
+             applied = bakes.takeAndApply(edited, error);
+-            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+-        }
++            return applied;
++        }));
+     }
+     playing = false;
+     device.join();
+@@ -3473,10 +3529,7 @@ TEST_CASE("a quit within a compile: its process (run by the case below)", "[.][q
+     {
+         CalibrationBakeService bakes(economy, quick);
+         REQUIRE(bakes.consider(b) != KnockBakeState::Current);
+-        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+-        while (!bakes.status().preparing && std::chrono::steady_clock::now() < until)
+-            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+-        REQUIRE(bakes.status().preparing);
++        REQUIRE(untilByProgress(bakes, [&] { return bakes.status().preparing; }));
+     }
+     const double now = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+     std::printf("quit-case-returned-at %.3f\n", now);
+@@ -3512,3 +3565,273 @@ TEST_CASE("a quit within a compile: the process ends once the compile does", "[e
+     WARN("the process lingered " << lingered << " s past its case, its compile's end");
+ #endif
+ }
++
++// The bake's threads are below ours, read back; and on a saturated machine (the lead's of 00:03, VER's measure: the
++// paced case alone cannot tell lowered from not on a quiet machine). GATES on the read-back alone: every compile's
++// thread, bake coordinator and predictor worker that asked to be lowered reads its class back as asked
++// (ThreadPriority.h; red with VER's break, a lowering recorded but not made). REPORTS, does not gate (its name says so),
++// what discriminates: the paced 48 kHz player alone, beside twice nproc busy threads at our priority, and beside them
++// lowered; then a frame thread at 60 Hz reading the bake's status (CalibrationBakeService's mutex_) and the full-rate
++// program (FullRateProgram's registry and the object's own lock) while a Full bake and an Economy compile run, lowered,
++// beside those busy threads at our priority: its worst wait on each, the priority inversion VER named.
++TEST_CASE("the bake's threads read back below ours; a saturated machine's player and frame figures (reports)",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto full = compiled(simDir(), {}, error);
++    REQUIRE(full != nullptr);
++    const auto economy = simAtInnerRate(full, 48000.0, error);
++    if (economy == nullptr)
++        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
++    const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
++    const BackgroundCount compileBefore = backgroundCount(Background::Compile);
++    const BackgroundCount bakeBefore = backgroundCount(Background::Bake);
++    const BackgroundCount workerBefore = backgroundCount(Background::Worker);
++
++    // the paced player, its blocks' work in ms by phase
++    SimHost host;
++    LoadOptions lo;
++    lo.sampleRate = 48000.0;
++    lo.maxBlock = 512;
++    REQUIRE(host.attach(economy, lo, error));
++    host.prepare(48000.0, 512);
++    SimControls c;
++    c.ignition = 2;
++    host.setControls(c);
++    std::atomic<int> phase{0};
++    std::mutex playedMutex;
++    std::vector<std::pair<int, double>> played;
++    std::atomic<bool> playing{true};
++    std::thread device([&] {
++        std::vector<float> l(512), r(512);
++        const auto period = std::chrono::nanoseconds(10'666'667);
++        auto due = std::chrono::steady_clock::now();
++        while (playing.load())
++        {
++            const auto from = std::chrono::steady_clock::now();
++            host.process(l.data(), r.data(), 512);
++            const double ms =
++                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
++            {
++                const std::lock_guard<std::mutex> lock(playedMutex);
++                played.emplace_back(phase.load(), ms);
++            }
++            due += period;
++            std::this_thread::sleep_until(due);
++        }
++    });
++    std::this_thread::sleep_for(std::chrono::seconds(2));
++    c.ignition = 1;
++    c.throttle = 0.3f;
++    host.setControls(c);
++    std::this_thread::sleep_for(std::chrono::seconds(2));
++
++    // busy threads: twice the cores, spinning, at our priority or lowered
++    std::atomic<bool> busy{false};
++    std::vector<std::thread> spinners;
++    const auto startBusy = [&](bool lowered) {
++        busy = true;
++        for (unsigned i = 0; i < 2 * cores; ++i)
++            spinners.emplace_back([&busy, lowered] {
++                if (lowered)
++                    lowerThisThread(Background::Worker);
++                volatile double x = 1.0;
++                while (busy.load(std::memory_order_relaxed))
++                    x = x * 1.0000001 + 1e-9;
++            });
++    };
++    const auto stopBusy = [&] {
++        busy = false;
++        for (std::thread& t : spinners)
++            t.join();
++        spinners.clear();
++    };
++    phase = 1;   // alone
++    std::this_thread::sleep_for(std::chrono::seconds(10));
++    phase = 2;   // beside busy threads at our priority
++    startBusy(false);
++    std::this_thread::sleep_for(std::chrono::seconds(10));
++    stopBusy();
++    phase = 3;   // beside busy threads lowered
++    startBusy(true);
++    std::this_thread::sleep_for(std::chrono::seconds(10));
++    stopBusy();
++
++    // the frame's waits on the bake's and the compile's locks, beside busy threads at our priority
++    phase = 4;
++    startBusy(false);
++    std::vector<std::string> warnings;
++    Build edited(full->fields());
++    REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                            BuildPart::Whole, warnings, error));
++    REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));
++    CalibrationBakeOptions options;
++    options.debounceSeconds = 0.0;
++    // what the frame does each tick (ServiceBake::tick and its status line: takeAndApply, state, status: the service's
++    // mutex_), and what B's readers will (FullRateProgram's of and ready: the registry's lock, the object's)
++    std::vector<double> bakeWaits, programWaits;
++    {
++        CalibrationBakeService bakes(full, options);   // the Full bake: its coordinator and the predictor's workers
++        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
++        const auto compile = FullRateProgram::of(economy);   // an Economy compile: its thread
++        Build shown(full->fields());
++        REQUIRE(shown.load(edited.save(), BuildPart::Whole, warnings, error));
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
++        auto due = std::chrono::steady_clock::now();
++        while (std::chrono::steady_clock::now() < until)
++        {
++            auto from = std::chrono::steady_clock::now();
++            std::string taken;
++            (void)bakes.takeAndApply(shown, taken);
++            (void)bakes.state();
++            (void)bakes.status();
++            bakeWaits.push_back(
++                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count());
++            from = std::chrono::steady_clock::now();
++            (void)FullRateProgram::of(economy)->ready();
++            programWaits.push_back(
++                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count());
++            due += std::chrono::microseconds(16'667);
++            std::this_thread::sleep_until(due);
++        }
++        // the read-back below wants the predictor's workers asked: they come with the bake's first point, which may
++        // come after the 30 s measured (lowered beside busy threads of ours): waited for by the bake's progress
++        CHECK(untilByProgress(bakes, [&] { return backgroundCount(Background::Worker).asked > workerBefore.asked; }));
++    }   // the service let go at once; the compile goes on alone (joined at the run's end)
++    const auto worstAndTail = [](std::vector<double> v) {
++        std::sort(v.begin(), v.end());
++        std::ostringstream o;
++        if (v.empty())
++            return std::string("none");
++        o << "worst " << v.back() << " ms, 99.9th "
++          << v[std::min(v.size() - 1, static_cast<std::size_t>(0.999 * static_cast<double>(v.size())))] << " ms";
++        return o.str();
++    };
++    stopBusy();
++    playing = false;
++    device.join();
++
++    // the read-back: every one asked is held (the gate)
++    const BackgroundCount compileAfter = backgroundCount(Background::Compile);
++    const BackgroundCount bakeAfter = backgroundCount(Background::Bake);
++    const BackgroundCount workerAfter = backgroundCount(Background::Worker);
++    CAPTURE(compileAfter.asked - compileBefore.asked, bakeAfter.asked - bakeBefore.asked,
++            workerAfter.asked - workerBefore.asked);
++    CHECK(compileAfter.asked - compileBefore.asked >= 1);
++    CHECK(bakeAfter.asked - bakeBefore.asked >= 1);
++    CHECK(workerAfter.asked - workerBefore.asked >= 1);
++    CHECK(compileAfter.held - compileBefore.held == compileAfter.asked - compileBefore.asked);
++    CHECK(bakeAfter.held - bakeBefore.held == bakeAfter.asked - bakeBefore.asked);
++    CHECK(workerAfter.held - workerBefore.held == workerAfter.asked - workerBefore.asked);
++
++    // the figures, reported
++    const auto figures = [&](int which) {
++        std::vector<double> ms;
++        for (const auto& [p, t] : played)
++            if (p == which)
++                ms.push_back(t);
++        std::ostringstream o;
++        if (ms.empty())
++            return std::string("no blocks");
++        std::sort(ms.begin(), ms.end());
++        std::size_t late = 0;
++        for (const double t : ms)
++            late += t > 10.666667 ? 1 : 0;
++        o << ms.size() << " blocks, " << late << " late, worst " << ms.back() << " ms, 99.9th "
++          << ms[std::min(ms.size() - 1, static_cast<std::size_t>(0.999 * static_cast<double>(ms.size())))] << " ms";
++        return o.str();
++    };
++    WARN(cores << " cores; the player alone: " << figures(1) << "; beside " << 2 * cores
++               << " busy threads at our priority: " << figures(2) << "; beside them lowered: " << figures(3)
++               << "; beside busy threads, a bake and a compile: " << figures(4) << ". The frame ("
++               << bakeWaits.size() << " frames at 60 Hz): on the bake's lock (takeAndApply, state, status) "
++               << worstAndTail(bakeWaits) << "; on the full-rate program's (of, ready) " << worstAndTail(programWaits));
++}
++
++// The shipped form (the bake lowered, ThreadPriority.h) finishes beside a busy machine's OTHER programs (the lead's (c),
++// 30 Dec). On Linux, nice counts only within a session's autogroup (sched(7), autogroup on here and on most desktops):
++// a lowered bake beside busy threads of its own session waits for them (the stall rule above, 188.6 s to a first
++// point), beside other sessions' it has its session's share. So: 2 x nproc busy processes, each in a session of its
++// own (setsid: a new autogroup), and the bake of the cache case above (the economy four, the spark at two speeds at full
++// load) as shipped, waited for by its progress. Measured before the case was written: 43 s to its table so, against
++// 141 s and still red with the same load in the bake's own session. Linux only: elsewhere the case has no sessions to
++// make.
++TEST_CASE("a lowered bake finishes beside busy programs in other sessions", "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++#if !defined(__linux__)
++    SKIP("the case makes sessions with setsid (Linux)");
++#else
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                           BuildPart::Whole, warnings, error));
++    if (build.fieldOf("ecu.maps.knockLimitAuto") < 0)
++        SKIP("the program has no knock-limit table yet");
++    unbaked(build);
++    ScratchFolder scratch("tee-lowered-beside");
++    CalibrationBakeOptions options;   // lowered: the shipped default
++    REQUIRE(options.lowered);
++    options.debounceSeconds = 0.0;
++    options.bakeCam = false;
++    options.spark.pedals = {1.0};
++    options.spark.speeds = 2;
++    options.cacheDirectory = scratch.dir / "cache";
++
++    struct Busy
++    {
++        std::vector<pid_t> pids;
++        ~Busy()
++        {
++            for (const pid_t p : pids)
++                ::kill(p, SIGKILL);
++            for (const pid_t p : pids)
++                ::waitpid(p, nullptr, 0);
++        }
++    } busy;
++    const unsigned n = 2 * std::max(1u, std::thread::hardware_concurrency());
++    for (unsigned i = 0; i < n; ++i)
++    {
++        const pid_t p = ::fork();
++        REQUIRE(p >= 0);
++        if (p == 0)
++        {
++            ::setsid();   // a session (and an autogroup) of its own
++            volatile double x = 1.0;
++            for (;;)
++                x = x * 1.0000001 + 1e-9;
++        }
++        busy.pids.push_back(p);
++    }
++    // each in its own session before the bake is asked
++    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
++    for (const pid_t p : busy.pids)
++        while (::getsid(p) != p && std::chrono::steady_clock::now() < until)
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++    for (const pid_t p : busy.pids)
++        REQUIRE(::getsid(p) == p);
++    REQUIRE(::getsid(busy.pids.front()) != ::getsid(0));
++
++    const auto from = std::chrono::steady_clock::now();
++    CalibrationBakeService service(sim, options);
++    REQUIRE(service.consider(build) != KnockBakeState::Current);
++    bool applied = false;
++    CHECK(untilByProgress(service, [&] {
++        REQUIRE(service.state() != KnockBakeState::Failed);
++        applied = service.takeAndApply(build, error);
++        return applied;
++    }));
++    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count();
++    INFO(error);
++    REQUIRE(applied);
++    CHECK(knockLimitCurrent(build, *sim));
++    CHECK(backgroundCount(Background::Bake).held >= 1);   // it ran lowered
++    WARN("a lowered bake beside " << n << " busy processes in other sessions: its table in " << seconds << " s");
++#endif
++}
+-- 
+2.43.0
+
