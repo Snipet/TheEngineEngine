@@ -1143,6 +1143,8 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 
 ## 42. The turbo engines, a second hand on N4's table (written 21:09 UTC, 30 Dec; no patch, no verdict)
 
+**READ THIS FIRST (added 22:06 UTC, 30 Dec): NO SIZE IS TO BE CHOSEN FROM THE HOT VEE's FIGURES HERE.** The lead, on HEAT's and N2's finding (not measured by me): on the four twin-scroll archetypes, the hot vee among them, the second scroll gets no gas. So every size and spool figure of the hot vee below, and N4's, is of half a turbine: a true BEFORE column, no more. The lead has withdrawn the question of the size.
+
 The lead's ask. **My own probe, not N4's; I had read N4's section 23 first.** MEASURED, Linux, Full quality, one run a figure unless a spread is given.
 
 **The engine:** `reset(48000)`, the build applied, no seed, the warm start written once, the engine dyno. "Free": the heat left alone from there. "Held": coolant 368 K, oil 378, walls 455 written before every block. The exhaust's, intake's and intercooler's slow heat raised to its rest (`heatSettle`, three times from 10 s after the pedal); then held 160 s at least (260 for the free rows of `main` and of the bare 23), until two 20 s windows agree within 0.5 %. "fl.": the air runs back through the compressor 27 to 41 % of the time; where nothing is said, under 1 %.
@@ -1238,3 +1240,5 @@ Not run: macOS, Windows, Economy, other seeds, the smaller sizes on tables of th
   - "In use again" without its two guards (`camNewsForms`): I made no state that needs them.
 - **Run** (`9ee81c4d`): no warning in either tree, lint ok (764); **the default tier 1,104 of 1,105, each once; the one red `host.sim.bakes`**, five cases, all at `EngineTest.cpp:1558`: the shipped tables stale under the gate, by design until a bake. **What those five go on to test has not run here.** Nightlies 15 of 15 (`camgate.pictures`, `tunenightly`, `reverse`, the frame's and the bake's); window cases 19 of 19; the `ui.` entries under `asan` 502 of 502, no report. Three pictures looked at: whole, over nothing. Not run: macOS, Windows, the other `ui.` nightlies.
 - **A fault of mine:** a script of mine built the test program while the first nightlies ran on it. Those are void and not counted; the 15 are of a clean build after.
+
+**The five `host.sim.bakes` cases, looked at on the tables' window's tree with P's held bake** (`sim` 42261eba, `content` 76837b54, 30 Dec, before 22:06 UTC): 21 of 26 cases pass; the five stop at `EngineTest.cpp:1606`, `knockLimitCurrent` false. By design: a table's key hashes the simulator's source, and that bake was made on another `sim`. They can be green only on the final tree with its own bake: still owed.
