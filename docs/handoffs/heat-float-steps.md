@@ -57,7 +57,7 @@ G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with 
 | (b) hot vee, crossover typed 1 or 0 to 2: rms 0.733, 0.825 | its idle fails 10 % against ITSELF: 45 % of pairs built the same, 2.5 s on | typed over built, 12 runs: 1.01, 1.00 | 1.05, 1.01; 47 % of pairs |
 | (c) `first`, muffler typed off: sharpest 1.344 | one draw of the noise | 60 seeds: 0.98 (1.5 sigma), none outside | 1.01, none outside |
 
-### The dip into an X itself (G's card, after the window): not a cold start, 15:30 UTC
+### The dip into an X itself (G's card, after the window): not a cold start, 15:24 UTC
 
 On G's base, the four-cam at idle typed into an X: 0.907 and 0.911 of the built for half a second, as G has it. Walls within 0.02 K in every section. The engine's own state differs, and fades on the dip's scale (12 seeds, typed over built): smoothed exhaust flow 0.967 at the switch, 0.985 at 0.5 s, 0.992 at 1 s, 0.998 at 2 s; port gas 1.020, 1.013, 1.009, 1.003; speed equal. A lead, not shown: 1.5 % of flow is not 9 % of sound.
 
