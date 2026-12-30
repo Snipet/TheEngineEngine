@@ -225,3 +225,47 @@ b257829. It shares no file with FP's two. It goes after them, because its step (
   - lint ok (746 sources);
   - the `dev` tree with no warning of ours, `ctest -LE nightly` 1093 of 1093;
   - the app tree on CI's lines with no warning of ours, the window step 21 of 21, its other `shell.` entries 40 of 40.
+
+## (b) The DYNO card and GARAGE at the full rate whatever QUALITY plays (30 Dec, 10:55 UTC): NOT FILED, work in progress
+
+The lead's order of 30 Dec 09:29, (b), over C's `tee::FullRateProgram`. The patch is
+`patches/wip-b-full-rate-cards-NOT-FILED.patch` (sha256 76368855), one commit over the v2 wip (d0559d8), on the
+round's 52. **Do not land.** It waits for v2 to be filed, for the price below, and for FP's words.
+
+What it does:
+- `LateDyno` makes its `ServiceDyno` on the playing program's full-rate program. At FULL that is the program itself; at
+  ECONOMY it is one compile, shared with the bake. It is made again only when that program changes.
+- GARAGE's library gets the same program (Offline.cpp's `Kept::garageProgram`). A QUALITY change finds the same
+  program, so the cards keep their curves and nothing compiles. A program compiled anew from sim/ is another program,
+  so the cards are made again.
+- The first need (ruling (a)): the dyno asks for the program only while its curve is wanted (the ribbon open, or DYNO
+  or GARAGE shown). It asks a function at each tick, so the order of the frame's calls does not matter. GARAGE's
+  library asks only once GARAGE has been shown.
+- A finding on the way: the ribbon's fold is not kept in settings, so the application starts with the ribbon open.
+  At ECONOMY the full-rate compile therefore begins at launch. The rule saves something only for a person who folds
+  the ribbon before the compile.
+
+The cases: `FullRateCurveTest`, five of them in `shell.app.fullrate`, a shard each (16 to 44 s here):
+1. The DYNO card's curve started on ECONOMY is the one started on FULL, to the bit. Today's code differs: torque at
+   point 0 is 233.436208 against 233.547009.
+2. A switch from FULL to ECONOMY keeps the card's curve and compiles nothing.
+3. GARAGE's card started on ECONOMY is the one started on FULL, to the bit.
+4. A switch keeps GARAGE's card; a program compiled anew from sim/ drops it and makes it again (the same to the bit:
+   no value moved).
+5. At ECONOMY the card's program is compiled on first need, not before.
+
+The breaks, each red where it should be:
+- The card on the playing program: 1 and 2 red.
+- GARAGE on the playing program: 3 and 4 red, and GarageCurveTest's nightly case red.
+- The need ignored: 5 red.
+
+Changes to cases already filed:
+- GarageCurveTest's nightly "a QUALITY change drops the curves" said the old rule. It now says the new one: the
+  9,000 rpm card's curve is kept and is not asked again.
+- QualityBakeTest (iv) and the roadster fold the ribbon before their first frame. With the card's program held, the
+  edit's bake finds the program ready and never says "Preparing". On the mild six the spark map was then baked before
+  the switch ended: the premise REQUIRE failed 3 of 3. Folded, (iv) is green 3 of 3 and the roadster 2 of 2.
+- v2 alone does not change: it is green on K's stack, 12 of 12.
+
+Still to do: the owner's price as ruled (the ribbon's time to a curve at ECONOMY today and with the patch, on one core
+and on two; the audio's late blocks against a control), FP's words, and the whole tier from empty on the filed commit.
