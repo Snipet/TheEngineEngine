@@ -1,4 +1,4 @@
-From 687cda411651467ff72b04f334eb864c585aefce Mon Sep 17 00:00:00 2001
+From 459e5fad6503fd42e60188fcfa217f524b858680 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 09:55:39 +0000
 Subject: [PATCH] app: a bake begun by a new simulator says "restarted: the
@@ -46,9 +46,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
 ---
  app/FrameSources.cpp                |  28 +-
  app/FrameSources.h                  |  21 +-
- tests/shell/CMakeLists.txt          |   7 +-
- tests/shell/app/QualityBakeTest.cpp | 407 ++++++++++++++++++++++++----
- 4 files changed, 392 insertions(+), 71 deletions(-)
+ tests/shell/CMakeLists.txt          |   9 +-
+ tests/shell/app/QualityBakeTest.cpp | 411 ++++++++++++++++++++++++----
+ 4 files changed, 398 insertions(+), 71 deletions(-)
 
 diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
 index d9303ee..c0a8f89 100644
@@ -151,10 +151,10 @@ index 3b8dd2c..292a3dc 100644
  
      // Ticks `dyno` (this machine's time) until a predicted curve is in, it reports an error, or `seconds` pass. True:
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index e78201b..bed7058 100644
+index e78201b..8caad05 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
-@@ -204,8 +204,13 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+@@ -204,8 +204,15 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
    # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
    # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
    # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
@@ -165,12 +165,14 @@ index e78201b..bed7058 100644
 +  # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
 +  # cases of some 40 s or less. Their sim/ copies are folders of their own, so they run side by side. The roadster's
 +  # case, which needs a bake that outlasts the QUALITY's compile, is [nightly]: shell.app.cases.nightly takes it)
++  # ((i) and (ii) cases of their own, (iv) nightly: the lead and K, 30 Dec, on the default run's time; three by day, a
++  # shard each)
 +  tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 3)
    tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
    tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
    tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
 diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
-index 3b636ba..a822b9e 100644
+index 3b636ba..ee1e96e 100644
 --- a/tests/shell/app/QualityBakeTest.cpp
 +++ b/tests/shell/app/QualityBakeTest.cpp
 @@ -1,10 +1,13 @@
@@ -267,7 +269,7 @@ index 3b636ba..a822b9e 100644
  {
      Rig rig;
      REQUIRE(rig.frame() != nullptr);
-@@ -127,56 +156,324 @@ TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names it
+@@ -127,56 +156,328 @@ TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names it
      const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
      REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
      INFO(error);
@@ -471,7 +473,11 @@ index 3b636ba..a822b9e 100644
 +    CHECK_FALSE(sawSimulator);
 +}
 +
-+TEST_CASE("app: an edit's bake that a QUALITY change interrupts never names the simulator", "[app][bake][quality]")
++// Nightly, with no by-day form (the lead, 30 Dec: some 26 s here and 38 on CI's runner, a launch, two QUALITY switches
++// and the bake between; the rule of 30 s a case on CI stands for every case). (iii) holds the reason by day; a kept
++// engine a process for the application's cases would bring this one back by day (the card on b-economy-rebake.md).
++TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never names the simulator",
++          "[app][bake][quality][nightly]")
 +{
 +    Rig rig;
 +    REQUIRE(rig.frame() != nullptr);

@@ -20,8 +20,10 @@
 - The audio: 0 late blocks in every run.
 
 The work-in-progress patches, over the round's 52 (neither filed; do not land):
-`patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 178ebd67) and
-`patches/wip-b-full-rate-cards-NOT-FILED.patch` (508ef25c, over the first; it replaces 76368855).
+`patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 a0e10f9c) and
+`patches/wip-b-full-rate-cards-NOT-FILED.patch` (b7ee434b, over the first; it replaces 508ef25c and 76368855).
+(iv) is nightly with no by-day form (the lead, 12:07: the 30 s a case on CI stands for every case; (iii) holds the
+reason by day).
 
 Leg 6 landed: b-quality-reason-v4 is on the branch (17e72b2..ca3a2bc). v2 and (b) wait for C's small refile; v2 is
 filed over it (the lead, 11:22).
@@ -388,7 +390,7 @@ By day, in `shell.app.fullrate` (2 shards) and `shell.app.quality` (4 shards):
 | (i) a QUALITY change bakes nothing | 16.8 s |
 | (ii) an edit at ECONOMY never names the simulator (in (b): with the ribbon open, no "Preparing") | 18.0 s |
 | (iii) a program compiled anew says the simulator changed in every phase | 20.2 s |
-| (iv) an edit's bake that a QUALITY change interrupts | 25.8 s, over: the lead's word asked |
+| (iv) an edit's bake that a QUALITY change interrupts | 25.8 s: nightly, no by-day form (the lead, 12:07) |
 
 The first of those is the application's own order. FULL first, the card and GARAGE's library on the program. Then
 ECONOMY: the card's curve is kept to the bit, its program is the FULL one (no rate define), GARAGE's library holds
@@ -416,3 +418,30 @@ v2's five breaks over its own four by-day cases and the roadster: all red, as be
 
 v2 itself (amended): (i) and (ii) are cases of their own, the quiet watch is 2 s, and changedProgram makes out/shell/
 first (C's find: a fresh tree had none).
+
+### A card: a kept engine a process for the application's cases (not in v2 or (b); K to say whether it is wanted)
+
+The lead's (3), 30 Dec 12:07: the right cure for the whole family, and a patch of its own.
+
+Today every case in `tee-shell-app-tests` makes its own Rig: `app::loadEngine`, which compiles sim/ (some 5 s here),
+then waits for it, then makes the panel. In QualityBakeTest's three by-day cases that launch was 5.61, 5.75 and
+5.83 s here, about a quarter of each case.
+
+By file, about 80 of the 86 by-day app cases launch an engine (AskChain 6, AssistantWake 8, BakeUndo 1, DetachedKeys
+4, EngineChat 1, FaultStop 8, FullRateCurve 2, GarageCurve 4, GarageLoad 23, KeysTyping 12, QualityBake 3,
+WindowState 14; a few of those are pure cases that make no engine). At some 5 s of compile each:
+- About 400 s of the by-day app cases here, about 600 CPU-s on CI's runner by K's ratio, against the fast tier's
+  2,400.
+- The cases near the line come under it: (iv) from about 26 s to about 20 s, so it could come back by day; (ii)
+  from 18 to about 13.
+
+The cure, as the rule (docs/plan/01-rules.md section 3, "one compile a process") has it for the host and the shell:
+- One compiled program a process, kept: the FULL program and, compiled once on first ask, the Economy twin.
+- Each Rig gets a fresh SimAdapter and host over the kept program, reset to a fresh one's state.
+- The proof is the cases run in reverse order.
+
+What it must not keep: anything that owns a `tee::Program` in a static with a destructor (macOS). The registry's
+leaked-new pattern (C's FullRateProgram) is the model.
+
+The risk: a case that passes because the one before left the program warm (its full-rate twin held, a cache filled).
+The reverse-order run is the guard.

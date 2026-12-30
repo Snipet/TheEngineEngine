@@ -1,4 +1,4 @@
-From 254abea08208cea641c1f53bc176b1f7ab081c2c Mon Sep 17 00:00:00 2001
+From 2216a443f7c1849f3c5bf57601c392a521563fcd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:54:49 +0000
 Subject: [PATCH] app: the DYNO card's curve and GARAGE's at the full rate
@@ -35,11 +35,11 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
  app/GarageLibrary.h                   |   3 +
  app/Offline.cpp                       |  34 ++-
  app/Offline.h                         |   9 +-
- tests/shell/CMakeLists.txt            |  15 +-
+ tests/shell/CMakeLists.txt            |  12 +-
  tests/shell/app/FullRateCurveTest.cpp | 366 ++++++++++++++++++++++++++
  tests/shell/app/GarageCurveTest.cpp   |  36 ++-
  tests/shell/app/QualityBakeTest.cpp   | 148 ++++++++++-
- 10 files changed, 636 insertions(+), 38 deletions(-)
+ 10 files changed, 634 insertions(+), 37 deletions(-)
  create mode 100644 tests/shell/app/FullRateCurveTest.cpp
 
 diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
@@ -284,7 +284,7 @@ index 405e72b..f76f250 100644
          std::function<std::vector<std::string>()> workspaces;
          std::function<void(int)> showWorkspace;
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index bed7058..4108d06 100644
+index 8caad05..1e9dc02 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -155,7 +155,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
@@ -297,7 +297,7 @@ index bed7058..4108d06 100644
    # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
    target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
    tee_app_gui(tee-shell-app-tests)
-@@ -204,13 +205,19 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+@@ -204,7 +205,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
    # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
    # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
    # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
@@ -306,11 +306,10 @@ index bed7058..4108d06 100644
                        "shell;app" 8)
    # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
    # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
-   # cases of some 40 s or less. Their sim/ copies are folders of their own, so they run side by side. The roadster's
-   # case, which needs a bake that outlasts the QUALITY's compile, is [nightly]: shell.app.cases.nightly takes it)
--  tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 3)
-+  # ((i) and (ii) cases of their own since 30 Dec, K's word on the default run's time: four by day, a shard each)
-+  tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 4)
+@@ -213,6 +214,11 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # ((i) and (ii) cases of their own, (iv) nightly: the lead and K, 30 Dec, on the default run's time; three by day, a
+   # shard each)
+   tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 3)
 +  # (the DYNO card's and GARAGE's curves at the full rate whatever QUALITY plays, FullRateCurveTest: two quick cases by
 +  # day, 14 and 19 s here, a shard each; the full forms (curves across two launches, to the bit, and a sim/ reloaded:
 +  # 27 to 41 s here) are nightly, an entry of their own beside shell.app.cases.nightly. One sim/ copy, in one case)
@@ -319,7 +318,7 @@ index bed7058..4108d06 100644
    tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
    tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
    tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
-@@ -223,7 +230,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+@@ -225,7 +231,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
    # so its entries never run side by side)
    tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
    set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
@@ -768,7 +767,7 @@ index 554a701..0dd9982 100644
  
  // The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks
 diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
-index a822b9e..c9add3c 100644
+index ee1e96e..e479330 100644
 --- a/tests/shell/app/QualityBakeTest.cpp
 +++ b/tests/shell/app/QualityBakeTest.cpp
 @@ -26,12 +26,14 @@
@@ -834,9 +833,9 @@ index a822b9e..c9add3c 100644
  }
  
  TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator changed in every phase", "[app][bake][quality]")
-@@ -319,7 +336,9 @@ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator c
- 
- TEST_CASE("app: an edit's bake that a QUALITY change interrupts never names the simulator", "[app][bake][quality]")
+@@ -323,7 +340,9 @@ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator c
+ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never names the simulator",
+           "[app][bake][quality][nightly]")
  {
 -    Rig rig;
 +    // the ribbon folded: the DYNO card holds no full-rate program, so the edit's bake below prepares one, and the switch
@@ -845,7 +844,7 @@ index a822b9e..c9add3c 100644
      REQUIRE(rig.frame() != nullptr);
      REQUIRE(rig.shown.bakeWords);
      std::vector<std::string> warnings;
-@@ -382,7 +401,8 @@ TEST_CASE("app: an edit's bake that a QUALITY change interrupts never names the
+@@ -386,7 +405,8 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never
  TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried unchanged: an edit's and the simulator's",
            "[app][bake][quality][nightly]")
  {
@@ -855,7 +854,7 @@ index a822b9e..c9add3c 100644
      REQUIRE(rig.frame() != nullptr);
      REQUIRE(rig.shown.bakeWords);
      std::vector<std::string> warnings;
-@@ -477,3 +497,119 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
+@@ -481,3 +501,119 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
          CHECK_FALSE(has(preparing, "simulator"));
      }
  }
