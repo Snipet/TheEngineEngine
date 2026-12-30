@@ -787,3 +787,39 @@ So `heat-coolant` brings this row's torque (702 to 739) and makes the flutter ra
 
 - My first word to the lead and VER-E, that the hot vee pointed to `heat-coolant`, was wrong: it stood on one run of main with the heat held, which showed no flutter. Three of its other four moments show 0.7 to 4.7 %.
 - Not run: other rows and builds, 96 kHz, macOS, Windows; the hot vee at every leg with its heat free (legs 2, 3, 8, 19, 20 and the end were).
+
+## N4's three diesel patches: the second hand's measure (30 December, 21:48 UTC)
+
+The lead's question. MEASURED, Linux, 48 kHz: b8aa4a4 with the window's 23 (`sim` 42261eba) against the same with `n4-surge-margin` 2991773a, `n4-diesel-peak` 0743e562, `n4-vanes-loop-2` 78d6a151 by plain `git am` (`sim` c5be97f7). The application's loader and `SimHost`, opened fresh, no seed; the engine dyno at full pedal 90 s, the last 20 read; N4's heat settles; heat held at 368 K. Two moments of the pedal where two figures stand. N m; kPa; the share of the turbo's flow readings under zero. The verdict on the code is VER-F's.
+
+| Build, rpm | The 23 | With the three |
+|---|---|---|
+| `archetypes/diesel-20-common-rail` 1500 | 211; 64; 44 % | 230, 231; 79; 35 % |
+| 1750 | 248; 88; 37 % | 313; 133; 8 % |
+| 1800 | 254; 91; 37 % | 320; 140; 0 |
+| 1800, heat free | 254; 91; 38 % | 320; 140; 0 |
+| 2000 | 309, 310; 135; 15 % | 320; 140; 0 |
+| 2500 | 320; 140; 0 | 320; 140; 0 |
+| 3000 | 320; 140; 0 | 320; 140; 0 |
+| `archetypes/pickup-diesel-67-inline-six` 1000 | 667, 674; 54, 55; 46 % | 690, 692; 59; 46 % |
+| 1300 | 870; 90; 39 % | 907; 99; 38 % |
+| 1700 | 997; 189; 0 | 997; 197; 0 |
+| `archetypes/tractor-15-inline-six` 900 | 2403, 2404; 165; 13 % | 2406; 196, 198; 5 % |
+| 1900 | 2386, 2387; 227; 0 | 2416, 2417; 207; 0 |
+
+**Against N4's:** every torque within 1.2 %, every back-flow within a point or two. Over 2 % only the pickup's boost at 1000 rpm, 53.6 to 59.4 kPa to N4's 55 and 60.
+
+**What a person feels:** the 2.0 at a held 1800 rpm, from 80 N m, floored; heat free; three moments, within 7 N m of each other. The mean over the second that ends there:
+
+| After | The 23 | With the three |
+|---|---|---|
+| 2 s | 201 to 208 N m | 214, 215 |
+| 5 s | 259, 260; the flutter begins | 296 to 298 |
+| 10 s | 245, 246; 35 % back | 318, 319; none |
+| 30 s | 247, 248; 36 % back | 319, 320; none |
+
+On the 23 it peaks near 265 N m at 4 s and falls as the flutter sets in; with the three it never falls and its full 140 kPa stands at 9 to 10 s.
+
+**The flutter stops in the sound too** (MEASURED on the rendered sound, 10 to 30 s after the pedal; I have no ears): on the 23 its loudness swings at 12.0 a second by 29 % and the loud moments stand 11 to 12 dB over the soft; with the three the swing there is under 1 % and the span 2 dB, at the same level.
+
+Not run: other builds, the car on the road, Economy, 96 kHz, macOS, Windows.
