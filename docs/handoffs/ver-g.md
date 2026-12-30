@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** the three-pass's help words when G refiles them; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -71,6 +71,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-rebuild-pack.patch` `1aeb3c68` | **GO WITH** two more flags (section 34) |
 | the same, refiled, `e5238d99` | **GO** (section 34) |
 | `g-three-pass-packed.patch` `04ece1fc` | **GO WITH** the help's words made true at full pedal too, and its whole tier stated (section 35) |
+| the same, `a78c81e4` | **GO**, once its whole tier is stated on its page (section 35) |
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
@@ -943,6 +944,10 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 - **At idle** the order holds on four builds at every size from 0.2 up. At 0 and 0.1 the three-pass and the straight-through trade places by up to 1 dB.
 - **The words asked for:** "at idle" before the order; that is what was measured. The model's page (`exhaust.md`) says "at idle" over its table and not in the sentence before it.
 - **LOW, words:** the comment in `slots.fm` still calls it "a road car's quiet three-pass" and gives the owner's earlier word, "make it quiet"; the choice since is the other.
+
+**Refiled as `a78c81e4`: GO, once its whole default tier is stated on its page.** READ, the whole difference: words alone. "At idle and the same size" stands before the order in the help's four places and in `exhaust.md`, with the full-pedal figures; the comment in `slots.fm` gives the owner's choice. Nothing that computes has changed under `sim/`.
+
+- **The open LOW is closed, nothing to add.** MEASURED: the packing's choking taken out of the first chamber, or of both, is red in the shipped builds' case: `stock-quiet`, on the full-pedal pull. As filed, 0 of 306 break the rule.
 
 ## 36. The pipes' ramps bounded in rate
 
