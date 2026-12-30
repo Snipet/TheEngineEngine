@@ -1939,3 +1939,16 @@ fade's gain capped at 0.85 for 48000 samples after apply()), on the walls tree's
 Prediction (the lead's figures): RED ON EVERY ROW half a second on. The hot vee's into-X
 rows near 0.75 (floor 0.82), the four-cam's near 0.77 (floor 0.891), the others near 0.85
 (bound 0.90). If a row is not red, the fade's gain is not on that row's heard path, said.
+
+Read (15:35Z), the first break run (the 21st's first form, 2143a821, old seeding: valid for
+its flags, not for its sound bounds). It was STOPPED at the two-hour limit.
+- b2 (the three-pass's chambers not packed by their law), caught as predicted:
+  - p2 red: 2 of 252 flags;
+  - the load case red: 2 loads not as alone, 4 breaking the rule;
+  - the switches red: flags not the build's in 2 rows;
+  - the walk red: 76 of 300 steps with a held flag not the build's.
+  - Its rule case was not finished.
+- b3 [part-2] green (as predicted: its flags are not the main pipe's); b3's others, b4, b5
+  and b1 were not run.
+The rest are run again on the final binary (86acdf4c's code), each break on the cases
+predicted to catch it, and b1 on all five.
