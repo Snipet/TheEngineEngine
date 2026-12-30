@@ -342,6 +342,14 @@ namespace tee::test::listen
                         all.push_back({ t.file, later });
             turns = all;
         }
+        // What is due, from the lists alone: at which moments of its file each hand is to be heard. A case that hears fewer is red, however
+        // few of its bounds it broke (a case with no hand played had none to break, and passed: VER-E).
+        CHECK_MSG(!hands.empty() && !turns.empty(), "a case that listens to nothing: " + std::to_string(hands.size()) + " hands, " + std::to_string(turns.size()) + " moments");
+        std::map<std::pair<std::string, std::size_t>, std::vector<int>> due, heardAt;   // of a file and a hand
+        for (std::size_t h = 0; h < hands.size(); ++h)
+            for (const Turn& t : turns)
+                if (auto& at = due[{ t.file, h }]; at.empty() || !hands[h].once || apart >= 80)
+                    at.push_back(t.later);
         // (a name that fits no row is a row nobody checks)
         std::set<std::string> meters = { "sample", "tick", "thump", "speed" };
         for (const Window& w : bounds.begun)
@@ -380,6 +388,7 @@ namespace tee::test::listen
                 if (!playsHere(hand))
                     continue;
                 const Heard h = play(rig, *player, stage, turn, &hand);
+                heardAt[{ turn.file, static_cast<std::size_t>(&hand - hands.data()) }].push_back(turn.later);
                 const std::string what = std::string(turn.file) + ", " + std::to_string(turn.later) + " samples on, " + hand.name;
                 const auto hold = [&](const std::string& key, const std::string& meter, double read, double bound, const std::string& where) {
                     double share = room;
@@ -443,6 +452,21 @@ namespace tee::test::listen
                 hold("speed", "the idle's speed off by a share of", std::max({ 0.0, 1.0 - h.least / least, h.most / fastest - 1.0 }), bounds.speed, ", " + std::to_string(h.least) + " to " + std::to_string(h.most) + " rpm");
             }
         }
+        std::size_t drags = 0, dueDrags = 0;
+        for (const auto& [whose, at] : due)
+        {
+            const std::vector<int>& has = heardAt[whose];
+            drags += has.size();
+            dueDrags += at.size();
+            const auto said = [](const std::vector<int>& moments) {
+                std::string text;
+                for (const int m : moments)
+                    text += (text.empty() ? "" : ", ") + std::to_string(m);
+                return text.empty() ? std::string("none") : text;
+            };
+            CHECK_MSG(has == at, whose.first + ", " + hands[whose.second].name + ": heard at " + said(has) + " samples on, due at " + said(at));
+        }
+        std::printf("  %zu drags heard, of %zu due\n", drags, dueDrags);
         std::printf("  a first write is heard after %zu samples at the soonest\n", soonest);
         for (std::size_t k = 0; k < bounds.filed.size(); ++k)
         {
