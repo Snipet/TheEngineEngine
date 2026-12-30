@@ -361,14 +361,23 @@ namespace tee::test::listen
         std::size_t soonest = 48000;
         for (const Turn& turn : turns)
         {
+            const bool again = turn.file == before;
+            before = turn.file;
+            const auto playsHere = [&](const Hand& h) { return !(again && h.once && apart < 80); };
+            // The engine alone is what the hands of this moment are heard against, and nothing else: each playing begins from a reset. So
+            // where no hand plays it is not played either, and the moment is said, for it is named and not listened to (over a whole
+            // cycle every hand plays at every moment).
+            if (std::none_of(hands.begin(), hands.end(), playsHere))
+            {
+                std::printf("  %s, %d samples on: no hand plays here, and so the engine alone does not\n", turn.file, turn.later);
+                continue;
+            }
             const Heard alone = play(rig, *player, stage, turn, nullptr);
             const double idleAlone = alone.peak(), tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
             CHECK_MSG(idleAlone > 0.005, std::string(turn.file) + " is not heard");
-            const bool again = turn.file == before;
-            before = turn.file;
             for (const Hand& hand : hands)
             {
-                if (again && hand.once && apart < 80)
+                if (!playsHere(hand))
                     continue;
                 const Heard h = play(rig, *player, stage, turn, &hand);
                 const std::string what = std::string(turn.file) + ", " + std::to_string(turn.later) + " samples on, " + hand.name;
