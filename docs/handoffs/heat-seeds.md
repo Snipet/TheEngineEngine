@@ -1,6 +1,6 @@
 # Independent runs: a seed, not a nudge (HEAT, 30 Dec 2026, 13:08 UTC; the lead's question; measured on four builds)
 
-## READ THIS FIRST: which engine did you run? (30 Dec, 16:28 UTC; the lead's and N4's catch)
+## READ THIS FIRST: which engine did you run? (30 Dec; the lead's and N4's catch)
 
 Each cylinder burns a little more or less than its neighbours for good (its `bias`, up to 2.5 %). **It is drawn from the same stream, at every configure.** So a seed can give you another ENGINE, not another moment. Three kinds of run; say which yours is:
 
@@ -14,19 +14,34 @@ Seen on `first`, cylinder 1: -2.28 % by default, -2.46 with a seed at load, by w
 
 **`SimHost` with `initial` IS KIND 3** (read and measured, `first`): the first two cylinders' biases -2.28 and +0.67 % without, -2.46 and +0.85 with a seed. It has no way to kind 2: `hold` would write the seed before every block and freeze the stream.
 
-**THERE IS NOT ONE DEFAULT ENGINE. Measured; cylinders 1 to 4, %:**
+**THERE IS NOT ONE DEFAULT ENGINE** (corrected 30 Dec, 16:40: I had written "any build" of the fresh open, and that the tests' order is never the application's). The engine's stream starts at 123456789; start-up draws eight biases from it for the default's eight cylinders; each configure after that draws again from where it stands. Reproduced by hand from the generator. Cylinders 1 to 4, %:
 
-| how the build is reached, no seed anywhere | biases |
-|---|---|
-| **the application: opened fresh** (SimHost), any build | -2.28 +0.67 -2.19 -0.25 |
-| EnginePlayer: `applyBuild` after `create` or `reset(rate)` (the census) | the same |
-| EnginePlayer: `reset()`, `applyBuild`, `reset(rate, true)` | **-0.42 -2.17 -1.21 -1.95: not the application's** |
-| the application: opened after `default.json` was open, never started | the application's |
-| **opened after `default.json` had RUN 2 s; 5 s** | **+1.73 -2.20 +1.07 +0.62; -1.95 -1.07 -0.64 +0.21** |
-| stopped and started again; the same build opened over itself | the application's, unchanged |
+| how the build is reached, no seed anywhere | biases | drawn from |
+|---|---|---|
+| **the application, opened fresh: 177 of the 306 shipped builds, every archetype** | -2.28 +0.67 -2.19 -0.25 | the 9th number on |
+| **the same: 119 builds**, whose layout, size, fuel and air are the default's (no configure is needed) | -1.41 +2.28 +1.65 +0.31 | the 1st on |
+| ten singles | cylinder 1 -2.28, the rest unused | the 9th |
+| **opened after `default.json` had RUN 2 s; 5 s** | +1.73 -2.20 +1.07 +0.62; -1.95 -1.07 -0.64 +0.21 | wherever it had got to |
+| opened after `default.json` was open and never started; stopped and started; opened over itself | as fresh | |
+
+**The two orders of calls in a test:**
+
+```
+// THE APPLICATION'S ENGINE (the census's order)
+player.reset(48000.0);           // the default's engine
+applyBuild(player, build);       // the build over it
+
+// NOT the application's, but for builds of eight cylinders
+player.reset();
+applyBuild(player, build);
+player.reset(48000.0, true);     // start-up on the build itself: n biases drawn for ITS n cylinders,
+                                 // then again from the (n + 1)th number
+```
+
+The second gives a four -0.42 -2.17, a six -1.21 -1.95, a twelve -0.49 +1.27; an eight the application's own. So `RebuildKindTest.cpp`'s hot vee and four-cam V8 ARE the application's engines, its `first` is not.
 
 - **So a person who opens a build after playing another gets another engine each time.** The turbo boxer at 3000 rpm, full pedal, through SimHost: 265 N m opened fresh; 256 to 266 after others had run; one seeded 272. (Heat free from the application's warm start, the engine dyno, 20 s in.) `cylinder.fm:104` says of the bias "it never changes".
-- **For a test that must be the application's engine:** `reset(rate)`, then `applyBuild`; not the `keep` route. My own probes and `RebuildKindTest.cpp`'s used that route.
+- **Ruled a fault** (the lead, 30 Dec 16:29): the card is `heat-same-engine.md`.
 
 ### A second trap of the same kind: is the heat FREE or HELD?
 
@@ -43,7 +58,7 @@ So the curve TUNE shows and the car's pull are two engines by their heat (P and 
 |---|---|---|
 | `heat-coolant`, `heat-diesel-noise`, `heat-loudness-highpass`, the long census, H2's and D's subsets | no seed anywhere: the default engine, ONE draw a cell | they are it. What they lack is kind 2: a "0 of 30 died" is one moment of each |
 | `heat-slow-states`; the walls' 25 minutes | the same; the three module cases have no engine | they are it |
-| the walls and the hot vee's crossover, 1 to 2 | seeds, kind 3 | read now (the `keep` route's): 0.899 without the walls, 0.903 with. Kind 2, twelve moments: 0.916 and 0.923, paired +0.007 (standard error 0.012) |
+| the walls and the hot vee's crossover, 1 to 2 | seeds, kind 3 | read now (an eight, so the application's): 0.899 without the walls, 0.903 with. Kind 2, twelve moments: 0.916 and 0.923, paired +0.007 (standard error 0.012) |
 | `first`'s muffler off, 60 seeds | kind 2 already (written at block 5) | the un-nudged pair was the outlier, 1.344 |
 | the Scope's case, ten cycles' mean (over 1000 kPa) | nudges | default 1160 with the walls, 1166 without. Twelve moments 1142 to 1186; twelve other engines 1144 to 1174. The bound stands on all three kinds |
 | the stopped engine | a proposal | nothing run |
