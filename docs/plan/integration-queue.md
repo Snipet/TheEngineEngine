@@ -3093,6 +3093,81 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 23:09 UTC (the lead, by `date -u`). `main` stays at b8aa4a4. THE TABLES' WINDOW IS WHOLE BUT FOR THE COLD
+START's FILING: the form is H2's F14 (candidate 099dc334; `sim` c28f1300 over the 23), its filing after H2's tier and
+nightlies; the push is in the morning, by legs. Nothing is pushed but documents.**
+
+- **THE COLD START: THE CAUSE AND THE FORM.** H2's trace (19:15), confirmed by N3 by changing that one value: at a
+  stand `h2-idle-law` empties the idle valve's integral to 0, so a restart cranks with the valve shut (0.03 to 0.13
+  where the cold race cam idles on 0.4 to 0.5); today's code cranks with it wound (0.72 to 0.82). 3248b5af is OUT (N3:
+  5 dead of 64 at 600 s). TWO ROWS, three hands: (i) the cold restart (the race-cam V6 at 253 K, coolant 297 to 328
+  K); (ii) the GARAGE's act, found by VER-F: a warm engine stopped, a race cam fitted at the stand, started: the 23
+  dead on the V6 and the pickup V6 8 of 8 on the bench where today's lives. Marks read in bench AND drive mode (the
+  split between N3 and VER-F was the mode), every start for 60 s (the V12 on that cam cannot idle on any tree:
+  withdrawn as a mark). THE FORM, F4 to F14, each moved by a reader's measure: the valve remembers what it last idled
+  on (a floor; forgotten only at another layout, fuel or aspiration, a size over a tenth off, or a fault); a valve
+  that winds eight times as fast in the first 3 s when an engine sags 100 rpm under half a second past its catch;
+  opened at once from 300 rpm under; both only if NOTHING HAS HELD THE ENGINE since it caught (`pulled`: VER-F's two
+  doors: a clutch let up, and put down again while the engine is bogged: the kei 1565 rpm for 6.8 s on F13, the 23's
+  1133 and 2.4 s on F14). THE LEAD's FOUR MARKS on F14: (A) none dead: MET (VER-F: 36 starts; N3: 24 and 48 later
+  cranks; cold row 0 dead on three hands, bench too, where the 23 loses 1 and 3 of 8); (B) the pickup V6 never under
+  some 300: MET (341 the lowest of all); (D) in gear as the 23: MET (VER-F: 48 of 48 to every printed figure); (C)
+  ordinary cold first starts back near the 23's: NOT MET BY ITS LETTER and set aside by the lead with the reason
+  recorded: VER3: of 305 builds 36 feel the help from cold, a second kick 203 rpm over the target in the mean (`main`
+  160, the 23: 89), 22 more than 30 over `main`'s, the worst +127 (one run a build: no bound for a later one), all but
+  the high-rev six being `parts/tunes/` opened alone; the dip less and the idle reached 0.9 s sooner than `main`;
+  warm, the application's start: 304 of 305 the 23's to the bit (the big block alone). P's CHAIN ON F14 (and on E7,
+  F9, F11, F13 before it): NO CELL MOVES, keys alone; the gate's rows equal to the third decimal on 29 of 31 builds,
+  the high-rev six cold and the big block warm moved inside their bands. VER3's tier on the window with F9 and with
+  F11: 1099 of 1101, the keys' pair; on F14: running. ON H2's LIST FOR THE NEXT WINDOW: the cold second kick (H2 holds
+  a measure that meets (C) at the price of the pickup at 306 to 320); the hot vee's dip after a cam at a stand (344 on
+  the bench by N3; today 616); the air conditioner on before START (the kei never runs on any tree); the valve's lost
+  authority on a full manifold; a bench load is not a held; the memory inherited by a like engine.
+- **THE WINDOW's ORDER AS IT WILL BE PUSHED:** the 23; H2's cold start (F14 as filed, with its cases and its nightly
+  row by the coolant); `g-rebuild-seeds` 2c8964b0 (VER-G: GO); `h2-idle-nights` 1dad8e6e (K, VER-F: GO);
+  `g-tail-one-moment` 8249916b (VER-G: GO); `n1-click-day-night` a3aefb07 (VER3, K: GO; the day case some 31 to 35 s
+  on the slowest runner class: accepted, two writes being the least that hold the 10 ms ramp); P's bake's commit. THE
+  LEAD's NIGHTLY COUNT: 251 to 258 with these, 259 if H2's cold row is a new entry (K says). VER-E runs the second
+  tier on the final tree with P's commit: `host.sim.bakes` and `ui.build` green by name: the last gate.
+- **WHAT THE WINDOW DOES TO SHIPPED ENGINES, FOUND TONIGHT, to be said when it lands:** (1) `s1-cam-events` ends a
+  MISFIRE on `main` (VER-S's bisect: the twin-turbo six at 1800: 471 N m with the air running back a third of the
+  time, to 560 and none; `main` could miss a valve's closing as the cam moved); (2) `heat-coolant` ends an OVERHEATING
+  on `main` (N4, VER-E, HEAT: at full pedal the coolant ran to the program's ceiling of 420 K within 10 to 40 s, on
+  the road too, and the petrols lost 2 to 11 %; on the 23 it settles at 365 to 372 K and the dyno's screen is the
+  engine as driven within 1 %). THE 231 FILES ON THE REFERENCE's WALLS (90 of them builds a person opens, the Default
+  among them) keep the ceiling for the null test: the owner is asked (HEAT's `heat.md` 12c: a Spec choice "Cooling:
+  Reference / Physical").
+- **THE APPLICATION's ROUND IS 23** (`c-after-first-v2` 81c64539 the 23rd: VER3: GO; IE-C: last tree e849535a; the
+  whole default tier with the six `soak` entries 1104 of 1104), each with its GO by sum; X's judge (`x-judge-copies`
+  c7ffd203; reader VER-S) rides as the 24th if its GO is in. It is applied and run again on the new base before it is
+  called.
+- **FOR THE WINDOWS AFTER, in the order ruled:** S1's `s1-cam-rest` 6d2278b0 (VER3: GO) FIRST, V's `v-cam-write`
+  refile OVER it at 18 degrees a second (2420dec0 does not stand: VER3's HIGH: `settle()` ran in the running engine
+  and a bore written during a throw put the whole throw in at once; the rate: 22 held the marks but the row falls off
+  a cliff above it: 270 rpm at 22, 150 at 25, all dead at 30: 18 ruled for room); N1's pipes' law at 0.65 a second
+  with a least of 0.25 s (`n1-pipes-ramp-law` bccb5976; the rows refiled on the application's engine and its moments;
+  VER-G's band chose: nothing over 2.5 dB that today's 2 s is free of; the lead's half-dB condition dropped); C's gate
+  as four over the landed window with FP's `fp-cam-refused-v3` e48cdd0d (A, VER-E: GO) and P's values bake; C's
+  `c-reload-carry` e71017aa (VER3: GO); N4's three diesels (2991773a, 0743e562, 78d6a151: two hands on the figures,
+  VER-S within 1.2 %; the owner's yes and VER-F's verdict owed); HEAT's same-engine card.
+- **THE TURBO TABLE FOR THE OWNER (N4, `docs/handoffs/n4.md` sections 25 to 28): WHAT WAS WITHDRAWN AND WHY.** HEAT
+  recalled N2's finding of 23 Dec (`twin-scroll-feed.md`): on the four twin-scroll archetypes the second scroll gets
+  no gas: every size and spool figure read tonight on the hot vee was of half a turbine: the size's question is
+  withdrawn from the owner. N2's five apply over the 23 by plain `git am` (tier 1096 of 1100, the four reds its own
+  landing list; census 50 of 305: every turbo build moves by the stage law). N4's table on it: the flat-plane gains
+  (600 for 425 at 2310), the six loses low down (400 for 562 at 1800: today's figure is near its source for a wrong
+  reason), the vee is 10 to 17 % weaker from 2500 to 3000, the four holds by a chosen housing; the single-scroll
+  petrols gain 11 to 30 % low down; `first.json` loses a third unless it takes the four's match; the diesels do not
+  hang on it. Still running: the best matches, and the header's loss at a third (HEAT's `heat-headers.md`: the boost
+  waits for the exhaust's walls; the cold header on the road costs the pull 1 to 3 %).
+- **ON `main` AND NOT MENDED, added tonight:** a bore typed +30 % in one write ticks (+6.3 dB for 15 to 30 ms;
+  dragged: silent) and the largest bore typed stalls the engine; a pipe's size changed at full pedal brightens the
+  sound for one to two seconds; `SimHost::reload` of the real simulator crashed (no caller; cured in
+  `c-reload-carry`); the predictor's curve is 9 to 37 % low on the boost's threshold and `runDyno` 2 to 3 %; the
+  bake's top speed sits on the soft limiter's edge on the supercharged V8 (its 5900 row extrapolated). THE LONG RUN's
+  JOB stands over two thirds of its limit with H2's six (K: 12,680 to 13,230 s of 18,000): recorded; the split is the
+  owner's to say.
+
 **30 Dec, 18:45 UTC (the lead, by `date -u`). `main` stays at b8aa4a4. THE TABLES' WINDOW WAITS FOR THE COLD START
 (the threshold written at 16:16 is met); its tests-only patches are read and GO; two more tests-only patches are asked
 for time by day. THE APPLICATION's ROUND IS 22, every one GO by its sum, called after the window. Nothing is pushed
