@@ -42,4 +42,11 @@ Its odd rule is to be said in the code's comment as what it is: today's behaviou
 2. **The two halves cannot land apart, if the reading holds.** The predictor runs this same simulator: once every configure gives a build its fresh draw (form A), the predictor's engine IS the application's, with nothing changed in `Predict.cpp`. **So form A itself moves baked cells** of fours, sixes and twelves, though no freshly opened engine's sound but through its tables. It goes with a values bake of P's and its chain, never with a bake of keys.
 3. What the bake would move is not known: up to 2.5 % a cylinder, on knock's threshold and on flat cam tops.
 
-**Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`. A values bake with it (second half, 2), unless the measure shows the predictor's engine is the application's already.
+## How it lands (the lead, 30 Dec 16:36)
+
+- **One patch, and it wants a VALUES BAKE of P's and its chain from the start:** in a window of its own, or with others that move values.
+- "0 of 306" is the census on the tables as they are; it is not a claim that a bake of keys would do.
+- **The owner is told beforehand** which builds' tables move and by how much. The first figures for that are step 1's: one four and one six, with the eight as the check that should not move.
+- After the window. Nothing before.
+
+**Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`.
