@@ -532,18 +532,24 @@ TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the h
 // |x - 2 x1 + x2|, either channel: the step a click is), not the loudest sample. A control run of the build, written
 // nothing, and one run a drive (a build's drives share its control), each written the field times the factor and back
 // again, in turn, every 286 blocks (3.05 s: past the sizes' 0.5 s cap and the pipes' 2 s ramp; each write on its own
-// block and its own run of firings, which S1 found 0.032 s apart are not and 2.03 s apart are). Ten writes by default,
-// twenty nightly. (The engine cannot be forked at each moment: its ducts' waves, the hall and the resampler live in
-// memory it allocates, outside the instance.) In every window of 3 s from a write, the drive's corner within 2.4 times
-// the control's in the same window, the control's own spread (each window over its second before) printed beside.
+// block and its own run of firings, which S1 found 0.032 s apart are not and 2.03 s apart are). Two writes by day;
+// by night twenty, and ten on engines off the line. (The engine cannot be forked at each moment: its ducts' waves, the
+// hall and the resampler live in memory it allocates, outside the instance.) In every window of 3 s from a write, the
+// drive's corner within 2.4 times the control's in the same window, the control's own spread (each window over its
+// second before) printed beside.
 // THE BOUND'S HISTORY: stated first at 3, before the run; set to 2.4 after the breaks below were seen, by the reviewers'
 // hand (VER-G's and the lead's of 30 Dec 11:08) and by a rule that does not read a break: 1.5 times the highest green
 // reading (1.60, the big engines' case), the rule the law's rows have. At 3 the ramp at the dials' 80 ms passed on most
 // writes (over on 4 and 2 of 20 on first and the turbo four: red by luck), a tick 6 dB over the control in 4 to 16 kHz.
 // Red for what it was made for, the pipes stepped (kPipesSettle 1e-4: the click IE-3 heard): 30 Dec on the tip, the
-// medians 53, 8.6, 380 and 416 times. THE RAMP'S LENGTH: on the tip alone nothing in the default tier holds it but this
-// case at 2.4 (at 80 ms the exhaust's 47 default cases pass); with the pipes' ramp's law, "after a typed bore the pipes
-// arrive at the law's length, the least's, the rate's or the cap's" does. The tip itself at most 1.47, the control's
+// medians 53, 8.6, 380 and 416 times. WHAT IT HOLDS OF THE RAMP'S LENGTH, since g-junction-step (a size gliding no longer
+// steps the junction; VER3's read of 30 Dec 19:03): "not stepped" and "not shorter than some 10 ms", no more. The day's
+// two writes, first.json, the window's sim with kPipesSettle swapped (30 Dec): 2 s at most 1.19, 80 ms 1.17, 40 ms 1.19,
+// 20 ms 1.51: green; 10 ms 2.76 (back), 5 ms 5.45, 1 ms 19.7, stepped 19.4 up and 75.2 back: red (the longest red 10 ms,
+// the shortest green 20 ms). The back write is the one that speaks at 10 and 5 ms (up 1.44 and 1.04): one write would
+// hold "stepped" alone. THE 2 s ITSELF IS HELD BY NO TEST on this tree (80 ms passes here, in "twenty writes" at
+// 1.38 and on the big engines at 2.06, VER3): a length chosen before the junction's mend, to be replaced by the pipes'
+// ramp's law, whose rows hold its least (the lead's ruling of 30 Dec 19:03). The tip itself at most 1.47, the control's
 // own spread at most 1.23
 namespace
 {
@@ -583,10 +589,14 @@ struct ClickDrive
 };
 
 // One run of the build, a block's corner each block: with nothing written (d null), or a drive's writes
-std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes)
+// (seed 0: the application's engine, a fresh player and its build (Bench's order, the census's); else another engine
+// off the line, its stream written before the first block: HEAT's recipe, heat-seeds.md)
+std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes, int seed = 0)
 {
     const int blocks = kClickBefore + writes * kClickApart;
     Bench b(build, true);
+    if (seed != 0)
+        b.write("noise.rs", double(seed));
     b.start(1.5);
     std::string error;
     const double was = d != nullptr ? b.field("spec." + d->field) : 0.0;
@@ -608,9 +618,9 @@ std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes)
 }
 
 // A build's drives, each `writes` writes, against the one control they share
-void noClick(const char* build, const std::vector<ClickDrive>& drives, int writes)
+void noClick(const char* build, const std::vector<ClickDrive>& drives, int writes, int seed = 0)
 {
-    const std::vector<double> control = clickRun(build, nullptr, writes);
+    const std::vector<double> control = clickRun(build, nullptr, writes, seed);
     const auto worstOf = [](const std::vector<double>& v, int from, int n) {
         double m = 0.0;
         for (int i = from; i < from + n; ++i)
@@ -629,7 +639,7 @@ void noClick(const char* build, const std::vector<ClickDrive>& drives, int write
     }
     for (const ClickDrive& d : drives)
     {
-        const std::vector<double> drive = clickRun(build, &d, writes);
+        const std::vector<double> drive = clickRun(build, &d, writes, seed);
         std::vector<double> ratio;
         for (int m = 0; m < writes; ++m)
         {
@@ -662,14 +672,25 @@ void noClickFour(int writes)
 }
 }
 
+// By day the least that holds the claim (the lead's rulings of 30 Dec 18:10 and 19:00: the day's entry 160 s on the window,
+// loaded; at four writes some 40 s on the slowest runner class, K): one size on the application's engine, first.json's
+// bore, its drive against its control, two writes (up, back); red with the pipes stepped (19.4 and 75.2) and at 10 ms
+// (2.76, back). By night the rest: every size at twenty writes, and first.json on engines off the line
 TEST_CASE("geometry in place: one write of a larger bore at idle makes no click", "[core][geometry]")
 {
-    noClickFour(10);
+    noClick("first", {{"engine.bore", 1.1145}}, 2);
 }
 
 TEST_CASE("geometry in place: one write of a larger bore at idle makes no click, twenty writes", "[core][geometry][nightly]")
 {
     noClickFour(20);
+}
+
+TEST_CASE("geometry in place: one write of a larger bore at idle makes no click, on engines off the line",
+          "[core][geometry][nightly]")
+{
+    for (int k = 1; k <= 3; ++k)
+        noClick("first", {{"engine.bore", 1.1145}}, 10, 1 + 1000003 * k);
 }
 
 // The pipes glide only to what a write asks: an engine bigger than its layout's, at rest with nothing written, keeps the
