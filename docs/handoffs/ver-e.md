@@ -1351,3 +1351,18 @@ MEASURED, Linux, my own probe, the 23 with P's held bake (`content` 76837b54), t
 Not run: N2's feed, the match, the road, the sound (the pulses come closer together), the other nine builds.
 
 Sources read, as a search's extracts, the pages not opened: en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine (90 mm); en.wikipedia.org/wiki/List_of_Volkswagen_Group_petrol_engines (EA888, 88 mm); en.wikipedia.org/wiki/Ferrari_F154_engine and autozine.org/Archive/Ferrari/new/488.html (equal length, long); grassrootsmotorsports.com, "DOHC bore center list 91mm" (BMW S54).
+
+### The three lengths agreed with HEAT (23:43 UTC, 30 Dec)
+
+HEAT had found the second pipe by itself (`heat-headers.md` section 5) and now counts the port. **Its proposal, whole = `primLen` + `colLen`: the vee 0.26 = 0.20 + 0.06; the six 0.23 = 0.17 + 0.06; the four 0.20 = 0.14 + 0.06. I AGREE to all three:** inside my ranges and at most 0.03 m over my middles; and the split is right: the log is the collector, so what is left of `colLen` is the housing's neck. That is an agreement of two rules, not a measurement.
+
+MEASURED, by my own probe as above, one run each; N m at 3 / 5 / 10 s, s to 90 % of the settled boost:
+
+| | today | agreed | settled, N m, today / agreed |
+|---|---|---|---|
+| vee, 2000 | 427 / 450 / 468, 115 | 460 / 501 / 533, **15** | 530 / 556 |
+| six, 1800 | 425 / 460 / 465, 45 | 513 / 564 / 563, **3.6** | 499 / 563 |
+| four, 1800 | 262 / 277 / 286, 50 | 286 / 332 / 380, **6.3** | 387 / 380 |
+
+- **The vee's seconds overstate its wait:** it has 90 % of its settled TORQUE in 5.0 s, for 18 today.
+- To watch at the bake, HEAT's figure and not mine: the four loses 8 to 12 % at 3000 rpm on the old tables, by knock.
