@@ -1,0 +1,95 @@
+From e658e28ed32dfe9013f5f8e25adc30f1ff677b19 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 18:53:23 +0000
+Subject: [PATCH] tests: geometry in place: the click case by day one size on
+ the application's engine; the rest by night
+
+The lead's ruling of 30 Dec 18:10 (the day's entry 160 s on the window,
+loaded; 108 s alone): by day the least that holds the claim, first.json's
+bore x1.1145 on the application's engine (a fresh player and its build), its
+drive against its control, four writes (up, back, up, back): 24 s alone, red
+at all four writes with the pipes stepped (28.6 to 75.2 times its control's
+corner, the bound 2.4). By night: every size at twenty writes (the roadster's
+bore and stroke, first, the turbo four: 165 s), and first.json on three
+engines off the line (its stream written before the first block, 1 + 1000003 k:
+94 s). The helper takes the seed; 0 the application's engine.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ tests/sim/core/GeometryInPlaceTest.cpp | 25 ++++++++++++++++++++-----
+ 1 file changed, 20 insertions(+), 5 deletions(-)
+
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index 04094cd2..11c1ac88 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -583,10 +583,14 @@ struct ClickDrive
+ };
+ 
+ // One run of the build, a block's corner each block: with nothing written (d null), or a drive's writes
+-std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes)
++// (seed 0: the application's engine, a fresh player and its build (Bench's order, the census's); else another engine
++// off the line, its stream written before the first block: HEAT's recipe, heat-seeds.md)
++std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes, int seed = 0)
+ {
+     const int blocks = kClickBefore + writes * kClickApart;
+     Bench b(build, true);
++    if (seed != 0)
++        b.write("noise.rs", double(seed));
+     b.start(1.5);
+     std::string error;
+     const double was = d != nullptr ? b.field("spec." + d->field) : 0.0;
+@@ -608,9 +612,9 @@ std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes)
+ }
+ 
+ // A build's drives, each `writes` writes, against the one control they share
+-void noClick(const char* build, const std::vector<ClickDrive>& drives, int writes)
++void noClick(const char* build, const std::vector<ClickDrive>& drives, int writes, int seed = 0)
+ {
+-    const std::vector<double> control = clickRun(build, nullptr, writes);
++    const std::vector<double> control = clickRun(build, nullptr, writes, seed);
+     const auto worstOf = [](const std::vector<double>& v, int from, int n) {
+         double m = 0.0;
+         for (int i = from; i < from + n; ++i)
+@@ -629,7 +633,7 @@ void noClick(const char* build, const std::vector<ClickDrive>& drives, int write
+     }
+     for (const ClickDrive& d : drives)
+     {
+-        const std::vector<double> drive = clickRun(build, &d, writes);
++        const std::vector<double> drive = clickRun(build, &d, writes, seed);
+         std::vector<double> ratio;
+         for (int m = 0; m < writes; ++m)
+         {
+@@ -662,9 +666,13 @@ void noClickFour(int writes)
+ }
+ }
+ 
++// By day the least that holds the claim (the lead's ruling of 30 Dec 18:10: the day's entry 160 s on the window, loaded):
++// one size on the application's engine, first.json's bore, its drive against its control, four writes (up, back, up,
++// back); red with the pipes stepped. By night the rest: every size at twenty writes, and first.json on engines off the
++// line
+ TEST_CASE("geometry in place: one write of a larger bore at idle makes no click", "[core][geometry]")
+ {
+-    noClickFour(10);
++    noClick("first", {{"engine.bore", 1.1145}}, 4);
+ }
+ 
+ TEST_CASE("geometry in place: one write of a larger bore at idle makes no click, twenty writes", "[core][geometry][nightly]")
+@@ -672,6 +680,13 @@ TEST_CASE("geometry in place: one write of a larger bore at idle makes no click,
+     noClickFour(20);
+ }
+ 
++TEST_CASE("geometry in place: one write of a larger bore at idle makes no click, on engines off the line",
++          "[core][geometry][nightly]")
++{
++    for (int k = 1; k <= 3; ++k)
++        noClick("first", {{"engine.bore", 1.1145}}, 10, 1 + 1000003 * k);
++}
++
+ // The pipes glide only to what a write asks: an engine bigger than its layout's, at rest with nothing written, keeps the
+ // pipes its configure scaled. (VER's read of the first filing: their targets were set before the scaling, and every such
+ // engine glided its pipes down to the layout's own after the start, the 6.7 L diesel's 86.08 mm to 60.00, its output at
+-- 
+2.43.0
+
