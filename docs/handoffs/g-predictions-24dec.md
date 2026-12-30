@@ -1968,3 +1968,20 @@ not 12; b6's 0.6 s was some 0.3 s; b8's 1.5 s some 0.75 s.
 b9 is set again to 96000 calls, one second (the probe: fadeG 0.85 through block 499).
 Prediction unchanged: red on every row half a second on, the into-X rows near 0.75 and 0.77,
 the others near 0.85.
+
+Read (16:13Z), b9 held a real second (96000 calls) on the final case, walls tree, 1172 s: red
+on 15 of 45 half a second on (flags 0, settled 0). My prediction (red on every row) MISSED.
+- Red: all four into-X rows (the hot vee 0.778 and 0.766 for 0.82; the four-cam 0.791 and
+  0.791 for 0.891), and eleven others.
+- Green: 30 rows on first and the four-cam at 0.900 to 0.921, inside 0.90.
+- By reading, not shown: fadeG scales the exhaust's output alone, and the heard sound holds
+  the engine's other voices too. So a 15 % loss of the exhaust is some 8 to 10 % heard.
+As ruled, the case does not catch a rebuild that loses 15 % of its exhaust's level, but on
+the into-X rows. Asked of the lead: the rms bound max(5 %, 4 sd / sqrt N) (a tightening),
+or the exhaust's own output, or to file as ruled with that said.
+Measured against both runs, with max(5 %, 4 sd / 2):
+- first, 32 rows: unbroken worst 3.6 % early and 3.4 % settled, against 6.6 % and 8 %; b9
+  least departure 7.9 % (caught, 32 of 32);
+- four-cam, 3 rows: unbroken 0.7 % and 0.5 %, against 5 %; b9 least 9.4 % (3 of 3);
+- hot vee, 4 rows: unbroken 1.7 % and 1.5 %, against 6.4 % and 7.4 %; b9 least 10.2 % (4
+  of 4).
