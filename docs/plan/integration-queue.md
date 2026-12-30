@@ -3093,6 +3093,58 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 14:34 UTC (the lead, by `date -u`). THE ROUND's CHECKPOINT WAITS FOR macOS ALONE; `main` NOT MOVED. The
+code's head is b8aa4a4 (the round's 2ad8e81 and one `ci:` commit). NOTHING BUT DOCUMENTS IS PUSHED until its macOS job
+has run. The tables' window is twenty-one; its bake is made.**
+
+- **THE CHECKPOINT:** the round's head 2ad8e81 went RED on linux-x64 by no test (1089 of 1089; the window's 21 of 21):
+  `build.yml`'s count of the window's tests still wanted 18 (the round added `shell.window.faulted`, `faulted.sim`,
+  `faultstop`). MENDED by K: `k-window-count-21` c154d552, pushed 13:00 as b8aa4a4 (`.github` alone, +3 -3; read whole
+  and read back by the lead: patch-id eeaa91267569; every tree but `.github` equal to 2ad8e81's; no `[soak]`). ON
+  b8aa4a4 (run 52755198891): linux-x64 passed 1089, failed 0, skipped 0 of 1089 with the window's 21 and the verdict
+  step green; linux-x64-asan 497 of 497; windows-x64 1078 of 1078. ON 2ad8e81 (run 52745722150; the same eight trees,
+  so its long run serves): linux-x64-soak GREEN at 14:31:34: passed 251, failed 0, skipped 0 of 251; the fuzz's four
+  all passed; combo 2626 ok and 120 ok-known; the warnings' step, its first run: none. THE LEAD's BUILD of 2ad8e81: 0
+  warnings; tier 1089 of 1089; the 27 nightly `ui.` entries 27 of 27. VER2's tier on a fresh container: 1089 of 1089.
+  macOS: cancelled unacquired with no step run at 12:33 (on 2ad8e81), 13:15 and 14:30 (on b8aa4a4; started again by
+  the lead at 14:15:13); the next start not before 15:15:13. The one macOS job that got a runner today (leg 1's,
+  e38eeb3: the guard's two and FP's 22): 1072 of 1073, the one red `ui.frames.checked`, a state between legs mended by
+  leg 3. THE OWNER IS ASKED whether `main` waits for macOS or moves without it; until they answer it waits. K to read:
+  `ui.build.reverse` 322.71 s on the long run, 1.47 of its reference by gauge (over the 1.3 that goes to J2).
+- **THE TABLES' WINDOW IS TWENTY-ONE, ON THE ROUND's HEAD (P's order, plain, every sum checked; VER2 and G read the
+  same trees: `sim` e09e5bbe, `content` f5b5c6ac, `tests` 7b308591):** `n1-click-against-control` cf07fbec,
+  `s1-cam-events` b80186d3, `s1-cam-maps-smoothed` b02bee01, `c-cam-both-lobes` bffe3159, `p-cams-spark-again`
+  c712867c, `c-spark-no-table` bdc38969, `p-cams-still-knocking` 67cd8844, `heat-coolant` 755552d3,
+  `heat-diesel-noise` 6cb1631d, `v-compression-brake-out` 2353d772, `h2-idle-law` 86e949b1, `d-neutral-paddle`
+  6e1060fe, `h2-continuous-lift` 1cd44211, `d-car-speed` 6210875e, `heat-slow-states` 45c99905, `heat-exhaust-walls`
+  549c3913, `g-junction-step` 3af20f0a, `g-rebuild-glide` 5a3935a4, `g-rebuild-pack` e5238d99, `g-three-pass-packed`
+  6676e6ae, AND A TWENTY-FIRST, TESTS ONLY, NOT YET FILED: G's mend of its `[rebuild]` cases, which went red on the
+  walls over G's stack (3 of 957) and were found to be the cases' own: a flag read on its threshold while the pipe
+  warms; a floor that was one run with the walls nudged; one draw. THE BAKE of the twenty was made by P at 12:43
+  (`bake-maps.json` 2a16ad2e; 59 files) and STANDS; seven copies a build name the cells that move under a nudge of the
+  start. THE WINDOW IS READY WHEN: G's twenty-first is filed (after 15:00), VER-G has read it, P has run the tier on
+  the 21 and made the commit. NOT IN IT: S1's cam at rest (withdrawn by S1: it took a map's advance from three builds;
+  refile coming; keys only); H2's `h2-idle-cases` ca175be2 and `h2-idle-let-go` 538acf6c (VER-F: GO; on the window's
+  tree the V12 let go by the dyno dies 0 of VER-F's 60 and 2 of N3's 39, for 8 today: better than today, not none; the
+  let-go takes it to 0 in the next window).
+- **A RULE OF METHOD SINCE 13:08 (HEAT; `docs/handoffs/heat-seeds.md`):** runs of one build, nudged or not, share one
+  random stream (`noise.rs`, 123456789 at every init). A NUDGE or a MOMENT asks whether an outcome hangs on its start;
+  only a SEED (`1 + 1000003 * k`, written after reset and before the first block; the same seed in both of a pair)
+  asks how much of a reading is chance. Five cases were found to be coins on 30 Dec and each is restated against a
+  control or over seeds. A rate, a bound or a floor in a filing says whether it rests on seeds.
+- **ALSO:** every `sim/` patch on the round's head shows TWO reds until its bake (`host.sim.bakes` and `ui.build`: the
+  keys), not one. N1's law: the newer rate is 0.30 a second (0.43 lost rows 5 and 6 at four seeds of five; 0.33 put
+  VER-G's band over 2.5 dB); its rows are the third worst of twenty as five seeds by four moments; refile coming. D's
+  clutch (`d-clutch-hold`): the law on the cycle's mean torque has VER2's GO; its cases do not yet (a held force
+  budget was a coin by seeds: printed, not held); refile coming. V's `v-cam-write`: the limit is to hold the intake's
+  closing and the exhaust's opening EITHER way with the overlap's growth; refile coming. C's
+  `c-economy-keys-classes-v2` 37a1ee07 over 2ad8e81 (VER2 reading); the race in `SimHost::prepare` (the application's
+  road meets it) is C's next patch. The boost: N4 (N2's successor) has filed `n4-surge-margin` 2991773a,
+  `n4-diesel-peak` 0743e562, `n4-housing-give` 8103647a, `n4-vanes-loop` 25e5dd34: none landed; the owner's table
+  first. VER is succeeded by VER2 (`docs/handoffs/ver-handoff-30dec.md`). FunkGui #40 merged; FMinus #33 and #31
+  merged on a six-configuration check (main a46bb9d6, tree 12acf231); #34 and #35 held for one unused test helper with
+  JSON off.
+
 **30 Dec, 12:02 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS IN: HEAD 2ad8e81, 41 COMMITS IN TWELVE LEGS,
 EACH READ BACK. FROM NOW NOTHING BUT DOCUMENTS IS PUSHED BY ANYONE until its four platforms and its long run are read
 (a push that starts a run would replace the head's waiting macOS job). `main` not moved.**
