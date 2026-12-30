@@ -933,6 +933,32 @@ lead); the least between 0.25 s and one step (a ladder of its own: 0.125, 0.06, 
 the least is for; and whether a ramp that short breaks anything else (the solve, the delay lines: the arrival case and
 the default tier at the chosen least).
 
+### 14.11 The least's ladder on the 23 (30 Dec 18:4xZ): silent at 0.125 s; a +30 % typed change first heard at 0.06 s
+
+The same tree, engine and draws as §14.10 (the played engine, free, and four of its moments); the rate unbounded, so
+every change takes exactly the least. The rows' third worst of twenty (bound 1.5 times the tip's own):
+
+| Row | Tip | least 0.25 (3.4/s) | 0.125 | 0.06 | 0.03 | 0.015 | at once | Bound |
+|---|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.087 | 1.082 | 1.086 | 1.200 | **1.890** | **3.372** | **111.5** | 1.631 |
+| 2 dragged | 1.111 | 1.112 | 1.136 | 1.146 | 1.295 | **1.962** | **65.3** | 1.667 |
+| 3 wheel | 1.103 | 1.144 | 1.142 | 1.146 | 1.404 | **2.162** | **71.9** | 1.655 |
+| 4 newer +30 % typed | 1.165 | 1.284 | 1.256 | **2.232** | **4.267** | **7.897** | **351.0** | 1.748 |
+| 5 dragged | 1.079 | 1.126 | 1.147 | 1.363 | **2.344** | **4.211** | **141.8** | 1.619 |
+| 6 wheel | 1.092 | 1.120 | 1.131 | 1.525 | **2.723** | **4.707** | **172.6** | 1.638 |
+
+The click case (an 11 % bore at idle, its own engine, bound 2.4), its worst: 0.125 s 1.49; 0.06 s 1.36; 0.03 s 1.53;
+0.015 s **2.44** (the turbo four), 2.36 (`first`).
+
+**So:** every row and the click case are silent at a least of 0.125 s, with room (the least room row 4's, 1.256 for
+1.748); a +30 % typed change is first heard at 0.06 s (row 4: 2.232), most rows at 0.03 s, the click case's 11 % only
+at 0.015 s. The least is what keeps a large typed change from a tick now that the stair is gone. **What I would
+propose** (for the lead): the newer exhaust's least 0.125 s, half of today's, and its rate fast enough that the least
+governs every change up to some 25 % of the pipes (2 a second), the rate lengthening only larger ones; the rows held
+against the law at twice its pace (the least 0.0625 s), where row 4 is red (2.2 for 1.75) and rows 5 and 6 near; VER-G's
+band on the same rungs to say the room. Not yet measured: larger changes than +30 % at 0.125 s (the arrival case's
++120 % lands on the cap), and the default tier at the chosen least.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
