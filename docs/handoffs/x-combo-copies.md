@@ -4,6 +4,39 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## HELD, 30 Dec 17:24: the filing waits for copies of the same engine at other moments
+
+Written by X at 17:3x UTC (`date -u`). **The lead's choice of 17:24 is (c): hold the filing for (ii).** The judge
+on `main` today (the nudged copies) passed the round's long run, so nothing waits for this patch.
+
+**The lead's reading:** the nudged copies WERE the played engine (one engine, its start nudged), but they shared one
+stream. The seeds made the copies independent, but they changed the engine. Copies of the second kind (a seed
+written after the first block) are both independent and the same engine.
+
+**The form to file:**
+- copy 0 is the application's fresh-open engine;
+- copies 1 to N are that engine at other moments (kind 2), and the verdict is their median, with the interval rule and
+  the bound as they were;
+- the engines off the line (kind 3, as built tonight) are a SECOND LINE, printed and never red;
+- the kind is a constant in the code.
+
+**What it needs:** C's `LoadOptions::afterFirst`. C will make it itself rather than lend it, because it is written on
+the audio thread: handles resolved in makeLive, written after the instance's first block. Then my three lines over
+it (`Scenario::seedAfterFirst(n)`), lent as before. C takes it as a card after the idle gate's fourth form and the
+reloadWith race. Then a night on that form, its prediction written first, both lines read.
+
+**The patch files on the branch, both NOT FILED:**
+- `x-judge-copies-NOT-FILED.patch`, now d8065a4f (sha256 bab0d77e): the seeded judge (kind 3) over b8aa4a4, the warm
+  seam and the seed line in. Its tier is 1089 of 1089, and its night is read below.
+- `x-judge-copy0-WIP-NOT-FILED.patch` (a0266620 over it, sha256 d2fa9500): rule (i), the verdict on copy 0 first.
+  Kept as a reference, not as the form.
+
+**Next, in this order:**
+1. When C's afterFirst lands: the kind-2 copies, the second line, a tier.
+2. The night on that form, its prediction written first, both lines read.
+3. File.
+4. Then VER-G and VER-F as before.
+
 ## RESUMED, 30 Dec (the lead's word of 09:29)
 
 Written by X; each time is from `date -u`. Each prediction was written before its run (the files and times are in the
