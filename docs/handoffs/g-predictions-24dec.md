@@ -1782,3 +1782,15 @@ Read (14:19Z), g-three-pass-packed 3ac12a32's last checks: [rebuild] 957, the 43
 648, [junction][nightly] 490, [rebuild][nightly] 954, fuzz 6/6, [guard] core 1661 and host
 1181, all green (held). On the walls tree before the 21st: [junction][part-2] 17 and
 [junction][nightly] 490 green; [rebuild][nightly] has the same three reds (the 21st's).
+
+Read (14:54Z), the window's whole default tier with the 21st: 2ad8e81 with P's twenty (sim
+e09e5bbe, content f5b5c6ac, tests 7b308591, all sums checked), then the 21st by plain git
+am (applied, head e8332c28). Run 14:18Z to 14:53Z with my other jobs stopped.
+1097 passed, 2 failed, 0 skipped of 1099. My prediction (1 failed of 1053) MISSED: the
+window's tree has 1099 tests, and a second red.
+- host.sim.bakes: the keys, stale until P's bake commit (the lead's word).
+- ui.build: BakeTablesTests.cpp:90 and :156, a shipped build "waiting to bake" where it
+  must read "baked". Its bake itself finished in 315 s, so this is not the load's 600 s
+  limit. SHOWN not the 21st's: applying the 21st rebuilt RebuildKindTest.cpp alone and
+  relinked tee-tests-exhaust alone, so ui.build ran the twenty's own binary. That it is
+  the keys is my reading of its message, NOT SHOWN: P's tier on the twenty would show it.
