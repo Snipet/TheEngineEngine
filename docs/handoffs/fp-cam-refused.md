@@ -1,7 +1,13 @@
-# The idle gate's verdict on a baked cam map, said (FP, 24 Dec): FILED, `patches/fp-cam-refused-v2.patch`; NOT LANDED
+# The idle gate's verdict on a baked cam map, said (FP, 30 Dec): FILED, `patches/fp-cam-refused-v3.patch`; NOT LANDED
 
-sha256 `4c8c4095d96bc228459897c784e56b16360c3a48e7847d9188a26a53051cc0f1`. Over C's gate as refiled (`c-idle-gate.patch` 9aa3d7e0; the states: `c-idle-verdict.md`). It replaces `fp-cam-refused` b3c6b7c2.
-**Order I ran it in:** the round's 28, `a-fault-stop-cases-v3`, `a-fault-stop-unread-v3`, `fp-followup`, `fp-true-stop-v2`, C's `c-tee-dyno-options`, `c-cam-both-lobes`, `c-idle-gate`, then this. All plain. P's chain patch comes between C's and this; not tried.
+sha256 `e48cdd0d0173968efd62a669d657756da37cd46d9a4f4143f2ee86a484680659`. Over C's gate in its fourth form (`c-idle-gate-v4` 980bac95), and with it, in one window. Base: the whole next application round (the queue's list, 20 files) and then the gate's five commits, all by plain `git am`; `fp-car-rows-v5` goes over it plainly too.
+**It does not apply on the gate alone:** its cases stand on `fp-own-keys`, `fp-followup` and `a-fault-stop-cases-v3`. Those test files are the only conflict; no line of the program.
+
+What v3 changed over v2 (4c8c4095):
+- The news is a verdict's, never a person's switch (VER-E: v2 said it again at the switch). "in use: ..." in `get_status` for a map a person switched on (A).
+- The nightly real bake (`ui.build.bake.camgate.pictures`) asks 200 rpm, not 250: at 250 the engine sat on the gate's bound by the seed (VER2's finding on C's cases, and mine had the same). It now holds that the warm idle is past the bound by more than 10 rpm: MEASURED 350 rpm against 200, 150 off, the bound 100.
+- C's unrounded figures (`camRefusedIdle`) are not used: a person reads whole rpm, and the words carry them.
+- Seven breaks on this base, each red. My cases by day and night green, `ui.build.tunenightly` among them (625 s beside another).
 
 The gate measures whether the idle HELD THE SPEED ASKED, not a stall (C): so the words say that.
 
@@ -22,11 +28,7 @@ A refusal's news is said again when that build is opened again in one session. L
 *Cases.* `build.bake.camrefused` (each state by its fields, the hole among them: the map reset, Auto on, the key current), `ui.frame.bake.stale` (the line and the picture), the assistant's; and NIGHTLY by real bakes, 70 s, `ui.build.bake.camgate.pictures`: refused, with its picture; another refused build; its spark baked alone; switched on by a person and judged again (C's page: not tried there); the idle put right; "not checked" of its own build alone.
 Sixteen breaks, each red. MEASURED, Linux. One line no case holds: the note drawn again when only the refusal changes and the engine is at rest.
 
-**Two mends of tests in it, not the program's:**
-- (now `patches/fp-own-keys.patch`, sha256 `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a`, by itself for the round after, over `fp-true-stop-v2`) `build.bake.cells` and `build.bake.checked` (mine, in the round) took a shipped build's tables as current. After any change under `sim/` they are not, until the window's bake: RED on C's gate without this. They now write the keys themselves.
-- `TuneRowsTests`' nightly walk (`ui.build.tunenightly`) took `camInRefused` for a row: RED on C's gate alone; left out beside the keys.
-
 Lint clean. **The whole default tier: 1099 of 1100 (1549 s); the one red `host.sim.bakes`, at EngineTest.cpp:1508 alone (the shipped cams, stale until the window's bake: C's, by design). `asan`: 494 of 494.** MEASURED, Linux, ended 16:55 UTC (my local a63f49f).
 
-**A v3 follows C's next refile of the gate** (in hand, `patches/wip-fp-cam-refused-v3-NOT-FILED.patch`): the news is a verdict's and not a person's switch, as the table above says (VER-E, MEASURED: v2 says it again at the switch); the words of a map switched on by a person over the cam's map alone (a case); "in use: ..." in `get_status` (A); and it goes over `fp-own-keys`.
+(The line above is v2's.) **v3: the tier and `asan` on the base above: RUNNING, the line follows here.**
 To read: VER-E (`ui/`), A (`Tools.cpp`, `ToolTable.cpp`: the words and one state more), C (the table above).
