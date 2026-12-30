@@ -856,6 +856,8 @@ At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with t
 - **`bbb6fb80`, over v6: NO.** Its own case is red: 14 fields of the open end left.
 - **`5a3935a4`, over v6 (sim `b49884af`): GO WITH its whole default tier stated on its page.** Both halves are cleared, the pipe's in `Duct::clear` and the end's in `XNet::open`. MEASURED: v3's bits in 48 of 48 rebuilds to and within open stacks; none of the fields left in any of them; its case green, red with either half out (2 and 14 left); the geometry, exhaust, `ref` and null cases 75 of 75.
 
+**The rebuild's own click is not mended by any of these** (30 Dec, asked by the lead: X's judge reads it 5.14 times its bound at the tailpipe, warm, on `f3a509ba`, which holds none of this stack). MEASURED: X's edit, the crossover's bore written to 0.05 at 4 s on `first` idling, gives the same bytes on `9c15a372`, with `g-junction-step` and `g-rebuild-glide` over it, and with the pack and the packed three-pass too; the sharpest corner is 33 times the engine's own on each, 53 on X's tree. So I expect X's judge to stay red over the glide. Form 3 (`g-rebuild-ahead`) is the mend meant for it; not filed, not measured by me.
+
 **`g-solve-open-older-held-v2` `005a3ebd` (N1's, the older exhaust's stress case with its drive stepped once a control step), on the tip: GO as the tip stands.** MEASURED, the times the engine's own corner, bound 6:
 
 | the pipes' ramp | as it is | the older half out |
