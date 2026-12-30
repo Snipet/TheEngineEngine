@@ -1634,3 +1634,12 @@ floor taken over several nudges.
 The typed row lies OUTSIDE the walls tree's spread. My prediction (the from-start spread
 past 1.3) MISSED. Next: the typed row nudged the same ways, to see whether the typed
 runs spread to 1.344 themselves.
+
+Predictions (12:55Z, before the probes [.wallscratch5] and [.wallscratch4], scratch only):
+- (c): the typed row 1 -> 0, nudged as the from-start runs are, spreads in its sharpest
+  half a second on to cover both 1.344 and the from-start range (0.95 to 1.10). If so, it
+  is the transient's own spread and the mend is tests/. Its neighbour 2 -> 0, run the same
+  way, is printed beside it.
+- (a), the edge's census (306 builds alone): fewer than 10 ducts lie within 1 % of the
+  threshold at the case's read, d[4] of v6-35-na among them. Settled, d[4]'s kap * 100
+  lies more than 1 % above 0.5 on both routes and both trees, the pipe warmer still.
