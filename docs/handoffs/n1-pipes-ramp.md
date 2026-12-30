@@ -959,6 +959,47 @@ against the law at twice its pace (the least 0.0625 s), where row 4 is red (2.2 
 band on the same rungs to say the room. Not yet measured: larger changes than +30 % at 0.125 s (the arrival case's
 +120 % lands on the cap), and the default tier at the chosen least.
 
+### 14.12 The ladder's proposal, first checks (30 Dec 19:0xZ). NOT FILED: the choice waits on VER-G's 0.125 rung
+
+The proposal is the newer exhaust at least 0.125 s, 2 a second, cap 2 s; the older is unchanged at 1.0 / 0.107. Tree: the 23
++ the law + the rows + one scratch commit c8f62594. `sim` c8a93964, tests 8b77fd97, `git status` clean.
+
+- **The arrival case: green.** My prediction for the newer's cap row was wrong. A 25 mm bore never runs, so the pipes
+  jumped at rest, as the rest mend means them to. On first.json the newer's pipes move at most some +182 %: they follow
+  the swept volume's 0.45th power, floored at the layout's own, and swept is capped at 5 L a cylinder. That is 0.91 s at
+  2 a second, so **the 2 s cap governs no change first.json can take**. It bounds only layouts under some 0.2 L a cylinder
+  (by the formula, not run); the lead's ruling of 19:08 keeps it. The newer's rows:
+  - +6 %: the least, 0.1250 s;
+  - +60 % (pipes +52.1 %): the rate, 0.2606 s;
+  - 50 to 250 mm (+170.3 %): the rate, 0.8513 s;
+  - -30 %: the rate, 0.1360 s.
+- **Rows 1 to 6**: the played engine, as a draw (k=0, the fresh-open order) and four of its moments, FREE heat. Third worst
+  1.086 / 1.136 / 1.142 / 1.256 / 1.147 / 1.131, the least's ladder at 0.125 to three figures (predicted: a +30 % change
+  asks 0.131 s, at the least). Worst row 4 at 1.453, against its line of 2.588. Green.
+
+### 14.13 A CARD, not chased (the lead's ruling of 19:08): the bore written in one step
+
+**The largest bore typed on first.json stalls it.** The bore goes 82.5 to 250 mm and back, four writes, seed 0 (the
+application's engine). The scratch case is not filed (data: `data/n1-largest-bore-stall.txt`). On all three sims the
+engine stalls within 0.5 s of the up-write: speed 106 at 1.0 s, 0 at 1.5 s. The sims are the window's own 42261eba, the
+law abcf154b and the proposal c8a93964. The same engine started fresh at 250 mm runs at 104.5. Over the louder of the
+engine left alone and the engine it becomes:
+- window's own: up 1.61, then 11.9 / 23.8 / 15.4;
+- the law: the same (it asks 5.7 s, the cap);
+- the proposal: 1.61, then 13.2 / 23.2 / 14.2.
+
+The ramp's share is nil: the first write is the same to three figures on all three. **On `main` (b8aa4a4, `sim`
+45adf5c7; run 19:16Z) it stalls the same way**: speed 106 at 1.0 s, 0 at 1.5 s; 1.84 up, then 16.8 / 32.2 / 23.3. So it
+joins the list of what is known and not mended.
+
+`engine.state` stays 2 while the speed is 0. That follows the code, not a second fault: ecu.fm declares a stall
+(state 3) only when driven (drive != 0, ecu.fm:357-370), and on the bench nothing does.
+
+**Beside it, VER-G's card of the same hour:** the bore +30 % typed in one write gives +6.6 dB in the high band for 15 to
+30 ms, 17 to 60 ms after the write, at every pipe rate and at 2 s (7 of 20 blocks over 2.5). At +12 % and +6 % nothing.
+They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
+filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
