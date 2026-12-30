@@ -1439,3 +1439,9 @@ ae6fbb0c; its sim the 25 Dec commit's, the case renamed, the model page's words)
 - census against ae6fbb0c: parts/exhausts/stock-quiet alone moves;
 - ref 2/2; [rebuild] and its nightly cases (the rule 0 of 306, the load 0, the walk 0 of
   300), fuzz 6/6, [guard] core and host green.
+
+Read (09:45Z), on 3f92df1b's own sim/ (the [.f3listen] probe, SCRATCH_SIM): every figure
+as 00:16Z to the decimal (held): the four kinds' order and dB(A) at all four points;
+stock-quiet idle rms 2.0 dB (worst +3.8 at 12.7 kHz, +3.6 at 16 and 20.2 kHz), pull rms
+1.8 dB (worst +4.0 at 20.2 kHz, +3.6 at 8 and 12.7 kHz). The tier, census and cases:
+running.
