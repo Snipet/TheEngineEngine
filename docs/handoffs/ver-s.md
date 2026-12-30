@@ -740,3 +740,5 @@ Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's
 **`b-bake-waits-by-progress-v2`** (a723d38b): **GO** (16:54 UTC). MEASURED: a real bake held dead turns `shell.app.undo` red after 311 s and its phase is said (v1 did not say it); one that counts without end is red at 313 s, since past its total the words lose their count. A bake begun again and again has only ctest's 600 s over it.
 
 The whole default tier on the head of both: 1119 passed, 0 failed, 0 skipped of 1119 (17:26 UTC). Not run: the nightly tier but for B's three cases, asan, macOS, Windows.
+
+**`k-app-cases-shards`** (7e4fa9d6, K's; 30 December, 17:50 UTC): **GO.** READ: one number, five shards to eight, and its comment. MEASURED, Linux, on the head of B's three: `shell.app.entries` finds 94 cases, each in one of 33 entries; the slowest of the eight 53 s in the whole tier.
