@@ -1,0 +1,63 @@
+diff --git a/sim/ecu/idle.fm b/sim/ecu/idle.fm
+index d2b65572..eb4c092f 100644
+--- a/sim/ecu/idle.fm
++++ b/sim/ecu/idle.fm
+@@ -32,8 +32,12 @@
+ //   held is not to feel it. What it would have opened, held under the target, waits beside it (idleWaits) and is given as the
+ //   dyno lets go, no further than IDLE_ENOUGH: opened to its end it latched, and without it the V12 let go 50 to 100 rpm under
+ //   its idle died, 8 of 20 (VER-F), 13 of 22 (N3).
+-// (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
+-// The caller sets it to its start's value at a stand.
++// (Not down to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
++// The caller sets it to its start's value at a stand. (The Maps ECU's cranks on no less than it last idled on (learned), as an ECU
++// keeps its idle air: from what a crank winds alone, some 0.13, a V6 with a race cam, which idles in air of 253 K on its valve
++// half open, caught at some 450 rpm and died on one first crank in four, stalled with its coolant at 296 to 328 K; the
++// after-start air below is taken from the integral too. Learned only while nothing holds the speed, near the target, 3 s after
++// a start; and only a start's: the loop takes it down after 3 s. A warm engine's crank winds past it, and starts as without.)
+ const float IDLE_FALLING = -300.0f;
+ const float IDLE_LIFTED = 1.5f;     // (a rev's top is past by then: judgement)
+ const float IDLE_ENOUGH = 0.2f;     // (the shipped petrol engines' warm idles stand at 0.05 to 0.19)
+@@ -101,6 +105,8 @@ module IdleControl
+ {
+     float target;       // the idle speed now, rpm
+     float integral;     // the idle valve's integral
++    float learned;      // the integral it last idled on: it cranks on no less
++    float wound;        // what the crank alone has wound
+     float waits;        // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
+     float slow;         // the speed over some 0.5 s (how far off the target it stands, for the valve's gain)
+     float bypass;       // the idle valve, 0 to 1
+@@ -114,6 +120,8 @@ module IdleControl
+     void reset()
+     {
+         integral = 0.0f;
++        learned = 0.0f;
++        wound = 0.0f;
+         waits = 0.0f;
+         slow = 0.0f;
+         look = 0.08f;
+@@ -163,7 +171,12 @@ module IdleControl
+             if (stands)
+                 integral = 0.0f;
+             else if (turning)
+-                integral = idleAir(0.5f, integral, ie, s->rate, pedal < 0.02f ? sinceLift : 0.0f, held, mayFall, d16);
++                integral = idleAir(0.5f, sinceStart <= 0.0f ? wound : integral, ie, s->rate, pedal < 0.02f ? sinceLift : 0.0f, held, mayFall, d16);
++            // (cranking: the greater of what it winds and what it last idled on, not one on the other: that threw a warm
++            // engine 270 rpm over its idle at every restart)
++            wound = integral;
++            if (turning && sinceStart <= 0.0f)
++                integral = fmaxf(integral, learned);
+         }
+         else if (s->avg < target + 500.0f)
+             integral = fminf(fmaxf(integral + 0.5f * ie * d16, 0.0f), 1.0f);
+@@ -182,6 +195,11 @@ module IdleControl
+         // quick reading itself stays: read slow (0.15 or 0.5 s) or without its rate, the V10 and V12 hunted 41 to 160
+         // rpm, their plenum's loop wanting it. 0.5 s: judgement, longer than a lope)
+         slow += (s->avg - slow) * (1.0f - expf(-d16 / 0.5f));
++        // (what it idles on, over some 1 s, for its next start: the speed near the target now and over the last 0.5 s, or a dying
++        // engine's wound valve is learned for a moment. 50 rpm: judgement)
++        if (gasoline && held == IDLE_FREE && pedal < 0.02f && sinceStart > 3.0f
++            && fmaxf(fabsf(target - slow), fabsf(target - s->avg)) < 50.0f)
++            learned += (integral - learned) * d16;
+         const float off = s->avg < 0.6f * target ? 1.0f : fminf(fmaxf((fabsf(target - slow) * 0.001f - 0.15f) / 0.15f, 0.0f), 1.0f);
+         const float near = !gasoline ? 1.0f : (sinceStart < 3.0f ? 0.5f : 0.25f + 0.25f * off);
+         bypass = fminf(fmaxf(integral + near * iep, 0.0f), 1.0f);
