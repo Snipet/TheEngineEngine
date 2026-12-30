@@ -1722,3 +1722,17 @@ shipped builds' rule.
   flags), walk.
 - b4, the post pipe's reset taken out: sw (the four-cam's crossover rows), walk.
 - b5, the resonator link's unpack taken out: sw (resonator 3 -> 1, 3 -> 2 flags), walk.
+
+## 13:22Z: the lead's 13:12Z: N = 4 accepted; the seeds by HEAT's recipe; the named transients held one-sided
+
+A FAULT OF MINE, found by HEAT's page (docs/handoffs/heat-seeds.md) after my 13:12Z read.
+My seeds were 1000 + 37k, close together (the generator's first number is nearly the
+seed), and written at block 5, so they reseeded the draws but not the cylinders' bias. So
+the 13:12Z spreads may be too narrow. They are measured again by the recipe (noise.rs after
+reset and before the first block; seeds 1 + 1000003k), and the case's sds come from the
+new read. The runs on the old seeding (the 21st's on the walls tree, the breaks) were
+stopped unread; only b2's [part-2] red is noted (2 of 252 flags, held to its flags).
+Prediction (before [.wallscratch7] by the recipe, base, 12 seeds a row): every sd at or
+above its 13:12Z figure, within a factor of 2. first's mufKind 0 -> 2 half a second on,
+rms mean under 0.90; its bypass 0 -> 1, sharpest mean under 0.70; the hot vee held 1 -> 2,
+rms mean 0.88 to 0.92.
