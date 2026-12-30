@@ -1643,3 +1643,16 @@ Predictions (12:55Z, before the probes [.wallscratch5] and [.wallscratch4], scra
 - (a), the edge's census (306 builds alone): fewer than 10 ducts lie within 1 % of the
   threshold at the case's read, d[4] of v6-35-na among them. Settled, d[4]'s kap * 100
   lies more than 1 % above 0.5 on both routes and both trees, the pipe warmer still.
+
+Read (13:02Z), HEAT's traces (13:00Z, measured by HEAT on my stack with and without its walls;
+cited as HEAT's). All three reds are tests/ alone; none is the walls' history.
+- (a) The walls stand at 288.1500 K on both routes and both trees. My base also flips, by
+  a +0.03 K nudge, in 2 runs of 7.
+- (b) With seeds (noise.rs written alike in a pair): the hot vee's idle fails the 10 %
+  bound against itself, built against built, in 45 to 58 % of pairs, on both trees.
+  Typed over built, means of 12: 1.05 and 1.01 on the base, 1.01 and 1.00 with the walls.
+- (c) 60 seeds: 0.982 of the built with the walls, 1.011 on the base, 0 of 60 outside.
+A FAULT IN MY METHOD (HEAT's catch): nudged runs share one random stream and are not
+independent. My 12:54Z nudge spreads are weaker evidence than I stated, and so is the
+case's floor (one run, walls +0.3 K). The cases' mend: means over seeds, under tests/ only.
+I will confirm (c) with my own seeds.
