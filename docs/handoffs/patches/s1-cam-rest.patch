@@ -1,36 +1,89 @@
-From a9039f15d76baf5f987772d8f883b175f25bb643 Mon Sep 17 00:00:00 2001
+From 30ed2801fe83a985d719ceafb1f83de6d8713bde Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 20:31:09 +0000
+Date: Wed, 30 Dec 2026 19:23:26 +0000
 Subject: [PATCH] ecu: with the pedal up near the idle the cams' maps are read
  at no more than a throttled engine's load
 
 An engine falling with its throttle shut fills its manifold. Read by that alone it looked fully loaded, and its cam's map
 sent the intake cam to the full load's advance: the V12 braked to a stand in first from 45 to 60 km/h had it at 46 to 50
-degrees and stopped, four of four, on its own overlap's spent gas. Makers hold it at rest there ("The intake valve timing
-is set to the most retarded angle while the engine is idling": Toyota Technical Training).
+degrees and stopped, four of four, on its own overlap's spent gas; first.json's adds 60 degrees as its manifold passes 80
+kPa, and an intake cam thrown at the idle could stop it (V). Makers hold it at rest there ("The intake valve timing is set
+to the most retarded angle while the engine is idling": Toyota Technical Training).
 
 From 1.6 down to 1.2 times the idle asked for, the pedal up, the load the cams' maps see is eased to at most 0.6. Every
 shipped map asks for the rest up to 0.75, so there the cam rests, and a drawn map is still obeyed. The band, the pedal's
 0.01 to 0.03 and the 0.6 are judgement. The V12 lives four of four; a pull from 1000 rpm keeps its 50 degrees.
 
-Cases: the V12 braked from 50 km/h, and nightly from 45, 55 and 60; the pull; on the ECU alone the band crossed down and
-up with the manifold full, with no step.
+An intake that closes, its phaser parked, later than 115 degrees after bottom dead centre (the shipped cams with a map: 71
+to 89) comes forward a degree for each degree past it, its map's at the most. At rest the hot vee did not start on an
+intake of 360 degrees, the end of the field's range (V's throws): so late a closing keeps no charge. The fourteen builds
+with a map, made to close at 110 to 132, started on it, thrown and dragged to it, as the application opens them: 174 runs
+of 176 live, 155 without this patch, and none is lost that lived.
+
+Cases: the V12 braked from 50 km/h, and nightly from 45, 55 and 60; the pull; the hot vee started on an intake of 360
+degrees; nightly the V12, the hot vee and a V6 on late intakes, started and dragged; on the ECU alone the band crossed
+down and up with the manifold full, with no step, and a degree for a degree at every closing from 89 to 180.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/ecu/ecu1.fm                | 14 +++++-
- tests/sim/core/CamRestTest.cpp | 79 ++++++++++++++++++++++++++++++++++
- tests/sim/ecu/EcuTest.cpp      | 25 +++++++++++
- tests/sim/ecu/oneline.fm       | 37 ++++++++++++++++
- 4 files changed, 153 insertions(+), 2 deletions(-)
+ sim/ecu/ecu.fm                   |   2 +
+ sim/ecu/ecu1.fm                  |  27 ++++++-
+ sim/engine.fm                    |   1 +
+ sim/valvetrain/lab.fm            |   8 +-
+ tests/sim/core/CamRestTest.cpp   | 124 +++++++++++++++++++++++++++++++
+ tests/sim/ecu/CamRestEcuTest.cpp |  63 ++++++++++++++++
+ tests/sim/ecu/oneline.fm         |  37 +++++++++
+ 7 files changed, 259 insertions(+), 3 deletions(-)
  create mode 100644 tests/sim/core/CamRestTest.cpp
+ create mode 100644 tests/sim/ecu/CamRestEcuTest.cpp
 
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 0a09189d..186b90e5 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -57,6 +57,7 @@ module Ecu
+     float throttle;     // the throttle plate, 0 to 1
+     float pedal;
+     float bypass;       // the idle valve, 0 to 1
++    float intakeShuts;  // set by Engine each tick: the intake's closing, its phaser parked (EcuIn; 0: no phaser's valvetrain)
+     float fillShare;    // set by Engine each tick: the plenum's volume over the displacement (0: no plenum, throttles a
+                         // runner, or unknown), for model 1's idle spark (its look-ahead, the manifold's filling time)
+     float idleInt;
+@@ -429,6 +430,7 @@ module Ecu
+         in->idleBase = idleBaseIn;
+         in->redBase = redBaseIn;
+         in->cam = camIn;
++        in->intakeShuts = intakeShuts;
+         in->timing = spec->timing;
+         // (the bangs light from the blowdown's gas, which meets the unburned fuel, not from a pipe's mean: robust to the
+         // exhaust's and the walls' models; gasT, the exhaust's own, is kept for a model that wants it)
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
-index 0019396..174c387 100644
+index c6fdd545..5f699a25 100644
 --- a/sim/ecu/ecu1.fm
 +++ b/sim/ecu/ecu1.fm
-@@ -207,8 +207,18 @@ module Ecu1
+@@ -48,6 +48,12 @@ enum
+ };
+ 
+ // What the ECU reads, every 16 samples
++// The latest the intake closes near the idle with the pedal up, degrees after bottom dead centre at the seat: a cam parked
++// later than that comes forward to it, and no further. The shipped cams with a map park at 71 to 89, and rest. Judgement
++// from a sweep (S1, 30 Dec, docs/handoffs/s1-cam-rest.md): the eight builds worst off with an intake closing at 124 to 132
++// all idle on with 110, 115 or 120; with 105 two V6s stopped as the write went by, with 125 the hot vee did
++const float kShutsLatest = 115.0f;
++
+ module EcuIn
+ {
+     float omega;        // the crank, rad/s
+@@ -77,6 +83,7 @@ module EcuIn
+     float idleBase;     // the layout's idle and redline, rpm (the trims added)
+     float redBase;
+     float cam;          // the reference's cam dial (0 to 1): a big cam idles higher
++    float intakeShuts;  // the intake's closing with its phaser parked, degrees after bottom dead centre at the seat (0 unknown)
+     float timing;       // spec.ecu.timing: degrees over the map
+     float gasT0;        // each bank's exhaust gas temperature where its bangs light, K
+     float gasT1;
+@@ -209,8 +216,24 @@ module Ecu1
          // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
          const float wCam = speed.avg * 0.10471976f;
          loadAvg += (load - loadAvg) * speed.kAvg;
@@ -47,16 +100,60 @@ index 0019396..174c387 100644
 +        const float low = fminf(fmaxf((1.6f * idle.target - speed.avg) / fmaxf(0.4f * idle.target, 1.0f), 0.0f), 1.0f);
 +        const float camLoad = loadAvg - shut * low * fmaxf(loadAvg - 0.6f, 0.0f);
 +        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
++        // (an intake that closes too late pushes its charge back and idles on a full manifold: at rest it neither idled nor
++        // started (V, 30 Dec: one of 360 degrees on the hot vee), with the map's whole advance it dipped deep. A degree of
++        // advance for each degree it closes past kShutsLatest, the map's at the most: no step, however it is dragged)
++        const float late = in->intakeShuts - kShutsLatest;
++        if (late > 0.0f)
++            camIn = fmaxf(camIn, fminf(late, maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg)));
 +        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, camLoad);
          lift = maps.read(&m->lift, m->liftAuto, MAP_LIFT, w, load);
          plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
          plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
+diff --git a/sim/engine.fm b/sim/engine.fm
+index bd566dfe..079b7b45 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1644,6 +1644,7 @@ module Engine
+         for (int c = 0; c < lay.n; ++c)
+             cyl[c].tw = heat.tSurf;
+         ecu.sense(d16, crank.rpm, idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline);
++        ecu.intakeShuts = vt.model != 0 ? vt.lab.parkedClosing() : 0.0f;
+         // a new layout, or a new size once its dial rests, under the fade (renderAt makes it at the fade's quiet)
+         if (fabsf(set.size - sizeSeen) > 0.0005f)
+         {
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index 0e0ad4a5..be40c0ff 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -432,6 +432,12 @@ module ValveLab
+         return dE < dI ? 1 : 0;
+     }
+ 
++    // The intake's closing with its phaser parked, degrees after bottom dead centre at the seat (stage A's lobe)
++    float parkedClosing()
++    {
++        return cam[VT_IN_A].centre + 0.5f * cam[VT_IN_A].durSeat - 540.0f;
++    }
++
+     // ---- every 16 samples ----
+     // d16: seconds; omega: the crank (rad/s), and omegaSlow, without its firings' ripple, for the schedules; redline
+     // (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang: each cylinder's angle now. The ECU's targets: the
+@@ -456,7 +462,7 @@ module ValveLab
+         const float share = omegaSlow / fmaxf(redline, 1.0f);
+         // (the intake's parked closing after bottom dead centre, for the schedule: the cam's centre is in the cycle, the
+         // overlap's top dead centre at 360)
+-        const float ivcPark = cam[VT_IN_A].centre + 0.5f * cam[VT_IN_A].durSeat - 540.0f;
++        const float ivcPark = parkedClosing();
+         // The intake's advance asked: the ECU's (a map), else the schedule's. The overlap's crank angles that advance
+         // opens (ovFrom to ovTo) are where the valvetrain reads the pressure across the cylinder (dpOverlap), a
+         // measurement only: the schedule does not read it (the lead's ruling, 23:21: a cap on its means lost the turbo
 diff --git a/tests/sim/core/CamRestTest.cpp b/tests/sim/core/CamRestTest.cpp
 new file mode 100644
-index 0000000..3d787a4
+index 00000000..ef4f67a0
 --- /dev/null
 +++ b/tests/sim/core/CamRestTest.cpp
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,124 @@
 +// CamRestTest.cpp: the intake cam near the idle with the pedal up (sim/ecu/ecu1.fm). An engine falling with its throttle
 +// shut fills its manifold; read by that alone its cam's map took it for fully loaded, sent the cam to the full load's
 +// advance, and the spent gas of the overlap stopped it (docs/handoffs/s1-cam-rest.md).
@@ -65,6 +162,7 @@ index 0000000..3d787a4
 +
 +#include <algorithm>
 +#include <cmath>
++#include <map>
 +#include <string>
 +
 +using tee::test::core::Bench;
@@ -124,6 +222,50 @@ index 0000000..3d787a4
 +        braked(kmh);
 +}
 +
++namespace
++{
++// On an intake of `to` degrees at the seat, the pedal up: started on it (`from` the same), or dragged to it at the idle over a
++// second (60 writes). One of 360 on the hot vee closes 130 degrees after bottom dead centre: at rest it did not start, and
++// it needs its cam forward (V, 30 Dec); the V12, which closes at 126, started there by luck with its map's 50 degrees; and
++// the V6 died where a cam at rest was let go to its map all at once, the phaser too slow for it (S1)
++void lateIntake(const std::string& build, double from, double to, double forward)
++{
++    INFO(build << ", an intake of " << from << " to " << to);
++    Bench b(build, {{"valve.inDurSeat", from}});
++    warmed(b);
++    b.start(4.0);
++    std::string error;
++    double least = 1.0e9;
++    const auto each = [&] { least = std::min(least, b.field("ecu.rpmAvg")); };
++    for (int i = 1; from != to && i <= 60; ++i)
++    {
++        REQUIRE(b.player().setSpec("valve.inDurSeat", from + (to - from) * i / 60.0, error));
++        b.play(1.0 / 60.0, each);
++    }
++    b.play(8.0, each);
++    const double cam = b.field("vt.lab.phIn.phase");
++    std::printf("%s, an intake of %.0f to %.0f degrees: %.0f rpm at the least, its cam %.1f degrees forward\n", build.c_str(), from, to,
++                least, cam);
++    CHECK(b.tel("engine.state") == 2.0);
++    CHECK(b.field("ecu.rpmAvg") > 0.8 * b.field("ecu.idleRpm"));
++    CHECK(least > 60.0);
++    CHECK(cam < forward + 0.5);
++}
++}
++
++TEST_CASE("an intake that closes too late at rest comes forward as far as it needs: the hot vee starts and idles", "[core][engine][ecu]")
++{
++    lateIntake("archetypes/twin-turbo-hot-vee-v8-40", 360.0, 360.0, 15.0);
++}
++
++TEST_CASE("late intakes started on and dragged to at the idle: the engines idle on", "[core][engine][ecu][nightly]")
++{
++    lateIntake("archetypes/v12-65", 355.0, 355.0, 8.5);
++    lateIntake("archetypes/v12-65", 300.0, 360.0, 11.0);
++    lateIntake("archetypes/twin-turbo-hot-vee-v8-40", 330.0, 360.0, 15.0);
++    lateIntake("archetypes/v6-35-na", 330.0, 360.0, 15.0);
++}
++
 +TEST_CASE("a pull from near the idle has the full load's intake cam", "[core][engine][ecu]")
 +{
 +    Bench b(kV12);
@@ -136,14 +278,37 @@ index 0000000..3d787a4
 +    b.play(2.0);
 +    CHECK(b.field("vt.lab.phIn.phase") > 45.0);
 +}
-diff --git a/tests/sim/ecu/EcuTest.cpp b/tests/sim/ecu/EcuTest.cpp
-index 6f6c976..0fae84c 100644
---- a/tests/sim/ecu/EcuTest.cpp
-+++ b/tests/sim/ecu/EcuTest.cpp
-@@ -231,6 +231,31 @@ TEST_CASE("H4: the idle holds within 30 rpm warm and comes down from its cold fa
-     }
- }
- 
+diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
+new file mode 100644
+index 00000000..da66472a
+--- /dev/null
++++ b/tests/sim/ecu/CamRestEcuTest.cpp
+@@ -0,0 +1,63 @@
++// tests/sim/ecu/CamRestEcuTest.cpp: the cams' maps near the idle with the pedal up, on the one-line engine (oneline.fm)
++// through the model-1 ECU (sim/ecu/ecu1.fm; docs/handoffs/s1-cam-rest.md). On the whole engine: tests/sim/core/CamRestTest.cpp
++#include "sim/ecu/FmHarness.h"
++
++#include <catch2/catch_approx.hpp>
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++
++using tee::test::h::Fm;
++
++namespace
++{
++Fm engine()
++{
++    Fm fm = Fm::load("ecu/oneline.fm", "OneLine");
++    fm.call<void>("OneLine::setup");
++    fm.set("ecu.maps.tune.burnK", 1.0);
++    fm.set("ecu.maps.tune.maxLoad", 1.0);
++    fm.set("ecu.maps.tune.gears", 6);
++    fm.set("ecu.maps.tune.compression", 10.0);
++    return fm;
++}
++}
++
 +// An engine falling with its throttle shut fills its manifold, and its cam's map took it for fully loaded. The band, 1.6 to
 +// 1.2 times the idle asked for, crossed slowly down and up: the cam goes to its rest and back with no step of its own
 +TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there and back without a step", "[h][ecu][cam]")
@@ -167,13 +332,23 @@ index 6f6c976..0fae84c 100644
 +    CHECK(up < 0.05);
 +    CHECK(sweep(idle, idle, 1.0, 0.0) == Catch::Approx(0.0).margin(1e-4));
 +    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));                 // the pedal down: the map's at once
++    // An intake parked too late to keep a charge comes forward as far as closes it at 115 degrees, and no further (V's throws):
++    // a degree for a degree from there, no step at any closing; the map's own at the most; with the pedal down the map's
++    double was = 0.0;
++    for (double shuts = 89.0; shuts <= 180.0; shuts += 1.0)                     // (shipped with a map: 71 to 89)
++    {
++        fm.set("in.intakeShuts", shuts);
++        const double cam = sweep(idle, idle, 0.05, 0.0);
++        INFO("parked closing " << shuts);
++        CHECK(cam == Catch::Approx(std::clamp(shuts - 115.0, 0.0, 50.0)).margin(1e-3));
++        CHECK(cam - was < 1.001);
++        was = cam;
++    }
++    fm.set("in.intakeShuts", 130.0);
++    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));
 +}
-+
- TEST_CASE("H4: the key cranks, runs, stalls and runs down", "[h][ecu][state]")
- {
-     Fm fm = engine();
 diff --git a/tests/sim/ecu/oneline.fm b/tests/sim/ecu/oneline.fm
-index 750bb33..abb7e32 100644
+index 750bb333..abb7e32e 100644
 --- a/tests/sim/ecu/oneline.fm
 +++ b/tests/sim/ecu/oneline.fm
 @@ -160,6 +160,43 @@ module OneLine
