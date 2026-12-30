@@ -1232,7 +1232,7 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 | the hot vee, the ninth second at 3000 full, N m | 699.0 to 717.4 | 695.8 to 717.9 |
 | the kei, its charge at 5000 after the idle, K | 300.2 to 301.1 | 300.0 to 301.1 |
 
-- **So none of the three is the patch's.** The diesel's is two states and not a spread: near 240 N m at 183 kPa, or near 260 at 197 to 202, by the last bit of a temperature: five near the lower to three on the tip, four to four with the patch. My guess of section 60 holds.
+- **So none of the three is the patch's.** The diesel's is two states and not a spread: near 240 N m at 183 kPa, or near 260 at 197 to 202, by the last bit of a temperature: six near the lower (one of them 246) to two on the tip, four to four with the patch. My guess of section 60 holds.
   **For whoever owns a held point: this diesel at 1800 rpm full throttle has two answers 9 % apart, on the tip as well.** One run there says nothing.
 - **Everything else of section 60 stands:** the bottle loses what flows, by any shot; it stops when empty; the core cools all the way.
 
