@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 09:44 UTC (the lead, by `date -u`). THE GUARD's WINDOW IS PUSHED AND READ BACK; `main` NOT YET MOVED (its
+runs are being read). A STANDING WORD OF THE OWNER's, 09:41, in their words: "You also have my permission to merge any
+FunkGui or FMinus PRs, even if you did not create them."**
+
+- **THE GUARD's WINDOW:** the owner answered the integrator in its own session; two commits at 09:39:41 and :42:
+  f1e0b62 (`guard: each bound past what any legal build reaches; a tally is no cylinder's gas`) and 3f827d9 (`content:
+  the calibration baked on the guard's mend ...: keys only, no value moved`; `[soak]` on it alone). Read back by the
+  lead: patch-ids equal to the filed files (07529bf5598e = `s1-guard-bounds` 04e6dd49; a5d77a8ea66a =
+  `p-guard-bounds-bake` ea99a57e); the trees `sim` 45adf5c and `content` b257829, the rehearsal's; nothing else but
+  documents since R. Its run is 52723178015 (K reads the four jobs and the long run: fuzz #222 and #224 above all);
+  the lead builds 3f827d9 and runs the tier and the 27 nightly `ui.` entries. `main` moves when both reads are in.
+  THEN the application's round is called (42, and `k-schedule-nights` c3c3ec35 as a 43rd if it goes plain).
+- **THE OWNER's PERMISSION TO MERGE, AND WHAT WAS DONE WITH IT:** rule 1 stands for EDITING FunkGui (only through its
+  own pull request); MERGING a FunkGui or FMinus pull request is now the lead's to do without asking. Open at 09:41:
+  FunkGui #40 (Markdown: a parser and a component; additive public headers; its checks green on Linux, macOS and
+  Windows): MERGED at 09:43 as ea39879b; no tag, no version or CHANGELOG change (the pull request leaves them for the
+  release, v0.30.0). FMinus #33, #34, #35 (stacked: loops and ints; deep programs on FMinus's own stack; the loop
+  budget against the thread's stack) and #31 (Windows' three; diverged from main; its own page says `src/ir/Text.cpp`
+  was never compiled since its change): NOT merged yet: FMinus has no CI on a pull request, so a verifier session
+  (`session_01LFAGgPX2DtksqvNnsgpTRm`, measure only) builds and tests main, main with the stack, and that with #31, on
+  Linux; merged on its report. Nothing of TheEngineEngine changes by either: both are pinned.
+
 **30 Dec, 09:40 UTC (the lead, by `date -u`). THE OWNER HAS CHOSEN WHAT THE THREE-PASS IS: "Keep the familiar sound
 and correct the label" (09:39, in their words, between the two roads as put to them at 09:32). Nothing has landed;
 `main` at 028a81d9.**
