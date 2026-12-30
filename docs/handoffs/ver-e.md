@@ -1139,3 +1139,86 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **Nothing else moves:** the three nightly listens and the night's form print the same as under section 39 but for wall times and the new line: 22 of 22, 20 of 20, 94 of 94 (30, 30, 34), 5 of 5.
 - **IE-C's question, a list that goes back to a file (A, B, A):** READ: a hand played `once` would play twice and be red. JUDGEMENT: right so: it is louder than a drag nobody asked for, and no case has such a list.
 - **Run** (`9ff9e7c1`): no warning, lint ok (746); the default tier's `ui.` entries 497 of 497, and the same 497 under `asan` with the night's form, no report. The rest of the tier not run again: section 39 has it at the patch below, and no other program includes the file. Not run: macOS, Windows, a CI runner.
+
+## 42. The turbo engines, a second hand on N4's table (written 21:09 UTC, 30 Dec; no patch, no verdict)
+
+The lead's ask. **My own probe, not N4's; I had read N4's section 23 first.** MEASURED, Linux, Full quality, one run a figure unless a spread is given.
+
+**The engine:** `reset(48000)`, the build applied, no seed, the warm start written once, the engine dyno. "Free": the heat left alone from there. "Held": coolant 368 K, oil 378, walls 455 written before every block. The exhaust's, intake's and intercooler's slow heat raised to its rest (`heatSettle`, three times from 10 s after the pedal); then held 160 s at least (260 for the free rows of `main` and of the bare 23), until two 20 s windows agree within 0.5 %. "fl.": the air runs back through the compressor 27 to 41 % of the time; where nothing is said, under 1 %.
+
+**The trees:** `main` b8aa4a4 (`sim` 45adf5c7). The 23: P's list (`probes/p-window-push-order.txt`, with `g-rebuild-seeds`) by plain `git am`, every sum checked: `sim` 42261eba, `content` f5b5c6ac, `host` 68a26e1a. The 23 with the bake: `p-window-bake.HELD` eb0cdd04 over it, plain: `content` 76837b54. That the probe reads the tree's own `sim/`: a copy with one broken line does not compile.
+
+### The hot vee's five sizes, settled, N m: free / held
+
+| tree, size | 2000 | 2500 | 3000 | 6000 |
+|---|---|---|---|---|
+| `main` 1.0 | 516 / 525 fl. | 652 / 687 fl. | 695 (back 7 to 9 %) / 734 (4 %) | 638 / 664 |
+| `main` 0.95 | 584 / 598 fl. | 655 / 690 fl. | 698 / 730 | 630 / 656 |
+| `main` 0.9 | 583 / 597 fl. | 658 / 689 fl. | 686 / 719 | 620 / 646 |
+| `main` 0.85 | 621 / 642 fl. | 661 (back 25 %) / 723 (none) | 683 / 714 | 610 / 635 |
+| `main` 0.8 | 642 / 656 fl. | 687 / 714 | 674 / 705 | 598 / 622 |
+| the 23, 1.0 | 530 / 525 fl. | 688 / 687 fl. | 739 / 738 | 664 / 664 |
+| the 23, 0.95 | 603 / 598 fl. | 691 / 690 fl. | 732 / 731 | 655 / 656 |
+| the 23, 0.9 | 599 / 595 fl. | 691 / 689 fl. | 724 / 723 | 645 / 646 |
+| the 23, 0.85 | 647 / 641 fl. | 725 / 724 | 715 / 714 | 634 / 635 |
+| the 23, 0.8 | 658 / 656 fl. | 716 / 714 | 706 / 704 | 622 / 622 |
+| **with the bake, 1.0** | **531 / 525 fl.** | **679 / 678 fl.** | **726 / 725** | **658 / 659** |
+| **with the bake, 0.95** | **603 / 599 fl.** | **679 / 677 fl.** | **719 / 719** | **649 / 650** |
+| **with the bake, 0.9** | **599 / 596 fl.** | **677 / 675 fl.** | **712 / 712** | **639 / 640** |
+| **with the bake, 0.85** | **635 / 633 fl.** | **711 / 711** | **704 / 704** | **629 / 630** |
+| **with the bake, 0.8** | **631 / 628 fl.** | **702 / 701** | **696 / 695** | **617 / 618** |
+
+- **Beside N4's:** on `main`, free, no row more than 0.9 % apart; on the 23 with the bake, my free rows, 1.0 % at the most (0.95 at 2000: 603 for 597), the rest within 0.8.
+- **Chance:** four moments on each of eleven rows, free: 0.8 % at the most (the boxer with the bake, 343 to 345; the hot vee at 2000, 529 to 531).
+- **The coolant:** on `main` it stands at the program's ceiling, 420 K, on every hot vee row at 3000 and 6000 (at 6000 by 8 s). On the 23: 365 to 370 K everywhere. **`heat-coolant` does what it says.**
+- **The flutter at 3000 goes with the 23, not with the bake.** The six at 1800: 562 free, 560 held, none back, bare and baked alike (VER-S: `s1-cam-events` alone does it).
+- **The bake takes 1 to 2 % from 2500 up, and 4 % from 0.8 at 2000.**
+- **Every size but 1.0 plays 1.0's baked tables** (READ: the simulator does not look at their key). The chosen size is to be baked and read once more.
+
+### The dyno's screen and the engine as driven, N m
+
+| the 23 with the bake | free | held | `runDyno` | the predictor |
+|---|---|---|---|---|
+| boxer 3000 | 343 | 340 | **335** | **293** |
+| five 3000 | 434 | 434 | 434 | **364** |
+| six 2600 | 565 | 564 | 564 | 561 |
+| hot vee 2000 | 531 | 525 | **519** | **483** |
+| hot vee 2500 | 679 | 678 | 677 | 674 |
+| hot vee 3000 | 726 | 725 | 725 | 726 |
+| hot vee 6000 | 658 | 659 | 657 | 658 |
+
+- **"The screen is the engine as driven, within 0.4 %" holds away from the boost's threshold, not on it.** There `runDyno` reads 2 to 3 % low. My held probe does not, so it is not the held heat. JUDGEMENT: it stops while the boost still climbs (it held those two 16 to 20 s).
+- **The predictor is 9 to 16 % low there,** marked "not settled". On its own grid (the 23 bare) the five at 2900 reads 276 for 437; at 2520 252 for 236. Known (`n2-the-gate.md`), and the same on `main`. I asked it here at three speeds of my own.
+- **On `main` the screen was 5 to 12 % over the free engine:** boxer 336 for 301, five 433 for 413, six 558 for 528.
+
+### What a person feels: the pull (the 23 with the bake, free)
+
+Floored from a settled cruise at 1500 rpm, in the car, its automatic set to Manual so that it does not kick down. N m passing each speed; seconds from 1500 to 4000 rpm.
+
+| gear, size | 2000 | 2500 | 3000 | 3500 | s |
+|---|---|---|---|---|---|
+| 6th, 1.0 | 403 | 511 | 695 | 703 | 14.6 |
+| 6th, 0.85 | 429 | 606 | 683 | 685 | 13.9 |
+| 6th, 0.8 | 444 | 632 | 671 | 677 | 13.9 |
+| 8th, 1.0 | 429 | 617 | 713 | 707 | 47.2 |
+| 8th, 0.85 | 482 | 659 | 690 | 686 | 45.3 |
+| 8th, 0.8 | 524 | 680 | 682 | 681 | 44.9 |
+
+The pedal's fall at a held speed, from an 80 N m cruise (the header's wall 570 K at 2000, 607 at 2500). In brackets: the slow heat kept at its rest, once a second.
+
+| speed, size | N m at 2, 5, 10, 30, 60 s | settled | s to 90 % of the settled boost | s to 90 % of the settled torque |
+|---|---|---|---|---|
+| 2000, 1.0 | 404, 450, 468, 483, 496 | 530 | **115** (7.9) | **18** (4.5) |
+| 2000, 0.85 | 434, 556, 607, 608, 622 | 635 | 56 (4.9) | 5.4 (3.7) |
+| 2000, 0.8 | 451, 618, 623, 626, 629 | 630 | 7.2 (3.6) | 3.9 (3.0) |
+| 2500, 1.0 | 483, 673, 672, 674, 679 | 679 | 3.8 (3.1) | 3.4 (2.8) |
+| 2500, 0.85 | 582, 691, 709, 709, 710 | 712 | 2.1 (2.0) | 2.3 (2.2) |
+| 2500, 0.8 | 634, 700, 699, 698, 700 | 702 | 1.8 (1.7) | 2.0 (1.9) |
+
+- **Near the threshold the settled row is what the engine makes after minutes, and a pull never sees it.** The boxer in sixth passes 3262 rpm at 284 N m on the bare 23; held at 3280 it makes 399.
+- **At 2000 the wait is mostly slow heat** (exhaust, intake and intercooler, not told apart), above it hardly.
+- JUDGEMENT: a real engine of this kind has its full torque at 2000 in some 1.5 to 3 s, and does not wait for its manifolds to warm. At 2500 ours is near that at every size; at 2000 only 0.8 comes near.
+- **On the road the header's wall is 350 K (77 C) at the 62 km/h cruise, 392 at 97.** READ: `heat2.fm` cools the headers by the road's wind as it does the tailpipe. JUDGEMENT: far too cold, above all inside a vee. For the exhaust's owner; what mending it gives is not measured.
+- **The coolant on the road:** on `main` the boxer floored in sixth from 97 km/h stands at 420 K by 26 s; on the bare 23 at 370 at the most over 60 s, its torque from 24 s on the held drive's.
+
+Not run: macOS, Windows, Economy, other seeds, the smaller sizes on tables of their own.
