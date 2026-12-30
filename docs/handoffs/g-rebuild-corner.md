@@ -9,6 +9,22 @@
 - Still owed with form 3: C's host half for `ctl.hostLoad` (the four conditions' cases), S1's word on the `engine.fm`
   lines, N2's read of the peeks, the carry form, the hot vee's one spike in the crossover.
 - HEAT's walls' hunks: to read when they come, with the port's-books case run on them.
+- **CARD (the lead, 15:16Z; written 15:17Z): a switch into an X is a tenth quieter for half a second.**
+  - Measured, 12 seeds by HEAT's recipe, on both trees (with and without HEAT's walls). Half a second on, rms typed
+    over built: the hot vee held, 1 -> 2 0.924 and 0.898, 0 -> 2 0.904 and 0.909; the four-cam V8 at idle 0.907 to
+    0.909. The senses out of an X read 1.00. Settled, all read 1.00.
+  - It is held one-sided in the 21st (floors 0.82 and 0.891), to be tightened when its cure lands.
+  - Two cures, not yet told apart:
+    - **(A)** form 3 (`g-rebuild-ahead`): the new system runs ahead before it is heard.
+    - **(B)** smaller and nearer: an added part starts at its neighbours' state (the gas and walls where it joins),
+      not at the last rest's temperature. A part a rebuild adds starts at the last rest's (HEAT's reading of the
+      code), and an X typed in is one. Then the tenth is the cold gas in the new part, and the cure is one line of
+      initial condition.
+  - **The measure that tells them apart:** the into-X rows with the added part started at the joined pipes'
+    temperature. If they read 1.00, it is (B); if they stay at 0.91, it is not.
+  - The case's comment names the card once the right cure is known.
+  - Who owns (B)'s line: me in the rebuild (`slots.fm`, the build), or HEAT in the states (`heat2.fm`). To say between
+    us. Not before the window.
 - **CARD (the lead, 12:48Z; written 12:50Z): the wall's shelves come in at a line, a step in the sound as a pipe warms.**
   This was found while reading HEAT's walls, and it predates them.
   - `Duct::wall()` (`sim/exhaust/duct.fm`) sets `wallOn = kap * 100 > 0.5`. Here `kap` is the pipe's wall loss at
