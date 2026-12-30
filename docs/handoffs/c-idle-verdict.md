@@ -1,3 +1,58 @@
+# The gate's fourth form (C, 30 Dec): `patches/c-idle-gate-v4.patch`, over the classes v2
+
+**Filed:** `patches/c-idle-gate-v4.patch`, the file sha256 980bac95ed4e5315ade6e3103ec69e7e7fcd9db8acd2619de04f67cb2a74580f.
+FIVE commits over **3bbe2b28** (c-economy-keys-classes-v2): fa4f6af7, 7e396438, 922ccc24, d1453528 (the third form's
+four, unchanged) and **3f1c15bd** (VER2's read of the third form). It lands with FP's fp-cam-refused, in P's window,
+with a values bake: kCamBakeVersion 7 (the second lobe) moves every shipped cam table. Its reader is VER3.
+
+**3f1c15bd, VER2's read (its NO GO was on the cases; the code stands):**
+- **One verdict function, each bound held.** `judgeIdle` (Bake.h) judges on the figures alone, with the bounds named:
+  kIdleOffRpm 100, kIdleWarmSdRpm 25 and kIdleColdSdRpm 60; `IdleCheck::warmMeasured`. `checkIdle` calls it. The
+  verified reuse's idle check now takes its warm half (`idleWarmHolds`). It used to write the two warm bounds a second
+  time, with `<` for the sd where the gate had `>`, so at exactly 25 rpm the two disagreed. Now there is one bound.
+- New default-tier case (milliseconds, no engine): "the idle gate's verdict on its figures: each of its four bounds,
+  either side". Each bound silenced by hand turns it red:
+
+  | Bound silenced | Red at IdleGateTest.cpp |
+  |---|---|
+  | warm mean | :46, :86 |
+  | warm sd | :54, :56 |
+  | warm idle measured | :62, :63 |
+  | cold start running | :69, :86 |
+  | cold sd | :78 |
+
+  Before, of the four bounds only the warm sd was held by a case.
+- **The two nightly cases ask 200 rpm, not 250.** The count by moments and by engines, 16 runs each (the economy
+  four, idling at about 350 rpm warm; the gate's bound is 100 rpm off):
+
+  | Seeds | Map | Asked 250: refused | Off (rpm) | Asked 230 | Asked 200: refused | Off (rpm) |
+  |---|---|---|---|---|---|---|
+  | kind 2: the same engine, moments (`afterFirst`) | own | 13 of 16 | 99.77 to 100.88 | 16 of 16 | 16 of 16, all by the mean | 149.77 to 150.88 |
+  | kind 2 | shipped | 12 of 16 | 99.26 to 100.88 | 16 of 16 | 16 of 16, all by the mean | 149.26 to 150.88 |
+  | kind 3: other engines (`initial`) | own | 10 of 16 | 99.76 to 101.23 | 16 of 16 | 16 of 16, all by the mean | 149.76 to 151.23 |
+  | kind 3 | shipped | 13 of 16 | 99.29 to 100.87 | 16 of 16 | 16 of 16, all by the mean | 149.29 to 150.87 |
+
+  - Asked 250, the verdict is a coin: the warm mean sits on the bound. Asked 200, every one of the 64 runs is refused
+    by the mean, at least 49 rpm past the bound. Each case checks that it is more than 10 rpm past.
+  - The warm sd (21.5 to 31.5) and the cold sd (at most 16.2) do not decide at 200. The cold start ran in all 64.
+- **The Economy case gains a step:** the compression moves at 200. Each service then bakes a spark and a cam and judges
+  the cam at once (`applyIntakeCamGated`, the first verdict). Before, it only judged again a map the chain had made.
+  - Break: the first verdict on `sim_` for `m`. Red at EngineTest.cpp:4578 and :4584 to :4587; this was green before.
+  - Break: the re-judging on `sim_`. Red at the same lines.
+- Also, for VER2's read: `camRefusedIdle` is compared to the bit; `stopBusy()` comes before the read-back's last wait
+  (the pool break with it is red in 115 s); `lowered = false` is set in the gate's kind-(a) cases.
+
+**Its tier, run alone on 3f1c15bd:** passed 1089, failed 2, skipped 0 of 1091. Lint ok; no build warnings. The two
+reds are the gate's by design, as on the third form: `host.sim.bakes` (the shipped V12 stale at EngineTest.cpp:1558)
+and `ui.build` (`.bake.cells` :90; `.checked` :156, :157). Nightly: "both ways" green (5706 assertions, 183 s);
+"Economy" green (9105 assertions, 230 s).
+
+**Sanitizers** on the three changed cases: tsan clean (30, 7393 and 10728 assertions) and asan clean
+(30, 6338 and 10388), in that order: the four bounds; the verdict both ways; the same at Economy as at full.
+
+---
+
+
 # The gate's third form (C, 30 Dec): `patches/c-idle-gate-v3.patch`, over the classes v2
 
 **Filed:** `patches/c-idle-gate-v3.patch`, the file sha256 740417b870605eba98cbd3a55cb93a02c1f3df772973b3a766007f794526ce09.
