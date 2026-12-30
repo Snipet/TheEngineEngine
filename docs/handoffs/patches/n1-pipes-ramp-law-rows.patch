@@ -1,4 +1,4 @@
-From 5aee07c2e58772724b087b26c467473db1620e71 Mon Sep 17 00:00:00 2001
+From 427408a3a81e43b0e21ee4bdd17c43c096d8f770 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 14:00:24 +0000
 Subject: [PATCH] tests: exhaust: the law's rows on the application's engine
@@ -38,26 +38,27 @@ beside the table: the least a quarter, an eighth, a sixteenth of 0.25 s; row 4 a
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- tests/sim/exhaust/RadiateTest.cpp | 207 +++++++++++++++++++++---------
- 1 file changed, 143 insertions(+), 64 deletions(-)
+ tests/sim/exhaust/RadiateTest.cpp | 211 ++++++++++++++++++++----------
+ 1 file changed, 145 insertions(+), 66 deletions(-)
 
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 6a66517a..576aee35 100644
+index 916d7d7f..fede585f 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
-@@ -6,8 +6,11 @@
+@@ -6,9 +6,12 @@
  
  #include <catch2/catch_test_macros.hpp>
  
 +#include <algorithm>
  #include <cmath>
  #include <cstdio>
+ #include <initializer_list>
 +#include <functional>
 +#include <set>
  #include <string>
  #include <vector>
  
-@@ -65,15 +68,15 @@ namespace
+@@ -66,15 +69,15 @@ namespace
      // tail glides
      struct Older
      {
@@ -76,7 +77,7 @@ index 6a66517a..576aee35 100644
      // read from its behaviour:
      // a bore written on a running first.json, and Ramp::s, seconds along the ramp, watched each control step until it lands
      // (it stops one control step short of the length, then lands). A control step is 16 of the engine's samples at its
-@@ -122,8 +125,10 @@ namespace
+@@ -123,8 +126,10 @@ namespace
      // (warmEngine(), as the application starts), each block. older false: first's own exhaust, the newer (the builder).
      // writes below 0: the wheel (VER-F's drive), -writes equal notches of the whole change, 10 a second, from at.
      // start: the bore the engine starts at, as a share of first's own (the engine it becomes: 1 + by, left alone)
@@ -88,7 +89,7 @@ index 6a66517a..576aee35 100644
      {
          const double len = speed > 1 ? rampLength(p) : 0.0;
          EngineBuild b = test::engineBuild(p, "first");
-@@ -136,9 +141,24 @@ namespace
+@@ -137,9 +142,24 @@ namespace
          // alone too, near the build's own 1.98 l at 0.889: 0 is the layout's, and moving off it would rebuild)
          b.values["engine.bore"] = {0.0825 * start};
          b.values["engine.stroke"] = {0.0928};
@@ -116,7 +117,7 @@ index 6a66517a..576aee35 100644
          const int fm = p.specIndex("exhaust.model"), bm = p.specIndex("boost.model"), fb = p.specIndex("engine.bore");
          REQUIRE(fm >= 0);
          REQUIRE(bm >= 0);
-@@ -161,13 +181,20 @@ namespace
+@@ -162,13 +182,20 @@ namespace
          double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
          long n = 0;
          double energy = 0.0;
@@ -140,7 +141,7 @@ index 6a66517a..576aee35 100644
              {
                  std::string we;
                  for (const tee::HeldValue& h : tee::warmEngine())
-@@ -300,7 +327,7 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
+@@ -301,7 +328,7 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
  // pipes' ramp in, the case above reads 1.92 against its 6 with that half taken out; only with the ramp cut too 21.10).
  // Here the older tail's own ramp runs 8 times faster than the pipes' (the pipes held to the 2 s it was measured at, the
  // tail over 0.25 s, each as a share of the engine's own ramp length read in a pre-run, so the drive is the same whatever
@@ -149,7 +150,7 @@ index 6a66517a..576aee35 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -325,73 +352,114 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -326,73 +353,114 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
      CHECK(fast.corner < 6.0 * alone.corner);
  }
  
@@ -224,17 +225,17 @@ index 6a66517a..576aee35 100644
 +    const SoundRow kTrainRow = {false, 0.70, -8, 0.999, 1.048};
  
 -    double rowBound(const SoundRow& row)
-+    // One row: twenty renders, the application's engine and four moments (the same in the tip's column and the
-+    // law's): the third worst within 1.5 times the tip's own third worst, and the worst within twice the tip's own
-+    // worst (the second line); returns the third worst
-+    double lawThird(EnginePlayer& p, const SoundRow& row)
-     {
+-    {
 -        return row.judged ? 1.5 * row.tip : 1.93;
 -    }
 -
 -    // The worst over `moments` of the twenty moments (every 20 / moments-th) of one row
 -    double lawWorst(EnginePlayer& p, const SoundRow& row, int moments)
--    {
++    // One row: twenty renders, the application's engine and four moments (the same in the tip's column and the
++    // law's): the third worst within 1.5 times the tip's own third worst, and the worst within twice the tip's own
++    // worst (the second line); returns the third worst
++    double lawThird(EnginePlayer& p, const SoundRow& row)
+     {
 -        const double bound = rowBound(row);
 -        double most = 0.0;
 -        for (int i = 0; i < 20; i += 20 / moments)
@@ -312,7 +313,7 @@ index 6a66517a..576aee35 100644
  RADIATE_SOUND_ROW(1)
  RADIATE_SOUND_ROW(2)
  RADIATE_SOUND_ROW(3)
-@@ -407,6 +475,13 @@ RADIATE_SOUND_ROW(12)
+@@ -408,6 +476,13 @@ RADIATE_SOUND_ROW(12)
  RADIATE_SOUND_ROW(13)
  #undef RADIATE_SOUND_ROW
  
@@ -326,43 +327,62 @@ index 6a66517a..576aee35 100644
  // The law itself, held by the geometry (the lead's ruling of 18:38): after a typed bore the pipes and the tail arrive at
  // the law's length, clamp(|change| / x / rate, least, 2 s) read off the ramp where its last target moved, not later
  // than it and one control step and not sooner than it less one. Three sizes a model, one where each term governs: the
-@@ -425,8 +500,11 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
-         double by;
-         int term;   // 0 the least governs, 1 the rate, 2 the cap
-     };
--    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.60, 1}, Row{false, 4.0, 2}, Row{true, 0.06, 0},
--                          Row{true, 0.15, 1}, Row{true, 0.30, 2}})
-+    // (and the way back, the bore typed back down: 30 % on the newer (the pipes shrink 27 %), 15 % on the older (14 %),
-+    // the rate governing on both: VER-F's break, the pipes shrinking at the least whatever the change, passed every case
-+    // before, 30 Dec; it reads 0.25 s and 1.00 s on these rows)
-+    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.60, 1}, Row{false, 4.0, 2}, Row{false, -0.30, 1}, Row{true, 0.06, 0},
-+                          Row{true, 0.15, 1}, Row{true, 0.30, 2}, Row{true, -0.15, 1}})
+@@ -429,6 +504,9 @@ namespace
      {
-         const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.65, longest = 2.0;
-         EngineBuild b = test::engineBuild(*p, "first");
-@@ -435,8 +513,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
-             b.values["exhaust.model"] = {0.0};
-             b.values["boost.model"] = {0.0};
-         }
-+        // (the way back starts from the larger engine and is typed back to 82.5 mm: the pipes never go under the layout's own)
-         // (and the largest: from a 50 mm bore to 250 mm, the swept volume's ceiling near, its pipes +170 %)
--        b.values["engine.bore"] = {row.by > 2.0 ? 0.050 : 0.0825};
-+        b.values["engine.bore"] = {row.by < 0.0 ? 0.0825 / (1.0 + row.by) : (row.by > 2.0 ? 0.050 : 0.0825)};
-         b.values["engine.stroke"] = {0.0928};
-         p->reset();
-         applyBuild(*p, b);
-@@ -493,9 +572,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
-             const double law = std::fmin(std::fmax(ask, least), longest);
-             const int term = ask < least ? 0 : (ask > longest ? 2 : 1);
-             const double took = arrived[j] - moved[j] + d;   // (its first step included)
--            INFO((row.older ? "older" : "newer") << " +" << 100.0 * row.by << " %, the " << (j == 0 ? "pipes" : "tail")
-+            INFO((row.older ? "older" : "newer") << " " << 100.0 * row.by << " %, the " << (j == 0 ? "pipes" : "tail")
-                  << ": " << 100.0 * change << " % asks " << ask << " s, the law " << law << " s; on it in " << took << " s");
--            std::printf("first.json warm on the %s exhaust, the bore +%.0f %%, the %s: they move %.1f %%, the law's %.4f s (%s); on "
-+            std::printf("first.json warm on the %s exhaust, the bore %+.0f %%, the %s: they move %.1f %%, the law's %.4f s (%s); on "
-                         "it in %.4f s\n", row.older ? "older" : "newer", 100.0 * row.by, j == 0 ? "pipes" : "tail", 100.0 * change, law,
-                         term == 0 ? "the least" : (term == 1 ? "the rate" : "the cap"), took);
-             // (either side, one control step and the most the ramp's own clock can drift: Ramp::step sums s += d16 in
+         EnginePlayer* p = test::enginePlayer(48000.0).release();
+         const double d = 8.0 / 48000.0;   // (one control step: 16 of the engine's samples at its 96 kHz)
++        // (and the way back, the bore typed back down: 30 % on the newer (the pipes shrink 27 %), 15 % on the older (14 %),
++        // the rate governing on both: VER-F's break, the pipes shrinking at the least whatever the change, passed every case
++        // before, 30 Dec; it reads 0.25 s and 1.00 s on these rows)
+         for (const ArrivalRow row : rows)
+         {
+             const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.65, longest = 2.0;
+@@ -438,8 +516,9 @@ namespace
+                 b.values["exhaust.model"] = {0.0};
+                 b.values["boost.model"] = {0.0};
+             }
++            // (the way back starts from the larger engine and is typed back to 82.5 mm: the pipes never go under the layout's own)
+             // (and the largest: from a 50 mm bore to 250 mm, the swept volume's ceiling near, its pipes +170 %)
+-            b.values["engine.bore"] = {row.by > 2.0 ? 0.050 : 0.0825};
++            b.values["engine.bore"] = {row.by < 0.0 ? 0.0825 / (1.0 + row.by) : (row.by > 2.0 ? 0.050 : 0.0825)};
+             b.values["engine.stroke"] = {0.0928};
+             p->reset();
+             applyBuild(*p, b);
+@@ -496,9 +575,9 @@ namespace
+                 const double law = std::fmin(std::fmax(ask, least), longest);
+                 const int term = ask < least ? 0 : (ask > longest ? 2 : 1);
+                 const double took = arrived[j] - moved[j] + d;   // (its first step included)
+-                INFO((row.older ? "older" : "newer") << " +" << 100.0 * row.by << " %, the " << (j == 0 ? "pipes" : "tail")
++                INFO((row.older ? "older" : "newer") << " " << 100.0 * row.by << " %, the " << (j == 0 ? "pipes" : "tail")
+                      << ": " << 100.0 * change << " % asks " << ask << " s, the law " << law << " s; on it in " << took << " s");
+-                std::printf("first.json warm on the %s exhaust, the bore +%.0f %%, the %s: they move %.1f %%, the law's %.4f s (%s); on "
++                std::printf("first.json warm on the %s exhaust, the bore %+.0f %%, the %s: they move %.1f %%, the law's %.4f s (%s); on "
+                             "it in %.4f s\n", row.older ? "older" : "newer", 100.0 * row.by, j == 0 ? "pipes" : "tail", 100.0 * change, law,
+                             term == 0 ? "the least" : (term == 1 ? "the rate" : "the cap"), took);
+                 // (either side, one control step and the most the ramp's own clock can drift: Ramp::step sums s += d16 in
+@@ -515,18 +594,18 @@ namespace
+ }
+ 
+ // By day what holds the newer exhaust's two constants and no more (the lead's ruling of 30 Dec 23:28: the day's 30 s on
+-// the slowest runner class): its least and its rate, played to 5.5 s (the longest of them 0.80 s from the write at 4
+-// s); red at the rate 0.86 and 0.43 and at a least of 0.18 s. By night the cap and the older exhaust
++// the slowest runner class): its least and its rate, and the way back, played to 5.5 s (the longest of them 0.80 s from
++// the write at 4 s); red at the rate 0.86 and 0.43 and at a least of 0.18 s. By night the cap and the older exhaust
+ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's, the rate's or the cap's",
+           "[exhaust][engine][radiate][part-2]")
+ {
+-    arrivals({{false, 0.06, 0}, {false, 0.60, 1}}, 5.5);
++    arrivals({{false, 0.06, 0}, {false, 0.60, 1}, {false, -0.30, 1}}, 5.5);
+ }
+ 
+ TEST_CASE("nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older exhaust's",
+           "[exhaust][engine][radiate][nightly]")
+ {
+-    arrivals({{false, 4.0, 2}, {true, 0.06, 0}, {true, 0.15, 1}, {true, 0.30, 2}}, 9.0);
++    arrivals({{false, 4.0, 2}, {true, 0.06, 0}, {true, 0.15, 1}, {true, 0.30, 2}, {true, -0.15, 1}}, 9.0);
+ }
+ 
+ // A ramp re-aimed mid-way, the same way on, carries its rate (VER-F's reading of Ramp::step, the lead's ruling of 24 Dec
 -- 
 2.43.0
 
