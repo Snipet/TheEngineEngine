@@ -43,6 +43,22 @@ Written by X; times are `date -u` reads.
   - To come, before the filing (a print and a comment; no verdict changes): each flip row's line prints that its
     windows after the change are read across the redraw, so a NEAR there is read as engine to engine. This and its
     tier come after the night.
+- **The night on K ended 22:17:15: 139 of 139 green** (2 h 59 min at 4 lanes). Against the prediction of 18:54:46:
+  - (a) none red: held.
+  - (b) X-096 held: held, 10 of 15.
+  - (c) at most 15 NEAR: **MISSED, 27.**
+    - 20 of them are turbo-six-mild's pull with boost.model, at shift 3-2 and the lift. No interval clears 1 + width.
+    - The highest is engine.wallHeat+boost.model+sound.model / mild / shift 3-2: median 1.128, interval 1.015 to
+      1.224.
+  - (d) predicted nothing (said). On kind 2 no lift row is bimodal; two bimodal warnings are on intake+boost / mild /
+    the rest.
+  - (e) the dual's tour dc passes: held, 0.0048.
+  - (f) the warm idle green: held.
+  - (g) 3 to 4 h: **missed by a minute.**
+  - The second line printed 92 lines.
+- **The redraw print and comment folded in:** e761066d over K's base. Combo fast cases 30, green; lint clean. It is a
+  print only, so the night's verdicts stand for it. Its tier began 22:20:58.
+- **Filing waits** on the lead's word, given the misses on (c) and (g).
 - **OWED (the lead, 19:06):** when HEAT's form A lands (the biases a function of the build alone, after the tables'
   window), the flip rows' copies become the same engine again by themselves. Their intervals narrow, and a row green by
   a wide interval may turn. The flip entries must be run again then, and their bounds looked at.

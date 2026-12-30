@@ -1,17 +1,19 @@
-From 8346e6e079630a56e2855ebdad772838d414f21f Mon Sep 17 00:00:00 2001
+From f66512c31ab2f0093e6623b467c96ad97711ad09 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 22:20:47 +0000
 Subject: [PATCH] engine: the pipes' ramps bounded in rate, not time; an intake
  size set back to 0 is the derived one again
 
-The sizes in place's ramps of the pipes' and the tail's diameters take each new target's length from the change's size
-at the model's rate: clamp(|change| / rate, least, 2 s), the newer exhaust (the builder) at least 0.25 s and 0.30 a
-second, the older at least 1 s and 0.107 a second, the cap today's 2 s (the lead's rulings of 24 Dec 17:13, 18:00 and
-18:12; the older's rate from the warm table, VER-F's grid on its safe side). The newer's was 0.43 until 30 Dec: there a
-+30 % drag ticked over VER-G's 3 dB line at one block in twenty; 0.30 is the fastest of 0.36, 0.33 and 0.30 whose rows
-clear 1.5 times the tip's own with room over both their moments' and their seeds' spread, the high band under 2.5 dB at
-every block (the lead's rules of 30 Dec 11:48 and 13:08). A +30 % bore in 0.87 s, +12 % in 0.35 s, where 2 s took 2 s. What ticks is how fast the geometry moves: a
-constant 0.25 s read 4.50 times the engine's own corner on the newer with the bore +30 % typed (VER-F); the law 1.41.
+The sizes in place's ramps of the pipes' and the tail's diameters take each new target's length from the change still
+to go at the model's rate: clamp(|change| / rate, least, 2 s), the newer exhaust (the builder) at least 0.25 s and 0.65
+a second, the older at least 1 s and 0.107 a second, the cap today's 2 s (the lead's rulings of 24 Dec 17:13, 18:00 and
+18:12 and of 30 Dec 20:55; the older's rate from the warm table, VER-F's grid on its safe side). The newer's chosen by
+VER-G's high band (ver-g.md section 42): the fastest rate with nothing over its 2.5 dB line that today's 2 s is free
+of, typed, dragged and by the wheel at 5, 10 and 20 notches a second, +30 % to +120 %; 1.0 has one block over, 2.0 38
+of 40, and a least of 0.18 s fails the wheel at 20 a second. On the roadster, the turbo four, the big-bore V8 and
+first.json at a cruise none over the line (n1-pipes-ramp.md section 14.14). A +30 % bore in 0.40 s, +12 % in the
+least's 0.25 s, where 2 s took 2 s. What ticks is how fast the geometry moves: a constant 0.25 s read 4.50 times the
+engine's own corner on the newer with the bore +30 % typed (VER-F).
 Ramp keeps its running cubic's own length (VER-F's reading): a new target's place and rate are read on the cubic it
 leaves.
 At rest it holds len 0, as reset() gives, so a finished ramp is a fresh one's (the geometry-in-place case); len is
@@ -21,7 +23,8 @@ mend (95.5 times), green on it.
 Over the sim window's thirteen and v2: the rows' tip column measured there (heat-coolant's warm state,
 H2's idle), where it moved up to 0.14 from the tip's of 24 Dec; the law under 1.5 times it on every judged row.
 
-The law held by its geometry (default tier): after a typed bore of three sizes a model, one where each term governs,
+The law held by its geometry (default tier): after a typed bore of three sizes a model, one where each term governs
+(the newer's cap by the largest a person can type on first.json, its bore 50 to 250 mm, the pipes +170 %),
 the pipes and the tail arrive at clamp(|change| / x / rate, least, 2 s) read off the ramp, within one control step and
 the ramp's own float clock's drift either side; red at the rate doubled, the rate halved and the least halved. The
 sound's reason for the numbers (nightly, a case a row, twenty moments): warm, over the louder of the engine left alone
@@ -36,19 +39,19 @@ fresh start has them; the idle valve follows a stated throttle area and the plen
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          |  74 +++--
+ sim/engine.fm                          |  73 +++--
  sim/intake/intake.fm                   |  13 +-
  tests/sim/core/GeometryInPlaceTest.cpp |   9 +-
  tests/sim/core/IntakeZeroTest.cpp      |  65 +++++
- tests/sim/exhaust/RadiateTest.cpp      | 382 +++++++++++++++++++++++--
+ tests/sim/exhaust/RadiateTest.cpp      | 383 +++++++++++++++++++++++--
  5 files changed, 490 insertions(+), 53 deletions(-)
  create mode 100644 tests/sim/core/IntakeZeroTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 2e153125..cee6e38a 100644
+index bd566dfe..0ee03745 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -46,13 +46,32 @@
+@@ -46,13 +46,31 @@
  #include "vehicle/truckair.fm"
  #include "core/twostroke/twostroke.fm"
  
@@ -60,35 +63,34 @@ index 2e153125..cee6e38a 100644
 -// boost within 0.993 to 1.002 of the engine left alone's (VER-G's bound, 5 %; the glide alone 0.908 to 1.058)
 -const float kPipesSettle = 2.0f;
 +// The sizes in place's ramps (Engine::pipesGlide): the pipes' and the tail's diameters, each new target's ramp as long
-+// as the change's size asks at the model's rate, never shorter than the model's least nor longer than 2 s (the lead's
-+// rulings of 24 Dec 11:03, 17:13 and 18:00, the owner's "follow the hand faster"; 2 s for every change since 23 Dec
-+// 05:15). What ticks is how fast the geometry moves, not how long it takes: a constant 0.25 s read 4.50 times the
-+// engine's own corner on the newer exhaust with the bore +30 % typed (VER-F), where the law read 1.34. The newer
-+// exhaust (the builder: Exhaust::wanted() 1) at least 0.25 s and 0.30 a second; the older at least 1 s and 0.107 a
-+// second (the warm table's +12 % column: bore +12 % moves the pipes +10.7 %). The newer's rate was 0.43 until 30 Dec:
-+// there a +30 % drag ticked over VER-G's 3 dB line in the high band at one block of twenty, and its rows read 2.0 times
-+// the tip's own; 0.30 is the fastest of 0.36, 0.33 and 0.30 at which those rows clear 1.5 times the tip's own with room
-+// over both their moments' and their seeds' spread, and the high band stays under 2.5 dB at every block (the lead's
-+// rules of 30 Dec 11:48 and 13:08; n1-pipes-ramp.md sections 14.3c to 14.3e). They move diameters only, no length, so
-+// they bend no pitch. Measured on first.json warm (warmEngine(), as the application starts) at idle, twenty moments of
-+// an idle cycle on distinct blocks, typed, dragged over 1 s and by the wheel, the sharpest corner over the louder of the
-+// engine left alone and the engine it becomes, held by the third worst of the twenty. The price: on the newer exhaust,
-+// at +30 %, a drag reads 1.29 and the wheel 1.36 where 2 s reads 1.07 and 1.08 (the third worst); the pipes follow a
-+// +30 % bore in 0.87 s and a +12 % in 0.35 s, where 2 s took 2 s. The 2 s cap governs where the pipes move more than
-+// 0.107 x 2 = 21 % on the older exhaust (the bore some +24 %) and 60 % on the newer (the bore some +70 %): there it is
-+// today's ramp and ticks as today does (the bore to 250 mm: S1's, a
-+// source of its own). The boost machine follows the
++// as the change still to go asks at the model's rate (from where the pipes stand, at the speed they have), never shorter
++// than the model's least nor longer than 2 s (the lead's rulings of 24 Dec 11:03, 17:13 and 18:00, the owner's "follow
++// the hand faster"; 2 s for every change since 23 Dec 05:15). What ticks is how fast the geometry moves, not how long
++// it takes: a constant 0.25 s read 4.50 times the engine's own corner on the newer exhaust with the bore +30 % typed
++// (VER-F), where the law read 1.34. The newer exhaust (the builder: Exhaust::wanted() 1) at least 0.25 s and 0.65 a
++// second (the lead's ruling of 30 Dec 20:55, on VER-G's high band, ver-g.md section 42): the fastest rate with nothing
++// over VER-G's 2.5 dB line, 4 to 16 kHz, that today's 2 s is free of, typed, dragged and by the wheel at 5, 10 and 20
++// notches a second, +30 % to +120 %; at 1.0 one block of 40 is over (+70 % by the wheel at 20 a second), at 2.0 38 of
++// 40 (+120 % at 20 a second), and a least of 0.18 s fails the wheel at 20 a second (+5.9 dB). The older at least 1 s and
++// 0.107 a second (the warm table's +12 % column: bore +12 % moves the pipes +10.7 %). They move diameters only, no
++// length, so they bend no pitch. So a +30 % bore has its pipes in 0.40 s, a +12 % in the least's 0.25 s, where 2 s took
++// 2 s; the 2 s cap governs where the pipes move more than 0.65 x 2 = 130 % on the newer exhaust (first.json's bore 50 to
++// 250 mm: +170 %) and 0.107 x 2 = 21 % on the older (the bore some +24 %): there it is today's ramp. Measured with the
++// band on first.json, the roadster, the turbo four and the big-bore V8 at idle and on first.json at a cruise: none over
++// the line (n1-pipes-ramp.md section 14.14). Not the law's (cards, on main today too): the bore +30 % typed in one write
++// is heard for 15 to 60 ms after it at every pipe rate (VER-G); a pipe's size changed at full pedal swells the treble for
++// some 1 s at 0.65 (2 s at 2 s). The boost machine follows the
 +// engine's own gliding volume, with no ramp: on the dyno at 3000 rpm and full throttle with the bore +12 % in a second,
 +// the hot-vee's boost within 0.993 to 1.002 of the engine left alone's (VER-G's bound, 5 %; the glide alone 0.908 to 1.058)
 +const float kPipesLeast = 0.25f;
-+const float kPipesRate = 0.30f;
++const float kPipesRate = 0.65f;
 +const float kPipesLeastOlder = 1.0f;
 +const float kPipesRateOlder = 0.107f;
 +const float kPipesLongest = 2.0f;
  
  // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
  // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
-@@ -67,6 +86,7 @@ module Ramp
+@@ -67,6 +85,7 @@ module Ramp
      float rate0;
      float to;
      float s;
@@ -96,7 +98,7 @@ index 2e153125..cee6e38a 100644
  
      void reset(float at)
      {
-@@ -75,6 +95,7 @@ module Ramp
+@@ -75,6 +94,7 @@ module Ramp
          rate0 = 0.0f;
          to = at;
          s = 1.0e30f;
@@ -104,7 +106,7 @@ index 2e153125..cee6e38a 100644
      }
  
      int moving(float target)
-@@ -82,16 +103,17 @@ module Ramp
+@@ -82,16 +102,17 @@ module Ramp
          return target != to || s < 1.0e30f ? 1 : 0;   // (to its end: x can meet to a step early, by rounding)
      }
  
@@ -126,7 +128,7 @@ index 2e153125..cee6e38a 100644
              }
              const float d = target - x;
              const float rMax = 3.0f * fabsf(d) / dur;
-@@ -100,20 +122,22 @@ module Ramp
+@@ -100,20 +121,22 @@ module Ramp
              rate0 = r;
              to = target;
              s = 0.0f;
@@ -153,7 +155,7 @@ index 2e153125..cee6e38a 100644
      }
  };
  
-@@ -673,6 +697,8 @@ module Engine
+@@ -673,6 +696,8 @@ module Engine
          intk.aThrottle = 0.0028f * sqrtf(vTotal / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
          intk.aBypass = 0.045f * intk.aThrottle;
          intk.vPlenum = fmaxf(0.8f * vTotal, 0.0004f);
@@ -162,7 +164,7 @@ index 2e153125..cee6e38a 100644
          // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
          // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
-@@ -969,14 +995,15 @@ module Engine
+@@ -969,14 +994,15 @@ module Engine
          return vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f);
      }
  
@@ -182,7 +184,7 @@ index 2e153125..cee6e38a 100644
      // The pipes' diameters ramp to what the sizes in place ask for (a step of them clicked; a ramp begun again from rest
      // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45). The boost
      // machine is sized at the engine's own swept volume as it glides, each control step it moves. Re-sized in one step at
-@@ -988,8 +1015,11 @@ module Engine
+@@ -988,8 +1014,11 @@ module Engine
      {
          if (fPipeD.moving(pipeDWant) != 0 || fTailD.moving(tailDWant) != 0)
          {
@@ -196,7 +198,7 @@ index 2e153125..cee6e38a 100644
              lay.pipeD = fPipeD.x;
              lay.tailD = fTailD.x;
              pipes();
-@@ -1040,6 +1070,8 @@ module Engine
+@@ -1040,6 +1069,8 @@ module Engine
          intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
          intk.aBypass = 0.045f * intk.aThrottle;
          intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
@@ -352,7 +354,7 @@ index 00000000..92b2e5b9
 +    }
 +}
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 5dd978ce..9a0fdcf7 100644
+index 5dd978ce..6a66517a 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
 @@ -1,6 +1,7 @@
@@ -512,17 +514,17 @@ index 5dd978ce..9a0fdcf7 100644
 +                    REQUIRE(p.instance().read(p.schema(), "fTailD.s", sTail, error));
 +                    const double d16 = 8.0 / 48000.0;   // (one control step)
 +                    if (sTail < 1.0e29 && kRamp < 0)
-+                    {
-+                        // (first seen running: its own s is the time since it began, so the drive goes on from there)
-+                        kRamp = k;
-+                        tRamp = sPipe < 1.0e29 ? sPipe : sTail;
-+                    }
-+                    if (kRamp >= 0)
                      {
 -                        REQUIRE(p.instance().write(p.schema(), "fTailD.s",
 -                                                   std::fmin(sRamp + (speed - 1) * 8.0 / 48000.0, 1.999), error));
 -                        if (kRamp < 0)
 -                            kRamp = k;
++                        // (first seen running: its own s is the time since it began, so the drive goes on from there)
++                        kRamp = k;
++                        tRamp = sPipe < 1.0e29 ? sPipe : sTail;
++                    }
++                    if (kRamp >= 0)
++                    {
 +                        const double t0 = tRamp + d16;
 +                        tRamp = t0;
 +                        if (sPipe < 1.0e29 && t0 / 2.0 * len < len - d16)
@@ -556,7 +558,7 @@ index 5dd978ce..9a0fdcf7 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -247,3 +324,260 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -247,3 +324,261 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
      CHECK(alone.corner > 0.0);
      CHECK(fast.corner < 6.0 * alone.corner);
  }
@@ -646,7 +648,7 @@ index 5dd978ce..9a0fdcf7 100644
 +// The law itself, held by the geometry (the lead's ruling of 18:38): after a typed bore the pipes and the tail arrive at
 +// the law's length, clamp(|change| / x / rate, least, 2 s) read off the ramp where its last target moved, not later
 +// than it and one control step and not sooner than it less one. Three sizes a model, one where each term governs: the
-+// newer exhaust (the builder) at least 0.25 s and 0.30 a second, the older at least 1 s and 0.107 a second, the cap 2 s
++// newer exhaust (the builder) at least 0.25 s and 0.65 a second, the older at least 1 s and 0.107 a second, the cap 2 s
 +// (engine.fm: kPipesLeast, kPipesRate, kPipesLeastOlder, kPipesRateOlder, kPipesLongest). So the case is red with any
 +// of them moved: the rate doubled or halved, the least halved, the cap moved. Its tolerance either side: one control
 +// step and the ramp's own clock's drift, by its float sum (below)
@@ -661,17 +663,18 @@ index 5dd978ce..9a0fdcf7 100644
 +        double by;
 +        int term;   // 0 the least governs, 1 the rate, 2 the cap
 +    };
-+    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.30, 1}, Row{false, 1.20, 2}, Row{true, 0.06, 0},
++    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.60, 1}, Row{false, 4.0, 2}, Row{true, 0.06, 0},
 +                          Row{true, 0.15, 1}, Row{true, 0.30, 2}})
 +    {
-+        const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.30, longest = 2.0;
++        const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.65, longest = 2.0;
 +        EngineBuild b = test::engineBuild(*p, "first");
 +        if (row.older)
 +        {
 +            b.values["exhaust.model"] = {0.0};
 +            b.values["boost.model"] = {0.0};
 +        }
-+        b.values["engine.bore"] = {0.0825};
++        // (and the largest: from a 50 mm bore to 250 mm, the swept volume's ceiling near, its pipes +170 %)
++        b.values["engine.bore"] = {row.by > 2.0 ? 0.050 : 0.0825};
 +        b.values["engine.stroke"] = {0.0928};
 +        p->reset();
 +        applyBuild(*p, b);

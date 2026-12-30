@@ -1,0 +1,33 @@
+# N1: VER-G's band (verg-ramp-ladder.py.txt) on a general cell. usage: band.py TAG BUILD RPM THR KIND BY PACE
+# the moved run's most 2 ms power in 4-16 kHz over the 3 s from each write, in dB over the louder of alone and becomes
+import subprocess, os, sys, numpy as np
+from concurrent.futures import ThreadPoolExecutor
+N = '/tmp/claude-0/s/882565191540/scratchpad'; B = N + '/w23t/build-dev/bin/tee-tests-exhaust'; T = N + '/band/raw/'
+os.makedirs(T, exist_ok=True)
+tag, build, rpm, thr, kind, by, pace = sys.argv[1:8]
+def band(p):
+    x = np.fromfile(p, np.float32).reshape(-1, 2, 512).transpose(1, 0, 2).reshape(2, -1).astype(float); os.remove(p)
+    n = x.shape[1]; F = np.fft.rfft(x, axis=1); f = np.fft.rfftfreq(n, 1 / 48000)
+    F[:, (f < 4000) | (f > 16000)] = 0
+    q = np.concatenate([[0], np.cumsum((np.fft.irfft(F, n, axis=1) ** 2).sum(0))])
+    return (q[96:] - q[:-96]) / 96
+def win(q, i): a = (40 + 16 * i) * 512; b = a + 3 * 48000 - 2; return q[a:b - 96].max()
+def run(job):
+    k, b0, fr, st = job; out = T + '%s_%s_%d_%d_%d' % (tag, build.replace('/', '-'), k, b0, fr)
+    e = dict(os.environ, NB_BUILD=build, NB_RPM=rpm, NB_THR=thr, NB_KIND=str(k), NB_BY=by, NB_PACE=pace, NB_B0=str(b0),
+             NB_FROM=str(fr), NB_STEP=str(st), NB_OUT=out)
+    q = subprocess.run([B, 'n1 band probe'], env=e, capture_output=True, text=True); assert q.returncode == 0, q.stdout[-600:]
+    sp = [z for z in q.stdout.split('\n') if z.startswith('NB ')]
+    if not os.path.exists(out + '_%d.raw' % fr): print('MISSING', job, q.stdout[-500:], q.stderr[-300:], flush=True)
+    if k < 2:
+        qq = band(out + '_%d.raw' % fr); return job, {i: win(qq, i) for i in range(20)}, sp
+    return job, {i: win(band(out + '_%d.raw' % i), i) for i in range(fr, 20, st)}, sp
+ex = ThreadPoolExecutor(4); R = {}; S = []
+jobs = [(k, b0, 0, 20) for b0 in (375, 383) for k in (0, 1)] + [(int(kind), b0, fr, 4) for b0 in (375, 383) for fr in range(4)]
+for j, o, sp in ex.map(run, jobs): R.setdefault((j[0], j[1]), {}).update(o); S += sp
+h = []
+for b0 in (375, 383):
+    for i in range(20):
+        h.append(10 * np.log10(R[(int(kind), b0)][i] / max(R[(0, b0)][i], R[(1, b0)][i])))
+h = np.array(h); stalled = [z for z in S if 'state 2' not in z or ' 0.0,' in z]
+print('%s %s rpm %s thr %s kind %s +%s pace %s: band most %+.2f, median %+.1f, over 2.5: %d of %d%s' % (tag, build, rpm, thr, kind, by, pace, h.max(), np.median(h), (h > 2.5).sum(), len(h), ('; NOTE ' + stalled[0]) if stalled else ''), flush=True)
