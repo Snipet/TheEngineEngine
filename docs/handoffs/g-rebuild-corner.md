@@ -9,6 +9,34 @@
 - Still owed with form 3: C's host half for `ctl.hostLoad` (the four conditions' cases), S1's word on the `engine.fm`
   lines, N2's read of the peeks, the carry form, the hot vee's one spike in the crossover.
 - HEAT's walls' hunks: to read when they come, with the port's-books case run on them.
+- **CARD (the lead, 15:16Z; written 15:17Z): a switch into an X is a tenth quieter for half a second.**
+  - Measured, 12 seeds by HEAT's recipe, on both trees (with and without HEAT's walls). Half a second on, rms typed
+    over built: the hot vee held, 1 -> 2 0.924 and 0.898, 0 -> 2 0.904 and 0.909; the four-cam V8 at idle 0.907 to
+    0.909. The senses out of an X read 1.00. Settled, all read 1.00.
+  - It is held one-sided in the 21st (floors 0.82 and 0.891), to be tightened when its cure lands.
+  - Two cures, not yet told apart:
+    - **(A)** form 3 (`g-rebuild-ahead`): the new system runs ahead before it is heard.
+    - **(B)** smaller and nearer: an added part starts at its neighbours' state (the gas and walls where it joins),
+      not at the last rest's temperature. A part a rebuild adds starts at the last rest's (HEAT's reading of the
+      code), and an X typed in is one. Then the tenth is the cold gas in the new part, and the cure is one line of
+      initial condition.
+  - **The measure that tells them apart:** the into-X rows with the added part started at the joined pipes'
+    temperature. If they read 1.00, it is (B); if they stay at 0.91, it is not.
+  - **HEAT, 15:24Z (by the code, and measured by HEAT): (B) is unlikely.** An added section already carries its
+    neighbour's gas (`heat2.fm`, `soak` with `on` 0: `tGas[i] = t`); only its wall starts at the last rest's, about
+    0.5 K off at idle. HEAT gets the dip on the four-cam (0.907, 0.911) with the walls within 0.02 K, and on the hot
+    vee 0 -> 2 the link's gas runs 4 K hotter, not colder. HEAT expects the measure above to read 0.91. Were a first
+    temperature ever wanted, the state is HEAT's (`XHeat`) and the moment mine (`build`).
+  - **(C), HEAT's lead, not shown: the engine is still settling to its new exhaust.** Four-cam 0 -> 2, 12 seeds,
+    typed over built: the smoothed exhaust flow 0.967 at the switch, 0.985 half a second on, 0.992 at 1 s, 0.998 at
+    2 s; the port's gas 1.020, 1.013, 1.009, 1.003; the speed equal. It fades on the dip's own scale, but the flow is
+    1.5 % short where the sound is 9 %, so it cannot be the whole. The measure: start from the built run's whole
+    engine state with only the exhaust's waves cleared, against the typed run. If that reads 1.00, it is the engine's
+    and form 3 will not cure it.
+  - The case's comment (the 21st) says the cause is open, on this card.
+  - The case's comment names the card once the right cure is known.
+  - Who owns (B)'s line: me in the rebuild (`slots.fm`, the build), or HEAT in the states (`heat2.fm`). To say between
+    us. Not before the window.
 - **CARD (the lead, 12:48Z; written 12:50Z): the wall's shelves come in at a line, a step in the sound as a pipe warms.**
   This was found while reading HEAT's walls, and it predates them.
   - `Duct::wall()` (`sim/exhaust/duct.fm`) sets `wallOn = kap * 100 > 0.5`. Here `kap` is the pipe's wall loss at

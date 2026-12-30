@@ -49,13 +49,31 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 
 G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with the walls, green without. Traced on its stack (`g-junction-step`, `g-rebuild-glide`, `g-rebuild-pack`, `g-three-pass-packed` 6676e6ae, over `s1-guard-bounds`, `heat-slow-states`, `d-car-speed`), with and without the walls' patch; G's figures come out exactly.
 
-**What a load does to the walls, by the code:** on a stopped engine they are put at rest for the new build (`slots.fm`, `heat.rest`). A part changed while it runs keeps them (`exhaust.fm` `apply()`, "the heat kept"), in float as in double; a part that was not there starts at the last rest's temperature.
+**What a load does to the walls, by the code:** on a stopped engine they are put at rest for the new build (`slots.fm`, `heat.rest`). A part changed while it runs keeps them (`exhaust.fm` `apply()`, "the heat kept"), in float as in double; a part that was not there starts with its WALL at the last rest's temperature, and with its GAS at its neighbour's (`heat2.fm`: a section off carries the gas through).
 
 | red | what it is | with the walls | G's base |
 |---|---|---|---|
 | (a) `v6-35-na` after the default: a flag 0 for 1 | a pipe on its switch's threshold as it warms: 0.5008 or 0.4997 for 0.5. Walls 288.1500 K at the start on both routes | flips | flips too: 2 of 7 runs, walls + 0.03 K |
 | (b) hot vee, crossover typed 1 or 0 to 2: rms 0.733, 0.825 | its idle fails 10 % against ITSELF: 45 % of pairs built the same, 2.5 s on | typed over built, 12 runs: 1.01, 1.00 | 1.05, 1.01; 47 % of pairs |
 | (c) `first`, muffler typed off: sharpest 1.344 | one draw of the noise | 60 seeds: 0.98 (1.5 sigma), none outside | 1.01, none outside |
+
+### The dip into an X itself (G's card, after the window): not a cold start, 15:24 UTC
+
+On G's base, the four-cam at idle typed into an X: 0.907 and 0.911 of the built for half a second, as G has it. Walls within 0.02 K in every section. The engine's own state differs, and fades on the dip's scale (12 seeds, typed over built): smoothed exhaust flow 0.967 at the switch, 0.985 at 0.5 s, 0.992 at 1 s, 0.998 at 2 s; port gas 1.020, 1.013, 1.009, 1.003; speed equal. A lead, not shown: 1.5 % of flow is not 9 % of sound.
+
+### Do the walls deepen the crossover's transient? Not found (15:10 to 15:22 UTC)
+
+G, by seeds, hot vee held at 1500 rpm, crossover 1 to 2, half a second on: rms of the built 0.924 without the walls, 0.898 with (12 seeds, some 3 standard errors, one row of eight looked at). Its reading, not shown: walls warmed by the H carry into the X.
+
+| my holds at 1500 rpm, typed over built, 0.5 to 1 s after the switch | G's base | with the walls | paired difference |
+|---|---|---|---|
+| closed pedal, 36 fresh seeds (predicted: within 0.010) | 0.987 | 0.981 | -0.006 (standard error 0.007) |
+| closed pedal, G's twelve seeds | 0.988 | 0.986 | -0.002 (0.009) |
+| pedal 0.4, 12 seeds | 0.977 | 0.972 | -0.005 (0.007) |
+| full pedal, 12 seeds | 0.977 | 0.982 | +0.005 (0.004) |
+
+- **The carrier is not there:** at the switch the typed and the built walls stand 0.08 K apart at the most (pedal 0.4), 0.005 K with the pedal closed.
+- **I do not get G's 0.92 on any hold of mine**, so its hold is another and its row is not refuted under it. G's base alone read 0.900 in one set of twelve (13:12) and 0.924 in the next (15:06): it moves by itself as far as the walls are said to move it.
 
 (The recipe for independent runs: `heat-seeds.md`.)
 
