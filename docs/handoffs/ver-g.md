@@ -1016,6 +1016,25 @@ From the click case's writes of section 37, in dB over the louder of the two, le
 
 Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is not shown.
 
+**The reading: row 6 (the wheel) has no tick; row 5 (dragged) has one, just, at one block of twenty.** MEASURED, Linux: N1's drive as its page gives it (`first`, warm, the bore +30 %), all twenty distinct blocks, on the window's tree (sim `a892f255`) and the law's (`f3a509ba`); my own program, which gives N1's 2.01 and 2.00 to the digit. The high band by a sliding 2 ms, dB over the louder:
+
+| | corner, median and most | high band: least, median, most | blocks over 3 dB |
+|---|---|---|---|
+| dragged, the tip's 2 s | 0.98, 1.17 | -1.5, -0.2, +1.0 | none |
+| dragged, **the law, 0.43 a second** | 1.52, 2.01 | +0.4, +1.8, **+3.1** | **one: 583** |
+| dragged, 0.36 | 1.36, 1.67 | -0.5, +0.6, +2.4 | none |
+| dragged, 0.30 | 1.22, 1.51 | -0.5, +0.2, +2.0 | none |
+| wheel, the tip's 2 s | 0.97, 1.16 | -1.6, -0.2, +0.7 | none |
+| wheel, **the law, 0.43 a second** | 1.46, 2.00 | +0.5, +1.4, +2.4 | none |
+| wheel, 0.36 | 1.34, 1.64 | -0.1, +0.9, +1.6 | none |
+| wheel, 0.30 | 1.28, 1.44 | -0.2, +0.6, +1.7 | none |
+
+- By the rule set before the reading, block 583 is a tick: 3.1 where the tip has at most 1.0 anywhere. It is over by a tenth of a decibel. With fixed slots of 2 ms it read 3.2.
+- The worst corner (2.01, block 615) is not the worst in the band (2.5): the two measures do not pick the same block.
+- For scale, the same rows with the ramp at a constant 0.25 s: up to 3.7 dragged, 5.7 by the wheel; at 80 ms: 11.5 and 15.9 (fixed slots).
+- **At 0.36 a second both rows are under my line, and under 1.5 times the tip's own (1.76 and 1.74) with no figure held for them.** The +30 % change then takes some 0.84 s for 0.70. The other eleven rows were not read at 0.36; the law only slows there.
+- *A fault of mine on the way:* my first reading had one block over the line on the tip too (7.6 and 12.3 dB at 375). It was my filter at the start of the file; read again with 0.4 s before it, gone.
+
 ## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
