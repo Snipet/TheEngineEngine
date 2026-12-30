@@ -511,3 +511,18 @@ The boxer's and the five's rows on `main` are N4's figures again (388 for 405, 4
 **4. The mend is filed and read (VER: GO).** What it moves: every sustained full-load figure played free. **"The bake holds the heat, so no cell" is NOT right:** section 8 measured that knock and cam cells move, though no further than the bake's own answer to nothing. That is why it rides with the values bake.
 
 **What stays after the window:** the builds on the reference's walls (231 of the 306 files, `default` among them) keep the original's coolant to the bit, for the null test, and run to 420 K at full load. On `default` at 5000 rpm it costs 1.4 % of the torque. To mend those would leave the owner's original, so it is the owner's word, not a card.
+
+### 12b. On the road (the lead's rows of 19:34 and 19:42, VER-E's and N4's cars; run 30 Dec, before 20:02 UTC)
+
+Full pedal from rest through the gears for 60 s, a manual shifted at 0.9 of its redline, the road's wind on, warm start, heat free. One run each; the same two simulators.
+
+| car | `main` | leg 8, the most in 60 s | speed at 60 s: `main` / leg 8 / held |
+|---|---|---|---|
+| boxer turbo four | 420 K at 10.8 s, and stays | **370.0 K** | 265 / 270 / 271 km/h |
+| turbo five | 420 K at 8.4 s | **370.2** | 211 all three (on its limiter) |
+| flat-plane 4.5, no turbo | 420 K at 8.7 s | **371.3** | 325 / 329 / 330 |
+| 2.0 diesel | 412 K at the most | **372.6** | 220 all three |
+
+- **The boxer's fall from 398 N m to 332 (VER-E's drive) is mostly the engine's own curve, not the heat.** At 5500 to 6500 rpm it makes 331 to 335 N m on `main`, 343 to 346 with leg 8, 343 to 347 held. The heat is some 12 N m of it.
+- **N4's six other dyno points, with leg 8:** 366 to 372 K, for 387 to 420 on `main`; the torque within 0.5 % of the held engine's, but the boxer at 3000, still climbing after 100 s in both (305 against 301).
+- **The road's air.** VER-E reads it right on `main`: the fan already gives the full 1, so the wind adds nothing. Leg 8 has a standing fan at 0.53 and the road up to 1 from 20 m/s. It still stops at 1 there, where a real car's flow goes on growing; no car above needs more, so I propose no second mend.
