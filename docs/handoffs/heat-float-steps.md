@@ -20,6 +20,14 @@
   - **What the case is for:** that the Scope's pressure trace is cylinder 1's own, whole and in Pa: compression with a burn on it, its top near the top of compression (the next check). It catches a trace too low by a seventh or more, or one without its burn (some 0.7 MPa, by arithmetic).
   - **A break still red:** the trace written a fifth low in `scopeTap` (`engine.fm:1854, :1930`): mean 928 kPa, red. **What it does not catch:** a trace a tenth low passes. The old form was no sharper: it read one cycle against the same figure.
 
+**To ride with a refile of `heat-exhaust-walls.patch`, if one comes for another reason, not for this alone** (the lead, 30 Dec 10:05; D's words, VER's LOW), above `applyUnifiedDiff()` in `tests/support/Ref.h`:
+
+```
+    // (the applier reads sim/ref's top level only, and skips a hunk line that is wholly empty: a context line whose
+    // one space an editor stripped does not match, and the reference is not built: a red naming the hunk, never a
+    // silent pass. Keep a stated patch's whitespace as git writes it. VER's LOW, 30 Dec)
+```
+
 **G's question, which cases compare `refexhaust.fm` with `sim/ref` itself:** none. It is included by `harness.fm` alone, and only the builder is held against it.
 
 **D's reckoning, for the tread:** stuck 12 K warm, a sport, semi-slick or slick tyre, or a bike's, kept 2 to 6 % of grip it had not earned after a stop; a street, economy or truck tyre nothing.
