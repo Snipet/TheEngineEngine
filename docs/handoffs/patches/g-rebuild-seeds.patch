@@ -1,0 +1,341 @@
+From fb16e2b2c350bec1634dd94d8e18ad96bbff4883 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 13:34:40 +0000
+Subject: [PATCH] tests: exhaust: a rebuild's switches held over four engines,
+ not one run; the load's flags read settled
+
+With HEAT's walls in double, three rows of RebuildKindTest went red with no history in them
+(HEAT's traces, 30 Dec): the switch case's one-run floor (the walls 0.3 K warmer) understated
+the sound's own spread, a nudge of the walls is not an independent run, and the load case read
+one flag while its pipe warmed through Duct::wall()'s threshold. Tests only.
+- The switches (45, with the four-cam V8's two into an X): each typed and built on four
+  engines, the first the application's (reset(rate), then the build, as a fresh open), three
+  other engines off the line (seeds 1 + 1000003k before the first block, HEAT's recipe). The
+  mean of typed over built is held within max(10 %, 4 sd / sqrt N) on rms and max(30 %,
+  4 sd / sqrt N) on the sharpest step, the sds the engines' own spread on the tree before the
+  walls, stated in the case. The one-run floor is gone. The hot vee runs with the dyno held at
+  1500 rpm (its idle fails the bound against itself).
+- Three named transients half a second on are held one-sided at their own figures (until now
+  first's two were printed and not held): first's mufKind 0 to 2 and bypass 0 to 1, and the
+  switches into crossKind 2 (an X), from 0 and from 1, on the hot vee (floor 0.82) and the
+  four-cam V8 (floor 0.891), each floor under every one of its engines on both trees. The
+  cause of the dip into an X is open (a card); the other 64 two-sided builds on model 1 are
+  not tried for it.
+- The comment says what a green means (the heard level within a tenth, some 0.9 dB, half a
+  second on) and what passes it (a 15 % loss in the exhaust's output alone is 8 to 10 % at
+  the listener and passes on 30 rows of 45; a 25 % loss for a second is red on 45 of 45).
+- The load case reads its flags with the heat settled: d[4] of v6-35-na warmed through the
+  wall's threshold at the moment it was read (kap * 100 0.4997 against 0.5008); settled it
+  is 0.534 on both routes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/RebuildKindTest.cpp | 216 ++++++++++++++++++++------
+ 1 file changed, 170 insertions(+), 46 deletions(-)
+
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index db510474..20db6575 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -94,15 +94,33 @@ namespace
+     // (a switch's fixed figures, set alike in both runs: the crossover's for the post pipe's rows)
+     std::vector<std::pair<std::string, double>> baseValues;
+ 
+-    Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, double nudge = 0.0)
++    // (seed: noise.rs written after the reset and before the first block, by HEAT's recipe (docs/handoffs/heat-seeds.md),
++    // so a typed run and a built one share their draws and each cylinder's bias, and two seeds are two independent pairs;
++    // a nudge of the walls is not: one stream, the sharpest step on the same block. 0 leaves the init's. hold: the dyno
++    // held at that speed from the key's end, 0 for the idle)
++    Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, double seed = 0.0,
++                  float hold = 0.0f)
+     {
+         EngineBuild b = test::engineBuild(p, file);
+         for (const auto& [k, v] : baseValues)
+             b.values[k] = std::vector<double>(2, v);
+         b.values[key] = std::vector<double>(2, typed ? from : to);
+-        p.reset();
+-        applyBuild(p, b);
+-        p.reset(48000.0, true);
++        if (seed > 0.0)
++        {
++            // (another engine off the line: the cylinders' biases redrawn by the seed before the first block)
++            p.reset();
++            applyBuild(p, b);
++            p.reset(48000.0, true);
++            std::string error;
++            REQUIRE(p.instance().write(p.schema(), "noise.rs", seed, error));
++        }
++        else
++        {
++            // (the application's engine: reset(rate), then the build, as a fresh open and the census do; another order
++            // draws other biases, HEAT's table in docs/handoffs/heat-seeds.md)
++            p.reset(48000.0);
++            applyBuild(p, b);
++        }
+         EnginePlayer::Controls& c = p.controls();
+         c.mode = EnginePlayer::kModeBench;
+         c.throttle = 0.0f;
+@@ -113,6 +131,8 @@ namespace
+         for (int k = 0; k < 700; ++k)
+         {
+             c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            if (hold > 0.0f && k >= 100)
++                c.holdSpeed = hold;
+             if (typed && k == 400)
+             {
+                 // (both sides: setSpec(path, v) writes the first alone)
+@@ -121,15 +141,6 @@ namespace
+                 p.setSpec(static_cast<std::size_t>(ix), to, 0);
+                 p.setSpec(static_cast<std::size_t>(ix), to, 1);
+             }
+-            if (nudge != 0.0 && k == 400)
+-                for (int s = 0; s < 7; ++s)
+-                {
+-                    const std::string path = "exh.b.heat.tWall[" + std::to_string(s) + "]";
+-                    double v = 0.0;
+-                    std::string error;
+-                    REQUIRE(p.instance().read(p.schema(), path, v, error));
+-                    REQUIRE(p.instance().write(p.schema(), path, v + nudge, error));
+-                }
+             p.process(l.data(), r.data(), 480);
+             const int win = k >= 450 && k < 500 ? 0 : (k >= 650 ? 1 : -1);
+             for (int i = 0; i < 480; ++i)
+@@ -163,19 +174,29 @@ namespace
+         }
+         for (int w = 0; w < 2; ++w)
+             out.rms[w] = std::sqrt(e[w] / (50.0 * 480.0));
++        c.holdSpeed = 0.0f;
+         return out;
+     }
+ }
+ 
+-// The lead, 24 Dec 19:15Z and 19:40Z (and VER-G's rows, 25 Dec): the fault's shape is "a flag put right only at configure", and the property is that a
+-// build's sound is the build's, not its history's. Every switch a rebuild makes, set from the start to one and typed to
+-// another at 4 s, against the other from the start: every used pipe's flags the same, exactly; and the settled sound the
+-// build's: 2.5 to 3 s after the write, the rms within the larger of 10 % and 1.5 times the floor's, the sharpest step
+-// within the larger of 30 % and 1.5 times the floor's. The floor is the given itself with its walls 0.3 K warmer at 4 s
+-// (the hot vee's idle moves 6 to 9 % for that; first's 0.3 %). Half a second after the write (0.5 to 1 s) the same
+-// bounds hold but for two transients, printed and named (first: mufKind 0 to 2, bypass 0 to 1, both settled by 2.5 s;
+-// ruled out as their carrier: every field of the exhaust to 1 %, its heat, the books' gain, the rotor, the charge side, the
+-// ECU's loops; open). All bounds stated before the run (g-predictions-24dec.md, 19:16Z and 19:43Z)
++// The lead, 24 Dec 19:15Z and 19:40Z (and VER-G's rows, 25 Dec): the fault's shape is "a flag put right only at
++// configure", and the property is that a build's sound is the build's, not its history's. Every switch a rebuild makes,
++// set from the start to one and typed to another at 4 s, against the other from the start, on each of N engines (a typed
++// run and a built one on the same; the first the application's engine, as a fresh open draws it, and N - 1 other engines
++// off the line, their seeds before the first block: HEAT's docs/handoffs/heat-seeds.md): every used pipe's flags the same, exactly, on every seed; and the sound the
++// build's, as the mean over the seeds of typed over built, in two windows (0.5 to 1 s after the write, and settled, 2.5
++// to 3 s): the rms within the larger of 10 % and 4 sd / sqrt(N), the sharpest step within the larger of 30 % and the
++// same. sd is the seeds' own spread of typed over built, measured on the tree before HEAT's walls (g-predictions-24dec.md,
++// 30 Dec 13:34Z, 12 seeds a row) and written here, a family and a window each. Until 30 Dec the case took one run and a
++// floor of one more with the walls 0.3 K warmer. With HEAT's walls in double that floor understated the sound's own spread
++// (the walls no longer stand still), and a nudge of the walls is not an independent run (HEAT: one random stream, the
++// sharpest step on the same block), so three rows went red with no history in them (HEAT's traces, 30 Dec 13:00Z). The
++// hot vee runs with the dyno held at 1500 rpm: at its idle it fails the 10 % bound against itself (built against built,
++// 45 to 58 % of pairs: HEAT). Half a second on, the same bounds hold but for three named transients, each a known
++// shortfall held one-sided at its own figure (the table in the case): first's mufKind 0 to 2 and bypass 0 to 1 (both
++// settled by 2.5 s; ruled out as their carrier: every field of the exhaust to 1 %, its heat, the books' gain, the rotor,
++// the charge side, the ECU's loops; open), and the switches into crossKind 2 (from 0 and from 1, one transient for
++// the kind of switch, on the hot vee held and the four-cam V8; HEAT saw it too; open). Until 30 Dec first's two were printed and not held
+ TEST_CASE("every part a rebuild switches is the one built from the start: flags and settled sound",
+           "[exhaust][engine][rebuild][nightly]")
+ {
+@@ -186,7 +207,7 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags
+         const char* key;
+         double from;
+         double to;
+-        bool transient;     // named: its first window printed, not held
++        bool transient;     // named: its first window held one-sided at its own figure (below)
+         std::vector<std::pair<std::string, double>> base = {};
+     };
+     std::vector<Switch> all;
+@@ -216,53 +237,143 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags
+                         std::pair{2.0, 1.0}})
+         all.push_back({"first", "exhaust.resonator", a, b, false});
+     all.push_back({"archetypes/four-cam-v8-50", "exhaust.resonator", 3.0, 2.0, false});
++    // (the lead, 30 Dec 15:08Z: a second build typed into an X, of another kind)
++    for (double a : {0.0, 1.0})
++        all.push_back({"archetypes/four-cam-v8-50", "exhaust.crossKind", a, 2.0, false});
+     for (double r : {1.0, 3.0})
+         all.push_back({"archetypes/four-cam-v8-50", "exhaust.resonator", 0.0, r, false, {{"exhaust.crossKind", 2.0}, {"exhaust.crossAt", 1.0}}});
++    // (the switches into crossKind 2, the hot vee's held and the four-cam's at idle: their half second on named, above)
++    for (Switch& s : all)
++        if (std::string(s.key) == "exhaust.crossKind" && s.to == 2.0 && s.base.empty())
++            s.transient = true;
++    // The named transients' own figures half a second on, typed over built by HEAT's seeds, 12 a row
++    // (g-predictions-24dec.md, 30 Dec): {mean, sd} of {rms, sharpest}, a figure of sd < 0 not named (held at the others'
++    // bound). Each is a known shortfall, held ONE-SIDED at its own figure: it may not fall below its mean less
++    // 4 sd / sqrt(N), so that it cannot deepen unseen (the lead, 30 Dec 13:12Z), nor rise past the others' bound.
++    // - first's mufKind 0 to 2 and bypass 0 to 1: on the tree before the walls (13:34Z).
++    // - The switches into crossKind 2 (an X-pipe; from 0 or from 1), one transient for the kind of switch (the lead,
++    //   14:54Z), a figure a build: the lowest of its four means (two senses on two trees, with and without the walls) and
++    //   the largest sd, so its floor lies under every one of its 24 seeds. The hot vee, held: 1 to 2 0.924 (sd 0.021,
++    //   least 0.893) before the walls, 0.898 (0.022, 0.873) with them; 0 to 2 0.904 (0.028, 0.836) and 0.909 (0.038,
++    //   0.848): floor 0.898 - 4 x 0.038 / 2 = 0.82. The four-cam V8 at idle: 0 to 2 0.909 (0.006, 0.897) and 0.907 (0.006,
++    //   0.895); 1 to 2 0.908 (0.008, 0.894) and 0.908 (0.006, 0.894): floor 0.907 - 4 x 0.008 / 2 = 0.891. Their sharpest
++    //   steps are not short (0.90 to 0.96) and are held at the others' bound; the senses out of crossKind 2 read 1.00 on
++    //   both and are held at the others' 10 %. It is not the hot vee's turbines, and not a cold start of the added pipes
++    //   (their gas already follows the neighbour's, their walls within 0.5 K: HEAT). ITS CAUSE IS OPEN (G's card,
++    //   g-rebuild-corner.md); no cure is named here until one is shown. Of the 214 shipped builds with
++    //   two sides, which can all be typed into an X, 66 are on exhaust.model 1: this case holds two of them (the hot vee
++    //   and the four-cam V8), and the other 64 are not tried for it.
++    // The card these wait for: g-rebuild-corner.md, cause open. When a cure is shown and lands, these bounds are
++    // tightened to the others' 10 % and 30 %.
++    // WHAT A GREEN MEANS, in a person's words: half a second after a rebuild the heard level is within a tenth (some
++    // 0.9 dB, about the smallest step in level a person hears) of the engine built so; on the two builds' switches into
++    // an X within 18 % (the hot vee) and 11 % (the four-cam V8), a known dip, cause open; on first's mufKind 0 to 2
++    // within 14 %; first's bypass 0 to 1 within a tenth in level, its sharpest step held only at 0.195 (its own spread,
++    // sd 0.26: little held there); and settled, within a tenth on every row.
++    // WHAT PASSES IT: a loss of 15 % in the exhaust's output alone is 8 to 10 % at the listener (the heard sound carries
++    // the engine's other voices too) and passes on 30 rows of 45 (G's break b9, 30 Dec). A loss of 25 % in the
++    // exhaust's output for the first second after the change is red on 45 of 45 (G's break b10). Reading the exhaust's
++    // own output, where 15 % is 15 %, is a card (g-rebuild-corner.md)
++    struct Named
++    {
++        const char* file;
++        const char* key;
++        double to;
++        double fig[2][2];   // {rms, sharpest} x {mean, sd}; sd < 0: not named
++    };
++    const Named named[] = {{"first", "exhaust.mufKind", 2.0, {{0.899, 0.019}, {0.0, -1.0}}},
++                             {"first", "exhaust.bypass", 1.0, {{0.0, -1.0}, {0.715, 0.260}}},
++                             {"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", 2.0, {{0.898, 0.038}, {0.0, -1.0}}},
++                             {"archetypes/four-cam-v8-50", "exhaust.crossKind", 2.0, {{0.907, 0.008}, {0.0, -1.0}}}};
++    // the seeds' own spread of typed over built (sd), measured before the walls by HEAT's seeds (13:34Z): {rms, sharpest} half a second
++    // on, then settled; the largest of a family's two rows
++    struct Spread
++    {
++        const char* file;
++        double sd[2][2];
++    };
++    const Spread spreads[] = {{"first", {{0.033, 0.120}, {0.040, 0.100}}},
++                              {"archetypes/four-cam-v8-50", {{0.003, 0.108}, {0.004, 0.132}}},
++                              {"archetypes/twin-turbo-hot-vee-v8-40", {{0.032, 0.099}, {0.037, 0.139}}}};
++    const int seeds = 4;
+     int flagsBad = 0, settledBad = 0, earlyBad = 0;
+     for (const Switch& s : all)
+     {
+         baseValues = s.base;
+-        const Built given = builtSo(*p, s.file, s.key, s.from, s.to, false);
+-        const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true);
+-        const Built floor = builtSo(*p, s.file, s.key, s.from, s.to, false, 0.3);
++        const bool hotVee = std::string(s.file) == "archetypes/twin-turbo-hot-vee-v8-40";
++        const float hold = hotVee ? static_cast<float>(1500.0 * 0.10471976) : 0.0f;
++        const Spread* sp = nullptr;
++        for (const Spread& x : spreads)
++            if (std::string(x.file) == s.file)
++                sp = &x;
++        REQUIRE(sp != nullptr);
++        double q[2][2] = {{0.0, 0.0}, {0.0, 0.0}};
+         std::string differ;
+         int n = 0;
+-        for (const auto& [k, v] : given.flags)
++        for (int seed = 0; seed < seeds; ++seed)
+         {
+-            const auto u = typed.flags.find(k);
+-            if (u == typed.flags.end() || u->second != v)
++            // (the first is the default engine, the one the application plays: no seed written; the others other engines
++            // off the line, their seeds written before the first block, far apart: HEAT's recipe; the lead, 30 Dec 16:22Z)
++            const double rs = seed == 0 ? 0.0 : 1.0 + 1000003.0 * seed;
++            const Built given = builtSo(*p, s.file, s.key, s.from, s.to, false, rs, hold);
++            const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true, rs, hold);
++            for (const auto& [k, v] : given.flags)
+             {
+-                if (n < 6)
+-                    differ += " " + k + " " + std::to_string(static_cast<int>(v)) + "/" +
+-                              (u == typed.flags.end() ? std::string("-") : std::to_string(static_cast<int>(u->second)));
+-                ++n;
++                const auto u = typed.flags.find(k);
++                if (u == typed.flags.end() || u->second != v)
++                {
++                    if (n < 6)
++                        differ += " " + k + " " + std::to_string(static_cast<int>(v)) + "/" +
++                                  (u == typed.flags.end() ? std::string("-") : std::to_string(static_cast<int>(u->second)));
++                    ++n;
++                }
++            }
++            for (const auto& [k, v] : typed.flags)
++                if (given.flags.find(k) == given.flags.end())
++                    ++n;
++            for (int w = 0; w < 2; ++w)
++            {
++                q[w][0] += typed.rms[w] / given.rms[w] / seeds;
++                q[w][1] += typed.corner[w] / given.corner[w] / seeds;
+             }
+         }
+-        for (const auto& [k, v] : typed.flags)
+-            if (given.flags.find(k) == given.flags.end())
+-                ++n;
++        const Named* nm = nullptr;
++        for (const Named& x : named)
++            if (s.transient && std::string(x.file) == s.file && std::string(x.key) == s.key && x.to == s.to)
++                nm = &x;
++        REQUIRE((nm != nullptr) == s.transient);
+         bool in[2];
+         std::string row;
+         for (int w = 0; w < 2; ++w)
+         {
+-            const double rr = typed.rms[w] / given.rms[w], cr = typed.corner[w] / given.corner[w];
+-            const double fr = std::fabs(floor.rms[w] / given.rms[w] - 1.0), fc = std::fabs(floor.corner[w] / given.corner[w] - 1.0);
+-            in[w] = std::fabs(rr - 1.0) < std::max(0.10, 1.5 * fr) && std::fabs(cr - 1.0) < std::max(0.30, 1.5 * fc);
+-            char b[160];
+-            std::snprintf(b, sizeof b, "; %s rms %.3f sharpest %.3f (floor %.3f, %.3f)", w == 0 ? "0.5 s on" : "2.5 s on", rr,
+-                          cr, floor.rms[w] / given.rms[w], floor.corner[w] / given.corner[w]);
++            const double root = std::sqrt(static_cast<double>(seeds));
++            double lo[2], hi[2];
++            for (int m = 0; m < 2; ++m)
++            {
++                const double b = std::max(m == 0 ? 0.10 : 0.30, 4.0 * sp->sd[w][m] / root);
++                lo[m] = 1.0 - b;
++                hi[m] = 1.0 + b;
++                // (a named transient, half a second on: held one-sided at its own figure where that falls short)
++                if (w == 0 && nm != nullptr && nm->fig[m][1] >= 0.0)
++                    lo[m] = std::min(lo[m], nm->fig[m][0] - 4.0 * nm->fig[m][1] / root);
++            }
++            in[w] = q[w][0] > lo[0] && q[w][0] < hi[0] && q[w][1] > lo[1] && q[w][1] < hi[1];
++            char b[200];
++            std::snprintf(b, sizeof b, "; %s rms %.3f sharpest %.3f (rms %.2f to %.2f, sharpest %.2f to %.2f)",
++                          w == 0 ? "0.5 s on" : "2.5 s on", q[w][0], q[w][1], lo[0], hi[0], lo[1], hi[1]);
+             row += b;
+         }
+         std::printf("%s %s %.1f -> %.1f: flags differ %d%s%s%s%s\n", s.file, s.key, s.from, s.to, n, differ.c_str(),
+                     row.c_str(), in[1] ? "" : "  <-- SETTLED NOT the build's",
+-                    in[0] ? "" : (s.transient ? "  (0.5 s on: a named transient)" : "  <-- 0.5 s on NOT the build's"));
++                    in[0] ? (s.transient ? "  (0.5 s on: a named transient, within its own figure)" : "")
++                          : "  <-- 0.5 s on NOT the build's");
+         flagsBad += n != 0 ? 1 : 0;
+         settledBad += in[1] ? 0 : 1;
+-        earlyBad += in[0] || s.transient ? 0 : 1;
++        earlyBad += in[0] ? 0 : 1;
+     }
+     baseValues.clear();
+-    std::printf("of %zu switches: flags not the build's %d; settled not %d; half a second on, not %d (two named transients "
+-                "aside)\n", all.size(), flagsBad, settledBad, earlyBad);
++    std::printf("of %zu switches, %d seeds each: flags not the build's %d; settled not %d; half a second on, not %d (three "
++                "named transients held at their own figures)\n", all.size(), seeds, flagsBad, settledBad, earlyBad);
+     CHECK(flagsBad == 0);
+     CHECK(settledBad == 0);
+     CHECK(earlyBad == 0);
+@@ -493,6 +604,19 @@ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[ex
+             c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+             p->process(l.data(), r.data(), 480);
+         }
++        // (read settled, the heat settled on request and 0.2 s on, away from a warming instant. A pipe's wall loss
++        // (Duct::wall(), wallOn = kap * 100 > 0.5) is decided on a cached sound speed, refreshed only when the gas's moves
++        // past its tolerance; d[4] of v6-35-na warms through the threshold at the 2 s this case first read at, and there
++        // 0.03 % between the two routes' gas, with HEAT's walls in double, moved the cache's refresh across the crossing:
++        // kap * 100 0.4997 alone, 0.5008 after the default. Settled it is 0.534 on both, 6.8 % clear. The edge's census,
++        // 30 Dec 13:04Z: 26 to 28 ducts of the 306 builds stand within 1 % of the threshold at either moment, most of them
++        // cold pipes that do not move; that a flag comes in at a line as a pipe warms is G's card, after the window)
++        {
++            const std::size_t hs = static_cast<std::size_t>(p->specIndex("exhaust.heatSettle"));
++            p->setSpec(hs, p->spec(hs) + 1.0);
++            for (int k = 0; k < 20; ++k)
++                p->process(l.data(), r.data(), 480);
++        }
+         // (and the rule, which holds a three-pass's chambers to their own law's coefficients)
+         const std::string why = ruleBroken(*p);
+         if (!why.empty())
+-- 
+2.43.0
+
