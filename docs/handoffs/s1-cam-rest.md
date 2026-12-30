@@ -1,16 +1,48 @@
 # The intake cam at rest at a shut throttle near idle (S1, 24 Dec)
 
-## PAUSED, 25 Dec: written, checked, NOT FILED: one red of its own
+## FILED, 30 Dec: the tier green but for the two known
 
-`patches/s1-cam-rest-NOT-FILED.patch`, sha256 `b406207f7f8bebb459c4ad357d9a45705d8c7a96cdf5eb7d6ecce5ff4db6d95d`, one commit on `s1-guard-bounds`, `s1-cam-events` and `s1-cam-maps-smoothed` (b02bee01). My whole state and order of work: the head of `s1-large-size.md`.
+`patches/s1-cam-rest.patch`, sha256 `b406207f7f8bebb459c4ad357d9a45705d8c7a96cdf5eb7d6ecce5ff4db6d95d`. The same file as the NOT-FILED one of 25 Dec, to the byte. **Its order:** `n1-click-against-control` (9f8b3bfe), `s1-cam-events` (b80186d3), `s1-cam-maps-smoothed` (b02bee01), then this.
 
-**The checks (ended 24 Dec 23:51 UTC):**
+**The checks (measured):**
 
-- **The tier: 1051 passed, 3 failed, 0 skipped of 1054.** Two are the known ones (`host.sim.bakes`; the coin at `EngineTest.cpp:636`).
-- **THE THIRD IS NEW AND NOT EXPLAINED:** "geometry in place: one write of a larger bore at idle makes no click", on `first`, the bore x1.1145: the largest sample 0.0523 after the write for 0.0312 before, over the case's 1.5 times. The largest *step* rose from 0.00025 to 0.00038 only, so it is a louder firing or two, not a click. The turbo four from the same family reads 0.0427, just under. The case passed on the three patches below this one. **My guess, not measured:** the write starves the engine a moment (the large size's fault), the manifold fills, and the cam now stays at rest through it, so the next firings are stronger. If so, the large size's patch may cure it, and the two should be tried together before anything else.
-- **The nightlies** of the valves, core, ECU, boost and the long fuzz: 21 of 21. The V12 lives from 45, 55 and 60 km/h, and from 50 in the tier.
-- **The census: 15 of 306 move:** the 14 archetypes with a cam map, and `first`. More than I had said ("the 14 at most"). How much, and at which of idle, pull and lift: not measured.
-- **Not run:** the bake with P's idle gates; H2's rows on it.
+- **The tier, on that order: 1052 passed, 2 failed, 0 skipped of 1054.** Both are known: `host.sim.bakes` (stale keys, until the bake) and `host.sim.cases` (the coin at `EngineTest.cpp:636`).
+- **The nightlies** of the valves, core, ECU, boost, geometry, the cams and the long fuzz: 21 of 21 on 24 Dec, on the same simulator to the byte; running again on this tree. The V12 lives from 45, 55 and 60 km/h, and from 50 in the tier.
+- **H2's rows on it** (`h2-idle-law` 86e949b1 over my three and this one): 22 of 22 core cases, the nightly ones with them, and 27 of 27 ECU cases. The two patches add test cases at one place in `EcuTest.cpp`; both are kept, nothing else meets.
+- **The bake with it:** 31 of 31 build. All 14 with a cam map idle where the ECU asks, warm (off by 0 rpm, spread at most 9.2) and cold, all running. Against a bake of the same 14 without it, **every map is the same to the last digit** (28 of 28 of theirs; the other 17 builds have no cam map to read), and the idles within 1 rpm.
+
+### The red: luck in the case, not the patch
+
+*"geometry in place: one write of a larger bore at idle makes no click"*, on `first`, the bore x1.1145: 0.0523 after the write for 0.0312 before, where the case allows 1.5 times.
+
+- **The patch does nothing after that write.** With it and without it, the cam is asked 0 degrees and stands at 0 in every block of the 3 s; the manifold is at most 0.40, where the patch acts only over 0.6. At the case's own moment the lowest speed is 957 rpm on both, the strongest firing 55 and 54 N m. My first guess, that the cam acts there, was wrong.
+- **What differs is which firing is the loud one.** The runs part 0.05 s after the key, at 168 rpm with the manifold full: without the patch the maps ask for 10.5 degrees while the starter turns, with it 0.
+- **The case goes red without the patch as well.** 40 writes, 2.03 s of idle apart:
+
+| Loudest sample of the 3 s after over the loudest of the 1 s before | Median | Most | Over 1.5 |
+|---|---|---|---|
+| The write, without the patch | 1.27 | 1.62 | 4 of 40 |
+| The write, with it | 1.19 | 1.68 | 2 of 40 |
+| No write at all, without the patch | 1.13 | 1.41 | 0 of 40 |
+| No write at all, with it | 1.05 | 1.35 | 0 of 40 |
+
+- **A first set, put aside:** 40 moments only 0.032 s apart read 1 of 40 without the patch and 8 of 40 with it. They are not 40 readings. With no write, all 40 have the same loudest sample: they share one run of firings.
+- **N1 has restated the case** at the lead's word (`n1-click-against-control`): the write against the same engine with no write, at twenty moments, by the sharpest corner. N1 reads 1.47 at the worst on this tree, for a bound of 3.
+- The probe: `probes/s1-write-at-idle.cpp.txt`.
+
+### The census: 15 of 306 move, and by how much
+
+The 14 archetypes with a cam map, and `first`. One run each: a 1 s start, 14 s of idle, 2 s of full pedal, 9 s shut. With the patch against without it:
+
+| | The difference, at most, over the 15 |
+|---|---|
+| Cranking | the cam stays at 0, where it moved 3 to 8 degrees; running at the same time to 0.01 s; the flare within 8 rpm |
+| Idle | mean speed 0.3 rpm, mean torque 0.4 % |
+| The pull | mean speed 0.25 %, mean torque 1 %, the most cam 0.3 degrees |
+| 3 s after the lift | mean speed 1.2 %, the least 2 % |
+| The 6 s after that | mean speed 0.7 rpm; the three-cylinder 6 rpm |
+
+None stalls. Single loudest samples differ by up to 45 % either way; from one run each, I read nothing in that. **These runs do not reach where the patch does its work:** a car braked to a stop in gear, further down.
 
 **The form as written** (it replaces the proposal's below): the cam is not forced to 0. With the pedal up (under 0.01, free from 0.03) and the speed falling from 1.6 to 1.2 times the idle the ECU asks for, **both cams' maps are read at a load of at most 0.6.** A drawn map is still obeyed. **The 0.6, the band and the pedal's bounds are my judgement: the source says only "most retarded while idling".**
 
