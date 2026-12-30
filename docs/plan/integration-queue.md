@@ -3093,6 +3093,66 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 18:45 UTC (the lead, by `date -u`). `main` stays at b8aa4a4. THE TABLES' WINDOW WAITS FOR THE COLD START
+(the threshold written at 16:16 is met); its tests-only patches are read and GO; two more tests-only patches are asked
+for time by day. THE APPLICATION's ROUND IS 22, every one GO by its sum, called after the window. Nothing is pushed
+but documents.**
+
+- **THE COLD START, three hands, the race-cam V6 (`v6-35-na`) at 253 K, the application's engine and moments of it,
+  heat free, first cranks dead:** N3 by length of idle: 100 s 0 of 32; 300 s 4 of 32; 400 s 6 of 32; 500 s 9 of 32 on
+  the 23, where today's code has 0 of 32 at 400 and at 500. By the coolant (N3): at 317 K (500 s) the 23 loses 2; 2,
+  2, 3 of 8 and at 324 K (600 s) 1; 2, 2; from 330 K (700 s) up none on any tree. H2's own run by the coolant (280 to
+  1,200 s): the 23: 7 of 54, all under 328 K; with `h2-idle-cold-start-over-held` 3248b5af: 0 of 54 (the living down
+  to 288 rpm, where today's stay over 900); with H2's stronger candidate 00d3168e (help full to 328 K, none from 358):
+  2 of 54, both failing the second crank too. VER-F in its own drive: the 23: 2 of 6 after 400 s, 1 of 6 after 500;
+  today 0 of 6. SO: the weak stretch runs from under 299 K to between 324 and 330 K; THE CANDIDATE IS DROPPED (two
+  hands); 3248b5af is the best of the three and stands ON the lead's line (N3: 1 of 32 at 500 s, 1 of 24 at 600 s; the
+  line: no more than one crank in thirty that today's code starts): N3 counts to some 56 at each. The lead's words of
+  17:15 and 17:43, that 3248b5af's help "ends too early", are WITHDRAWN: the weak stretch ends where its help ends.
+  N3's WHY, measured: in the cranks that die the manifold already stands at the outside air's 100 to 101 kPa with the
+  idle valve a third to a half open: more valve adds no air; the engine is caught at 300 to 700 rpm under a target
+  near 850; today's code turns at 1030 to 1050 when START is let go. H2 traces the starter letting go for good at 550
+  rpm with START held (its card of the flicked key). RULED: 3248b5af (`sim` 96e0e146 over the 23: the tree of P's
+  chain at risk, which equalled the bake: `bake-maps.json` 69a8922d, gates 31 of 31) comes in unchanged only if N3's
+  count clears the line and the trace shows no small mend of the cause; if it does, that mend is the window's patch,
+  measured on the same row with today's zero as the mark. Shipped builds on their own cams: 0 of 420 on 15 of 28 (N3),
+  the rest running.
+- **THE WINDOW's TESTS-ONLY PATCHES:** `g-rebuild-seeds` 2c8964b0 (VER-G: GO). `h2-idle-nights` 1dad8e6e (refiled from
+  22c4ef8e for K's one mend: feet, held and restarts at TIMEOUT 2400; those lines alone): K's read of the CMake: six
+  nightly entries with `COST`, 14 of 14 cases by night in seven specs and 90 = 76 + 14 by day, none twice or lost;
+  `COST` works from a fresh build folder; VER-F: GO (the lead's break, a death made 5 s late: one red of 33, the V12's
+  sentinel). THE LEAD's NIGHTLY COUNT MOVES 251 TO 257 when the window lands; by day one more. The day's entry "core:
+  the engine's cases, one process" took 507 s on the 23 for 205 on b8aa4a4 (VER3, loaded): split by H2's patch it runs
+  as two: 193 and 120 s alone with K (some 370 to 390 and 230 to 240 on a 7763: under 600). Tiers on the 23 and G's:
+  VER3 1098 of 1100 and G the same: the two the keys' (`host.sim.bakes`, `ui.build`). VER3 TIMED THE WINDOW's DAY
+  CASES ALONE: two over section 3's 30 s are the window's: N1's click case 173 s (46 on the head) and G's new
+  tail-bore case 34 s (`exhaust.engine-2` 169 s for 96): each author files a tests-only patch on top (by day the least
+  that holds the claim, red on its break; the rest by night). ORDER AS IT WILL BE: the 23; the cold start;
+  `g-rebuild-seeds`; `h2-idle-nights`; N1's and G's by-day patches; P's bake's commit. P holds the tree so far (`sim`
+  42261eba, `tests` 572a2a1e).
+- **THE LONG RUN's JOB, A BREACH RECORDED:** with H2's six starting first, some 12,680 to 13,180 s on the slowest
+  runner class (K, by gauge): over two thirds of its 18,000 by 680 to 1,180 s, under the limit by 4,800 to 5,300. The
+  mend (two jobs, 15 to 25 machine minutes more a night) is the owner's to say; asked, not answered.
+- **THE APPLICATION's ROUND, 22 patches, plain `git am` on b8aa4a4 (IE-C: last tree bdd19a2b, `tests` 069d2ed3; built,
+  no warning; 1103 entries by day, its `ui.` 502 of 502; the whole tier run on the 19: 1102 of 1102; the window's 21
+  of 21):** added since 16:11 with their verdicts: `c-economy-keys-classes-v2` 37a1ee07 and `c-prepare-lock-v2`
+  7548ad53 (VER2: GO); `k-tsan-preset` b761b051 (read by the lead); `ie1-held-by-day` ad5afd0a, `iec-listen-idles`
+  50c99ff5 and `iec-listen-due` d1c01eef (VER-E: GO each; eight breaks of the last all red). `iec-second-event`
+  62429f7e and `-2` 37940679 (VER-G: GO; the golden `valves.lab` moves, intended, its reason in the patch).
+  `fp-car-rows-v5` b2488aa1 stays HELD FOR THE OWNER.
+- **FOR THE WINDOW AFTER, measured on the application's engine and moments of it:** N1's ladders on the 23: a +30 %
+  typed change is silent at every RATE from 0.30 to 3.4 a second (the least time, 0.25 s, governs from 0.86 up) and 65
+  to 351 against bounds near 1.7 AT ONCE; by the LEAST with the rate unbounded: silent at 0.125 s (the nearest row
+  1.256 for 1.748), first heard at 0.06 s (2.232). Agreed as the form to measure and file: the newer exhaust's least
+  0.125 s, rate 2 a second, cap 2 s; each row's own break stated (four rows red at four times the pace, six at eight);
+  VER-G's band on the same rungs owed. C's `LoadOptions::afterFirst` (a moment of the same engine through SimHost)
+  answers VER3's four questions before filing: the biases equal the plain run's to the bit at first calls of 512, 1,
+  300 and 1536 frames; its reader VER3; X's judge waits for it. X: the mild six's lift rows turn on the lift's moment
+  at a 30 ms scale (1.22, 0.90, 1.27, 0.83, 0.78, 0.77, 0.65 of the bound as the lift moves): the median across
+  moments is the row's figure. N4: the mended vane loop at four moments of each of seven points: the bar met at six;
+  the pickup at 2200 rpm 3.6 to 3.7 s for 3 (a named row); the wastegate's hunt on the mild six is its own fault and
+  not the cause of X's rows; N4's table for the owner is running.
+
 **30 Dec, 17:00 UTC (the lead, by `date -u`). `main` IS AT b8aa4a4 (fast-forwarded from 028a81d9 at 16:59:35, never
 forced): THE ROUND's CHECKPOINT IS COMPLETE. The rule "documents only" is lifted; code is pushed only as a window or a
 round the lead calls. NEXT: the tables' window (23 and two tests-only patches, then P's bake), then the application's
