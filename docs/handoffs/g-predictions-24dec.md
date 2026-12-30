@@ -1567,3 +1567,10 @@ Read (12:46Z), HEAT's walls, my stack's cases on the walls tree (663d0269): [reb
   1.078).
 [junction] part-2 is green on the walls (17 of 17). My 12:21Z GO to the lead is
 withdrawn at 12:24Z: not GO until these are read. Nothing is loosened.
+
+Prediction (12:47Z, before the probe; [.wallscratch], scratch only), on (a): d[4] on
+archetypes/v6-35-na is a pipe whose wall loss sits at Duct::wall()'s threshold (wallOn =
+kap * 100 > 0.5, kap from the gas's sound speed, so from its temperature). On both trees
+its kap * 100 reads within 1 % of 0.5. On the walls tree the two routes (alone, after the
+default) lie on either side of it, from a difference in the heat a load carries over that
+the floats' walls dropped. If kap * 100 is not near 0.5, this reading is wrong.
