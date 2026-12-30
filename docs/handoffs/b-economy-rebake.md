@@ -19,6 +19,22 @@
   the 27 L marine V12 (one more program).
 - The audio: 0 late blocks in every run.
 
+## VER-S's read (30 Dec, 16:11): v2 GO; the headless and progress patches revised (16:18 UTC by `date -u`), not yet refiled
+
+- **v2 b68f920c: GO** (VER-S).
+- **Headless:** the case did not hold the half that matters. With `options.lowered = lowered_` taken out of LateBake,
+  and with runOffline not setting noAudio, it stayed green. Revised, as
+  `patches/wip-b-headless-not-lowered-v3-NOT-FILED.patch` (sha256 8bd3e6a0):
+  - A real bake each way: the mild six opened and edited (a key of its own, so no cached table stands in), with
+    `backgroundCount(Background::Bake).asked` counted. One more with a device, none more without. 17.0 s.
+  - tee-headless's panel options are made by `app::offlinePanelOptions`, which runOffline calls and the case holds.
+  - VER-S's two breaks are now red: the option not passed on is red at :116; noAudio not set is red at :107 and :116.
+- **Progress:** when it gives up, it did not say where. Revised, as
+  `patches/wip-b-bake-waits-by-progress-v2-NOT-FILED.patch` (a723d38b): settleByProgress prints the words it stopped
+  on to stderr. Under the break: "the rest before the bake begins", red at BakeUndoTest.cpp:148.
+- The tier from empty on the new top is running. When it is green, both are refiled over v2 in the round's order
+  (after FP's five), with new sums.
+
 ## v2 FILED (30 Dec, 14:53 UTC by `date -u`): `patches/b-simulator-changed-v2.patch`, sha256 b68f920c
 
 **Base and order.** Over 2ad8e81, by plain `git am`, in this order: C's `c-economy-keys-classes-v2` (37a1ee07: two
