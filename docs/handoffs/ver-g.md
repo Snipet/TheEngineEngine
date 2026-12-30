@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** N1's law at the rate chosen from section 42; N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** N1's law at 0.65 and 0.25, with other builds and off idle; N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -1236,6 +1236,15 @@ At once, in one control step: +34 to +45, every block; 50 ms at up to +19 dB(A).
 - **At +120 % at 20 notches a second** the idle itself sags: 50 ms at 17 dB down at 2 s. No pipe law mends that.
 - The A-weighted level shows no thump at any rung but "at once": 50 ms at most +2.2 dB(A) over.
 - Read on `first` alone, newer exhaust, at idle.
+
+**Ruled** (the lead, 30 Dec 20:55): 0.65 a second, least 0.25 s; the condition kept is "nothing over 2.5 dB that 2 s is free of".
+
+**What a person would hear at 0.65, nearest the line** (+70 % by the wheel at 5 a second, 1.9 dB; +70 % dragged, 1.7). *My judgement; I have no ear, only what this measure read elsewhere.* **Nothing as a tick.** The figure is the loudest 2 ms of three seconds, not a level held for 50 ms, and an idle left alone does as much by itself: two untouched runs of `first` differ by up to 3 dB on it (section 38). The ticks it was set by read far higher: an 80 ms ramp +5 in the median, up to +7.7.
+
+**What to listen for, on the Mac:** `first` warm and idling, on headphones; the bore by the wheel, some eight notches in a second or two, then dragged as far in about a second.
+- *Meant:* the note deepens and settles within about half a second of the last notch.
+- *A fault:* a dry, short tick or a scratch in the treble **in step with the notches**, not with the firing. The idle has a crackle of its own: listen to it untouched for ten seconds first.
+- *Known, and not this:* a tick right after a big bore **typed** in one go (below); an idle that sags or stumbles when the bore is more than doubled in under half a second.
 
 **The engine's bore typed in one write has a tick of its own, on `main` today** (`b8aa4a4`, 20 writes each): +30 % up to +6.3 dB, 7 over 2.5, between 17 and 57 ms after the write; +20 % up to +3.9, 3 over; dragged or by the wheel to +30 %: none, at most +0.5 and +1.5. On the 23, +12 % and +6 %: none. It is the same at every pipe rate and at 2 s. MEDIUM, a card. Probe: `docs/handoffs/probes/verg-ramp-ladder.cpp.txt`, `.py.txt`.
 
