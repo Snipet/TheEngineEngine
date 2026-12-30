@@ -1606,3 +1606,12 @@ Seen beside it: on the base, sections 2, 4, 5 and 6 stand at 288.1500 K from the
 block 699 (the floats' stall HEAT found). On the walls tree they move (288.39 -> 288.63
 etc.). So (b) is not walls carried across a rebuild. Next: the settled sound's spread on
 the walls tree under several small nudges (+-0.1, +-0.3, +1 K), against 0.733.
+
+Prediction (12:50Z, before the probe [.wallscratch3], scratch only), on (b) and (c). The
+from-start runs nudged ±0.01, ±0.1, ±0.3 and ±1 K at block 400, against nudge 0. On the
+walls tree the hot vee's settled rms spreads below 0.83 for some nudge, and the typed rows
+(0.733, 0.825) lie within that spread: a sound sensitive to its walls by more than one
+nudge's floor shows, with no history in it. On the base the spread stays within 10 %. For
+first mufKind 0 (c), half a second on: the sharpest step spreads past 1.3 for some nudge
+on the walls tree. If the spreads stay inside the floors, (b) and (c) are findings about
+the walls and not a test's bound.
