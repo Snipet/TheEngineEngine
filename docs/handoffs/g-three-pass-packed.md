@@ -27,7 +27,11 @@
 - The census against `ae6fbb0c`: `parts/exhausts/stock-quiet` alone moves (`360d0eee…` to `2d31f337…`), the other
   305 bit for bit.
 - `ref.*` 2 of 2.
-- The rebuild cases, the fuzz and `[guard]`: running.
+- The rebuild cases (read 14:19Z): `[rebuild]` 957 assertions, the 43 switches 648, `[junction][nightly]` 490,
+  `[rebuild][nightly]` 954: all green.
+- The fuzz: 6 of 6. `[guard]`: core 1661 assertions, host 1181: green.
+- Every check of `3ac12a32` is read. The pipeline was stopped once at the two-hour limit and carried on from where it
+  stood.
 
 **VER-G:** GO for the sound (10:27Z): `stock-quiet` is 2.0, 2.1 and 1.8 dB rms off the sound it has had at idle, half
 and full pedal. GO for the words (10:38Z), once the whole tier is stated.
