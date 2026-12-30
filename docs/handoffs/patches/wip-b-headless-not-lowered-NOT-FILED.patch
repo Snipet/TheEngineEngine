@@ -1,4 +1,4 @@
-From bc45c08f49d597b06cdd103e0eb9548684f5dfc0 Mon Sep 17 00:00:00 2001
+From e571dcdf431abda9bc1b944ea59ea9fc75537780 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 12:34:46 +0000
 Subject: [PATCH] app: a bake where no audio device plays is not lowered
@@ -136,7 +136,7 @@ index 405e72b4..ddd98410 100644
          std::function<std::vector<std::string>()> workspaces;
          std::function<void(int)> showWorkspace;
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 8caad05c..506e45f8 100644
+index 30ea129b..d4ce63b6 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -155,7 +155,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)

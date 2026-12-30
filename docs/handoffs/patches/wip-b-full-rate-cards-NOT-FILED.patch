@@ -1,4 +1,4 @@
-From 6e1b41d8e8c934cf18b4f7f0ccc60436c552e7a1 Mon Sep 17 00:00:00 2001
+From dfc93d1c1cef59b84091f027895835bdfecfa5c1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 10:54:49 +0000
 Subject: [PATCH] app: the DYNO card's curve and GARAGE's at the full rate
@@ -284,7 +284,7 @@ index ddd98410..d3afdbb9 100644
          std::function<std::vector<std::string>()> workspaces;
          std::function<void(int)> showWorkspace;
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 506e45f8..c8000338 100644
+index d4ce63b6..a6da2e13 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -156,7 +156,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
@@ -306,9 +306,9 @@ index 506e45f8..c8000338 100644
    # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
    # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
 @@ -214,6 +214,11 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
-   # ((i) and (ii) cases of their own, (iv) nightly: the lead and K, 30 Dec, on the default run's time; three by day, a
-   # shard each)
-   tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 3)
+   # ((i) and (ii) cases of their own, (ii) and (iv) nightly: the lead and K, 30 Dec, on the default run's time; two by
+   # day, a shard each)
+   tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 2)
 +  # (the DYNO card's and GARAGE's curves at the full rate whatever QUALITY plays, FullRateCurveTest: two quick cases by
 +  # day, 14 and 19 s here, a shard each; the full forms (curves across two launches, to the bit, and a sim/ reloaded:
 +  # 27 to 41 s here) are nightly, an entry of their own beside shell.app.cases.nightly. One sim/ copy, in one case)
@@ -767,7 +767,7 @@ index 554a7015..0dd9982e 100644
  
  // The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks
 diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
-index 43e10144..3b7f0da6 100644
+index c3e1d389..209c62e0 100644
 --- a/tests/shell/app/QualityBakeTest.cpp
 +++ b/tests/shell/app/QualityBakeTest.cpp
 @@ -27,12 +27,14 @@
@@ -808,7 +808,7 @@ index 43e10144..3b7f0da6 100644
              host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
              host->tick(2);
          }
-@@ -263,13 +272,21 @@ TEST_CASE("app: an edit at ECONOMY never names the simulator", "[app][bake][qual
+@@ -267,13 +276,21 @@ TEST_CASE("app (nightly): an edit at ECONOMY never names the simulator", "[app][
      REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
      REQUIRE(rig.settled());
  
@@ -833,7 +833,7 @@ index 43e10144..3b7f0da6 100644
  }
  
  TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator changed in every phase", "[app][bake][quality]")
-@@ -358,7 +375,9 @@ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator c
+@@ -362,7 +379,9 @@ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator c
  TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never names the simulator",
            "[app][bake][quality][nightly]")
  {
@@ -844,7 +844,7 @@ index 43e10144..3b7f0da6 100644
      REQUIRE(rig.frame() != nullptr);
      REQUIRE(rig.shown.bakeWords);
      std::vector<std::string> warnings;
-@@ -421,7 +440,8 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never
+@@ -425,7 +444,8 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never
  TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried unchanged: an edit's and the simulator's",
            "[app][bake][quality][nightly]")
  {
@@ -854,7 +854,7 @@ index 43e10144..3b7f0da6 100644
      REQUIRE(rig.frame() != nullptr);
      REQUIRE(rig.shown.bakeWords);
      std::vector<std::string> warnings;
-@@ -516,3 +536,119 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
+@@ -520,3 +540,119 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
          CHECK_FALSE(has(preparing, "simulator"));
      }
  }

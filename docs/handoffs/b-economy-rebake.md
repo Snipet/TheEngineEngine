@@ -19,17 +19,15 @@
   the 27 L marine V12 (one more program).
 - The audio: 0 late blocks in every run.
 
-The work-in-progress patches, over the branch's tip of 12:41 (30 Dec, by `date -u`) and the eleven not landed (the six,
-c-economy-keys, fp-preparing, fp-text-past-v2, fp-gears-chart, C's c-economy-keys-classes 6548f314), in this order;
-none filed, do not land:
-1. `patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 b1ae9559). v2 with its bake waits BY THE BAKE's
-   PROGRESS (C's rule, the lead's ruling: red when the bake's words have not moved for 300 s); (iv) nightly; its
-   sim/ copies named by the case (FP's CaseName.h). The whole tier from empty on it is running.
-2. `patches/wip-b-headless-not-lowered-NOT-FILED.patch` (f564cc32), C's item (1): a bake where no audio device plays
-   (tee-headless, --no-audio) is not lowered. BakeLoweredTest reads the wiring; a break is red.
-3. `patches/wip-b-full-rate-cards-NOT-FILED.patch` (94965723): (b), carried over.
-(iv) is nightly with no by-day form (the lead, 12:07: the 30 s a case on CI stands for every case; (iii) holds the
-reason by day).
+The work-in-progress patches (30 Dec, 14:00 by `date -u`), over 2ad8e81 and, by plain `git am`, C's
+`c-economy-keys-classes-2ad8e81` (3ad1947b), the six, fp-preparing, fp-text-past-v2 and fp-gears-chart; none filed, do not
+land. v2 is filed over C's next sum (VER2's three points; only the classes' commit changes, which none of mine touches):
+1. `patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 b02fbe77): v2, its bake waits by the bake's progress, (ii)
+   and (iv) nightly (K's placing, the lead's ruling). Its tier from empty on this tree (ae405a7b), a check and not the
+   filing's line: lint ok (756); dev passed 1096, failed 0, skipped 0 of 1096; window 21 of 21; app shell 42 of 42.
+2. `patches/wip-b-headless-not-lowered-NOT-FILED.patch` (a0373ac1): a bake where no audio device plays is not lowered; its own
+   patch, after v2 (the lead, 12:41).
+3. `patches/wip-b-full-rate-cards-NOT-FILED.patch` (4ed88748): (b).
 
 Leg 6 landed: b-quality-reason-v4 is on the branch (17e72b2..ca3a2bc). v2 and (b) wait for C's small refile; v2 is
 filed over it (the lead, 11:22).
