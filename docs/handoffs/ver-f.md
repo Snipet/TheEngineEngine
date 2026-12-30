@@ -1546,7 +1546,7 @@ No bound in a case I have passed was set by me from such runs. N1's rows were th
 
 - **READ:** held is the dyno's own mode on a running engine; any tick that is not held gives what waited, once (the larger of the valve and it), and empties it; a stand in the same tick empties the valve after it.
 - **My 22 rows at 800 rpm (section 65): 0 dead.** Least speed 349 to 516, under 500 rpm for 0.29 s at the most, back in 2.3 to 2.8 s after a rise to some 1150.
-- **A held point is the law's to the bit:** crank speed, valve, torque, plenum pressure and both ECUs' integrals, hashed each block over 6 s on the V12, at 0, 5, 60, 100 and 250 under the idle, pedal 0 or 0.15: nine pairs of nine equal
+- **A held point is the law's to the bit:** crank speed, valve, torque, plenum pressure and both ECUs' integrals, hashed each block over 6 s on the V12, at 0, 5, 60, 100 and 250 under the idle, pedal 0 or 0.15: eight holds of eight equal
   to the twenty's; the let-go as filed first differs at each.
 - **At 60 under** it dips to 579 to 591 (three seeds), the first let-go to 424 to 526, the twenty to 236 to 265. Let go into driving or onto the rollers: 802 at the least.
 - **LOW, READ:** what waited stays through a sweep and is given wherever the dyno lets go; never over 0.2.
