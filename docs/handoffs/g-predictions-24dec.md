@@ -2095,3 +2095,43 @@ every sim/ patch before its bake. [part-2] 57028 assertions in 14 cases green; t
 
 Read (18:08Z), b1 (the three-pass's tubes not unpacked) on the 45 switches: green (flags 0,
 settled 0, early 0). HELD: b1 is no break. Every break of the pack's is read.
+
+## 18:42Z: the lead's 18:37Z: the five moments by day are too slow (VER3: 34.4 s alone; the entry 169 s)
+
+Read (18:42Z), exhaust.engine-2 alone on the window's 23 with g-rebuild-seeds, --durations: the
+entry 169 s. Mine in it, 70.4 s: the five moments 35.1, a three-pass at idle 13.5, the
+pack's [part-2] 11.6, the glide's 10.2. The others: an engine bore dragged on the older
+exhaust 21.2, a tail bore typed while idling (the older case) 14.3, the kinds' glide 14.7,
+the older exhaust at 8 times the ramp 13.8, the bangs' books 10.8, and five more, 21.1.
+b11: bc07e8f6's spreading cut back to one sample (Duct::zJ and XEnd's design jump once a
+control step again: the stair), on the 23's sim/.
+Prediction (before [.tailscratch]): first, the five moments, typed over alone,
+- unbroken: under 2.51 at all five, on both engines (the case's and the application's);
+- b11: over 2.51 at all five, on both: one moment by day is enough. The figures of 24 Dec
+  (the junction's part out alone: 75 of 75 over; the end's out alone: 60 of 75) say the
+  whole stair is caught at nearly every moment.
+
+Read (18:44Z), [.tailscratch], first's tail bore typed 4/3, typed over alone at the five moments:
+- the case's engine: unbroken 1.368 to 1.433; b11 2.822 to 3.092;
+- the application's engine: unbroken 1.422 to 1.546; b11 3.127 to 3.387.
+HELD: every moment under 2.51 unbroken and over it with the stair back, on both engines.
+Prediction (before b12, the end's spread alone out, and b13, the junction's alone out; the
+application's engine): b13 over 2.51 at all five (24 Dec: 75 of 75); b12 over 2.51 at three
+or four of five (24 Dec: 60 of 75).
+
+Read (18:46Z), the partial breaks, typed over alone at the five moments:
+- b12 (the end's spread alone out): the case's engine 2.313 to 2.576 (2 of 5 over 2.51); the
+  application's engine 2.608 to 2.870 (5 of 5).
+- b13 (the junction's alone out): the case's engine 2.402 to 2.587 (3 of 5); the
+  application's 2.718 to 2.973 (5 of 5).
+My prediction (b13 5 of 5; b12 3 or 4) held for b13 on the application's engine and MISSED
+for b12 there (5 of 5). On the case's engine both parts are caught at only 2 and 3 of 5.
+So by day ONE MOMENT on the application's engine: 3600 samples into the beat, where the
+weaker of the two parts reads highest (b12 2.837, b13 2.973; b11 3.372); unbroken 1.490.
+The margin over 2.51 there is 0.33 for the weaker part.
+
+Read (18:52Z), g-tail-one-moment (5fb00689 over 3f6dc183, patch 8249916b…), the window's 23 with
+g-rebuild-seeds: the day case at one moment (3600) on the application's engine, alone 14.0 s
+(was 35.1 s at five); 1.490 green; red under b11 3.372, b12 2.837, b13 2.973. The entry
+exhaust.engine-2 alone 148 s (was 169). Its cases sum to 148.0 s: the six largest 92.7
+(N1 17.7 and 14.8; mine 16.5, 15.9, 13.7; g-solve-open 14.1), eight others 55.3.

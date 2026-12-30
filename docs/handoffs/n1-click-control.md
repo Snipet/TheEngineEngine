@@ -1,5 +1,52 @@
 # The click case restated against a no-write control (30 Dec; the lead's ruling of 09:47, S1's reading in `s1-cam-rest.md`)
 
+## v2 ON TOP OF THE WINDOW, 30 Dec 19:15Z: `n1-click-day-night.patch` a3aefb07 (the lead's rulings of 19:00 and 19:03); replaces 9e51dc8e
+
+One commit, tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged; tests `d009e2bb`). Against
+9e51dc8e (by `git range-diff`) two things moved, nothing else:
+- **By day two writes** (up, back), not four: K timed four at some 40 s on the slowest runner class.
+- **The comment says what the case holds of the ramp's length** since `g-junction-step` (VER3's read of 19:03):
+  "not stepped" and "not shorter than some 10 ms"; the 2 s itself is held by no test on this tree.
+
+The day case, two writes, first.json, the window's `sim` with `kPipesSettle` swapped, the bound 2.4 (the machine loaded
+by a tier on three jobs: alone it is less):
+
+| `kPipesSettle` | up | back | | time |
+|---|---|---|---|---|
+| 2 s (the window's) | 1.19 | 1.11 | green | 16 s |
+| 80 ms | 1.12 | 1.17 | green | 15 s |
+| 40 ms | 1.19 | 1.15 | green | 16 s |
+| 20 ms | 1.51 | 1.14 | green | 17 s |
+| 10 ms | 1.44 | **2.76** | red | 16 s |
+| 5 ms | 1.04 | **5.45** | red | 17 s |
+| 1 ms | 1.88 | **19.67** | red | 16 s |
+| stepped (1e-4) | **19.43** | **75.21** | red | 16 s |
+
+So the longest ramp red is 10 ms and the shortest green is 20 ms. At 10 and 5 ms it is the back write that is red; one write
+would hold "stepped" alone, which is why there are two. The night's entries are as in 9e51dc8e.
+
+
+## (SUPERSEDED by the v2 above) ON TOP OF THE WINDOW, 30 Dec 18:54Z: `n1-click-day-night.patch` 9e51dc8e (the lead's ruling of 18:10)
+
+Tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged by it). `n1-click-against-control` cf07fbec keeps
+its place and its sum; this goes after the 23.
+
+**Why:** VER3's tier on the 23 found the day's entry "one write of a larger bore at idle makes no click" at 160 s
+(loaded, four jobs) where the case it replaced took 46 s; alone I measure 108 s. A day case is 30 s, a grouped entry 90.
+
+**By day** (the same name): first.json's bore x1.1145 on the application's engine (`Bench(build, true)`: a fresh player,
+whose making calls `begin(false)` as `reset(rate)` does, then its build: the census's order), the drive against its
+control, four writes (up, back, up, back). **24 s alone.** Green on the window, at most 1.25 (the law's `sim` over it,
+abcf154b: 1.27); **red with the pipes stepped** (`kPipesSettle` 1e-4), 28.6 to 75.2 times the control's corner at every
+one of the four writes, the bound 2.4.
+
+**By night**, by ctest, each its own entry:
+- "..., twenty writes": every size (the roadster's bore and stroke, first, the turbo four) at twenty writes: 165 s,
+  green, at most 1.35;
+- "..., on engines off the line": first.json's bore on three other engines (the stream written before the first
+  block, 1 + 1000003 k, k = 1 to 3), ten writes each: 94 s, green, at most 1.44;
+- "... on the big engines" as before.
+
 ## REFILED 30 Dec 12:0xZ (VER-G's verdict and the lead's ruling of 11:08): sha256 `cf07fbec5f6d9c60da67f7b3e184b555fc6341294cd1a0bcce4dfdd64a8dd74e`
 
 The file at `docs/handoffs/patches/n1-click-against-control.patch` is now this one; the first filing (9f8b3bfe) is
