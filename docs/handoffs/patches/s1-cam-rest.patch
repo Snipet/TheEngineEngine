@@ -1,4 +1,4 @@
-From 30ed2801fe83a985d719ceafb1f83de6d8713bde Mon Sep 17 00:00:00 2001
+From f5cb14204615c81f0034f26ccb8f8d7d58856405 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 19:23:26 +0000
 Subject: [PATCH] ecu: with the pedal up near the idle the cams' maps are read
@@ -32,9 +32,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  sim/engine.fm                    |   1 +
  sim/valvetrain/lab.fm            |   8 +-
  tests/sim/core/CamRestTest.cpp   | 124 +++++++++++++++++++++++++++++++
- tests/sim/ecu/CamRestEcuTest.cpp |  63 ++++++++++++++++
- tests/sim/ecu/oneline.fm         |  37 +++++++++
- 7 files changed, 259 insertions(+), 3 deletions(-)
+ tests/sim/ecu/CamRestEcuTest.cpp |  66 ++++++++++++++++
+ tests/sim/ecu/oneline.fm         |  40 ++++++++++
+ 7 files changed, 265 insertions(+), 3 deletions(-)
  create mode 100644 tests/sim/core/CamRestTest.cpp
  create mode 100644 tests/sim/ecu/CamRestEcuTest.cpp
 
@@ -59,22 +59,22 @@ index 0a09189d..186b90e5 100644
          // (the bangs light from the blowdown's gas, which meets the unburned fuel, not from a pipe's mean: robust to the
          // exhaust's and the walls' models; gasT, the exhaust's own, is kept for a model that wants it)
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
-index c6fdd545..5f699a25 100644
+index c6fdd545..3a9fd60f 100644
 --- a/sim/ecu/ecu1.fm
 +++ b/sim/ecu/ecu1.fm
-@@ -48,6 +48,12 @@ enum
+@@ -47,6 +47,12 @@ enum
+                         // ecu.overrun.retard late
  };
  
- // What the ECU reads, every 16 samples
 +// The latest the intake closes near the idle with the pedal up, degrees after bottom dead centre at the seat: a cam parked
 +// later than that comes forward to it, and no further. The shipped cams with a map park at 71 to 89, and rest. Judgement
 +// from a sweep (S1, 30 Dec, docs/handoffs/s1-cam-rest.md): the eight builds worst off with an intake closing at 124 to 132
 +// all idle on with 110, 115 or 120; with 105 two V6s stopped as the write went by, with 125 the hot vee did
 +const float kShutsLatest = 115.0f;
 +
+ // What the ECU reads, every 16 samples
  module EcuIn
  {
-     float omega;        // the crank, rad/s
 @@ -77,6 +83,7 @@ module EcuIn
      float idleBase;     // the layout's idle and redline, rpm (the trims added)
      float redBase;
@@ -280,10 +280,10 @@ index 00000000..ef4f67a0
 +}
 diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
 new file mode 100644
-index 00000000..da66472a
+index 00000000..7261719c
 --- /dev/null
 +++ b/tests/sim/ecu/CamRestEcuTest.cpp
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,66 @@
 +// tests/sim/ecu/CamRestEcuTest.cpp: the cams' maps near the idle with the pedal up, on the one-line engine (oneline.fm)
 +// through the model-1 ECU (sim/ecu/ecu1.fm; docs/handoffs/s1-cam-rest.md). On the whole engine: tests/sim/core/CamRestTest.cpp
 +#include "sim/ecu/FmHarness.h"
@@ -323,7 +323,9 @@ index 00000000..da66472a
 +    };
 +    const double idle = 750.0;
 +    CHECK(sweep(1.8 * idle, 1.8 * idle, 1.0, 0.0) == Catch::Approx(50.0));      // above the band: the map's
++    CHECK(fm.get("ecu.camEx") == Catch::Approx(50.0));
 +    CHECK(sweep(1.8 * idle, idle, 4.0, 0.0) == Catch::Approx(0.0).margin(1e-4)); // near the idle: at rest
++    CHECK(fm.get("ecu.camEx") == Catch::Approx(0.0).margin(1e-4));              // and the exhaust's with it
 +    const double down = fm.get("camStep");
 +    CHECK(sweep(idle, 1.8 * idle, 4.0, 0.0) == Catch::Approx(50.0));
 +    const double up = fm.get("camStep");
@@ -342,16 +344,17 @@ index 00000000..da66472a
 +        INFO("parked closing " << shuts);
 +        CHECK(cam == Catch::Approx(std::clamp(shuts - 115.0, 0.0, 50.0)).margin(1e-3));
 +        CHECK(cam - was < 1.001);
++        CHECK(fm.get("ecu.camEx") == Catch::Approx(0.0).margin(1e-4));          // (the intake's closing moves the intake's)
 +        was = cam;
 +    }
 +    fm.set("in.intakeShuts", 130.0);
 +    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));
 +}
 diff --git a/tests/sim/ecu/oneline.fm b/tests/sim/ecu/oneline.fm
-index 750bb333..abb7e32e 100644
+index 750bb333..1128c319 100644
 --- a/tests/sim/ecu/oneline.fm
 +++ b/tests/sim/ecu/oneline.fm
-@@ -160,6 +160,43 @@ module OneLine
+@@ -160,6 +160,46 @@ module OneLine
          }
      }
  
@@ -374,6 +377,9 @@ index 750bb333..abb7e32e 100644
 +        for (int i = 0; i < 2; ++i)
 +            for (int j = 0; j < 4; ++j)
 +                m->z[i][j] = j < 2 ? 0.0f : 50.0f;
++        // (the exhaust cam on the same map: no shipped build has one, a person may draw it)
++        set.maps.camEx = set.maps.camIn;
++        set.maps.camExAuto = false;
 +    }
 +    void camSweep(float from, float to, float seconds, float pedalAsked)
 +    {

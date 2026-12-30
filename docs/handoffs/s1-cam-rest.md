@@ -2,11 +2,13 @@
 
 ## REFILED, 30 Dec: it cures the first build's death under a thrown cam; a cam parked too late comes forward as far as it needs
 
-`patches/s1-cam-rest.patch`, sha256 `38c20ea46d42f67c2c82aa5c2b411d4521948a456d46dd0f8eb00f8b5ca7c3aa`. It replaces b406207f, which **took something away** and must not land.
+`patches/s1-cam-rest.patch`, sha256 `6d2278b0f4cc6a4445eb42b1839b1dc6a7111422c0212de69b2907c4758bdd62`. It replaces b406207f, which **took something away** and must not land.
+
+**VER3 read 38c20ea4: GO with three low points; this file answers them.** The exhaust cam's map now has its lines in the ECU case (a person may draw one; no shipped build has one), a comment moved up. **The simulator's code is 38c20ea4's, line for line but for that comment's place**, so what was measured on it holds.
 
 **What it cures** (V's throws, `v-cam-write.md`): `first.json` and `archetypes/v6-35-na`, an intake centre thrown at the idle: **0 dead of 12 with the cam at rest** (b406207f. V has not run this form; a centre thrown to 60 closes early, far from the new term). `first`'s baked map adds 60 degrees, its whole phaser, as the manifold passes 80 kPa. That step is on all 14 baked maps (`Bake.cpp`: parked up to a load of 0.75, the full load's advance from 0.95); the smoothed maps keep it. And the V12 braked to a stand, further down.
 
-**Its place:** by plain `git am` right after `h2-idle-law`, and on top of the window's 23 (`sim` 42261eba, `tests` 4d2df582, built here and compared); `v-cam-write` goes plainly over it. After the window has landed it goes on the landed tree. Its ECU case has a file of its own now, `CamRestEcuTest.cpp`: two filings had met in `EcuTest.cpp`.
+**Its place:** by plain `git am` right after `h2-idle-law`, on top of the window's 23 (`sim` 42261eba, `tests` 4d2df582, built here and compared), and on those with the window's four tests patches; `v-cam-write` goes plainly over it. After the window has landed it goes on the landed tree. Its ECU case has a file of its own now, `CamRestEcuTest.cpp`: two filings had met in `EcuTest.cpp`.
 
 ### What b406207f took, and why
 
@@ -43,7 +45,7 @@ Traced on the hot vee: so long an intake closes some 130 degrees after bottom de
 | Written from 330 to 360 degrees of duration | 13 | 13 | **13** | 579 / 610 | 13 | 12 | **13** |
 
 - **As opened 174 runs of 176 live, 155 today; the other draws 90 of 92, 75 today. No run that lives today is lost.**
-- **The only deaths with it:** the three-cylinder started on a closing of 130 and 132. It dies there without the patch as well.
+- **The only deaths with it:** the three-cylinder started on a closing of 130 and 132. It dies there without the patch as well. (Started on a duration of 360, which on `straight-six-twin-turbo-30` closes at 125 and so is not in the table, that one dies before its eighth second, with and without: VER3.)
 - **It dips deeper than today, and lives,** on some engines written from 330 to 360, where today's map already has the cam forward: the 3.5 V6s 311 and 323 rpm for 430 and 478, the 5.0 V8 469 for 579, the hot vee 420 for 522.
 
 **Why 115: the middle of what works.** The eight builds worst off, six scenes each (started on 360 and on a closing of 124, thrown to both, written across from 300 and from 330), as opened:
@@ -74,10 +76,10 @@ The four left stop either way: the 1.5 four and the three-cylinder as the air co
 
 ### The checks
 
-- **The tier**, on the 23 with this on top: 1099 passed, 2 failed, 0 skipped of 1101. Both fail only for want of the bake: `host.sim.bakes`, and two table cases of `ui.build` that open a shipped build and expect its table current. (Proved on the tree of 122 to 126: with that one build baked in a scratch copy both go green.)
-- **The nightlies** of the valves, core, ECU, boost, geometry, the cams and the long fuzz, on the same tree: 29 of 29; the engine's full forms, run by themselves, 14 cases of 14. (That entry no longer fits its limit of 1800 s here since `h2-idle-law`: 2509 s, three probes beside it for about half of that)
+- **The tier, on this file**, over the 23 and the window's four tests patches (`sim` 27bb500b, `tests` adf1d922): 1100 passed, 2 failed, 0 skipped of 1102. Both fail only for want of the bake: `host.sim.bakes`, and two table cases of `ui.build` that open a shipped build and expect its table current. (Proved on an earlier form's tree: with that one build baked in a scratch copy both go green.) 38c20ea4 on the 23: 1099 and the same 2 of 1101.
+- **The nightlies** of the valves, core, ECU, boost, geometry, the cams and the long fuzz, on the same tree: 29 of 29; the engine's full forms, run by themselves, 14 cases of 14. With `h2-idle-nights` in the window that entry takes 282 s by itself here, for its limit of 1800 (this file, the whole tree).
 - **Its cases:** the V12 braked from 50 km/h; the pull; the hot vee started on 360; the ECU alone (the band crossed, then every closing from 89 to 180). Nightly: the V12 from 45, 55 and 60 km/h; the V12 started on 355 and dragged from 300 to 360 in a second, the hot vee and the 3.5 V6 from 330 to 360.
-- **Breaks:** each caught. No term, or 125: the ECU's case and the hot vee's red. 105, or the map let in whole: both red. The band taken out (`low` held at 1, VER's): the ECU's. The pedal not asked: the ECU's and the pull. No rest at all: the ECU's and the hot vee's; **the V12's braked stop stays green then, because `h2-idle-law` saves it by itself on this tree.** The rest is the second net there.
+- **Breaks:** each caught. No term, or 125: the ECU's case and the hot vee's red. 105, or the map let in whole: both red. The band taken out (`low` held at 1, VER's): the ECU's. The pedal not asked: the ECU's and the pull. The exhaust cam's map read at the moment's load (VER3's): the ECU's. No rest at all: the ECU's and the hot vee's; **the V12's braked stop stays green then, because `h2-idle-law` saves it by itself on this tree.** The rest is the second net there.
 - **The bake, on b406207f:** 31 of 31. The 14 with a cam map idle where the ECU asks, warm and cold; my gate reads only those 14. Against a control bake without the patch all 28 of their maps are the same to the last digit. P measured the same: keys only. P's check decides on this form.
 
 ### Thrown at V's rates (the lead's question)

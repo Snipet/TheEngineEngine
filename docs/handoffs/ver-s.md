@@ -751,3 +751,39 @@ The lead's question, on P's count of one faulted point in the bake's printouts. 
 - **P's point is `limited`.** MEASURED in the predictor: 5900 rpm, 1.73 atm, 710.3 N m, valid, `limited` (FLAG_LIMITER), the curve's faults 0. A faulted point's torque is NaN.
 - **Why there:** the only Soft limiter of the 31 archetypes; its band is 300 rpm and begins at 6200 - 300 = 5900, the bake's top speed (the redline less 300). At 5850 and 5880 rpm the point is not limited; at 5900 and 5950 it is. `Bake.cpp`'s `cellOf` takes limited and faulted points alike as missing, so the table's top row is extrapolated. `parts/tunes/supercharged-v8-62` has the same limiter.
 - JUDGEMENT, a cure: the bake's top speed under a soft limiter's band. Not run: other draws of the engine, 96 kHz, macOS, Windows.
+
+## The tables' window: which patch changes the turbo rows (30 December, 21:40 UTC)
+
+The lead's question, on N4's two rows. MEASURED, Linux: b8aa4a4 and the 23 legs of `probes/p-window-push-order.txt`, one after another; 90 s at full pedal on the engine dyno, the last 20 read; opened fresh, no seed; N4's heat settles in every run. "Back" is the share of the turbo's flow readings under zero. Legs taken on main's tables: the legs that change `content/` leave these two builds alone.
+
+**Both rows' back-flow is `s1-cam-events` (b80186d3), leg 2, in one step, by its code alone.**
+
+`archetypes/straight-six-twin-turbo-30`, 1800 rpm, heat held:
+
+| Build | N m | kPa | Back |
+|---|---|---|---|
+| main | 470.7 | 61 | 32.4 % |
+| main's code, P's bake | 471.1 | 62 | 32.4 % |
+| main + leg 2 | 560.3 | 100 | 0 |
+| every later leg that changes `sim/` | 560.1 to 560.7 | 100 | 0 |
+| the 23, P's bake | 560.4 | 100 | 0 |
+| main's code, the inlet cam's map flat at 65 degrees | 560.7 | 100 | 0 |
+
+The pedal at three other moments, and the row come down to from 3000 rpm: main 469.7 to 477.9 N m and 32.0 to 32.5 %, leg 2 560.3 to 560.6 and 0. Heat free: main 469.5 and 32.4 %, the 23 562.3 and 0. The last row of the table says how: with the cam standing still main is right too. READ: main can miss a valve's closing when its cam moves over it, which is what leg 2 mends.
+
+`archetypes/twin-turbo-hot-vee-v8-40`, 3000 rpm, the pedal at five moments:
+
+| Build | Heat | N m | Back | Coolant |
+|---|---|---|---|---|
+| main | free | 691.2 to 697.5 | 4.4 to 22.8 % | 420 K |
+| main | held | 728.1 to 738.5 | 0 to 4.7 % | 368 K |
+| main + leg 2 | free | 702.0 to 702.2 | 0 | 420 K |
+| main + `heat-coolant` (755552d3) alone | free | 733.2 to 739.2 | 0 to 2.1 % | 367 K |
+| legs 1 to 8 (one moment) | free | 739.5 | 0 | 367 K |
+| the 23 (two moments) | free | 738.8, 739.1 | 0 | 367 K |
+| the 23, P's bake (two moments) | free | 725.6 | 0 | 367 K |
+
+So `heat-coolant` brings this row's torque (702 to 739) and makes the flutter rarer, but does not end it by itself. P's bake takes 1.8 % off again, with the knock retard gone from 14.8 degrees to 0.
+
+- My first word to the lead and VER-E, that the hot vee pointed to `heat-coolant`, was wrong: it stood on one run of main with the heat held, which showed no flutter. Three of its other four moments show 0.7 to 4.7 %.
+- Not run: other rows and builds, 96 kHz, macOS, Windows; the hot vee at every leg with its heat free (legs 2, 3, 8, 19, 20 and the end were).
