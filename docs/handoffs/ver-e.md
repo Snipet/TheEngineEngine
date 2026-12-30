@@ -62,6 +62,7 @@
 | `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
 | `fp-gears-async-v2.patch` | `d375a58a…` | **GO** (section 36) |
 | `fp-car-rows-v5.patch` | `b2488aa1…` (v2 `d90f0db5…`, v3 `6468b3e0…`, v4 `6ece9f40…` not to be used) | **GO**, three LOWs; HELD for the owner's eyes (section 37) |
+| `ie1-held-by-day.patch` | `ad5afd0a…` | **GO** (section 38) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1083,3 +1084,26 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **LOW, seen in a picture at 1100 px:** after the press and its undo the page stands at CAR's heading, so the head's words and the button come back just above what is in sight.
 - **LOW, words:** `CarWorkspace.cpp` says the kit draws no button that cannot be pressed. It does (`Button::setEnabled`, `ui/kit/widgets/Basic.h:30`); the outline's own action is what cannot. **LOW, words:** `Outline.h:55` still gives a hover 240 characters; the bound is 480.
 - For the owner to judge, and no fault: whether rows that go are better than rows that stand dimmed; whether a truck's 6 % is near enough to be called the same truck.
+
+## 38. One long drag of Bore by day (verdict 15:48 UTC, 30 Dec)
+
+**GO for `ie1-held-by-day` `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca`, over `b8aa4a4` alone.** Applied as filed, no hunk moved. READ whole, no fault: one test file; bounds and listener unchanged; the night's form plays what the landed case played, by the same function.
+
+- **Its main claim holds, MEASURED:** with both mends of the tick lost the day's one drag is red, 4.49 of the bound; at 15 moments of the cycle red at each, 4.09 at the least (sample 3200), 4.73 at the most.
+- **Day beside night, eight breaks of mine in the simulator, one verdict from both each time:**
+
+| Broken | Day, the most of a bound | Night |
+|---|---|---|
+| Both mends lost, the ramp 0.08 s | red, tick 4.49 | red, 4.60 |
+| The same, 0.3 s | red, tick 1.34 | red, 1.37 |
+| The same, 0.6 s | green, tick 0.91 | green, 0.91 |
+| The same, 1.0 s | green, tick 0.59 | green, 0.61 |
+| The pipes at once | red, tick 126 | red, 126 |
+| The pipes in steps of 1 mm | red, tick 14.3, thump 4.7 | red, 14.7 and 4.7 |
+| Steps of 0.2 mm, the open end's mend lost | red, tick 27.9, thump 7.5 | red, 27.9 and 8.6 |
+| The shape made at each write | green, tick 0.32 | green, 0.36 |
+
+  The greens are the bound's own reach and older than this patch. The day hears nothing less than the night here.
+- **What the day loses is as IE-1 says:** the worst thump (0.68 at 25 px, by day 0.58) and the worst loudness (0.51, by day 0.49).
+- **Over N1's `n1-pipes-ramp-law` `40d9d7c8…`, which moves this very ramp:** both forms green, the tick 0.35, the day's thump 0.66.
+- **Run** (`9f2d6b10`): no warning, lint ok (746); the default tier 1,089 of 1,089, each once; `ui.build.enginenightly` (the night's form in it, by name) and `ui.build.reverse` passed; the `ui.` entries under `asan` 497 of 497 and the night's form, no report. The application's tree not built: no file of it moves. Not run: macOS, Windows, a CI runner, so the time there is IE-1's estimate; here 11.3 s for 31.5, the machine busy.

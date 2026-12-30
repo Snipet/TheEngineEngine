@@ -380,3 +380,13 @@ The first such log (run 46155625398, 73924cf3):
 - **Why (24 Dec):** a016acf6's long run went red on #222 and #224 (six fuzz rows, the guard stopping engines that were
   not diverging); c8c2b694, the guard's own commit, fails them alone. The tier and the nightlies of the valves, core,
   ECU and boost were run on the window, but no one ran the long fuzz, and those two entries would have shown it.
+
+## An entry's room under its limit, and whose time a nightly line is (the lead's rules, 30 Dec; K)
+
+- **Room under a limit:** an entry fits when its time on the slowest runner class a long run has drawn, carried there
+  by the gauge (host.sim.nightly's seconds, class against class), is under two thirds of its ctest `TIMEOUT`. "Past
+  half, look again" stays as the trigger to review. (30 Dec: "core: the engine's cases' full forms, one process", 1800 s,
+  was some 528 s on an EPYC 7763 by the gauge, from 407.45 s on a Xeon 8573C and 292.26 s on a Xeon 6975P-C.)
+- **A nightly line is the entry's:** a filing's line for a nightly set comes from `ctest` running the entry (its name,
+  its limit, its time), never from the test program run by hand. A program run by hand has no limit and proves no fit
+  (30 Dec: an entry that would have timed out in the window's long run was reported "22 of 22" three times).
