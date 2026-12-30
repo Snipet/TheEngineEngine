@@ -122,7 +122,7 @@ least and greatest read each block. The V12's grid: bench, 11 s of idle, the hol
 seat, 270° at 1 mm, lift 15.2 mm, centre 104; exhaust 316°, 276°, 15 mm, 108.
 
 ## 8. `h2-idle-cold-start.patch` (768b081d, filed 30 Dec, 12:50 UTC): I agree
-30 Dec, 12:52 to 14:15 UTC. The tree of the sections above with this patch over it; its `idle.fm` is the patch's own blob, b8724cd1. "The law" is
+30 Dec, 12:52 to 13:43 UTC. The tree of the sections above with this patch over it; its `idle.fm` is the patch's own blob, b8724cd1. "The law" is
 that tree without it. (`h2-continuous-lift` and `h2-idle-cases` change nothing under `sim/`.) Driving, engine stone cold at the air's
 temperature unless said, one run each.
 
@@ -155,5 +155,5 @@ temperature unless said, one run each.
 **A warm start is the same:** the turbo four's start, restart and key-on stall read the same to every printed figure.
 
 **One build cannot idle there on any tree, and it is not these patches':** `straight-six-twin-turbo-30` with the race cam at 253 K dies on its first
-start 3.6 s after the key on today's code and on the law, and 8.2 s after with the patch, the valve wide open; a second crank dies too.
+start, 3.6 s after START is let go on today's code and on the law, 8.2 s after with the patch, the valve wide open; a second crank dies too.
 (Eight start times gave the same run each: from a stand it is one reading, not eight.) The cam is far outside what that engine has.
