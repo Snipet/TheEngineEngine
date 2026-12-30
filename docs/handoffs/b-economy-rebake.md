@@ -64,7 +64,13 @@ The rule's code did not change since.
 **Its readers:** VER-S on the application's side (the form as ruled). There is no host side for VER2.
 
 **Still not filed, in this order after v2:**
-1. FILED (30 Dec, 15:27 UTC by `date -u`): `patches/b-headless-not-lowered.patch`, sha256 d86f6f7c. One commit (b0e2c11b) over v2.
+1. FILED, REFILED (30 Dec, 16:02 UTC by `date -u`): `patches/b-headless-not-lowered-v2.patch`, sha256 e31173bd. It
+   replaces d86f6f7c (15:27), which and FP's fp-gears-async-v2 refused each other at app/Offline.cpp:188 (IE-C's find).
+   The round's order (the lead, 16:01): C's two, the six, FP's five (preparing, text-past-v2, gears-chart, gears-road
+   554dac96, gears-async-v2 d375a58a), then v2 b68f920c (plain: its sum stands), this, then the progress patch
+   010c16c1 (plain over this: its sum stands). Kept's constructor takes both: `bool pictures, bool lowered`. Its call
+   passes `pictures, !o.noAudio`. `shown.bakeLowered` sits above FP's `shown.frame`. Nothing else moved. One commit
+   (cd9f8fb6) over v2.
    A bake where no audio device plays is not lowered: tee-headless and --no-audio (C's item (1); its own patch, the
    lead, 12:41). LateBake takes `lowered`, makePanel gives `!noAudio`, and runOffline sets noAudio on its copy.
    BakeLoweredTest (7.9 s, in shell.app.cases) reads the wiring at the panel (`Shown::bakeLowered`), with a device
