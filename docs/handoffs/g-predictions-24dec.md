@@ -1807,3 +1807,14 @@ Read (14:54Z), the 21st on the walls tree, the unbroken sim (SCRATCH_SIM = the t
 Prediction (before [.wallscratch7] hv2, base, 12 seeds): the hot vee held, crossKind
 0 -> 2, half a second on, rms 0.88 to 0.93 (the same transient as 1 -> 2); 2 -> 1 within
 0.97 to 1.03.
+
+## 14:56Z: the lead's 14:54Z: one named transient "into crossKind 2", on five conditions
+
+The base's 12-seed run of 14:56Z was stopped unread, to add the least and largest of the
+seeds (condition (b)). Run again with them, on the base (3f92df1b, no walls) and the walls
+tree (663d0269), the same seeds 1 + 1000003k, k 0 to 11, the dyno held at 1500 rpm:
+crossKind 1 -> 2, 0 -> 2, 2 -> 0, 2 -> 1.
+Prediction: on BOTH trees, half a second on, the two senses into 2 have rms means of 0.88
+to 0.93, and their least of 12 above 0.83; 2 -> 0 and 2 -> 1 within 0.97 to 1.03. If the
+base holds 0 -> 2 at 0.90 or above and the walls tree does not, it is the walls' (to HEAT
+and VER2, not named).
