@@ -1468,3 +1468,15 @@ d-car-speed and the walls applied over it):
   settled; over 3 times that not settled): all green. The settle's unsettled move grows
   (the walls no longer stand still);
 - [rebuild] with its nightly cases, [junction][nightly], the glide's cases: green.
+
+## 10:30Z: VER-G's open point on g-three-pass-packed (the lead 10:28Z): the choking taken out
+
+The refile's head is 3ac12a32: words only over 3f92df1b. The help gains "at idle and the same
+size (from 0.2 up)", the size cited from VER-G; exhaust.md gains VER-G's full-pedal
+figures; slots.fm's comment gives the owner's later word.
+
+A mutant, its chambers' law without the choking (lkc = len / 0.45, no "/ (1 + 1.5 mach)"),
+on 3ac12a32. Prediction: the shipped builds' rule case catches it. Its one three-pass,
+stock-quiet, is read every block through the census's 1 s of full throttle. There the
+grazing mach takes the depth more than 0.01 from the law. The walk (it idles) and
+[part-2] (flags only) do not catch it.
