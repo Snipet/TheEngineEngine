@@ -269,3 +269,57 @@ Changes to cases already filed:
 
 Still to do: the owner's price as ruled (the ribbon's time to a curve at ECONOMY today and with the patch, on one core
 and on two; the audio's late blocks against a control), FP's words, and the whole tier from empty on the filed commit.
+
+### (b)'s price, measured (30 Dec, 11:21 UTC)
+
+The lead's terms: the ribbon's time to a curve at ECONOMY, today and with the patch, on one core and on two (`taskset
+-c 0` and `-c 0,1`), and the audio's late blocks against a control. C's lowered threads are under it, as filed: the
+full-rate compile and the bake run below the audio.
+
+The harness is `measures/b-FullRateCostTest.cpp`, a hidden case run by name, one run a process with fresh settings.
+- The audio is the player's `process()` on a thread paced to real time (256 frames at 48 kHz). A late block is
+  SimHost's `lateCallbacks` (the block's work outlasted its buffer). A late wake is the thread waking a whole block
+  past its time.
+- The frames run at 60 a second.
+- "Today" is d0559d8 with only the two reads the patch adds (`Shown::dynoBusy`, `dynoCurrent`). "Patch" is (b).
+- Under `taskset`, `hardware_concurrency()` still says 4, so the code's thread counts are a 4-core machine's.
+- The figures are in `measures/b-full-rate-price-*.txt`.
+
+**At launch, in the application's own order (Main.cpp: the engine loaded, ECONOMY asked at once, the panel made):
+the patch costs nothing.** Twelve runs, and no full-rate compile in either tree (`fullRateCompiles=0`). The card
+takes the FULL program while it plays, before the switch, and C's registry makes that program the Economy twin's
+full-rate program. The ribbon's curve is there when ECONOMY is:
+
+| launch to the curve at ECONOMY | 1 core | 2 cores |
+|---|---|---|
+| today | 8.70, 9.22, 8.75 s | 6.29, 6.30, 6.49 s |
+| patch | 9.97, 9.35, 8.79 s | 6.59, 6.55, 6.39 s |
+
+Late blocks: 0 in every run. Late wakes: 0 in every run. A caveat on "today": today's card is remade on the
+Economy program, and this harness may read before that remake, so today's figure may be low. The patch's figure is
+whole, because there the curve is kept.
+
+**Where the patch pays: the full-rate program not held.** This happens when ECONOMY already plays and the card
+first asks: the ribbon opened after a folded launch, or a program compiled anew from sim/. The harness switches to
+ECONOMY before the panel exists, then opens the build. Three runs each:
+
+| to the curve, ECONOMY already playing | 1 core | 2 cores | CPU seconds |
+|---|---|---|---|
+| first.json, today | 12.09, 12.05, 11.72 s | 6.20, 6.42, 5.95 s | 11.6 to 12.4 |
+| first.json, patch | 33.94, 29.90, 28.42 s | 18.35, 18.49, 18.12 s | 28.4 to 33.9 |
+| v12-65, today | 8.42, 8.45, 8.15 s | 4.87, 4.90, 4.89 s | 8.2 to 8.5 |
+| v12-65, patch | 22.54, 22.50, 22.02 s | 15.00, 14.65, 14.92 s | 21.7 to 22.5 |
+
+- The compile costs about 14 to 18 CPU seconds once. That is 16 to 22 s more wall time on one core, and 10 to 12 s
+  more on two.
+- Late blocks: 0 in all 24 runs and in all six controls (the engine and the audio alone, 20 s each: 0 late, 3,750 or
+  3,751 blocks).
+- Late wakes: 0, except one each in three of today's runs (none in the patch's).
+- So in these runs the compile below the audio cost the audio nothing, on one core as on two.
+
+**What a person sees differently** (the lead asked for this in the page's first lines; it will open the filed page):
+- The DYNO card and GARAGE's cards are the same at every QUALITY, to the bit, and a QUALITY change keeps them.
+- With the ribbon open, a bake at ECONOMY says no "Preparing to bake": its program is already there.
+- When ECONOMY is chosen while the ribbon is folded, opening the ribbon later waits for the compile, about 10 to
+  20 s more than today, before the curve shows.
+- Memory: while ECONOMY plays, the full-rate program is held beside it, for the cards.
