@@ -1,4 +1,4 @@
-From 3f92df1bb7838753b9743e9fb79fcd1db8db6043 Mon Sep 17 00:00:00 2001
+From c289e8aa5cbd2cee5dcf6b593717e02dfd1c05d7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 00:32:01 +0000
 Subject: [PATCH] exhaust: a three-pass's two chambers are packed by the
@@ -23,15 +23,15 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
 ---
  docs/manual/help.tsv                  |  2 +-
  docs/manual/parameters.md             |  2 +-
- docs/models/exhaust.md                | 31 ++++++++++--
+ docs/models/exhaust.md                | 34 +++++++++++--
  docs/parameters.md                    |  2 +-
- sim/exhaust/slots.fm                  | 16 +++---
+ sim/exhaust/slots.fm                  | 17 ++++---
  sim/spec/exhaust.fm                   |  2 +-
  tests/sim/exhaust/RebuildKindTest.cpp | 71 ++++++++++++++++++++++++---
- 7 files changed, 107 insertions(+), 19 deletions(-)
+ 7 files changed, 111 insertions(+), 19 deletions(-)
 
 diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
-index 92a2e29e..c4c8be36 100644
+index 92a2e29e..12292209 100644
 --- a/docs/manual/help.tsv
 +++ b/docs/manual/help.tsv
 @@ -124,7 +124,7 @@ spec.exhaust.resHz	The note a resonator is tuned to cancel
@@ -39,12 +39,12 @@ index 92a2e29e..c4c8be36 100644
  spec.exhaust.resLen	A packed bottle's length
  spec.exhaust.linkLen	The pipe after the resonator
 -spec.exhaust.mufKind	Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)
-+spec.exhaust.mufKind	Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none
++spec.exhaust.mufKind	Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size the chambered is the quietest, then the three-pass, the straight-through, and none
  spec.exhaust.bypass	A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU
  spec.exhaust.bypassRpm	The bypass valve opens above this speed
  spec.exhaust.bypassLoad	... and above this load
 diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
-index 15c1e98d..761829d2 100644
+index 15c1e98d..8763c848 100644
 --- a/docs/manual/parameters.md
 +++ b/docs/manual/parameters.md
 @@ -253,7 +253,7 @@
@@ -52,15 +52,15 @@ index 15c1e98d..761829d2 100644
  | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
  | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
 -| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet) |
-+| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none |
++| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size the chambered is the quietest, then the three-pass, the straight-through, and none |
  | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
  | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
  | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
 diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
-index e89f3697..cbfd4531 100644
+index e89f3697..fe4e0cf2 100644
 --- a/docs/models/exhaust.md
 +++ b/docs/models/exhaust.md
-@@ -99,9 +99,34 @@ keep theirs at none.
+@@ -99,9 +99,37 @@ keep theirs at none.
    Straight-through (judgement): a perforated tube the pipe's bore through a packed shell, as long as the reference's
    can; packing (2 + 6 mu) dB above 900 Hz, (4 + 14 mu) above 4.5 kHz a pass, choking with grazing flow as the
    reference's does; K 0.05 in, the textbook contraction into the tail; the scattering 6 dB. Three-pass (judgement): two
@@ -77,8 +77,8 @@ index e89f3697..cbfd4531 100644
 +    frequencies and lowers it about the resonances. This is from Y. Fan and Z. Ji, "Three-pass perforated tube muffler
 +    with perforated bulkheads", Advances in Mechanical Engineering 8 (2016), DOI 10.1177/1687814016676767, its
 +    abstract only, the full text not opened. The SIZE is the model's own chambered law, not the paper's.
-+  - **Loudness, measured.** At the same size the chambered is still the quietest. At idle, dB(A) over the chambered
-+    (the census's load and drive, A-weighted third octaves from 50 Hz):
++  - **Loudness, measured.** At idle and the same size the chambered is still the quietest. At idle, dB(A) over the
++    chambered (the census's load and drive, A-weighted third octaves from 50 Hz):
 +
 +    | build, mufSize | none | straight-through | three-pass (packed) |
 +    |---|---|---|---|
@@ -87,8 +87,11 @@ index e89f3697..cbfd4531 100644
 +    | four-cam V8, 0.4 | +19.7 | +13.4 | +9.3 |
 +    | four-cam V8, 0.85 | +30.6 | +22.5 | +12.6 |
 +
-+    The order is the same at all four points, and the help says the four kinds in that order, with no "(quiet)" or
-+    "(loud)". A three-pass quiet by its geometry would need a source opened in full: not done, later work the owner
++    The order is the same at all four points, and the help says the four kinds in that order, at idle, with no
++    "(quiet)" or "(loud)". The order is an idle's. At full pedal (VER-G, measured, 30 Dec) the packed three-pass is
++    quieter than the chambered on `first`: -1.6 and -1.2 dB(A) at 5000 and 6000 rpm at size 0.4, -3.8 to -2.4 from
++    4000 to 6000 at 0.85. On the four-cam V8, the economy four and the V6 the straight-through passes none by up to
++    2.3 dB at high revs. A three-pass quiet by its geometry would need a source opened in full: not done, later work the owner
 +    may want.
 +  - **Before the 25th**, the three-pass was unpacked as written, but in the census's order of load it carried the
 +    default chambered's packing on its chambers (a flag put right only at configure, g-rebuild-pack): it was quiet
@@ -99,7 +102,7 @@ index e89f3697..cbfd4531 100644
    after it, each through a tube the pipe's bore 0.25 m long (judgement: where a valved system splits and rejoins).
    Those tubes are not decoration: at 200 Hz the first chamber's volume is about a tenth of the pipe's impedance, so a
 diff --git a/docs/parameters.md b/docs/parameters.md
-index 15c1e98d..761829d2 100644
+index 15c1e98d..8763c848 100644
 --- a/docs/parameters.md
 +++ b/docs/parameters.md
 @@ -253,7 +253,7 @@
@@ -107,12 +110,12 @@ index 15c1e98d..761829d2 100644
  | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
  | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
 -| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet) |
-+| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none |
++| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size the chambered is the quietest, then the three-pass, the straight-through, and none |
  | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
  | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
  | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
 diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
-index a69c1c38..09c45e64 100644
+index a69c1c38..df5c58c0 100644
 --- a/sim/exhaust/slots.fm
 +++ b/sim/exhaust/slots.fm
 @@ -1469,7 +1469,7 @@ module XBuild
@@ -124,7 +127,7 @@ index a69c1c38..09c45e64 100644
                  // reflects at each change of area, a smaller one than the chambered's, and loses at each turn (a
                  // sudden expansion and a contraction per pass)
                  const float ratio = 1.0f + 6.0f * mu;
-@@ -1486,12 +1486,16 @@ module XBuild
+@@ -1486,12 +1486,17 @@ module XBuild
                  c2->extra(0.0f, 0.95f, rate);
                  t2->set(0.8f * muff, dPipe, aPipe, cM, rate);
                  t2->extra(0.0f, 0.95f, rate);
@@ -132,11 +135,12 @@ index a69c1c38..09c45e64 100644
 -                // +2, the straight-through +0; packOn is put to 0 only at configure, so a chambered muffler typed to a
 -                // three-pass kept its packing, and its sound was the packed one's, not the three-pass's; G, 24 Dec)
 -                c1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
-+                // its two chambers packed, as a road car's quiet three-pass is (absorbent in its chambers takes the middle
++                // its two chambers packed (absorbent in a three-pass's chambers takes the middle
 +                // and high frequencies: Y. Fan and Z. Ji, Advances in Mechanical Engineering 8, 2016, its abstract; the
 +                // amount is the model's own chambered law, a chamber's length and the flow grazing it, not the paper's);
 +                // its tubes unpacked. Every build sets all four, so nothing of another kind is left on these slots (the
-+                // chambered packs +0 and +2, the straight-through +0). The owner's word, 25 Dec: "make it quiet"
++                // chambered packs +0 and +2, the straight-through +0). The owner's choice, 30 Dec: keep stock-quiet's familiar
++                // sound and make the label true
 +                const float lkc1 = (c1->len / 0.45f) / (1.0f + 1.5f * c1->mach);
 +                const float lkc2 = (c2->len / 0.45f) / (1.0f + 1.5f * c2->mach);
 +                c1->pack(1100.0f, (1.5f + 5.0f * mu) * lkc1, 5000.0f, (3.0f + 14.0f * mu) * lkc1, rate);
@@ -147,7 +151,7 @@ index a69c1c38..09c45e64 100644
                  const float sc = 25.0f * e;
                  scIn = sc;
 diff --git a/sim/spec/exhaust.fm b/sim/spec/exhaust.fm
-index 7dfd7500..83d9f39c 100644
+index 7dfd7500..22509fed 100644
 --- a/sim/spec/exhaust.fm
 +++ b/sim/spec/exhaust.fm
 @@ -101,7 +101,7 @@ module ExhaustSpec
@@ -155,7 +159,7 @@ index 7dfd7500..83d9f39c 100644
          [[ui::quantity("length")]];
      int mufKind [[fminus::range(0, 3)]] [[fminus::default(2)]] [[ui::label("Muffler kind")]]
 -        [[ui::help("Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)")]]
-+        [[ui::help("Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none")]]
++        [[ui::help("Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size the chambered is the quietest, then the three-pass, the straight-through, and none")]]
          [[ui::choices("None", "Straight-through", "Chambered", "Three-pass")]] [MAX_SIDES];
      float mufSize [[fminus::range(-1, 1)]] [[fminus::default(-1)]] [[ui::label("Muffler size")]]
          [[ui::quantity("fraction")]] [[ui::help("-1: the Muffler dial's")]] [MAX_SIDES];
