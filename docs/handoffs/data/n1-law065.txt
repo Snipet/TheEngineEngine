@@ -1,0 +1,62 @@
+# 30 Dec: the law at 0.25 s / 0.65 a second. Filed-form rows (five seeds before the first block), the band cells, the full-pedal grown reference
+## the final commit 01d92c0c (sim c31c91d7), rows and the train
+G-row 1 of 13: the third worst 1.091 the worst 1.215 (the line All tests passed
+G-row 2 of 13: the third worst 1.013 the worst 1.033 (the line All tests passed
+G-row 3 of 13: the third worst 1.039 the worst 1.056 (the line All tests passed
+G-row 4 of 13: the third worst 1.195 the worst 1.260 (the line All tests passed
+G-row 5 of 13: the third worst 1.119 the worst 1.135 (the line All tests passed
+G-row 6 of 13: the third worst 1.078 the worst 1.099 (the line All tests passed
+G-the train (+70 % by the wheel): the third worst 1.206 the worst 1.213 (the line All tests passed
+## breaks (filed form; leasts 0.06/0.03/0.015 s, rate unbounded) and the tip's train
+F-l0.015-r1: the twenty: 3.516 2.417 1.252 2.296 2.114 2.643 1.614 1.573 3.502 1.585 1.054 2.698 2.839 2.885 1.598 1.236 2.918 3.437 1.475 1.774; each seed's worst of four: 3.516 2.643 3.502 2.885 3.437
+F-l0.015-r14: the twenty: 3.685 10.071 4.765 2.937 4.974 5.893 3.574 8.302 4.926 7.898 4.702 3.495 9.735 7.493 5.522 4.150 8.877 10.276 6.211 10.141; each seed's worst of four: 10.071 8.302 7.898 9.735 10.276
+F-l0.015-r2: the twenty: 1.761 1.612 2.197 1.802 1.649 1.029 1.719 1.539 1.667 1.541 1.814 1.838 2.037 1.240 1.817 1.411 2.052 1.356 1.803 1.869; each seed's worst of four: 2.197 1.719 1.838 2.037 2.052
+F-l0.015-r3: the twenty: 2.228 1.068 1.657 1.969 1.968 1.006 1.303 1.626 1.997 1.243 1.458 2.085 2.514 1.633 1.440 1.361 2.307 1.687 1.257 1.462; each seed's worst of four: 2.228 1.968 2.085 2.514 2.307
+F-l0.015-r4: the twenty: 2.122 7.691 7.213 4.287 8.692 7.799 7.392 10.011 8.374 8.389 6.810 4.100 9.567 6.869 9.503 4.848 4.597 3.997 9.744 5.989; each seed's worst of four: 7.691 10.011 8.389 9.567 9.744
+F-l0.015-r5: the twenty: 3.682 2.388 3.631 3.990 4.239 2.662 2.180 4.123 3.701 1.391 2.135 4.035 4.504 3.276 2.322 4.106 4.410 3.215 6.092 3.863; each seed's worst of four: 3.990 4.239 4.035 4.504 6.092
+F-l0.015-r6: the twenty: 4.878 2.797 3.753 3.753 3.612 3.941 2.207 3.345 4.872 2.580 1.319 4.408 4.483 4.685 2.621 2.013 4.799 3.749 2.302 2.228; each seed's worst of four: 4.878 3.941 4.872 4.685 4.799
+F-l0.03-r1: the twenty: 1.783 1.039 1.475 1.758 1.242 1.005 0.994 1.472 1.648 1.036 1.447 1.831 1.814 1.180 0.914 1.593 1.799 1.504 1.090 1.590; each seed's worst of four: 1.783 1.472 1.831 1.814 1.799
+F-l0.03-r14: the twenty: 3.148 3.830 2.334 4.246 3.006 3.327 2.437 2.994 3.429 2.898 2.185 4.391 2.989 3.295 2.719 2.821 2.684 4.526 5.674 4.923; each seed's worst of four: 4.246 3.327 4.391 3.295 5.674
+F-l0.03-r2: the twenty: 1.073 1.118 1.261 1.077 0.901 1.030 1.064 1.029 0.988 1.154 1.011 1.119 1.136 0.987 0.994 0.989 1.137 1.170 1.103 1.075; each seed's worst of four: 1.261 1.064 1.154 1.136 1.170
+F-l0.03-r3: the twenty: 1.117 1.075 1.242 1.271 1.006 0.979 1.065 1.149 1.046 1.018 1.206 1.210 1.356 0.873 1.058 1.235 1.298 0.995 1.069 1.247; each seed's worst of four: 1.271 1.149 1.210 1.356 1.298
+F-l0.03-r4: the twenty: 3.411 3.829 2.668 1.815 3.194 4.198 4.012 5.708 2.680 3.860 2.228 2.724 4.311 4.510 3.923 2.324 2.332 3.385 4.260 2.213; each seed's worst of four: 3.829 5.708 3.860 4.510 4.260
+F-l0.03-r5: the twenty: 1.618 1.676 2.141 2.055 2.024 1.330 2.319 2.238 1.499 1.304 2.149 1.962 2.125 1.299 2.321 2.325 1.980 2.389 1.984 2.353; each seed's worst of four: 2.141 2.319 2.149 2.325 2.389
+F-l0.03-r6: the twenty: 2.239 1.431 1.469 2.577 1.953 1.344 1.973 2.509 2.030 1.080 1.940 2.535 2.558 1.772 1.584 2.302 2.453 1.437 1.302 2.547; each seed's worst of four: 2.577 2.509 2.535 2.558 2.547
+F-l0.06-r1: the twenty: 0.955 1.127 1.159 1.076 1.036 1.059 1.088 1.046 1.064 1.062 1.022 0.958 0.952 1.090 1.101 0.953 1.215 1.085 1.122 1.049; each seed's worst of four: 1.159 1.088 1.064 1.101 1.215
+F-l0.06-r14: the twenty: 1.941 2.015 2.734 2.487 2.990 2.289 2.452 2.204 2.602 1.976 2.498 2.329 1.472 2.236 2.814 2.538 1.626 1.715 2.314 2.011; each seed's worst of four: 2.734 2.990 2.602 2.814 2.314
+F-l0.06-r2: the twenty: 1.076 1.069 1.032 1.042 0.891 1.046 0.885 1.005 0.902 1.071 0.906 0.991 0.954 0.931 0.888 0.924 0.970 1.033 0.970 1.047; each seed's worst of four: 1.076 1.046 1.071 0.954 1.047
+F-l0.06-r3: the twenty: 0.969 1.096 1.093 1.028 0.921 0.966 1.026 0.906 0.965 1.003 0.997 0.986 0.875 0.997 0.952 0.912 1.042 1.086 1.047 1.006; each seed's worst of four: 1.096 1.026 1.003 0.997 1.086
+F-l0.06-r4: the twenty: 2.140 1.488 1.533 1.917 1.847 1.641 1.711 2.136 1.439 1.392 1.815 2.247 1.696 1.993 1.638 2.238 2.244 1.813 1.569 1.946; each seed's worst of four: 2.140 2.136 2.247 2.238 2.244
+F-l0.06-r5: the twenty: 1.064 1.307 1.047 1.034 1.204 1.256 1.316 1.128 1.060 1.238 1.121 0.994 1.176 1.580 1.341 1.098 1.127 1.438 1.285 1.081; each seed's worst of four: 1.307 1.316 1.238 1.580 1.438
+F-l0.06-r6: the twenty: 1.138 1.292 1.293 1.158 1.144 1.249 1.444 1.226 1.311 1.415 1.281 1.141 1.183 1.453 1.554 1.214 1.055 1.170 1.383 1.398; each seed's worst of four: 1.293 1.444 1.415 1.554 1.398
+F-tip-r14: the twenty: 0.961 0.952 0.954 0.906 0.908 0.948 0.897 0.947 0.828 0.916 0.891 0.857 0.955 1.000 0.949 1.079 1.084 1.020 1.028 1.045; each seed's worst of four: 0.961 0.948 0.916 1.079 1.084
+## band cells (played, FREE, 40 blocks; most dB over the louder reference)
+v065 first rpm 0 thr 0 kind 3 +0.3 pace 0.1: band most +1.11, median +0.0, over 2.5: 0 of 40
+v065 first rpm 0 thr 0 kind 2 +0.3 pace 0.1: band most +1.77, median -0.0, over 2.5: 0 of 40
+v065 archetypes/twin-cam-roadster-18 rpm 0 thr 0 kind 3 +0.7 pace 0.1: band most +2.19, median +0.5, over 2.5: 0 of 40
+v065 archetypes/turbo-four-20-gdi rpm 0 thr 0 kind 3 +0.7 pace 0.1: band most +2.06, median +0.2, over 2.5: 0 of 40
+v065 archetypes/big-bore-70-pushrod-v8 rpm 0 thr 0 kind 3 +0.7 pace 0.1: band most +0.89, median -0.1, over 2.5: 0 of 40
+v065 first rpm 2500 thr 0.3 kind 3 +0.7 pace 0.1: band most +2.41, median -2.7, over 2.5: 0 of 40
+v065 first rpm 3000 thr 1.0 kind 3 +0.7 pace 0.1: band most +10.74, median +8.8, over 2.5: 40 of 40
+tip first rpm 0 thr 0 kind 3 +0.3 pace 0.1: band most +1.21, median -0.4, over 2.5: 0 of 40
+tip first rpm 0 thr 0 kind 2 +0.3 pace 0.1: band most +1.14, median -0.3, over 2.5: 0 of 40
+tip archetypes/twin-cam-roadster-18 rpm 0 thr 0 kind 3 +0.7 pace 0.1: band most +2.15, median +0.4, over 2.5: 0 of 40
+tip archetypes/turbo-four-20-gdi rpm 0 thr 0 kind 3 +0.7 pace 0.1: band most +1.08, median -0.6, over 2.5: 0 of 40
+tip archetypes/big-bore-70-pushrod-v8 rpm 0 thr 0 kind 3 +0.7 pace 0.1: band most +0.87, median -0.3, over 2.5: 0 of 40
+tip first rpm 2500 thr 0.3 kind 3 +0.7 pace 0.1: band most +2.41, median -2.1, over 2.5: 0 of 40
+tip first rpm 3000 thr 1.0 kind 3 +0.7 pace 0.1: band most +11.97, median +10.8, over 2.5: 40 of 40
+ M tests/sim/exhaust/RadiateTest.cpp
+Wed Dec 30 21:31:03 UTC 2026
+
+[exited with code 0]
+## full pedal against the engine grown into +70 % over 30 s
+tip first rpm 3000 thr 1.0 kind 3 +0.7: OVER THE GROWN (30 s): most +12.47, median +11.2, over 2.5: 40 of 40 | over becomes (as before): most +11.97, median +10.8 | the grown over becomes: median -0.5, range -0.7..+1.1
+    NB 0 speed at the write 317.0 rad/s, at the end 318.0, state 2
+    NB 0 speed at the write 316.2 rad/s, at the end 311.3, state 2
+v065 first rpm 3000 thr 1.0 kind 3 +0.7: OVER THE GROWN (30 s): most +10.63, median +9.1, over 2.5: 40 of 40 | over becomes (as before): most +10.74, median +8.8 | the grown over becomes: median -0.3, range -0.5..+1.3
+    NB 0 speed at the write 317.0 rad/s, at the end 318.0, state 2
+    NB 0 speed at the write 316.2 rad/s, at the end 311.3, state 2
+ M tests/sim/exhaust/RadiateTest.cpp
+Wed Dec 30 21:39:57 UTC 2026
+
+[exited with code 0]
