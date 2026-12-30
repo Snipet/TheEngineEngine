@@ -1,0 +1,253 @@
+// tests/shell/app/FaultStopTest.cpp: an engine its own faults stopped (SimHost's restart policy,
+// docs/handoffs/c-restart-policy.md), through the application's own panel, driver and assistant: the stop is on the
+// screen, whole; START starts the engine again, held or tapped; the assistant is told why it stopped
+// (docs/handoffs/fp-stop.md). The simulator is sim/ with one line added: FLAG_FAULT told in every block the engine runs
+// while spec.engine.idleTrim is over 700, so the document says whether a start faults.
+#include "Engine.h"
+#include "Offline.h"
+#include "Options.h"
+
+#include "files/BuildFiles.h"
+#include "input/Controls.h"
+#include "player/SimAdapter.h"
+#include "tee/Build.h"
+#include "tee/SimHost.h"
+#include "tee/assistant/Session.h"
+#include "tee/assistant/Tools.h"
+
+#include "app/AppFrame.h"
+
+#include <funkgui/panel/HeadlessHost.h>
+#include <funkgui/text/FontService.h>
+#include <funkgui/text/TextFit.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <future>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+using namespace tee;
+namespace fs = std::filesystem;
+
+namespace
+{
+    fs::path faultySim()
+    {
+        const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim";
+        std::error_code ec;
+        fs::remove_all(out, ec);
+        fs::create_directories(out.parent_path());
+        fs::copy(TEE_SOURCE_SIM_DIR, out, fs::copy_options::recursive);
+        std::ifstream in(out / "engine.fm", std::ios::binary);
+        std::string text{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+        in.close();
+        const std::string last = "        writeTelemetry(peak);\n";
+        const std::size_t at = text.rfind(last);
+        REQUIRE(at != std::string::npos);
+        text.insert(at + last.size(), "        if (ecu.state == 2 && spec.engine.idleTrim > 700.0f)\n"
+                                      "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n");
+        std::ofstream(out / "engine.fm", std::ios::binary) << text;
+        return out;
+    }
+
+    struct Rig
+    {
+        app::Options options;
+        app::Engine engine;
+        std::unique_ptr<input::Controls> controls;
+        app::Shown shown;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+        std::vector<float> l = std::vector<float>(800), r = std::vector<float>(800);
+
+        Rig()
+        {
+            options.engine = "sim";
+            options.sim = faultySim().string();
+            engine = app::loadEngine(options, 48000.0);
+            INFO(engine.error);
+            REQUIRE(engine.sim != nullptr);
+            REQUIRE(engine.sim->waitReady(120.0));
+            engine.sim->prepare(48000.0, 800);
+            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
+            shown = app::makePanel(options, engine, *controls, false);
+            REQUIRE(shown.problem.empty());
+            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+            host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
+            run(0.2);
+        }
+
+        SimHost& sim() const { return engine.sim->host(); }
+        Build& build() const { return shown.document->build(); }
+
+        // A sixtieth of a second of the application, as its window's loop has it, and of its sound
+        void frame()
+        {
+            engine.frame();
+            shown.frame();
+            controls->tick(1.0f / 60.0f);
+            engine.sim->process(l.data(), r.data(), 800);
+            sim().service();
+            host->tick(1);
+        }
+        void run(double seconds)
+        {
+            for (int i = 0; i < static_cast<int>(seconds * 60.0); ++i)
+                frame();
+        }
+        template <class Done>
+        bool runUntil(double seconds, Done done)
+        {
+            for (int i = 0; i < static_cast<int>(seconds * 60.0) && !done(); ++i)
+                frame();
+            return done();
+        }
+
+        funkgui::Rect startButton() const
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.title == "Start" && it.role == funkgui::A11yRole::button)
+                    return it.bounds;
+            FAIL("no START");
+            return {};
+        }
+        void holdStart(double seconds)
+        {
+            const funkgui::Rect b = startButton();
+            host->moveTo(b.centreX(), b.centreY());
+            host->press(b.centreX(), b.centreY());
+            run(seconds);
+            host->release();
+            run(0.1);
+        }
+
+        // The stop's words on the screen, whole: in one line or two, each within its room, one right under the other
+        std::string said() const
+        {
+            const auto shownAt = [this](const std::string& words, const funkgui::Rect* over) {
+                for (const funkgui::A11yItem& it : host->accessibility())
+                    if (it.title == words && it.bounds.h > 0.0f && it.bounds.y < 48.0f
+                        && funkgui::text::width(funkgui::FontService::get().atlas(), words.c_str(), ui::kWidgetSmall) <= it.bounds.w
+                        && (over == nullptr || (it.bounds.x == over->x && it.bounds.y >= over->bottom())))
+                        return it.bounds;
+                return funkgui::Rect{};
+            };
+            std::vector<std::string> forms = app::stopForms(sim().stopReason());
+            for (const std::string& form : forms)
+            {
+                if (!shownAt(form, nullptr).isEmpty())
+                    return form;
+                for (std::size_t at = form.find(' '); at != std::string::npos; at = form.find(' ', at + 1))
+                    if (const funkgui::Rect first = shownAt(form.substr(0, at), nullptr); !first.isEmpty())
+                        if (!shownAt(form.substr(at + 1), &first).isEmpty())
+                            return form;
+            }
+            return {};
+        }
+
+        assistant::Result call(const std::string& tool, const nlohmann::json& args)
+        {
+            assistant::Session* s = shown.assistant;
+            auto f = std::async(std::launch::async, [s, tool, args] { return s->tools().call(tool, args); });
+            while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+                frame();
+            return f.get();
+        }
+    };
+
+    constexpr const char* kReason = "stopped: the engine faulted 3 times in a row (the simulator put a diverged engine at rest "
+                                    "(FLAG_FAULT)): press start";
+}
+
+TEST_CASE("app: the words of an engine its faults stopped, in the room there is, always end with what to do", "[shell][app]")
+{
+    const std::vector<std::string> forms = app::stopForms(kReason);
+    REQUIRE(forms.size() == 3);
+    CHECK(forms[0] == kReason);
+    CHECK(forms[1] == "stopped: the engine faulted 3 times in a row: press start");
+    CHECK(forms[2] == "the engine stopped: press start");
+    CHECK(app::stopForms("").empty());
+}
+
+TEST_CASE("app: an engine its faults stopped: said on the screen, started by START, and the assistant is told", "[shell][app]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    const auto trim = [&](double v) { REQUIRE(rig.build().set("engine.idleTrim", v)); };
+    trim(750.0);
+    CHECK(rig.said().empty());
+
+    // started, and faulting: stopped at the third, and said
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+    CHECK(rig.sim().stopReason() == kReason);
+    CHECK(rig.engine.stopped() == kReason);
+    CHECK(rig.said() == "stopped: the engine faulted 3 times in a row: press start");
+    CHECK(rig.controls->engineState() == "stopped");
+    CHECK(rig.controls->engineRpm() == 0.0);
+
+    // nobody touches it, but for what a bake writes: it stays stopped, and nothing starts it
+    const std::uint32_t restarts = rig.engine.sim->hostStats().restarts;
+    const int key = rig.build().fieldOf("ecu.maps.knockLimitKey");
+    for (int i = 0; i < 4; ++i)
+    {
+        rig.run(2.0);
+        REQUIRE(rig.build().setValuesOutside(key, { 1000.0 + i }));
+    }
+    CHECK(stopped());
+    CHECK(rig.engine.sim->hostStats().restarts == restarts);
+    CHECK(rig.said().ends_with("press start"));
+
+    // the assistant: what stopped it, a stop asked of it, and a start that ends as the last did
+    assistant::Result r = rig.call("get_status", nlohmann::json::object());
+    INFO(r.value.dump());
+    REQUIRE_FALSE(r.isError);
+    CHECK(r.value["engine"] == "stopped");
+    CHECK(r.value["stoppedByFaults"] == kReason);
+    CHECK(r.value.contains("gaugesNote"));
+    CHECK(r.value["gauges"]["engine.speed"]["value"] == 0.0);
+    r = rig.call("engine", { { "action", "stop" } });
+    INFO(r.value.dump());
+    CHECK_FALSE(r.isError);
+    CHECK(r.value["pressed"] == false);
+    CHECK(r.value["stoppedByFaults"] == kReason);
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    CHECK(r.isError);
+    CHECK(r.value["error"].get<std::string>().find("its faults stopped it again") != std::string::npos);
+    CHECK(r.value["stoppedByFaults"] == kReason);
+    rig.run(4.0);
+    REQUIRE(stopped());
+
+    // the cause put right: START held past the time that switches a running engine off still starts this one
+    trim(0.0);
+    rig.run(0.5);
+    CHECK(stopped());
+    rig.holdStart(2.0);
+    REQUIRE(rig.runUntil(6.0, [&] { return rig.controls->engineState() == "running"; }));
+    rig.run(2.0);
+    CHECK(rig.controls->engineState() == "running");
+    CHECK(rig.controls->engineRpm() > 300.0);
+    CHECK(rig.said().empty());
+    CHECK(rig.engine.stopped().empty());
+    r = rig.call("get_status", nlohmann::json::object());
+    CHECK(r.value["engine"] == "running");
+    CHECK_FALSE(r.value.contains("stoppedByFaults"));
+
+    // stopped once more and put right: the assistant's start runs it, and says what had stopped it
+    trim(750.0);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    trim(0.0);
+    rig.run(1.0);
+    r = rig.call("engine", { { "action", "start" } });
+    INFO(r.value.dump());
+    REQUIRE_FALSE(r.isError);
+    CHECK(r.value["engine"] == "running");
+    CHECK(r.value["wasStoppedByFaults"] == kReason);
+}

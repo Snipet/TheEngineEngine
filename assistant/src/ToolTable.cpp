@@ -125,7 +125,9 @@ namespace tee::assistant
              "reason to start it. Answers within 10 seconds with what the engine is doing then. While the owner holds "
              "the key Claude's press is not made, and if the owner presses it meanwhile Claude's is let go. Nothing is "
              "pressed while the app's window is minimised (its engine does not run then). While the engine is starting or "
-             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way).",
+             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way). An "
+             "engine that faulted several times in a row stops itself: a start after that says what had stopped it "
+             "(wasStoppedByFaults), and fails if its faults stop it again (stoppedByFaults).",
              object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
         };
     }

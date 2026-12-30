@@ -142,7 +142,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp")
   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
   tee_app_gui(tee-shell-app-tests)
@@ -505,6 +506,15 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faulted-no-settings"
       PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 4, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
       FAIL_REGULAR_EXPRESSION "status: [^\n]*(stopped|faulted)")
+    # An engine that faults at every start, nobody touching it: stopped at the third fault, said, still so after ten
+    # seconds; a press of START runs it again, and it stops again (the host's restart policy, docs/handoffs/fp-stop.md).
+    add_test(NAME shell.window.faultstop
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --sim "${_out}/faulty-sim" --script "${_scripts}/faultstop.txt" --frames 10
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.faultstop PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faultstop-no-settings"
+      PASS_REGULAR_EXPRESSION "engine: stopped: the engine faulted 3 times in a row \\([^\n]*press start\n.*engine: running again\n.*engine: stopped: the engine faulted 3 times.*checks: 5, 0 failed.*\nstatus: stopped: the engine faulted 3 times in a row [^\n]*press start.*tee-app: ok${_exited}")
     # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
     # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
     # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.

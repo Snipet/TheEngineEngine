@@ -490,6 +490,21 @@ namespace tee::assistant
 
     // ---- reading -----------------------------------------------------------------------------------------------------
 
+    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not: the program's own, but
+    // for a last reason that names a path.
+    static std::string faultStop(SimHost* host)
+    {
+        if (host == nullptr || !host->faultStopped())
+            return {};
+        std::string words = host->stopReason();
+        if (words.rfind("stopped:", 0) != 0)
+            words = "stopped: the engine faulted several times in a row: press start";   // (its words a moment behind it)
+        const std::size_t from = words.find(" ("), to = words.rfind("): ");
+        if (words.find_first_of("/\\") != std::string::npos && from != std::string::npos && to != std::string::npos && from < to)
+            words.erase(from, to + 1 - from);
+        return words;
+    }
+
     Result Tools::status(const json& a, const std::atomic<bool>* cancel)
     {
         // wait_seconds: answer once the app has settled, or at that many seconds (real time), whichever is first; at
@@ -533,6 +548,7 @@ namespace tee::assistant
                     if (s["engine"] == "running" && std::isfinite(rpm))
                         s["rpm"] = std::round(rpm);
                 }
+                const std::string fault = faultStop(sh);
                 json gauges = json::object();
                 const Fields& fields = sh->fields();
                 for (const char* path : kStatusTelemetry)
@@ -546,6 +562,11 @@ namespace tee::assistant
                         gauges[std::string(path).substr(4)] = g;
                     }
                 s["gauges"] = gauges;
+                if (!fault.empty())
+                {
+                    s["stoppedByFaults"] = fault;
+                    s["gaugesNote"] = "the engine is off; its temperatures and pressures here are of its last moment before it stopped";
+                }
                 s["units"] = "SI: rotation in rad/s, pressure in Pa absolute, temperature in K, speed in m/s";
                 return Reply::of(s);
             },
@@ -1204,6 +1225,9 @@ namespace tee::assistant
             std::atomic<std::uint64_t> token{0};
             std::atomic<bool> released{false};
             double since = 0.0;
+            std::string stoppedBefore;    // the faults' stop there was at the press ("": none)
+            bool startedAgain = false;    // that stop has been seen over since
+            double runningSince = -1.0;   // when it was first seen running, without a break (-1: it is not)
         };
         auto p = std::make_shared<Press>();
         const double limit = host_.limits.engineSeconds;
@@ -1223,8 +1247,14 @@ namespace tee::assistant
                     return v;
                 };
                 const std::uint64_t token = p->token.load();
+                const std::string fault = faultStop(host_.simHost ? host_.simHost() : nullptr);
                 if (token == 0)
                 {
+                    p->stoppedBefore = fault;   // (what a start that is pressed now is told it started again after)
+                    if (!start && !fault.empty())
+                        return Reply::of(said("stopped", {{"pressed", false},
+                                                          {"stoppedByFaults", fault},
+                                                          {"note", "already stopped, by its own faults: nothing was pressed"}}));
                     // already where it was asked to go: words, and no press. On its way ("starting", "stopping"), the key
                     // says whose press it is: Claude's still down, or the engine already going there
                     if (start && state == "running")
@@ -1256,10 +1286,32 @@ namespace tee::assistant
                                                   {"taken", true},
                                                   {"note", "the owner took the key: Claude's press was let go"}}));
                 }
-                if ((start && state == "running") || (!start && state == "stopped"))
+                // stopped by its faults again: said now, not when the time runs out. (The old stop is over a block or two
+                // after the press; one that is there two seconds on is a new one, whether or not a frame fell between.)
+                p->startedAgain = p->startedAgain || fault.empty();
+                if (start && !fault.empty() && (p->startedAgain || this->now() - p->since >= 2.0))
                 {
                     letGo();
-                    return Reply::of(said(state, {{"pressed", true}}));
+                    return Reply::failed("the engine was started and its faults stopped it again; do not start it again "
+                                         "until the build is changed or the owner asks",
+                                         said("stopped", {{"pressed", true}, {"stoppedByFaults", fault}}));
+                }
+                // (one that had stopped by its faults has run for two seconds before it is said to run: it may fault at once)
+                if (state != "running")
+                    p->runningSince = -1.0;
+                else if (p->runningSince < 0.0)
+                    p->runningSince = this->now();
+                const bool runs = state == "running" && (p->stoppedBefore.empty() || this->now() - p->runningSince >= 2.0);
+                if ((start && runs) || (!start && state == "stopped"))
+                {
+                    letGo();
+                    json more = {{"pressed", true}};
+                    if (!p->stoppedBefore.empty())
+                    {
+                        more["wasStoppedByFaults"] = p->stoppedBefore;
+                        more["note"] = "tell the owner why it had stopped: it may again";
+                    }
+                    return Reply::of(said(state, more));
                 }
                 if (this->now() - p->since >= limit)
                 {

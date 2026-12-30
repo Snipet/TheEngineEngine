@@ -349,6 +349,11 @@ namespace tee::ui
         std::function<bool(const std::string& name, std::string& error)> load;
         std::function<bool(const std::string& name, std::string& error)> save;   // as that name
         std::function<float()> outputLevel;                       // 0..1; none: the telemetry's output peak
+        // What a person must be told of the engine now (its own faults stopped it: press start), in the forms the words can
+        // take, the longest first, each ending with what to do or where to look (none: nothing). The status line's place is
+        // theirs while it lasts, before a load's words, a bake's and the load's advice; the first form that fits it whole,
+        // in one line or two, is shown (some 40 characters a line at the smallest window).
+        std::function<std::vector<std::string>()> engineSaid;
         // How many loads were made into the build, and what the last one changed of its file's values, a sentence in the
         // forms it can take, the longest first (none: nothing, or that load was undone): the status line says the first that
         // fits whole, for a while (docs/handoffs/fp-load-warnings.md).

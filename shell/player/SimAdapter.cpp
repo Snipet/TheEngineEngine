@@ -334,24 +334,32 @@ namespace tee::player
         stale_ = true;              // the next value asked is of the newest block, however soon it is asked
     }
 
+    std::string SimAdapter::stopOf(std::string reason, bool faultStopped)
+    {
+        const auto begins = [&reason](const char* words) { return reason.rfind(words, 0) == 0; };
+        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
+        // No instance could be made in place of the one that failed: nothing plays, and nothing will. (After a start that
+        // ended a stop the host has no words before these.)
+        if (says("; a fresh instance failed too"))
+            return begins("; ") ? reason.substr(2) : reason;
+        // The restart policy's stop, while it lasts: a start ends it a moment before the host has taken the words away.
+        if (begins("stopped: the engine faulted"))
+            return faultStopped ? reason : std::string();
+        // Put at rest and restarted, by the simulator itself (HostStats::engineFaults) or by the host's guard, its bounds
+        // check or its loop budget (guardTrips): a fresh instance plays in its place at once, and the host keeps the words.
+        if (begins("the engine diverged") || begins("the output guard refused a block") || says("::process failed a bounds check")
+            || says("::process ran past its loop budget"))
+            return {};
+        return reason;
+    }
+
     std::string SimAdapter::why() const
     {
         if (!compileError_.empty())
             return compileError_;
         if (!ready())
             return std::string();
-        // (an engine that diverged is put at rest and restarted by the host: no stop, said apart from the stops:
-        // HostStats::engineFaults)
-        // So is one the host's guard, its bounds check or its loop budget caught: the host has a fresh instance playing in
-        // its place at once (HostStats::guardTrips), and keeps the words. They are a stop's only when that failed too.
-        const std::string reason = host_->stopReason();
-        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
-        const bool restarted = reason.rfind("the output guard refused a block", 0) == 0
-                               || (reason.rfind("stopped:", 0) != 0
-                                   && (says("::process failed a bounds check") || says("::process ran past its loop budget")));
-        if (reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
-            return std::string();
-        return reason;
+        return stopOf(host_->stopReason(), host_->faultStopped());
     }
 
     const ParamInfo& SimAdapter::info(int i) const

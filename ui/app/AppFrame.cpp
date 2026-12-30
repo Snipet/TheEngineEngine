@@ -2241,7 +2241,9 @@ namespace tee::ui
             loadSaidLeft_ = kSaidSeconds;
         }
         const std::vector<std::string> said =
-            std::exchange(loadSaid_, loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::vector<std::string>());
+            std::exchange(loadSaid_, services_.engineSaid ? services_.engineSaid() : std::vector<std::string>());
+        if (loadSaid_.empty() && loadSaidLeft_ > 0.0f && services_.loadSaid)
+            loadSaid_ = services_.loadSaid();
         loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
         if (loadSaid_ != said || loadSaid_.empty() == saidShown_)
             arrange();   // (another sentence may want two lines where the last had one)

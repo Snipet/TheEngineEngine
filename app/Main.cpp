@@ -89,6 +89,8 @@ namespace
     {
         if (!engine.error.empty())
             return "error: the program did not start\n" + engine.error;
+        if (stopped.rfind("stopped:", 0) == 0)   // by its own faults, until START: the host's own sentence
+            return stopped;
         if (!stopped.empty())
             return "error: the program was stopped\n" + stopped;
         return engine.name + "   " + audio;
@@ -524,7 +526,7 @@ namespace
                 line += "   " + compiling;
             if (stopped.empty() && !health.empty())
                 line += "   " + health;
-            if (stopped.empty() && !note.empty())
+            if ((stopped.empty() || stopped.rfind("stopped:", 0) == 0) && !note.empty())   // (the files still open and save)
                 line += "   " + note;
             if (!wheelLine.empty())
                 line += "   " + wheelLine;
@@ -1197,7 +1199,7 @@ namespace
             if (std::string says = engine.stopped(); says != stopped)
             {
                 stopped = std::move(says);
-                std::printf("engine: %s\n", stopped.empty() ? "running again" : ("stopped: " + stopped).c_str());
+                std::printf("engine: %s\n", stopped.empty() ? "running again" : ((stopped.rfind("stopped:", 0) == 0 ? "" : "stopped: ") + stopped).c_str());
                 changed = true;
             }
             if (engine.sim != nullptr)
