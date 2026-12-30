@@ -163,6 +163,71 @@ the tour's all-off reference, 20 copies each:
   - (d) the warm idle green;
   - (e) 3 to 4 h.
 - 5f4ee8fd stays NOT FILED until it ends.
+
+**The seeded night ended 17:21:04: 138 of 139 green, 1 red** (3 h 07 min at 4 lanes).
+- **What the seeds are (HEAT, the lead, 16:22 to 16:31; my reading of the sim):** every seeded copy is ANOTHER
+  ENGINE OFF THE LINE (kind 3).
+  - For any build whose dials differ from the defaults, the first block's process() calls configure()
+    (engine.fm:2910), and configure() draws each cylinder's bias from `noise` (engine.fm:684). That happens after
+    `LoadOptions::initial` wrote the seed.
+  - Copy 0 (no seed) is the default engine, the one a person plays.
+  - Each row is a new `Scenario::run`, with its own SimHost and instance: every build is opened fresh.
+- **Against the prediction (13:39:36):**
+  - (a) none red of the judge's: **MISSED.** One red, the dual's dc (below). The guard's two fuzz entries are green
+    on this base, as predicted.
+  - (b) X-096 held: held, 12 of 15.
+  - (c) of the six NEAR rows, at most two again and none red: held. Two are NEAR again (wallHeat+valve+boost / mild /
+    shift 3-2, 0.927; flip car.model / turbo-six, 0.918), and none red.
+    - **NOT predicted: 31 NEAR rows in all.** The nudged night's 6 came from its second part only, so the two counts
+      do not compare.
+    - 21 of the 31 are on turbo-six-mild, nearly all with boost.model: its pull's shift 3-2 and its lift.
+  - (d) the warm idle green: held.
+  - (e) 3 to 4 h: held.
+- **The red:** engine.custom+valve.model+car.model / turbo-v8-dual / tour / dc. **The played engine is under: 0.0048
+  (copy 0); three of five engines off the line are over** (median 0.0050). By the lead's rule of 16:31 (the verdict
+  read on copy 0 first), it is NOT red but a second-line note, and X-036 need not grow for it.
+- **Condition (a), the same cause, shown** (probe at 17:00, 13 copies each: the default engine and 12 engines off the
+  line; |running mean|):
+
+| Mask on turbo-v8-dual | Drive | Default engine | 12 engines off the line: mean ± sd (min to max) | Over 0.005 |
+|---|---|---|---|---|
+| engine.custom+car.model (X-036's pair) | tour | 0.00463 | 0.00457 ± 0.00007 (0.00444 to 0.00471) | 0 of 12 |
+| engine.custom+car.model | pull | 0.00587 | 0.00602 ± 0.00016 (0.00584 to 0.00639) | 12 of 12 |
+| engine.custom+valve.model+car.model (the row) | tour | 0.00485 | 0.00496 ± 0.00015 (0.00462 to 0.00518) | 6 of 12 |
+| engine.custom+valve.model+car.model | pull | 0.00625 | 0.00665 ± 0.00034 (0.00613 to 0.00735) | 12 of 12 |
+| engine.custom+valve.model (no car) | tour | 0.00230 | 0.00245 ± 0.00011 | 0 |
+| engine.custom+valve.model | pull | 0.00057 | 0.00063 ± 0.00013 | 0 |
+| valve.model+car.model (no custom) | tour | 0.00234 | 0.00232 ± 0.00016 | 0 |
+| valve.model+car.model | pull | 0.00353 | 0.00364 ± 0.00014 | 0 |
+
+  - The dc goes with the pair, as X-036 says: without either half it halves or less. valve.model adds about 0.0003
+    on the tour. So it is one cause, X-036's, on the dual's tour as well as its pull.
+  - Predicted: the pair 0.0045 to 0.0070 on both drives, the pull higher (held); without either under 0.003
+    (**missed**: valve+car's pull reads 0.0036); the sd under 0.0003 (**missed** once: the row's pull, 0.00034).
+- **Condition (d), the line itself:** of 2818 rows' dc figures (copy 0), 14 read 0.0045 or more, within a tenth of
+  the line.
+  - 13 are the dual with engine.custom+car.model (the pulls 0.0055 to 0.0069, held by X-036; the tours 0.0045 to
+    0.0050).
+  - One is valve.model+fuel.model+car.model / the dual / pull, 0.0046.
+  - The other 2804 read under 0.0045. So the line is not the finding: the dual's custom+car is.
+- **The verdicts both ways (the lead's question):** over the 2061 row-events that took copies, read on the figures
+  already rendered:
+  - over its bound on copy 0 (the played engine), **80**; on the median over engines off the line, **16**;
+  - both, 13; **copy 0 only, 67**; median only, 3 (X-096's diesel cut, held; custom+valve+boost / mild / lift; valve
+    +fuel+ecu / small-four / shift 3-2);
+  - most of the 67 read 1.00 to 1.10 on copy 0, and 41 of them are on the turbo six or the mild six's pull.
+  - So yes: the as-built 1.76 × median can be read copy 0 first without another night. But read so, **67 more
+    row-events are over, each on ONE draw of the played engine.** That is the one unlucky draw the copies were built
+    to avoid, and nothing measures how much of it is chance until the kind (2) copies (the same engine at other
+    moments) exist.
+- **The near rows, said for what they are, as far as tonight shows:**
+  - turbo-six-mild's pull lift rows with boost.model+ecu.model read in **two clusters across engines**: 0.51 to 0.68,
+    and 1.02 to 1.60 (the bimodal warnings, four of five).
+  - That is a state with two branches, not a draw, consistent with the surge and two branches N4 and VER-F found
+    today on boosted builds at low speed and full pedal. Consistent with it, not shown to be it: N4
+    (`session_01LFAGgP54mXF3QfFQFKQhdz`) is the one to say.
+- **The patch:** d8065a4f, tier 1089 of 1089 on b8aa4a4. NOT FILED: the lead's copy-0-first rule is not yet in its
+  code, and the 67 just above are its question.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.
