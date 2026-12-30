@@ -68,8 +68,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
 | `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both; **the window without the let-go kills the V12 let go at about 800 rpm** (section 65) |
 | `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
-| `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO; GO WITH** its overshoot told; **NO-GO** for the give (section 67) |
+| `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO;** the loop as filed (25e5dd34) had GO WITH, and **N4 has withdrawn it** (the lead, 17:02); **NO-GO** for the give (section 67) |
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
+| `h2-idle-cold-start.patch` (`768b081d…`) | no verdict; superseded. **I looked no further than 140 s of idle; after 300 s and more the window's tree does lose cranks (N3)** (section 71) |
+| `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1561,10 +1563,10 @@ No bound in a case I have passed was set by me from such runs. N1's rows were th
 |---|---|
 | `n4-surge-margin` | **GO** |
 | `n4-diesel-peak` | **GO**, with the first; alone it does little (section 63) |
-| `n4-vanes-loop` | **GO WITH** its price told to the owner: more overshoot on the floored 2.0 |
+| `n4-vanes-loop` | **My GO WITH does not stand (17:27 UTC): withdrawn by N4.** It hunts on a 15 L truck (below) |
 | `n4-housing-give` | **NO-GO as it stands**, though its arithmetic is right: it takes 5 to 7 % from petrol engines at their spool |
 
-- **The four together:** no warning, lint ok, **1087 of 1089** (red: `host.sim.bakes`, `ui.build`, the keys). Nightlies: diesel 8 cases (the truck's brakes among them), boost, back-flow, the boost calibration's: all pass. The first two with the loop and without the housing's give (`sim` e65248c7): their tier is queued, not yet run.
+- **The four together:** no warning, lint ok, **1087 of 1089** (red: `host.sim.bakes`, `ui.build`, the keys). Nightlies: diesel 8 cases (the truck's brakes among them), boost, back-flow, the boost calibration's: all pass. The first two with the loop and without the housing's give (`sim` e65248c7): **1087 of 1089, the same two, by itself, 16:02 to 16:32.**
 - **READ, the first's premise:** the fit's own table bears it out: the map's knee over the published surge flow averages 0.92 to 0.95 at ratios under 2.3 and 1.02 above.
 
 **The gain, four seeds each, full pedal, 40 s, least to most N m; share of time flagged:**
@@ -1595,7 +1597,7 @@ In sixth gear from 1300 rpm, full pedal, three starts: through 1800 at 246 to 25
 
 **So the margin and the loop carry the gain, each needed; the housing's give adds nothing to it.**
 
-- **The overshoot is the loop's.** Floored at a held 2200 rpm the 2.0 peaks, over a target of 140 kPa, at 148 with the margin alone, **163 with the loop**; at 3000, 158 to 159 shipped, 168 to 170 with the four. It then settles within 2 s; the shipped one rings on, 131 to 148.
+- **The overshoot is the loop's.** Floored at a held 2200 rpm the 2.0 peaks, over a target of 140 kPa, at 148 with the margin alone, **163 with the loop**; at 3000, 158 to 159 shipped, 168 to 170 with the four. **Corrected 16:55 UTC: it does not settle within 2 s, as I wrote.** At 2200 it is back under 150 after some 2 s; at 3000 it stands at 160 to 169 for 5 s and is still 146 ten seconds after the pedal, where the shipped one is at 140 after 2 s. The shipped one rings at 2200, 131 to 148; at 3000 it does not.
 - **The petrols' loss is the housing's give's, alone** (the other three touch no petrol build). One seed, held until flat:
 
 | full pedal, N m / kPa | shipped | with the give |
@@ -1631,6 +1633,8 @@ three want 220 to 260 s, the V6 pickup over 200. My "within 0.2 %" set (turbo fo
 | **Its torque peak taken as the rated speed** | **NO TEST FAILS** |
 
 - **MEDIUM: nothing holds the overshoot.** No case reads the peak after a floored pedal on a vaned diesel at 2200 or 3000 as shipped; it could grow unseen. Wanted with the loop, with a bound the owner accepts.
+- **What I missed, found by N4 after:** the loop hunts on `BrakeTest.cpp`'s 15 L with 5 L of pipes, 140 to 275 kPa at 1500 rpm, and passed that nightly case, which I ran and counted as a pass, by where in the hunt the brake came (0.93 to 0.996 of the shaft's limit at eight moments). I drove the
+  three shipped diesels and took a green nightly for the rest: a case that reads one moment of a loop says nothing of a hunt.
 - **LOW: the five breaks that pass.**
 - **`GovernorTest:285` stands near its bound:** 9.6 N m of swing allowed at 3000 rpm, and a small change of wheel turned it (10.1). It is one draw on one seed.
 - **Not run:** the build generator's idle check on the stated peak, P's tables, a listen, 5th gear, a hill, another air.
@@ -1673,3 +1677,100 @@ A seed written before the first block redraws each cylinder's fixed bias too: an
 - **"Default" here is the application's, as HEAT defines it (16:28 UTC): a build opened fresh.** My drive makes the player (or resets it to its rate) and then applies the build. MEASURED: the first four cylinders' biases read -2.28 +0.67 -2.19 -0.25 % on the V12, the boxer and the V6, HEAT's figures for
   the application. **Heat FREE throughout:** the warm state is written once.
 - **Except the ramp rows (sections 57, 61, 64, 68, 69):** the case's own order (`reset()`, the build, `reset(rate, true)`) gives another engine even unseeded, by HEAT's table. The tip and the law were read on the same one.
+
+## 71. N4's table on the engine a person plays; and is H2's cold start needed on the window's tree?
+
+*30 December, to 16:55 UTC. The application's fresh-open engine, no seed, heat free.*
+
+**The three without the housing's give** (`sim` e65248c7, the 2.0's peak stated), full pedal, 60 s held, the last 20 s: N m, kPa, share of time flagged:
+
+| | shipped | the three |
+|---|---|---|
+| 2.0 at 1500 | 203, 58, 0.48 | 224, 75, 0.37 |
+| 1600 | 219, 69, 0.45 | 234, 80, 0.43 |
+| **1800** | 245, 85, 0.42 | **319, 140, none** |
+| 2000 | 307, 134, 0.20 | 320, 140, none |
+| 4000 | 304, 169, none | 303, 169, none |
+| pickup at 1000 | 653, 51, 0.54 | 675, 56, 0.52 |
+| 1300 | 842, 85, 0.48 | 877, 93, 0.47 |
+| 1700 | 996, 182, none | 997, 190, none |
+| tractor at 900 | 2396, 162, 0.17 | 2401, 206, none |
+| 1300 | 2794, 260, none | 2802, 260, none |
+
+- The seeded engines' table (section 67) agrees within its spread at every point. **Section 67's verdicts stand.**
+- **The overshoot, floored after 10 s at a tenth pedal, target 140:** at 2200, most 150 shipped, 163 with the three. At 3000, 160, then **169, and over 160 for 5 s** (section 67 corrected).
+
+**H2's cold start (`768b081d…`, over the twenty-two, `sim` dc4ee0c4). No verdict: I found nothing for it to mend there.** The race-cam V6, stone cold, idled, stalled with the key on, cranked again; five engines (the default and four seeded):
+
+| air, idle before, at a stand | the twenty-two: dead; least rpm | with the patch |
+|---|---|---|
+| 253 K, 60, 100, 140 s, 3 s | 0 of 15; 427 to 539 | 0 of 15; 439 to 544 |
+| 253 K, 120 s, 0.5 and 15 s | 0 of 10; 441 to 513 | 0 of 10; 411 to 559 |
+| 243 K, 120 s, 3 s | 0 of 5; 379 to 484 | 0 of 5; 465 to 500 |
+| 283 K, 40 s, 3 s | 0 of 5; 463 to 513 | 0 of 5; 455 to 516 |
+
+- N3 found the same there (0 of 24, by the lead). At 243 K the patch lifts the least speed (default engine 465 for 379); at 253 K it does nothing I can tell from chance.
+- **It moves 38 of my 167 shipped builds' start hashes** (they start at 293 K; the catch is whole at 298 K and under). So it is not free: a bake's keys, and every start in the ordinary cold.
+- READ, no fault found in the code. **Not run: the tier, my breaks.** I would leave it until something on the landed tree needs it (JUDGEMENT). **WITHDRAWN, 17:46 UTC: none of my 35 had idled longer than 140 s. N3: after 400 and 500 s at 253 K, 6 and 9 first cranks of 32 die on the twenty-three, none today.**
+
+## 72. An early drive of N4's draft for the vanes' loop (`wip-n4-vanes-spool-NOT-FILED`, 97c3665d): it keeps the gain and mends the overshoot
+
+*30 December, 17:03 to 17:07 UTC. No verdict: a draft, over the margin, the peak and the withdrawn loop (`sim` 0d08e6a5). The engine a person plays, heat free, one run each. No tier, no breaks, the code read once.*
+
+Floored from a tenth pedal at a held speed, 15 s; kPa over the outside. "Back" is the last time more than 5 % off the settled boost, from the first crossing of it. The lead's bar: 16 %, 3 s.
+
+| | shipped: peak; 90 % at; back | the draft |
+|---|---|---|
+| 2.0 at 1800 (target 140) | surges at 94; peak 106 | 141, no peak over it; 6.9 s; at once |
+| 2200 | 151 (+7 %); 3.9; 4.6 s | 142 (+1 %); 3.7; at once |
+| 2600 | 149 (+6 %); 2.7; 0.3 | 149 (+6 %); 2.7; 1.0 |
+| 3000 | 164 (+17 %); 2.2; 1.2 | **156 (+11 %); 2.5; 1.8** |
+| 3600 (it settles over its target, 151) | 167 (+10 %); 2.2; 4.4 | 162 (+7 %); 2.5; **3.5: over the bar, less than shipped** |
+| pickup at 2200 | 217 (+8 %); 3.2; 2.5 | 201; 3.2; 2.2 |
+| tractor at 1500 | 282 (+8 %); 3.4; 1.0 | 260; 3.2; at once |
+
+**The gain is kept:** 60 s held, N m: 1500 224 (203 shipped), 1800 319 with no surge (245), 2000 320 with none (307), 4000 303 (304).
+
+### The second draft (`wip-n4-vanes-loop-2-NOT-FILED`, f1f3ef28, over the margin and the peak, `sim` 7e8d0b74), 17:28 to 17:37 UTC. Still no verdict
+
+- **In my drive, as above:** every point inside the bar, 3600 too. Peak over the settled boost, and back: 1800 none (90 % at 7.6 s); 2200 +1 %, at once; 2600 +6 %, 1.5 s; 3000 +12 %, 2.0; **3600 +8 %, 1.5**; the pickup at 2200 +1 %, 2.7; the tractor at 1500 none.
+- **The gain kept:** 1500 224, 1800 319 without surge, 2000 320, 4000 303.
+- **The vanes' four cases and the diesels' turbo and governor cases, nightlies with them: pass.** The 15 L I did not drive by hand; its new case does.
+
+| My break | What fails |
+|---|---|
+| The plenum out of the delay (what hunted) | `GateTest:351`; `BrakeTest:275` |
+| No place by the engine's speed | `GateTest:322`, `:323`, `:453`, `:454`, `:458`; `BrakeTest`, `GovernorTest`, `TurboTest` |
+| That place 20 % off | `GateTest:454`, `:458` |
+| The integral not drained in a spool | `GateTest:454`, `:458` |
+| A stalled spool never ended | `GateTest:323` |
+| **The integral doubled** | **NO TEST FAILS** (4 cases and 14) |
+| **The torque peak taken as the rated speed** | **NO TEST FAILS.** READ: the engine's speed cancels out of the slope (the flow goes up with it, the vanes' share down); only the filling time in the delay keeps it, and little of that. LOW: the words "taken at the torque peak, where the slope is steepest" say more than the rule does |
+
+**How my breaks reach the program (VER3's trap, 17:42 UTC: `build-dev/bin/sim` is a copy).** A mutated `sim/` is mounted over the tree's own, and the program reads that path. MEASURED at 17:45 on the six programs used on 30 December (calibration boost, diesel, boost, ecu, core, exhaust): with `build-dev/bin/sim` emptied they run
+as before; with the tree's `sim/` emptied all fail. No green break of that day met the copy.
+
+## 73. `h2-idle-nights.patch` (`22c4ef8e…`): the idle's long rows in entries of their own: GO
+
+*30 December, 18:09 to 18:37 UTC. Tests only, over the twenty-three (`sim` 42261eba, `tests` 99c8fac7): plain, no warning.*
+
+- **None dropped, none twice (MEASURED by the program's listing):** nightly 4 + 1 + 1 + 2 + 3 + 2 + 1 = 14 of 14, no name in two entries; by day 76 + 14 = 90 of 90. No bound moved (READ).
+- **All green as filed,** four programs side by side: feet 62 rows, 574 s; held 18, 423; heldtwin 15, 197; jolts 54, 314; moves 29, 306; restarts 62, 490; the idle's by day 17, 168. Each under half its limit, on a loaded machine.
+- **The table of latest deaths** agrees with what I have: my six holds die by 0.8 s. The lead's rule holds in the code for every kind it names: the longer of 1.5 s past the bound and half again the latest death (the air conditioner 11 s for 7.2).
+
+**My break: a death made to come late** (the crank stopped from a set second after the event on, in every row; a scratch program):
+
+| the engine stopped at | entry | rows that go red |
+|---|---|---|
+| 4 s | the V12 let go, 7 rows | all 7 |
+| **8 s, 5 s after a hold's bound** | holds, 33 rows in two entries | **one: the V12 at 100 under, the sentinel** |
+| 8 s | feet, 62 | all 62 (they listen 9.5 s) |
+| 8 s | jolts, 54 | 31: the four air conditioners, the 25 key rows, and the two cam sentinels; the other cam rows and the big-bang's blips do not see it |
+| 12 s | the V12; jolts | the V12's sentinel; the four sentinels and nothing else |
+| 14 s | moves, 29 | the 16 braked cars; the 13 blips do not see it |
+
+- **A dead engine is caught by the comeback's bound, never by the state:** it reads to the last block over 100 rpm off, so its "back in" is the whole listening, which is past the bound by 1.5 s in every kind.
+- **Does the key's row need a least speed? Not to be a row.** All 25 key rows went red on a death at 8 s by the comeback alone. What it cannot see is an engine that falls to a hundred rpm and climbs back within 7 s; that is a stall's neighbour and not a stall. LOW: a share would hold it, if wanted.
+- **LOW: two kinds have no sentinel:** the restarts (8 s, as before) and the blips. Neither was shortened, so nothing is lost by this file. The page's table could say it.
+- **The entries as `ctest` holds them (READ from its listing):** six new ones by night, labelled nightly, 2100, 2100, 2100, 1500, 1500 and 1200 s, COST 1000; one new by day, 900 s.
+- **Not run by me:** the entries through `ctest` itself, the day's whole tier, the slow class.

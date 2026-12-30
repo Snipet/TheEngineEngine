@@ -63,6 +63,9 @@
 | `fp-gears-async-v2.patch` | `d375a58a…` | **GO** (section 36) |
 | `fp-car-rows-v5.patch` | `b2488aa1…` (v2 `d90f0db5…`, v3 `6468b3e0…`, v4 `6ece9f40…` not to be used) | **GO**, three LOWs; HELD for the owner's eyes (section 37) |
 | `ie1-held-by-day.patch` | `ad5afd0a…` | **GO** (section 38) |
+| `iec-listen-idles.patch` | `50c99ff5…` | **GO**, one LOW, its cure a patch after it, `iec-listen-due` (section 39) |
+| `iec-second-event.patch`, `-2`: the golden `valves.lab` only | `62429f7e…`, `37940679…` | **GO** for the moved golden (section 40) |
+| `iec-listen-due.patch` | `d1c01eef…` | **GO** (section 41); it closes section 39's LOW |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1107,3 +1110,32 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **What the day loses is as IE-1 says:** the worst thump (0.68 at 25 px, by day 0.58) and the worst loudness (0.51, by day 0.49).
 - **Over N1's `n1-pipes-ramp-law` `40d9d7c8…`, which moves this very ramp:** both forms green, the tick 0.35, the day's thump 0.66.
 - **Run** (`9f2d6b10`): no warning, lint ok (746); the default tier 1,089 of 1,089, each once; `ui.build.enginenightly` (the night's form in it, by name) and `ui.build.reverse` passed; the `ui.` entries under `asan` 497 of 497 and the night's form, no report. The application's tree not built: no file of it moves. Not run: macOS, Windows, a CI runner, so the time there is IE-1's estimate; here 11.3 s for 31.5, the machine busy.
+
+## 39. The engine alone is not played where no hand plays (verdict 18:19 UTC, 30 Dec)
+
+**GO for `iec-listen-idles` `50c99ff5ca94d51a57eff09b95ff55184f719ff828a1217176d9967e3c558182`, over `ie1-held-by-day` `ad5afd0a…`. One LOW.** Applied as filed, no hunk moved. READ whole, no fault: `tests/ui/build/Listen.h` alone.
+
+- **No drag reads an engine alone from a moment not played** (the lead's question). READ: the engine alone is made in each moment's own turn, after the skip, and nothing carries it to another. MEASURED: the three nightly listens (22, 20 and 94 drags) and the night's 5 long drags print the same with the patch and without, to the last digit, but for the lines of wall time; the day's drag reads as the night's at its moment.
+- **What goes with a skipped moment:** the checks of the engine alone there (that it is heard, that it has not stopped). No hand is judged there.
+- **IE-1's break is still red with it on top:** both mends lost, the day 4.49 of the bound (0.023843 for 0.005315); over the cycle (`TEE_LISTEN_EVERY=400`) red at 15 moments of 15. The pipes in steps of 1 mm: red.
+- **LOW, MEASURED: a listening case that plays no hand passes.** Three breaks of the harness that NO TEST FAILS: `playsHere` never true (0 drags, green in 0.0 s); "none plays" made "one does not play" (the night's drags 3 of 5, the valves' 12 of 20); the cycle made to keep `once` (1 drag of 3). An empty list of hands passed before too; the new `continue` can skip everything. IE-C has it: `iec-listen-due`, after this one, holds each hand's moments against those due. Not filed at this writing, not read.
+- **Run** (`4d1600e7`): no warning, lint ok (746); the default tier 1,089 of 1,089, each once; `ui.build.enginenightly` and `ui.build.reverse` passed; the `ui.` entries under `asan` 497 of 497 and the night's form, no report. The application's tree not built: no file of it moves. Not run: macOS, Windows, a CI runner.
+
+## 40. Two readings: a moved golden, and a count of shards (30 Dec)
+
+**The golden `valves.lab`, moved by `iec-second-event` `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` and `-2` `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967`: GO for the golden; the two patches are not mine to judge.** Every primitive written out before and after:
+
+- **What moves:** 44 letters more and nothing else, the line CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP. Every other primitive is the same to the bit, its colour too (the fingerprint does not hash colours; I compared them apart).
+- **Why:** the case has had the second event on, at its defaults, since its first commit. JUDGEMENT: it is the picture that golden should hold.
+- **No other golden moves:** all 380 view cases ok with the two in, over `b8aa4a4` and `v-compression-brake-out`.
+
+**`k-app-cases-shards` `7e4fa9d6…`: VER-S's verdict (GO), not mine.** A second hand on it: plain on `b8aa4a4`; the 21 cases there, listed by the entries' own arguments, fall in 8 shards, each once, none empty. Listed, not run.
+
+## 41. The listener counts its drags (verdict 18:43 UTC, 30 Dec)
+
+**GO for `iec-listen-due` `d1c01eef70686bc1237656444d0b99fd55a587dbc7ceda8273d52c9b0f32aa9c`, over `iec-listen-idles` `50c99ff5…`. No finding. It closes section 39's LOW.** Applied as filed, no hunk moved. READ whole, no fault: `tests/ui/build/Listen.h` alone; what is due comes from the lists, and `playsHere` is not asked.
+
+- **Breaks, eight kinds, all red, MEASURED.** My three of section 39: `playsHere` never true (heard at none, due at 5520); "none plays" made "one does not play" (the night's form, and the valves' four hands); the cycle made to keep `once`. Five more: the hand at the last moment for the first (heard at 4960, due at 5520: a bare count would pass it); a drag counted twice; no hands; no moments; the hand played 5520 samples early, which the bounds catch, not the count.
+- **Nothing else moves:** the three nightly listens and the night's form print the same as under section 39 but for wall times and the new line: 22 of 22, 20 of 20, 94 of 94 (30, 30, 34), 5 of 5.
+- **IE-C's question, a list that goes back to a file (A, B, A):** READ: a hand played `once` would play twice and be red. JUDGEMENT: right so: it is louder than a drag nobody asked for, and no case has such a list.
+- **Run** (`9ff9e7c1`): no warning, lint ok (746); the default tier's `ui.` entries 497 of 497, and the same 497 under `asan` with the night's form, no report. The rest of the tier not run again: section 39 has it at the patch below, and no other program includes the file. Not run: macOS, Windows, a CI runner.

@@ -4,6 +4,66 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## HELD, 30 Dec 17:24: the filing waits for copies of the same engine at other moments
+
+Written by X at 17:3x UTC (`date -u`). **The lead's choice of 17:24 is (c): hold the filing for (ii).** The judge
+on `main` today (the nudged copies) passed the round's long run, so nothing waits for this patch.
+
+**The lead's reading:** the nudged copies WERE the played engine (one engine, its start nudged), but they shared one
+stream. The seeds made the copies independent, but they changed the engine. Copies of the second kind (a seed
+written after the first block) are both independent and the same engine.
+
+**The form to file:**
+- copy 0 is the application's fresh-open engine;
+- copies 1 to N are that engine at other moments (kind 2), and the verdict is their median, with the interval rule and
+  the bound as they were;
+- the engines off the line (kind 3, as built tonight) are a SECOND LINE, printed and never red;
+- the kind is a constant in the code.
+
+**What it needs:** C's `LoadOptions::afterFirst`. C will make it itself rather than lend it, because it is written on
+the audio thread: handles resolved in makeLive, written after the instance's first block. Then my three lines over
+it (`Scenario::seedAfterFirst(n)`), lent as before. C takes it as a card after the idle gate's fourth form and the
+reloadWith race. Then a night on that form, its prediction written first, both lines read.
+
+**The patch files on the branch, both NOT FILED:**
+- `x-judge-copies-NOT-FILED.patch`, now d8065a4f (sha256 bab0d77e): the seeded judge (kind 3) over b8aa4a4, the warm
+  seam and the seed line in. Its tier is 1089 of 1089, and its night is read below.
+- `x-judge-copy0-WIP-NOT-FILED.patch` (a0266620 over it, sha256 d2fa9500): rule (i), the verdict on copy 0 first.
+  Kept as a reference, not as the form.
+
+**N4's test of the mild six's lift rows** (N4, 17:46: "one engine, and its wastegate hunts").
+- Setup: turbo-six-mild / pull / boost.model+ecu.model+sound.model, one engine at a time, the lift moved by 0.03 s.
+  Each lift time had its own all-off reference with its lift moved the same way (20 engines, not the night's 80).
+- The prediction (17:47:56): the figure crosses from under 0.80 to over 1.0 and back within half a second, and goes
+  against the boost before the lift.
+
+| Lift at (s) | 10.50 | 10.53 | 10.56 | 10.59 | 10.62 | 10.65 | 10.68 |
+|---|---|---|---|---|---|---|---|
+| default engine (k 0): figure of its bound | 1.22 | 0.90 | 1.27 | 0.83 | 0.78 | 0.77 | 0.65 |
+| its boost before the lift, kPa | 65.3 | 65.6 | 66.1 | 66.6 | 67.0 | 67.5 | 67.7 |
+| k 5: figure of its bound | 0.55 | 0.49 | 0.56 | 0.54 | 0.44 | 1.02 | 0.46 |
+
+- **The row is a coin on the lift's moment:** the default engine crosses its bound and back twice within 0.09 s. The
+  crossing held.
+- **It does not follow the boost:** the boost moves smoothly while the figure flips on a 30 ms scale, finer than the
+  gate's half-second swing. That half of the prediction missed. The 37-of-40 split by boost across engines stands as a
+  correlation, not the cause. The cause, untested: the firing or a shift-cut phase at the lift.
+- From 10.71 s no lift window is judged, likely because the window reaches the 11.0 s downshift.
+- **My first two runs of this test were invalid:**
+  - the first: an override at 10.5001 did not undo the 10.5 lift;
+  - the second: the moved lift was judged against a reference that lifted at 10.5.
+  The lift is now moved in the pull's own steps, in the probe tree only.
+- **For the judge's form:** copies at other moments (kind 2) will take this coin in, and the lift row's median over
+  them is the honest figure; copy 0 alone at a fixed 10.5 s is not.
+- **A correction of stamps:** my messages of this test to N4 and the lead said "18:1x" without a `date -u` read. This
+  section is written after a read of 18:16:08.
+
+**Next, in this order:**
+1. When C's afterFirst lands: the kind-2 copies, the second line, a tier.
+2. The night on that form, its prediction written first, both lines read.
+3. File.
+4. Then VER-G and VER-F as before.
+
 ## RESUMED, 30 Dec (the lead's word of 09:29)
 
 Written by X; each time is from `date -u`. Each prediction was written before its run (the files and times are in the
@@ -163,6 +223,101 @@ the tour's all-off reference, 20 copies each:
   - (d) the warm idle green;
   - (e) 3 to 4 h.
 - 5f4ee8fd stays NOT FILED until it ends.
+
+**The seeded night ended 17:21:04: 138 of 139 green, 1 red** (3 h 07 min at 4 lanes).
+- **What the seeds are (HEAT, the lead, 16:22 to 16:31; my reading of the sim):** every seeded copy is ANOTHER
+  ENGINE OFF THE LINE (kind 3).
+  - For any build whose dials differ from the defaults, the first block's process() calls configure()
+    (engine.fm:2910), and configure() draws each cylinder's bias from `noise` (engine.fm:684). That happens after
+    `LoadOptions::initial` wrote the seed.
+  - Copy 0 (no seed) is the default engine, the one a person plays.
+  - Each row is a new `Scenario::run`, with its own SimHost and instance: every build is opened fresh.
+- **Against the prediction (13:39:36):**
+  - (a) none red of the judge's: **MISSED.** One red, the dual's dc (below). The guard's two fuzz entries are green
+    on this base, as predicted.
+  - (b) X-096 held: held, 12 of 15.
+  - (c) of the six NEAR rows, at most two again and none red: held. Two are NEAR again (wallHeat+valve+boost / mild /
+    shift 3-2, 0.927; flip car.model / turbo-six, 0.918), and none red.
+    - **NOT predicted: 31 NEAR rows in all.** The nudged night's 6 came from its second part only, so the two counts
+      do not compare.
+    - 21 of the 31 are on turbo-six-mild, nearly all with boost.model: its pull's shift 3-2 and its lift.
+  - (d) the warm idle green: held.
+  - (e) 3 to 4 h: held.
+- **The red:** engine.custom+valve.model+car.model / turbo-v8-dual / tour / dc. **The played engine is under: 0.0048
+  (copy 0); three of five engines off the line are over** (median 0.0050). By the lead's rule of 16:31 (the verdict
+  read on copy 0 first), it is NOT red but a second-line note, and X-036 need not grow for it.
+- **Condition (a), the same cause, shown** (probe at 17:00, 13 copies each: the default engine and 12 engines off the
+  line; |running mean|):
+
+| Mask on turbo-v8-dual | Drive | Default engine | 12 engines off the line: mean ± sd (min to max) | Over 0.005 |
+|---|---|---|---|---|
+| engine.custom+car.model (X-036's pair) | tour | 0.00463 | 0.00457 ± 0.00007 (0.00444 to 0.00471) | 0 of 12 |
+| engine.custom+car.model | pull | 0.00587 | 0.00602 ± 0.00016 (0.00584 to 0.00639) | 12 of 12 |
+| engine.custom+valve.model+car.model (the row) | tour | 0.00485 | 0.00496 ± 0.00015 (0.00462 to 0.00518) | 6 of 12 |
+| engine.custom+valve.model+car.model | pull | 0.00625 | 0.00665 ± 0.00034 (0.00613 to 0.00735) | 12 of 12 |
+| engine.custom+valve.model (no car) | tour | 0.00230 | 0.00245 ± 0.00011 | 0 |
+| engine.custom+valve.model | pull | 0.00057 | 0.00063 ± 0.00013 | 0 |
+| valve.model+car.model (no custom) | tour | 0.00234 | 0.00232 ± 0.00016 | 0 |
+| valve.model+car.model | pull | 0.00353 | 0.00364 ± 0.00014 | 0 |
+
+  - The dc goes with the pair, as X-036 says: without either half it halves or less. valve.model adds about 0.0003
+    on the tour. So it is one cause, X-036's, on the dual's tour as well as its pull.
+  - Predicted: the pair 0.0045 to 0.0070 on both drives, the pull higher (held); without either under 0.003
+    (**missed**: valve+car's pull reads 0.0036); the sd under 0.0003 (**missed** once: the row's pull, 0.00034).
+- **Condition (d), the line itself:** of 2818 rows' dc figures (copy 0), 14 read 0.0045 or more, within a tenth of
+  the line.
+  - 13 are the dual with engine.custom+car.model (the pulls 0.0055 to 0.0069, held by X-036; the tours 0.0045 to
+    0.0050).
+  - One is valve.model+fuel.model+car.model / the dual / pull, 0.0046.
+  - The other 2804 read under 0.0045. So the line is not the finding: the dual's custom+car is.
+- **The verdicts both ways (the lead's question):** over the 2061 row-events that took copies, read on the figures
+  already rendered:
+  - over its bound on copy 0 (the played engine), **80**; on the median over engines off the line, **16**;
+  - both, 13; **copy 0 only, 67**; median only, 3 (X-096's diesel cut, held; custom+valve+boost / mild / lift; valve
+    +fuel+ecu / small-four / shift 3-2);
+  - 46 of the 67 read 1.00 to 1.10 on copy 0, and 36 of the 67 are on the turbo six's or the mild six's pull.
+    (**Corrected 17:2x:** the first push of this line said "41". I had not counted that figure; it is counted here.)
+  - So yes: the as-built 1.76 × median can be read copy 0 first without another night. But read so, **67 more
+    row-events are over, each on ONE draw of the played engine.** That is the one unlucky draw the copies were built
+    to avoid, and nothing measures how much of it is chance until the kind (2) copies (the same engine at other
+    moments) exist.
+- **The near rows, said for what they are, as far as tonight shows:**
+  - turbo-six-mild's pull lift rows with boost.model+ecu.model read in **two clusters across engines**: 0.51 to 0.68,
+    and 1.02 to 1.60 (the bimodal warnings, four of five).
+  - That is a state with two branches, not a draw, consistent with the surge and two branches N4 and VER-F found
+    today on boosted builds at low speed and full pedal. Consistent with it, not shown to be it: N4
+    (`session_01LFAGgP54mXF3QfFQFKQhdz`) is the one to say.
+- **The patch:** d8065a4f, tier 1089 of 1089 on b8aa4a4. NOT FILED: the lead's copy-0-first rule is not yet in its
+  code, and the 67 just above are its question.
+
+**The rule as ruled (the lead, 17:22): (i) now, (ii) as a card.**
+- **(i) is written** (not committed yet) as `kCopyZeroRed` in Combo.h, with the interim's words in its comment:
+  - a row is red when copy 0 is over 1 + width of its bound;
+  - NEAR between its bound and that, printed every night with copy 0, the median and the width;
+  - copy 0 under with the engines off the line over is a "second line" print, not red;
+  - dc likewise: the played engine over 0.005 is red, and the played engine under with the engines over is a second
+    line.
+  - The combo fast cases: 29, green. Lint clean.
+- **What (i) does to tonight**, read on the rendered figures (the width per row is not printed, so these bracket it):
+  - red at any width (copy 0 over 1.065): 45;
+  - red or NEAR by the row's width (1.02 to 1.065): 21;
+  - NEAR at any width (1.00 to 1.02): 14;
+  - second line: 3.
+  - So the nightly would be red on 45 to 66 row-events where it was red on 1, before any record. Sent to the lead
+    (17:25) with three ways: (a) file red as ruled; (b) said NEAR with a warning until (ii); (c) hold for (ii). The
+    choice is one constant.
+- **(ii), the card:** asked of C at 17:27. SimHost has no public state write between blocks, so a seed after the first
+  block wants a SimHost line (`LoadOptions::afterFirst`, written once after an instance's first block) as well as the
+  Scenario setter. C's design and word are awaited.
+- **The mild six's lift rows, for N4** (sent 17:3x):
+  - On boost.model+ecu.model with sound, voices or exhaust, the SAME engines fall in the same cluster (0.45 to 0.80,
+    and 0.82 to 1.73). With fuel.model the split differs.
+  - Probed at the lift (10.3 to 10.5 s, 71 engines, k = −35 to 35): the speed is the same in both clusters (4268 ± 21
+    against 4266 ± 28 rpm).
+  - **The boost before the lift separates them: the loud engines at 55.0 to 59.5 kPa, the quiet ones at 59.8 to 70.0,
+    on 37 of 40.** The exceptions are loud at 61.4, 68.9, and the default engine at 65.3.
+  - Predicted (17:25:32): the loud cluster with MORE boost, by over 10 %: **wrong in direction** (about 10 % less).
+    The speeds within 3 %: held.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.

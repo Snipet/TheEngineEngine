@@ -19,21 +19,25 @@
   the 27 L marine V12 (one more program).
 - The audio: 0 late blocks in every run.
 
-## VER-S's read (30 Dec, 16:11): v2 GO; the headless and progress patches revised (16:18 UTC by `date -u`), not yet refiled
+## REFILED (30 Dec, 16:47 UTC by `date -u`), after VER-S's read: the headless and progress patches
 
-- **v2 b68f920c: GO** (VER-S).
-- **Headless:** the case did not hold the half that matters. With `options.lowered = lowered_` taken out of LateBake,
-  and with runOffline not setting noAudio, it stayed green. Revised, as
-  `patches/wip-b-headless-not-lowered-v3-NOT-FILED.patch` (sha256 8bd3e6a0):
-  - A real bake each way: the mild six opened and edited (a key of its own, so no cached table stands in), with
-    `backgroundCount(Background::Bake).asked` counted. One more with a device, none more without. 17.0 s.
-  - tee-headless's panel options are made by `app::offlinePanelOptions`, which runOffline calls and the case holds.
-  - VER-S's two breaks are now red: the option not passed on is red at :116; noAudio not set is red at :107 and :116.
-- **Progress:** when it gives up, it did not say where. Revised, as
-  `patches/wip-b-bake-waits-by-progress-v2-NOT-FILED.patch` (a723d38b): settleByProgress prints the words it stopped
-  on to stderr. Under the break: "the rest before the bake begins", red at BakeUndoTest.cpp:148.
-- The tier from empty on the new top is running. When it is green, both are refiled over v2 in the round's order
-  (after FP's five), with new sums.
+- **v2 b68f920c: GO** (VER-S, 16:11).
+- **`patches/b-headless-not-lowered-v3.patch`, sha256 8bd3e6a0** (one commit, 4bb5c1ee, over v2). It replaces e31173bd
+  and d86f6f7c. VER-S found that the case did not hold the half that matters: with the option not passed on, or with
+  runOffline not setting noAudio, it stayed green. Now:
+  - A real bake each way (the mild six opened and edited, a key of its own), with
+    `backgroundCount(Background::Bake).asked`: one more with a device, none more without. 17.0 s.
+  - runOffline's panel options are made by `app::offlinePanelOptions`, which the case holds.
+  - VER-S's two breaks are red: :116, and :107 with :116.
+  - Over FP's fp-gears-async-v2, Kept takes both, `bool pictures, bool lowered`.
+- **`patches/b-bake-waits-by-progress-v2.patch`, sha256 a723d38b** (one commit, ef163fd4, over the headless one). It
+  replaces 010c16c1. settleByProgress prints the words it stopped on when it gives up (VER-S's ask). Under the break:
+  "the rest before the bake begins", then BakeUndoTest.cpp:148.
+- **The order**, on 2ad8e81 by plain `git am`: C's c-economy-keys-classes-v2 37a1ee07, the six, FP's five
+  (preparing, text-past-v2, gears-chart, gears-road 554dac96, gears-async-v2 d375a58a), b-simulator-changed-v2
+  b68f920c, b-headless-not-lowered-v3, b-bake-waits-by-progress-v2.
+- **The tier** from empty on the top (ef163fd4, 16:18 to 16:47): lint ok (760 sources); passed 1098, failed 0,
+  skipped 0 of 1098; window: passed 21, failed 0, skipped 0 of 21; app shell: passed 43, failed 0, skipped 0 of 43.
 
 ## v2 FILED (30 Dec, 14:53 UTC by `date -u`): `patches/b-simulator-changed-v2.patch`, sha256 b68f920c
 
@@ -80,7 +84,7 @@ The rule's code did not change since.
 **Its readers:** VER-S on the application's side (the form as ruled). There is no host side for VER2.
 
 **Still not filed, in this order after v2:**
-1. FILED, REFILED (30 Dec, 16:02 UTC by `date -u`): `patches/b-headless-not-lowered-v2.patch`, sha256 e31173bd. It
+1. (Replaced at 16:47 by b-headless-not-lowered-v3; see above.) Was: `patches/b-headless-not-lowered-v2.patch`, sha256 e31173bd. It
    replaces d86f6f7c (15:27), which and FP's fp-gears-async-v2 refused each other at app/Offline.cpp:188 (IE-C's find).
    The round's order (the lead, 16:01): C's two, the six, FP's five (preparing, text-past-v2, gears-chart, gears-road
    554dac96, gears-async-v2 d375a58a), then v2 b68f920c (plain: its sum stands), this, then the progress patch
@@ -93,7 +97,7 @@ The rule's code did not change since.
    and without. A break (the flag always true) is red at :43. That the flag reaches the bake's threads is C's case.
    Its tier from empty on b0e2c11b (15:00 to 15:27): lint ok (758 sources); passed 1097, failed 0, skipped 0 of 1097;
    window: passed 21, failed 0, skipped 0 of 21; app shell: passed 42, failed 0, skipped 0 of 42.
-2. FILED (30 Dec, 15:56 UTC by `date -u`): `patches/b-bake-waits-by-progress.patch`, sha256 010c16c1. Tests only; one
+2. (Replaced at 16:47 by b-bake-waits-by-progress-v2; see above.) Was: `patches/b-bake-waits-by-progress.patch`, sha256 010c16c1. Tests only; one
    commit (8489d287) over the headless patch. The landed app-road cases' waits on a bake go by its own progress.
    `tests/shell/app/BakeProgress.h` has `settleByProgress`: red only when `AppFrame::waitingOn()` (the bake's phase and
    its points done and asked, or the dyno's prediction) has not moved for 300 s (C's number).

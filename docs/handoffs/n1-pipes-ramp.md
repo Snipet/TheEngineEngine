@@ -834,6 +834,131 @@ times its pace (both rates x4, both leasts and the cap /4: every length a quarte
 `sim` and a tests tree that differs only in the nightly rows and the drive's seed parameter (0 by default: every other
 caller as it was).
 
+### 14.7 On the window's tree the newer rows no longer hear the rate: g-junction-step's bc07e8f6 (30 Dec 17:1xZ). NOT FILED, for the lead
+
+**The tree.** b8aa4a4 and the lead's 23 by plain `git am` (each sum read from its file): `sim` `42261eba`, `tests`
+`4d2df582`, P's to the hash. The law (40d9d7c8) and the rows (9303d706) go plainly over it: `sim` `abcf154b`.
+
+**The rows there**, five seeds by four moments, the third worst of twenty (tip / the law at 0.30 / the law at 0.43 /
+the law at four times its pace; the bound 1.5 times the tip's):
+
+| Row | Tip | 0.30 | 0.43 | x4 pace | Bound | x4 red? |
+|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.049 | 1.099 | | 1.104 | 1.573 | no |
+| 2 dragged | 1.017 | 1.013 | 1.013 | 1.040 | 1.525 | no |
+| 3 wheel | 1.057 | 1.039 | | 1.092 | 1.585 | no |
+| 4 newer +30 % typed | 1.145 | 1.173 | | 1.177 | 1.718 | no |
+| 5 dragged | 1.099 | 1.103 | 1.116 | 1.119 | 1.648 | no |
+| 6 wheel | 1.063 | 1.106 | 1.092 | 1.101 | 1.595 | no |
+| 7 older +6 % typed | 1.065 | 1.107 | | 1.497 | 1.597 | by its worst only (2.568 for 2.242) |
+| 8 older +12 % typed | 1.137 | 1.237 | | 3.083 | 1.706 | yes |
+| 9 dragged | 1.153 | 1.157 | | 1.659 | 1.730 | **no** |
+| 10 wheel | 1.120 | 1.191 | | 2.163 | 1.680 | yes |
+| 11 older +30 % typed | 1.425 | 1.425 | | 3.060 | 2.138 | yes |
+| 12 dragged | 1.326 | 1.286 | | 3.094 | 1.989 | yes |
+| 13 wheel | 1.296 | 1.272 | | 2.889 | 1.944 | yes |
+
+Rows 2, 5 and 6 over ten seeds (k = 1 to 10), every choice of five (252), both columns from the same choice: red at 0.30
+in 0, **green at 0.43 in all 252** (the least room at 0.30 0.37 to 0.41). The newer rows hear neither rate nor four
+times it.
+
+**The cut.** The law at four times its pace, rows 2 and 6, at each cut of the window's commits with the law's `sim` part
+over it: after heat-slow-states 2.636 / 3.567; after the exhaust walls and the Scope's case (c2a8b8d9) 2.577 / 3.633;
+**with bc07e8f6** ("a size gliding moves what a junction and the open end see a sample", `g-junction-step`'s first)
+**1.040 / 1.101**; and the same to the digit after every later commit to the window's end. So G's junction step takes
+the newer exhaust's pipe moves out of what is heard at idle, and with it the reason the newer rate was slowed from 0.43
+to 0.30 this morning (measured before bc07e8f6).
+
+**For the lead:** (i) keep 0.30 as filed, the rows saying plainly that the newer ones hold nothing of the rate on this
+tree; (ii) the owner's faster pipes back, the newer at 0.43 or faster, measured on this tree by the same rule; (iii)
+rows 1 to 6 restated to hold something here. The older rows still catch the break but row 9.
+
+### 14.8 What bc07e8f6 does, and what a person hears on the window's tree (30 Dec 17:2xZ; the lead's 16:56)
+
+**By reading.** bc07e8f6 does not replace the ramp: the pipes' area still moves on the law's ramp each control step.
+While an area moves, the junctions' impedance (`Duct::zJ`) and the open end's reflection and exit losses (`XEnd::design`)
+were redesigned once a control step (16 samples) and stepped there; each now reaches that step's value over its 16
+samples, a sample at a time. That staircase's corner is what the newer rows heard. So the size still reaches the
+sound and the rate still sets how long; only the stair is gone. The older exhaust is untouched (the reference's own),
+so its rows still hear the break.
+
+**Measured on the window's tree with the law** (`sim` `abcf154b`, the arrival case, default tier, green): the newer's
+pipes reach +30 % in 0.8727 s (the law's 0.8728), +6 % in 0.25 s (the least), +120 % at the 2 s cap, the way back from
+30 % in 0.9067 s; the older's +15 % in 1.2148 s. Without the law every change takes 2 s: the pipes follow the hand
+faster than today, as the owner ruled. The click case (drive against control, the corner, bound 2.4): worst 1.48 on the
+law's tree, 1.35 on the window's base, the control's spread at most 1.17: the step is clean.
+
+**The seeds and the engines (the lead's 16:22, 16:29, 16:31).** Every seeded figure of mine today (the rows' seeds, rows
+5 and 6's four, the click case's three) was written after the reset and before the first block: another engine off the
+line. The rows' unseeded "default" goes by `RadiateTest`'s `reset()`, `applyBuild`, `reset(rate, true)`: not the played
+engine either. A drag of the bore on a running engine goes in place (`shapeInPlaceOk`): it does not configure, so it
+redraws no cylinder; the rows' drags stay one engine.
+
+### 14.9 The lead's ruling of 17:12 on §14.7: the newer rate chosen again, upward, on the 23
+
+The hold on the window is lifted: bc07e8f6 took out the once-in-16-samples step the newer rows heard, by design. Not (i)
+but (ii) and (iii) together: on the 23 a ladder for the newer exhaust, 0.43, 0.86, 1.7, 3.4 a second and at once (one
+control step), each by VER-G's band on rows 5 and 6, the rows' statistic and the click case, on the played engine
+(`reset(rate)` then `applyBuild`, heat free) and four of its moments, engines off the line beside; the fastest rung
+under VER-G's line with its room is the rate; rows 1 to 6 restated to hold something on this tree; the older exhaust's
+rate chosen separately on what still hears it, and a card for G's junction step on it. The law's sum 40d9d7c8 and the
+rows' 9303d706 are then both replaced, on the 23, in the window after the tables'. Measuring now (§14.10, to come).
+
+### 14.10 The ladder on the 23 (30 Dec 18:1xZ; the lead's 17:12): silent to 3.4 a second, a click at once
+
+On the window's tree (the 23) with the law, the newer exhaust's rate at each rung (the least 0.25 s and the cap 2 s
+as filed; "at once" the least one control step, 1/6000 s, and the rate unbounded). **The engine is the played one:**
+`reset(48000)` then `applyBuild` (the application's order), the warm values written once before the first block and
+then **free**; its five draws are the played engine itself and four other moments of it (the seed written after the
+first block, the cylinders' biases kept). A scratch probe, not filed. The rows' statistic, the third worst of twenty,
+the bound 1.5 times the tip's own (the tip: today's 2 s, the window's base):
+
+| Row | Tip | 0.30 | 0.43 | 0.86 | 1.7 | 3.4 | at once | Bound |
+|---|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.087 | 1.091 | 1.082 | 1.082 | 1.082 | 1.082 | **111.5** | 1.631 |
+| 2 dragged | 1.111 | 1.112 | 1.112 | 1.112 | 1.112 | 1.112 | **65.3** | 1.667 |
+| 3 wheel | 1.103 | 1.144 | 1.144 | 1.144 | 1.144 | 1.144 | **71.9** | 1.655 |
+| 4 newer +30 % typed | 1.165 | 1.165 | 1.294 | 1.256 | 1.284 | 1.284 | **351.0** | 1.748 |
+| 5 dragged | 1.079 | 1.107 | 1.183 | 1.126 | 1.126 | 1.126 | **141.8** | 1.619 |
+| 6 wheel | 1.092 | 1.112 | 1.092 | 1.120 | 1.120 | 1.120 | **172.6** | 1.638 |
+
+The click case (ten writes, its own engine, drive against control, bound 2.4), its worst at each rung: the tip 1.35,
+0.30 to 3.4 all 1.26 to 1.48; **at once 102.8** (`first`), 98.8 (the turbo four), 9.4 (the roadster's bore).
+
+**What it says.** From 0.86 up, every change of these rows (up to a +30 % bore, the pipes 26 %) asks less than 0.25 s
+and the least governs: so 1.7 and 3.4 are the least's figures, and the ladder shows that **a ramp of 0.25 s is not
+heard and one control step is heard at once**. The newer exhaust's rate can go to 3.4 a second and beyond with nothing
+heard here; what sets the pace now is the least. Not yet measured: VER-G's band on these rungs (asked of it by the
+lead); the least between 0.25 s and one step (a ladder of its own: 0.125, 0.06, 0.03, 0.015 s), which is what says what
+the least is for; and whether a ramp that short breaks anything else (the solve, the delay lines: the arrival case and
+the default tier at the chosen least).
+
+### 14.11 The least's ladder on the 23 (30 Dec 18:4xZ): silent at 0.125 s; a +30 % typed change first heard at 0.06 s
+
+The same tree, engine and draws as §14.10 (the played engine, free, and four of its moments); the rate unbounded, so
+every change takes exactly the least. The rows' third worst of twenty (bound 1.5 times the tip's own):
+
+| Row | Tip | least 0.25 (3.4/s) | 0.125 | 0.06 | 0.03 | 0.015 | at once | Bound |
+|---|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.087 | 1.082 | 1.086 | 1.200 | **1.890** | **3.372** | **111.5** | 1.631 |
+| 2 dragged | 1.111 | 1.112 | 1.136 | 1.146 | 1.295 | **1.962** | **65.3** | 1.667 |
+| 3 wheel | 1.103 | 1.144 | 1.142 | 1.146 | 1.404 | **2.162** | **71.9** | 1.655 |
+| 4 newer +30 % typed | 1.165 | 1.284 | 1.256 | **2.232** | **4.267** | **7.897** | **351.0** | 1.748 |
+| 5 dragged | 1.079 | 1.126 | 1.147 | 1.363 | **2.344** | **4.211** | **141.8** | 1.619 |
+| 6 wheel | 1.092 | 1.120 | 1.131 | 1.525 | **2.723** | **4.707** | **172.6** | 1.638 |
+
+The click case (an 11 % bore at idle, its own engine, bound 2.4), its worst: 0.125 s 1.49; 0.06 s 1.36; 0.03 s 1.53;
+0.015 s **2.44** (the turbo four), 2.36 (`first`).
+
+**So:** every row and the click case are silent at a least of 0.125 s, with room (the least room row 4's, 1.256 for
+1.748); a +30 % typed change is first heard at 0.06 s (row 4: 2.232), most rows at 0.03 s, the click case's 11 % only
+at 0.015 s. The least is what keeps a large typed change from a tick now that the stair is gone. **What I would
+propose** (for the lead): the newer exhaust's least 0.125 s, half of today's, and its rate fast enough that the least
+governs every change up to some 25 % of the pipes (2 a second), the rate lengthening only larger ones; the rows held
+against the law at twice its pace (the least 0.0625 s), where row 4 is red (2.2 for 1.75) and rows 5 and 6 near; VER-G's
+band on the same rungs to say the room. Not yet measured: larger changes than +30 % at 0.125 s (the arrival case's
++120 % lands on the cap), and the default tier at the chosen least.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |

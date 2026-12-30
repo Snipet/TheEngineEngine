@@ -1,0 +1,353 @@
+From 772f1a17c927d4e76a1b9be0a51caeea063f69a6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 17:51:42 +0000
+Subject: [PATCH] host: LoadOptions::afterFirst: state written once after an
+ instance's first block, for the same engine at another moment
+
+A seed written before the first block (LoadOptions::initial) gives another engine: the build's configure at that block
+draws the cylinders' biases from the seeded stream. There was no road through SimHost to the same engine at another
+moment (docs/handoffs/heat-seeds.md, kinds 2 and 3; X's ask for the judge; the lead's order of 17:32, 30 Dec).
+LoadOptions::afterFirst is written once into each new instance after its first block: at load, at prepare, after a
+fault's restart; a swap writes neither (as initial). Its paths are resolved to handles when the instance is made
+(makeLive, off the audio thread) and written in runChunk after that instance's first call of process(): no lookup,
+lock or allocation on the audio thread. A path the program lacks is skipped. SimHost::readState(path): the live
+instance's state read on the caller's thread, for an offline host (its caller is its audio thread), as cases are.
+
+VER3's four questions (30 Dec), answered in the header and held by the cases:
+(1) "after the first block" is after the instance's FIRST CHUNK, the first call of the program's process (process()
+cuts a call longer than maxBlock into chunks of maxBlock): the build's configure runs in that chunk, so the biases it
+drew stay, for a first call of one sample, of 300 frames, of 512 and of 1536 (three chunks; the write lands after the
+first, inside the call). (2) A fault's fresh instance is a new instance: written again, the same values. A swap writes
+none (its instance takes the live one's state or heat): a seeded run that swaps goes on from where its stream stood.
+The fading instance is an old one: written long since. (3) The paths resolved in makeLive, off the audio thread, as
+hold's are. (4) The header says "after its first chunk", exactly.
+
+Cases:
+- "simhost: afterFirst is written once, after the first block, and the audio thread allocates nothing for it" (default
+  tier, the stand-in): a fresh host's first block counted for allocations, with afterFirst and without: none; the
+  value read back after it, the program's own counting going on from it (written once); and after a fault's fresh
+  instance, written again.
+- "a seed after the first block keeps the engine's biases and changes its moment; one at load, another engine" (the
+  simulator; first.json over the default engine, as the application opens it), at first calls of 512, 1, 300 and
+  1536 frames: with the seed after the first chunk, cylinders 1 to 4's biases are the plain run's to the bit (-2.28 %
+  and +0.67 % for the first two: HEAT's figures); noise.rs stands at the seed after a first call of one chunk; the
+  next second's sound differs; with the seed in initial, the biases differ; a path the program lacks is skipped.
+Broken by hand: the write before the first chunk: red at SimHostTest.cpp:507 and :510, AfterFirstTest.cpp:89 (the
+biases moved, at all four first calls) and :95; written every chunk, not once: red at SimHostTest.cpp:510; a fault's
+fresh instance left unwritten: red at SimHostTest.cpp:526.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/SimHost.h    |  16 +++++
+ host/src/SimHost.cpp          |  31 +++++++--
+ tests/host/AfterFirstTest.cpp | 116 ++++++++++++++++++++++++++++++++++
+ tests/host/SimHostTest.cpp    |  50 +++++++++++++++
+ 4 files changed, 209 insertions(+), 4 deletions(-)
+ create mode 100644 tests/host/AfterFirstTest.cpp
+
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 756a369e..bc722362 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -45,6 +45,7 @@
+ #include <memory>
+ #include <mutex>
+ #include <string>
++#include <string_view>
+ #include <thread>
+ #include <vector>
+ 
+@@ -144,6 +145,17 @@ namespace tee
+         // (warmEngine()'s paths) instead, so an engine that has cooled or warmed does not jump. A path the program
+         // lacks is skipped.
+         std::vector<HeldValue> initial;
++        // State written once into each new instance AFTER ITS FIRST CHUNK: the first call of the program's process for
++        // that instance (process() cuts a call longer than maxBlock into chunks of maxBlock; the write lands after the
++        // first, inside the call). The instances are `initial`'s: at load, at prepare, and after a fault's restart,
++        // where it is written again with the same values. A swap (a quality or structure change) writes neither: its
++        // instance takes the live one's state or heat, so a seeded run that swaps goes on from wherever its stream
++        // stood. The build's configure runs in that first chunk, so what it drew (the cylinders' biases) stays as it
++        // was: a seed here (noise.rs) gives the same engine at another moment, where one in `initial` gives another
++        // engine, its biases drawn anew (docs/handoffs/heat-seeds.md, kinds 2 and 3). Its paths are resolved to handles
++        // when the instance is made, off the audio thread; written on the audio thread with no lookup, lock or
++        // allocation. A path the program lacks is skipped.
++        std::vector<HeldValue> afterFirst;
+     };
+ 
+     class SimHost
+@@ -188,6 +200,10 @@ namespace tee
+         // (every other byte 0), for a document that wants to read back, and what a fresh instance starts from.
+         bool readSpec(FieldRef specField, std::vector<unsigned char>& bytes) const;
+         double readSpec(FieldRef specField, std::size_t index = 0) const;
++        // The live instance's state at `path` (any variable of the main module, "cyl[0].bias", "noise.rs"), read on the
++        // CALLER's thread: only for a host whose caller is its audio thread too (offline: LoadOptions::worker off and
++        // process() called by the same thread), as tools and cases are. False with no live instance or no such path.
++        bool readState(std::string_view path, double& value) const;
+ 
+         // The words of the last stop (a check, with FMinus's message) or guard trip; empty when there was none.
+         std::string stopReason() const;
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index b44dd6a0..cc4a479f 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -104,6 +104,8 @@ namespace tee
+             double value;
+         };
+         std::vector<Held> held;        // LoadOptions::hold, resolved
++        std::vector<Held> afterFirst;  // LoadOptions::afterFirst, resolved; written once, after the first block
++        bool afterFirstDone = false;
+         std::size_t telOffset = 0, telSize = 0, scopeOffset = 0, scopeSize = 0;
+         std::size_t moduleSize = 0;
+         std::int64_t budgetPerSample = 0;
+@@ -138,18 +140,24 @@ namespace tee
+         }
+ 
+         // LoadOptions::hold's paths, found in the program (a path it lacks is skipped)
+-        template <typename LiveT>
+-        void resolveHeld(LiveT& live, const Sim& sim, const std::vector<HeldValue>& hold)
++        template <typename HeldT>
++        void resolveValues(std::vector<HeldT>& into, const Sim& sim, const std::vector<HeldValue>& values)
+         {
+-            for (const HeldValue& h : hold)
++            for (const HeldValue& h : values)
+             {
+                 Schema::Handle handle;
+                 std::string unused;
+                 if (sim.schema().find(h.path, handle, unused) && handle.scalar() != Scalar::None
+                     && handle.scalar() != Scalar::Pointer)
+-                    live.held.push_back({handle, h.value});
++                    into.push_back({handle, h.value});
+             }
+         }
++
++        template <typename LiveT>
++        void resolveHeld(LiveT& live, const Sim& sim, const std::vector<HeldValue>& hold)
++        {
++            resolveValues(live.held, sim, hold);
++        }
+     } // namespace
+ 
+     // The session log's ring: records written by the audio thread, read by service().
+@@ -315,6 +323,7 @@ namespace tee
+                 live->controls.push_back({f->offset, f->scalar, c.offset, c.isFloat});
+         }
+         resolveHeld(*live, *sim, options_.hold);
++        resolveValues(live->afterFirst, *sim, options_.afterFirst);   // (a swap's instance has none: as `initial`)
+         resolveEngineSlots(*live, fields);
+ 
+         // the Spec: what the host has sent (its defaults and every write since), when it is of this program
+@@ -478,6 +487,14 @@ namespace tee
+         return readScalar(shadow_.data() + ref.offset + index * step, ref.scalar);
+     }
+ 
++    bool SimHost::readState(std::string_view path, double& value) const
++    {
++        if (live_ == nullptr || !live_->instance)
++            return false;
++        std::string error;
++        return live_->instance->read(live_->sim->schema(), path, value, error);
++    }
++
+     void SimHost::setControls(const SimControls& controls)
+     {
+         const std::lock_guard<std::mutex> lock(controlsWriters_);
+@@ -1010,6 +1027,12 @@ namespace tee
+         for (const Live::Held& h : live.held)
+             live.instance->write(h.handle, h.value);
+         sim.process()(live.instance->data(), left, right, n);
++        if (!live.afterFirstDone)   // LoadOptions::afterFirst: once, after this instance's first block
++        {
++            live.afterFirstDone = true;
++            for (const Live::Held& h : live.afterFirst)
++                live.instance->write(h.handle, h.value);
++        }
+         if (checks)
+         {
+             int kind = 0;
+diff --git a/tests/host/AfterFirstTest.cpp b/tests/host/AfterFirstTest.cpp
+new file mode 100644
+index 00000000..69edff0e
+--- /dev/null
++++ b/tests/host/AfterFirstTest.cpp
+@@ -0,0 +1,116 @@
++// tests/host/AfterFirstTest.cpp: LoadOptions::afterFirst, the same engine at another moment (docs/handoffs/
++// heat-seeds.md, kind 2: X's ask for the judge, the lead's order of 17:32). The build `first` over the default engine,
++// as the application opens it: its configure at the first block draws the cylinders' biases. A seed written after that
++// block leaves them as they were and changes the draws after it; the same seed in LoadOptions::initial (before the
++// first block) gives another engine, its biases drawn anew from the seed (kind 3).
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include <vector>
++#include <catch2/catch_test_macros.hpp>
++
++using namespace tee;
++using namespace tee::test;
++
++namespace
++{
++    struct Played
++    {
++        std::vector<double> bias;   // cylinders 1 to 4, after the first block
++        double rsAfterFirst = 0.0;  // noise.rs after the first block
++        std::vector<float> later;   // a second of sound, from the second block on
++    };
++
++    // `first`: the frames of the first call to process() (VER3's, 30 Dec: one sample; less than maxBlock; more, so that
++    // process() cuts it into chunks of maxBlock and afterFirst lands after the first chunk, inside the call)
++    Played play(const std::shared_ptr<Sim>& sim, const LoadOptions& options, int first)
++    {
++        SimHost host;
++        std::string errors;
++        REQUIRE(host.attach(sim, options, errors));
++        // a build over the default engine, sent before the first block, as the application does: its configure at that
++        // block draws the cylinders' biases from the stream as it stands (heat-seeds.md: `first`, -2.28 % and +0.67 %)
++        Build build(host.fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/first.json", BuildPart::Whole,
++                               warnings, errors));
++        build.attach(&host);
++        build.flush();
++        SimControls c;
++        c.ignition = 2;
++        c.throttle = 0.2f;
++        host.setControls(c);
++        const int block = options.maxBlock;
++        std::vector<float> left(static_cast<std::size_t>(std::max(block, first))),
++            right(static_cast<std::size_t>(std::max(block, first)));
++        host.process(left.data(), right.data(), first);
++        Played p;
++        for (int cyl = 0; cyl < 4; ++cyl)
++        {
++            double b = 0.0;
++            REQUIRE(host.readState("cyl[" + std::to_string(cyl) + "].bias", b));
++            p.bias.push_back(b);
++        }
++        REQUIRE(host.readState("noise.rs", p.rsAfterFirst));
++        const int blocks = static_cast<int>(options.sampleRate / block);
++        for (int i = 0; i < blocks; ++i)
++        {
++            host.process(left.data(), right.data(), block);
++            p.later.insert(p.later.end(), left.begin(), left.end());
++        }
++        return p;
++    }
++} // namespace
++
++TEST_CASE("a seed after the first block keeps the engine's biases and changes its moment; one at load, another engine",
++          "[engine][sim][simhost]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    LoadOptions plain = offline(48000.0, 512);
++    constexpr double kSeed = 1.0 + 1000003.0;   // heat-seeds.md's first: 1 + 1000003 k, k = 1
++    LoadOptions later = plain, atLoad = plain;
++    later.afterFirst.push_back({"noise.rs", kSeed});
++    atLoad.initial.push_back({"noise.rs", kSeed});
++
++    for (const int first : {512, 1, 300, 1536})
++    {
++        CAPTURE(first);
++        const Played a = play(sim, plain, first), b = play(sim, later, first), c = play(sim, atLoad, first);
++
++        // the same engine: the biases the build's configure drew, to the bit, whatever the first call's length (the
++        // configure runs in the first chunk, before the write after it)
++        CHECK(b.bias == a.bias);
++        // another engine off the line: its biases drawn anew from the seed
++        CHECK(c.bias != a.bias);
++        // written once, after the first chunk: within a first call of one chunk the stream stands at the seed when it
++        // returns; a first call cut into chunks has drawn on from the seed in its later chunks
++        if (first <= plain.maxBlock)
++            CHECK(b.rsAfterFirst == kSeed);
++        else
++            CHECK(b.rsAfterFirst != a.rsAfterFirst);
++        CHECK(a.rsAfterFirst != kSeed);
++        // and the moment moved: the sound after it is not the plain run's
++        double differ = 0.0;
++        REQUIRE(a.later.size() == b.later.size());
++        for (std::size_t k = 0; k < a.later.size(); ++k)
++            differ += std::fabs(static_cast<double>(a.later[k]) - b.later[k]);
++        CHECK(differ > 0.0);
++        // heat-seeds.md's figures for `first` opened over the default engine, cylinders 1 and 2: -2.28 % and +0.67 %
++        CAPTURE(a.bias, c.bias);
++        CHECK(std::fabs(a.bias[0] - -0.0228) < 0.00005);
++        CHECK(std::fabs(a.bias[1] - 0.0067) < 0.00005);
++    }
++    // a path the program lacks is skipped, as `initial`'s
++    LoadOptions missing = plain;
++    missing.afterFirst.push_back({"no.such.path", 1.0});
++    const Played a = play(sim, plain, 512), d = play(sim, missing, 512);
++    CHECK(d.bias == a.bias);
++    CHECK(d.rsAfterFirst == a.rsAfterFirst);
++}
+diff --git a/tests/host/SimHostTest.cpp b/tests/host/SimHostTest.cpp
+index f53b203a..3d5e5d25 100644
+--- a/tests/host/SimHostTest.cpp
++++ b/tests/host/SimHostTest.cpp
+@@ -479,6 +479,56 @@ TEST_CASE("a read of the telemetry or the scope that fails leaves the reader's f
+ }
+ 
+ // [timing]: a wall-clock budget, so it runs alone (tests/host/CMakeLists.txt: host.timing, RUN_SERIAL)
++// LoadOptions::afterFirst on the audio thread (the lead's 17:32: show it takes no lock and allocates nothing): a fresh
++// host's very first block counted, the value written after it read back on the caller's thread (an offline host), and
++// written once: the program's own counting goes on from it. The stand-in's tel.probe.calls (a call counter).
++TEST_CASE("simhost: afterFirst is written once, after the first block, and the audio thread allocates nothing for it",
++          "[simhost][realtime]")
++{
++    for (const bool with : {false, true})
++    {
++        CAPTURE(with);
++        SimHost host;
++        std::string errors;
++        LoadOptions options = offline();
++        if (with)
++            options.afterFirst.push_back({"tel.probe.calls", 1000.0});
++        REQUIRE(host.attach(standinSim(), options, errors));
++        host.setControls(running());
++        Blocks b(512);
++        const long before = AllocationCounter::count();
++        AllocationCounter::countThisThread(true);
++        host.process(b.left.data(), b.right.data(), 512);   // the first block, and the write after it
++        AllocationCounter::countThisThread(false);
++        if (AllocationCounter::available())
++            CHECK(AllocationCounter::count() - before == 0);
++        double calls = 0.0;
++        REQUIRE(host.readState("tel.probe.calls", calls));
++        CHECK(calls == (with ? 1000.0 : 1.0));
++        host.process(b.left.data(), b.right.data(), 512);
++        REQUIRE(host.readState("tel.probe.calls", calls));
++        CHECK(calls == (with ? 1001.0 : 2.0));   // once: not written again
++
++        // a fault's fresh instance is a new instance: written again after ITS first block (VER3's (2), 30 Dec): the
++        // same values, so a seeded run restarted by the guard starts from the same moment again
++        const float nan = std::numeric_limits<float>::quiet_NaN();
++        const FieldRef level = ref(host, "spec.sound.level");
++        REQUIRE(host.setBytes(level, &nan, sizeof nan));
++        b.play(host, 20);
++        TelemetryFrame t;
++        REQUIRE(host.telemetry(t));
++        REQUIRE(t.host.guardTrips >= 1);
++        REQUIRE(host.set(level, 0.3));
++        b.play(host, 50);   // the fresh instance made by service() and played
++        REQUIRE(host.readState("tel.probe.calls", calls));
++        CAPTURE(calls);
++        if (with)
++            CHECK(calls >= 1000.0);   // its counting went on from the value written after its own first block
++        else
++            CHECK(calls < 1000.0);
++    }
++}
++
+ TEST_CASE("nothing on the audio thread allocates, and the host's own work in a block is small", "[simhost][realtime][timing]")
+ {
+     SimHost host;
+-- 
+2.43.0
+

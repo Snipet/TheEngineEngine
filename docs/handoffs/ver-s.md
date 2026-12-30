@@ -2,7 +2,7 @@
 
 ## WHERE I STAND, 30 Dec
 
-The pause of 25 Dec is lifted (the lead, 09:29 UTC, 30 Dec). `b-simulator-changed-v2` (b68f920c) has its GO; `b-headless-not-lowered-v2` and `b-bake-waits-by-progress` are being measured (the last section). The rest of this section is as written at the pause.
+The pause of 25 Dec is lifted (the lead, 09:29 UTC, 30 Dec). `b-simulator-changed-v2` (b68f920c) has its GO; so have `b-headless-not-lowered-v3` (8bd3e6a0) and `b-bake-waits-by-progress-v2` (a723d38b). The rest of this section is as written at the pause.
 
 Written at 00:11 UTC, at the owner's word by the lead. Nothing of mine is running. All of it Linux only; the figures are in the sections below.
 
@@ -731,4 +731,14 @@ Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's
 
 **`b-simulator-changed-v2` as filed** (b68f920c, 30 December, 16:03 UTC): **GO.** Linux, over 2ad8e81, `c-economy-keys-classes-v2` 37a1ee07, the six, `fp-preparing`, `fp-text-past-v2`, `fp-gears-chart`. MEASURED: its `app/` lines are the wip's; the whole default tier 1118 passed, 0 failed, 0 skipped of 1118; my fifteen runs of the words right in all; B's five cases, day and nightly, green, and red with each of four breaks (the reason not carried; every program taken for a new simulator; never the simulator; the reason never cleared); `shell.app.quality.1` and `.2` 25 and 30 s. By day no case catches a QUALITY change blamed on the simulator: the nightly does, by the lead's ruling.
 
-Under way: `b-headless-not-lowered` (d86f6f7c, refiled as v2 e31173bd) and `b-bake-waits-by-progress` (010c16c1).
+**`b-headless-not-lowered-v3`** (8bd3e6a0): **GO** (30 December, 16:54 UTC), over FP's five and `b-simulator-changed-v2`.
+
+- MEASURED by real bakes through the panel, the lowered threads counted: none with no audio; with a device the bake's, its two workers at FULL, its compile at ECONOMY.
+- v1's case (d86f6f7c) stayed green with the option never handed to the bake, and with `tee-headless` not saying it has no audio. v3's makes a real bake each way and is red for both, and for never lowered.
+- READ: with `--no-audio` no device can be opened later; a window whose device fails to open stays lowered. Not measured: the frame of a window run with `--no-audio`, whose bake is no longer below it.
+
+**`b-bake-waits-by-progress-v2`** (a723d38b): **GO** (16:54 UTC). MEASURED: a real bake held dead turns `shell.app.undo` red after 311 s and its phase is said (v1 did not say it); one that counts without end is red at 313 s, since past its total the words lose their count. A bake begun again and again has only ctest's 600 s over it.
+
+The whole default tier on the head of both: 1119 passed, 0 failed, 0 skipped of 1119 (17:26 UTC). Not run: the nightly tier but for B's three cases, asan, macOS, Windows.
+
+**`k-app-cases-shards`** (7e4fa9d6, K's; 30 December, 17:50 UTC): **GO.** READ: one number, five shards to eight, and its comment. MEASURED, Linux, on the head of B's three: `shell.app.entries` finds 94 cases, each in one of 33 entries; the slowest of the eight 53 s in the whole tier.

@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** G's mend of `RebuildKindTest.cpp` (does a floor still catch the glide lost?); N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** the ladder of the ramp's rates on the window's tree; N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -78,6 +78,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | the same, refiled, `cf07fbec` | **GO** (section 37) |
 | `n1-pipes-ramp-law.patch` `40d9d7c8` (the rate at 0.30) | **GO**; two sentences of comment, LOW, wait for the next change to `engine.fm` (section 39) |
 | `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **withdrawn by N1** 30 Dec 15:20; my GO does not carry to its next form (section 39) |
+| `g-rebuild-seeds.patch` `2c8964b0` (tests only) | **GO** (section 40) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1106,6 +1107,22 @@ Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the
 
 At 0.30, 100 blocks a row over the same number of seeds have none over 2.5 (above). The third worst corners at 0.33 are N1's: 1.34 and 1.39, 1.44 and 1.47.
 
+**Which engine was that?** (The lead, 30 Dec 16:22 and 16:29, after N4 and HEAT, `heat-seeds.md`.) Everything above in this section was read with `reset()`, `applyBuild`, `reset(rate, true)` and the heat held: for a four that is *another engine* than the application's, by its cylinders' biases (-0.42 -2.17 %, where the application's `first`, opened fresh, has -2.28 +0.67 -2.19 -0.25), and the "other seeds" are other engines again. (I wrote at 16:44 that its shipped seed was the engine a person hears. It is not; this replaces that.) Read again **on the application's**: `reset(rate)` then `applyBuild`, the warm start written once and the heat then free, and four other moments' draws of the same engine (the seed written after the first block). MEASURED, 30 Dec 17:03 UTC, `sim` `0a16b4c6`; the biases read back as HEAT's in every run.
+
+The most, dB, row 5 / row 6; 240 blocks a rate:
+
+| | 0.30 | 0.33 | 2 s |
+|---|---|---|---|
+| **the application's engine as it plays, 80 blocks** (2 s: 40) | **+1.1 / +1.2** | **+1.4 / +0.9** | +0.8 / +0.4 |
+| the same, four other draws, 160 blocks (2 s: one draw, 40) | +1.4 / +2.3; none over 2.5 | +2.2 / +2.6; one over 2.5, none over 3 | -0.3 / +0.5 |
+| the probe's other engine, heat held, as it plays, 80 | +2.0 / +1.8 | +2.6 / +1.9; one over 2.5 | |
+| the same, four other draws, 160 | +2.1 / +2.9; one over 2.5 | +2.3 / +3.3; one over 3 | |
+
+- **0.30 holds**, on the application's engine at every one of the 240 blocks, by the half decibel to spare; on the other it stays under the 3 dB line.
+- **0.33 on the application's engine as it plays passes too.** What puts it out is one block of 240 there (+2.56, for a margin of 2.5) and one over 3 on the other engine. The two are not far apart: 0.30 is the careful choice, not the only one that a person could not hear. (My judgement: it stays; 0.33 would be 0.08 s sooner on +30 %.)
+- LOW, with the other two comments of `engine.fm`: "the high band stays under 2.5 dB at every block" is true of the application's engine, and of the probe's at its shipped draw only.
+- My other probes' order: the click case's drives and seeds, and the typed and built flags, used `reset(rate, true)` last: the application's engine for an eight, another one for `first` and the turbo four.
+
 ## 39. The ramp law refiled at 0.30, and its rows
 
 **`n1-pipes-ramp-law` `40d9d7c8` and `n1-pipes-ramp-law-rows` `47a2e195` (tests only): GO, both.** 30 Dec 15:25 UTC, Linux, on the window's thirteen over `d3b9745` and v2 (`sim` `0a16b4c6`, the hash N1 files).
@@ -1133,7 +1150,40 @@ Row 5 alone does not tell 0.43 from 0.30, though my high band does (+3.1 dB at o
 
 LOW, comments of `engine.fm`, neither holds the patch: the head comment says that at 0.43 the rows "read 2.0 times the tip's own". On the rows as filed it is 2.0 times the *engine's own* (the worst, 2.013 and 1.996), 1.7 times the tip's. And `pipesGlide`'s comment still gives "7.1 dB under the law" for +30 % typed, read on 24 Dec at 0.43.
 
-## 40. Not shown
+## 40. A rebuild's switches over four engines, and what is heard at one
+
+**`g-rebuild-seeds` `2c8964b0` (tests only, `RebuildKindTest.cpp`): GO.** MEASURED, 30 Dec 17:24 UTC, Linux, on the window's 23 put together here over `2ad8e81` (`sim` `42261eba`, `content` `f5b5c6ac`, `tests` `4d2df582`: P's; `07a1898a` with it).
+
+- **As filed:** 45 of 45 switches green, half a second on 0.875 to 1.009; 13.5 minutes.
+- **The first engine is the application's** (`reset(rate)`, then the build) and meets the floors by itself.
+- **The floors hold for that engine.** Single runs at 13 moments' draws in each of the two senses into an X:
+
+| | floor | started cold, as the case: least, sd | started warm, as the application: least |
+|---|---|---|---|
+| the hot vee, held at 1500 rpm | 0.82 | 0.849, 0.03 | 0.881 |
+| the four-cam V8 at idle | 0.891 | 0.902, 0.004 | 0.891 |
+
+  None of the 104 is under its floor. The case holds a mean of four, so the four-cam's 0.015 is room enough.
+- **LOW:** the case starts cold and does not say it. Warm, the four-cam's floor would have no room: a card of G's.
+
+**Breaks,** in a tree of my own; the test compiles that tree's own `sim/`:
+
+| Break | Read |
+|---|---|
+| the exhaust at 0.75 for a second after a change (written by me) | red on the 9 rows run, 0.674 to 0.842 |
+| the link's unpack out | red: the walk (4 of 300), the switches |
+| the post pipe's reset out | red: the switches' flags, 2 rows. The walk and the loads are green; that they ran on the break is shown by the switches, launched with them |
+
+The main pipe's reset and the three-pass's chambers taken out: G's figures, not mine.
+
+**Is the dip into an X heard?** No ear has listened. dB(A), typed over built, warm, the application's engine:
+
+- **the hot vee: no.** 0.5 to 1 dB for half a second, inside its own wander of 0.8 dB.
+- **the four-cam at idle: at the edge.** -2.1 dB from 0.25 to 0.5 s, -1.3 to 0.75 s, -0.5 to 1 s, then nothing. A careful ear may have the first half second as a short swell back.
+
+**What is heard more, and no case holds: a thump.** On the four-cam at idle every change of the crossover, into the X or out of it, puts 10 ms at +15 to +22 dB(A) over the settled idle, 20 ms after the write and some 30 ms long, mostly between 250 and 1000 Hz, its peak 1.9 times the settled idle's. **It is on `main` today:** `2ad8e81` reads the same (+15 to +23). It is what form 3, `g-rebuild-ahead`, will be held to. Probe: `docs/handoffs/probes/verg-thump.cpp.txt`.
+
+## 41. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
