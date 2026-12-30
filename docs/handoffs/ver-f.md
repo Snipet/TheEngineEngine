@@ -1438,6 +1438,26 @@ blocks. **Bold: the least room is no larger than its own scatter.***
 - **One limit:** my forty lie side by side and cover 0.43 s; N1's twenty, 16 blocks apart, cover 3.4 s and read rows 5 and 6 higher (2.01, 2.00) than any of mine. So the scatter over a longer time may be larger than
   this table's. N1 has the twenty figures in hand: the third worst should be read from them before the rows are restated.
 
+### Corrected 30 December, 14:07 UTC, by HEAT's seeds (heat-seeds.md): twenty moments of ONE run are worth about two
+
+Five rows, the first twenty blocks, both trees, four more seeds of `noise.rs` (1 + 1000003 k, k 1 to 4) beside the shipped one. The law is `f3a509ba`'s, at its old rate.
+
+| Row | the law's third worst, five seeds | its bound, the same seeds | room, seed by seed | twenty moments are worth (law, tip) |
+|---|---|---|---|---|
+| 1 | 1.31 1.46 1.50 1.56 1.64 | 1.69 1.51 1.50 1.72 1.63 | 0.38 0.05 **0.00** 0.16 **-0.02** | 1.7, 2.0 |
+| 4 | 1.48 1.47 1.36 1.28 1.38 | 1.77 1.57 1.59 1.60 1.51 | 0.28 0.10 0.23 0.32 0.13 | 1.9, 2.4 |
+| 5 | 1.65 1.55 1.63 1.39 1.50 | 1.68 1.46 1.58 1.27 1.35 | 0.03 and **four under 0** | 2.1, 1.4 |
+| 6 | 1.61 1.56 1.48 1.55 1.77 | 1.49 1.49 1.51 1.25 1.34 | 0.03 and **four under 0** | 3.4, 1.2 |
+| 13 | 1.32 1.31 1.21 1.17 1.18 | 1.96 1.83 1.79 1.80 1.91 | 0.64 0.52 0.58 0.63 0.72 | 2.4, 2.6 |
+
+- **The moments of one run are not independent draws for this.** Side by side they hardly follow one another (0.12 to 0.26), but a run as a whole sits high or low: its mean moves 1.25 to 1.54 on row 1 from seed to seed. That is a draw the whole
+  run shares (the cylinders' bias among it, by HEAT). So "red in none of a thousand random twenties", above, was said of one draw, and is withdrawn. **Row 1 would be red at two seeds of five.**
+- **The statistic stands, the moments do not: third worst of twenty, as FIVE SEEDS BY FOUR MOMENTS,** the same seeds in both columns. It costs five starts for one. From these five seeds, four moments drawn from
+  each: row 1's room is 0.12 with a scatter of 0.06, row 4's 0.21 with 0.05, row 13's 0.59 with 0.05. (Too kind: it redraws the moments and not the seeds; with the seeds about 0.07 to 0.08 on row 1.)
+- **Rows 5 and 6 are now shown to lose, not suspected:** no room at eight seed-rows of ten. A slower rate is the right answer to them (N1's 0.30).
+- **The breaks are far off either way:** four times the pace read 4.1 for 1.7 on row 1. Rows 7 and 10, the thinnest (1.52 for 1.48; 1.71 for 1.65), were not read over seeds: their catch may turn on one.
+- The other eight rows were not read over seeds.
+
 ## 65. `h2-idle-cases.patch` (`ca175be2…`) and `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window: GO for both
 
 *30 December, 12:31 to 13:47 UTC. Both sums read again before this verdict.*
