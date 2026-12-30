@@ -894,6 +894,16 @@ line. The rows' unseeded "default" goes by `RadiateTest`'s `reset()`, `applyBuil
 engine either. A drag of the bore on a running engine goes in place (`shapeInPlaceOk`): it does not configure, so it
 redraws no cylinder; the rows' drags stay one engine.
 
+### 14.9 The lead's ruling of 17:12 on §14.7: the newer rate chosen again, upward, on the 23
+
+The hold on the window is lifted: bc07e8f6 took out the once-in-16-samples step the newer rows heard, by design. Not (i)
+but (ii) and (iii) together: on the 23 a ladder for the newer exhaust, 0.43, 0.86, 1.7, 3.4 a second and at once (one
+control step), each by VER-G's band on rows 5 and 6, the rows' statistic and the click case, on the played engine
+(`reset(rate)` then `applyBuild`, heat free) and four of its moments, engines off the line beside; the fastest rung
+under VER-G's line with its room is the rate; rows 1 to 6 restated to hold something on this tree; the older exhaust's
+rate chosen separately on what still hears it, and a card for G's junction step on it. The law's sum 40d9d7c8 and the
+rows' 9303d706 are then both replaced, on the 23, in the window after the tables'. Measuring now (§14.10, to come).
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
