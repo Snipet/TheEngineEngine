@@ -1445,3 +1445,26 @@ as 00:16Z to the decimal (held): the four kinds' order and dB(A) at all four poi
 stock-quiet idle rms 2.0 dB (worst +3.8 at 12.7 kHz, +3.6 at 16 and 20.2 kHz), pull rms
 1.8 dB (worst +4.0 at 20.2 kHz, +3.6 at 8 and 12.7 kHz). The tier, census and cases:
 running.
+
+## 30 Dec: HEAT's walls (heat-exhaust-walls.patch, sha256 549c3913, passed on by the lead 10:04Z)
+
+Read (10:06Z): both exhaust hunks (sim/exhaust/exhaust.fm's tWall[5], heat2.fm's XHeat
+tWall) and refexhaust.fm's head. By reading:
+- The step is still float arithmetic, added to a double, so the small increments that a
+  float at 380 K drops now accumulate. Every reader casts to float. The rests and
+  engine.fm's settle write a double.
+- refexhaust.fm's head reads "nothing in the arithmetic but the walls' sum", with the
+  stated departure. That is what I asked for. One nit: heat2.fm's comment says "up to
+  33 K short, minutes in", refexhaust.fm's says "up to 28 K short after 25 minutes".
+- The port's wall (exhaust.fm tWallPort) is NOT one of the doubled walls: a float set
+  each step as tC + q/g, not a running sum.
+
+Predictions (10:06Z, before the runs; 3f92df1b, then with s1-guard-bounds, heat-slow-states,
+d-car-speed and the walls applied over it):
+- the port's books ("the exhaust port's walls cool the gas, in full"): unchanged to the
+  printed decimal. The patch does not touch the port's wall, so they close no better;
+- the cases of my stack that read a wall's value: the 43 switches (they write the walls
+  +0.3 K, the floor) and the settle in full (EngineTest:415: the wall's move, under 3 %
+  settled; over 3 times that not settled): all green. The settle's unsettled move grows
+  (the walls no longer stand still);
+- [rebuild] with its nightly cases, [junction][nightly], the glide's cases: green.
