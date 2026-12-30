@@ -109,7 +109,7 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 |---|---|---|---|
 | hot vee, 2000 | 432, 450, 456 | 460, 502, 531 | 86 to 29 s |
 | hot vee, 2500 | 602, 670, 675 | 676, 674, 681 | 4.6 to 2.9 |
-| straight six, 1800 | 438, 463, 462 | **474, 544, 567** | 45 to 5.2 |
+| straight six, 1800 (NOT TO BE QUOTED: VER-E reads 518, 532 and 18 s; it stands between two states there, 500 or 562 N m) | 438, 463, 462 | 474, 544, 567 | 45 to 5.2 |
 | turbo four, 1800 | 263, 275, 280 | **281, 307, 383** | 59 to 8.7 |
 | flat-plane 3.9, 2500 | 420, 468, 544 | 407, 453, 529: WORSE, and 534 for 598 at 60 s | 11.8 to 9.5, of less |
 
@@ -209,7 +209,7 @@ The shorter the whole, the deeper the note. The long end changes it least, one m
 
 **The unblown builds' 0.38 m, only said:** there it is no path to a turbine but the pipe between the merge and the main pipe, which begins behind it. It reads as a tubular header's collector and front pipe, and splits one long pipe in two. I see nothing wrong in it and have not looked for a source. Not to be touched in this.
 
-## 7. The lead's 23:40: what is owed before this is a proposal (30 Dec, by 23:48 UTC)
+## 7. The lead's 23:40: what is owed before this is a proposal (30 Dec, by 23:48 UTC; VER-E agreed the three lengths, vee, six and four, at 23:43: two rules agreeing, no measurement)
 
 **Every length below: by rule and judgement, no measured manifold.** Provisional until VER-E's yes.
 
