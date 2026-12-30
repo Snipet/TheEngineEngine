@@ -1500,4 +1500,8 @@ Read (10:44Z), form 3 on ae6fbb0c (bcc2fb23), the whole default tier: 1050 passe
   exh.seenRev and the .rev fields ("each route writes the Spec ... a different number of
   times"). The two routes' writes differ in count and the field is a copy of that count.
   Naming it needs tests/sim/core/FieldDiff.h, which is not mine: asked of the lead. On
-  9b564d98 the case was green (revHeard came in with 8ecb0af5).
+  9b564d98 the case was green (that tier's reds were host.sim.bakes, host.sim.cases,
+  AirTest and exhaust.engine-2). revHeard is in form 3 from its first commit, so the
+  difference lies between the two bases (4d60614d's line against ae6fbb0c's): to be found.
+  (Corrected in place: I had first written "revHeard came in with 8ecb0af5", unchecked and
+  wrong.)
