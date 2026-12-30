@@ -1505,3 +1505,18 @@ Read (10:44Z), form 3 on ae6fbb0c (bcc2fb23), the whole default tier: 1050 passe
   difference lies between the two bases (4d60614d's line against ae6fbb0c's): to be found.
   (Corrected in place: I had first written "revHeard came in with 8ecb0af5", unchecked and
   wrong.)
+
+Read (11:33Z), form 3 on ae6fbb0c (bcc2fb23), the rest of its pipeline.
+The pipeline was STOPPED at the two-hour background limit (three pipelines shared the
+machine). It ended inside [junction][nightly]: its one failure is the SIGTERM, not a
+result.
+- Census: all 306 bit for bit with ae6fbb0c (held); ref 2/2 (held).
+- [rebuild] and the 43 switches: RED. That is a miss, on the rows I was least sure of.
+  Flags are not the build's in 0 rows. Two of VER-G's resonator rows (new in ae6fbb0c,
+  green there under the fade) are red under two systems:
+  - first resonator 1 -> 3, half a second on: sharpest 1.752 (floor 1.005);
+  - first resonator 1 -> 2, settled: sharpest 1.388 (floor 1.257).
+  The sound is not the build's while the flags are. Form 3's to find.
+- Not run: the nightly rebuild cases, the whole exhaust binary, the fuzz, [guard].
+Also from 10:44Z: the walk on the mutant was stopped, not read (VER-G's measure made it
+needless).
