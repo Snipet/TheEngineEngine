@@ -18,17 +18,36 @@ Its odd rule is to be said in the code's comment as what it is: today's behaviou
 
 | | A: the fresh draw, exactly | B: one draw for all |
 |---|---|---|
-| the bias from | a stream of its own, set at each configure to the 1st number if the build's dials are start-up's, else to the 9th | a stream of its own, always the 9th |
+| the bias from | a stream of its own, set at each configure to the 1st number if the build's dials are start-up's (compared with start-up's fixed values: see the condition below), else to the 9th | a stream of its own, always the 9th |
 | the engine's own stream | still moved on by n numbers, thrown away, so everything after is as it was | the same |
 | fresh hashes | **0 of 306 move** (to be shown) | 119 of 306 move: `default.json` among them |
 | its price | an odd rule: "start-up's dials" must be remembered, and the air is one of them, so the same build in other weather is another engine, as today | those 119 sound a little different once |
 
 
-## The cases, each red today
+## Three more ways to another engine (found by VER3; the lead, 30 Dec 18:57)
+
+A device opened again, a sample rate changed, a quality changed: each makes a new instance and starts it up **on the build already in place**.
+
+**Why they differ, from the code and the generator by hand:** start-up's own configure then draws for the build's n cylinders, not the default's eight, so the next configure draws from the (n + 1)th number, not the 9th. On `first`, a four, the 5th and 6th numbers are -0.42 and -2.17 %: VER3's figures exactly. It is the predictor's and the tests' second order once more. By reading, a custom eight comes out as fresh.
+
+| | today | with form A |
+|---|---|---|
+| the device opened again, or its rate changed (`SimAdapter::prepare`, `SimHost::makeLive`) | another engine, unless an eight | **the fresh one's biases** |
+| the quality changed (`SimHost::setQuality`; it carries the heat alone) | the same | **the same** |
+| a fault inside the engine recovered (`Engine::recover`; by reading, HEAT's addition) | another engine: drawn from wherever the stream stands | **the same** |
+
+**So form A cures them all, by reading, on ONE CONDITION I had not written:** "are the dials start-up's?" must compare the build's own layout, size, fuel, aspiration, geometry, air temperature **and outside pressure** with start-up's fixed values. It must NOT ask "was a configure needed?" (`dialsMoved()`), nor count the configures. Both answers depend on the way the build was reached: a build that differs from start-up in its outside pressure alone needs a configure when opened fresh, and none when the engine starts up on it.
+
+**What it does not make equal:** the stream's place after start-up (n numbers drawn, not eight), so the burns' scatter differs. That is the same engine at another moment, not the same sound to the sample. An economy engine also runs at 48 kHz inside, and its sound differs by that.
+
+## The cases, red today but where said
 
 1. A build opened after another has run 2 s and 5 s: every cylinder's bias equal to the fresh one's, to the bit (a four, a six, an eight, a twelve).
 2. The displacement typed away and back while running: the same.
-3. The census: 0 of 306 move (form A).
+3. **The same build is the same engine after a device change and after a change of quality** (VER3's find): the biases to the bit after `prepare` again at the same rate, at another rate, and after `setQuality` there and back; on a four, a six and a twelve (red today), and an eight (green today, by reading).
+4. A build whose outside pressure alone differs from start-up's: opened fresh and started up on, the same biases (the condition above).
+5. After a recovered fault: the same biases.
+6. The census: 0 of 306 move (form A).
 
 ## What moves
 
@@ -49,4 +68,4 @@ Its odd rule is to be said in the code's comment as what it is: today's behaviou
 - **The owner is told beforehand** which builds' tables move and by how much. The first figures for that are step 1's: one four and one six, with the eight as the check that should not move.
 - After the window. Nothing before.
 
-**Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`.
+**Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`; the device's and the quality's cases go through `SimHost`, in the host's tests.

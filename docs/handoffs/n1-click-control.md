@@ -1,5 +1,26 @@
 # The click case restated against a no-write control (30 Dec; the lead's ruling of 09:47, S1's reading in `s1-cam-rest.md`)
 
+## ON TOP OF THE WINDOW, 30 Dec 19:0xZ: `n1-click-day-night.patch` 9e51dc8e (the lead's ruling of 18:10)
+
+Tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged by it). `n1-click-against-control` cf07fbec keeps
+its place and its sum; this goes after the 23.
+
+**Why:** VER3's tier on the 23 found the day's entry "one write of a larger bore at idle makes no click" at 160 s
+(loaded, four jobs) where the case it replaced took 46 s; alone I measure 108 s. A day case is 30 s, a grouped entry 90.
+
+**By day** (the same name): first.json's bore x1.1145 on the application's engine (`Bench(build, true)`: a fresh player,
+whose making calls `begin(false)` as `reset(rate)` does, then its build: the census's order), the drive against its
+control, four writes (up, back, up, back). **24 s alone.** Green on the window, at most 1.25 (the law's `sim` over it,
+abcf154b: 1.27); **red with the pipes stepped** (`kPipesSettle` 1e-4), 28.6 to 75.2 times the control's corner at every
+one of the four writes, the bound 2.4.
+
+**By night**, by ctest, each its own entry:
+- "..., twenty writes": every size (the roadster's bore and stroke, first, the turbo four) at twenty writes: 165 s,
+  green, at most 1.35;
+- "..., on engines off the line": first.json's bore on three other engines (the stream written before the first
+  block, 1 + 1000003 k, k = 1 to 3), ten writes each: 94 s, green, at most 1.44;
+- "... on the big engines" as before.
+
 ## REFILED 30 Dec 12:0xZ (VER-G's verdict and the lead's ruling of 11:08): sha256 `cf07fbec5f6d9c60da67f7b3e184b555fc6341294cd1a0bcce4dfdd64a8dd74e`
 
 The file at `docs/handoffs/patches/n1-click-against-control.patch` is now this one; the first filing (9f8b3bfe) is
