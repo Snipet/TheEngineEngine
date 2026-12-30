@@ -1985,3 +1985,10 @@ Measured against both runs, with max(5 %, 4 sd / 2):
 - four-cam, 3 rows: unbroken 0.7 % and 0.5 %, against 5 %; b9 least 9.4 % (3 of 3);
 - hot vee, 4 rows: unbroken 1.7 % and 1.5 %, against 6.4 % and 7.4 %; b9 least 10.2 % (4
   of 4).
+
+## 16:14Z: the lead's 16:13Z: the bounds stay as ruled; the filed break sized to the claim
+
+b10: the exhaust's output held at 0.75 for a real second after the change (as b9, 0.75 for
+0.85). Prediction: red on 45 of 45 half a second on. The rows that b9 left at 0.900 to 0.921
+fall to some 0.81 to 0.85; the into-X rows to some 0.66 to 0.70. If a row still passes, the
+next is 0.70.
