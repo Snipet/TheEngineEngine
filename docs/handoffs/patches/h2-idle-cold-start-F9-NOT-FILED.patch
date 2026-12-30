@@ -1,22 +1,23 @@
 diff --git a/sim/ecu/idle.fm b/sim/ecu/idle.fm
-index d2b65572..81210f38 100644
+index d2b65572..69e67609 100644
 --- a/sim/ecu/idle.fm
 +++ b/sim/ecu/idle.fm
-@@ -32,10 +32,20 @@
+@@ -32,10 +32,21 @@
  //   held is not to feel it. What it would have opened, held under the target, waits beside it (idleWaits) and is given as the
  //   dyno lets go, no further than IDLE_ENOUGH: opened to its end it latched, and without it the V12 let go 50 to 100 rpm under
  //   its idle died, 8 of 20 (VER-F), 13 of 22 (N3).
 -// (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
 -// The caller sets it to its start's value at a stand.
 +// (Not down to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
-+// The caller sets it to its start's value at a stand. (The Maps ECU's cranks on no less than it last idled on (learned), as an ECU
-+// keeps its idle air: from what a crank winds alone, some 0.13, a V6 with a race cam, which idles in air of 253 K on its valve
-+// half open, caught at some 450 rpm and died on one first crank in four, stalled with its coolant at 296 to 328 K; the
-+// after-start air below is taken from the integral too. Learned only while nothing holds the speed, near the target, 3 s after
-+// a start; and only a start's: the loop takes it down after 3 s. A warm engine's crank winds past it, and starts as without.
-+// And one that sags after its catch, still IDLE_SAG under its target IDLE_CAUGHT after it, winds its valve IDLE_SAG_GAIN times as
-+// fast until its first three seconds are over: a cam put in while the engine stands is one it never idled on, and warm the V6 died
-+// of the race cam, 6 of 6. An ordinary start is over its target by then and feels nothing.)
++// The caller sets it to its start's value at a stand. (The Maps ECU's cranks on no less than it last idled on (learned), as
++// an ECU keeps its idle air: from what a crank winds alone, some 0.13, a V6 with a race cam, which idles in air of 253 K on
++// its valve half open, caught at some 450 rpm and died on one first crank in four, stalled with its coolant at 296 to 328 K;
++// the after-start air below is taken from the integral too. Learned only while nothing holds the speed, near the target, 3 s
++// after a start, and forgotten as an engine is configured; and only a start's: the loop takes it down after 3 s. A warm
++// engine's crank winds past it, and starts as without. And one that sags after its catch, still IDLE_SAG under its target
++// IDLE_CAUGHT after it, winds its valve IDLE_SAG_GAIN times as fast until its first three seconds are over: a cam put in
++// while the engine stands is one it never idled on, and warm the V6 died of the race cam, 6 of 6. An ordinary start is over
++// its target by then and feels nothing.)
  const float IDLE_FALLING = -300.0f;
  const float IDLE_LIFTED = 1.5f;     // (a rev's top is past by then: judgement)
 +const float IDLE_SAG = 0.1f;        // thousands of rpm; this and the next two are judgement: the V6 and two more caught by them
@@ -25,7 +26,7 @@ index d2b65572..81210f38 100644
  const float IDLE_ENOUGH = 0.2f;     // (the shipped petrol engines' warm idles stand at 0.05 to 0.19)
  
  enum
-@@ -101,6 +111,8 @@ module IdleControl
+@@ -101,6 +112,8 @@ module IdleControl
  {
      float target;       // the idle speed now, rpm
      float integral;     // the idle valve's integral
@@ -34,7 +35,7 @@ index d2b65572..81210f38 100644
      float waits;        // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
      float slow;         // the speed over some 0.5 s (how far off the target it stands, for the valve's gain)
      float bypass;       // the idle valve, 0 to 1
-@@ -114,6 +126,8 @@ module IdleControl
+@@ -114,6 +127,8 @@ module IdleControl
      void reset()
      {
          integral = 0.0f;
@@ -43,7 +44,7 @@ index d2b65572..81210f38 100644
          waits = 0.0f;
          slow = 0.0f;
          look = 0.08f;
-@@ -153,6 +167,7 @@ module IdleControl
+@@ -153,6 +168,7 @@ module IdleControl
          if (gasoline)
          {
              const bool mayFall = sinceStart >= 3.0f;
@@ -51,7 +52,7 @@ index d2b65572..81210f38 100644
              // (running down it is kept: a key flicked off and on finds the idle's air, VER-F)
              waits = held == IDLE_DYNO && turning ? idleWaits(0.5f, waits, integral, ie, d16) : waits;
              if (held != IDLE_DYNO || !turning)
-@@ -163,7 +178,13 @@ module IdleControl
+@@ -163,7 +179,13 @@ module IdleControl
              if (stands)
                  integral = 0.0f;
              else if (turning)
@@ -66,7 +67,7 @@ index d2b65572..81210f38 100644
          }
          else if (s->avg < target + 500.0f)
              integral = fminf(fmaxf(integral + 0.5f * ie * d16, 0.0f), 1.0f);
-@@ -182,6 +203,11 @@ module IdleControl
+@@ -182,6 +204,11 @@ module IdleControl
          // quick reading itself stays: read slow (0.15 or 0.5 s) or without its rate, the V10 and V12 hunted 41 to 160
          // rpm, their plenum's loop wanting it. 0.5 s: judgement, longer than a lope)
          slow += (s->avg - slow) * (1.0f - expf(-d16 / 0.5f));
@@ -78,3 +79,15 @@ index d2b65572..81210f38 100644
          const float off = s->avg < 0.6f * target ? 1.0f : fminf(fmaxf((fabsf(target - slow) * 0.001f - 0.15f) / 0.15f, 0.0f), 1.0f);
          const float near = !gasoline ? 1.0f : (sinceStart < 3.0f ? 0.5f : 0.25f + 0.25f * off);
          bypass = fminf(fmaxf(integral + near * iep, 0.0f), 1.0f);
+diff --git a/sim/engine.fm b/sim/engine.fm
+index bd566dfe..eb52e0b9 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -610,6 +610,7 @@ module Engine
+         for (int c = 0; c < lay.n; ++c)
+             cyl[c].tw = heat.tSurf;
+         ecu.kRet = 0.0f;
++        ecu.one.idle.learned = 0.0f;    // (what the engine before it idled on is not this one's)
+         lastSize = set.size;
+         vt.lastCam = set.cam;
+         exh.smMuf = set.muffler;
