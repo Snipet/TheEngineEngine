@@ -72,6 +72,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | the same, refiled, `e5238d99` | **GO** (section 34) |
 | `g-three-pass-packed.patch` `04ece1fc` | **GO WITH** the help's words made true at full pedal too, and its whole tier stated (section 35) |
 | the same, `a78c81e4` | **GO**, once its whole tier is stated on its page (section 35) |
+| the same, `6676e6ae` | **GO** (section 35) |
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
 | `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
 | the same, refiled, `cf07fbec` | **GO** (section 37) |
@@ -950,6 +951,8 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 **Refiled as `a78c81e4`: GO, once its whole default tier is stated on its page.** READ, the whole difference: words alone. "At idle and the same size" stands before the order in the help's four places and in `exhaust.md`, with the full-pedal figures; the comment in `slots.fm` gives the owner's choice. Nothing that computes has changed under `sim/`.
 
 - **The open LOW is closed, nothing to add.** MEASURED: the packing's choking taken out of the first chamber, or of both, is red in the shipped builds' case: `stock-quiet`, on the full-pedal pull. As filed, 0 of 306 break the rule.
+
+**Refiled as `6676e6ae`: GO.** Words alone again ("from 0.2 up" in the help, true by my sweep). Its author's whole tier read 1051 of 1053, the second red `ui.build`: a bake over its 600 s limit on a loaded machine. MEASURED here, the whole default tier once, on `9c15a372` with the four patches of the stack (sim `3f0b2fcb`), nothing else running: **1052 of 1053**, `ui.build` passed in 177 s; the one red is `host.sim.bakes`, the stale keys.
 
 ## 36. The pipes' ramps bounded in rate
 
