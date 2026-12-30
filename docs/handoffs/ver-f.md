@@ -67,6 +67,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 | *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
 | `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both; **the window without the let-go kills the V12 let go at about 800 rpm** (section 65) |
+| `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1538,3 +1539,14 @@ N3 found 2 of its 39 holds dead on the window's tree, both 100 rpm under. Mine w
 | the forty blocks, "none of 1000 random twenties" | withdrawn (section 64) |
 
 No bound in a case I have passed was set by me from such runs. N1's rows were the one whose bound I read closely, and they are being restated.
+
+## 66. `h2-idle-let-go-held.patch` (`5f09fd12…`) over the twenty-two: GO, a short read ahead of the rest
+
+*30 December, read to 15:54 UTC. `sim` 42261eba over P's twenty with H2's cases and let-go. The tier and my breaks: not run by me.*
+
+- **READ:** held is the dyno's own mode on a running engine; any tick that is not held gives what waited, once (the larger of the valve and it), and empties it; a stand in the same tick empties the valve after it.
+- **My 22 rows at 800 rpm (section 65): 0 dead.** Least speed 349 to 516, under 500 rpm for 0.29 s at the most, back in 2.3 to 2.8 s after a rise to some 1150.
+- **A held point is the law's to the bit:** crank speed, valve, torque, plenum pressure and both ECUs' integrals, hashed each block over 6 s on the V12, at 0, 5, 60, 100 and 250 under the idle, pedal 0 or 0.15: nine pairs of nine equal
+  to the twenty's; the let-go as filed first differs at each.
+- **At 60 under** it dips to 579 to 591 (three seeds), the first let-go to 424 to 526, the twenty to 236 to 265. Let go into driving or onto the rollers: 802 at the least.
+- **LOW, READ:** what waited stays through a sweep and is given wherever the dyno lets go; never over 0.2.
