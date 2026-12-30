@@ -1406,3 +1406,16 @@ prediction; the pre-filing claim was "census = 4b3a7240's bits, all else green")
 - the whole default tier: 1052 of 1053 on ae6fbb0c, only host.sim.bakes red (held);
 - census 306 bit for bit with 4b3a7240 (held); ref 2/2; rebuild, wide, nightly rebuild and
   junction cases, fuzz 6/6, core and host guards green (held).
+
+## 30 Dec: the pause lifted (the lead, 09:29Z)
+
+Predictions (09:32Z, before any run), form 3 rebased on ae6fbb0c (its five commits cherry-picked
+clean; the two scratch-probe commits left out):
+- the whole default tier: 1051 of 1053, red host.sim.bakes (as every head) and
+  host.sim.cases (SimControls lacks ctl.hostLoad: C's half, not in); AirTest and
+  exhaust.engine-2 green (both mended on 65ce86aa, neither yet read on a whole tier);
+- census: all 306 bit for bit with ae6fbb0c (a load is not a rebuild);
+- ref 2/2, fuzz 6/6, [guard] core and host green;
+- [rebuild] (RebuildAheadTest with it), the 43 switches, the nightly rebuild and junction
+  cases green. Least sure: the 43 switches' settled windows and the walk under two
+  systems, which on 9b564d98 ran on the tree before the pack's mends.
