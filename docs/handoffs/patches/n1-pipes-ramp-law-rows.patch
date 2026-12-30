@@ -1,28 +1,32 @@
-From 54adb2ea646a214baa6ab6eac877268708337a11 Mon Sep 17 00:00:00 2001
+From 49e5c5ef76a922e7d6d15b0a7a6aa309084552d1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 14:00:24 +0000
-Subject: [PATCH] tests: exhaust: the law's rows on distinct blocks, held by
- the third worst of twenty; the way back's rate
+Subject: [PATCH] tests: exhaust: the law's rows as five seeds by four moments,
+ held by the third worst of twenty; the way back's rate
 
-The nightly rows' twenty moments at block 375 + 16 i, each required distinct
-(5.3 ms apart they had fallen on ten blocks: VER-F); each run 5 s past its
-moment. A row is held by the third worst of its twenty, within 1.5 times the
-tip's own third worst on the same moments, and by its worst within twice the
-tip's own worst (VER-F's statistic, the lead's ruling of 30 Dec 12:00). The
-tip's column measured first on the window's tree (sim a892f255), the law's
-after. The arrival case gains the way back: the bore typed down from the
-larger engine, 30 % on the newer and 15 % on the older, the rate governing
-on both (VER-F's break, the pipes shrinking at the least whatever the change,
-passed every case before). Two stale names restated.
+Each nightly row is twenty renders: five seeds (noise.rs = 1 + 1000003 k,
+k = 1 to 5, written after the reset and before the first block, the same in
+the tip's column and the law's) by four moments (blocks 375 + 16 i, each on
+its own block). Twenty moments of one run were worth some two draws, a whole
+run sitting high or low with its seed (VER-F; the lead's ruling of 30 Dec
+14:07). A row is held by the third worst of its twenty, within 1.5 times the
+tip's own third worst on the same seeds and moments, and by its worst within
+twice the tip's own worst (the ruling of 12:00). The tip's column measured
+first on the window's tree (sim a892f255). The law at four times its pace
+goes red on every row: twelve by the third worst, row 7 by the worst. The
+arrival case gains the way back: the bore typed down from the larger engine,
+30 % on the newer and 15 % on the older, the rate governing on both (VER-F's
+break, the pipes shrinking at the least whatever the change, passed every
+case before). Two stale names restated.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- tests/sim/exhaust/RadiateTest.cpp | 116 +++++++++++++++++-------------
- 1 file changed, 68 insertions(+), 48 deletions(-)
+ tests/sim/exhaust/RadiateTest.cpp | 150 +++++++++++++++++++-----------
+ 1 file changed, 95 insertions(+), 55 deletions(-)
 
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 9a0fdcf7..87e0fdf6 100644
+index 9a0fdcf7..f6c00166 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
 @@ -6,8 +6,11 @@
@@ -56,7 +60,31 @@ index 9a0fdcf7..87e0fdf6 100644
      // read from its behaviour:
      // a bore written on a running first.json, and Ramp::s, seconds along the ramp, watched each control step until it lands
      // (it stops one control step short of the length, then lands). A control step is 16 of the engine's samples at its
-@@ -161,8 +164,10 @@ namespace
+@@ -122,8 +125,10 @@ namespace
+     // (warmEngine(), as the application starts), each block. older false: first's own exhaust, the newer (the builder).
+     // writes below 0: the wheel (VER-F's drive), -writes equal notches of the whole change, 10 a second, from at.
+     // start: the bore the engine starts at, as a share of first's own (the engine it becomes: 1 + by, left alone)
++    // (seed: the noise's stream, written after the reset and before the first block, 0 the shipped one: HEAT's recipe,
++    // heat-seeds.md)
+     Older boreCornerOlder(EnginePlayer& p, double by, int writes, int speed = 0, double at = 4.0, bool warm = false,
+-                          bool older = true, double start = 1.0)
++                          bool older = true, double start = 1.0, int seed = 0)
+     {
+         const double len = speed > 1 ? rampLength(p) : 0.0;
+         EngineBuild b = test::engineBuild(p, "first");
+@@ -139,6 +144,11 @@ namespace
+         p.reset();
+         applyBuild(p, b);
+         p.reset(48000.0, true);
++        if (seed != 0)
++        {
++            std::string se;
++            REQUIRE(p.instance().write(p.schema(), "noise.rs", double(seed), se));
++        }
+         const int fm = p.specIndex("exhaust.model"), bm = p.specIndex("boost.model"), fb = p.specIndex("engine.bore");
+         REQUIRE(fm >= 0);
+         REQUIRE(bm >= 0);
+@@ -161,8 +171,10 @@ namespace
          double last[2][2] = {{0, 0}, {0, 0}}, most = 0.0;
          long n = 0;
          double energy = 0.0;
@@ -69,7 +97,7 @@ index 9a0fdcf7..87e0fdf6 100644
          {
              const double t = k * 512.0 / 48000.0;
              c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
-@@ -300,7 +305,7 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
+@@ -300,7 +312,7 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
  // pipes' ramp in, the case above reads 1.92 against its 6 with that half taken out; only with the ramp cut too 21.10).
  // Here the older tail's own ramp runs 8 times faster than the pipes' (the pipes held to the 2 s it was measured at, the
  // tail over 0.25 s, each as a share of the engine's own ramp length read in a pre-run, so the drive is the same whatever
@@ -78,7 +106,7 @@ index 9a0fdcf7..87e0fdf6 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -330,68 +335,79 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -330,68 +342,92 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
  // sound's reason for the numbers, row by row. A bore moved on a warm engine (as the application starts): typed in one
  // write, dragged over 1 s (a write each block of 512), or by the wheel (VER-F's: 8 notches of the whole change, 10 a
  // second). Each reading is the sharpest corner after the change over the louder of the engine left alone and the
@@ -87,9 +115,10 @@ index 9a0fdcf7..87e0fdf6 100644
 -// before the law's rows were read; the column measured 25 Dec on the tree the law lands on (the sim window's thirteen
 -// and v2, sim a892f255: heat-coolant's warm state, H2's idle), where it moved by up to 0.14 from the tip's of 24 Dec. Rows that cannot tell the law from the law twice as fast (said on the page) are held
 -// by the geometry's case below, not by these
-+// engine it becomes (first.json started at the new bore), at twenty moments of an idle cycle. The row is held by the
++// engine it becomes (first.json started at the new bore), at twenty renders: five seeds by four moments (VER-F: twenty
++// moments of one run are worth some two draws, a whole run sitting high or low; the lead's ruling of 30 Dec 14:07). The row is held by the
 +// third worst of its twenty: within 1.5 times the tip's own constant 2 s's third worst on the same row (the same
-+// drive, the same size, the same moments); and by its worst, a looser second line, within twice the tip's own worst
++// drive, the same size, the same seeds and moments); and by its worst, a looser second line, within twice the tip's own worst
 +// (VER-F's statistic, ver-f.md section 64, the lead's ruling of 30 Dec 12:00: over its forty blocks the third worst
 +// has room over its own scatter where the worst had none, and still fails four times the pace on every row; the
 +// median lets that pass on two). The 1.5 stated 24 Dec before the law's rows were read; the tip's column measured
@@ -117,11 +146,11 @@ index 9a0fdcf7..87e0fdf6 100644
 -        {true, 0.06, 1, 1.01, true},
 -        {true, 0.12, 1, 1.15, true},  {true, 0.12, 94, 1.12, true},  {true, 0.12, -8, 1.14, true},
 -        {true, 0.30, 1, 1.73, true},  {true, 0.30, 94, 1.35, true},  {true, 0.30, -8, 1.37, true},
-+        {false, 0.12, 1, 1.102, 1.122}, {false, 0.12, 94, 1.107, 1.186}, {false, 0.12, -8, 1.110, 1.128},
-+        {false, 0.30, 1, 1.237, 1.393}, {false, 0.30, 94, 1.074, 1.170}, {false, 0.30, -8, 1.077, 1.164},
-+        {true, 0.06, 1, 1.104, 1.175},
-+        {true, 0.12, 1, 1.191, 1.407}, {true, 0.12, 94, 1.113, 1.170}, {true, 0.12, -8, 1.138, 1.305},
-+        {true, 0.30, 1, 1.551, 1.735}, {true, 0.30, 94, 1.302, 1.381}, {true, 0.30, -8, 1.357, 1.421},
++        {false, 0.12, 1, 1.108, 1.124}, {false, 0.12, 94, 1.009, 1.039}, {false, 0.12, -8, 1.066, 1.099},
++        {false, 0.30, 1, 1.137, 1.243}, {false, 0.30, 94, 1.034, 1.158}, {false, 0.30, -8, 0.993, 1.009},
++        {true, 0.06, 1, 1.043, 1.084},
++        {true, 0.12, 1, 1.151, 1.207}, {true, 0.12, 94, 1.130, 1.176}, {true, 0.12, -8, 1.214, 1.391},
++        {true, 0.30, 1, 1.491, 1.521}, {true, 0.30, 94, 1.273, 1.298}, {true, 0.30, -8, 1.296, 1.378},
      };
  
 -    double rowBound(const SoundRow& row)
@@ -131,40 +160,55 @@ index 9a0fdcf7..87e0fdf6 100644
 -
 -    // The worst over `moments` of the twenty moments (every 20 / moments-th) of one row
 -    double lawWorst(EnginePlayer& p, const SoundRow& row, int moments)
-+    // One row at its twenty moments: the third worst within 1.5 times the tip's own third worst, and the worst within
-+    // twice the tip's own worst (the second line); returns the third worst
++    // One row: twenty renders, five seeds by four moments (the same seeds in the tip's column and the law's): the third
++    // worst within 1.5 times the tip's own third worst, and the worst within twice the tip's own worst (the second line);
++    // returns the third worst
 +    double lawThird(EnginePlayer& p, const SoundRow& row)
      {
 -        const double bound = rowBound(row);
 -        double most = 0.0;
 -        for (int i = 0; i < 20; i += 20 / moments)
-+        std::set<int> blocks;
 +        std::vector<double> ratio;
-+        for (int i = 0; i < 20; ++i)
++        std::vector<double> seedWorst;
++        for (int k = 1; k <= 5; ++k)
          {
 -            const double at = 4.0 + 0.0053 * i;
-+            // (moment i at block 375 + 16 i: 4.0 s on, a whole block of 512 between writes and sixteen of them, a turn-pair
-+            // at 750 rpm being fifteen; VER-F, 30 Dec: 5.3 ms apart, twenty moments fell on ten blocks)
-+            const double at = (375.0 + 16.0 * i) * 512.0 / 48000.0;
-+            REQUIRE(blocks.insert(static_cast<int>(std::lround(at * 48000.0 / 512.0))).second);
-             const Older alone = boreCornerOlder(p, row.by, 0, 0, at, true, row.older);
-             const Older becomes = boreCornerOlder(p, row.by, 0, 0, at, true, row.older, 1.0 + row.by);
-             const Older moved = boreCornerOlder(p, row.by, row.writes, 0, at, true, row.older);
-             REQUIRE(std::fabs(moved.bore - (1.0 + row.by) * moved.bore0) <= 1.0e-6 * moved.bore0);
-             const double den = std::fmax(alone.corner, becomes.corner);
-             REQUIRE(den > 0.0);
+-            const Older alone = boreCornerOlder(p, row.by, 0, 0, at, true, row.older);
+-            const Older becomes = boreCornerOlder(p, row.by, 0, 0, at, true, row.older, 1.0 + row.by);
+-            const Older moved = boreCornerOlder(p, row.by, row.writes, 0, at, true, row.older);
+-            REQUIRE(std::fabs(moved.bore - (1.0 + row.by) * moved.bore0) <= 1.0e-6 * moved.bore0);
+-            const double den = std::fmax(alone.corner, becomes.corner);
+-            REQUIRE(den > 0.0);
 -            INFO((row.older ? "older" : "newer") << " +" << 100.0 * row.by << " %, " << row.writes << " writes, at " << at
 -                                                 << " s: " << moved.corner / den << " times (the bound " << bound << ")");
 -            CHECK(moved.corner < bound * den);
 -            most = std::fmax(most, moved.corner / den);
-+            ratio.push_back(moved.corner / den);
++            const int seed = 1 + 1000003 * k;
++            std::set<int> blocks;
++            double w = 0.0;
++            for (int i = 0; i < 4; ++i)
++            {
++                // (moment i at block 375 + 16 i: 4.0 s on, sixteen blocks of 512 apart, a turn-pair at 750 rpm being
++                // fifteen; each on its own block: 5.3 ms apart, twenty moments once fell on ten, VER-F)
++                const double at = (375.0 + 16.0 * i) * 512.0 / 48000.0;
++                REQUIRE(blocks.insert(static_cast<int>(std::lround(at * 48000.0 / 512.0))).second);
++                const Older alone = boreCornerOlder(p, row.by, 0, 0, at, true, row.older, 1.0, seed);
++                const Older becomes = boreCornerOlder(p, row.by, 0, 0, at, true, row.older, 1.0 + row.by, seed);
++                const Older moved = boreCornerOlder(p, row.by, row.writes, 0, at, true, row.older, 1.0, seed);
++                REQUIRE(std::fabs(moved.bore - (1.0 + row.by) * moved.bore0) <= 1.0e-6 * moved.bore0);
++                const double den = std::fmax(alone.corner, becomes.corner);
++                REQUIRE(den > 0.0);
++                ratio.push_back(moved.corner / den);
++                w = std::fmax(w, moved.corner / den);
++            }
++            seedWorst.push_back(w);
          }
 -        std::printf("first.json warm on the %s exhaust, the bore +%.0f %% (%s) at %d moments of an idle cycle: at most %.2f times "
 -                    "the louder of the engine left alone and the engine it becomes (the bound %.2f, the tip's own %.2f)\n",
 +        std::vector<double> sorted = ratio;
 +        std::sort(sorted.begin(), sorted.end(), std::greater<double>());
 +        const double third = sorted[2], worst = sorted[0];
-+        std::printf("first.json warm on the %s exhaust, the bore %+.0f %% (%s), twenty moments of an idle cycle, the sharpest corner "
++        std::printf("first.json warm on the %s exhaust, the bore %+.0f %% (%s), twenty renders (five seeds by four moments) of an idle cycle, the sharpest corner "
 +                    "over the louder of the engine left alone and the engine it becomes: the third worst %.3f (the bound %.3f, "
 +                    "1.5 times the tip's own %.3f), the worst %.3f (the line %.3f, twice the tip's own %.3f); the twenty:",
                      row.older ? "older" : "newer", 100.0 * row.by,
@@ -174,6 +218,9 @@ index 9a0fdcf7..87e0fdf6 100644
 +                    row.tipThird, worst, 2.0 * row.tipWorst, row.tipWorst);
 +        for (const double r : ratio)
 +            std::printf(" %.3f", r);
++        std::printf("; each seed's worst of four:");
++        for (const double w : seedWorst)
++            std::printf(" %.3f", w);
 +        std::printf("\n");
 +        INFO((row.older ? "older" : "newer") << " " << 100.0 * row.by << " %, " << row.writes << " writes: the third worst "
 +                                             << third << ", the worst " << worst);
@@ -195,7 +242,7 @@ index 9a0fdcf7..87e0fdf6 100644
  RADIATE_SOUND_ROW(1)
  RADIATE_SOUND_ROW(2)
  RADIATE_SOUND_ROW(3)
-@@ -425,8 +441,11 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
+@@ -425,8 +461,11 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
          double by;
          int term;   // 0 the least governs, 1 the rate, 2 the cap
      };
@@ -209,7 +256,7 @@ index 9a0fdcf7..87e0fdf6 100644
      {
          const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.30, longest = 2.0;
          EngineBuild b = test::engineBuild(*p, "first");
-@@ -435,7 +454,8 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
+@@ -435,7 +474,8 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
              b.values["exhaust.model"] = {0.0};
              b.values["boost.model"] = {0.0};
          }
@@ -219,7 +266,7 @@ index 9a0fdcf7..87e0fdf6 100644
          b.values["engine.stroke"] = {0.0928};
          p->reset();
          applyBuild(*p, b);
-@@ -492,9 +512,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
+@@ -492,9 +532,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
              const double law = std::fmin(std::fmax(ask, least), longest);
              const int term = ask < least ? 0 : (ask > longest ? 2 : 1);
              const double took = arrived[j] - moved[j] + d;   // (its first step included)

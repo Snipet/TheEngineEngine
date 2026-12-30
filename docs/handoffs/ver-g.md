@@ -740,6 +740,8 @@ The probe: `probes/verg-stage.cpp.txt`.
 - 72 of 72 VALVES cases pass. The edge at 60 degrees is held: at 50 a case fails.
 - **LOW:** of seven breaks two fail nothing: the units, or the redline, left out of what the lines are made again on. Only a screen reader's words could go stale.
 
+**Its golden, `valves.lab.txt`, read 30 Dec** (IE-C asked; this section had not named the file). Three lines move: the text's fingerprint, `texts` 720 -> 764, `statics` 4504 -> 4548; geometry, live, rrects, segments and areas stand. READ: the case turns the event on at its defaults, 680 for 60 degrees, and at 1100 x 700 the line is drawn in its shorter form, "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP": 44 letters, and both counts rise by 44. MEASURED on `54b6f5bc`: the case is green on the new file; with the rule silenced and the patch otherwise in place it is green on the *old* file, fingerprint and all, and red on the new. So the golden moves by that line and by nothing else.
+
 ## 29. The loudness stage's high-pass, by its sound
 
 **`heat-loudness-highpass` `dae7bd82`: GO for the sound, with the corner at 40 Hz, on the owner's word.** MEASURED, Linux, one reading each; which corner is right is my judgement, and no ear has heard it.

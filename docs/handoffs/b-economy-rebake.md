@@ -64,15 +64,37 @@ The rule's code did not change since.
 **Its readers:** VER-S on the application's side (the form as ruled). There is no host side for VER2.
 
 **Still not filed, in this order after v2:**
-1. FILED (30 Dec, 15:27 UTC by `date -u`): `patches/b-headless-not-lowered.patch`, sha256 d86f6f7c. One commit (b0e2c11b) over v2.
+1. FILED, REFILED (30 Dec, 16:02 UTC by `date -u`): `patches/b-headless-not-lowered-v2.patch`, sha256 e31173bd. It
+   replaces d86f6f7c (15:27), which and FP's fp-gears-async-v2 refused each other at app/Offline.cpp:188 (IE-C's find).
+   The round's order (the lead, 16:01): C's two, the six, FP's five (preparing, text-past-v2, gears-chart, gears-road
+   554dac96, gears-async-v2 d375a58a), then v2 b68f920c (plain: its sum stands), this, then the progress patch
+   010c16c1 (plain over this: its sum stands). Kept's constructor takes both: `bool pictures, bool lowered`. Its call
+   passes `pictures, !o.noAudio`. `shown.bakeLowered` sits above FP's `shown.frame`. Nothing else moved. One commit
+   (cd9f8fb6) over v2.
    A bake where no audio device plays is not lowered: tee-headless and --no-audio (C's item (1); its own patch, the
    lead, 12:41). LateBake takes `lowered`, makePanel gives `!noAudio`, and runOffline sets noAudio on its copy.
    BakeLoweredTest (7.9 s, in shell.app.cases) reads the wiring at the panel (`Shown::bakeLowered`), with a device
    and without. A break (the flag always true) is red at :43. That the flag reaches the bake's threads is C's case.
    Its tier from empty on b0e2c11b (15:00 to 15:27): lint ok (758 sources); passed 1097, failed 0, skipped 0 of 1097;
    window: passed 21, failed 0, skipped 0 of 21; app shell: passed 42, failed 0, skipped 0 of 42.
-2. A tests-only patch: the landed app-road cases onto the progress rule (AskChain, GarageLoad, WindowState:111,
-   BuildFiles).
+2. FILED (30 Dec, 15:56 UTC by `date -u`): `patches/b-bake-waits-by-progress.patch`, sha256 010c16c1. Tests only; one
+   commit (8489d287) over the headless patch. The landed app-road cases' waits on a bake go by its own progress.
+   `tests/shell/app/BakeProgress.h` has `settleByProgress`: red only when `AppFrame::waitingOn()` (the bake's phase and
+   its points done and asked, or the dyno's prediction) has not moved for 300 s (C's number).
+   Case by case, against C's list:
+
+| file | its old wait | stands behind a real bake? | ever red by starvation (the pages) | now |
+|---|---|---|---|---|
+| GarageLoadTest `settle` | 600 s by default; calls at 240 s and 900 s | yes | no record (M3's item 11 was a frame, not a time, and mended) | by progress |
+| BakeUndoTest `settle` (not on C's list; the same kind) | 900 s | yes | no record (b-bakeundo-seconds was a budget split) | by progress |
+| AskChainTest `tickUntil`, `waitAsked` | 120 s hang guard | no: its bakes' writes are told by hand (`absorbBake`); the waits are on a question or a call | no | unchanged |
+| WindowStateTest:111 `tickUntil` | 30 s | no: the waits are on the close question; bakes told by hand | no | unchanged |
+| BuildFilesTest's bake-write cases | none | no: `absorbBake` by hand, no bake service | no | unchanged |
+
+   The break (the span at 1 s) is red on shell.app.undo. GarageLoad's three shards stayed green at 1 s: their waited
+   words keep moving, or nothing waits long; both files use the one helper.
+   Its tier from empty on 8489d287 (15:31 to 15:56): lint ok (759 sources); passed 1097, failed 0, skipped 0 of 1097;
+   window: passed 21, failed 0, skipped 0 of 21; app shell: passed 42, failed 0, skipped 0 of 42.
 3. `patches/wip-b-full-rate-cards-NOT-FILED.patch`: (b).
 4. The kept-engine patch, after v2 and (b).
 
