@@ -823,3 +823,33 @@ On the 23 it peaks near 265 N m at 4 s and falls as the flutter sets in; with th
 **The flutter stops in the sound too** (MEASURED on the rendered sound, 10 to 30 s after the pedal; I have no ears): on the 23 its loudness swings at 12.0 a second by 29 % and the loud moments stand 11 to 12 dB over the soft; with the three the swing there is under 1 % and the span 2 dB, at the same level.
 
 Not run: other builds, the car on the road, Economy, 96 kHz, macOS, Windows.
+
+## X's judge over copies, `x-judge-copies` (c7ffd203): not GO as filed (30 December, 23:56 UTC)
+
+The lead's five questions. Linux; X's base: b8aa4a4, `c-economy-keys-classes-v2` 37a1ee07, `c-prepare-lock-v2`, `c-after-first-v2` 81c64539; `sim` 45adf5c7. MEASURED unless marked. The row broken by hand: `engine.wallHeat+ecu.model+voices.model` / v8 / pull, its reference's bounds scaled by me.
+
+**1. To mend before it lands: a row over its bound can pass.** In `judgeCopies` each clicked event reads its median's interval at the 4th and 12th places, right for 15 copies. If an earlier event has already taken the row to 40, those places are its low end, and the event passes as "under". Four runs, at 0.53, 0.57, 0.59 and 0.63 of the bounds: 13 events passed so that should not have. By the 14th and 27th of 40, two are red and eleven NEAR:
+
+| Scale, event | Judge's interval | Median | 14th to 27th of 40 | By the rule |
+|---|---|---|---|---|
+| 0.53, cut | 0.94 to 1.00, "under" | 1.099 | 1.028 to 1.137 | red |
+| 0.57, start | 0.89 to 1.00, "under" | 1.077 | 1.031 to 1.114 | red |
+
+Unscaled it shows in `flip car.model` / turbo-six: "median 0.91, its interval 0.72 to 0.81". The mend: the places by the count of copies. X's night can be read again from its kept figures. READ, the same kind: a bimodal record's "4 of 15" counts over 40 when another event took them there.
+
+**2. Can follow:**
+
+- A fault in any copy but the first is silent: a peak five times full scale, then a NaN, in copy +0.03: the row ok, nothing printed.
+- Copies that are all copy 0 go unnoticed: "interval 1.20 to 1.20" for an event whose true median is 0.50. With the seed taken out of the nightly's own row all 30 day cases stay green.
+- The cold reference plays all its copies but the first at +20 C, its rows at -20 C (older than this patch): coolant at 5 s 295 K and 257 K. Whole-run bound: v8 3.05, with all at -20 C 2.70; turbo-six 3.10 and 3.11.
+- A references folder that cannot be written: the lock waits for ever (asleep at 60 s; the same day case takes 12 s with the store off).
+
+**What holds:**
+
+- A copy is the same engine: v8 and turbo-six, copies +1, -14 and +35 have copy 0's biases to five decimals at the run's end and other samples; copy 0 twice is the same to the bit; an engine off the line has other biases.
+- A flip redraws the biases (four switches tried), and the flip rows that took copies say so.
+- The second line is never red: its engines given five times full scale, then NaN: green, and printed.
+- The bound halved: red. A click planted in the sound: red at 0.6 of full scale, not found at 0.3 at that loud moment. A pipe of another length: green, and rightly, since the judge reads clicks against the firing and not the tone.
+- The day cases by ctest, one at a time: 64, 74 and 40 s; no case over 30 s. The new ones are about 24 s of it.
+
+Not run: X's night, the bimodal record's break, asan, macOS, Windows.
