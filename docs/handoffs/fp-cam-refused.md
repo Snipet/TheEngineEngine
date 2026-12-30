@@ -30,5 +30,6 @@ Sixteen breaks, each red. MEASURED, Linux. One line no case holds: the note draw
 
 Lint clean. **The whole default tier: 1099 of 1100 (1549 s); the one red `host.sim.bakes`, at EngineTest.cpp:1508 alone (the shipped cams, stale until the window's bake: C's, by design). `asan`: 494 of 494.** MEASURED, Linux, ended 16:55 UTC (my local a63f49f).
 
-(The line above is v2's.) **v3: the tier and `asan` on the base above: RUNNING, the line follows here.**
+(The line above is v2's.) **v3: the tier and `asan` on the base above: passed 1124, failed 1, skipped 0 of 1125; `asan` passed 502, failed 0 of 502.** The red: `host.sim.bakes`, five cases, all at `EngineTest.cpp:1558`: the shipped V12's tables are not current on a simulator the gate has changed, until the window's bake (C's, by design, as v2's :1508). MEASURED, Linux, 30 Dec, ended 20:48 UTC; not run again.
+**A: GO on the assistant's half** (a break of its own red at `ToolsTest.cpp:2408`). VER-E reads `ui/`.
 To read: VER-E (`ui/`), A (`Tools.cpp`, `ToolTable.cpp`: the words and one state more), C (the table above).
