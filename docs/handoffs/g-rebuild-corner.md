@@ -45,6 +45,13 @@
   10 ms over the settled idle, mostly 250 to 1000 Hz, peak 1.9 times. Going INTO the X only, it is then 4 to 2 dB
   under for the next half second. The tip reads the same, so it is not my stack's. No case holds it: the switch case
   begins at 0.5 s. VER-G holds form 3 to it, on the four-cam beside `first`; VER-G's probe on request.
+  - **Form 3's claim, as a figure (the lead, 17:24Z; written 17:25Z).** In the first 100 ms after a rebuild, on the
+    application's engine, warm, the peak and the loudest 10 ms against the settled idle. A row holds it from the
+    write, not from half a second on. Today, on `main` too (the tip 2ad8e81 reads the same): every crossover change
+    on the four-cam V8 at idle puts 10 ms at +15 to +22 dB(A), some 20 ms after the write and some 30 ms long, its
+    peak 1.9 times the settled idle's. Plainly heard. The owner is told of it as a known fault, with this card.
+  - The dip after it, for scale: on the hot vee not heard (0.5 to 1 dB, inside its own wander); on the four-cam at
+    the edge (-2.1 dB between 0.25 and 0.5 s, gone by 1 s).
 - **CARD (the lead via N1, 17:25Z; written 17:22Z): the junction step for the older exhaust too?** N1's cut: my
   `g-junction-step` first commit (`bc07e8f6`, a moving size's junction impedance and open end spread over the 16
   samples of a control step) is what took the tick out of a dragged bore on the newer exhaust. N1's ramp law at four
