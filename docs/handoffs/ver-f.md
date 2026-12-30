@@ -1637,6 +1637,8 @@ three want 220 to 260 s, the V6 pickup over 200. My "within 0.2 %" set (turbo fo
 
 ## 68. N1's ramp law refiled at 0.30 (`40d9d7c8…`) and its rows (`47a2e195…`): GO for both
 
+**The rows' file was withdrawn by N1 at 15:20 (the lead, 16:02) and comes again as five seeds by four moments: my GO for it is for a file that will not land. The law's stands.**
+
 *30 December, to 16:01 UTC. Over the branch at f48b5c70 with the click case and the window's twelve: plain; `sim` 0a16b4c6, N1's figure.*
 
 - **READ, the law:** against 19da62b5 the one constant (`kPipesRate` 0.43 to 0.30), its comment, and the arrival case's rate. My GO of sections 57 and 61 carries over.
