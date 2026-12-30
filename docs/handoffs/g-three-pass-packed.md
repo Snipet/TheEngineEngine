@@ -1,17 +1,26 @@
 # G: a three-pass's two chambers packed by the chambered's own law; the help says the four kinds as measured (`patches/g-three-pass-packed.patch`)
 
-**Status: CHECKS RUNNING, NOT YET FOR READING** (30 Dec 10:29Z). One commit, `c289e8aa`, on `g-rebuild-pack`'s head
-`ae6fbb0c`. The patch's sha256 is `a78c81e4…78109f8`. It replaces `3f92df1b` (`04ece1fc…`, which VER-G read). The
-change is words only: "at idle" before the order in the help's four places and in `exhaust.md`, VER-G's full-pedal
-figures on that page, and `slots.fm`'s comment giving the owner's choice in place of "a road car's quiet three-pass"
-and "make it quiet" (VER-G, 10:27Z). Its checks on `3f92df1b` were stopped 69 tests into the tier and begun again on
-`c289e8aa`. It supersedes `patches/g-three-pass-packed-NOT-FILED.patch` (`8c2865b1…`).
+**Status: CHECKS RUNNING, NOT YET FOR READING** (30 Dec 10:45Z). One commit, `3ac12a32`, on `g-rebuild-pack`'s head
+`ae6fbb0c`. The patch's sha256 is `6676e6ae…2c11a218`.
+- It replaces `3f92df1b` (`04ece1fc…`, which VER-G read) and `c289e8aa` (`a78c81e4…`).
+- **Words only** (VER-G 10:27Z, the lead 10:28Z):
+  - "at idle and the same size (from 0.2 up)" before the order in the help's four places;
+  - in `exhaust.md`, "at idle" and VER-G's measured figures: the size from which the order holds, and the full pedal
+    on `first` and on the V8, the economy four and the V6;
+  - `slots.fm`'s comment gives the owner's later word, in place of "a road car's quiet three-pass" and "make it quiet".
+- **The `sim/` code is equal to `3f92df1b`'s.** With `//` comments and the `ui::help` string stripped, `slots.fm` and
+  `spec/exhaust.fm` are identical (diff of the two stripped trees: none).
+- Its whole checks were begun again on `3ac12a32`. The runs on `3f92df1b` and `c289e8aa` were stopped before their
+  tiers ended, so their results are not stated. It supersedes `patches/g-three-pass-packed-NOT-FILED.patch`
+  (`8c2865b1…`).
 
-**VER-G (10:27Z):** GO for the sound. `stock-quiet` is 2.0, 2.1 and 1.8 dB rms off the sound it has had at idle, half
-and full pedal. GO with the help's words once they say "at idle": done in `c289e8aa`. LOW, open: the chambers' law
-without its choking (the `mach` term) passes the walk, which idles. Whether the shipped builds' rule case catches it
-under the census's full throttle is not yet measured; I will measure it by taking the term out, once the runs free
-the machine.
+**VER-G:** GO for the sound (10:27Z): `stock-quiet` is 2.0, 2.1 and 1.8 dB rms off the sound it has had at idle, half
+and full pedal. GO for the words (10:38Z), once the whole tier is stated.
+
+**The choking, closed.** The chambers' law was taken out of its choking (`lkc = len / 0.45`, no `/ (1 + 1.5 mach)`).
+The shipped builds' rule case is red on it: `stock-quiet` at block 350, in the census's second of full throttle, on
+chambers 53, 55, 68 and 70 (`pb0[1]`). I measured this and VER-G measured it too. As filed, 0 of 306 builds break the
+rule. So a case with a pull catches it, and nothing is added.
 
 ## Why
 
@@ -78,7 +87,7 @@ the V6, the straight-through passes none by up to 2.3 dB at high revs.
 - The load's history: 0 differ, and 0 break the rule.
 - The walk: 0 of 300 steps differ.
 
-**To come on `c289e8aa`:**
+**To come on `3ac12a32`:**
 - the whole default tier, as passed, failed and skipped of N;
 - the census against `ae6fbb0c`;
 - `ref.*`, `[rebuild]` with its nightly cases, the fuzz, and `[guard]`.
