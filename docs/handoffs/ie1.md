@@ -308,8 +308,7 @@ sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The l
 **028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
 
 **Open:**
-- `ie1-list-again`: filed, above; for the round after, with VER-E.
-- `ie1-long-drags`: filed, above.
+- None filed. **`ie1-list-again` (6bddacc1) and `ie1-long-drags` (de4878bd) HAVE LANDED, 30 Dec 11:54 UTC, leg 8 of the application's round, on the lead's word.** Rehearsed on e38eeb3b, Linux: no warning, lint 0, `ui.*` and `docs.*` with their nightly entries 521 of 522; the red one, `ui.frames.checked`, is e38eeb3b's own (`GarageLoadTest.cpp`), mended by FP in 7182c07b and green by its script on e4faaab5.
 
 ## The rest of VER-E's list on the settings: `ie1-settings-cases.patch`, filed 23 Dec, 15:03 UTC, over `ie1-settings-rest`; after those two have landed
 

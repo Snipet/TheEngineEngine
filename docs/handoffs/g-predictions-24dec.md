@@ -1534,3 +1534,25 @@ Also found: my walls script's two "in full" cases have commas in their names, wh
 Catch splits. So port-base.txt and settle-base.txt are the short cases. Both are run
 again by tag ([port][nightly], [settle][nightly]), on the base binary kept aside and on
 the walls'.
+
+Read (12:20Z), g-three-pass-packed 3ac12a32: the census against ae6fbb0c moves stock-quiet
+alone (held); ref 2/2 (held). ui.build's red is shown to be the load: VER-G's whole tier
+on a quiet machine (9c15a372, the four of my stack), 1052 of 1053, ui.build passed in
+177 s.
+
+Read (12:20Z), HEAT's walls, before (3f92df1b) and after (3f92df1b with s1-guard-bounds,
+heat-slow-states, d-car-speed and heat-exhaust-walls; head 663d0269). The "in full" cases
+were run by tag. Their names have commas, so the first base run had taken the short
+cases, which also passed.
+- The port's books, "% apart", before -> after: v8 1500: 0.0 -> 0.0; v8 3000: 0.0 -> 0.0
+  (walls 2.4 -> 2.5 kJ); v8 5000: -0.0 -> 0.0; large diesel 1200: 0.1 -> 0.2; large
+  diesel 1800: 0.0 -> 0.0. 26 of 26 green both ways. They do NOT close better: the port's
+  wall is a float set each step (tC + q/g), not one of the walls made double. My
+  prediction said "unchanged to the printed decimal". That MISSED by a tenth in two
+  places: the header's walls move the engine's brake power by up to 1.2 kW, and the
+  port's figures with it.
+- The settle in full: settled 0.2 % and 0.3 % (under 3 %) both ways; not settled 15.6 ->
+  15.9 % and 14.2 -> 14.5 % (grew, as predicted). 10 of 10 green.
+- My stack's cases on the walls ([rebuild] with the 43 switches' +0.3 K, [junction]
+  part-2 and nightly, the nightly rebuild): running. On the base, all green (957, 17,
+  490, 954 assertions).
