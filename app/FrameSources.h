@@ -13,6 +13,7 @@
 #if defined(TEE_HAS_UI_FRAME)
 
 #include "app/Workspace.h"
+#include "tee/Dyno.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -64,12 +65,14 @@ namespace tee::app
     class LateDyno final : public ui::DynoSource
     {
     public:
-        explicit LateDyno(player::SimAdapter& player);
+        // `plan`: the runs' (ServiceDyno's), the default in the application; another for a test of what a run does then.
+        explicit LateDyno(player::SimAdapter& player, tee::DynoPlan plan = {});
         ~LateDyno() override;
         void tick(float dt) override;
         const ui::DynoTrace& predicted() const override;
         const ui::DynoTrace& before() const override;
         bool busy() const override;
+        bool predictedCurrent() const override;
         double progress() const override;
         std::string error() const override;
         std::uint64_t revision() const override;
@@ -78,11 +81,13 @@ namespace tee::app
         bool startRun(const ui::DynoRequest& r) override;
         bool running() const override;
         void stopRun() override;
+        std::string runError() const override { return inner_ ? inner_->runError() : std::string(); }
         // U1's ServiceDyno once made (the bake yields to its predictor); null until the engine's compile is in.
         const ui::ServiceDyno* service() const noexcept { return service_; }
 
     private:
         player::SimAdapter& player_;
+        tee::DynoPlan plan_;
         std::unique_ptr<ui::DynoSource> inner_;
         const ui::ServiceDyno* service_ = nullptr;
         ui::DynoTrace none_;

@@ -186,8 +186,9 @@ pressure is absolute (sea level is `101325`).
 | no `"format"`, another format, or text that is not JSON | refuses it: nothing is loaded and the build open stays as it was |
 | a `"part"` other than `engine`, `car`, `tune`, or a part's file opened as another part | refuses it |
 | a field it lacks | gives that field its default |
-| a value outside its field's range | clamps it to the range, with one warning naming every such field |
-| a value of the wrong kind (a choice's name misspelled, a string for a number, a number for an array) | gives that field its default, with a warning naming it |
+| a value outside its field's range | clamps it to the range, with one warning naming every such field, its number and the one it became |
+| a value of the wrong kind (a choice's name misspelled, a string for a number, a number for an array, a table with a point or a cell missing or not a number) | gives that field its default, with a warning naming it |
+| a list longer than the field, or a table of more than 16 points | reads the first of them, with a warning |
 | a pipe or runner bore under the least stated (10 mm for the exhaust's pipes and the snorkel, 8 mm for a runner) | refuses that value: the field is set to 0, derived from the rest, with a warning |
 | a field the program does not know | keeps it and writes it back when the build is saved, with one warning (a build from a newer application loses nothing in an older one) |
 
@@ -197,12 +198,13 @@ example with a displacement of `0.05`, a compression of `40`, `"drive": "Sideway
 
 ```
 --preset: spec.car.drive: not a value of its kind (choice): its default
---preset: outside their ranges, clamped: spec.engine.displacement, spec.engine.compression
+--preset: outside their ranges, clamped: spec.engine.displacement 0.05 to 0.03, spec.engine.compression 40 to 25
 --preset: 1 field this program does not know, kept and written back: spec.engine.turboColour
 ```
 
-It then plays at 0.03 m^3 (the range's top), a compression of 25, and the default drive. The application's list of
-builds opens such a file the same way, but it does not show these warnings.
+It then plays at 0.03 m^3 (the range's top), a compression of 25, and the default drive. In the application, however
+the file is opened, the status line says how many values were changed and the first of them, and GARAGE lists them all
+under WHEN IT WAS LOADED. Saving over such a file asks first, since that writes the changed values over the file's own.
 
 ## The baked tables, and why a hand-written build has none
 

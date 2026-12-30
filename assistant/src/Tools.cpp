@@ -952,6 +952,49 @@ namespace tee::assistant
         }
     }
 
+    // What the load changed of its file's values, each with both numbers, in the fields' stored units as every tool's (the
+    // person sees the same list in the app, in theirs: ui/kit/bind/host/LoadWords.h). Paths are the program's own fields'.
+    static void loadChanges(const Build& build, json& out)
+    {
+        constexpr std::size_t kMost = 40;
+        json list = json::array();
+        std::size_t more = 0;
+        for (const LoadNote& n : build.loadNotes())
+        {
+            if (n.load != build.loads() || !n.changed())
+                continue;
+            if (list.size() == kMost)
+            {
+                ++more;
+                continue;
+            }
+            const int f = build.fieldOf(n.path);
+            if (f < 0)
+                continue;
+            const FieldInfo& info = build.fields().all()[static_cast<std::size_t>(f)];
+            using Kind = LoadNote::Kind;
+            const char* why = n.kind == Kind::cut         ? "out of its range, cut to it"
+                              : n.kind == Kind::whole     ? "not a whole number"
+                              : n.kind == Kind::refused   ? "under the least stated bore: 0, derived"
+                              : n.kind == Kind::shortened ? "more entries than the field takes: the first read"
+                                                          : "not a value of its kind: its default";
+            json one = {{"path", shortPath(info)}, {"build", n.has}, {"why", why}};
+            if (n.kind != Kind::kind)
+                one["file"] = n.had;
+            if (info.count > 1 && !info.table() && n.kind != Kind::shortened)
+                one["index"] = n.index;
+            if (!info.quantity.empty())
+                one["quantity"] = info.quantity;
+            else if (!info.unit.empty())
+                one["unit"] = info.unit;
+            list.push_back(std::move(one));
+        }
+        if (!list.empty())
+            out["changedFromTheFile"] = std::move(list);
+        if (more > 0)
+            out["changedFromTheFileMore"] = more;
+    }
+
     Result Tools::loadBuild(const json& a, const std::atomic<bool>* cancel)
     {
         const std::string name = a["name"].get<std::string>();
@@ -961,7 +1004,7 @@ namespace tee::assistant
         struct Asked
         {
             std::future<bool> answer;
-            std::uint64_t hash = 0;
+            std::shared_ptr<const files::BuildFile::Seen> seen;   // the build asked about (the bake's writes move it on)
             std::string open;
             std::shared_ptr<std::atomic<bool>> withdrawn = std::make_shared<std::atomic<bool>>(false);
         };
@@ -1022,6 +1065,7 @@ namespace tee::assistant
                 out["note"] = "every value was already so: no undo step";
             if (!warnings.empty())
                 out["warnings"] = loaderWarnings(warnings);
+            loadChanges(build, out);
             return Reply::of(out);
         };
         // real time, as the tickets wait: what the first job takes, waiting for the hand or for a frame, the second does not
@@ -1045,7 +1089,7 @@ namespace tee::assistant
                     return load();
                 if (!host_.ask)
                     return Reply::failed("the open build has unsaved changes and the owner cannot be asked; nothing was loaded");
-                asked->hash = host_.document.build().hash();
+                asked->seen = host_.document.see();
                 asked->open = host_.document.build().name;
                 asked->answer = host_.ask("Claude asks to load \"" + found + "\". The open build, \"" + asked->open
                                               + "\", has unsaved changes, which would be lost. Load it?",
@@ -1076,7 +1120,7 @@ namespace tee::assistant
             [this, asked, load, wait, handOn]() -> std::optional<Reply> {
                 if (handOn())
                     return wait();
-                if (host_.document.build().hash() != asked->hash || host_.document.build().name != asked->open)
+                if (!host_.document.still(*asked->seen))
                     return Reply::failed("the build changed while the owner was asked; nothing was loaded");
                 return load();
             },

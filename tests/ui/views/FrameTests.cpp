@@ -38,6 +38,8 @@ namespace
         int tryFirstDone = 0;
         bool cold = false;      // FrameServices::coldStart (the settings' ENGINE START)
         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
+        std::uint64_t loads = 0;    // FrameServices::loads and loadSaid
+        std::vector<std::string> loadSaid;
         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
         bool bakeServed = false;
         bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
@@ -99,6 +101,8 @@ namespace
             s.tryFirst = [this] { return notes; };
             s.coldStart = [this] { return cold; };
             s.sparkMap = [this] { return spark; };
+            s.loads = [this] { return loads; };
+            s.loadSaid = [this] { return loadSaid; };
             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
             s.windowTicking = [this] { return windowTicking; };
             s.setColdStart = [this](bool c) { cold = c; };
@@ -457,6 +461,25 @@ namespace
                 CHECK_MSG(k.advice == (advice == "This build is heavy for this machine at Full: Economy halves it"), advice);
                 golden(std::string("frame.load.") + k.name + sfx, *rig.host);
             }
+            // What a load changed of its file has that place over the advice, for twenty seconds (VER-E, 24 Dec), then the
+            // advice again.
+            {
+                const std::string changed = "3 values were cut: Idle trim 1500 to 800 rpm, and 2 more: see GARAGE";
+                const auto said = [&] {
+                    for (const funkgui::A11yItem& it : rig.host->accessibility())
+                        if (it.visible && it.bounds.y < 48.0f && !it.value.empty() && changed.rfind(it.value, 0) == 0)
+                            return true;
+                    return false;
+                };
+                rig.loads = 1;
+                rig.loadSaid = { changed };
+                rig.host->tick(5);
+                CHECK(said() && textOf(rig, "Load warning") == "(none)");
+                rig.host->tick(19 * 60);
+                CHECK_MSG(said() && textOf(rig, "Load warning") == "(none)", "nineteen seconds on");
+                rig.host->tick(2 * 60);
+                CHECK_MSG(!said() && textOf(rig, "Load warning") != "(none)", "twenty-one seconds on");
+            }
             // Dropouts, when the host counts any.
             rig.dropouts = 3;
             rig.host->tick(2);
@@ -667,7 +690,7 @@ namespace
             return b;
         };
         const B rest = made(B::Phase::resting, "", 0, 0, true, true);
-        CHECK_MSG(tee::ui::bakeLine(rest) == "Bakes once your edits rest", tee::ui::bakeLine(rest));
+        CHECK_MSG(tee::ui::bakeLine(rest) == "Bakes in a moment", tee::ui::bakeLine(rest));
         CHECK_MSG(tee::ui::bakeStaleLine(rest) == "Old tables in use until baked", tee::ui::bakeStaleLine(rest));
         const B baking = made(B::Phase::baking, "spark map", 12, 80, true, true);
         CHECK_MSG(tee::ui::bakeLine(baking) == "Baking the spark map 12 of 80", tee::ui::bakeLine(baking));
@@ -676,7 +699,7 @@ namespace
         CHECK_MSG(tee::ui::bakeLine(restarted) == "Baking the spark map 0 of 80   restarted: compression changed", tee::ui::bakeLine(restarted));
         B kept = made(B::Phase::baking, "cam", 3, 56, false, true);
         kept.kept = "spark map";
-        CHECK_MSG(tee::ui::bakeLine(kept) == "Baking the cam 3 of 56   spark map kept, unchanged by the edit", tee::ui::bakeLine(kept));
+        CHECK_MSG(tee::ui::bakeLine(kept) == "Baking the cam 3 of 56   spark map kept, still current", tee::ui::bakeLine(kept));
         CHECK_MSG(tee::ui::bakeStaleLine(kept) == "Old cam in use until baked", tee::ui::bakeStaleLine(kept));
         CHECK(tee::ui::bakeStaleLine(made(B::Phase::baking, "spark map", 1, 80, true, false)) == "Old spark map in use until baked");
         B aside = baking;   // a stale table not fit (another build loaded): set aside, today's words alone
@@ -694,7 +717,7 @@ namespace
         CHECK(tee::ui::bakeLine(made(B::Phase::checked, "", 0, 0, false, false)).empty());
         CHECK(tee::ui::bakeLine(made(B::Phase::failed, "", 0, 0, false, false)) == "Calibration bake failed");
         // The old states, as a string, keep their words (frame.bake's).
-        CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes once your edits rest");
+        CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes in a moment");
         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("baking cam 23 of 42")) == "Baking the cam 23 of 42");
         // Done, its tables not yet written (the host's Ready; C, 10 Dec): still working, in its own words.
         CHECK(tee::ui::bakeStatusOf("baked, to apply").phase == B::Phase::applying && tee::ui::bakeStatusOf("baked, to apply").working());
@@ -709,6 +732,102 @@ namespace
                     return true;
             return false;
         };
+        // A reason that joins a bake already on the line gets the room it would have had from the first (its tables set
+        // aside, so that nothing else moves the line), and gives it back.
+        {
+            FrameRig rig(1400, 800, 1.0f);
+            rig.bakeServed = true;
+            rig.showWorkspace("drive");
+            B why = restarted;
+            why.setAside = true;
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK(shown(rig, "restarted: compression changed"));
+            const auto width = [&rig] {
+                for (const funkgui::A11yItem& it : rig.host->accessibility())
+                    if (it.value.rfind("Baking the spark map", 0) == 0)
+                        return it.bounds.w;
+                return 0.0f;
+            };
+            const float whole = width();
+            rig.bake = aside;
+            rig.host->tick(3);
+            CHECK_MSG(width() < whole, "the room not given back: " + std::to_string(width()));
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(shown(rig, "restarted: compression changed") && width() == whole,
+                      "a reason after the bake began: " + std::to_string(width()) + " of " + std::to_string(whole));
+        }
+        // The reason is read at the smallest window (the lead, 24 Dec), where the line has room for the count alone: on the
+        // line under it, whole, the field of the longest name too; while old tables are in use, for its first seconds.
+        {
+            FrameRig rig(1100, 700, 1.0f);
+            rig.bakeServed = true;
+            rig.showWorkspace("drive");
+            const auto lines = [&rig] {   // the two lines, each within its room, the second right under the first
+                std::string all;
+                funkgui::Rect first{};
+                for (const funkgui::A11yItem& it : rig.host->accessibility())
+                    if (it.visible && it.bounds.y < 48.0f && it.bounds.h == 14.0f && !it.value.empty()
+                        && funkgui::text::width(funkgui::FontService::get().atlas(), it.value.c_str(), tee::ui::kWidgetSmall) <= it.bounds.w
+                        && (first.isEmpty() || (it.bounds.x == first.x && it.bounds.y >= first.bottom())))
+                    {
+                        std::string line = it.value;   // (less the application's own words, last on the line)
+                        if (const auto own = line.find("   demo engine"); own != std::string::npos)
+                            line.erase(own);
+                        all += (all.empty() ? "" : " / ") + line;
+                        first = it.bounds;
+                    }
+                return all;
+            };
+            B why = aside;
+            why.done = 72, why.total = 72;
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72", lines());
+            why.restartedBy = "compression";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
+            rig.host->tick(600);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", "ten seconds on: " + lines());
+            // begun by a change of QUALITY (B's reason), resting: nobody edited anything, and no word says so
+            B quality = made(B::Phase::resting, "", 0, 0, false, false);
+            quality.restartedBy = "QUALITY";
+            rig.bake = quality;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Bakes in a moment / Restarted: QUALITY changed"
+                          || lines() == "Bakes in a moment   restarted: QUALITY changed", lines());
+            CHECK_MSG(lines().find("edit") == std::string::npos && rig.frame->waitingOn().find("edit") == std::string::npos,
+                      lines() + "; " + rig.frame->waitingOn());
+            why.restartedBy = "Friction: rings and skirts by piston speed";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Friction: rings and skirts by piston speed changed", lines());
+            picture("frame.bake.reason.small", *rig.host);
+            why.restartedBy.clear();
+            why.kept = "spark map and cam";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Spark map and cam kept, still current", lines());
+            // old tables in use: the reason first, then which tables, and a new reason again
+            why.kept.clear();
+            why.setAside = false;
+            why.restartedBy = "compression";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
+            rig.host->tick(static_cast<int>(6.5 * 60.0));
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Old tables in use until baked", lines());
+            why.restartedBy = "bore";
+            rig.bake = why;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: bore changed", lines());
+            // and wide enough, all on the one line, with the tables under it, as it was
+            rig.host->resize(1600, 900);
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72   restarted: bore changed / Old tables in use until baked", lines());
+        }
         for (const float dpi : { 2.0f, 1.0f })
             for (const int w : { 1600, 1100 })
             {
@@ -722,17 +841,19 @@ namespace
                 picture("frame.bake.stale" + sfx, *rig.host);
                 rig.bake = rest;
                 rig.host->tick(3);
-                CHECK_MSG(shown(rig, "Bakes once your edits rest") && shown(rig, "Old tables in use until baked"), sfx);
+                CHECK_MSG(shown(rig, "Bakes in a moment") && shown(rig, "Old tables in use until baked"), sfx);
                 rig.bake = restarted;
                 rig.showWorkspace("dyno");
                 rig.host->tick(3);
                 CHECK_MSG(shown(rig, "Baking the spark map 0 of 80"), sfx);
-                CHECK_MSG(shown(rig, "restarted: compression changed") || !shown(rig, "restarted"), sfx);
+                CHECK_MSG(shown(rig, "estarted: compression changed") || !shown(rig, "estarted"), sfx);
                 picture("frame.bake.restarted" + sfx, *rig.host);
                 rig.bake = kept;
                 rig.host->tick(3);
+                if (w == 1100)   // (its reason has the second line first: below)
+                    rig.host->tick(static_cast<int>(6.5 * 60.0));
                 CHECK_MSG(shown(rig, "Baking the cam 3 of 56") && shown(rig, "Old cam in use until baked"), sfx);
-                CHECK_MSG(shown(rig, "spark map kept, unchanged by the edit") || !shown(rig, "kept"), sfx);
+                CHECK_MSG(shown(rig, "park map kept, still current") || !shown(rig, "kept"), sfx);
                 std::printf("  %d at %.0f: the kept reason %s\n", w, dpi, shown(rig, "kept") ? "said" : "dropped (no room)");
                 picture("frame.bake.kept" + sfx, *rig.host);
                 // The ribbon (not on DRIVE or DYNO): its caption says the curve is on the old tables while they play.
@@ -2133,7 +2254,7 @@ namespace
         // An edit resting before its bake; then the bake at work.
         rig.bake.phase = P::resting;
         rig.host->tick(2);
-        CHECK_MSG(!f.settled() && f.waitingOn() == "an edit resting before its bake", f.waitingOn());
+        CHECK_MSG(!f.settled() && f.waitingOn() == "the rest before the bake begins", f.waitingOn());
         CHECK(!statusHas("Settled"));
         // ... while the window does not tick, that is said.
         rig.windowTicking = false;
@@ -2145,6 +2266,25 @@ namespace
         rig.bake.total = 56;
         rig.host->tick(2);
         CHECK_MSG(f.waitingOn().rfind("the bake (", 0) == 0, f.waitingOn());
+        {   // and why it was begun again, for one who reads this alone (the assistant's get_status)
+            tee::ui::BakeStatus again = tee::ui::bakeStatusOf("baking spark map 12 of 80");
+            again.restartedBy = "compression";
+            rig.bakeServed = true;
+            rig.bake = again;
+            CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80, restarted: compression changed)", f.waitingOn());
+            again.phase = P::resting;
+            again.restartedBy = "QUALITY";
+            rig.bake = again;
+            CHECK_MSG(f.waitingOn() == "the rest before the bake begins (restarted: QUALITY changed)", f.waitingOn());
+            again.phase = P::applying;
+            rig.bake = again;
+            CHECK_MSG(f.waitingOn() == "the bake's tables being taken in (restarted: QUALITY changed)", f.waitingOn());
+            again.phase = P::baking;
+            again.restartedBy.clear();
+            rig.bake = again;
+            CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80)", f.waitingOn());
+            rig.bakeServed = false;
+        }
         // Baked again; an edit: the dyno's prediction of it waited on until it is made.
         rig.bake.phase = P::baked;
         const int comp = rig.demo.doc.find("engine.compression");
@@ -2161,6 +2301,70 @@ namespace
             rig.host->tick(1);
         CHECK_MSG(f.settled(), "the prediction never came: " + f.waitingOn());
         CHECK(statusHas("Settled"));
+        return 0;
+    }
+
+    // SETTLED over a prediction asked for again while the first is still made (VER-S, 23 Dec: a build opened soon after
+    // the start never read Settled). The dyno's service shows one busy stretch over both requests, and at a request it
+    // can show an idle frame before its thread has begun; the frame asks what the curve is of, not when busy moved.
+    // Fails under: the document's revision taken as busy rises and given to the curve as it falls (never settled after
+    // the two edits; settled in the idle frame); waitingOn() without its predictedCurrent().
+    VIEW_TEST(testFrameSettledAskedTwice, "frame.settled.askedTwice")
+    {
+        struct Scripted final : tee::ui::DynoSource
+        {
+            void tick(float) override {}
+            const tee::ui::DynoTrace& predicted() const override { return curve; }
+            const tee::ui::DynoTrace& before() const override { return none; }
+            bool busy() const override { return making; }
+            bool predictedCurrent() const override { return of == doc->revision(); }
+            double progress() const override { return 0.0; }
+            std::string error() const override { return why; }
+            std::uint64_t revision() const override { return 1; }
+            tee::ui::DynoTrace curve, none;
+            const tee::ui::FieldDoc* doc = nullptr;
+            std::uint64_t of = 0;
+            bool making = false;
+            std::string why;
+        };
+        tee::ui::DemoRig demo;
+        Scripted dyno;
+        dyno.doc = &demo.doc;
+        dyno.of = demo.doc.revision();
+        dyno.curve = demo.engine.predicted();
+        AppFrame f(demo.doc, demo.units, demo.engine, {}, &dyno, &demo.engine, tee::ui::defaultSlots(), 1280, 800);
+        funkgui::HeadlessHost host(f, 0, 1.0f);
+        const auto edit = [&] {
+            const int comp = demo.doc.find("engine.compression");
+            demo.doc.set(comp, demo.doc.get(comp) + 0.1);
+        };
+        host.tick(2);
+        CHECK_MSG(f.settled(), "at the start: " + f.waitingOn());
+
+        // an edit, and another while its curve is made: one busy stretch, and then the second's curve
+        edit();
+        dyno.making = true;
+        host.tick(2);
+        CHECK_MSG(f.waitingOn() == "the dyno's prediction", "the first edit's: '" + f.waitingOn() + "'");
+        edit();
+        host.tick(2);
+        CHECK_MSG(f.waitingOn() == "the dyno's prediction", "the second edit's: '" + f.waitingOn() + "'");
+        dyno.making = false;
+        dyno.of = demo.doc.revision();
+        host.tick(2);
+        CHECK_MSG(f.settled(), "the second edit's curve is in, and still waiting on: " + f.waitingOn());
+
+        // an edit's quiet over and its curve asked for, not begun: an idle frame, with the old curve
+        edit();
+        dyno.making = true;
+        host.tick(2);
+        dyno.making = false;
+        host.tick(1);
+        CHECK_MSG(f.waitingOn() == "the dyno's prediction of the last change", "asked for, not begun: '" + f.waitingOn() + "'");
+        // it cannot be made: nothing more comes, so nothing is waited on
+        dyno.why = "no curve";
+        host.tick(1);
+        CHECK_MSG(f.settled(), "a prediction that failed: " + f.waitingOn());
         return 0;
     }
 

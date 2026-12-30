@@ -3093,6 +3093,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 11:44 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS CALLED. CODE IS FROZEN TO ITS RELAY: nobody
+pushes anything outside `docs/` and `*.md` but the author whose leg the lead has named. The guard's window: its long
+run GREEN; macOS still without a runner; `main` not moved.**
+
+- **THE GUARD's WINDOW (3f827d9; run 52723178015):** linux-x64-soak GREEN at 11:23:50: passed 251, failed 0, skipped 0
+  of 251; fuzz #222 and #224 (red every night since 24 Dec) PASSED, the other four too; combo 2626 ok and 120
+  ok-known, 0 failed (22 Dec's figure). With linux-x64 1053 of 1053 (and 18 of 18 window tests), asan 493 of 493,
+  windows-x64 1043 of 1043, and the lead's build (tier 1053 of 1053; nightly `ui.` 27 of 27). macos-arm64: cancelled
+  unacquired at 09:55:12 (no step run); started again by the lead at 11:24:42 (job 163230383266); cancelled unacquired
+  again at 11:39:45, no step run. Next start not before 12:24:42 (one an hour under GitHub's capacity notice). `main`
+  moves only to a commit that all four platforms have passed: 3f827d9 when its macOS job runs green, or the round's
+  head when its own run is green on all four, whichever comes first.
+- **WHY THE ROUND IS NOT HELD FOR macOS:** the build workflow keeps a platform's job in flight and replaces only a
+  WAITING one (`concurrency`, one group a platform and ref; `cancel-in-progress` false on a push): a later push cannot
+  cancel the guard's macOS job once it is queued for a runner; the guard's run stays its own, so a macOS red would
+  still be told apart; and the round's own long run takes 1 h 45 either way.
+- **THE ROUND: 41 COMMITS OVER THE TIP, BY PLAIN `git am`, EACH AUTHOR ITS OWN, IN THIS ORDER (the lead reads each leg
+  back by patch-id and by the trees before naming the next):** (1) FP: `fp-settled-v2` 5933b166, `fp-stamps-tables`
+  d9aef05c, `fp-stamps-asked-v2` 292b2256, `fp-stamps-given-up` 32c8f022, `fp-stamps-run-fails-v2` ad1fe8ba,
+  `fp-document-file` 2f40080e, `fp-stamps-card-curve` 6ee206b7, `fp-stamps-quality` c005aa0b, `fp-stamps-errors-v3`
+  5d3ff62c, `fp-stamps-recorder-v2` 412626ca, `fp-stamps-one-run-v2` bf1dfc5e, `fp-stamps-assistant` 11ba978e,
+  `fp-stamps-seen-case` 483a8168, `fp-stamps-cells-kept` 0d78bf51, `fp-stamps-after-ver-s-v2` a120393e,
+  `fp-load-warnings-v6` 08e938c1, `fp-cells-bound` c089c4d5, `fp-bake-reason` 7d52b2e4, `fp-status` d8ac50c8,
+  `fp-reason-line` b8a87598, `fp-rest-words` 001002b7, `fp-load-follow` 528ba15f. (2) C: `c-restart-policy` bcfc9ebd.
+  (3) FP: `fp-fault-stop` 3daab93a, `fp-stop-words` bf0f2de6, `fp-draw-checked` 987be65a. (4) A: `a-fault-stop-bound`
+  d8bd3abb. (5) FP: `fp-case-folders` 1382431c. (6) B: `b-quality-reason-v4` 9959adb7. (7) H2: `h2-stall` 1e6b3434,
+  `h2-dyno-hold` 9a9b5178. (8) IE-1: `ie1-list-again` bcf2609b, `ie1-long-drags` 95d07e7d. (9) IE-X:
+  `iex-air-warnings` 44529273, `-2` 91f85638, `-3` 5d19d313. (10) C: `c-hunt-census` d1a03170. (11) G:
+  `g-solve-open-older-held-v2` 005a3ebd. (12) K: `k-fuzz-cost-bound` e0161938, `k-soak-warnings` 3e92e854,
+  `k-schedule-nights` c3c3ec35, with `[soak]` on that last commit alone.
+- **THE LEAD's CHECK BEFORE THE CALL (11:43):** all 41 applied over the tip 816fa4f in a scratch tree, every sum
+  checked: the trees `sim` 45adf5c, `content` b257829, `app` 5d78354, `tests` 0b147bd, `ui` 16b249c, `host` cc4e4d1,
+  `shell` acb4df8, `assistant` 37c018e: the rehearsal's (tier 1089 of 1089, nightly `ui.` 27 of 27 there), differing
+  from it outside `docs/` by `k-schedule-nights` alone (`.github/workflows/build.yml` +28 -4, read whole by the lead;
+  it parses); `scripts/lint.sh` on that tree: ok, 746 sources. The lint had failed on the tip from 09cb3cd (a
+  POSIX-only call in a harness under `docs/handoffs/measures/`); mended by B in 2859b8a; the lead's own run: ok.
+- **A LEG:** fetch the branch by name; on its tip, `git am` your files from `docs/handoffs/patches/` in the order
+  given, each file's sha256 checked against the sum above; nothing else in the push; push fast-forward to the branch
+  (never forced); if a documents commit landed meanwhile, fetch and apply again on the new tip; tell the lead the head
+  you pushed. The lead answers with the next leg. A leg that does not apply plainly is NOT mended at the push: stop
+  and tell the lead.
+
 **30 Dec, 10:51 UTC (the lead, by `date -u`). THE GUARD's WINDOW: THREE OF FOUR JOBS GREEN, THE LONG RUN STILL GOING,
 macOS CANCELLED UNACQUIRED; `main` NOT MOVED. THE TABLES' WINDOW IS TWENTY ON THE TIP; THE VALUES BAKE WAITS FOR THREE
 SMALL THINGS. The morning's verdicts and rulings, so that nobody acts on an older list.**

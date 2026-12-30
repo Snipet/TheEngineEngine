@@ -247,7 +247,7 @@ namespace tee::ui
         predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
         predicted_.source = dynoPredictedSource(predicted_);
         update();
-        seenRevision_ = doc_ != nullptr ? doc_->revision() : 0;
+        seenRevision_ = curveRevision_ = doc_ != nullptr ? doc_->revision() : 0;
         before_.watch(seenRevision_, false);
         before_.asked(seenRevision_);
         before_.arrived(predicted_, true);
@@ -307,6 +307,7 @@ namespace tee::ui
             {
                 predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
                 predicted_.source = dynoPredictedSource(predicted_);
+                curveRevision_ = seenRevision_;
                 before_.arrived(predicted_, true);
             }
         }

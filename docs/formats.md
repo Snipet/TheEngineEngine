@@ -136,7 +136,10 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
   `false`, an array of numbers as an array, an array of modules as an array of objects.
 - A table: a `Curve16` as `{"x": [...], "y": [...]}`, its points in use only (`n` is their count); a `Map16` as
   `{"x": [...], "y": [...], "z": [[...], ...]}`, `z[i]` the row at `x[i]`, one value for each `y`.
-- A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all. A
+  A table is taken whole or not at all: with a point or a cell missing or not a number it is not read, its default stands,
+  and the load says so.
+- A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all
+  (`Build::loadNotes` has each as data, with both numbers). A
   field the program lacks is kept and written back where it was (a newer build opened by an older application loses
   nothing), with one warning (whatever its name holds: a `.`, a `[` or a backslash in the name itself is shown with a
   backslash before it, `spec.engine.a\.b`). A field marked `ui::hidden` is neither read nor written.
@@ -164,6 +167,17 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
     who placed the table, and the bake's numbers may then stand under it.
   - `tee-validate --sources` is the shipped content's gate: an entry outside the list, a `"sources"` that is not an
     object, a path that is no field of the program, or a file that is no JSON fails it.
+
+- **`"stillKnocking"`** (optional): the cells of the build's knock-limit table (`spec.ecu.maps.knockLimit`) that still knocked
+  after its bake's corrections, by speed and load on the table's own grid, counted from 0, under the table's key:
+
+  ```json
+  "stillKnocking": {"key": 1208261038, "cells": [[0, 2], [1, 3]]}
+  ```
+
+  Written with the table by whatever applied a bake, when there are any, and read back only if `key` is the file's
+  `knockLimitKey`. TUNE marks and counts them. A file without it says nothing of them: none knock, or its table was baked
+  before files carried this (the shipped builds, until they are baked again).
 
 ## A scenario: `tee-scenario`, version 1
 

@@ -217,6 +217,7 @@ namespace tee::player
             {
                 const std::lock_guard<std::mutex> lock(qualityMutex_);
                 qualityError_ = ok ? std::string() : (errors.empty() ? std::string("the quality was not changed") : errors);
+                qualityFailed_ = ok ? -1 : q;
             }
             if (ok)
                 madeQuality_ = q;
@@ -226,8 +227,9 @@ namespace tee::player
 
     std::string SimAdapter::qualityError() const
     {
+        // (one given up while it was made, another asked for since, fails for nobody: docs/handoffs/fp-stamps.md, row 9)
         const std::lock_guard<std::mutex> lock(qualityMutex_);
-        return qualityError_;
+        return qualityFailed_ == wantedQuality_ ? qualityError_ : std::string();
     }
 
     double SimAdapter::innerRate() const
@@ -340,8 +342,16 @@ namespace tee::player
             return std::string();
         // (an engine that diverged is put at rest and restarted by the host: no stop, said apart from the stops:
         // HostStats::engineFaults)
+        // So is one the host's guard, its bounds check or its loop budget caught: the host has a fresh instance playing in
+        // its place at once (HostStats::guardTrips), and keeps the words. They are a stop's only when that failed too.
         const std::string reason = host_->stopReason();
-        return reason.rfind("the engine diverged", 0) == 0 ? std::string() : reason;
+        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
+        const bool restarted = reason.rfind("the output guard refused a block", 0) == 0
+                               || (reason.rfind("stopped:", 0) != 0
+                                   && (says("::process failed a bounds check") || says("::process ran past its loop budget")));
+        if (reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
+            return std::string();
+        return reason;
     }
 
     const ParamInfo& SimAdapter::info(int i) const

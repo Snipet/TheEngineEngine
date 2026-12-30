@@ -21,6 +21,7 @@
 #include "files/BuildFiles.h"
 #include "input/Controls.h"
 #include "player/SimAdapter.h"
+#include "settings/Settings.h"
 
 #include "app/AppFrame.h"
 #include "kit/gui/GuiPanel.h"
@@ -360,6 +361,180 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
 }
 
+// Save over a file whose value the load cut asks once (docs/handoffs/fp-load-warnings.md): the file has the person's
+// 1500, this build 800. A save under another name is not that file, and is never asked of.
+TEST_CASE("app: Save over a file whose value the load cut asks first", "[shell][app][window-commands]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    Build& b = doc.build();
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    ctx.cutWords = rig.shown.cutWords;
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "save-cut";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    const fs::path file = dir / "over.json", other = dir / "other.json";
+    std::string over;
+    {
+        Build c(b.fields());
+        REQUIRE(c.set("engine.idleTrim", 700.0));
+        over = c.save();
+        const std::string had = "\"idleTrim\": 700.0";
+        const std::size_t at = over.find(had);
+        REQUIRE(at != std::string::npos);
+        over.replace(at, had.size(), "\"idleTrim\": 1500.0");
+    }
+    const auto has1500 = [](const fs::path& f) {
+        std::ifstream in(f, std::ios::binary);
+        const std::string text{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+        return text.find("\"idleTrim\": 1500") != std::string::npos;
+    };
+    const auto open = [&] {
+        std::ofstream(file, std::ios::binary) << over;
+        commands.openDropped({ file.string() });
+        if (rig.host->pendingMenu() != nullptr)
+            REQUIRE(rig.host->chooseMenuItem("Discard them and open over.json"));
+        REQUIRE(doc.file() == file);
+        REQUIRE(b.get("engine.idleTrim") == 800.0);
+    };
+    const auto asked = [&] {
+        const auto* menu = rig.host->pendingMenu();
+        REQUIRE(menu != nullptr);
+        CHECK(menu->items.front().label == "The file has Idle trim 1500; this build has 800. Save over it?");
+    };
+    open();
+    CHECK_FALSE(doc.dirty());
+    commands.save();
+    asked();
+    REQUIRE(rig.host->cancelMenu());
+    CHECK(has1500(file));
+    CHECK(said.back() == "file: not saved (the file is as it was)");
+    // changed while it was asked
+    commands.save();
+    asked();
+    REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 7.0));
+    REQUIRE(rig.host->chooseMenuItem("Save over it"));
+    CHECK(has1500(file));
+    CHECK(said.back() == "file: the build changed while you were asked: nothing was saved");
+    // yes: written, and not asked again
+    commands.save();
+    asked();
+    REQUIRE(rig.host->chooseMenuItem("Save over it"));
+    CHECK_FALSE(has1500(file));
+    CHECK_FALSE(doc.dirty());
+    commands.save();
+    CHECK(rig.host->pendingMenu() == nullptr);
+
+    // Save as: another name is not asked of; the file's own name, chosen, is
+    open();
+    commands.saveAs();
+    REQUIRE(rig.host->returnFiles({ file.string() }));
+    asked();
+    REQUIRE(rig.host->chooseMenuItem("Save as another file..."));
+    REQUIRE(rig.host->returnFiles({ other.string() }));
+    CHECK(rig.host->pendingMenu() == nullptr);
+    CHECK(doc.file() == other);
+    CHECK(has1500(file));
+    CHECK_FALSE(has1500(other));
+    commands.save();
+    CHECK(rig.host->pendingMenu() == nullptr);
+
+    // the person's own value there since: theirs, and saved
+    open();
+    REQUIRE(b.set("engine.idleTrim", 650.0));
+    commands.save();
+    CHECK(rig.host->pendingMenu() == nullptr);
+    CHECK_FALSE(has1500(file));
+}
+
+// The menu over unsaved changes stays open while the build can still be changed (Claude's edits): "discard them" is said of
+// the changes there were (docs/handoffs/fp-stamps.md, row 6). A change made since is kept, and that is said.
+TEST_CASE("app: New and a dropped build do not discard a change made after they asked", "[shell][app][window-commands]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+    Build& b = doc.build();
+    const fs::path dropped = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "economy-four-15.json";
+    const auto heavier = [&b] { return b.set("spec.car.mass", b.get("spec.car.mass") + 7.0); };
+    const char* kKept = "file: the build changed while you were asked: nothing was discarded";
+    REQUIRE(heavier());
+    REQUIRE(doc.dirty());
+
+    commands.newBuild();
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    REQUIRE(heavier());
+    std::uint64_t now = b.hash();
+    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
+    CHECK(b.hash() == now);
+    REQUIRE_FALSE(said.empty());
+    CHECK(said.back() == kKept);
+
+    commands.openDropped({ dropped.string() });
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    REQUIRE(heavier());
+    now = b.hash();
+    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
+    CHECK(b.hash() == now);
+    CHECK(doc.file() != dropped);
+    CHECK(said.back() == kKept);
+
+    // the bake's write while it is open is nobody's edit (told as ServiceBake's hook tells it), and a burst of the wheel
+    // still open at the question gets its step after it with nothing changed (VER-E): discarded as asked, by both
+    auto* frame = dynamic_cast<ui::AppFrame*>(rig.shown.panel.get());
+    REQUIRE(frame != nullptr);
+    const auto wheeled = [&] {   // a value turned in the application's own panel, its burst still open
+        frame->show(frame->find("engine"));
+        rig.host->tick(20);
+        if (frame->openInspectorValue("engine.compression") != ui::AppFrame::Opened::typing)
+            return false;
+        rig.host->keys("escape");
+        rig.host->tick(40);
+        const std::uint64_t was = b.hash();
+        const funkgui::Rect v = frame->inspectorValueRect("engine.compression");
+        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+        rig.host->tick(2);
+        return b.gestureOpen() && b.hash() != was;
+    };
+    const auto rests = [&] {
+        rig.host->tick(60);
+        return !b.gestureOpen();
+    };
+    const auto bakes = [&](double key) {
+        const std::uint64_t before = b.hash();
+        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { key }));
+        doc.absorbBake(before, b.hash());
+    };
+    REQUIRE(wheeled());
+    commands.openDropped({ dropped.string() });
+    const std::uint64_t step = b.undoStep();
+    REQUIRE(rests());
+    REQUIRE(b.undoStep() != step);
+    bakes(12345.0);
+    REQUIRE(rig.host->chooseMenuItem("Discard them and open economy-four-15.json"));
+    CHECK(doc.file() == dropped);
+    REQUIRE(wheeled());
+    commands.newBuild();
+    REQUIRE(rests());
+    bakes(12346.0);
+    REQUIRE(rig.host->chooseMenuItem("Discard them and start a new build"));
+    CHECK(doc.file().empty());
+    CHECK_FALSE(doc.dirty());
+}
+
 // Files dropped whose names are outside the ANSI code page (the lead's rehearsal of the trial merge, 21 Dec): SDL
 // hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
 // .string(), which read the ANSI code page where it is in effect. There a byte the page does not define ("\xC3\x81" is
@@ -423,6 +598,221 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
     commands.openDropped({ textText }, "the window's close question is open");
     REQUIRE(said.size() == 1);
     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+}
+
+// The system's chooser stays open while the build can still be changed, or another loaded, by Claude: what is written under
+// the name given is the build the chooser was opened for (docs/handoffs/fp-stamps.md, row 7).
+TEST_CASE("app: Save as writes the build it was asked for, whatever is open when the name is given",
+          "[shell][app][window-commands]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    Build& b = doc.build();
+    settings::Settings settings;
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.settings = &settings;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+    const fs::path archetypes = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
+    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "save-as-taken";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto open = [&](const char* name) { return doc.open(archetypes / name, BuildPart::Whole, warnings, error); };
+    const auto inFile = [&](const fs::path& file, BuildPart part = BuildPart::Whole) {
+        Build read(b.fields());
+        REQUIRE(read.loadFile(file, part, warnings, error));
+        return read;
+    };
+    const auto name = [&](const char* file) {
+        REQUIRE(rig.host->pendingFiles() != nullptr);
+        REQUIRE(rig.host->returnFiles({ (dir / file).string() }));
+        REQUIRE_FALSE(said.empty());
+    };
+
+    // nothing changed but by the bake (told as ServiceBake's hook tells it), and a wheel's burst that rested meanwhile and
+    // so got its step after the chooser opened: the document is that file, clean, its new table in it
+    REQUIRE(open("economy-four-15.json"));
+    b.beginGesture();
+    REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 3.0));
+    commands.saveAs();
+    b.endGesture();
+    {
+        const std::uint64_t before = b.hash();
+        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
+        doc.absorbBake(before, b.hash());
+    }
+    name("same.json");
+    CHECK(said.back() == "file: saved " + files::utf8(dir / "same.json"));
+    CHECK(doc.file() == dir / "same.json");
+    CHECK_FALSE(doc.dirty());
+    CHECK(inFile(dir / "same.json").hash() == b.hash());
+    CHECK(settings.lastBuild == files::utf8(dir / "same.json"));
+
+    // edited meanwhile: the file has it as it was, the document is that file with the edit unsaved
+    const std::uint64_t asked = b.hash();
+    const double mass = b.get("spec.car.mass");
+    commands.saveAs();
+    REQUIRE(b.set("spec.car.mass", mass + 11.0));
+    name("earlier.json");
+    CHECK(inFile(dir / "earlier.json").hash() == asked);
+    CHECK(doc.file() == dir / "earlier.json");
+    CHECK(doc.dirty());
+    CHECK(b.get("spec.car.mass") == mass + 11.0);
+    CHECK(said.back().find("what changed since is unsaved") != std::string::npos);
+    REQUIRE(b.undo());
+    CHECK_FALSE(doc.dirty());          // back to what the file has
+
+    // another build loaded meanwhile: the file has the one asked for, the other keeps its own file and is clean
+    commands.saveAs();
+    REQUIRE(open("vr6-28.json"));
+    const std::uint64_t other = b.hash();
+    name("asked.json");
+    CHECK(inFile(dir / "asked.json").hash() == asked);
+    CHECK(b.hash() == other);
+    CHECK(doc.file() == archetypes / "vr6-28.json");
+    CHECK_FALSE(doc.dirty());
+    CHECK(settings.lastBuild == files::utf8(dir / "earlier.json"));
+    CHECK(said.back().find("another is open now") != std::string::npos);
+
+    // an untitled build, and a new one made meanwhile (neither has a file to tell them by): the new one stays untitled
+    doc.makeNew();
+    REQUIRE(b.set("spec.car.mass", mass + 22.0));
+    commands.saveAs();
+    doc.makeNew();
+    name("untitled.json");
+    CHECK(inFile(dir / "untitled.json").get("spec.car.mass") == mass + 22.0);
+    CHECK(doc.file().empty());
+
+    // a part's chooser the same: the car asked for, not the next build's
+    REQUIRE(open("economy-four-15.json"));
+    REQUIRE(b.set("spec.car.mass", mass + 33.0));
+    commands.fileMenu();
+    REQUIRE(rig.host->chooseMenuItem(412));               // Save a part, the car
+    REQUIRE(rig.host->log.lastFiles.mode == funkgui::FileRequest::Mode::save);
+    REQUIRE(open("vr6-28.json"));
+    name("car.json");
+    CHECK(inFile(dir / "car.json", BuildPart::Car).get("spec.car.mass") == mass + 33.0);
+    CHECK(doc.file() == archetypes / "vr6-28.json");
+}
+
+// A document and its file are one thing (the lead, 24 Dec, on VER-S's finding): a build changed, another opened, Undo, and
+// Save wrote the first over the second's file, with no question on the way.
+TEST_CASE("app: Undo across an Open brings the build's own file back, and Open asks over unsaved changes",
+          "[shell][app][window-commands]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    Build& b = doc.build();
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+    const fs::path archetypes = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
+    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "document-file";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir);
+    const fs::path a = dir / "a.json", other = dir / "b.json";
+    fs::copy_file(archetypes / "economy-four-15.json", a);
+    fs::copy_file(archetypes / "vr6-28.json", other);
+    const auto bytes = [](const fs::path& f) {
+        std::ifstream in(f, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    const std::string otherBytes = bytes(other);
+    std::vector<std::string> warnings;
+    std::string error;
+    REQUIRE(doc.open(a, BuildPart::Whole, warnings, error));
+    const auto heavier = [&b] { return b.set("spec.car.mass", b.get("spec.car.mass") + 7.0); };
+    const auto choose = [&](const fs::path& f) {
+        commands.open();
+        return rig.host->returnFiles({ f.string() });
+    };
+
+    // File, Open over an unsaved change: asked, kept when dismissed, opened when discarded
+    REQUIRE(heavier());
+    const std::uint64_t mine = b.hash();
+    REQUIRE(choose(other));
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    CHECK(b.hash() == mine);
+    REQUIRE(rig.host->cancelMenu());
+    CHECK(b.hash() == mine);
+    CHECK(said.back() == "file: b.json not opened (the changes kept)");
+    REQUIRE(choose(other));
+    REQUIRE(rig.host->chooseMenuItem("Discard them and open b.json"));
+    CHECK(doc.file() == other);
+    CHECK_FALSE(doc.dirty());
+
+    // taken back: the build with its file, its name and its unsaved change; Save writes there and nowhere else
+    REQUIRE(b.undo());
+    CHECK(b.hash() == mine);
+    CHECK(doc.file() == a);
+    CHECK(doc.dirty());
+    commands.save();
+    CHECK(said.back() == "file: saved " + files::utf8(a));
+    CHECK_FALSE(doc.dirty());
+    CHECK(bytes(other) == otherBytes);
+    // and forth again: the other, saved as it was; nothing unsaved, so nothing is asked
+    REQUIRE(b.redo());
+    CHECK(doc.file() == other);
+    CHECK_FALSE(doc.dirty());
+    REQUIRE(choose(a));
+    CHECK(rig.host->pendingMenu() == nullptr);
+    CHECK(doc.file() == a);
+    CHECK(b.hash() == mine);
+
+    // a build that never had a file: Save asks for a name, and the one opened over it is left alone
+    doc.makeNew();
+    REQUIRE(heavier());
+    REQUIRE(choose(other));
+    REQUIRE(rig.host->chooseMenuItem("Discard them and open b.json"));
+    REQUIRE(b.undo());
+    CHECK(doc.file().empty());
+    CHECK(doc.dirty());
+    commands.save();
+    REQUIRE(rig.host->pendingFiles() != nullptr);
+    CHECK(rig.host->cancelFiles());
+    CHECK(bytes(other) == otherBytes);
+
+    // the menu's recent files and builds ask as well
+    commands.fileMenu();
+    REQUIRE(rig.host->chooseMenuItem("b.json"));
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    CHECK(rig.host->pendingMenu()->items.front().label == "The build has unsaved changes");
+    REQUIRE(rig.host->cancelMenu());
+    commands.fileMenu();
+    REQUIRE(rig.host->chooseMenuItem("v8  (shipped)"));
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    REQUIRE(rig.host->cancelMenu());
+    CHECK(doc.file().empty());
+
+    // Save as for one build, the name given that of the file opened meanwhile: the file is the first's now, so the open
+    // build has no file and is unsaved, and Save asks for its name
+    REQUIRE(doc.open(a, BuildPart::Whole, warnings, error));
+    const std::uint64_t first = b.hash();
+    commands.saveAs();
+    REQUIRE(doc.open(other, BuildPart::Whole, warnings, error));
+    const std::uint64_t second = b.hash();
+    REQUIRE(rig.host->returnFiles({ other.string() }));
+    Build read(b.fields());
+    REQUIRE(read.loadFile(other, BuildPart::Whole, warnings, error));
+    CHECK(read.hash() == first);
+    CHECK(b.hash() == second);
+    CHECK(doc.file().empty());
+    CHECK(doc.dirty());
+    REQUIRE(b.undo());                  // the first again: that file is its, and it is saved
+    CHECK(doc.file() == other);
+    CHECK_FALSE(doc.dirty());
 }
 
 // A script's `drop` line is one drop, whatever it names: SDL's three kinds of event in its order, every file among them,

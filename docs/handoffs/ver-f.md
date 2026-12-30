@@ -64,6 +64,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **GO** for those two; the tyre's is D's, the whole VER's (sections 60, 62) |
 | `n1-pipes-ramp.patch` (`e69dbddb…`) | not to land: 0.25 s for every change ticks on a warm engine (section 57) |
 | `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
+| *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1247,3 +1248,117 @@ N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases 
 - **LOW:** the last four were so before the patch. One case, a small bottle purged and then run dry, would hold them all.
 - **A fault of mine, mended before it was counted:** my first round ran a test program built before the patch was on the tree, and every break passed in it. Built again, and run again.
 - **Not run by me:** the whole tier, the census (HEAT's, VER's), surge.
+
+## 63. The 2.0 diesel at 1800 rpm full pedal: not two states but one. It surges, in bursts first and then without a stop
+
+*30 December, asked by the lead 10:57 UTC, measured 11:00 to 11:41 (`date -u`). Measuring only: no file proposed. Tree: the branch with the
+s1-guard-bounds patch in, `sim/` 45adf5c7, `/content` as shipped. The core bench, 48 kHz, held by the engine dyno, 288 K, warm. MEASURED unless
+marked. Torque in N m, boost as the charge pipe's absolute kPa. "The line" is the simulator's own surge flag line, 0.9 of the map's knee.*
+
+**Section 62 called these two states. That was wrong, and is corrected here:** I read them in the ninth second. Held longer, every start at
+1800 ends in the same one. The verdict of section 62 does not change.
+
+### (a) What differs
+| at 1800, full pedal | upper (first 5 to 20 s) | lower (where it ends) |
+|---|---|---|
+| torque, boost | 253 to 256, 192 to 195 | 240 to 241, 183; creeps up to 249, 190 by 120 s |
+| the compressor | **bursts**: some ten surge cycles, then 0.5 to 0.6 s of quiet | **surges without a stop** |
+| surge cycle | 83 ms | 83 to 84 ms: 12.0 Hz, one in every five firings |
+| time with the flow reversed | 15 to 20 % | 35 to 36 % |
+| boost's swing | 165 to 208 | 170 to 200 |
+| shaft, rad/s | 11,940 to 12,130 | 11,800, creeping to 12,300 |
+| vanes; back-pressure limit's opening | 0.37; 0.17 | 0.37; 0.18 |
+| boost loop's integral | 0.52 | 0.52, frozen (the back-pressure limit holds the vanes) |
+| fuel | N m a kPa: 1.31 | 1.31 |
+
+- **The memory is the oscillation itself**, in the compressor's flow and the charge pipe's pressure. It is not the integral, the vanes or the
+  shaft: these stand at the same places in both.
+- **Fuel (READ, and the ratio above):** the torque ceiling is wide open under 320 N m, so the fuel follows the air through the smoke limit. The
+  torque follows the boost, it does not cause it. **EGR:** I found no EGR valve in the boost or diesel code (READ, a search).
+
+### (b) Where: a coin in time, not a hysteresis
+**At 1800, 16 starts of 16** (eight nudges of the shaft's speed by 1 to 20 float steps, straight from idle; the same eight after
+3000, 5000, idle, 5000) end in the lower one. From idle they leave the upper one between 15 and 25 s, after the pull between 0 and 15 s. None
+came back in 60 s, nor in 120 s on the one start held that long.
+
+Three nudges a cell, 40 s, from below (idle) and from above (3000 full). What the last 5 s read (torque; share of time flagged):
+
+| rpm | pedal 0.7 | pedal 0.85 | pedal 1 |
+|---|---|---|---|
+| 1500, 1600 | 203 to 215; 0.36 to 0.49 | 203 to 221; 0.45 to 0.49 | 202 to 221; 0.40 to 0.49 |
+| 1700 | 217 to 218; 0.40 | 228 to 232; 0.41 to 0.43 | 227 to 231; 0.42 to 0.43 |
+| 1750 | 218; 0.10 to 0.42 | **232 to 250**; 0.30 to 0.43 | **238 to 248**; 0.34 to 0.43 |
+| 1800 | 220; 0 below, 0.15 above | 244 to 247; 0.43 | 243 to 246; 0.43 |
+| 1850 | 221; 0 | 258 to 264; 0.24 to 0.36 | **253 to 269**; 0.29 to 0.43 |
+| 1900 | 222; 0 | 269; 0.17 to 0.21 | 286 to 292; 0.20 to 0.25 |
+| 2000 | 223; 0 | 272; 0 to 0.07 | 305 to 308; 0.16 to 0.21 |
+| 2100 | 224; 0 | 274; 0.04 to 0.07 | 320; 0 |
+| 2300 | 226; 0 | 279; 0 | 320; 0 |
+
+- From below and from above agree within 2 % at every cell but 1750 and 1850, where the bursts last longest and the nudges differ among
+  themselves as much as the approaches do. So it is chance, at a few speeds, and not a hysteresis.
+- **The larger finding: at full pedal this engine surges at every speed tried up to 2000 rpm.** The real one makes its 320 N m from 1750 rpm
+  (VW, quoted in the build's own notes). This one makes 243 at 1800 and reaches 320 between 2000 and 2100.
+
+### (c) Who else (full pedal, 40 s, eight nudges at the middle speed, two at the others)
+| build | |
+|---|---|
+| pickup diesel | 1000: 648, flag 0.53. **1300: the same two, 870 then 826 to 840** (3 of 8 nudges show the upper one, all gone by 15 s), flag 0.48. 1600: 992, none |
+| tractor | 900: 2400, flag 0.18, bursts. 1000: bursts for 5 to 20 s, then **none**, torque the same (2580). 1300: none |
+| 2.0 petrol four | 1500, 1800, 2200: none, nudges within 1 % |
+| **twin-turbo hot vee V8** | 1500: flag 0.77. **2000: quiet for 35 to 50 s, then deep surge for good, 4 starts of 4 held 120 s**, torque 448 to 456 across it. **2500: deep surge from the first 10 s**, flow reversed 40 % of the time in both compressors, 648 N m |
+
+### Why it starts
+The average flow is **not** past the line when surge begins: in this diesel's quiet spells it falls from 1.31 to 1.19 of the line. The firing pulses
+swing it by about a fifth either way, so its troughs cross the line (0.90 to 0.99), and then it goes. At 2100 the troughs stay at 1.05 or more and it never does.
+The hot vee stands quiet for a time with an average of 1.6 and troughs near 0.8, and goes in the end.
+
+**The sizing rule (READ, `machine.fm`, apply):** a diesel's wheel is held 10 % right of the line at the torque peak, on the average flow, "no pulse
+term". And this build states no torque peak, so the rule takes 0.6 of rated, 2400 rpm. On scratch copies of the build:
+
+| copy | 1800 | 1500 | 4000 |
+|---|---|---|---|
+| as shipped | 243, surging | 202, surging | 303 |
+| torque peak stated, 1750 | 248 to 265, still bursts | 206, surging | 303 |
+| torque peak stated, 2000 | as shipped to the digit (the rated end sizes it) | 202 | 303 |
+| turbo size 0.9 | 305, bursts | | |
+| **turbo size 0.8** | **320, no surge after 10 s** | 231, surging | 296 |
+| turbo size 0.7 | 320, none | 293, bursts | 286 |
+| target 120, 100, 80, 60 kPa in place of 140 | 259 to 279, 255, 232, 220: **bursts at every one** | | |
+| charge volume halved | 247, surging | | |
+
+- My first guess, the unstated torque peak, is **not** the cure: it buys 5 % at 1800 and the surge stays.
+- A lower target is not one either: at 60 kPa the vanes hunt from 0.25 to 0.76 once a second and the boost swings 137 to 200.
+- The wheel is. 0.8 of the size costs 2 % at 4000 rpm. (The size dial scales the turbo as the rules do from it; I did not part compressor from turbine.)
+
+### (d) Does a person meet it?
+A real drive-off through the gears on the clutch, then full pedal from 1300 rpm, eight starts a gear:
+
+| gear | torque through 1800 | |
+|---|---|---|
+| 3rd | 196 to 198 | one branch, no surge from 1600 up (flagged at 1400 only) |
+| 4th | 228 to 240 | one branch, no surge from 1600 up |
+| **6th** | **238 to 270** | **surges near 1600 (8 of 8), comes and goes to 1800**; gone by 2000 |
+
+- **So: not in 3rd or 4th**, where the boost arrives after the engine has left the speeds. **Yes in 6th**, a hard pull from low
+  speed on the motorway: some 4 s of it. It is a 12 Hz flutter of the boost and a torque that wanders 12 %, not one step.
+- **And yes on the engine dyno**, where the speed is held: a power curve's points from 1500 to 2000 rpm carry it, and those near 1800 depend on how long the
+  point is held. I did not listen to it, and did not run the 5th gear, a hill, or the car's own dyno sweep.
+
+### (e) Is either real?
+**Neither** (JUDGEMENT, on these). Surge is real, and the simulator's cycle has the shape of it. An engine calibrated to run in it at full
+load is not: matching keeps the compressor to the right of the line, "10 percent or more" (BorgWarner, quoted in `machine.fm`, not re-read by
+me), 10 to 25 % in a Chalmers thesis on a diesel's matching (Master's Thesis 2011:50, read). A variable turbine's hysteresis is
+real too, from friction in the vane's actuator, but it cannot be cited here: the vanes stand at the same place in both. I found no source for a 17 kPa pair.
+
+### What I would name to be mended (JUDGEMENT)
+1. **HIGH: the compressor's matching, not the boost loop.** The 10 % margin has to cover the firing pulses: here an average of 1.22 of the line is
+   steady at 2100 and 1.19 is not at 1800. The place is the rule in `machine.fm`, apply; the owner whoever holds the boost's sizing.
+   Its price is at the rated end (2 % here at 0.8).
+2. **HIGH: the hot vee at 2000 and 2500 rpm full pedal.** The rule is for diesels only; a petrol wheel has no margin at its low end at all. N3's
+   census has this build surging at half pedal; full pedal is new here.
+3. **MEDIUM:** state the 2.0's torque peak (1750) in the build whatever else is done: it is known, and the rule reads 2400 now.
+4. **For every row held at a surging speed:** a single read is a throw of dice. Until 1 lands, hold the 2.0 for 30 s at 1800, or test it at 2100.
+
+**Not run:** other builds than these five; other air; a build of 60 or 96 kHz; a nudge other than the shaft's speed. **Mine that went wrong:** a first nudge, of
+the intercooler's core, changed nothing (eight identical runs, counted as one); a first pull stalled the engine and its figures are thrown away.

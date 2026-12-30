@@ -85,7 +85,8 @@ It can:
   keep their values. Each change Claude makes answers it with the field's unit, so a number in the wrong unit shows;
 - list the builds GARAGE shows and load one. If the open build has unsaved changes, the app asks you first (**Load**
   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
-  itself and nothing is loaded;
+  itself and nothing is loaded. Claude is told each value the file held that the program could not take, with the
+  file's number and the one the build has;
 - save the open build under a new name, which never overwrites a build, with notes of what it is and where its
   figures come from (without notes, the open build's own are kept). The builds list shows the first line of each build's
   notes;

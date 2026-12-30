@@ -25,6 +25,15 @@ scrolls the cards.
 sentence and notes, and the buttons for what you can do with it. A line over the buttons says what the last action
 did (green), or why it could not (amber).
 
+**WHEN IT WAS LOADED** stands under the notes when the open build's file held something the program could not take as
+written: a value out of its range and what it was cut to, a value of the wrong kind, a setting this version does not
+know (kept, and written back when you save). The status line says the first of the changed values too, for some twenty
+seconds after any load. A line goes once you set that value yourself. While another card is chosen, or the open build
+has no card, the heading is WHEN THE OPEN BUILD WAS LOADED.
+
+SAVE over a file whose value was cut asks once: "The file has Idle trim 1500; this build has 800. Save over it?".
+SAVE AS under another name does not ask, and leaves the first file as it was.
+
 **COMPARE** puts the current build and another on one plot: torque as heavy lines, power as light ones, the current
 build solid and the other dashed, with a legend. Under it, every setting that differs between the two, grouped by
 section, with both values.

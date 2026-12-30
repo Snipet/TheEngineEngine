@@ -45,6 +45,23 @@ namespace tee::audio
         // The audio thread: n frames of both channels, while recording() (nothing otherwise).
         void push(const float* l, const float* r, int n) noexcept;
 
+        // A block on its way into the recording, push()'s two halves: begun, it is of the recording there was then, and
+        // stop() waits for its end, so a block begun before a stop is in that file and never the start of the next. No
+        // wait on the audio thread's side.
+        class Block
+        {
+        public:
+            explicit Block(Recorder& recorder) noexcept;
+            ~Block();
+            Block(const Block&) = delete;
+            Block& operator=(const Block&) = delete;
+            void write(const float* l, const float* r, int n) noexcept;
+
+        private:
+            Recorder& recorder_;
+            bool recording_;
+        };
+
         // Frames written to the file so far, and frames the ring had no room for.
         std::uint64_t written() const noexcept { return written_.load(std::memory_order_relaxed); }
         std::uint64_t dropped() const noexcept { return dropped_.load(std::memory_order_relaxed); }
@@ -58,6 +75,7 @@ namespace tee::audio
         std::atomic<std::uint64_t> head_{ 0 };          // frames pushed (the audio thread's)
         std::atomic<std::uint64_t> tail_{ 0 };          // frames taken (the worker's)
         std::atomic<bool> active_{ false };             // the audio thread pushes
+        std::atomic<bool> pushing_{ false };            // it is in a Block now
         std::atomic<bool> quit_{ false };
         std::atomic<std::uint64_t> written_{ 0 }, dropped_{ 0 };
         std::thread worker_;

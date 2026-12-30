@@ -74,6 +74,23 @@ namespace tee::app
         bool remove(const std::string& id, std::string& error) override;
         bool revert(std::string& error) override;
         bool unsaved() const override;
+        std::function<bool()> stillThis() override
+        {
+            return [&document = document_, seen = document_.see()] { return document.still(*seen); };
+        }
+        std::vector<std::string> loadNotes() const override
+        {
+            return words_.found ? words_.found() : std::vector<std::string>();
+        }
+        std::string wouldLose(const std::string& name) const override;
+        // The words of what a load found and of what a save would lose (ui/kit/bind/host/LoadWords.h, over the frame's
+        // document and units). Unset: no list, and no question.
+        struct Words
+        {
+            std::function<std::vector<std::string>()> found;
+            std::function<std::string(const std::vector<LoadNote>&)> cut;
+        };
+        void setWords(Words words) { words_ = std::move(words); }
         std::string notes() const override;
         void setNotes(const std::string& text) override;
         void prefer(const std::string& id) override;
@@ -113,6 +130,8 @@ namespace tee::app
         bool makingCurves() const noexcept { return asking_; }
 
     private:
+        std::filesystem::path fileOf(const std::string& name) const;   // the user's file SAVE AS writes for that name
+        Words words_;
         struct Entry
         {
             std::filesystem::path file;

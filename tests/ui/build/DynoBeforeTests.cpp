@@ -62,4 +62,36 @@ namespace
         CHECK_MSG(now() == end && before() == start, "taken back, the two curves are not the ones there were");
         return 0;
     }
+
+    // The predictor done and its last curve not yet taken (VER-S, 23 Dec: 22 of 62 Settled came so): nothing is busy,
+    // the coarse curve is of this build, and the curve is not the build's yet. Fails with predictedCurrent() asking the
+    // build's hash alone.
+    BUILD_TEST(dynoCurrentTest, "build.dyno.current")
+    {
+        tee::PredictOptions few;
+        few.coarse = 2;
+        few.points = 8;       // six more speeds after the coarse curve: time to see it and stop
+        few.threads = 1;
+        few.from = 250.0;
+        few.to = 400.0;
+        tee::ui::ServiceDyno dyno(rig.sim, *rig.build, {}, few);
+        const auto wait = [](const auto& done) {
+            for (int i = 0; i < 60000 && !done(); ++i)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            return done();
+        };
+        CHECK(!dyno.predictedCurrent());                     // none yet
+        CHECK_MSG(wait([&] { dyno.tick(0.01f); return dyno.predictedFor() == rig.build->hash(); }), dyno.error());
+        CHECK_MSG(!dyno.refined(), "the coarse curve was not seen by itself");
+        CHECK(dyno.busy() && !dyno.predictedCurrent());
+        CHECK(wait([&] { return !dyno.predictor().busy(); }));   // no tick meanwhile
+        CHECK_MSG(!dyno.busy() && !dyno.predictedCurrent(), "current with the coarse curve in and the whole one waiting");
+        dyno.tick(0.01f);
+        CHECK(dyno.refined() && dyno.predictedCurrent());
+        // an edit: not current at once, before any tick
+        const int comp = rig.doc->find("engine.compression");
+        rig.doc->set(comp, rig.doc->get(comp) - 1.0);
+        CHECK(!dyno.busy() && !dyno.predictedCurrent());
+        return 0;
+    }
 }

@@ -270,17 +270,25 @@ namespace tee::ui
         virtual const DynoTrace& predicted() const = 0;   // empty until the first is in
         virtual const DynoTrace& before() const = 0;      // the predicted curve before the newest; empty: none
         virtual bool busy() const = 0;                    // a curve is being made
+        // predicted() is of the build as it stands now, and whole. False after an edit until its last curve is in (not a
+        // coarse one before it), whether that is being made yet or not: busy() alone does not say it (a source may show no busy frame, or no idle one, between
+        // two requests). A source that does not follow a build has nothing to be behind.
+        virtual bool predictedCurrent() const { return true; }
         virtual double progress() const = 0;              // 0..1 of the one being made
         virtual std::string error() const { return {}; }  // why there is no curve ("" : no error)
         virtual std::uint64_t revision() const = 0;       // moves when any curve or the state above changes
         // How many predicted curves were asked for so far (one drag: one request, after its quiet); 0: not counted.
         virtual std::uint64_t requests() const { return 0; }
-        // Runs (the DYNO workspace's): listed, started, stopped. A source with no runner has none and starts none.
+        // Runs (the DYNO workspace's): listed, started, stopped, one at a time (startRun says false over one still being
+        // made). A source with no runner has none and starts none.
         virtual int runCount() const { return 0; }
         virtual const DynoTrace& run(int i) const;
         virtual bool startRun(const DynoRequest&) { return false; }
         virtual bool running() const { return false; }
         virtual void stopRun() {}
+        // Why the last run started gave no curve ("": it gave one, was stopped, or is still running). A run that fails is
+        // over: running() is false with this said.
+        virtual std::string runError() const { return {}; }
         // The run being made, so far (its points as they come), while running(); nullptr when there is none or the
         // source cannot say. A curve that refines (coarse first) comes again in predicted() each time: revision() moves.
         virtual const DynoTrace* runSoFar() const { return nullptr; }
@@ -341,6 +349,11 @@ namespace tee::ui
         std::function<bool(const std::string& name, std::string& error)> load;
         std::function<bool(const std::string& name, std::string& error)> save;   // as that name
         std::function<float()> outputLevel;                       // 0..1; none: the telemetry's output peak
+        // How many loads were made into the build, and what the last one changed of its file's values, a sentence in the
+        // forms it can take, the longest first (none: nothing, or that load was undone): the status line says the first that
+        // fits whole, for a while (docs/handoffs/fp-load-warnings.md).
+        std::function<std::uint64_t()> loads;
+        std::function<std::vector<std::string>()> loadSaid;
         // U1
         std::function<bool()> unsaved;                            // the build differs from what was loaded or saved
         std::function<float()> simLoad;                           // the simulator's share of its time budget, 0..1+

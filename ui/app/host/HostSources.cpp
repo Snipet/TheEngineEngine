@@ -133,11 +133,24 @@ namespace tee::ui
                 }
                 ++revision_;
             }
+            else if (running_)
+                if (std::string why = runner_->error(); !why.empty())
+                {
+                    // It failed: no curve comes of it. The service goes too, the next run's own then with no error of
+                    // this one's to say (it keeps its last until a run succeeds).
+                    runError_ = std::move(why);
+                    runner_.reset();
+                    running_ = false;
+                    ++revision_;
+                }
         }
     }
 
     bool ServiceDyno::startRun(const DynoRequest& r)
     {
+        if (running_)
+            return false;   // its curve is still to come, and would land under this one's name
+        runError_.clear();
         if (runner_ == nullptr)
             runner_ = std::make_unique<tee::DynoService>(sim_);
         tee::DynoPlan p = plan_;
@@ -175,6 +188,7 @@ namespace tee::ui
     {
         // A request for nothing new cancels the one running; its curve, cancelled, is not kept.
         runner_.reset();
+        runError_.clear();
         running_ = false;
         ++revision_;
     }
@@ -275,6 +289,8 @@ namespace tee::ui
         {
             applyError_ = applied ? std::string() : error;
             ++applied_;
+            if (applied)
+                appliedTables_ = tables();
         }
         if (build_.hash() != before)
         {
@@ -295,7 +311,7 @@ namespace tee::ui
         // Done: "calibration checked" when the tables taken were a cached bake checked on this program (card C's
         // verified reuse), else "baked".
         if (s == "baked")
-            return bakes_.lastWasChecked() ? "calibration checked" : s;
+            return checked() ? "calibration checked" : s;
         const bool checking = s == "checking calibration";
         if (s != "baking" && !checking)
             return s;
@@ -334,7 +350,7 @@ namespace tee::ui
             return b;
         }
         const tee::BakeStatus h = bakes_.status();
-        b.phase = bakePhaseOf(h.state, bakes_.lastWasChecked());
+        b.phase = bakePhaseOf(h.state, checked());
         if (b.phase == BakeStatus::Phase::failed)
             b.error = bakes_.error();
         if (h.waiting)
@@ -364,10 +380,23 @@ namespace tee::ui
         return b;
     }
 
-    std::vector<std::vector<bool>> ServiceBake::stillKnocking() const
+    std::vector<std::vector<bool>> ServiceBake::stillKnocking() const { return build_.stillKnocking(); }
+
+    int ServiceBake::stillKnockingCells() const
     {
-        tee::BakedFields last;
-        return bakes_.lastSpark(last) ? last.stillKnocking : std::vector<std::vector<bool>>{};
+        int n = 0;
+        for (const auto& speed : stillKnocking())
+            n += static_cast<int>(std::count(speed.begin(), speed.end(), true));
+        return n;
+    }
+
+    std::vector<std::vector<double>> ServiceBake::tables() const
+    {
+        std::vector<std::vector<double>> out;
+        for (const char* path : { "ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey" })
+            if (const int f = build_.fieldOf(path); f >= 0)
+                out.push_back(build_.values(f));
+        return out;
     }
 
     std::string ServiceBake::error() const { return applyError_.empty() ? bakes_.error() : applyError_; }

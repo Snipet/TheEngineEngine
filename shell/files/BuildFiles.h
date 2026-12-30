@@ -18,6 +18,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -73,12 +75,22 @@ namespace tee::files
 
     class BuildFile
     {
+        struct Mark
+        {
+            std::uint64_t hash = 0;
+            std::string name, notes;
+            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
+            bool operator==(const Mark&) const = default;
+        };
+
     public:
         explicit BuildFile(tee::Build& build);
 
         tee::Build& build() noexcept { return build_; }
         // The file the build was last opened from or saved to (empty: none yet, an untitled build).
-        const fs::path& file() const noexcept { return file_; }
+        // It goes with the document: an undo that takes back an open, or a load, brings back the file of the build it
+        // brings back, and whether that one is saved (Build::document; docs/handoffs/fp-stamps.md).
+        const fs::path& file() const { return here().file; }
         // Changed since it was loaded, saved or made new.
         bool dirty() const;
         // What dirty() compares with is the build as it is now (after a load the application makes itself).
@@ -88,6 +100,23 @@ namespace tee::files
         // ruling, 30 Nov: a build dirty only from the bake is clean); one with the owner's unsaved changes stays dirty
         // and the tables ride with its next save.
         void absorbBake(std::uint64_t before, std::uint64_t after);
+
+        // The build as a person sees it now, for a question about it that is answered later ("discard the unsaved
+        // changes?"): still() says whether it is that build yet. The bake's own writes meanwhile change nothing of it
+        // (absorbBake moves it on, as the clean mark). By what the build holds, not by its undo steps: a wheel's burst
+        // still open at the question gets its step half a second after it, and nothing has changed (VER-E, 24 Dec).
+        class Seen
+        {
+            friend class ::tee::files::BuildFile;
+            Mark mark;
+        };
+        std::shared_ptr<const Seen> see();
+        bool still(const Seen& seen) const { return now() == seen.mark; }
+
+        // The values `file` still has that this build does not, since the load cut or refused them, when `file` is the one
+        // the build came from: a save over it would lose them, so the caller asks once (docs/handoffs/fp-load-warnings.md).
+        // Empty for any other file, once it was written, and for a value edited since the load (the person's own now).
+        std::vector<LoadNote> cutIn(const fs::path& file) const;
 
         // Every field to its default, no file, clean (one undo step, as Build::reset).
         void makeNew();
@@ -101,23 +130,53 @@ namespace tee::files
         // part is written alone and changes neither the file nor the flag.
         bool saveAs(const fs::path& file, BuildPart part, std::string& error);
 
+        // For a save whose name comes later (the system's chooser): the build as it is when it is asked for. Claude can
+        // change it, or load another, while the chooser is open; the name was given to this one.
+        class Taken
+        {
+            friend class ::tee::files::BuildFile;
+            std::string text;              // Build::save, the whole build
+            std::shared_ptr<const Seen> seen;
+            std::uint64_t document = 0;
+            fs::path cutFile;              // the file `cut` is of
+            std::vector<LoadNote> cut;     // what cutIn said then
+        };
+        Taken take();
+        std::vector<LoadNote> cutIn(const Taken& taken, const fs::path& file) const;
+        enum class Saved
+        {
+            no,         // not written: `error`
+            all,        // the document as it is: as saveAs (the bake's tables written meanwhile ride with it)
+            earlier,    // the same build, edited since: that file is its file, and what came since is unsaved
+            other       // another build is open now: the one taken is written, and the open one is as it was; but if that
+                        // file was its own, it has none any more and is unsaved (its file holds the other)
+        };
+        Saved saveAs(const Taken& taken, const fs::path& file, BuildPart part, std::string& error);
+
         RecentFiles& recent() noexcept { return recent_; }
 
         // The window's title: "name *" (the star when dirty).
         std::string title() const;
 
     private:
-        struct Mark
-        {
-            std::uint64_t hash = 0;
-            std::string name, notes;
-            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
-        };
         Mark now() const;
+        static bool nameFile(const fs::path& given, fs::path& file, std::string& error);   // ".json", its folder made
+
+        // A document the build is or was (an undo may bring it back): its file and what that file holds.
+        struct Paper
+        {
+            fs::path file;
+            Mark clean;
+            bool asRead = false;      // the file as it was read: nothing was written over it since
+            std::uint64_t line = 0;   // the document this one is a reading of: a file opened again keeps its first's
+        };
+        Paper& here() const;                                                        // the build's own now
+        void wrote(std::uint64_t document, const fs::path& file, Mark holds);       // `document` was saved there
 
         tee::Build& build_;
-        fs::path file_;
-        Mark clean_;
+        mutable std::map<std::uint64_t, Paper> papers_;   // by Build::document
+        mutable std::uint64_t last_ = 0;                  // the one here() gave last
+        std::vector<std::weak_ptr<Seen>> seen_;   // those a question still holds
         RecentFiles recent_;
     };
 
