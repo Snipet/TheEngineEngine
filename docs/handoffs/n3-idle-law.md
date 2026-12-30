@@ -6,7 +6,8 @@
 - **Finished since the pause:** the V12's row on the other 27 petrol archetypes: 0 of 162 dead (section 3, row 1).
 - **The lead's answers (30 Dec):** the law does not wait for `h2-idle-start`, which is a patch of its own over it. The bench's unseen
   stall is not meant, and H2's `h2-stall` answers it in the application; the simulator's state is left.
-- **`h2-idle-cold-start.patch`, 768b081d: agree** (section 8, 30 Dec).
+- **`h2-idle-cold-start.patch`, 768b081d: my agreement of 13:43 is WITHDRAWN.** It held at 60 to 160 s of idle and does not at
+  600 (sections 8 and 9). The lead has ruled it out of the window; H2's next form (a remembered idle, "E7") is awaited.
 - **Next, when they are filed:** the V12's half of `h2-idle-start`, on section 3's grid; the compressor's patch on my 18 builds at four instants.
 
 24 Dec, 19:45 to 23:55 UTC. Asked by the lead. Measuring only: no code is proposed and no file but this page is changed.
@@ -121,7 +122,7 @@ rad/s for 0.2 s, the key on. HOLD: `ctl.dynoSpeed`, `ctl.mode` 2, then 1 (drivin
 least and greatest read each block. The V12's grid: bench, 11 s of idle, the hold, 8 s read. The race cam: intake 310° at the
 seat, 270° at 1 mm, lift 15.2 mm, centre 104; exhaust 316°, 276°, 15 mm, 108.
 
-## 8. `h2-idle-cold-start.patch` (768b081d, filed 30 Dec, 12:50 UTC): I agree
+## 8. `h2-idle-cold-start.patch` (768b081d, filed 30 Dec, 12:50 UTC): agreed at 13:43, withdrawn (section 9)
 30 Dec, 12:52 to 13:43 UTC. The tree of the sections above with this patch over it; its `idle.fm` is the patch's own blob, b8724cd1. "The law" is
 that tree without it. (`h2-continuous-lift` and `h2-idle-cases` change nothing under `sim/`.) Driving, engine stone cold at the air's
 temperature unless said, one run each.
@@ -157,3 +158,60 @@ temperature unless said, one run each.
 **One build cannot idle there on any tree, and it is not these patches':** `straight-six-twin-turbo-30` with the race cam at 253 K dies on its first
 start, 3.6 s after START is let go on today's code and on the law, 8.2 s after with the patch, the valve wide open; a second crank dies too.
 (Eight start times gave the same run each: from a stand it is one reading, not eight.) The cam is far outside what that engine has.
+
+## 9. The window's trees, longer idles, and the cause (30 Dec, 13:45 to 19:55 UTC)
+**Which engine.** From here on "the default engine" is the application's: SimHost, the build's file opened fresh with the cold air and the
+cam in it (cylinder 1's bias −0.0228), heat free. "Moments" are the same engine with `noise.rs` written after the first block. Sections
+2 to 8 set the air and the cam after opening, which redraws the cylinders, or wrote the seed at load: **other engines off the line**. Their
+counts across moments ("9 of 32") are of one random stream, not rates.
+
+**The trees,** each rebuilt here to its hash: today `sim` 45adf5c; the window's twenty e09e5bbe; the window's final 23, 42261eba.
+
+### 9a. The V12 let go under its idle on the bench (section 3, row 1)
+Dead of 39 (13 distances by 3, 6, 20 s), three seeds at load, other engines:
+
+| today | the law alone | the law and `h2-idle-let-go` 538acf6c | the twenty | the twenty and the let-go |
+|---|---|---|---|---|
+| 8, 7, 8 | 11, 15, 15 | **0, 0, 0** | 2, 2, 2 | **0, 0, 0** |
+
+**On the twenty it is no chance:** held 6 or 20 s at 100 under, dead at all three seeds. The band is narrow, 98 to 104 under, moving with
+the hold: 4 of 24 rows round it die. VER-F's 60 missed it and its re-run found it. My ten builds' holds on the let-go: 60 of 60 back in 3 s.
+After a minute at 100 under some flare 280 to 294 rpm over (49 to 53 without it).
+
+### 9b. The race-cam V6 cold, by the length of the idle
+`v6-35-na`, my race cam, 253 K, stalled with the key on, 3 s, START 2 s. First cranks dead of 8: the default engine; then its moments.
+
+| Idle (coolant on the 23) | the 23 | with 3248b5af (768b081d over the 23) | with H2's candidate 00d3168e | today (its coolant) |
+|---|---|---|---|---|
+| 100 s (273 K) | 0; 0, 0, 0 | | | |
+| 300 s (299 K) | 2; 0, 1, 1 | | | |
+| 400 s (309 K) | 1; 1, 0, 4 | 0; 0, 0, 0 | | 0; 0, 0, 0 (344 K) |
+| 500 s (317 K) | 2; 2, 2, 3 | 1; 0 at seven | 2; 0, 0, 0 | 0; 0, 0, 0 (354 K) |
+| 600 s (324 K) | 1; 2, 2 | 0; 5 of 56 | 1; 0, 2, 0 | 0; 0 of 32 (362 K) |
+| 700 s (330 K) | 0; 0, 0 | 0; 0, 0 | 0; 0 | 0 |
+| 800 s (336 K) | 0; 0, 0 | 0; 0, 0 | 0 | 0 |
+| 1000 s (346 K) | 0; 0, 0 | 0; 0 | 0 | 0 |
+
+- **The weak stretch** begins between 273 and 299 K and ends between 324 and 330 K.
+- **I first told the lead that the window loses none: true at 100 s only.** `heat-coolant` had hidden it: it warms the coolant more slowly, so
+  at 100 s the target is still 1070 rpm for 939. The law with it alone 0 of 48; the window without it 9 of 48. It delays the row, no more.
+- **The margin:** today's living cranks stay over 900 rpm; with 3248b5af they fall to 220 (500 s) and 309 (600 s).
+- **A second crank does not always do:** at 600 s four of the 23's five dead failed it too.
+
+### 9c. The cause, by changing one value
+**The law empties the valve's integral at a stand; today's code cranks with it at 1.** H2 found it by its trace; this is the same from the other side.
+The 23, 500 s of idle, eight cranks a run:
+
+| Set once | Dead | Speed as START is let go, rpm | Least |
+|---|---|---|---|
+| nothing | 2 of 8 | 139 to 749 | |
+| the integral to 0.5, 0.05 s into the crank | **0 of 16** | 861 to 970 | 728 |
+| the integral to 1.0 | **0 of 16** | 1029 to 1106 | 858 |
+| the after-start air alone (0.5, 0.7, 1.0), after the catch | 0, 1, 1 of 8 | 280 to 899 | |
+
+In one crank at 317 K: today's valve is at 1.00 as it catches and the engine at 965 rpm half a second later; on the 23 it is at 0.15 and the engine
+at 600, burning a part of its charge. **I told the lead that more valve adds no air, since the manifold reads 100 kPa either way: wrong.**
+
+### 9d. Every petrol archetype on its own cam
+The 23, 253 K, the default engine, 28 cranks a build from 80 to some 450 s of idle, 6 s of idle between: **0 of 784 dead, all 28 builds;** the
+least 660 rpm. The form is milder than 9b's: the race cam in it lost 2 of 112.
