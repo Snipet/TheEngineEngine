@@ -1774,3 +1774,17 @@ as before; with the tree's `sim/` emptied all fail. No green break of that day m
 - **LOW: two kinds have no sentinel:** the restarts (8 s, as before) and the blips. Neither was shortened, so nothing is lost by this file. The page's table could say it.
 - **The entries as `ctest` holds them (READ from its listing):** six new ones by night, labelled nightly, 2100, 2100, 2100, 1500, 1500 and 1200 s, COST 1000; one new by day, 900 s.
 - **Not run by me:** the entries through `ctest` itself, the day's whole tier, the slow class.
+
+## 74. The race-cam V6 cranked again after a long cold idle: the marks for H2's next cure
+
+*30 December, 18:41 to 19:30 UTC. `archetypes/v6-35-na`, the race cam and 253 K in the build, opened fresh, heat free. Idled 280, 287, 295 or 302 s, stalled 3 s with the key on, cranked, 22 s of idle, 28 times over: 112 cranks a tree, the coolant 292 to 368 K. One engine, one random stream: a "can", not a rate.*
+
+| tree | first cranks dead | by the coolant | least speed of one that lived |
+|---|---|---|---|
+| today's tip | 0 of 112 | | **663 rpm** |
+| the twenty-three (`sim` 42261eba) | **6 of 112** | 303 to 320 K; none of 76 above | 281 |
+| `h2-idle-cold-start` over it, 3248b5af (`sim` 96e0e146), held by the lead | 0 of 56 | | **192, at 320 to 330 K** |
+| candidate 3, 00d3168e (`sim` 83267ec4), dropped | 0 of 56 | | 211 |
+
+- All six started on the second crank.
+- Neither help mends the cause: they keep the engine alive at 200 rpm where today's never goes under 663.
