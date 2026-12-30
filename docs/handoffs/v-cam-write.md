@@ -65,12 +65,42 @@ The application's engine, one write each: **44 stop it.** Each of the 44 was the
 | Build | Throw | Other moments | Why |
 |---|---|---:|---|
 | `archetypes/v6-35-na` | intake centre to 60 | 4 of 4 | its cam map; **0 of 4 over S1's cam at rest** |
-| the same | intake duration to 360 | 4 of 4, and with S1's | **open.** Not the rate: 9 s kill it too. The intake closes so late that the charge is pushed out |
+| the same | intake duration to 360 | 4 of 4, and with S1's | **traced below: the idle valve has nothing to draw with on a full manifold.** H2's, and its map's |
 | `cams/early-intake-closing` | exhaust centre to 60; both lobes later | 4; 4 of 4 | its own hunt at idle: no rate from 25 to 6 cured it |
 | `cams/hot-street` | both later; exhaust duration to 360; intake duration to 150 | 2; 0; 0 of 4 | its own hunt: it dies when the write meets a trough |
 | `cams/two-stage` | exhaust centre to 60 | 0 of 4 | a cam it hardly runs on: it stood still in 2 of 3 starts on it |
 
 The two hunting cams wait for H2's cure of the hunt. *Not swept: other moments of the 977 throws that lived; the free valve's angles beyond the three throws above and small-block's, roadster's and big-block's.*
+
+### `v6-35-na`, intake duration 246 to 360: what kills it (traced after the filing)
+
+*The application's engine and the window's tree with the patch; the phaser's range at 0 where said, which is what S1's cam at rest comes to at an idle.*
+
+| No phaser | rpm | manifold | idle valve |
+|---|---:|---:|---:|
+| **started on that cam**, steady | 700 | 99 kPa | **0.27** |
+| brought to it over 9 s: at 7/8 of the way | 639 | 95 | 0.14 |
+| at the end of the way | 597 | 98 | 0.17 |
+| 0.25 s later | 404 | 100 | 0.28 |
+| 1.4 s later | 0 | 101 | 0.83 |
+
+- **The intake closes so late that the engine pushes most of its charge back out, and it idles only on a manifold at the outside pressure.** There the idle valve has almost no pressure to draw with: from 95 to 99 kPa the opening it needs doubles, 0.14 to 0.27. Its hand moves by the revs' error and comes too late; the revs fall, and
+  each lower rev fills the manifold more. Started on the cam, the valve stands open already. **So it is the full manifold at low speed, not the limit's.**
+- **By time:** 4.3 s (the patch's) dies, 9 s dies 3 of 3, 15 s lives 2 of 2 (323 and 489 rpm). To 320 degrees it lives (573 rpm); to 340 not.
+- **With its phaser and today's map** another thing comes first: the map strikes at 80 kPa, half-way. The engine falls to 145 to 174 rpm, and over 9 or 15 s it lives, 6 of 6, for the map's 40 degrees close the intake sooner. At 4.3 s it dies. *I had written that 9 s kill it too: that was with the cam at rest; on the window's tree it lives.*
+- **Whose:** the idle's hand on a nearly full manifold: H2's. No rate a person would bear closes it.
+
+### The five restated Lab cases: what moved, and why
+
+| Case (`ValvetrainLabTest.cpp`) | What was asked | Now | Why |
+|---|---|---|---|
+| "a cam edited while the engine runs" | the edited cam in every cylinder by the end of the run, the area's step within a table's own slope | in within the rate's time and two turns, not sooner, going and coming back; the same bound on the step (1.01) | 31 degrees of duration move the closing 15.5 |
+| "a cam dragged while the engine floats" | every step of a drag taken within two turns | the same bound, on steps that make the lobes fuller and leave their ends; then one that moves the ends 12 degrees, within the rate's time and two turns | the old steps moved the ends 1 degree each 5 ms, 200 a second |
+| "two stages: the second lobe dragged into float and out" | 400 ticks enough each way | the rate's time for 30.5 degrees more, each way | the lobes differ by 61 degrees of duration |
+| "float: the bounce is on the valve that floats" | the two lobes swapped in one step | the same, the step taken as a standing engine takes it | its old fault is of one step; it still turns red |
+| "two stages: a valve set free while the engine runs" | the free angles in after 400 ticks | asked once the lobes are there, within 6 s | a kind change travels |
+
+No bound was widened. No golden moved.
 
 ### The checks, on the file as filed
 
