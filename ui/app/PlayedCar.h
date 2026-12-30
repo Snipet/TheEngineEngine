@@ -6,6 +6,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -28,8 +29,25 @@ namespace tee::ui
         double drag = 0.0;         // N per (m/s)^2: half the air's density times the drag area
         double roll = 0.0;         // N: the rolling resistance at a walk
         double rollGrowth = 0.0;   // its growth with the speed: roll (1 + rollGrowth v^2)
+        bool current = false;      // of the build as it is, not as it was a moment ago
         std::uint64_t answer = 0;  // which answer this is, counted from 1: moves when another car is drawn
         double efficiency = 1.0;   // the crank's power that reaches the wheels
+
+        // The reference's tyres (car.model 0) are no compound's: the most they push over the car's weight, and how fast they come to
+        // it, share u / sqrt(1 + u^2) at u = slip speed / (0.12 + 0.025 v) (car.fm, step). 0: the compound's curve.
+        double grip = 0.0;
+        // Their push over the load, at a slip (a share of the speed) and a speed (m/s): that law.
+        double push(double kappa, double v) const
+        {
+            const double u = kappa * v / (0.12 + 0.025 * v);
+            return grip * u / std::sqrt(1.0 + u * u);
+        }
+        // Of the reference's car too, for the vehicle model to be made like it (views/car/CarRows.h, vehicleFrom):
+        double finalDrive = 0.0;     // its part of `overall`
+        double reverse = 0.0;        // turns of the crank to one of the wheels', in reverse
+        double wheelInertia = 0.0;   // kg m^2, each of its four
+        double braking = 0.0;        // the most its brakes hold, over the car's weight
+        double air = 0.0;            // kg/m^3: the air a vehicle model's car would meet
 
         bool known() const noexcept { return drive != Drive::unknown && !overall.empty(); }
         // Road speed (m/s) at a crank speed (rad/s) in gear g, from 0.

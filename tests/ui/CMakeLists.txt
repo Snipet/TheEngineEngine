@@ -178,7 +178,9 @@ if(TARGET tee_ui_build)
     "build.valvesnightly"
     "build.exhaustnightly"
     "build.gears"
-    "build.gearsnightly")
+    "build.gearsnightly"
+    "build.car"
+    "build.carnightly")
   # one case long enough to have an entry of its own, by its whole name; its group leaves it out
   set(TEE_BUILD_ALONE "build.tune.rows")
 

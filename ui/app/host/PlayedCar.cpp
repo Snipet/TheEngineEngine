@@ -122,6 +122,15 @@ namespace tee::ui
                 car.radius = p.get("car.radius");
                 car.drag = 0.6 * p.get("car.cdA");     // (car.fm, road: half of an air of 1.2 kg/m^3, whatever env says)
                 car.roll = p.get("car.roll");
+                const double weight = 9.81 * p.get("car.mass");
+                car.grip = p.get("car.grip") / weight;
+                car.finalDrive = p.get("car.finalDrive");
+                p.set("car.gear", -1.0);
+                p.run(1);
+                car.reverse = std::fabs(p.get("car.G"));
+                car.wheelInertia = 0.25 * p.get("car.jW");
+                car.braking = p.get("car.brakeMax") / (weight * car.radius);
+                car.air = p.get("spec.env.pressure") / (287.05 * p.get("spec.env.temperature"));   // (Car::takeSpec)
             }
             else if (p.get("car.bikeOn") > 0.5)
             {
@@ -263,6 +272,7 @@ namespace tee::ui
                 shown_ = answered_;
             }
         }
+        car_.current = car_.known() && shown_ == wanted_;
         return car_;
     }
 }

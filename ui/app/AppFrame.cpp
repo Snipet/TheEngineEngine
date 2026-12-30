@@ -890,6 +890,8 @@ namespace tee::ui
                     Outline entries;
                     if (k == 0)
                     {
+                        const Outline head = ws.sectionHead(sec);
+                        entries.insert(entries.end(), head.begin(), head.end());
                         for (const std::string& note : notes)
                             for (const std::string& line : outline::lines(note))
                                 entries.push_back(outline::note(line));

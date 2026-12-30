@@ -42,6 +42,11 @@ the driveline (differentials; its gearbox and clutch: gearbox), the gearing char
 is a group path (`car.body`, `car.tyres`, `car.diffs`, `car.gearbox`, `car.aero`, `car.brakes`); `inspectorPage()`
 lists that group's fields the build has, as a generated page.
 
+What the simulator does not read now has no row (`views/car/CarRows.h`: by the model, the kind, the gearbox, its number of gears,
+the driven wheels and "Gear it for the engine"; an absent line each, with its reason). On `car.model` 0 every page of CAR's begins with what that car is and a
+button, "USE THE VEHICLE MODEL" (`sectionHead`, `inspectorAction`), and the side view, the grip curve and the driveline are of
+that car: its tyres and drag, no wheelbase, no axles.
+
 ## What is derived
 
 Static axle loads (mass, weight on the front), drag and downforce (`0.5 rho v^2 CdA`, `ClA`, rho 1.2), the shift points

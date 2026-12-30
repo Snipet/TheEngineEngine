@@ -44,7 +44,17 @@ term a viscous unit; Locked a spool. "Gear it for the engine" (on by default) ch
 the engine's power.
 
 The vehicle has a switch, Vehicle model (`car.model`): **Vehicle** is the model described here; **Reference** is the
-original simulator's simpler car, kept so the two can be compared. The road (surface, grade, air) is set on
+original simulator's simpler car, kept so the two can be compared. The Reference car has its own gears, tyres, brakes and
+drag: only its mass and kind are yours to set, so its page has only those, and the drawings show the car it plays. "Use
+the vehicle model" at the head of the page gives the same car with all its controls: it writes in what the Reference car
+plays (all four wheels driving as one, its gears, tyres, drag and brakes) wherever you have not set a value of your own,
+and one Undo takes it back. Rest the pointer on it to see each value and the one it replaces. A
+truck comes out the same but for its shifts, which are quicker: some 6 % sooner to 100 km/h, at most 15 %. There is no such
+button for a motorcycle, or for a build whose own gearbox has another number of gears than the Reference car; the page says
+why. Every value the build holds is kept, shown or not. On the Vehicle model too, a setting the car does not read is left out
+(the ratios while "Gear it for the engine" chooses them, those past the last gear, the converter's without a converter, the
+shift time of a gearbox that keeps its own, the differentials of wheels that are not driven); search for it and the page
+says why. The road (surface, grade, air) is set on
 [DRIVE](drive.md).
 
 ## Things to try

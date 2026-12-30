@@ -25,6 +25,7 @@
 #include "app/Workspace.h"
 #include "kit/widgets/Basic.h"
 #include "kit/widgets/Gauge.h"
+#include "views/car/CarRows.h"
 #include "views/drive/Dash.h"
 #include "views/fx/Fx.h"
 
@@ -149,6 +150,11 @@ namespace tee::ui
         bool moving() const override { return smoke_[0] > 0.0f || smoke_[1] > 0.0f || Workspace::moving(); }
         const char* title() const override { return "DRIVE"; }
         std::vector<std::string> sections() const override { return { "env" }; }
+        // The road the reference's car does not know: its surface and its grade (CAR's rule, views/car/CarRows.h).
+        std::vector<std::string> sectionOmits(const std::string& section) const override { return car::unread(ctx_.doc, section); }
+        std::string omitReason(const std::string&, const std::string& omitted) const override { return car::whyUnread(ctx_.doc, omitted, pressOffered()); }
+        std::uint64_t inspectorKey() const override { return car::rowsKey(ctx_.doc) + (pressOffered() ? 0 : std::uint64_t{ 1 } << 40); }
+        bool pressOffered() const { return ctx_.services == nullptr || !ctx_.services->playedCar || car::whyNoPress(ctx_.doc, ctx_.services->playedCar()).empty(); }
         bool ribbon() const override { return false; }
 
         std::uint64_t drawKey() const override

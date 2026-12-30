@@ -445,6 +445,7 @@ namespace
             rig.doc->set(fd, 2.5 + 0.01 * i);
             const PlayedCar& car = service.of(rig.sim, *rig.build);
             CHECK(car.known());
+            CHECK_MSG(car.current == service.current(), "the car says it is of the build as it is, and is not");   // (CAR's press writes by it)
             behind += service.current() ? 0 : 1;
         }
         rig.doc->endGesture();
