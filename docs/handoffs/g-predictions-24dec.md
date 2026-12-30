@@ -2028,3 +2028,13 @@ to 0.93), and MISSED by a hair for first mufKind 1 -> 0 (0.946 against 0.95 to 1
 b10 every row reads 0.831 or under. first mufKind 1 -> 0's sharpest step 1.344 is the
 default engine's own draw: the one draw I read as a red at 12:24Z, which HEAT's sixty
 seeds put at 0.982 in the mean.
+
+## 16:29Z: the lead's 16:27Z: first mufKind 1 -> 0 on the default engine, at twelve other moments
+
+My 16:27 note weighed the played engine's 1.344 by sixty OTHER engines: the wrong way round
+(the lead). Measured now: first mufKind 1 -> 0 on the default engine at twelve other moments
+(noise.rs written AFTER the first block, the bias kept), typed and built on the same
+moment, walls tree [.wallscratch11].
+Prediction: the sharpest step half a second on, mean 1.00 to 1.10 over the twelve, sd
+0.08 to 0.15, at most 2 of 12 over 1.30: that moment's chance (the lead's case (a)). If 3
+or more are over, it is the played engine's own step (case (b)).
