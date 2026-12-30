@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** N1's rows, refiled on the application's engine; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -81,6 +81,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-rebuild-seeds.patch` `2c8964b0` (tests only) | **GO** (section 40) |
 | `g-tail-one-moment.patch` `8249916b` (tests only) | **GO** (section 41) |
 | `n1-pipes-ramp-law.patch` `bccb5976` (0.65 a second, least 0.25 s), in place of `40d9d7c8` | **GO** (section 43) |
+| `n1-pipes-ramp-law-rows.patch` `a879db33` (tests only) | **GO**; its day case is at the 30 s limit (section 43) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1281,7 +1282,19 @@ MEASURED:
 
 LOW, one phrase of the comment, for the next change to the file: "a pipe's size changed at full pedal swells the treble": it is the engine's bore that was changed.
 
-The rows' `4cd1909a` is not read: N1 took it back for the application's engine (22:26).
+**Its rows, `n1-pipes-ramp-law-rows` `a879db33` (tests only, in place of `4cd1909a`): GO.** 30 Dec 23:27 UTC. READ: the twenty renders are the application's engine (`reset(rate)`, then the build, no seed) and four draws written after its first block, the warm values written once. MEASURED, the third worst of twenty; the 2 s column was read by setting both leasts to 2 s, and gives the table in the file to the digit:
+
+| row | bound | as filed | 2 s | the least a quarter, the rate unbounded; the older four times as fast |
+|---|---|---|---|---|
+| 4, newer +30 % typed | 1.748 | 1.256 | 1.165 | **2.051, red** |
+| 6, newer +30 % by the wheel | 1.638 | 1.135 | 1.092 | 1.469, green, as its comment says |
+| 8, older +12 % typed | 1.644 | 1.337 | 1.096 | **2.336, red** |
+| the train, newer +70 % by the wheel | 1.498 | 1.141 | 0.999 | **2.441, red** |
+
+The way back in the arrival case: with the pipes shrinking at the least whatever the change it is red (0.250 s for 0.419, 1.000 for 1.243). The other ten rows are N1's figures.
+
+- **LOW:** the arrival case, in the day's tier, now takes 30.6 s alone here, for the day's 30 s a case.
+- **LOW:** a comment over the rows still says "every row at twenty moments, 3.4 s in all": it is five draws by four moments.
 
 ## 44. Not shown
 
