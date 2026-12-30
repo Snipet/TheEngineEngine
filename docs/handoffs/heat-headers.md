@@ -97,7 +97,7 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 
 **What I propose:** no change of the factor in the turbo window. The header LENGTHS (section 4), with N2's feed and match. The header out of the wind on its own merits (at most 3 %).
 
-## 4. THE HONEST LEVER: the turbo builds' headers are too LONG, and it is CONTENT, not the simulator (30 Dec 23:50)
+## 4. THE HONEST LEVER: the turbo builds' headers are too LONG, and it is CONTENT, not the simulator (30 Dec 23:26)
 
 **Where today's lengths come from:** no engine. Every turbo archetype but the rotary and the supercharged V8 says `headers` 0, which is 0.61 times its layout's length, and the layouts' lengths are a naturally aspirated engine's tubes (0.55 to 0.75 m, `layouts.fm:94`). The builds' own notes call it judgement. The result: 0.46 m on the hot vee, 0.43 the flat-plane, 0.37 the turbo four, 0.34 the straight six, 0.28 the boxer.
 
