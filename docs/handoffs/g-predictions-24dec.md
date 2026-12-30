@@ -1520,3 +1520,17 @@ result.
 - Not run: the nightly rebuild cases, the whole exhaust binary, the fuzz, [guard].
 Also from 10:44Z: the walk on the mutant was stopped, not read (VER-G's measure made it
 needless).
+
+Read (11:47Z), g-three-pass-packed 3ac12a32, the whole default tier: 1051 passed, 2 failed,
+0 skipped of 1053. MISSED: I predicted 1052. The reds:
+- host.sim.bakes, as every head;
+- ui.build, NOT predicted: ui.build.bake.stale. A bake is held to 600 s, and it read
+  "baking spark map again 17 of 18" at the limit (601 s), with three pipelines on the
+  machine. On ae6fbb0c's tier ui.build passed in 270 s. By reading, it is the load and
+  not the patch (no archetype has a three-pass; the bake's keys hold only Spec values).
+  NOT SHOWN: ui.build is to be run again alone on a quiet machine before the tier's line
+  is filed.
+Also found: my walls script's two "in full" cases have commas in their names, which
+Catch splits. So port-base.txt and settle-base.txt are the short cases. Both are run
+again by tag ([port][nightly], [settle][nightly]), on the base binary kept aside and on
+the walls'.
