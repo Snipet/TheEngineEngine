@@ -834,6 +834,45 @@ times its pace (both rates x4, both leasts and the cap /4: every length a quarte
 `sim` and a tests tree that differs only in the nightly rows and the drive's seed parameter (0 by default: every other
 caller as it was).
 
+### 14.7 On the window's tree the newer rows no longer hear the rate: g-junction-step's bc07e8f6 (30 Dec 17:1xZ). NOT FILED, for the lead
+
+**The tree.** b8aa4a4 and the lead's 23 by plain `git am` (each sum read from its file): `sim` `42261eba`, `tests`
+`4d2df582`, P's to the hash. The law (40d9d7c8) and the rows (9303d706) go plainly over it: `sim` `abcf154b`.
+
+**The rows there**, five seeds by four moments, the third worst of twenty (tip / the law at 0.30 / the law at 0.43 /
+the law at four times its pace; the bound 1.5 times the tip's):
+
+| Row | Tip | 0.30 | 0.43 | x4 pace | Bound | x4 red? |
+|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.049 | 1.099 | | 1.104 | 1.573 | no |
+| 2 dragged | 1.017 | 1.013 | 1.013 | 1.040 | 1.525 | no |
+| 3 wheel | 1.057 | 1.039 | | 1.092 | 1.585 | no |
+| 4 newer +30 % typed | 1.145 | 1.173 | | 1.177 | 1.718 | no |
+| 5 dragged | 1.099 | 1.103 | 1.116 | 1.119 | 1.648 | no |
+| 6 wheel | 1.063 | 1.106 | 1.092 | 1.101 | 1.595 | no |
+| 7 older +6 % typed | 1.065 | 1.107 | | 1.497 | 1.597 | by its worst only (2.568 for 2.242) |
+| 8 older +12 % typed | 1.137 | 1.237 | | 3.083 | 1.706 | yes |
+| 9 dragged | 1.153 | 1.157 | | 1.659 | 1.730 | **no** |
+| 10 wheel | 1.120 | 1.191 | | 2.163 | 1.680 | yes |
+| 11 older +30 % typed | 1.425 | 1.425 | | 3.060 | 2.138 | yes |
+| 12 dragged | 1.326 | 1.286 | | 3.094 | 1.989 | yes |
+| 13 wheel | 1.296 | 1.272 | | 2.889 | 1.944 | yes |
+
+Rows 2, 5 and 6 over ten seeds (k = 1 to 10), every choice of five (252), both columns from the same choice: red at 0.30
+in 0, **green at 0.43 in all 252** (the least room at 0.30 0.37 to 0.41). The newer rows hear neither rate nor four
+times it.
+
+**The cut.** The law at four times its pace, rows 2 and 6, at each cut of the window's commits with the law's `sim` part
+over it: after heat-slow-states 2.636 / 3.567; after the exhaust walls and the Scope's case (c2a8b8d9) 2.577 / 3.633;
+**with bc07e8f6** ("a size gliding moves what a junction and the open end see a sample", `g-junction-step`'s first)
+**1.040 / 1.101**; and the same to the digit after every later commit to the window's end. So G's junction step takes
+the newer exhaust's pipe moves out of what is heard at idle, and with it the reason the newer rate was slowed from 0.43
+to 0.30 this morning (measured before bc07e8f6).
+
+**For the lead:** (i) keep 0.30 as filed, the rows saying plainly that the newer ones hold nothing of the rate on this
+tree; (ii) the owner's faster pipes back, the newer at 0.43 or faster, measured on this tree by the same rule; (iii)
+rows 1 to 6 restated to hold something here. The older rows still catch the break but row 9.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
