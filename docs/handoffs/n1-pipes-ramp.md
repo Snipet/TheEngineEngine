@@ -652,6 +652,40 @@ change" reads 0.250 s and 0.9998 s: red on both. (I predicted the pipes would sh
 the bore near its 0.9 power here, the displacement's 0.45.) The two stale names (`kPipesSettle`,
 `kPipesSettleOlder`, RadiateTest.cpp:76 and :303) are restated.
 
+### 14.3c The newer rate, chosen by the lead's rule of 11:48 (30 Dec 12:3xZ): 0.30 a second. NOT YET FILED
+
+**The price, first** (the owner asked that the pipes follow the hand faster; this is what it costs). The newer
+exhaust's pipes at 0.30 a second: a +30 % bore (the pipes 26.2 %) in 0.87 s (0.61 s at 0.43; today's tip 2 s); +12 %
+(some 10.6 %) in 0.35 s; every change under some 7.5 % of the pipes (a bore under some +8.5 %) at the least, 0.25 s;
+the cap, 2 s, from a 60 % change of the pipes (a bore some +70 %). Still twice as fast as today's 2 s on a large drag.
+
+**The rule, stated by the lead before the measure:** the fastest of 0.36, 0.33 and 0.30 at which rows 5 and 6 sit under
+1.5 times the tip's own with room larger than their own scatter (the even and odd moments' difference, and the spread
+between two sets of twenty), and VER-G's high band under 3 dB at every block with half a dB to spare.
+
+Two sets of twenty distinct blocks: A at 375 + 16 i, B at 383 + 16 i (a scratch binary reading B's offset from the
+environment, not filed). The tip's own (`sim` `a892f255`): row 5 1.17 on A and on B; row 6 1.16 on A, 1.11 on B. Each
+rate a scratch copy of the law's `sim` with `kPipesRate` alone changed.
+
+| Row (bound, 1.5 × the tip's own on A) | Rate | A (even / odd) | B (even / odd) | Scatter | Room | |
+|---|---|---|---|---|---|---|
+| 5 newer +30 % dragged (1.755) | 0.36 | 1.67 (1.56 / 1.67) | 1.60 (1.49 / 1.60) | 0.11 | 0.08 | no |
+| | 0.33 | 1.62 (1.34 / 1.62) | 1.45 (1.40 / 1.45) | 0.28 | 0.13 | no |
+| | **0.30** | 1.51 (1.41 / 1.51) | 1.40 (1.31 / 1.40) | 0.11 | 0.24 | **yes** |
+| 6 newer +30 % wheel (1.740) | 0.36 | 1.64 (1.56 / 1.64) | 1.51 (1.51 / 1.47) | 0.13 | 0.10 | no |
+| | 0.33 | 1.51 (1.51 / 1.44) | 1.58 (1.58 / 1.49) | 0.09 | 0.16 | yes |
+| | **0.30** | 1.44 (1.44 / 1.39) | 1.45 (1.43 / 1.45) | 0.05 | 0.29 | **yes** |
+
+Rows 1 to 4 pass at all three rates with 0.30 or more of room: row 1 1.38, 1.33, 1.38 (bound 1.68); row 2 1.20 (1.785);
+row 3 1.21 (1.695); row 4 1.45, 1.43, 1.45 (2.085). **Row 1 moves**, against the expectation that the least sets it:
+its +12 % moves the pipes some 10.6 %, which at 0.43 asked 0.247 s (the least, by a hair) and at 0.30 asks 0.35 s; it
+reads 1.57 at 0.43 and 1.27 to 1.38 at the slower rates.
+
+Predicted before the run (VER-G's 0.36 and 0.30 figures): rows 5 and 6 at about 1.67 / 1.64 at 0.36 and 1.51 / 1.44 at
+0.30: right.
+
+**So 0.30 by the rule**, waiting on VER-G's high band at 0.30 at every block (its 0.36 read +2.4 and +1.6 dB).
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
