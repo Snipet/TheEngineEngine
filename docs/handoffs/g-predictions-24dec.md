@@ -1998,3 +1998,15 @@ am, sums checked, h2-idle-let-go-held after h2-idle-let-go. It gives sim 42261eb
 f5b5c6ac, tests 4d2df582, host 68a26e1a, tools b953fe4a: equal to P's on all five. My
 first try had left the held mend out (my 22 were P's 22, right as far as they went), then
 tried it in let-go's place (it did not apply). Building.
+
+## 16:24Z: the lead's 16:22Z correction to the seeds' rule (N4's, on heat-seeds.md)
+
+WHICH KIND MY TWELVE SEEDS WERE: written after reset(rate, true) and before the first
+block, by HEAT's recipe: the third kind, ANOTHER ENGINE OFF THE LINE each (each cylinder's
+bias redrawn). The floors 0.82 and 0.891 and every sd in the case were set on those.
+The case now takes the default engine (no seed written) as the first of its four, and three
+other engines.
+Prediction (before [.wallscratch10], the default engine by itself, walls tree): the
+into-X rows half a second on read 0.86 to 0.93 (inside the seeded engines' spread, above
+the floors 0.82 and 0.891); the senses out of an X and first's other rows 0.95 to 1.05;
+under b10 (0.75) every row about 0.80 or under, so red.
