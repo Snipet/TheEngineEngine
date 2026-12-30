@@ -9,6 +9,17 @@
 - Still owed with form 3: C's host half for `ctl.hostLoad` (the four conditions' cases), S1's word on the `engine.fm`
   lines, N2's read of the peeks, the carry form, the hot vee's one spike in the crossover.
 - HEAT's walls' hunks: to read when they come, with the port's-books case run on them.
+- **CARD (the lead, 12:48Z; written 12:50Z): the wall's shelves come in at a line, a step in the sound as a pipe warms.**
+  This was found while reading HEAT's walls, and it predates them.
+  - `Duct::wall()` (`sim/exhaust/duct.fm`) sets `wallOn = kap * 100 > 0.5`. Here `kap` is the pipe's wall loss at
+    10 kHz, taken on a cached sound speed (`cWall`) that is refreshed only when `c` moves past its tolerance.
+  - A pipe that warms through 0.5 switches its three shelves on in one step, on every cold start. `d[4]` of
+    `v6-35-na` crosses at about 2 s after the key: `c` 334, then 402 at 1 s, then 466 at 2 s.
+  - To measure after the window:
+    - how many of the 306 builds cross the line in a warm-up;
+    - how large the step is, by the corner's measure and by VER-G's high band;
+    - whether the cure is a shelf that comes in over a width and not at a line, with the cache's part in it. That
+      would be a `sim/` change in `duct.fm`, mine, and it would move the bake.
 - **X's rebuild corner, the independent measure** (X, 10:35Z, measured).
   - The tree is N1's final law tree (sim `f3a509ba`), with none of my stack on it.
   - The run is `first.json` through combo's tour, with `exhaust.crossD` written to 0.05 at 4.0 s, judged as a flip
