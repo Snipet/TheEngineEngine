@@ -1,29 +1,5 @@
 # VER-E: the independent review of the editing packages' patches (22 Dec 2026)
 
-## PAUSED, 25 Dec (00:10 UTC, on the owner's word)
-
-**Verdicts given since the last round** (the sums whole in the sections and the table):
-
-| Patch | sha256 | Verdict | Section |
-|---|---|---|---|
-| `fp-cam-refused-v2`, its `ui/` | `4c8c4095…` | GO; v3 to be diffed | 30 |
-| `fp-own-keys`, `fp-preparing` | `827aa858…`, `701e2e26…` | GO | 31 |
-| `fp-text-past-v2` | `26a90c00…` | GO | 32 |
-| `fp-gears-chart` | `5b0226e4…` | GO | 33 |
-| `fp-gears-road` | `554dac96…` | GO | 34 |
-| `fp-gears-async` (v1) | `75aab08d…` | NO-GO, one MEDIUM | 35 |
-
-**Half done: `fp-gears-async-v2` `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4`. NO VERDICT.**
-- Done: READ whole against v1, no fault found; it needs `b-quality-reason-v4` (`9959adb7…`) under it and then applies as filed; built with no warning, lint ok (751); its seven `build.gears.` cases and `shell.headless.car` (the mend of v1's MEDIUM, on the real program) green, 25 s.
-- NOT done: the default tier, window, nightly, `asan`; my own pictures with no window again; my ThreadSanitizer stress on v2. My stack has C's keys as first filed (`706338cb…`), not `00839d19…`.
-- My breaks of it: ten (ended 00:17 UTC), 5 caught: the late answer not drawing the page and the old program's answer drawn (both open on v1), the car kept over a change of program, a question not begun kept, `tee-headless` not waiting. Two show nothing (READ: `follow`'s first number one short; the program let go a few lines later). LOW, no case: a drag's answers shown on the way; how far under the limiter's words the label goes; the application's own call that lets a program go (`Offline.cpp`, `follow` each frame).
-- Where it lies: only in this container (branch `vere-async2` of a scratch tree); all of it can be made again from the patches named here, in the order of sections 28, 31 to 35.
-
-**Next, when work resumes:** that full run and the verdict on v2; the refile of `fp-car-rows` (not the one filed, `09dcf6c0…`), with the page it leaves on the default build; `fp-cam-refused-v3`; INSP-1's step 8; the five `host.sim.bakes` cases, by name, after the window's bake.
-
-**FOR THE LEAD:** nothing waits on an answer. Older faults told and not mine to follow: `rotary-twin-13`'s clutch (section 33, D's).
-
-
 *Each patch applied as filed, read against [interactive-editing.md](../plan/interactive-editing.md) and the lead's rulings, built, run and broken on Linux
 (clang, the dev preset). MEASURED: run here. READ: in the code. JUDGEMENT: mine. Not run by me for any patch: macOS, Windows, a real window, a person's hand.*
 
@@ -84,6 +60,7 @@
 | `fp-gears-chart.patch` | `5b0226e4…` | **GO** (section 33); a MEDIUM each for the label and the rotary's clutch, both older |
 | `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
 | `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
+| `fp-gears-async-v2.patch` | `d375a58a…` | **GO** (section 36) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1082,3 +1059,13 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **The labels:** 3,500 looks at random powers and sizes over seven builds: nothing hidden, nothing across a card.
 - **Broken by me, 10; 4 caught**, one of them by never ending; one void (it did not build). **LOW, no case:** the page drawn again when a late answer comes (without it the old gears stay on the screen); an answer of the program before drawn for the new one, which the head of `build.gears.late` says it fails under, and does not; the car kept over a change of program; a drag's answers shown on the way; how far under the limiter's words the label goes.
 - **LOW, READ:** with CAR closed after a change of QUALITY the service keeps the old program in memory until CAR is opened again.
+
+## 36. CAR's chart off the frame's thread, refiled (verdict 10:19 UTC, 30 Dec)
+
+**GO for `fp-gears-async-v2` `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4`**, in the place of section 35's `75aab08d…`, over `fp-gears-road`. It needs `b-quality-reason-v4` `9959adb7…` under it, and then applies as filed. READ whole against v1, no fault.
+
+- **Section 35's MEDIUM is closed, MEASURED with the real `tee-headless`:** ten pictures of CAR at 1, 5, 30 and 60 frames, each with its gears; three scripts that edit the final drive and shoot at the same time: the chart is the one of half a second later, point for point.
+- **Run** (`ad6548e6`): no warning in either tree, lint ok (751); window and probe cases 21 of 21; nightly 27 of 27; the `ui.` entries under `asan` 498 of 498, no report. **The default tier 1,083 of 1,084, each once; the one red `shell.app.cases.5`, `QualityBakeTest.cpp:183`, my stack's and not the patch's:** B's case waits for a bake after a change of QUALITY, and C's keys, there in their first filing (`706338cb…`), start none; C's refile (`00839d19…`) writes that case anew. On the round's own stack (`a5ceec77`: B's v4, C's refile, FP's six and `fp-car-rows-v2`) the case is green, 29 assertions. The whole tier on that stack comes with section 37. Not run: macOS, Windows, a real window.
+- **ThreadSanitizer:** `build.gears.late`, `.redrawn`, `.program` and my stress (150 services, `follow` called at odd moments, some let go in the middle of an ask): no report; a race planted: six.
+- **Broken by me, 10; 5 caught**, the two that v1 let through among them. Two show nothing. LOW, no case: a drag's answers shown on the way; how far under the limiter's words the label goes; the application's own call that lets a program go.
+- LOW, FP's own note: a script's `shot` in a WINDOW may be a frame or two behind an edit.
