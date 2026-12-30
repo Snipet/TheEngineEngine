@@ -71,8 +71,24 @@ The rule's code did not change since.
    and without. A break (the flag always true) is red at :43. That the flag reaches the bake's threads is C's case.
    Its tier from empty on b0e2c11b (15:00 to 15:27): lint ok (758 sources); passed 1097, failed 0, skipped 0 of 1097;
    window: passed 21, failed 0, skipped 0 of 21; app shell: passed 42, failed 0, skipped 0 of 42.
-2. A tests-only patch: the landed app-road cases onto the progress rule (AskChain, GarageLoad, WindowState:111,
-   BuildFiles).
+2. FILED (30 Dec, 15:56 UTC by `date -u`): `patches/b-bake-waits-by-progress.patch`, sha256 010c16c1. Tests only; one
+   commit (8489d287) over the headless patch. The landed app-road cases' waits on a bake go by its own progress.
+   `tests/shell/app/BakeProgress.h` has `settleByProgress`: red only when `AppFrame::waitingOn()` (the bake's phase and
+   its points done and asked, or the dyno's prediction) has not moved for 300 s (C's number).
+   Case by case, against C's list:
+
+| file | its old wait | stands behind a real bake? | ever red by starvation (the pages) | now |
+|---|---|---|---|---|
+| GarageLoadTest `settle` | 600 s by default; calls at 240 s and 900 s | yes | no record (M3's item 11 was a frame, not a time, and mended) | by progress |
+| BakeUndoTest `settle` (not on C's list; the same kind) | 900 s | yes | no record (b-bakeundo-seconds was a budget split) | by progress |
+| AskChainTest `tickUntil`, `waitAsked` | 120 s hang guard | no: its bakes' writes are told by hand (`absorbBake`); the waits are on a question or a call | no | unchanged |
+| WindowStateTest:111 `tickUntil` | 30 s | no: the waits are on the close question; bakes told by hand | no | unchanged |
+| BuildFilesTest's bake-write cases | none | no: `absorbBake` by hand, no bake service | no | unchanged |
+
+   The break (the span at 1 s) is red on shell.app.undo. GarageLoad's three shards stayed green at 1 s: their waited
+   words keep moving, or nothing waits long; both files use the one helper.
+   Its tier from empty on 8489d287 (15:31 to 15:56): lint ok (759 sources); passed 1097, failed 0, skipped 0 of 1097;
+   window: passed 21, failed 0, skipped 0 of 21; app shell: passed 42, failed 0, skipped 0 of 42.
 3. `patches/wip-b-full-rate-cards-NOT-FILED.patch`: (b).
 4. The kept-engine patch, after v2 and (b).
 
