@@ -1,0 +1,42 @@
+From 3d68da45c12970ce198dc4637fd2a23c01ee0e76 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 17:45:27 +0000
+Subject: [PATCH] ci: the tsan test preset names what it builds: the host's
+ threaded cases by label, host.timing out by name
+
+The filter matched by name ("made-up audio thread|simhost|commands"). It took shell.app.commands, which the preset
+does not build (TEE_BUILD_APP OFF), so `ctest --preset tsan` ended red ("Not Run") on every run; "simhost" matched no
+name, since a case's tags are labels. It now takes the labels threads, simhost, commands and reload, none of which
+is on an entry outside tee-host-tests. host.timing is left out by exact name: under tsan its allocation part is
+skipped (SimHostTest.cpp, "Windows or ThreadSanitizer"), so it checks only the host's wall-time bound, which tsan's
+slowdown breaks. The reason is in the displayName, since JSON has no comments. Over c-prepare-lock-v2: 25 entries,
+its case among them by its [simhost] tag, all passed under tsan in 5 s (-j2).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ CMakePresets.json | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/CMakePresets.json b/CMakePresets.json
+index 8c450b32c..01131fbf8 100644
+--- a/CMakePresets.json
++++ b/CMakePresets.json
+@@ -71,9 +71,13 @@
+     },
+     {
+       "name": "tsan",
++      "displayName": "tsan: the host's threaded cases, by their labels (threads, simhost, commands, reload); host.timing left out by name: under tsan it checks only a wall-time bound (its allocation part is skipped there), which tsan's slowdown breaks",
+       "configurePreset": "tsan",
+       "output": { "outputOnFailure": true },
+-      "filter": { "include": { "name": "made-up audio thread|simhost|commands" } },
++      "filter": {
++        "include": { "label": "^(threads|simhost|commands|reload)$" },
++        "exclude": { "name": "^host\\.timing$" }
++      },
+       "environment": { "TSAN_OPTIONS": "halt_on_error=1 second_deadlock_stack=1" },
+       "execution": { "jobs": 2, "timeout": 1800 }
+     },
+-- 
+2.43.0
+
