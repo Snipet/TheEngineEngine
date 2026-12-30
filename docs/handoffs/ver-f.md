@@ -68,7 +68,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
 | `h2-idle-cases.patch` (`ca175be2…`), `h2-idle-let-go.patch` (`538acf6c…`), on the tables' window | **GO** for both; **the window without the let-go kills the V12 let go at about 800 rpm** (section 65) |
 | `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
-| `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO; GO WITH** its overshoot told; **NO-GO** for the give (section 67) |
+| `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO;** the loop as filed (25e5dd34) had GO WITH, and **N4 has withdrawn it** (the lead, 17:02); **NO-GO** for the give (section 67) |
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
 | `h2-idle-cold-start.patch` (`768b081d…`) | no verdict: nothing for it to mend on the window's tree (section 71) |
 
@@ -1709,3 +1709,21 @@ A seed written before the first block redraws each cylinder's fixed bias too: an
 - N3 found the same there (0 of 24, by the lead). At 243 K the patch lifts the least speed (default engine 465 for 379); at 253 K it does nothing I can tell from chance.
 - **It moves 38 of my 167 shipped builds' start hashes** (they start at 293 K; the catch is whole at 298 K and under). So it is not free: a bake's keys, and every start in the ordinary cold.
 - READ, no fault found in the code. **Not run: the tier, my breaks.** I would leave it until something on the landed tree needs it (JUDGEMENT).
+
+## 72. An early drive of N4's draft for the vanes' loop (`wip-n4-vanes-spool-NOT-FILED`, 97c3665d): it keeps the gain and mends the overshoot
+
+*30 December, 17:03 to 17:07 UTC. No verdict: a draft, over the margin, the peak and the withdrawn loop (`sim` 0d08e6a5). The engine a person plays, heat free, one run each. No tier, no breaks, the code read once.*
+
+Floored from a tenth pedal at a held speed, 15 s; kPa over the outside. "Back" is the last time more than 5 % off the settled boost, from the first crossing of it. The lead's bar: 16 %, 3 s.
+
+| | shipped: peak; 90 % at; back | the draft |
+|---|---|---|
+| 2.0 at 1800 (target 140) | surges at 94; peak 106 | 141, no peak over it; 6.9 s; at once |
+| 2200 | 151 (+7 %); 3.9; 4.6 s | 142 (+1 %); 3.7; at once |
+| 2600 | 149 (+6 %); 2.7; 0.3 | 149 (+6 %); 2.7; 1.0 |
+| 3000 | 164 (+17 %); 2.2; 1.2 | **156 (+11 %); 2.5; 1.8** |
+| 3600 (it settles over its target, 151) | 167 (+10 %); 2.2; 4.4 | 162 (+7 %); 2.5; **3.5: over the bar, less than shipped** |
+| pickup at 2200 | 217 (+8 %); 3.2; 2.5 | 201; 3.2; 2.2 |
+| tractor at 1500 | 282 (+8 %); 3.4; 1.0 | 260; 3.2; at once |
+
+**The gain is kept:** 60 s held, N m: 1500 224 (203 shipped), 1800 319 with no surge (245), 2000 320 with none (307), 4000 303 (304).

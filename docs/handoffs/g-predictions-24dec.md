@@ -2080,3 +2080,9 @@ Read (16:47Z), the breaks on the final binary (86acdf4c's code), walls tree:
 - b5 (the link's unpack out): sw RED (flags 3, settled 2, early 2); walk RED (4 of 300)
   (held).
 So every break of the pack's is caught by at least one case; b1 is no break.
+
+Read (17:02Z), the final form (fb16e2b2, patch 2c8964b0…) on the walls tree: unbroken GREEN on
+45 of 45 (half a second on rms 0.890 to 1.023; 1341 s); b10 (0.75 for a second) RED on 45
+of 45 (0.687 to 0.858; 1419 s). Both HELD. b1's walk green, 0 of 300 (held: no break).
+FILED as the window's 24th, on the 23. It applies plainly (head 3f6dc183; sim 42261eba;
+tests 07a1898a with it). The last run there is going.
