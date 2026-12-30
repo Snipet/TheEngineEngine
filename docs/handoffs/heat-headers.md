@@ -167,3 +167,44 @@ Real engines of these kinds take some 1.5 to 3 s (the lead's figure): the six is
 - *Not done, and not before the lengths are two hands':* the census, the goldens by name, the tables, the pull in sixth.
 
 **(5) The flat-plane, left alone, with its source's line:** Ferrari's page on the 488 GTB (ferrari.com/en-US/auto/488-gtb, a search's extract) gives its exhaust headers "longer, equal-length tubing". So its class has long tubes by its maker's word, and shortening it loses torque here.
+
+## 6. Laid beside VER-E's geometry (the lead's 23:30; written before it had read section 4)
+
+**AGREED: two pipes in series, `primLen` and then `colLen`, 0.38 m whatever the engine.** Found by both hands from `slots.fm`, separately (section 5). **And VER-E is right on a point I had missed: the model's primary begins at the VALVE,** the port in the head having heat but no length. So the port's own 60 to 100 mm belong in `primLen`, and my 0.13 to 0.16 m left them out.
+
+**The whole path, valve to housing, m:**
+
+| | VER-E's range | mine, the port now counted | today |
+|---|---|---|---|
+| hot vee, a row of four | 0.17 to 0.30 | 0.26 | 0.84 |
+| straight six, two rows of three | 0.14 to 0.27 | 0.23 | 0.72 |
+| turbo four, its manifold cast into the head | 0.15 to 0.25 | 0.20 | 0.75 |
+
+Mine: the port 0.08; along the row one bore spacing for four (0.09) or two thirds for three (0.06); 0.03 to 0.04 out from the head to the log; the housing's neck 0.05 to 0.06. For the four, whose log is in the head, no run out from it and a shorter port. All rule and judgement: neither of us found a measured manifold.
+
+**How to split it, proposed:** `colLen` is the housing's inlet neck, from where the runs have met to the volute: **0.06 m on every log**, since the log itself is already the "collector". `primLen` is all the rest: **vee 0.20, six 0.17, four 0.14.** The log's own bore has a field, `colVol` (a chamber at the collector): left at 0, not tried.
+
+**How much the choice inside VER-E's range matters** (`colLen` 0.06, `primLen` the rest; the 23, half-fed; one run each):
+
+| build, rpm | end of the range | N m at 3, 5, 10 s | 90 % of its last boost at | 3000 floored, N m (as shipped) |
+|---|---|---|---|---|
+| hot vee, 2000 | short, 0.17 | 475, 518, 539 | 8.2 s | 728 (735) |
+| | long, 0.30 | 464, 496, 524 | 15.4 | 732 |
+| straight six, 1800 | short, 0.14 | 563, 567, 565 | 2.8 | 580 (557) |
+| | long, 0.27 | 512, 566, 569 | 3.6 | 576 |
+| turbo four, 1800 | short, 0.15 | 286, 325, 374 | 6.6 | 302 (344) |
+| | long, 0.25 | 287, 322, 379 | 7.1 | 322 |
+
+**So the low end does not hang on the last centimetre:** against today's 86, 45 and 59 s, both ends of the range tell the same story. The four's top at 3000 does feel it, on a table not yet baked for either.
+
+**Which pipe does what to the sound,** 3000 rpm floored, new less old, dB, 63 / 125 / 250 / 500 / 1000 Hz:
+
+| | the primary alone (0.17) | the collector's pipe alone (0.06) | both, the long end | both, the short end |
+|---|---|---|---|---|
+| vee | +3.0 +2.4 +1.2 +3.7 -0.8 | +1.6 +0.9 -1.3 -1.0 -0.5 | +4.2 +3.4 +1.2 -1.7 -1.0 | +5.5 +5.6 +3.8 -2.0 -2.5 |
+| six | +1.7 +1.0 +0.7 +0.2 -0.5 | +1.8 +1.1 0.0 -4.5 -0.7 | +3.2 +2.5 +1.6 -4.4 -0.4 | +4.3 +4.4 +3.6 -4.1 -1.9 |
+| four | +1.0 +1.8 +1.8 +2.1 -1.0 | +1.0 +1.1 +0.2 -1.3 -0.5 | +2.5 +3.1 +2.6 -2.2 -1.9 | +2.9 +4.2 +4.2 -2.8 -3.6 |
+
+The shorter the whole, the deeper the note. The long end changes it least, one more reason to lean to it.
+
+**The unblown builds' 0.38 m, only said:** there it is no path to a turbine but the pipe between the merge and the main pipe, which begins behind it. It reads as a tubular header's collector and front pipe, and splits one long pipe in two. I see nothing wrong in it and have not looked for a source. Not to be touched in this.
