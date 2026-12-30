@@ -209,7 +209,7 @@ The shorter the whole, the deeper the note. The long end changes it least, one m
 
 **The unblown builds' 0.38 m, only said:** there it is no path to a turbine but the pipe between the merge and the main pipe, which begins behind it. It reads as a tubular header's collector and front pipe, and splits one long pipe in two. I see nothing wrong in it and have not looked for a source. Not to be touched in this.
 
-## 7. The lead's 23:40: what is owed before this is a proposal (30 Dec, by 23:52 UTC)
+## 7. The lead's 23:40: what is owed before this is a proposal (30 Dec, by 23:48 UTC)
 
 **Every length below: by rule and judgement, no measured manifold.** Provisional until VER-E's yes.
 
