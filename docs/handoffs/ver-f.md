@@ -1788,3 +1788,39 @@ as before; with the tree's `sim/` emptied all fail. No green break of that day m
 
 - All six started on the second crank.
 - Neither help mends the cause: they keep the engine alive at 200 rpm where today's never goes under 663.
+
+## 75. H2's E7 (`h2-idle-cold-start-E7-NOT-FILED`, 1ef7c00c, `sim` 1e91eb52): the memory of the last idle. A candidate, no verdict
+
+*30 December, 20:01 to 20:34 UTC. Over the twenty-three. The engine a person opens fresh, heat free, one stream: a "can", not a rate. No tier, no break of its code.*
+
+**1. The long cold idle (section 74's four rounds): mended.** 0 of 112 dead, least living **508** (the 23: 6 dead, 281; today: 0, 663), and 555 or more from 300 K up.
+
+**2. Stop, fit the race cam, start, warm. The 23 fails it; E7 mends one of the two.** The idle's integral as the engine catches, then the least speed or its death:
+
+| | the 23 | E7 | today |
+|---|---|---|---|
+| V6, first crank after the change | 0.07, **dead 5 of 5** | 0.09, lives 3 of 3, 286 to 369 | 0.61, lives 5 of 5, 618 or more |
+| V6, second | 0.06, **dead** | 0.41, 608 | 0.91, 730 |
+| **V12, first** | 0.10, **dead 5 of 5** | 0.13, **dead 3 of 3** | 0.82, lives 5 of 5, 933 or more |
+| V12, second | 0.17, **dead** | 0.13, 575 | 1.00, 1003 |
+| V6 opened fresh and warm with the cam in | 0.06, 327 | the same | 0.06, 335 |
+| V12 the same | 0.09, **dead** | the same | 0.09, **dead** |
+| V12, its second crank | 0.16, 576; its third never catches | the same | 1.00, 934 |
+
+- Of these starts every one that caught at 0.39 or more lived at 576 rpm or better; of the sixteen that caught under 0.22, eight died. (I told the lead five of ten: miscounted.)
+- Four milder engines on the same cam live on the 23, 100 to 280 rpm lower than today (0 of 20 dead).
+- **So E7 is a part:** it has nothing to give an engine that never idled on this cam, and a crank that dies leaves the next one no better off. Today it does, for its valve stays wound.
+
+**3. Teaching it something false: fifteen ways, seven engines, two starts each, 210 starts: none latches, none dies.** A bench load, the air conditioner, a foot at 2, 5 and 8 %, air at 70 kPa, holds by the dyno 30 to 90 under and 30 over with 0.3 to 2 s of idle after, the idle trimmed. The most it did was to start the high-rev six some 50 rpm higher,
+which is its own idle's air and better. H2's sentence stands against these.
+
+**4. A true memory used on another engine is where it costs,** in flare; it never kills. Over the idle, and for how long over 200 rpm:
+
+| | the 23 | E7 | today |
+|---|---|---|---|
+| made cold, used hot (30 s of idle at 253 K, then warm), the worst of nine | +398, 0.4 s | **+445, 1.8 s** | +909, 7.9 s |
+| the race cam's memory, the engine's own cam put back, warm | +260, 0.4 | **+450, 4.4** | +873, 7.8 |
+| **another build applied over it at the stand** (the race-cam V6's memory, cold), the worst of seven | +243, 0.4 | **+703, 5.2 (the economy four)** | +844, 7.8 |
+
+- **So the memory does cross from one build to the next** when a build is applied over the player at a stand. Never as bad as today's. Whether the application ever opens a build that way I did not trace.
+- **5. A first start is the 23's:** nine engines at 253 and 288 K, every printed figure the same; and my start hashes of 167 shipped builds: 0 differ from the twenty-three.
