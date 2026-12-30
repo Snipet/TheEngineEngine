@@ -58,6 +58,27 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**30 Dec 16:59 UTC: `main` HAS THE GUARD's MEND AND THE APPLICATION's ROUND** (b8aa4a4a, fast-forwarded from 028a81d9
+at 16:59:35, never forced; 44 code commits above the base R: the guard's two, the round's 41 in twelve legs by nine
+authors, and one `ci:` commit). GREEN ON THAT COMMIT (run 52755198891): linux-x64 passed 1089 of 1089 with the
+window's 21 of 21 and the verdict step; linux-x64-asan 497 of 497; windows-x64 1078 of 1078; macos-arm64 passed 1088
+of 1088 (its fourth start: GitHub cancelled the first three unacquired with no step run; no warning from our tree, no
+annotation). THE LONG RUN on 2ad8e81 under it (the same trees but `.github`; run 52745722150): passed 251, failed 0,
+skipped 0 of 251, the fuzz's four all passed, the warnings' step's first run: none. The lead's own build of 2ad8e81: 0
+warnings, tier 1089 of 1089, the 27 nightly `ui.` entries 27 of 27; VER2 and VER3 each a tier of 1089 of 1089 on fresh
+containers. WHAT IT HOLDS over 028a81d9: the guard's bounds mended and its bake; the frame checks, the faulted-engine
+stops and their words, the gearing chart, the engine card, the editing pages' fixes, the shards of the application's
+cases, the fuzz's cost bound, the schedule's nights. KNOWN ON `main` AND NOT YET MENDED (each with its patch filed or
+its card written; `docs/plan/integration-queue.md`'s head has the state): at ECONOMY a bake's workers are not lowered
+under the audio (C's classes: approved, in the next application round); a data race between `SimHost::prepare` and the
+worker that the application's own road reaches at each load and each opening of the audio device (C's lock: the cure
+approved, its case being refiled); `ui.build.listen.held` takes 75 s on a runner (IE-1's split: approved); the tables'
+faults (the next window: 23 patches and a bake, waiting for two tests-only patches); a build opened after another has
+run is a slightly other engine (the cylinders' biases are drawn again at every configure: HEAT's card); compressor
+surge at low speed and full pedal on several turbo builds, and a turbine housing whose fault the shipped petrol
+turbines were matched with (N4's patches: the owner's table first); the long run's job at two thirds of its limit on
+the slowest runner class; no job runs the tsan preset.
+
 **23 Dec 18:43 UTC: `main` HAS THE GAUGES' WHOLE READS, THE SETTINGS PAGE'S WHEEL AND THE MEMORY CHECK** (028a81d9,
 fast-forwarded from 2e729b92 at 18:42; its own four jobs green, the ASan job among them, and a long run of the batch
 green on f9bf13ad under it with the same eight trees). Over 2e729b92 it holds: a failed read of the telemetry or the

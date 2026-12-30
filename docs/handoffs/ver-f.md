@@ -70,6 +70,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
 | `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO; GO WITH** its overshoot told; **NO-GO** for the give (section 67) |
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
+| `h2-idle-cold-start.patch` (`768b081d…`) | no verdict: nothing for it to mend on the window's tree (section 71) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1564,7 +1565,7 @@ No bound in a case I have passed was set by me from such runs. N1's rows were th
 | `n4-vanes-loop` | **GO WITH** its price told to the owner: more overshoot on the floored 2.0 |
 | `n4-housing-give` | **NO-GO as it stands**, though its arithmetic is right: it takes 5 to 7 % from petrol engines at their spool |
 
-- **The four together:** no warning, lint ok, **1087 of 1089** (red: `host.sim.bakes`, `ui.build`, the keys). Nightlies: diesel 8 cases (the truck's brakes among them), boost, back-flow, the boost calibration's: all pass. The first two with the loop and without the housing's give (`sim` e65248c7): their tier is queued, not yet run.
+- **The four together:** no warning, lint ok, **1087 of 1089** (red: `host.sim.bakes`, `ui.build`, the keys). Nightlies: diesel 8 cases (the truck's brakes among them), boost, back-flow, the boost calibration's: all pass. The first two with the loop and without the housing's give (`sim` e65248c7): **1087 of 1089, the same two, by itself, 16:02 to 16:32.**
 - **READ, the first's premise:** the fit's own table bears it out: the map's knee over the published surge flow averages 0.92 to 0.95 at ratios under 2.3 and 1.02 above.
 
 **The gain, four seeds each, full pedal, 40 s, least to most N m; share of time flagged:**
@@ -1595,7 +1596,7 @@ In sixth gear from 1300 rpm, full pedal, three starts: through 1800 at 246 to 25
 
 **So the margin and the loop carry the gain, each needed; the housing's give adds nothing to it.**
 
-- **The overshoot is the loop's.** Floored at a held 2200 rpm the 2.0 peaks, over a target of 140 kPa, at 148 with the margin alone, **163 with the loop**; at 3000, 158 to 159 shipped, 168 to 170 with the four. It then settles within 2 s; the shipped one rings on, 131 to 148.
+- **The overshoot is the loop's.** Floored at a held 2200 rpm the 2.0 peaks, over a target of 140 kPa, at 148 with the margin alone, **163 with the loop**; at 3000, 158 to 159 shipped, 168 to 170 with the four. **Corrected 16:55 UTC: it does not settle within 2 s, as I wrote.** At 2200 it is back under 150 after some 2 s; at 3000 it stands at 160 to 169 for 5 s and is still 146 ten seconds after the pedal, where the shipped one is at 140 after 2 s. The shipped one rings at 2200, 131 to 148; at 3000 it does not.
 - **The petrols' loss is the housing's give's, alone** (the other three touch no petrol build). One seed, held until flat:
 
 | full pedal, N m / kPa | shipped | with the give |
@@ -1673,3 +1674,38 @@ A seed written before the first block redraws each cylinder's fixed bias too: an
 - **"Default" here is the application's, as HEAT defines it (16:28 UTC): a build opened fresh.** My drive makes the player (or resets it to its rate) and then applies the build. MEASURED: the first four cylinders' biases read -2.28 +0.67 -2.19 -0.25 % on the V12, the boxer and the V6, HEAT's figures for
   the application. **Heat FREE throughout:** the warm state is written once.
 - **Except the ramp rows (sections 57, 61, 64, 68, 69):** the case's own order (`reset()`, the build, `reset(rate, true)`) gives another engine even unseeded, by HEAT's table. The tip and the law were read on the same one.
+
+## 71. N4's table on the engine a person plays; and is H2's cold start needed on the window's tree?
+
+*30 December, to 16:55 UTC. The application's fresh-open engine, no seed, heat free.*
+
+**The three without the housing's give** (`sim` e65248c7, the 2.0's peak stated), full pedal, 60 s held, the last 20 s: N m, kPa, share of time flagged:
+
+| | shipped | the three |
+|---|---|---|
+| 2.0 at 1500 | 203, 58, 0.48 | 224, 75, 0.37 |
+| 1600 | 219, 69, 0.45 | 234, 80, 0.43 |
+| **1800** | 245, 85, 0.42 | **319, 140, none** |
+| 2000 | 307, 134, 0.20 | 320, 140, none |
+| 4000 | 304, 169, none | 303, 169, none |
+| pickup at 1000 | 653, 51, 0.54 | 675, 56, 0.52 |
+| 1300 | 842, 85, 0.48 | 877, 93, 0.47 |
+| 1700 | 996, 182, none | 997, 190, none |
+| tractor at 900 | 2396, 162, 0.17 | 2401, 206, none |
+| 1300 | 2794, 260, none | 2802, 260, none |
+
+- The seeded engines' table (section 67) agrees within its spread at every point. **Section 67's verdicts stand.**
+- **The overshoot, floored after 10 s at a tenth pedal, target 140:** at 2200, most 150 shipped, 163 with the three. At 3000, 160, then **169, and over 160 for 5 s** (section 67 corrected).
+
+**H2's cold start (`768b081d…`, over the twenty-two, `sim` dc4ee0c4). No verdict: I found nothing for it to mend there.** The race-cam V6, stone cold, idled, stalled with the key on, cranked again; five engines (the default and four seeded):
+
+| air, idle before, at a stand | the twenty-two: dead; least rpm | with the patch |
+|---|---|---|
+| 253 K, 60, 100, 140 s, 3 s | 0 of 15; 427 to 539 | 0 of 15; 439 to 544 |
+| 253 K, 120 s, 0.5 and 15 s | 0 of 10; 441 to 513 | 0 of 10; 411 to 559 |
+| 243 K, 120 s, 3 s | 0 of 5; 379 to 484 | 0 of 5; 465 to 500 |
+| 283 K, 40 s, 3 s | 0 of 5; 463 to 513 | 0 of 5; 455 to 516 |
+
+- N3 found the same there (0 of 24, by the lead). At 243 K the patch lifts the least speed (default engine 465 for 379); at 253 K it does nothing I can tell from chance.
+- **It moves 38 of my 167 shipped builds' start hashes** (they start at 293 K; the catch is whole at 298 K and under). So it is not free: a bake's keys, and every start in the ordinary cold.
+- READ, no fault found in the code. **Not run: the tier, my breaks.** I would leave it until something on the landed tree needs it (JUDGEMENT).

@@ -1,4 +1,35 @@
-# SimHost::prepare and the host's own worker (C, 30 Dec): `patches/c-prepare-lock.patch`
+# SimHost::prepare and the host's own worker (C, 30 Dec): `patches/c-prepare-lock-v2.patch`
+
+**THE FORM TO READ (VER2's four points of 15:31 taken in): `patches/c-prepare-lock-v2.patch`**, the file sha256
+7548ad53cbc835d8b092a40d1ce415f759f84e1b3a6cf89a067d854553819bc8, ONE commit **8f971225** over **2ad8e81**.
+- By `git range-diff` against e9fbd744: the host hunks are unchanged; the case and the commit message moved.
+- Its tier, run alone: passed 1090, failed 0, skipped 0 of 1090 (1709 s). Lint ok; the build has no warnings.
+
+VER2's points:
+1. **MEDIUM, the case caught the race one run in three.** The overlap is now made, not waited for: a second thread
+   calls `host.service()` (public, off the audio thread) without pause while the case prepares 200 times (was 40),
+   beside the worker. Under the tsan preset (`halt_on_error=1`):
+
+   | | alone | eight at a time |
+   |---|---|---|
+   | without the cure | red 12 of 12 | red 24 of 24 |
+   | with it | red 0 of 12 | red 0 of 24 |
+
+   On the way there, at 40 prepares: red 12 of 12 alone and 17 of 24 eight at a time. In the plain build the case
+   takes 0.11 s.
+2. **MEDIUM, `ctest --preset tsan` did not run it.** The preset picks by name, and the case is now named "simhost:
+   prepare on a host whose worker runs: each rate taken, nothing raced". `ctest --preset tsan -N` lists it (#80 of
+   5). The preset's other faults go to K, who keeps the presets (the lead's 16:17): `shell.app.commands` listed but
+   not built; `[timing]` to be left out by tag.
+3. **LOW, `producers_`.** `makeLive()` takes `producers_` under `serviceMutex_` (SimHost.cpp:323), in `prepare` and in
+   the worker's restart. No holder of `producers_` asks for `serviceMutex_` (its seven takers, :323 to :846, read), so
+   the order is always `serviceMutex_` then `producers_`, and nothing is inverted.
+4. **LOW, `reloadWith()` writes `sim_` under `producers_` alone** while the worker's `service()` reads it: the same
+   kind of race, on a hot reload with a restart wanted. Agreed, older than this; its own patch after this one.
+
+**Read for content only, superseded:** `patches/c-prepare-lock.patch` (b12d02de). Everything below still holds,
+except that its case is the one described above.
+
 
 **Filed:** `patches/c-prepare-lock.patch`, the file sha256 b12d02de42d83caacadc68770b12df8a8d23be40be8e3488f05795fa16a58c03 (commit e9fbd744), ONE commit over the round's head
 **2ad8e81**. It is independent of the classes refile: it touches `host/src/SimHost.cpp`, `host/include/tee/SimHost.h`
