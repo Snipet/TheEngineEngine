@@ -1828,7 +1828,7 @@ which is its own idle's air and better. H2's sentence stands against these.
 - **So the memory does cross from one build to the next** when a build is applied over the player at a stand. Never as bad as today's. Whether the application ever opens a build that way I did not trace.
 - **5. A first start is the 23's:** nine engines at 253 and 288 K, every printed figure the same; and my start hashes of 167 shipped builds: 0 differ from the twenty-three.
 
-## 76. The candidates after E7, F8 to F13: driven, not yet filed, no verdict
+## 76. The candidates after E7, F8 to F14: driven, not yet filed, no verdict
 
 *30 December, 20:40 to 22:33 UTC. The engine a person opens fresh, warm written once, heat free, START let go as the engine catches; the least speed from 1 s after that. One start each unless said: a "can", not a rate. Patches over the twenty-three:
 F8 01911670, F9 60c22acd, F11 3f473341, F13 c8d3b146 (`sim` 6468f900).*
@@ -1870,3 +1870,13 @@ The 23 does not die in this row, so it proves neither safe. F11 and after forget
 
 **7. For a card, on `main`, not this patch's.** With the air conditioner on before START the kei 660 never runs on any tree, START let go at the catch or held 1 s. The supercharged V8 never does with START let go at once (held: not tried); the small block the same at 253 K.
 The one-litre turbo three starts, but on today's code dies at 22 s; the 23 and after idle on.
+
+**8. F14 (099dc334, `sim` c28f1300): F13 and my four lines; its code is my copy's to the byte. Driven on the file itself, to 23:07 UTC.**
+
+- In gear: 48 starts (four acts on seven builds; the clutch down again at 1.2, 1.4, 1.6 and 1.8 s on five), all 48 the 23's to every printed figure. **The MEDIUM of part 4 is cured.**
+- The race cam on the three builds, 36 starts of 60 s as in part 3: none dead, all within 10 rpm of their idle at the end. First cranks, bench / drive, the cam fitted at a stand: V6 610 / 488, pickup 439 / 499, hot vee 539 / 495; opened fresh on it: 568 / 530, 486 / 341, 410 / 456. The rest 524 or more.
+- Bench, eight idle lengths: 0 of 24 dead, least 589, 400, 364.
+- **An automatic put into drive on the brake, and back:** 30 starts, five shipped automatics and five engines given one: 27 as the 23, three moved with the same least and top. In drive on the brake it counts as in gear.
+- **LOW: a bench load is not something that "holds" it.** Thrown from none to full at 0.7 s and off at 1.4 s, all five builds feel the winding: least speeds higher, tops higher (supercharged V8 1815 rpm for 1532, 2.6 s over 200 for 0.7). At half load only the supercharged V8. The 23 itself flares by 800 rpm there. Part 6's bench load was held steady on a race cam.
+
+**9. The cold column at 60 s:** the race-cam V6 at 253 K, idled 280 to 302 s, stalled 3 s, cranked, 60 s, twelve times over: 48 cranks a tree, the coolant 297 to 365 K. F13, whose memory is F14's: 0 dead, least 522. F9: 0, 537. The 23: **2 dead**, both alive on the second crank, least 219. Today: 0, 543.
