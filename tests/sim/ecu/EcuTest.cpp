@@ -251,10 +251,23 @@ TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the 
     // in gear: down to an idle's air and no further, however long; an idle's own is left
     CHECK(std::fabs(after(0.9, 2000, 0, 10, kGear, 60) - 0.2) < 1e-6);
     CHECK(std::fabs(after(0.08, 2000, -100, 60, kGear, 60) - 0.08) < 1e-6);
-    // the dyno holds the speed: over the target it stands, under it it opens to an idle's air and no further
+    // the dyno holds the speed, over the target or under it: it stands
     CHECK(std::fabs(after(0.08, 2000, 0, 10, kDyno, 60) - 0.08) < 1e-6);
-    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.2) < 1e-6);
-    CHECK(std::fabs(after(0.5, -45, 0, 10, kDyno, 60) - 0.5) < 1e-6);
+    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.08) < 1e-6);
+    // what waits meanwhile, for when the dyno lets go: from the valve's own, up under the target to an idle's air and no
+    // further, at the loop's pace; over it, the valve's own
+    const auto waits = [&](double air, double over, double seconds) {
+        fm.set("air", air);
+        fm.set("waits", 0.0);
+        fm.set("ie", -over * 0.001);
+        fm.set("seconds", seconds);
+        fm.call<void>("IdleAirRig::hold");
+        return fm.get("waits");
+    };
+    CHECK(std::fabs(waits(0.08, -100, 1) - 0.13) < 0.002);
+    CHECK(std::fabs(waits(0.08, -100, 60) - 0.2) < 1e-6);
+    CHECK(std::fabs(waits(0.5, -100, 60) - 0.5) < 1e-6);
+    CHECK(std::fabs(waits(0.08, 100, 60) - 0.08) < 1e-6);
     // a speed on its way down keeps its air, over + 500 and under it; so does a pedal just lifted
     CHECK(std::fabs(after(0.08, 700, -1000, 10, kFree, 2) - 0.08) < 1e-6);
     CHECK(std::fabs(after(0.08, 300, -1000, 10, kFree, 2) - 0.08) < 1e-6);

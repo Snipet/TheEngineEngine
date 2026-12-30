@@ -28,9 +28,10 @@
 //   the big twins dipped 280 rpm under 700;
 // - over target + 500, the pedal up for IDLE_LIFTED and the speed not falling so, the valve is what holds the engine there,
 //   and it shuts; in gear no further than IDLE_ENOUGH, so that a long coast leaves the idle its air;
-// - while the engine's dyno holds the speed it takes nothing away: what the speed is there tells nothing of the idle. Held
-//   under the target it opens, but no further than IDLE_ENOUGH: opened to its end it latched when let go, and not at all, it
-//   left the V12 let go 50 to 90 rpm under its idle to die, 8 of 20 (VER-F).
+// - while the engine's dyno holds the speed it stands still: what the speed is there tells nothing of the idle, and a point
+//   held is not to feel it. What it would have opened, held under the target, waits beside it (idleWaits) and is given as the
+//   dyno lets go, no further than IDLE_ENOUGH: opened to its end it latched, and without it the V12 let go 50 to 100 rpm under
+//   its idle died, 8 of 20 (VER-F), 13 of 22 (N3).
 // (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
 // The caller sets it to its start's value at a stand.
 const float IDLE_FALLING = -300.0f;
@@ -47,7 +48,7 @@ enum
 float idleAir(float gain, float air, float ie, float rate, float lifted, int held, bool mayFall, float d16)
 {
     if (held == IDLE_DYNO)
-        return ie > 0.0f ? fmaxf(air, fminf(air + gain * ie * d16, IDLE_ENOUGH)) : air;
+        return air;
     float a = air;
     const bool falls = mayFall && rate > IDLE_FALLING && lifted > 0.0f;
     if (ie >= 0.0f || (ie > -0.5f && falls))
@@ -55,6 +56,13 @@ float idleAir(float gain, float air, float ie, float rate, float lifted, int hel
     else if (ie <= -0.5f && falls && lifted > IDLE_LIFTED)
         a = fmaxf(a - 0.25f * d16, held == IDLE_FREE ? 0.0f : fminf(a, IDLE_ENOUGH));
     return fminf(fmaxf(a, 0.0f), 1.0f);
+}
+
+// The integral that waits while the dyno holds the speed: from the valve's own, up under the target to IDLE_ENOUGH
+float idleWaits(float gain, float waits, float air, float ie, float d16)
+{
+    const float w = fmaxf(waits, air);
+    return ie > 0.0f ? fmaxf(w, fminf(w + gain * ie * d16, IDLE_ENOUGH)) : w;
 }
 
 module EcuSpeed
@@ -93,6 +101,7 @@ module IdleControl
 {
     float target;       // the idle speed now, rpm
     float integral;     // the idle valve's integral
+    float waits;        // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
     float slow;         // the speed over some 0.5 s (how far off the target it stands, for the valve's gain)
     float bypass;       // the idle valve, 0 to 1
     float trim;         // the spark's quick hand: the torque over the map's, 0.3 to 1.35
@@ -105,6 +114,7 @@ module IdleControl
     void reset()
     {
         integral = 0.0f;
+        waits = 0.0f;
         slow = 0.0f;
         look = 0.08f;
         startAir = 0.0f;
@@ -144,6 +154,12 @@ module IdleControl
         {
             const bool mayFall = sinceStart >= 3.0f;
             // (running down it is kept: a key flicked off and on finds the idle's air, VER-F)
+            waits = held == IDLE_DYNO && turning ? idleWaits(0.5f, waits, integral, ie, d16) : waits;
+            if (held != IDLE_DYNO || !turning)
+            {
+                integral = fmaxf(integral, waits);
+                waits = 0.0f;
+            }
             if (stands)
                 integral = 0.0f;
             else if (turning)

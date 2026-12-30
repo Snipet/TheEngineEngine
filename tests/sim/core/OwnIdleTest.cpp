@@ -457,11 +457,39 @@ TEST_CASE("held a minute at six distances from its idle an engine comes back whe
     letGo("engines/twin-180", -20.0, 120.0);
 }
 
+// A point held by the dyno under the idle does not feel the idle's hand, on either ECU; let go, the engine has it at once
+TEST_CASE("the idle's valve stands still while the dyno holds, and opens as it lets go", "[core][engine][idle]")
+{
+    struct Held { const char* build; const char* field; };
+    for (const Held& h : {Held{"first", "ecu.one.idle.integral"}, Held{"engines/ref-12-v8-cross", "ecu.idleInt"}})
+    {
+        INFO(h.build);
+        Bench b(h.build);
+        std::string error;
+        for (const tee::HeldValue& v : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), v.path, v.value, error);
+        b.start(8.0);
+        const double asked = b.field("ecu.idleRpm");
+        b.ctl().mode = 2;
+        b.ctl().dynoSpeed = float((asked - 100.0) * 3.14159265358979 / 30.0);
+        b.play(0.1);
+        const double air = b.field(h.field);
+        b.play(6.0);
+        CHECK(b.field(h.field) == air);
+        b.ctl().mode = 0;
+        b.play(2.0 * double(Bench::kBlock) / Bench::kRate);
+        CHECK(b.field(h.field) > air + 0.05);
+        CHECK(b.field(h.field) < 0.21);
+        b.play(6.0);
+        CHECK(std::fabs(b.field("ecu.rpmAvg") - asked) < 60.0);
+    }
+}
+
 TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[core][engine][idle][nightly]")
 {
-    // (its valve standing still there, it died at each; VER-F's row. One row in twenty, 10 under for 3 s, dies still, as
-    // one did on the reference's loop)
-    for (const double over : {-90.0, -80.0, -70.0, -60.0})
+    // (without the hand it dies: at 60 to 90 under on the law alone, VER-F; at 98 to 102, a hole 5 rpm wide, on the tables'
+    // window's tree, N3 and VER-F)
+    for (const double over : {-102.0, -100.0, -98.0, -90.0, -80.0, -70.0, -60.0})
         letGo("archetypes/v12-65", over, 20.0, 0.25);
 }
 

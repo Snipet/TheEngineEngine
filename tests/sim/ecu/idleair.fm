@@ -10,6 +10,16 @@ module IdleAirRig
     int held;           // IDLE_*
     float seconds;
 
+    float waits;        // what waits while the dyno holds the speed (idleWaits)
+
+    void hold()
+    {
+        const float d16 = 16.0f / 96000.0f;
+        const int n = (int)(seconds / d16);
+        for (int i = 0; i < n; ++i)
+            waits = idleWaits(0.5f, waits, air, ie, d16);
+    }
+
     void run()
     {
         const float d16 = 16.0f / 96000.0f;

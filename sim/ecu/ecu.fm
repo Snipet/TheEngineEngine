@@ -60,6 +60,7 @@ module Ecu
     float fillShare;    // set by Engine each tick: the plenum's volume over the displacement (0: no plenum, throttles a
                         // runner, or unknown), for model 1's idle spark (its look-ahead, the manifold's filling time)
     float idleInt;
+    float idleHeld;     // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
     float govInt;
     float rpmRate;      // how fast the speed changes, rpm/s (smoothed)
     float rpmLast;
@@ -262,11 +263,20 @@ module Ecu
         if (own)
         {
             // (0.15: the reference's before a first start)
+            // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
+            const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
+            const float gain = fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE;
+            if (held == IDLE_DYNO)
+                idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
+            else
+            {
+                idleInt = fmaxf(idleInt, idleHeld);
+                idleHeld = 0.0f;
+            }
             if (state == 0)
                 idleInt = 0.15f;
             else if (state != 3)
-                idleInt = idleAir(fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE, idleInt, ie, rpmRate, pedal < 0.02f ? sinceLift : 0.0f,
-                                  heldBy(drive, gear, clutch), true, d16);
+                idleInt = idleAir(gain, idleInt, ie, rpmRate, pedal < 0.02f ? sinceLift : 0.0f, held, true, d16);
         }
         else if (rpmAvg < idleRpm + 500.0f)
             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
