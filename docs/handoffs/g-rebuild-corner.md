@@ -40,6 +40,10 @@
     shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
     are at work.
   - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
+- **CARD (the lead, 16:13Z; written 16:14Z): the switch case could read the exhaust's own output.** Today it reads the
+  heard sound, which carries the engine's other voices too. So a rebuild that loses 15 % of the exhaust's output (my
+  break b9) is 8 to 10 % at the listener, and passes on 30 rows of 45. Read before the mix (`exh.outL`), 15 % would be
+  15 %: a sharper case for an exhaust's fault. A bigger change to the case. After the window.
 - **CARD (the lead, 15:33Z; written 15:35Z): a fade's rise twenty times too long passes every case.** My break b6 set the
   fade's rise (`exhaust.fm` `fadeUp`) twenty-fold longer, 0.3 s for some 6 ms (`fade()` runs twice a sample, so the
   constants' 12 ms and 0.6 s are 6 ms and 0.3 s), and the 45 switches stayed green: the window opens at
