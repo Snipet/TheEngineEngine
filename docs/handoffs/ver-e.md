@@ -61,6 +61,7 @@
 | `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
 | `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
 | `fp-gears-async-v2.patch` | `d375a58a…` | **GO** (section 36) |
+| `fp-car-rows-v5.patch` | `b2488aa1…` (v2 `d90f0db5…`, v3 `6468b3e0…`, v4 `6ece9f40…` not to be used) | **GO**, three LOWs; HELD for the owner's eyes (section 37) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1069,3 +1070,16 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **ThreadSanitizer:** `build.gears.late`, `.redrawn`, `.program` and my stress (150 services, `follow` called at odd moments, some let go in the middle of an ask): no report; a race planted: six.
 - **Broken by me, 10; 5 caught**, the two that v1 let through among them. Two show nothing. LOW, no case: a drag's answers shown on the way; how far under the limiter's words the label goes; the application's own call that lets a program go.
 - LOW, FP's own note: a script's `shot` in a WINDOW may be a frame or two behind an edit.
+
+## 37. CAR's rows and the one press (verdict 15:05 UTC, 30 Dec)
+
+**GO for `fp-car-rows-v5` `b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14`, over `fp-gears-async-v2`. It stays HELD for the owner, by the lead's word; this is the engineer's reading and not theirs.** Applied as filed on the landed round (`2ad8e81a`) with `fp-own-keys`, C's keys (`00839d19…`), `fp-preparing`, `fp-text-past-v2` and FP's three of CAR's chart; no hunk moved. READ whole, and against v4, no fault.
+
+- **Run** (`4da843d2`, that stack): no warning in either tree, lint ok (760); the default tier 1,092 of 1,092, each once; window and probe cases 21 of 21; nightly 28 of 28; the `ui.` entries under `asan` 499 of 499, no report. Not run: macOS, Windows, a real window; nor C's and B's refilings of this afternoon under it (`37a1ee07`, `b68f920c`).
+- **Broken by me, 17, each caught by a check's own line.** Seven of them passed v4 unseen (brakes, a wheel's inertia, the efficiency, half a gearbox kept, a hover of the build before, the law of grip, `current` always true): FP's new cases hold them all.
+- **What v2 to v4 had, closed in v5, MEASURED:** the press gave a motorcycle another vehicle (v2, MEDIUM: `v8` 9.35 to 12.55 s to 100 km/h, `bike-i4-600` 17.5 to 33.4): it is refused, writes nothing, and says why. A search named the press on 281 of 440 builds that refuse it (v3): 0 of 440 now. A refusal's reason lay out of sight at 1100, and stood over a change of build (v3): the reason is in the button's place, and goes with the build's change. `Shift time` stood where no shift asks for it: hidden on Manual, Sequential and Eighteen-speed only.
+- **1,200 random builds and 1,500 of the owner's kind (their own values in CAR):** no value of theirs written over where refused, no gear count changed. Of the 1,200, 55 trucks shift otherwise after the press, 6 % sooner to 100 km/h as a rule and 15 % at the most; the hover says so. One undo gives back every value.
+- **The page:** nothing jumps when DRIVE, the gears, the gearbox or its automatic gearing change (0 px). A frame at rest 1.03 ms, dragged 1.84.
+- **LOW, seen in a picture at 1100 px:** after the press and its undo the page stands at CAR's heading, so the head's words and the button come back just above what is in sight.
+- **LOW, words:** `CarWorkspace.cpp` says the kit draws no button that cannot be pressed. It does (`Button::setEnabled`, `ui/kit/widgets/Basic.h:30`); the outline's own action is what cannot. **LOW, words:** `Outline.h:55` still gives a hover 240 characters; the bound is 480.
+- For the owner to judge, and no fault: whether rows that go are better than rows that stand dimmed; whether a truck's 6 % is near enough to be called the same truck.
