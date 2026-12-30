@@ -497,3 +497,45 @@ it (not before the code is on the branch, not a round later), on the lead's call
 "- tell you when the intake cam map the app baked for this build did not hold the idle you asked, so the engine runs on
 the formula's cam (or on that map, if you switched it on yourself)". My read of the patch's assistant side: GO (shape,
 nothing hidden settable, the description).
+
+### 30 Dec, 11:5x: LOST, the 0.2.7 screen tools (local branch a-by-name-v2, six commits): what they were, as far as known
+
+**What happened.** The session was moved to a new cloud container after 24 Dec, and the old disk did not carry over.
+The branch `a-by-name-v2` was only on that disk: never pushed, never filed as a patch. It is gone. So are my build
+trees and the deps cache. My own transcript on this machine begins at my last compaction (24 Dec) and holds nothing of
+the code. **The rule I take from it (the lead's, 30 Dec):** work worth an hour goes onto the branch the same day as
+`docs/handoffs/patches/wip-...-NOT-FILED.patch`, with its sum here.
+
+**What is RECORDED** (so the rewrite starts from it):
+- **The commits**, re-based onto 0.2.7 after the fault guards: `0e425d9`, `eaa9ba4`, `a9b6086`, `9a1a0fb`, `7dbda1c`,
+  `f100402`. Their messages are not recorded anywhere I can reach.
+- **The tools** (the lead's acceptance, 10 Dec 20:58, `docs/plan/integration-queue.md`): `list_controls`,
+  `press_control` and `set_control`, over the frame's published tree (FunkGui's `A11yItem`: role, title, value,
+  bounds, enabled; `Panel::a11yAction` press / setValue). A control's name is the titles from the window down,
+  looked up again at each call. The tool count went from 10 to **13**. U5's route (c) on `docs/plan/accessibility.md`.
+- **What the branch proved:** the screen's text (every title and value listed) passes through `fileText()`, as all
+  text from outside does; the assistant set was **53 of 53** on it. Nothing in the window was built with it; the lead's
+  queue entry of that time says "0.2.7 is local to A, never built".
+- **Never pressed or set by Claude** (the lead's list, 10 Dec): the Claude Desktop row and all of SETTINGS (read-only);
+  the key dialog; any ask up for the owner (a press that raises one stops and says so); the chat's line and Send;
+  Undo and Redo; an inspector's Spec row (that is `set_fields`); GARAGE's load, save, rename and delete (their own
+  tools); the output's level and where the sound plays; a control that destroys what the owner made unless an ask
+  guards it; anything while the window is minimised or does not tick. START goes through `EngineHands` (one way to
+  start). Every press and set is said in the status line. Text is listed and read, never typed.
+- **The four answers ruled** (the lead, 10 Dec 22:4x): DYNO's Start run meets every refusal the engine tool has, the
+  held start key included; the cockpit's Start/Stop is refused with "use engine"; the inspector's rows with "use
+  set_fields"; a press makes no card, the status line names the control and that Claude pressed it; and until the
+  guarded list is written, a press is refused for anything not on a stated allow list.
+
+**What was STILL OPEN when it was lost** (why it was held):
+1. **B's half, `ScreenHands`:** the app's side that publishes the tree to the tools and carries a press or a set onto
+   the frame's thread (as `EngineHands` does for the start key). Not written; B's.
+2. **The guarded list from the real frame dump:** every control that destroys the owner's work unguarded, found by
+   dumping the real frame's tree (all views), not by reading code. Until then: the stated allow list only.
+3. **The owner's word on DYNO's Start run and Stop** (asked 10 Dec, "say if that is not wanted"): not answered on any
+   page I can find.
+
+**What I do NOT know now** and will not guess: the exact argument names and reply shapes of the three tools; which
+controls were on the stated allow list; the cases' names and how many; the manual's lines for them; whether the
+status line's wording was settled. The rewrite starts by asking the lead and B for anything they kept, then from the
+rulings above.
