@@ -742,3 +742,12 @@ Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's
 The whole default tier on the head of both: 1119 passed, 0 failed, 0 skipped of 1119 (17:26 UTC). Not run: the nightly tier but for B's three cases, asan, macOS, Windows.
 
 **`k-app-cases-shards`** (7e4fa9d6, K's; 30 December, 17:50 UTC): **GO.** READ: one number, five shards to eight, and its comment. MEASURED, Linux, on the head of B's three: `shell.app.entries` finds 94 cases, each in one of 33 entries; the slowest of the eight 53 s in the whole tier.
+
+## The supercharged V8 at 5900 rpm: the limiter, not a fault (30 December, 19:46 UTC)
+
+The lead's question, on P's count of one faulted point in the bake's printouts. Linux; b8aa4a4's `sim/` and `content/`; `archetypes/supercharged-v8-62.json`.
+
+- **In the application: no fault.** MEASURED through its loader and `SimHost` with the restart policy (the host's code from my B stack), warm start, heat free, opened fresh, no seed, 48 kHz: the engine dyno at full pedal, 20 s each at 5500, 5700, 5900 and 6100 rpm, at FULL and ECONOMY, and 120 s at 5900; two pulls through the gears at each quality, on the limiter in gears 1 to 5 (sixth stood at 4590 rpm). FLAG_FAULT 0, guard 0, restarts 0. The coolant went from 368.5 to its ceiling of 420 K within 8 s.
+- **P's point is `limited`.** MEASURED in the predictor: 5900 rpm, 1.73 atm, 710.3 N m, valid, `limited` (FLAG_LIMITER), the curve's faults 0. A faulted point's torque is NaN.
+- **Why there:** the only Soft limiter of the 31 archetypes; its band is 300 rpm and begins at 6200 - 300 = 5900, the bake's top speed (the redline less 300). At 5850 and 5880 rpm the point is not limited; at 5900 and 5950 it is. `Bake.cpp`'s `cellOf` takes limited and faulted points alike as missing, so the table's top row is extrapolated. `parts/tunes/supercharged-v8-62` has the same limiter.
+- JUDGEMENT, a cure: the bake's top speed under a soft limiter's band. Not run: other draws of the engine, 96 kHz, macOS, Windows.
