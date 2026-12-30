@@ -1,11 +1,16 @@
-# The same engine at another moment through SimHost (C, 30 Dec): `patches/c-after-first.patch`
+# The same engine at another moment through SimHost (C, 30 Dec): `patches/c-after-first-v2.patch`
 
-**Filed:** `patches/c-after-first.patch`, the file sha256
-337b9a3af010d140a98f13f6e352f02cb5818be974188cecc803d511b9f84a21, ONE commit **772f1a17** over **8f971225**
+**Filed (v2, VER3's MEDIUM and LOW cured by words):** `patches/c-after-first-v2.patch`, the file sha256
+81c6453958a35f350464544caf754b57be355a8a3875572bbe66c908aafee840, ONE commit **a54173e3** over **8f971225**
 (c-prepare-lock-v2, over the round's head 2ad8e81). It applies plainly after c-economy-keys-classes-v2 and
-c-prepare-lock-v2, in that order.
-- Its tier, run alone: passed 1091, failed 0, skipped 0 of 1091 (1496 s). Lint ok; the build has no warnings.
-- tsan clean on its two cases and on the prepare race's case; asan clean on its two cases.
+c-prepare-lock-v2, in that order. v1 (`c-after-first.patch`, 337b9a3a…, 772f1a17) is superseded.
+- v2 against v1: comment lines in `SimHost.h` only (8 in, 5 out; no code line moved). Lint ok; its two cases green
+  again (28 and 133 assertions). v1's tier (passed 1091, failed 0, skipped 0 of 1091) and sanitizers stand for it.
+- VER3's MEDIUM: a quality change carries the heat alone (`warmEngine()`'s paths), so its instance starts from the
+  program's own stream: the seed is gone and the biases are drawn again. A reload that carries the state goes on
+  from where the stream stood. Said in the header and below; nothing is written on a swap.
+- VER3's LOW: a build sent BEFORE the first `process()` configures in the first chunk, under the seed. One sent
+  after the first block configures after the seed and draws its biases from it: another engine (kind 3).
 
 Why: X's ask for the judge, and the lead's order of 17:32. A seed through SimHost could only be written before the
 first block (`LoadOptions::initial`), which gives another engine (heat-seeds.md, kind 3). Waiting on this: X's judge,
@@ -24,15 +29,17 @@ the gate's fourth form's count by moments, and every SimHost probe.
 ## VER3's four questions (the lead's 18:10), answered and held
 
 1. **Can the seed land before the configure that draws the biases?** No. The build's commands reach the instance in
-   its first chunk, and its configure runs there; the write comes after that chunk.
+   its first chunk, and its configure runs there; the write comes after that chunk. This holds for a build sent
+   before the first `process()`; one sent after the first block configures after the seed (VER3's LOW).
    - Held at first calls of 512, 1, 300 and 1536 frames (the last cut into three chunks): with the seed after the
      first chunk, the biases of cylinders 1 to 4 are the plain run's to the bit.
    - The plain run's first two are HEAT's figures for `first`: -2.28 % and +0.67 %.
 2. **Which instances are written?**
    - A fault's fresh instance is a new instance: it is written again with the same values (held on the stand-in).
      So a seeded run that the guard restarts starts from the same moment again.
-   - A swap (a quality or structure change) writes none, as with `initial`. Its instance takes the live one's state
-     or heat, so a judge that swaps builds mid-run goes on from wherever the stream stood.
+   - A swap writes none, as with `initial`. A reload that carries the state goes on from wherever the stream
+     stood. A quality change carries the heat alone, so its instance starts from the program's own stream: the
+     seed is gone after it (VER3's MEDIUM).
    - The fading instance is an old one and was written long before.
 3. **Where are the paths resolved?** Off the audio thread, in `makeLive`, as `hold`'s are.
 4. **What does "first block" mean exactly?** The header says "after its first chunk".
