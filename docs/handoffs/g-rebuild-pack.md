@@ -1,5 +1,12 @@
 # G: a build is the one its file says: the exhaust's stale flags (`patches/g-rebuild-pack.patch`)
 
+## 30 Dec (09:46Z, G): NO LONGER HELD
+
+The owner chose (the lead, 09:39Z): keep `stock-quiet`'s familiar sound and make the label true. So this pack goes
+into the tables' window with `g-three-pass-packed` (`3f92df1b`, filed after it, its checks running). The order is
+`g-junction-step`, `g-rebuild-glide`, this pack, then the three-pass, all before P's values bake. Road (ii), a
+three-pass quiet by its geometry from a source opened in full, is not asked: later work the owner may want.
+
 ## PAUSED, 25 Dec (00:32Z, G)
 
 **Filed:**
