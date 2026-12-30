@@ -1,4 +1,4 @@
-From 459e5fad6503fd42e60188fcfa217f524b858680 Mon Sep 17 00:00:00 2001
+From a6ffa79c61245c0309f6fe0d59973d0afca39c59 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 09:55:39 +0000
 Subject: [PATCH] app: a bake begun by a new simulator says "restarted: the
@@ -47,11 +47,11 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
  app/FrameSources.cpp                |  28 +-
  app/FrameSources.h                  |  21 +-
  tests/shell/CMakeLists.txt          |   9 +-
- tests/shell/app/QualityBakeTest.cpp | 411 ++++++++++++++++++++++++----
- 4 files changed, 398 insertions(+), 71 deletions(-)
+ tests/shell/app/QualityBakeTest.cpp | 450 ++++++++++++++++++++++++----
+ 4 files changed, 435 insertions(+), 73 deletions(-)
 
 diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
-index d9303ee..c0a8f89 100644
+index d9303ee4..c0a8f89e 100644
 --- a/app/FrameSources.cpp
 +++ b/app/FrameSources.cpp
 @@ -72,15 +72,27 @@ namespace tee::app
@@ -112,7 +112,7 @@ index d9303ee..c0a8f89 100644
      }
  
 diff --git a/app/FrameSources.h b/app/FrameSources.h
-index 3b8dd2c..292a3dc 100644
+index 3b8dd2c2..292a3dcf 100644
 --- a/app/FrameSources.h
 +++ b/app/FrameSources.h
 @@ -109,8 +109,9 @@ namespace tee::app
@@ -151,7 +151,7 @@ index 3b8dd2c..292a3dc 100644
  
      // Ticks `dyno` (this machine's time) until a predicted curve is in, it reports an error, or `seconds` pass. True:
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index e78201b..8caad05 100644
+index e78201b3..8caad05c 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -204,8 +204,15 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
@@ -172,10 +172,10 @@ index e78201b..8caad05 100644
    tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
    tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
 diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
-index 3b636ba..ee1e96e 100644
+index 3b636bac..43e10144 100644
 --- a/tests/shell/app/QualityBakeTest.cpp
 +++ b/tests/shell/app/QualityBakeTest.cpp
-@@ -1,10 +1,13 @@
+@@ -1,10 +1,14 @@
 -// tests/shell/app/QualityBakeTest.cpp: a bake begun by a change of QUALITY says so (the lead's 06:30 ruling on ECONOMY,
 -// (2)(b); docs/handoffs/b-economy-rebake.md). The application's own panel (app::makePanel), its LateBake, the real
 -// service: a build whose bake is the spark map alone (the mild six, seconds), opened; its bake at launch names no
@@ -193,10 +193,11 @@ index 3b636ba..ee1e96e 100644
 +//   (iii) a program compiled anew from a changed sim/ (as a developer's reload plays it): its bake says "restarted: the
 +//         simulator changed", at 1100 wide on the line under the bake, and in what the assistant is given (waitingOn)
 +//         in every phase; and once it ends an edit's bake names no simulator.
++#include "CaseName.h"
  #include "Engine.h"
  #include "Offline.h"
  #include "Options.h"
-@@ -13,6 +16,7 @@
+@@ -13,6 +17,7 @@
  #include "player/SimAdapter.h"
  #include "app/AppFrame.h"
  #include "tee/Build.h"
@@ -204,7 +205,7 @@ index 3b636ba..ee1e96e 100644
  #include "tee/SimHost.h"
  
  #include <funkgui/a11y/A11yItem.h>
-@@ -23,6 +27,7 @@
+@@ -23,6 +28,7 @@
  #include <algorithm>
  #include <chrono>
  #include <filesystem>
@@ -212,16 +213,62 @@ index 3b636ba..ee1e96e 100644
  #include <functional>
  #include <memory>
  #include <string>
-@@ -35,7 +40,7 @@ namespace
+@@ -34,8 +40,12 @@ using namespace tee;
+ namespace
  {
      using Clock = std::chrono::steady_clock;
++    // C's number (c-economy-keys.md, EngineTest.cpp's kBakeStallSeconds), stated before any run against it: 300 s, the
++    // longest still span measured (an Economy compile and the first point together, 188.6 s, lowered beside 2 x nproc
++    // busy threads) and three fifths again
++    constexpr double kBakeStallSeconds = 300.0;
  
 -    constexpr const char* kQuality = "restarted: QUALITY changed";
 +    constexpr const char* kSimulator = "restarted: the simulator changed";
  
      struct Rig
      {
-@@ -105,19 +110,43 @@ namespace
+@@ -89,10 +99,38 @@ namespace
+             }
+         }
+ 
+-        bool settled(double most, const std::function<void(const std::string&)>& each = {})
++        // Frames until `done`, BY THE BAKE's OWN PROGRESS (C's rule, the lead's ruling of 30 Dec, c-economy-keys.md): the
++        // application's bakes run lowered, so a busy machine (the tier itself) may take its time; red only when nothing
++        // the bake shows has moved for kBakeStallSeconds. What it shows is its words, which carry its state, its points
++        // done and asked ("0 of 72") and its "Preparing": a change of any is a change of the words. ctest's TIMEOUT is
++        // the outer wall. `each` sees every frame's words.
++        bool byProgress(const std::function<bool()>& done, const std::function<void(const std::string&)>& each = {})
++        {
++            std::string last = shown.bakeWords();
++            auto moved = Clock::now();
++            for (;;)
++            {
++                const std::string w = shown.bakeWords();
++                if (each)
++                    each(w);
++                if (done())
++                    return true;
++                const auto now = Clock::now();
++                if (w != last)
++                {
++                    last = w;
++                    moved = now;
++                }
++                else if (std::chrono::duration<double>(now - moved).count() > kBakeStallSeconds)
++                    return false;   // unmoved for the stated span: a stall, not a slow machine
++                tick();
++            }
++        }
++
++        bool settled(const std::function<void(const std::string&)>& each = {})
+         {
+             // the bake neither resting, baking, checking nor taking in (settled() also waits on the dyno: not asked)
+-            return until([&] { return shown.bakeWords().empty() && !engine.sim->qualitySwitching(); }, most, each) >= 0.0;
++            return byProgress([&] { return shown.bakeWords().empty() && !engine.sim->qualitySwitching(); }, each);
+         }
+     };
+ 
+@@ -105,19 +143,45 @@ namespace
          int where = 0;
          for (const funkgui::A11yItem& it : host.accessibility())
          {
@@ -242,7 +289,9 @@ index 3b636ba..ee1e96e 100644
 +    std::shared_ptr<Sim> changedProgram(const Sim& playing, std::string& errors, int edition = 1)
 +    {
 +        namespace fs = std::filesystem;
-+        const fs::path copy = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / ("sim-changed-" + std::to_string(edition));
++        // (a folder of the case's own name: ctest runs the entries side by side; FP's CaseName.h)
++        const fs::path copy =
++            fs::path(TEE_SOURCE_DIR) / "out" / "shell" / ("sim-changed-" + test::caseName() + "-" + std::to_string(edition));
 +        std::error_code ec;
 +        fs::remove_all(copy, ec);
 +        fs::create_directories(copy.parent_path(), ec);   // (out/shell/ is not there in a fresh tree: C, 30 Dec)
@@ -269,7 +318,7 @@ index 3b636ba..ee1e96e 100644
  {
      Rig rig;
      REQUIRE(rig.frame() != nullptr);
-@@ -127,56 +156,328 @@ TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names it
+@@ -127,56 +191,328 @@ TEST_CASE("app: a change of QUALITY starts no bake; a later edit's bake names it
      const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
      REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
      INFO(error);
@@ -285,7 +334,7 @@ index 3b636ba..ee1e96e 100644
 +        if (!w.empty())
 +            noSimulator(rig.frame()->waitingOn());
 +    };
-+    REQUIRE(rig.settled(120.0, noSimulator));
++    REQUIRE(rig.settled(noSimulator));
 +    CHECK_FALSE(sawSimulator);
 +    const double was = b.get("spec.engine.compression");
 +    (void) edit;
@@ -370,7 +419,7 @@ index 3b636ba..ee1e96e 100644
 +        if (!w.empty())
 +            noSimulator(rig.frame()->waitingOn());
 +    };
-+    REQUIRE(rig.settled(120.0, noSimulator));
++    REQUIRE(rig.settled(noSimulator));
 +    CHECK_FALSE(sawSimulator);
      const double was = b.get("spec.engine.compression");
 +    (void) edit;
@@ -380,15 +429,15 @@ index 3b636ba..ee1e96e 100644
 +    rig.engine.sim->requestQuality(1);
 +    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
 +    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
-+    REQUIRE(rig.settled(120.0));
++    REQUIRE(rig.settled());
 +
 +    // (ii) an edit at ECONOMY: its bake (the full-rate program prepared first) never names the simulator
 +    sawSimulator = false;
      REQUIRE(b.set("spec.engine.compression", was + 0.5));
 -    bool sawEdit = false, sawQualityAfter = false;
 -    const auto after = [&](const std::string& w) {
-+    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
-+    REQUIRE(rig.settled(600.0, edit));
++    REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, edit));
++    REQUIRE(rig.settled(edit));
 +    CHECK(sawEdit);
 +    CHECK_FALSE(sawSimulator);
 +}
@@ -415,7 +464,7 @@ index 3b636ba..ee1e96e 100644
 +        if (!w.empty())
 +            noSimulator(rig.frame()->waitingOn());
 +    };
-+    REQUIRE(rig.settled(120.0, noSimulator));
++    REQUIRE(rig.settled(noSimulator));
 +    CHECK_FALSE(sawSimulator);
 +    const double was = b.get("spec.engine.compression");
 +    (void) edit;
@@ -451,8 +500,8 @@ index 3b636ba..ee1e96e 100644
 +        shownThere = shownThere || where == 2;
 +        shownElsewhere = shownElsewhere || where == 1;
 +    };
-+    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
-+    REQUIRE(rig.settled(600.0, watch));
++    REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, watch));
++    REQUIRE(rig.settled(watch));
 +    INFO("the first words of the new program's bake: " << first);
 +    INFO("waitingOn without it: " << notTold);
 +    CHECK(working);
@@ -467,8 +516,8 @@ index 3b636ba..ee1e96e 100644
 +    sawSimulator = false;
 +    sawEdit = false;
 +    REQUIRE(b.set("spec.engine.compression", was + 0.5));   // a change of a field every bake's key reads
-+    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
-+    REQUIRE(rig.settled(600.0, edit));
++    REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, edit));
++    REQUIRE(rig.settled(edit));
 +    CHECK(sawEdit);
 +    CHECK_FALSE(sawSimulator);
 +}
@@ -502,7 +551,7 @@ index 3b636ba..ee1e96e 100644
      };
 -    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, after) >= 0.0);
 -    REQUIRE(rig.settled(600.0, after));
-+    REQUIRE(rig.settled(120.0, noSimulator));
++    REQUIRE(rig.settled(noSimulator));
 +    CHECK_FALSE(sawSimulator);
 +    const double was = b.get("spec.engine.compression");
 +    (void) edit;
@@ -515,13 +564,13 @@ index 3b636ba..ee1e96e 100644
 +    rig.engine.sim->requestQuality(1);
 +    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
 +    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
-+    REQUIRE(rig.settled(120.0));
++    REQUIRE(rig.settled());
 +    rig.until([] { return false; }, 1.0);   // frames between the first switch and the edit: the mark, if any, is the
 +                                            // second switch's alone
 +    sawSimulator = false;
 +    sawEdit = false;
 +    REQUIRE(b.set("spec.engine.compression", was + 0.3));
-+    REQUIRE(rig.until([&] { return rig.shown.bakeWords().rfind("Preparing", 0) == 0; }, 60.0, edit) >= 0.0);
++    REQUIRE(rig.byProgress([&] { return rig.shown.bakeWords().rfind("Preparing", 0) == 0; }, edit));
 +    rig.engine.sim->requestQuality(0);
 +    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0, edit) >= 0.0);
 +    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0, edit) >= 0.0);
@@ -531,7 +580,7 @@ index 3b636ba..ee1e96e 100644
 +    REQUIRE_FALSE(rig.shown.bakeWords().empty());
 +    // the new program's first words are where the fault was: they and three seconds more
 +    rig.tick();
-+    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
++    REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, edit));
 +    rig.until([] { return false; }, 3.0, edit);
      CHECK(sawEdit);
 -    CHECK_FALSE(sawQualityAfter);
@@ -555,7 +604,7 @@ index 3b636ba..ee1e96e 100644
 +        std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "twin-cam-roadster-18.json";
 +    REQUIRE(rig.shown.document->open(roadster, BuildPart::Whole, warnings, error));
 +    INFO(error);
-+    REQUIRE(rig.settled(900.0));
++    REQUIRE(rig.settled());
 +    Build& b = rig.shown.document->build();
 +    rig.host->resize(1100, 760);
 +    rig.host->tick(2);
@@ -580,7 +629,7 @@ index 3b636ba..ee1e96e 100644
 +        REQUIRE_FALSE(rig.shown.bakeWords().empty());
 +        // the new program's first words are what the rule is about: its preparing, then two seconds more; no step
 +        // needs the bake's end (the roadster's is a minute and more)
-+        REQUIRE(rig.until([&] { return prepared; }, 60.0, across) >= 0.0);
++        REQUIRE(rig.byProgress([&] { return prepared; }, across));
 +        rig.until([] { return false; }, 2.0, across);
 +        CHECK(prepared);
 +    };
@@ -600,7 +649,7 @@ index 3b636ba..ee1e96e 100644
 +        INFO(errors);
 +        REQUIRE(next != nullptr);
 +        REQUIRE(rig.engine.sim->host().reload(next, errors));
-+        REQUIRE(rig.until([&] { return has(rig.shown.bakeWords(), kSimulator); }, 60.0) >= 0.0);
++        REQUIRE(rig.byProgress([&] { return has(rig.shown.bakeWords(), kSimulator); }));
 +        std::string preparing;
 +        switchToEconomyReading(preparing);
 +        INFO("the new program's preparing words: " << preparing);
@@ -619,10 +668,10 @@ index 3b636ba..ee1e96e 100644
 +        REQUIRE(rig.engine.sim->host().reload(next, errors));
 +        // the simulator's bake under way (an edit restarts a bake it was asked: Bake.cpp names the field then), then the
 +        // edit over it
-+        REQUIRE(rig.until([&] {
++        REQUIRE(rig.byProgress([&] {
 +            const std::string w = rig.shown.bakeWords();
 +            return w.rfind("Baking", 0) == 0 && has(w, kSimulator);
-+        }, 120.0) >= 0.0);
++        }));
 +        rig.until([] { return false; }, 3.0);
 +        REQUIRE(b.set("spec.engine.compression", was + 0.3));   // a change of a field every bake's key reads
 +        std::vector<std::string> seen;
@@ -630,7 +679,7 @@ index 3b636ba..ee1e96e 100644
 +            if (seen.empty() || seen.back() != w)
 +                seen.push_back(w);
 +        };
-+        const bool restarted = rig.until([&] { return has(rig.shown.bakeWords(), "restarted: compression changed"); }, 60.0, note) >= 0.0;
++        const bool restarted = rig.byProgress([&] { return has(rig.shown.bakeWords(), "restarted: compression changed"); }, note);
 +        for (const std::string& w : seen)
 +            UNSCOPED_INFO("after the edit: " << w);
 +        REQUIRE(restarted);

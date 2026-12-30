@@ -19,9 +19,15 @@
   the 27 L marine V12 (one more program).
 - The audio: 0 late blocks in every run.
 
-The work-in-progress patches, over the round's 52 (neither filed; do not land):
-`patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 a0e10f9c) and
-`patches/wip-b-full-rate-cards-NOT-FILED.patch` (b7ee434b, over the first; it replaces 508ef25c and 76368855).
+The work-in-progress patches, over the branch's tip of 12:41 (30 Dec, by `date -u`) and the eleven not landed (the six,
+c-economy-keys, fp-preparing, fp-text-past-v2, fp-gears-chart, C's c-economy-keys-classes 6548f314), in this order;
+none filed, do not land:
+1. `patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 b1ae9559). v2 with its bake waits BY THE BAKE's
+   PROGRESS (C's rule, the lead's ruling: red when the bake's words have not moved for 300 s); (iv) nightly; its
+   sim/ copies named by the case (FP's CaseName.h). The whole tier from empty on it is running.
+2. `patches/wip-b-headless-not-lowered-NOT-FILED.patch` (f564cc32), C's item (1): a bake where no audio device plays
+   (tee-headless, --no-audio) is not lowered. BakeLoweredTest reads the wiring; a break is red.
+3. `patches/wip-b-full-rate-cards-NOT-FILED.patch` (94965723): (b), carried over.
 (iv) is nightly with no by-day form (the lead, 12:07: the 30 s a case on CI stands for every case; (iii) holds the
 reason by day).
 
