@@ -1113,7 +1113,7 @@ namespace tee
             for (int k = 1; k < threads; ++k)
                 pool.emplace_back([&work, low, k] {
                     if (low)
-                        lowerThisThread();
+                        lowerThisThread(Background::Worker);
                     work(k);
                 });
             work(0);

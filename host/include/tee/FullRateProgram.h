@@ -41,8 +41,9 @@ namespace tee
     class FullRateProgram
     {
     public:
-        // The full-rate program of `sim`. Never blocks (a compile it starts runs on a thread of its own).
-        static std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim);
+        // The full-rate program of `sim`. Never blocks (a compile it starts runs on a thread of its own, below our
+        // audio and frame when `lowered`, ThreadPriority.h: the asker's policy; a compile already running keeps its own).
+        static std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim, bool lowered = true);
 
         bool ready() const;                                   // compiled, or failed
         bool waitFor(std::chrono::milliseconds most) const;   // ready within `most`

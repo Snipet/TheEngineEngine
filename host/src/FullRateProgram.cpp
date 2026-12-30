@@ -91,7 +91,7 @@ namespace tee
                 it = it->second.program.expired() && !it->second.compiling ? programs.erase(it) : std::next(it);
         }
 
-        std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim)
+        std::shared_ptr<FullRateProgram> of(const std::shared_ptr<Sim>& sim, bool lowered)
         {
             const Key key = keyOf(*sim);
             const std::lock_guard<std::mutex> lock(mutex);
@@ -115,8 +115,9 @@ namespace tee
             ++compilesStarted_;
             auto ended = std::make_shared<std::atomic<bool>>(false);
             // (the thread holds copies of the directory and the options, never the Sim asked of nor the object)
-            std::thread compile([this, key, ended, directory = sim->directory(), o = fullRateOptions(*sim)] {
-                lowerThisThread();   // below the audio (ThreadPriority.h)
+            std::thread compile([this, key, ended, lowered, directory = sim->directory(), o = fullRateOptions(*sim)] {
+                if (lowered)   // below our audio and frame (ThreadPriority.h): the first asker's policy
+                    lowerThisThread(Background::Compile);
                 std::string error;
                 std::shared_ptr<Sim> full = Sim::compile(directory, o, error);
                 std::shared_ptr<FullRateProgram> into;
@@ -153,9 +154,9 @@ namespace tee
 
     FullRateProgram::FullRateProgram(const Made&) {}
 
-    std::shared_ptr<FullRateProgram> FullRateProgram::of(const std::shared_ptr<Sim>& sim)
+    std::shared_ptr<FullRateProgram> FullRateProgram::of(const std::shared_ptr<Sim>& sim, bool lowered)
     {
-        return FullRateCompiles::the().of(sim);
+        return FullRateCompiles::the().of(sim, lowered);
     }
 
     void FullRateProgram::finishAll()

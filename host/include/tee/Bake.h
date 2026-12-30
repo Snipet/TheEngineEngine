@@ -288,6 +288,11 @@ namespace tee
         KnockBakeOptions spark;
         CamBakeOptions cam;
         bool bakeCam = true;           // the intake cam too (where the program and the build have a phaser to bake)
+        // Below our own audio and frame (ThreadPriority.h): the bake's coordinator, the predictor's workers it starts
+        // and its full-rate compile. The application's policy, not the bake's nature (the lead's ruling, 30 Dec): a
+        // bake made where there is neither, an offline tool's or a case that tests what a bake computes, has nothing
+        // of ours to yield to and is not lowered (false). Default true, so that the application never forgets it.
+        bool lowered = true;
         // The wait for the edits to rest before a bake starts (the owner's choice 27 Nov, docs/plan/bake-across-edits.md
         // option 2): the larger of debounceSeconds and debounceShare of the expected bake (its points at this machine's
         // measured seconds a point), at most debounceMostSeconds; each edit starts it again. With no measurement yet (no
@@ -511,6 +516,7 @@ namespace tee
     class KnockBakeService : public CalibrationBakeService
     {
     public:
-        explicit KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options = {}, double debounceSeconds = 1.5);
+        explicit KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options = {}, double debounceSeconds = 1.5,
+                                  bool lowered = true);
     };
 } // namespace tee

@@ -1579,12 +1579,13 @@ namespace tee
                    && build.fieldOf("ecu.maps.knockLimitKey") >= 0;
         }
 
-        CalibrationBakeOptions sparkOnly(KnockBakeOptions spark, double debounce)
+        CalibrationBakeOptions sparkOnly(KnockBakeOptions spark, double debounce, bool lowered)
         {
             CalibrationBakeOptions o;
             o.spark = std::move(spark);
             o.bakeCam = false;
             o.debounceSeconds = debounce;
+            o.lowered = lowered;
             return o;
         }
     } // namespace
@@ -1597,8 +1598,9 @@ namespace tee
         thread_ = std::thread([this] { coordinator(); });
     }
 
-    KnockBakeService::KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options, double debounceSeconds)
-        : CalibrationBakeService(std::move(sim), sparkOnly(std::move(options), debounceSeconds))
+    KnockBakeService::KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options, double debounceSeconds,
+                                       bool lowered)
+        : CalibrationBakeService(std::move(sim), sparkOnly(std::move(options), debounceSeconds, lowered))
     {
     }
 
@@ -2029,7 +2031,8 @@ namespace tee
 
     void CalibrationBakeService::coordinator()
     {
-        lowerThisThread();   // the bake below the audio, and the predictor's workers it starts (ThreadPriority.h)
+        if (options_.lowered)   // below our audio and frame, with the workers it starts (ThreadPriority.h)
+            lowerThisThread(Background::Bake);
         std::unique_lock<std::mutex> lock(mutex_);
         while (!stop_)
         {
@@ -2078,7 +2081,7 @@ namespace tee
             if (economy)
             {
                 if (!fullRate_)   // the full-rate program: this program's, shared (one compile in flight for it)
-                    fullRate_ = FullRateProgram::of(sim_);
+                    fullRate_ = FullRateProgram::of(sim_, options_.lowered);
                 if (!fullRate_->ready())
                 {
                     {
