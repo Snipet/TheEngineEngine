@@ -1246,6 +1246,17 @@ At once, in one control step: +34 to +45, every block; 50 ms at up to +19 dB(A).
 - *A fault:* a dry, short tick or a scratch in the treble **in step with the notches**, not with the firing. The idle has a crackle of its own: listen to it untouched for ten seconds first.
 - *Known, and not this:* a tick right after a big bore **typed** in one go (below); an idle that sags or stumbles when the bore is more than doubled in under half a second.
 
+**Off idle** (N1's cells of 21:31, asked of me). MEASURED here, 30 Dec 21:37 UTC, `first` on the engine dyno, by the wheel at 10 a second, ten blocks a cell, the most over the louder engine:
+
+| | 0.65 | 2 s | `main` |
+|---|---|---|---|
+| 3000 rpm, full pedal, +70 % | +10.5 | +12.0 | +10.4 |
+| the same, +30 % | +5.3 | +7.6 | +5.3 |
+| 2500 rpm, 0.3 of pedal, +70 % | +3.2 | +3.5 | not run |
+| the same, +30 % | +1.8 | +1.8 | not run |
+
+**The +10 at full pedal is real, and it is not a tick:** a swell of treble. Within each tenth of a second the loudest 2 ms stands no higher over the mean than in an engine left alone (3.4 dB in the median, 5.7 at the most, for 3.4 and 5.5). It is over 2 dB up for about a second at 0.65 and for some two seconds at 2 s. *My reading:* the bigger engine blows through the old pipes until theirs arrive, so the faster law shortens it. Not shown: the cause, by holding the pipes. The 2.5 dB line was made for ticks at idle and does not judge a swell.
+
 **The engine's bore typed in one write has a tick of its own, on `main` today** (`b8aa4a4`, 20 writes each): +30 % up to +6.3 dB, 7 over 2.5, between 17 and 57 ms after the write; +20 % up to +3.9, 3 over; dragged or by the wheel to +30 %: none, at most +0.5 and +1.5. On the 23, +12 % and +6 %: none. It is the same at every pipe rate and at 2 s. MEDIUM, a card. Probe: `docs/handoffs/probes/verg-ramp-ladder.cpp.txt`, `.py.txt`.
 
 ## 43. Not shown
