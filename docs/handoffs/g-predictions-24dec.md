@@ -2086,3 +2086,9 @@ Read (17:02Z), the final form (fb16e2b2, patch 2c8964b0…) on the walls tree: u
 of 45 (0.687 to 0.858; 1419 s). Both HELD. b1's walk green, 0 of 300 (held: no break).
 FILED as the window's 24th, on the 23. It applies plainly (head 3f6dc183; sim 42261eba;
 tests 07a1898a with it). The last run there is going.
+
+Read (18:02Z), the LAST RUN: the window's 23 with g-rebuild-seeds (head 3f6dc183; sim 42261eba,
+tests 07a1898a). The day's tier: 1098 passed, 2 failed, 0 skipped of 1100; the two are the
+keys (host.sim.bakes; ui.build's BakeTablesTests.cpp:90 and :156, "waiting to bake"), as
+every sim/ patch before its bake. [part-2] 57028 assertions in 14 cases green; the walk 0 of
+300 green; the 45 switches green (flags 0, settled 0, early 0), 1102 s. HELD.
