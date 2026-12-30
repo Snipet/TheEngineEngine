@@ -4,6 +4,39 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## HELD, 30 Dec 17:24: the filing waits for copies of the same engine at other moments
+
+Written by X at 17:3x UTC (`date -u`). **The lead's choice of 17:24 is (c): hold the filing for (ii).** The judge
+on `main` today (the nudged copies) passed the round's long run, so nothing waits for this patch.
+
+**The lead's reading:** the nudged copies WERE the played engine (one engine, its start nudged), but they shared one
+stream. The seeds made the copies independent, but they changed the engine. Copies of the second kind (a seed
+written after the first block) are both independent and the same engine.
+
+**The form to file:**
+- copy 0 is the application's fresh-open engine;
+- copies 1 to N are that engine at other moments (kind 2), and the verdict is their median, with the interval rule and
+  the bound as they were;
+- the engines off the line (kind 3, as built tonight) are a SECOND LINE, printed and never red;
+- the kind is a constant in the code.
+
+**What it needs:** C's `LoadOptions::afterFirst`. C will make it itself rather than lend it, because it is written on
+the audio thread: handles resolved in makeLive, written after the instance's first block. Then my three lines over
+it (`Scenario::seedAfterFirst(n)`), lent as before. C takes it as a card after the idle gate's fourth form and the
+reloadWith race. Then a night on that form, its prediction written first, both lines read.
+
+**The patch files on the branch, both NOT FILED:**
+- `x-judge-copies-NOT-FILED.patch`, now d8065a4f (sha256 bab0d77e): the seeded judge (kind 3) over b8aa4a4, the warm
+  seam and the seed line in. Its tier is 1089 of 1089, and its night is read below.
+- `x-judge-copy0-WIP-NOT-FILED.patch` (a0266620 over it, sha256 d2fa9500): rule (i), the verdict on copy 0 first.
+  Kept as a reference, not as the form.
+
+**Next, in this order:**
+1. When C's afterFirst lands: the kind-2 copies, the second line, a tier.
+2. The night on that form, its prediction written first, both lines read.
+3. File.
+4. Then VER-G and VER-F as before.
+
 ## RESUMED, 30 Dec (the lead's word of 09:29)
 
 Written by X; each time is from `date -u`. Each prediction was written before its run (the files and times are in the
@@ -229,6 +262,35 @@ the tour's all-off reference, 20 copies each:
     (`session_01LFAGgP54mXF3QfFQFKQhdz`) is the one to say.
 - **The patch:** d8065a4f, tier 1089 of 1089 on b8aa4a4. NOT FILED: the lead's copy-0-first rule is not yet in its
   code, and the 67 just above are its question.
+
+**The rule as ruled (the lead, 17:22): (i) now, (ii) as a card.**
+- **(i) is written** (not committed yet) as `kCopyZeroRed` in Combo.h, with the interim's words in its comment:
+  - a row is red when copy 0 is over 1 + width of its bound;
+  - NEAR between its bound and that, printed every night with copy 0, the median and the width;
+  - copy 0 under with the engines off the line over is a "second line" print, not red;
+  - dc likewise: the played engine over 0.005 is red, and the played engine under with the engines over is a second
+    line.
+  - The combo fast cases: 29, green. Lint clean.
+- **What (i) does to tonight**, read on the rendered figures (the width per row is not printed, so these bracket it):
+  - red at any width (copy 0 over 1.065): 45;
+  - red or NEAR by the row's width (1.02 to 1.065): 21;
+  - NEAR at any width (1.00 to 1.02): 14;
+  - second line: 3.
+  - So the nightly would be red on 45 to 66 row-events where it was red on 1, before any record. Sent to the lead
+    (17:25) with three ways: (a) file red as ruled; (b) said NEAR with a warning until (ii); (c) hold for (ii). The
+    choice is one constant.
+- **(ii), the card:** asked of C at 17:27. SimHost has no public state write between blocks, so a seed after the first
+  block wants a SimHost line (`LoadOptions::afterFirst`, written once after an instance's first block) as well as the
+  Scenario setter. C's design and word are awaited.
+- **The mild six's lift rows, for N4** (sent 17:3x):
+  - On boost.model+ecu.model with sound, voices or exhaust, the SAME engines fall in the same cluster (0.45 to 0.80,
+    and 0.82 to 1.73). With fuel.model the split differs.
+  - Probed at the lift (10.3 to 10.5 s, 71 engines, k = −35 to 35): the speed is the same in both clusters (4268 ± 21
+    against 4266 ± 28 rpm).
+  - **The boost before the lift separates them: the loud engines at 55.0 to 59.5 kPa, the quiet ones at 59.8 to 70.0,
+    on 37 of 40.** The exceptions are loud at 61.4, 68.9, and the default engine at 65.3.
+  - Predicted (17:25:32): the loud cluster with MORE boost, by over 10 %: **wrong in direction** (about 10 % less).
+    The speeds within 3 %: held.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.
