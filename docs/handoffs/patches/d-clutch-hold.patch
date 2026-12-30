@@ -1,4 +1,4 @@
-From 486723d0f3f3cf86f5cfe9d869eb8dfa1761faa9 Mon Sep 17 00:00:00 2001
+From 58680e8f1df9c1351669d27f9d7f1eb80879d903 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 09:51:12 +0000
 Subject: [PATCH] vehicle: a dry clutch holds the engine it is fitted to: 1.35
@@ -20,7 +20,8 @@ after the last upshift under 1 rad/s (0.000; before 400.7 and 0.49); the torque 
 before 430.6); the small turbo triple's slip at each firing under the base tree's own (0.866 and 2.38 rad/s each cycle's
 most, against 1.276 and 3.12: the cure to nothing is a sprung hub, a card of its own). engine.launch restated
 (EngineTest.cpp): on this clutch the coupe's drive in third is under its tyres' sliding grip and it hooks up; the lift
-case, whose spin in third no longer arises, is gone.
+case, whose spin in third no longer arises, is gone; third's closing has a line of its own (synchronised within 0.75 s
+of the shift: 8.05 s on this clutch, 8.29 on the estimate alone, 7.72 on the pulse's).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
@@ -28,8 +29,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
  sim/engine.fm                        |   1 +
  sim/vehicle/vehicle.fm               |  42 ++++++-
  tests/sim/vehicle/ClutchHoldTest.cpp | 177 +++++++++++++++++++++++++++
- tests/sim/vehicle/EngineTest.cpp     | 119 ++++++++++++++++--
- 4 files changed, 325 insertions(+), 14 deletions(-)
+ tests/sim/vehicle/EngineTest.cpp     | 140 +++++++++++++++++++--
+ 4 files changed, 346 insertions(+), 14 deletions(-)
  create mode 100644 tests/sim/vehicle/ClutchHoldTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
@@ -316,7 +317,7 @@ index 00000000..6dac2cd2
 +    CHECK(perCycle < 3.12);
 +}
 diff --git a/tests/sim/vehicle/EngineTest.cpp b/tests/sim/vehicle/EngineTest.cpp
-index 7fe370c6..d2f30b10 100644
+index 7fe370c6..acb6924e 100644
 --- a/tests/sim/vehicle/EngineTest.cpp
 +++ b/tests/sim/vehicle/EngineTest.cpp
 @@ -59,17 +59,69 @@ namespace
@@ -395,7 +396,7 @@ index 7fe370c6..d2f30b10 100644
      s.at(2.8).throttle(1.0).ramp(0.1);
      s.at(5.5).shiftUp();
      s.at(7.5).shiftUp();
-@@ -79,27 +131,74 @@ TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in
+@@ -79,27 +131,95 @@ TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in
      // its peak slip)
      const auto flags = r.tel("car.flags");
      REQUIRE(!flags.empty());
@@ -428,12 +429,33 @@ index 7fe370c6..d2f30b10 100644
 +        CHECK(b.drive < b.sliding);     // (so the spin from second recovers in third)
 +        CHECK(b.drive < b.peak);        // (and the hooked tyre holds)
 +    }
-+    // the spin it brings into third, and the clutch's own line: third closed by 8.5 s and holding (7.5 to 8.5 s is its
-+    // closing: some 224 rad/s of slip over the first half second, 3.5 over the next)
++    // the spin it brings into third, and the clutch's line about HOLDING: from 8.5 s, once third's closing (its own line,
++    // below) is over; a window that took in the closing would read the closing's slip as a clutch that does not hold
 +    const double into = spinning(r, 7.5, 8.5);
 +    const double clutchThird = r.tel("car.clutchSlip").during(8.5, 10.0).mean();
 +    std::printf("launch: spinning %.2f s of 7.5 to 8.5 s (third closing); the clutch's slip over 8.5 to 10 s: %.3f rad/s\n", into,
 +                clutchThird);
++    // third's closing, its own line (a closing is something a person feels, apart from whether the clutch then holds):
++    // the box cuts the ignition 60 ms and closes its robot by 210 ms (gearbox.fm); the clutch then slips at its capacity,
++    // under the engine's full torque, while it brings the engine down from some 6,100 rpm (the tyres spinning in second)
++    // to third's road speed, 2,700. When the slip first falls under 5 rad/s, the shift asked at 7.5 s: on the clutch
++    // sized on the pulse 7.72 s, on the cycle's mean 8.05, on the estimate alone 8.29 (30 Dec). The bound, set after those
++    // reads: synchronised within 0.75 s of the shift asked
++    double synced = -1.0;
++    {
++        const auto slip = r.tel("car.clutchSlip");
++        for (std::size_t i = 0; i < slip.times().size(); ++i)
++            if (slip.times()[i] > 7.6 && std::fabs(slip.values()[i]) < 5.0)
++            {
++                synced = slip.times()[i];
++                break;
++            }
++    }
++    std::printf("launch: third's closing: slip %.1f rad/s over 7.5 to 8.0 s, %.2f over 8.0 to 8.5; under 5 rad/s at %.2f s; the engine %.0f rpm at 7.5, %.0f at 8.5\n",
++                r.tel("car.clutchSlip").during(7.5, 8.0).mean(), r.tel("car.clutchSlip").during(8.0, 8.5).mean(), synced,
++                r.tel("engine.speed").during(7.4, 7.5).mean() * 30.0 / 3.14159265, r.tel("engine.speed").during(8.45, 8.55).mean() * 30.0 / 3.14159265);
++    CHECK(synced > 7.5);
++    CHECK(synced < 8.25);
      CHECK(third == 0.0);
 +    CHECK(std::fabs(clutchThird) < 0.5);
      CHECK(r.tel("car.speed").last() > 20.0);

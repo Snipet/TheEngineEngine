@@ -1,9 +1,27 @@
 # d-clutch-hold: a dry clutch holds the engine it is fitted to (card D, 30 Dec)
 
 **FILED for VER: law (ii), the lead's ruling of 11:01 and 11:18.** `docs/handoffs/patches/d-clutch-hold.patch`
-(sha256 fb805db3a56a367493dab6734d945eb7ddf7bb5a1c330a79e46315ef25c4a412) is commit 486723d0 over the guard stack
+(sha256 4b2aee1ea36ddb0a3785ab37335b34db0ea9dbf39c137f6add4d5f4e546754ba) is commit 58680e8f over the guard stack
 (e97ac65b + s1-guard-bounds + p-guard-bounds-bake, f2ce0d51); its sim tree is e2e0318. It replaces the NOT-FILED
-patch of the first law (3b665b7, the most of 16-sample means), which is withdrawn.
+patch of the first law (3b665b7, the most of 16-sample means), which is withdrawn. (Refiled 13:23: fb805db3 gained
+third's closing line in `engine.launch`, tests only; the sim tree is the same.)
+
+**Two builds the mend saves:** `rotary-twin-13`, whose clutch slipped for good flat out in top (400.6 rad/s), and the
+`v12-65`, whose clutch slipped for good in seventh on the base tree (70.8 rad/s). Both are 0.000 now.
+
+**Its base:**
+
+- **The round's head, 2ad8e81:** it goes in plainly. The round moved no `sim/` and no `tests/sim/vehicle/` (no
+  difference from f2ce0d51 under either). `git am` applies it on 2ad8e81 with no three-way, and the sim tree is
+  e2e0318, the same.
+- **The tables' window:** it touches `sim/engine.fm` and `sim/vehicle/vehicle.fm`, as do `d-neutral-paddle`
+  (6e1060fe: gearbox.fm, vehicle.fm) and `d-car-speed` (car.fm, engine.fm). In any order the three apply plainly on
+  2ad8e81, with no three-way. All three orders tried (neutral, car, clutch; clutch, neutral, car; car, clutch,
+  neutral) give the same sim tree, db51f02. (`git am` warns of two trailing blanks in d-car-speed.patch's own lines,
+  not this patch's.)
+- **On that combined tree** (i18's binary with TEE_CORE_SIM at it), this patch's three clutch cases pass: the rotary
+  0.000, the two-stroke rotary 0.000, faded then floored 0.000; the triple 0.873 mean and 2.39 at each cycle's most,
+  under the base's 1.276 and 3.12.
 
 **A change of its own: the launch helper.** `launch()` (vehicle.fm, the ECU's launch on a dual clutch or the paddles)
 has sized its clutch on 1.35 × max(estimate, the most of 16-sample means) since P's NA rotary. It now calls the same
@@ -61,9 +79,25 @@ a full-pedal launch on the paddles.
   - wheel 2: drive 3,167 N < sliding 3,205 N < peak 4,283 N (tread 369.7 K);
   - wheel 3: drive 3,143 N < sliding 3,213 N < peak 4,293 N.
   - So the spin brought from second recovers: 0.22 s of spin over 7.5 to 8.5 s, 0.00 over 8.5 to 10 s.
-- The clutch closes third by 8.5 s: slip 224 rad/s over 7.5 to 8.0 s, 3.5 over 8.0 to 8.5, 0.000 over 8.5 to 10.
-  (The first law's case read 7.75 to 10 s, which is now third's closing: 18.4 there. The window moved to 8.5 to
-  10 s.)
+- **Holding: 0.000 rad/s over 8.5 to 10 s.** The first law's case read 7.75 to 10 s, 18.4 there now. The holding line
+  starts at 8.5 s because a line about holding must not read the closing. Through a closing the clutch slips by
+  design, even when it holds. The closing has its own line instead, so it is held, not left out.
+- **The closing, its own line.** The shift is asked at 7.5 s. The box cuts the ignition for 60 ms and closes its robot
+  by 210 ms (gearbox.fm, the paddles' manual). The clutch then slips at its capacity, under the engine's full torque,
+  while it brings the engine down from 6,131 rpm (the tyres spinning in second) to third's road speed, 2,697 rpm.
+  When the slip first falls under 5 rad/s, by law (my order prediction, written before the reads, held):
+
+  | law | slip 7.5 to 8.0 s | 8.0 to 8.5 s | under 5 rad/s at |
+  |---|---|---|---|
+  | the pulse's clutch (the first law) | 74.4 | 0.00 | 7.72 s |
+  | the cycle's mean (ii) | 223.7 | 3.50 | **8.05 s** |
+  | the estimate alone (base) | 270.4 | 52.3 | 8.29 s |
+
+  The case now holds the closing synchronised within 0.75 s of the shift asked (by 8.25 s). That bound was set
+  **after** these reads, between (ii)'s 0.55 s and the base's 0.79 s: a ratchet on today's figure, not a source's. A
+  person feels it: half a second of the revs falling under full pedal, where the first law took 0.22 s. What would
+  shorten it is the ECU's cut held until the clutch has synchronised, not 60 ms. That is a change to the box's law,
+  for the lead's word, and not in this patch.
 - On the first law (the pulse's clutch) the same budget read drive 3,371 > sliding 3,002 and the spin did not recover.
   So that was the clutch's size, not the tyre's.
 - **`engine.launch: into third without a spin`** (0.15 pedal in first and second, floored in third from 8 s): no spin
@@ -145,13 +179,19 @@ All others are within ±8 %. The largest moves:
 
 - **Against the first law:** the first law moved the same builds the same way (four-cam-v8-50 +8.7 %, v8-vehicle
   +9.5 %). On (ii) the v8-vehicle's +9.5 % is gone (−0.4 %).
-- **The four-cam-v8-50's top-gear slip** in this probe is 0.00 → 0.84 rad/s, 20 to 30 s after top. It is not the
-  clutch's size. With no upshift asked in top, the pulse probe reads 0.000 on both trees at 25 to 27 s after top. This
-  probe goes on asking for upshifts at 95 % of the redline even in top gear. I have not traced which of its reads the
-  0.84 is.
+- **The four-cam-v8-50's "top slip" 0.00 → 0.84: TRACED, the probe's window, not a fault.**
+  - The feel probe reads its slip 20 to 30 s after the latest NEW gear, whichever gear that is. On (ii) the four-cam
+    reached fifth at 8.63 s (base 16.52; its spin in fourth differs) and sixth only at 31.67 s.
+  - So its window opened at 28.64 s, in fifth, and took in the 5→6 upshift's opening. Four reads at 31.63 to 31.66 s,
+    slip about 250 rad/s, carry all of its sum (1,022.7 of 1,022.7 over 1,221 reads: 0.838).
+  - In sixth itself the slip is 0.000 on both trees, 19 to 48 s after the upshift. No upshift is ever asked in top
+    (the engine stays under 95 % of the redline: 0 asks on both trees). My guess on the first page (the asking) was
+    wrong.
+  - Its +7.8 % to 100 km/h is its spin: fourth 4.2 → 5.9 s, fifth 0.0 → 3.0 s, on a clutch of 1.35 × 521 N m (the
+    cycle's mean) against 1.35 × 385 (the estimate).
 - The bikes, the combo diesels and the findings builds: identical, or within 0.3 %.
 
-## Checks (30 Dec, dev RelWithDebInfo, 486723d0; predictions written before each run)
+## Checks (30 Dec, dev RelWithDebInfo; 486723d0 for all but the tier, which is rerun on 58680e8f; predictions written before each run)
 
 - **The census** ([.simhash], TEE_SIMHASH_PARTS=1, the guard stack's sim against e2e0318, 12:03-12:11): **0 of 306
   differ**, a lower bound (the hash's 3 s drive).
@@ -159,8 +199,9 @@ All others are within ±8 %. The largest moves:
 - **The vehicle group** ([vehicle], tee-tests-vehicle, ended 12:00:16): 57 of 57 test cases, 1,430,997 assertions.
 - **The six nightly fuzz entries #220-#225:** 6 of 6 (12:12-12:19).
 - **The null test** (`ctest -R ^ref.null`): 11 of 11 (12:42-12:43).
-- **The whole default tier** (`ctest -LE nightly -j4`, 12:20-12:42 UTC, after a full build): **1055 passed, 1
-  failed, 0 skipped of 1056**. The failure is `host.sim.bakes`, the stale keys, as before this patch.
+- **The whole default tier** on 58680e8f (`ctest -LE nightly -j3`, 12:55-13:23 UTC, after a full build, 0 warnings):
+  **1055 passed, 1 failed, 0 skipped of 1056**. The failure is `host.sim.bakes`, the stale keys, as before this patch.
+  (On 486723d0, 12:20-12:42: the same line.)
 - **lint:** exit 0 (732 sources).
 
 ## Next, not in this patch
