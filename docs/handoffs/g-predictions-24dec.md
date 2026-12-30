@@ -1818,3 +1818,23 @@ Prediction: on BOTH trees, half a second on, the two senses into 2 have rms mean
 to 0.93, and their least of 12 above 0.83; 2 -> 0 and 2 -> 1 within 0.97 to 1.03. If the
 base holds 0 -> 2 at 0.90 or above and the walls tree does not, it is the walls' (to HEAT
 and VER2, not named).
+
+Read (15:06Z), the hot vee held at 1500 rpm, 12 seeds a row (1 + 1000003k), typed over built,
+half a second on, rms mean (sd) [least, largest]:
+| switch | base 3f92df1b (no walls) | walls 663d0269 |
+|---|---|---|
+| 1 -> 2 | 0.924 (0.021) [0.893, 0.958] | 0.898 (0.022) [0.873, 0.941] |
+| 0 -> 2 | 0.904 (0.028) [0.836, 0.939] | 0.909 (0.038) [0.848, 0.970] |
+| 2 -> 0 | 1.005 (0.032) [0.958, 1.061] | 1.006 (0.039) [0.956, 1.072] |
+| 2 -> 1 | 1.000 (0.024) [0.958, 1.039] | 0.999 (0.022) [0.965, 1.046] |
+Sharpest half a second on, the senses into 2: 0.923 to 0.962 (sd 0.100 to 0.135) on both
+trees; settled, every sense 0.97 to 1.02 in rms.
+Prediction HELD: both senses into 2 have rms means of 0.88 to 0.93 on both trees, least
+above 0.83; the senses out of 2 are within 0.97 to 1.03.
+- (a) The BASE shows it (0 -> 2 at 0.904 without the walls): a known transient of the
+  rebuild, not the walls'.
+- (b) The floor: the lowest sense mean (0.898) less 4 x the largest sd (0.038) / sqrt 4
+  = 0.822, taken as 0.82. It sits 4 sd of a four-seed mean under the transient, and under
+  every single seed of the 24 (least 0.836).
+- (e) 2 -> 0 and 2 -> 1 stay at 0.90.
+The sharpest step into 2 is not short, so it stays at the others' 0.70.
