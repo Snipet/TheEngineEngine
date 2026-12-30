@@ -1658,6 +1658,7 @@ module Engine
         for (int c = 0; c < lay.n; ++c)
             cyl[c].tw = heat.tSurf;
         ecu.sense(d16, crank.rpm, idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline);
+        ecu.intakeShuts = vt.model != 0 ? vt.lab.parkedClosing() : 0.0f;
         // a new layout, or a new size once its dial rests, under the fade (renderAt makes it at the fade's quiet)
         if (fabsf(set.size - sizeSeen) > 0.0005f)
         {

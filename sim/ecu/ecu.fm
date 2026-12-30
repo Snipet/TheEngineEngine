@@ -59,6 +59,7 @@ module Ecu
     float throttle;     // the throttle plate, 0 to 1
     float pedal;
     float bypass;       // the idle valve, 0 to 1
+    float intakeShuts;  // set by Engine each tick: the intake's closing, its phaser parked (EcuIn; 0: no phaser's valvetrain)
     float fillShare;    // set by Engine each tick: the plenum's volume over the displacement (0: no plenum, throttles a
                         // runner, or unknown), for model 1's idle spark (its look-ahead, the manifold's filling time)
     float idleInt;
@@ -440,6 +441,7 @@ module Ecu
         in->idleBase = idleBaseIn;
         in->redBase = redBaseIn;
         in->cam = camIn;
+        in->intakeShuts = intakeShuts;
         in->timing = spec->timing;
         // (the bangs light from the blowdown's gas, which meets the unburned fuel, not from a pipe's mean: robust to the
         // exhaust's and the walls' models; gasT, the exhaust's own, is kept for a model that wants it)

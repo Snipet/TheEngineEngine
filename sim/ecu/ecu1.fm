@@ -47,6 +47,12 @@ enum
                         // ecu.overrun.retard late
 };
 
+// The latest the intake closes near the idle with the pedal up, degrees after bottom dead centre at the seat: a cam parked
+// later than that comes forward to it, and no further. The shipped cams with a map park at 71 to 89, and rest. Judgement
+// from a sweep (S1, 30 Dec, docs/handoffs/s1-cam-rest.md): the eight builds worst off with an intake closing at 124 to 132
+// all idle on with 110, 115 or 120; with 105 two V6s stopped as the write went by, with 125 the hot vee did
+const float kShutsLatest = 115.0f;
+
 // What the ECU reads, every 16 samples
 module EcuIn
 {
@@ -77,6 +83,7 @@ module EcuIn
     float idleBase;     // the layout's idle and redline, rpm (the trims added)
     float redBase;
     float cam;          // the reference's cam dial (0 to 1): a big cam idles higher
+    float intakeShuts;  // the intake's closing with its phaser parked, degrees after bottom dead centre at the seat (0 unknown)
     float timing;       // spec.ecu.timing: degrees over the map
     float gasT0;        // each bank's exhaust gas temperature where its bangs light, K
     float gasT1;
@@ -209,8 +216,24 @@ module Ecu1
         // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
         const float wCam = speed.avg * 0.10471976f;
         loadAvg += (load - loadAvg) * speed.kAvg;
-        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg);
-        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, loadAvg);
+        // (with the pedal up near the idle and below it, at no more than a throttled engine's load: an engine falling with
+        // its throttle shut fills its manifold, and read by that alone it looked fully loaded, its intake cam sent to the
+        // full load's advance and its overlap's spent gas stopping it: the V12 braked to a stand. Makers hold the intake cam
+        // at rest there: "The intake valve timing is set to the most retarded angle while the engine is idling" (Toyota
+        // Technical Training, in NHTSA's INRD-PE21005-17010). Every shipped map asks for the rest up to 0.75. The bounds are
+        // judgement: from 1.6 times the idle asked for, a cold one's own, to 1.2, eased so that the cam is never asked
+        // for a step; the pedal under 0.01, free from 0.03: S1, 24 Dec, docs/handoffs/s1-cam-rest.md)
+        const float shut = fminf(fmaxf((0.03f - pedal) * 50.0f, 0.0f), 1.0f);
+        const float low = fminf(fmaxf((1.6f * idle.target - speed.avg) / fmaxf(0.4f * idle.target, 1.0f), 0.0f), 1.0f);
+        const float camLoad = loadAvg - shut * low * fmaxf(loadAvg - 0.6f, 0.0f);
+        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
+        // (an intake that closes too late pushes its charge back and idles on a full manifold: at rest it neither idled nor
+        // started (V, 30 Dec: one of 360 degrees on the hot vee), with the map's whole advance it dipped deep. A degree of
+        // advance for each degree it closes past kShutsLatest, the map's at the most: no step, however it is dragged)
+        const float late = in->intakeShuts - kShutsLatest;
+        if (late > 0.0f)
+            camIn = fmaxf(camIn, fminf(late, maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg)));
+        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, camLoad);
         lift = maps.read(&m->lift, m->liftAuto, MAP_LIFT, w, load);
         plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
         plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);

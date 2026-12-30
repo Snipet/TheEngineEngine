@@ -461,6 +461,12 @@ module ValveLab
         return dE < dI ? 1 : 0;
     }
 
+    // The intake's closing with its phaser parked, degrees after bottom dead centre at the seat (stage A's lobe)
+    float parkedClosing()
+    {
+        return cam[VT_IN_A].centre + 0.5f * cam[VT_IN_A].durSeat - 540.0f;
+    }
+
     // ---- every 16 samples ----
     // d16: seconds; omega: the crank (rad/s), and omegaSlow, without its firings' ripple, for the schedules; redline
     // (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang: each cylinder's angle now. The ECU's targets: the
@@ -485,7 +491,7 @@ module ValveLab
         const float share = omegaSlow / fmaxf(redline, 1.0f);
         // (the intake's parked closing after bottom dead centre, for the schedule: the cam's centre is in the cycle, the
         // overlap's top dead centre at 360)
-        const float ivcPark = cam[VT_IN_A].centre + 0.5f * cam[VT_IN_A].durSeat - 540.0f;
+        const float ivcPark = parkedClosing();
         // The intake's advance asked: the ECU's (a map), else the schedule's. The overlap's crank angles that advance
         // opens (ovFrom to ovTo) are where the valvetrain reads the pressure across the cylinder (dpOverlap), a
         // measurement only: the schedule does not read it (the lead's ruling, 23:21: a cap on its means lost the turbo
