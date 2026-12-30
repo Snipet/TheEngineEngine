@@ -1952,3 +1952,9 @@ its flags, not for its sound bounds). It was STOPPED at the two-hour limit.
   and b1 were not run.
 The rest are run again on the final binary (86acdf4c's code), each break on the cases
 predicted to catch it, and b1 on all five.
+
+Read (15:49Z), b8 (the fade's rise 1.5 s) on the final case, walls tree, 947 s: RED ON ALL 45
+half a second on (flags 0, settled 0). Every row's rms 0.488 to 0.714 of the built; the
+into-X rows: hot vee 0.502 and 0.490 (floor 0.82), four-cam 0.505 and 0.505 (floor
+0.891). HELD (about 0.5; the into-X rows under their floors by more than 0.3). It shows a
+dip under the floor is read at all; it is a gross break of the whole rebuild.
