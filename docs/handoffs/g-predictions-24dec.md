@@ -1615,3 +1615,22 @@ nudge's floor shows, with no history in it. On the base the spread stays within 
 first mufKind 0 (c), half a second on: the sharpest step spreads past 1.3 for some nudge
 on the walls tree. If the spreads stay inside the floors, (b) and (c) are findings about
 the walls and not a test's bound.
+
+Read (12:54Z), the spread probe [.wallscratch3]. Each row is against nudge 0 from the start.
+(b) The hot vee crossKind 2, settled rms (2.5 s on), from the start nudged +0.01, ±0.1,
+±0.3, ±1 K:
+- walls tree: 0.961, 0.820, 0.946, 1.094, 0.821, 0.875, 0.686. The typed rows 0.733
+  (1 -> 2) and 0.825 (0 -> 2) lie INSIDE it. HELD.
+- base: 0.980, 0.933, 1.109, 0.835, 0.999, 1.011, 0.983 (typed 0.895, 0.878). HELD (within
+  ±17 %).
+So the hot vee's settled sound is not the history's. It is a sound that moves by up to
+31 % for a nudge of its walls, with no history in it. The case's floor took one nudge
+(+0.3 K), which on the walls tree reads 1.094 and so understates the spread. (b) is a
+bound that held only while the floats stood still. Its mend is under tests/ alone: the
+floor taken over several nudges.
+(c) first mufKind 0, half a second on, sharpest step:
+- from the start, nudged: walls 0.948 to 1.097; base 0.831 to 1.257;
+- typed 1 -> 0: walls 1.344; base 0.924.
+The typed row lies OUTSIDE the walls tree's spread. My prediction (the from-start spread
+past 1.3) MISSED. Next: the typed row nudged the same ways, to see whether the typed
+runs spread to 1.344 themselves.
