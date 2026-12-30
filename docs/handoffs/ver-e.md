@@ -1242,3 +1242,49 @@ Not run: macOS, Windows, Economy, other seeds, the smaller sizes on tables of th
 - **A fault of mine:** a script of mine built the test program while the first nightlies ran on it. Those are void and not counted; the 15 are of a clean build after.
 
 **The five `host.sim.bakes` cases, looked at on the tables' window's tree with P's held bake** (`sim` 42261eba, `content` 76837b54, 30 Dec, before 22:06 UTC): 21 of 26 cases pass; the five stop at `EngineTest.cpp:1606`, `knockLimitCurrent` false. By design: a table's key hashes the simulator's source, and that bake was made on another `sim`. They can be green only on the final tree with its own bake: still owed.
+
+## 44. The four twin-scroll petrols, a second hand on N4's section 27 (written 23:17 UTC, 30 Dec; no patch, no verdict)
+
+**No torque of mine is 3 % from N4's.** MEASURED, Linux, Full quality, one run a cell, by my own probes of section 42; I had N4's figures before I ran. Matched: N4's four files (`data/n4-matches/`) on the 23 with N2's five by plain `git am`, `sim` 3ad8c481 as N4's. As it stands: the 23 with P's held bake (42261eba, `content` 76837b54), the archetypes' own files.
+
+**Settled,** N m free / held (N4's), and the share of the time the air runs back:
+
+| engine, rpm | as it stands | matched |
+|---|---|---|
+| hot vee 2000 | 531 / 525 (528 / 523), 36 % | 468 / 467 (468 / 466), 36 % |
+| hot vee 3000 | 726 / 725 (726 / 725), none | 733 / 732 (733 / 732), none |
+| six 1800 | 562 / 561 (562 / 560), none | 400 / 398 (400 / 398), none |
+| six 2500 | 569 / 569 (570 / 569), none | 584 / 583 (583 / 582), none |
+| flat-plane 2310 | 425 / 422 (425 / 422), none | 603 / 599 (600 / 596), none |
+| flat-plane 3000 | 688 / 686 (688 / 687), 36 % | 803 / 802 (802 / 802), none |
+| four 1500 | 226 / 224 (228 / 227), none | **244 / 243 (250 / 248)**, none |
+| four 2000 | 391 / 390 (391 / 390), none | 375 / 375 (375 / 374), none |
+
+The widest is the matched four at 1500, 2.4 %: it stands on its threshold (32.6 kPa for N4's 35). Mine was held twice as long; which of the two is nearer its rest I have not looked at.
+
+**The pull in sixth,** driven as N4's README has it (two differences: I brake down to 1500 rpm before the 60 s; my pedal's loop there is my own), N m passing each speed (N4's):
+
+| | 2000 | 2500 | 3000 | 3500 | 4000 | s to 4000 |
+|---|---|---|---|---|---|---|
+| hot vee, as it stands | 410 (410) | 525 (523) | 710 (714) | 701 (708) | 692 (695) | 14.6 (14.6) |
+| hot vee, matched | 425 (424) | 473 (471) | 593 (594) | 707 (705) | 701 (701) | 15.1 (15.1) |
+| six, as it stands | 421 (433) | 565 (561) | 546 (547) | 514 (516) | 504 (506) | 19.6 (19.4) |
+| six, matched | 387 (386) | 474 (477) | 574 (573) | 563 (561) | 540 (540) | 19.7 (19.7) |
+| flat-plane, as it stands | 317 (318) | 377 (375) | 509 (503) | 692 (674) | 711 (717) | 9.5 (9.5) |
+| flat-plane, matched | 437 (437) | 478 (480) | 533 (533) | 689 (692) | 774 (772) | 7.7 (7.7) |
+| four, as it stands | 272 (271) | 391 (391) | 364 (367) | 353 (352) | 359 (359) | 36.5 (36.6) |
+| four, matched | 299 (300) | 362 (361) | 335 (338) | 344 (343) | 348 (349) | 38.1 (38.0) |
+
+**The turbine's gauges: here we differ, and it is the way of reading.** The first turbo's telemetry, its mean over 20 s:
+
+| | inlet K | inlet kPa | over the charge pipe's |
+|---|---|---|---|
+| hot vee 3000, as it stands | 771 (763) | 151 (153) | 0.67 (0.68) |
+| hot vee 3000, matched | 1265 (1253) | **210 (226)** | **0.94 (1.01)** |
+| six 2500, matched | 1088 (1084) | **194 (176)** | **0.95 (0.86)** |
+| flat-plane 3000, matched | 1282 (1284) | **203 (188)** | **0.87 (0.80)** |
+
+READ, N4's `wip-n4-stand4`: the gauges are printed from one block at the run's end. The pressure before a turbine beats with the exhaust's pulses, so one block is a moment of the beat; that fits differences to either side. On the matched vee I read both houses of the first turbo: 210 and 209 kPa, so it is not which house. **A table should have the means.**
+- What the table says of them stands: the inlet some 400 to 500 K hotter, and its pressure near the charge pipe's where today's is two thirds of it.
+
+Not run: the "fed, not matched" column, the pedal's step, 6000 rpm and the other speeds, other moments.

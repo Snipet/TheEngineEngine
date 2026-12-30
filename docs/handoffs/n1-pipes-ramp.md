@@ -1000,6 +1000,62 @@ joins the list of what is known and not mended.
 They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
 filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
 
+### 14.15 THE ROWS REFILED 30 Dec 23:1xZ on the application's engine (the lead's question of 22:26): `n1-pipes-ramp-law-rows.patch` **a879db33** (replaces 4cd1909a); the law's bccb5976 stands
+
+The lead asked whether the fresh-open engine was among the rows' five seeds. It was not.
+- **The first filing (4cd1909a) was five other engines.** Its harness built p.reset(), applyBuild, p.reset(48000, true),
+  then wrote each seed before the first block, with the warm values held at every block (HELD heat). Nothing in the
+  harness needed that; the form is older than HEAT's rule.
+- **Now the rows run the application's engine and four of its moments.** The fresh-open order (reset(rate), then the
+  build, no seed); four draws written after its first block; the warm values written once, at the open (FREE heat).
+  It is a parameter only the rows set; the other cases keep their form, and the default exhaust tier (52 cases) is
+  green.
+- **The tip's own column was measured again in this form** before the law's (commit 5aee07c2, tests aaaf4bd6, sim
+  c31c91d7). Every run below is on that commit.
+
+Third worst / worst, all green:
+
+| row | tip (this form) | the law |
+|---|---|---|
+| 1 | 1.087 / 1.148 | 1.082 / 1.144 |
+| 2 | 1.111 / 1.181 | 1.112 / 1.149 |
+| 3 | 1.103 / 1.162 | 1.144 / 1.231 |
+| 4 | 1.165 / 1.294 | 1.256 / 1.380 |
+| 5 | 1.079 / 1.235 | 1.126 / 1.284 |
+| 6 | 1.092 / 1.109 | 1.135 / 1.230 |
+| 7 (older) | 1.113 / 1.123 | 1.106 / 1.260 |
+| 8 | 1.096 / 1.177 | 1.337 / 1.469 |
+| 9 | 1.092 / 1.167 | 1.154 / 1.174 |
+| 10 | 1.083 / 1.127 | 1.091 / 1.225 |
+| 11 | 1.532 / 1.711 | 1.532 / 1.711 (the older's cap: the same ramp) |
+| 12 | 1.334 / 1.374 | 1.402 / 1.452 |
+| 13 | 1.312 / 1.324 | 1.372 / 1.495 |
+| the train | 0.999 / 1.048 | 1.141 / 1.155 |
+
+**The breaks in this form**, third worst at a least of a quarter / an eighth / a sixteenth of 0.25 s, the rate
+unbounded:
+
+| row | a quarter | an eighth | a sixteenth | bound (1.5x tip) |
+|---|---|---|---|---|
+| 1 | 1.200 | **1.890** | **3.372** | 1.631 |
+| 2 | 1.146 | 1.295 | **1.962** | 1.667 |
+| 3 | 1.146 | 1.404 | **2.162** | 1.655 |
+| 4 | **2.232** | **4.267** | **7.897** | 1.748 |
+| 5 | 1.363 | **2.344** | **4.211** | 1.619 |
+| 6 | 1.525 | **2.723** | **4.707** | 1.638 |
+| the train | **2.445** | **5.300** | **10.675** | 1.499 |
+
+The same holds as in the other form: row 4 and the train hold "not a quarter"; rows 1, 4, 5 and 6 and the train "not
+an eighth"; all seven "not a sixteenth". **Section 14.14's row figures are of five other engines with the heat held:
+read these.**
+
+**The whole default tier.** VER-G ran it over the 23 with the law and 4cd1909a (ver-g.md section 43): 25 minutes, two
+red, `host.sim.bakes` and `ui.build`, both the shipped tables found stale before a bake. My own run on 5aee07c2 is
+running; its line follows here when it ends. VER-G: GO on bccb5976.
+
+LOW, for the next change to engine.fm (VER-G): the comment's "a pipe's size changed at full pedal swells the treble"
+should say it is the BORE that was changed.
+
 ### 14.14 FILED 30 Dec 22:2xZ: the newer exhaust at least 0.25 s, 0.65 a second (the lead's ruling of 20:55)
 
 `n1-pipes-ramp-law.patch` **bccb5976** (replaces 40d9d7c8) and `n1-pipes-ramp-law-rows.patch` **4cd1909a** (replaces

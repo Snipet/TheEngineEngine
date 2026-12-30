@@ -4,6 +4,58 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## FILED, 30 Dec 22:5x: the nightly's judge over copies of the played engine
+
+Written by X after a `date -u` read of 22:55:35, at the lead's ruling of 22:21: file when its tier is green, with the
+misses named.
+
+- **The file:** `docs/handoffs/patches/x-judge-copies.patch`, sha256
+  c7ffd20303388b2c338b6035e9d7dab93a9c59bf7f80d323d14d16521df313a8. One signed commit, b00756d2, author noreply.
+  - tests/sim/combo, content/scenarios/combo/warm.json and tools/tee-fuzz (mine);
+  - the lent lines in host/test: the warm setter and its hold, the seed and its member, the seed after the first block
+    and its member (C's yes to each).
+- **Its base, by plain `git am`, in this order:** b8aa4a4 + `c-economy-keys-classes-v2` (37a1ee07) +
+  `c-prepare-lock-v2` + `c-after-first-v2` (81c64539). The tree is `sim` 45adf5c7.
+- **Its tier on that tree: 1092 of 1092 green**, 22:37:17 to 22:55:35 at 4 lanes, in a plain worktree. Predicted:
+  green, 20 to 40 min with its first build. It held.
+  - Beside it, as what was first built: c4103419 + judge-I (004b4012), 1053 of 1053, 24 Dec.
+- **Its night** ran on K (b8aa4a4 + c-prepare-lock-v2 + c-after-first v1 + the judge, 296e3d28): 139 of 139 green,
+  read below.
+  - The filed tree differs from K by `c-economy-keys-classes-v2` (the lead's base; no file of the judge's),
+    c-after-first's v2 (header words only, VER3 confirmed), and the redraw print and comment (no verdict changes).
+- **The misses, named:**
+  - the NEAR count (27 against "at most 15");
+  - the hours (2 h 59 against 3 to 4);
+  - (d), which predicted nothing.
+- **The NEAR rows, said for what they are (the lead, 22:21):**
+  - **19 of the 27 are the mild six (turbo-six-mild) with boost.model**: 17 on its pull (shift 3-2, the lift, shift
+    1-2, shift 2-3) and 2 on its tour. That is a finding of the judge's, not a fault in it: **the mild six's wastegate
+    hunts** (57 to 78 kPa at 2 Hz: N4's card, N4's page section 22). The judge hears it as intervals that straddle 1,
+    and the lift is a coin on its moment (N4's test, above).
+    - I first said "20 of the 27": that was not counted. Counted: 19.
+  - **The other 8**, each with its interval:
+    - as built / flat-plane-v8-39-twin-turbo / pull / shift 1-2: 1.012 (0.853 to 1.051). A boosted build.
+    - engine.custom+boost.model+ecu.model / small-four / pull / shift 1-2: 0.958 (0.914 to 1.006). Boosted.
+    - flip car.model / turbo-six / flip / limiter: 1.038 (1.021 to 1.077). A flip row, read across the redraw.
+    - flip exhaust.model / turbo-six / flip / flip: 1.013 (0.950 to 1.053). A flip row, read across the redraw.
+    - engine.wallHeat+fuel.model+ecu.model / small-four / pull / shift 3-2: 0.977 (0.890 to 1.037).
+    - fuel.model+ecu.model+voices.model / small-four / pull / shift 3-2: 0.976 (0.895 to 1.036).
+    - fuel.model+ecu.model+car.model / v8 / pull / shift 3-2: 0.970 (0.789 to 1.064).
+    - intake.model+exhaust.model+car.model / turbo-six / tour / start: 0.997 (0.968 to 1.047).
+  - **OPEN ITEMS of this page:**
+    - fuel.model+ecu.model at the 3-2 downshift on the small four and the v8, three rows. It is possibly the ECU's
+      shift cut (X-030's kind on the dual's pull), but no record holds these builds.
+    - intake+exhaust+car / turbo-six / tour / start: no known cause.
+- **OWED:**
+  - (1) HEAT's form A (the biases a function of the build alone): the flip rows' copies become one engine again. Run
+    the flip entries again, and look at their bounds.
+  - (2) N2's twin-scroll series (the turbine's flow law on every turbo build): run the boosted rows again, and look at
+    their bounds.
+- **Its reader:** VER-S (the lead's word, 22:21). It lands as the round's 24th if VER-S's GO is in before the round is
+  called, else first in the round after.
+- The old files `x-judge-copies-NOT-FILED.patch` (the seeded form) and `x-judge-copy0-WIP-NOT-FILED.patch` are taken
+  off the branch: neither is the form.
+
 ## KIND 2 BUILT, 30 Dec: copies of the played engine at other moments
 
 Written by X; times are `date -u` reads.

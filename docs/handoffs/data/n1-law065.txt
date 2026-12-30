@@ -60,3 +60,39 @@ v065 first rpm 3000 thr 1.0 kind 3 +0.7: OVER THE GROWN (30 s): most +10.63, med
 Wed Dec 30 21:39:57 UTC 2026
 
 [exited with code 0]
+
+## REFILE 23:1xZ: the rows on the application's engine and four moments (FREE heat), commit 5aee07c2 (tests aaaf4bd6, sim c31c91d7)
+All tests passed (4073982 assertions in 52 test cases)
+V-row 1 of 13: the third worst 1.082 the worst 1.144 (the line All tests passed
+V-row 10 of 13: the third worst 1.091 the worst 1.225 (the line All tests passed
+V-row 11 of 13: the third worst 1.532 the worst 1.711 (the line All tests passed
+V-row 12 of 13: the third worst 1.402 the worst 1.452 (the line All tests passed
+V-row 13 of 13: the third worst 1.372 the worst 1.495 (the line All tests passed
+V-row 2 of 13: the third worst 1.112 the worst 1.149 (the line All tests passed
+V-row 3 of 13: the third worst 1.144 the worst 1.231 (the line All tests passed
+V-row 4 of 13: the third worst 1.256 the worst 1.380 (the line All tests passed
+V-row 5 of 13: the third worst 1.126 the worst 1.284 (the line All tests passed
+V-row 6 of 13: the third worst 1.135 the worst 1.230 (the line All tests passed
+V-row 7 of 13: the third worst 1.106 the worst 1.260 (the line All tests passed
+V-row 8 of 13: the third worst 1.337 the worst 1.469 (the line All tests passed
+V-row 9 of 13: the third worst 1.154 the worst 1.174 (the line All tests passed
+V-the train (+70 % by the wheel): the third worst 1.141 the worst 1.155 (the line All tests passed
+## the tip's own column in that form (the window's 23, sim 42261eba)
+P-tip-row 1 of 13: the third worst 1.087 the worst 1.148 (the line
+P-tip-row 10 of 13: the third worst 1.083 the worst 1.127 (the line
+P-tip-row 11 of 13: the third worst 1.532 the worst 1.711 (the line
+P-tip-row 12 of 13: the third worst 1.334 the worst 1.374 (the line
+P-tip-row 13 of 13: the third worst 1.312 the worst 1.324 (the line
+P-tip-row 2 of 13: the third worst 1.111 the worst 1.181 (the line
+P-tip-row 3 of 13: the third worst 1.103 the worst 1.162 (the line
+P-tip-row 4 of 13: the third worst 1.165 the worst 1.294 (the line
+P-tip-row 5 of 13: the third worst 1.079 the worst 1.235 (the line
+P-tip-row 6 of 13: the third worst 1.092 the worst 1.109 (the line
+P-tip-row 7 of 13: the third worst 1.113 the worst 1.123 (the line
+P-tip-row 8 of 13: the third worst 1.096 the worst 1.177 (the line
+P-tip-row 9 of 13: the third worst 1.092 the worst 1.167 (the line
+P-tip-the train (+70 % by the wheel): the third worst 0.999 the worst 1.048 (the line
+## the train's breaks in that form
+P-l0.015-the train (+70 % by the wheel): the third worst 10.675 the worst 14.173 (the line
+P-l0.03-the train (+70 % by the wheel): the third worst 5.300 the worst 6.043 (the line
+P-l0.06-the train (+70 % by the wheel): the third worst 2.445 the worst 2.966 (the line
