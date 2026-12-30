@@ -64,6 +64,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **GO** for those two; the tyre's is D's, the whole VER's (sections 60, 62) |
 | `n1-pipes-ramp.patch` (`e69dbddb…`) | not to land: 0.25 s for every change ticks on a warm engine (section 57) |
 | `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
+| *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -111,7 +112,6 @@ Findings 1 and 2 are answered in `iex-title-by-firing.patch`: the packing is ask
 | Four turbos, two a bank, do not split the header | **NO TEST FAILS** | none |
 | An odd count may split | **NO TEST FAILS** | none |
 | The firing left mirrored; a rotor by its cylinder's index; a rotary's cycle left at 720 | **NO TEST FAILS** (each) | none: only the demo reads them |
-| *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
 
 **Findings**
 1. MEDIUM, MEASURED: the first two breaks change ten shipped builds and pass every test. The code is right today. **Asked for:** a V-twin listed as a one-pipe twin (`bike-cruiser`: "01", 2 sides) and
