@@ -2129,3 +2129,9 @@ for b12 there (5 of 5). On the case's engine both parts are caught at only 2 and
 So by day ONE MOMENT on the application's engine: 3600 samples into the beat, where the
 weaker of the two parts reads highest (b12 2.837, b13 2.973; b11 3.372); unbroken 1.490.
 The margin over 2.51 there is 0.33 for the weaker part.
+
+Read (18:52Z), g-tail-one-moment (5fb00689 over 3f6dc183, patch 8249916b…), the window's 23 with
+g-rebuild-seeds: the day case at one moment (3600) on the application's engine, alone 14.0 s
+(was 35.1 s at five); 1.490 green; red under b11 3.372, b12 2.837, b13 2.973. The entry
+exhaust.engine-2 alone 148 s (was 169). Its cases sum to 148.0 s: the six largest 92.7
+(N1 17.7 and 14.8; mine 16.5, 15.9, 13.7; g-solve-open 14.1), eight others 55.3.
