@@ -3093,6 +3093,46 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 12:02 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS IN: HEAD 2ad8e81, 41 COMMITS IN TWELVE LEGS,
+EACH READ BACK. FROM NOW NOTHING BUT DOCUMENTS IS PUSHED BY ANYONE until its four platforms and its long run are read
+(a push that starts a run would replace the head's waiting macOS job). `main` not moved.**
+
+- **THE LEGS (pushed 11:46 to 12:01; the lead's read-back after each: every commit's patch-id equal to its filed
+  file's, and the trees outside `docs/` equal to the lead's scratch tree of all 41 at that point):** 1 FP's 22
+  (e38eeb3); 2 C `c-restart-policy` (9b67fab); 3 FP's three (7182c07); 4 A `a-fault-stop-bound` (8deb43c); 5 FP
+  `fp-case-folders` (17e72b2); 6 B `b-quality-reason-v4` (ca3a2bc); 7 H2's two (2f92ed0); 8 IE-1's two (de4878b); 9
+  IE-X's three (7a6ffef); 10 C `c-hunt-census` (fad3830); 11 G `g-solve-open-older-held-v2` (f278f3d); 12 K's three
+  (2ad8e81, with `[soak]` in that commit alone). AT THE HEAD: `sim` 45adf5c and `content` b257829 (unchanged by the
+  round), `app` 5d78354, `tests` 0b147bd, `ui` 16b249c, `host` cc4e4d1, `shell` acb4df8, `assistant` 37c018e: the
+  rehearsal's trees, with `.github/workflows/build.yml` +28 -4. 43 code commits above R (b57cf4c8): the guard's two
+  and these 41.
+- **ITS RUN: 52745722150 on 2ad8e81** (K reads it: linux-x64, linux-x64-asan, windows-x64, macos-arm64,
+  linux-x64-soak, each as passed, failed, skipped of N; the warnings' step on the long run). The lead builds 2ad8e81
+  and runs the tier and the 27 nightly `ui.` entries. A leg's run is not the round's verdict: K saw
+  `ui.frames.checked` red under asan on leg 1's head e38eeb3 (493 of 494): to be read from that run's artifact; leg 3
+  carries `fp-draw-checked` ("as ui.frames.checked asks"), so it may be a state between legs: said when read.
+- **A CORRECTION OF THE LEAD's, 11:48:** the entry below says a later push cannot cancel the guard's macOS job. True
+  of a job in flight; FALSE of a restart, which waits pending behind a leg's macOS job in the same group and is
+  replaced by the next push (K, from `build.yml:262` and `testing.md`'s checkpoint section). So THE GUARD's macOS JOB
+  IS NOT STARTED AGAIN AND IS WRITTEN AS NOT RUN; `main` MOVES TO THE ROUND's HEAD on that head's own four platforms,
+  macOS among them (the head holds the guard's two commits). If the head's macOS job is cancelled unacquired with no
+  step run, the lead starts it again once its run has ended, then once an hour: nothing can replace it while only
+  documents are pushed. A macOS job of ours did get a runner at 11:46 (leg 1's).
+- **ALSO TODAY:** N1's click case refiled: cf07fbec (the bound 2.4 by the week's rule; ten writes by day). N1's law:
+  rows 5 and 6 red on twenty distinct blocks; VER-G's high band over its line (3 dB, set first) at one block of row 5:
+  by the rule stated beforehand THE NEWER RATE MOVES (the fastest of 0.36, 0.33, 0.30 a second that clears with room);
+  the rows held to the third worst of twenty at 1.5 times the tip's, the worst at twice (VER-F). THE BOOST: VER-F: the
+  compressor surges at low speed and full pedal on shipped builds (the 2.0 diesel 243 N m at 1800 for the real 320;
+  the hot vee in deep surge at 2571; the flat-plane 3.9 two branches by approach at 2310; the turbo four 243 then 381
+  N m after some 200 s at 1786); N2 has no room: a new session N4 (`session_01LFAGgP54mXF3QfFQFKQhdz`) has it from
+  `n2-surge-handoff.md`: its first finding: the diesels' sizing rule stands 1 % left of the published surge line where
+  10 % right was meant; filed, not landed; the owner's table first. D's clutch: sized on the cycle's MEAN torque
+  (ruled 11:02 and 11:18); the triple's chatter is today's and less; the hub is a card. S1's cam at rest b406207f
+  FILED: keys only by S1 and P: the bake does not wait for it; it goes right after `h2-idle-law` when refiled. FMinus:
+  the leave-out trees do not build with #34 and #35 (`NestingTest.cpp:65`, an unused helper with JSON off): held; #33
+  and #31 being built without them; the fix's question is with the owner. A lost six unfiled commits to a container
+  move: the rule for all: a day's work goes onto the branch as `wip-...-NOT-FILED.patch`.
+
 **30 Dec, 11:44 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS CALLED. CODE IS FROZEN TO ITS RELAY: nobody
 pushes anything outside `docs/` and `*.md` but the author whose leg the lead has named. The guard's window: its long
 run GREEN; macOS still without a runner; `main` not moved.**
