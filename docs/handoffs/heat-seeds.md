@@ -10,7 +10,7 @@ Each cylinder burns a little more or less than its neighbours for good (its `bia
 | **2. The same engine, another moment** | the seed written AFTER the first block | how much of a reading is chance, for the default engine |
 | **3. Another engine off the line** | the seed written before the first block, or `SimHost`'s `LoadOptions::initial` | whether a law or a bound holds across engines; labelled so |
 
-What kind 3 can do (N4): the turbo boxer held at 3000 rpm: the default 332 N m; of twelve seeded, ten at 396 to 401.
+Seen on `first`, cylinder 1: -2.28 % by default, -2.46 with a seed at load, by which every reading of torque and sound moves a little.
 
 **`SimHost` with `initial` IS KIND 3** (read and measured, `first`): the first two cylinders' biases -2.28 and +0.67 % without, -2.46 and +0.85 with a seed. It has no way to kind 2: `hold` would write the seed before every block and freeze the stream.
 
@@ -25,8 +25,17 @@ What kind 3 can do (N4): the turbo boxer held at 3000 rpm: the default 332 N m; 
 | **opened after `default.json` had RUN 2 s; 5 s** | **+1.73 -2.20 +1.07 +0.62; -1.95 -1.07 -0.64 +0.21** |
 | stopped and started again; the same build opened over itself | the application's, unchanged |
 
-- **So a person who opens a build after playing another gets another engine each time.** The turbo boxer at 3000 rpm, full pedal, through SimHost: 265 N m opened fresh; 256 to 266 after others had run; one seeded 272. (Another tree and another hold than N4's; its two groups did not show.) `cylinder.fm:104` says of the bias "it never changes".
+- **So a person who opens a build after playing another gets another engine each time.** The turbo boxer at 3000 rpm, full pedal, through SimHost: 265 N m opened fresh; 256 to 266 after others had run; one seeded 272. (Heat free from the application's warm start, the engine dyno, 20 s in.) `cylinder.fm:104` says of the bias "it never changes".
 - **For a test that must be the application's engine:** `reset(rate)`, then `applyBuild`; not the `keep` route. My own probes and `RebuildKindTest.cpp`'s used that route.
+
+### A second trap of the same kind: is the heat FREE or HELD?
+
+A probe that writes the warm engine's temperatures again and again (coolant 368 K, oil 378, walls 455) does not run the engine a person drives: under load theirs move. **Every figure says which.**
+
+- **FREE** (the application: `SimAdapter`, `LoadOptions::initial = warmEngine()`, written once): anything started so or cold and then left alone. Of mine: the long census, the stops and restarts, the walls' 25 minutes, the seeds and switches above.
+- **HELD, by design:** the dyno's sweeps and `tee-dyno` when warm (`Dyno.cpp`), the predictor and with it the bakes and TUNE's curves (`Predict.cpp`; `Bake.cpp`'s idle gate when its timeline is warm), any timeline or scenario with `"warm": true` in `tee-render` and `tee-validate` (`LoadOptions::hold`), the calibration tests (`tests/sim/calibration/`). Of mine: every dyno point on `knock-light-load.md`, the camera and clatter probes.
+
+So the curve TUNE shows and the car's pull are two engines by their heat (P and FP measured the gap: `heat.md`, section 11).
 
 ### My own patches by this rule
 
