@@ -2110,3 +2110,11 @@ Prediction (before [.tailscratch]): first, the five moments, typed over alone,
 - b11: over 2.51 at all five, on both: one moment by day is enough. The figures of 24 Dec
   (the junction's part out alone: 75 of 75 over; the end's out alone: 60 of 75) say the
   whole stair is caught at nearly every moment.
+
+Read (18:44Z), [.tailscratch], first's tail bore typed 4/3, typed over alone at the five moments:
+- the case's engine: unbroken 1.368 to 1.433; b11 2.822 to 3.092;
+- the application's engine: unbroken 1.422 to 1.546; b11 3.127 to 3.387.
+HELD: every moment under 2.51 unbroken and over it with the stair back, on both engines.
+Prediction (before b12, the end's spread alone out, and b13, the junction's alone out; the
+application's engine): b13 over 2.51 at all five (24 Dec: 75 of 75); b12 over 2.51 at three
+or four of five (24 Dec: 60 of 75).
