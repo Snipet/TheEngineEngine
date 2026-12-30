@@ -66,6 +66,7 @@
 | `iec-listen-idles.patch` | `50c99ff5…` | **GO**, one LOW, its cure a patch after it, `iec-listen-due` (section 39) |
 | `iec-second-event.patch`, `-2`: the golden `valves.lab` only | `62429f7e…`, `37940679…` | **GO** for the moved golden (section 40) |
 | `iec-listen-due.patch` | `d1c01eef…` | **GO** (section 41); it closes section 39's LOW |
+| `fp-cam-refused-v3.patch` (its `ui/`) | `e48cdd0d…` | **GO**, two LOWs (section 43); in place of v2 |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1142,6 +1143,8 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 
 ## 42. The turbo engines, a second hand on N4's table (written 21:09 UTC, 30 Dec; no patch, no verdict)
 
+**READ THIS FIRST (added 22:06 UTC, 30 Dec): NO SIZE IS TO BE CHOSEN FROM THE HOT VEE's FIGURES HERE.** The lead, on HEAT's and N2's finding (not measured by me): on the four twin-scroll archetypes, the hot vee among them, the second scroll gets no gas. So every size and spool figure of the hot vee below, and N4's, is of half a turbine: a true BEFORE column, no more. The lead has withdrawn the question of the size.
+
 The lead's ask. **My own probe, not N4's; I had read N4's section 23 first.** MEASURED, Linux, Full quality, one run a figure unless a spread is given.
 
 **The engine:** `reset(48000)`, the build applied, no seed, the warm start written once, the engine dyno. "Free": the heat left alone from there. "Held": coolant 368 K, oil 378, walls 455 written before every block. The exhaust's, intake's and intercooler's slow heat raised to its rest (`heatSettle`, three times from 10 s after the pedal); then held 160 s at least (260 for the free rows of `main` and of the bare 23), until two 20 s windows agree within 0.5 %. "fl.": the air runs back through the compressor 27 to 41 % of the time; where nothing is said, under 1 %.
@@ -1222,3 +1225,20 @@ The pedal's fall at a held speed, from an 80 N m cruise (the header's wall 570 K
 - **The coolant on the road:** on `main` the boxer floored in sixth from 97 km/h stands at 420 K by 26 s; on the bare 23 at 370 at the most over 60 s, its torque from 24 s on the held drive's.
 
 Not run: macOS, Windows, Economy, other seeds, the smaller sizes on tables of their own.
+
+## 43. The idle gate's verdict, said: v3 (verdict 22:04 UTC, 30 Dec)
+
+**GO for `fp-cam-refused-v3` `e48cdd0d0173968efd62a669d657756da37cd46d9a4f4143f2ee86a484680659`, its `ui/` and `tests/ui`, in place of v2 `4c8c4095…`. It lands with `c-idle-gate-v4` `980bac95…`, and only in a window with a bake after it.** The assistant's half is A's (GO).
+
+- **Applied** plain, no hunk moved, over `b8aa4a4`, 22 files of the next round and the gate's five commits. The trees are those A named: `ui` d195c25a, `tests` f16737da here for A's a2fab71c (not the same list of test patches under it; not looked into), `assistant` 7af496d9.
+- **READ against v2, no fault.** In `ui/` one thing changed: news is a verdict's own figures, no longer the words in view. The rest is cases, and C's new key in them.
+- **Section 30's two LOWs are closed, MEASURED by a real bake** (the economy four asked for 200 rpm, refused at 350): switched on, off, on, off by a person: nothing said, TUNE right each time. Its idle put right: "The cam's map is in use again"; wrong again: said again, with that verdict's figures. Another build opened, then the first: no news, TUNE's state right.
+- **Broken by me, 15: 11 caught**, "over every map" among them, which v2's cases let by. NO TEST FAILS for four, each followed to its line:
+  - LOW: `camUnchecked()` without its map: "not checked for idle" would stand over the knock limit's table too.
+  - LOW: `camUnchecked()` without its switch: the same words over a formula in use.
+  - The note not drawn again when only the refusal changes: FP's page says so.
+  - "In use again" without its two guards (`camNewsForms`): I made no state that needs them.
+- **Run** (`9ee81c4d`): no warning in either tree, lint ok (764); **the default tier 1,104 of 1,105, each once; the one red `host.sim.bakes`**, five cases, all at `EngineTest.cpp:1558`: the shipped tables stale under the gate, by design until a bake. **What those five go on to test has not run here.** Nightlies 15 of 15 (`camgate.pictures`, `tunenightly`, `reverse`, the frame's and the bake's); window cases 19 of 19; the `ui.` entries under `asan` 502 of 502, no report. Three pictures looked at: whole, over nothing. Not run: macOS, Windows, the other `ui.` nightlies.
+- **A fault of mine:** a script of mine built the test program while the first nightlies ran on it. Those are void and not counted; the 15 are of a clean build after.
+
+**The five `host.sim.bakes` cases, looked at on the tables' window's tree with P's held bake** (`sim` 42261eba, `content` 76837b54, 30 Dec, before 22:06 UTC): 21 of 26 cases pass; the five stop at `EngineTest.cpp:1606`, `knockLimitCurrent` false. By design: a table's key hashes the simulator's source, and that bake was made on another `sim`. They can be green only on the final tree with its own bake: still owed.
