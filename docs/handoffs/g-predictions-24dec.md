@@ -1736,3 +1736,26 @@ Prediction (before [.wallscratch7] by the recipe, base, 12 seeds a row): every s
 above its 13:12Z figure, within a factor of 2. first's mufKind 0 -> 2 half a second on,
 rms mean under 0.90; its bypass 0 -> 1, sharpest mean under 0.70; the hot vee held 1 -> 2,
 rms mean 0.88 to 0.92.
+
+Read (13:34Z), the seeds' spread on the base by HEAT's recipe [.wallscratch7], 12 seeds a row,
+typed over built, mean (sd), 0.5 s on rms, sharpest; settled rms, sharpest:
+- first mufKind 1 -> 0: 0.998 (0.033), 1.000 (0.038); 0.991 (0.040), 1.052 (0.100).
+- first resonator 1 -> 2: 0.994 (0.011), 1.034 (0.120); 1.001 (0.009), 0.988 (0.080).
+- four-cam resonator 3 -> 2: 0.998 (0.003), 0.980 (0.108); 1.001 (0.004), 1.038 (0.132).
+- four-cam resonator 0 -> 1: 0.997 (0.003), 0.994 (0.097); 1.002 (0.003), 1.033 (0.066).
+- hot vee held 1 -> 2: 0.924 (0.021), 0.956 (0.099); 0.997 (0.030), 1.054 (0.120).
+- hot vee held 2 -> 0: 1.005 (0.032), 0.963 (0.092); 0.987 (0.037), 0.978 (0.139).
+- first mufKind 0 -> 2 (named): 0.899 (0.019), 0.962 (0.117); 0.998 (0.011), 0.961 (0.057).
+- first bypass 0 -> 1 (named): 1.004 (0.007), 0.715 (0.260); 0.998 (0.010), 1.000 (0.168).
+Cost: 10 to 13 s a run (the machine shared by six jobs).
+Prediction (every sd at or above 13:12Z's, within a factor 2) MISSED in part: first's
+sharpest half a second on read 0.038 against 0.070 on mufKind 1 -> 0. The others hold or
+are within a factor 2 either way. The named: first mufKind 0 -> 2 rms 0.899, under 0.90
+(HELD); bypass 0 -> 1 sharpest 0.715, not under 0.70 (MISSED by a hair); the hot vee held
+1 -> 2 rms 0.924, outside 0.88 to 0.92 (MISSED by a hair).
+The case's sds (the largest of a family's regular rows): first {0.033, 0.120}, {0.040,
+0.100}; four-cam {0.003, 0.108}, {0.004, 0.132}; hot vee held {0.032, 0.099}, {0.037,
+0.139}. With N = 4 every bound is 10 % and 30 %.
+The named, held below at mean - 4 sd / 2: the hot vee 1 -> 2 rms 0.882; first mufKind
+0 -> 2 rms 0.861; bypass 0 -> 1 sharpest 0.195. That last holds little; it is the
+bypass's own spread (sd 0.26), said so.
