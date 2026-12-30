@@ -40,13 +40,14 @@
     shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
     are at work.
   - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
-- **CARD (the lead, 15:33Z; written 15:35Z): a fade's rise forty times too long passes every case.** My break b6 set the
-  fade's rise (`exhaust.fm` `fadeUp`) to 0.6 s for its 12 ms, and the 45 switches stayed green: the window opens at
+- **CARD (the lead, 15:33Z; written 15:35Z): a fade's rise twenty times too long passes every case.** My break b6 set the
+  fade's rise (`exhaust.fm` `fadeUp`) twenty-fold longer, 0.3 s for some 6 ms (`fade()` runs twice a sample, so the
+  constants' 12 ms and 0.6 s are 6 ms and 0.3 s), and the 45 switches stayed green: the window opens at
   0.5 s, when such a rise is mostly over. A search of `tests/` for `fadeG` and `fadeUp` finds one case,
   `EngineTest.cpp` "lengths and bores dragged glide, kinds rebuild", and it holds only that a kind's change brings the
   fade down (its least under 0.5), not how fast it comes back. So nothing holds the rise.
   - What a person would hear of it: every rebuild (a kind typed, a muffler, a resonator, a crossover) coming back
-    over half a second, a swell, where today it is back within 12 ms. The sharpest step's bound would not see it; the
+    over half a second, a swell, where today it is back within some 6 ms. The sharpest step's bound would not see it; the
     rms half a second on would barely see it.
   - The case it wants: the level 0.1 s after a change, held to the build's, or `exh.fadeG` read to be 1 by 0.05 s
     after the change. To write after the window.
