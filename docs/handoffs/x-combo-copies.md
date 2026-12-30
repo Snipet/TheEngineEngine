@@ -4,6 +4,73 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## RESUMED, 30 Dec (the lead's word of 09:29)
+
+Written by X; each time is from `date -u`. Each prediction was written before its run (the files and times are in the
+scratchpad). The section below this one is kept as written in the pause.
+
+**(1) The nights:**
+- **Proof (iii) is complete and green.** On W (tree 7046b36c, `sim` 9f3b4980), the one entry left was run again alone
+  at 09:33 and passed.
+  - In all: 124 passed and 14 skipped, 0 red.
+  - The 14 are the switch entries for switches 11 to 14. They skip by design ("the program has N switches").
+  - What can't be recovered: the warnings and NEAR rows of the 123 entries that ended on the 24th. ctest's full log
+    was lost with the cut.
+- **The tip's night on c4103419 (P) is NOT finished, on purpose.** What ended stands: 70 of 138, its 2 reds only the
+  guard (S1's).
+  - Its tree is not the one the patch lands on.
+  - The night owed for filing is a whole one, on the filing tree, with the warm seam in.
+
+**(2) The six cold renders on N1's final trees: no click on any of the six.** The prediction (24 Dec 20:45:27) held.
+- I built the trees from the files: d3b9745 + the thirteen + g-solve-open-older-held-v2 gives e7917a3, `sim`
+  a892f255; + n1-pipes-ramp-law.patch (19da62b5) gives 71ee79e, `sim` f3a509ba. Both hash as N1 gave them.
+- The 0.30 twin is 0a9bdabb.
+- The binary is 71ee79e + judge-I + the `[.xramp]` probes. Run 09:38 to 09:41.
+- Medians over 5 copies, as a share of the bound:
+
+| Tree | drag (94 writes, one a block) | wheel (8 notches) |
+|---|---|---|
+| the window tip, a892f255 | 0.56 | 0.58 |
+| the law at 0.43, f3a509ba | 0.58 | 0.58 |
+| the law at 0.30, 0a9bdabb | 0.58 | 0.58 |
+
+**(3) The warm seam, written (not filed):**
+- **The two lines lent in host/test:**
+  - `Scenario& warm(bool on = true)`, which sets Timeline::warm;
+  - in run(), `if (timeline_.warm) load.hold = warmEngine();`.
+  - The hunk went to C for its word at 09:43. **C said YES to both lines as written** (09:5x): run() sets nothing else
+    on `load.hold`, so this is its only writer, and it is set before attach.
+  - **C's correction:** my reason "a scenario file with `"warm": true` is now held warm under Scenario too" was
+    WRONG. Scenario never reads a file; its timeline is built by calls. No existing case and none of the ten
+    `"warm": true` files under content/ change. The only way in is `warm()`.
+- **On my side:**
+  - `Kind::Warm`: held warm from the first block, a start, a warm idle from 3 to 8 s, the key off at 9 s. Its row and
+    its reference both go through `scenarioOn`, which calls `.warm()` on each.
+  - It is NOT in `allKinds()`; `savedKinds()` adds it for the scenario files and tee-fuzz.
+  - `content/scenarios/combo/warm.json` is written by `tee-fuzz --write-scenarios`. The other four files come out
+    unchanged.
+  - A fast case: the warm idle's row and reference hold the coolant over 367 K, and the tour, from 20 C, stays under
+    320 K. It passes.
+  - A nightly entry: the warm idle on every archetype, with nothing on and with each switch alone.
+    - **The first run was a miss of mine, and red:** 72 of 73 checks failed (09:47 to 09:54). The label `warm` was
+      missing from `scenarioScript`'s table, so every row was refused before it was judged. Nothing was judged in
+      that run.
+    - Mended: `{"warm", "warm"}` is in the table, and in BoundRulesTest's list of labels.
+    - Run again, 09:55:41 to 10:02:49 at one lane (on the branch's tip, `sim` 108c8099): **green**. 72 rows, the
+      highest 0.73 of its bound, no warnings and no NEAR row. Predicted: green, 5 to 15 min. It held.
+  - The combo suite's fast cases on the filing tree: 28 cases, all green.
+- **Folded in:** the warm seam is now part of the judge's commit, which is still one signed commit: 989e0cff, over
+  the branch's tip d209c857. Its tier on that tree is running, and the patch file is replaced when it ends green.
+- **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
+  a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
+  0.80. It held.
+  - N1's own measure reads the law over 1.5 times the tip on these two rows (1.67 and 1.82 against 1.04 and 1.03).
+    This judge does not, cold or warm: as at 19:06, its excess is a step over the neighbouring firing periods.
+- **G's rebuild corner, judged warm** (first.json's tour, `exhaust.crossD` written to 0.05 at 4.0 s, on f3a509ba):
+  - at the tailpipe: **red**, a median of 5.14 × its bound over 15 copies (interval 4.89 to 5.32). Cold it was 4.40 ×.
+  - in the engine bay: nothing, 0.57 ×. Cold it was 0.58 ×.
+  - Predicted: the tailpipe red and the engine bay nothing. It held.
+
 ## PAUSED, 25 Dec
 
 Written by X at 00:11 UTC 25 Dec (`date -u`), at the lead's word of 00:09 relaying the owner's pause. Nothing new is

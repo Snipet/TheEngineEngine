@@ -1406,3 +1406,42 @@ prediction; the pre-filing claim was "census = 4b3a7240's bits, all else green")
 - the whole default tier: 1052 of 1053 on ae6fbb0c, only host.sim.bakes red (held);
 - census 306 bit for bit with 4b3a7240 (held); ref 2/2; rebuild, wide, nightly rebuild and
   junction cases, fuzz 6/6, core and host guards green (held).
+
+## 30 Dec: the pause lifted (the lead, 09:29Z)
+
+Predictions (09:32Z, before any run), form 3 rebased on ae6fbb0c (its five commits cherry-picked
+clean; the two scratch-probe commits left out):
+- the whole default tier: 1051 of 1053, red host.sim.bakes (as every head) and
+  host.sim.cases (SimControls lacks ctl.hostLoad: C's half, not in); AirTest and
+  exhaust.engine-2 green (both mended on 65ce86aa, neither yet read on a whole tier);
+- census: all 306 bit for bit with ae6fbb0c (a load is not a rebuild);
+- ref 2/2, fuzz 6/6, [guard] core and host green;
+- [rebuild] (RebuildAheadTest with it), the 43 switches, the nightly rebuild and junction
+  cases green. Least sure: the 43 switches' settled windows and the walk under two
+  systems, which on 9b564d98 ran on the tree before the pack's mends.
+
+## 30 Dec: the owner chose road (i) with the packing (the lead, 09:39Z): g-three-pass-packed
+
+A read I did not log (my fault, found 09:41Z): at 00:16Z-00:18Z, after its prediction above and
+before the pause's message reached me, the written tree's sound (a copy of the patch's
+sim/; its help string the only difference) measured:
+- dB(A) at idle over the chambered, loudest first at every point: first 0.4: none +17.6,
+  straight-through +14.5, three-pass +10.2; first 0.85: +26.8, +23.2, +14.3; four-cam V8
+  0.4: +19.7, +13.4, +9.3; four-cam V8 0.85: +30.6, +22.5, +12.6 (the order held);
+- stock-quiet against its old sound (glide v4): idle level -0.01 dB, bands rms 2.0 dB,
+  worst +3.8 dB at 12.7 kHz; pull level -0.39 dB, rms 1.8 dB, worst +4.0 dB at 20.2 kHz
+  (held).
+
+Predictions (09:41Z, before the runs), on the head to file (3f92df1b, one commit over
+ae6fbb0c; its sim the 25 Dec commit's, the case renamed, the model page's words):
+- the same figures as 00:16Z, to the decimal, read on its own sim/;
+- the whole default tier: 1052 of 1053 (host.sim.bakes);
+- census against ae6fbb0c: parts/exhausts/stock-quiet alone moves;
+- ref 2/2; [rebuild] and its nightly cases (the rule 0 of 306, the load 0, the walk 0 of
+  300), fuzz 6/6, [guard] core and host green.
+
+Read (09:45Z), on 3f92df1b's own sim/ (the [.f3listen] probe, SCRATCH_SIM): every figure
+as 00:16Z to the decimal (held): the four kinds' order and dB(A) at all four points;
+stock-quiet idle rms 2.0 dB (worst +3.8 at 12.7 kHz, +3.6 at 16 and 20.2 kHz), pull rms
+1.8 dB (worst +4.0 at 20.2 kHz, +3.6 at 8 and 12.7 kHz). The tier, census and cases:
+running.

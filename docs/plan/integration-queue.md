@@ -3093,6 +3093,80 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 09:44 UTC (the lead, by `date -u`). THE GUARD's WINDOW IS PUSHED AND READ BACK; `main` NOT YET MOVED (its
+runs are being read). A STANDING WORD OF THE OWNER's, 09:41, in their words: "You also have my permission to merge any
+FunkGui or FMinus PRs, even if you did not create them."**
+
+- **THE GUARD's WINDOW:** the owner answered the integrator in its own session; two commits at 09:39:41 and :42:
+  f1e0b62 (`guard: each bound past what any legal build reaches; a tally is no cylinder's gas`) and 3f827d9 (`content:
+  the calibration baked on the guard's mend ...: keys only, no value moved`; `[soak]` on it alone). Read back by the
+  lead: patch-ids equal to the filed files (07529bf5598e = `s1-guard-bounds` 04e6dd49; a5d77a8ea66a =
+  `p-guard-bounds-bake` ea99a57e); the trees `sim` 45adf5c and `content` b257829, the rehearsal's; nothing else but
+  documents since R. Its run is 52723178015 (K reads the four jobs and the long run: fuzz #222 and #224 above all);
+  the lead builds 3f827d9 and runs the tier and the 27 nightly `ui.` entries. `main` moves when both reads are in.
+  THEN the application's round is called (42, and `k-schedule-nights` c3c3ec35 as a 43rd if it goes plain).
+- **THE OWNER's PERMISSION TO MERGE, AND WHAT WAS DONE WITH IT:** rule 1 stands for EDITING FunkGui (only through its
+  own pull request); MERGING a FunkGui or FMinus pull request is now the lead's to do without asking. Open at 09:41:
+  FunkGui #40 (Markdown: a parser and a component; additive public headers; its checks green on Linux, macOS and
+  Windows): MERGED at 09:43 as ea39879b; no tag, no version or CHANGELOG change (the pull request leaves them for the
+  release, v0.30.0). FMinus #33, #34, #35 (stacked: loops and ints; deep programs on FMinus's own stack; the loop
+  budget against the thread's stack) and #31 (Windows' three; diverged from main; its own page says `src/ir/Text.cpp`
+  was never compiled since its change): NOT merged yet: FMinus has no CI on a pull request, so a verifier session
+  (`session_01LFAGgPX2DtksqvNnsgpTRm`, measure only) builds and tests main, main with the stack, and that with #31, on
+  Linux; merged on its report. Nothing of TheEngineEngine changes by either: both are pinned.
+
+**30 Dec, 09:40 UTC (the lead, by `date -u`). THE OWNER HAS CHOSEN WHAT THE THREE-PASS IS: "Keep the familiar sound
+and correct the label" (09:39, in their words, between the two roads as put to them at 09:32). Nothing has landed;
+`main` at 028a81d9.**
+
+- **WHAT IT SETTLES:** G's road (i) with the packing: the three-pass's two chambers packed by default as part of the
+  kind (the chambered's own packing law at the muffler's dial); the help's "three-pass (quiet)" replaced by the four
+  kinds in the order they are loud as measured (the packed three-pass is still 9 to 14 dB(A) over a chambered at
+  idle); `stock-quiet`, the only three-pass of the 306, stays within about 2 dB rms of the sound it has had. Road (ii)
+  (quiet by its geometry, from a source opened in full) is not asked. G files `g-three-pass-packed` (the wip is
+  8c2865b1) directly over the pack's refile.
+- **SO `g-rebuild-pack` e5238d99 IS NO LONGER HELD** and is on the values bake's road with the three-pass over it: the
+  tables' window takes, after its thirteen, `g-junction-step` 3af20f0a, `g-rebuild-glide` 5a3935a4, the pack and the
+  three-pass (VER-G reads the pack now and the three-pass when filed, and listens; P checks each for a baked value).
+  THE VALUES BAKE NOW WAITS FOR THREE: S1's cam at rest; HEAT's walls over `d-car-speed`; G's pack with the
+  three-pass.
+- **ALSO THIS MORNING:** K filed `k-schedule-nights` c3c3ec35 (`ci:`: the nightly's skip counts the scheduled nights'
+  own long runs; one night ran twice in the pause): to ride in the application's round as its 43rd if it goes plain
+  there. K measured B's roadster case RED 3 of 3 on C's 00839d19 (no "Preparing to bake" within 60 s; VER-S had it
+  green over df780aca): C is asked whether the preparing phase no longer shows there or takes longer under the lowered
+  class. N3: the V12 alone dies when let go by the dyno under its idle (the other 27 petrol archetypes 0 of 162).
+
+**30 Dec, 09:32 UTC (the lead, by `date -u`). RESUMED AT THE OWNER's WORD ("Continue where you left off", 30 Dec).
+NOTHING LANDED IN THE PAUSE (25 to 30 Dec): `main` AT 028a81d9, the branch's code at R b57cf4c8; the scheduled night
+was red every night on fuzz #222 and #224 (the guard), by K's reads.**
+
+- **EVERY WORKING SESSION WAS TOLD AT 09:29 TO GO ON, each with the lead's word on what it left under "FOR THE
+  LEAD":** C: Linux nice +10, macOS UTILITY, Windows BELOW_NORMAL accepted (not a class the system parks); the small
+  refile of `c-economy-keys` to be filed with the class read back as its case and the frame's locks shown; then the
+  gate's third form. D: the dry clutch by the launch helper's law (1.35 times the larger of the estimate and the
+  torque seen) GO; whether the estimate itself should know a rotary's and a two-stroke's firings is asked of N1. N1:
+  the rows' bound is 1.5 times the tip's own row ON THE TREE THE CASE RUNS ON (the window's re-measured column stands,
+  the 24th's beside it; VER-F weighs each moved row); the shared-port solve GO. H2: `h2-idle-start` may be two files;
+  the bench's stall is the shell's to read (`h2-stall`), the simulator's state left; the compressor filed as written
+  while its size is the owner's. N3: the law does not wait for `h2-idle-start`. K: mend the schedule's skip. V: a load
+  over a running engine takes a cam at the rate. S1: the cam at rest's own red (a larger bore at idle, 1.68 times
+  where 1.5 is the bound) explained before it is filed; N1's case decides the large size's row. X: the tier at filing
+  is on the branch's tip.
+- **FILED IN OR JUST BEFORE THE PAUSE, sums from the sessions' pages:** `n1-pipes-ramp-law` 19da62b5 (final; `sim`
+  f3a509ba; over the window's thirteen and `g-solve-open-older-held-v2`); `d-car-speed` 6210875e (refiled: the list of
+  stated patches); `d-paddle-pending` bc7e4df2 (the last refile); `g-rebuild-pack` e5238d99 (refiled: VER-G's two
+  flags, the resonators' pairs, the walk); `heat-slow-states` 45c99905 (its census's speed a coin on the tip, shown).
+  NOT FILED: `s1-cam-rest` (b406207f), HEAT's walls (one case red), `c-economy-keys-classes` (36e8c4ae),
+  `g-three-pass-packed` (8c2865b1), B's `b-simulator-changed` v2, `h2-idle-cases`, `h2-idle-start`, the compressor,
+  FP's press.
+- **THE VALUES BAKE WAITS, as before:** S1's cam at rest; HEAT's walls over `d-car-speed`; `g-rebuild-pack` if the
+  owner has chosen what the three-pass is. The lead gives the word for it.
+- **ASKED OF THE OWNER AGAIN TODAY:** the guard's go-ahead (in the integrator's session); what the three-pass is
+  (packing with the help's words made true: `stock-quiet` 2 dB rms from its old sound, still 9 to 14 dB(A) over a
+  chambered; or its geometry revisited from a source so that it is quiet); CAR's dead rows (pictures in FP's session);
+  the compressor's size; the cold idle's longer settling with `heat-coolant` and the loudness stage; the turbo
+  housing.
+
 **25 Dec, 00:22 UTC (the lead, by `date -u`). STILL PAUSED. Three reports that crossed the pause, kept here for the
 resume; no ruling was made on them.**
 

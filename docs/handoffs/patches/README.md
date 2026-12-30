@@ -1,4 +1,4 @@
-wip-heat-exhaust-walls-NOT-FILED.patch: HEAT, 25 Dec, pushed for safekeeping, DO NOT TAKE: both exhausts' walls in double, over s1-guard-bounds, heat-slow-states and d-car-speed 6210875e; not built in this form. Page: docs/handoffs/heat-float-steps.md.
+heat-exhaust-walls.patch: HEAT, 30 Dec, for the tables' window, BEFORE the values bake, over s1-guard-bounds, heat-slow-states and d-car-speed 6210875e, two commits: (1) the exhaust pipes' walls in double, both exhausts (`sim/exhaust/{heat2,exhaust}.fm`, `sim/engine.fm`; a case; the null's reference by `tests/sim/ref-exhaust-walls.patch`, `refexhaust.fm` edited); (2) the Scope's case on ten cycles' mean peak, its bound kept (`ContractTest.cpp`). Page: docs/handoffs/heat-float-steps.md. Not applied.
 
 s1-cam-rest-NOT-FILED.patch, s1-volume-clock-NOT-FILED.patch: S1, 25 Dec, half done at the owner's pause; not to be built or landed. The state of each: docs/handoffs/s1-large-size.md, its head.
 

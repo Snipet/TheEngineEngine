@@ -1,14 +1,15 @@
-From d9d0810e85ca1752aa642ce5181dfc866a134a39 Mon Sep 17 00:00:00 2001
+From 5e75afa1a9ed1bf07dbe287fed8a09929bd420b6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 22:59:35 +0000
-Subject: [PATCH] The exhaust pipes' walls in double, both exhausts
+Subject: [PATCH 1/2] The exhaust pipes' walls in double, both exhausts
 
 The walls stepped by less than half a float's step stood still from some ten minutes of idle on, up to 33 K short, and
 the gas in the tail 43 to 59 cents flat (five builds). Both exhausts at once: the builder laid out as the reference is
 the older one's sound to the bit, and stays so. The case: a wall set 5 K under its rest closes on it at the control's
 step as at a tenth of a second.
 
-Not to land before the nulls against the reference have their stated copy of it (card D's way).
+sim/ref is not touched: the null's reference takes the same change by tests/sim/ref-exhaust-walls.patch, on card D's
+list; refexhaust.fm, the tests' own copy, is edited and says so.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
@@ -213,7 +214,7 @@ index b0298499..0dbbb5a9 100644
  
          void rebuild()
 diff --git a/tests/sim/exhaust/refexhaust.fm b/tests/sim/exhaust/refexhaust.fm
-index af360d80..dcea95af 100644
+index af360d80..b8880965 100644
 --- a/tests/sim/exhaust/refexhaust.fm
 +++ b/tests/sim/exhaust/refexhaust.fm
 @@ -3,11 +3,14 @@
@@ -228,9 +229,9 @@ index af360d80..dcea95af 100644
 +// (sim/exhaust/duct.fm, the reference's pipes.fm unchanged); and configure ends with settle(), the builder's
  // (sim/exhaust/network.fm): the reference clears its pipes before it sizes them, so its steepening pipes start timed for
  // their old delay and leak their first pulse as a ramp; settled, both start alike.
-+// And one stated departure (HEAT, 24 Dec): the five walls (tWall) are doubles, as the simulator's two exhausts' are now,
-+// where sim/ref keeps floats, which near their rest cannot add a step's change and stand still, up to 28 K short after 25
-+// minutes of idle. The same change, for the null against the whole reference: tests/sim/ref-exhaust-walls.patch.
++// And one stated departure (HEAT, 25 Dec): the walls' temperatures (tWall) are doubles, as the simulator's two exhausts'
++// are now, where sim/ref keeps floats, which near their rest cannot add a step's change and stand still, up to 28 K short
++// after 25 minutes of idle. The same change, for the null against the whole reference: tests/sim/ref-exhaust-walls.patch.
  #pragma once
  #include "../../../sim/exhaust/duct.fm"
  #include "../../../sim/ref/layouts.fm"
@@ -334,6 +335,59 @@ index a6c5e47e..18dba629 100644
          };
          return list;
      }
+-- 
+2.43.0
+
+
+From a50a266c06abcb0b92b4045198500a16bd847bec Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 09:34:29 +0000
+Subject: [PATCH 2/2] sim: the Scope's case reads ten cycles' mean peak, not
+ one idle cycle's
+
+One cycle at idle peaks anywhere from 0.94 to 1.47 MPa, and the case held one to 1.0: a coin (4 of 12 runs red on the
+tree without the exhaust walls' mend, 5 of 12 with it, nudged by a float's step each). The bound stays; the mean of ten
+stands at 1.15 to 1.17 on both. It had passed by the one cycle it met.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ tests/sim/ContractTest.cpp | 22 +++++++++++++++++++++-
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/ContractTest.cpp b/tests/sim/ContractTest.cpp
+index 4924ae1d..a64e3ea6 100644
+--- a/tests/sim/ContractTest.cpp
++++ b/tests/sim/ContractTest.cpp
+@@ -311,7 +311,27 @@ TEST_CASE("sim: the Scope holds cylinder 1's last whole cycle while scopeOn is s
+         iMax = std::max(iMax, test::field(player, "scope.liftIntake" + i));
+     }
+     INFO("peak " << pMax << " Pa at " << atMax << " degrees; volume " << vMin << " to " << vMax);
+-    CHECK(pMax > 1.0e6);                                     // compression and the burn
++    // Compression and the burn (the plenum's 34 kPa compressed ten to one alone is some 0.7 MPa): the mean of ten
++    // cycles' peaks, from this one on. (One idle cycle's peak runs from 0.94 to 1.47 MPa, sd 0.1: held alone to this
++    // bound it fell under it on 4 of 12 runs that differed by a float's step of the coolant's temperature. The ten's
++    // mean: 1.15 to 1.17 on the same twelve. HEAT, 30 Dec)
++    double sum = pMax;
++    int cycles = 1;
++    for (int k = 0; k < 400 && cycles < 10; ++k)
++    {
++        const double seen = test::field(player, "scope.cycles");
++        player.process(l.data(), r.data(), 512);
++        if (test::field(player, "scope.cycles") == seen)
++            continue;
++        double peak = 0.0;
++        for (int d = 0; d < 720; ++d)
++            peak = std::max(peak, test::field(player, "scope.pressure[" + std::to_string(d) + "]"));
++        sum += peak;
++        ++cycles;
++    }
++    REQUIRE(cycles == 10);
++    INFO("the mean peak of ten cycles " << sum / cycles << " Pa");
++    CHECK(sum / cycles > 1.0e6);
+     CHECK((atMax < 60.0 || atMax > 690.0));                  // near the top of compression
+     CHECK(vMax / vMin > 8.0);                                // the compression ratio's 10, less the rod's geometry
+     CHECK(eMax > 0.9);
 -- 
 2.43.0
 

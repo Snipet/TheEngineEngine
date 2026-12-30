@@ -1,27 +1,22 @@
 # Slow states that stuck in `float` (HEAT, 24 Dec 2026, from 20:55 UTC; the lead's card, on VER's sweep)
 
-## PAUSED, 25 Dec (00:32 UTC)
+## State, 30 Dec 2026 (10:04 UTC)
 
-**Filed:**
-- `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken. Waits for VER, and VER-F for the boost's two.
-- From before: `heat-coolant.patch` 755552d3, `heat-diesel-noise.patch` 6cb1631d (both wait for their window); `heat-loudness-highpass.patch` 35158fcd (waits for the owner's word).
+**Filed, both:**
+- `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken.
+- **`patches/heat-exhaust-walls.patch`, sha256 549c39138b9fda2a95f0f6b5ffa10ea0b7cd853b0130305db45882ed23da566e**: both exhausts' walls, over `s1-guard-bounds` 04e6dd49, `heat-slow-states` and `d-car-speed` 6210875e. Two commits; `sim/` f1cbd1f5, `tests/` 089e3d98.
 
-**Half done:** `patches/wip-heat-exhaust-walls-NOT-FILED.patch` 0cb3f76d…: both exhausts' walls, over `s1-guard-bounds`, `heat-slow-states` and D's refiled `d-car-speed` 6210875e, with its entry in D's list and `refexhaust.fm`'s head as G asked. **In this exact form it has not been built.** The same `sim/` over D's earlier 85b4f8d0, with a throwaway list, was built without a warning; its whole tier, ended 00:38 UTC: **1055 passed, 2 failed, 0 skipped of 1057.**
-- `host.sim.bakes`: the keys, by design.
-- **`ref.sim: the Scope holds cylinder 1's last whole cycle...`: RED AND OPEN** (`ContractTest.cpp:314`): that cycle's peak pressure 977 kPa for a bound of over 1000. Commit 1's tier passed it, so it came with this commit or with `d-car-speed`: which, I have not looked at. It may be one weak cycle at the edge of a round bound, moved by a last bit, as the census's speeds are; not shown. Not re-run, and the bound is not to be touched for it.
-- The ten `ref.null` entries, `exhaust.harness` and `exhaust.engine-1` pass.
+**Its checks, on that very tree (a50a266c):**
+- Build: no warning. Lint: ok, 733 sources.
+- **The whole tier: 1056 passed, 1 failed, 0 skipped of 1057:** `host.sim.bakes`, the keys, by design. The ten `ref.null` entries, `exhaust.harness` and `exhaust.engine-1` pass, bit for bit against the mended copy.
+- Nightly: fuzz, guard, and "model 1 at its defaults is model 0 in the engine, every layout, in full", 9 of 9; core's `[guard]` 11 of 11.
+- Applies after `heat-coolant`, `d-neutral-paddle`, `h2-idle-law`, `heat-slow-states` and `d-car-speed` without a conflict; not built so.
 
-**Next, in order:**
-1. The Scope's red first: the same case on `d-car-speed` alone, and the peaks of some forty cycles on each tree. Then build that form; the whole tier, nightly fuzz, guard, the census; file it. Sum to G (both hunks, and the port's-books case), VER, P (does a baked value move: the values bake waits on this).
-2. H2's and D's patches with everything: my stop, restart and cold-idle script is ready for any new sum.
-3. The stopped engine: only if ruled.
+**The Scope's case, red on 25 Dec: the case was wrong, not the mend.** It held ONE idle cycle's peak pressure to 1.0 MPa. Idle cycles peak from 0.94 to 1.47 (sd 0.1). Twelve runs a float's step apart: red on 4 without the walls, on 5 with them; 480 later cycles a tree: mean 1173 and 1175 kPa, sd 99 and 100. The bound stays (34 kPa in the plenum compressed ten to one is some 0.7 MPa: it does tell a burn); the mean of ten cycles is held to it: 1.15 to 1.17 on all 24 runs. Second commit of the patch, so it can be refused alone.
 
 **G's question, which cases compare `refexhaust.fm` with `sim/ref` itself:** none. It is included by `harness.fm` alone, and only the builder is held against it.
 
 **D's reckoning, for the tread:** stuck 12 K warm, a sport, semi-slick or slick tyre, or a bike's, kept 2 to 6 % of grip it had not earned after a stop; a street, economy or truck tyre nothing.
-
-**FOR THE LEAD:** a cold start's idle takes longer to settle with `heat-coolant` (2.1 to 5.4 minutes on the petrol engines, 7.6 to 7.8 on the diesels). It is in the owner's table as its price; is it still wanted so?
-
 
 VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own step does not move. This page: the mend, its cases, what it moves, what is left, and a proposal on a stopped engine.
 
@@ -30,7 +25,7 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 | commit | what | state |
 |---|---|---|
 | 1 | the nitrous bottle, the intercooler's core, the tyre's tread | **FILED:** `patches/heat-slow-states.patch`, sha256 45c99905a909838e05543c0b7e9b62b1894dbbbb452d55d92c5f7d55a46309c3 |
-| 2 | the exhaust pipes' walls, both exhausts | made, NOT FILED: `patches/wip-heat-exhaust-walls-NOT-FILED.patch`, over D's `d-car-speed.patch` and its list |
+| 2 | the exhaust pipes' walls, both exhausts | **FILED:** `patches/heat-exhaust-walls.patch`, over D's `d-car-speed.patch` and its list |
 
 ## The mend: a `double`, each time
 

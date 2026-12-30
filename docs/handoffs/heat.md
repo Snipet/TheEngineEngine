@@ -1,7 +1,5 @@
 # HEAT: the coolant under load
 
-**PAUSED, 25 Dec (00:32 UTC).** HEAT's state, what is filed and what is next: the head of `heat-float-steps.md`.
-
 The card: `sim/core/heat.fm`'s coolant runs to its 420 K clamp at full load. Tree: sim 108c8099, host 5ee0c2b2, content
 58040c4a, unmodified. Asked by the lead, 24 Dec.
 
@@ -432,3 +430,26 @@ heat model left to ripple, tf5 reads 0.470 at 2543 rpm, the frozen tree's figure
 
 **For the owner's table:** that row is the bake's own coin, 0 or 2.6 degrees on a cell with half a degree of knock; the torque at stake is that of 2.6 degrees of spark there, not measured. **For the bake's owner (C):** the step at 0.5 degrees, met by a one-second mean, can flip any cell that sits on it, on any change under `sim/`. A limit that
 starts from 0 at the threshold, or a longer mean near it, would end that; not tried.
+
+## 11. The oil warms too slowly (P's question from FP's drive, 30 Dec; sources and a direction, no patch)
+
+**The question:** the flat-plane 4.5, five minutes flat out with `heat-coolant`: oil 354 K and still climbing, 4.2 % under the curve (P). `heat.fm` has the oil follow the coolant + 10 K, 240 s behind, whatever the power. No heat of its own reaches it. `heat-coolant` does not touch that line; before it the oil only looked quicker because it chased a coolant that was too hot.
+
+**What two measured warm-ups say** (both opened and read, the figures taken off the plots by eye, to 1 K or so):
+
+| source | engine | measured |
+|---|---|---|
+| Torregrosa et al., *Heat Transfer Engineering* 32(10), 2011, figure 17 (author's version, riunet 10251/76645) | a car's diesel, 50 N m at 1500 rpm | the oil only 5 to 9 K under the coolant all the way: at 205 s 51.5 and 58.5 C, at 395 s 74 and 82.5 |
+| Minovski, licentiate thesis, Chalmers 2015, figures 4.14 and 4.15 | a truck's diesel, a drive cycle | the sump ends at some 115 C with the radiator's inlet at 82: **33 K over it, not 10** |
+
+**Our law on Torregrosa's own coolant curve:** 42 C at 205 s and 64 at 395: **10 K too cold at a light load already.** The curve is met (1.6 K rms) by some 125 s with the + 10, as well by 210 s with + 20, so it does not settle the pair.
+
+**Why there should be heat of its own:** the same paper: of the piston's heat part goes by the rings to the coolant, "most of it, though, is transferred to the oil" (an engine with a cooling jet and a gallery). Its fitted conductance from piston to oil grows with the piston's speed to the 0.69.
+
+**The direction, for the lead's word:** the oil as a mass of its own: a share of the friction and of the piston's heat in, a conductance to the coolant out. It then warms faster at power and stands further over the coolant there, and does neither at idle.
+
+**Not found, so no figure proposed:** the friction's share the oil keeps; the oil's heat at full load; a petrol engine's warm-up at high load; the oil's mass by engine size. Tried and not open to a program, so not read: Nottingham's theses (Roberts, Zammit), DieselNet's full article, two copies on core.ac.uk.
+
+**What it would touch:** a car's first minutes (friction, by the oil's thickness). The curves and the bakes hold the oil at 378 K: its lag cannot move them, but if the oil should stand hotter than that at full power, the hold itself is the question, and that would.
+
+**The size, if the hold should move** (P, 30 Dec 09:47, measured on the flat-plane 4.5 at 7878 rpm, full pedal): fmep 2.387 bar with the oil held at 378 K, 2.305 at 389, 2.102 at 430 (coolant and walls raised with it). So a hotter hold in `Warm.h` moves every baked cell's torque, the cam's best advance and the knock's spark: a values bake of its own, in the window it lands in. The lag alone moves no bake.
