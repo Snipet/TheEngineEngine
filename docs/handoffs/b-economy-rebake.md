@@ -458,3 +458,13 @@ its budget of 80. K's conditions, all from section 3 or from what the cases test
    once and say so.
 
 Not built: it waits for the lead's word on when (code is frozen to the round's relay).
+
+The lead's ruling (30 Dec, 12:09): a patch of its own, after v2 and (b) are filed, not before and not inside either
+(it touches the Rig under every application case). When it comes, its page says first what a kept program could
+hide: a state that leaks from one case into the next is what a fresh launch caught for free. So its proofs are:
+- the cases reversed, green;
+- every case run alone gives the same result as in its shard, once, as the patch's own proof;
+- the saving measured by K on CI's own runner class, not from here.
+
+(Stamp note, by `date -u` at 12:10:20: my messages to the lead stamped 12:08, 12:20 and 12:23 were written without
+reading the clock; the lead's clock read 12:07, 12:09 and 12:09 as they arrived. The page's 12:05 stamps were read.)
