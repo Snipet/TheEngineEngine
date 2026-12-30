@@ -91,8 +91,32 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 | 3.2 and 0.21 m | 461, 488, 566 | not touched |
 
 - **So the honest source makes the boxer's low end weaker, not stronger.** It is short of its boost for another reason than the header's heat.
-- **On the hot vee the LENGTH does what the trial did.** 0.46 m is far from the engine: a hot vee is built to shorten the runners (BMW N63, Wikipedia: "decreases the exhaust runner length"). 0.21 m is MY GUESS, chosen to try it; no measure found. It is shortened for the heat alone here: the real change also moves the pulses and the sound.
+- **On the hot vee the LENGTH does what the trial did.** 0.46 m is far from the engine: a hot vee is built to shorten the runners (BMW N63, Wikipedia: "decreases the exhaust runner length"). 0.21 m was MY GUESS, for the heat alone: section 4 does it whole.
 
 **What falls:** N4's third column (`n4.md` 27 to 29) for the six, the flat-plane and the four rests on a factor nobody measured. **What stands:** the feed and the matches without it.
 
-**What I propose:** no change of the factor in the turbo window. The vee's header length, once sourced (a drawing, a teardown, a measured volume), with N2's feed and match. The header out of the wind on its own merits (at most 3 %).
+**What I propose:** no change of the factor in the turbo window. The header LENGTHS (section 4), with N2's feed and match. The header out of the wind on its own merits (at most 3 %).
+
+## 4. THE HONEST LEVER: the turbo builds' headers are too LONG, and it is CONTENT, not the simulator (30 Dec 23:50)
+
+**Where today's lengths come from:** no engine. Every turbo archetype but the rotary and the supercharged V8 says `headers` 0, which is 0.61 times its layout's length, and the layouts' lengths are a naturally aspirated engine's tubes (0.55 to 0.75 m, `layouts.fm:94`). The builds' own notes call it judgement. The result: 0.46 m on the hot vee, 0.43 the flat-plane, 0.37 the turbo four, 0.34 the straight six, 0.28 the boxer.
+
+**What a log manifold's geometry gives.** Cylinders in a row a spacing apart, the turbo at the row's middle: the mean run along the head is ONE spacing for four cylinders, two thirds of one for three. The hot vee's class: 90 mm (Mercedes-AMG M177/M178, by its specification tables, a search's extract). With 50 to 80 mm out of the port (judgement): **some 0.14 to 0.17 m for four, 0.11 to 0.14 for three.** Not a measured manifold; I found none. Equal-length and cross-bank manifolds are longer: the flat-plane's class and the boxer's unequal headers are not logs.
+
+**Tried whole:** a copy of each build with its own field `exhaust.primLen` at 0.17 m on every port, so the pulses move with it. The factor left at 1.5; the 23; turbines half-fed as shipped; from 80 N m, floored, the speed held; one run each:
+
+| build, rpm | N m at 3, 5, 10 s: today | at 0.17 m | 90 % of its last boost at |
+|---|---|---|---|
+| hot vee, 2000 | 432, 450, 456 | 460, 502, 531 | 86 to 29 s |
+| hot vee, 2500 | 602, 670, 675 | 676, 674, 681 | 4.6 to 2.9 |
+| straight six, 1800 | 438, 463, 462 | **474, 544, 567** | 45 to 5.2 |
+| turbo four, 1800 | 263, 275, 280 | **281, 307, 383** | 59 to 8.7 |
+| flat-plane 3.9, 2500 | 420, 468, 544 | 407, 453, 529: WORSE, and 534 for 598 at 60 s | 11.8 to 9.5, of less |
+
+- **It gives what my trial gave, and more on the six and the four, on a figure that can be defended.** The six's 567 stands beside N4's real 550.
+- **The flat-plane loses:** its length helps it here, and its class carries tuned headers. Left as it is.
+- **It is one field in a build's file.** No simulator patch, no other build touched, no census. It wants those builds' tables baked again.
+
+**What it needs before it is a proposal:** a second hand on the geometry, better a measured manifold; the runs again with N2's feed and the match (made ON these lengths, not before); how it sounds (the pulses come closer together); the pull in sixth.
+
+**So the turbo window, as I propose it:** N2's five; the lengths of the vee, the six and the four (and the other logs, each by its own bore spacing); the match on both; the values bake. The header out of the wind may ride along or wait: it is the only change of mine to the simulator, and worth 3 % at the most.
