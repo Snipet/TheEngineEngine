@@ -29,6 +29,8 @@ int main(int c, char** v)
         const double T = atof(a[3].c_str()), t0 = atof(a[4].c_str()), after = atof(a[5].c_str());
         p->reset(0.0, true);
         for (auto& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, e);
+        int gear = 0; double pedal = 0, since = -9; if (a.size() > 6 && a[6].size() > 2) { auto q = cut(a[6], ':'); gear = atoi(q[0].c_str()); pedal = atof(q[1].c_str()); p->controls().shiftUp = 0; }
+        const bool tr = std::getenv("TR") != nullptr; p->controls().mode = 0;
         float l[160], r[160]; double ran = -1, lo = 1e9, base = 0, sum = 0, hi = 0; int nb = 0, ns = 0; double dead = -1;
         for (int i = 0; i < int((t0 + T + after) * 300); ++i)
         {
@@ -36,11 +38,16 @@ int main(int c, char** v)
             if (ran < 0 && n > 500) ran = t;
             p->controls().ignition = t < 1.0 && (ran < 0 || t < ran + 0.1) ? P::kIgnitionStart : P::kIgnitionOn; p->controls().throttle = 0;
             if (t >= t0) { const double u = T > 0 ? std::min((t - t0) / T, 1.0) : 1.0; if (t - t0 <= T + 0.01) for (auto& m : mv) set(m.f, m.a + (m.b - m.a) * u); }
+            if (gear > 0 && t >= 4) { auto& cc = p->controls(); cc.mode = 1; cc.lever = 0; cc.throttle = float(pedal); double g = 0; p->read("tel.car.gear", g, e); if (g < gear && t - since > 1.2) { cc.shiftUp += 1; since = t; } }
             p->process(l, r, 160);
+            if (tr && t >= t0 - 0.2 && i % 6 == 0) { auto R = [&](const char* f) { double x = 0; std::string er; return p->read(f, x, er) ? x : -9999.0; };
+                const double ov = 0.5 * (R("vt.lab.cam[0].durSeat") + R("vt.lab.cam[2].durSeat")) - (R("vt.lab.cam[0].centre") - 360) - (360 - R("vt.lab.cam[2].centre"));
+                printf("  %.2f rpm %.0f overlap %.1f asked %.1f phIn %.1f to %.1f phEx %.1f pPl %.0f moving %.0f byp %.3f x %.2f\n", t - t0, p->telemetry(spd) * 9.5493, ov, 0.5 * (R("vt.lab.lobes.inDurSeat") + R("vt.lab.lobes.exDurSeat")) - R("vt.lab.lobes.inCentre") - R("vt.lab.lobes.exCentre"), R("vt.lab.phIn.phase"), R("vt.lab.phIn.target"), R("vt.lab.phEx.phase"), R("intk.pPlenum") / 1000, R("vt.lab.lobesMoving"), R("ecu.bypass"), R("cyl[0].xb")); }
             const double q = p->telemetry(spd) * 9.5492966;
             if (t > t0 - 2 && t < t0) base += q, ++nb;
             if (t > t0) { lo = std::min(lo, q); if (q < 60 && dead < 0) dead = t - t0; if (t < t0 + T + 3) hi = std::max(hi, q); if (t > t0 + T + after - 2) sum += q, ++ns; }
         }
+        { double g = 0, v2 = 0; p->read("tel.car.gear", g, e); p->read("tel.car.speed", v2, e); if (gear) printf("[gear %.0f, %.0f km/h] ", g, v2 * 3.6); }
         printf("%s %s base %.0f lo %.0f hi %.0f end %.0f dead %.2f\n", v[k], ran < 0 ? "NOSTART" : dead >= 0 ? "DEAD" : "LIVE", base / nb, lo, hi, sum / ns, dead);
     }
 }
