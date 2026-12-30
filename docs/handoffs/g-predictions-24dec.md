@@ -1856,3 +1856,16 @@ sits on pipes whose walls the H had warmed, and in double those walls now carry 
 Prediction (before [.wallscratch7] fc2: four-cam V8 NA at idle, as the case runs it; 12
 seeds; both trees): crossKind 0 -> 2 and 1 -> 2 half a second on read 0.97 to 1.03 in rms,
 like 2 -> 0. The shortfall is the hot vee's: it has turbines between the banks and the X.
+
+Predictions (15:10Z), the lead's condition (ii): a break against the named floor. The
+fade's rise is 12 ms, so the shortfall half a second on is not the fade's tail. By
+reading (HEAT, 13:00Z): a rebuild keeps the heat, and a part that was not there starts at
+the last rest's temperature; an X typed in is such a part. Two breaks, each against the
+final case (0b8c30bf's file) on the walls tree:
+- b6, the fade's rise slowed from 12 ms to 0.6 s: every row's rms half a second on falls
+  under 0.90, so the switch case is red on many rows. The into-2 rows read under 0.82 by
+  0.03 or more.
+- b7, the rebuilt system built at warm 0 (b.build(0, 0, 1)): the into-2 rows half a second
+  on read under 0.82. If they read over 0.82 the floor holds little: told to the lead
+  before filing.
+- ok, the final case on the unbroken walls tree: green (the into-2 rows inside 0.82).
