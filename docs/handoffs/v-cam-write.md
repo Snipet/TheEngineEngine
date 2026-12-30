@@ -1,31 +1,64 @@
 # A cam written across its range in one step (V, 24 Dec 2026)
 
-## PAUSED, 25 Dec (00:11 UTC, on the owner's word)
+## FILED, 30 Dec: `patches/v-cam-write.patch`
 
-**The lead's ruling of 24 Dec, 23:19:** go for a patch in the form of section 4; its two rates to be chosen on the window's tree, S1's cam at rest included.
+sha256 `4033bf310d820c552d613466c3895d21762afafbeb37a173ee7250f065cc62ac`, one commit (d0707ab9) over the tables' window's thirteen (the thirteenth `h2-continuous-lift` 1cd44211), by plain `git am`. For VER; then a simulator window with a bake of the keys. Sections 1 to 5 below are the study
+of 24 Dec that led to it; where a number differs, this section is the later one.
 
-**Filed:** nothing. This page and the probes are on the branch.
+**What it does.** Only the growth of the valve overlap is held to a rate: the *Cam* control 0.55 of its range a second upwards, the Lab's cams 25 degrees of overlap a second (`sim/valvetrain/lobes.fm`). A change that adds no overlap is taken as today.
+So is any change on an engine that stands still, at a fresh start, and where the engine is configured again.
 
-**Half done: `patches/wip-v-cam-write-NOT-FILED.patch`** (sha256 7a4120d6...), one commit over the window's thirteen patches, in the lead's order of 23:20, on 83516c83. All thirteen go in by plain `git am`, and mine after them.
-- **In it:** the limit (`sim/valvetrain/lobes.fm`, new, with both rates), the three Lab cases restated with what each held before, and five new cases in `CamWriteTest.cpp` (one a nightly).
-- **Checked on that tree:** the four quick new cases and the restated ones pass. Nine breaks: each turns a case red, among them the limit taken out of either model and the old fault of the floating drag. No compiler warning; lint clean.
-- **Not run on it:** the whole tier, the new nightly, the hashes of the builds nobody touches. (The scratch form of section 5 had its tier and its hashes.)
+**A build loaded over a running engine** that needs no configure takes a cam with more overlap at the rate (the lead's ruling, 30 Dec: it is a write across the range like any other). Tried, and a case holds it:
+`archetypes/small-block-57-carb` loaded over itself with an intake duration of 360 falls to 623 rpm at the least and idles on. Another engine loaded over it has its own cam at once.
 
-**The rates so far, on the window's tree WITHOUT S1's cam at rest:** 66 Lab builds, four lobes each thrown to the end, and the wild cam on the 31 archetypes, two instants, dead of 590: **51 at 35 degrees a second, 37 at 25.** Not a verdict: S1's cure is not in it.
-- 25 saves some that can idle on the cam they are given: `archetypes/four-cam-v8-50` and `archetypes/pushrod-v6-38` (exhaust centre), `archetypes/twin-turbo-hot-vee-v8-40` (intake duration). By the lead's rule that points to **25**.
-- It also loses a few that 35 keeps: `v12-65` (the wild cam), `v6-35-na` and `v6-35-twin-turbo-pickup` (intake centre). All three have phasers.
-- The control's 0.55 against 0.5 was not yet compared on this tree.
+### The two numbers, on the window's tree
 
-**Next, in this order:**
-1. S1's cam at rest over patch 3, when it is filed; the throws again at 35 and 25, and the control at 0.55 and 0.5. For each death, whether the build runs when started on that cam.
-2. The rate chosen, in `lobes.fm` and in the two test files that hold it as a number.
-3. The whole tier, the nightly, the hashes; then the patch filed, for VER.
+**The Lab:** every one of 66 builds, each of four lobes thrown to its end, and the wild cam on the 31 archetypes, two instants:
 
-**FOR THE LEAD:** no question that stops me. One thing to know: a build loaded over a running engine that needs no configure takes a cam with more overlap at the rate, not at once (READ; not tried). You ruled "a load as today"; I read this case as within the mend's purpose, and will do as you say.
+| | no limit | 35 degrees/s | **25** |
+|---|---:|---:|---:|
+| Dead of 590 | 255 | 51 | **37** |
+
+Then the 32 throws that killed at either rate, at four instants each, and each engine started on that cam to see whether it can run on it:
+
+- **25 and not 35.** Eight builds that can run on their cam stop at 35 and not at 25: `archetypes/four-cam-v8-50` (both centres), `pushrod-v6-38`, `straight-six-twin-turbo-30`, `v6-35-na` (exhaust centre), `turbo-four-20-gdi` and `first` (intake centre),
+  `twin-turbo-hot-vee-v8-40` (intake duration), `two-stage-cam-20` (the wild cam).
+- **Not slower than 25:** 18 saves no further build outright, and stops `turbo-four-20-gdi` and `first` once each.
+- **Four builds still stop at 25 on a cam they can start on:** `cams/hot-street` (H2's hunting cam, in 1 to 3 instants of 4), `cams/early-intake-closing` (3 of 4), and two with phasers, `archetypes/v6-35-na` (intake duration and centre) and `archetypes/v12-65` (intake centre; it
+  started on that cam once of two). **`v6-35-na`'s intake centre is worse at 25 (4 of 4) than at 35 (0 of 4).** I did not trace it. S1's cam at rest may cure the two with phasers; **it is not filed, so this is to be measured again when it is.**
+- The other 16 throws are cams on which the engine did not start.
+
+**The control: 0.55.** H2's row and two others on its five engines, and 0 to 1 on all 60 builds that use it: at 0.55 and at 0.5 the same runs die, `engines/rotary-4` (H2's) and `v10.json` (which does not start at 0). 0.5 saves nothing. The least rpm on the five engines is 428 for 450.
+
+### The price
+
+- **A drag of the control over half a second lags 284 ms for today's 87,** and cannot be as today: it is as fast as what kills. A drag over one second lags 92 ms for 88 (computed; the case reads 97 with its blocks).
+- A whole throw of the control takes 1.8 s; the largest throw of one Lab lobe 2.6 s; a duration 10 % longer about half a second.
+- It holds at any speed, also where an engine at 5000 rpm would not need it.
+
+### The checks, on the file as filed
+
+- **The whole default tier: passed 1058, failed 1, skipped 0 of 1059.** The one is `host.sim.bakes`, the keys. No compiler warning; lint clean.
+- **The nightly case: passed** (7 min): H2's row at 14 instants on five engines, and four archetypes with four lobes at three instants: 118 throws, none dead, the least 433 rpm.
+- **A cam nobody touches:** `[.simhash]` equal on all 166 whole builds, against the same tree without the patch.
+- **Breaks, 8, each red:** the limit out of the control; out of the Lab; an engine at a stand limited; the configure not told; downwards limited too; the second stage's overlap not counted; the tables made only at the end; the old fault of the floating drag; (made at 35, the cases have
+  since only changed that number).
+
+**The three Lab cases, restated** (each says so where it stands):
+
+| Case | Before | Now |
+|---|---|---|
+| "a cam edited while the engine runs" | in within the run, valve shut | the bigger cam within the rate's time and two turns, not sooner; back again within two turns; every step with the valve shut |
+| "a cam dragged while the engine floats" | each step within two turns | the same, on steps whose centres go out so that no overlap is added; then the centres back in, within the rate's time and two turns |
+| "two stages: the second lobe dragged into float and out" | 400 ticks each way | into the float as before; out of it, which adds 30.5 degrees, with the rate's time |
+
+**With the window's other patches:** over the thirteen and then `d-car-speed`, `heat-slow-states`, `g-junction-step` and `g-rebuild-glide` it goes in by plain `git am` (applied only, not run).
+
+**Not done:** a car in gear or a load; macOS and Windows; listening.
 
 ---
 
-Asked by the lead (21:04), found by H2 (`h2.md`, 13b). **No patch: what exists, what I measured, a proposal to be ruled.** MEASURED unless marked READ or JUDGEMENT.
+Asked by the lead (21:04), found by H2 (`h2.md`, 13b). MEASURED unless marked READ or JUDGEMENT.
 The valvetrain is package E's by its files' heads (READ); I took the question as it was sent to me.
 
 ## In short

@@ -1,30 +1,40 @@
-From 3618860957d60a2cc13fa1430795ed1220ada476 Mon Sep 17 00:00:00 2001
+From d0707ab9b50e9cdf071f5c7c083ec1db52071646 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 00:11:05 +0000
 Subject: [PATCH] valvetrain: a cam written far in one step no longer stops an
  idling engine
 
-NOT FILED: kept against a reset, paused 25 Dec. The two rates are provisional.
+More valve overlap given at once leaves the charge mostly spent gas before the
+idle can answer, and the engine stops, though it idles on that same cam given
+slowly. One write of the CAM dial from 0.35 to 0.9 killed engines/v10-90,
+v16-45, w12 and w16 at 14 instants of 14 (H2's row); a duration or a centre
+thrown to its end killed nearly every archetype.
 
-The overlap's growth, and nothing else, is held to a rate: the CAM dial 0.55 of
-its range a second upwards, the lab's lobes 35 degrees of overlap a second
-(sim/valvetrain/lobes.fm). A change that adds no overlap, an engine that stands
-still and a configure take it at once, as before.
+The overlap's growth, and nothing else, is held to a rate (the lead's ruling,
+24 and 30 Dec): the dial 0.55 of its range a second upwards, the lab's lobes 25
+degrees of overlap a second (sim/valvetrain/lobes.fm). A change that adds no
+overlap, an engine that stands still and a configure take it at once, as before.
+A build loaded over a running engine that needs no configure takes it at the
+rate.
 
-Three of the lab's cases restated (each says what it held before); new cases in
-tests/sim/valvetrain/CamWriteTest.cpp. Goes over the window's thirteen patches.
-Moves every bake key.
+Three of the lab's cases restated, each saying what it held before: an edited
+cam was in within two turns; now it is where the overlap does not grow, and
+within the rate's time and two turns where it does. New cases in
+tests/sim/valvetrain/CamWriteTest.cpp, red without the limit.
+
+NEEDS A BAKE OF THE KEYS: the simulator's source text moves. No build whose cam
+nobody touches changes. Goes over the tables' window's thirteen patches.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
 ---
  sim/engine.fm                              |   5 +-
- sim/valvetrain/lab.fm                      |  98 ++++++++++---
- sim/valvetrain/lobes.fm                    |  78 ++++++++++
+ sim/valvetrain/lab.fm                      |  98 +++++++++--
+ sim/valvetrain/lobes.fm                    |  80 +++++++++
  sim/valvetrain/valvetrain.fm               |  14 +-
- tests/sim/valvetrain/CamWriteTest.cpp      | 159 +++++++++++++++++++++
- tests/sim/valvetrain/ValvetrainLabTest.cpp |  84 +++++++++--
- 6 files changed, 406 insertions(+), 32 deletions(-)
+ tests/sim/valvetrain/CamWriteTest.cpp      | 189 +++++++++++++++++++++
+ tests/sim/valvetrain/ValvetrainLabTest.cpp |  84 +++++++--
+ 6 files changed, 438 insertions(+), 32 deletions(-)
  create mode 100644 sim/valvetrain/lobes.fm
  create mode 100644 tests/sim/valvetrain/CamWriteTest.cpp
 
@@ -200,10 +210,10 @@ index 0e0ad4a5..273152bc 100644
              buildNext();
 diff --git a/sim/valvetrain/lobes.fm b/sim/valvetrain/lobes.fm
 new file mode 100644
-index 00000000..033c91c3
+index 00000000..bb1a2dd6
 --- /dev/null
 +++ b/sim/valvetrain/lobes.fm
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,80 @@
 +// valvetrain/lobes.fm: the lobes a person has set, and how fast a running engine is given them. Owner: package E.
 +//
 +// A cam that opens the valves together for longer (more overlap) leaves more spent gas in the charge at idle. Given at
@@ -219,8 +229,10 @@ index 00000000..033c91c3
 +
 +// The CAM dial's most, a second upwards (its whole range is 88 degrees of overlap)
 +const float kCamRate = 0.55f;
-+// The lab's most, degrees of overlap at the seat a second
-+const float kOverlapRate = 35.0f;
++// The lab's most, degrees of overlap at the seat a second. At 35 eight shipped builds still stopped on a cam they can
++// idle on (archetypes/four-cam-v8-50, pushrod-v6-38, twin-turbo-hot-vee-v8-40 among them) that at 25 do not, and 18 saves
++// no more (V, 30 Dec). The largest throw of one lobe then takes 2.6 s
++const float kOverlapRate = 25.0f;
 +
 +// The lobes of both stages and the free valves' angles, as spec.valve has them
 +module Lobes
@@ -323,10 +335,10 @@ index cecb8c20..9c22dba3 100644
      {
 diff --git a/tests/sim/valvetrain/CamWriteTest.cpp b/tests/sim/valvetrain/CamWriteTest.cpp
 new file mode 100644
-index 00000000..a4ee1ad5
+index 00000000..a87fcebb
 --- /dev/null
 +++ b/tests/sim/valvetrain/CamWriteTest.cpp
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,189 @@
 +// tests/sim/valvetrain/CamWriteTest.cpp: a cam written far in one step on an idling engine (V, 24 Dec; the lead's ruling
 +// of 23:19; docs/handoffs/v-cam-write.md). More overlap given at once leaves the charge mostly spent gas before the idle
 +// can answer, and the engine stops, though it idles on that same cam given slowly. sim/valvetrain/lobes.fm holds the
@@ -348,7 +360,7 @@ index 00000000..a4ee1ad5
 +{
 +    constexpr double kBlockSeconds = Rig::kBlock / Rig::kRate;
 +    constexpr double kCamRate = 0.55;       // lobes.fm's: the CAM dial, a second upwards
-+    constexpr double kOverlapRate = 35.0;   // lobes.fm's: the lab, degrees of overlap a second
++    constexpr double kOverlapRate = 25.0;   // lobes.fm's: the lab, degrees of overlap a second
 +
 +    double rpm(const Rig& r) { return r.tel("engine.speed") * 30.0 / 3.14159265358979; }
 +
@@ -476,7 +488,7 @@ index 00000000..a4ee1ad5
 +{
 +    Rig r("default", {{"valve.model", 1.0}});
 +    r.start(1.5);
-+    r.set("valve.inDurSeat", 360.0);    // 129 degrees of overlap between them: 3.7 s of the rate
++    r.set("valve.inDurSeat", 360.0);    // 129 degrees of overlap between them: 5.2 s of the rate
 +    r.set("valve.exDurSeat", 360.0);
 +    r.play(0.1);
 +    CHECK(r.field("vt.lab.lobesMoving") == 1.0);
@@ -486,8 +498,38 @@ index 00000000..a4ee1ad5
 +    CHECK(r.field("vt.lab.cam[0].durSeat") == 360.0);
 +    CHECK(r.field("vt.lab.cam[2].durSeat") == 360.0);
 +}
++
++TEST_CASE("a build loaded over a running engine: at the rate where nothing is configured, at once where it is",
++          "[valvetrain][integrated][part-1]")
++{
++    // (the lead's ruling, 30 Dec: a load over a running engine is a write across the range like any other)
++    Rig r("archetypes/small-block-57-carb");
++    r.start(3.0);
++    const auto load = [&](const std::string& build, const std::vector<std::pair<std::string, double>>& but) {
++        tee::EngineBuild b;
++        std::string errors, warnings;
++        REQUIRE(tee::loadBuild(r.player(), std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (build + ".json"), b, errors, warnings));
++        for (const auto& [path, value] : but)
++            b.values[path] = {value};
++        tee::applyBuild(r.player(), b);
++    };
++    // the same engine with a cam of far more overlap: killed at once, given at the rate it idles on
++    load("archetypes/small-block-57-carb", {{"valve.inDurSeat", 360.0}});
++    r.play(0.1);
++    CHECK(r.field("vt.lab.lobesMoving") == 1.0);
++    double least = 1.0e9;
++    r.play(4.0, [&] { least = std::min(least, rpm(r)); });
++    std::printf("[valvetrain] a cam loaded over the running engine: least %.0f rpm\n", least);
++    CHECK(least > 200.0);
++    CHECK(r.field("vt.lab.cam[0].durSeat") == 360.0);
++    // another engine: configured under the fade, its cam there with it
++    load("archetypes/twin-cam-roadster-18", {{"valve.inDurSeat", 360.0}, {"valve.exDurSeat", 360.0}});
++    r.play(0.6);
++    CHECK(r.field("vt.lab.lobesMoving") == 0.0);
++    CHECK(r.field("vt.lab.cam[0].durSeat") == 360.0);
++}
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-index 6c98a3fa..2d62cba6 100644
+index 6c98a3fa..f97db20e 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
 +++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 @@ -18,6 +18,11 @@
@@ -496,7 +538,7 @@ index 6c98a3fa..2d62cba6 100644
  
 +namespace
 +{
-+    constexpr double kOverlapRate = 35.0;   // sim/valvetrain/lobes.fm's: degrees of overlap a second
++    constexpr double kOverlapRate = 25.0;   // sim/valvetrain/lobes.fm's: degrees of overlap a second
 +}
 +
  namespace
