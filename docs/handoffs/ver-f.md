@@ -1520,7 +1520,7 @@ N3 found 2 of its 39 holds dead on the window's tree, both 100 rpm under. Mine w
 | 110, 140, 160 | none of 30, the lowest 213 | not run |
 
 - **A hole some 5 rpm wide, at about 800 rpm, and there more than half die.** Narrow, but 800 is a round number to type on a dyno. The let-go closes it.
-- **At the distances I had, over seven more seeds:** the twenty 0 of 38 dead (lowest 165), the twenty-two 0 of 42 (four of the twenty's runs were cut off by me and are not counted). **The law alone on the tip dies at 80 and at 60 under at every one of eight seeds.**
+- **At distances I had (80, 60, 30 under), over eight more seeds:** the twenty 0 of 46 dead (lowest 165), the twenty-two 0 of 48 (lowest 277) (four of the twenty's runs were cut off by me and are not counted). **The law alone on the tip dies at 80 and at 60 under at every one of eight seeds.**
 - **What I owe the method:** a hole of 5 rpm is not found by steps of 10 to 30, however many runs. The nightly row steps by 10 from 90 to 60 under: with the let-go in, 100 belongs in it.
 
 ### My counts of this week, by HEAT's rule (heat-seeds.md)
