@@ -17,6 +17,9 @@ By the lead's rulings of 30 Dec, 12:28 to 12:31, on what VER-E found:
 - **Five holes VER-E found in the daily cases are closed,** each of its breaks now red: the press not writing the brakes, the wheels' inertia or the efficiency; writing the gears into a gearbox of the build's own; the service calling a late answer current; the hover left
   out of the page's key; the reference's grip curve drawn by another law. The last by a new case, `build.car.tyre`: the push the simulated tyres give, from how fast the car gathers speed, is the curve's within 3 % of its peak at 42 moments of two cars.
 
+**VER-E on v5: GO, no fault** (30 Dec); before the owner since 15:06 UTC. Two LOWs for the next patch on this page, or the card's below: (7) at 1100 px, after the press and an undo, the button comes back just above what is in sight; (8) two comments: "the kit draws none that
+cannot be pressed" (it does: `Button::setEnabled`), and `Outline.h:55` says 240 characters where the bound is 480.
+
 ## A card for the kit: a dimmed button on a page (after this patch, a patch of its own; the lead, 12:31)
 
 `Button::setEnabled` exists (`ui/kit/widgets/Basic.h:30-33`: dim, no press, hold or key), but a page's button is an outline `action`, which carries `lit` alone (`Outline.h:30`, `:55`). Wanted: `enabled` on the outline's action and the `.gui` one. Its cases: dimmed it draws dim,
