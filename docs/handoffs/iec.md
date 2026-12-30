@@ -33,7 +33,8 @@ All five cases hear what is due (1, 5, 22, 20, 94 drags; 3 of 3 under `TEE_LISTE
 ## The round of 30 Dec, tried whole (22 patches over `b8aa4a4`)
 
 By plain `git am`, nothing refused, 23 commits, last tree `bdd19a2b`: c-economy-keys-classes-v2, c-prepare-lock-v2, k-tsan-preset, a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys, k-app-cases-shards, fp-preparing, fp-text-past-v2, fp-gears-chart, fp-gears-road, fp-gears-async-v2, b-simulator-changed-v2, b-headless-not-lowered-v3, b-bake-waits-by-progress-v2, ie1-held-by-day, iec-listen-idles, iec-listen-due, iec-second-event, iec-second-event-2.
-Measured, Linux: the first nineteen (without c-prepare-lock, k-tsan-preset, iec-listen-due), built from empty: the default tier 1102 of 1102 in two runs, seven nightly entries 7 of 7. With c-prepare-lock-v2: ten host and thread entries 10 of 10, the window's 21 of 21. All 22: built, no warning, lint ok (762), the interface's 502 of 502; the whole tier not run on it.
+**With C's `c-after-first-v2` (81c64539) after c-prepare-lock-v2, twenty-three:** plain, 24 commits, last tree `e849535a`. **The whole default tier on it, by `ctest --preset dev`, the six `soak` entries among them: 1104 of 1104** (1666 s, ended 19:33 UTC), lint ok (763), no warning.
+Measured, Linux: the first nineteen (without c-prepare-lock, k-tsan-preset, iec-listen-due), built from empty: the default tier 1102 of 1102 in two runs, seven nightly entries 7 of 7. With c-prepare-lock-v2: ten host and thread entries 10 of 10, the window's 21 of 21. All 22: built, no warning, lint ok (762), the interface's 502 of 502.
 
 ## The second exhaust event that keeps an engine from starting (24 Dec)
 
