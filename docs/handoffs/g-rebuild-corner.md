@@ -40,6 +40,11 @@
     shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
     are at work.
   - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
+- **FOR FORM 3 (VER-G, 17:24Z; written 17:24Z): the four-cam's thump at a crossover change.** At idle, any crossover
+  change (0 -> 2, 1 -> 2, 2 -> 0, 2 -> 1) has a thump 20 to 50 ms after the write: +15 to +22 dB(A) in its loudest
+  10 ms over the settled idle, mostly 250 to 1000 Hz, peak 1.9 times. Going INTO the X only, it is then 4 to 2 dB
+  under for the next half second. The tip reads the same, so it is not my stack's. No case holds it: the switch case
+  begins at 0.5 s. VER-G holds form 3 to it, on the four-cam beside `first`; VER-G's probe on request.
 - **CARD (the lead via N1, 17:25Z; written 17:22Z): the junction step for the older exhaust too?** N1's cut: my
   `g-junction-step` first commit (`bc07e8f6`, a moving size's junction impedance and open end spread over the 16
   samples of a control step) is what took the tick out of a dragged bore on the newer exhaust. N1's ramp law at four
