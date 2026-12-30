@@ -1,0 +1,150 @@
+From d8499103b526b671273f354cff24a7551170d36c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:56:58 +0000
+Subject: [PATCH] sim/boost: the vanes' boost loop takes its gains from its own
+ shaft, flow and volumes
+
+The loop that holds the boost with a variable nozzle had one pair of gains for every engine, 0.5 and 1 a second. On the
+2.0 diesel that rang at some 1 Hz, 113 to 163 kPa on a target of 140 at 2000 rpm, and at 1800 the overshoot threw the
+compressor into surge. The gains are worked out at apply time by Skogestad's SIMC rule for an integrating plant with a
+delay (a gain margin of 2.96, a phase margin of 46.9 degrees), the plant's slope and delay from the build's own shaft
+inertia, flow, charge volume and actuator. Wastegates keep theirs. docs/handoffs/n4.md.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm                     | 43 ++++++++++++++++++++----
+ tests/sim/calibration/boost/GateTest.cpp | 30 +++++++++++++++++
+ 2 files changed, 67 insertions(+), 6 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 0b4d0b8b..0ab941f0 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -103,6 +103,8 @@ module BoostMachine
+     float curvePeakRpm; // its fuel curve's plateau start, rpm (Boost::peakSpeed; 0: no curve)
+     float peakRpm;      // its torque peak, rpm, the compressor sized along the climb there (apply: stated, the curve's, 0.6 of rated)
+     float compression;  // the engine's compression ratio (for the back pressure's cost to its fresh air)
++    float kpVanes;      // the vanes' boost loop: its gain, and its integral's a second (apply)
++    float kiVanes;
+     float sizePeak;     // (telemetry for the sizing table: the annulus by the rule at rated and at the torque peak, m^2)
+     float sizeRated;
+     int active;         // the charge path runs: a turbo, a supercharger, or nitrous
+@@ -618,6 +620,36 @@ module BoostMachine
+             shaft[t].size(s->inertia, dT, dEx, s->bearing, s->assist);
+             omegaMax[t] = s->maxSpeed > 0.0f ? s->maxSpeed : 560.0f / comp[t].rTip;
+         }
++        // The vanes' boost loop, by the plant it holds. To its control the boost is an integrator behind a delay: the vanes
++        // set the shaft's surplus of power, the shaft's inertia adds it up, and the vanes' actuator, the gas's following of
++        // it and the charge volumes' filling come late. Skogestad's SIMC rule for such a plant ("The SIMC method for smooth
++        // PID controller tuning", Skogestad and Grimholt 2012: k' the slope of the output a unit of input, theta the delay,
++        // tauc = theta: Kc = 1 / (2 k' theta), tauI = 8 theta, a gain margin of 2.96 and a phase margin of 46.9 degrees;
++        // theta by the half rule: half the largest lag left out and all the smaller). Its product k' Kc tauI is then 4,
++        // the least that gives no slow oscillation. The gains were 0.5 and 1 a second on every engine (a product of 2.2 to
++        // 4.5, and nearly twice the rule's gain on a 2 L diesel): the 2.0 rang at 1 Hz, to 170 kPa on a target of 140, into surge.
++        // Taken at the torque peak at the design ratio, where the slope is steepest: the compressor's power there; the vanes
++        // as far shut as that flow asks of a nozzle matched at the design speed; the turbine's power against their opening
++        // at a held flow, the pressure before it as one over the area. docs/handoffs/n4.md
++        {
++            const float nPeak = peakRpm > 0.0f ? fminf(peakRpm, nDesign) : nDesign;
++            const float mPeak = mMatch * share * nPeak / nDesign;
++            float machP = 1.0f;
++            for (int it = 0; it < 12; ++it)
++                machP = sqrtf(tauD / (0.4f * (0.608f - 0.157f * (machP - 1.0f))));
++            const float wP = fminf(machP, 1.63f) * sqrtf(1.4f * kBoostR * tOut) / comp[0].rTip;
++            const float effP = fmaxf(s->compEta - 0.06f, 0.3f);     // (near the knee: its island less some 6 points, as the map's)
++            const float powerP = mPeak * kBoostCpA * tOut * tauD / effP;
++            const float r4 = expf(0.25f * logf(pOut / p3Design));
++            const float byVanes = 0.25f * r4 / (1.0f - r4) * nDesign / nPeak;
++            const float c25 = (1.0f + tauD) * (1.0f + tauD) * sqrtf(1.0f + tauD);
++            const float byShaft = 7.0f * tauD * c25 * pOut / fmaxf(asked, 1000.0f);
++            const float slope = byShaft * byVanes * powerP / fmaxf(shaft[0].j * wP * wP, 1.0e-3f);
++            const float fill = s->chargeVolume * prDesign * pOut / (1.4f * kBoostR * tCharge * fmaxf(mMatch * nPeak / nDesign, 1.0e-3f));
++            const float late = 0.5f * fmaxf(fill, 0.05f) + fminf(fill, 0.05f) + 0.002f;
++            kpVanes = fminf(1.0f / fmaxf(2.0f * slope * late, 0.1f), 2.0f);
++            kiVanes = kpVanes / (8.0f * late);
++        }
+         aTransfer = turb[1].aNoz;
+         aSecValve = comp[1].aInd * 1.5f;
+         seqFlow = s->seqFlow > 0.0f ? s->seqFlow : 0.4f * mMatch;
+@@ -1301,9 +1333,8 @@ module BoostMachine
+                 for (int t = 0; t < turbos; ++t)
+                     shaftMost = fmaxf(shaftMost, shaft[t].omega / fmaxf(0.948f * omegaMax[t], 1.0f));
+             const float e = fminf((tg - boost) / tg, 1.0f - shaftMost * shaftMost);
+-            // (gains 0.5 and 1 a second: the duty bleeds the whole boost off the actuator's signal, so a unit of duty
+-            // moves the gate signal / span, some 2.4 at 73 kPa: at 2.5 and 4 the loop cycled at the turbo four's top
+-            // with the gate's span widened; judgement against that plant, as a calibrator sets a boost PID)
++            // (the vanes' gains are apply's, kpVanes and kiVanes: from the engine's own shaft, flow and volumes. A wastegate's
++            // are its own, below)
+             int vanes = 0;
+             for (int t = 0; t < turbos; ++t)
+                 if (turb[t].vgt != 0)
+@@ -1317,14 +1348,14 @@ module BoostMachine
+                 // tractor's step to rated and the truck's re-application at 1300 rpm (vgt-windup.md). Not
+                 // back-calculation: that needs a tracking time, a number this loop has no source for; here the stops
+                 // the vanes have decide, and nothing new is chosen)
+-                const float uRaw = 0.5f * e + integ;
++                const float uRaw = kpVanes * e + integ;
+                 const int cannotShut = e > 0.0f && (uRaw >= 0.95f || vanesHeld != 0);
+                 const int cannotOpen = e < 0.0f && uRaw <= 0.0f;
+                 // (and held while the ECU owns the vanes, an engine brake: the boost's error then means nothing, the brake
+                 // blowing the manifold up on purpose; at release the loop starts where it stood (D2's point, 25 Nov))
+                 if (cannotShut == 0 && cannotOpen == 0 && cmdVanes < 0.0f)
+-                    integ = fminf(fmaxf(integ + 1.0f * e * d16, -0.5f), 1.0f);
+-                u = fminf(fmaxf(0.5f * e + integ, 0.0f), 0.95f);
++                    integ = fminf(fmaxf(integ + kiVanes * e * d16, -0.5f), 1.0f);
++                u = fminf(fmaxf(kpVanes * e + integ, 0.0f), 0.95f);
+             }
+             else
+             {
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index eadd3c79..cb7220fc 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -5,6 +5,7 @@
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <cstdio>
+ 
+@@ -294,6 +295,35 @@ TEST_CASE("calibration boost: variable vanes past the surge line open: one state
+     CHECK(std::fabs(up.at("boost.pressure") - down.at("boost.pressure")) < 0.15 * down.at("boost.pressure"));
+ }
+ 
++TEST_CASE("calibration boost: a 2 L diesel's vanes hold its boost without a ring", "[calibration][boost][vanes]")
++{
++    // The shipped 2.0 with the compressor its torque peak asks (36.6 mm, 1750 rpm: docs/handoffs/n4.md), so that what is
++    // read is the vanes' loop and not a wheel too large for the speed. At full load the loop with fixed gains rang at some
++    // 1 Hz, 115 to 170 kPa on a target of 140, and at 1800 rpm threw the compressor into surge. The bounds, stated before
++    // the run: 0.2 s means over the last 8 of 20 s span under 10 kPa, their mean within 3 kPa of the target.
++    Sims s;
++    for (double rpm : {1800.0, 2000.0})
++    {
++        std::vector<Row> rows;
++        std::string error;
++        REQUIRE(tee::calib::dyno(s.sim, "content/builds/archetypes/diesel-20-common-rail.json", std::vector<double>(100, rpm),
++                                 {{"boost.compInducer", 0.0366}, {"boost.peakRpm", 1750.0}}, {"boost.pressure"}, rows, error,
++                                 0.0, 0.2, 8.0, false));
++        double least = 1.0e9, most = 0.0, sum = 0.0;
++        for (std::size_t i = 60; i < rows.size(); ++i)
++        {
++            const double b = rows[i].at("boost.pressure") / 1000.0;
++            least = std::min(least, b);
++            most = std::max(most, b);
++            sum += b / 40.0;
++        }
++        std::printf("2.0 diesel at %.0f rpm, full: boost %.1f kPa, %.1f to %.1f\n", rpm, sum, least, most);
++        INFO(rpm << " rpm");
++        CHECK(most - least < 10.0);
++        CHECK(std::fabs(sum - 140.0) < 3.0);
++    }
++}
++
+ TEST_CASE("calibration boost: a sequential pair with a stated join speed changes over without a hunt", "[calibration][boost][state]")
+ {
+     // (the lead's ruling on the join: on a build that states spec.boost.seqRpm the pair changes over on engine speed and
+-- 
+2.43.0
+
