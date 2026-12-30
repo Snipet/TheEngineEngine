@@ -14,7 +14,7 @@ Seen on `first`, cylinder 1: -2.28 % by default, -2.46 with a seed at load, by w
 
 **`SimHost` with `initial` IS KIND 3** (read and measured, `first`): the first two cylinders' biases -2.28 and +0.67 % without, -2.46 and +0.85 with a seed. It has no way to kind 2: `hold` would write the seed before every block and freeze the stream.
 
-**THERE IS NOT ONE DEFAULT ENGINE** (corrected 30 Dec, 16:40: I had written "any build" of the fresh open, and that the tests' order is never the application's). The engine's stream starts at 123456789; start-up draws eight biases from it for the default's eight cylinders; each configure after that draws again from where it stands. Reproduced by hand from the generator. Cylinders 1 to 4, %:
+**THERE IS NOT ONE DEFAULT ENGINE** (corrected 30 Dec, 16:36: I had written "any build" of the fresh open, and that the tests' order is never the application's). The engine's stream starts at 123456789; start-up draws eight biases from it for the default's eight cylinders; each configure after that draws again from where it stands. Reproduced by hand from the generator. Cylinders 1 to 4, %:
 
 | how the build is reached, no seed anywhere | biases | drawn from |
 |---|---|---|
