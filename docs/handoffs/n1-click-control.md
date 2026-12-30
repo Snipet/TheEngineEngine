@@ -1,5 +1,43 @@
 # The click case restated against a no-write control (30 Dec; the lead's ruling of 09:47, S1's reading in `s1-cam-rest.md`)
 
+## REFILED 30 Dec 12:0xZ (VER-G's verdict and the lead's ruling of 11:08): sha256 `cf07fbec5f6d9c60da67f7b3e184b555fc6341294cd1a0bcce4dfdd64a8dd74e`
+
+The file at `docs/handoffs/patches/n1-click-against-control.patch` is now this one; the first filing (9f8b3bfe) is
+replaced. Tests only, one file, over the branch's tip. What changed:
+- **The bound is 2.4**, set after the breaks were seen, by the reviewers' hand and by a rule that reads no break: 1.5
+  times the highest green reading (1.60, the nightly big engines' case), the rule the law's rows have. The case says so.
+  At 3 the ramp at the dials' 80 ms passed on most writes (4 and 2 of 20 over: red by luck).
+- **The ramp's length, by name:** on the tip alone nothing in the default tier holds it but this case at 2.4 (at 80 ms
+  the exhaust's 47 default cases, `ui.build.listen` and the nightly `ui.build.enginenightly` pass: VER-G and the lead).
+  With the pipes' ramp's law, "after a typed bore the pipes arrive at the law's length, the least's, the rate's or the
+  cap's" does. The case's comment now names that case and says this.
+- **The time:** a build's drives share its control (the roadster's bore and stroke: one control, not two); ten writes
+  by default, twenty in a nightly entry of its own ("..., twenty writes"); the big engines' nightly case at twenty.
+
+Ten writes (the default entry), the worst write, up / back:
+
+| Tree | `sim` | Roadster bore | Roadster stroke | `first` bore | Turbo four bore | Time |
+|---|---|---|---|---|---|---|
+| the tip | `45adf5c7` | 1.15 / 1.24 | 1.47 / 1.15 | 1.08 / 1.29 | 1.12 / 1.23 | 112 s |
+| S1's cam at rest | `e1d91b46` | 1.15 / 1.24 | 1.47 / 1.15 | 1.10 / 1.29 | 1.12 / 1.28 | 115 s |
+| the window's tree | `a892f255` | 1.13 / 1.14 | 1.32 / 1.09 | 1.18 / 1.45 | 1.22 / 1.30 | 109 s |
+| the law over it | `f3a509ba` | 1.14 / 1.12 | 1.35 / 1.10 | 1.33 / 1.48 | 1.30 / 1.45 | 121 s |
+| **break:** the ramp at 80 ms (on the tip) | | 1.17 / 1.19 | 1.47 / 1.15 | **3.16 / 2.85** (8 of 10 over) | **3.00 / 2.69** (8 of 10 over) | 108 s |
+| **break:** the pipes stepped (on the tip) | | medians 8.6 to 416 times, every build red | | | | |
+
+Twenty writes, nightly, on the tip: green, at most 1.47 (164 s). The big engines' nightly case at twenty: green, at most
+1.60 (203 s, measured on the first filing's helper; the same runs).
+
+**VER-G's breaks** (`ver-g.md` §37, for the record): the tail alone stepped, over 3 at every write on all four rows; a
+tenth of the way taken at once, red on three rows and nothing on the roadster's stroke; a constant 0.25 s, green, 1.69
+at most. VER-G's second control, sharing no firing with the first, reads 1.00 in the median against it (0.90 to 1.15):
+the null is fair.
+
+**The law over it:** `n1-pipes-ramp-law.patch` 19da62b5 still goes plainly over the tip, this patch, the twelve and v2
+(`git am` clean, its diff the same, `sim` `f3a509ba`); the rows' NOT-FILED diff applies over it too.
+
+## The first filing (9f8b3bfe, replaced): what follows is its page as it was
+
 **Filed:** `docs/handoffs/patches/n1-click-against-control.patch`, sha256
 `9f8b3bfea3c1f41bd17b3ac86a9938bba7046b47c33da94e7f10dde19c6d2ede`. Tests only, one file
 (`tests/sim/core/GeometryInPlaceTest.cpp`), over the branch's tip (302cde8; 0258968 has nothing new under `sim/` or
