@@ -445,3 +445,16 @@ leaked-new pattern (C's FullRateProgram) is the model.
 
 The risk: a case that passes because the one before left the program warm (its full-rate twin held, a cache filled).
 The reverse-order run is the guard.
+
+K's answer (30 Dec, 12:09): wanted. The largest single cut in the shell package: shell's test time is 730 s against
+its budget of 80. K's conditions, all from section 3 or from what the cases test:
+1. Reset to a fresh one's state between cases. Prove it once in the commit: the cases reversed, green both ways.
+2. The cases that test a launch keep their own engine: the fault stops, a true start, an instance that cannot be
+   made, a reload of sim/, a QUALITY switch (a new program). Tag them (e.g. `[launch]`) and leave them out of the kept
+   rig.
+3. One kept engine a process is one a shard: each shard still pays one launch. Re-time and re-count the shards after
+   (K will).
+4. No leak across cases: the asan job runs only the interface's entries, so run the kept rig under the asan preset
+   once and say so.
+
+Not built: it waits for the lead's word on when (code is frozen to the round's relay).
