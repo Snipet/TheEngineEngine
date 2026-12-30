@@ -2118,3 +2118,14 @@ HELD: every moment under 2.51 unbroken and over it with the stair back, on both 
 Prediction (before b12, the end's spread alone out, and b13, the junction's alone out; the
 application's engine): b13 over 2.51 at all five (24 Dec: 75 of 75); b12 over 2.51 at three
 or four of five (24 Dec: 60 of 75).
+
+Read (18:46Z), the partial breaks, typed over alone at the five moments:
+- b12 (the end's spread alone out): the case's engine 2.313 to 2.576 (2 of 5 over 2.51); the
+  application's engine 2.608 to 2.870 (5 of 5).
+- b13 (the junction's alone out): the case's engine 2.402 to 2.587 (3 of 5); the
+  application's 2.718 to 2.973 (5 of 5).
+My prediction (b13 5 of 5; b12 3 or 4) held for b13 on the application's engine and MISSED
+for b12 there (5 of 5). On the case's engine both parts are caught at only 2 and 3 of 5.
+So by day ONE MOMENT on the application's engine: 3600 samples into the beat, where the
+weaker of the two parts reads highest (b12 2.837, b13 2.973; b11 3.372); unbroken 1.490.
+The margin over 2.51 there is 0.33 for the weaker part.
