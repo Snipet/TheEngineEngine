@@ -1381,7 +1381,7 @@ Full pedal, eight nudges from below, three from above, then one of each held 300
   **So single precision holds nothing here.** The spool filter of `boost/boost.fm:171` I did not change: it is model 0's, and these five are on the Machine model.
 - **Approach or chance, for each:** the diesel's 1800, chance in time and one end; the hot vee, neither; the turbo four, time; the flat-plane, the approach.
 
-### Added 12:27 to 12:35 UTC: does one trough flip it, or does it grow? (the lead's 11:48; N4's 12:13)
+### Added 12:27 to 12:28 UTC (`date -u`): does one trough flip it, or does it grow? (the lead's 11:48; N4's 12:13)
 
 The 2.0 as shipped, full pedal, read every 16 samples (0.33 ms), firing by firing, each figure over the flag's line at that instant's shaft speed. Divide by 1.11 for N4's
 "of the knee".
