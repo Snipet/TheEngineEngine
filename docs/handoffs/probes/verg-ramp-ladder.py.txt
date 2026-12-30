@@ -1,0 +1,43 @@
+import subprocess,os,sys,pickle,numpy as np
+from concurrent.futures import ThreadPoolExecutor
+S='/tmp/claude-0/s/473427993414/scratchpad/';K={2:'dragged',3:'wheel',4:'typed'};N=48000
+fA=None
+def load(p):
+    x=np.fromfile(p,np.float32).reshape(-1,2,512).transpose(1,0,2).reshape(2,-1).astype(float);os.remove(p)
+    d=np.abs(x[:,2:]-2*x[:,1:-1]+x[:,:-2]).max(0);n=x.shape[1];g=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/4800.);x=x*g;F=np.fft.rfft(x,axis=1);f=np.fft.rfftfreq(n,1/48000)+1e-9
+    A=12194**2*f**4/((f**2+20.6**2)*np.sqrt((f**2+107.7**2)*(f**2+737.9**2))*(f**2+12194**2))*10**.1
+    ca=np.concatenate([[0],np.cumsum((np.fft.irfft(F*A,n,axis=1)**2).sum(0))]);F[:,(f<4000)|(f>16000)]=0;q=np.concatenate([[0],np.cumsum((np.fft.irfft(F,n,axis=1)**2).sum(0))])
+    return d,(q[96:]-q[:-96])/96,(ca[480:]-ca[:-480])/480,(ca[2400:]-ca[:-2400])/2400
+def win(q,i,sec=3):
+    a=(40+16*i)*512;b=a+int(sec*N)-2;return q[0][a:b].max(),q[1][a:b-96].max(),q[2][a:b-480].max(),q[3][a:b-2400].max(),q[3][a:b-2400].min()
+def r(j):
+    sim,b0,sd,k,fr,st=j;t=S+'lad_%s_%d_%d_%d_%d'%(sim,b0,sd,k,fr);e=dict(os.environ,VG_SIM='/home/user/'+sim,VG_KIND=str(k),VG_BY=BY,VG_PACE=PACE,VG_FROM=str(fr),VG_STEP=str(st),VG_OUT=t,VG_B0=str(b0),VG_SEEDAT='1',VG_APP='1',VG_FREE='1')
+    if sd: e['VG_SEED']=str(1+1000003*sd)
+    q=subprocess.run(['build-dev/bin/vg-r5','[.vgr]'],cwd='/home/user/wt2',env=e,capture_output=True,text=True);assert q.returncode==0,(j,q.stdout[-400:])
+    P=[z for z in q.stdout.split('\n') if z[:4]=='PIPE'];assert 'BIAS -0.022809 0.006698' in q.stdout
+    if k<2: x=load(t+'_%d.raw'%fr);return j,{i:win(x,i) for i in range(20)},P
+    return j,{i:win(load(t+'_%d.raw'%i),i) for i in range(fr,20,st)},P
+BY,PACE=sys.argv[1:3];KK=[int(c) for c in sys.argv[3]];sets=[(375,0),(383,0)]
+ex=ThreadPoolExecutor(4)
+f=S+'ladrefp%s.pkl'%BY
+if os.path.exists(f): R=pickle.load(open(f,'rb'))
+else:
+    R={}
+    for j,o,_ in ex.map(r,[('L030',b,s,k,0,20) for b,s in sets for k in (0,1)]): R[(j[1],j[2],j[3])]=o
+    pickle.dump(R,open(f,'wb'))
+lg=lambda a,b:10*np.log10(a/b)
+for sim in sys.argv[4:]:
+    M={};P={}
+    for j,o,p in ex.map(r,[(sim,b,s,k,fr,4) for k in KK for b,s in sets for fr in range(4)]): M.setdefault((j[1],j[2],j[3]),{}).update(o);P.setdefault(j[3],p[0])
+    pickle.dump(M,open(S+'lad_%s.pkl'%sim,'wb'))
+    for k in KK:
+        z={}
+        for b,s in sets:
+            for i in range(20):
+                m,u,v=M[(b,s,k)][i],R[(b,s,0)][i],R[(b,s,1)][i]
+                z[(b,s,i)]=(lg(m[1],max(u[1],v[1])),m[0]/max(u[0],v[0]),lg(m[2],max(u[2],v[2])),lg(m[3],max(u[3],v[3])),lg(m[4],min(u[4],v[4])))
+        for nm,sel in (('as it plays',[q for q in z if q[1]==0]),('other draws',[q for q in z if q[1]]))[:1]:
+            a=np.array([z[q] for q in sel]);h=a[:,0];w=sel[int(h.argmax())]
+            print('+%s'%BY,'pace',PACE,sim,K[k],nm,len(sel),'band med %+.1f most %+.2f at %d/%d; over 2.5: %d over 3: %d | corner most %.2f | dBA over louder: 10 ms %+.1f, 50 ms %+.1f; 50 ms under quieter least %+.1f'%(np.median(h),h.max(),w[0]+16*w[2],w[1],(h>2.5).sum(),(h>3).sum(),a[:,1].max(),a[:,2].max(),a[:,3].max(),a[:,4].min()))
+        print('   ',P[k],flush=True)
+print('LADDONE',flush=True)

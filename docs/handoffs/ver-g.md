@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** the ladder of the ramp's rates on the window's tree; N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** N1's law at 0.65 and 0.25, with other builds and off idle; N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -79,6 +79,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law.patch` `40d9d7c8` (the rate at 0.30) | **GO**; two sentences of comment, LOW, wait for the next change to `engine.fm` (section 39) |
 | `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **withdrawn by N1** 30 Dec 15:20; my GO does not carry to its next form (section 39) |
 | `g-rebuild-seeds.patch` `2c8964b0` (tests only) | **GO** (section 40) |
+| `g-tail-one-moment.patch` `8249916b` (tests only) | **GO** (section 41) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1183,7 +1184,71 @@ The main pipe's reset and the three-pass's chambers taken out: G's figures, not 
 
 **What is heard more, and no case holds: a thump.** On the four-cam at idle every change of the crossover, into the X or out of it, puts 10 ms at +15 to +22 dB(A) over the settled idle, 20 ms after the write and some 30 ms long, mostly between 250 and 1000 Hz, its peak 1.9 times the settled idle's. **It is on `main` today:** `2ad8e81` reads the same (+15 to +23). It is what form 3, `g-rebuild-ahead`, will be held to. Probe: `docs/handoffs/probes/verg-thump.cpp.txt`.
 
-## 41. Not shown
+## 41. A tail's bore by day at one moment
+
+**`g-tail-one-moment` `8249916b` (tests only): GO.** MEASURED, 30 Dec 19:27 UTC, Linux, on the 23 with `g-rebuild-seeds`. As filed 1.490 for 2.51, 12 s alone.
+
+| Break (my own edits) | Read |
+|---|---|
+| both parts of the spreading out | 3.372, red |
+| the end's part alone | 2.837, red |
+| the junction's part alone | 2.973, red |
+| the junction's step spread over 2 samples, not 16 | **2.480, green** |
+| the exit losses alone stepped | **1.488, green**: not heard here |
+
+READ: the case's engine is the application's; the night's 75 starts hold the five moments dropped, on the harness's older engine, where its bounds were drawn; `exhaust.engine-2` takes the case by its tag, and nothing names the old name.
+
+## 42. How fast may the pipes follow the hand?
+
+The ladder the lead asked for, once `g-junction-step` was in the window. MEASURED, 30 Dec 17:40 to 20:54 UTC, Linux, `first` on the 23 with N1's law (`sim` `abcf154b`), the application's engine, the heat free, no ear. The most over the louder of the engine left alone and the engine it becomes, 4 to 16 kHz, dB; in brackets the blocks over 2.5. A cell is 40 blocks; at +30 % it is 120, 80 of them at four other draws of the same engine. **2 s is what `main` plays.**
+
+**The least time, the rate unbounded:**
+
+| | 0.015 s | 0.03 | 0.06 | 0.125 | 0.18 |
+|---|---|---|---|---|---|
+| +30 % dragged over 1 s | 12.7 (107) | 5.6 (81) | 2.5 (0) | 1.5 | 1.8 |
+| +30 % by the wheel, 10 a second | 13.8 (107) | 9.3 (87) | 3.6 (5) | 2.2 | 2.4 |
+| +70 %, wheel, 5 a second | | | | 1.9 | 1.8 |
+| +70 %, wheel, 10 | | | | 5.1 (14) | 1.8 |
+| +70 %, wheel, 20 | | | | 9.2 (40) | 5.9 (18) |
+| +120 %, wheel, 10 | | | | | 5.6 (25) |
+| +120 %, wheel, 20 | | | | | 10.3 (40) |
+
+At once, in one control step: +34 to +45, every block; 50 ms at up to +19 dB(A). **So the pipes cannot simply follow the hand, and no least under 0.25 s is safe:** it is the pace of the whole change that is heard.
+
+**The rate, the least at 0.25 s:**
+
+| | 2 s | 0.30 a second | 0.43 | 0.65 | 1.0 | 2.0 |
+|---|---|---|---|---|---|---|
+| +30 % dragged | 1.2 | | 1.8 | | 1.7 | 1.7 |
+| +30 %, wheel, 10 a second | 1.4 | | 2.2 | | 2.3 | 2.3 |
+| +70 % dragged | 1.2 | 1.9 | 1.8 | 1.7 | 2.2 | |
+| +70 %, wheel, 5 | -0.1 | 2.0 | | 1.9 | 2.0 | 2.0 |
+| +70 %, wheel, 10 | 0.9 | 1.2 | 2.3 | 1.8 | 1.3 | |
+| +70 %, wheel, 20 | 0.9 | 0.9 | 1.1 | 1.6 | **2.7 (1)** | 2.2 |
+| +120 %, wheel, 10 | -0.3 | -0.3 | 0.3 | 1.4 | 1.1 | 1.8 |
+| +120 %, wheel, 20 | 5.5 (22) | 5.5 (22) | 5.5 (22) | 5.5 (23) | 5.5 (22) | **8.8 (38)** |
+
+(+30 % at 0.65 was not run: 0.43 and 0.86 on either side read 1.8 and 1.7 dragged, 2.2 and 2.3 by the wheel. 0.25 s at +70 % by the wheel at 10 a second with 3.4 a second: 1.6.)
+
+- **My judgement: 0.65 a second, least 0.25 s.** It is the fastest rung with nothing over 2.5 dB that 2 s is free of, but for one block (23 for 22) in the last row, where 2 s ticks as much. A +30 % bore then has its pipes in 0.40 s; 0.87 s at 0.30, 2 s on `main`.
+- **It does not meet "within half a dB of 2 s's own most" in every cell, and neither does 0.30** (+2.0 for -0.1 at +70 %, 5 a second). Every law faster than 2 s adds some 0.5 to 2 dB to the most of a cell, under the line.
+- **At +120 % at 20 notches a second** the idle itself sags: 50 ms at 17 dB down at 2 s. No pipe law mends that.
+- The A-weighted level shows no thump at any rung but "at once": 50 ms at most +2.2 dB(A) over.
+- Read on `first` alone, newer exhaust, at idle.
+
+**Ruled** (the lead, 30 Dec 20:55): 0.65 a second, least 0.25 s; the condition kept is "nothing over 2.5 dB that 2 s is free of".
+
+**What a person would hear at 0.65, nearest the line** (+70 % by the wheel at 5 a second, 1.9 dB; +70 % dragged, 1.7). *My judgement; I have no ear, only what this measure read elsewhere.* **Nothing as a tick.** The figure is the loudest 2 ms of three seconds, not a level held for 50 ms, and an idle left alone does as much by itself: two untouched runs of `first` differ by up to 3 dB on it (section 38). The ticks it was set by read far higher: an 80 ms ramp +5 in the median, up to +7.7.
+
+**What to listen for, on the Mac:** `first` warm and idling, on headphones; the bore by the wheel, some eight notches in a second or two, then dragged as far in about a second.
+- *Meant:* the note deepens and settles within about half a second of the last notch.
+- *A fault:* a dry, short tick or a scratch in the treble **in step with the notches**, not with the firing. The idle has a crackle of its own: listen to it untouched for ten seconds first.
+- *Known, and not this:* a tick right after a big bore **typed** in one go (below); an idle that sags or stumbles when the bore is more than doubled in under half a second.
+
+**The engine's bore typed in one write has a tick of its own, on `main` today** (`b8aa4a4`, 20 writes each): +30 % up to +6.3 dB, 7 over 2.5, between 17 and 57 ms after the write; +20 % up to +3.9, 3 over; dragged or by the wheel to +30 %: none, at most +0.5 and +1.5. On the 23, +12 % and +6 %: none. It is the same at every pipe rate and at 2 s. MEDIUM, a card. Probe: `docs/handoffs/probes/verg-ramp-ladder.cpp.txt`, `.py.txt`.
+
+## 43. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
