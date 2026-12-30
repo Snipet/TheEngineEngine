@@ -1288,3 +1288,66 @@ READ, N4's `wip-n4-stand4`: the gauges are printed from one block at the run's e
 - What the table says of them stands: the inlet some 400 to 500 K hotter, and its pressure near the charge pipe's where today's is two thirds of it.
 
 Not run: the "fed, not matched" column, the pedal's step, 6000 rpm and the other speeds, other moments.
+
+## 45. The turbo builds' pipes before the turbine: a second hand on HEAT's lengths (written 23:39 UTC, 30 Dec; no patch, no verdict)
+
+**In plain words. HEAT is right that they are far too long, and it is worse than HEAT says: `primLen` is only half of the way.** After it the model has a second pipe, 0.38 m by default, that no build sets. A row of four has some 0.2 m from valve to turbine in life; ours has 0.75 to 0.84, and 0.55 with `primLen` at 0.17. **With both pipes near the real figure the six has 90 % of its boost in 3.6 s, the four in 6.4, the hot vee at 2000 in 11** (today 45, 50 and 115).
+
+### What the model has (READ, `sim` 42261eba)
+
+- **Two pipes in series:** each port's primary (`exhaust.primLen`; 0: the layout's, times 0.61 at `headers` 0), then the collector's own (`exhaust.colLen`; **0: 0.38 m on any engine but a bike**); the turbine's housing is at the END of the second (`slots.fm`: `kColUp = branch(jHouse, XD_COLL)`). Both carry waves, and both have walls that take heat (`sections()`).
+- **So nothing is lost when `primLen` is cut: the second pipe stays, whole.** None of the thirteen builds sets `colLen`.
+- **The port in the head has heat and no length:** `portLoss()` cools the gas over 1.6 port diameters, but the primary begins at the valve. A length measured from the head's face lacks the port's 60 to 100 mm.
+- `primLen` and `colLen` are arrays, one value a port, one a collector: a trial must set them all.
+
+### The geometry, valve's seat to the housing's inlet, the mean over the cylinders
+
+**Written down before I opened HEAT's section 4.** NO MEASURED OR DRAWN MANIFOLD FOUND, for any of the thirteen, in some ten searches. So every length is DERIVED BY RULE: the port 0.75 to 1.2 bores; along the head the mean distance to a turbo at the row's middle (one spacing for four, two thirds for three, 1.2 for five, 1.5 for six); 40 to 110 mm out and round the bend (20 to 60 where the manifold is cast in the head). The allowances are JUDGEMENT.
+
+| build | today: primary + second pipe, m | the real way, whole: range (middle) | spacing, mm; the kind |
+|---|---|---|---|
+| hot vee V8 | 0.46 + 0.38 = **0.84** | 0.17 to 0.30 (0.23) | 90, PUBLISHED (M177/M178, Wikipedia); in the valley |
+| twin-turbo six | 0.34 + 0.38 = **0.72** | 0.14 to 0.27 (0.20) | 91, recalled (a forum has it for the S54); two of three |
+| turbo four | 0.37 + 0.38 = **0.75** | 0.15 to 0.25 (0.19) | 88, PUBLISHED (EA888, Wikipedia); cast in the head |
+| flat-plane 3.9 | 0.43 + 0.38 = **0.81** | **0.35 to 0.60**, judgement | tubular, of equal length, below |
+| boxer four | 0.28 and 0.48 + 0.38 = **0.66, 0.86** | **0.6 to 1.1**, judgement | the crossing pipe and the up-pipe: long in life too |
+| inline five | 0.40 + 0.38 = **0.78** | 0.19 to 0.32 (0.25) | 88, recalled; a log |
+| kei three | 0.34 + 0.38 = **0.72** | 0.12 to 0.22 (0.17) | 75, by rule from its bore |
+| three 1.0 | 0.34 + 0.38 = **0.72** | 0.11 to 0.20 (0.15) | 80, by rule; cast in the head |
+| V6 pickup | 0.34 + 0.38 = **0.72** | 0.16 to 0.28 (0.21) | 106, recalled |
+| rotary | 0.45 + 0.38 = **0.83** | 0.15 to 0.35, judgement | two ports, a short cast manifold |
+| diesel 2.0 | 0.37 + 0.38 = **0.75** | 0.16 to 0.29 (0.22) | 88, recalled |
+| pickup 6.7 | 0.34 + 0.38 = **0.72** | 0.26 to 0.43 (0.34) | 120, recalled |
+| tractor 15 | 0.34 + 0.38 = **0.72** | 0.35 to 0.56 (0.45) | 165, by rule from its bore |
+
+- **The flat-plane's class IS tuned:** equal-length manifolds of several welded cast steel pieces (Wikipedia, Ferrari F154); "longer, equal-length" headers (dealers' and press pages on the 488). No length given anywhere I found. At the least 0.30 m: equal pipes are as long as the farthest cylinder's. Today's 0.81 is over my range too, but far less so.
+- **Beside HEAT's section 4:** its 0.14 to 0.17 m for a row of four and mine agree on the rule (one spacing) and on what comes after the head's face. **We differ by a third in the whole, for one reason: it leaves the port out.** 0.08 m of port on its figure gives mine. It does not name the second pipe.
+- The hot vees, by a maker's own words, are built to shorten this way (HEAT's citation, BMW N63). I add no better source.
+
+### The measure: the pedal's fall from an 80 N m cruise, held speed
+
+MEASURED, Linux, my own probe, the 23 with P's held bake (`content` 76837b54), turbines half-fed as shipped, heat free, one run each. N m at 3 / 5 / 10 s, then the seconds to 90 % of the settled boost. HEAT's in brackets.
+
+| build, rpm | as it stands | `primLen` 0.17 | `colLen` 0.05 alone | both |
+|---|---|---|---|---|
+| whole way, six / four / vee | 0.72 / 0.75 / 0.84 m | 0.55 | 0.39 / 0.42 / 0.51 | **0.22** |
+| six, 1800 | 425 / 460 / 465, 45 (438 / 463 / 462, 45) | 474 / 518 / 532, **18** (474 / 544 / 567, **5.2**) | 463 / 501 / 508, 60 | **514 / 563 / 563, 3.6** |
+| four, 1800 | 262 / 277 / 286, 50 (263 / 275 / 280, 59) | 281 / 317 / 385, 7.9 (281 / 307 / 383, 8.7) | 273 / 293 / 327, 17 | **286 / 331 / 382, 6.4** |
+| vee, 2000 | 427 / 450 / 468, 115 (432 / 450 / 456, 86) | 455 / 496 / 531, 31 (460 / 502 / 531, 29) | 432 / 467 / 483, 86 | **463 / 507 / 537, 11** |
+| flat-plane, 2500 | 409 / 449 / 500, 16 | 402 / 447 / 506, 9.8 | 405 / 444 / 487, 18 | not run |
+
+- **HEAT's three rows come out again** within 3 % of torque on the four and the vee. **On the six not:** 5 and 6 % lower at 5 and 10 s, and 18 s for 5.2. On HEAT's content (no bake) the same: 477 / 520 / 534, 17 s. I have not found why.
+- **The six at 1800 stands between two states:** as it stands it settles at 500 N m and 69 kPa after the cruise, at 562 and 100 floored from the start (section 42). `primLen` typed at 0.34, about the layout's own 0.337, already sends it to the second, in 87 s. **So its seconds are no measure of a length;** its torque at 5 s is a better one.
+- **The flat-plane gains nothing from either:** settled 576 as it stands, 523 with the short primary, 548 with the short second pipe. As HEAT says: leave its headers.
+- The colder question, how much of this is heat and how much the waves, I did not take apart.
+
+### What I would put to the lead
+
+1. **Set the two together,** so that their sum is the real way; `primLen` alone cannot reach it. For the vee, the six and the four 0.17 + 0.05 is the middle of my range. JUDGEMENT.
+2. The default of 0.38 m is a road car's pipe from the merge to a flange; before a turbine it means nothing real. Content can state `colLen` on the eleven logs; no line of the simulator need move.
+3. **The match is to be made after, not before:** it chose housings against a pipe over three times too long.
+4. A measured manifold would replace all of this: one casting on a bench and a piece of wire.
+
+Not run: N2's feed, the match, the road, the sound (the pulses come closer together), the other nine builds.
+
+Sources read, as a search's extracts, the pages not opened: en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine (90 mm); en.wikipedia.org/wiki/List_of_Volkswagen_Group_petrol_engines (EA888, 88 mm); en.wikipedia.org/wiki/Ferrari_F154_engine and autozine.org/Archive/Ferrari/new/488.html (equal length, long); grassrootsmotorsports.com, "DOHC bore center list 91mm" (BMW S54).
