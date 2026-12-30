@@ -453,3 +453,5 @@ starts from 0 at the threshold, or a longer mean near it, would end that; not tr
 **Not found, so no figure proposed:** the friction's share the oil keeps; the oil's heat at full load; a petrol engine's warm-up at high load; the oil's mass by engine size. Tried and not open to a program, so not read: Nottingham's theses (Roberts, Zammit), DieselNet's full article, two copies on core.ac.uk.
 
 **What it would touch:** a car's first minutes (friction, by the oil's thickness). The curves and the bakes hold the oil at 378 K: its lag cannot move them, but if the oil should stand hotter than that at full power, the hold itself is the question, and that would.
+
+**The size, if the hold should move** (P, 30 Dec 09:47, measured on the flat-plane 4.5 at 7878 rpm, full pedal): fmep 2.387 bar with the oil held at 378 K, 2.305 at 389, 2.102 at 430 (coolant and walls raised with it). So a hotter hold in `Warm.h` moves every baked cell's torque, the cam's best advance and the knock's spark: a values bake of its own, in the window it lands in. The lag alone moves no bake.
