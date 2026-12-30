@@ -70,7 +70,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-idle-let-go-held.patch` (`5f09fd12…`), over the two | **GO**, a short read (section 66) |
 | `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO;** the loop as filed (25e5dd34) had GO WITH, and **N4 has withdrawn it** (the lead, 17:02); **NO-GO** for the give (section 67) |
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
-| `h2-idle-cold-start.patch` (`768b081d…`) | no verdict: nothing for it to mend on the window's tree (section 71) |
+| `h2-idle-cold-start.patch` (`768b081d…`) | no verdict; superseded. **I looked no further than 140 s of idle; after 300 s and more the window's tree does lose cranks (N3)** (section 71) |
+| `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1710,7 +1711,7 @@ A seed written before the first block redraws each cylinder's fixed bias too: an
 
 - N3 found the same there (0 of 24, by the lead). At 243 K the patch lifts the least speed (default engine 465 for 379); at 253 K it does nothing I can tell from chance.
 - **It moves 38 of my 167 shipped builds' start hashes** (they start at 293 K; the catch is whole at 298 K and under). So it is not free: a bake's keys, and every start in the ordinary cold.
-- READ, no fault found in the code. **Not run: the tier, my breaks.** I would leave it until something on the landed tree needs it (JUDGEMENT).
+- READ, no fault found in the code. **Not run: the tier, my breaks.** I would leave it until something on the landed tree needs it (JUDGEMENT). **WITHDRAWN, 17:46 UTC: none of my 35 had idled longer than 140 s. N3: after 400 and 500 s at 253 K, 6 and 9 first cranks of 32 die on the twenty-three, none today.**
 
 ## 72. An early drive of N4's draft for the vanes' loop (`wip-n4-vanes-spool-NOT-FILED`, 97c3665d): it keeps the gain and mends the overshoot
 
@@ -1748,3 +1749,28 @@ Floored from a tenth pedal at a held speed, 15 s; kPa over the outside. "Back" i
 
 **How my breaks reach the program (VER3's trap, 17:42 UTC: `build-dev/bin/sim` is a copy).** A mutated `sim/` is mounted over the tree's own, and the program reads that path. MEASURED at 17:45 on the six programs used on 30 December (calibration boost, diesel, boost, ecu, core, exhaust): with `build-dev/bin/sim` emptied they run
 as before; with the tree's `sim/` emptied all fail. No green break of that day met the copy.
+
+## 73. `h2-idle-nights.patch` (`22c4ef8e…`): the idle's long rows in entries of their own: GO
+
+*30 December, 18:09 to 18:37 UTC. Tests only, over the twenty-three (`sim` 42261eba, `tests` 99c8fac7): plain, no warning.*
+
+- **None dropped, none twice (MEASURED by the program's listing):** nightly 4 + 1 + 1 + 2 + 3 + 2 + 1 = 14 of 14, no name in two entries; by day 76 + 14 = 90 of 90. No bound moved (READ).
+- **All green as filed,** four programs side by side: feet 62 rows, 574 s; held 18, 423; heldtwin 15, 197; jolts 54, 314; moves 29, 306; restarts 62, 490; the idle's by day 17, 168. Each under half its limit, on a loaded machine.
+- **The table of latest deaths** agrees with what I have: my six holds die by 0.8 s. The lead's rule holds in the code for every kind it names: the longer of 1.5 s past the bound and half again the latest death (the air conditioner 11 s for 7.2).
+
+**My break: a death made to come late** (the crank stopped from a set second after the event on, in every row; a scratch program):
+
+| the engine stopped at | entry | rows that go red |
+|---|---|---|
+| 4 s | the V12 let go, 7 rows | all 7 |
+| **8 s, 5 s after a hold's bound** | holds, 33 rows in two entries | **one: the V12 at 100 under, the sentinel** |
+| 8 s | feet, 62 | all 62 (they listen 9.5 s) |
+| 8 s | jolts, 54 | 31: the four air conditioners, the 25 key rows, and the two cam sentinels; the other cam rows and the big-bang's blips do not see it |
+| 12 s | the V12; jolts | the V12's sentinel; the four sentinels and nothing else |
+| 14 s | moves, 29 | the 16 braked cars; the 13 blips do not see it |
+
+- **A dead engine is caught by the comeback's bound, never by the state:** it reads to the last block over 100 rpm off, so its "back in" is the whole listening, which is past the bound by 1.5 s in every kind.
+- **Does the key's row need a least speed? Not to be a row.** All 25 key rows went red on a death at 8 s by the comeback alone. What it cannot see is an engine that falls to a hundred rpm and climbs back within 7 s; that is a stall's neighbour and not a stall. LOW: a share would hold it, if wanted.
+- **LOW: two kinds have no sentinel:** the restarts (8 s, as before) and the blips. Neither was shortened, so nothing is lost by this file. The page's table could say it.
+- **The entries as `ctest` holds them (READ from its listing):** six new ones by night, labelled nightly, 2100, 2100, 2100, 1500, 1500 and 1200 s, COST 1000; one new by day, 900 s.
+- **Not run by me:** the entries through `ctest` itself, the day's whole tier, the slow class.

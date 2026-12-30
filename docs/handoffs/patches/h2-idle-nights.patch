@@ -1,4 +1,4 @@
-From 45b68c8a3b3a9b4786569d909defec55f7f708cd Mon Sep 17 00:00:00 2001
+From c9daf960d7f9497016fb2469e97af335139d770d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 16:11:44 +0000
 Subject: [PATCH] tests: core: the idle's long nightly rows in entries of their
@@ -22,15 +22,15 @@ Each new nightly limit is over one and a half times what CI's slowest class woul
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- tests/sim/core/CMakeLists.txt  | 22 +++++++++-
+ tests/sim/core/CMakeLists.txt  | 23 +++++++++-
  tests/sim/core/OwnIdleTest.cpp | 80 ++++++++++++++++++++--------------
- 2 files changed, 68 insertions(+), 34 deletions(-)
+ 2 files changed, 69 insertions(+), 34 deletions(-)
 
 diff --git a/tests/sim/core/CMakeLists.txt b/tests/sim/core/CMakeLists.txt
-index 13980564..7e994cc2 100644
+index 13980564..18580d1d 100644
 --- a/tests/sim/core/CMakeLists.txt
 +++ b/tests/sim/core/CMakeLists.txt
-@@ -16,7 +16,25 @@ target_compile_definitions(tee-tests-core PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SO
+@@ -16,7 +16,26 @@ target_compile_definitions(tee-tests-core PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SO
  # reset between them (Engine.h; the lead's rule, 01-rules.md section 3): their names in the log as Catch prints them.
  catch_discover_tests(tee-tests-core DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[engine]" TEST_PREFIX "core: "
                       PROPERTIES TIMEOUT 900 LABELS core)
@@ -49,9 +49,10 @@ index 13980564..7e994cc2 100644
 +         COMMAND tee-tests-core "[engine][nightly]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]" --durations yes)
  set_tests_properties("core: the engine's cases' full forms, one process" PROPERTIES TIMEOUT 1800 LABELS "core;engine;nightly")
 +# Each TIMEOUT: over one and a half times what CI's slowest class would take, by the full forms' entry, 230 s here and 528 there (K):
-+# quiet, here, 30 Dec: feet 492 s, held 497, heldtwin 233, jolts 323, moves 341, restarts 525. COST: ctest starts the dearest
++# and a fifth more, this machine's own spread; quiet, here, 30 Dec: feet 492 s, held 497, heldtwin 233, jolts 323, moves 341,
++# restarts 525. COST: ctest starts the dearest
 +# first, on a fresh runner too, so that these do not make the job's tail
-+foreach(_tee_idle "feet 2100" "held 2100" "restarts 2100" "jolts 1500" "moves 1500" "heldtwin 1200")
++foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200")
 +  separate_arguments(_tee_idle)
 +  list(GET _tee_idle 0 _tee_tag)
 +  list(GET _tee_idle 1 _tee_limit)

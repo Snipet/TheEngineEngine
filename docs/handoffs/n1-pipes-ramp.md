@@ -904,6 +904,35 @@ under VER-G's line with its room is the rate; rows 1 to 6 restated to hold somet
 rate chosen separately on what still hears it, and a card for G's junction step on it. The law's sum 40d9d7c8 and the
 rows' 9303d706 are then both replaced, on the 23, in the window after the tables'. Measuring now (§14.10, to come).
 
+### 14.10 The ladder on the 23 (30 Dec 18:1xZ; the lead's 17:12): silent to 3.4 a second, a click at once
+
+On the window's tree (the 23) with the law, the newer exhaust's rate at each rung (the least 0.25 s and the cap 2 s
+as filed; "at once" the least one control step, 1/6000 s, and the rate unbounded). **The engine is the played one:**
+`reset(48000)` then `applyBuild` (the application's order), the warm values written once before the first block and
+then **free**; its five draws are the played engine itself and four other moments of it (the seed written after the
+first block, the cylinders' biases kept). A scratch probe, not filed. The rows' statistic, the third worst of twenty,
+the bound 1.5 times the tip's own (the tip: today's 2 s, the window's base):
+
+| Row | Tip | 0.30 | 0.43 | 0.86 | 1.7 | 3.4 | at once | Bound |
+|---|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.087 | 1.091 | 1.082 | 1.082 | 1.082 | 1.082 | **111.5** | 1.631 |
+| 2 dragged | 1.111 | 1.112 | 1.112 | 1.112 | 1.112 | 1.112 | **65.3** | 1.667 |
+| 3 wheel | 1.103 | 1.144 | 1.144 | 1.144 | 1.144 | 1.144 | **71.9** | 1.655 |
+| 4 newer +30 % typed | 1.165 | 1.165 | 1.294 | 1.256 | 1.284 | 1.284 | **351.0** | 1.748 |
+| 5 dragged | 1.079 | 1.107 | 1.183 | 1.126 | 1.126 | 1.126 | **141.8** | 1.619 |
+| 6 wheel | 1.092 | 1.112 | 1.092 | 1.120 | 1.120 | 1.120 | **172.6** | 1.638 |
+
+The click case (ten writes, its own engine, drive against control, bound 2.4), its worst at each rung: the tip 1.35,
+0.30 to 3.4 all 1.26 to 1.48; **at once 102.8** (`first`), 98.8 (the turbo four), 9.4 (the roadster's bore).
+
+**What it says.** From 0.86 up, every change of these rows (up to a +30 % bore, the pipes 26 %) asks less than 0.25 s
+and the least governs: so 1.7 and 3.4 are the least's figures, and the ladder shows that **a ramp of 0.25 s is not
+heard and one control step is heard at once**. The newer exhaust's rate can go to 3.4 a second and beyond with nothing
+heard here; what sets the pace now is the least. Not yet measured: VER-G's band on these rungs (asked of it by the
+lead); the least between 0.25 s and one step (a ladder of its own: 0.125, 0.06, 0.03, 0.015 s), which is what says what
+the least is for; and whether a ramp that short breaks anything else (the solve, the delay lines: the arrival case and
+the default tier at the chosen least).
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |
