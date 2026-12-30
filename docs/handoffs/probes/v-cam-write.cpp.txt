@@ -28,6 +28,7 @@ int main(int c, char** v)
         for (auto& s : cut(a[2], ',')) { auto q = cut(s, ':'); double from = 0; if (q[1] == "*") p->read("spec." + q[0], from, e); else from = atof(q[1].c_str()); mv.push_back({ q[0], from, q[2][0] == 'x' ? from * atof(q[2].c_str() + 1) : atof(q[2].c_str()) }); if (q[1] != "*") set(q[0], from); }
         const double T = atof(a[3].c_str()), t0 = atof(a[4].c_str()), after = atof(a[5].c_str());
         p->reset(0.0, true);
+        if (a.size() > 8 && !a[8].empty()) p->instance().write(p->schema(), "noise.rs", atof(a[8].c_str()), e);
         for (auto& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, e);
         int gear = 0; double pedal = 0, since = -9; if (a.size() > 6 && a[6].size() > 2) { auto q = cut(a[6], ':'); gear = atoi(q[0].c_str()); pedal = atof(q[1].c_str()); p->controls().shiftUp = 0; }
         const bool tr = std::getenv("TR") != nullptr; p->controls().mode = 0;
