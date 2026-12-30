@@ -1000,8 +1000,8 @@ engine arrives spooling up.
 **So, at the three:**
 - **The turbo four at 1786:** both forms read it at 8 s or 16 s, before the boost is still, so on the creep's low side
   (VER-F's 243 N m at 10 s), not the 381 it reaches after 200 s. Neither form would hold 220 s. To read it settled, a
-  boosted cell would need a hold-until-still with no cap, or a cap of some 250 s, which costs about 8 cells' worth of
-  bake time for that one cell.
+  boosted cell would need a hold-until-still with no cap, or a cap of some 250 s. At today's rate (324 s for about 44 points,
+  some 7.4 s a point, §3b) that is about 34 points' worth of bake time for that one cell.
 - **The flat-plane 3.9 at 2310:** both forms come from below, so they read the branch without surge (VER-F's 425), but
   at 8 or 16 s, not settled. The cam tie of §3u sits on the same knee.
 - **The hot vee at 2571:** one state, so the side does not matter, but every reading of it is inside deep surge. The
