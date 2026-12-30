@@ -251,9 +251,10 @@ TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the 
     // in gear: down to an idle's air and no further, however long; an idle's own is left
     CHECK(std::fabs(after(0.9, 2000, 0, 10, kGear, 60) - 0.2) < 1e-6);
     CHECK(std::fabs(after(0.08, 2000, -100, 60, kGear, 60) - 0.08) < 1e-6);
-    // the dyno holds the speed, over the target or under it: it stands
+    // the dyno holds the speed: over the target it stands, under it it opens to an idle's air and no further
     CHECK(std::fabs(after(0.08, 2000, 0, 10, kDyno, 60) - 0.08) < 1e-6);
-    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.08) < 1e-6);
+    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.2) < 1e-6);
+    CHECK(std::fabs(after(0.5, -45, 0, 10, kDyno, 60) - 0.5) < 1e-6);
     // a speed on its way down keeps its air, over + 500 and under it; so does a pedal just lifted
     CHECK(std::fabs(after(0.08, 700, -1000, 10, kFree, 2) - 0.08) < 1e-6);
     CHECK(std::fabs(after(0.08, 300, -1000, 10, kFree, 2) - 0.08) < 1e-6);

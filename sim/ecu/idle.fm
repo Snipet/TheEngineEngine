@@ -28,7 +28,9 @@
 //   the big twins dipped 280 rpm under 700;
 // - over target + 500, the pedal up for IDLE_LIFTED and the speed not falling so, the valve is what holds the engine there,
 //   and it shuts; in gear no further than IDLE_ENOUGH, so that a long coast leaves the idle its air;
-// - while the engine's dyno holds the speed it stands still: what the speed is there tells nothing of the idle.
+// - while the engine's dyno holds the speed it takes nothing away: what the speed is there tells nothing of the idle. Held
+//   under the target it opens, but no further than IDLE_ENOUGH: opened to its end it latched when let go, and not at all, it
+//   left the V12 let go 50 to 90 rpm under its idle to die, 8 of 20 (VER-F).
 // (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
 // The caller sets it to its start's value at a stand.
 const float IDLE_FALLING = -300.0f;
@@ -45,7 +47,7 @@ enum
 float idleAir(float gain, float air, float ie, float rate, float lifted, int held, bool mayFall, float d16)
 {
     if (held == IDLE_DYNO)
-        return air;
+        return ie > 0.0f ? fmaxf(air, fminf(air + gain * ie * d16, IDLE_ENOUGH)) : air;
     float a = air;
     const bool falls = mayFall && rate > IDLE_FALLING && lifted > 0.0f;
     if (ie >= 0.0f || (ie > -0.5f && falls))

@@ -457,6 +457,14 @@ TEST_CASE("held a minute at six distances from its idle an engine comes back whe
     letGo("engines/twin-180", -20.0, 120.0);
 }
 
+TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[core][engine][idle][nightly]")
+{
+    // (its valve standing still there, it died at each; VER-F's row. One row in twenty, 10 under for 3 s, dies still, as
+    // one did on the reference's loop)
+    for (const double over : {-90.0, -80.0, -70.0, -60.0})
+        letGo("archetypes/v12-65", over, 20.0, 0.25);
+}
+
 TEST_CASE("keys flicked for a tenth to a second, and cams stepped down, stall none", "[core][engine][idle][nightly]")
 {
     for (const char* build : {"engines/bike-v4-bigbang", "engines/v10-90", "archetypes/v12-65", "archetypes/v10-52", "archetypes/kei-660-triple-turbo"})
