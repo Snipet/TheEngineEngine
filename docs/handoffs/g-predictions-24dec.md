@@ -1708,3 +1708,17 @@ Predictions, on the walls tree (663d0269 with it):
 - the load case: 0 of 306 after the default and 0 of 12 pairs; 0 breaking the rule;
 - the walk and the rule case unchanged (they are not edited): green.
 Cost predicted: the switch case 344 runs, about 30 min alone on this machine.
+
+Predictions (13:17Z, before the breaks). Each break takes one mend out of the walls tree's
+sim/ copy, run by SCRATCH_SIM (scratch Twin.h). The binary is the 21st's cases. Case
+keys: sw = the 43 switches, load = the load case, walk, p2 = [part-2], rule = the
+shipped builds' rule.
+- b1, the three-pass's tubes not unpacked: caught by NONE. No kind packs slots +1 or +3,
+  so it is no break today, said so.
+- b2, the three-pass's chambers not packed by their law: rule (stock-quiet), p2 (typed
+  from the chambered keeps the chambered's packing), sw (mufKind -> 3 flags), load (its
+  rule check).
+- b3, the main pipe's reset taken out: load (the census's 28), sw (resonator rows'
+  flags), walk.
+- b4, the post pipe's reset taken out: sw (the four-cam's crossover rows), walk.
+- b5, the resonator link's unpack taken out: sw (resonator 3 -> 1, 3 -> 2 flags), walk.
