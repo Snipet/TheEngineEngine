@@ -1,6 +1,6 @@
 # CAR's page without the rows that do nothing, and one press that gives the same car (FP, 30 Dec)
 
-**`fp-car-rows-v5.patch`, sha256 b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14, over `fp-gears-async-v2`. HELD: it lands only after the owner has seen it.** The round after's order, all plain on the round's head: `c-economy-keys-classes-2ad8e81` 3ad1947b (C's two), then my five, then this.
+**`fp-car-rows-v5.patch`, sha256 b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14, over `fp-gears-async-v2`. HELD: it lands only after the owner has seen it.** The round after's order, all plain on the round's head: `c-economy-keys-classes-v2` 37a1ee07 (C's two), then my five, then this.
 In place of v4 (6ece9f40; VER-E: nothing in it to change). v4 was in place of v3
 (6468b3e0): one more row that did nothing, found by myself: **Shift time** with a Manual, a Sequential or the Eighteen-speed (READ, `gearbox.fm:131`: its only readers are the Dual clutch's, the Automatic's and the CVT's; SHOWN: moved, the drive the same bit for bit). v3 was in place of v2 (d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
 
@@ -108,7 +108,7 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
   ruled not dead. The lead's to say.
 - Clutch torque on the Automatic and the CVT: the same in my drive; not proven unread. D has that field in hand.
 
-**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: **`asan` passed 496, failed 0 of 496; the tier passed 1106, failed 0, skipped 0 of 1106, `host.sim.bakes` (:2447 and all) green.** On v5, over the round's head and C's refile: RUNNING, the line follows here.
+**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: **`asan` passed 496, failed 0 of 496; the tier passed 1106, failed 0, skipped 0 of 1106, `host.sim.bakes` (:2447 and all) green.** **On v5, over the round's head with C's refile 3ad1947b: the tier passed 1113, failed 0, skipped 0 of 1113; `asan` passed 499, failed 0 of 499.** C's last form (`c-economy-keys-classes-v2` 37a1ee07) differs from it by two of its test files: with it the four `host` entries are green, `host.sim.bakes` in 87 s.
 
 ## The pictures
 
