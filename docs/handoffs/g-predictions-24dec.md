@@ -2050,3 +2050,19 @@ Prediction (the application's engine, walls tree): the into-X rows 0.86 to 0.93,
 their floors; first mufKind 1 -> 0 at twelve moments (seed after the first block), the
 sharpest step half a second on, mean 1.00 to 1.10, at most 2 of 12 over 1.30; under b10
 every row 0.85 or under.
+
+Read (16:35Z), on the APPLICATION's engine (reset(rate), then applyBuild), walls tree:
+- first mufKind 1 -> 0 at twelve moments (seed after the first block): the sharpest step
+  half a second on, mean 1.022, sd 0.083, 0 of 12 over 1.30 (least 0.875, most 1.149);
+  rms mean 1.004. The application's own draw: 0.930 (rms 1.000). HELD: it is chance and
+  not the played engine's step (the lead's case (a)). The 1.344 of 16:27 was my harness's
+  other engine.
+- The rows of 16:27, on the application's engine, unbroken | b10: hot vee 1 -> 2 0.903 |
+  0.704; 0 -> 2 0.880 | 0.679; four-cam 0 -> 2 0.914 | 0.712; 1 -> 2 0.906 | 0.706; first
+  mufKind 0 -> 2 0.909 | 0.700; 1 -> 0 1.000 | 0.840; resonator 1 -> 2 0.982 | 0.823; hot
+  vee 2 -> 0 0.980 | 0.824. Inside every floor unbroken; 0.840 or under under b10. HELD.
+- The hot vee's and four-cam's rows read the same to three places on both orders of calls;
+  first's moved. Not looked into.
+The stale b10 45-row run (the case's earlier form) was stopped unread. The final form
+(the application's engine first of four, the comment's words, b10's 25 %) runs now:
+unbroken and b10 on the walls tree, predicted green and red on 45 of 45.
