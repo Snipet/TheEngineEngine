@@ -1672,3 +1672,25 @@ nothing; not read further.
 Prediction (before [.wallscratch7], base only): the seeds' spread of typed over built
 (12 seeds, two rows a family), sd of the settled rms: first and four-cam under 5 %; the
 hot vee at idle 10 to 25 %; the hot vee at a held dyno speed (1500 rpm) under 5 %.
+
+Read (13:12Z), the seeds' spread on the base [.wallscratch7]. 12 seeds a row, noise.rs and
+ex.noise.rs written alike in a pair at block 5; typed over built, mean (sd):
+- first mufKind 1 -> 0: 0.5 s rms 0.999 (0.032), sharpest 1.034 (0.070); 2.5 s rms
+  1.013 (0.030), sharpest 0.999 (0.075).
+- first resonator 1 -> 2: 0.997 (0.014), 1.012 (0.107); 1.000 (0.013), 1.023 (0.083).
+- four-cam resonator 3 -> 2: 1.000 (0.003), 1.009 (0.075); 1.001 (0.003), 0.995 (0.117).
+- four-cam resonator 0 -> 1 (crossover 2 at 1.0): 0.995 (0.004), 0.968 (0.093); 1.000
+  (0.001), 0.978 (0.080).
+- hot vee at idle, crossKind 1 -> 2: 1.017 (0.147), 0.950 (0.116); 0.956 (0.070), 1.052
+  (0.171).
+- hot vee at idle, 2 -> 0: 0.983 (0.044), 1.007 (0.110); 1.016 (0.048), 1.017 (0.056).
+- hot vee held at 1500 rpm, 1 -> 2: 0.900 (0.022), 0.940 (0.117); 0.997 (0.030), 0.959
+  (0.119).
+- hot vee held, 2 -> 0: 1.013 (0.021), 1.019 (0.142); 0.990 (0.034), 1.019 (0.114).
+Cost: 5.4 s a run (first) to 8.4 s (the V8s), four processes on the machine.
+Predictions: first and four-cam rms under 5 % HELD; the hot vee held under 5 % HELD; the
+hot vee at idle 10 to 25 % held for 1 -> 2 at 0.5 s (14.7 %) and MISSED for the others
+(4.4 to 7 %).
+A FINDING: the hot vee held, crossKind 1 -> 2, half a second on, typed rms is 0.900 of
+built (sd 0.022, 4.5 sigma), on the base. It is a transient of the rebuild under the
+fade (HEAT saw 0.88 at 4 sigma). Asked of the lead: named, or the hot vee left at idle.
