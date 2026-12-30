@@ -1021,9 +1021,21 @@ class (some 70 s there).
 - The night entry: 17 s, green.
 - The default tier keeps its count; the nightly gains one entry (with the train's, two over 9303d706).
 
-**The floor:** about 9 s of the day's 12 is fixed cost. By a fit of the two entries it is some 9.1 s, plus 0.175 s of
-wall time a simulated second, likely the player's making; the re-aim case, one run, takes 10 s. So by K's ratio the day
-case is near 30 s on the slowest class; no cut of rows takes it much lower.
+**The floor, measured (my fit's "9.1 s fixed" is STRUCK):**
+- Making the player alone (test::enginePlayer) takes **5.8 s**.
+- An arrival row costs some 2.0 to 2.2 s. Of that, some 0.8 s is its build and resets and some 1.4 s is the engine
+  running 5.5 s in control steps (about 0.26 s of wall time a simulated second once it fires).
+- **Its reads and writes by name each control step cost 0.07 s a row** (1.48 s of play with them, 1.41 s without).
+  So resolving the names once is NOT the cheaper cut. The cheaper cut is the 4 s each row plays before its write.
+- My first scratch, "play 4 s for 0.3 s", never turned the ignition on: the engine was not running.
+- The lead's ruling of 23:49: v2 stands as filed, the three rows by day. Some 34 s on the slowest class is accepted as
+  a seventh over section 3's 30, because each row holds a break of its own.
+
+**Cards, for K and me after the windows:**
+- **(a) 5.8 s a case to make a player.** Of the exhaust binary's 52 day cases, timed alone one by one (328 s in all),
+  30 take 5.8 s or more. So at most 30 pay it, some 174 s if all do. Which of them make a player is not traced case
+  by case. Data: `data/n1-exhaust-day-case-times.txt`.
+- **(b) A row's play.** Its warm lead-in of 4 s before the write is some 1 s of each arrival row.
 
 ### 14.15 THE ROWS REFILED 30 Dec 23:1xZ on the application's engine (the lead's question of 22:26): `n1-pipes-ramp-law-rows.patch` **a879db33** (replaces 4cd1909a); the law's bccb5976 stands
 
