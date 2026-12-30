@@ -526,3 +526,31 @@ Full pedal from rest through the gears for 60 s, a manual shifted at 0.9 of its 
 - **The boxer's fall from 398 N m to 332 (VER-E's drive) is mostly the engine's own curve, not the heat.** At 5500 to 6500 rpm it makes 331 to 335 N m on `main`, 343 to 346 with leg 8, 343 to 347 held. The heat is some 12 N m of it.
 - **N4's six other dyno points, with leg 8:** 366 to 372 K, for 387 to 420 on `main`; the torque within 0.5 % of the held engine's, but the boxer at 3000, still climbing after 100 s in both (305 against 301).
 - **The road's air.** VER-E reads it right on `main`: the fan already gives the full 1, so the wind adds nothing. Leg 8 has a standing fan at 0.53 and the road up to 1 from 20 m/s. It still stops at 1 there, where a real car's flow goes on growing; no car above needs more, so I propose no second mend.
+
+### 12c. The builds on the reference's walls, for the owner's word (30 Dec)
+
+**(a) Which a person opens: 90 of the 231 files.** The other 141: 108 parts (a part runs on whatever engine it is put on) and the 33 of `combo`, test fixtures the library never shows.
+
+| of the 90 | full pedal 60 s on the dyno, at 0.85 of the redline, `main`, warm start, one run each |
+|---|---|
+| **60 at the 420 K ceiling** | the Default, `v10`, `boost`'s three, seven of `cams`' ten, `cars`' three, `exhausts`' eight, the adventure twin, the superbike and the 600, and 34 of `engines`' 51 |
+| 19 between 388 and 419 K | the V8 and its four `listeners` builds (407), two cams, two bikes, 10 of `engines` |
+| 11 under 385 K | both diesels, the cruiser and its V-twin, one single, the five two-strokes, and the compression brake's cam, which does not run at all (leg 10 takes it out) |
+
+NOT among them, so mended by leg 8: all 31 archetypes, `first`, the two trucks, the mechanical, tuned and V8 diesels.
+
+**(b) A mend that keeps the null test: one new choice in the Spec, "Cooling: Reference / Physical".** Leg 8's coolant already sits behind one gate, today tied to the wall heat. The Spec's default stays Reference, so the original's coolant is there to the bit; the null cases, which open these same files, set it back to Reference; the 90 files say Physical.
+**Tried in scratch** (leg 8 with its gate always open, one line; ten of the 90, 100 s): every one stands at 365 to 373 K, its torque within 0.5 % of the engine held at 368 K. No ceiling, no new law.
+
+| at 0.85 of the redline | `main`, free, 60 s | gate open, 60 s | held, 60 s |
+|---|---|---|---|
+| Default | 420 K, 387 N m | 369, 391 | 392 |
+| V8 | 407, 586 | 366, 592 | 591 |
+| V10 | 420, 446 | 366, 449 | 449 |
+| turbo four | 420, 264 | 373, 266 | 266 |
+| roots V8 | 420, 630 | 372, 629 | 629 |
+
+**What it costs:**
+- As played, the Default and the rest are no longer the owner's original to the bit: up to some 1.3 % more torque after half a minute flat out, a true gauge, and a cold idle that settles later (as leg 8's own price).
+- One field in the Spec, 90 files, and every test that opens one of them by name read again: not counted. None of the 90 carries a baked table (searched), so no values bake for them.
+- The null test then proves the simulator can still be the original, no longer that the shipped files are.
