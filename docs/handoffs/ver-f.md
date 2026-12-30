@@ -1791,6 +1791,9 @@ as before; with the tree's `sim/` emptied all fail. No green break of that day m
 
 ## 75. H2's E7 (`h2-idle-cold-start-E7-NOT-FILED`, 1ef7c00c, `sim` 1e91eb52): the memory of the last idle. A candidate, no verdict
 
+***Corrected at 22:40 UTC.*** *Every start in this section, for every tree, was read for 8 s after START, so "lives" means "alive at 8 s". The V12 on this cam idles on no tree, today's included: it dies 11 to 15 s after START (N3). Its rows are
+no mark, and "E7 mends one of the two" falls with them. All V6 rows were in bench mode; in drive mode, in neutral, the 23 lives (section 76).*
+
 *30 December, 20:01 to 20:34 UTC. Over the twenty-three. The engine a person opens fresh, heat free, one stream: a "can", not a rate. No tier, no break of its code.*
 
 **1. The long cold idle (section 74's four rounds): mended.** 0 of 112 dead, least living **508** (the 23: 6 dead, 281; today: 0, 663), and 555 or more from 300 K up.
@@ -1824,3 +1827,46 @@ which is its own idle's air and better. H2's sentence stands against these.
 
 - **So the memory does cross from one build to the next** when a build is applied over the player at a stand. Never as bad as today's. Whether the application ever opens a build that way I did not trace.
 - **5. A first start is the 23's:** nine engines at 253 and 288 K, every printed figure the same; and my start hashes of 167 shipped builds: 0 differ from the twenty-three.
+
+## 76. The candidates after E7, F8 to F13: driven, not yet filed, no verdict
+
+*30 December, 20:40 to 22:40 UTC. The engine a person opens fresh, warm written once, heat free, START let go as the engine catches; the least speed from 1 s after that. One start each unless said: a "can", not a rate. Patches over the twenty-three:
+F8 01911670, F9 60c22acd, F11 3f473341, F13 c8d3b146 (`sim` 6468f900).*
+
+**1. The marks hold.** The V6, the pickup's turbo V6 and the hot-vee V8 each idle a full minute at their asked speed on the race cam, on today's code.
+
+**2. Why N3 and I disagreed on the V6: the mode.** One thing changed at a time on the 23: bench, dead whatever the key does (START held 0 to 2 s, key on first, 2 s after the edit, 4 s off); drive, in neutral, alive, least 442. N3's whole act on my rig gives N3's figure, 502; N3 finds the same from their side. Marks are read in both.
+
+**3. The race cam fitted at a stand, warm, first crank, bench, eight idle lengths a build (read 15 s):**
+
+| | V6 | pickup V6 | hot-vee V8 |
+|---|---|---|---|
+| today | 0 of 8 dead, least 614 | 0 of 8, 641 | 0 of 8, 749 |
+| the 23 | **8 of 8 dead** | **8 of 8** | **2 of 8** |
+| F8 and F9 (alike to the rpm) | 0 of 8, 371 | 0 of 8, **190** | 0 of 8, **186** |
+| F13, drive mode | 0 of 8, 484 | 0 of 8, 468 | 0 of 8, 397 |
+
+**F13, every start read 60 s, bench and drive, three in a row, the cam fitted at a stand and the file opened fresh on it: 36 starts, none dead.** The lowest is the fresh pickup's first crank, 341; second and third cranks 524 or more. The fresh pickup's first crank dies in bench mode on today's code, the 23 and F9.
+
+**4. What the quick winding does to a start under a load.** Twelve kinds of start (the air conditioner, a bench load before, at 0.6 s and as a pulse, a foot during START, a stab, first gear, 253 K, 253 K with the air conditioner, 70 kPa, a raised idle, plain) on nine builds, 108 starts, 30 s.
+F9: 96 as the 23, 12 moved. F13: 101 as the 23, 7 moved, none with a lower least, the largest extra top 75 rpm. None dies that lives on the 23, none hunts.
+
+**The harm is in gear.** Kei 660, first gear, the clutch let up from 0.7 s over 1 s, no pedal; the top over an idle of 850, and how long 200 over:
+
+| the clutch down again at | today | the 23 | F9 | F11 | F13 | F13 with my four lines |
+|---|---|---|---|---|---|---|
+| 2.3 s, recovered | 1182, 2.2 s | 1184, 2.2 | 1508, 4.0 | **1564, 6.9** | 1184, 2.2 | not run |
+| 1.4 s, still bogged | 1132, 2.4 s | 1133, 2.4 | not run | not run | **1565, 6.8** | 1133, 2.4 |
+
+- F11 took a clutch's sag for the engine's own. F13 asks that nothing holds the engine (`held == IDLE_FREE`): the 28 starts in gear I had are then the 23's.
+- **MEDIUM, open on F13:** the clutch put down while the engine is still bogged frees it, and the winding starts. Also the supercharged V8, down at 1.2 s: 3.0 s for 0.4. Remembering that something has held it since it caught cures it on my copy (20 starts the 23's; the six first cranks of the cam keep their least to the rpm):
+  `pulled = !stands && sinceStart > 0.0f && (pulled || held != IDLE_FREE);` and `sags = !pulled && ...`, `pulled` false in `reset()`.
+
+**5. The forgetting.** F9 forgot at anything `dialsMoved()` sees: 0.1 mm of bore, or the air by over 0.25 K (I read `learned` go from 0.486 to 0). The race-cam V6 idled cold, stalled, its bore moved 0.1 mm, cranked, 56 times at 297 to 321 K, drive mode in neutral: none dead on F9, F8 or the 23; least 486, 645, 407.
+The 23 does not die in this row, so it proves neither safe. F11 and after forget only with another layout, fuel or aspiration, or a tenth of the size.
+**LOW:** an engine alike in those and 9 % off in size inherits it: the pushrod V6 3.8 opened over the race-cam V6 3.5 idled cold: +709 rpm, 5.3 s over 200 (the 23 +424, 0.6; today +870, 7.9). Four other builds over it: the 23's within 5 rpm.
+
+**6. The race cam with a load (F13 against the 23).** At 70 kPa the V6 lives, least 517; the 23 and today die. With the air conditioner the V6 and the first build die on every tree. LOW: the economy four with both lopes more after 10 s, spread 68 rpm for 35 (today 44). My bench load on the race cam read as no load at all: not tested.
+
+**7. For a card, on `main`, not this patch's.** With the air conditioner on before START the kei 660 never runs on any tree, START let go at the catch or held 1 s. The supercharged V8 never does with START let go at once (held: not tried); the small block the same at 253 K.
+The one-litre turbo three starts, but on today's code dies at 22 s; the 23 and after idle on.
