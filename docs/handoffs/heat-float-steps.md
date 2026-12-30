@@ -57,6 +57,20 @@ G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with 
 | (b) hot vee, crossover typed 1 or 0 to 2: rms 0.733, 0.825 | its idle fails 10 % against ITSELF: 45 % of pairs built the same, 2.5 s on | typed over built, 12 runs: 1.01, 1.00 | 1.05, 1.01; 47 % of pairs |
 | (c) `first`, muffler typed off: sharpest 1.344 | one draw of the noise | 60 seeds: 0.98 (1.5 sigma), none outside | 1.01, none outside |
 
+### Do the walls deepen the crossover's transient? Not found (15:10 to 15:22 UTC)
+
+G, by seeds, hot vee held at 1500 rpm, crossover 1 to 2, half a second on: rms of the built 0.924 without the walls, 0.898 with (12 seeds, some 3 standard errors, one row of eight looked at). Its reading, not shown: walls warmed by the H carry into the X.
+
+| my holds at 1500 rpm, typed over built, 0.5 to 1 s after the switch | G's base | with the walls | paired difference |
+|---|---|---|---|
+| closed pedal, 36 fresh seeds (predicted: within 0.010) | 0.987 | 0.981 | -0.006 (standard error 0.007) |
+| closed pedal, G's twelve seeds | 0.988 | 0.986 | -0.002 (0.009) |
+| pedal 0.4, 12 seeds | 0.977 | 0.972 | -0.005 (0.007) |
+| full pedal, 12 seeds | 0.977 | 0.982 | +0.005 (0.004) |
+
+- **The carrier is not there:** at the switch the typed and the built walls stand 0.08 K apart at the most (pedal 0.4), 0.005 K with the pedal closed.
+- **I do not get G's 0.92 on any hold of mine**, so its hold is another and its row is not refuted under it. G's base alone read 0.900 in one set of twelve (13:12) and 0.924 in the next (15:06): it moves by itself as far as the walls are said to move it.
+
 (The recipe for independent runs: `heat-seeds.md`.)
 
 **A trap, and I was in it: runs nudged by a float's step are not independent.** They share the engine's one random stream, so the same loud firing decides them all. For (c) 80 nudged runs read 1.14 at "12 sigma"; with 60 seeds (`noise.rs` written at block 5, the same in both runs of a pair) it was 0.98. **So the counts of chance on this page made with nudges are worth less than they say:** the census's control (seven outside the spread for five expected; a lean of two sigma) and the Scope's twelve runs. What they showed stands without the counts: the tip alone spreads as far as the patch moves it, and turns that case red by itself.
