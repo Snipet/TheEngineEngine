@@ -13,9 +13,12 @@
 - Applies after `heat-coolant`, `d-neutral-paddle`, `h2-idle-law`, `heat-slow-states` and `d-car-speed` without a conflict; not built so.
 - **The census: 297 of 306 move** (against `d-car-speed`'s tree). The nine that do not: the five two-strokes, `cams/compression-brake` and three of `combo/findings`.
 
-**The nulls of the older exhaust against `sim/ref` as it is, without the stated change:** all ten `ref.null` entries fail, some 0 to 5 dB deep for a bound of 100: every preset, every layout, all views and rates. One last bit in a wall sends the two engines apart. With the change all ten pass. So nothing compares with the untouched original any more but through the stated patch, as with D's.
+**The nulls of the older exhaust against `sim/ref` as it is, without the stated change:** all ten `ref.null` entries fail, at -3 to 17 dB for a bound of 100: every preset, every layout, all views and rates. **They part at once, not after minutes:** the first sample that differs comes 0.05 s after the key on `v8.json`, 0.08 on `v10.json`, 0.23 on `combo/small-four`. By the second second the v8 is at 7 dB, and all three are at -2 to -4 from the pedal on. One last bit in a wall sends the two engines apart. With the change all ten pass. So nothing compares with the untouched original any more but through the stated patch, as with D's.
 
-**The Scope's case, red on 25 Dec: the case was wrong, not the mend.** It held ONE idle cycle's peak pressure to 1.0 MPa. Idle cycles peak from 0.94 to 1.47 (sd 0.1). Twelve runs a float's step apart: red on 4 without the walls, on 5 with them; 480 later cycles a tree: mean 1173 and 1175 kPa, sd 99 and 100. The bound stays (34 kPa in the plenum compressed ten to one is some 0.7 MPa: it does tell a burn); the mean of ten cycles is held to it: 1.15 to 1.17 on all 24 runs. Second commit of the patch, so it can be refused alone.
+**The Scope's case, red on 25 Dec: the case was wrong, not the mend.** It held ONE idle cycle's peak pressure to 1.0 MPa. Idle cycles peak from 0.94 to 1.47 (sd 0.1). Twelve runs a float's step apart: red on 4 without the walls, on 5 with them; 480 later cycles a tree: mean 1173 and 1175 kPa, sd 99 and 100. The bound stays (34 kPa in the plenum compressed ten to one is some 0.7 MPa: it does tell a burn); the mean of ten cycles is held to it: 1.15 to 1.17 on all 24 runs. Second commit of the patch; the lead's ruling: accepted, with VER's read.
+  - **Which way the bound reads: AT LEAST.** The mean peak must be over 1.0 MPa; 1.15 to 1.17 passes with some 15 % in hand.
+  - **What the case is for:** that the Scope's pressure trace is cylinder 1's own, whole and in Pa: compression with a burn on it, its top near the top of compression (the next check). It catches a trace too low by a seventh or more, or one without its burn (some 0.7 MPa, by arithmetic).
+  - **A break still red:** the trace written a fifth low in `scopeTap` (`engine.fm:1854, :1930`): mean 928 kPa, red. **What it does not catch:** a trace a tenth low passes. The old form was no sharper: it read one cycle against the same figure.
 
 **G's question, which cases compare `refexhaust.fm` with `sim/ref` itself:** none. It is included by `harness.fm` alone, and only the builder is held against it.
 
@@ -89,7 +92,7 @@ A cold start and 25 minutes of idle, `float` short of double at the end, K (one 
 
 As filed, the walls' patch moves **297 of 306**, since the older exhaust is in it. (The first form, the new exhaust's walls with the three others: 111, the 83 on the new exhaust and 28 more with an intercooler.) **Commit 1 alone: 58**, each with an intercooler, 14 of them archetypes.
 
-**The tables, for P:** a bake settles the walls and the core by the heat's own large steps (`heatSettle`, 3 s a step), which never stuck. So I expect little from this; not measured.
+**The tables: baked values move with the walls** (P, 30 Dec 10:08, the knock stage against the window's tree): turbo four 26 of 64 cells, the most 3.2 degrees and only one over 1; hot vee 26, most 0.7; hot hatch 3 and flat-plane 4.5 5, most 0.2. The turbo four's cam torques move by 0.1 to 1.6 N m, its chosen advances by one or two 5 degree steps, on flat tops. It is the drift after the settle, which float walls could not make. **I had expected little; so the walls go in before the values bake.** `heat-slow-states` moves keys only.
 
 ### Is the speed's change the patch, or a coin? A coin (25 Dec, 00:03 to 00:21 UTC, the lead's question)
 
