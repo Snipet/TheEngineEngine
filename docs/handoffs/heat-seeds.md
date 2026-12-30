@@ -1,5 +1,44 @@
 # Independent runs: a seed, not a nudge (HEAT, 30 Dec 2026, 13:08 UTC; the lead's question; measured on four builds)
 
+## READ THIS FIRST: which engine did you run? (30 Dec, 16:28 UTC; the lead's and N4's catch)
+
+Each cylinder burns a little more or less than its neighbours for good (its `bias`, up to 2.5 %). **It is drawn from the same stream, at every configure.** So a seed can give you another ENGINE, not another moment. Three kinds of run; say which yours is:
+
+| kind | how | for |
+|---|---|---|
+| **1. The default engine** | no seed | what a person meets: a stall, a torque, a table for the owner. **Measured first, and given by itself in every count (k = 0)** |
+| **2. The same engine, another moment** | the seed written AFTER the first block | how much of a reading is chance, for the default engine |
+| **3. Another engine off the line** | the seed written before the first block, or `SimHost`'s `LoadOptions::initial` | whether a law or a bound holds across engines; labelled so |
+
+What kind 3 can do (N4): the turbo boxer held at 3000 rpm: the default 332 N m; of twelve seeded, ten at 396 to 401.
+
+**`SimHost` with `initial` IS KIND 3** (read and measured, `first`): the first two cylinders' biases -2.28 and +0.67 % without, -2.46 and +0.85 with a seed. It has no way to kind 2: `hold` would write the seed before every block and freeze the stream.
+
+**THERE IS NOT ONE DEFAULT ENGINE. Measured; cylinders 1 to 4, %:**
+
+| how the build is reached, no seed anywhere | biases |
+|---|---|
+| **the application: opened fresh** (SimHost), any build | -2.28 +0.67 -2.19 -0.25 |
+| EnginePlayer: `applyBuild` after `create` or `reset(rate)` (the census) | the same |
+| EnginePlayer: `reset()`, `applyBuild`, `reset(rate, true)` | **-0.42 -2.17 -1.21 -1.95: not the application's** |
+| the application: opened after `default.json` was open, never started | the application's |
+| **opened after `default.json` had RUN 2 s; 5 s** | **+1.73 -2.20 +1.07 +0.62; -1.95 -1.07 -0.64 +0.21** |
+| stopped and started again; the same build opened over itself | the application's, unchanged |
+
+- **So a person who opens a build after playing another gets another engine each time.** The turbo boxer at 3000 rpm, full pedal, through SimHost: 265 N m opened fresh; 256 to 266 after others had run; one seeded 272. (Another tree and another hold than N4's; its two groups did not show.) `cylinder.fm:104` says of the bias "it never changes".
+- **For a test that must be the application's engine:** `reset(rate)`, then `applyBuild`; not the `keep` route. My own probes and `RebuildKindTest.cpp`'s used that route.
+
+### My own patches by this rule
+
+| | rests on | on the default engine |
+|---|---|---|
+| `heat-coolant`, `heat-diesel-noise`, `heat-loudness-highpass`, the long census, H2's and D's subsets | no seed anywhere: the default engine, ONE draw a cell | they are it. What they lack is kind 2: a "0 of 30 died" is one moment of each |
+| `heat-slow-states`; the walls' 25 minutes | the same; the three module cases have no engine | they are it |
+| the walls and the hot vee's crossover, 1 to 2 | seeds, kind 3 | read now (the `keep` route's): 0.899 without the walls, 0.903 with. Kind 2, twelve moments: 0.916 and 0.923, paired +0.007 (standard error 0.012) |
+| `first`'s muffler off, 60 seeds | kind 2 already (written at block 5) | the un-nudged pair was the outlier, 1.344 |
+| the Scope's case, ten cycles' mean (over 1000 kPa) | nudges | default 1160 with the walls, 1166 without. Twelve moments 1142 to 1186; twelve other engines 1144 to 1174. The bound stands on all three kinds |
+| the stopped engine | a proposal | nothing run |
+
 ## The recipe
 
 **One field: `noise.rs`** (an int, `sim/engine.fm:234`; set to 123456789 at every init). Every run starts from it, so two runs of one build draw the same numbers in the same order.
@@ -8,7 +47,7 @@
 |---|---|---|
 | `EnginePlayer` | after `reset(rate, true)`, before the first `process()`: `instance().write(schema(), "noise.rs", seed, error)` | the cycle to cycle draws AND each cylinder's fixed bias |
 | `EnginePlayer` | the same, after the first block | the draws alone: the same engine, another moment |
-| `SimHost` | `LoadOptions::initial.push_back({"noise.rs", seed})` | the sound is another, and the same again for the same seed (shown); the bias not read there |
+| `SimHost` | `LoadOptions::initial.push_back({"noise.rs", seed})` | **another engine: the biases redrawn** (measured), the same again for the same seed |
 
 - **Seeds far apart: `1 + 1000003 * k`.** The generator's first number is nearly the seed itself: 1001 and 1002 gave cylinder 1 the same bias to five places.
 - **Comparing A with B:** the same seed in A and in B, then the mean of the differences over the seeds. A chance is counted over SEEDS, never over runs.
@@ -16,7 +55,7 @@
 ## What it reseeds, and what not
 
 - **Yes** (they draw from `noise`): the burn's size and length, the spark's and a diesel's scatter, misfire at the dilution limit, knock's draws, pops, a diesel's delay, and the exhaust's flow and jet noise: the newer exhaust shares it too (`exhaust.fm:230`, `shared = 1`; its own `net.rs` stands unused).
-- **Each cylinder's bias** (2.5 % at the most): drawn at load, so only by a seed written before the first block.
+- **Each cylinder's bias** (2.5 % at the most): drawn at every configure: a seed written before the first block redraws it, and so does whatever ran before.
 - **No** (each its own fixed seed at init): the mechanical voices and the forced induction's noise (`ex.noise.rs`), starter, fan, gears, valve gear, injectors, belts, gates, bike, the pops' own crackle, the scene's tyres and wind, truck air. If your reading is of one of those, write that one too. On these four idles `ex.noise.rs` and the pops changed no spread by more than half a point.
 - Not looked at: two-strokes.
 
