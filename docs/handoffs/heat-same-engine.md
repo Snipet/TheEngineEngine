@@ -10,7 +10,11 @@ Every configure draws the biases a FRESH open of that build draws. And no fresh 
 
 **Can every fresh hash be kept? Yes, by reading.** I had told the lead that a mend moves them all; that was wrong. The fresh draw depends on nothing but the build: from the 1st number for the 119 builds that need no configure after start-up, from the 9th for the other 187.
 
-## Two forms, for the lead to choose
+## FORM A, ruled by the lead (30 Dec, 16:36)
+
+Its odd rule is to be said in the code's comment as what it is: today's behaviour kept. Form B stays open as a later tidying that needs the owner's yes.
+
+## The two forms
 
 | | A: the fresh draw, exactly | B: one draw for all |
 |---|---|---|
@@ -19,7 +23,6 @@ Every configure draws the biases a FRESH open of that build draws. And no fresh 
 | fresh hashes | **0 of 306 move** (to be shown) | 119 of 306 move: `default.json` among them |
 | its price | an odd rule: "start-up's dials" must be remembered, and the air is one of them, so the same build in other weather is another engine, as today | those 119 sound a little different once |
 
-**I would take A:** the ruling's words are that a fresh open's engine does not move. B is the cleaner engine if a values bake is due anyway.
 
 ## The cases, each red today
 
@@ -30,6 +33,13 @@ Every configure draws the biases a FRESH open of that build draws. And no fresh 
 ## What moves
 
 - Tests that load by `reset()`, `applyBuild`, `reset(rate, true)`, on builds of other than eight cylinders: their engine becomes the application's. To be counted and named before the patch.
-- **The bakes, to ask P:** the predictor starts up on the build itself (`Predict.cpp`: the Spec written, then `init`). By reading, that is the keep order's engine, so a baked four, six or twelve is not the one a person opens. How often it configures before a cell is read: not looked at.
 
-**Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`. A bake of keys at the least; of values if P's answer is that the baked engine changes.
+## The second half: the predictor's engine (the lead, 30 Dec 16:36)
+
+**By reading,** the predictor writes the build and then starts up on it (`Predict.cpp`), the tests' second order: a baked four, six or twelve is baked on other cylinders than the ones a person opens, an eight on the same.
+
+1. **Measure first, when the window is out:** one four, one six, one eight: the predictor's biases at a baked cell against the application's.
+2. **The two halves cannot land apart, if the reading holds.** The predictor runs this same simulator: once every configure gives a build its fresh draw (form A), the predictor's engine IS the application's, with nothing changed in `Predict.cpp`. **So form A itself moves baked cells** of fours, sixes and twelves, though no freshly opened engine's sound but through its tables. It goes with a values bake of P's and its chain, never with a bake of keys.
+3. What the bake would move is not known: up to 2.5 % a cylinder, on knock's threshold and on flat cam tops.
+
+**Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`. A values bake with it (second half, 2), unless the measure shows the predictor's engine is the application's already.
