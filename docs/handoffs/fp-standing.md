@@ -1,34 +1,11 @@
-# FP: PAUSED, 25 Dec (00:12 UTC, the owner's word): read this first
+# FP: where I stand (30 Dec, 10:10 UTC): read this first if my container was replaced
 
-**FILED, the round after's order over C's `c-economy-keys` 00839d19** (all plain by `git am`, lint clean on the stack):
+**The round after, over C's `c-economy-keys` 00839d19** (plain, lint clean; local `fp-round4`): `fp-preparing` 701e2e26, `fp-text-past-v2` 26a90c00, `fp-gears-chart` 5b0226e4 (GO, VER-E), `fp-gears-road` 554dac96, `fp-gears-async-v2` d375a58a (with VER-E). Tier 1105 of 1105, `asan` 495 of 495 on it, 25 Dec.
+Not the run that counts: C refiles the keys, then B's.
 
-| patch | sha256, first 8 | read |
-|---|---|---|
-| `fp-preparing` | 701e2e26 | VER-E: GO |
-| `fp-text-past-v2` | 26a90c00 | VER-E: GO |
-| `fp-gears-chart` | 5b0226e4 | VER-E: GO |
-| `fp-gears-road` | 554dac96 | VER-E reading |
-| `fp-gears-async-v2` | d375a58a | VER-E reading |
+**Filed and held for the owner:** `fp-car-rows-v2` over those (`fp-car-rows.md`); its tier and `asan` running.
 
-**THE RUN ON THAT STACK (301658a), MEASURED, Linux, 23:45 to 00:10 UTC: the default tier passed 1105, failed 0, skipped 0 of 1105; `asan` passed 495, failed 0, skipped 0 of 495.** Not nightly whole, macOS, Windows. B's patches are not in it, and C owes a small refile: not the run that counts.
-
-**FILED AND HELD for the owner: `fp-car-rows` 09dcf6c0. DO NOT LAND IT: its button as filed lands in a slower car** (`fp-car-rows.md`). Its v2 replaces it.
-
-**HALF DONE: `patches/wip-fp-car-rows-v2-NOT-FILED.patch`.** The press writes what the reference's car plays (all wheels, tyres, drag, brakes, its own gears and final drive), and its hover names each field and the value it had. MEASURED on all 159, before the hover:
-0 to 100 in 1.005 times the reference's at the median, 139 of 146 within a tenth. NOT compiled since the hover was put in; its cases (`build.car.rows`, `.press`, nightly `build.carnightly.press`) not run in this form.
-
-**NEXT, in this order:**
-1. Compile it, run its cases; see that the hover holds every field in 240 characters.
-2. `v10.json` again, with a driver that also shifts when the engine stops pulling (`fp-scratch/ScratchSix.cpp.txt`): READ from its rows, my driver sat in first just under its shift speed near 100 km/h, on both cars; so the 17 s for 25 is JUDGED to be my driver's.
-3. The six slower by 13 to 24 % (`w16`, `v16-45`, `ref-16-rotary-2`, `supercharged-v8-62`, `v8-custom`, `turbo-v8-dual`): the same file drives them with the tyres held warm and reads the slip. Until then "cold tyres" is a judgement.
-4. File v2; the pictures of the page again only if it changed; the table `fp-car-rows-159.md` made again with the new press.
-5. P's drive: `archetypes/flat-plane-v8-45`, five minutes flat out, with `heat-coolant` 755552d3 over the stack (it applies; P expects the car within about 1.5 % of the curve if the coolant settles near 369 K).
-6. The cam words' v3, when C files the gate's third form (`wip-fp-cam-refused-v3-NOT-FILED.patch`).
-7. When D's `d-car-speed` lands: take the word "waits" off `v8` in `build.gearsnightly.road`.
-
-My scratch measurements are in `fp-scratch/` (`.cpp.txt`: put in `tests/ui/build/`, run by their case's name). Nothing of mine is running.
-
-**FOR THE LEAD:** nothing that waits for you.
+**Owed:** that run's line; the run that counts when C's and B's are in; the cam words' v3 when C files the gate's third form (`wip-fp-cam-refused-v3-NOT-FILED.patch`); "waits" off `v8` in `build.gearsnightly.road` when `d-car-speed` lands. P's drive with `heat-coolant`: done and sent, 30 Dec.
 
 ---
 
