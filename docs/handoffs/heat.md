@@ -482,3 +482,32 @@ starts from 0 at the threshold, or a longer mean near it, would end that; not tr
 **What the card now has:** at light load, leave the 240 s and the + 10 to 20. At power, a gap that grows with the piston's heat, to some + 50 K at 4000 rpm full load on a V8, three quarters of it from the pistons.
 **Still not found:** a petrol engine's oil against TIME at high load; the first paper itself; the oil's mass by engine. So the target is sourced (second hand), its speed is not.
 **And it meets the hold:** + 50 K over a 368 K coolant is 418 K, for `Warm.h`'s 378. By P's figures (2.387 bar at 378, 2.305 at 389) that moves every full-load cell. Engines with an oil cooler sit lower; none of ours says whether it has one.
+
+## 12. N4's and VER-E's "420 K at full pedal": this card's own fault, still on `main`, mended by leg 8 (30 Dec 19:52 UTC)
+
+N4 (`n4.md` 23) and VER-E found on `main` what section 2 reproduced on 24 Dec. `heat-coolant` mends it; it is leg 8 of the tables' window and has not landed. The lead's four questions:
+
+**1. On the window's change: gone.** `main`'s simulator (b8aa4a4a) against the same with leg 8 alone, in scratch. The dyno, full pedal 100 s from the application's warm start, the build's own air; the torque is the mean of the last 20 s. One run each. The probe has no seed and changes nothing but the heat, where held.
+
+| build, rpm | `main`, free | leg 8, free | `main`, held at 368 K |
+|---|---|---|---|
+| boxer turbo four, 4000 | 420 K, 388 N m | **367.8 K, 405** | 404 |
+| turbo five, 3000 | 420, 414 | **366.8, 434** | 433 |
+| hot vee, 3000 | 420, 690 | **367.0, 739** | 732 |
+| V6 pickup, 5000 | 420, 538 | **369.8, 565** | 565 |
+| `first`, 5000 | 420, 320 | **369.0, 334** | 334 |
+| flat-plane 4.5, no turbo, 6000 | 420, 448 | **369.5, 469** | 470 |
+| four-cam V8, no turbo, 6000 | 420, 462 | **371.0, 480** | 475 (wanders 475 to 479) |
+| big block, no turbo, 4500 | 420, 504 | **370.2, 529** | 530 |
+| economy 1.5, no turbo, 5000 | 398, 138 | **370.8, 142** | 142 |
+| `default` (the reference's walls), 5000 | 420, 436 | 420, 436: the same | 443 |
+
+The boxer's and the five's rows on `main` are N4's figures again (388 for 405, 412 for 434): a second hand on both. The hot vee has wandering windows (727 to 739), so its 739 against 732 is no gain.
+
+**2. What a real one rejects.** Sections 3, 4 and 7, read then, not from memory: 0.55 to 0.9 of the brake power at full throttle without a turbo, 0.33 to 0.45 on a 1.5 L turbocharged direct-injection engine. `main` puts in 1.16 to 1.49 of it: about double. Leg 8 puts in 0.52 to 0.68, from the engine's own walls and ports. Its radiator is sized for 0.6 of the rated power over 58 K at 20 m/s; `main`'s goes by displacement alone.
+
+**3. Unblown engines do it too:** the table's last five rows, all at or near the ceiling on `main`.
+
+**4. The mend is filed and read (VER: GO).** What it moves: every sustained full-load figure played free. **"The bake holds the heat, so no cell" is NOT right:** section 8 measured that knock and cam cells move, though no further than the bake's own answer to nothing. That is why it rides with the values bake.
+
+**What stays after the window:** the builds on the reference's walls (231 of the 306 files, `default` among them) keep the original's coolant to the bit, for the null test, and run to 420 K at full load. On `default` at 5000 rpm it costs 1.4 % of the torque. To mend those would leave the owner's original, so it is the owner's word, not a card.
