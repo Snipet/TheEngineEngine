@@ -33,6 +33,10 @@
     1.5 % short where the sound is 9 %, so it cannot be the whole. The measure: start from the built run's whole
     engine state with only the exhaust's waves cleared, against the typed run. If that reads 1.00, it is the engine's
     and form 3 will not cure it.
+  - HEAT on G's harness (15:27Z): the hot vee 1 -> 2 dip reproduced on both trees, 36 seeds (0.913, 0.911; paired
+    -0.002, se 0.007): not the walls. The hold decides how deep: 0.91 at G's hold, 0.99 on HEAT's dyno with the pedal
+    shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
+    are at work.
   - The case's comment (the 21st) says the cause is open, on this card.
   - The case's comment names the card once the right cure is known.
   - Who owns (B)'s line: me in the rebuild (`slots.fm`, the build), or HEAT in the states (`heat2.fm`). To say between

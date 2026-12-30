@@ -1907,3 +1907,12 @@ SEEDINGS (mine at block 5, too close; then HEAT's recipe), not the base drifting
 An open gap: HEAT reads 0.97 to 0.99 at every hold it tried, where I read 0.92. The
 harnesses differ (mine cranks 1 s on Start, then holds 1500 from the key's end, pedal
 closed). Sent to HEAT to run on mine.
+
+HEAT on my harness (15:24 to 15:27Z, measured by HEAT, cited as HEAT's): the hot vee 1 -> 2
+held at 1500 from k 100, seeds by the recipe, the same seeds on both trees. 36 fresh seeds:
+base 0.913 (0.025), walls 0.911 (0.036), paired -0.002 (se 0.007); eleven of my seeds:
+0.906 and 0.899, -0.007 (0.012); settled 0.999 and 1.003. The dip is real and reproduced
+on both trees; the walls are not in it. HEAT's harness gap was the hold: on the dyno with
+the pedal shut, 0.99, and 0.977 at 0.4 and at full pedal; held by its own pedal (mine),
+0.91. HEAT's lead (card (C)): most of it goes where the pedal and the idle's controls are
+at work, the engine finding its way to the new exhaust. Not shown.
