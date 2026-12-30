@@ -1,5 +1,15 @@
 # G: the exhaust's rebuild under its fade: a front and a hole at every edit that rebuilds (predictions, no code)
 
+## RESUMED, 30 Dec (09:33Z, G): the lead lifted the pause at 09:29Z
+
+- The pack (`ae6fbb0c`) is taken and with VER-G; it does not land before the owner's word on the three-pass. The
+  help's words keep the measured order on either road (the lead's answer to my question 2).
+- Form 3 rebased on `ae6fbb0c`: its five commits cherry-picked clean (head `bcc2fb23`, scratch-probe commits left out).
+  Predictions are in `g-predictions-24dec.md` (09:32Z). Its whole checks are running; results below when read.
+- Still owed with form 3: C's host half for `ctl.hostLoad` (the four conditions' cases), S1's word on the `engine.fm`
+  lines, N2's read of the peeks, the carry form, the hot vee's one spike in the crossover.
+- HEAT's walls' hunks: to read when they come, with the port's-books case run on them.
+
 ## PAUSED, 25 Dec (00:32Z, G)
 
 **Filed:**
