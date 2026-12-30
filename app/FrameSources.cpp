@@ -72,15 +72,27 @@ namespace tee::app
         if (player_.ready() && !player_.qualitySwitching())
             if (std::shared_ptr<Sim> now = player_.host().sim(); now != nullptr && now != made_)
             {
+                // what the old service's bake was saying, before it goes: a QUALITY change carries it across
+                const ui::BakeStatus was = inner_ ? status() : ui::BakeStatus{};
                 inner_.reset();
                 tee::CalibrationBakeOptions options;
                 options.cacheDirectory = cache_;
                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
-                // a program made for another QUALITY than the last service's: its bake is QUALITY's (a new program of
-                // the same quality, a compile of sim/, is not)
-                byQuality_ = made_ != nullptr && madeQuality_ >= 0 && player_.quality() != madeQuality_;
-                madeQuality_ = player_.quality();
+                // the reason the new service's bake is said to have (FrameSources.h, carried_):
+                //  - a program whose tables are keyed otherwise than the last one's (a compile of sim/ played anew,
+                //    Sim::bakeHash): the simulator's, whatever was said before: a new event;
+                //  - a program keyed the same (a QUALITY change: the rate is left out of the keys) while the old bake
+                //    worked: the reason the old one showed, carried across and never changed (the lead, 24 Dec: QUALITY
+                //    is a preference, never a bake's cause; VER-S's path: a changed sim/, an edit, then QUALITY keeps the
+                //    edit's words and does not go back to the simulator's); none shown, none carried (an edit's own bake);
+                //  - anything else (the first program; a QUALITY change with nothing to bake): none
+                if (made_ != nullptr && now->bakeHash() != made_->bakeHash())
+                    carried_ = "the simulator";
+                else if (made_ != nullptr && was.working())
+                    carried_ = was.restartedBy;
+                else
+                    carried_.clear();
                 inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
                     if (wrote)
                         wrote(before, after);
@@ -97,11 +109,11 @@ namespace tee::app
         }
         if (inner_)
             inner_->tick();
-        if (byQuality_ && inner_)
+        if (!carried_.empty() && inner_)
         {
             const ui::BakeStatus::Phase p = inner_->status().phase;
             if (p == ui::BakeStatus::Phase::baked || p == ui::BakeStatus::Phase::checked || p == ui::BakeStatus::Phase::failed)
-                byQuality_ = false;   // QUALITY's bake is done: a later one is an edit's, and says so itself
+                carried_.clear();   // the bake it named is done (or there was none): a later one says its own
         }
     }
 
@@ -115,8 +127,8 @@ namespace tee::app
         if (!inner_)
             return ui::bakeStatusOf(std::string("waiting to bake"));
         ui::BakeStatus b = inner_->status();
-        if (byQuality_ && b.working() && b.restartedBy.empty())
-            b.restartedBy = "QUALITY";
+        if (!carried_.empty() && b.working() && b.restartedBy.empty())
+            b.restartedBy = carried_;
         return b;
     }
 

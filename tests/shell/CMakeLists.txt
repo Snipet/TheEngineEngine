@@ -214,8 +214,15 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
   # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
   # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[nightly]~[pilot]" ""
                       "shell;app" 8)
+  # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
+  # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
+  # cases of some 40 s or less. Their sim/ copies are folders of their own, so they run side by side. The roadster's
+  # case, which needs a bake that outlasts the QUALITY's compile, is [nightly]: shell.app.cases.nightly takes it)
+  # ((i) and (ii) cases of their own, (ii) and (iv) nightly: the lead and K, 30 Dec, on the default run's time; two by
+  # day, a shard each)
+  tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 2)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
