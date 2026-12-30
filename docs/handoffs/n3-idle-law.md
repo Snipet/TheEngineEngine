@@ -1,6 +1,6 @@
 # N3: the second hand on `h2-idle-law.patch`
 
-## Where this stands, 30 Dec (09:45 UTC)
+## Where this stands, 30 Dec (09:39 UTC)
 - **Verdicts given:** H2's idle law, 86e949b1: agree, with the three rows of section 3 against it. The air conditioner's cause:
   `n3-air-conditioner.md`, done.
 - **Finished since the pause:** the V12's row on the other 27 petrol archetypes: 0 of 162 dead (section 3, row 1).
