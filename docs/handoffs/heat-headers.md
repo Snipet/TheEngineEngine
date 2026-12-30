@@ -44,7 +44,7 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 
 | | first second (cold wall) | after 160 s |
 |---|---|---|
-| hot vee, 2000 rpm: header 0.46 m x 8 | 1144 to 962 K: 22 % of what it holds over the air | 1253 to 1116: 14 % |
+| hot vee, 2000 rpm: header 0.46 m x 8 | 1144 to 962 K: 21 % of what it holds over the air | 1253 to 1116: 14 % |
 | boxer, 3000 rpm: 0.28 m x 4 | 1255 to 1148: 11 % | 1274 to 1202: 7 % |
 
 - The hot vee's header is the longer, 0.46 m, where a real one's sits in the valley beside its turbos. Its build's note calls that length judgement.
