@@ -57,6 +57,8 @@ G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with 
 | (b) hot vee, crossover typed 1 or 0 to 2: rms 0.733, 0.825 | its idle fails 10 % against ITSELF: 45 % of pairs built the same, 2.5 s on | typed over built, 12 runs: 1.01, 1.00 | 1.05, 1.01; 47 % of pairs |
 | (c) `first`, muffler typed off: sharpest 1.344 | one draw of the noise | 60 seeds: 0.98 (1.5 sigma), none outside | 1.01, none outside |
 
+(The recipe for independent runs: `heat-seeds.md`.)
+
 **A trap, and I was in it: runs nudged by a float's step are not independent.** They share the engine's one random stream, so the same loud firing decides them all. For (c) 80 nudged runs read 1.14 at "12 sigma"; with 60 seeds (`noise.rs` written at block 5, the same in both runs of a pair) it was 0.98. **So the counts of chance on this page made with nudges are worth less than they say:** the census's control (seven outside the spread for five expected; a lean of two sigma) and the Scope's twelve runs. What they showed stands without the counts: the tip alone spreads as far as the patch moves it, and turns that case red by itself.
 
 ## The mend: a `double`, each time
