@@ -1001,7 +1001,22 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 
 **Its time.** The roadster's control is run twice, once for the bore and once for the stroke, and is the same run: shared, one run in eight is saved. Ten writes catch the 80 ms ramp as well at 2.4 (10 and 8 of 10): ten by default and twenty nightly would halve it.
 
-## 38. Not shown
+## 38. Rows 5 and 6 of the ramp law, by the high band
+
+**The line, set at 11:27 UTC on 30 Dec, before any of the two rows was read:** the loudest 2 ms between 4 and 16 kHz in the 3 s from the write, over the louder of the engine left alone and the engine it becomes: a block over 3 dB is a tick (over the engine left alone only: 4 dB).
+
+From the click case's writes of section 37, in dB over the louder of the two, least, median and most of 20:
+
+| | the tip | a ramp of 0.25 s | a ramp of 80 ms |
+|---|---|---|---|
+| roadster, bore | -1.7, -0.4, +1.0 | -1.6, -0.5, +0.9 | -1.8, -0.5, +0.9 |
+| roadster, stroke | -2.5, -0.6, +0.6 | -2.2, -0.7, +0.5 | -2.5, -0.7, +0.7 |
+| `first`, bore | -1.9, -0.2, +2.3 | -1.5, -0.1, +1.8 | **+3.6, +5.7, +7.4** |
+| turbo four, bore | -3.3, 0.0, +2.5 | -3.0, +0.3, +1.7 | **+2.5, +5.6, +7.2** |
+
+Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is not shown.
+
+## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
