@@ -1,9 +1,10 @@
 # CAR's page without the rows that do nothing, and one press that gives the same car (FP, 30 Dec)
 
-**`fp-car-rows-v4.patch`, sha256 6ece9f40d8327d1205784db4cf29eac639d1aeb63059a03673e156533684e5a1, over `fp-gears-async-v2` (the round after's order, C's keys 00839d19 under it). HELD: it lands only after the owner has seen it.** In place of v3
+**`fp-car-rows-v5.patch`, sha256 b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14, over `fp-gears-async-v2`. HELD: it lands only after the owner has seen it.** The round after's order, all plain on the round's head: `c-economy-keys-classes-2ad8e81` 3ad1947b (C's two), then my five, then this.
+In place of v4 (6ece9f40; VER-E: nothing in it to change). v4 was in place of v3
 (6468b3e0): one more row that did nothing, found by myself: **Shift time** with a Manual, a Sequential or the Eighteen-speed (READ, `gearbox.fm:131`: its only readers are the Dual clutch's, the Automatic's and the CVT's; SHOWN: moved, the drive the same bit for bit). v3 was in place of v2 (d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
 
-## What v5 changes (written, `patches/wip-fp-car-rows-v5-NOT-FILED.patch` 20f199a8; filed after VER-E's word on v4: one sum, not two)
+## What v5 changed
 
 By the lead's rulings of 30 Dec, 12:28 to 12:31, on what VER-E found:
 
@@ -13,6 +14,8 @@ By the lead's rulings of 30 Dec, 12:28 to 12:31, on what VER-E found:
 - "Nothing yet: the engine is still being made ready." goes when the build it was said of changes.
 - An action's help may be 480 characters (400): a truck's hover is seven lines, all in sight at 1100 x 700.
 - Its nine breaks are red. One was green at first: no case looked at a part's page or DRIVE's; now one does.
+- **Five holes VER-E found in the daily cases are closed,** each of its breaks now red: the press not writing the brakes, the wheels' inertia or the efficiency; writing the gears into a gearbox of the build's own; the service calling a late answer current; the hover left
+  out of the page's key; the reference's grip curve drawn by another law. The last by a new case, `build.car.tyre`: the push the simulated tyres give, from how fast the car gathers speed, is the curve's within 3 % of its peak at 42 moments of two cars.
 
 ## A card for the kit: a dimmed button on a page (after this patch, a patch of its own; the lead, 12:31)
 
@@ -105,9 +108,9 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
   ruled not dead. The lead's to say.
 - Clutch torque on the Automatic and the CVT: the same in my drive; not proven unread. D has that field in hand.
 
-**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: **`asan` passed 496, failed 0 of 496; the tier passed 1106, failed 0, skipped 0 of 1106, `host.sim.bakes` (:2447 and all) green.**
+**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: **`asan` passed 496, failed 0 of 496; the tier passed 1106, failed 0, skipped 0 of 1106, `host.sim.bakes` (:2447 and all) green.** On v5, over the round's head and C's refile: RUNNING, the line follows here.
 
 ## The pictures
 
-Made again on v4 (30 Dec), eight, 1100 or 1920 wide: `default` at both; its hover; `truck-15l-six`; `default` as a motorcycle with its hover; `engines/bike-i4-600` as a truck, its hover with values at their limit, and its gearbox after the press;
-`archetypes/economy-four-15`, front-driven, its differentials. **The button stands on a motorcycle's page too, and looks as it does elsewhere:** its hover says why it does nothing.
+Made on v5 (30 Dec), nine, 1100 or 1920 wide: `default` at both; its hover; `truck-15l-six`; `default` as a motorcycle; `engines/bike-i4-600` as a truck, its hover with values at their limit, and its gearbox after the press; `archetypes/economy-four-15`, front-driven, its
+differentials; `combo/turbo-six` as a truck, whose own gearbox leaves no button.

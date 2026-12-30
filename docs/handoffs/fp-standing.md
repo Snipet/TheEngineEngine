@@ -3,7 +3,7 @@
 **The round after, over C's `c-economy-keys` 00839d19** (plain, lint clean; local `fp-round4`): `fp-preparing` 701e2e26, `fp-text-past-v2` 26a90c00, `fp-gears-chart` 5b0226e4 (GO, VER-E), `fp-gears-road` 554dac96, `fp-gears-async-v2` d375a58a (with VER-E). Tier 1105 of 1105, `asan` 495 of 495 on it, 25 Dec.
 Not the run that counts: C refiles the keys, then B's.
 
-**Filed and held for the owner:** `fp-car-rows-v4` 6ece9f40 over those (`fp-car-rows.md`): tier 1106 of 1106, `asan` 496 of 496, with C's classes refile. Its v5 is written, not filed: after VER-E's word on v4. Everything of the round after applies plainly on the round's head (87ce0f3). My three legs are in.
+**Filed and held for the owner:** `fp-car-rows-v5` b2488aa1 over those (`fp-car-rows.md`); its tier and `asan` running since 13:45 UTC, 30 Dec, over the round's head with C's `c-economy-keys-classes-2ad8e81`. Then, when D's `d-clutch-hold` lands: the 159 again.
 
 **Owed:** that run's line; the run that counts when C's and B's are in; the cam words' v3 when C files the gate's third form (`wip-fp-cam-refused-v3-NOT-FILED.patch`); "waits" off `v8` in `build.gearsnightly.road` when `d-car-speed` lands. P's drive with `heat-coolant`: done and sent, 30 Dec.
 
