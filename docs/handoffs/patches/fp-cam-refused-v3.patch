@@ -1,4 +1,4 @@
-From 8b42cc79079c1aabf1e9f7c54fe1d7f9964141ac Mon Sep 17 00:00:00 2001
+From 3788d5436d53cdb52db3351411cd2e99f51b1b1d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:32:14 +0000
 Subject: [PATCH] ui, assistant: the idle gate's verdict on the baked cam map
@@ -16,9 +16,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  assistant/src/ToolTable.cpp        |   5 +-
  assistant/src/Tools.cpp            |   9 ++
  tests/assistant/ToolsTest.cpp      |  24 ++++
- tests/ui/build/BakeTablesTests.cpp | 209 ++++++++++++++++++++++++++++-
+ tests/ui/build/BakeTablesTests.cpp | 214 ++++++++++++++++++++++++++++-
  tests/ui/build/TuneRowsTests.cpp   |   3 +-
- tests/ui/views/FrameTests.cpp      | 143 ++++++++++++++++++++
+ tests/ui/views/FrameTests.cpp      | 143 +++++++++++++++++++
  ui/app/AppFrame.cpp                |  17 +++
  ui/app/AppFrame.h                  |   4 +
  ui/app/BakeStatus.cpp              |  24 ++++
@@ -27,7 +27,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  ui/app/host/HostSources.h          |   2 +
  ui/views/tune/Tune.h               |   3 +
  ui/views/tune/TuneWorkspace.cpp    |  47 ++++++-
- 14 files changed, 513 insertions(+), 6 deletions(-)
+ 14 files changed, 518 insertions(+), 6 deletions(-)
 
 diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
 index 268c464..7993b13 100644
@@ -112,7 +112,7 @@ index 9e4c5c5..163ad54 100644
 +    CHECK(says(1.0, 0.0).empty());   // the owner's own switch to the formula
 +}
 diff --git a/tests/ui/build/BakeTablesTests.cpp b/tests/ui/build/BakeTablesTests.cpp
-index 864c9ce..b1c6710 100644
+index 9113136..64a7e3c 100644
 --- a/tests/ui/build/BakeTablesTests.cpp
 +++ b/tests/ui/build/BakeTablesTests.cpp
 @@ -24,13 +24,15 @@ namespace
@@ -133,8 +133,8 @@ index 864c9ce..b1c6710 100644
      }
  
      // The bake's cache with one spark table in it for `build` (its own values), every one of its first 3 x 2 cells still
-@@ -173,4 +175,207 @@ namespace
-         CHECK(bake.state() == "calibration checked");
+@@ -211,4 +213,212 @@ namespace
+         }
          return 0;
      }
 +
@@ -210,7 +210,8 @@ index 864c9ce..b1c6710 100644
 +    BUILD_TEST(bakeCamGateTest, "build.bake.camgate.pictures")
 +    {
 +        CHECK(open(*rig.build, "economy-four-15"));
-+        CHECK(rig.build->set("ecu.idle.speed", 250.0 * 3.14159265358979 / 30.0));
++        // (asked 200, and refused by the warm mean well past the gate's bound: asked 250 it sat on it, by the seed; VER2, 30 Dec)
++        CHECK(rig.build->set("ecu.idle.speed", 200.0 * 3.14159265358979 / 30.0));
 +        tee::CalibrationBakeOptions options;
 +        options.spark.speeds = options.spark.predict.points = 3;
 +        options.cam.predict.points = options.cam.predict.coarse = 3;
@@ -234,6 +235,10 @@ index 864c9ce..b1c6710 100644
 +        const tee::ui::BakeStatus s = bake.status();
 +        std::printf("  %s\n", s.camRefusedWords.c_str());
 +        CHECK(s.camRefused && !s.camUnchecked);
++        double warm = 0.0, asked = 0.0;
++        const std::size_t at = s.camRefusedWords.find("(warm ");
++        CHECK(at != std::string::npos && std::sscanf(s.camRefusedWords.c_str() + at, "(warm %lf rpm against %lf", &warm, &asked) == 2);
++        CHECK_MSG(warm - asked > tee::kIdleOffRpm + 10.0, "refused on the gate's edge: " + s.camRefusedWords);
 +        CHECK(s.camRefusedWords.rfind("cam map not used: it did not hold the idle asked (warm ", 0) == 0);
 +        host.tick(5);
 +        bool said = false;
@@ -279,8 +284,8 @@ index 864c9ce..b1c6710 100644
 +        // Switched on by a person all the same, and judged again as the idle is moved (C, 24 Dec: not tried there): it stays
 +        // in use, and is said to be, with the new figures
 +        rig.build->set("ecu.maps.camInAuto", 0.0);
-+        rig.build->set("ecu.idle.speed", 240.0 * 3.14159265358979 / 30.0);
-+        for (int i = 0; i < 12000 && bake.status().camRefusedWords.find("against 240") == std::string::npos; ++i)
++        rig.build->set("ecu.idle.speed", 190.0 * 3.14159265358979 / 30.0);
++        for (int i = 0; i < 12000 && bake.status().camRefusedWords.find("against 190") == std::string::npos; ++i)
 +        {
 +            bake.tick();
 +            std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -356,10 +361,10 @@ index 23b66d8..ae61864 100644
          }
          return true;
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index c96d5e4..3633863 100644
+index df3d83f..d83f2b0 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
-@@ -850,6 +850,98 @@ namespace
+@@ -862,6 +862,98 @@ namespace
                                || lines() == "Baking" + count, lines());
                  std::printf("  1100: %s\n", lines().c_str());
              }
@@ -458,7 +463,7 @@ index c96d5e4..3633863 100644
              rig.bake = why;
              rig.host->tick(3);
              // and wide enough, all on the one line, with the tables under it, as it was
-@@ -929,6 +1021,57 @@ namespace
+@@ -941,6 +1033,57 @@ namespace
          tune.settle();
          w = tee::ui::tuneBakeWords(*tune.ws);
          CHECK_MSG(camAuto < 0 || w == "Intake cam: baking the cam 3 of 56; old table in use", w);
@@ -517,7 +522,7 @@ index c96d5e4..3633863 100644
      }
  
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 65303e9..8887033 100644
+index a135f74..95af6a3 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
 @@ -507,6 +507,8 @@ namespace tee::ui
@@ -529,7 +534,7 @@ index 65303e9..8887033 100644
          if (!out.empty() && !ticking)
              out = bake ? "the window is minimised: the bake is asked for and taken in only while the window is shown, so it "
                           "does not finish until then (" + out + ")"
-@@ -2249,6 +2251,21 @@ namespace tee::ui
+@@ -2255,6 +2257,21 @@ namespace tee::ui
          if (loadSaid_.empty() && loadSaidLeft_ > 0.0f && services_.loadSaid)
              loadSaid_ = services_.loadSaid();
          loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
@@ -552,10 +557,10 @@ index 65303e9..8887033 100644
              arrange();   // (another sentence may want two lines where the last had one)
          if ((load_->verdict() < 1 && !saidShown_) != advice_->shown())
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index f2c414b..8e9c3d5 100644
+index f71ca49..36e86ce 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
-@@ -508,6 +508,10 @@ namespace tee::ui
+@@ -511,6 +511,10 @@ namespace tee::ui
          std::vector<std::string> loadSaid_;   // its forms, the longest first
          float loadSaidLeft_ = 0.0f;
          std::uint64_t loadsSeen_ = 0;
@@ -567,10 +572,10 @@ index f2c414b..8e9c3d5 100644
          bool saidShown_ = false;
          // The bake's reason ("restarted: compression changed") follows its count where both fit the line. Where they do not
 diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
-index 22b7d47..963accb 100644
+index a8a36bc..7168ceb 100644
 --- a/ui/app/BakeStatus.cpp
 +++ b/ui/app/BakeStatus.cpp
-@@ -139,5 +139,29 @@ namespace tee::ui
+@@ -141,5 +141,29 @@ namespace tee::ui
          return {};
      }
  
@@ -601,10 +606,10 @@ index 22b7d47..963accb 100644
      std::string bakeStaleLine(const BakeStatus& b) { return capital(bakeStaleWords(b)); }
  }
 diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
-index 390f6be..220da13 100644
+index 34c546a..3859b26 100644
 --- a/ui/app/BakeStatus.h
 +++ b/ui/app/BakeStatus.h
-@@ -33,6 +33,17 @@ namespace tee::ui
+@@ -34,6 +34,17 @@ namespace tee::ui
          std::string kept;                     // the stages kept, still current ("spark map"; "spark map and cam")
          bool setAside = false;                // a stale table not fit (another build; a table's axes moved): set aside
          std::string error;
@@ -622,7 +627,7 @@ index 390f6be..220da13 100644
  
          bool stale() const noexcept { return staleSpark || staleCam; }
          bool working() const noexcept
-@@ -63,6 +74,11 @@ namespace tee::ui
+@@ -65,6 +76,11 @@ namespace tee::ui
      // Why the bake is where it is, alone, in the forms it can take on a line of its own, the longest first: "Restarted:
      // compression changed", "Compression changed", "Compression"; none when there is nothing to say.
      std::vector<std::string> bakeReasonForms(const BakeStatus& b);
@@ -635,7 +640,7 @@ index 390f6be..220da13 100644
      std::string bakeDoing(const BakeStatus& b);
      // The stale words, lower case ("old tables in use until baked"); "" when nothing stale.
 diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
-index d94949d..b066ce6 100644
+index 41dbe53..40f8d4d 100644
 --- a/ui/app/host/HostSources.cpp
 +++ b/ui/app/host/HostSources.cpp
 @@ -301,6 +301,12 @@ namespace tee::ui
@@ -690,7 +695,7 @@ index 817db93..d28cfc7 100644
 +    std::string tuneMapDrawn(Workspace& w);
  }
 diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
-index 2c81e54..86324bd 100644
+index f3400e4..ed66947 100644
 --- a/ui/views/tune/TuneWorkspace.cpp
 +++ b/ui/views/tune/TuneWorkspace.cpp
 @@ -456,6 +456,7 @@ namespace tee::ui
