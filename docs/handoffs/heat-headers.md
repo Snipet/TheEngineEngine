@@ -120,3 +120,50 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 **What it needs before it is a proposal:** a second hand on the geometry, better a measured manifold; the runs again with N2's feed and the match (made ON these lengths, not before); how it sounds (the pulses come closer together); the pull in sixth.
 
 **So the turbo window, as I propose it:** N2's five; the lengths of the vee, the six and the four (and the other logs, each by its own bore spacing); the match on both; the values bake. The header out of the wind may ride along or wait: it is the only change of mine to the simulator, and worth 3 % at the most.
+
+## 5. The lead's 23:26, answered as far as tonight goes (VER-E: read your own geometry first, not sections 4 and 5)
+
+**(2) What the field is: THERE IS A SECOND PIPE NOBODY COUNTED.** From the valve to the wheel the model has, in `slots.fm`:
+
+| part | field | today on every turbo archetype |
+|---|---|---|
+| the port | none (its heat alone, 1.6 port diameters, `portLoss()`) | no length in the waves |
+| the primary, one a port | `exhaust.primLen` [a port], 0: the layout's | 0.28 to 0.46 m: the table below |
+| **the pipe after the collector, UP TO the turbine's housing** | **`exhaust.colLen` [a collector], 0: 0.38 m** | **0.38 m, on all of them** |
+| the housing | `boost.housingVolume`, 0: from the wheel and the A/R | a volume, no pipe |
+
+The housing's junction is on the FAR end of the collector's pipe (`slots.fm:559`), and the main pipe begins at the wheel's outlet. So nothing is counted twice, and shortening `primLen` alone leaves 0.38 m that no log manifold has. The heat follows both fields. **Port to turbine today, m:**
+
+| boxer | V6, both sixes, the threes, tractor | turbo four, 2.0 diesel | five | flat-plane | rotary | hot vee |
+|---|---|---|---|---|---|---|
+| 0.66 | 0.72 | 0.75 | 0.78 | 0.81 | 0.83 | 0.84 |
+
+**Both pipes short, tried** (`colLen` 0.06 m; the primaries by section 4's rule: 0.16 for a row of four, 0.13 for three; the 23, half-fed; one run each; N m at 3, 5, 10 s; when it is at 90 % of its last boost):
+
+| build, rpm | today | the collector's pipe alone | both |
+|---|---|---|---|
+| hot vee, 2000 | 432, 450, 456; 86 s | 438, 466, 480; 51 | 472, 508, 535; **9.6** |
+| straight six, 1800 | 438, 463, 462; 45 | 476, 505, 508; 24 | 543, 563, 566; **3.2** |
+| turbo four, 1800 | 263, 275, 280; 59 | 274, 287, 311; 20 | 286, 326, 377; **6.7** |
+| flat-plane, 2500 | 420, 468, 544 | 415, 461, 522 | 383, 414, 438: worse |
+| boxer, 3000 (its headers left at 0.28) | 268, 284, 294; 60 to 71 | 265, 281, 295; 39 | not a case |
+
+Real engines of these kinds take some 1.5 to 3 s (the lead's figure): the six is there; the vee, half-fed, is not, and still ends at 554 for a real 700: a length does not mend that.
+
+**(3) What it does to the sound: a first look** (both pipes short, the application's listener, warm; idle 10 s, then 3000 rpm floored 10 s; new less old, dB; one run each):
+
+| | 31 Hz | 63 | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k | A-weighted |
+|---|---|---|---|---|---|---|---|---|---|---|
+| vee, idle | +1.8 | +0.5 | +2.4 | +0.3 | +0.7 | +0.1 | +2.2 | +1.4 | -0.4 | +0.6 |
+| vee, 3000 | +2.4 | +5.0 | +4.7 | +2.7 | -1.8 | -2.3 | -0.8 | -1.5 | -1.3 | -0.2 |
+| six, idle | -0.9 | +1.5 | -3.1 | +2.7 | +1.7 | -2.8 | +1.6 | +0.4 | +2.0 | +0.2 |
+| six, 3000 | -0.3 | +3.9 | +3.6 | +2.8 | -4.3 | -2.0 | -0.5 | -1.5 | -0.3 | +1.3 |
+| four, idle | -0.6 | +1.4 | -2.4 | -2.8 | +2.6 | -3.2 | +1.7 | +2.2 | +1.3 | 0.0 |
+| four, 3000 | -0.2 | +2.2 | +3.4 | +3.1 | -2.4 | -2.6 | -2.0 | -2.6 | -2.4 | -1.3 |
+
+- **Floored, all three are deeper:** 2 to 5 dB more from 63 to 250 Hz, 2 to 4 less at 500 and 1000. As loud, within 1.3 dB. A person will hear it. At idle the changes go both ways.
+- **The idle and the start do not move:** 650, 650 and 750 rpm, the swing the same within 0.1 rpm, the first start in 0.24 to 0.30 s, old and new.
+- **At 3000 floored:** the vee 735 to 730 N m, the six 557 to 579, **the four 344 to 317**, its knock retard 13.0 to 14.8 degrees on a table baked for the old pipes (the six's 11.1 to 9.8). So the tables must be baked before the top is judged.
+- *Not done, and not before the lengths are two hands':* the census, the goldens by name, the tables, the pull in sixth.
+
+**(5) The flat-plane, left alone, with its source's line:** Ferrari's page on the 488 GTB (ferrari.com/en-US/auto/488-gtb, a search's extract) gives its exhaust headers "longer, equal-length tubing". So its class has long tubes by its maker's word, and shortening it loses torque here.
