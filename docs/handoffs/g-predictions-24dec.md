@@ -2038,3 +2038,15 @@ moment, walls tree [.wallscratch11].
 Prediction: the sharpest step half a second on, mean 1.00 to 1.10 over the twelve, sd
 0.08 to 0.15, at most 2 of 12 over 1.30: that moment's chance (the lead's case (a)). If 3
 or more are over, it is the played engine's own step (case (b)).
+
+(16:31Z) The lead's 16:29Z, from HEAT's head of heat-seeds.md: the "default engine" of my
+harness is NOT the application's. My case's order (reset(), applyBuild, reset(rate, true))
+draws other biases. reset(rate) then applyBuild is the application's (a fresh open, the
+census). So my 16:27 "default engine" figures were one more engine off the line, and are
+read once more. The case's first run takes the application's order now; its three seeded
+runs keep their route (they redraw the biases, kind 3). The twelve-moment run of 16:29
+was stopped unread (the same wrong engine).
+Prediction (the application's engine, walls tree): the into-X rows 0.86 to 0.93, inside
+their floors; first mufKind 1 -> 0 at twelve moments (seed after the first block), the
+sharpest step half a second on, mean 1.00 to 1.10, at most 2 of 12 over 1.30; under b10
+every row 0.85 or under.
