@@ -1,0 +1,121 @@
+From e9fbd744e614c9d6c0b4089ca497343014c9e4db Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 15:00:52 +0000
+Subject: [PATCH] host: prepare holds the worker's lock: it raced the host's
+ own thread for the rate and the restart policy's counts
+
+SimHost::prepare made the instance afresh at a new rate outside serviceMutex_, while the host's own worker ran
+service() under it every few milliseconds: the worker read rate_ (the load verdict, the restart limit) and the restart
+policy's counts and could hand in a fresh instance, as prepare wrote them and swapped the live one (tsan, 30 Dec:
+SimHost.cpp's prepare, rate_, against service()). The application's own road does it, so a person meets it:
+SimAdapter attaches a host and then prepares it at each load (SimAdapter.cpp, the compile's landing), and at each
+opening of the audio device (SimAdapter::prepare on a ready host).
+
+The cure, of the two: prepare's whole body under serviceMutex_, its own service pass included (service()'s body is
+now serviceLocked(), called under the lock by both). Not the worker paused across prepare: a stop and a restart of the
+host's thread on every device open, for the same exclusion. The audio's side never takes serviceMutex_ (process()
+calls nothing that does), so the lock puts no wait where the audio can wait; the worker waits for a prepare, which
+the audio does not run beside (prepare is called with the audio stopped). The lock order is as before: serviceMutex_,
+then reasonMutex_ or logMutex_.
+
+Case (default tier, the stand-in): "prepare on a host whose worker runs: each rate taken, nothing raced": a host with
+its worker on, prepared forty times at 96 and 48 kHz with blocks played between and the worker's service() between:
+each rate taken, the engine running. Under the tsan preset on the code before this commit: red (exit 66; prepare at
+SimHost.cpp:872 against service() at :565); after it, green three runs of three, and the [simhost] cases under tsan
+report no race (the one red there, the stand-in's host microseconds a block against 20, is the wall-time bound that
+tsan's own slowness breaks: host.timing's, not a race).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/SimHost.h |  1 +
+ host/src/SimHost.cpp       | 15 +++++++++++++--
+ tests/host/SimHostTest.cpp | 27 +++++++++++++++++++++++++++
+ 3 files changed, 41 insertions(+), 2 deletions(-)
+
+diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
+index 50273514..756a369e 100644
+--- a/host/include/tee/SimHost.h
++++ b/host/include/tee/SimHost.h
+@@ -250,6 +250,7 @@ namespace tee
+         void logEvent(LogEvent::Kind kind, std::uint32_t offset, std::int16_t section, const void* bytes,
+                       std::uint32_t size) noexcept;
+         void workerLoop();
++        void serviceLocked();   // service()'s body, serviceMutex_ held
+         void stopWorker();
+ 
+         std::shared_ptr<Sim> sim_;
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index 99042be5..b44dd6a0 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -557,6 +557,12 @@ namespace tee
+     void SimHost::service()
+     {
+         const std::lock_guard<std::mutex> guard(serviceMutex_);
++        serviceLocked();
++    }
++
++    // (under serviceMutex_: service()'s, or prepare()'s over its whole body)
++    void SimHost::serviceLocked()
++    {
+         for (auto& slot : retired_)
+             if (Live* l = slot.exchange(nullptr, std::memory_order_acq_rel))
+                 destroyLive(l);
+@@ -856,8 +862,13 @@ namespace tee
+     {
+         if (!sim_)
+             return;
+-        // the audio is stopped: everything handed over or back is ours
+-        service();
++        // The audio is stopped, so what it hands over or back is ours; the host's own worker is not, and runs service()
++        // on its own clock: it read rate_ and the restart policy's counts, and could hand in a fresh instance, while this
++        // wrote them (tsan, 30 Dec; the application's road does this: SimAdapter prepares a host it has attached, at
++        // each load and at each opening of the audio device). So the whole of it under serviceMutex_, the worker's lock.
++        // The audio's side never takes that lock (process() calls nothing that does): no wait is put where it can wait.
++        const std::lock_guard<std::mutex> guard(serviceMutex_);
++        serviceLocked();
+         if (Live* p = pending_.exchange(nullptr))
+             destroyLive(p);
+         if (fading_ != nullptr)
+diff --git a/tests/host/SimHostTest.cpp b/tests/host/SimHostTest.cpp
+index 5ea3df26..103e9d81 100644
+--- a/tests/host/SimHostTest.cpp
++++ b/tests/host/SimHostTest.cpp
+@@ -289,6 +289,33 @@ TEST_CASE("prepare makes the instance afresh at the new rate with the Spec the h
+     CHECK(tel(host, t, "tel.probe.calls") == 2);   // the instance is new: two calls since
+ }
+ 
++// prepare() on a host whose own worker runs (the application's road: SimAdapter attaches, then prepares at each load
++// and at each opening of the audio device). The worker's service() reads the rate and the restart policy's counts and
++// may hand in a fresh instance; prepare() writes them. Before 30 Dec prepare() did so outside the worker's lock: under
++// the tsan preset this case was red there (SimHost.cpp's prepare against service()). Here it is a race only tsan can
++// call; in the plain build it checks that every prepare leaves an instance at its rate, and the engine running.
++TEST_CASE("prepare on a host whose worker runs: each rate taken, nothing raced", "[simhost]")
++{
++    SimHost host;
++    std::string errors;
++    LoadOptions options = offline();
++    options.worker = true;   // the host's own thread calls service() every few milliseconds, as in the application
++    REQUIRE(host.attach(standinSim(), options, errors));
++    host.setControls(running());
++    Blocks b(256);
++    for (int i = 0; i < 40; ++i)
++    {
++        const double rate = i % 2 == 0 ? 96000.0 : 48000.0;
++        host.prepare(rate, 256);   // the audio stopped (this thread plays it), the worker not
++        CHECK(host.sampleRate() == rate);
++        b.play(host, 4);
++        std::this_thread::sleep_for(std::chrono::milliseconds(3));   // the worker's service() between
++    }
++    TelemetryFrame t;
++    REQUIRE(host.telemetry(t));
++    CHECK(tel(host, t, "tel.probe.calls") > 0);
++}
++
+ TEST_CASE("the scope is copied only while asked for, and ctl.scopeOn says so", "[simhost][scope]")
+ {
+     SimHost host;
+-- 
+2.43.0
+
