@@ -85,7 +85,7 @@ TEST_CASE("an engine on its own geometry holds its idle and comes back from a bl
     holds("engines/twin-180", 10.0, 4.0, 0.5, 0.80);
 }
 
-TEST_CASE("every kind of engine on its own geometry holds its idle and comes back from a blip", "[core][engine][custom][nightly]")
+TEST_CASE("every kind of engine on its own geometry holds its idle and comes back from a blip", "[core][engine][custom][nightly][moves]")
 {
     for (const char* build : {"engines/bike-twin-270", "engines/bike-twin-360", "engines/bike-boxer-twin", "engines/bike-vtwin-90",
                               "engines/bike-single", "engines/vtwin-60", "engines/triple-tplane", "engines/ref-02-twin-270",
@@ -95,7 +95,7 @@ TEST_CASE("every kind of engine on its own geometry holds its idle and comes bac
 }
 
 // The big-bang V4 hung 450 to 650 rpm high after half its blips, by where in its turn they came
-TEST_CASE("the big-bang V4 comes back from a blip wherever it comes", "[core][engine][custom][nightly]")
+TEST_CASE("the big-bang V4 comes back from a blip wherever it comes", "[core][engine][custom][nightly][jolts]")
 {
     for (const double settle : {11.0, 12.0, 13.0, 14.0})
         for (const double blip : {0.5, 0.6, 0.7})
@@ -258,10 +258,16 @@ TEST_CASE("a car's coast in gear leaves the idle its air", "[core][engine][idle]
 
 namespace
 {
-// `build` warm at its idle, `todo` done to it, then 15 s left alone: running, back within 100 rpm in `back` s, never under
-// `share` of its idle
+// How long a row listens after its event: until 1.5 s past the time it must be back by, and no less than half again the latest
+// death on record for its kind (30 Dec, 222 rows on trees where they die, docs/handoffs/h2.md 13f; s from the event): a hold let
+// go 0.8, a cam dragged 0.8, a foot lifted 0.8, a car braked 5.3, an air conditioner 7.2 (the V16). One row of each kind listens
+// kFull whatever its bound (a sentinel: a fault that comes later than the others look)
+constexpr double kFull = 15.0, kAirConLate = 11.0;
+
+// `build` warm at its idle, `todo` done to it, then left alone for back + 1.5 s, or `listen`: running, back within 100 rpm in
+// `back` s, never under `share` of its idle
 template <typename F>
-void comesBack(const std::string& build, const std::string& what, double share, double back, F todo)
+void comesBack(const std::string& build, const std::string& what, double share, double back, F todo, double listen = 0.0)
 {
     INFO(build << ", " << what);
     Bench b(build);
@@ -273,7 +279,7 @@ void comesBack(const std::string& build, const std::string& what, double share, 
     const double asked = b.field("ecu.idleRpm");
     todo(b, asked);
     double t = 0.0, off = 0.0, least = 1.0e9;
-    b.play(15.0, [&] {
+    b.play(std::max(back + 1.5, listen), [&] {
         t += double(Bench::kBlock) / Bench::kRate;
         const double rpm = b.field("ecu.rpmAvg");
         least = std::min(least, rpm);
@@ -288,17 +294,17 @@ void comesBack(const std::string& build, const std::string& what, double share, 
 
 // Held `over` rpm from its idle by the dyno, then let go. Under it the valve wound, as at a stand, and the engine stood 500 rpm
 // high; over it the valve emptied, and some died (VER-F's and N3's holds, 24 Dec: at one distance alone a law can pass by luck)
-void letGo(const std::string& build, double over, double seconds, double share = 0.5)
+void letGo(const std::string& build, double over, double seconds, double share = 0.5, double listen = 0.0)
 {
     comesBack(build, "held " + std::to_string(int(over)) + " off, " + std::to_string(int(seconds)) + " s", share, 3.0, [&](Bench& b, double asked) {
         b.ctl().mode = 2;
         b.ctl().dynoSpeed = float((asked + over) * 3.14159265358979 / 30.0);
         b.play(seconds);
         b.ctl().mode = 0;
-    });
+    }, listen);
 }
 
-void flicked(const std::string& build, double off, double back)
+void flicked(const std::string& build, double off, double back, double listen = 0.0)
 {
     comesBack(build, "the key off " + std::to_string(off).substr(0, 4) + " s", 0.0, back, [&](Bench& b, double) {
         b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
@@ -306,24 +312,24 @@ void flicked(const std::string& build, double off, double back)
         b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
         b.play(1.0);
         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
-    });
+    }, listen);
 }
 
-void camStep(const std::string& build)
+void camStep(const std::string& build, double listen = 0.0)
 {
     comesBack(build, "its cam 0.9 to 0.1", 0.25, 5.0, [&](Bench& b, double) {
         std::string error;
         REQUIRE(b.player().setSpec("valve.cam", 0.9, error));
         b.play(8.0);
         REQUIRE(b.player().setSpec("valve.cam", 0.1, error));
-    });
+    }, listen);
 }
 }
 
 namespace
 {
 // A foot resting on the pedal for 6 s, driving, then lifted: that much pedal carries the idle, and the valve gave its own air away
-void restingFoot(const std::string& build, double pedal, double share)
+void restingFoot(const std::string& build, double pedal, double share, double listen = 0.0)
 {
     comesBack(build, "a foot on it at " + std::to_string(pedal).substr(0, 4), share, 8.0, [&](Bench& b, double) {
         b.ctl().mode = 1;
@@ -331,11 +337,11 @@ void restingFoot(const std::string& build, double pedal, double share)
         b.ctl().throttle = float(pedal);
         b.play(6.0);
         b.ctl().throttle = 0.0f;
-    });
+    }, listen);
 }
 
 // The cam dial dragged 0.9 to 0.1 in a second, 60 writes: the idle asked falls 300 rpm and the engine's own air with it
-void camDragged(const std::string& build)
+void camDragged(const std::string& build, double listen = 0.0)
 {
     comesBack(build, "its cam dragged 0.9 to 0.1", 0.25, 6.0, [&](Bench& b, double) {
         std::string error;
@@ -346,15 +352,15 @@ void camDragged(const std::string& build)
             REQUIRE(b.player().setSpec("valve.cam", 0.9 - 0.8 * i / 60.0, error));
             b.play(1.0 / 60.0);
         }
-    });
+    }, listen);
 }
 
-void airConditioner(const std::string& build)
+void airConditioner(const std::string& build, double listen = kAirConLate)
 {
     comesBack(build, "the air conditioner on", 0.25, 6.0, [&](Bench& b, double) {
         std::string error;
         REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
-    });
+    }, listen);
 }
 }
 
@@ -368,17 +374,22 @@ TEST_CASE("a load the idle feels at once stalls no engine that its firings let a
     restingFoot("archetypes/big-block-74-pushrod-v8", 0.05, 0.8);           // (it stopped; now 600 of 650)
 }
 
-TEST_CASE("a cam dragged, an air conditioner, a resting foot: the engines that must live do", "[core][engine][idle][nightly]")
+TEST_CASE("a cam dragged, an air conditioner: the engines that must live do", "[core][engine][idle][nightly][jolts]")
 {
     for (const char* build : {"engines/inline-8", "engines/ref-12-v8-cross", "engines/ref-10-inline-6", "engines/ref-15-v12-60", "engines/vr6",
                               "engines/v4-90", "engines/v6-90-split", "engines/twin-180", "engines/vtwin-90"})
-        camDragged(build);
+        camDragged(build, std::string(build) == "engines/twin-180" ? kFull : 0.0);       // (the sentinels: this, and the W12 below)
     for (const char* build : {"engines/bike-v4-screamer", "engines/ref-10-inline-6", "engines/v10-90", "engines/w12"})
-        airConditioner(build);
+        airConditioner(build, std::string(build) == "engines/w12" ? kFull : kAirConLate);
+}
+
+TEST_CASE("a foot rested on the pedal and lifted stops no archetype", "[core][engine][idle][nightly][feet]")
+{
     for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes"))
         if (e.path().extension() == ".json")
             for (const double pedal : {0.05, 0.08})
-                restingFoot("archetypes/" + e.path().stem().string(), pedal, 0.8);
+                restingFoot("archetypes/" + e.path().stem().string(), pedal, 0.8,
+                            e.path().stem() == "v12-65" && pedal == 0.05 ? kFull : 0.0);       // (the sentinel)
 }
 
 // A car driven to 50 km/h in first and braked to a stand, the pedal up (HEAT's row, 24 Dec): on the overrun the valve had given
@@ -404,7 +415,7 @@ TEST_CASE("the V12 braked to a stand from 50 km/h goes on idling", "[core][engin
     brakedToAStand("archetypes/v12-65", 50.0, 0.5);
 }
 
-TEST_CASE("cars braked to a stand from 45 to 60 km/h go on idling", "[core][engine][idle][nightly]")
+TEST_CASE("cars braked to a stand from 45 to 60 km/h go on idling", "[core][engine][idle][nightly][moves]")
 {
     for (const char* build : {"archetypes/v12-65", "archetypes/v10-52", "archetypes/big-bore-70-pushrod-v8", "first"})
         for (const double kmh : {45.0, 50.0, 55.0, 60.0})
@@ -448,12 +459,17 @@ TEST_CASE("a key flicked off and on, and a cam stepped down at the idle, stall n
     camStep("engines/twin-180");                                    // (a quarter of the gain alone let it die)
 }
 
-TEST_CASE("held a minute at six distances from its idle an engine comes back when it is let go", "[core][engine][idle][nightly]")
+TEST_CASE("held a minute at six distances from its idle an engine comes back when it is let go", "[core][engine][idle][nightly][held]")
 {
-    for (const char* build : {"archetypes/economy-four-15", "first", "archetypes/v10-52", "engines/twin-180"})
+    for (const char* build : {"archetypes/economy-four-15", "first", "archetypes/v10-52"})
         for (const double over : {-100.0, -30.0, 0.0, 30.0, 100.0, 300.0})
             letGo(build, over, 60.0);
-    letGo("engines/twin-180", -45.0, 60.0);
+}
+
+TEST_CASE("a big twin held a minute or two at eight distances from its idle comes back when it is let go", "[core][engine][idle][nightly][heldtwin]")
+{
+    for (const double over : {-100.0, -45.0, -30.0, 0.0, 30.0, 100.0, 300.0})
+        letGo("engines/twin-180", over, 60.0);
     letGo("engines/twin-180", -20.0, 120.0);
 }
 
@@ -485,24 +501,24 @@ TEST_CASE("the idle's valve stands still while the dyno holds, and opens as it l
     }
 }
 
-TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[core][engine][idle][nightly]")
+TEST_CASE("the V12 let go by the dyno from under its idle goes on idling", "[core][engine][idle][nightly][heldtwin]")
 {
     // (without the hand it dies: at 60 to 90 under on the law alone, VER-F; at 98 to 102, a hole 5 rpm wide, on the tables'
     // window's tree, N3 and VER-F)
     for (const double over : {-102.0, -100.0, -98.0, -90.0, -80.0, -70.0, -60.0})
-        letGo("archetypes/v12-65", over, 20.0, 0.25);
+        letGo("archetypes/v12-65", over, 20.0, 0.25, over == -100.0 ? kFull : 0.0);     // (100 under: the sentinel)
 }
 
-TEST_CASE("keys flicked for a tenth to a second, and cams stepped down, stall none", "[core][engine][idle][nightly]")
+TEST_CASE("keys flicked for a tenth to a second, and cams stepped down, stall none", "[core][engine][idle][nightly][jolts]")
 {
     for (const char* build : {"engines/bike-v4-bigbang", "engines/v10-90", "archetypes/v12-65", "archetypes/v10-52", "archetypes/kei-660-triple-turbo"})
         for (const double off : {0.1, 0.2, 0.3, 0.5, 1.0})
-            flicked(build, off, 7.0);
+            flicked(build, off, 7.0, std::string(build) == "engines/v10-90" && off == 0.5 ? kFull : 0.0);      // (the sentinels: this,
     for (const char* build : {"engines/vtwin-60", "engines/vtwin-90", "engines/triple-tplane", "engines/bike-twin-180"})
-        camStep(build);
+        camStep(build, std::string(build) == "engines/vtwin-90" ? kFull : 0.0);                                 // and this)
 }
 
-TEST_CASE("every archetype started again idles where its first start did, after a second's stop and after five", "[core][engine][idle][nightly]")
+TEST_CASE("every archetype started again idles where its first start did, after a second's stop and after five", "[core][engine][idle][nightly][restarts]")
 {
     int n = 0;
     for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes"))
