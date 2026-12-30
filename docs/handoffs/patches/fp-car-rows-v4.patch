@@ -1,4 +1,4 @@
-From 8c70485df4136a12526ebb158a02b1704425557d Mon Sep 17 00:00:00 2001
+From 067bac3d0ed3a306b0c534509ae521d1beffaaf4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 11:24:21 +0000
 Subject: [PATCH] ui: CAR has no row the car does not read, and one press gives
@@ -21,8 +21,9 @@ the value it gets and the one it has (an action's help may be 400 characters).
 It is not offered where it would give another vehicle: a motorcycle (the vehicle
 model's has one driven wheel), or a gearbox of the build's own with another
 number of gears; the hover and the page say why. A value held at its field's
-limit is said. On the vehicle model the ratios past the last gear and the
-differentials (and live axle) of wheels not driven have no row either.
+limit is said. On the vehicle model the ratios past the last gear, the
+differentials (and live axle) of wheels not driven and the shift time of a
+gearbox that keeps its own have no row either.
 
 On all 159, before and after: 0 to 100 km/h within a tenth on 144 of the 147 that
 get there, the top speed on all 155 that start.
@@ -30,10 +31,10 @@ get there, the top speed on all 155 that start.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- docs/manual/workspaces/car.md     |  10 +-
+ docs/manual/workspaces/car.md     |  11 +-
  docs/ui/car.md                    |   5 +
  tests/ui/CMakeLists.txt           |   4 +-
- tests/ui/build/CarRowsTests.cpp   | 522 ++++++++++++++++++++++++++++++
+ tests/ui/build/CarRowsTests.cpp   | 527 ++++++++++++++++++++++++++++++
  tests/ui/build/OwnPageTests.cpp   |   1 +
  tests/ui/build/PartPagesTests.cpp |  29 +-
  ui/app/AppFrame.cpp               |   2 +
@@ -41,20 +42,20 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
  ui/app/Workspace.h                |   4 +
  ui/app/host/PlayedCar.cpp         |  10 +
  ui/kit/gui/GuiSpec.h              |   2 +-
- ui/views/car/CarRows.cpp          | 259 +++++++++++++++
+ ui/views/car/CarRows.cpp          | 262 +++++++++++++++
  ui/views/car/CarRows.h            |  48 +++
  ui/views/car/CarWorkspace.cpp     | 311 +++++++++++++-----
  ui/views/drive/DriveWorkspace.cpp |   5 +
- 15 files changed, 1128 insertions(+), 95 deletions(-)
+ 15 files changed, 1137 insertions(+), 95 deletions(-)
  create mode 100644 tests/ui/build/CarRowsTests.cpp
  create mode 100644 ui/views/car/CarRows.cpp
  create mode 100644 ui/views/car/CarRows.h
 
 diff --git a/docs/manual/workspaces/car.md b/docs/manual/workspaces/car.md
-index a847bc4..3f11a8a 100644
+index a847bc4..1f098b5 100644
 --- a/docs/manual/workspaces/car.md
 +++ b/docs/manual/workspaces/car.md
-@@ -44,7 +44,15 @@ term a viscous unit; Locked a spool. "Gear it for the engine" (on by default) ch
+@@ -44,7 +44,16 @@ term a viscous unit; Locked a spool. "Gear it for the engine" (on by default) ch
  the engine's power.
  
  The vehicle has a switch, Vehicle model (`car.model`): **Vehicle** is the model described here; **Reference** is the
@@ -67,7 +68,8 @@ index a847bc4..3f11a8a 100644
 +does nothing for a motorcycle, or for a build whose own gearbox has another number of gears than the Reference car, and says
 +so. Every value the build holds is kept, shown or not. On the Vehicle model too, a setting the car does not read is left out
 +(the ratios while "Gear it for the engine" chooses them, those past the last gear, the converter's without a converter, the
-+differentials of wheels that are not driven); search for it and the page says why. The road (surface, grade, air) is set on
++shift time of a gearbox that keeps its own, the differentials of wheels that are not driven); search for it and the page
++says why. The road (surface, grade, air) is set on
  [DRIVE](drive.md).
  
  ## Things to try
@@ -104,10 +106,10 @@ index 239ad47..ed0f715 100644
  
 diff --git a/tests/ui/build/CarRowsTests.cpp b/tests/ui/build/CarRowsTests.cpp
 new file mode 100644
-index 0000000..09e07f7
+index 0000000..daf538c
 --- /dev/null
 +++ b/tests/ui/build/CarRowsTests.cpp
-@@ -0,0 +1,522 @@
+@@ -0,0 +1,527 @@
 +// tests/ui/build/CarRowsTests.cpp: CAR's pages have no row a person could touch to no effect (docs/handoffs/fp-car-rows.md; the
 +// lead's rulings of 26 Nov and 24 Dec). On the reference's car, 159 of the 216 shipped builds, only the kind, the mass and the
 +// model did anything, and the page offered every setting of a car it does not have.
@@ -237,6 +239,11 @@ index 0000000..09e07f7
 +        CHECK(!why("car.gears").empty() && !why("car.ratio[3]").empty() && !why("car.converterK").empty() && !why("car.cvtLow").empty() && why("car.finalDrive").empty());
 +        set(rig, "car.autoGearing", 1.0);
 +        CHECK(!why("car.finalDrive").empty());
++        for (const double box : { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0 })   // the shift time: the dual clutch's, the automatic's and the CVT's
++        {
++            set(rig, "car.gearbox", box);
++            CHECK_MSG(why("car.shiftTime").empty() == (box >= 2.0 && box <= 4.0), std::to_string(box));
++        }
 +        CHECK(load(rig, "archetypes/economy-four-15"));
 +        CHECK(why("car.cvtLow").empty() && why("car.converterK").empty() && !why("car.gears").empty() && why("car.finalDrive").empty());
 +        CHECK(why("car.frontLocked").empty() && !why("car.rearLocked").empty() && !why("car.centreSplit").empty());   // front-driven
@@ -403,7 +410,7 @@ index 0000000..09e07f7
 +        c.ignition = tee::EnginePlayer::kIgnitionOn;
 +        e.run(47);
 +        c.ignition = tee::EnginePlayer::kIgnitionStart;
-+        for (int i = 0; i < 8 * 188 && std::lround(tel("engine.state")) != 2; ++i)   // (a diesel's plugs first)
++        for (int i = 0; i < 20 * 188 && std::lround(tel("engine.state")) != 2; ++i)   // (a diesel's plugs first: large-diesel as a truck, 8.24 s)
 +            e.run(1);
 +        e.run(20);
 +        c.ignition = tee::EnginePlayer::kIgnitionOn;
@@ -626,7 +633,7 @@ index 0000000..09e07f7
 +        moveUnread(rig, { Of{ "diesel-marine-v12", -1, -1, 0 }, Of{ "archetypes/flat-plane-v8-45", -1, -1, 1 }, Of{ "archetypes/flat-plane-v8-45", 0, 1, 0 },
 +                          Of{ "archetypes/big-block-74-pushrod-v8", -1, 1, 0 }, Of{ "archetypes/economy-four-15", -1, -1, 1 },
 +                          Of{ "archetypes/economy-four-15", -1, 1, 0 }, Of{ "truck-15l-six", -1, -1, 1 }, Of{ "bike-naked-twin", -1, 1, 1 },
-+                          Of{ "archetypes/flat-plane-v8-45", 0, 0, 0, 1, 2 }, Of{ "archetypes/flat-plane-v8-45", 0, 0, 0, 2, 2 } });
++                          Of{ "archetypes/flat-plane-v8-45", 1, 0, 0, 1, 2 }, Of{ "archetypes/flat-plane-v8-45", 0, 0, 0, 2, 2 } });
 +        return 0;
 +    }
 +}
@@ -643,7 +650,7 @@ index 574b78b..308e2a4 100644
          holds("air", "boost.nitrous", { "EXTRAS", "boost.nitrousShot", "boost.nitrousBottle" });
          holds("air", "env.outside", { "OUTSIDE AIR", "env.pressure", "env.temperature" });   // (no group: the page's own title)
 diff --git a/tests/ui/build/PartPagesTests.cpp b/tests/ui/build/PartPagesTests.cpp
-index 4d57bfe..b888cf3 100644
+index 4d57bfe..cac6137 100644
 --- a/tests/ui/build/PartPagesTests.cpp
 +++ b/tests/ui/build/PartPagesTests.cpp
 @@ -94,15 +94,36 @@ namespace
@@ -672,14 +679,14 @@ index 4d57bfe..b888cf3 100644
 +        carSet("car.drive", 2.0);
 +        car("car.diffs", { "VEHICLE: drive", "DIFFERENTIALS: " + centre + " " + front + " " + rear + " liveAxle" });
 +        carSet("car.drive", 1.0);
-+        const std::string gearbox = "GEARBOX: gearbox gears autoGearing " + ratios + " reverseRatio finalDrive clutchTorque gearEfficiency shiftTime";
++        const std::string gearbox = "GEARBOX: gearbox gears autoGearing " + ratios + " reverseRatio finalDrive clutchTorque gearEfficiency";
 +        const std::string belt = " cvtLow cvtHigh cvtEfficiency";
-+        car("car.gearbox", { gearbox, "absent: ratio[6] ratio[7] converterK converterRatio couplingPoint lockUp" + belt });
++        car("car.gearbox", { gearbox, "absent: ratio[6] ratio[7] shiftTime converterK converterRatio couplingPoint lockUp" + belt });
 +        carSet("car.gears", 7.0);
-+        car("car.gearbox", { "GEARBOX: gearbox gears autoGearing " + ratios + " ratio[6] reverseRatio finalDrive clutchTorque gearEfficiency shiftTime", "absent: ratio[7] converterK converterRatio couplingPoint lockUp" + belt });
++        car("car.gearbox", { "GEARBOX: gearbox gears autoGearing " + ratios + " ratio[6] reverseRatio finalDrive clutchTorque gearEfficiency", "absent: ratio[7] shiftTime converterK converterRatio couplingPoint lockUp" + belt });
 +        carSet("car.gears", 6.0);
 +        carSet("car.gearbox", 3.0);   // Automatic, then the CVT
-+        car("car.gearbox", { gearbox, "CONVERTER: converterK converterRatio couplingPoint lockUp", "absent: ratio[6] ratio[7]" + belt });
++        car("car.gearbox", { gearbox + " shiftTime", "CONVERTER: converterK converterRatio couplingPoint lockUp", "absent: ratio[6] ratio[7]" + belt });
 +        carSet("car.gearbox", 4.0);
 +        car("car.gearbox", { "GEARBOX: gearbox autoGearing reverseRatio finalDrive clutchTorque shiftTime", "CONVERTER: converterK converterRatio couplingPoint lockUp",
 +                             "CVT: cvtLow cvtHigh cvtEfficiency", "absent: gears " + ratios + " ratio[6] ratio[7] gearEfficiency" });
@@ -783,10 +790,10 @@ index bd13216..1a7a351 100644
      bool isGuiFile(std::string_view name);
 diff --git a/ui/views/car/CarRows.cpp b/ui/views/car/CarRows.cpp
 new file mode 100644
-index 0000000..90176fe
+index 0000000..eee8b91
 --- /dev/null
 +++ b/ui/views/car/CarRows.cpp
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,262 @@
 +#include "views/car/CarRows.h"
 +
 +#include "kit/bind/Binding.h"
@@ -804,7 +811,7 @@ index 0000000..90176fe
 +    namespace
 +    {
 +        // sim/vehicle/vspec.fm: car.gearbox
-+        enum Box { kAutomatic = 3, kBelt = 4, kEighteen = 5 };
++        enum Box { kDualClutch = 2, kAutomatic = 3, kBelt = 4, kEighteen = 5 };
 +        // car.kind, car.drive
 +        constexpr int kTruck = 1, kMotorcycle = 2, kFront = 0, kAll = 2;
 +
@@ -886,6 +893,9 @@ index 0000000..90176fe
 +            return "Read with the CVT.";
 +        if (box != kBelt && box != kAutomatic && (name == "converterK" || name == "converterRatio" || name == "couplingPoint" || name == "lockUp"))
 +            return "Read with a torque converter: the Automatic or the CVT.";
++        // (gearbox.fm: a manual's paddles, the sequential's dogs and the eighteen-speed keep times of their own)
++        if (name == "shiftTime" && box != kDualClutch && box != kAutomatic && box != kBelt)
++            return "Read with the Dual clutch, the Automatic or the CVT: this gearbox shifts in its own time.";
 +        if (geared && (name == "ratio" || name == "reverseRatio" || name == "finalDrive"))
 +            return kGeared;
 +        if (past)

@@ -1,7 +1,7 @@
 # CAR's page without the rows that do nothing, and one press that gives the same car (FP, 30 Dec)
 
-**`fp-car-rows-v3.patch`, sha256 6468b3e09b085aa3d2736ae87ba7dff3b023823dddc8fdaad823ba120c133b36, over `fp-gears-async-v2` (the round after's order, C's keys 00839d19 under it). HELD: it lands only after the owner has seen it.** In place of v2
-(d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
+**`fp-car-rows-v4.patch`, sha256 6ece9f40d8327d1205784db4cf29eac639d1aeb63059a03673e156533684e5a1, over `fp-gears-async-v2` (the round after's order, C's keys 00839d19 under it). HELD: it lands only after the owner has seen it.** In place of v3
+(6468b3e0): one more row that did nothing, found by myself: **Shift time** with a Manual, a Sequential or the Eighteen-speed (READ, `gearbox.fm:131`: its only readers are the Dual clutch's, the Automatic's and the CVT's; SHOWN: moved, the drive the same bit for bit). v3 was in place of v2 (d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
 
 ## What v3 changed
 
@@ -58,14 +58,19 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
 | `engines/vtwin-90` | 5.59, 5.71 | 20.37, 19.41 | 5.59, **8.39** |
 | `engines/w16` | 3.31, 3.30 | 16.59, 15.45 | 3.31, **9.49** |
 | `diesel-marine-v12` | 41.23, 39.00 | 36.60, 34.77 | within a tenth |
-| `large-diesel` | 9.06, 8.40 | **does not move, 17.22** | 9.06, **18.66** |
+| `large-diesel` | 9.06, 8.40 | 19.27, **17.22** | 9.06, **18.66** |
 | `combo/turbo-six` | 4.09, 4.04 | not offered (its own 6 gears against 18; tried, 16.99, **3.97**) | 4.09, **9.85** |
 | `engines/bike-i4-600` | 17.47, 17.82 | never: 80, 81 km/h at most | 17.47, 16.78 |
 | `engines/bike-single` | 55.00, 56.26 | never: 51, 54 | within a tenth |
 | `engines/bike-v4-screamer` | 11.09, 11.24 | never: 91, 92 | within a tenth |
 
 - The motorcycle was tried with every field the motorcycle reads. The reference pushes with its whole weight; a motorcycle has one driven wheel and lifts its front. Only weak engines come out the same.
-- **`large-diesel` as a truck is not explained:** the reference's truck did not move off in my drive, the pressed one did. It is the one truck tried outside the bound, and the press is still offered for it.
+- **"The reference's `large-diesel` truck does not move off" was my test's driver, not the truck.** It cranked for 8.00 s; that engine, as a truck, starts at 8.24 s, its plugs still heating. Cranked until it runs it reaches 100 km/h in 19.27 s, by the paddles
+  or by the lever with the clutch floored first (19.38). The driver now waits 20 s.
+- **Every shipped build of the reference's car made a truck** (MEASURED: 170 files, the parts' among them; 60 s each): 132 reach 100 km/h before and after: **128 within a tenth**, the median 0.941 times. Four are over it, all quicker: `parts/engines/rotary-twin-13` 27.05 to 23.08 s,
+  `parts/engines/tractor-15-inline-six` 17.39 to 15.33, `combo/large-diesel` 17.87 to 15.96, `large-diesel` 19.27 to 17.22. 32 reach it neither before nor after. Two only after: `engines/bike-v4-bigbang` (49.56 s) and `combo/small-four` (20.62; before, 91 km/h at most: its
+  file's own tyres, drag and radius are a car's, and are kept). Four are not offered.
+- Why quicker, as a JUDGEMENT: the reference's truck takes 0.53 s over each paddle shift (READ, `car.fm`: two and a half times the car's), the vehicle model's Manual 0.21 s whatever it drives (READ, `gearbox.fm`), and a truck makes some fifteen. No field sets it.
 - Of the 159 made trucks, 4 have a gearbox of their own and are not offered the press.
 
 ## The cases
@@ -73,19 +78,20 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
 - `build.car.rows`: what each page has and leaves out, the reasons, the head, the press, undo, the hover; a build saved from the short page has every value.
 - `build.car.press`: the press on seven builds is the same car, asked of the simulator, with nothing of the build's own written over; none before the answer; a motorcycle, a truck with a six-speed of its own and a CVT refused, with why; the model set
   back; the limit said. Nightly `build.carnightly.press` (109 s): every shipped build, its hover whole as a car and as a truck; eight driven, and four as trucks.
-- `build.car.unread` (29 s) and nightly `build.carnightly.unread` (90 s): **195 and 541 rows left out**, moved: the drive the same bit for bit, on a road with snow under the left wheels, with front, rear and all wheels driven, in the last gear.
-- **The breaks, each red:** v2's; and v3's fifteen (the motorcycle offered; another gear count offered; the eighteen-speed counted by Forward gears; each limit not said; the button not named, or named to a motorcycle; the model alone called more; the
+- `build.car.unread` (29 s) and nightly `build.carnightly.unread` (90 s): **197 and 545 rows left out**, moved: the drive the same bit for bit, on a road with snow under the left wheels, with front, rear and all wheels driven, in the last gear.
+- **The breaks, each red:** v2's; and v3's fifteen and v4's three (the shift time kept, on the search and on the page, or left out on the Dual clutch; the motorcycle offered; another gear count offered; the eighteen-speed counted by Forward gears; each limit not said; the button not named, or named to a motorcycle; the model alone called more; the
   refusal not on the page; a ratio too many or too few; a driven differential left out; the live axle kept; the page not following the drive, or the gears). Four were green at first: the cases were mended until each was red.
 
 **Whether every row that IS shown does something** (looked at once, not a case): on seven vehicles each shown row was moved alone, 30 to 48 a vehicle. Those that left my drive the same, each READ to its reader:
 
-- The drive does not reach what they set: the upper ratios, the pro tree (the strip), the shift time, the lock-up, a truck's air, the kind (READ `engine.fm:2548`).
+- The drive does not reach what they set: the upper ratios, the pro tree (the strip), the lock-up, a truck's air, the kind (READ `engine.fm:2548`).
 - **They wait on a switch or a value beside them:** Track (read with the live axle alone), Downforce on the front (without downforce, 0 by default), a bike's slipper torque, quickshift cut and wheelie angle (their switches off). Not hidden: not in the ruling, and Track was
   ruled not dead. The lead's to say.
 - Clutch torque on the Automatic and the CVT: the same in my drive; not proven unread. D has that field in hand.
 
-**Run (Linux):** the cases above, day and night; lint clean. The whole tier and `asan` on v3: RUNNING, the line follows here.
+**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: RUNNING, the line follows here.
 
 ## The pictures
 
-The eight before the owner (24 Dec) show this page: only the hover is new since.
+Made again on v4 (30 Dec), eight, 1100 or 1920 wide: `default` at both; its hover; `truck-15l-six`; `default` as a motorcycle with its hover; `engines/bike-i4-600` as a truck, its hover with values at their limit, and its gearbox after the press;
+`archetypes/economy-four-15`, front-driven, its differentials. **The button stands on a motorcycle's page too, and looks as it does elsewhere:** its hover says why it does nothing.

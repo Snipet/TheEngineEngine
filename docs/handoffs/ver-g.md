@@ -1047,8 +1047,19 @@ Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is 
 - By the rule set before the reading, block 583 is a tick: 3.1 where the tip has at most 1.0 anywhere. It is over by a tenth of a decibel. With fixed slots of 2 ms it read 3.2.
 - The worst corner (2.01, block 615) is not the worst in the band (2.5): the two measures do not pick the same block.
 - For scale, the same rows with the ramp at a constant 0.25 s: up to 3.7 dragged, 5.7 by the wheel; at 80 ms: 11.5 and 15.9 (fixed slots).
-- **At 0.36 a second both rows are under my line, and under 1.5 times the tip's own (1.76 and 1.74) with no figure held for them.** The +30 % change then takes some 0.84 s for 0.70. The other eleven rows were not read at 0.36; the law only slows there.
+- **At 0.36 a second both rows are under my line, and under 1.5 times the tip's own (1.76 and 1.74) with no figure held for them.** The +30 % change then takes some 0.73 s for 0.61 (N1's figures: the pipes move 26.2 %; I had written 0.84 for 0.70, reckoned from a wrong length).
 - *A fault of mine on the way:* my first reading had one block over the line on the tip too (7.6 and 12.3 dB at 375). It was my filter at the start of the file; read again with 0.4 s before it, gone.
+
+**At 0.30 a second, the rate the lead's rule picks** (under 3 dB at every block with half a dB to spare): **it holds, with 1.0 dB to spare.** MEASURED, 30 Dec 12:35 UTC, on `f3a509ba` with `kPipesRate` alone changed; the twenty blocks 375 + 16 i, and twenty more between them, 383 + 16 i:
+
+| | corner, the most (its bound) | high band: median, most | blocks over 2.5 dB |
+|---|---|---|---|
+| row 5, dragged, first twenty | 1.51 (1.755) | +0.2, **+2.0** (block 663) | none |
+| row 5, second twenty | 1.41 | +0.2, +1.2 | none |
+| row 6, the wheel, first twenty | 1.44 (1.740) | +0.6, +1.7 | none |
+| row 6, second twenty | 1.45 | +0.3, +1.8 | none |
+
+Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the same blocks: 1.0 at most in 3 s, 1.6 in 4.9.
 
 ## 39. Not shown
 

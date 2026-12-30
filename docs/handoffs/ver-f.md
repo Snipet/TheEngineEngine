@@ -1381,6 +1381,29 @@ Full pedal, eight nudges from below, three from above, then one of each held 300
   **So single precision holds nothing here.** The spool filter of `boost/boost.fm:171` I did not change: it is model 0's, and these five are on the Machine model.
 - **Approach or chance, for each:** the diesel's 1800, chance in time and one end; the hot vee, neither; the turbo four, time; the flat-plane, the approach.
 
+### Added 12:27 to 12:28 UTC (`date -u`): does one trough flip it, or does it grow? (the lead's 11:48; N4's 12:13)
+
+The 2.0 as shipped, full pedal, read every 16 samples (0.33 ms), firing by firing, each figure over the flag's line at that instant's shaft speed. Divide by 1.11 for N4's
+"of the knee".
+
+| | 2100, steady (418 firings) | 1800, a quiet spell's middle | 1800, the last twelve firings before the flow reverses |
+|---|---|---|---|
+| mean | 1.18 to 1.26 | 1.19 to 1.21 | 1.20, then every second one lower: 1.18, 1.15, 1.08, 0.79 |
+| least | 1.04 to 1.12 | 0.98 to 1.00 | 0.97, 0.96, 0.94, 0.90, 0.79, then reversed |
+| least of the firings between | | | 1.00, 1.02, 1.05, 1.09 |
+| most | 1.30 to 1.38 | 1.41 | 1.41 |
+| swing, half of it over the mean | 11 % | 18 % | |
+| under the line, a firing | 0 ms | 0 to 3 ms of 16.7 | 3, 4, 5, 8 ms, every second one |
+| under the knee, a firing | 2.5 ms (4.9 at most) of 14.3 | 6 ms | 7 to 10 ms, every second one |
+
+- **One trough does not flip it.** Troughs of 2 to 3 ms under the line come and go for a dozen firings and more.
+- **It grows, over some ten firings (0.15 to 0.2 s), at HALF the firing rate:** one trough deeper, the next shallower, further apart each time, in three onsets of three. The last goes
+  under the line and reverses 6 to 7 ms later. This is on the engine what N4 suspected from the stand: a surge at 30 Hz under a pulse at 60, the charge path's own being about 31 (N4's figure).
+- **The law has no time in it (READ, `compressor.fm`, step):** the map answers the flow of the same sample. What time there is, is the duct's and the volumes'.
+- **Sizing or model? Both (JUDGEMENT).** The wheel is too large for the point; but the model also lets go at an average 8 % right of the knee, because a pulse at twice the path's own rate
+  feeds it, where N4's one source with a direction says pulses add margin. A sizing rule alone moves the point away from this. It does not remove it, and at some speed each four with a charge path near 30 Hz will meet it.
+- **For P, the bake's boosted cells at full pedal:** the hot vee at 2571: **in surge**, from below and above. The flat-plane 3.9 at 2310: **in surge if come to from above, not from below**. The turbo four at 1786: **not in surge**; its fault is the minutes it takes.
+
 ## 64. The ramp law's thirteen rows: which statistic to hold them to
 
 *30 December, the lead's question of 11:25 UTC. From the forty blocks of section 61 (375 to 414, both trees), and, new, two breaks on the first twenty.

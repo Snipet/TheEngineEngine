@@ -1,0 +1,207 @@
+From bc45c08f49d597b06cdd103e0eb9548684f5dfc0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:34:46 +0000
+Subject: [PATCH] app: a bake where no audio device plays is not lowered
+ (tee-headless, --no-audio)
+
+C's CalibrationBakeOptions::lowered (default true: the application's bakes
+below its audio and frame). Where no device plays there is nothing of ours
+to yield to (the lead's ruling, 30 Dec: the application's policy, not the
+bake's nature), so LateBake takes `lowered`: makePanel gives !noAudio, and
+tee-headless's runOffline sets noAudio on its copy of the options.
+
+BakeLoweredTest reads the wiring at the panel (Shown::bakeLowered), with a
+device and without; that the flag reaches the bake's threads is C's case.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/FrameSources.cpp                |  5 +--
+ app/FrameSources.h                  |  6 +++-
+ app/Offline.cpp                     | 14 ++++++---
+ app/Offline.h                       |  3 ++
+ tests/shell/CMakeLists.txt          |  3 +-
+ tests/shell/app/BakeLoweredTest.cpp | 47 +++++++++++++++++++++++++++++
+ 6 files changed, 70 insertions(+), 8 deletions(-)
+ create mode 100644 tests/shell/app/BakeLoweredTest.cpp
+
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index c0a8f89e..2a8968e8 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -58,8 +58,8 @@ namespace tee::app
+     }
+ 
+     LateBake::LateBake(player::SimAdapter& player, const LateDyno& dyno, std::filesystem::path cache,
+-                       std::filesystem::path scenarios)
+-        : player_(player), dyno_(dyno), cache_(std::move(cache)), scenarios_(std::move(scenarios))
++                       std::filesystem::path scenarios, bool lowered)
++        : player_(player), dyno_(dyno), cache_(std::move(cache)), scenarios_(std::move(scenarios)), lowered_(lowered)
+     {
+     }
+     LateBake::~LateBake()
+@@ -78,6 +78,7 @@ namespace tee::app
+                 tee::CalibrationBakeOptions options;
+                 options.cacheDirectory = cache_;
+                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
++                options.lowered = lowered_;
+                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
+                 // the reason the new service's bake is said to have (FrameSources.h, carried_):
+                 //  - a program whose tables are keyed otherwise than the last one's (a compile of sim/ played anew,
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 292a3dcf..74e829ee 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -104,10 +104,13 @@ namespace tee::app
+         // `dyno`: the ribbon's, whose predictor the bake yields to (between its points while a curve is wanted).
+         // `scenarios`: content/validation/scenarios (CalibrationBakeOptions::idleScenarios: the warm idle a reused cam
+         // map is checked with); empty: no cam map is reused.
++        // `lowered`: the bake below our own audio and frame (CalibrationBakeOptions::lowered, C's): the application's,
++        // where an audio device plays; false where there is none (tee-headless, --no-audio): nothing of ours to yield to
+         LateBake(player::SimAdapter& player, const LateDyno& dyno, std::filesystem::path cache,
+-                 std::filesystem::path scenarios);
++                 std::filesystem::path scenarios, bool lowered = true);
+         ~LateBake();
+         void tick();
++        bool lowered() const noexcept { return lowered_; }   // the bakes it makes below our audio (a test's read)
+         std::string state() const;
+         // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a new
+         // simulator says so: restartedBy "the simulator" ("restarted: the simulator changed"), while it works; across a
+@@ -121,6 +124,7 @@ namespace tee::app
+         player::SimAdapter& player_;
+         const LateDyno& dyno_;
+         std::filesystem::path cache_, scenarios_;
++        bool lowered_ = true;
+         std::shared_ptr<Sim> made_;
+         const ui::ServiceDyno* yieldedTo_ = nullptr;
+         std::unique_ptr<ui::ServiceBake> inner_;
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index d94e72a3..a6335805 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -188,8 +188,9 @@ namespace tee::app
+             struct Kept
+             {
+                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
+-                     std::filesystem::path scenarios, input::Controls& controls)
+-                    : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
++                     std::filesystem::path scenarios, input::Controls& controls, bool lowered)
++                    : doc(sim.build()), scope(sim.host()), dyno(sim),
++                      bake(sim, dyno, std::move(bakes), std::move(scenarios), lowered), file(sim.build()),
+                       library(shipped, Presets::userDirectory()),
+                       garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
+                              Presets::userDirectory()),
+@@ -265,7 +266,8 @@ namespace tee::app
+             const std::filesystem::path scenarios =
+                 content.empty() ? content : content / "validation" / "scenarios";
+             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
+-                                                     scenarios, controls);
++                                                     scenarios, controls,
++                                                     /* the bake below the audio where one plays */ !o.noAudio);
+             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
+             shown.document = &kept->file;
+             shown.library = &kept->library;
+@@ -322,6 +324,7 @@ namespace tee::app
+                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
+             };
+             shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
++            shown.bakeLowered = [kept] { return kept->bake.lowered(); };
+             shown.frame = [kept, appBusy] {
+                 kept->bake.tick();
+                 kept->assistant.frame(appBusy());
+@@ -603,7 +606,10 @@ namespace tee::app
+         input::Controls controls(player, player);
+         controls.setStatus(engine.error.empty() ? engine.name + "   no audio device (rendering offline)"
+                                                 : "error: the program did not start\n" + engine.error);
+-        const Shown shown = makePanel(o, engine, controls);
++        // no audio device here: the bake has nothing of ours to yield to, so it is not lowered (C, 30 Dec)
++        Options offline = o;
++        offline.noAudio = true;
++        const Shown shown = makePanel(offline, engine, controls);
+         if (!shown.problem.empty())
+         {
+             std::fprintf(stderr, "error: %s\n", shown.problem.c_str());
+diff --git a/app/Offline.h b/app/Offline.h
+index 405e72b4..ddd98410 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -104,6 +104,9 @@ namespace tee::app
+         std::function<bool(double, std::string& error)> waitForDyno;
+         // DYNO's predicted curve as it stands (a test's reading: GARAGE's card of the current build is this curve)
+         std::function<const ui::DynoTrace&()> dynoPredicted;
++        // The bakes are made below our audio and frame (CalibrationBakeOptions::lowered): true where an audio device
++        // plays, false where there is none (tee-headless, --no-audio). A test's read. Empty function: no frame.
++        std::function<bool()> bakeLowered;
+         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
+         std::function<std::vector<std::string>()> workspaces;
+         std::function<void(int)> showWorkspace;
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 8caad05c..506e45f8 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -155,7 +155,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/BakeLoweredTest.cpp b/tests/shell/app/BakeLoweredTest.cpp
+new file mode 100644
+index 00000000..328f5962
+--- /dev/null
++++ b/tests/shell/app/BakeLoweredTest.cpp
+@@ -0,0 +1,47 @@
++// tests/shell/app/BakeLoweredTest.cpp: the application's bakes run below its audio and frame (C's
++// CalibrationBakeOptions::lowered, the lead's ruling of 30 Dec: the application's policy, not the bake's nature), and a
++// bake made where no audio device plays (tee-headless, --no-audio) has nothing of ours to yield to and is not lowered.
++// The wiring is read here, at the panel; that `lowered` reaches the bake's threads is C's (the host's read-back case).
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <memory>
++
++using namespace tee;
++
++TEST_CASE("app: the bake is below the audio where a device plays, and not lowered with none", "[app][bake]")
++{
++    app::Options options;
++    options.engine = "sim";
++    options.sim = TEE_SOURCE_SIM_DIR;
++    app::Engine engine = app::loadEngine(options, 48000.0);
++    REQUIRE(engine.error.empty());
++    REQUIRE(engine.sim != nullptr);
++    REQUIRE(engine.sim->waitReady(120.0));
++    input::Controls controls(*engine.player, *engine.player);
++    {
++        // the application with its device (as Main makes it)
++        app::Shown shown = app::makePanel(options, engine, controls, false);
++        REQUIRE(shown.problem.empty());
++        REQUIRE(shown.bakeLowered);
++        CHECK(shown.bakeLowered());
++        if (shown.panelGoing)
++            shown.panelGoing();
++    }
++    {
++        // no audio device: --no-audio, and tee-headless (runOffline sets it on its copy of the options)
++        app::Options none = options;
++        none.noAudio = true;
++        app::Shown shown = app::makePanel(none, engine, controls, false);
++        REQUIRE(shown.problem.empty());
++        REQUIRE(shown.bakeLowered);
++        CHECK_FALSE(shown.bakeLowered());
++        if (shown.panelGoing)
++            shown.panelGoing();
++    }
++}
+-- 
+2.43.0
+
