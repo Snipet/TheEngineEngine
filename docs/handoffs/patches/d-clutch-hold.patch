@@ -1,0 +1,479 @@
+From 486723d0f3f3cf86f5cfe9d869eb8dfa1761faa9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 09:51:12 +0000
+Subject: [PATCH] vehicle: a dry clutch holds the engine it is fitted to: 1.35
+ times the larger of the estimate and its cycle's mean torque
+
+The dry clutch's capacity was 1.35 times the engine's own estimate of its peak, a four-stroke's torque from its
+displacement: a rotary and a two-stroke make about twice that, and their clutch slipped for good at full pedal
+(rotary-twin-13 at 7,925 rpm in fifth with the wheels at 6,406). Now dryCap(): 1.35 times the larger of the estimate and
+tqSeen, the most of the engine's torque meaned by angle over each whole cycle (lay.cyc, which the engine gives the car
+before each step: 720 degrees a four-stroke, 360 a two-stroke, 1080 a rotary's face), fading over a minute as it did. A
+real dry clutch is sized near 1.3 to 1.5 times the peak mean torque, not a firing's pulse (the lead's law (ii), 30 Dec).
+
+The launch helper is on the same law: it had sized its clutch on the most of 16-sample means since P's NA rotary, which
+ride each firing's pulse (the air-cooled six 1,027 N m against a mean of 300). A hand-set clutch, and the automatic's
+lock-up (lockCap), are left as they were.
+
+Cases (tests/sim/vehicle/ClutchHoldTest.cpp): rotary-twin-13 and the two-stroke rotary flat out, the slip 20 to 30 s
+after the last upshift under 1 rad/s (0.000; before 400.7 and 0.49); the torque seen faded and the pedal floored (0.000;
+before 430.6); the small turbo triple's slip at each firing under the base tree's own (0.866 and 2.38 rad/s each cycle's
+most, against 1.276 and 3.12: the cure to nothing is a sprung hub, a card of its own). engine.launch restated
+(EngineTest.cpp): on this clutch the coupe's drive in third is under its tyres' sliding grip and it hooks up; the lift
+case, whose spin in third no longer arises, is gone.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/engine.fm                        |   1 +
+ sim/vehicle/vehicle.fm               |  42 ++++++-
+ tests/sim/vehicle/ClutchHoldTest.cpp | 177 +++++++++++++++++++++++++++
+ tests/sim/vehicle/EngineTest.cpp     | 119 ++++++++++++++++--
+ 4 files changed, 325 insertions(+), 14 deletions(-)
+ create mode 100644 tests/sim/vehicle/ClutchHoldTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index ffc39286..404de00f 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1970,6 +1970,7 @@ module Engine
+     void crankStep(float torque, float tf, float tsc)
+     {
+         const float was = crank.omega;
++        car.m1.cycRad = lay.cyc * 0.01745329252f;     // (the car means the torque over one cycle: its clutch's size)
+         if (customUse != 0)
+         {
+             const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index d1618134..3868e7c2 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -187,7 +187,12 @@ module Vehicle
+     bool tcOn;
+     float tcTarget;
+     float tqSum;        // the engine's torque summed over the 16 samples since control()
+-    float tqSeen;       // the most of its 16-sample means, fading over a minute
++    float tqSeen;       // the most of its whole cycles' means, fading over a minute
++    float cycRad;       // radians an engine cycle (the engine's: 4 pi a four-stroke, 2 pi a two-stroke, 6 pi a rotary's
++                        // face), set by the engine before each step; 0 until it is (then 4 pi)
++    float cycTq;        // the torque times the angle turned, summed over the cycle under way
++    float cycAng;       // the angle turned in it
++    float tqCycle;      // the last whole cycle's mean torque
+     float tqLast;       // its last 16-sample mean
+     float launchSet;    // launch control's speed (rad/s) when it is on, else 0
+     float wLaunch;      // the engine speed a launch holds: launchSet, or 60 % of the redline
+@@ -303,6 +308,21 @@ module Vehicle
+         eLift = 0.0;
+     }
+ 
++    // The dry clutch's capacity, N m: the build's own (car.clutchTorque), else 1.35 times the larger of the engine's own
++    // estimate of its peak and the torque it has shown (tqSeen: the most of its means over a whole engine cycle, fading
++    // over a minute: a real dry clutch is sized near 1.3 to 1.5 times the peak mean torque, not a firing's pulse).
++    // On the estimate alone it slipped for good under any engine that made more: the rotaries and the two-strokes,
++    // whose estimate is a four-stroke's from their displacement, about half their torque (rotary-twin-13 at 7,925 rpm
++    // in fifth with the wheels at 6,406; card D's sweep, the lead's ruling (ii), 30 Dec). tqSeen never falls under the
++    // last whole cycle's mean, so once a cycle has passed the capacity is never under 1.35 times the mean the engine
++    // makes now, however long the torque seen has faded. The launch helper is on the same law (it had sized on the most
++    // of 16-sample means since P's NA rotary); a hand-set clutch, and the automatic's lock-up (lockCap), are left as
++    // they were.
++    float dryCap()
++    {
++        return spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
++    }
++
+     void configure(float jEngine, float peak, float idle, float red, float gear)
+     {
+         const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f || fabsf(gear - gearW) > 1.0f;
+@@ -583,7 +603,7 @@ module Vehicle
+         const float tqMean = tqSum / 16.0f;
+         tqSum = 0.0f;
+         tqLast = tqMean;
+-        tqSeen = fmaxf(tqSeen * (1.0f - d16 / 60.0f), tqMean);
++        tqSeen = fmaxf(tqSeen * (1.0f - d16 / 60.0f), tqCycle);
+         mode = ctlMode;
+         buttons = btn;
+         pedal = fminf(fmaxf(throttle, 0.0f), 1.0f);
+@@ -635,7 +655,7 @@ module Vehicle
+         else
+         {
+             merged = false;
+-            const float c = clutchCap * engage * box.robot;
++            const float c = dryCap() * engage * box.robot;
+             gA = gIn;
+             gB = gNew;
+             capA = c * box.aFrom;
+@@ -764,7 +784,7 @@ module Vehicle
+         const float guard = box.kind == VEH_MANUAL || box.kind == VEH_SEQUENTIAL || box.kind == VEH_DUALCLUTCH ? x * x * (3.0f - 2.0f * x) : 1.0f;
+         const float rob = box.shifting ? box.robot : guard;     // (a paddle's shift still opens and closes its clutch)
+         const float gFrom = fabsf(box.ratioOf(box.shifting ? box.from : box.gear));
+-        const float most = spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
++        const float most = dryCap();
+         capA = gFrom > 0.0f ? fminf(most * engage * rob, wheel / gFrom) * box.aFrom : 0.0f;
+         if (box.shifting && box.kind == VEH_DUALCLUTCH)
+         {
+@@ -892,6 +912,20 @@ module Vehicle
+     {
+         const float idt = 1.0f / dt;
+         tqSum += tq;
++        // the torque meaned over one whole engine cycle, by angle: each firing's pulse and the moving masses' inertia
++        // torque come out of it, and what is left is what a clutch has to carry on the mean
++        {
++            const float da = fabsf(w) * dt;
++            cycTq += tq * da;
++            cycAng += da;
++            const float cr = cycRad > 0.0f ? cycRad : 12.566371f;
++            if (cycAng >= cr)
++            {
++                tqCycle = cycTq / cycAng;
++                cycTq = 0.0f;
++                cycAng = 0.0f;
++            }
++        }
+         // the crank's inertia this sample: the engine's own where it varies round the turn (a custom engine's moving
+         // masses, whose inertia torque is in tq), else configure's. Stepped with any other, the inertia torque makes
+         // energy: with a heavy piston on a light flywheel, a run-away (finding X-007).
+diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
+new file mode 100644
+index 00000000..6dac2cd2
+--- /dev/null
++++ b/tests/sim/vehicle/ClutchHoldTest.cpp
+@@ -0,0 +1,177 @@
++// ClutchHoldTest.cpp: a dry clutch holds the engine it is fitted to. Its capacity was 1.35 times the engine's own
++// estimate of its peak, a four-stroke's torque from its displacement; a rotary and a two-stroke make about twice that,
++// so their clutch slipped for good at full pedal (card D's sweep, 25 Dec: rotary-twin-13 slipping 266 rad/s in fifth
++// at 7,925 rpm; the two-stroke rotary 28 in sixth). Now 1.35 times the larger of the estimate and the most of the
++// engine's means over a whole cycle, fading over a minute (vehicle.fm, dryCap(); the lead's law (ii), 30 Dec). The cases:
++//   flat out up the gears, the clutch locked within 20 s of top gear (red before);
++//   the torque seen faded (70 s cruising at 15 % pedal in top) and then the pedal floored: the clutch stays locked,
++//   since once a cycle has passed the capacity is never under 1.35 times the mean the engine makes now;
++//   the pulse: a clutch sized on the mean slips a little at each firing where the crank's inertia does not carry the
++//   pulse: the small turbo triple most (three-cylinder-10-turbo in sixth). It slipped so on the estimate alone, and
++//   more; the case holds it under the base tree's own figures. The cure is what a real car has between the engine and
++//   the friction face (the disc's sprung hub, a dual-mass flywheel): a card of its own, not a larger factor here.
++// Card D, the vehicle's owner.
++#include "sim/core/Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::core::Bench;
++
++    struct Pull
++    {
++        double topAt = -1.0;    // when it reached its top gear (the last upshift)
++        int top = 0;
++        double slip = -1.0;     // the clutch's mean slip over the window (rad/s)
++        double kmh = -1.0;
++    };
++
++    // Started in DRIVE, first on the paddle, the paddles up at 95 % of the redline. The pedal: flat out until `cruiseAfter`
++    // s past the last upshift, then `cruise` for `cruiseFor` s (none if 0), then floored again. The clutch's slip read
++    // from `from` to `to` s after that last upshift (or after the floor, with a cruise)
++    Pull pull(const std::string& build, double seconds, double cruiseAfter, double cruise, double cruiseFor, double from, double to)
++    {
++        Bench b(build, true);
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().lever = 0;
++        b.start(1.0);
++        const double red = b.tel("engine.redline");
++        const double dt = 512.0 / 48000.0;
++        double t = 0.0, lastShift = 0.0, sum = 0.0, kmh = 0.0, floorAt = -1.0;
++        int n = 0;
++        Pull out;
++        const int gears = int(b.field("car.m1.box.n") + 0.5);     // (the box's own top gear)
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 1.0f;
++        b.play(seconds, [&] {
++            t += dt;
++            const int g = int(b.tel("car.gear") + 0.5);
++            if (g > out.top)
++            {
++                out.top = g;
++                out.topAt = t;
++            }
++            // (the cruise only once the box's own top gear has been in for cruiseAfter s)
++            const double sinceTop = out.top >= gears ? t - out.topAt : -1.0;
++            if (cruiseFor > 0.0 && sinceTop >= cruiseAfter && sinceTop < cruiseAfter + cruiseFor)
++                b.ctl().throttle = float(cruise);
++            else
++            {
++                if (cruiseFor > 0.0 && sinceTop >= cruiseAfter + cruiseFor && floorAt < 0.0)
++                    floorAt = t;
++                b.ctl().throttle = 1.0f;
++            }
++            if (b.tel("engine.speed") > 0.95 * red && t - lastShift > 0.6)
++            {
++                b.ctl().shiftUp += 1;
++                lastShift = t;
++            }
++            const double ref = cruiseFor > 0.0 ? floorAt : (out.top >= gears ? out.topAt : -1.0);
++            if (ref > 0.0 && t - ref >= from && t - ref <= to)
++            {
++                sum += std::fabs(b.tel("car.clutchSlip"));
++                kmh += b.tel("car.speed") * 3.6;
++                ++n;
++            }
++        });
++        out.slip = n ? sum / n : -1.0;
++        out.kmh = n ? kmh / n : -1.0;
++        return out;
++    }
++}
++
++TEST_CASE("clutch: a rotary's clutch flat out locks within 20 s of top gear", "[vehicle][clutch]")
++{
++    for (const char* b : {"archetypes/rotary-twin-13", "combo/findings/x025-two-stroke-rotary-silent"})
++    {
++        DYNAMIC_SECTION(b)
++        {
++            // flat out for 90 s; the slip read 20 to 30 s after its last upshift
++            const Pull p = pull(b, 90.0, 0.0, 0.0, 0.0, 20.0, 30.0);
++            std::printf("clutch: %s flat out: top gear %d at %.1f s; the clutch's slip 20 to 30 s on %.3f rad/s at %.1f km/h\n",
++                        b, p.top, p.topAt, p.slip, p.kmh);
++            INFO(b << ": top gear " << p.top << " at " << p.topAt << " s, slip " << p.slip << " (-1: the window was not reached)");
++            REQUIRE(p.slip >= 0.0);
++            CHECK(p.slip < 1.0);
++        }
++    }
++}
++
++TEST_CASE("clutch: the torque seen faded, the pedal floored, the clutch stays locked", "[vehicle][clutch]")
++{
++    // flat out to top gear, 5 s on, then 70 s at 15 % pedal (the torque seen fades over a minute), then floored: the
++    // slip over the 2 to 20 s after the floor
++    const char* b = "archetypes/rotary-twin-13";
++    const Pull p = pull(b, 130.0, 5.0, 0.15, 70.0, 2.0, 20.0);
++    std::printf("clutch: %s faded then floored: top gear %d at %.1f s; the slip 2 to 20 s after the floor %.3f rad/s at %.1f km/h\n",
++                b, p.top, p.topAt, p.slip, p.kmh);
++    INFO("top gear " << p.top << " at " << p.topAt << " s, slip " << p.slip << " (-1: the window was not reached)");
++    REQUIRE(p.slip >= 0.0);
++    CHECK(p.slip < 1.0);
++}
++
++TEST_CASE("clutch: on the cycle's mean the turbo triple's clutch slips at each firing less than on the estimate alone", "[vehicle][clutch]")
++{
++    // flat out up the paddles to sixth, 10 s on, then 2 s read every 16 samples: the clutch's slip, its mean and each
++    // engine cycle's most. On the base tree (the estimate alone, 30 Dec): mean 1.276 rad/s, each cycle's most 3.12.
++    // (Under the mean: 0.866 and 2.38. The cure to nothing is the hub's compliance: a card of its own.)
++    Bench b("archetypes/three-cylinder-10-turbo", true);
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.ctl().lever = 0;
++    b.start(1.0);
++    const double red = b.tel("engine.redline");
++    const int gears = int(b.field("car.m1.box.n") + 0.5);
++    const double dt = 512.0 / 48000.0;
++    double t = 0.0, lastShift = 0.0, topAt = -1.0;
++    int top = 0;
++    b.ctl().shiftUp += 1;
++    b.ctl().throttle = 1.0f;
++    std::vector<float> l(512), r(512);
++    while (t < 120.0 && !(top >= gears && t - topAt >= 10.0))
++    {
++        b.player().process(l.data(), r.data(), 512);
++        t += dt;
++        const int g = int(b.tel("car.gear") + 0.5);
++        if (g > top)
++        {
++            top = g;
++            topAt = t;
++        }
++        if (b.tel("engine.speed") > 0.95 * red && t - lastShift > 0.6 && top < gears)
++        {
++            b.ctl().shiftUp += 1;
++            lastShift = t;
++        }
++    }
++    REQUIRE(top == gears);
++    const double cyc = b.field("car.m1.cycRad");
++    double ang = 0.0, sum = 0.0, most = 0.0, mostSum = 0.0;
++    int cycles = 0;
++    const int steps = int(2.0 * 48000.0 / 16.0);
++    for (int i = 0; i < steps; ++i)
++    {
++        b.player().process(l.data(), r.data(), 16);
++        ang += std::fabs(b.field("crank.omega")) * 16.0 / 48000.0;
++        const double s = std::fabs(b.field("car.m1.slipC"));
++        sum += s;
++        most = std::fmax(most, s);
++        if (ang >= (cycles + 1) * cyc)
++        {
++            mostSum += most;
++            most = 0.0;
++            ++cycles;
++        }
++    }
++    const double mean = sum / steps, perCycle = cycles ? mostSum / cycles : -1.0;
++    std::printf("clutch: three-cylinder-10-turbo in %d: slip mean %.3f rad/s, each cycle's most %.3f over %d cycles\n", top, mean,
++                perCycle, cycles);
++    REQUIRE(cycles > 10);
++    CHECK(mean < 1.276);
++    CHECK(perCycle < 3.12);
++}
+diff --git a/tests/sim/vehicle/EngineTest.cpp b/tests/sim/vehicle/EngineTest.cpp
+index 7fe370c6..d2f30b10 100644
+--- a/tests/sim/vehicle/EngineTest.cpp
++++ b/tests/sim/vehicle/EngineTest.cpp
+@@ -59,17 +59,69 @@ namespace
+     }
+ 
+     int bits(double flags) { return static_cast<int>(flags); }
++
++    // The force budget of one rear wheel over [from, to] s, by tyre.fm's own law for the Street compound (VEH_COMPOUND's
++    // row: mu 1.00, load sensitivity 0.10 per 4,000 N, never below half; its window 325 +- 40 K, 0.06 lost 40 K under
++    // it and 0.20 lost 60 K over it; S(1) of its Magic Formula, B 21.5, C 1.65, E 0.8, is 0.748) and the coupe's tyre
++    // radius (0.34 m, content/builds/cars/rwd-v8-coupe.json): the drive the axle puts through it, the most the tyre
++    // takes at its peak, and what it takes sliding
++    struct Budget
++    {
++        double drive = 0.0, peak = 0.0, sliding = 0.0, load = 0.0, tread = 0.0;
++    };
++    Budget rearBudget(const tee::test::Run& r, int wheel, double from, double to)
++    {
++        const std::string i = "[" + std::to_string(wheel) + "]";
++        Budget b;
++        b.load = r.tel("car.wheelLoad" + i).during(from, to).mean();
++        b.tread = r.tel("car.wheelTemp" + i).during(from, to).mean();
++        b.drive = r.tel("car.wheelTorque" + i).during(from, to).mean() / 0.34;
++        const double ls = std::max(1.0 - 0.10 * (b.load - 4000.0) / 4000.0, 0.5);
++        const double cold = std::min(std::max((285.0 - b.tread) / 40.0, 0.0), 1.0) * 0.06;
++        const double hot = std::min(std::max((b.tread - 365.0) / 60.0, 0.0), 1.0) * 0.20;
++        b.peak = b.load * 1.00 * (1.0 - cold - hot) * ls;
++        b.sliding = 0.7483 * b.peak;
++        return b;
++    }
++
++    // The coupe's launch on the paddles, street tyres in 300 K air, flat out from 2.8 s, up at 5.5 and 7.5 s
++    tee::test::Scenario launch()
++    {
++        tee::test::Scenario s = started("v8");
++        withCar(s, "rwd-v8-coupe");
++        s.at(0.0).spec("car.tyre", "Street");
++        s.at(0.0).spec("env.temperature", 300.0);     // (the v8 build stands at -40 C: the launch is in 300 K air)
++        s.at(2.5).shiftUp();
++        return s;
++    }
++
++    // The seconds a driven tyre is past 1.5 times its peak slip (car.flags bit 1) over (from, to)
++    double spinning(const tee::test::Run& r, double from, double to)
++    {
++        const auto flags = r.tel("car.flags");
++        const auto& t = flags.times();
++        const auto& f = flags.values();
++        double out = 0.0;
++        for (std::size_t i = 1; i < t.size(); ++i)
++            if (t[i] > from && t[i] < to && (bits(f[i]) & 1) != 0)
++                out += t[i] - t[i - 1];
++        return out;
++    }
+ } // namespace
+ 
+-TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in first, and hooks up in the higher gears",
++// (Restated 30 Dec, the lead's rulings (a) and (ii): this case once wanted the spin gone in third, and it passed because
++// the clutch slipped for good as third closed (its capacity 1.35 times an estimate the engine's 533 N m passed): the
++// tyres were not the limit, the clutch was. The clutch is now sized on the engine's mean torque over a cycle
++// (vehicle.fm, dryCap()), as a real dry clutch is: it closes third by 8.5 s and holds. The spin of first and second
++// heats the treads some 4 K over the street tyre's window, and in third the drive force lies under what the tyre takes
++// sliding: so the spin it brings from second recovers, and the tyre holds. The case says that by the force budget, and
++// the case after it holds a third gear taken without a spin. On a clutch sized on the pulse (the most of 16-sample
++// means) the drive lay over the sliding grip and the spin did not recover: that was the clutch's size, not the tyre.)
++TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in first; in third its drive is under the sliding grip and it hooks up",
+           "[vehicle][engine]")
+ {
+     // the reference's V8 (its 6.2 L) in the rear-drive coupe on street tyres, the paddles' robotised clutch
+-    tee::test::Scenario s = started("v8");
+-    withCar(s, "rwd-v8-coupe");
+-    s.at(0.0).spec("car.tyre", "Street");
+-    s.at(0.0).spec("env.temperature", 300.0);     // (the v8 build stands at -40 C: the launch is in 300 K air)
+-    s.at(2.5).shiftUp();
++    tee::test::Scenario s = launch();
+     s.at(2.8).throttle(1.0).ramp(0.1);
+     s.at(5.5).shiftUp();
+     s.at(7.5).shiftUp();
+@@ -79,27 +131,74 @@ TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in
+     // its peak slip)
+     const auto flags = r.tel("car.flags");
+     REQUIRE(!flags.empty());
+-    double spinning = 0.0, third = 0.0;
++    double first = 0.0, third = 0.0;
+     const auto& t = flags.times();
+     const auto& f = flags.values();
+     for (std::size_t i = 1; i < t.size(); ++i)
+     {
+         if (t[i] > 3.0 && t[i] < 5.4 && (bits(f[i]) & 1) != 0)
+-            spinning += t[i] - t[i - 1];
++            first += t[i] - t[i - 1];
+         if (t[i] > 8.5 && (bits(f[i]) & 1) != 0)
+             third += t[i] - t[i - 1];
+     }
+     std::printf("launch: spinning %.2f s of first's 2.4, %.2f s of third's last 1.5; speed %.1f m/s; peak wheel power "
+-                "%.0f kW\n", spinning, third, r.tel("car.speed").last(), r.tel("car.wheelPower").max() / 1000.0);
++                "%.0f kW\n", first, third, r.tel("car.speed").last(), r.tel("car.wheelPower").max() / 1000.0);
+     CHECK(r.tel("car.gear").during(3.0, 5.4).max() == 1.0);
+-    CHECK(spinning > 0.3);
++    CHECK(first > 0.3);
+     CHECK(r.tel("car.gear").last() == 3.0);
++    // the budget in third, each rear wheel
++    for (int w : {2, 3})
++    {
++        const Budget b = rearBudget(r, w, 8.5, 10.0);
++        std::printf("launch: third's budget, wheel %d: load %.0f N, tread %.1f K; drive %.0f N against sliding %.0f and peak %.0f\n",
++                    w, b.load, b.tread, b.drive, b.sliding, b.peak);
++        INFO("wheel " << w << ": drive " << b.drive << " N, sliding " << b.sliding << ", peak " << b.peak);
++        CHECK(b.drive < b.sliding);     // (so the spin from second recovers in third)
++        CHECK(b.drive < b.peak);        // (and the hooked tyre holds)
++    }
++    // the spin it brings into third, and the clutch's own line: third closed by 8.5 s and holding (7.5 to 8.5 s is its
++    // closing: some 224 rad/s of slip over the first half second, 3.5 over the next)
++    const double into = spinning(r, 7.5, 8.5);
++    const double clutchThird = r.tel("car.clutchSlip").during(8.5, 10.0).mean();
++    std::printf("launch: spinning %.2f s of 7.5 to 8.5 s (third closing); the clutch's slip over 8.5 to 10 s: %.3f rad/s\n", into,
++                clutchThird);
+     CHECK(third == 0.0);
++    CHECK(std::fabs(clutchThird) < 0.5);
+     CHECK(r.tel("car.speed").last() > 20.0);
+     CHECK(r.audio().finite());
+     CHECK(r.audio().peak() <= 1.0f);
+ }
+ 
++TEST_CASE("engine.launch: into third without a spin, the coupe holds at full pedal", "[vehicle][engine]")
++{
++    // first and second at 0.15 pedal (no spin: at 0.35 it spun 3.85 s, at 0.2 it chirped 0.07 s), up into third at
++    // 7.5 s, floored from 8 s:
++    // the drive under the peak, so a
++    // tyre that is not spinning keeps its grip
++    tee::test::Scenario s = launch();
++    s.at(2.8).throttle(0.15).ramp(0.1);
++    s.at(5.5).shiftUp();
++    s.at(7.5).shiftUp();
++    s.at(8.0).throttle(1.0).ramp(0.1);
++    const tee::test::Run r = s.run(10.0);
++    REQUIRE(r.ok());
++    // (the setting: no spin carried into third: a chirp under 0.1 s at most over 3 to 8 s (0.04 at 0.15 pedal), and none
++    // over third's entry and the floor, 7.5 to 8.5 s)
++    const double before = spinning(r, 3.0, 8.0), entry = spinning(r, 7.5, 8.5), held = spinning(r, 8.5, 10.0);
++    for (int w : {2, 3})
++    {
++        const Budget b = rearBudget(r, w, 8.5, 10.0);
++        std::printf("launch: into third without a spin, wheel %d: drive %.0f N against sliding %.0f and peak %.0f (tread %.1f K)\n",
++                    w, b.drive, b.sliding, b.peak, b.tread);
++        CHECK(b.drive < b.peak);
++    }
++    std::printf("launch: into third without a spin: %.2f s spinning over 3 to 8 s, %.2f s of 8.5 to 10 s floored in third\n", before, held);
++    REQUIRE(r.tel("car.gear").last() == 3.0);
++    REQUIRE(before < 0.1);
++    REQUIRE(entry == 0.0);
++    CHECK(held == 0.0);
++}
++
+ TEST_CASE("engine.shift: a dog box's upshift cuts the ignition through the ECU; a downshift blips the engine up",
+           "[vehicle][engine]")
+ {
+-- 
+2.43.0
+
