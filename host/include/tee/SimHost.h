@@ -45,6 +45,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -144,6 +145,20 @@ namespace tee
         // (warmEngine()'s paths) instead, so an engine that has cooled or warmed does not jump. A path the program
         // lacks is skipped.
         std::vector<HeldValue> initial;
+        // State written once into each new instance AFTER ITS FIRST CHUNK: the first call of the program's process for
+        // that instance (process() cuts a call longer than maxBlock into chunks of maxBlock; the write lands after the
+        // first, inside the call). The instances are `initial`'s: at load, at prepare, and after a fault's restart,
+        // where it is written again with the same values. A swap writes neither. A reload that carries the state goes
+        // on from wherever the stream stood; a quality change carries the heat alone (warmEngine()'s paths), so its
+        // instance starts from the program's own stream and the seed is gone: every run, seeded or not, shares one
+        // stream from there and the biases are drawn again (VER3's, 30 Dec). A build sent BEFORE the first process()
+        // has its configure in that first chunk, so what it drew (the cylinders' biases) stays as it was: a seed here
+        // (noise.rs) gives the same engine at another moment, where one in `initial` gives another engine, its biases
+        // drawn anew (docs/handoffs/heat-seeds.md, kinds 2 and 3). A build sent after the first block configures after
+        // the seed and draws its biases from it: another engine (VER3's). Its paths are resolved to handles
+        // when the instance is made, off the audio thread; written on the audio thread with no lookup, lock or
+        // allocation. A path the program lacks is skipped.
+        std::vector<HeldValue> afterFirst;
     };
 
     class SimHost
@@ -188,6 +203,10 @@ namespace tee
         // (every other byte 0), for a document that wants to read back, and what a fresh instance starts from.
         bool readSpec(FieldRef specField, std::vector<unsigned char>& bytes) const;
         double readSpec(FieldRef specField, std::size_t index = 0) const;
+        // The live instance's state at `path` (any variable of the main module, "cyl[0].bias", "noise.rs"), read on the
+        // CALLER's thread: only for a host whose caller is its audio thread too (offline: LoadOptions::worker off and
+        // process() called by the same thread), as tools and cases are. False with no live instance or no such path.
+        bool readState(std::string_view path, double& value) const;
 
         // The words of the last stop (a check, with FMinus's message) or guard trip; empty when there was none.
         std::string stopReason() const;

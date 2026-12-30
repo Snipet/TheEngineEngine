@@ -104,6 +104,8 @@ namespace tee
             double value;
         };
         std::vector<Held> held;        // LoadOptions::hold, resolved
+        std::vector<Held> afterFirst;  // LoadOptions::afterFirst, resolved; written once, after the first block
+        bool afterFirstDone = false;
         std::size_t telOffset = 0, telSize = 0, scopeOffset = 0, scopeSize = 0;
         std::size_t moduleSize = 0;
         std::int64_t budgetPerSample = 0;
@@ -138,17 +140,23 @@ namespace tee
         }
 
         // LoadOptions::hold's paths, found in the program (a path it lacks is skipped)
-        template <typename LiveT>
-        void resolveHeld(LiveT& live, const Sim& sim, const std::vector<HeldValue>& hold)
+        template <typename HeldT>
+        void resolveValues(std::vector<HeldT>& into, const Sim& sim, const std::vector<HeldValue>& values)
         {
-            for (const HeldValue& h : hold)
+            for (const HeldValue& h : values)
             {
                 Schema::Handle handle;
                 std::string unused;
                 if (sim.schema().find(h.path, handle, unused) && handle.scalar() != Scalar::None
                     && handle.scalar() != Scalar::Pointer)
-                    live.held.push_back({handle, h.value});
+                    into.push_back({handle, h.value});
             }
+        }
+
+        template <typename LiveT>
+        void resolveHeld(LiveT& live, const Sim& sim, const std::vector<HeldValue>& hold)
+        {
+            resolveValues(live.held, sim, hold);
         }
     } // namespace
 
@@ -315,6 +323,7 @@ namespace tee
                 live->controls.push_back({f->offset, f->scalar, c.offset, c.isFloat});
         }
         resolveHeld(*live, *sim, options_.hold);
+        resolveValues(live->afterFirst, *sim, options_.afterFirst);   // (a swap's instance has none: as `initial`)
         resolveEngineSlots(*live, fields);
 
         // the Spec: what the host has sent (its defaults and every write since), when it is of this program
@@ -476,6 +485,14 @@ namespace tee
             || ref.offset + (index + 1) * step > shadow_.size())
             return 0.0;
         return readScalar(shadow_.data() + ref.offset + index * step, ref.scalar);
+    }
+
+    bool SimHost::readState(std::string_view path, double& value) const
+    {
+        if (live_ == nullptr || !live_->instance)
+            return false;
+        std::string error;
+        return live_->instance->read(live_->sim->schema(), path, value, error);
     }
 
     void SimHost::setControls(const SimControls& controls)
@@ -1010,6 +1027,12 @@ namespace tee
         for (const Live::Held& h : live.held)
             live.instance->write(h.handle, h.value);
         sim.process()(live.instance->data(), left, right, n);
+        if (!live.afterFirstDone)   // LoadOptions::afterFirst: once, after this instance's first block
+        {
+            live.afterFirstDone = true;
+            for (const Live::Held& h : live.afterFirst)
+                live.instance->write(h.handle, h.value);
+        }
         if (checks)
         {
             int kind = 0;
