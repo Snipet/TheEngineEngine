@@ -1916,3 +1916,18 @@ on both trees; the walls are not in it. HEAT's harness gap was the hold: on the 
 the pedal shut, 0.99, and 0.977 at 0.4 and at full pedal; held by its own pedal (mine),
 0.91. HEAT's lead (card (C)): most of it goes where the pedal and the idle's controls are
 at work, the engine finding its way to the new exhaust. Not shown.
+
+Read (15:33Z), the final case (86acdf4c's code, 45 switches, 4 seeds) on the walls tree, 928 s
+alone on a quieter machine:
+- ok: GREEN. Flags 0, settled 0, half a second on 0. The into-X rows: the hot vee 1 -> 2
+  0.896 and 0 -> 2 0.884 (floor 0.82); the four-cam 0 -> 2 and 1 -> 2 0.908 (floor
+  0.891). HELD.
+- b6 (the fade's rise 0.6 s): NOT RED. The into-X rows 0.893, 0.881, 0.915, 0.916. My
+  prediction (under the floors by 0.03) MISSED. My design was wrong: a 0.6 s rise from the
+  write is mostly over by the window (0.5 to 1 s), so it costs about 2 % rms at the most.
+- b7 (the rebuilt system built at warm 0): NOT RED, and the same to three places as ok.
+  The build's warm does not reach the kept heat. My prediction MISSED.
+So neither break shows the floor can be crossed. Told to the lead before filing.
+Prediction (before b8, the fade's rise 1.5 s, so the gain is a third at 0.5 s and two
+thirds at 1 s): every row's rms half a second on about 0.5 of the built; the into-X rows
+under their floors by more than 0.3.
