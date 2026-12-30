@@ -1752,7 +1752,7 @@ as before; with the tree's `sim/` emptied all fail. No green break of that day m
 
 ## 73. `h2-idle-nights.patch` (`22c4ef8e…`): the idle's long rows in entries of their own: GO
 
-*30 December, 18:09 to 18:38 UTC. Tests only, over the twenty-three (`sim` 42261eba, `tests` 99c8fac7): plain, no warning.*
+*30 December, 18:09 to 18:37 UTC. Tests only, over the twenty-three (`sim` 42261eba, `tests` 99c8fac7): plain, no warning.*
 
 - **None dropped, none twice (MEASURED by the program's listing):** nightly 4 + 1 + 1 + 2 + 3 + 2 + 1 = 14 of 14, no name in two entries; by day 76 + 14 = 90 of 90. No bound moved (READ).
 - **All green as filed,** four programs side by side: feet 62 rows, 574 s; held 18, 423; heldtwin 15, 197; jolts 54, 314; moves 29, 306; restarts 62, 490; the idle's by day 17, 168. Each under half its limit, on a loaded machine.
