@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** G's mend of `RebuildKindTest.cpp` (does a floor still catch the glide lost?); N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -76,7 +76,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
 | `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
 | the same, refiled, `cf07fbec` | **GO** (section 37) |
-| `n1-pipes-ramp-law.patch` `40d9d7c8` (the rate at 0.30), with `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **GO**, both; two sentences of comment to restate, LOW (section 39) |
+| `n1-pipes-ramp-law.patch` `40d9d7c8` (the rate at 0.30) | **GO**; two sentences of comment, LOW, wait for the next change to `engine.fm` (section 39) |
+| `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **withdrawn by N1** 30 Dec 15:20; my GO does not carry to its next form (section 39) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1123,6 +1124,8 @@ MEASURED, two breaks of mine, each put back:
 |---|---|---|---|
 | the rate back at 0.43 | red, four checks | **green**: 1.597 for 1.611, worst 2.013 | red: 1.786 |
 | the tail's change taken over where it goes, not where it stands | red, six checks, both ways | not run | not run |
+
+**The rows' file is withdrawn** (N1, 15:20; the lead, 15:26): its twenty moments are one seed. It comes again as five seeds by four moments; my GO on `47a2e195` does not carry to it.
 
 Row 5 alone does not tell 0.43 from 0.30, though my high band does (+3.1 dB at one block); row 6 and the arrival case do, and the arrival case is in the default tier. No finding.
 
