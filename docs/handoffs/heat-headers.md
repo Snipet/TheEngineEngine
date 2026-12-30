@@ -277,7 +277,7 @@ Within 2 % but the four's 7 % at 5 s, on the steep of its boost. Economy comes u
 
 **The manual is behind the program:** `docs/manual/workspaces/exhaust.md` opens with "the builder's settings change the drawing ... but not the sound or the power". On these builds they change both. P's page, told to the lead.
 
-## 8. (4), begun: the vee, the six and the four (30 Dec, by 23:58 UTC)
+## 8. (4), begun: the vee, the six and the four (30 Dec, by 23:55 UTC)
 
 **The note in Economy: the pipes do the same to it.** New less old agrees between 96 kHz and Economy within 0.7 dB in every octave from 31 Hz to 8 kHz floored at 3000 rpm, within 1.0 at idle. Economy itself, on the new pipes against 96 kHz: floored within 0.7 dB to 4 kHz, 1.9 to 2.6 less at 8 kHz, as on today's pipes (1.7 to 2.6).
 
