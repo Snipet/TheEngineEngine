@@ -1694,3 +1694,17 @@ hot vee at idle 10 to 25 % held for 1 -> 2 at 0.5 s (14.7 %) and MISSED for the 
 A FINDING: the hot vee held, crossKind 1 -> 2, half a second on, typed rms is 0.900 of
 built (sd 0.022, 4.5 sigma), on the base. It is a transient of the rebuild under the
 fade (HEAT saw 0.88 at 4 sigma). Asked of the lead: named, or the hot vee left at idle.
+
+## 13:14Z: the window's 21st (tests only, RebuildKindTest.cpp over g-three-pass-packed), written
+
+- (a) The load case reads its flags settled: heat settled on request and 0.2 s on.
+- (b) and (c), the 43 switches: 4 seeds a switch, typed and built on the same seed. The
+  mean of typed over built is held within max(10 %, 4 sd / 2) on rms and max(30 %, 4 sd /
+  2) on sharpest, the sd stated from 13:12Z. The one-run floor is gone. The hot vee is held
+  at 1500 rpm. The hot vee's crossKind 1 -> 2 half a second on is named a transient,
+  awaiting the lead's ruling between (i) named and (ii) at idle.
+Predictions, on the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named aside);
+- the load case: 0 of 306 after the default and 0 of 12 pairs; 0 breaking the rule;
+- the walk and the rule case unchanged (they are not edited): green.
+Cost predicted: the switch case 344 runs, about 30 min alone on this machine.
