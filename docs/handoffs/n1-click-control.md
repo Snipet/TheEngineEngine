@@ -36,6 +36,26 @@ the null is fair.
 **The law over it:** `n1-pipes-ramp-law.patch` 19da62b5 still goes plainly over the tip, this patch, the twelve and v2
 (`git am` clean, its diff the same, `sim` `f3a509ba`); the rows' NOT-FILED diff applies over it too.
 
+## The other cases of the same shape: their no-write spread, measured (30 Dec 12:0xZ; the lead's (2) of 10:50)
+
+Every writing case here carries `Ear` (the loudest sample after a write over the loudest of the second before, bound
+1.5). The coin S1 found was in this measure on the click case's own builds (`first`, the turbo four). The Ear cases run
+on four others. Each build's untouched idle, measured the same way (a scratch probe, not filed: from 3.5 s of idle,
+twenty moments 286 blocks apart, the before over 0.5 s and 1 s, the after over 1, 2, 4 and 6.5 s, every pairing):
+
+| Build | Its cases | No-write spread, most (tip / S1 / window) | Over 1.5 | Case's reading (tip / S1 / window) | A coin? |
+|---|---|---|---|---|---|
+| the roadster | bore and stroke land on a fresh start; V's rod dragged; a mass and a rod written; the layout stream | 1.04 / 1.04 / 1.03 | 0 of 160 | 0.97 to 1.03 | **no** |
+| `combo/small-four` | a listed engine's displacement lands (1.16); `dialDrive`'s `drag.after < 1.5 drag.before` (unprinted) | 1.07 / 1.07 / 1.07 | 0 of 160 | 1.16 / 1.16 / 1.16 | **no** |
+| `archetypes/rotary-twin-13` | the exhaust port edges (1.04); the intake port edges at every phase (1.17 / 1.17 / 1.21) | 1.06 / 1.06 / 1.08 | 0 of 160 | up to 1.21 | **no** |
+| `engines/two-stroke-mx125` | its port and pipe drags | 1.01 / 1.01 / 1.01 | 0 of 160 | 1.00 to 1.01 | **no** |
+
+So none is the coin: on these builds an untouched idle's loudest sample moves by 1 to 8 % from second to second, where
+`first` and the turbo four moved by up to 41 % (S1). Their readings stand on that floor: the rotary's intake port edges'
+1.21 is the write's own, some 0.13 over its build's 1.08, with 0.29 to its bound. They need no restating for the coin's
+sake; whether to move them onto the corner's helper anyway (the step a click is, not a sample's height) is a question
+for after the window, with its time said first, as the lead ruled.
+
 ## The first filing (9f8b3bfe, replaced): what follows is its page as it was
 
 **Filed:** `docs/handoffs/patches/n1-click-against-control.patch`, sha256
