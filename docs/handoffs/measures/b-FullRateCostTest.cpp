@@ -6,7 +6,8 @@
 //                    for TEE_COST_SECONDS)
 // Cores by `taskset`. The audio: the player's process() from a thread of its own, paced to real time (256 frames at
 // 48 kHz); a block is late when its work outlasts its buffer (SimHost's lateCallbacks), and a wake is late when the
-// thread woke a whole block past its time. The frames: 60 a second, as the application's loop.
+// thread woke a whole block past its time. The frames: 60 a second, as the application's loop. Processor time:
+// the process's (getrusage; GetProcessTimes on Windows). Measured on Linux, 30 Dec (b-economy-rebake.md).
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
@@ -34,7 +35,12 @@
 #include <thread>
 #include <vector>
 
-#include <sys/resource.h>
+#if defined(_WIN32)
+ #define WIN32_LEAN_AND_MEAN
+ #include <windows.h>
+#else
+ #include <sys/resource.h>
+#endif
 
 using namespace tee;
 
@@ -48,12 +54,24 @@ namespace
         return v != nullptr && *v != '\0' ? std::string(v) : std::string(otherwise);
     }
 
-    double cpuSeconds()   // the process's, user and system (Linux: this measurement's runner)
+    // The whole process's processor time, user and system: every thread's (the compile and the predictor run on
+    // threads of their own, so tee::threadCpuSeconds, the calling thread's, is not this measure)
+    double cpuSeconds()
     {
+#if defined(_WIN32)
+        FILETIME created, exited, kernel, user;
+        if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+            return 0.0;
+        const auto ticks = [](const FILETIME& f) {
+            return static_cast<double>((static_cast<unsigned long long>(f.dwHighDateTime) << 32) | f.dwLowDateTime);
+        };
+        return (ticks(kernel) + ticks(user)) * 1e-7;   // 100 ns units
+#else
         rusage u{};
         getrusage(RUSAGE_SELF, &u);
         return static_cast<double>(u.ru_utime.tv_sec + u.ru_stime.tv_sec)
                + 1e-6 * static_cast<double>(u.ru_utime.tv_usec + u.ru_stime.tv_usec);
+#endif
     }
 
     std::uint32_t lateBlocks(player::SimAdapter& sim)
