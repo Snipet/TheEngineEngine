@@ -4,6 +4,53 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## KIND 2 BUILT, 30 Dec: copies of the played engine at other moments
+
+Written by X; times are `date -u` reads.
+
+- **The tree K:** b8aa4a4 + `c-prepare-lock-v2` + `c-after-first` (C's, filed 18:48; v2 at 19:05 changes the
+  header's words only) + the judge, 296e3d28, `sim` 45adf5c7.
+- **The copies:** every copy, row and reference alike, is the played engine at another moment.
+  - The seed is written after the first block, through `Scenario::seedAfterFirst(n)`: three lines over C's
+    `LoadOptions::afterFirst`, which C lent ahead.
+  - The verdict is read on those copies, by the interval rule and the bound as before.
+  - `kCopyKind` (2) is the constant.
+- **The second line:** for each event that reaches the third stage, five engines off the line (seeded at load), printed
+  "second line", never red.
+- **A fast case:** copy 0 played twice is equal to the sample; a moment copy is not; an engine off the line is not.
+  The combo fast cases: 30, green. Lint clean.
+- **The default tier on K: 1091 of 1091 green**, 18:59:38 to 19:18:10 at 4 lanes. Predicted (18:54:46): green, 15 to
+  30 min. It held.
+- **The night on K began 19:18:10** (139 entries, 4 lanes, detached). The prediction, written 18:54:46:
+  - (a) none red;
+  - (b) X-096 held;
+  - (c) at most 15 NEAR rows (the kind-3 night had 31);
+  - (d) the mild six's lift rows "not bimodal, or bimodal across moments". **That predicts nothing, and is written
+    so.**
+  - (e) the dual's tour dc row passes;
+  - (f) the warm idle green;
+  - (g) 3 to 4 h.
+- **C's two rules (v2), checked against the code (the lead agreed at 19:06):**
+  - (1) the build before the first process(): met. Scenario attaches the build before `runTimeline`, which applies
+    the t = 0 specs before block 0.
+  - (2) a quality change or swap mid-run drops the seed: no combo scenario calls `setQuality` or `reload`. No restart.
+- **A spec changed while running** (a flip, a stepped choice, a cut's rebuild, a ramp) makes the engine configure()
+  again, which redraws the cylinders' biases from wherever the stream stands. So after the change each kind-2 copy is
+  another engine.
+  - **Ruled (the lead, 19:06): no code change and no restart.** It is what the application does today: a person who
+    flips at another moment gets, by the same redraw, another engine after it. So the copies are faithful to `main`
+    on both sides of the change.
+  - To come, before the filing (a print and a comment; no verdict changes): each flip row's line prints that its
+    windows after the change are read across the redraw, so a NEAR there is read as engine to engine. This and its
+    tier come after the night.
+- **OWED (the lead, 19:06):** when HEAT's form A lands (the biases a function of the build alone, after the tables'
+  window), the flip rows' copies become the same engine again by themselves. Their intervals narrow, and a row green by
+  a wide interval may turn. The flip entries must be run again then, and their bounds looked at.
+- **Corrections of stamps:**
+  - My message to the lead marked "19:1x" was sent before my read of 19:06:21: the stamp was wrong as well as unread.
+  - My earlier "18:1x" messages (N4's test) are corrected above. From here, every time in a message is a `date -u`
+    read.
+
 ## HELD, 30 Dec 17:24: the filing waits for copies of the same engine at other moments
 
 Written by X at 17:3x UTC (`date -u`). **The lead's choice of 17:24 is (c): hold the filing for (ii).** The judge
