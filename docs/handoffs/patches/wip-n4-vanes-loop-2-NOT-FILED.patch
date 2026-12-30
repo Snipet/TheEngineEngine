@@ -1,4 +1,4 @@
-From 421ece2eaf27cabb8e7fa5f72726d36f12ce93f2 Mon Sep 17 00:00:00 2001
+From c711cd34ec5ea9194afd1348a6d278d31686b212 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 17:08:49 +0000
 Subject: [PATCH] sim/boost: the vanes' boost loop takes its gains from its own
@@ -12,13 +12,13 @@ does not carry the boost far past its target. docs/handoffs/n4.md, sections 12 a
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
 ---
- sim/boost/machine.fm                     |  78 ++++++++++-
+ sim/boost/machine.fm                     |  79 ++++++++++-
  tests/sim/calibration/boost/GateTest.cpp | 165 +++++++++++++++++++++++
  tests/sim/diesel/BrakeTest.cpp           |  13 +-
- 3 files changed, 247 insertions(+), 9 deletions(-)
+ 3 files changed, 248 insertions(+), 9 deletions(-)
 
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index edb87475..effdfd0a 100644
+index edb87475..c3742a9b 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
 @@ -103,6 +103,9 @@ module BoostMachine
@@ -51,7 +51,7 @@ index edb87475..effdfd0a 100644
          vanesHeld = 0;
          seqOpen = 0.0f;
          seqWant = 0.0f;
-@@ -622,6 +631,41 @@ module BoostMachine
+@@ -622,6 +631,42 @@ module BoostMachine
              shaft[t].size(s->inertia, dT, dEx, s->bearing, s->assist);
              omegaMax[t] = s->maxSpeed > 0.0f ? s->maxSpeed : 560.0f / comp[t].rTip;
          }
@@ -63,7 +63,8 @@ index edb87475..effdfd0a 100644
 +        // theta by the half rule: half the largest lag left out and all the smaller). Its product k' Kc tauI is then 4,
 +        // the least that gives no slow oscillation. The gains were 0.5 and 1 a second on every engine (a product of 2.2 to
 +        // 4.5, and nearly twice the rule's gain on a 2 L diesel): the 2.0 rang at 1 Hz, to 170 kPa on a target of 140, into surge.
-+        // Taken at the torque peak at the design ratio, where the slope is steepest: the compressor's power there; the vanes
++        // Taken at the design ratio (the engine's speed all but cancels in it, more flow against less vane, and stays in the
++        // volumes' filling, slowest at the torque peak): the compressor's power there; the vanes
 +        // as far shut as that flow asks of a nozzle matched at the design speed; the turbine's power against their opening
 +        // at a held flow, the pressure before it as one over the area. docs/handoffs/n4.md
 +        {
@@ -93,7 +94,7 @@ index edb87475..effdfd0a 100644
          aTransfer = turb[1].aNoz;
          aSecValve = comp[1].aInd * 1.5f;
          seqFlow = s->seqFlow > 0.0f ? s->seqFlow : 0.4f * mMatch;
-@@ -1305,9 +1349,8 @@ module BoostMachine
+@@ -1305,9 +1350,8 @@ module BoostMachine
                  for (int t = 0; t < turbos; ++t)
                      shaftMost = fmaxf(shaftMost, shaft[t].omega / fmaxf(0.948f * omegaMax[t], 1.0f));
              const float e = fminf((tg - boost) / tg, 1.0f - shaftMost * shaftMost);
@@ -105,7 +106,7 @@ index edb87475..effdfd0a 100644
              int vanes = 0;
              for (int t = 0; t < turbos; ++t)
                  if (turb[t].vgt != 0)
-@@ -1321,14 +1364,35 @@ module BoostMachine
+@@ -1321,14 +1365,35 @@ module BoostMachine
                  // tractor's step to rated and the truck's re-application at 1300 rpm (vgt-windup.md). Not
                  // back-calculation: that needs a tracking time, a number this loop has no source for; here the stops
                  // the vanes have decide, and nothing new is chosen)
