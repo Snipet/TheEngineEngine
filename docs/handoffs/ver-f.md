@@ -54,7 +54,18 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-listen-tail-bore.patch` refiled again (`9ad422aa…`) | **GO**, in one push with `g-solve-open` `1fd397ae…`, never before it (section 50); read again on the fourth window's own stack (section 53) |
 | `iex-listen-tail-length.patch` (`210ee5b8…`) | **GO**, in one push with `g-wall-switch` `e8a9d9a4…`, with or without `g-wall-rise` over it (section 51) |
 | `iex-listen-bottle.patch` (`8a3bca0f…`) | **GO**, in one push with `g-filter-order` `ff47b355…` (section 52) |
-| `h2-two-stroke-idle.patch` (`c71a6964…`, then `2a85871d…`) | **NO-GO** as filed; H2 takes all six findings, a third file follows (section 54) |
+| `h2-two-stroke-idle.patch` | `c71a6964…`, `2a85871d…`: **NO-GO** (section 54). As refiled, `6d52f022…`: **GO WITH** two sentences of H2's page put right, in one push after the next (section 55) |
+| `h2-chamber-waves.patch` (`77b77d36…`) | **GO WITH** its words narrowed: a header's length still clicks, though far less often (section 55) |
+| `h2-idle-law.patch` (`9d4a4305…`) | withdrawn by H2 on my early reads, no verdict; what I measured, and what the next form has to answer (section 56) |
+| `h2-idle-law.patch` refiled (`86e949b1…`) | **GO**, with D's `d-neutral-paddle` (section 58) |
+| `h2-continuous-lift.patch` (`fe85b868…`) | **GO WITH** its cold idle named (section 58) |
+| `h2-continuous-lift.patch` refiled (`1cd44211…`) | **GO**: its cold is named; note and message alone changed |
+| `h2-chamber-waves.patch` (`2b8817c4…`) with `h2-two-stroke-idle.patch` (`b272f283…`) | **GO** for the two together, over `h2-idle-law` (section 59) |
+| `heat-slow-states.patch` (`45c99905…`), the two boost hunks alone | **GO** for those two; the tyre's is D's, the whole VER's (sections 60, 62) |
+| `n1-pipes-ramp.patch` (`e69dbddb…`) | not to land: 0.25 s for every change ticks on a warm engine (section 57) |
+| `n1-pipes-ramp-law.patch` (`19da62b5…`, `sim` `f3a509ba`) | **GO** for the simulator; **GO WITH** one change to its nightly rows, which may follow (section 61) |
+| *(measured, no patch)* the 2.0 diesel at 1800 rpm, "two states" | one end state: the compressor surges. **HIGH: the compressor's matching**; the hot vee too (section 63) |
+| *(measured, no patch)* the ramp law's thirteen rows | hold them to the **third worst of twenty**, the worst as a looser second line; rows 5 and 6 have room under none (section 64) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -947,3 +958,458 @@ The lead asked (21:40, 23 Dec) whether this patch leans on `g-wall-switch`, whic
 
 - **JUDGEMENT:** a slower overrun is right with no fuel cut: from high speed the mx125 is at 4240 rpm after 3 s for 3000, the utility at 4830 for 2970. Its first second is nearly silent of firings, then lone pops ten to twenty turns apart.
 - **JUDGEMENT:** free, ours miss 64 to 80 % of charges and nobody has a figure to set beside it. H2's own reading under load (2000 rpm, 1.5 bar: 25 to 37 % for a published 22 %) says the law is near. If an ear finds it ragged, H2 names the constant.
+
+## 55. `h2-chamber-waves.patch` (`77b77d36…`) and `h2-two-stroke-idle.patch` (`6d52f022…`), the third file: GO WITH, for words; no figure of the simulator need change
+
+- **Run on:** `31fa7838`, the two in their order, clean, no hunk moved; both shas the same on the branch at 08:41 UTC. **Whole tier 1058 of 1059**, the one red `host.sim.bakes` (`EngineTest.cpp:1422`, five cases, the tables' keys). No compiler warning; lint ok (732 sources).
+  `[.simhash]` against the tip without them, of 167 builds (the parts left out): 162 the same, the five two-strokes move. (I first wrote 301 of 306 here: that is H2's count, with the parts; mine was of 167.) The two-strokes' own suite with its nightly cases: 32 of 32. **Not run by me:** a loaded idle and the dyno's light-pedal tables on this file (H2 says they are the second file's); no window.
+- **I measure; I do not hear.** A new before and after has gone to the owner.
+
+**The six findings of section 54:** 2 (a slower idle) and 3 (thin air) are better and what is left is named; 4 (the page's reason), 5 (the full pedal) and 6 (`AirTest`) are done; **1 (the utility) is not gone.**
+
+**What is right (MEASURED)**
+- **Ten minutes each, warm:** kart 2141 to 2195 rpm a minute (2100 asked), mx125 2292 to 2389 (2100), road twin 1635 to 1652 (1500), triple 1178 to 1192 (1100). None stalls. The utility is finding 1.
+- **From cold, two minutes at 233, 253 and 273 K:** all five catch and hold. **At 80, 70 and 60 kPa,** three minutes: all five hold; at 105 kPa and at 315 K too.
+- **Every one of the 60 sharpest corners of each engine's idle minute falls 5 to 12 ms after a firing.** Gaps between firings vary by 0.24 to 0.33 of their mean on the singles; the longest silence is 0.17 to 0.19 s, where it was 0.31 to 0.39.
+- **A full pedal is the same to the bit** as before both patches, on the rig: 15 of 15.
+- **The triple's screw stands clear of its edge:** 1.4 shipped; 1.35 and 1.3 hold for five minutes, 1.2 dies in the second. The triple at a mixture of 16 now lives.
+
+**Findings on the idle**
+1. **MEDIUM (MEASURED): the utility still falls to 2370 rpm.** Started warm: 2740 for six minutes, then 2370 from the seventh, on to 2345 in the fourteenth, on 2800 asked; the same from three settling times (5, 11, 20 s). It goes as its coolant falls through some 348 K. Started at 288 K it stands at 2280 for the whole fourteen.
+   H2's page says that it has two steps and "no longer" a third at 2370, and H2's own run did not show it. It is 15 % under what is asked, inside the nightly case's 25 %, and that case ends at 90 s. **The words are to change.** A cure, if the lead wants one: a screw of 1.05 held 3040 to 3075 for twelve minutes; 1.02 falls to 2720 and stays there.
+2. **LOW (MEASURED): the utility at `idleTrim` -400 does not live**: it dies in the third minute. So all five die there, as the page says of four. At 0 the kart dies in the second minute, as named; the triple held my three.
+3. **LOW (MEASURED): two edits still stall one engine,** the triple with one cylinder and the road twin on a piston port. The page names them as not run again: this is their run.
+
+**Findings on the pipe**
+4. **MEDIUM, the words (MEASURED): a header's length still clicks as it is dragged, with as many sections as before.** The mx125, each length dragged over 1.5 s, eight points of the turn each at idle, 0.3 of the pedal and full, 5730 rpm. A step over 1.15 of the engine's own largest:
+
+| Dragged | Cleared, as before | The patch | Its worst |
+|---|---|---|---|
+| header's length, both ways | 39 of 48 | **7 of 48** | **2.34** (idle), 1.71 (full) |
+| stinger's length | 20 of 24 | **1 of 24** | 2.08 (full) |
+| diffuser's length | 13 of 24 | 0 of 24 | 1.00 |
+| baffle's length | 9 of 24 | 0 of 24 | 1.00 |
+
+   So the patch is a plain gain, 81 of 120 down to 8, and no drag is worse in kind. But "the waves go on" is not "nothing steps", and the new case drags the belly alone. READ: `Duct::set` moves the place the kept line is read from at once, so the wave that arrives jumps.
+   The bores (header, belly, stinger) and the belly's length: none in 90. **Wanted:** the comment at `chamber.fm:117`, the commit's words and the page to say so; the glide of the length may be a card of its own.
+5. **LOW, as H2 said: what changes the number of sections clears them still.** At idle, a worst step of 3.5 (the belly to nothing), 3.9 (cone steps 8 to 2), 2.7 (the silencer off), 4.0 (the chamber to a straight pipe); under load up to 1.3. A silencer's bore dragged through twice the stinger's: 1.55 at full.
+
+| My break | What fails |
+|---|---|
+| Every engine taken for a carburetted one | 26 cases of `tee-tests-core`, `EngineTest:95` among them |
+| The stop's opening added at a full pedal | `IdleTest:246`, which section 54 found missing |
+| Thin air the wrong way round | `:224` (nightly) |
+| The choke never quite let go | `:94` |
+| The second figure 2000 rpm for 1000 | `EngineTest:29`, `:31`, `IdleTest:94`, `:138` |
+| The lighting curve twice as wide | `:198`, `:224` (nightly both) |
+| Draws under odds of 0.6 only | `:275` |
+| The draws by a clock | `:102`, `:139`, `:299` |
+| The pipe's outflow alone cleared at a rebuild | `GeometryInPlaceTest:84`, `:871` |
+| Cleared at every rebuild | the same two |
+| **The stop not held to the carburettor's bore** | **NO TEST FAILS**: only a small bore with the screw far out would reach it |
+| **The waves kept though the number of sections changed** | **NO TEST FAILS** in `[geometry]`: old waves would stand in sections that are now another part |
+| **The waves kept over the engine's reset** | **NO TEST FAILS** in the two-strokes' suite; I did not run the others |
+
+Thirteen breaks: ten caught, three not (LOW, all three).
+
+**To land:** the two in one push, the pipe's first, with a bake. The words of 1, 2 and 4 are wanted with them; the ones in `chamber.fm` move the tables' key, so they go in before the bake, not after.
+
+## 56. `h2-idle-law.patch` (`9d4a4305…`): withdrawn on the early reads; the figures, for the form that follows
+
+- **Run on:** `1bd45250`, clean. Whole tier 1052 of 1053 (`host.sim.bakes`, the tables' keys), no compiler warning, lint ok. Hashes, 167 builds without the parts: 96 move, no diesel archetype and no two-stroke. **Not run:** my own breaks, the nightly cases, P's idle gates. 288 K, warm, one run a cell unless said. "The tip" is the branch without the patch, on the same test program.
+
+**What held**
+- **Restarts:** all 31 archetypes, driving, after 5 s off, within 100 rpm of their first idle in 4.0 s at most. Six unlike builds (first, twin-180, the big-bang V4, the flat-plane 4.5, the kei triple, W16) after 1, 5 and 60 s, and after a stall in DRIVE.
+- **Blips of 0.5, 0.7 and 1.5 s on the eleven worst:** all settle at their idle; all but the V-twin 60 and 90 sooner than the tip (those two within 0.1 s of it). The dip is less in 27 of 33, at most 28 rpm deeper (the boxer).
+- **The key flicked** (0.15, 0.3, 0.4 s) on the 30 petrol builds, bench and driving, and 0.3 s on 44 own geometries: none dies in this round. One did in another, below.
+- **Pulling away in first:** as many stall as on the tip (at 0.1 of the pedal 38 of 46 for 39; at 0.2, 6 for 7).
+
+**What did not**
+1. **HIGH (MEASURED): an engine on its own geometry gives up under a load the tip carries.** The gain of 0.125 cures the hunt and leaves the valve slow when the speed is really going. Builds that stall for good:
+
+| At idle | Tip | The patch | Of |
+|---|---|---|---|
+| air conditioner switched on | 15 | **19** | 46 |
+| bench load to 1 | 2 | 3 (W16 and V16 new) | 46 |
+| `valve.cam` dragged 0.9 to 0.1 in 1 s | 4 | **16** | 44 |
+| the same in 3 s | 3 | **8** | 44 |
+| the same in one step | 5 | **26** | 46 |
+| `valve.cam` 0.6 to 0.35 in one step | 1 | 3 | 44 |
+
+   A V8, a six and a twelve are among them, not twins alone. READ: the Maps ECU's law raises its gain when the speed stands far under the target (`idle.fm`, `off`); the own geometry's has one gain everywhere. **The next form keeps the 0.125 by what H2 writes, so these rows are to be run on it.**
+   Two builds the tip loses, or leaves off its idle, are right with the patch: the reference's rotary 2, and the rotary 3 with the air conditioner on.
+2. **HIGH: the learnt air learnt a wound valve.** The engine dyno holding 20 to 45 rpm under the idle for 60 s, then BENCH: twin-180 stood at 1301 rpm on 700, `first.json` at 1344 on 750, the bike twin 270 at 1792 on 1200; twin-180 held at 655 stopped. The tip came back from the first two and the last. It latches on others (`first.json` held at 720 for 60 s: 1439).
+3. **LOW, seen once: a key flicked 0.3 s on the bench, `v12-65` stalls for good.** The integral went to 0 with the crank still turning. Not again 2 s earlier in the run, so it is the point in the turn.
+4. **MEDIUM: twin-180 in first, the clutch 0.4 home against 0.3 of the brake,** stalls; the tip holds 670 rpm for 30 s.
+
+**Older than the patch, for whoever owns it (MEASURED on the tip): the air conditioner switched on at idle stalls 15 of the 46 shipped own geometries.** I have not looked for the cause.
+
+**The load rows at four instants (MEASURED, 24 Dec, 12:30 to 13:05 UTC), the baseline for the next form.** N3 found one of my survivors, `bike-v4-screamer`, stalling 4 of 4: mine had been the lucky moment (it stalls in 14 of 16). So one run a cell is not enough for a load that is switched on, and the
+table under finding 1 is replaced by this one: the 46 builds, each at 9, 9.3, 10.17 and 11 s of idle, 184 runs a cell.
+
+| At idle | Tip: runs that stall | Withdrawn patch | Builds never stalled by the tip, four of four by the patch |
+|---|---|---|---|
+| air conditioner on | 64 | 71 | `bike-vtwin-45`, `v10-90` |
+| bench load to 1 | 7 | 13 | `v16-45`, `w16` |
+| `valve.cam` 0.9 to 0.1 in 1 s | 25 | 71 | `inline-8`, `ref-10-inline-6`, `ref-12-v8-cross`, `ref-15-v12-60`, `triple-tplane`, `twin-180`, both `v4`, `v6-90-common`, `vtwin-90` |
+| the same in 3 s | 25 | 40 | `inline-8`, `ref-10-inline-6`, `ref-12-v8-cross`, `ref-15-v12-60` |
+
+- **Finding 1 stands, and its first row is weaker than I wrote:** of the five builds I called new under the air conditioner, two are; `bike-v4-screamer` and `w12` stall on the tip as well at another instant, and `ref-10-inline-6` stalled in none of these four on either. The cam's rows are firmer than before.
+- **The tip's own fault is larger than I said:** 18 of the 46 stall under the air conditioner at some instant, 13 at all four. The cause is N3's (`n3-air-conditioner.md`).
+- The rotaries go the other way: the reference's 2 and the 3 stall less with the patch.
+
+## 57. The pipes' ramp: `n1-pipes-ramp.patch` (`e69dbddb…`), and the rate law that took its place (`7973a32f…`, not filed): figures
+
+- **The scene (MEASURED throughout):** `first.json`, the build the application opens with; warm, idling, 288 K or as the build has it; the bore typed in one write, dragged over a second, by the wheel (eight equal notches, ten a second), or typed back; moments 211 samples apart. Read: the sharpest corner over 2.6 s, over the louder of the
+  engine left alone and the engine it becomes. The older exhaust is `exhaust.model` 0 with `boost.model` 0. **Not run by me:** the whole tier on either form; any build but `first` over +12 %.
+- **A fault of mine, mended before any figure was used:** my probe spliced two pieces of sound and read the joint as the corner.
+
+**A constant 0.25 s, as first filed: not to land.** +12 % typed on the older reads 4.56 at worst, 1.22 at 2 s; N1's case was cold and read 1.76, under its bound of 2.5. +30 % typed: 5.71 on the older, 4.50 on the newer. Of fourteen other builds at +12 %, none moves with the ramp in a way that matters.
+
+**What ticks is the rate** (the lead's hypothesis; five sizes by four constant lengths; the medians go with the rate at 0.95 on the older, 0.85 on the newer, on log scales; with the length alone 0.55 and 0.57):
+
+| Pipes' change a second | 0.10 | 0.17 | 0.21 | 0.35 | 0.42 | 0.52 | 0.61 | 0.70 | 1.05 | 2.4 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| newer, worst (bound 2.06) | 1.15 | 1.23 | 1.36 | 1.40 | 1.62 | 1.96 | 1.85 | 2.87 | 4.50 | 8.24 |
+| older, worst (bound 1.85) | 1.47 | 1.68 | 2.35 | 3.21 | 4.56 | 2.90 | 4.72 | 5.65 | 5.71 | 10.62 |
+
+**The law** (0.43 a second and at least 0.25 s on the newer, 0.107 and 1 s on the older, at most 2 s), worst, the law / the tip's 2 s:
+
+| | newer +12 % | newer +30 % | older +12 % | older +30 % |
+|---|---|---|---|---|
+| typed | 1.62 / 1.16 | 1.60 / 1.18 | 1.47 / 1.22 | 1.66 / 1.66 |
+| dragged | 1.10 / 1.04 | 1.71 / 1.22 | 1.13 / 1.25 | 1.18 / 1.25 |
+| wheel | 1.40 / 1.12 | 1.76 / 1.16 | 1.20 / 1.15 | 1.40 / 1.45 |
+| typed back | - | 2.04 / 1.35 | - | 1.32 / 1.47 |
+
+- **Beyond the law, the tip's own:** +70 % typed on the older, 2.62 at the 2 s cap; three times the bore, 6.5 to 6.9 at every length from 0.5 s to 2 s, not the ramp's (S1 traces it).
+- **The older's least stays 1 s.** At 0.25, 0.5, 0.7 and 1 s: +6 % typed 2.38, 2.30, 1.86, 1.22 (36 moments); +12 % dragged 2.02, 1.64, 1.34, 1.26 (30). The medians hardly move: a few moments do it, and eight moments missed them.
+- **LOW:** `Ramp::step` reads the old cubic's rate at the new target's length. Kept at its own, one row of eighteen is better by more than a hair, 1.43 to 1.30.
+
+| My break on `e69dbddb` | What fails |
+|---|---|
+| The ramp at 0.12 s | `RadiateTest:321` |
+| The tail's alone at 0.08 s | `:321`, `GeometryInPlaceTest:662`, `:668` |
+| The pipe's alone at 0.08 s | `:296`, `:321` |
+| The intake's own sizes not taken again as the sizes glide | `GeometryInPlaceTest:233`, `:239` |
+| The intake's mend absent (the tip's `sim/`) | `IntakeZeroTest:42` to `:44` |
+| **The ramp back at 2 s** | **NO TEST FAILS**: nothing holds that the pipes follow the hand sooner |
+| **The idle valve's area not following a stated throttle** | **NO TEST FAILS** |
+| **The plenum's gas not following its volume** | **NO TEST FAILS** |
+
+N1 takes all three. **For a GO I look for:** the pipes' arrival held; the cases warm, and on the older at twenty moments or more with a +6 % row; the whole tier; the words that still say 2 s.
+
+## 58. `h2-idle-law.patch` (`86e949b1…`): GO; `h2-continuous-lift.patch` (`fe85b868…`): GO WITH its cold named
+
+- **Run on:** `b7c42321`, over C's `c-hunt-census` (`d1a03170…`), clean, no hunk moved; both shas the same on the branch as I write. **Whole tier 1053 of 1054,** the one red `host.sim.bakes` (five cases, the tables' keys). No compiler warning; lint ok (732 sources). Hashes, 167 builds without the parts: 96 move, no diesel archetype, no two-stroke.
+  The nightly idle and own-geometry cases of the core package, by me: 7 of 7. **Not run by me:** P's idle gates, the fuzz, D's and HEAT's roads (theirs are on their pages).
+- **All MEASURED at 288 K and warm unless said, the tip without the patch beside it on one program.**
+
+**Against the rule, "no more stalls than the tip", on the table of section 56** (46 builds, four instants, runs of 184):
+
+| At idle | Tip | Withdrawn | This | Builds the tip never lost that die here |
+|---|---|---|---|---|
+| air conditioner on | 64 | 71 | **54** | none |
+| bench load to 1 | 7 | 13 | **2** | none |
+| `valve.cam` 0.9 to 0.1 in 1 s | 25 | 71 | **22** | none |
+| the same in 3 s | 25 | 40 | **23** | none |
+
+- **At other instants four are a little worse, as H2's page says of two:** under the air conditioner `bike-vtwin-45` dies 2 of 12 for 0, and `bike-i4-crossplane`, `bike-superbike` and the big-bang V4 12 of 12 for 10, 10 and 11: the compressor's own cure is ruled. `v10-90` under the drag 4 of 4 for 2; the T-plane triple, H2's 1 of 4, none of 4 by me.
+- **The rule is met on its rows. I hold these for coins that fell the other way, and not for a reason to wait** (JUDGEMENT).
+
+**What else holds**
+- **Restarts, driving:** all 31 archetypes after 1 s, seven unlike builds after 60 s and after a stall: back within 100 rpm in 4.1 s at most.
+- **The dyno's holds** of section 56, 60 s at 100, 70, 45 and 20 under and 60 and 450 over, seven builds: 42 of 42 come back, in 3.6 s at most. Those that felled `9d4a4305` are among them.
+- **A dragging clutch in first, five ways, seven builds:** none dies. The tip's V12 dies in all five.
+- **The air conditioner on the 31 archetypes:** 5 stall, the same 5 as on the tip.
+- **Small twins and singles started again** are a gamble on both: on the bench 23 of 48 die for the tip's 17, driving 0 for 9. The bikes' own five: none.
+
+**Findings**
+1. **MEDIUM: the V12 let go by the dyno just under its idle.** 50 to 90 rpm under, `v12-65` often dies; over 60 holds at 17 distances, 10 for the tip's 11. The tip loses it elsewhere: at 100 and 200 over, 8 of 8, where this never does. So no worse in the sum, another place; `h2-dyno-hold` takes the speed at the click, near the idle, where 30 to 90 under is rarer than on it (JUDGEMENT). **The page says it dips and comes back: it is to say that it may die.**
+2. **LOW, N3's:** a race cam at 253 K, started again after a key-on stall, fails its first crank 9 of 32 for the tip's 0. A first start is as the tip's. H2 has it; a start's opening by the coolant is another patch, and if it goes into this one I read it again.
+3. **LOW: four things no test holds,** by day or, for the three I ran there, by night, below.
+
+| My break | Default tier |
+|---|---|
+| The shortest gap between firings for the longest | `OwnIdleTest:74`, `:77` |
+| The gap not scaled by the idle asked | `:272`, `:273` |
+| The catch only at 60 % under | `:272`, `:273` |
+| The second hand over the idle as well as under it | `:272`, `:273` |
+| The Maps ECU never told what holds the speed | `:212`, `:243`, `:273` |
+| A wound valve shut twelve times slower | `:190`, `EcuTest:250` |
+| **The start's three seconds gone** | **NO TEST FAILS**, nor by night; P's warm idle gate may hold it, not run |
+| **The clutch's pedal not told, the gear alone** | **NO TEST FAILS**, nor by night |
+| **The tenth of a second hand the twins keep, gone** | **NO TEST FAILS**, nor by night |
+| **A diesel on its own geometry given the petrol loop** | **NO TEST FAILS** |
+| The own integral not reset at a stand | no test fails; near inert: it is kept from the last idle |
+
+**It lands with D's `d-neutral-paddle`,** by HEAT's stops (theirs): each cures what the other does not.
+
+**`h2-continuous-lift.patch`,** read and run on the law. Warm it is what it says: 710 rpm for 700, back from six blips in 1.5 s, restarts, the air conditioner and the full bench load all lived; the old least lift put back fails its case at three lines. No whole tier by me (H2: 1053 of 1054).
+- **MEDIUM (MEASURED): cold it has too little air.** Its valve stands full open: 606 rpm for 1160 at 253 K, 658 for 1096 at 263, 699 for 1030 at 273, 727 for 931 at 288; at 253 K a crank of one second does not start it, one of three does; at 243 neither does. The old lift started in all of these but one, and idled 400 to 600 high.
+  No single figure serves both: 0.04 idles 828 warm and still does not start at 253; 0.06 idles 1195 warm. A real one lifts more when cold (JUDGEMENT). **The note and the page are to say it; a lift by the coolant is a card of its own.**
+
+## 59. The two-strokes' pair refiled (`2b8817c4…`, `b272f283…`), over the idle's law: GO
+
+- **Run on:** `h2-idle-law` `86e949b1…` over `c-hunt-census` `d1a03170…`, clean, no hunk moved. **Whole tier 1061 of 1062,** `host.sim.bakes` alone (five cases, the tables' keys); no compiler warning; lint ok (733 sources). Hashes of 167 builds against the law alone: the five two-strokes move and nothing else; four of them hash as the file of section 55, the utility does not (its screw).
+  A full pedal on the rig: 15 of 15 as before, and the 30 at part pedal as section 55's. **Not run by me:** the two-strokes' nightly cases on this file (H2: 6 of 6), the light-pedal dyno table.
+- **What changed since section 55, compared line by line:** the utility's `tsIdleStop` 1.05 and its note, the words the lead ruled in `chamber.fm`, the commit and the page, three cases. The merge with the law keeps a carburetted engine off the own geometry's loop and off the idle valve (READ).
+- **Its three open breaks are caught now:** the stop not held to the bore, `IdleTest:270`; the waves kept though the number of sections changed, `PipeTest:168`; kept over a reset, `PipeTest:171`. The idle valve put back: `EngineTest:29`, `IdleTest:94`. The own geometry's loop asked for on a two-stroke changes nothing, for its valve is zeroed: not counted.
+- **The utility (MEASURED):** warm, 3075 falling to 3039 for thirteen minutes, and in the fourteenth it steps down (2888 over that minute); 3040 at the twelfth from another settling time. 9 % over what is asked, and no screw does better, as its note says. From cold at 288 K it stands at 2340 for the twelve minutes run. At 80 kPa it is at 2715 from the second minute, at 70 kPa at 2690.
+  **LOW, a word:** its note says a quarter of an hour; I had it for thirteen minutes.
+- The other four are section 55's to the figure: ten minutes held, all caught at 233 K, all held at 80 and 70 kPa; the kart dies at `idleTrim` 0 as named.
+
+**Closed with N3 (theirs, `n3-idle-law.md` section 3):** the V12 let go by the dyno on the BENCH dies by N3's hand too, 10 of 39 on the law, all 60 to 100 rpm under, and 8 of 39 on today's code, seven of them 30 or more over; in driving mode none on the law.
+
+## 60. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: right as far as run; the verdict is in section 62
+
+- **Run on:** `s1-guard-bounds` `04e6dd49…` over `baaff309`, clean; the same tree without the patch beside it. **Not run by me:** any tier, any break, the tyre's hunk (D's), surge.
+- **The bottle (MEASURED, the boost rig, 4000 rpm, full throttle, 10 s; lost over flowed):**
+
+| Shot, kW | 5 | 10 | 30 | 48 | 49 | 60 | 150 | 300 |
+|---|---|---|---|---|---|---|---|---|
+| before | 0 | 0 | 0 | 0 | 0.57 | 1.64 | 1.17 | 1.00 |
+| with it | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+
+- **It empties when it should and then stops:** a bottle of 0.5 kg at 30, 48, 60 and 150 kW in 39.4, 24.6, 19.7 and 7.9 s, for 39.3, 24.6, 19.7 and 7.9 by the law written out; nothing flows after; it ends under 2e-7 kg below nothing, which no line reads as a charge.
+- **The purge** takes what it is due at every shot (0.00281 kg at 30 kW); before, nothing at 60 kW and under.
+- **The core:** let cool from 30, 5, 2 and 0.5 K over the air and 3 K under it, it follows the exponential to 0.0001 K at 20, 60 and 120 s; before, it stood at 2.06 K for good, or where it began.
+- **In the whole engine (MEASURED, one run a build: seven intercooled builds, idle, 3000, 5000, half a minute's idle, 5000, 1800 rpm full):** the charge's temperature, pressure and torque agree within 0.2 K, 0.3 kPa and 1.5 % on most rows, and after the idle the core stands 0.04 to 0.8 K cooler, as it should.
+- **Three rows move by more, and I have not shown why:** `diesel-20-common-rail` at 1800 rpm after all the rest, 263.5 to 239.2 N m, its boost 201 to 183 kPa; the hot vee's first second at 3000, 716.7 to 701.5 N m; the kei's charge after the idle, 300.4 to 301.1 K. The cores stand alike there, at the air's 288.15 K.
+  My guess is a turbo not yet settled, sensitive to the last bit, as HEAT reads its census; a nudge that changes nothing physical would show it. Not done: the pause.
+
+## 61. `n1-pipes-ramp-law.patch`, the final file (`19da62b5…`): GO; its nightly rows play ten moments, not twenty
+
+- **Run on:** the window's thirteen and `g-solve-open-older-held-v2` over `6c784f52`, clean; the trees are N1's own, `a892f255` without it and `f3a509ba` with it. (`h2-continuous-lift` is `1cd44211…`, nothing under `sim/` apart.) No compiler warning; lint ok (736 sources). Hashes of 166 builds: none moves.
+- **Whole tier: 1057 of 1059.** Red: `host.sim.bakes` (the keys), and **`core: the engine's cases, one process`, timed out at its 900 s** while I ran three renders of my own beside the tier. I ran it by itself afterwards to know which it was: passed in 412 s. The time is my load's; N1 met the same on the 24th. **LOW, whoever owns that entry: 412 s of 900 on a quiet machine leaves little.**
+- **The simulator (READ):** since `c1a6a59c…`, one line, `len` put to 0 at a ramp's end. The law, its rates and the kept length are as section 57 measured them.
+
+**MEDIUM, tests only: the twenty moments are ten, each played twice (READ, then MEASURED).** A write lands at a block of 512 samples, 10.7 ms; the case's moments are 5.3 ms apart, so `at * 48000 / 512` gives blocks 375 to 384 and no other. They span 0.10 s, and an idle turn-pair at 750 rpm is 0.16 s.
+**The grid moved by a third and by two thirds of its step gives the same ten blocks,** so N1's rows 4 and 7 (14.3a) could not have moved: that check shows nothing. The wheel's did, for its notches land one by one.
+
+**So I drew forty (MEASURED): the write at each block from 375 to 414, all thirteen rows, both trees.** The first ten give N1's figures, to 0.01 on all rows but the law's rows 3 and 10 and 13 by the wheel (1.16, 1.05, 1.60 for 1.13, 1.12, 1.66), my notches being placed from the write's block. The worst of each ten, then of all:
+
+| Row | The tip's 2 s, by tens | All | The law, by tens | All | Its bound |
+|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.15 1.12 1.11 1.13 | 1.15 | 1.31 1.37 1.34 **1.66** | **1.66** | 1.72 |
+| 2 dragged | 1.10 1.11 1.06 1.11 | 1.11 | 1.15 1.13 1.06 1.12 | 1.15 | 1.65 |
+| 3 wheel | 1.12 1.11 1.08 1.08 | 1.12 | 1.16 1.18 1.10 1.12 | 1.18 | 1.69 |
+| 4 newer +30 % typed | 1.18 1.25 1.25 1.12 | 1.25 | 1.44 **1.67** 1.42 1.43 | 1.67 | 1.77 |
+| 5 dragged | 1.04 1.13 1.05 1.16 | 1.16 | 1.67 1.72 1.47 1.81 | 1.81 | 1.93 held |
+| 6 wheel | 1.01 0.99 1.14 1.09 | 1.14 | 1.81 1.55 1.62 1.56 | 1.81 | 1.93 held |
+| 7 older +6 % typed | 1.01 0.99 0.98 1.01 | 1.01 | 1.00 1.00 1.00 1.02 | 1.02 | 1.52 |
+| 8 older +12 % typed | 1.16 1.10 1.16 1.11 | 1.16 | 1.24 1.16 1.21 1.47 | 1.47 | 1.72 |
+| 9 dragged | 1.12 1.04 1.05 1.00 | 1.12 | 1.27 1.14 1.12 1.14 | 1.27 | 1.68 |
+| 10 wheel | 1.10 1.21 1.08 1.06 | 1.21 | 1.05 1.22 1.20 1.18 | 1.22 | 1.71 |
+| 11 older +30 % typed | 1.74 1.59 1.62 1.71 | 1.74 | the same renders | 1.74 | 2.59 |
+| 12 dragged | 1.35 1.25 1.36 1.33 | 1.36 | 1.27 1.26 1.28 1.35 | 1.35 | 2.03 |
+| 13 wheel | 1.37 1.40 1.34 1.34 | 1.40 | 1.60 1.32 1.28 1.29 | 1.60 | 2.06 |
+
+- **The law is under every bound at all forty.** So the simulator has my GO without waiting for the rows.
+- **The lead's question, is a 0.14 move a row's own scatter:** the tip's worst of ten scatters by 0.03 on row 7 and by up to 0.15 on the others. **Row 7's 0.14 is the tree's; row 4's 0.11 is inside its scatter (0.13), and so I would not call it either way; row 13's 0.11 is about twice what I see (0.06), and near N1's own (0.08).** A bound from one draw of ten can be off by some 0.1 to 0.2 of itself. None of these is thin enough for that to matter today but **row 1: 1.66 at one of the other thirty moments, for 1.72.** On one tree the case is no coin, for it always plays the same ten; the next tree draws again.
+- **Wanted:** moments a whole block apart, sixteen or more, to cover the turn-pair; both columns from the same moments. Twenty distinct ones cost what the ten doubled cost now. Its words (`twenty moments`, `254 samples`) and page 14.3a with it. Tests only: it may come with the restated case the lead names.
+
+| My break | What fails |
+|---|---|
+| Both leasts at 2 s, today's pace | `RadiateTest:506`, eight times (section 57 found nothing holding it) |
+| `len` left at a ramp's end | `GeometryInPlaceTest:239`, `:245` |
+| The old cubic read at the new length | `RadiateTest:582` |
+| The carried rate dropped at a re-aim | `:582` |
+| The two exhausts' figures swapped | `:506`, `:507` |
+| The tail's change taken in metres, not as a share | `:507` |
+| The idle valve's area not following a stated throttle | `IntakeZeroTest:56` |
+| The plenum's gas not following its volume | `IntakeZeroTest:51` |
+| **The pipes shrinking at the least whatever the change** | **NO TEST FAILS** by day: every size in the arrival's case grows. LOW: one row back from +30 % would hold it |
+
+- **LOW, words:** `RadiateTest.cpp:76` and `:303` still name `kPipesSettleOlder` and `kPipesSettle`, which are gone.
+- **Not run by me:** the thirteen nightly rows as filed, the fuzz, X's judge (no click on rows 5 and 6, warm and cold, by X).
+
+## 62. `heat-slow-states.patch` (`45c99905…`), the two boost hunks: GO; the three rows of section 60 are the turbo's own two states
+
+- **Run on:** the branch at `424385ef`, the guard landed in it, clean. The scene of section 60, eight runs a build and a tree: the core's temperature moved once after the start by 0, 1, -1, 3, -5, 8, 12 and -20 steps of a float (3e-5 K each), which is nothing physical.
+
+| Row | Without the patch, eight nudges | With it, the same eight |
+|---|---|---|
+| `diesel-20-common-rail`, 1800 rpm full, N m | 238.7 to 263.5 | 239.2 to 263.2 |
+| the hot vee, the ninth second at 3000 full, N m | 699.0 to 717.4 | 695.8 to 717.9 |
+| the kei, its charge at 5000 after the idle, K | 300.2 to 301.1 | 300.0 to 301.1 |
+
+- **So none of the three is the patch's.** The diesel's is two states and not a spread: near 240 N m at 183 kPa, or near 260 at 197 to 202, by the last bit of a temperature: six near the lower (one of them 246) to two on the tip, four to four with the patch. My guess of section 60 holds.
+  **For whoever owns a held point: this diesel at 1800 rpm full throttle has two answers 9 % apart, on the tip as well.** One run there says nothing.
+- **Everything else of section 60 stands:** the bottle loses what flows, by any shot; it stops when empty; the core cools all the way.
+
+| My break | The boost package by day |
+|---|---|
+| The shot taken off as a float again | `ChargerTest:261`, three times |
+| The core stepped as a float again | `:283` |
+| **The purge taken off as a float again; the purge taking nothing** | **NO TEST FAILS**, either |
+| **An empty bottle flows on** | **NO TEST FAILS** |
+| **The flow not falling as the bottle empties** | **NO TEST FAILS** |
+
+- **LOW:** the last four were so before the patch. One case, a small bottle purged and then run dry, would hold them all.
+- **A fault of mine, mended before it was counted:** my first round ran a test program built before the patch was on the tree, and every break passed in it. Built again, and run again.
+- **Not run by me:** the whole tier, the census (HEAT's, VER's), surge.
+
+## 63. The 2.0 diesel at 1800 rpm full pedal: not two states but one. It surges, in bursts first and then without a stop
+
+*30 December, asked by the lead 10:57 UTC, measured 11:00 to 11:41 (`date -u`). Measuring only: no file proposed. Tree: the branch with the
+s1-guard-bounds patch in, `sim/` 45adf5c7, `/content` as shipped. The core bench, 48 kHz, held by the engine dyno, 288 K, warm. MEASURED unless
+marked. Torque in N m, boost as the charge pipe's absolute kPa. "The line" is the simulator's own surge flag line, 0.9 of the map's knee.*
+
+**Section 62 called these two states. That was wrong, and is corrected here:** I read them in the ninth second. Held longer, every start at
+1800 ends in the same one. The verdict of section 62 does not change.
+
+### (a) What differs
+| at 1800, full pedal | upper (first 5 to 20 s) | lower (where it ends) |
+|---|---|---|
+| torque, boost | 253 to 256, 192 to 195 | 240 to 241, 183; creeps up to 249, 190 by 120 s |
+| the compressor | **bursts**: some ten surge cycles, then 0.5 to 0.6 s of quiet | **surges without a stop** |
+| surge cycle | 83 ms | 83 to 84 ms: 12.0 Hz, one in every five firings |
+| time with the flow reversed | 15 to 20 % | 35 to 36 % |
+| boost's swing | 165 to 208 | 170 to 200 |
+| shaft, rad/s | 11,940 to 12,130 | 11,800, creeping to 12,300 |
+| vanes; back-pressure limit's opening | 0.37; 0.17 | 0.37; 0.18 |
+| boost loop's integral | 0.52 | 0.52, frozen (the back-pressure limit holds the vanes) |
+| fuel | N m a kPa: 1.31 | 1.31 |
+
+- **The memory is the oscillation itself**, in the compressor's flow and the charge pipe's pressure. It is not the integral, the vanes or the
+  shaft: these stand at the same places in both.
+- **Fuel (READ, and the ratio above):** the torque ceiling is wide open under 320 N m, so the fuel follows the air through the smoke limit. The
+  torque follows the boost, it does not cause it. **EGR:** I found no EGR valve in the boost or diesel code (READ, a search).
+
+### (b) Where: a coin in time, not a hysteresis
+**At 1800, 16 starts of 16** (eight nudges of the shaft's speed by 1 to 20 float steps, straight from idle; the same eight after
+3000, 5000, idle, 5000) end in the lower one. From idle they leave the upper one between 15 and 25 s, after the pull between 0 and 15 s. None
+came back in 60 s, nor in 120 s on the one start held that long.
+
+Three nudges a cell, 40 s, from below (idle) and from above (3000 full). What the last 5 s read (torque; share of time flagged):
+
+| rpm | pedal 0.7 | pedal 0.85 | pedal 1 |
+|---|---|---|---|
+| 1500, 1600 | 203 to 215; 0.36 to 0.49 | 203 to 221; 0.45 to 0.49 | 202 to 221; 0.40 to 0.49 |
+| 1700 | 217 to 218; 0.40 | 228 to 232; 0.41 to 0.43 | 227 to 231; 0.42 to 0.43 |
+| 1750 | 218; 0.10 to 0.42 | **232 to 250**; 0.30 to 0.43 | **238 to 248**; 0.34 to 0.43 |
+| 1800 | 220; 0 below, 0.15 above | 244 to 247; 0.43 | 243 to 246; 0.43 |
+| 1850 | 221; 0 | 258 to 264; 0.24 to 0.36 | **253 to 269**; 0.29 to 0.43 |
+| 1900 | 222; 0 | 269; 0.17 to 0.21 | 286 to 292; 0.20 to 0.25 |
+| 2000 | 223; 0 | 272; 0 to 0.07 | 305 to 308; 0.16 to 0.21 |
+| 2100 | 224; 0 | 274; 0.04 to 0.07 | 320; 0 |
+| 2300 | 226; 0 | 279; 0 | 320; 0 |
+
+- From below and from above agree within 2 % at every cell but 1750 and 1850, where the bursts last longest and the nudges differ among
+  themselves as much as the approaches do. So it is chance, at a few speeds, and not a hysteresis.
+- **The larger finding: at full pedal this engine surges at every speed tried up to 2000 rpm.** The real one makes its 320 N m from 1750 rpm
+  (VW, quoted in the build's own notes). This one makes 243 at 1800 and reaches 320 between 2000 and 2100.
+
+### (c) Who else (full pedal, 40 s, eight nudges at the middle speed, two at the others)
+| build | |
+|---|---|
+| pickup diesel | 1000: 648, flag 0.53. **1300: the same two, 870 then 826 to 840** (3 of 8 nudges show the upper one, all gone by 15 s), flag 0.48. 1600: 992, none |
+| tractor | 900: 2400, flag 0.18, bursts. 1000: bursts for 5 to 20 s, then **none**, torque the same (2580). 1300: none |
+| 2.0 petrol four | 1500, 1800, 2200: none, nudges within 1 % |
+| **twin-turbo hot vee V8** | 1500: flag 0.77. **2000: quiet for 35 to 50 s, then deep surge for good, 4 starts of 4 held 120 s**, torque 448 to 456 across it. **2500: deep surge from the first 10 s**, flow reversed 40 % of the time in both compressors, 648 N m |
+
+### Why it starts
+The average flow is **not** past the line when surge begins: in this diesel's quiet spells it falls from 1.31 to 1.19 of the line. The firing pulses
+swing it by about a fifth either way, so its troughs cross the line (0.90 to 0.99), and then it goes. At 2100 the troughs stay at 1.05 or more and it never does.
+The hot vee stands quiet for a time with an average of 1.6 and troughs near 0.8, and goes in the end.
+
+**The sizing rule (READ, `machine.fm`, apply):** a diesel's wheel is held 10 % right of the line at the torque peak, on the average flow, "no pulse
+term". And this build states no torque peak, so the rule takes 0.6 of rated, 2400 rpm. On scratch copies of the build:
+
+| copy | 1800 | 1500 | 4000 |
+|---|---|---|---|
+| as shipped | 243, surging | 202, surging | 303 |
+| torque peak stated, 1750 | 248 to 265, still bursts | 206, surging | 303 |
+| torque peak stated, 2000 | as shipped to the digit (the rated end sizes it) | 202 | 303 |
+| turbo size 0.9 | 305, bursts | | |
+| **turbo size 0.8** | **320, no surge after 10 s** | 231, surging | 296 |
+| turbo size 0.7 | 320, none | 293, bursts | 286 |
+| target 120, 100, 80, 60 kPa in place of 140 | 259 to 279, 255, 232, 220: **bursts at every one** | | |
+| charge volume halved | 247, surging | | |
+
+- My first guess, the unstated torque peak, is **not** the cure: it buys 5 % at 1800 and the surge stays.
+- A lower target is not one either: at 60 kPa the vanes hunt from 0.25 to 0.76 once a second and the boost swings 137 to 200.
+- The wheel is. 0.8 of the size costs 2 % at 4000 rpm. (The size dial scales the turbo as the rules do from it; I did not part compressor from turbine.)
+
+### (d) Does a person meet it?
+A real drive-off through the gears on the clutch, then full pedal from 1300 rpm, eight starts a gear:
+
+| gear | torque through 1800 | |
+|---|---|---|
+| 3rd | 196 to 198 | one branch, no surge from 1600 up (flagged at 1400 only) |
+| 4th | 228 to 240 | one branch, no surge from 1600 up |
+| **6th** | **238 to 270** | **surges near 1600 (8 of 8), comes and goes to 1800**; gone by 2000 |
+
+- **So: not in 3rd or 4th**, where the boost arrives after the engine has left the speeds. **Yes in 6th**, a hard pull from low
+  speed on the motorway: some 4 s of it. It is a 12 Hz flutter of the boost and a torque that wanders 12 %, not one step.
+- **And yes on the engine dyno**, where the speed is held: a power curve's points from 1500 to 2000 rpm carry it, and those near 1800 depend on how long the
+  point is held. I did not listen to it, and did not run the 5th gear, a hill, or the car's own dyno sweep.
+
+### (e) Is either real?
+**Neither** (JUDGEMENT, on these). Surge is real, and the simulator's cycle has the shape of it. An engine calibrated to run in it at full
+load is not: matching keeps the compressor to the right of the line, "10 percent or more" (BorgWarner, quoted in `machine.fm`, not re-read by
+me), 10 to 25 % in a Chalmers thesis on a diesel's matching (Master's Thesis 2011:50, read). A variable turbine's hysteresis is
+real too, from friction in the vane's actuator, but it cannot be cited here: the vanes stand at the same place in both. I found no source for a 17 kPa pair.
+
+### What I would name to be mended (JUDGEMENT)
+1. **HIGH: the compressor's matching, not the boost loop.** The 10 % margin has to cover the firing pulses: here an average of 1.22 of the line is
+   steady at 2100 and 1.19 is not at 1800. The place is the rule in `machine.fm`, apply; the owner whoever holds the boost's sizing.
+   Its price is at the rated end (2 % here at 0.8).
+2. **HIGH: the hot vee at 2000 and 2500 rpm full pedal.** The rule is for diesels only; a petrol wheel has no margin at its low end at all. N3's
+   census has this build surging at half pedal; full pedal is new here.
+3. **MEDIUM:** state the 2.0's torque peak (1750) in the build whatever else is done: it is known, and the rule reads 2400 now.
+4. **For every row held at a surging speed:** a single read is a throw of dice. Until 1 lands, hold the 2.0 for 30 s at 1800, or test it at 2100.
+
+**Not run:** other builds than these five; other air; a build of 60 or 96 kHz; a nudge other than the shaft's speed. **Mine that went wrong:** a first nudge, of
+the intercooler's core, changed nothing (eight identical runs, counted as one); a first pull stalled the engine and its figures are thrown away.
+
+### Added at the lead's word (11:00 and 11:02 UTC): three petrol points, and the shaft in double
+
+Full pedal, eight nudges from below, three from above, then one of each held 300 s where the two differ.
+
+| Point | From below | From above | What it is |
+|---|---|---|---|
+| **turbo four, 1786** | 203 at 5 s, 243 at 10 s, 264 at 60 s; **jumps to 381 (221 kPa) after 200 to 220 s and stays** | 308 at 5 s, 260 at 15 s, 280 at 60 s; to 381 after 140 to 160 s | **One end state, reached in minutes.** Eight nudges agree within 1 %. No surge |
+| **hot vee, 2571** | 460 to 467 at 5 s, 664 at 10 s, 652 at 40 s | 641 to 649 | One state, **deep surge**, from both. No memory; every reading is taken inside the surge |
+| **flat-plane 3.9, 2310** | **425 (131 kPa), no surge, at 300 s** | **442 (135 kPa), surging, at 300 s** | **Two true branches, 4 % apart, by the approach**: a hysteresis. Nudges change nothing |
+
+- **P's +55 % on the turbo four is this creep:** 243 at 10 s and 381 at the end are 57 % apart. A run read before the jump writes the wrong cell whichever way it came. It is not chance: it needs a hold until the boost is
+  still, or a start near the end state. Something slow carries it (heat in the exhaust, JUDGEMENT; not traced).
+- **The hot vee's knock retard** is read in a flutter with the flow reversed two fifths of the time. More seconds would steady the reading; they would not make it the engine's.
+- **The rotor's speed in double (a scratch tree, `boost/shaft.fm`):** the diesel at 1800, eight nudges: the same bursts, the same end (240 to 243, flag 0.42) at the same 15 to 25 s. The three petrol points: the same figures within 1 %.
+  **So single precision holds nothing here.** The spool filter of `boost/boost.fm:171` I did not change: it is model 0's, and these five are on the Machine model.
+- **Approach or chance, for each:** the diesel's 1800, chance in time and one end; the hot vee, neither; the turbo four, time; the flat-plane, the approach.
+
+## 64. The ramp law's thirteen rows: which statistic to hold them to
+
+*30 December, the lead's question of 11:25 UTC. From the forty blocks of section 61 (375 to 414, both trees), and, new, two breaks on the first twenty.
+A bound is 1.5 times the tip's own by the same statistic at the same blocks. "Least room" and "scatter" are over four twenties: the first, the last, the even and the odd
+blocks. **Bold: the least room is no larger than its own scatter.***
+
+| Row | worst: law / bound; least room, its scatter | third worst | median | four times too fast, third worst of 20 / bound |
+|---|---|---|---|---|
+| 1 newer +12 % typed | **1.66 / 1.72; 0.03, 0.32** | **1.47 / 1.69; 0.19, 0.20** | **1.27 / 1.46; 0.13, 0.16** | 4.09 / 1.69 |
+| 2 dragged | 1.15 / 1.66; 0.51, 0.03 | 1.13 / 1.65; 0.46, 0.06 | 1.03 / 1.40; 0.37, 0.05 | 2.33 / 1.64 |
+| 3 wheel | 1.18 / 1.68; 0.49, 0.04 | 1.14 / 1.67; 0.47, 0.09 | 1.06 / 1.43; 0.33, 0.16 | 2.81 / 1.67 |
+| 4 newer +30 % typed | **1.67 / 1.88; 0.20, 0.25** | 1.48 / 1.83; 0.27, 0.08 | 1.32 / 1.58; 0.21, 0.11 | 4.33 / 1.77 |
+| 5 dragged | **1.81 / 1.73; -0.07, 0.05** | **1.67 / 1.69; 0.03, 0.08** | **1.45 / 1.49; 0.01, 0.08** | 4.54 / 1.68 |
+| 6 wheel | **1.81 / 1.70; -0.30, 0.38** | **1.62 / 1.64; -0.12, 0.24** | **1.38 / 1.44; 0.02, 0.10** | 4.45 / 1.49 |
+| 7 older +6 % typed | 1.02 / 1.51; 0.49, 0.02 | 1.00 / 1.51; 0.48, 0.01 | 0.95 / 1.41; 0.42, 0.05 | 1.52 / 1.48 |
+| 8 older +12 % typed | 1.47 / 1.74; 0.27, 0.22 | 1.21 / 1.66; 0.41, 0.05 | 1.10 / 1.47; 0.36, 0.05 | 3.40 / 1.60 |
+| 9 dragged | 1.27 / 1.68; 0.38, 0.05 | 1.18 / 1.60; 0.41, 0.03 | 1.02 / 1.47; 0.42, 0.09 | 2.00 / 1.60 |
+| 10 wheel | 1.22 / 1.81; 0.42, 0.18 | 1.21 / 1.65; 0.40, 0.04 | 1.01 / 1.50; 0.38, 0.21 | 1.71 / 1.65 |
+| 11 older +30 % typed | 1.74 / 2.60; 0.85, 0.01 | 1.62 / 2.43; 0.80, 0.01 | 1.48 / 2.22; 0.70, 0.06 | 2.61 / 2.39 |
+| 12 dragged | 1.35 / 2.04; 0.69, 0.07 | 1.28 / 2.03; 0.67, 0.08 | 1.19 / 1.86; 0.65, 0.04 | 2.85 / 1.91 |
+| 13 wheel | 1.60 / 2.10; 0.45, 0.28 | 1.32 / 2.02; 0.59, 0.08 | 1.22 / 1.86; 0.63, 0.01 | 2.57 / 1.97 |
+
+- **Recommended: the THIRD WORST of twenty.** One or two odd moments no longer decide a row. With it ten rows have several times more room than scatter, and row 1 as much as its scatter (0.19 for 0.20: it no longer turns red, in none of a thousand random twenties). Row 1 goes from 0.07 of room over all forty to 0.23, row 4 from 0.21 to
+  0.35, row 8 from 0.27 to 0.45, row 13 from 0.50 to 0.69. It is the 90th percentile, nearly; the third worst is easier to say and to check.
+- **It still catches.** The law at four times its pace fails all thirteen rows, snapped at once all thirteen by seven times or more. Rows 7 and 10 are the thinnest: 1.52 for 1.48, 1.71 for 1.65.
+- **Not the median:** it is the steadiest, and it lets the pace of four pass on rows 7 and 9 (1.23 for 1.41; 1.37 for 1.53).
+- **Keep the worst as a second, looser line: twice the tip's own worst.** A single loud click must not hide behind the third. The law's largest is 1.59 times (row 6), so it has room.
+- **Rows 5 and 6 have room under no statistic** (the law 1.62 to 1.67 against 1.64 to 1.69; over random twenties of the forty the third worst fails in 11 % and 43 %). They are not coins to be steadied: the law is about 1.5 to 1.6 times
+  the tip there. Either those two get a stated bound of their own, twice the tip's by the third worst (2.2; four times the pace reads 4.5), if X's ear and VER-G agree, or the law changes. That is the lead's.
+- **Tens are too few:** split in four tens, row 1's room by the third worst falls to 0.02. Twenty is the least I would hold a row to.
+- **One limit:** my forty lie side by side and cover 0.43 s; N1's twenty, 16 blocks apart, cover 3.4 s and read rows 5 and 6 higher (2.01, 2.00) than any of mine. So the scatter over a longer time may be larger than
+  this table's. N1 has the twenty figures in hand: the third worst should be read from them before the rows are restated.

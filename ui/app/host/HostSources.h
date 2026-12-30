@@ -42,6 +42,8 @@ namespace tee::ui
         const DynoTrace& predicted() const override { return predicted_; }
         const DynoTrace& before() const override { return before_.before(); }
         bool busy() const override { return quiet_ > 0.0 || predict_.busy(); }
+        // (the whole curve, not its coarse one: the predictor can be done, and no longer busy, with its last not yet taken)
+        bool predictedCurrent() const override { return refined_ && predictedFor_ == build_.hash(); }
         double progress() const override { return predict_.busy() ? predict_.progress() : 0.0; }
         std::string error() const override { return predict_.error(); }
         std::uint64_t revision() const override { return revision_; }
@@ -50,6 +52,7 @@ namespace tee::ui
         bool startRun(const DynoRequest& r) override;
         bool running() const override { return running_; }
         void stopRun() override;
+        std::string runError() const override { return runError_; }
         bool refined() const noexcept { return refined_; }   // predicted() is the refined curve
         // The build's hash predicted() is of (0: none yet): GARAGE's card shows this curve for the current build while
         // the document's hash is this one (the one source for a build's power, the owner's 5.1).
@@ -72,7 +75,7 @@ namespace tee::ui
         DynoTrace predicted_;
         BeforeCurve before_;
         std::vector<DynoTrace> runs_;
-        std::string runName_, runSource_;
+        std::string runName_, runSource_, runError_;
         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
         std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0;
         std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
@@ -127,10 +130,10 @@ namespace tee::ui
         // The same as fields, for the words (app/BakeStatus.h; card C's tee::BakeStatus mapped: the stale tables in play,
         // the rest, a restart's field by its label, the stages kept). FrameServices::bakeStatus serves it.
         BakeStatus status() const;
-        // The knock-limit table last applied: its cells still knocking after the corrections, [speed][load] on its grid
-        // (empty: none applied); and how many.
+        // The build's knock-limit table's cells still knocking after its bake's corrections, [speed][load] on its grid, as
+        // the build keeps them with the table (tee::Build::stillKnocking); and how many.
         std::vector<std::vector<bool>> stillKnocking() const;
-        int stillKnockingCells() const { return bakes_.stillKnockingCells(); }
+        int stillKnockingCells() const;
         std::string error() const;
         std::uint64_t revision() const noexcept { return bakes_.revision() + applied_; }   // moves with each point too
         // Told of each of the bake's own writes into the build (its tables applied; a stale table set aside as it is
@@ -139,9 +142,15 @@ namespace tee::ui
         std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
 
     private:
+        // The service's "last" (its cells, whether it was checked) is of the tables it applied last, whatever build the
+        // document has held since: said only while the build has those very tables.
+        std::vector<std::vector<double>> tables() const;
+        bool checked() const { return bakes_.lastWasChecked() && !appliedTables_.empty() && tables() == appliedTables_; }
+
         std::shared_ptr<tee::Sim> sim_;
         tee::Build& build_;
         tee::CalibrationBakeService bakes_;
+        std::vector<std::vector<double>> appliedTables_;   // tables() as the last apply left them
         std::uint64_t seen_ = 0, applied_ = 0;
         bool first_ = true;
         std::string applyError_;

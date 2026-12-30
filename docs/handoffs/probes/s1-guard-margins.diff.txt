@@ -1,0 +1,202 @@
+The margins of the guard's stores: a scratch change to sim/engine.fm and sim/spec/telemetry.fm (never landed), and to tools/tee-fuzz/main.cc.
+Run: FZALL=1 TEE_SIM_DIR=<the changed sim> tee-fuzz --seed N [--corners] --seconds 10; the line 'M' has each store's most over its bound, in carried()'s order.
+diff -ru a016acf6/sim/engine.fm all/sim/engine.fm
+--- a016acf6/sim/engine.fm	2026-12-24 00:12:11.000000000 +0000
++++ all/sim/engine.fm	2026-12-24 03:33:59.863886966 +0000
+@@ -2249,6 +2249,7 @@
+                 if (tick16 == 16)
+                     tick16 = 0;
+                 sampleTick();
++                dgTick();
+                 // the sources, as they are heard from here
+                 const float rd = set.drive != 0 ? car.road(v == 4 ? 0.45f : 1.0f) : 0.0f;
+                 // (the fade's gain eased: a smooth step)
+@@ -2792,7 +2793,7 @@
+     {
+         const float bound = fmaxf(5.0f * ecu.redRpm * 0.10471976f, 3000.0f);
+         if (crank.omega >= 0.0f && crank.omega < bound && crank.theta >= 0.0f && crank.theta < 1.0e6f && crankLost == 0
+-            && carried() == 0 && (float)(listen.dropped - dropSeen) < 0.05f * rate)
++            && (float)(listen.dropped - dropSeen) < 0.05f * rate)
+             return;
+         recover();
+     }
+@@ -2839,6 +2840,87 @@
+         return n;
+     }
+ 
++    int dgFirst;
++    float dgM[60];
++    int dgK;
++    float dgX;
++    float dgY;
++    float dgVal;
++    int dgNow;
++    int dgSamp;
++    int dgOff;      // samples with any store off
++    int dgStart;    // the sample the present stretch began at
++    int dgRun;      // the longest stretch
++    int dgCur;
++    float dgBig;
++    int dgLastId;
++    float dgLastVal;
++    int dgo(int id, float x, float bound)
++    {
++        const float q = fabsf(x) / bound;
++        if (q > dgM[id])
++            dgM[id] = q;
++        if (fabsf(x) < bound)
++            return 0;
++        if (dgNow == 0)
++        {
++            dgNow = id;
++            dgLastVal = x;
++        }
++        return 1;
++    }
++    void dgTick()
++    {
++        dgSamp += 1;
++        dgNow = 0;
++        if (dgAll() == 0)
++        {
++            dgCur = 0;
++            return;
++        }
++        dgLastId = dgNow;
++        dgOff += 1;
++        dgCur += 1;
++        if (dgCur > dgRun)
++            dgRun = dgCur;
++        if (dgFirst == 0)
++        {
++            dgFirst = dgNow;
++            dgVal = dgLastVal;
++            dgStart = dgSamp;
++        }
++        if (fabsf(dgLastVal) > dgBig)
++            dgBig = fabsf(dgLastVal);
++    }
++    int dgAll()
++    {
++        int n = dgo(1, vt.dpOverlap, 1.0e9f) + dgo(2, vt.lab.dpOverlap, 1.0e9f) + dgo(3, vt.pOil, 1.0e9f) + dgo(4, work.peakMax, 1.0e9f)
++                + dgo(5, intk.pPlenum, 1.0e9f) + dgo(6, vt.tOil, 2.0e4f) + dgo(7, heat.tOil, 2.0e4f) + dgo(8, heat.tSurf, 2.0e4f)
++                + dgo(9, boost.mach.telIcOut, 2.0e4f) + dgo(10, exh.tcWT, 1.0e12f) + dgo(11, boost.mach.bovAt, 1.0e3f)
++                + dgo(12, exh.mdotSlow, 1.0e3f) + dgo(13, exh.bookRatio, 1.0e9f) + dgo(14, boost.turbo, 1.0e12f) + dgo(15, exh.outL, 1.0e12f)
++                + dgo(16, exh.outR, 1.0e12f) + dgo(17, intk.soundMs, 1.0e12f) + dgo(18, ecu.rpmRate, 1.0e9f) + dgo(19, ecu.one.speed.avg, 1.0e6f)
++                + dgo(20, ecu.one.speed.rate, 1.0e9f) + dgo(21, ecu.one.idle.integral, 1.0e6f) + dgo(22, burnK, 1.0e3f)
++                + dgo(23, heat.heatT, 1.0e6f) + dgo(24, ex.pumpPh, 1.0e6f) + dgo(25, boost.mach.mIc, 1.0e3f)
++                + dgo(26, boost.mach.seqXfer, 1.0e3f) + dgo(27, boost.mach.seqOpen, 1.0e3f) + dgo(28, two.valve, 1.0e3f) + dgo(29, two.cSet, 1.0e5f);
++        for (int t = 0; t < BOOST_TURBOS; ++t)
++            n += dgo(30, boost.mach.shaft[t].omega, 1.0e6f) + dgo(31, boost.mach.bpOpen[t], 1.0e3f);
++        for (int c = 0; c < lay.n; ++c)
++            n += dgo(32, cyl[c].p, 1.0e9f) + dgo(33, cyl[c].t, 2.0e4f) + dgo(34, cyl[c].m, 1.0f) + dgo(35, cyl[c].rvMass, 1.0f)
++                 + dgo(36, cyl[c].bias, 1.0e3f) + dgo(37, cyl[c].evo, 1.0e5f) + dgo(38, cyl[c].edur, 1.0e5f) + dgo(39, cyl[c].ivo, 1.0e5f)
++                 + dgo(40, cyl[c].idur, 1.0e5f) + dgo(41, wall.pr[c], 1.0e9f) + dgo(42, wall.vr[c], 1.0e3f) + dgo(43, wall.tr[c], 2.0e4f);
++        for (int c = 0; c < TS_MAX_CYL; ++c)
++            n += dgo(44, two.cy[c].pc, 1.0e9f) + dgo(45, two.cy[c].reed, 1.0e3f) + dgo(46, two.cy[c].reedV, 1.0e9f);
++        for (int i = 0; i < MAX_PORTS; ++i)
++            n += dgo(47, intk.run[i].qAbs, 1.0e9f) + dgo(48, exh.prim[i].mInF, 1.0e9f);
++        for (int i = 0; i < 2; ++i)
++            n += dgo(49, exh.sec[i].mInF, 1.0e9f) + dgo(50, exh.pipe[i].mInF, 1.0e9f);
++        for (int i = 0; i < XN_ENDS; ++i)
++            n += dgo(51, exh.b.net.ends[i].qJet, 1.0e5f);
++        for (int i = 0; i < XN_DUCTS; ++i)
++            n += dgo(52, exh.b.net.d[i].mInF, 1.0e9f);
++        return n;
++    }
++
+     // The engine put at rest and made afresh, its pipes and paths cleared; the call flagged
+     void recover()
+     {
+@@ -2940,5 +3022,9 @@
+                 peak = fmaxf(peak, fmaxf(fabsf(left[i]), fabsf(right[i])));
+         }
+         writeTelemetry(peak);
++        {
++            dgK = dgK >= 52 ? 1 : dgK + 1;
++            tel.engine.dA = (float)dgK; tel.engine.dB = dgM[dgK];
++        }
+     }
+ };
+diff -ru a016acf6/sim/spec/telemetry.fm all/sim/spec/telemetry.fm
+--- a016acf6/sim/spec/telemetry.fm	2026-12-24 00:12:11.000000000 +0000
++++ all/sim/spec/telemetry.fm	2026-12-24 03:33:59.847772684 +0000
+@@ -31,6 +31,14 @@
+     float coolant [[ui::label("Coolant")]] [[ui::quantity("temperature")]];
+     float oilPressure [[ui::label("Oil pressure")]] [[ui::quantity("pressure")]] [[ui::help("Over the air outside")]];
+     int flags [[ui::label("Flags")]] [[ui::help("FLAG_LIMITER, FLAG_FUEL_CUT, FLAG_FAULT")]];
++    float dA [[ui::label("dA")]];
++    float dB [[ui::label("dB")]];
++    float dC [[ui::label("dC")]];
++    float dD [[ui::label("dD")]];
++    float dE [[ui::label("dE")]];
++    float dF [[ui::label("dF")]];
++    float dG [[ui::label("dG")]];
++    float dH [[ui::label("dH")]];
+     float cycle [[ui::label("Cycle")]] [[ui::quantity("fraction")]]
+         [[ui::help("A slowed copy of the crank's cycle, 0 to 1, for pictures that turn with it")]];
+     float crank [[ui::label("Crank")]] [[ui::quantity("angle")]] [[ui::help("0 to 2160: a common cycle of every layout")]];
+--- tools/tee-fuzz/main.cc	2026-12-22 09:28:30.624879413 +0000
++++ fz3.cc	2026-12-24 03:33:59.864172676 +0000
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ // tools/tee-fuzz: package X's fuzzer, the same harness as tee-tests-combo (tests/sim/combo/Combo.h). Named .cc so
+ // that tools/CMakeLists.txt's glob (*.cpp, on Tee::host alone) passes it by: tests/sim/combo/CMakeLists.txt builds it.
+ //
+@@ -82,6 +83,15 @@
+ 
+     bool gChecks = false;   // --checks: the program compiled with its loop budget and bounds checks
+ 
++
++    void marg(const tee::test::Run& r)
++    {
++        if (!std::getenv("FZALL")) return;
++        const auto a = r.tel("engine.dA"), b = r.tel("engine.dB");
++        double m[60] = {};
++        for (std::size_t i = 0; i < a.size(); ++i) { const int k = int(a.values()[i]); if (k > 0 && k < 60 && double(b.values()[i]) > m[k]) m[k] = b.values()[i]; }
++        std::printf("M"); for (int k = 1; k <= 52; ++k) std::printf(" %.4g", m[k]); std::printf("\n");
++    }
+     Verdict once(const std::vector<Value>& spec, std::uint64_t seed, double seconds)
+     {
+         Times tm;
+@@ -89,6 +99,31 @@
+         if (gChecks)
+             sc.checks();
+         const tee::test::Run r = sc.run(tm.end);
++        marg(r);
++        if (const char* q = std::getenv("FZTEL"))
++        {
++            std::string rest = q;
++            while (!rest.empty())
++            {
++                const auto c = rest.find(',');
++                const std::string path = rest.substr(0, c);
++                rest = c == std::string::npos ? std::string() : rest.substr(c + 1);
++                const auto s = r.tel(path);
++                if (s.empty()) { std::printf("T %s: none\n", path.c_str()); continue; }
++                double last = 1e300; int n = 0; const int most = std::getenv("FZN") ? std::atoi(std::getenv("FZN")) : 8;
++                std::printf("T %s:", path.c_str());
++                for (std::size_t i = 0; i < s.size() && n < most; ++i)
++                    if (double(s.values()[i]) != last) { last = s.values()[i]; std::printf(" %.4f=%.6g", double(s.times()[i]), last); ++n; }
++                std::printf(" | end %.6g, least %.6g, most %.6g\n", double(s.values()[s.size()-1]), double(s.min()), double(s.max()));
++            }
++        }
++        if (const char* q = std::getenv("FZWAV"))
++        {
++            tee::Audio a; a.sampleRate = r.result().rate;
++            const auto l = r.left().samples(), rr = r.right().samples();
++            a.left.assign(l.begin(), l.end()); a.right.assign(rr.begin(), rr.end());
++            std::string error; tee::writeWav(q, a, error);
++        }
+         return judgeFuzz(r, tm);
+     }
+ 
+@@ -264,6 +299,8 @@
+         for (const Value& x : sets)
+             sc.at(0.0).spec(x.path, x.value);
+         const tee::test::Run r = sc.run(tm.end);
++        marg(r);
++        if (std::getenv("FZALL")) return 0;
+         const Verdict v = judge(r, tm, archetype(build), true, mask == 0 ? 1e9 : referenceStep(build, kind),
+                                 mask == 0 ? -1.0 : referenceExcess(build, kind));
+         std::size_t ruled = 0;

@@ -1,0 +1,273 @@
+From 899e6c7aca549b6a2bfe8bb559b1f8cbdba51454 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 00:32:01 +0000
+Subject: [PATCH] NOT FILED (paused 25 Dec 00:31Z): the three-pass's chambers
+ packed by default; the help's words the measured order
+
+Begun after the owner's "make it quiet" (the lead, 00:08Z). The lead's pause (00:09Z) and its
+withdrawal of the ground (00:11Z: the packed three-pass is still 9 to 14 dB(A) over the
+chambered, so packing does not make it quiet) reached me at 00:31Z, after this was written.
+Kept as a document only: not a decision, not for reading. Its cases' and census's runs were
+under way at the pause, their results not read.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ docs/manual/help.tsv                  |  2 +-
+ docs/manual/parameters.md             |  2 +-
+ docs/models/exhaust.md                | 20 ++++++--
+ docs/parameters.md                    |  2 +-
+ sim/exhaust/slots.fm                  | 16 +++---
+ sim/spec/exhaust.fm                   |  2 +-
+ tests/sim/exhaust/RebuildKindTest.cpp | 71 ++++++++++++++++++++++++---
+ 7 files changed, 96 insertions(+), 19 deletions(-)
+
+diff --git a/docs/manual/help.tsv b/docs/manual/help.tsv
+index 92a2e29e..c4c8be36 100644
+--- a/docs/manual/help.tsv
++++ b/docs/manual/help.tsv
+@@ -124,7 +124,7 @@ spec.exhaust.resHz	The note a resonator is tuned to cancel
+ spec.exhaust.resVol	A Helmholtz resonator's chamber volume
+ spec.exhaust.resLen	A packed bottle's length
+ spec.exhaust.linkLen	The pipe after the resonator
+-spec.exhaust.mufKind	Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)
++spec.exhaust.mufKind	Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none
+ spec.exhaust.bypass	A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU
+ spec.exhaust.bypassRpm	The bypass valve opens above this speed
+ spec.exhaust.bypassLoad	... and above this load
+diff --git a/docs/manual/parameters.md b/docs/manual/parameters.md
+index 15c1e98d..761829d2 100644
+--- a/docs/manual/parameters.md
++++ b/docs/manual/parameters.md
+@@ -253,7 +253,7 @@
+ | `resVol` | Chamber volume | array | 0.0002 to 0.02 | 0.003 | volume | A Helmholtz resonator's chamber volume |
+ | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
+ | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
+-| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet) |
++| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none |
+ | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
+ | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
+ | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
+diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
+index e89f3697..45ecf99b 100644
+--- a/docs/models/exhaust.md
++++ b/docs/models/exhaust.md
+@@ -99,9 +99,23 @@ keep theirs at none.
+   Straight-through (judgement): a perforated tube the pipe's bore through a packed shell, as long as the reference's
+   can; packing (2 + 6 mu) dB above 900 Hz, (4 + 14 mu) above 4.5 kHz a pass, choking with grazing flow as the
+   reference's does; K 0.05 in, the textbook contraction into the tail; the scattering 6 dB. Three-pass (judgement): two
+-  chambers (`1 + 6 mu` times the pipe's area) and two tubes the pipe's bore, unpacked, each change of area textbook
+-  plus K 0.5 each way for the gas's turn; the scattering `25 (1 - a/A)` dB. None: the pipe into the tail with its
+-  textbook change of area.
++  chambers (`1 + 6 mu` times the pipe's area) and two tubes the pipe's bore, each change of area textbook plus K 0.5
++  each way for the gas's turn; the scattering `25 (1 - a/A)` dB.
++  - **Its chambers are packed** (since 25 Dec, the owner's word "make it quiet"), by the chambered's own law: (1.5 +
++    5 mu) dB above 1.1 kHz and (3 + 14 mu) above 5 kHz a pass, times the chamber's length over 0.45 m, choking with
++    grazing flow. Its tubes are unpacked.
++  - **Source, at the depth read:** absorbent in a three-pass's chamber improves its attenuation at middle to high
++    frequencies and lowers it about the resonances. This is from Y. Fan and Z. Ji, "Three-pass perforated tube muffler
++    with perforated bulkheads", Advances in Mechanical Engineering 8 (2016), DOI 10.1177/1687814016676767, its
++    abstract only, the full text not opened. The SIZE is the model's own chambered law, not the paper's.
++  - **Loudness, measured.** At the same size the chambered is still the quietest. At idle, dB(A) over the chambered:
++    the packed three-pass +9 to +14, the straight-through +13 to +23, none +18 to +31 (`first` and the four-cam V8 at
++    mufSize 0.4 and 0.85). The help says the four kinds in that order, not "(quiet)".
++  - **Before the 25th**, the three-pass was unpacked as written, but in the census's order of load it carried the
++    default chambered's packing on its chambers (a flag put right only at configure, g-rebuild-pack): it was quiet
++    only by accident.
++
++  None: the pipe into the tail with its textbook change of area.
+ - **Bypass valve.** A pipe the main pipe's bore (or `bypassD`) round the muffler. It leaves before the can and rejoins
+   after it, each through a tube the pipe's bore 0.25 m long (judgement: where a valved system splits and rejoins).
+   Those tubes are not decoration: at 200 Hz the first chamber's volume is about a tenth of the pipe's impedance, so a
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 15c1e98d..761829d2 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -253,7 +253,7 @@
+ | `resVol` | Chamber volume | array | 0.0002 to 0.02 | 0.003 | volume | A Helmholtz resonator's chamber volume |
+ | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
+ | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
+-| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet) |
++| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none |
+ | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
+ | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
+ | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index a69c1c38..09c45e64 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1469,7 +1469,7 @@ module XBuild
+             }
+             else if (muf[s] == 3)
+             {
+-                // a three-pass: two chambers the gas turns round in, joined by tubes the pipe's bore, unpacked; it
++                // a three-pass: two chambers the gas turns round in, packed, joined by tubes the pipe's bore; it
+                 // reflects at each change of area, a smaller one than the chambered's, and loses at each turn (a
+                 // sudden expansion and a contraction per pass)
+                 const float ratio = 1.0f + 6.0f * mu;
+@@ -1486,12 +1486,16 @@ module XBuild
+                 c2->extra(0.0f, 0.95f, rate);
+                 t2->set(0.8f * muff, dPipe, aPipe, cM, rate);
+                 t2->extra(0.0f, 0.95f, rate);
+-                // (unpacked, said so: a rebuild from another kind reuses these slots, and the chambered packs +0 and
+-                // +2, the straight-through +0; packOn is put to 0 only at configure, so a chambered muffler typed to a
+-                // three-pass kept its packing, and its sound was the packed one's, not the three-pass's; G, 24 Dec)
+-                c1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                // its two chambers packed, as a road car's quiet three-pass is (absorbent in its chambers takes the middle
++                // and high frequencies: Y. Fan and Z. Ji, Advances in Mechanical Engineering 8, 2016, its abstract; the
++                // amount is the model's own chambered law, a chamber's length and the flow grazing it, not the paper's);
++                // its tubes unpacked. Every build sets all four, so nothing of another kind is left on these slots (the
++                // chambered packs +0 and +2, the straight-through +0). The owner's word, 25 Dec: "make it quiet"
++                const float lkc1 = (c1->len / 0.45f) / (1.0f + 1.5f * c1->mach);
++                const float lkc2 = (c2->len / 0.45f) / (1.0f + 1.5f * c2->mach);
++                c1->pack(1100.0f, (1.5f + 5.0f * mu) * lkc1, 5000.0f, (3.0f + 14.0f * mu) * lkc1, rate);
+                 t1->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+-                c2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
++                c2->pack(1100.0f, (1.5f + 5.0f * mu) * lkc2, 5000.0f, (3.0f + 14.0f * mu) * lkc2, rate);
+                 t2->pack(700.0f, 0.0f, 4000.0f, 0.0f, rate);
+                 const float sc = 25.0f * e;
+                 scIn = sc;
+diff --git a/sim/spec/exhaust.fm b/sim/spec/exhaust.fm
+index 7dfd7500..83d9f39c 100644
+--- a/sim/spec/exhaust.fm
++++ b/sim/spec/exhaust.fm
+@@ -101,7 +101,7 @@ module ExhaustSpec
+         [[ui::help("The pipe after the resonator")]]
+         [[ui::quantity("length")]];
+     int mufKind [[fminus::range(0, 3)]] [[fminus::default(2)]] [[ui::label("Muffler kind")]]
+-        [[ui::help("Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)")]]
++        [[ui::help("Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at the same size the chambered is the quietest, then the three-pass, the straight-through, and none")]]
+         [[ui::choices("None", "Straight-through", "Chambered", "Three-pass")]] [MAX_SIDES];
+     float mufSize [[fminus::range(-1, 1)]] [[fminus::default(-1)]] [[ui::label("Muffler size")]]
+         [[ui::quantity("fraction")]] [[ui::help("-1: the Muffler dial's")]] [MAX_SIDES];
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index 1c0ef9a8..42dc4697 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -300,7 +300,9 @@ namespace
+     }
+ 
+     // The rule a build at any moment holds: a side's main pipe (XD_SIDE + 15 s) scatters only as some side's muffler
+-    // inlet; a three-pass's four pipes (XO_MUF + 0 to 3) are unpacked. Returns what breaks it, empty if nothing
++    // inlet; a three-pass's tubes (XO_MUF + 1, + 3) are unpacked and its chambers (+0, +2) packed by its own law (to
++    // 0.01 in each shelf's coefficients: the flow it grazes moves between the law's last pass and this read), by
++    // nothing left over. Returns what breaks it, empty if nothing
+     std::string ruleBroken(EnginePlayer& p)
+     {
+         std::string out;
+@@ -320,9 +322,52 @@ namespace
+             if (inlet == 0 && at(p, "exh.b.net.dUse[" + std::to_string(m) + "]") != 0.0 && at(p, d + ".backOn") != 0.0)
+                 out += " main pipe " + std::to_string(m) + " scatters, no inlet";
+             if (static_cast<int>(at(p, "exh.b.muf[" + std::to_string(s) + "]")) == 3)
++            {
++                // a three-pass: its tubes (+1, +3) unpacked; its chambers (+0, +2) packed by its own law and by nothing
++                // left over: the chambered's law at the muffler's size, a chamber's length and the flow grazing it
++                const double size = at(p, "exh.b.gs.mufSize[" + std::to_string(s) + "]");
++                const float mu = static_cast<float>(size >= 0.0 ? size : at(p, "exh.b.eng.smMuf"));
++                const float rate = static_cast<float>(at(p, "exh.b.rate"));
+                 for (int q = 0; q < 4; ++q)
+-                    if (at(p, "exh.b.net.d[" + std::to_string(m + 5 + q) + "].packOn") != 0.0)
+-                        out += " three-pass pipe " + std::to_string(m + 5 + q) + " packed";
++                {
++                    const std::string dq = "exh.b.net.d[" + std::to_string(m + 5 + q) + "]";
++                    if (q == 1 || q == 3)
++                    {
++                        if (at(p, dq + ".packOn") != 0.0)
++                            out += " three-pass tube " + std::to_string(m + 5 + q) + " packed";
++                        continue;
++                    }
++                    const float lk = (static_cast<float>(at(p, dq + ".len")) / 0.45f) /
++                                     (1.0f + 1.5f * static_cast<float>(at(p, dq + ".mach")));
++                    float shelf[2][3];
++                    const float fc[2] = {1100.0f, 5000.0f};
++                    const float depth[2] = {(1.5f + 5.0f * mu) * lk, (3.0f + 14.0f * mu) * lk};
++                    for (int i = 0; i < 2; ++i)
++                    {
++                        // (Duct::packShelf)
++                        const float g = std::exp(-0.11512925f * std::max(depth[i], 0.0f));
++                        const float wk = 3.14159265f * std::min(fc[i], 0.45f * rate) / rate;
++                        const float k = std::sin(wk) / std::cos(wk);
++                        const float sg = std::sqrt(g);
++                        const float iz = sg / k, ip = 1.0f / (k * sg), nrm = 1.0f / (1.0f + ip);
++                        shelf[i][0] = (1.0f + iz) * nrm;
++                        shelf[i][1] = (1.0f - iz) * nrm;
++                        shelf[i][2] = (1.0f - ip) * nrm;
++                    }
++                    const bool packed = depth[0] + depth[1] > 0.05f;
++                    if ((at(p, dq + ".packOn") != 0.0) != packed)
++                        out += " three-pass chamber " + std::to_string(m + 5 + q) + (packed ? " unpacked" : " packed");
++                    else if (packed)
++                    {
++                        const char* names[3] = {"pb0", "pb1", "pa1"};
++                        for (int i = 0; i < 2; ++i)
++                            for (int c = 0; c < 3; ++c)
++                                if (std::fabs(at(p, dq + "." + names[c] + "[" + std::to_string(i) + "]") - shelf[i][c]) > 0.01)
++                                    out += " three-pass chamber " + std::to_string(m + 5 + q) + " " + names[c] + "[" +
++                                           std::to_string(i) + "] not its own law's";
++                    }
++                }
++            }
+         }
+         return out;
+     }
+@@ -392,9 +437,11 @@ namespace
+ }
+ 
+ // The rule itself, over every shipped build loaded as the census and the application load it: no main pipe scatters but
+-// as a muffler's inlet, no three-pass pipe is packed, at any moment of the census's drive (each 10 blocks). On glide v4
++// as a muffler's inlet; a three-pass's tubes unpacked and its chambers packed by its own law, nothing left over (the
++// owner's "make it quiet", 25 Dec; until then: no three-pass pipe packed), at any moment of the census's drive (each 10
++// blocks). On glide v4
+ // the 28 builds the census moved break it (24 within one configure, 4 carried from the default's before theirs)
+-TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and no three-pass is packed",
++TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass is packed by its own law",
+           "[exhaust][engine][rebuild][nightly]")
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
+@@ -434,6 +481,7 @@ TEST_CASE("every shipped build holds the exhaust's rule: no main pipe scatters b
+ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[exhaust][engine][rebuild][nightly]")
+ {
+     EnginePlayer* p = test::enginePlayer(48000.0).release();
++    int ruleBad = 0;
+     const auto flagsAfterKey = [&](const EngineBuild& b, const EngineBuild* before, bool afterDefault) {
+         loadOn(*p, b, before, afterDefault);
+         EnginePlayer::Controls& c = p->controls();
+@@ -445,6 +493,13 @@ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[ex
+             c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+             p->process(l.data(), r.data(), 480);
+         }
++        // (and the rule, which holds a three-pass's chambers to their own law's coefficients)
++        const std::string why = ruleBroken(*p);
++        if (!why.empty())
++        {
++            std::printf("  loaded so, the rule broken:%s\n", why.c_str());
++            ++ruleBad;
++        }
+         return flagsOf(*p);
+     };
+     const auto differ = [](const std::map<std::string, double>& a, const std::map<std::string, double>& b) {
+@@ -521,9 +576,10 @@ TEST_CASE("a build loaded after another has the flags it has loaded alone", "[ex
+         if (n != 0)
+             ++bad;
+     }
+-    std::printf("%d loads not as loaded alone\n", bad);
++    std::printf("%d loads not as loaded alone; %d loads breaking the rule\n", bad, ruleBad);
+     CHECK(names.size() > 300);
+     CHECK(bad == 0);
++    CHECK(ruleBad == 0);
+ }
+ 
+ // The lead, 25 Dec 00:00Z: three times a chosen list left a place the next reader found, so also a random walk. On each
+@@ -607,6 +663,9 @@ TEST_CASE("a random walk of rebuilds stays the build its values say", "[exhaust]
+             for (const auto& [k, y] : a)
+                 if (g.find(k) == g.end() && k.find("wallOn") == std::string::npos)
+                     held += " " + k + " -/" + std::to_string(static_cast<int>(y));
++            const std::string why = ruleBroken(*walker);
++            if (!why.empty())
++                held += " (the rule:" + why + ")";
+             if (!held.empty())
+             {
+                 std::printf("%s step %d (%s = %g): built from the start / walked:%s\n", file, step, f.key, v, held.c_str());
+-- 
+2.43.0
+

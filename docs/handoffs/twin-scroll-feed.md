@@ -21,6 +21,99 @@ VER: 56 up-crossings in 60 s) for as long as it is held, on most draws.**
 - An aside of VER's, not mine: engine.coolant reads 372.5 K by 20 s after a cold start at full load, while the oil
   takes some ten minutes.
 
+**STANDING STATE, 24 Dec 08:32 UTC (one line each; read this first)**
+- **The series to read, on d843aef9, in order:**
+  1. n2-stage-law 3401599e, sha 010529dc (VER-G GO);
+  2. n2-scroll-feed da0df28f, a5d419af;
+  3. n2-stage-split-case 1efab77e, 6b9be387;
+  4. n2-scroll-feed-ui d6494d3b, 701b7a6d (patch-id cda6f536e480, the same as 9f8433c6; VER-E's GO carries);
+  5. n2-scroll-feed-apply fac7ef8f, b3d36e13.
+  Worktree: scratchpad feed2wt; its sim is the scratchpad's sp/simB5M plus patch 5. Tier 1044/1047; the reds are
+  warn :239 (content), bakes, cases :891 and :636/:637 (C's coin).
+- **VER-G on the series (09:46): GO** (the ui patch is VER-E's). A twin scroll fed by one collector runs as one scroll
+  to every digit, held and dragged, over ten layouts; each of the three new cases fails under its break. Its tier reads
+  1050 of 1053 with the same three reds. LOWs that pass every case:
+  - `if (scr[t] < 1)` alone: on a divided manifold, a twin scroll asked down to one would keep two. The key holds it;
+    no case does;
+  - the volume left at half;
+  - `ratioK[1]` left behind.
+- **What turns each of the series' reds green at the landing** (the lead's 09:47; each has its patch named):
+  - `calibration.boost.warn` (GateTest.cpp:239, the turbo four's 256): **the content patch.** The four goes to one
+    scroll, as both forms in §3l do. The same patch carries the "no shipped build warns" case and the eight
+    `content/builds/parts` files that say "Twin scroll".
+  - `host.sim.bakes` (EngineTest.cpp:1422, knockLimitCurrent on the turbo builds): **the bake** on the landed model
+    and content (P's), whose keys the case reads.
+  - `host.sim.cases` :891 (first.json at 1503 rpm against 224.7): **restated on the mended model by a measure, not by
+    taking the new number.** It is N1's two holds (20 s and 40 s within 2 % of their mean) run again on the landed
+    model, content and bake, and the figure set to their mean with the run named. That goes in the content patch,
+    since it is first.json's own figure.
+  - `host.sim.cases` :636/:637 (the top's boost hunting): **C's `c-hunt-census`**, which lands earlier and narrows the
+    coin. If it is still red after that, it is read on the series before the window is called.
+- **Where the stack lands (the lead's 09:47):** the simulator window after "the tables' faults" at the earliest,
+  together with the content (after the owner's word on the principle and (c) on the zc mend) and its bake.
+- **Superseded:** 9b7e0461 and 3e77f732 (the per-scroll fault); 903f29a4 and 53cd65ab (the feed on 69d3ff74).
+  §3d's and §3f's tables were on today's law; §3k's "the V8s lose top torque" and GateTest:81's red were the fault (§3m).
+- **Standing figures:**
+  - §3j's split (§3m: stage-alone within 1.8 kPa);
+  - §3l's default table: M75 209/230/269/389, A40E 245/373/372/344, at 1500/1750/2000/3000. The tops may be about
+    0.2 % off before patch 5;
+  - §3n P's column;
+  - §3p the other three and the kei;
+  - §3q A40E's sound, +1.2 / +1.1 dB, the pull ×2.1 brighter. The WAVs were sent to the owner in N2's session.
+- **Open LOWs:**
+  - the residual in halves (a line, no case);
+  - the compound's first turbine (no build, no case);
+  - the vanes' k (said, not mended: it goes with the diesels' floor);
+  - the volume left at half (a line).
+- **The order (the lead's 08:31):**
+  - (a) the diesels' idle floor: vaneMin to the sourced back pressure (the pickup 0.45-0.60, the 2.0 0.45, the tractor
+    0.60-0.75), with the vanes' k; rows into the owner's table, with what it moves (fuelling, the bake's idle rows,
+    the 18 Hz: 5 of 20 starts, 7 of 8 revs);
+  - (b) the zc mend (machine.fm:781, the housing's give that doubles at 48 kHz) as its own patch, with N3's case (the
+    map at 96 and 48 kHz within 0.5 %) and one turbo below target at both rates. **M's outside check** (m-rate-strikes.md,
+    Economy's torque): unboosted builds read within about 1 % between the rates, with no pattern. The far rows are all
+    boost below target or hunting:
+    - the three-cylinder turbo at 1000 rpm +7.6 % (0.9 against 6.7 kPa);
+    - the pickup diesel at 2774 rpm +3.1 % (hunting);
+    - the 2.0 diesel at 1392 rpm −1.5 % (hunting).
+    Prediction for (b), before it is written: the three-cylinder's boost at 1000 rpm the same at both rates within a
+    kPa, and its torque within the unboosted builds' 1 %. M's nightly case then takes the boosted rows in with their own
+    bound;
+  - (c) the four's and the six's match re-read (predicted: the low end slightly down; A/R 0.38-0.40). The owner's
+    table is final only after (c);
+  - with (b), or right after it, one "nothing in the boost model is per sample" patch: **the anti-lag bang** (M,
+    m-rate-strikes.md). It is rate-dependent three ways: the one-sample kick (sound.fm:196), the chance per sample
+    (machine.fm about :1026), and `alLeft` counted as 48 samples. So at 48 kHz it fires half as often, lasts twice as
+    long and hits twice as hard. The mend is M's idea (osc.fm's strikeGain; M's 2b59e31c): the chance per second, the
+    length in seconds, the kick by the rate, with 96 kHz unchanged to the bit. Its case runs at both rates;
+  - after (a), before or with (b), a page section and no patch: **the dual's bog** (D, d-x072-car.md, "Measured (24
+    Dec)").
+    - On turbo-v8-dual's pull, boost+car is on its limiter from 5.5 s.
+    - Adding fuel.model, wallHeat or intake.model leaves it at 180 to 326 rad/s through 6.4 s; "all" barely reaches
+      the limiter.
+    - Owed: the trace of boost, torque and speed over those 2 s, boost+car against each of the three (the turbine's
+      energy, the charge's temperature, the fuel film or enrichment, the walls taking the exhaust's heat), and which
+      of them is physics (a cold manifold does delay boost) and which is a fault where two models meet. The fuel's
+      side may be another card's;
+  - then the mild six's cut trace (the second cut's hardness), then the pickup's idle oscillation;
+  - then **the twin-turbo six's knock at light load that retard cannot reach** (HEAT, knock-light-load.md, item 4). At
+    1000 rpm and 0.10 to 0.14 pedal, with the table's 25 to 29 degrees taken off, the control still holds 14 to 15 back
+    and the torque falls from 78 to 53 N m; at 1675 rpm, earlier spark buys nothing. It is the model's (the charge's
+    temperature, the residuals, the end gas's law), not the table's.
+- **The pickup's idle oscillation, N3's figures (09:50)** for when it comes up:
+  - oscillating in 6 of 10 airs 0.01 to 0.1 K apart: 17.9 Hz, the flow reversing (least −9.3 g/s), boost 9.69 kPa
+    (sd 1.57), shaft 2486 rad/s;
+  - steady in 4 of 10: least +39.8 g/s, 9.05 kPa (sd 0.19), shaft 2347 rad/s;
+  - both states come at 48 kHz too, and at the tailpipe they sound the same to 0.01 dB(A).
+- **G's exhaust rebuild (the lead's 16:35), answered 16:40:**
+  - A read-only `housingPeek(h, drive, admit, tGas)` over a const `BoostHousing.answer(...)` is the clean seam. It
+    is solve()'s closed form with nothing written; the answer depends on the caller's admittance through the
+    denominator.
+  - houseSeen must be reset at the CROSSOVER, not at the edit.
+  - (b) changes the numbers, not the form. Keep the zc mend on the heard caller's side.
+- **The owner's open choice:** for the default engine, (i) the matched area or (ii) A/R 0.40 against the source's curve.
+  The lead recommends (ii).
+
 **CAUTION, so that no row is lifted out of §3j (the lead's 03:42):** the stage-alone row is NOT a candidate to ship.
 It is the starved scroll with a better law, and it shows only what the law is worth. With the scroll fed, the default
 engine's low end is set by its match.
@@ -30,14 +123,20 @@ engine's low end is set by its match.
 2. the four re-matched by content: the turbo four and the six to one scroll; the two V8s to the divided manifold
    (G's builder takes it as content);
 3. the rotary's second gate (N3: machine.fm:1373-1374, the second gate given the boost unbled by the duty);
-4. (a) with its springs on the mended model. **Its measure on the owner's click is the COUNT of cuts** in X's tour,
-   not their worst (the lead's 23:59, from X): the mild six's row has 94 to 96 cut windows against the all-off
-   reference's 2, each cut like the reference's. My nine-copy figures (shipped 1.36 to 3.00, median 2.66; with (a)
-   1.46 to 1.79, median 1.60) measured mostly how many cuts, not how hard. Owed when (a) is measured again:
-   - the count (shipped 95, the reference 2, (a)'s);
-   - one trace of why a held-shut gate makes the cut repeat: the overrun's cut and the boost's cut-off chasing each
-     other, and at what period, which is what the owner heard.
-   - X files X-092 as a count record.
+4. (a) with its springs on the mended model. **Its measure is THE CUT's HARDNESS, not a count** (the lead's 05:41 and
+   05:52, from X's re-probe; the 23:59 count ruling is withdrawn).
+   - X's "94 to 96 cut windows against the reference's 2" was an artefact of X's row count: it took every event window,
+     where the reference's took only those owning a sample. Mended, X-092's row is 2 against 2, its bound back at 2.76.
+   - **The "95 against 2" this page carried was X's count, never mine.** I took it into this list from the lead's
+     23:59. I made no trace of the gate that counted cuts, so nothing of mine stands apart from X's artefact.
+   - My nine-copy figures (shipped 1.36 to 3.00, median 2.66; with (a) 1.46 to 1.79, median 1.60) are read again as what
+     they were: the worst window. X's 40 copies: the FIRST cut a median 1.31 against the reference's 1.53; **the SECOND
+     a median 2.68 against 1.50**, the judge's "largest step 8.7 times the local level at 9.772 s".
+   - Owed when (a) is measured again: a trace of both cuts, boost.model on and off, sample for sample (the housing's
+     and the plenum's pressures, the gate's and the blow-off valve's positions, the compressor's flow), to show what
+     makes the second cut harder (X's guess, not measured: a charge built up by a gate held shut over the longer full-
+     throttle stretch); and one row of it on the mended stage law.
+   - X-092 stands as filed: a click record, a fault, mine (`kFace`).
 5. the surge tapers, where any surge still stands after all that.
 6. **N3's held census, three rows named** (the lead's 23:32; the unmodified simulator, 288.15 K; N3's
    n3-fleet-census.md). No action tonight.
@@ -1005,6 +1104,459 @@ sim/ against the patched tree; predictions at 04:26 and about 04:33, stage/held/
 **What is next, as ruled:** the match read again on both (the feed's patch and this one), the default engine first,
 with the housing a person would find on the source's turbo, and the owner's table on that model. GateTest:81, the two
 V8s' top and the surge rows are read again there.
+
+## 3l. THE DEFAULT ENGINE's MATCH READ AGAIN ON THE MENDED MODEL, and the owner's table (05:04 UTC; the lead's 03:42 (2))
+
+**The model:** the feed's patch (903f29a4) and the stage law (k 1.5), on 69d3ff74's sim (scratchpad sp/simB5). Neither has
+landed; this is what the content would meet.
+
+**What is sourced about the source's turbo** (§3f), and so what the content may carry:
+- single scroll (rwcmotorsport: "both single-scroll, internally wastegated IHI turbochargers");
+- the IS20's wheels, which are the content's (42.5 / 54.0 mm compressor, 50.5 mm turbine);
+- a small radial turbine's full-load efficiency, 75 % (Baines and Dubitsky 2016, p. 5).
+- **The housing's A/R is NOT published** (not found: its A/R, its flow, the compressor's map). So "the housing a person
+  would find on the source's turbo" cannot be read; only candidates can be shown.
+
+**Set-up:**
+- Each candidate differs from the shipped content in its turbine only.
+- 1500 to 2500 rpm: held 300 s from below and from above (4500 rpm to 40 s), warm start, no presses, read 290 to
+  300 s. The window halves agree within 0.5 kPa on every row except A35E at 1750 (0.7 / 1.6).
+- 3000 to 6500 rpm: tee-dyno held steps, 20 s settle, 5 s measure. That is §3d's method (shipped 377.5 at 3000 there and
+  378 in §3d). tee-calib-boost with 6 s settles read 3000 unsettled and is not used.
+- Time to 90 % of target from rest: 60 s runs.
+- Predictions first (scratchpad rm/pred.txt, 04:38 and 04:59).
+
+**The candidates** (N m; kPa in brackets at the low speeds; below / above where they differ by over 1 %):
+
+| rpm | shipped (today's model) | M75: one scroll, the model's matched area, η 0.75 | A45E: A/R 0.45, gate 22.3 mm, η 0.75 | **A40E: A/R 0.40, η 0.75** | A35E: A/R 0.35, η 0.75 | source |
+|---|---|---|---|---|---|---|
+| 1500 | 226 (20) | 209 (13) | 227 (22) | **245 / 247 (33 / 34)** | 273 (53) | 350 |
+| 1750 | 277 / 380 (45 / 120: two states) | 230 (21) | 301 / 311 (61 / 67) | **373 (120)** | 300 (92) | 350 |
+| 2000 | 381 | 269 (39) | 378 (120) | **372** | 361 | 350 |
+| 2500 | 375 | 378 | 369 | **357** | 322 | 350 |
+| 3000 | 378 | 389 | 365 | **344** | 322 | 350 |
+| 4500 | 357 | 367 | 353 | **344** | 335 | 344 (162 kW) |
+| 5500 | 309 | 316 | 306 | **299** | 293 | 281 (162 kW) |
+| 6500 | 282 | 286 | 277 | **271** | 263 | |
+| on boost (90 % of target, held) | 1750 from above, or 2000 | 2500 | 2000 | **1750** | 2000 (92 kPa at 1750) | 1500 |
+| time to boost from rest, 2000 / 2500 | 15.9 / 4.0 s | none in 60 s / 10.6 s | 21.5 / 4.7 s | **8.0 / 4.1 s** | 7.1 / 3.7 s | not published |
+
+- **Against the predictions:**
+  - M72 (matched, η 0.72) equals the fed shipped content on this model to every printed digit (11.6 / 18.5 / 32.5 kPa).
+    That was predicted within 0.5 %. So the shipped twin scroll, fed as one, IS the single-scroll matched build.
+  - M75 at 2000: 38.6 kPa (predicted ~38): met.
+  - A45E: 1500 22 (~22), met. 1750 61 / 67 (predicted ~45): more than predicted. Its time to boost at 2000 is 21.5 s
+    (predicted ~15).
+  - A40E at 1750 on boost (predicted "70 to 120, a knife edge"): one state, 120 from both sides.
+  - A35E at 2500: −13 % against A45E (predicted −2 to −4 % at the top): its back pressure costs far more than predicted.
+    From 3000 up it is −4 to −12 %.
+  - The top's prediction (A40E 2 to 5 % under A45E): 2.2 to 5.8 % under. Met but for 3000.
+
+**What it shows:**
+- On the mended model, **one A/R trades the low end against the top**. Shipped's own pairing of 381 N m at 2000 and 378 at
+  3000 came from the starved half scroll. No single-scroll housing gives both on this model.
+- The model's own match (M75: the area the match rule gives, no number chosen) is close at the top (+7 to +12 % over
+  the source from 3000 up) and far short below 2500 (209 / 230 / 269 against 350).
+- **A40E is the candidate whose curve lies nearest the source's:** within 7 % from 1750 to 4500; 6 % over at 5500; 30 %
+  short at 1500 (245 against 350). It is on boost from 1750 in one state, and the time to boost at 2000 is half
+  shipped's.
+- **But choosing the A/R by its closeness to the source's curve fits the content to its own target.** The A/R is the one
+  number no source gives. So it is the owner's call, and named as such:
+  - (i) M75, the model's match: nothing chosen, short below 2500;
+  - (ii) A40E: the A/R chosen against the source's curve, said so in the content's note.
+- Nothing reaches the source's 350 N m at 1500. That still points at the turbine's work at low flow: the pulse (Baines
+  2010: "not ... quasi-steady") and the centrifugal term left open in §3j. It is not a content question.
+
+**THE OWNER's TABLE** (three columns, as ruled; on the mended model, which has not landed):
+
+| | shipped (today) | the honest match on the mended model | the source (EA888 gen 3, Mk7 GTI) |
+|---|---|---|---|
+| 1500 rpm | 226 N m | 209 (matched) / **245** (A/R 0.40) | **350** |
+| 1750 | 277 from below, 380 from above (two states) | 230 / **373** (one state) | 350 |
+| 2000 | 381 | 269 / **372** | 350 |
+| 3000 | 378 | 389 / **344** | 350 |
+| 4500 | 357 | 367 / **344** | 344 (162 kW) |
+| 5500 | 309 | 316 / **299** | 281 (162 kW) |
+| on boost from | 1750 (from above) or 2000 | 2500 / **1750** | 1500 |
+| time to boost at 2000 | 15.9 s | none / **8.0 s** | not published |
+| what is sourced in it | wheels; twin scroll (not the source's) | single scroll, wheels, η 0.75; **the A/R: none** (0.40 chosen against the curve) | |
+
+- Not read yet: sound (idle and pull), the kei and the other three engines in this form, and the steady bake.
+- §3d's and §3f's tables were read on today's law. They are superseded by this one for the owner.
+
+## 3m. THE FAULT IN THE FILED LAW (N3 and VER-G), mended per scroll, and what stood on it (05:27 UTC; the lead's 04:39, 05:05, 05:06)
+
+**The fault, found by two hands before the verdict** (N3, n3-boost-edges.md §10; VER-G, ver-g.md):
+- `stageShare(ratio)` read the turbine's one `ratio`, which `work()` writes for each scroll in turn. Both scrolls so took
+  the share of whichever flowed last.
+- On the five starved builds (the default engine among them) that was often the scroll no gas reaches, near a ratio
+  of 1: its share is 0.853.
+- N3: swapping the two scrolls' pressures moved the total flow 9 to 13 % (unpatched: not at all).
+- VER-G: most of what §3k laid to "half a turbine's back pressure" was this. Shipped / filed / per scroll: flat-plane at
+  7000 658 / 641 / 654 N m; hot vee at 6000 663 / 650 / 661; turbo four at 5000 334 / 327 / 333. And it was heard:
+  first.json 2.6 dB quieter at 2380 rpm.
+- **My refile at 04:43 (98ce32f9, 3e77f732) did NOT carry the mend.** It was written after N3's message had been sent but
+  before I had read it.
+
+**VER-G: GO on 010529dc (05:54).** Its own tier reads 1051 of 1053, with the same two reds. first.json at full load is
+−0.1 dB, where the first filing was −2.6. Its five breaks each fail one of the law's two cases. **No older boost case
+sees any of them: the law's two new cases are all that holds it.** The LOWs that pass both cases follow in the feed's
+refile, each with a case or a line why not:
+- each scroll given the other's share (the swap cannot tell: one scroll's own flow would);
+- the residual split in halves (`w0 = 0.5f`);
+- the compound's first turbine left on `nozzle()`;
+- `ratioK` not reset (a rebuild from two scrolls to one leaves `ratioK[1]` behind; `nozzleFlowMean(1)` leaves it
+  unread).
+
+**THE MEND, the file to read:** docs/handoffs/patches/n2-stage-law.patch, format-patch commit **3401599e** on d843aef9.
+sha256 **010529dcca4e67c78bff0e9e836df79fcbe488420b007af689000628c12cc2e6**, patch-id 66b4f8192e76. It replaces
+9b7e0461 and 3e77f732.
+- `ratioK[2]` on the turbine: each scroll's own ratio, written where its flow is worked, and reset with the gate's state.
+- `nozzleFlow(k)` takes each scroll's share. The downpipe's one solve takes `nozzleFlowMean(n)`, the mean of the two
+  scrolls' shares. The split gives each scroll its own area, the residual spread by those areas (equal areas give the
+  old 0.5 exactly). The compound's first turbine takes the share per scroll too.
+- **N3's swap is a case of the law's own**, beside the shares case: `boost: a twin-scroll turbine's flow does not depend
+  on which scroll holds which pressure` (TurboTest.cpp, [boost][turbo][stage]), N3's three pairs within 0.2 %.
+  - On the mend: equal to every printed digit (0.06315 / 0.06315, 0.06057 / 0.06057, 0.08592 / 0.08592 kg/s).
+  - On 98ce32f9's law: 0.05966 / 0.06664, 0.05685 / 0.06427, 0.08232 / 0.08953. That is 11 to 13 % apart, so 3 of 3
+    fail, as N3 found.
+  - The shares case is unchanged: 0.685 / 0.885 / 0.974.
+- **The vanes** (VER-G, LOW to MEDIUM): with vanes the stator shuts and a real rotor does not, so k should grow as
+  1.5 / opening; at 0.3 open the pair passes 0.99 of an orifice where the law gives 0.915. **Said, not mended**: in the
+  code's comment and in docs/models/boost.md. The held 2.0 shows little (VER-G: 215.6 / 223.0 / 217.0 kPa before the
+  turbine at 1500). It bears on the vane diesels' large cycles, which stay on the list as their own item; it is mended
+  there if the law is to be trusted for them.
+- **Identities by [.simhash]:** against the filed law, exactly the five twin-scroll builds move (turbo four, first.json,
+  straight-six, flat-plane, hot vee). Against main it is still exactly the 24 Machine-model turbos, and the other 143
+  are bit-identical.
+- **The whole tier on the mended tree** (05:49 UTC): **1045 of 1047**, the ten null tests green, every `boost.*` and
+  `calibration.boost.*` green (GateTest:81 among them). The two reds:
+  - `host.sim.bakes`: EngineTest.cpp:1422 on five builds. Needs the bake.
+  - `host.sim.cases`: :891 (first.json at 1503 rpm, 13.4 N m off its 224.7; needs re-measuring on the landed model
+    and content). Also :636 and :637 (the top's boost hunting and its spread), red on this run and green on the
+    filed-law run. That is C's coin, being narrowed by `c-hunt-census` (VER-G, 03:34); one run does not attribute it,
+    and it is not counted for or against the law.
+
+**What stood on the fault, read again on the mend** (predictions first, scratchpad mend/pred.txt, 05:14):
+
+| | filed law | **mended** | prediction |
+|---|---|---|---|
+| GateTest:81, turbo four port ratio at 6500 | 1.73 (red) | **1.66 (green)** (shipped 1.70) | ~1.68: met |
+| split, STAGE ALONE, 1500 below / above | 30.5 / 31.7 kPa | **29.2 / 29.9** | ~25: missed, it barely moves |
+| 1750 | 120 (one state) | **120 (one state)** | "two states or lower": missed |
+| 2000; t90 2000 / 2500 | 120; 6.8 / 3.8 s | **120; 7.2 / 3.8 s** | ~10 s: missed |
+| split, BOTH, 2000 below; t90 2500 | 32.54 kPa, 256.88 N m; 23.30 s | **32.54, 256.88; 23.30 s** (to the digit) | unchanged: met |
+| 3l's A40E at 1750, below | 373.21 N m | **373.21** (to the digit) | unchanged: met |
+| census, flat-plane peak | 726 (−3.5 %) | **745 (−0.9 %)** | within 1 %: met |
+| census, hot vee peak; threshold | 716 (−2.1 %); 2700 | **725 (−1.0 %); 2700** | within 1 %: met at the edge; back to 2400: missed |
+| census, turbo four / first.json peak | 385 (−1.7 %) | **387 (−1.0 %)**, t90 6.5 s | |
+| census, straight-six peak | 552 | **551 (−0.5 %)**, t90 6.5 s | |
+| surge rows (swing, kPa): hot vee 2918 / 2445, flat-plane 2664, six 1991 / 2482 / 2973 | 28.6 / 13.1 / 15.4 / 6.8 / 5.9 / 9.3 | **27.7 / 13.1 / 15.7 / 6.4 / 6.0 / 10.4**, all still reverse | within the spread: met |
+
+- **So:**
+  - §3j's stage-alone row stands within 1.8 kPa and 0.4 s. The lead's "what the law is worth" to the owner does not move
+    in substance.
+  - §3j's both row and §3l's table are single-scroll on the model (fed as one, or single in content), so they are the
+    same to the digit. 3l stands on the mended file.
+  - **§3k's "the starved V8s lose top-end torque" was the fault, not the law**: on the mend they are within 1 % of
+    shipped. GateTest:81 was the fault too.
+  - The hot vee's 90 % crossing is still a step later (101.5 against 111.4 kPa at 2400; 44 against 30 at 2050): a
+    knife edge on a starved twin scroll, as said.
+- **Which shipped builds the fault touched:** only the five whose twin scroll is fed by one collector (none is truly fed
+  on two scrolls). On them it gave the fed scroll the empty one's share. On a divided manifold, which the feed's patch
+  keeps as two scrolls, it would act every pulse (VER-G: the turbo four divided, at 3000, 20 s in: 44.9 / 66.6 / 101.8
+  kPa). No shipped build has one today.
+- **The feed's patch (903f29a4) and the stage law conflict in one hunk** (the scrolls' split). The refile of the feed
+  comes after the law, rebased on it; the sims used here (sp/simB5M) carry that hand-merge.
+
+## 3n. P's COLUMN: the time to within 2 % of the settled level, on the mended law, the settles pressed and not (06:24 UTC; the lead's 04:06 and 04:37)
+
+**Set-up:** P's thirteen cells (p-bake-steady.md §3t). Each is held 400 s at full pedal from a warm start (the
+application's), on shipped sim/ and on the mended stage law (3401599e), with the heat settles pressed at 3 and 5 s and
+without, so 52 runs.
+- The probe (local, not filed: scratchpad hunt/n2phi8.patch) writes 1 s means of the boost, the torque, the turbine's
+  inlet temperature, the shaft and the exhaust's walls over the whole hold.
+- "Settled" is the mean over 380 to 400 s. The time is when every later 1 s mean stays within 2 % of it. A second
+  column takes 10 s means, for cells whose 1 s means wander.
+- Predictions first (scratchpad slow/pred.txt, 05:07, re-stated 05:52).
+
+| cell | shipped, not pressed | **stage law, not pressed** | shipped, pressed | **stage law, pressed** | the climb (torque, N m: 14-24 s → settled; wall K: 20 s → settled), stage law not pressed |
+|---|---|---|---|---|---|
+| turbo four 1786 | 205 s (208) | **47 s (49)** | 49 s (55) | **10 s (17)** | 288 → 379 at 120 kPa; 470 → 833 K (shipped: 249 → 381) |
+| three-cylinder 2486 | 181 s (177) | **72 s (76)** | 9 s (16) | **8 s (15)** | 139 → 175 at 100 kPa; 486 → 854 K (shipped: 125 → 145 at 55 kPa) |
+| hot vee 1786 | 91 s (94) | **133 s (135)** | 7 s (14) | **8 s (15)** | 413 → 446 at 29 kPa; 438 → 748 K |
+| hot vee 2571 | 229 s (15) | **326 s (14)** | 22 s (26) | **23 s (26)** | 648 → 647 at 111 kPa: 1 s means wander about 2 % |
+| flat-plane 1958 | 56 s (61) | **72 s (76)** | 7 s (14) | **7 s (14)** | 338 → 351 at 17 kPa; 450 → 726 K |
+| inline five 2000 | 71 s (66) | **77 s (76)** | 6 s (13) | **6 s (13)** | 201 → 210 at 16 kPa; 444 → 725 K |
+| kei 2500 | 71 s (74) | **79 s (77)** | 5 s (12) | **6 s (13)** | 64 → 67 at 21 kPa; 434 → 719 K |
+| V6 1673 | 48 s (49) | **71 s (74)** | 6 s (13) | **6 s (14)** | 413 → 430 at 27 kPa; 449 → 750 K |
+| V6 2343 | 20 s (20) | **15 s (19)** | 15 s (21) | **15 s (19)** | 629 → 620 at 100 kPa |
+| three-cylinder 1743 | 29 s (17) | **40 s (41)** | 5 s (12) | **5 s (12)** | 105 → 108 at 17 kPa |
+| boxer 1816 | 7 s (13) | **7 s (14)** | 5 s (12) | **6 s (12)** | 183 → 185 at 8 kPa |
+| straight-six 1833 | 400 s (349) | **>400 s (371)** | >400 s (323) | **386 s (344)** | 449 → 527 at 92 kPa, still moving at 400 s |
+| straight-six 2623 | 369 s (25) | **399 s (28)** | 392 s (34) | **395 s (305)** | 532 → 521 at 100 kPa, 1 s means wander |
+
+(Times on 1 s means; on 10 s means in brackets.)
+
+**What it answers (the lead's question: is a climb of minutes itself right?):**
+- **The minutes are the exhaust's walls warming.** In every slow cell the wall goes from about 430 to 480 K at 20 s
+  to 690 to 920 K by the end. With the walls' heat settled (pressed), every cell but the straight-six is within 2 %
+  in 5 to 23 s, on either law. C's measure (most of such a climb is the walls) holds for all eleven, on the mended law
+  too.
+- **The size of the climb is the turbine's, not the walls'.** Where the shaft is clear of its threshold the walls are
+  worth 2 to 8 %, the few per cent the lead expected (the hot vee 1786 +8 %, the flat-plane +4 %, the five +4 %, the
+  kei +5 %, the V6 +4 %). Where the shaft sits on a knife edge the walls' slow heat tips it across: shipped's turbo four
+  at 1786 (+53 %, the starved twin scroll's upper state) and the three-cylinder at 2486 (+16 %, short of its target).
+- **On the mended law the two large ones shrink:**
+  - the turbo four at 1786 settles in 47 s (205 shipped), and in 10 s pressed (49 shipped);
+  - the three-cylinder at 2486 reaches its 100 kPa target in 72 s (shipped never does: 55 kPa), 8 s pressed.
+- **Is a minute right?** A real exhaust manifold taken from light load to full load heats over a minute or two; a
+  few per cent of torque riding on it is real. A 50 % climb over minutes is not: that was a shaft on a knife edge.
+  On the mended law the largest climbs are the turbo four's at 1786 (+32 %, in 47 s) and the three-cylinder's at 2486
+  (+26 %, in 72 s), both rising to their targets with the walls; pressed, both are seconds. So the wall is all of the
+  minutes, and the knife edge is most of the size.
+- **Still minutes, pressed, on the mended law: only the straight-six** (1833: 386 s; 2623: 10 s means at 305 s).
+  - Its torque wanders with its walls already warm (783 to 806 K at 1833, pressed), and its boost moves 92 → 93 kPa.
+  - That is S1's lost charges (P: "the phase moving, charges missed"; s1-cam-events.md), not the turbine: with S1's
+    patch it is read again.
+- **Wanderers:** the hot vee 2571's and the six 2623's 1 s means move about ±2 % for the whole hold. Their 10 s means
+  are settled in 14 to 28 s (the six pressed on the mended law 305 s: S1 again). So the 1 s criterion overstates
+  them, and the 10 s column is the one to read there.
+
+**Against the predictions:**
+- Pressed, within 15 s on both laws: met on eleven of thirteen on 1 s means (the hot vee 2571 takes 22 to 23 s; the six
+  never), and on every cell but the six on 10 s means (12 to 26 s).
+- Not pressed, the slow cells stay slow on the mended law: met (47 to 133 s), except the three-cylinder 2486, which
+  falls from 181 to 72 s.
+- The turbo four within 60 s not pressed: met (47 s).
+- "If a cell still takes minutes pressed, name what moves": the six, S1's phase.
+
+**For the census and the bake:** the stage law's census figures above are read at 6 s settles from below (census.py),
+not held: they are early readings in exactly these cells. Read pressed, the same figures are within 2 % in 15 s on the
+mended law, so a census or a bake read with the walls' heat settled is honest at these cells. One not pressed is not,
+until about 80 s (and on the six, after S1's patch).
+
+## 3o. THE FEED REFILED OVER THE STAGE LAW: a five-patch series, one more fault found on the way (08:12 UTC; the lead's 05:55)
+
+**The series, applied in this order on d843aef9** (each checked to apply in turn on a clean tree, and the result's sim/
+equal to the worktree's that was tested):
+
+| order | file | commit | what | sha256 | patch-id |
+|---|---|---|---|---|---|
+| 1 | n2-stage-law.patch | 3401599e | the stage law (VER-G: GO) | 010529dc…2cc2e6 | 66b4f8192e76 |
+| 2 | n2-scroll-feed.patch | da0df28f | the feed, rebased on the law; its cases | a5d419af…aa17609 | 7f7e941af5e2 |
+| 3 | n2-stage-split-case.patch | 1efab77e | the law's per-scroll split, held by a case (tests only) | 6b9be387…b848d8 | 119dce7de8e9 |
+| 4 | n2-scroll-feed-ui.patch | d6494d3b | AIR's words for bit 256 (ui and tests/ui) | 701b7a6d…22a183 | cda6f536e480 |
+| 5 | n2-scroll-feed-apply.patch | fac7ef8f | an apply in place keeps the fed scroll count | b3d36e13…8f58eda | ad6bfbb34ca6 |
+
+The full sums are in the files' own sha256; these columns are their first and last digits. They replace 903f29a4 and
+53cd65ab (the feed on 69d3ff74).
+
+**2. The feed, rebased:**
+- Its one conflict with the law, the scrolls' split, is taken by hand. Each fed scroll has its own nozzle at its own
+  share. The solve uses `nozzleFlowMean(scr[t])`, the fed count.
+- When the feed changes a turbo's count, the second scroll's ratio follows the first, so none is left behind (VER-G's
+  LOW).
+- **VER-G's MEDIUM, a case with one turbo:** the turbo four as shipped (two scrolls on one collector) against itself
+  asked for one, at 4500 rpm. It warns 256, and reads 364.3 against 364.3 N m.
+  - The break, `layout != BOOST_ONE` taken out of the rule (in its two places), fails this case and only it (two
+    checks).
+- **VER-G's LOW, a quad:** no build in the content is one, so a made case. The hot vee as four turbos, two a bank,
+  asked for twin scrolls, warns and runs within 1 % of its single-scroll self (540.0 / 539.6 N m).
+  - The break, `BOOST_QUAD` taken out, fails this case and only it.
+- **The other LOWs, a line each:**
+  - Compound: no build is compound, and the feed's rule leaves compound out. The law's per-scroll share in the
+    compound's first turbine is coded but no case drives it. Owed if a compound build is added.
+  - Sequential: three builds, all single scroll. The rule leaves it out, and two scrolls on a sequential pair are not
+    expressible in the content.
+  - The housing's volume left at half: it moves torque by under 1 % (VER-G), under the cases' 1 %. It is kept by series
+    5's identity (an edit in place now equal to before, below). No case of its own.
+
+**3. The law's per-scroll split** (VER-G's LOW: each scroll given the OTHER's share passes the swap):
+`boost: each scroll of a twin-scroll turbine takes its own share of the stage`. The two scrolls' split, held apart,
+is measured against the ratio of their own flows, each scroll alone.
+- First measured: scroll 0's own flow is NOT independent of its fellow's pressure on this model, even on the mend.
+  The one solve at the scrolls' mean state spreads its residual by area (machine.fm's twin scroll, older than the
+  law): +2 to +15 %. So VER-G's first suggestion would not have held here.
+- Measured instead:
+
+| pair (bar over) | the mend | the other's share | one orifice for both | the residual in halves |
+|---|---|---|---|---|
+| 1.0 and 0.5: split over own-flow ratio | **1.009** | 0.894 | 0.969 | 1.008 |
+| 1.0 and 0.1 | **0.885** | 0.671 | 0.852 | 0.872 |
+
+- The case holds the first within 2 % and the second over 0.80. The other's share fails both, and one orifice fails
+  the first.
+- **The residual in halves moves the split under 1 %**, inside the solve's own spread. No case separates it; it is kept
+  by equal areas giving 0.5 exactly. Said in the case's comment.
+
+**5. ONE MORE FAULT, found by the tier on the stack, and mended:**
+- An edit in place (`geometry in place: a larger bore at idle makes nothing over its null in the high band`,
+  tests/sim/core/GeometryInPlaceTest.cpp:668) runs `apply()`. On the feed, apply put a fed-as-one turbo back on the
+  spec's two scrolls and halved its housing. The next sample's feed took it back to one: a hop, a step in the sound.
+- first.json's step against its null:
+
+| tree | the step |
+|---|---|
+| main | 1.18 |
+| the law alone | 1.26 |
+| the feed alone | 1.32 |
+| **the feed with the law: RED, 1.53** (the bound is 1.5) | 1.53 |
+| **with series 5** | **1.33** |
+
+- The result repeats to the digit. It is neither my ratio copy nor the law's reset (each taken out: still 1.53).
+- The mend: an apply that changes no scroll count, layout or turbo count keeps the fed count, and sizes the housing to it.
+- It also moves the dyno's held points, which write in place. The V6 and the turbo four asked for twin scrolls now
+  equal their single-scroll selves to the digit (before: 641.6 against 640.2 N m; 364.6 against 364.3).
+  **So §3l's tops (tee-dyno, on sp/simB5M without series 5) may each be off by up to about 0.2 %.** The held low points
+  (no presses, no edits) are not touched.
+- Its case is the existing core case, which caught it.
+
+**Identities by [.simhash]:** the stack against the law moves exactly the five twin-scroll builds (turbo four,
+first.json, straight-six, flat-plane, hot vee). Against main it is the same 24 Machine-model turbos as the law alone.
+
+**The whole tier on the stack** (08:08 UTC; a first run was void, because the sim was edited under it): **1044 of 1047**.
+The ten null tests are green, every `boost.*` is green, and the bore case is green. The reds are the landing's own:
+- `calibration.boost.warn`: GateTest.cpp:239, the turbo four's mismatch 256 for 0. Needs the content (single scroll).
+- `host.sim.bakes`: needs the bake.
+- `host.sim.cases`: :891, first.json at 1503 rpm, 19.7 N m off; it needs re-measuring with the landing. :636 and :637
+  are C's coin.
+
+## 3p. THE OTHER THREE AND THE KEI, in both forms, on the mended model (08:27 UTC; the lead's 05:05 (4))
+
+**Set-up.** The candidates differ from shipped in the turbine only. All are at η 0.75 (sourced, §3f).
+- **(i) nothing chosen:** the model's matched area on the source's turbo arrangement.
+  - The two V8s are on their sources' divided manifolds, both scrolls fed (§2: AMG's 1+4 / 2+3 for the hot vee; for
+    the flat-plane, the pairs §3b used).
+  - The six has two mono-scroll turbos (BMW S55 / S58).
+  - The kei is as shipped (single scroll).
+- **(ii) an A/R swept.**
+- Shipped is beside them, on today's model.
+- Low speeds: held 300 s from below and from above, warm start, no presses (sp/simB5M, the feed with the law).
+- Tops: tee-dyno, 20 s steps, on the fixed stack (feed2wt/sim, series 1 to 5).
+- Time to 90 % of target: from rest at an on-boost speed, 60 s runs.
+- Predictions first (rm3/pred.txt, 05:54 and 08:18).
+
+N m (kPa in brackets at the low speeds; below / above where they differ by over 1 %).
+
+**Flat-plane twin turbo** (its class, as its note says: 760 to 800 N m from 3000 to 5750 rpm; 450 to 530 kW at 7500
+to 8000):
+
+| rpm | shipped | **(i) divided, matched** | A/R 0.40 | 0.50 | 0.60 |
+|---|---|---|---|---|---|
+| 2000 | 357 (15) | **479 (28)** | 563 / 536 (55 / 49) | 482 (30) | 474 (26) |
+| 2500 | 567 (73) | **622 (75)** | 632 (108) | 665 / 613 (94 / 77) | 545 (47) |
+| 3000 | 652 (121) | **760 (130)** | 647 | 756 | 766 |
+| 4000 | 731 | **793** | 714 | 776 | 804 |
+| 5000 | 723 | **751** | 706 | 743 | 771 |
+| 6000 | 683 | **714** | 669 | 705 | 732 |
+| 7600 | 650 (517 kW) | **684 (544 kW)** | 649 | 677 | 697 |
+| t90 at 3000 | 4.4 s | **5.6 s** | 3.8 s | 5.0 s | 12.0 s |
+
+- **(i) lands IN the class with nothing chosen:** 760 at 3000, 793 at 4000, 751 at 5000 (1 % under), and 544 kW at
+  7600 (3 % over the class's top). Shipped is 14 % under at 3000.
+- So for the flat-plane no A/R needs choosing. (ii) changes nothing worth having: 0.40 costs 15 % at 3000, and 0.60
+  is slower to boost.
+
+**Hot vee** (its class: 700 to 850 N m from 2000 to 4500; 350 to 470 kW at 5500 to 6500):
+
+| rpm | shipped | **(i) divided, matched** | A/R 0.35 | 0.40 | 0.45 |
+|---|---|---|---|---|---|
+| 1750 | 413 (19) | **423 (24)** | 400 (28) | 410 (26) | 422 (26) |
+| 2000 | 512 / 523 (43 / 46) | **463 (34)** | 479 / 460 (53 / 48) | 451 / 444 | 454 (35) |
+| 2500 | 651 (109) | **582 (76)** | 595 (108) | 600 (101) | 645 (108) |
+| 3000 | 730 | **726** | 682 | 699 | 707 |
+| 4500 | 715 | **725** | 690 | 704 | 715 |
+| 5500 | 690 (397 kW) | **708 (408 kW)** | 663 | 682 | 696 |
+| 6500 | 640 (436 kW) | **663 (451 kW)** | 620 | 637 | 651 |
+| t90 at 2500 | 7.5 s | **none in 60 s** | 6.8 s | 30.8 s | none |
+
+- (i) is in the class from 3000 to 6500, by torque and by power.
+- **At 2000 no candidate reaches the class's 700** (451 to 479). Shipped's 512 to 523 came from the starved half
+  scroll, as on the four.
+- A smaller A/R brings the boost no earlier at 2000 and costs 5 to 7 % at the top. On this model the hot vee's low end is
+  short whatever the housing, like the four's at 1500.
+- (ii) has no candidate that is nearer the class overall than (i). Choosing one would trade the top for nothing at
+  2000.
+
+**Straight-six** (the source kind: BMW S55, two mono-scroll turbos, 550 N m from 1850 to 5500, 317 kW from 5500 to 7300;
+its note's class 450 to 600):
+
+| rpm | shipped (two twin scrolls, starved) | **(i) two mono-scroll, matched** | A/R 0.40 | 0.45 | 0.50 |
+|---|---|---|---|---|---|
+| 1500 | 377 (25) | **351 / 359 (17 / 18)** | 363 / 372 (21 / 23) | 352 / 359 | 345 / 351 |
+| 1850 | 498 (75) | **406 (35)** | 456 / 464 (56 / 58) | 404 (35) | 380 (26) |
+| 2500 | 535 (100) | **543 (100)** | 536 | 544 | 550 |
+| 3000 | 557 | **578** | 559 | 575 | 576 |
+| 4500 | 496 | **523** | 503 | 522 | 537 |
+| 5500 | 457 (263 kW) | **479 (276 kW)** | 466 | 478 | 488 |
+| 6500 | 445 | **469 (319 kW)** | 458 | 468 | 477 |
+| t90 at 2500 | 4.4 s | **6.3 s** | 4.6 s | 6.3 s | 35.3 s |
+
+- (i) is in the note's class from 2500 up, and within about 5 % of the S55's 550 at 2500 to 4500. It is 13 % under at 5500:
+  the content's 100 kPa target, judgement, is the limit there, not the turbine.
+- (i) reads 26 % under the S55 at 1850. A/R 0.40 gets 456 to 464 there, at a 1 to 3 % cost above 3000.
+- **The six's low speeds carry S1's lost charges** (§3n: it never settles at 1833). Its low-end figures are read
+  again after S1's patch, before either form is chosen for it.
+
+**Kei** (the K6A kind, its note: 47 kW (the class's 64 PS cap) at 6500 rpm, 103 to 108 N m at 3500):
+
+| rpm | shipped | **(i) matched (as shipped, single scroll)** | A/R 0.30 | 0.35 | 0.40 |
+|---|---|---|---|---|---|
+| 2500 | 64 (16) | **68 (23)** | 73 (32) | 67 (22) | 64 (16) |
+| 3000 | 75 (32) | **90 (58)** | 93 (65) | 84 (48) | 74 (30) |
+| 3500 | 93 (65) | **93 (65)** | 92 | 93 | 94 |
+| 4500 | 89 (55) | **89** | 87 | 89 | 90 |
+| 5500 | 71 | **70** | 69 | 70 | 71 |
+| 6500 | 64 (43.6 kW) | **63 (42.9 kW)** | 63 | 64 | 65 |
+| t90 at 3500 | 34.9 s | **3.8 s** | 2.9 s | 4.5 s | 57.7 s |
+
+- (i) is the same as shipped from 3500 up and much quicker: 3.8 s to boost at 3500, against 34.9. That is the stage law
+  on the kei's small turbine.
+- At 3500, every candidate is 10 to 14 % under the source's 103 to 108, at the content's 65 kPa target (its note:
+  "0.65 bar"). At 6500 it is 9 % under 47 kW. **The limit is the target and the ECU's taper, content, not the turbine.**
+
+**Against the predictions:**
+- The flat-plane: (i) later than shipped, MISSED: it is earlier, because the divided manifold feeds both scrolls. Its
+  top is not within 3 % of shipped: (i) is 4 to 9 % OVER.
+- The hot vee: "(i) nearer shipped than the four's M75": met at the top; at 2000 it is 10 % under shipped.
+- The six: (i) later than shipped below 2500, met; within 3 % above 3000, MISSED: 4 to 5 % over.
+- The kei: (i) within 3 % of shipped everywhere, met from 3500 up; its low end earlier, met (3000: 90 against 75).
+- Tops, a smaller A/R costing 2 to 6 %: met for the six (1 to 3 %); the hot vee 1 to 7 %. The flat-plane's 0.40
+  costs 6 to 15 %.
+
+**The owner's table for these three and the kei, read in one line each** (the choice of principle is the owner's, as
+for the four):
+- **flat-plane:** (i) is the answer: in its class with nothing chosen.
+- **hot vee:** (i): in its class from 3000. The 2000 shortfall is the model's low end, as on the four, and no housing
+  fixes it.
+- **six:** (i), or (ii) at A/R 0.40 for its low end. Either waits on S1.
+- **kei:** (i), as shipped with the law. Its gap to the source is its content's target.
+
+## 3q. A40E's SOUND against shipped (08:29 UTC; the lead's 05:05 (3))
+
+**Set-up:**
+- tee-render, the scenarios idle-warm and combo/pull. Shipped is on today's sim; A40E and M75 are on the fixed stack
+  (feed2wt/sim).
+- The whole file's RMS is taken after its first 0.5 s, with Welch band powers (0.5 s Hann segments) and the band
+  ratios by power: mid 500 to 2000 Hz over low 50 to 500; high 2 to 8 kHz over low.
+- These are not §3d's bands, so §3d's 0.107 and 16.2 are not comparable. Shipped is re-rendered here beside them.
+- Prediction first (scratchpad snd/pred.txt, 08:28).
+
+| | idle rms | idle high/low | pull rms | pull mid/low | pull high/low |
+|---|---|---|---|---|---|
+| shipped | −36.51 dBFS | 0.000043 | −31.35 dBFS | 0.234 | 0.238 |
+| **A40E** (A/R 0.40, η 0.75, the mended model) | **−35.35 (+1.2 dB)** | 0.000069 | **−30.27 (+1.1 dB)** | 0.286 | **0.507 (×2.1)** |
+| M75 (the model's match, η 0.75) | −34.97 (+1.5) | 0.000053 | −29.64 (+1.7) | 0.213 | 0.376 (×1.6) |
+
+- **What the person hears with A40E:** about 1 dB louder at idle and in the pull. The pull is clearly brighter: twice the
+  power from 2 to 8 kHz against the low band. That is a turbine fed by all four pulses through one scroll, as §3d
+  found for the 0.45 match (+1.6 / +2.3 dB, brighter).
+- The idle has almost nothing above 500 Hz in any of the three; its brightness figure is not a difference to hear.
+- **Against the prediction:** idle within 1 dB, missed by 0.2 (+1.2). The pull 1 to 3 dB louder and brighter: met.
+- The files are in the scratchpad (snd/SHIP-*.wav, snd/A40E-*.wav, snd/M75-*.wav; 48 kHz float). They are not in
+  the repository; the owner can be sent them on request.
+- Not measured: X's meter on these files, and the cut's hardness (item 4).
 
 ## 4. What waits on this
 

@@ -1,0 +1,172 @@
+From 829484b6058cd522d65372013fc3b75dd5862076 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 16:07:57 +0000
+Subject: [PATCH] cams.py, generate.py: the idle gate's refusal carried through
+ to the shipped files, the formula kept
+
+C's idle gate (c-idle-gate.patch, docs/handoffs/c-idle-verdict.md): tee-dyno --bake-cam --save writes a refused cam as
+its candidate in camIn with camInAuto on, ecu.maps.camInRefused 1 and the verdict's key ecu.maps.camInIdleKey beside
+camInKey. The chain carried none of it: cams.py kept camIn and camInKey and dropped the rest, and generate.py turned
+Auto off over every camIn, so a refusal would ship as a map in use with a current key, the verdict lost (VER's finding).
+
+- cams.py: keep(), the kept step on its own. A table counts by its content (axes and cells, none empty: an empty
+  {"x": [], "y": [], "z": []} is no map, its key dropped with it). With a map and its key, a refusal keeps all five
+  (camIn the candidate, camInKey, camInAuto true, camInRefused 1, camInIdleKey); a kept map under the verdict keeps
+  Auto off, camInRefused 0 and camInIdleKey. Both stages' inputs are stripped of the five. The log says "cam: KEPT THE
+  FORMULA (refused by the idle gate)" for a refusal.
+- generate.py: maps.camInAuto is the refusal's (never off over one); camInRefused and camInIdleKey written as given;
+  the note says the formula plays because the idle gate refused the map.
+
+Case (scratch: the economy four asked to idle at 250 rpm, through generate, cams.py and generate on C's tool): the file
+that would ship carries the candidate (8x4), camInAuto true, camInRefused 1 and both keys; `tee-dyno --cam-state` reads
+"cam: current, refused; verdict: current"; `tee-dyno --bake-calibration` reads "the build's tables are current:
+nothing to bake". With today's chain the same file ships Auto off with no verdict ("cam: current, in use; verdict:
+stale") and the application bakes again. keep(): seven cases. Inert on today's maps: every generated file
+byte-identical.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ content/builds/archetypes/cams.py     | 66 +++++++++++++++++++--------
+ content/builds/archetypes/generate.py | 13 +++++-
+ 2 files changed, 59 insertions(+), 20 deletions(-)
+
+diff --git a/content/builds/archetypes/cams.py b/content/builds/archetypes/cams.py
+index 4c9f72a..02283a3 100644
+--- a/content/builds/archetypes/cams.py
++++ b/content/builds/archetypes/cams.py
+@@ -27,6 +27,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
+ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+ KEEP = os.path.join(HERE, "data", "bake-maps.json")
+ OWNED = ("camIn", "camInKey", "knockLimit", "knockLimitKey")
++# the cam stage's verdict (C's idle gate, docs/handoffs/c-idle-verdict.md): a map the idle gate refused is saved with
++# camInAuto on, camInRefused 1 and the verdict's key camInIdleKey beside camInKey, the candidate kept in camIn; all of
++# it carried through, and Auto never turned off over a refusal
++VERDICT = ("camInAuto", "camInRefused", "camInIdleKey")
++
++
++def table(v):
++    """A table by its content: axes and cells, none empty (a saved build carries an empty default as
++    {"x": [], "y": [], "z": []}, which is no map)."""
++    return isinstance(v, dict) and all(isinstance(v.get(k), list) and len(v[k]) > 0 for k in ("x", "y", "z"))
+ 
+ 
+ def dyno(bin_dir, sim, args):
+@@ -34,11 +44,44 @@ def dyno(bin_dir, sim, args):
+     return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+ 
+ 
++def keep(whole, diesel):
++    """What a bake's last saved build gives the shipped files: the owned maps with their keys, the cam's verdict, the
++    knock table's still-knocking cells; nothing a diesel does not bake."""
++    saved = whole["spec"]["ecu"].get("maps", {})
++    kept = {k: saved[k] for k in OWNED if k in saved and saved[k] not in (None, 0)
++            and (k not in ("camIn", "knockLimit") or table(saved[k]))}
++    # the cam's verdict, with the very map and key it was given for: a refusal keeps Auto on (the formula plays)
++    if "camIn" in kept and "camInKey" in kept:
++        if saved.get("camInRefused", 0) == 1:
++            kept["camInAuto"] = True
++            kept["camInRefused"] = 1
++        elif "camInRefused" in saved:
++            kept["camInAuto"] = False
++            kept["camInRefused"] = 0
++        if "camInIdleKey" in saved:
++            kept["camInIdleKey"] = saved["camInIdleKey"]
++    # the knock table's cells that still knocked at the bake's most retard (FP's root field "stillKnocking",
++    # docs/formats.md), kept only with the very table it names (its key the kept table's)
++    sk = whole.get("stillKnocking")
++    if isinstance(sk, dict) and "knockLimitKey" in kept and sk.get("key") == kept["knockLimitKey"]:
++        kept["stillKnocking"] = sk
++    # a cam map only with its key and a table (an unphased build's saved file carries the empty default); no spark
++    # table on a diesel (C's be3ce9c4: the app reads a compression-ignition build as current for it, nothing to bake)
++    if "camInKey" not in kept or "camIn" not in kept:
++        for k in ("camIn", "camInKey") + VERDICT:
++            kept.pop(k, None)
++    if diesel or "knockLimit" not in kept:
++        kept.pop("knockLimit", None)
++        kept.pop("knockLimitKey", None)
++        kept.pop("stillKnocking", None)
++    return kept
++
++
+ def bake(bin_dir, sim, path, tmp):
+     slug = os.path.basename(path)[:-5]
+     b = json.load(open(path))
+     maps = b["spec"]["ecu"].setdefault("maps", {})
+-    for k in OWNED:
++    for k in OWNED + VERDICT:
+         maps.pop(k, None)
+     maps["camInAuto"] = True
+     maps["knockLimitAuto"] = True
+@@ -59,7 +102,9 @@ def bake(bin_dir, sim, path, tmp):
+             os.remove(c)
+         r = dyno(bin_dir, sim, ["--bake-cam", "--build", last, "--save", c])
+         idle = [l for l in r.stdout.splitlines() if l.startswith("idle with the map")]
+-        log.append("cam: " + ("baked" if os.path.exists(c) else "KEPT THE FORMULA") + (" (%s)" % idle[0] if idle else ""))
++        refused = os.path.exists(c) and json.load(open(c))["spec"]["ecu"].get("maps", {}).get("camInRefused", 0) == 1
++        log.append("cam: " + ("KEPT THE FORMULA (refused by the idle gate)" if refused else "baked" if os.path.exists(c)
++                              else "KEPT THE FORMULA") + (" (%s)" % idle[0] if idle else ""))
+         if os.path.exists(c):
+             last = c
+             if os.path.exists(s1):
+@@ -82,22 +127,7 @@ def bake(bin_dir, sim, path, tmp):
+                 log.append("spark again: " + ("baked" if os.path.exists(s2) else "FAILED (the first kept)"))
+                 if os.path.exists(s2):
+                     last = s2
+-    whole = json.load(open(last))
+-    saved = whole["spec"]["ecu"].get("maps", {})
+-    kept = {k: saved[k] for k in OWNED if k in saved and saved[k] not in (None, 0)}
+-    # the knock table's cells that still knocked at the bake's most retard (FP's root field "stillKnocking",
+-    # docs/formats.md), kept only with the very table it names (its key the kept table's)
+-    sk = whole.get("stillKnocking")
+-    if isinstance(sk, dict) and "knockLimitKey" in kept and sk.get("key") == kept["knockLimitKey"]:
+-        kept["stillKnocking"] = sk
+-    # a cam map only with its key (an unphased build's saved file carries the empty default); no spark table on a
+-    # diesel (C's be3ce9c4: the app reads a compression-ignition build as current for it, nothing to bake)
+-    if "camInKey" not in kept:
+-        kept.pop("camIn", None)
+-    if b["spec"]["fuel"].get("kind") == "Diesel":
+-        kept.pop("knockLimit", None)
+-        kept.pop("knockLimitKey", None)
+-        kept.pop("stillKnocking", None)
++    kept = keep(json.load(open(last)), b["spec"]["fuel"].get("kind") == "Diesel")
+     return kept, log
+ 
+ 
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index f48b2c8..d6ff04b 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -901,10 +901,16 @@ def build(a):
+         # it, the table again) on the simulator the content ships with, each with its key (the app finds it current)
+         m = CAMS[a["slug"]]
+         if "camIn" in m:
+-            t["maps.camInAuto"] = False
++            # a map the idle gate refused (camInRefused 1) ships as its candidate with Auto on: the formula plays, and
++            # the app reads the verdict current for these fields (C's idle gate); a kept map with Auto off
++            refused = m.get("camInRefused", 0) == 1
++            t["maps.camInAuto"] = refused
+             t["maps.camIn"] = m["camIn"]
+             if "camInKey" in m:
+                 t["maps.camInKey"] = m["camInKey"]
++            for k in ("camInRefused", "camInIdleKey"):
++                if k in m:
++                    t["maps." + k] = m[k]
+         if "knockLimit" in m:
+             t["maps.knockLimitAuto"] = False
+             t["maps.knockLimit"] = m["knockLimit"]
+@@ -966,7 +972,10 @@ def build(a):
+     if "knockLimit" in baked:
+         notes += (" Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, "
+                   "baked in the app's own order: cams.py).")
+-    if "camIn" in baked:
++    if "camIn" in baked and baked.get("camInRefused", 0) == 1:
++        notes += (" Its intake cam plays the formula: the map baked for it (the cam swept at full load) was refused by "
++                  "the idle gate, and the refusal is kept with its key (cams.py).")
++    elif "camIn" in baked:
+         notes += " Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py)."
+     if a["slug"] in MANIFOLD:
+         cls = MANIFOLD[a["slug"]]
+-- 
+2.43.0
+

@@ -1,0 +1,140 @@
+From 03f2feb0f2fa519b29489b0ab0e24fa49df57ad1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 08:36:14 +0000
+Subject: [PATCH] shell: a true stop is always said: which of the host's words
+ are one, by a case
+
+SimAdapter::stopOf holds the rule by itself: a restart's words are no stop, a stop with no instance to put in its place
+is (also where the host has no words before it), and the restart policy's stop is one while it lasts.
+The guard's case puts the value right at the first restart: held on, the policy stops the engine, rightly.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ shell/player/SimAdapter.cpp    | 34 +++++++++++++++++++-------------
+ shell/player/SimAdapter.h      |  3 +++
+ tests/shell/SimAdapterTest.cpp | 36 +++++++++++++++++++++++++++++++++-
+ 3 files changed, 58 insertions(+), 15 deletions(-)
+
+diff --git a/shell/player/SimAdapter.cpp b/shell/player/SimAdapter.cpp
+index fdedcbc..a0fc0dc 100644
+--- a/shell/player/SimAdapter.cpp
++++ b/shell/player/SimAdapter.cpp
+@@ -334,26 +334,32 @@ namespace tee::player
+         stale_ = true;              // the next value asked is of the newest block, however soon it is asked
+     }
+ 
++    std::string SimAdapter::stopOf(std::string reason, bool faultStopped)
++    {
++        const auto begins = [&reason](const char* words) { return reason.rfind(words, 0) == 0; };
++        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
++        // No instance could be made in place of the one that failed: nothing plays, and nothing will. (After a start that
++        // ended a stop the host has no words before these.)
++        if (says("; a fresh instance failed too"))
++            return begins("; ") ? reason.substr(2) : reason;
++        // The restart policy's stop, while it lasts: a start ends it a moment before the host has taken the words away.
++        if (begins("stopped: the engine faulted"))
++            return faultStopped ? reason : std::string();
++        // Put at rest and restarted, by the simulator itself (HostStats::engineFaults) or by the host's guard, its bounds
++        // check or its loop budget (guardTrips): a fresh instance plays in its place at once, and the host keeps the words.
++        if (begins("the engine diverged") || begins("the output guard refused a block") || says("::process failed a bounds check")
++            || says("::process ran past its loop budget"))
++            return {};
++        return reason;
++    }
++
+     std::string SimAdapter::why() const
+     {
+         if (!compileError_.empty())
+             return compileError_;
+         if (!ready())
+             return std::string();
+-        // (an engine that diverged is put at rest and restarted by the host: no stop, said apart from the stops:
+-        // HostStats::engineFaults)
+-        // So is one the host's guard, its bounds check or its loop budget caught: the host has a fresh instance playing in
+-        // its place at once (HostStats::guardTrips), and keeps the words. They are a stop's only when that failed too.
+-        const std::string reason = host_->stopReason();
+-        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
+-        const bool restarted = reason.rfind("the output guard refused a block", 0) == 0
+-                               || (reason.rfind("stopped:", 0) != 0
+-                                   && (says("::process failed a bounds check") || says("::process ran past its loop budget")));
+-        // Its restart policy's stop is one while it lasts: a start ends it a moment before the host has taken the words away.
+-        const bool started = reason.rfind("stopped: the engine faulted", 0) == 0 && !host_->faultStopped();
+-        if (started || reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
+-            return std::string();
+-        return reason;
++        return stopOf(host_->stopReason(), host_->faultStopped());
+     }
+ 
+     const ParamInfo& SimAdapter::info(int i) const
+diff --git a/shell/player/SimAdapter.h b/shell/player/SimAdapter.h
+index 47604f0..53e63e9 100644
+--- a/shell/player/SimAdapter.h
++++ b/shell/player/SimAdapter.h
+@@ -115,6 +115,9 @@ namespace tee::player
+         const std::string& warnings() const noexcept { return warnings_; }
+         // Not empty: a check stopped the program (a build with checks); FMinus's words.
+         std::string why() const;
++        // What of the host's words (SimHost::stopReason) is a stop: "" for a restart's, which it keeps too, and for those of
++        // a stop by faults that a start has ended (`faultStopped` false).
++        static std::string stopOf(std::string reason, bool faultStopped);
+ 
+         // ParamSource
+         int count() const override { return static_cast<int>(infos_.size()); }
+diff --git a/tests/shell/SimAdapterTest.cpp b/tests/shell/SimAdapterTest.cpp
+index 6ac469d..2cd4692 100644
+--- a/tests/shell/SimAdapterTest.cpp
++++ b/tests/shell/SimAdapterTest.cpp
+@@ -129,6 +129,38 @@ TEST_CASE("shell: the simulator's Spec as parameters, its telemetry by name, and
+     CHECK(sim->why().empty());
+ }
+ 
++// Each of the host's words (host/src/SimHost.cpp), a stop's or a restart's: a true stop is said, always (VER-S, 24 Dec: one
++// that was not said passed every case).
++TEST_CASE("shell: which of the host's words are a stop", "[shell][sim]")
++{
++    const auto stop = [](const char* words, bool faultStopped = false) { return player::SimAdapter::stopOf(words, faultStopped); };
++    // restarts
++    const std::string guard = "the output guard refused a block: a sample not finite, or beyond 16.000000 (16.000000 times full "
++                              "scale): the simulator was restarted and cranked back to running";
++    const std::string bounds = "Engine::process failed a bounds check: index 9 of 8";
++    const std::string budget = "Engine::process ran past its loop budget";
++    CHECK(stop("").empty());
++    CHECK(stop(guard.c_str()).empty());
++    CHECK(stop(bounds.c_str()).empty());
++    CHECK(stop(budget.c_str()).empty());
++    CHECK(stop("the engine diverged and was restarted (2 times since load): the simulator put it at rest afresh (FLAG_FAULT)").empty());
++    // the same, and no instance to put in its place
++    const std::string failed = "; a fresh instance failed too: Engine::init ran past its loop budget\n";
++    for (const std::string& words : { guard, bounds, budget })
++        CHECK(stop((words + failed).c_str()) == words + failed);
++    CHECK(stop(failed.c_str()) == failed.substr(2));
++    // none could be made at all (a new rate)
++    CHECK(stop("Engine::init failed a bounds check: index 9 of 8\n") == "Engine::init failed a bounds check: index 9 of 8\n");
++    // stopped by its faults, whatever the last one was; and that stop ended by a start
++    for (const char* last : { "a sample not finite, or beyond 16 times full scale", "Engine::process failed a bounds check: index 9 of 8",
++                              "Engine::process ran past its loop budget", "the simulator put a diverged engine at rest (FLAG_FAULT)" })
++    {
++        const std::string words = "stopped: the engine faulted 3 times in a row (" + std::string(last) + "): press start";
++        CHECK(stop(words.c_str(), true) == words);
++        CHECK(stop(words.c_str(), false).empty());
++    }
++}
++
+ // The host's guard restarts an engine whose sample is not finite, at once, and keeps its words. That is no stop: the
+ // application said "the program was stopped" of an engine running again, until it was closed (24 Dec).
+ TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped", "[shell][sim]")
+@@ -162,7 +194,9 @@ TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped
+     ControlsFrame frame;
+     frame.ignition = 2;
+     sim->setControls(frame);
+-    run(200);
++    // (put right at the first: three in a row are the restart policy's stop, and that one is said)
++    for (int i = 0; i < 200 && sim->hostStats().guardTrips == 0; ++i)
++        run(1);
+     REQUIRE(sim->hostStats().guardTrips >= 1);
+     REQUIRE(sim->host().stopReason().find("output guard") != std::string::npos);   // (the host keeps them)
+     REQUIRE(sim->host().setBytes(level, &was, sizeof was));
+-- 
+2.43.0
+

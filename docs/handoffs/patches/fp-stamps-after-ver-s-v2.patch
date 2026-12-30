@@ -1,0 +1,103 @@
+From 97114823b8ca7bb9771097977cb3b6771193650c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 05:08:12 +0000
+Subject: [PATCH] Two of VER-S's: a file opened once more, and GARAGE's asked
+ card
+
+shell/files: a build's file opened again after another build is still that
+build's file, as when nothing came between. GARAGE's yes loads the card it was
+asked about and not the one chosen since, and says why it loaded nothing: held
+by a case, in both views. (docs/handoffs/fp-stamps.md. Reader: VER-S)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ shell/files/BuildFiles.cpp         |  9 +++++++--
+ tests/shell/BuildFilesTest.cpp     | 16 ++++++++++++++++
+ tests/shell/app/GarageLoadTest.cpp |  9 +++++++++
+ 3 files changed, 32 insertions(+), 2 deletions(-)
+
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index ba4442f..59c29cf 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -331,7 +331,7 @@ namespace tee::files
+ 
+     bool BuildFile::open(const fs::path& file, BuildPart part, std::vector<std::string>& warnings, std::string& error)
+     {
+-        const Paper was = here();
++        here();
+         if (!build_.loadFile(file, part, warnings, error))
+             return false;
+         if (part == BuildPart::Whole)
+@@ -339,7 +339,12 @@ namespace tee::files
+             if (build_.name.empty())
+                 build_.name = utf8(file.stem());
+             const std::uint64_t document = build_.document();
+-            papers_[document] = { file, now(), !was.file.empty() && samePath(was.file, file) ? was.line : document };
++            // (a file some document here has already, the last one or one further back: that document again)
++            std::uint64_t line = document;
++            for (const auto& [id, had] : papers_)
++                if (id != document && !had.file.empty() && samePath(had.file, file))
++                    line = had.line;
++            papers_[document] = { file, now(), line };
+         }
+         recent_.add(file);
+         return true;
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index fb980b4..b403bc0 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -290,6 +290,22 @@ TEST_CASE("shell: undo across an open: each build its own file, and a file writt
+     REQUIRE(build.undo());               // as b.json was before that save: it holds another now
+     CHECK(doc.file() == dir / "b.json");
+     CHECK(doc.dirty());
++
++    // the same with another build opened between the two (VER-S): still that file's document
++    REQUIRE(doc.save(error));
++    const std::uint64_t first = build.hash();
++    REQUIRE(doc.open(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "v8.json", BuildPart::Whole, warnings, error));
++    REQUIRE(doc.open(dir / "b.json", BuildPart::Whole, warnings, error));
++    REQUIRE(heavier(21.0));
++    REQUIRE(doc.save(error));
++    REQUIRE(build.undo());
++    REQUIRE(build.undo());
++    CHECK(doc.file().filename() == "v8.json");
++    CHECK_FALSE(doc.dirty());
++    REQUIRE(build.undo());
++    CHECK(build.hash() == first);
++    CHECK(doc.file() == dir / "b.json");
++    CHECK(doc.dirty());
+ }
+ 
+ TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index 3697c23..8eb5821 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -287,6 +287,8 @@ namespace
+         CHECK(rig.shown.document->file().string() == file);
+         CHECK(build.get("spec.car.mass") == mass);
+         CHECK(rig.shown.document->dirty());
++        CHECK((rig.garage != nullptr ? rig.garage->message() : rig.view->message())
++              == "This build changed while you were asked: nothing was loaded.");
+ 
+         // asked again, of the build as it now is; the bake's own write meanwhile is nobody's edit: LOAD loads
+         REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
+@@ -296,6 +298,13 @@ namespace
+         REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
+         REQUIRE(build.hash() != hash);
+         rig.shown.document->absorbBake(hash, build.hash());   // (as ServiceBake's hook tells it)
++        // and another card chosen meanwhile: the yes is to the one in the question (VER-S)
++        std::string second;
++        for (const ui::garage::BuildSummary& b : rig.library().builds())
++            if (b.part == ui::garage::Part::whole && !b.current && b.id != other)
++                second = b.id;
++        REQUIRE_FALSE(second.empty());
++        rig.choose(second);
+         rig.frame()->askDialog()->answer(true);
+         rig.host->tick(1);
+         CHECK(rig.shown.document->file().string() == other);
+-- 
+2.43.0
+

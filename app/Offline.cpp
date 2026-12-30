@@ -30,6 +30,7 @@
                   // the interface package's (ui/): the frame, its document over a tee::Build
  #include "kit/bind/Units.h"
  #include "kit/bind/host/BuildDoc.h"
+ #include "kit/bind/host/LoadWords.h"
  #include "views/drive/Dash.h"          // DRIVE's dash style, a line of the interface's settings text
  #include "tee/Build.h"
  #include "tee/assistant/Session.h"
@@ -117,6 +118,19 @@ namespace tee::app
             return s;
         }
        #endif
+    }
+
+    std::vector<std::string> stopForms(const std::string& reason)
+    {
+        // "stopped: the engine faulted 3 times in a row (<the last one's reason>): press start" (SimHost::stopReason)
+        if (reason.empty())
+            return {};
+        std::vector<std::string> forms = { reason };
+        const std::size_t from = reason.find(" ("), to = reason.rfind("): ");
+        if (from != std::string::npos && to != std::string::npos && from < to)
+            forms.push_back(reason.substr(0, from) + reason.substr(to + 1));
+        forms.push_back("the engine stopped: press start");
+        return forms;
     }
 
     std::string compilingLine(double seconds)
@@ -255,6 +269,20 @@ namespace tee::app
                 engine.sim->build(), content.empty() ? content : content / "builds", Presets::userDirectory(), services);
             addShellServices(frameServices, *engine.sim, controls);
             addFileServices(frameServices, kept->file, kept->library);
+            // What a load changed of its file, said the same whichever way it was loaded: by the build's own list
+            frameServices.loads = [kept] { return kept->file.build().loads(); };
+            frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
+            frameServices.engineSaid = [sim = engine.sim]() -> std::vector<std::string> {
+                return sim->ready() && sim->host().faultStopped() ? stopForms(sim->why()) : std::vector<std::string>();
+            };
+            shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
+                const std::uint64_t loads = kept->file.build().loads();
+                return std::exchange(seen, loads) == loads ? std::string()
+                                                           : ui::loadSentence(kept->file.build(), kept->doc, kept->units);
+            };
+            shown.cutWords = [kept](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, kept->doc, kept->units); };
+            kept->garage.setWords({ [k = kept.get()] { return ui::loadNoteLines(k->file.build(), k->doc, k->units); },
+                                    [k = kept.get()](const std::vector<LoadNote>& cut) { return ui::cutWords(cut, k->doc, k->units); } });
             frameServices.sparkMap = [kept] { return kept->bake.state(); };
             frameServices.bakeStatus = [kept] { return kept->bake.status(); };   // U1, 27 Nov: the bake across edits' words
             frameServices.driveStyle = [kept] { return kept->driveStyle; };
@@ -277,6 +305,7 @@ namespace tee::app
                 const std::string bake = kept->bake.state();
                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
             };
+            shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
             shown.frame = [kept, appBusy] {
                 kept->bake.tick();
                 kept->assistant.frame(appBusy());
@@ -822,7 +851,8 @@ namespace tee::app
             shoot(o.shot);
         if (!o.wav.empty())
             wroteAll = wav.close() && wroteAll;
-        if (const std::string stopped = engine.stopped(); !stopped.empty())
+        if (const std::string stopped = engine.stopped();
+            !stopped.empty() && !(o.expectFault && stopped.rfind("stopped: the engine faulted", 0) == 0))
         {
             std::fprintf(stderr, "error: the program was stopped: %s\n", stopped.c_str());
             ++failures;
@@ -835,6 +865,13 @@ namespace tee::app
         if (faults != 0 && !o.expectFault)
         {
             std::fprintf(stderr, "FAILED: the engine diverged and was restarted %u times (FLAG_FAULT)\n", faults);
+            ++failures;
+        }
+        // one the host's guard caught and restarted is no stop (SimAdapter::why), and fails the run too
+        if (const unsigned trips = engine.sim != nullptr ? engine.sim->hostStats().guardTrips : 0u; trips != 0)
+        {
+            std::fprintf(stderr, "FAILED: the engine faulted and was restarted %u times: %s\n", trips,
+                         engine.sim->host().stopReason().c_str());
             ++failures;
         }
         if (!whole.finite)

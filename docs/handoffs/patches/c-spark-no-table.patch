@@ -1,4 +1,4 @@
-From 9fd12464defd0ab775fa20ac6bdaf4263a97f587 Mon Sep 17 00:00:00 2001
+From 266ca29d10358aa4a2e5b83dcd1375687ed8fa6f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 02:59:06 +0000
 Subject: [PATCH] bake: the knock bake measures with no table, whatever table
@@ -19,7 +19,11 @@ map, the cam on it, the spark map again: the cam key holds the spark's), the sta
 of M" and the rest as for any stale build, the old table playing until the new one is applied.
 
 Cases: the V12's small bake again on a build carrying its own first table gives the same table to the bit, its largest
-cell 3.27 degrees (11 s; with the step measured over the build's table it fails at EngineTest.cpp:495); and, nightly,
+cell 3.27 degrees (11 s; with the step measured over the build's table it fails at EngineTest.cpp:495); in the same case, the corrections
+measure over the bake's own table (VER's LOW): the bake again with one correction, its floor just under the largest
+cell's mean (1.27 degrees), so that cell is measured again with the table applied: its residual 0.0, under the 0.5
+floor (with the table applied and knockLimitAuto then set on, the residual reads 1.27, its own mean again, red at
+:520); and, nightly,
 the hot vee through CalibrationBakeService: no cell 0.0 where a bake from no table knocks by 4 degrees or more (113 s;
 with the step measured over the table, 19 of those 20 cells come back 0.0, red at :2352).
 
@@ -28,8 +32,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
  host/include/tee/Bake.h   |   4 +-
  host/src/Bake.cpp         |   9 ++-
- tests/host/EngineTest.cpp | 114 ++++++++++++++++++++++++++++++++++++++
- 3 files changed, 125 insertions(+), 2 deletions(-)
+ tests/host/EngineTest.cpp | 141 ++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 152 insertions(+), 2 deletions(-)
 
 diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
 index bcf72aaf..4c4fbcab 100644
@@ -67,10 +71,10 @@ index aa8e2076..9294585a 100644
          const auto speedIndex = [&](double w) {
              std::size_t at = 0;
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index f7e840a6..0e027d03 100644
+index f7e840a6..26d4d384 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -458,6 +458,43 @@ TEST_CASE("the intake cam baked by a sweep of the fast dyno: the best advance by
+@@ -458,6 +458,70 @@ TEST_CASE("the intake cam baked by a sweep of the fast dyno: the best advance by
      CHECK(kr.speeds.size() == 2);
  }
  
@@ -109,12 +113,39 @@ index f7e840a6..0e027d03 100644
 +    CAPTURE(most);
 +    REQUIRE(most > 2.0);
 +    CHECK(again.limit == first.limit);
++
++    // and the corrections measure over the bake's own table (VER, 24 Dec: a corrections step that applied its table and
++    // then set knockLimitAuto on measured with the table ignored, and nothing failed): the same bake with its floor for
++    // a correction just under the largest cell's mean, so that cell is measured again with the table applied: its residual under
++    // the knock floor, where without the table it reads its own mean again
++    KnockBakeOptions c = k;
++    c.corrections = 1;
++    double hottest = 0.0;   // the largest cell's mean retard (its limit is that and the margin)
++    for (const auto& column : first.measured)
++        for (const KnockBakeCell& cell : column)
++            if (cell.valid)
++                hottest = std::max(hottest, cell.retardMean);
++    CAPTURE(hottest);
++    REQUIRE(hottest > c.knockLimit);
++    c.correctAbove = hottest - 0.25;
++    KnockBakeResult corrected;
++    REQUIRE(bakeKnockLimit(sim, build, c, corrected, error));
++    int checked = 0;
++    for (const auto& column : corrected.measured)
++        for (const KnockBakeCell& cell : column)
++            if (cell.corrections > 0)
++            {
++                ++checked;
++                CAPTURE(cell.step, cell.retardMean, cell.residual);
++                CHECK(cell.residual < c.knockLimit);
++            }
++    CHECK(checked > 0);
 +}
 +
  // (the full form: three cells and three speeds, a middle speed and a middle cell the fast form leaves out)
  TEST_CASE("the intake cam baked by a sweep of the fast dyno: the best advance by speed over three cells and three speeds",
            "[engine][sim][predict][nightly]")
-@@ -2238,6 +2275,83 @@ TEST_CASE("the calibration baked in the background: the spark, the cam on that s
+@@ -2238,6 +2302,83 @@ TEST_CASE("the calibration baked in the background: the spark, the cam on that s
      CHECK(bakes.status().camStale);
  }
  

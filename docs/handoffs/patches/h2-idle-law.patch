@@ -1,0 +1,881 @@
+From b0e95b07d667f061600caf5fd91a93af82af496f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 07:18:52 +0000
+Subject: [PATCH] idle: the valve's integral empties at a stand, does not
+ latch, and an own geometry has its own gain
+
+A warm engine started again, by the key or after a stall, idled 500 to 700 rpm high for good on 20 of the 31 archetypes
+(N3's trace; B saw it in the window). The idle valve's integral wound to 1 at the stand, and over the idle + 500 it was
+held, where the wound valve kept the engine. And 54 shipped petrol engines on their own geometry (the reference's ECU)
+hunted their idle by up to 84 rpm (sd), or hung 450 to 650 rpm high after a blip.
+
+- The integral is the start's own value at a stand, and kept while the engine runs down to it (idleAir, sim/ecu/idle.fm: the
+  Maps ECU, and an own geometry's).
+- Over the idle + 500, the pedal up for 1.5 s and the speed not on its way down, the valve is what holds the engine, and it
+  shuts: no latch. In gear no further than an idle's air, so that a long coast leaves the idle its own; and while the
+  engine's dyno holds the speed it stands still.
+- It takes nothing while the pedal is down (a resting foot emptied it, and the 7.4 stopped on the lift; so did the V12 braked
+  to a stand from 45 km/h), and nothing from a speed falling faster than 300 rpm a second: the dip after a blip is a third
+  of what it was on most archetypes.
+- The pedal shut and no key held, the spark's trim has no step back to full at the idle + 450 on the bench, as when driven:
+  between it and the overrun cut nothing held the engine.
+- An engine on its own geometry has a quarter of the reference's valve gain: few cylinders wait long between firings, many
+  fill a large plenum, and the loop answered after the speed had gone. Within 100 rpm of the idle its integral goes at 0.2 a
+  second for 0.5, or it outran so weak a gain (a one-rotor hunted by 100 rpm). For a load the gentle hand is slow for there
+  is a second, where the engine's firings let it be quick (whole at 27 ms between two, a tenth at 51), and a last one for a
+  stall coming.
+
+Measured: all 31 archetypes are back at the first start's idle within 4.1 s of a stop of 1 or 5 s; their settled idles do
+not move, and the diesels' loop is untouched. The 51 own geometries that are no rotary idle within 11 rpm (sd) and are back
+from a blip within 5.4 s; the dip is at most 25 rpm deeper than before, and less on most. No more of them stall under a load
+at the idle than before, but not the same ones to a man. The rotaries 3 and 4 idle badly still.
+
+The reference's own layouts keep its loop, the latch with it: they are held to it to the bit. The case that compares a
+custom engine with its table gives both the table's loop after they configure, and compares what it did before.
+
+Moves the simulator's source, so it lands with a bake.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                 |  62 ++++-
+ sim/ecu/ecu1.fm                |   4 +-
+ sim/ecu/idle.fm                |  57 +++-
+ sim/engine.fm                  |  22 ++
+ tests/sim/core/EngineTest.cpp  |   6 +
+ tests/sim/core/OwnIdleTest.cpp | 467 +++++++++++++++++++++++++++++++++
+ tests/sim/ecu/EcuTest.cpp      |  32 +++
+ tests/sim/ecu/idleair.fm       |  20 ++
+ 8 files changed, 662 insertions(+), 8 deletions(-)
+ create mode 100644 tests/sim/core/OwnIdleTest.cpp
+ create mode 100644 tests/sim/ecu/idleair.fm
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 0afc1267..a7e0ffc1 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -23,6 +23,23 @@
+ #include "combustion/fuels.fm"
+ #include "combustion/watch.fm"
+ 
++// The idle valve's gain on an engine of its own geometry (control0), a share of the valve per 1000 rpm
++const float OWN_IDLE_GAIN = 0.125f;
++// and its integral's near the idle, a second (over 100 rpm off, the reference's 0.5; at the idle too it hunted a one-rotor
++// slowly, by 100 rpm, over so weak a gain)
++const float OWN_IDLE_RATE = 0.2f;
++// The second hand, for a load the gentle one is slow for (an air conditioner, a cam changed at the idle; VER-F's rows): the
++// reference's gain again on what the speed is heading further under the idle than OWN_QUICK_FROM (thousands of rpm), as far
++// as the engine's firings let it be quick: whole where the longest wait between two is 27 ms or less at the idle asked (an
++// even six, an eight, a bike's four), a tenth at 51 ms and over (most twins), which more would set hunting again and less
++// let die (the bike V-twin 45 under its air conditioner)
++const float OWN_QUICK_GAIN = 0.375f;
++const float OWN_QUICK_FROM = 0.08f;
++// and the last one, every engine's: so much more on what it is heading further under than this share of the idle, a stall
++// coming; without it a big cam stepped to a small one at the idle killed the big twins
++const float OWN_CATCH_GAIN = 0.6f;
++const float OWN_CATCH_FROM = 0.3f;
++
+ module Ecu
+ {
+     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+@@ -91,6 +108,8 @@ module Ecu
+     int bakeSeen;
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
++    int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
++    float fireGap;      // and the longest gap between two of its firings, crank degrees
+     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
+     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
+     float vSpeed;
+@@ -209,6 +228,14 @@ module Ecu
+         return ped;
+     }
+ 
++    // What holds the engine's speed beside the ECU (idle.fm)
++    int heldBy(int drive, int gear, float clutch)
++    {
++        if (drive != 0)
++            return gear == 0 || clutch > 0.75f ? IDLE_FREE : IDLE_GEAR;
++        return ctl->mode == MODE_DYNO_ENGINE && state == 2 ? IDLE_DYNO : IDLE_FREE;
++    }
++
+     // Every 16 samples, after the vehicle (pedIn: the driver's pedal, or driven the vehicle's): the throttle by hand
+     // (modwheel, pressure: MODE_BENCH's), the plate, the idle valve, the spark's trim, the dashpot, the limiter, the cuts
+     // (shiftCut: the vehicle's upshift), the state (gear, clutch: driven, the starter's clutch switch). True when the
+@@ -224,16 +251,44 @@ module Ecu
+         // the idle valve holds the idle speed
+         const float ie = (idleRpm - rpmAvg) * 0.001f;
+         const float iep = (idleRpm - rpmAvg - 0.2f * rpmRate) * 0.001f;
+-        if (rpmAvg < idleRpm + 500.0f)
++        // An engine on its own geometry (ownGeometry; petrol): a quarter of the reference's gain. With the reference's its
++        // loop answers after the speed has gone, for two causes: few cylinders wait long between firings, many fill a large
++        // plenum. The idle's scatter (sd, rpm) of 54 shipped builds, 0.5 and 0.125: twin 180 84, 5; twin 270 69, 5; boxer
++        // 63, 6; V-twin 90 59, 6; W16 51, 4; V16 50, 4; V10 38, 3 (card H2, 24 Dec, docs/handoffs/h2.md item 13). The
++        // reference's own layouts keep 0.5: they are held to it to the bit (tests/sim/NullTest.cpp).
++        // And there the integral goes by idleAir (idle.fm). (The reference's winds at a stand and stays wound over idle + 500:
++        // a restart may idle high there, as in the reference)
++        const bool own = ownGeometry != 0 && fuelUse == 0;
++        if (own)
++        {
++            // (0.15: the reference's before a first start)
++            if (state == 0)
++                idleInt = 0.15f;
++            else if (state != 3)
++                idleInt = idleAir(fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE, idleInt, ie, rpmRate, pedal < 0.02f ? sinceLift : 0.0f,
++                                  heldBy(drive, gear, clutch), true, d16);
++        }
++        else if (rpmAvg < idleRpm + 500.0f)
+             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
+-        bypass = fminf(fmaxf(idleInt + 0.5f * iep, 0.0f), 1.0f);
++        bypass = idleInt + (own ? OWN_IDLE_GAIN : 0.5f) * iep;
++        if (own)
++        {
++            const float waits = fireGap / (0.006f * idleRpm);       // ms, at the idle asked
++            const float quick = fminf(fmaxf(2.5f * (20.0f / fmaxf(waits, 1.0f) - 0.35f), 0.1f), 1.0f);
++            bypass += OWN_QUICK_GAIN * quick * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
++                      + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
++        }
++        bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
+         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
+         trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
+         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
+         // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
+         // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
+         // helps below the idle, against a stall
+-        if (drive != 0)
++        // On an engine of its own geometry so too on the bench, the pedal shut and no key held: between idle + 450 and the
++        // overrun cut's + 700 nothing held the big-bang V4, its valve shut: it hung at 1750 to 1950 rpm for 1300 after half
++        // its blips
++        if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
+         {
+             const float tr = 1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f;
+             trim = pedal < 0.02f ? fminf(fmaxf(tr, 0.3f), 1.35f) : fminf(fmaxf(tr, 1.0f), 1.35f);
+@@ -359,6 +414,7 @@ module Ecu
+         in->mayStart = true;
+         in->holdSpeed = 0.0f;                              // the reference's driver (driver()) holds it: in pedal
+         in->driven = drive != 0;
++        in->held = heldBy(drive, gear, clutch);
+         in->gasoline = fuelUse == 0;
+         in->idleBase = idleBaseIn;
+         in->redBase = redBaseIn;
+diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
+index 3224b884..1229b069 100644
+--- a/sim/ecu/ecu1.fm
++++ b/sim/ecu/ecu1.fm
+@@ -72,6 +72,7 @@ module EcuIn
+     bool mayStart;      // neutral, or the clutch down
+     float holdSpeed;    // ctl.holdSpeed, rad/s (0 none)
+     bool driven;        // the car is driven (a car's idle spark)
++    int held;           // what holds the engine's speed beside the ECU: IDLE_* (idle.fm, idleAir)
+     bool gasoline;      // a spark-ignition fuel
+     float idleBase;     // the layout's idle and redline, rpm (the trims added)
+     float redBase;
+@@ -172,7 +173,8 @@ module Ecu1
+         // the pedal: the driver's, or the driver for a held speed (a bench's)
+         driver.control(running && !in->driven ? in->holdSpeed * 9.5492966f : 0.0f, &speed, idle.target, 1.0f, d16);
+         pedal = running ? fmaxf(in->pedal, driver.pedal) : 0.0f;
+-        idle.control(&speed, pedal, in->driven, overrun.sinceLift, in->gasoline, key.sinceStart, d16);
++        idle.control(&speed, pedal, in->driven, overrun.sinceLift, in->gasoline, key.sinceStart,
++                     key.state == ENGINE_STOPPED, running || key.state == ENGINE_CRANKING, in->held, d16);
+         trim = driver.holding ? driver.trim : idle.trim;
+         overrun.control(pedal, speed.avg, idle.target, running, d16);
+         // the limiter, launch, flat-shift, traction
+diff --git a/sim/ecu/idle.fm b/sim/ecu/idle.fm
+index fb8fb497..4cb54dc9 100644
+--- a/sim/ecu/idle.fm
++++ b/sim/ecu/idle.fm
+@@ -18,6 +18,43 @@
+ // plenum and the cycle lag the pedal); holding, it trims the spark the same way, with an integral (no steady error).
+ #pragma once
+ 
++// The idle valve's integral (0 to 1), a gasoline engine's: the Maps ECU's, and an own geometry's on the reference's ECU
++// (Ecu::control0). gain: a share of the valve a second for each 1000 rpm off; ie: the target less the speed, thousands of rpm; the speed's rate, rpm/s; seconds since the pedal lifted
++// (0 while it is down); what holds the speed beside the ECU (IDLE_*); whether it may fall yet (not in a start's first
++// seconds). (Card H2, 24 Dec, docs/handoffs/h2.md item 13; the reference's winds at a stand
++// and holds over target + 500, where a valve wound open kept the engine and itself: after a restart 20 of the 31 archetypes
++// idled 500 to 700 rpm high for good, N3's trace.) So:
++// - it takes no air from a speed already falling faster than IDLE_FALLING: what it took then was missing at the idle, and
++//   the big twins dipped 280 rpm under 700;
++// - over target + 500, the pedal up for IDLE_LIFTED and the speed not falling so, the valve is what holds the engine there,
++//   and it shuts; in gear no further than IDLE_ENOUGH, so that a long coast leaves the idle its air;
++// - while the engine's dyno holds the speed it stands still: what the speed is there tells nothing of the idle.
++// (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
++// The caller sets it to its start's value at a stand.
++const float IDLE_FALLING = -300.0f;
++const float IDLE_LIFTED = 1.5f;     // (a rev's top is past by then: judgement)
++const float IDLE_ENOUGH = 0.2f;     // (the shipped petrol engines' warm idles stand at 0.05 to 0.19)
++
++enum
++{
++    IDLE_FREE,          // nothing: neutral, or the clutch down
++    IDLE_GEAR,          // a gear, its clutch up
++    IDLE_DYNO           // the engine's dyno
++};
++
++float idleAir(float gain, float air, float ie, float rate, float lifted, int held, bool mayFall, float d16)
++{
++    if (held == IDLE_DYNO)
++        return air;
++    float a = air;
++    const bool falls = mayFall && rate > IDLE_FALLING && lifted > 0.0f;
++    if (ie >= 0.0f || (ie > -0.5f && falls))
++        a += gain * ie * d16;
++    else if (ie <= -0.5f && falls && lifted > IDLE_LIFTED)
++        a = fmaxf(a - 0.25f * d16, held == IDLE_FREE ? 0.0f : fminf(a, IDLE_ENOUGH));
++    return fminf(fmaxf(a, 0.0f), 1.0f);
++}
++
+ module EcuSpeed
+ {
+     float rpm;          // the crank's, now
+@@ -89,8 +126,9 @@ module IdleControl
+     }
+ 
+     // Every 16 samples: the speed, the pedal, whether driven (a car's idle spark), seconds since the pedal lifted, the
+-    // actual speed (for the dashpot), whether a gasoline engine (a diesel has no dashpot), seconds since it started
+-    void control(EcuSpeed* s, float pedal, bool driven, float sinceLift, bool gasoline, float sinceStart, float d16)
++    // actual speed (for the dashpot), whether a gasoline engine (a diesel has no dashpot), seconds since it started,
++    // whether it stands, whether it cranks or runs, what else holds its speed (IDLE_*)
++    void control(EcuSpeed* s, float pedal, bool driven, float sinceLift, bool gasoline, float sinceStart, bool stands, bool turning, int held, float d16)
+     {
+         const float ie = (target - s->avg) * 0.001f;
+         const float iep = (target - s->avg - 0.2f * s->rate) * 0.001f;
+@@ -100,7 +138,16 @@ module IdleControl
+         // position as the speed fell through the target after the flare, and every warm start dipped: the first
+         // build to 641 rpm against 750, the 7.0 to 433, a 1.5 four to 645, the V10 and V12 to some 720 against 900,
+         // 2 to 3 s to recover (card N1, 25 Nov; held: 737, 677, 735, 883, 865))
+-        if (s->avg < target + 500.0f && !(gasoline && sinceStart < 3.0f && ie < 0.0f))
++        if (gasoline)
++        {
++            const bool mayFall = sinceStart >= 3.0f;
++            // (running down it is kept: a key flicked off and on finds the idle's air, VER-F)
++            if (stands)
++                integral = 0.0f;
++            else if (turning)
++                integral = idleAir(0.5f, integral, ie, s->rate, pedal < 0.02f ? sinceLift : 0.0f, held, mayFall, d16);
++        }
++        else if (s->avg < target + 500.0f)
+             integral = fminf(fmaxf(integral + 0.5f * ie * d16, 0.0f), 1.0f);
+         // (the valve's proportional part half the reference's near the target: the plenum's filling lags the valve by
+         // some 0.1 s, and at
+@@ -140,8 +187,10 @@ module IdleControl
+         // free rev's climb in that band ran on as little as a third of its torque. The lead's ruling, 25 Nov)
+         else if (pedal >= 0.02f)
+             trim = s->avg < target + 450.0f ? fminf(fmaxf(tr, 1.0f), 1.35f) : 1.0f;
++        // (the pedal shut: as driven, without a step back to full at target + 450, between which and the overrun cut
++        // nothing held an engine whose shut throttle carries it there: card H2, 24 Dec)
+         else
+-            trim = s->avg < target + 450.0f ? fminf(fmaxf(tr, 0.3f), 1.35f) : 1.0f;
++            trim = fminf(fmaxf(tr, 0.3f), 1.35f);
+         // after the start, the valve closes no faster than its start position decays (2 s): an idle actuator gives
+         // the start and after-start air (Bosch, Gasoline-Engine Management: idle-speed control, start and post-start
+         // phases) and is not snapped shut by the start's flare. Without it the proportional part on the flare's rate
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 307e3c7e..95ea1e5b 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -427,6 +427,8 @@ module Engine
+         boost.setup(rate, &ex.noise);
+         two.setup(rate);
+         cycleUse = 0;
++        ecu.ownGeometry = 0;
++        ecu.fireGap = 0.0f;
+         cycleRefused = 0;
+         tsSig = 0.0f;
+         quiet = 1.0e9f;
+@@ -747,6 +749,8 @@ module Engine
+         intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
+         pipes();
+         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
++        ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
++        ecu.fireGap = longestGap();
+         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
+         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
+         mechanicsSetup();
+@@ -1050,6 +1054,24 @@ module Engine
+         }
+     }
+ 
++    // The longest gap between two firings, crank degrees (a single's its whole cycle)
++    float longestGap()
++    {
++        float longest = 0.0f;
++        for (int a = 0; a < lay.n; ++a)
++        {
++            float next = lay.cyc;
++            for (int b = 0; b < lay.n; ++b)
++            {
++                const float d = wrapCycle(lay.fire[b] - lay.fire[a], lay.cyc);
++                if (d > 1.0f && d < next)
++                    next = d;
++            }
++            longest = fmaxf(longest, next);
++        }
++        return longest;
++    }
++
+     // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
+     // and crankcase (its cylinders' tables, made again without touching their gas), its pipe (its sections built again, its
+     // own waves started at rest: the cylinders and the crankcase run on)
+diff --git a/tests/sim/core/EngineTest.cpp b/tests/sim/core/EngineTest.cpp
+index 4093dc83..9d651355 100644
+--- a/tests/sim/core/EngineTest.cpp
++++ b/tests/sim/core/EngineTest.cpp
+@@ -735,6 +735,12 @@ TEST_CASE("a custom engine written from its table configures as its table does (
+                 }
+             }
+             const auto* d = static_cast<const unsigned char*>(b.player().instance().data());
++            // (the idle loop's gain is an own geometry's by design (card H2, 24 Dec): what the engine does at its idle, and
++            // all that follows from it, is then another run's. So one block configures, and the table's loop is given to
++            // both: what is compared is the configuration, as before)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++            CHECK(b.field("ecu.ownGeometry") == double(custom));
++            REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownGeometry", 0.0, e));
+             b.start();
+             if (custom == 0)
+             {
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+new file mode 100644
+index 00000000..6b113ca4
+--- /dev/null
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -0,0 +1,467 @@
++// tests/sim/core/OwnIdleTest.cpp: the idle's loop (card H2, 24 Dec; docs/handoffs/h2.md item 13). On an engine of its own
++// geometry it holds, comes back from a blip without a deep dip, and does not hang above its idle; and any engine started
++// again, or after a stall, idles where its first start did.
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <filesystem>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++struct Idle
++{
++    double asked = 0.0, mean = 0.0, sd = 0.0;                       // a free idle, by 0.2 s means
++    double least = 1.0e9, settled = 0.0;                            // after a blip: the lowest, and the last time over 100 rpm off
++};
++
++// Warm, as the application starts it: `settle` s to its idle, `seconds` listened to, then a blip (0.6 of the pedal for
++// `blip` s) and 8 s after it; in air of 15 C: at the default 27 the big-bang V4 did not hang
++Idle look(const std::string& build, double settle, double seconds, double blip)
++{
++    Bench b(build);
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.start(settle);
++    Idle r;
++    r.asked = b.field("ecu.idleRpm");
++    std::vector<double> means;
++    double sum = 0.0;
++    int n = 0;
++    b.play(seconds, [&] {
++        sum += b.field("crank.omega") * 9.5492966;
++        if (++n == 19)                                              // (19 blocks of 512 at 48 kHz: 0.2 s)
++        {
++            means.push_back(sum / n);
++            sum = 0.0;
++            n = 0;
++        }
++    });
++    for (const double m : means)
++        r.mean += m / double(means.size());
++    for (const double m : means)
++        r.sd += (m - r.mean) * (m - r.mean) / double(means.size());
++    r.sd = std::sqrt(r.sd);
++    b.ctl().throttle = 0.6f;
++    b.play(blip);
++    b.ctl().throttle = 0.0f;
++    double t = 0.0;
++    b.play(8.0, [&] {
++        t += double(Bench::kBlock) / Bench::kRate;
++        const double rpm = b.field("ecu.rpmAvg");
++        r.least = std::min(r.least, rpm);
++        if (std::fabs(rpm - r.asked) > 100.0)
++            r.settled = t;
++    });
++    std::printf("%-26s asked %4.0f: %4.0f, sd %4.1f | after a blip of %.1f s: least %4.0f, back in %.1f s\n", build.c_str(), r.asked, r.mean,
++                r.sd, blip, r.least, r.settled);
++    CHECK(b.tel("engine.state") == 2.0);
++    return r;
++}
++
++// (the bounds: every shipped one but the rotaries, a minute in: sd at most 8, the least 0.80 to 0.99 of what is asked, back in at
++// most 4 s. With the reference's loop: sd to 84, and the bike twins never within 100 rpm for 8 s)
++void holds(const std::string& build, double settle, double seconds, double blip, double least)
++{
++    INFO(build << ", a blip of " << blip << " s");
++    const Idle r = look(build, settle, seconds, blip);
++    CHECK(r.sd < 20.0);                                     // (within 10 s of the start: 11)
++    CHECK(std::fabs(r.mean - r.asked) < 30.0);
++    CHECK(r.least > least * r.asked);
++    CHECK(r.settled < 7.0);                                     // (the twin 180 5.0; hunting, never within the 8)
++}
++}
++
++// The bike's: few firings, far apart. The big one: the deepest dip, 700 rpm
++TEST_CASE("an engine on its own geometry holds its idle and comes back from a blip: two twins", "[core][engine][custom]")
++{
++    holds("engines/bike-twin-180", 10.0, 6.0, 0.5, 0.75);
++    holds("engines/twin-180", 10.0, 4.0, 0.5, 0.80);
++}
++
++TEST_CASE("every kind of engine on its own geometry holds its idle and comes back from a blip", "[core][engine][custom][nightly]")
++{
++    for (const char* build : {"engines/bike-twin-270", "engines/bike-twin-360", "engines/bike-boxer-twin", "engines/bike-vtwin-90",
++                              "engines/bike-single", "engines/vtwin-60", "engines/triple-tplane", "engines/ref-02-twin-270",
++                              "engines/ref-07-xplane-i4", "engines/v10-90", "engines/v16-45", "engines/w16",
++                              "combo/findings/x029-rotary-tiny-primary"})
++        holds(build, 10.0, 20.0, 0.5, 0.75);
++}
++
++// The big-bang V4 hung 450 to 650 rpm high after half its blips, by where in its turn they came
++TEST_CASE("the big-bang V4 comes back from a blip wherever it comes", "[core][engine][custom][nightly]")
++{
++    for (const double settle : {11.0, 12.0, 13.0, 14.0})
++        for (const double blip : {0.5, 0.6, 0.7})
++            holds("engines/bike-v4-bigbang", settle, 2.0, blip, 0.90);
++}
++
++namespace
++{
++// Started, idled, stopped by the key for `stop` s and started again, driven (mode 1), warm: the seconds after which the
++// speed stays by the first start's idle
++double backAfter(const std::string& build, double stop, bool stall = false)
++{
++    Bench b(build);
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 1;
++    b.start(8.0);
++    double first = 0.0, off = 0.0;
++    int n = 0;
++    b.play(3.0, [&] { first += b.field("ecu.rpmAvg"); ++n; });
++    first /= n;
++    if (stall)
++    {
++        // (a stall with the key on: the crank held still until the ECU has it so)
++        for (int i = 0; i < 400 && b.tel("engine.state") != 0.0; ++i)
++        {
++            b.write("crank.omega", 0.0);
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        }
++        REQUIRE(b.tel("engine.state") == 0.0);
++        b.play(stop);
++    }
++    else
++    {
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++        b.play(stop);
++    }
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++    for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
++        b.play(double(Bench::kBlock) / Bench::kRate);
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    double t = 0.0, last = 0.0;
++    b.play(8.0, [&] {
++        t += double(Bench::kBlock) / Bench::kRate;
++        last = b.field("ecu.rpmAvg");
++        if (std::fabs(last - first) > 100.0)
++            off = t;
++    });
++    std::printf("%-44s idles at %4.0f; %s, %.0f s: back in %.1f s, %4.0f after 8\n", build.c_str(), first, stall ? "a stall" : "stopped", stop, off, last);
++    CHECK(b.tel("engine.state") == 2.0);
++    return off;
++}
++}
++
++// The valve's integral wound to 1 at a stand and stayed wound over the idle + 500: first.json stood at 1350 rpm for 750
++// after every restart but the quickest (N3's trace, 24 Dec), and 20 of the 31 archetypes some 500 to 700 rpm high
++TEST_CASE("a warm engine started again idles where its first start did", "[core][engine][idle]")
++{
++    CHECK(backAfter("first", 5.0) < 3.0);                           // (1.0; before: never)
++    CHECK(backAfter("first", 5.0, true) < 5.0);                     // (3.6)
++    CHECK(backAfter("engines/bike-twin-270", 5.0) < 3.5);           // (2.6; the reference's ECU, its own geometry)
++}
++
++// However it was wound, the valve comes back: opened to 0.7 by hand at the idle, driven, the pedal up. Held over the idle + 500,
++// it stood there
++TEST_CASE("an idle valve wound open comes back to its idle", "[core][engine][idle]")
++{
++    struct Wound { const char* build; const char* field; };
++    for (const Wound& w : {Wound{"first", "ecu.one.idle.integral"}, Wound{"engines/bike-twin-270", "ecu.idleInt"}})
++    {
++        INFO(w.build);
++        Bench b(w.build);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = 1;
++        b.start(10.0);
++        const double asked = b.field("ecu.idleRpm");
++        b.write(w.field, 0.7);
++        double t = 0.0, off = 0.0, most = 0.0;
++        b.play(12.0, [&] {
++            t += double(Bench::kBlock) / Bench::kRate;
++            const double rpm = b.field("ecu.rpmAvg");
++            most = std::max(most, rpm);
++            if (std::fabs(rpm - asked) > 100.0)
++                off = t;
++        });
++        std::printf("%-24s asked %4.0f: its valve wound to 0.7: to %4.0f, back in %.1f s\n", w.build, asked, most, off);
++        CHECK(most > asked + 400.0);
++        CHECK(off < 8.0);
++    }
++}
++
++// Ten seconds at 3000 rpm with the pedal up, as a car coasts in gear, then let go: the valve has kept the idle's air
++TEST_CASE("a long coast with the pedal up leaves the idle its air", "[core][engine][idle]")
++{
++    for (const char* build : {"archetypes/supercharged-v8-62", "engines/twin-180"})      // (the valve's idle at 0.19 and 0.10)
++    {
++        Bench b(build);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.start(10.0);
++        const double asked = b.field("ecu.idleRpm");
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
++        b.play(10.0);
++        b.ctl().mode = 0;
++        double least = 1.0e9;
++        b.play(6.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++        std::printf("%-32s asked %4.0f: ten seconds at 3000 rpm, the pedal up, then let go: least %4.0f\n", build, asked, least);
++        CHECK(least > 0.80 * asked);                                 // (0.94 and 0.87)
++        CHECK(b.tel("engine.state") == 2.0);
++    }
++}
++
++// A car driven off and let coast in gear, the pedal up: the valve keeps its idle's air all the way down
++TEST_CASE("a car's coast in gear leaves the idle its air", "[core][engine][idle]")
++{
++    Bench b("first");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 1;
++    b.start(8.0);
++    b.ctl().shiftUp += 1;
++    b.ctl().throttle = 0.5f;
++    b.play(6.0);
++    b.ctl().throttle = 0.0f;
++    b.play(1.0);
++    const double lifted = b.field("ecu.one.idle.integral");
++    double coasted = 0.0, least = 1.0;
++    b.play(8.0, [&] {
++        if (b.field("ecu.rpmAvg") > b.field("ecu.idleRpm") + 500.0 && b.tel("engine.state") == 2.0)
++        {
++            coasted += double(Bench::kBlock) / Bench::kRate;
++            least = std::min(least, b.field("ecu.one.idle.integral"));
++        }
++    });
++    std::printf("first, coasting in gear %.1f s over its idle + 500: the valve's integral %.3f as it begins, %.3f at the least\n", coasted, lifted, least);
++    CHECK(coasted > 3.0);
++    CHECK(lifted > 0.02);
++    CHECK(least > 0.9 * lifted);
++}
++
++namespace
++{
++// `build` warm at its idle, `todo` done to it, then 15 s left alone: running, back within 100 rpm in `back` s, never under
++// `share` of its idle
++template <typename F>
++void comesBack(const std::string& build, const std::string& what, double share, double back, F todo)
++{
++    INFO(build << ", " << what);
++    Bench b(build);
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.start(8.0);
++    const double asked = b.field("ecu.idleRpm");
++    todo(b, asked);
++    double t = 0.0, off = 0.0, least = 1.0e9;
++    b.play(15.0, [&] {
++        t += double(Bench::kBlock) / Bench::kRate;
++        const double rpm = b.field("ecu.rpmAvg");
++        least = std::min(least, rpm);
++        if (std::fabs(rpm - asked) > 100.0)
++            off = t;
++    });
++    std::printf("%-28s asked %4.0f: %-26s least %4.0f, back in %.1f s\n", build.c_str(), asked, what.c_str(), least, off);
++    CHECK(b.tel("engine.state") == 2.0);
++    CHECK(off < back);
++    CHECK(least >= share * asked);
++}
++
++// Held `over` rpm from its idle by the dyno, then let go. Under it the valve wound, as at a stand, and the engine stood 500 rpm
++// high; over it the valve emptied, and some died (VER-F's and N3's holds, 24 Dec: at one distance alone a law can pass by luck)
++void letGo(const std::string& build, double over, double seconds, double share = 0.5)
++{
++    comesBack(build, "held " + std::to_string(int(over)) + " off, " + std::to_string(int(seconds)) + " s", share, 3.0, [&](Bench& b, double asked) {
++        b.ctl().mode = 2;
++        b.ctl().dynoSpeed = float((asked + over) * 3.14159265358979 / 30.0);
++        b.play(seconds);
++        b.ctl().mode = 0;
++    });
++}
++
++void flicked(const std::string& build, double off, double back)
++{
++    comesBack(build, "the key off " + std::to_string(off).substr(0, 4) + " s", 0.0, back, [&](Bench& b, double) {
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++        b.play(off);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        b.play(1.0);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    });
++}
++
++void camStep(const std::string& build)
++{
++    comesBack(build, "its cam 0.9 to 0.1", 0.25, 5.0, [&](Bench& b, double) {
++        std::string error;
++        REQUIRE(b.player().setSpec("valve.cam", 0.9, error));
++        b.play(8.0);
++        REQUIRE(b.player().setSpec("valve.cam", 0.1, error));
++    });
++}
++}
++
++namespace
++{
++// A foot resting on the pedal for 6 s, driving, then lifted: that much pedal carries the idle, and the valve gave its own air away
++void restingFoot(const std::string& build, double pedal, double share)
++{
++    comesBack(build, "a foot on it at " + std::to_string(pedal).substr(0, 4), share, 8.0, [&](Bench& b, double) {
++        b.ctl().mode = 1;
++        b.play(2.0);
++        b.ctl().throttle = float(pedal);
++        b.play(6.0);
++        b.ctl().throttle = 0.0f;
++    });
++}
++
++// The cam dial dragged 0.9 to 0.1 in a second, 60 writes: the idle asked falls 300 rpm and the engine's own air with it
++void camDragged(const std::string& build)
++{
++    comesBack(build, "its cam dragged 0.9 to 0.1", 0.25, 6.0, [&](Bench& b, double) {
++        std::string error;
++        REQUIRE(b.player().setSpec("valve.cam", 0.9, error));
++        b.play(8.0);
++        for (int i = 1; i <= 60; ++i)
++        {
++            REQUIRE(b.player().setSpec("valve.cam", 0.9 - 0.8 * i / 60.0, error));
++            b.play(1.0 / 60.0);
++        }
++    });
++}
++
++void airConditioner(const std::string& build)
++{
++    comesBack(build, "the air conditioner on", 0.25, 6.0, [&](Bench& b, double) {
++        std::string error;
++        REQUIRE(b.player().setSpec("engine.airCon", 1.0, error));
++    });
++}
++}
++
++// (VER-F's and N3's rows, 24 Dec: a gentle gain alone let 16 of 44 die of the drag, 4 before it. Not here, for they are a
++// coin by the turn the row begins at: the V10 90 and the T-plane triple under the drag, W16 and V16 under the air conditioner,
++// and one time in ten the bike V-twin 45 and the cruiser, which the tip never lost)
++TEST_CASE("a load the idle feels at once stalls no engine that its firings let answer it", "[core][engine][idle]")
++{
++    camDragged("engines/inline-8");
++    airConditioner("engines/bike-v4-screamer");
++    restingFoot("archetypes/big-block-74-pushrod-v8", 0.05, 0.8);           // (it stopped; now 600 of 650)
++}
++
++TEST_CASE("a cam dragged, an air conditioner, a resting foot: the engines that must live do", "[core][engine][idle][nightly]")
++{
++    for (const char* build : {"engines/inline-8", "engines/ref-12-v8-cross", "engines/ref-10-inline-6", "engines/ref-15-v12-60", "engines/vr6",
++                              "engines/v4-90", "engines/v6-90-split", "engines/twin-180", "engines/vtwin-90"})
++        camDragged(build);
++    for (const char* build : {"engines/bike-v4-screamer", "engines/ref-10-inline-6", "engines/v10-90", "engines/w12"})
++        airConditioner(build);
++    for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes"))
++        if (e.path().extension() == ".json")
++            for (const double pedal : {0.05, 0.08})
++                restingFoot("archetypes/" + e.path().stem().string(), pedal, 0.8);
++}
++
++// A car driven to 50 km/h in first and braked to a stand, the pedal up (HEAT's row, 24 Dec): on the overrun the valve had given
++// all its air away, and the V12's manifold took longer to fill than its speed to fall: it died from 45 km/h and over
++void brakedToAStand(const std::string& build, double kmh, double brake)
++{
++    comesBack(build, "braked from " + std::to_string(int(kmh)) + " km/h", 0.5, 14.0, [&](Bench& b, double) {
++        b.ctl().mode = 1;
++        b.play(2.0);
++        b.ctl().shiftUp += 1;
++        b.play(0.5);
++        b.ctl().throttle = 0.5f;
++        for (int i = 0; i < 2000 && b.tel("car.speed") < kmh / 3.6; ++i)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        CHECK(b.tel("car.speed") >= kmh / 3.6);
++        b.ctl().throttle = 0.0f;
++        b.ctl().brake = float(brake);
++    });
++}
++
++TEST_CASE("the V12 braked to a stand from 50 km/h goes on idling", "[core][engine][idle]")
++{
++    brakedToAStand("archetypes/v12-65", 50.0, 0.5);
++}
++
++TEST_CASE("cars braked to a stand from 45 to 60 km/h go on idling", "[core][engine][idle][nightly]")
++{
++    for (const char* build : {"archetypes/v12-65", "archetypes/v10-52", "archetypes/big-bore-70-pushrod-v8", "first"})
++        for (const double kmh : {45.0, 50.0, 55.0, 60.0})
++            brakedToAStand(build, kmh, 0.5);
++}
++
++// The robot's clutch closes on the engine's speed over the idle it is set for: latched 700 rpm high after a restart it was
++// two thirds shut, and the car set off by itself, to 1.2 m/s (D's reading, the lead's row)
++TEST_CASE("a robot car started again stands still in first with nobody on the pedal", "[core][engine][idle]")
++{
++    Bench b("first");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 1;
++    b.start(6.0);
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++    b.play(5.0);
++    b.start(4.0);
++    b.ctl().shiftUp += 1;
++    double fastest = 0.0;
++    b.play(5.0, [&] { fastest = std::max(fastest, std::fabs(b.tel("car.speed"))); });
++    std::printf("first, started again, first gear in, no pedal: %.2f m/s at the most in 5 s\n", fastest);
++    CHECK(b.tel("car.gear") == 1.0);
++    CHECK(b.tel("engine.state") == 2.0);
++    CHECK(fastest < 0.1);
++}
++
++TEST_CASE("an engine held off its idle by the dyno comes back when it is let go", "[core][engine][idle]")
++{
++    for (const char* build : {"first", "engines/twin-180"})
++        for (const double over : {-30.0, 30.0})
++            letGo(build, over, 10.0);
++}
++
++TEST_CASE("a key flicked off and on, and a cam stepped down at the idle, stall no engine", "[core][engine][idle]")
++{
++    // (its valve emptied as the key went off: it died. No single and no small twin here: the starter lets go of a light crank at
++    // 550 rpm before a charge has burnt, and one flick in ten kills them, with this law or without)
++    flicked("archetypes/v12-65", 0.3, 6.0);
++    camStep("engines/twin-180");                                    // (a quarter of the gain alone let it die)
++}
++
++TEST_CASE("held a minute at six distances from its idle an engine comes back when it is let go", "[core][engine][idle][nightly]")
++{
++    for (const char* build : {"archetypes/economy-four-15", "first", "archetypes/v10-52", "engines/twin-180"})
++        for (const double over : {-100.0, -30.0, 0.0, 30.0, 100.0, 300.0})
++            letGo(build, over, 60.0);
++    letGo("engines/twin-180", -45.0, 60.0);
++    letGo("engines/twin-180", -20.0, 120.0);
++}
++
++TEST_CASE("keys flicked for a tenth to a second, and cams stepped down, stall none", "[core][engine][idle][nightly]")
++{
++    for (const char* build : {"engines/bike-v4-bigbang", "engines/v10-90", "archetypes/v12-65", "archetypes/v10-52", "archetypes/kei-660-triple-turbo"})
++        for (const double off : {0.1, 0.2, 0.3, 0.5, 1.0})
++            flicked(build, off, 7.0);
++    for (const char* build : {"engines/vtwin-60", "engines/vtwin-90", "engines/triple-tplane", "engines/bike-twin-180"})
++        camStep(build);
++}
++
++TEST_CASE("every archetype started again idles where its first start did, after a second's stop and after five", "[core][engine][idle][nightly]")
++{
++    int n = 0;
++    for (const auto& e : std::filesystem::directory_iterator(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes"))
++        if (e.path().extension() == ".json")
++        {
++            ++n;
++            for (const double stop : {1.0, 5.0})
++                CHECK(backAfter("archetypes/" + e.path().stem().string(), stop) < 6.0);     // (at most 4.1, the kei triple)
++        }
++    CHECK(n >= 31);
++}
+diff --git a/tests/sim/ecu/EcuTest.cpp b/tests/sim/ecu/EcuTest.cpp
+index 6f6c976c..127e2100 100644
+--- a/tests/sim/ecu/EcuTest.cpp
++++ b/tests/sim/ecu/EcuTest.cpp
+@@ -231,6 +231,38 @@ TEST_CASE("H4: the idle holds within 30 rpm warm and comes down from its cold fa
+     }
+ }
+ 
++TEST_CASE("the idle valve's integral: a wound one shuts, a coast leaves it, the dyno holds it", "[h][ecu][idle]")
++{
++    auto fm = Fm::load("ecu/idleair.fm", "IdleAirRig");
++    // (air, the speed over its target in rpm, its rate, seconds since the pedal, what holds it, seconds) -> the air then
++    const auto after = [&](double air, double over, double rate, double lifted, int held, double seconds) {
++        fm.set("air", air);
++        fm.set("ie", -over * 0.001);
++        fm.set("rate", rate);
++        fm.set("lifted", lifted);
++        fm.set("held", held);
++        fm.set("seconds", seconds);
++        fm.call<void>("IdleAirRig::run");
++        return fm.get("air");
++    };
++    constexpr int kFree = 0, kGear = 1, kDyno = 2;
++    // over the idle + 500, turning free and steady: it is the valve that holds the engine, and it shuts
++    CHECK(after(0.9, 700, 0, 10, kFree, 5) == 0.0);
++    // in gear: down to an idle's air and no further, however long; an idle's own is left
++    CHECK(std::fabs(after(0.9, 2000, 0, 10, kGear, 60) - 0.2) < 1e-6);
++    CHECK(std::fabs(after(0.08, 2000, -100, 60, kGear, 60) - 0.08) < 1e-6);
++    // the dyno holds the speed, over the target or under it: it stands
++    CHECK(std::fabs(after(0.08, 2000, 0, 10, kDyno, 60) - 0.08) < 1e-6);
++    CHECK(std::fabs(after(0.08, -45, 0, 10, kDyno, 60) - 0.08) < 1e-6);
++    // a speed on its way down keeps its air, over + 500 and under it; so does a pedal just lifted
++    CHECK(std::fabs(after(0.08, 700, -1000, 10, kFree, 2) - 0.08) < 1e-6);
++    CHECK(std::fabs(after(0.08, 300, -1000, 10, kFree, 2) - 0.08) < 1e-6);
++    CHECK(std::fabs(after(0.08, 2000, 0, 1, kFree, 2) - 0.08) < 1e-6);
++    // near the idle it is the loop's: up under the target, down over it
++    CHECK(after(0.08, -100, 0, 10, kFree, 1) > 0.12);
++    CHECK(after(0.08, 100, 0, 10, kFree, 1) < 0.04);
++}
++
+ TEST_CASE("H4: the key cranks, runs, stalls and runs down", "[h][ecu][state]")
+ {
+     Fm fm = engine();
+diff --git a/tests/sim/ecu/idleair.fm b/tests/sim/ecu/idleair.fm
+new file mode 100644
+index 00000000..8e2f02f7
+--- /dev/null
++++ b/tests/sim/ecu/idleair.fm
+@@ -0,0 +1,20 @@
++// tests/sim/ecu/idleair.fm: the idle valve's integral alone (sim/ecu/idle.fm, idleAir), stepped as the ECU steps it
++#include "ecu/ecu1.fm"
++
++module IdleAirRig
++{
++    float air;
++    float ie;           // the target less the speed, thousands of rpm
++    float rate;         // the speed's, rpm/s
++    float lifted;       // seconds since the pedal lifted
++    int held;           // IDLE_*
++    float seconds;
++
++    void run()
++    {
++        const float d16 = 16.0f / 96000.0f;
++        const int n = (int)(seconds / d16);
++        for (int i = 0; i < n; ++i)
++            air = idleAir(0.5f, air, ie, rate, lifted, held, true, d16);
++    }
++};
+-- 
+2.43.0
+

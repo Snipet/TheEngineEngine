@@ -1,0 +1,50 @@
+From 4993af8d609c64bd1575050bcddcfb13b8388ad7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:04:32 +0000
+Subject: [PATCH] tests: GarageLoadTest draws its frame through TEE_DRAW, as
+ ui.frames.checked asks
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/shell/app/GarageLoadTest.cpp | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index e466452..397219a 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -16,6 +16,8 @@
+ #include "WindowCommands.h"
+ #include "WindowState.h"
+ 
++#include "../../ui/Frames.h"
++
+ #include "app/AppFrame.h"
+ #include "kit/bind/host/BuildDoc.h"
+ #include "kit/bind/host/LoadWords.h"
+@@ -41,6 +43,12 @@
+ #include <string>
+ #include <vector>
+ 
++// (tests/ui/Frames.h: each test program has its own)
++void tee::test::frameFailed(const char* file, int line, const std::string& what)
++{
++    FAIL_CHECK(file << ":" << line << ": " << what);
++}
++
+ using namespace tee;
+ 
+ namespace
+@@ -980,7 +988,7 @@ namespace
+         }
+         else
+         {
+-            rig.host->draw();                        // (its place is known once drawn)
++            TEE_DRAW(*rig.host);                       // (its place is known once drawn)
+             list = rig.garage->foundRect();
+         }
+         REQUIRE_FALSE(list.isEmpty());
+-- 
+2.43.0
+

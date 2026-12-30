@@ -3,6 +3,14 @@
 *Reviewer's page: verdicts and findings, no code. Each patch is taken at the sha256 its section gives, applied with `git am`, built in both trees, run, and broken on purpose in ways its author did
 not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux container, 4 cores. No macOS, no Windows, no person's hand, nobody has listened.*
 
+## Where I stand, 30 Dec
+
+*The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
+
+**Next:** form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+
+## The verdicts
+
 | Patch | Verdict |
 |---|---|
 | `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its four gaps are held now (section 7) |
@@ -39,7 +47,34 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-frame-lookback.patch` `6531265f` (the recorder) | **GO** (section 23) |
 | `fp-frame-last.patch` `630bea50` (over it) | **GO** (section 23) |
 | `iec-listen-filed.patch` `241976ab`, refiled over `4673f4c5` (tests only) | **GO** (section 21) |
-| `n2-scroll-feed.patch` `24c3b72a` (its `sim/` is `ec32a645`'s, byte for byte) | **GO WITH** one more case, and only beside the content or with its three reds answered: it is not green by itself (section 24) |
+| `n2-scroll-feed.patch` `a5d419af`, `n2-stage-split-case` `6b9be387`, `n2-scroll-feed-apply` `b3d36e13`, after `n2-stage-law` `010529dc` | **GO**, each, in N2's order and beside the content (section 27); `n2-scroll-feed-ui` is VER-E's |
+| `g-junction-step.patch` `66b878eb` | my GO was **WRONG**: red in the default tier, and it made a three-pass muffler click (section 32) |
+| the same, `0b11fb89` | **NO**: the three-pass muffler's click (section 32) |
+| the same, v3 `306d784a` | **GO** (section 32) |
+| the same, v4 `ba49a867` | **NO to its removal of two lines** (section 32): they stay, as in v3; my first GO on it withdrawn |
+| the same, v6 `3af20f0a` | **GO** (section 32) |
+| `g-rebuild-glide.patch` `9a914c8c`, `bbb6fb80` | **NO**: each red in the default tier (section 32) |
+| the same, remade, `5a3935a4` | **GO** (section 32); its whole tier is stated on its page |
+| `g-solve-open-older-held-v2.patch` `005a3ebd` | **GO** at the ramp's 2 s; its reading still moves with the ramp's length (section 32) |
+| `n2-stage-law.patch` `010529dc` | **GO**; `9b7e0461` and `3e77f732` were **NO** (section 25) |
+| `iec-second-event.patch` `fc9a9847` | **GO WITH** the lines not made anew at every frame (0.5 ms), and the rule's edge at 40 degrees looked at again (section 26) |
+| `iec-second-event.patch` refiled, `62429f7e` | **GO**: both conditions met (section 28) |
+| `g-leave-layout.patch` `49127577` | **GO**: the bang of section 27 is gone (section 28) |
+| the same, v2 `47450ad6` | **GO**: my LOW closed, tests only (section 28) |
+| `heat-loudness-highpass.patch` `dae7bd82` | **GO for the sound, 40 Hz kept**, on the owner's word (section 29) |
+| `iec-second-event-2.patch` `37940679` | **GO**: both LOWs of section 28 closed |
+| `m-rate-strikes.patch` `2b59e31c` | **GO**: the strikes' level and spectrum at 48 kHz are 96's, up to 10 kHz (section 30) |
+| `m-rate-noise.patch` `f1a7dfe2` | **GO**: the noises at 48 kHz are 96's, by thirds of an octave and in the whole car (section 31) |
+| `m-rate-noise.patch` refiled, `a4599a10` | **GO**: tests only, the squeal's window (section 31) |
+| `d-vehsound-level.patch` `9a3bf263` | **GO**: the car's three noises held at their level (section 33) |
+| `d-vehsound-level.patch` refiled, `954abc04` | **GO**: my LOW closed (section 33) |
+| `g-rebuild-pack.patch` `1aeb3c68` | **GO WITH** two more flags (section 34) |
+| the same, refiled, `e5238d99` | **GO** (section 34) |
+| `g-three-pass-packed.patch` `04ece1fc` | **GO WITH** the help's words made true at full pedal too, and its whole tier stated (section 35) |
+| the same, `a78c81e4` | **GO**, once its whole tier is stated on its page (section 35) |
+| `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
+| `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
+| the same, refiled, `cf07fbec` | **GO** (section 37) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -623,7 +658,396 @@ At most 0.35 % of a block's time. No allocation on the audio side; it does not w
 
 *Breaks:* the rule undone, always one scroll, the decision not cleared by a configure: fail. The volume left at half, compound and sequential brought under the rule, a quad or a single turbo left out: pass, LOW but the last.
 
-## 25. Not shown
+## 25. The turbine as a stage
+
+**`n2-stage-law` `9b7e0461`, and `3e77f732` which adds a case and leaves `sim/` as it was: NO, for one fault; the law itself is right.** MEASURED on `d843aef9`, three simulators in one program: as it is, as filed, and with each scroll on its own ratio (mine, scratch).
+
+**HIGH: one expansion ratio for two scrolls.** The nozzle's share is taken at the ratio of the scroll worked last; on the five starved builds, the default engine's among them, that is often the one no gas reaches. N3 found the same on the turbine alone, before me (`n3-boost-edges.md`, section 10). What it does to the engines:
+
+- *Heard.* `first.json` at full load, 0.35 of the redline: 2.6 dB quieter, 5 dB under 100 Hz, 3 dB more at 300 to 1000 Hz. The straight six -1.8, the hot vee -1.5 (and +1.5 at 0.7 of the redline), the flat-plane -0.9 at 0.7. Each scroll on its own ratio: -0.2 to -0.6.
+- *Torque, N m, as it is / as filed / own ratio:* flat-plane at 7000 658 / 641 / 654; hot vee at 6000 663 / 650 / 661; turbo four at 5000 334 / 327 / 333. So most of what the page lays to "half a turbine" is this.
+- *A divided manifold keeps it*, with the feed's patch or without: the turbo four divided, 3000 rpm, 20 s after the start: 44.9 / 66.6 / 101.8 kPa.
+- *The new case cannot see it:* its rig gives both scrolls the same gas. N3's swap of the two pressures would.
+- Builds with one scroll read the same with and without my mend.
+
+**The law (MEASURED here from the two nozzle equations):** k = 1.5 is the pair's lowest point at a ratio of 1.5 (0.880); the quartic is 0.24 % off at the worst; the choke flow is unchanged. `[.simhash]`: 143 of 167 identical, the 24 as named.
+
+**As the exhaust's reviewer, the 24 at idle and at full load at 0.35 and 0.7 of the redline, three copies each.** The builds with one scroll move the way a turbine that passes less at low ratios should: 0 to 20 kPa more before it, a little more pumping, more boost low down. Their level moves by under 0.5 dB on most; 0.5 to 1.1 dB quieter at 0.35 on seven, where the boost is higher; x024 -1.4 and the two big diesels of the combos -1.3 at idle.
+
+**LOW to MEDIUM: the vanes.** They are the stator, and the rotor does not shut with them, so k is 1.5 over their opening: at 0.3 the pair is 0.99 of an orifice at a ratio of 1.5, where the patch gives 0.915. On the held 2.0 it shows little: 1500 rpm, before the turbine 215.6 / 223.0 / 217.0 kPa.
+
+**Not reproduced: the 2.0 at 2014.** Held 60 s from a start, seven copies: one of seven cycles as it is, none as filed, none with the vanes' own k. N2's set-up is another; the start chooses.
+
+The probe: `probes/verg-stage.cpp.txt`.
+
+**Refiled as `010529dc`, each scroll on its own ratio: GO.** MEASURED on the same tree:
+
+- *The sound*, as filed / refiled, against today's: `first.json` at 0.35 of the redline -2.59 / -0.11 dB, the straight six -1.77 / -0.06, the hot vee -1.52 / -0.15, the flat-plane at 0.7 -0.86 / -0.20 (at 0.35 -0.51). The brightness is back too (within 0.6 dB, from +3 to +5).
+- *The torque*: at 0.7 of the redline flat-plane 648.3, now 648.7; hot vee 673.8, 673.3; straight six 445.7, 444.2; turbo four 324.3, 323.3 N m. So N2's "half a turbine's back pressure" was the fault, and N2's page says so.
+- *Hashes*: against `main`'s the same 24; against the first filing the five twin-scroll builds.
+- *The whole tier here*: 1051 of 1053: `host.sim.bakes` (the bake) and `host.sim.cases` (EngineTest.cpp:891, to be measured again, and :636, :637). GateTest.cpp:81 is green (1.66 by N2). All boost cases green.
+- *Nine breaks.* Fail: one ratio for both scrolls; an orifice again; the solve on scroll 0 alone; the solve an orifice and the split a stage; the share 3 % off. No other boost case sees any of them: the law's own two cases are what holds it. Pass, LOW: each scroll given the OTHER's share (the total is the same, so the swap cannot tell: one scroll's own flow would); the residual in halves; the compound's first turbine left an orifice; the ratios not reset.
+- The vanes are said, not mended, in the code and in the model's page.
+
+## 26. The second exhaust event, in amber
+
+**`iec-second-event` `fc9a9847`, on `61216998`: GO WITH two things.** MEASURED, Linux; the picture is the test's, no window opened.
+
+- **The place holds.** Every letter's ink, both stages, metric and inches, five states of the cams, twelve sizes from a window of its own at 640 x 440 to 2560 x 1440, the three lines: 720 frames, no word over a word, none outside the stage, none left as a bare count. VALVES' cases 71 of 71.
+- **MEDIUM, its cost: 0.5 ms a frame, always.** `step()` works out the cams (`train()`) and the lines anew at every frame, with the event off too. In the application's own build a tick of today's stage goes from 0.50 to 1.03 ms, the pilot's from 1.03 to 1.54. The same function works out the same `Train` a few lines below for the lift's axis: one for both would do.
+- **MEDIUM, the rule: it is silent on an engine that does not start.** Thirty-one archetypes, eleven events each: the first row's three events stopped every piston engine (29 of 29), and the seven silent ones ran, but on `v12-65`. There an event that opens 40 to 50 degrees after the firing top and is short: 6 of 84 events tried from 40 on, at three lifts (40 for 20 at 2 and 10 mm, 40 for 60 at 2 mm, 45 for 20 at 2 mm, 50 for 20 at 10 mm: never started; 45 for 20 at 10 mm: died). From 60 on none. So the edge at 40 wants to be some 55, or V's word on it.
+- **Ten breaks.** Fail: said last; over the axis's label; in another colour; opening at nought not the top; a reader told at every frame, with the short words, or never; the count one short. Pass, LOW: the two-stroke not asked (the case over the shipped engines counts two-strokes, and passes without the question: they are quiet for another reason); the reader's ids begun at nought.
+
+## 27. The feed over the law, the junctions, and a bang
+
+**The feed refiled over the stage law, five patches on `d843aef9`: GO.** MEASURED, sim `b62733b7`:
+
+- **A turbo fed by one collector is its single-scroll self to every digit printed**, in all ten such layouts of my twenty but the quad (625.6 and 621.8 N m, one of whose turbos no pipe reaches), held; and in a running engine with the A/R, the target and the size dragged, sound and torque alike. Divided and undivided again, either way first: re-taken within 5 ms. Two scrolls kept where two are fed.
+- **Patch 5 is a fault I had missed:** I had dragged the turbo's own sizes, not the bore. With it out, `first.json`'s bore in one write steps 1.53 for a bound of 1.5; with it 1.33.
+- The whole tier 1050 of 1053: `host.sim.bakes`, `host.sim.cases` (EngineTest.cpp:891, :636, :637), `calibration.boost.warn` (GateTest.cpp:239): the content's and the bake's, as N2 lists them.
+- Seven breaks. Fail: patch 5 out; one turbo left out; each scroll the other's share; always one scroll. Pass, LOW: the count never asked anew when the scrolls asked for change; the volume at half; the second ratio left behind.
+
+**`g-junction-step` `66b878eb`, on `9c15a372`: GO.** MEASURED, sim `ac77ec9b`. Nine sizes typed or dragged on five builds, idling and held at 3000 rpm, five starts each: 90 rows, nothing made worse but by its spread (the hot vee's main pipe 2.49 to 2.97 at the worst of five, the middle 2.23 to 2.27).
+
+- By itself the tail's bore made wider still clicks 18 to 48 times the engine's own on `first.json` and the hot vee: that is the wall filter, not this. Over `g-wall-switch`, `g-filter-order` and `g-wall-rise` (they apply in that order, this last: sim `1d9da5be`): `first.json` 1.29 to 0.76, the hot vee 2.07 to 0.75; made narrower 1.02 to 0.78 and 1.56 to 0.63. So it is heard when the wall's are in.
+- Eight breaks. One fails: the pair sending with one side's old impedance. Pass: **the area losses' move out (the case reads the same to four places: nothing holds that part)**, the open end's losses out of its move, the move half as far, a node or a housing sending with the old impedance, a new end keeping the last one's bore, the count of moving losses not set back. LOW: a node with three pipes and a stepped primary, typed, would hold the first three.
+- The whole tier not run by me.
+
+**HIGH, on `main`, found on the way: the first number given to a derived exhaust size on a running engine bangs.** `first.json` idling: the main pipe's bore 14 times the idle's loudest sample, the tail's length 5; the roadster 18, the economy four 20. The same whatever is typed: `XBuild::glide` starts from the stored 0, and the pipe still playing runs down to the 10 mm floor before the fade is down. Every listening case states its sizes before the key, so none could see it. G has the mend (`g-leave-layout`). The probe: `probes/verg-typed.cpp.txt`.
+
+## 28. The bang mended, and the second event refiled
+
+**`g-leave-layout` `49127577`, on `dc132538`: GO.** MEASURED, Linux. The loudest sample after the write over the loudest before it or settled, the worst of three moments, before -> after the patch:
+
+| given its first number | `first`, idle | `first`, 3000 rpm held | roadster, idle | roadster, held |
+|---|---|---|---|---|
+| main pipe's bore | 14.5 -> 0.74 | 6.9 -> 1.69 | 17.7 -> 1.60 | 4.3 -> 1.92 |
+| tail's length | 5.6 -> 0.64 | 4.1 -> 1.45 | 10.0 -> 1.16 | 4.4 -> 1.94 |
+| muffler's length | 3.7 -> 0.79 | 2.1 -> 1.71 | 7.9 -> 1.64 | 4.2 -> 2.02 |
+
+- What is left is the rebuild's own: a size that builds nothing (the crossover's bore here) gives 0.74, 1.69, 1.60 and 1.92.
+- **Elsewhere:** 167 other fields that stand at 0, each given 0.4 of its range on an idling engine (`first`, the economy four): none over 1.4 but the bank angle on the economy four (2.1), a rebuild of the layout.
+- **Breaks:** the tail's length on the old glide, a wrong threshold, nothing gliding: red in the default tier. Taken at once and not held: red in the nightly only. **LOW:** the tail's bore, or the primaries' bore, back on the old glide alone fails nothing (1.79 and 1.44, under the bound).
+- Not run by me: the fuzz entry its author saw red once under load.
+- **v2 `47450ad6`, tests only (its `sim/` is the same tree, `c6a31b65`): GO.** The LOW is closed: a nightly case gives the primaries' bore and the tail's bore their own values over ten moments. MEASURED: green as filed (0.878 and 1.236, under 1.317 and 1.854); each put back on the old glide alone is red, on its own row (1.778 and 2.077).
+
+**`iec-second-event` `62429f7e`: GO.** MEASURED, Linux.
+
+- The cost a tick, the event off -> on, best of seven runs of 2000: today's stage 0.0014 -> 0.0014 ms, the pilot's 0.476 -> 0.479 (0.477 -> 0.490 with the telemetry moving).
+- 72 of 72 VALVES cases pass. The edge at 60 degrees is held: at 50 a case fails.
+- **LOW:** of seven breaks two fail nothing: the units, or the redline, left out of what the lines are made again on. Only a screen reader's words could go stale.
+
+## 29. The loudness stage's high-pass, by its sound
+
+**`heat-loudness-highpass` `dae7bd82`: GO for the sound, with the corner at 40 Hz, on the owner's word.** MEASURED, Linux, one reading each; which corner is right is my judgement, and no ear has heard it.
+Ten builds at the default camera, with no filter and with 25, 40 and 60 Hz (staging 1.522, 1.512 and 1.494): idle, the dyno from 700 to 3100 rpm in 24 s at 0.2 of throttle, full pedal, idle. Four of them at cameras 2, 3 and 4 too (0 is the default), with no filter and with 40.
+
+dB(A) against no filter, default camera:
+
+| | 25 Hz | 40 Hz | 60 Hz |
+|---|---|---|---|
+| `first`, idle / 1100 / 1500 / 1900 rpm | +0.7 / +0.5 / -0.1 / -0.2 | +1.5 / +0.9 / +0.4 / -0.2 | +2.6 / +1.7 / +1.4 / +0.4 |
+| six twin turbo, the same | +0.9 / +0.6 / +0.6 / -0.1 | +2.2 / +1.0 / +1.2 / +0.5 | +3.0 / +1.7 / +1.8 / +1.4 |
+| four-cam V8, the same | +0.9 / +0.1 / +0.1 / +0.2 | +2.1 / +0.3 / +0.2 / +0.3 | +3.2 / +0.8 / +0.6 / +0.7 |
+
+- **At 40** what the idle gains fades out by 1500 to 2200 rpm on most builds (the V8 keeps 0.3 to 0.4 to 2900). No new dip: the deepest fall in level on the way up is at most 0.4 dB more than today's. Full pedal is within 0.2 dB.
+- **At 25** about half of the petrol idles' fault is left. **At 60** the driven range is lifted too.
+- **The limiter:** the largest peak of any run is 0.40, its line 0.7.
+- **Other cameras:** idles within 0.13 dB of today's; low revs up to +1.3 dB, the pickup +2.7 below 1000 rpm at camera 3.
+- **What the owner should know:** the step from idle to full pedal shrinks by what the idle gains (`first.json`, 28.5 -> 26.9 dB).
+- Not run by me: its own cases (VER did), other sample rates.
+
+## 30. The mechanical strikes at 48 kHz
+
+**`m-rate-strikes` `2b59e31c`: GO.** MEASURED, Linux, unless marked.
+
+The whole engine in the engine bay (Places, true levels), 48 kHz over 96, dB(A), before -> after:
+
+| | idle | 3000 rpm, 0.3 of throttle |
+|---|---|---|
+| `first` | +5.4 -> -0.3 | +0.6 -> +0.1 |
+| small-block, carburettor | +4.4 -> -0.1 | +0.4 -> -0.1 |
+| 6.7 pickup diesel | +3.6 -> 0.0 | +3.4 -> 0.0 |
+| 2.0 diesel | +5.5 -> +0.4 | +3.7 -> 0.0 |
+| tuned pickup diesel | +4.4 -> 0.0 | +3.0 -> -0.1 |
+
+- **The V12 and the superbike** change little: their strikes are not what is heard there.
+- **The spectrum,** the test rig's nine channels by thirds of an octave: within 0.5 dB up to 6.4 kHz, within 1.8 at 10 kHz, then falling: -1.7 to -2.4 at 12.8 kHz, -3.5 at 16 kHz. READ: the bandpass has a zero at half the rate; no gain a mode can mend that, and ECONOMY loses its top octave anyway.
+- **192 kHz** (the rig only; the program has no such rate): the nine within 0.1 dB overall.
+- **The 2.0 diesel's idle** keeps +6.2 dB in the 250 Hz octave at 48 kHz, before and after alike: not the strikes', not traced.
+- **The neutral rattle** is better than the author's page says. What stays (+1.7 dB at 48 kHz, +1.9 at 192) is one state: the dog box at 13.3 Hz with 4 % ripple. With 2 %, at 20 Hz, or in a manual box, it is within 0.3 dB, where the tip has +5.8 and -6.0.
+- **The anti-lag's bang** is still tied to the rate. READ: its chance is drawn, and its 48 samples counted, a sample at a time.
+- **Noise with the same kind of fault, outside this patch, READ only:** the listener's wind (`sim/listen/scene.fm:879`), the tyres' rumble and squeal and the reference car's wind (`sim/vehicle/sound.fm`, `car.fm`) and the truck's air (`truckair.fm`) take white noise without the scale the mechanical voices have. By arithmetic some 3 dB more at 48 kHz.
+- **Breaks:** of eighteen, a scale taken out or made wrong each time, ten are red. **LOW:** green are the pump, the block, the chain's lash, the gear rattle and the starter's three, alone and together. The case's starter line holds nothing (the motor covers the strikes), and the slap hides the block; on whole engines the block's scale is worth up to 1.8 dB in one octave.
+- Not repeated by me: the author's census at 96 kHz.
+
+## 31. The noises at 48 kHz
+
+**`m-rate-noise` `f1a7dfe2`, over `m-rate-strikes` `a37e75f0` and its cases, on `4ea69de9`: GO.** MEASURED, Linux, unless marked. The strikes' refile changes no line of `sim/` from the one read in section 30.
+
+**The whole car.** `first` with an automatic at 0.35 of pedal, 24 to 30 s, 48.6 and 48.8 m/s; everything sounding; Places, true levels; 48 kHz over 96, dB(A), before -> after:
+
+| camera | dB(A) | octaves 250 Hz to 4 kHz, after |
+|---|---|---|
+| Chase | +2.6 -> -0.3 | within 0.3 |
+| Driver | +1.8 -> -0.1 | within 0.5 |
+| Rear | +1.7 -> -0.1 | within 0.3 |
+
+At 96 kHz the twelve runs (four builds, three cameras) are the same bytes with the patch and without.
+
+**Each noise alone,** in the author's rig, 60 s of it (the air: 60 bursts), 48 kHz over 96, below 20 kHz:
+
+| | all | by thirds, within 15 dB of the loudest |
+|---|---|---|
+| tyres' rumble | 0.0 | within 0.2 to 6.4 kHz, +0.8 at 12.8 |
+| squeal | +0.05 | within 0.1 |
+| wind past the car | +0.15 | within 0.2 to 8 kHz, +0.7 at 12.8 |
+| truck's air | -0.48 | -0.4 to -0.7 throughout |
+| grind, 40 Hz and 300 Hz | +0.07, 0.0 | within 0.2 |
+| listener's wind | -0.22 | within 0.3 to 6.4 kHz, -1.8 at 12.8 |
+
+- **The measure is fair** (my judgement): the output is at 48 kHz whichever rate the engine runs at, so what lies above 24 kHz is never played. The thirds need no such choice, and they agree.
+- **sqrt(rate) is the right law** for white noise drawn a sample at a time: the thirds are flat at 48 and at 192 kHz.
+- **The squeal's +0.28 is chance,** not a fault: one second of a band some 100 Hz wide is read to about half a decibel. Over 60 s it is +0.05.
+- **The air's -0.39 is real, and flat.** A one-pole high-pass of that form passes 2a / (1 + a) at the top: 0.947 with a = 0.9, 0.895 with 0.81, -0.49 dB by arithmetic. One factor would take it out. Nobody would hear it: not asked for.
+- **Breaks:** eleven, ten red, among them each noise unscaled and the two new lines. The green one makes the car's noises 3 dB louder at both rates, which a comparison of rates cannot see. I did not look for another case that does.
+- `null|sound`: 45 of 45. Not repeated by me: the census, the whole tier, the fuzz entries. The truck's air, the squeal and the grind were not heard in a whole vehicle.
+
+**Refiled as `a4599a10`: GO.** Its `sim/` is the same tree as `f1a7dfe2`'s (`658ea8b0`), on the same base. The squeal's line reads -0.15 dB over 4 s; the two rate cases pass.
+
+## 32. The junctions' step, read again
+
+**My GO on `66b878eb` was wrong, twice over.** I had run the exhaust's cases and my own rows, not the whole default tier, where the geometry cases were red (N1's find). And none of the engines I typed sizes on had a three-pass muffler.
+
+**The losses' ramp made a three-pass muffler click.** MEASURED, Linux, on the second filing `0b11fb89`. The main pipe's bore typed 55 to 73 mm; the sharpest corner over the same start left alone, the worst of three starts:
+
+| three-pass muffler | before the patch | with the losses' ramp | the losses set at once |
+|---|---|---|---|
+| `first`, idle | 1.26 | **4.70** | 1.15 |
+| `first`, 3000 rpm, half pedal | 0.89 | **5.48** | 0.90 |
+| four-cam V8, idle | 1.04 | **2.64** | 1.00 |
+| four-cam V8, 3000 rpm, half pedal | 1.08 | **1.82** | 1.08 |
+
+- **Why, READ:** `shape()` adds the turn's own loss (`+=`) after `areaLoss` at each control step. With the ramp `areaLoss` no longer sets the loss while a size moves, so the turn's is added again and again, and lost at the landing. `bKf` and `bKr` both.
+- **The losses do reach the sound.** That they do not was read on engines that never use `areaLoss`: the chambered muffler has sums of its own. With no muffler, a straight-through or a three-pass one, stepped primaries or a Helmholtz resonator, all of them at 0 changes the sound in every one of 84 pairs of runs.
+- **They still need no ramp:** set at once, the worst of the 28 rows is 1.46 times the engine's own corner, where the tree without the patch has 1.46 too.
+
+**v3 `306d784a`, on `9c15a372` (sim `c4a2bd17`): GO.** The ramp is out and nothing else has changed (READ, the whole difference). MEASURED: the same bits as "the losses set at once" in 84 of 84 runs; the geometry, exhaust, `ref` and null cases of the default tier all pass. On `0b11fb89` I ran the whole default tier: 1052 of 1053, the red `host.sim.bakes`, stale keys. On v3 the whole tier is the author's.
+
+- **LOW:** a rebuild that comes while a size is still gliding leaves the move's target and step behind (`zJTo`, `zJInc`, `rTo`, `rInc`: four fields on `first` with v3): `Duct::clear` and a new end set the count to 0 and not these. The sound does not read them. Set to 0 there, nothing is left and the sound is the same to the bit (24 of 24 runs, on `0b11fb89`).
+- **No case holds a size typed on a three-pass muffler,** which is how this passed two filings and me.
+
+**v4 `ba49a867` (sim `4f47eaf5`): NO to its removal of the new end's two lines (`dLast` and `rN` set to 0). v3's `sim/` is the form.** I first passed it, on 138 runs that gave v3's bits; none of them had a short pipe with an open end. The lead named the weak spot: an end reached within the 16 samples, and a system not at rest. MEASURED, `first` and the four-cam V8, v4 against v3, four moments each, idle and at 3000 rpm half throttle, the engine at 96 and at 48 kHz:
+
+| the rebuild | the same bits |
+|---|---|
+| to a tail of 1 mm (the delay's own least, 2 samples), another bore, no muffler | 32 of 32 |
+| from such a tail to another end | 32 of 32 |
+| to open stacks 20 mm long | 21 of 32 |
+| to open stacks 1 mm long | 21 of 32 |
+| from open stacks back to a system | 32 of 32 |
+| 5 ms into a primary's glide, open stacks 20 mm long | **0 of 32** |
+
+- **The author's reason holds for the tail and not for a stack:** a wave from the engine must cross the whole system to reach the tail, but an open primary ends 20 mm from a valve that may be open.
+- **It is not heard as a click:** in 48 rebuilds at 96 kHz (the stacks and the glide) v4's sharpest corner is within 4 % of v3's. The rule here is the bits, and they differ.
+
+**v6 `3af20f0a`, on `9c15a372`: GO.** Its `sim/` is v3's, file for file, and it has the case that was owed: the main pipe's bore typed 4/3 on `first` with a three-pass muffler. MEASURED: green on it (the default start 1.20; the ten nightly ones 1.20 idle, 1.75 held), red with the losses' ramp back (3.87; 3.93 and 7.64). The whole default tier on v6 with `bbb6fb80` over it: 1051 of 1053, the keys and that patch's own case; the author states v3's for the same `sim/`.
+
+**`g-rebuild-glide`: what a rebuild during a glide leaves behind.**
+
+- **`9a914c8c`, over v5: NO.** One of the 25 geometry-in-place cases is red ("a listed engine's displacement lands on the fresh start's engine to the bit"): the end of the fresh start still in its move, the other not. v5 and v3 alone are green.
+- **`bbb6fb80`, over v6: NO.** Its own case is red: 14 fields of the open end left.
+- **`5a3935a4`, over v6 (sim `b49884af`): GO WITH its whole default tier stated on its page.** Both halves are cleared, the pipe's in `Duct::clear` and the end's in `XNet::open`. MEASURED: v3's bits in 48 of 48 rebuilds to and within open stacks; none of the fields left in any of them; its case green, red with either half out (2 and 14 left); the geometry, exhaust, `ref` and null cases 75 of 75.
+
+**The rebuild's own click is not mended by any of these** (30 Dec, asked by the lead: X's judge reads it 5.14 times its bound at the tailpipe, warm, on `f3a509ba`, which holds none of this stack). MEASURED: X's edit, the crossover's bore written to 0.05 at 4 s on `first` idling, gives the same bytes on `9c15a372`, with `g-junction-step` and `g-rebuild-glide` over it, and with the pack and the packed three-pass too; the sharpest corner is 33 times the engine's own on each, 53 on X's tree. So I expect X's judge to stay red over the glide. Form 3 (`g-rebuild-ahead`) is the mend meant for it; not filed, not measured by me.
+
+**`g-solve-open-older-held-v2` `005a3ebd` (N1's, the older exhaust's stress case with its drive stepped once a control step), on the tip: GO as the tip stands.** MEASURED, the times the engine's own corner, bound 6:
+
+| the pipes' ramp | as it is | the older half out |
+|---|---|---|
+| 2 s (the tip's) | 1.98 | 13.14, red |
+| 1 s | 3.34 | 25.92, red |
+| 0.5 s | **6.07, red** | 51.57, red |
+| 0.25 s | **6.82, red** | 62.93, red |
+| 4 s | 1.39, its own check of the landing red | 7.00 |
+
+- It still holds the older half at every length. But the drive is 8 times the ramp's own pace, so its reading moves with the ramp: a shorter ramp needs the case's drive restated in the same patch.
+
+## 33. The car's noises held at a level
+
+**`d-vehsound-level` `9a3bf263`, tests only, over `m-rate-noise` `a4599a10`: GO.** MEASURED, Linux, unless marked.
+
+- **The figures are right.** Worked out again by me from the filters as the code has them, sample by sample at 96 kHz: -15.44, -5.42 and -28.42 dB(A), the case's own three.
+- **The bounds are right.** By arithmetic one reading scatters by 0.05 dB (rumble), 0.12 (squeal) and 0.04 (wind): the bounds are 3 to 5 times that. The seeds are fixed, so the readings do not change from run to run.
+- **It closes what I left open in section 31:** the break that lifts all three by 3 dB at both rates is red now. So is half a decibel either way.
+- **Breaks:** also red are the rumble's low-pass at 800 Hz, the wind's at 4400, the squeal's Q at 7, the wind by the square of the speed and the rumble by the first power. Green: the rumble's high-pass at 160 Hz for 110, which moves the level by 0.09 dB. Nobody would hear it.
+- **LOW, not this patch's: three more noises have no level held.** The listener's wind, the truck's air and the range box's grind, each 3 dB up at both rates, and the car's wind left out of the car's sum: all 89 of the default cases of the sound, listener, vehicle and diesel groups pass each time. I did not run the rest of the tier with them.
+
+**Refiled as `954abc04`: GO.** Six noises now, and the car's sum against its parts. MEASURED: the three new figures come out the same when I work them out (-20.91, -25.85, -16.57 dB(A)); each of the three 3 dB up is red, and so is the car's sum without its wind, or without its squeal; the sound group's default cases 32 of 32. The whole tier is the author's, stated (1056 of 1057).
+
+## 34. A build is the one its file says: the flags a rebuild leaves
+
+**`g-rebuild-pack` `1aeb3c68`, over `g-rebuild-glide` `5a3935a4`: GO WITH two more flags.** MEASURED, Linux, unless marked. Its four cases are green on it (34 switches, 306 builds, the loads) and all four red without its mend (5 switches' flags, 28 builds, 6 loads).
+
+**The same fault stays in two places its switches do not reach.** A size typed at 3 s on an idling engine, against the same build made from the start:
+
+| | what stays | heard |
+|---|---|---|
+| a packed bottle typed to a quarter-wave or a Helmholtz | the bottle's packing, on the pipe after the resonator | the octaves from 2 to 16 kHz 3.4 to 8.8 dB down on `first`, 4.5 to 9.7 on the four-cam V8 |
+| a resonator added behind a crossover that sits after the main pipes | the scattering, on the pipe after the crossover | hardly: within 0.6 dB an octave |
+
+- **A scratch mend of both** (`probes/verg-two-flags.diff.txt`): the six switches I tried have the built one's flags, the sound within 0.6 dB an octave, and the patch's four cases stay green.
+- **140 random switches** over twelve fields on three builds: 10 differ on the patch, 4 with the scratch mend. Those four are the walls' flag on two stepped primaries. READ: a threshold on a loss of 0.005 dB, worked out anew as the gas's temperature moves; not a leftover.
+
+**The three-pass is called "(quiet)" and is not,** as the model stands with this patch. Idle, dB(A) over the chambered muffler at the same size:
+
+| | none | straight-through | three-pass |
+|---|---|---|---|
+| `first`, size 0.4 | +16.9 | +12.8 | +9.3 |
+| `first`, size 0.85 | +24.8 | +20.4 | +12.6 |
+| four-cam V8, size 0.4 | +19.6 | +13.8 | +14.2 |
+| four-cam V8, size 0.85 | +30.5 | +22.8 | +19.3 |
+
+The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the familiar sound and correct the label" (30 Dec): section 35.
+
+**Refiled as `e5238d99` (sim `fe2a99b7`): GO.** MEASURED, 30 Dec. Both flags are mended as my scratch mend had them.
+
+- My six switches have the built one's flags, the sound within 0.6 dB an octave.
+- **My 140 random switches leave none:** 4 differ, by the walls' flag alone. 140 new ones over fourteen fields, two twin-turbo builds among them: 2, by the walls' flag alone.
+- Its walk is green (0 of 300 steps). Each part taken out alone is caught: the resonator's link, the three-pass's chambers and the main pipe by the walk, the pipe after a crossover by the 43 switches, which the walk does not reach.
+
+## 35. The three-pass packed
+
+**`g-three-pass-packed` `04ece1fc`, over `g-rebuild-pack` `e5238d99`: GO for the sound; GO WITH the help's words made true, and its whole default tier stated on its page.** MEASURED, Linux, unless marked; nobody has listened.
+
+**The sound asked for is there.** `stock-quiet` after the default, against the sound it has had, thirds of an octave from 50 Hz:
+
+| | dB(A) | bands, rms | the worst |
+|---|---|---|---|
+| idle | +0.4 | 2.0 dB | +4.0 at 20 kHz, +3.8 at 10 kHz |
+| 3000 rpm, half pedal | +0.1 | 2.1 dB | +4.2 at 20 kHz |
+| 5000 rpm, full pedal | +0.1 | 1.8 dB | +3.9 at 20 kHz |
+| *idle, the pack without this patch* | *+5.8* | *11.6 dB* | *+23.8 at 20 kHz* |
+
+- **One three-pass by every road.** Typed from each other kind on `first`, from the chambered on the four-cam V8, and from a resonator to none: the built one's flags, every octave within 0.7 dB. `stock-quiet` loaded alone and after the default: within 0.1 dB(A).
+- **Nothing else can move:** READ, the change stands in the three-pass's branch alone, and only `stock-quiet` has one. The census is the author's.
+- **Breaks:** the second chamber unpacked, or packed a tenth more, and a tube packed: red in the walk. The packing's choking with the flow taken out is green there; the walk idles, where there is hardly a flow. LOW; I did not run the shipped builds' case, which has a pull, with it.
+
+**The help's order is an idle's.** It says without condition that at the same size the chambered is the quietest, then the three-pass, the straight-through, and none. dB(A) over the chambered, none / straight-through / three-pass:
+
+| full pedal | size | 3000 rpm | 4000 rpm | 5000 rpm | 6000 rpm |
+|---|---|---|---|---|---|
+| `first` | 0.4 | +13.5 / +9.5 / +4.6 | +7.4 / +5.6 / +0.6 | +4.4 / +1.6 / **-1.6** | +4.8 / +2.2 / **-1.2** |
+| `first` | 0.85 | +14.5 / +9.3 / +0.4 | +6.7 / +4.2 / **-3.8** | +4.4 / +0.8 / **-2.9** | +4.9 / +1.8 / **-2.4** |
+| four-cam V8 | 0.4 | +9.8 / +9.1 / +7.1 | +5.3 / +5.1 / +4.0 | +4.9 / +5.3 / +3.8 | +2.4 / +2.6 / +2.4 |
+| four-cam V8 | 0.85 | +17.2 / +15.9 / +8.3 | +11.8 / +11.4 / +7.0 | +10.6 / +10.9 / +5.4 | +8.0 / +8.2 / +5.8 |
+
+- **On `first`, the engine a person meets first, the three-pass is the quieter one at full pedal** from some 4000 rpm. On the V8, the economy four and the V6 the straight-through passes no muffler at all by up to 2.3 dB at high revs.
+- **At idle** the order holds on four builds at every size from 0.2 up. At 0 and 0.1 the three-pass and the straight-through trade places by up to 1 dB.
+- **The words asked for:** "at idle" before the order; that is what was measured. The model's page (`exhaust.md`) says "at idle" over its table and not in the sentence before it.
+- **LOW, words:** the comment in `slots.fm` still calls it "a road car's quiet three-pass" and gives the owner's earlier word, "make it quiet"; the choice since is the other.
+
+**Refiled as `a78c81e4`: GO, once its whole default tier is stated on its page.** READ, the whole difference: words alone. "At idle and the same size" stands before the order in the help's four places and in `exhaust.md`, with the full-pedal figures; the comment in `slots.fm` gives the owner's choice. Nothing that computes has changed under `sim/`.
+
+- **The open LOW is closed, nothing to add.** MEASURED: the packing's choking taken out of the first chamber, or of both, is red in the shipped builds' case: `stock-quiet`, on the full-pedal pull. As filed, 0 of 306 break the rule.
+
+## 36. The pipes' ramps bounded in rate
+
+**`n1-pipes-ramp-law` `19da62b5`, on the window's thirteen and `g-solve-open-older-held-v2` (sim `f3a509ba`): GO for what I was given,** its hunk over v2 and three checks. MEASURED, Linux.
+
+| the older ramp | the stress case, bound 6 | the older half out |
+|---|---|---|
+| the law's, 1 s | 1.94 | 12.91, red |
+| 0.25 s | 1.94 | 12.91, red |
+| 0.5 s | 1.94 | 12.94, red |
+| 2 s | 1.94 | 12.91, red |
+
+- **The order of the cases does not matter:** 47 of 47 as declared and in three shuffles (seeds 1224, 7, 31), 1.94 each time.
+- **Nine breaks, all caught:** a new target read on the new length, a finished ramp's length kept, the tail given the pipes' length, no cap, the newer exhaust's least or rate on the older, the engine's own throttle or plenum not renewed in place, and the older half out.
+- **Not mine:** the rows' sound, and X's judge on the two rows held above their rule, still open on N1's page.
+
+## 37. The click case against a control
+
+**`n1-click-against-control` `9f8b3bfe`, tests only, on the tip (sim `45adf5c7`): GO,** with two things to put right, which may follow. MEASURED, Linux; my own drive and measure beside the author's (`probes/verg-click.cpp.txt`). Green here as filed, the author's figures to the last digit: 1.47 at most in the default case, 1.60 in the nightly one.
+
+**The control is a fair null.** A second control, its key held 0.3 s longer, so that no firing is shared, against the first, window by window:
+
+| | median | least and most of 20 |
+|---|---|---|
+| the roadster | 1.00 | 0.90 and 1.15 |
+| `first`, the turbo four | 1.00 | 0.94 and 1.05 |
+
+- Three seconds of firings have the same sharpest corner whichever firings they are, so a fresh pair for each write would buy nothing.
+- The same window matters: the roadster's own corner falls to 0.61 of itself over the minute, as it warms. The control falls with it.
+- The larger engine left alone reads 1.05 to 1.20 times the control (most 1.53): most of what the green case reads.
+
+**What passes under 3.** The sharpest corner over the control's, median and most of 20 writes, and how many are over each bound:
+
+| | `first`, bore | turbo four, bore | over 3 | over 2.4 |
+|---|---|---|---|---|
+| the tip, 2 s | 1.15, 1.31 | 1.10, 1.34 | none | none |
+| a ramp of 0.25 s | 1.35, 1.69 | 1.35, 1.53 | none | none |
+| **a ramp of 80 ms** | 2.80, 3.16 | 2.69, 3.08 | **4 and 2** | **19 and 17** |
+| a tenth of the way at once | 31, 87 | 35, 85 | 18 and 19 | 18 and 19 |
+| the tail alone stepped | 380, 1012 | 314, 975 | all | all |
+
+- **The 80 ms ramp is a tick:** its loudest 2 ms between 4 and 16 kHz stand 6 dB over the control's, 8 to 9 at most, where the tip's stand 0.7 over. At 3 the case catches it by luck, on the few writes that pass; at 2.4 on nearly all.
+- **2.4 is the week's rule,** 1.5 times the highest green reading (1.60, the big block), not a number drawn from the break. The ramp law's 1.55 stays well under it.
+- On the roadster neither an 80 ms ramp nor, for its stroke, a tenth of the way at once is told from the tip; nor is it in that band. No click there to miss.
+
+**What holds the ramp's length:**
+
+- **On the tip, nothing I tried.** With the ramp at 80 ms the exhaust's 47 default cases, `ui.build.listen` and the nightly `ui.build.enginenightly` all pass. So the comment's "the exhaust's radiate cases do" is not true there.
+- **With `n1-pipes-ramp-law`, one case by name:** "after a typed bore the pipes arrive at the law's length, the least's, the rate's or the cap's" (default tier): red with both models' ramps at some 80 ms, the other 46 green.
+
+**Its time.** The roadster's control is run twice, once for the bore and once for the stroke, and is the same run: shared, one run in eight is saved. Ten writes catch the 80 ms ramp as well at 2.4 (10 and 8 of 10): ten by default and twenty nightly would halve it.
+
+**Refiled as `cf07fbec`: GO.** Tests only. The bound is 2.4 with its history told, the roadster's control is shared, ten writes by default and twenty nightly. MEASURED, each change held in the source for the whole run:
+
+| | writes over 2.4, of 40 | the older high-band case |
+|---|---|---|
+| as filed | none, 1.47 at most | green |
+| a ramp of 0.25 s | none, 1.77 at most | green, +1.9 dB at most |
+| a ramp of 80 ms | 16, on `first` and the turbo four | **green**, +2.7 dB at most of its 5 |
+| the tail alone stepped | 40 | red |
+
+- **"On the tip nothing else in the default tier holds the ramp's length" is as far as I have looked.** I had said it without trying "a larger bore at idle makes nothing over its null in the high band", which stands in the same file. It lets the 80 ms ramp through. I did not run the whole tier with it.
+
+## 38. Rows 5 and 6 of the ramp law, by the high band
+
+**The line, set at 11:27 UTC on 30 Dec, before any of the two rows was read:** the loudest 2 ms between 4 and 16 kHz in the 3 s from the write, over the louder of the engine left alone and the engine it becomes: a block over 3 dB is a tick (over the engine left alone only: 4 dB).
+
+From the click case's writes of section 37, in dB over the louder of the two, least, median and most of 20:
+
+| | the tip | a ramp of 0.25 s | a ramp of 80 ms |
+|---|---|---|---|
+| roadster, bore | -1.7, -0.4, +1.0 | -1.6, -0.5, +0.9 | -1.8, -0.5, +0.9 |
+| roadster, stroke | -2.5, -0.6, +0.6 | -2.2, -0.7, +0.5 | -2.5, -0.7, +0.7 |
+| `first`, bore | -1.9, -0.2, +2.3 | -1.5, -0.1, +1.8 | **+3.6, +5.7, +7.4** |
+| turbo four, bore | -3.3, 0.0, +2.5 | -3.0, +0.3, +1.7 | **+2.5, +5.6, +7.2** |
+
+Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is not shown.
+
+**The reading: row 6 (the wheel) has no tick; row 5 (dragged) has one, just, at one block of twenty.** MEASURED, Linux: N1's drive as its page gives it (`first`, warm, the bore +30 %), all twenty distinct blocks, on the window's tree (sim `a892f255`) and the law's (`f3a509ba`); my own program, which gives N1's 2.01 and 2.00 to the digit. The high band by a sliding 2 ms, dB over the louder:
+
+| | corner, median and most | high band: least, median, most | blocks over 3 dB |
+|---|---|---|---|
+| dragged, the tip's 2 s | 0.98, 1.17 | -1.5, -0.2, +1.0 | none |
+| dragged, **the law, 0.43 a second** | 1.52, 2.01 | +0.4, +1.8, **+3.1** | **one: 583** |
+| dragged, 0.36 | 1.36, 1.67 | -0.5, +0.6, +2.4 | none |
+| dragged, 0.30 | 1.22, 1.51 | -0.5, +0.2, +2.0 | none |
+| wheel, the tip's 2 s | 0.97, 1.16 | -1.6, -0.2, +0.7 | none |
+| wheel, **the law, 0.43 a second** | 1.46, 2.00 | +0.5, +1.4, +2.4 | none |
+| wheel, 0.36 | 1.34, 1.64 | -0.1, +0.9, +1.6 | none |
+| wheel, 0.30 | 1.28, 1.44 | -0.2, +0.6, +1.7 | none |
+
+- By the rule set before the reading, block 583 is a tick: 3.1 where the tip has at most 1.0 anywhere. It is over by a tenth of a decibel. With fixed slots of 2 ms it read 3.2.
+- The worst corner (2.01, block 615) is not the worst in the band (2.5): the two measures do not pick the same block.
+- For scale, the same rows with the ramp at a constant 0.25 s: up to 3.7 dragged, 5.7 by the wheel; at 80 ms: 11.5 and 15.9 (fixed slots).
+- **At 0.36 a second both rows are under my line, and under 1.5 times the tip's own (1.76 and 1.74) with no figure held for them.** The +30 % change then takes some 0.84 s for 0.70. The other eleven rows were not read at 0.36; the law only slows there.
+- *A fault of mine on the way:* my first reading had one block over the line on the tip too (7.6 and 12.3 dB at 375). It was my filter at the start of the file; read again with 0.4 s before it, gone.
+
+## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

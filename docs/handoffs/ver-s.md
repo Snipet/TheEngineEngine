@@ -1,5 +1,40 @@
 # VER-S: S1's fourth to tenth valvetrain patches, the second measurement
 
+## WHERE I STAND, 30 Dec
+
+The pause of 25 Dec is lifted (the lead, 09:29 UTC). Waiting for `b-simulator-changed` v2's filing, which waits for C's refile of the keys; nothing else is open. The rest of this section is as written at the pause.
+
+Written at 00:11 UTC, at the owner's word by the lead. Nothing of mine is running. All of it Linux only; the figures are in the sections below.
+
+**Verdicts given (name, first eight of the sha256, verdict)**
+
+| Patch | Sum | Verdict |
+|---|---|---|
+| `fp-load-warnings-v6` (all but `ui/`) | 08e938c1 | GO |
+| `fp-status` | d8ac50c8 | GO |
+| `fp-fault-stop` | 3daab93a | GO, its condition met by the next line |
+| `a-fault-stop-bound` | d8bd3abb | GO |
+| `fp-stop-words` | bf0f2de6 | GO |
+| `fp-draw-checked` | 987be65a | GO |
+| `fp-case-folders` | 1382431c | GO |
+| `b-quality-reason-v4` | 9959adb7 | GO |
+| `fp-followup` | 7c615d1c | GO, the round after |
+| `fp-true-stop-v2` | 2587d3b9 | GO, the round after |
+| `a-fault-stop-cases-v3` | f0349605 | GO, the round after |
+| `a-fault-stop-unread-v3` | be5c6be7 | GO, the round after |
+| `n1-remake-carry`, third form | 790a7a48 | GO WITH P's re-bake in its window |
+| `b-simulator-changed`, first form | b46637a4 | NO |
+| `b-simulator-changed`, second form, B's wip | 0149a6de | nothing against it; GO goes with the filed one if its `app/` files are the same |
+
+The verdicts up to the round of 24 December before these stand in their own sections.
+
+**Half done:** `b-simulator-changed`'s second form as filed. B says the code is unchanged (patch-id 2dcf4285ff56, not checked by me) and that its two cases have an entry of their own, `shell.app.quality`, in two shards. Left to do: compare its `app/` files with the wip's, and see that `shell.app.quality` and `shell.app.entries` run each case once. I have not run a whole tier on the second form. My trees and probes are in this container only; if it is replaced, the stack is made again from the lead's list and the probes are written again from the sections below.
+
+**What I would read next:** that filing, then the kept table's tool half when FP files it.
+
+**FOR THE LEAD**
+- Nothing blocks. One thing to give out when work resumes, if it is not given yet: after a true stop in a build with `--checks`, `get_status` still says "running" (you ruled it to C on 24 Dec); I have seen no patch for it.
+
 *22 Dec, Linux container (4 cores), dev preset. This page only is pushed; no code. MEASURED means by me, here, with my own probes
 unless a case is named; READ and JUDGEMENT are marked. The first half is the stack as refiled (e20ee31, ten patches). The second is the first filing (five), kept because its
 findings are what the refile mends.*
@@ -565,6 +600,10 @@ prediction begins; one asked again while the first still runs never shows an idl
 **Runs.** The thirteen: tier 1067 of 1067, no build warning, lint ok (739 sources). `asan`: the preset 494 of 494; the application's shell entries 118 of 118 (8 of them after building `tee-headless` there); 19 of the host's. `errors-v3` (its test's tries
 alone changed) and `assistant` came after: their cases, the assistant's four entries in dev and under `asan`. Not run: the whole tier with those two (FP: 1077 of 1077), nightly, macOS, Windows, a real window.
 
+**After it (05:09 UTC), GO both:** `fp-stamps-recorder-v2` (412626ca) in place of 5099e147, and `fp-stamps-after-ver-s-v2` (a120393e), last of the stack. Together they are the tree above and four things more: writing into the recorder's ring is
+`Block`'s alone; a case that holds `push()` itself on a page that answers late; X, B, X; two checks on GARAGE's question. That tree without the new case: tier 1067 of 1067, no warning, lint ok; 4000 more sequences of 60 steps, none broken. The new case alone: 20 of 20
+as filed, red with `Block` not raising its flag and with `stop()` not waiting (`RecorderTest.cpp:224` to `226`), clean under the address and the thread sanitizer. Of the breaks below, `push()` and GARAGE's two are held now.
+
 ## A document and its file
 
 Random sequences over `BuildFile` and `Build` with the real simulator's fields: open, edit, undo, redo, save, save as, save as named later, new, gestures ended or abandoned with loads inside, the bake's write, a rename. Two rules after each step: a
@@ -606,3 +645,86 @@ The thirteen that pass:
 | The starter's time, or the spent press's, left at a stall | READ: the first is 0 by then; the second needs a stall and a release within 0.15 s of the press |
 
 **Is it a hole that row 3's case does not run on Windows?** No (JUDGEMENT): the mend is one lock and one flag in plain C++, the same everywhere; only the pipe that holds the worker still is missing there. Linux and macOS both build it.
+
+## fp-load-warnings-v6 and fp-status (24 December, 08:29 UTC): GO, GO
+
+**`fp-load-warnings-v6`** (08e938c1; all but `ui/`, which VER-E reads): **GO.** Linux.
+
+- MEASURED, on the fifteen of `fp-stamps.md` and v6: no warnings, lint ok; default tier 1073 of 1073; `asan` 494 of 494, and the application's shell entries under asan 115 of 115.
+- MEASURED, my own tests: 12,000 odd values in files, none changed without being said; 3,000 random sequences of edits, undos, loads and saves (9,697 saves looked at), Save asked exactly when a value would be lost.
+- My three findings in v2 and v3 are mended: a table's word among its points dropped in silence; a line left spent after undo; Save asking about the person's own value after edit, undo, the same file again, redo.
+- Breaks: 30, 25 caught. Not caught: m12 (Save asks about a part's lines) and m14 (the chooser asks from the old list), in the application's entries as well; m17 (a preset's lines not said), m19 (the assistant gives every load's lines), m21 (a build loaded by other hands taken as read), whose run on the application's entries had not ended at this writing.
+- READ, low: a table whose version in the file was malformed loses its line when a bake writes the table.
+
+**`fp-status`** (d8ac50c8): **GO.** Linux.
+
+- MEASURED: no warnings, lint ok; `shell.window.faulted` 4 of 4; headless 12 of 12; window entries 18 of 18 (one was red first on a stale binary of my own break, and passes rebuilt).
+- The whole tier on this patch alone was not run by me; it is run on the whole stack up to `fp-fault-stop`.
+- Breaks: 5, 2 caught. The one worth a case: a real stop ("a fresh instance failed too") not said to the person. The others: a bounds check's restart said as a stop (development builds only), and a stop read once and never cleared.
+
+## fp-fault-stop, fp-stop-words, b-quality-reason and n1-remake-carry (24 December, from 08:59 UTC)
+
+**`fp-fault-stop`** (3daab93a, over C's bcfc9ebd; my part: `SimAdapter`, `app/`, the assistant's engine tool and `get_status`): **GO WITH** the count of faults in place of the clock, before landing. Linux.
+
+- MEASURED, the fault: no audio block for 2.5 or 4 s after the assistant's press, the cause already put right: the answer says the faults stopped the engine again, with no new stop. At 0, 1 and 1.9 s it is right. (Found by reading; FP and A take the cure in.)
+- MEASURED, right as filed: a fault 0.2, 0.7, 1.5 and 2.2 s after the press is said within a tenth of a second; 30 random sequences, 750 looks, 196 calls, 135 stops, none wrong. Nine of nine of its entries that I ran.
+
+**`a-fault-stop-bound`** (d8bd3abb): **GO** (10:36 UTC), and with it `fp-fault-stop`'s condition is met. Linux.
+
+- MEASURED: no audio for 2.5 and 4 s after the press now reads "did not start within 10 s"; a real fault after the press is still said within a tenth of a second.
+- MEASURED: 40 random sequences of the refusal (the build made faulty and put right, the owner's START, the assistant's start and stop, silent and uneven audio): 1000 looks, 370 calls, 156 stops, 58 refusals, none wrong. The application's shell entries, the two window cases for faults and `ui.frames.checked`: 31 of 31, with `b-quality-reason-v4` on as well.
+- READ, low, for after landing: `faultsOf()` gives 0 when the telemetry read fails; at the press that arms the refusal for no cause. An edit or the owner's START clears it.
+
+**`fp-stop-words`** (bf0f2de6) and **`fp-draw-checked`** (987be65a): **GO, GO.** MEASURED: the whole default tier on FP's stack through `fp-stop-words`, C's restart policy in it, 1098 of 1099. The one red, `ui.frames.checked`, passes by itself with `fp-draw-checked` on; the tier was not run again with it.
+
+**`b-quality-reason-v3`** (404154db): **GO** (09:57 UTC). MEASURED over FP's stack through `fp-draw-checked`: the application's shell entries 27 of 27; and a run of the words through an edit that overtakes QUALITY's bake, a second QUALITY change during the first's, QUALITY during an edit's bake, there and back, and an edit taken back: right at each step. READ only: a compile at the same quality, a bake that fails. **v4** (9959adb7) mends its place in a test list so that it applies over `a-fault-stop-bound`; its application code is v3's: **GO** in its place.
+
+**`fp-followup`** (7c615d1c): READ. Its cases match my breaks m12, m14 and m21 of `fp-load-warnings`; m19 has nothing to stop today. m17 is caught by the application's entries.
+
+**`n1-remake-carry`** (2056b02e, the first form; refiled, see the next section). MEASURED:
+
+- its cases pass on it and fail on the tip; 0 of 306 hashes move;
+- a pure remake on the dyno at 3500 rpm (`first`, the hot-vee): plenum within 1 %, loudness 0.94 to 1.11 from about 0.14 s on, where the tip ran 0.62 to 2.02; the price is a deeper quiet of some 0.1 s;
+- the sharpest corner 20 to 500 ms after a switch, against the engine's own: `first` at idle 2.0 (tip 19.0), the big block 4.7 (17.0), the roadster 1.3 (9.5), the V10 0.9 (3.4);
+- 14 breaks, 3 caught by its cases (the cylinders made new, the runners not filled, the exhaust cleared).
+- the uncaught ones: spark and burn not put back, walls made afresh, the return at 80 ms, and the conditions on walls, books, notes, firing angle, fuel, the valves' memo, topology and the exhaust's signature. N1 refiles with cases for those that matter; the verdict is on that;
+- the whole default tier 1054 of 1055. The red is `host.sim.bakes`, and it is **this patch's**: the same binary passes on the tip's `sim/` and fails on the carry's (`EngineTest.cpp:1422`, five cases), since the shipped tables' keys go stale. The landing needs P's re-bake; whether it comes out keys-only is for that run to say.
+
+## The round after (24 December, from 11:03 UTC; pushed as the figures come)
+
+**`fp-followup`** (7c615d1c) and **`fp-true-stop`** (17e957cd): **GO, GO.** MEASURED, Linux, over the application's round: the whole default tier 1099 of 1099.
+
+- Found beside `fp-true-stop`, low, a build with `--checks` only: after a true stop `get_status` says "running" at the last speed, the assistant's start says "already running", its stop fails after 10 s. The lead gave it to C: the host publishes an engine at rest when it has no instance.
+
+**`a-fault-stop-cases-v2`** (785ead3e): READ, it cures my LOW and FP's by one read. MEASURED: a read that never succeeds ends in 10.0 s with "could not be read", nothing pressed then or after; the owner's START while the call waits ends it at once; the seam is called by the test file only. **GO** (12:52 UTC): 30 random sequences, one read in three failing in most of them, 274 calls, 32 refusals, none wrong. Asked for, no condition: a case for the "could not be read" answer.
+
+**A race in `tests/shell/app/FaultStopTest.cpp`** (told to the lead, FP and A at 12:20 UTC): every case deletes and copies one folder, `out/shell/fault-stop-sim`, and from `a-fault-stop-bound` on the cases fall in two entries that ctest runs side by side (`shell.app.cases.4` and `.5`). MEASURED: two cases started together by hand, 3 rounds of 3 red ("cannot copy: File exists", "file not found"). In the entries' own timing seldom: no whole tier met it by itself. The lead ruled the mend into the application's round.
+
+**`fp-case-folders`** (1382431c), the mend, the case's own name in each folder: **CONFIRMED, GO.** MEASURED over `a-fault-stop-bound` with `b-quality-reason-v4`: four of the cases at one moment, ten rounds, 0 red of 40, alone in the folder; the five entries side by side, green 3 of 3; the nightly bake case beside two default ones, four rounds, 0 red of 12, each with its own file. READ: no two names give one folder at 80 characters.
+
+**`fp-true-stop-v2`** (2587d3b9): v1's GO carries: the same but for the folder's line in the case. It applies with `fp-followup` and `a-fault-stop-cases-v2` over the round.
+
+**`n1-remake-carry` refiled** (5b120ecb; sim 450981ca with `s1-guard-bounds` and `s1-cam-events` under it): **GO WITH P's re-bake in its window** (24 December, after 12:23 UTC). The case for the exhaust's store, below, is asked for and is no condition.
+
+- MEASURED: the whole default tier 1056 of 1057; the one red is `host.sim.bakes`, five cases at `EngineTest.cpp:1422`, the shipped tables' keys, as on the first form.
+- MEASURED: its cases pass, the nightly quiet too, and fail without the carry; 0 of 306 hashes move.
+- 7 of my 14 breaks caught (3 before): the cylinders made new, the runners not filled, spark and burn, the walls' condition, the walls made afresh, the firing angle, the fuel.
+- One is lost: the exhaust cleared at each remake passes the cases on this stack. The store matters: a pure remake on the dyno at 3500 rpm without it swings the plenum 0.92 to 1.08 of the engine left alone, with it 0.99 to 1.01. A case on `intk.pPlenum` within 0.96 to 1.04 over the 0.3 s after would hold it. N1 writes it.
+
+**`a-fault-stop-unread`** (2247ea98, over `a-fault-stop-cases-v2`): **GO** (24 December, after 13:26 UTC), for the round after: the case asked for above. MEASURED, Linux, over the round with `fp-followup`, `fp-true-stop-v2` and `a-fault-stop-cases-v2`: the application's entries, the window's fault cases, `ui.frames.checked` and lint 33 of 33; red with the limit's answer taken out of `Tools.cpp`. Remark: `shell.app.cases.5` takes 133 s by itself here, where the list's note aims at some 60; more shards than five would spread the fault-stop cases.
+
+**`a-fault-stop-unread-v2`** (26fb035a), in place of the first form: **GO** (13:45 UTC). The case is nightly now; its checks are the same, line by line. MEASURED: green in `shell.app.cases.nightly` (6 cases), red on the same six checks with the limit's answer taken out; the five default entries and `shell.app.entries` 6 of 6. `shell.app.cases.5` takes 102 s without it.
+
+**`n1-remake-carry`, the third form** (790a7a48; sim 450981ca unchanged, one case added): **GO WITH P's re-bake in its window** (14:54 UTC), in place of 5b120ecb. MEASURED, Linux: the case for the exhaust's store is green (the plenum 0.967 to 1.039 of the engine left alone at the furthest) and red with the exhaust cleared at each remake (0.895 to 1.092); 8 of my 14 breaks caught; the whole default tier 1057 of 1058, the one red `host.sim.bakes` by the shipped tables' keys.
+
+**`a-fault-stop-cases-v3`** (f0349605) and **`a-fault-stop-unread-v3`** (be5c6be7), in place of their v2: **GO, GO** (15:07 UTC). One case changed, shorter; the program is v2's to the byte. MEASURED, Linux: each of its two branches red with its own break (a failed read not waited for; a copy behind not waited for); 20.5 s alone; green 3 of 3 with sixteen busy loops on 4 cores; the application's entries 7 of 7, the nightly one among them.
+
+## b-simulator-changed (24 December, from 20:36 UTC): the first form NO, its cure measured
+
+Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's), the nine after it, then B's.
+
+**The first form** (b46637a4): **NO.** Every program after the first was taken for a changed simulator, a QUALITY's too, and an edit's bake that a QUALITY change interrupts (or an edit made while the quality compiles) then said "restarted: the simulator changed" from its rest on, to the assistant as well. MEASURED on `twin-cam-roadster-18`; on `turbo-six-mild` only for an edit in the very frame of the switch, since it bakes faster than the quality compiles. The whole default tier on it: 1114 passed, 0 failed, 0 skipped of 1114: no case met it.
+
+**The cure**, one line, taken by B: `byNewProgram_ = made_ != nullptr && (now->bakeHash() != made_->bakeHash() || byNewProgram_)`. MEASURED here over the first form, twelve runs of the words: named in the three where `sim/` really changed (alone, with an edit waiting, and with its bake interrupted by a QUALITY change), in none of the nine others; an edit over a changed simulator's bake is said by its own field. The verdict is on B's refile.
+
+**The second form, before its filing** (B's wip, 0149a6de; 23:34 UTC): nothing against it; the GO goes with the filed one if its `app/` files are the same. The reason is now carried across a QUALITY change and never changed. MEASURED over the stack with `c-economy-keys` df780aca: fifteen runs of the words, right in all (the simulator named in the five where `sim/` changed, in none of the other ten); B's two cases green, 72 assertions, and red with each of the rule's three parts undone; the application's cases entries and `shell.app.entries` 9 of 9. Remark: both cases stand in the last shard, `shell.app.cases.8`, 138 s here. Not run: the whole tier on it.

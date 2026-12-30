@@ -1,0 +1,39 @@
+#include "sim/core/Engine.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+using tee::test::core::Bench;
+// BX: field=value list; lines from stdin-like env BL: "model drive field value mask moments secs"
+struct Rec { std::vector<float> l, r; };
+static void warmed(Bench& b, double s, Rec* rec, const std::function<void(int)>& before = [](int){}) { const int n = int(s * 48000 / 256 + .5); for (int i = 0; i < n; ++i) { before(i); b.warm(); b.play(256.0 / 48000); if (rec) { rec->l.insert(rec->l.end(), b.left().begin(), b.left().end()); rec->r.insert(rec->r.end(), b.right().begin(), b.right().end()); } } }
+static double corner(const Rec& x, std::size_t a, std::size_t z, double* at = nullptr) { double m = 0; for (auto* v : {&x.l, &x.r}) for (std::size_t i = std::max<std::size_t>(a, 2); i < std::min(z, v->size()); ++i) { const double c = std::fabs(double((*v)[i]) - 2.0 * (*v)[i - 1] + (*v)[i - 2]); if (c > m) { m = c; if (at) *at = i / 48000.0; } } return m; }
+TEST_CASE("bt", "[.bt]")
+{
+    auto env = [](const char* n, const char* d) { const char* v = std::getenv(n); return std::string(v ? v : d); };
+    const std::string build = env("BB", "first"), model = env("BM", "newer"), drive = env("BD", "typed"), field = env("BF", "engine.bore");
+    const double value = std::atof(env("BV", "0.25").c_str()), secs = std::atof(env("BS", "5").c_str()); const int moments = std::atoi(env("BN", "6").c_str());
+    std::map<std::string, double> set; if (model == "older") set = {{"exhaust.model", 0}, {"boost.model", 0}};
+    auto start = [&](std::map<std::string, double> s, double extra) { auto b = std::make_unique<Bench>(build, s); b->ctl().ignition = tee::EnginePlayer::kIgnitionStart; warmed(*b, 1.0, nullptr); b->ctl().ignition = tee::EnginePlayer::kIgnitionOn; warmed(*b, 3.0 + extra, nullptr); return b; };
+    double becomes; { auto s = set; s[field] = value; auto b = start(s, 0); Rec q; warmed(*b, secs, &q); becomes = corner(q, 0, q.l.size()); }
+    std::string masks = env("BK", "0"); std::vector<double> alone(moments, 0);
+    for (int m = 0; m < moments; ++m) { auto b = start(set, m * 0.0106667); Rec q; warmed(*b, secs, &q); alone[m] = corner(q, 0, q.l.size()); }
+    std::stringstream ss(masks); std::string one;
+    while (std::getline(ss, one, ','))
+    {
+        int mask = 0; double rate = 1, least = 0.25; std::sscanf(one.c_str(), "%d:%lf:%lf", &mask, &rate, &least); std::vector<double> ratio; double worst = 0, wat = 0; double win[8] = {}; std::string error; double wmin = 1e9, wmax = 0;
+        for (int m = 0; m < moments; ++m)
+        {
+            auto b = start(set, m * 0.0106667); b->write("xOff", mask); if (mask) { b->write("xRate", rate); b->write("xLeast", least); b->write("xCap", std::atof(env("BC", "9").c_str())); } const double was = b->field("spec." + field); Rec q;
+            const int steps = drive == "typed" ? 1 : drive == "dragged" ? 188 : 8, gap = drive == "wheel" ? 19 : 1;
+            warmed(*b, secs, &q, [&](int i) { if (i % gap == 0 && i / gap < steps) REQUIRE(b->player().setSpec(field, was + (value - was) * (i / gap + 1) / steps, error)); });
+            double at = 0; const double c = corner(q, 0, q.l.size(), &at), base = std::max(alone[m], becomes); ratio.push_back(c / base); if (c / base > worst) { worst = c / base; wat = at; }
+            const double edge[9] = {0, .1, .3, .49, .56, 1.0, 2.0, 3.0, 9}; for (int k = 0; k < 8; ++k) win[k] = std::max(win[k], corner(q, std::size_t(edge[k] * 48000), std::size_t(edge[k + 1] * 48000)) / base);
+            const double w = b->field("crank.omega") * 9.55; wmin = std::min(wmin, w); wmax = std::max(wmax, w);
+        }
+        std::sort(ratio.begin(), ratio.end());
+        std::printf("B rate %g least %g %s %s %s %s %g mask %d: worst %.2f at %.4f s, median %.2f | <.1 %.2f .3 %.2f .49 %.2f .56 %.2f 1 %.2f 2 %.2f 3 %.2f on %.2f | alone %.3g becomes %.3g end rpm %.0f..%.0f\n", rate, least, build.c_str(), model.c_str(), drive.c_str(), field.c_str(), value, mask, worst, wat, ratio[ratio.size() / 2], win[0], win[1], win[2], win[3], win[4], win[5], win[6], win[7], alone[0], becomes, wmin, wmax); std::fflush(stdout);
+    }
+}

@@ -54,6 +54,18 @@ add_test(NAME shell.headless.sim
   COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/sim-start-rev-stop.txt"
           --wav "${_out}/sim-start-rev-stop.wav" --shot "${_out}/sim-end.png"
   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+# An engine stalled on the BENCH is switched off, and START starts it again (scripts/bench-stall.txt; the V10, which
+# stops at the idle speed's least)
+add_test(NAME shell.headless.stall
+  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim"
+          --preset "${PROJECT_SOURCE_DIR}/content/builds/archetypes/v10-52.json" --script "${_scripts}/bench-stall.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.stall PROPERTIES TIMEOUT 600 LABELS shell)
+# The mode button's round on a running engine: it runs in each mode, and DYNO holds its speed (scripts/mode-round.txt)
+add_test(NAME shell.headless.modes
+  COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --script "${_scripts}/mode-round.txt"
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(shell.headless.modes PROPERTIES TIMEOUT 600 LABELS shell)
 # The window's wait for the engine's compile, in tee-headless: the compile held back a second (--hold-compile), the frame
 # drawn meanwhile with START doing nothing and the status line counting, then the engine started (scripts/hold-compile.txt)
 add_test(NAME shell.headless.hold
@@ -123,6 +135,7 @@ set_tests_properties(shell.headless.sim shell.headless.drive shell.headless.ref 
 # The garage's Library as the shell implements it (app/GarageLibrary.h): an executable of its own, where the frame is.
 if(TARGET tee_ui_build AND TARGET tee_ui_test_funkgui AND NOT TEE_PLACEHOLDER_PANEL)
   add_executable(tee-shell-frame-tests "${CMAKE_CURRENT_SOURCE_DIR}/frame/GarageLibraryTest.cpp"
+                                       "${CMAKE_CURRENT_SOURCE_DIR}/frame/LoadWordsTest.cpp"
                                        "${PROJECT_SOURCE_DIR}/app/GarageLibrary.cpp")
   tee_target_defaults(tee-shell-frame-tests)
   target_include_directories(tee-shell-frame-tests PRIVATE "${PROJECT_SOURCE_DIR}/app" "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -141,7 +154,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp")
   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
   tee_app_gui(tee-shell-app-tests)
@@ -192,7 +206,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
-  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot]" "-garage" "shell;app" 2)
+  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[settled]~[nightly]~[pilot]" "-garage" "shell;app" 3)
+  # (a build opened during the first prediction: one case, a whole prediction waited out)
+  tee_shell_app_entry(shell.app.settled "[garage][settled]" "-settled" "shell;app" 1)
   # (the owner's Undo past a bake: one case, half a minute)
   tee_shell_app_entry(shell.app.undo "[garage][bake][undo]~[nightly]~[pilot]" "-undo" "shell;app" 1)
   # (the bake's clean mark: each case waits out a real bake, some 17 s. They write one file, out/shell/app-bake-stale.json,
@@ -202,7 +218,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
-  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
+  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
   tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
   add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
            "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")
@@ -487,6 +503,30 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+    # An engine the host's guard caught and restarted is running, and the status line says so and no more (24 Dec: it said
+    # "error: the program was stopped" until the application was closed, in place of every other word). The simulator is
+    # sim/ with one line added: a sample past the guard while the pedal is on the floor (faulty-sim.cmake).
+    add_test(NAME shell.window.faulted.sim
+      COMMAND "${CMAKE_COMMAND}" "-DSIM=${PROJECT_SOURCE_DIR}/sim" "-DOUT=${_out}/faulty-sim"
+              -P "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/faulty-sim.cmake")
+    set_tests_properties(shell.window.faulted.sim PROPERTIES TIMEOUT 60 LABELS "shell;window" FIXTURES_SETUP faulty-sim)
+    add_test(NAME shell.window.faulted
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --sim "${_out}/faulty-sim" --script "${_scripts}/faulted.txt" --frames 10
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.faulted PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faulted-no-settings"
+      PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 4, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
+      FAIL_REGULAR_EXPRESSION "status: [^\n]*(stopped|faulted)")
+    # An engine that faults at every start, nobody touching it: stopped at the third fault, said, still so after ten
+    # seconds; a press of START runs it again, and it stops again (the host's restart policy, docs/handoffs/fp-stop.md).
+    add_test(NAME shell.window.faultstop
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --sim "${_out}/faulty-sim" --script "${_scripts}/faultstop.txt" --frames 10
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.faultstop PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faultstop-no-settings"
+      PASS_REGULAR_EXPRESSION "engine: stopped: the engine faulted 3 times in a row \\([^\n]*press start\n.*engine: running again\n.*engine: stopped: the engine faulted 3 times.*checks: 5, 0 failed.*\nstatus: stopped: the engine faulted 3 times in a row [^\n]*press start.*tee-app: ok${_exited}")
     # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
     # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
     # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.

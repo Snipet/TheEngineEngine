@@ -1,4 +1,4 @@
-From f2abfef42ac1f693c0037ce116ca410010b4ddc2 Mon Sep 17 00:00:00 2001
+From e6f18afb45c149e32302e57f1623cafc024a2109 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 03:55:43 +0000
 Subject: [PATCH] heat: the coolant takes the engine's own heat, held by a
@@ -13,7 +13,8 @@ The block holds what published masses give, 22 kJ/K a litre for 9, so the nightl
 on purpose. The reference car's radiator has the road's air (card D). A build on the reference's walls does not move.
 
 Three cases that leaned on the old coolant or on one sample, by the lead's rulings of 24 Dec 04:15: H8 (quick) sets its
-engine warm; the ceiling's ripple is the median of five nudged copies; later timing against a diesel's noise is a census
+engine warm; the ceiling's ripple is a [nightly] case, the
+median of five nudged copies, and the fast one no longer judges it on one; later timing against a diesel's noise is a census
 (warm and settled it does not fall on this model: open, docs/models/diesel.md).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -23,14 +24,15 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
  docs/models/mechanics.md                |  42 +++--
  sim/core/heat.fm                        |  78 +++++++--
  sim/engine.fm                           |  31 +++-
- tests/sim/combustion/IntegratedTest.cpp |  12 +-
+ tests/sim/combustion/IntegratedTest.cpp |  11 +-
  tests/sim/core/EngineExplore.cpp        |   4 +-
  tests/sim/core/EngineTest.cpp           |  36 ++--
  tests/sim/core/HeatTest.cpp             | 218 ++++++++++++++++++++++++
  tests/sim/core/rig.fm                   |  22 +++
- tests/sim/diesel/GovernorTest.cpp       |  28 ++-
+ tests/sim/diesel/CMakeLists.txt         |   2 +-
+ tests/sim/diesel/GovernorTest.cpp       |  86 +++++++---
  tests/sim/diesel/InjectionTest.cpp      |  37 +++-
- 11 files changed, 453 insertions(+), 60 deletions(-)
+ 12 files changed, 492 insertions(+), 80 deletions(-)
  create mode 100644 tests/sim/core/HeatTest.cpp
 
 diff --git a/docs/models/diesel.md b/docs/models/diesel.md
@@ -301,7 +303,7 @@ index 307e3c7e..6fa82a0a 100644
          heat.control(d16, set.ambF, vTotal, ecu.state, crank.rpm, crank.omega);
          for (int c = 0; c < lay.n; ++c)
 diff --git a/tests/sim/combustion/IntegratedTest.cpp b/tests/sim/combustion/IntegratedTest.cpp
-index 185d3815..2a42b235 100644
+index 185d3815..97efe6c0 100644
 --- a/tests/sim/combustion/IntegratedTest.cpp
 +++ b/tests/sim/combustion/IntegratedTest.cpp
 @@ -3,6 +3,7 @@
@@ -312,7 +314,7 @@ index 185d3815..2a42b235 100644
  
  #include <catch2/catch_test_macros.hpp>
  
-@@ -236,10 +237,19 @@ TEST_CASE("H7 (quick): torque at lambda 0.9 above 0.8 and 1.1", "[combustion][in
+@@ -236,10 +237,18 @@ TEST_CASE("H7 (quick): torque at lambda 0.9 above 0.8 and 1.1", "[combustion][in
  
  TEST_CASE("H8 (quick): at 30 degrees regular knocks and E85 does not", "[combustion][integrated]")
  {
@@ -323,8 +325,7 @@ index 185d3815..2a42b235 100644
          Sim s = bench(grade, 0.6, false, 5.0);
 +        std::string error;
 +        for (const tee::HeldValue& h : tee::warmEngine())
-+            if (h.path == "heat.tCool" || h.path == "heat.tOil" || h.path == "heat.tSurf")
-+                REQUIRE(s.player->instance().write(s.player->schema(), h.path, h.value, error));
++            REQUIRE(s.player->instance().write(s.player->schema(), h.path, h.value, error));
          s.flatMap("spark", 30.0);
 -        return knockRate(s, 1.0, 1.0);
 +        const double k = knockRate(s, 1.0, 1.0);
@@ -706,65 +707,147 @@ index 04bc3ffd..1daf4e18 100644
      void build(float b, float s, float rod, float cr, float fly)
      {
          bore = b;
+diff --git a/tests/sim/diesel/CMakeLists.txt b/tests/sim/diesel/CMakeLists.txt
+index 05ff36b9..f846bda9 100644
+--- a/tests/sim/diesel/CMakeLists.txt
++++ b/tests/sim/diesel/CMakeLists.txt
+@@ -18,7 +18,7 @@ target_compile_definitions(tee-tests-diesel PRIVATE
+ # a group up to 90 s). The full forms, [nightly], one entry a case, labelled nightly (left out of the dev runs).
+ foreach(_group IN ITEMS
+     "brakes|[brake]~[nightly]"
+-    "governor-injection|[governor],[injection]"
++    "governor-injection|[governor]~[nightly],[injection]~[nightly]"
+     "builds-cold-soak|[builds]~[nightly],[cold]~[nightly],[soak]"
+     "truck|[truck]~[nightly],[truckparts]"
+     "turbo|[turbo]~[brake]~[nightly]")
 diff --git a/tests/sim/diesel/GovernorTest.cpp b/tests/sim/diesel/GovernorTest.cpp
-index 444b7a9b..52b85ec2 100644
+index 444b7a9b..f5d386d3 100644
 --- a/tests/sim/diesel/GovernorTest.cpp
 +++ b/tests/sim/diesel/GovernorTest.cpp
-@@ -232,17 +232,23 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
-     // (and at 2500 rpm, where the plateau begins: the ceiling's integral and the vanes' boost loop meet there, and must
-     // not hunt against each other)
-     const double ceiling = 320.0;
-+    // The ripple is the median of five copies, the air nudged by the combination judge's five (combo's kBoundNudges, K): one
-+    // copy's most less least over twenty readings scatters from 5 to 10 N m under them (24 Dec, 17 copies at 2500 rpm, two
-+    // simulators: medians 6.4 and 6.7, the most 9.3 and 10.4), so one copy is no judge of a 9.6. The bound is not moved
-+    const double nudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
-     for (const double rpm : {2500.0, 3000.0})
+@@ -6,6 +6,7 @@
+ #include <cstdio>
+ #include <functional>
+ #include <string>
++#include <vector>
+ 
+ using d2::Engine;
+ 
+@@ -223,26 +224,23 @@ TEST_CASE("diesel governor: below the ECU's idle + 450 rpm at full pedal on the
+     CHECK(books < 1.05 * told);
+ }
+ 
+-TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plateau, and power above it", "[diesel][governor]")
++namespace
+ {
+-    // ecu.torqueMax / powerMax (heavy.fm control16): the full-load fuel under a share an integral moves on the engine's
+-    // torque against the ceiling, 2 a second (judgement). The 2.0 common rail with VW's 320 N m: on the plateau it reads
+-    // the ceiling; a step of the pedal to full overshoots it by at most a few percent in the first second; held, it
+-    // ripples by little. Its stated value holds the row by construction: this tests the mechanism, not a validation
+-    // (and at 2500 rpm, where the plateau begins: the ceiling's integral and the vanes' boost loop meet there, and must
+-    // not hunt against each other)
+-    const double ceiling = 320.0;
+-    for (const double rpm : {2500.0, 3000.0})
++    // The 2.0 common rail held warm on the dyno: part load, then the pedal to full: the first second's most torque, its
++    // mean once settled, and the least and the most over the sixth second. `air` K
++    struct Step
      {
-     double steady[2] = {0.0, 0.0};
+-    double steady[2] = {0.0, 0.0};
 -    for (int k = 0; k < 2; ++k)
-+    std::vector<double> ripple;
-+    for (int k = 0; k < 6; ++k)     // 0: no ceiling; 1 to 5: the ceiling, a copy each
++        double most = 0.0, settled = 0.0, lo = 1.0e9, hi = 0.0;
++    };
++
++    Step ceilingStep(double rpm, double ceiling, double air)
      {
-+        const double nudge = k < 2 ? 0.0 : nudges[k - 1];
          Engine e("archetypes/diesel-20-common-rail");
 -        e.spec("env.temperature", 300.0);
-+        e.spec("env.temperature", 300.0 + nudge);
++        e.spec("env.temperature", air);
          e.spec("env.pressure", 101325.0);
-         // (both arms set explicitly: the "none" arm is none whatever the build states, so the case tests the
+-        // (both arms set explicitly: the "none" arm is none whatever the build states, so the case tests the
++        // (set explicitly, 0 for none: none is none whatever the build states, so the case tests the
          // mechanism even once an archetype states its ceiling (P's 2.0 states VW's 320))
 -        e.spec("ecu.torqueMax", k == 1 ? ceiling : 0.0);
-+        e.spec("ecu.torqueMax", k > 0 ? ceiling : 0.0);
++        e.spec("ecu.torqueMax", ceiling);
          e.spec("ecu.powerMax", 0.0);
          e.start();
          // (held warm, as the dyno's rows are (host/include/tee/Warm.h), 512 samples a step)
-@@ -275,16 +281,22 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
-                 hi = std::max(hi, tq);
+@@ -262,30 +260,64 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
+         e.spec("boost.heatSettle", 1);
+         play(6.0);
+         e.dyno(rpm, 1.0f);
+-        double most = 0.0, lo = 1.0e9, hi = 0.0;
++        Step s;
+         for (int q = 0; q < 120; ++q)
+         {
+             play(0.05);
+             const double tq = e.tel("engine.torque");
+             if (q < 20)
+-                most = std::max(most, tq);
++                s.most = std::max(s.most, tq);
+             if (q >= 100)
+             {
+-                lo = std::min(lo, tq);
+-                hi = std::max(hi, tq);
++                s.lo = std::min(s.lo, tq);
++                s.hi = std::max(s.hi, tq);
              }
          }
 -        steady[k] = e.mean("engine.torque", 1.0);
-+        const double mean = e.mean("engine.torque", 1.0);
-+        if (k < 2)
-+            steady[k] = mean;
-         std::printf("2.0 at %.0f rpm, ceiling %s: the first second's most %.0f N m, settled %.0f (%.0f to %.0f over its sixth second)\n",
+-        std::printf("2.0 at %.0f rpm, ceiling %s: the first second's most %.0f N m, settled %.0f (%.0f to %.0f over its sixth second)\n",
 -                    rpm, k == 1 ? "320 N m" : "none", most, steady[k], lo, hi);
 -        if (k == 1)
-+                    rpm, k > 0 ? "320 N m" : "none", most, mean, lo, hi);
-+        if (k > 0)
++        s.settled = e.mean("engine.torque", 1.0);
++        std::printf("2.0 at %.0f rpm, ceiling %.0f N m (0: none), air %.2f K: the first second's most %.0f N m, settled %.0f (%.0f to "
++                    "%.0f over its sixth second)\n", rpm, ceiling, air, s.most, s.settled, s.lo, s.hi);
++        return s;
++    }
++} // namespace
++
++TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plateau, and power above it", "[diesel][governor]")
++{
++    // ecu.torqueMax / powerMax (heavy.fm control16): the full-load fuel under a share an integral moves on the engine's
++    // torque against the ceiling, 2 a second (judgement). The 2.0 common rail with VW's 320 N m: on the plateau it reads
++    // the ceiling; a step of the pedal to full overshoots it by at most a few percent in the first second. Its stated value
++    // holds the row by construction: this tests the mechanism, not a validation.
++    // NO RIPPLE CHECK HERE, on purpose: a ripple judged on one copy is a coin (3 of 17 nudged copies over its bound, 24 Dec;
++    // the lead's ruling). Do not put a single-copy check back: the ripple is the [nightly] case's below, on five
++    const double ceiling = 320.0;
++    for (const double rpm : {2500.0, 3000.0})
++    {
++        const Step none = ceilingStep(rpm, 0.0, 300.0), held = ceilingStep(rpm, ceiling, 300.0);
++        CHECK(held.most < 1.05 * ceiling);
++        CHECK(std::fabs(held.settled - ceiling) < 0.02 * ceiling);
++        CHECK(none.settled > held.settled);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
++    }
++}
++
++TEST_CASE("diesel governor: on its torque ceiling the engine ripples by little, the median of five copies", "[diesel][governor][nightly]")
++{
++    // At 2500 rpm the plateau begins: the ceiling's integral and the vanes' boost loop meet there, and must not hunt against
++    // each other. The ripple is the most less the least of twenty readings over the sixth second. One copy's scatters from 5
++    // to 10 N m when the air is nudged by hundredths of a kelvin (17 copies on each of two simulators, 24 Dec: medians 6.4
++    // and 6.7, the most 9.3 and 10.4), so it is the median of five, at the combination judge's own nudges (combo's
++    // kBoundNudges, K). The bound is the one the single copy had, not moved
++    const double ceiling = 320.0;
++    for (const double rpm : {2500.0, 3000.0})
++    {
++        std::vector<double> ripple;
++        for (const double nudge : {0.0, -0.07, -0.03, 0.03, 0.07})
          {
-             CHECK(most < 1.05 * ceiling);
+-            CHECK(most < 1.05 * ceiling);
 -            CHECK(std::fabs(steady[k] - ceiling) < 0.02 * ceiling);
 -            CHECK(hi - lo < 0.03 * ceiling);
-+            CHECK(std::fabs(mean - ceiling) < 0.02 * ceiling);
-+            ripple.push_back(hi - lo);
++            const Step s = ceilingStep(rpm, ceiling, 300.0 + nudge);
++            CHECK(std::fabs(s.settled - ceiling) < 0.02 * ceiling);
++            ripple.push_back(s.hi - s.lo);
          }
-     }
-+    std::sort(ripple.begin(), ripple.end());
-+    REQUIRE(ripple.size() == 5);
-+    std::printf("2.0 at %.0f rpm: the ripple's median of five %.1f N m (%.1f to %.1f)\n", rpm, ripple[2], ripple.front(), ripple.back());
-+    CHECK(ripple[2] < 0.03 * ceiling);
-     CHECK(steady[0] > steady[1]);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
+-    }
+-    CHECK(steady[0] > steady[1]);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
++        std::sort(ripple.begin(), ripple.end());
++        std::printf("2.0 at %.0f rpm: the ripple's median of five %.1f N m (%.1f to %.1f)\n", rpm, ripple[2], ripple.front(), ripple.back());
++        CHECK(ripple[2] < 0.03 * ceiling);
      }
  }
+ 
 diff --git a/tests/sim/diesel/InjectionTest.cpp b/tests/sim/diesel/InjectionTest.cpp
 index 5f7af709..cd400993 100644
 --- a/tests/sim/diesel/InjectionTest.cpp

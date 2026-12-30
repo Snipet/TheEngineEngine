@@ -1,0 +1,97 @@
+From a7ac39a6387e8c0dfb06085317651f9d8cbfd177 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 12:35:52 +0000
+Subject: [PATCH] tests: tee-shell-app-tests: each case makes its files in a
+ folder of its own name
+
+ctest runs the program's entries side by side: two of FaultStopTest's cases in two entries deleted the one folder of
+their simulator under each other (VER-S, 24 Dec), and the nightly entry's bake case wrote the file of shell.app.bake.*.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/shell/app/CaseName.h         | 28 ++++++++++++++++++++++++++++
+ tests/shell/app/FaultStopTest.cpp  |  3 ++-
+ tests/shell/app/GarageLoadTest.cpp |  3 ++-
+ 3 files changed, 32 insertions(+), 2 deletions(-)
+ create mode 100644 tests/shell/app/CaseName.h
+
+diff --git a/tests/shell/app/CaseName.h b/tests/shell/app/CaseName.h
+new file mode 100644
+index 0000000..9402381
+--- /dev/null
++++ b/tests/shell/app/CaseName.h
+@@ -0,0 +1,28 @@
++// tests/shell/app/CaseName.h: the running case's own name, for the files and folders it makes under out/. ctest runs the
++// entries of tee-shell-app-tests side by side, and which case is in which moves as cases are added: two cases with one
++// folder can delete it under each other (VER-S, 24 Dec: "'car.fm' file not found"). The same name every run, so nothing
++// gathers on a disk, and what a red case left can be looked at.
++#pragma once
++
++#include <catch2/interfaces/catch_interfaces_capture.hpp>
++
++#include <string>
++
++namespace tee::test
++{
++    // "the owner's own START lifts it" as "the-owner-s-own-START-lifts-it": letters and digits, 80 at the most
++    inline std::string caseName()
++    {
++        std::string out;
++        for (const char c : Catch::getResultCapture().getCurrentTestName())
++        {
++            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
++                out += c;
++            else if (!out.empty() && out.back() != '-')
++                out += '-';
++            if (out.size() == 80)
++                break;
++        }
++        return out;
++    }
++}
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+index ce475d3..0749e66 100644
+--- a/tests/shell/app/FaultStopTest.cpp
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -3,6 +3,7 @@
+ // screen, whole; START starts the engine again, held or tapped; the assistant is told why it stopped
+ // (docs/handoffs/fp-stop.md). The simulator is sim/ with one line added: FLAG_FAULT told in every block the engine runs
+ // while spec.engine.idleTrim is over 700, so the document says whether a start faults.
++#include "CaseName.h"
+ #include "Engine.h"
+ #include "Offline.h"
+ #include "Options.h"
+@@ -39,7 +40,7 @@ namespace
+ {
+     fs::path faultySim()
+     {
+-        const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim";
++        const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim" / test::caseName();
+         std::error_code ec;
+         fs::remove_all(out, ec);
+         fs::create_directories(out.parent_path());
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index 397219a..c7a1b23 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -3,6 +3,7 @@
+ // (app::makePanel over the simulator, as tee-headless makes it): the frame's question (AppFrame::ask, LOAD or KEEP, the
+ // one Claude's load_build asks); KEEP leaves the document exactly as it was, unsaved; LOAD loads the build asked of.
+ // A part (its engine, its car, its tune) stays one undo step with no question.
++#include "CaseName.h"
+ #include "Engine.h"
+ #include "Offline.h"
+ #include "Options.h"
+@@ -169,7 +170,7 @@ namespace
+             REQUIRE(build.fieldOf("ecu.maps.knockLimitKey") >= 0);
+             const double key = build.get("ecu.maps.knockLimitKey");
+             REQUIRE(build.set("ecu.maps.knockLimitKey", key + 1.0));
+-            staleFile = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "app-bake-stale.json";
++            staleFile = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "app-bake-stale" / (test::caseName() + ".json");
+             std::filesystem::create_directories(staleFile.parent_path());
+             std::string error;
+             REQUIRE(shown.document->saveAs(staleFile, BuildPart::Whole, error));
+-- 
+2.43.0
+

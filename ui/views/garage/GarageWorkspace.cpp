@@ -33,6 +33,8 @@ namespace tee::ui
         // The wheel as everything scrolls (funkgui::scroll::wheelPx: the delta in JUCE's units, a trackpad's point a
         // px, a notch three rows): a notch 48 px of the cards, 40 of the differences.
         constexpr float kCardsWheelRow = 16.0f, kDiffWheelRow = 40.0f / 3.0f;
+        constexpr uint32_t kFoundA11y = 0x00F80000u;  // what was found as the build was loaded, a line each
+        constexpr uint32_t kMessageA11y = 0x00F7FFFFu;
         constexpr uint32_t kCardA11y = 0x00F00000u;   // the cards' accessibility ids (below the Board's items')
         constexpr funkgui::TextStyle kName{ 14.0f, 0.2f, 0.0f, false };
 
@@ -162,8 +164,8 @@ namespace tee::ui
             relayout();
         });
         save_ = &make<Button>("SAVE", [this] {
-            std::string e;
-            act("Saved", lib_->save(e), e);
+            if (!saveAsked_.ask(ctx_, *lib_, {}))
+                saveNow({});
         });
         revert_ = &make<Button>("REVERT", [this] {
             std::string e;
@@ -171,12 +173,7 @@ namespace tee::ui
         });
         saveAs_ = &make<TextField>("Save as", [] { return std::string(); },
                                    [this](const std::string& name) {
-                                       std::string e;
-                                       const bool ok = lib_->saveAs(name, e);
-                                       act("Saved as", ok, e);
-                                       if (ok && currentBuild() != nullptr)
-                                           choose(currentBuild()->id);
-                                       return ok;
+                                       return saveAsked_.ask(ctx_, *lib_, name) || saveNow(name);
                                    },
                                    40);
         notes_ = &make<TextField>("Notes", [this] { return lib_->notes(); },
@@ -307,15 +304,64 @@ namespace tee::ui
         const Part part = b != nullptr ? b->part : Part::whole;
         if (part == Part::whole && lib_->unsaved() && ctx_.ask)
         {
-            if (loadAsked_.valid())
-                return;                                     // one question at a time
-            loadAskedId_ = chosen_;
-            const std::string name = b != nullptr ? b->name : chosen_;
-            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
-                                  "Load", "Keep");
+            loadAsked_.ask(ctx_, *lib_, chosen_, b != nullptr ? b->name : chosen_);   // (one question at a time)
             return;
         }
         loadNow(chosen_, part);
+    }
+
+    void GarageWorkspace::takeLoadAnswer()
+    {
+        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
+        const garage::LoadQuestion::Answer answer = loadAsked_.take();
+        if (answer == garage::LoadQuestion::Answer::none)
+            return;
+        if (answer == garage::LoadQuestion::Answer::load)
+        {
+            chosen_ = loadAsked_.id();
+            loadNow(chosen_, Part::whole);
+            return;
+        }
+        message_ = garage::LoadQuestion::words(answer);
+        messageBad_ = false;
+        relayout();
+    }
+
+    bool GarageWorkspace::saveNow(const std::string& name)
+    {
+        std::string e;
+        const bool ok = name.empty() ? lib_->save(e) : lib_->saveAs(name, e);
+        act(name.empty() ? "Saved" : "Saved as", ok, e);
+        if (ok && !name.empty() && currentBuild() != nullptr)
+            choose(currentBuild()->id);
+        return ok;
+    }
+
+    void GarageWorkspace::takeSaveAnswer()
+    {
+        const garage::SaveQuestion::Answer answer = saveAsked_.take();
+        if (answer == garage::SaveQuestion::Answer::none)
+            return;
+        if (answer == garage::SaveQuestion::Answer::save)
+        {
+            saveNow(saveAsked_.name());
+            return;
+        }
+        message_ = garage::SaveQuestion::words(answer);
+        messageBad_ = false;
+        relayout();
+    }
+
+    void GarageWorkspace::shownChanged(bool shown)
+    {
+        if (shown)
+            return;
+        // GARAGE takes its answers on its own frames, and it has no more: one given already is done now, not when a
+        // person next comes back; one still to come is asked for nothing
+        takeLoadAnswer();
+        loadAsked_.forget();
+        takeSaveAnswer();
+        saveAsked_.forget();
     }
 
     void GarageWorkspace::loadNow(const std::string& id, Part part)
@@ -405,21 +451,13 @@ namespace tee::ui
             }
             lib_->wanted(inView);
         }
-        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
-        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        takeLoadAnswer();
+        takeSaveAnswer();
+        if (ctx_.services != nullptr && ctx_.services->loads && ctx_.services->loads() != foundLoads_)
         {
-            const bool load = loadAsked_.get();
-            if (load)
-            {
-                chosen_ = loadAskedId_;
-                loadNow(loadAskedId_, Part::whole);
-            }
-            else
-            {
-                message_ = "Kept this build: nothing was loaded.";
-                messageBad_ = false;
-                relayout();
-            }
+            foundLoads_ = ctx_.services->loads();
+            foundScroll_ = 0.0f;
+            ++revision_;
         }
         // The application's library, once the frame has been given it (AppFrame::setLibrary comes after the
         // workspaces are made): it takes the place of our own from then on. The frame ticks it.
@@ -662,6 +700,13 @@ namespace tee::ui
             ++revision_;
             return true;
         }
+        if (!comparing_ && foundRect_.contains({ e.x, e.y }))
+        {
+            foundScroll_ = std::clamp(foundScroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kDiffWheelRow), 0.0f,
+                                      std::max(0.0f, foundHeight_ - foundRect_.h));
+            ++revision_;
+            return true;
+        }
         if (comparing_ && diffRect_.contains({ e.x, e.y }))
         {
             diffScroll_ = std::max(0.0f, diffScroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kDiffWheelRow));
@@ -693,6 +738,27 @@ namespace tee::ui
             it.visible = !it.bounds.isEmpty() && it.bounds.bottom() > grid_.y && it.bounds.y < grid_.bottom();
             out.push_back(std::move(it));
         }
+        if (comparing_)
+            return;
+        const auto say = [&out](uint32_t id, const std::string& words, const Rect& r) {
+            funkgui::A11yItem it;
+            it.id = id;
+            it.role = funkgui::A11yRole::staticText;
+            it.bounds = r;
+            it.title = words;
+            it.readOnly = true;
+            out.push_back(std::move(it));
+        };
+        // What was found as the build was loaded, all of it, whatever of it is scrolled into view; then what the last
+        // action did
+        if (const std::vector<std::string> found = lib_->loadNotes(); !found.empty())
+        {
+            say(kFoundA11y, garage::loadNotesHead(find(chosen_)), foundRect_);
+            for (std::size_t i = 0; i < found.size(); ++i)
+                say(kFoundA11y + 1 + static_cast<uint32_t>(i), found[i], foundRect_);
+        }
+        if (!message_.empty())
+            say(kMessageA11y, message_, { detail_.x + look::kPad, actions_.y - 22.0f, detail_.w - 2.0f * look::kPad, 16.0f });
     }
 
     // ---- drawing ----------------------------------------------------------------------------------------------------
@@ -781,6 +847,45 @@ namespace tee::ui
             c.text("curve not made yet", sl.x, sl.y + 8.0f, look::kUnit, p.dim);
     }
 
+    // What was found as the open build was loaded, at the foot of the column over the actions and not above `top`: its own
+    // height where there is room, else scrolled. Says where the room over it ends.
+    float GarageWorkspace::drawFound(Canvas& c, const look::Palette& p, const Rect& in, float top) const
+    {
+        const std::vector<std::string> found = lib_->loadNotes();
+        const float bottom = actions_.y - 34.0f;
+        const funkgui::TextStyle foundStyle = style::prose({ look::kBody.px, 0.0f, look::kBody.weight, false });
+        std::vector<std::pair<std::string, bool>> foundLines;   // the text, and whether it begins an entry
+        for (const std::string& f : found)
+        {
+            bool first = true;
+            for (std::string& l : wrap(c, prose::proseText(f), foundStyle, in.w - 14.0f, 0))
+                foundLines.emplace_back(std::move(l), std::exchange(first, false));
+        }
+        foundHeight_ = static_cast<float>(foundLines.size()) * 16.0f;
+        const float foundShown = found.empty() ? 0.0f : std::max(32.0f, std::min(foundHeight_, std::floor((bottom - top - 24.0f) / 16.0f) * 16.0f));
+        foundRect_ = found.empty() ? Rect{} : Rect{ in.x, bottom - foundShown, in.w, foundShown };
+        if (!found.empty())
+        {
+            c.text(garage::loadNotesHead(find(chosen_)), in.x, foundRect_.y - 18.0f, look::kCaps, p.label);
+            const float over = std::max(0.0f, foundHeight_ - foundRect_.h), at = std::min(foundScroll_, over);
+            const Canvas::ClipScope clip(c, foundRect_);
+            float fy = foundRect_.y - at;
+            for (const auto& [text, begins] : foundLines)
+            {
+                if (begins)
+                    c.rrect(in.x, fy + 7.0f, 3.0f, 3.0f, 1.5f, p.label);
+                c.text(text.c_str(), in.x + 8.0f, fy, foundStyle, p.text);
+                fy += 16.0f;
+            }
+            if (over > 0.0f)
+            {
+                const float h = std::max(12.0f, foundRect_.h * foundRect_.h / foundHeight_);
+                c.rrect(foundRect_.right() - 3.0f, foundRect_.y + at / over * (foundRect_.h - h), 3.0f, h, 1.5f, p.dim);
+            }
+        }
+        return found.empty() ? bottom : foundRect_.y - 24.0f;
+    }
+
     void GarageWorkspace::drawDetail(Canvas& c, const look::Palette& p) const
     {
         const BuildSummary* b = find(chosen_);
@@ -788,6 +893,7 @@ namespace tee::ui
         if (b == nullptr)
         {
             c.text("Choose a card.", in.x, in.y, look::kBody, p.label);
+            drawFound(c, p, in, in.y + 24.0f);
             return;
         }
         float y = in.y + 2.0f;
@@ -812,7 +918,7 @@ namespace tee::ui
         // The notes, as many lines as there is room for above the actions.
         c.text("NOTES", in.x, y, look::kCaps, p.label);
         y += 16.0f;
-        const float room = actions_.y - 34.0f - y;
+        const float room = drawFound(c, p, in, y + 48.0f) - y;   // (three lines of the notes at the least)
         const int lines = std::max(1, static_cast<int>(room / 16.0f));
         const std::string notes = b->current ? lib_->notes() : b->notes;
         {

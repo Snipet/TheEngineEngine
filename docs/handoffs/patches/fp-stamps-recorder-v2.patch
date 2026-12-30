@@ -1,4 +1,4 @@
-From 3b8dcdec4ab519f680b05a083cf7ded85328316f Mon Sep 17 00:00:00 2001
+From ac2822237d77cef41ee29a2e52ab2ca5ae338a61 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 00:24:25 +0000
 Subject: [PATCH] shell/audio: a recording's stop waits for the block under way
@@ -6,21 +6,22 @@ Subject: [PATCH] shell/audio: a recording's stop waits for the block under way
 It slept 20 ms on trust. A block the audio thread was held up in for longer
 ended up at the head of the next recording. The thread now says when it is in a
 block (two atomic stores, no wait on its side) and stop() waits for its end.
-(docs/handoffs/fp-stamps.md, row 11. Reader: VER-S)
+Writing into the ring is the block's alone, so push() has no way round it, and a
+case holds push() itself: its samples on a page that answers late. (docs/handoffs/fp-stamps.md, row 11. Reader: VER-S)
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- shell/audio/Recorder.cpp     | 36 ++++++++++++++++++++++++++------
- shell/audio/Recorder.h       | 19 +++++++++++++++++
- tests/shell/RecorderTest.cpp | 40 ++++++++++++++++++++++++++++++++++++
- 3 files changed, 89 insertions(+), 6 deletions(-)
+ shell/audio/Recorder.cpp     |  46 +++++++++----
+ shell/audio/Recorder.h       |  18 +++++
+ tests/shell/RecorderTest.cpp | 127 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 179 insertions(+), 12 deletions(-)
 
 diff --git a/shell/audio/Recorder.cpp b/shell/audio/Recorder.cpp
-index 90d256a..eafcb09 100644
+index 90d256a..8e46cc5 100644
 --- a/shell/audio/Recorder.cpp
 +++ b/shell/audio/Recorder.cpp
-@@ -35,17 +35,43 @@ namespace tee::audio
+@@ -35,30 +35,54 @@ namespace tee::audio
      {
          if (!worker_.joinable())
              return whole_;
@@ -37,6 +38,7 @@ index 90d256a..eafcb09 100644
          return whole_;
      }
  
+-    void Recorder::push(const float* l, const float* r, int n) noexcept
 +    Recorder::Block::Block(Recorder& recorder) noexcept : recorder_(recorder)
 +    {
 +        recorder_.pushing_.store(true, std::memory_order_seq_cst);
@@ -44,30 +46,46 @@ index 90d256a..eafcb09 100644
 +    }
 +
 +    Recorder::Block::~Block()
-+    {
+     {
+-        if (n <= 0 || !active_.load(std::memory_order_acquire))
 +        recorder_.pushing_.store(false, std::memory_order_release);
 +    }
 +
++    // (all there is of writing into the ring is here, so nothing can be on its way into it with no Block that stop() sees)
 +    void Recorder::Block::write(const float* l, const float* r, int n) noexcept
 +    {
-+        if (recording_ && n > 0)
-+            recorder_.put(l, r, n);
++        if (!recording_ || n <= 0)
+             return;
+-        const std::uint64_t head = head_.load(std::memory_order_relaxed);
+-        const std::uint64_t used = head - tail_.load(std::memory_order_acquire);
++        Recorder& to = recorder_;
++        const std::uint64_t head = to.head_.load(std::memory_order_relaxed);
++        const std::uint64_t used = head - to.tail_.load(std::memory_order_acquire);
+         const std::uint64_t room = kFrames - used;
+         const auto take = static_cast<std::uint64_t>(std::min<std::uint64_t>(static_cast<std::uint64_t>(n), room));
+         for (std::uint64_t i = 0; i < take; ++i)
+         {
+             const std::size_t at = static_cast<std::size_t>((head + i) & (kFrames - 1)) * 2;
+-            ring_[at] = l[i];
+-            ring_[at + 1] = r[i];
++            to.ring_[at] = l[i];
++            to.ring_[at + 1] = r[i];
+         }
+-        head_.store(head + take, std::memory_order_release);
++        to.head_.store(head + take, std::memory_order_release);
+         if (take < static_cast<std::uint64_t>(n))
+-            dropped_.fetch_add(static_cast<std::uint64_t>(n) - take, std::memory_order_relaxed);
++            to.dropped_.fetch_add(static_cast<std::uint64_t>(n) - take, std::memory_order_relaxed);
 +    }
 +
-     void Recorder::push(const float* l, const float* r, int n) noexcept
-     {
--        if (n <= 0 || !active_.load(std::memory_order_acquire))
--            return;
++    void Recorder::push(const float* l, const float* r, int n) noexcept
++    {
 +        Block block(*this);
 +        block.write(l, r, n);
-+    }
-+
-+    void Recorder::put(const float* l, const float* r, int n) noexcept
-+    {
-         const std::uint64_t head = head_.load(std::memory_order_relaxed);
-         const std::uint64_t used = head - tail_.load(std::memory_order_acquire);
-         const std::uint64_t room = kFrames - used;
-@@ -90,8 +116,6 @@ namespace tee::audio
+     }
+ 
+     void Recorder::drain()
+@@ -90,8 +114,6 @@ namespace tee::audio
              drain();
              std::this_thread::sleep_for(std::chrono::milliseconds(20));
          }
@@ -78,10 +96,10 @@ index 90d256a..eafcb09 100644
      }
  }
 diff --git a/shell/audio/Recorder.h b/shell/audio/Recorder.h
-index 6eec374..165bd16 100644
+index 6eec374..b4aa9c3 100644
 --- a/shell/audio/Recorder.h
 +++ b/shell/audio/Recorder.h
-@@ -45,12 +45,30 @@ namespace tee::audio
+@@ -45,6 +45,23 @@ namespace tee::audio
          // The audio thread: n frames of both channels, while recording() (nothing otherwise).
          void push(const float* l, const float* r, int n) noexcept;
  
@@ -105,14 +123,7 @@ index 6eec374..165bd16 100644
          // Frames written to the file so far, and frames the ring had no room for.
          std::uint64_t written() const noexcept { return written_.load(std::memory_order_relaxed); }
          std::uint64_t dropped() const noexcept { return dropped_.load(std::memory_order_relaxed); }
- 
-     private:
-         static constexpr std::size_t kFrames = std::size_t{ 1 } << 17;      // a power of two
-+        void put(const float* l, const float* r, int n) noexcept;
-         void work();
-         void drain();
- 
-@@ -58,6 +76,7 @@ namespace tee::audio
+@@ -58,6 +75,7 @@ namespace tee::audio
          std::atomic<std::uint64_t> head_{ 0 };          // frames pushed (the audio thread's)
          std::atomic<std::uint64_t> tail_{ 0 };          // frames taken (the worker's)
          std::atomic<bool> active_{ false };             // the audio thread pushes
@@ -121,7 +132,7 @@ index 6eec374..165bd16 100644
          std::atomic<std::uint64_t> written_{ 0 }, dropped_{ 0 };
          std::thread worker_;
 diff --git a/tests/shell/RecorderTest.cpp b/tests/shell/RecorderTest.cpp
-index b14db1b..2805fd3 100644
+index b14db1b..7494937 100644
 --- a/tests/shell/RecorderTest.cpp
 +++ b/tests/shell/RecorderTest.cpp
 @@ -5,6 +5,7 @@
@@ -132,7 +143,21 @@ index b14db1b..2805fd3 100644
  #include <chrono>
  #include <cstdint>
  #include <cstring>
-@@ -100,6 +101,45 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
+@@ -16,6 +17,13 @@
+ #include <type_traits>
+ #include <vector>
+ 
++#if !defined(_WIN32)
++ #include <csignal>
++ #include <ctime>
++ #include <sys/mman.h>
++ #include <unistd.h>
++#endif
++
+ using namespace tee;
+ 
+ namespace
+@@ -100,6 +108,125 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
      CHECK_FALSE(recorder.recording());
  }
  
@@ -174,6 +199,86 @@ index b14db1b..2805fd3 100644
 +    CHECK(recorder.stop());
 +    CHECK(samplesOf(next) == std::vector<float>(256, -0.25f));
 +}
++
++#if !defined(_WIN32)
++// The same through push() itself, the audio thread's one call: its samples lie on a page that answers only when the case
++// lets it, so the thread stands still inside its copy (VER-S's way, 24 Dec), with nothing in the recorder for it. Without
++// the block that stop() waits for, stop() returns, and what push() was copying begins the next recording. (Windows has no
++// such signal.)
++namespace
++{
++    std::atomic<bool> gStalled{ false }, gAnswer{ false };
++    void* gPage = nullptr;
++    std::size_t gPageBytes = 0;
++
++    // The page's fault, on the thread that reads it: held until gAnswer, then the page is there and the read goes on.
++    void answerLate(int, siginfo_t* info, void*)
++    {
++        const char* at = static_cast<const char*>(info->si_addr);
++        const char* page = static_cast<const char*>(gPage);
++        if (at < page || at >= page + gPageBytes)
++            _exit(99);                                      // (a fault that is not ours)
++        gStalled.store(true);
++        const timespec ms{ 0, 1000000 };
++        while (!gAnswer.load())
++            nanosleep(&ms, nullptr);
++        mprotect(gPage, gPageBytes, PROT_READ | PROT_WRITE);
++    }
++}
++
++TEST_CASE("shell: a push() held up across a stop ends in its own recording, not in the next", "[shell][audio]")
++{
++    gPageBytes = static_cast<std::size_t>(sysconf(_SC_PAGESIZE));
++    gPage = mmap(nullptr, gPageBytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
++    REQUIRE(gPage != MAP_FAILED);
++    auto* late = static_cast<float*>(gPage);
++    for (int i = 0; i < 256; ++i)
++        late[i] = 0.5f;
++    gStalled = gAnswer = false;
++    // (a page not to be read is SIGSEGV on Linux and may be SIGBUS on a Mac)
++    struct sigaction ours{}, segv{}, bus{};
++    ours.sa_sigaction = answerLate;
++    ours.sa_flags = SA_SIGINFO;
++    sigemptyset(&ours.sa_mask);
++    sigaction(SIGSEGV, &ours, &segv);
++    sigaction(SIGBUS, &ours, &bus);
++    mprotect(gPage, gPageBytes, PROT_NONE);
++
++    audio::Recorder recorder;
++    const std::filesystem::path first = outFile("test-late-first.wav"), next = outFile("test-late-next.wav");
++    std::string why, whyNext;
++    const std::vector<float> fresh(128, -0.25f);
++    const bool started = recorder.start(first, 48000, why);
++    std::thread audio([&] { recorder.push(late, late, 256); });
++    while (started && !gStalled)
++        std::this_thread::yield();
++    std::atomic<bool> stopped{ false };
++    std::thread user([&] {
++        recorder.stop();
++        stopped = true;
++    });
++    for (int i = 0; i < 200 && !stopped; ++i)
++        std::this_thread::sleep_for(std::chrono::milliseconds(1));
++    const bool early = stopped;                             // it did not wait: the next begins with the push still in its copy
++    bool startedNext = early && recorder.start(next, 48000, whyNext);
++    gAnswer = true;
++    audio.join();
++    user.join();
++    sigaction(SIGSEGV, &segv, nullptr);
++    sigaction(SIGBUS, &bus, nullptr);
++    munmap(gPage, gPageBytes);
++    if (!early)
++        startedNext = recorder.start(next, 48000, whyNext);
++    recorder.push(fresh.data(), fresh.data(), 128);
++    recorder.stop();
++
++    REQUIRE(started);
++    REQUIRE(startedNext);
++    CHECK_FALSE(early);
++    CHECK(samplesOf(first) == std::vector<float>(512, 0.5f));
++    CHECK(samplesOf(next) == std::vector<float>(256, -0.25f));
++}
++#endif
 +
  // A recording's folder and file are paths down to the open. Before, they were narrow strings, by path::string() and
  // std::fopen, both the ANSI code page on Windows: this Greek name throws there under code page 1252. That is this

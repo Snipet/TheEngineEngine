@@ -19,14 +19,14 @@
 
 namespace tee::app
 {
-    LateDyno::LateDyno(player::SimAdapter& player) : player_(player) {}
+    LateDyno::LateDyno(player::SimAdapter& player, tee::DynoPlan plan) : player_(player), plan_(std::move(plan)) {}
     LateDyno::~LateDyno() = default;
 
     void LateDyno::tick(float dt)
     {
         if (!inner_ && player_.ready() && player_.host().sim())
         {
-            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build());
+            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build(), plan_);
             service_ = made.get();
             inner_ = std::move(made);
             made_ = 1000;                         // a revision past the ones said before
@@ -38,6 +38,7 @@ namespace tee::app
     const ui::DynoTrace& LateDyno::predicted() const { return inner_ ? inner_->predicted() : none_; }
     const ui::DynoTrace& LateDyno::before() const { return inner_ ? inner_->before() : none_; }
     bool LateDyno::busy() const { return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty(); }
+    bool LateDyno::predictedCurrent() const { return inner_ && inner_->predictedCurrent(); }
     double LateDyno::progress() const { return inner_ ? inner_->progress() : 0.0; }
     std::string LateDyno::error() const
     {
@@ -76,6 +77,10 @@ namespace tee::app
                 options.cacheDirectory = cache_;
                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
+                // a program made for another QUALITY than the last service's: its bake is QUALITY's (a new program of
+                // the same quality, a compile of sim/, is not)
+                byQuality_ = made_ != nullptr && madeQuality_ >= 0 && player_.quality() != madeQuality_;
+                madeQuality_ = player_.quality();
                 inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
                     if (wrote)
                         wrote(before, after);
@@ -92,6 +97,12 @@ namespace tee::app
         }
         if (inner_)
             inner_->tick();
+        if (byQuality_ && inner_)
+        {
+            const ui::BakeStatus::Phase p = inner_->status().phase;
+            if (p == ui::BakeStatus::Phase::baked || p == ui::BakeStatus::Phase::checked || p == ui::BakeStatus::Phase::failed)
+                byQuality_ = false;   // QUALITY's bake is done: a later one is an edit's, and says so itself
+        }
     }
 
     std::vector<std::vector<bool>> LateBake::stillKnocking() const
@@ -101,7 +112,12 @@ namespace tee::app
 
     ui::BakeStatus LateBake::status() const
     {
-        return inner_ ? inner_->status() : ui::bakeStatusOf(std::string("waiting to bake"));
+        if (!inner_)
+            return ui::bakeStatusOf(std::string("waiting to bake"));
+        ui::BakeStatus b = inner_->status();
+        if (byQuality_ && b.working() && b.restartedBy.empty())
+            b.restartedBy = "QUALITY";
+        return b;
     }
 
     std::string LateBake::state() const

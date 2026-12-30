@@ -107,7 +107,12 @@ namespace tee
         std::uint32_t reloads = 0;        // programs swapped in by a reload
         std::uint8_t faulted = 0;         // silent now, waiting for a fresh instance
         std::uint8_t restarting = 0;      // a fresh instance after a fault, being cranked back to running
-        std::uint8_t pad[6] = {};
+        // The restart policy (LoadOptions::faultsToStop): the faults in a row now (a guard trip or FLAG_FAULT, each
+        // within quietSeconds of running after the one before; at most 255), and whether they stopped the engine: at
+        // rest and silent, not run, until the driver presses start (SimHost::faultStopped)
+        std::uint8_t faultsInARow = 0;
+        std::uint8_t faultStopped = 0;
+        std::uint8_t pad[4] = {};
         std::uint32_t clippedBlocks = 0;  // blocks with a sample beyond full scale, clamped (no fault)
         float largestSample = 0.0f;       // the largest sample the simulator wrote since load, before the clamp
         // Calls in which the simulator found its engine diverged (a crank not finite or past five times its redline,

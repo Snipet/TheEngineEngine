@@ -893,6 +893,124 @@ kei-660-triple-turbo          2500 rpm, shipped map, full pedal: 14-24 s 62 N m 
     0.1 %-a-second drift. Or these cells need to be known and held for minutes.
   - For C (the predictor's settle), with N2 (the boost model: whether the minutes-long climb is itself right).
 
+### 3u. The cost in a person's terms: the flat-plane 3.9 at 2310 rpm (N3's economy card; 09:15 to 09:22, `date -u`)
+
+**N3's finding** (`n3-economy.md` §3): bake the flat-plane 3.9 three times at 96 kHz, with the rod nudged by a
+millionth, and run each table at 2310 rpm, full pedal. It gives 568, 518 and 569 N m. So a person who edits that build
+and lets the application bake again has about one chance in three of losing 9 % of its torque there, by nothing they
+did. (The hot vee at 2040 rpm: 532 to 551.)
+
+**Which cause it is: C1, the cam's flat top, on a grid too coarse for the spool knee.** It is not K1's 0.5 deg cliff,
+and not a point left unsettled.
+
+How this was measured:
+- The tree: the guard-mend tree, whose values equal shipped. Its bake with no nudge gives back the shipped tables
+  exactly.
+- Five bakes of that build: the rod at 0, ±1e-6 and ±3e-6.
+- Each table run on `tee-dyno` at 2310 rpm, full pedal. My levels are below N3's (about 455 against 568 N m, with the
+  boost at 33 to 37 kPa), but the order is the same.
+
+| tables (knock, cam) | at 2310 rpm | knock retard | intake cam |
+|---|---|---|---|
+| shipped, shipped (the rod at 0; the −1e-6 and −3e-6 copies take the same cam and read 454.2) | 455.4 N m, boost 35.6 kPa | 0.63 deg | 35.0 deg |
+| the +3e-6 copy's both | 438.2 N m (−3.8 %), boost 33.0 | 0 | 30.0 |
+| shipped knock, the copy's cam | 436.0 N m (−4.3 %), boost 32.3 | 0 | 30.0 |
+| the copy's knock, shipped cam | 459.9 N m (+1.0 %), boost 36.8 | 0 | 35.0 |
+
+- **The cam map decides it.** The copy's knock table is no worse.
+- Two copies of the five (+1e-6 and +3e-6) took the lower cam. The +1e-6 copy's is 31.8 deg at 2310, and gives 439.5 N m.
+- **The copy's cam map is one grid step lower on four rows:** 30 against 35 deg at 1957, 2914 and 3871 rpm, 25 against
+  30 at 4829. The idle row is 15 against 10.
+- **At the bake's own grid speeds the two advances are a tie:** 30 deg against 35 is −0.5 % at 1958 rpm, −0.3 % at 2921
+  and −0.3 % at 3871 (held 20 s each). So the bake's choice between them is a coin, C1's flat top.
+- **Between the grid speeds the choice is worth 4 to 9 %.** 2310 rpm is on the turbo's spool knee: the boost is 14 kPa
+  at 1958 and 119 kPa at 2921. There the cam moves the turbine's flow, and with it the boost, and the bake never
+  measures there.
+
+**So the first thing the steady bake must cure:** a cam row's advance chosen from a tie at the grid speeds, where the
+choice matters between them.
+- Either the cam's speeds are where the boost climbs (a row on the knee), or a tie is settled by a rule that does not
+  move with the coin: the lower advance, or the shipped one within the tie's band.
+- Beside it: K1's cliff (HEAT's air-cooled six, `heat.md` §10), the windows, the settled retard and the idle row.
+
+### 3v. Boosted cells at their spool point: one run reads a boost with two states (30 Dec, 11:10 UTC)
+
+VER-F measured on the tip, in `ver-f.md`, a boost that settles in one of two states at low speed and full load, chosen
+by a nudge of a few float steps:
+- the 2.0 diesel at 1800 rpm: 183 or 200 kPa, 238.7 to 263.5 N m (9 %);
+- the hot vee at its point: 699 to 717 N m (2.5 %).
+
+**What the bake does there:**
+- **No stage reads a diesel.** No diesel ships a knock table, and none is phased.
+- **Every boosted cell is read by ONE run.** The knock stage reads each speed × pedal cell once, over its windows,
+  and writes its retard from that reading. The cam stage reads one torque per advance per speed, from one curve.
+
+**Where the coin sits, the hot vee:** two rod copies (±1e-5) on the window's tree (head f0834ad).
+- +1e-5: 30 cells move, none by more than 1 deg.
+- −1e-5: 28 cells move. The three that move by more than 1 deg are all at 2571 rpm, on its full-boost cells:
+
+| load | the tree | the −1e-5 copy |
+|---|---|---|
+| 1.94 atm | 15.3 deg | 18.9 deg |
+| 2.23 atm | 17.8 deg | 15.3 deg |
+| 1.07 atm | 0.0 deg | 2.4 deg |
+
+- The load axis's top, the most boost measured, moves with them.
+- 2571 rpm is the hot vee's spool point at full load: knock control corrects twice there, with a residual of 0.4 deg.
+- At every other speed the copies move cells by under 1 deg: the flat tops (C1) and K1's 0.5 deg cliff.
+
+**The same shape, expected:**
+- §3u: the flat-plane 3.9 at 2310 rpm, on its spool knee, a cam tie worth 4 to 9 %.
+- §3t: the turbo four at 1786 rpm, +55 % between its two states.
+
+**Ruled (the lead, 11:00):**
+- The values bake does not wait for this: the shipped tables were read the same way.
+- Its commit names the cells that are coins by the rod copies, so that nobody reads a later move there as a patch's
+  doing.
+- The form for such a cell, read from both sides (spooling up and down) or held until the boost has one value, is
+  decided after VER-F's map. If a mend makes the state unique, the form needs no change. If the model truly has two
+  branches, this is the card, with its cost in bake time said first. VER-F's candidate: the rotor's `float omega`
+  (`boost/shaft.fm:58`) and model 0's spool filter, in double.
+
+### 3w. VER-F's three petrol points, and how long the bake holds a cell (30 Dec, 12:02 UTC)
+
+VER-F's readings (`ver-f.md`, the end of section 63):
+- **The turbo four at 1786 rpm, full pedal:** the +55 % is TIME, not a branch. 243 N m at 10 s, creeping, then a jump
+  to 381 after 200 to 220 s from below (140 to 160 s from above), and it stays. "The bake must hold until the boost is
+  still."
+- **The flat-plane 3.9 at 2310 rpm:** two TRUE branches by approach. After 300 s, 425 N m without surge from below, and
+  442 in surge from above (4 %).
+- **The hot vee at 2571 rpm:** one state, DEEP SURGE from both sides, the flow reversed two fifths of the time. The
+  knock reading is taken inside it.
+
+**How long each form holds a cell:**
+
+| form | an ordinary cell | a knock-limited or boost-hunting cell |
+|---|---|---|
+| today's (in this window's stack) | up to about 3 s of cycles on a boosted build (`maxCycles`, or 3 s of cycles) | the mean of its last two windows of 1 s, held 8 s at most (`knockWindowSeconds` 1, `knockMostSeconds` 8) |
+| the steady form, accepted 23 Dec, NOT in this stack (`p-bake-steady-knock.patch`) | the same | every cell with any retard read over two windows of 2 s, held 16 s at most |
+
+- Both forms press the heat settle twice at each point (§3s).
+- Neither holds anything near the 200 to 220 s the turbo four needs.
+
+**From which side each form approaches:** each curve runs at one pedal, stepped upward in speed on one engine. A lower
+pedal is measured only where the pedal above it still knocked. So every point is approached from BELOW in speed: the
+engine arrives spooling up.
+
+**So, at the three:**
+- **The turbo four at 1786:** both forms read it at 8 s or 16 s, before the boost is still, so on the creep's low side
+  (VER-F's 243 N m at 10 s), not the 381 it reaches after 200 s. Neither form would hold 220 s. To read it settled, a
+  boosted cell would need a hold-until-still with no cap, or a cap of some 250 s. At today's rate (324 s for about 44 points,
+  some 7.4 s a point, §3b) that is about 34 points' worth of bake time for that one cell.
+- **The flat-plane 3.9 at 2310:** both forms come from below, so they read the branch without surge (VER-F's 425), but
+  at 8 or 16 s, not settled. The cam tie of §3u sits on the same knee.
+- **The hot vee at 2571:** one state, so the side does not matter, but every reading of it is inside deep surge. The
+  coin of §3v (its three cells over 1 deg) is a surge cell's knock read over 1 s windows.
+
+**For this window's bake (the lead, 12:00):** today's chain. Its commit names these cells for what they are: the turbo
+four's low-speed full-load cells read before the boost is still; the hot vee's at 2571 read inside surge; the
+flat-plane 3.9's at 2310 on one of two branches (the branch without surge, approached from below).
+
 ## 4. (d) What would move in what ships, and (e) the holds re-made: not yet measurable
 
 Both need the steady bake built: K1, K3 and K4 in the knock bake; C1's second form in the cam bake; K2 by load-held

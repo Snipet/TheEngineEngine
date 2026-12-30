@@ -1,0 +1,28 @@
+import subprocess,os,pickle,numpy as np
+from concurrent.futures import ThreadPoolExecutor
+S='/tmp/claude-0/s/473427993414/scratchpad/';K={0:'alone',1:'becomes',2:'dragged',3:'wheel',4:'typed'}
+def load(p):
+    x=np.fromfile(p,np.float32).reshape(-1,2,512).transpose(1,0,2).reshape(2,-1).astype(float);os.remove(p)
+    d=np.abs(x[:,2:]-2*x[:,1:-1]+x[:,:-2]).max(0);n=x.shape[1];g=np.minimum(1,np.minimum(np.arange(n),np.arange(n)[::-1])/4800.);x=x*g;F=np.fft.rfft(x,axis=1);f=np.fft.rfftfreq(n,1/48000);F[:,(f<4000)|(f>16000)]=0;h=(np.fft.irfft(F,n,axis=1)**2).sum(0);q=np.concatenate([[0],np.cumsum(h)]);return d,(q[96:]-q[:-96])/96
+def win(q,i,sec): a=(40+16*i)*512;b=a+int(sec*48000)-2;return q[0][a:b].max(),q[1][a:b-96].max()
+def r(j):
+    s,k,fr,st=j;t=S+'r6_%s_%d_%d'%(s,k,fr);q=subprocess.run(['build-dev/bin/vg-r','[.vgr]'],cwd='/home/user/wt2',env=dict(os.environ,VG_SIM='/home/user/'+s,VG_KIND=str(k),VG_BY='0.3',VG_FROM=str(fr),VG_STEP=str(st),VG_OUT=t),capture_output=True,text=True)
+    assert q.returncode==0,(j,q.stdout[-400:]);o={}
+    if k<2: q=load(t+'_%d.raw'%fr);return j,{(i,w):win(q,i,w) for i in range(20) for w in (3,4.9)}
+    for i in range(fr,20,st):
+        q=load(t+'_%d.raw'%i)
+        for w in (3,4.9): o[(i,w)]=win(q,i,w)
+    return j,o
+J=[(s,k,0,20) for s in ('rL','rT') for k in (0,1)]+[(s,k,f,4) for s in ('rL','rT') for k in (2,3) for f in range(4)]
+R={}
+with ThreadPoolExecutor(4) as ex:
+    for (s,k,f,st),o in ex.map(r,J): R.setdefault((s,k),{}).update(o)
+pickle.dump(R,open(S+'r6.pkl','wb'));N={'rL':'the law','rT':"the tip's 2 s",'r2':'a constant 0.25 s','r8':'80 ms'}
+for w in (3,4.9):
+    print('window %g s | corner over the louder: med most | 4-16 kHz loudest 2 ms, dB over the louder: least med most, blocks over 3 dB'%w)
+    for k in (2,3):
+        for s in ('rT','rL'):
+            c=np.array([R[(s,k)][(i,w)][0]/max(R[(s,0)][(i,w)][0],R[(s,1)][(i,w)][0]) for i in range(20)]);h=np.array([10*np.log10(R[(s,k)][(i,w)][1]/max(R[(s,0)][(i,w)][1],R[(s,1)][(i,w)][1])) for i in range(20)])
+            print('  %-8s %-18s %.2f %.2f | %+.1f %+.1f %+.1f, %d | worst corners at %s: %s dB'%(K[k],N[s],np.median(c),c.max(),h.min(),np.median(h),h.max(),(h>3).sum(),[int(375+16*i) for i in np.argsort(-c)[:4]],' '.join('%.2f/%+.1f'%(c[i],h[i]) for i in np.argsort(-c)[:4])))
+[print(K[k],'law, every block, sliding:',' '.join('%d:%+.1f'%(375+16*i,10*np.log10(R[('rL',k)][(i,3)][1]/max(R[('rL',0)][(i,3)][1],R[('rL',1)][(i,3)][1]))) for i in range(20))) for k in (2,3)]
+print('R6DONE')

@@ -7,7 +7,7 @@ Each row is READ unless marked. **MADE** means the sequence was run and seen to 
 **Result: eleven can cross, and all eleven were made.** Rows 1 and 2 happen every time their sequence does, with nobody but the person at work. Rows 3, 5 and 8 need a narrow moment.
 Rows 4, 6 and 7 need Claude to act while a question or a chooser is open. Rows 9 to 11 were made only with something broken or slowed on purpose. None changes the engine or its sound; row 7 writes a wrong file, row 11 a wrong start of one.
 
-## The state now (24 Dec): fourteen patches, in this order
+## The state now (24 Dec, 05:09 UTC): fifteen patches, in this order
 
 The readers' findings are in. The sections below tell each patch's story; where a "v2" is named here, it stands in place of the one there.
 
@@ -15,18 +15,23 @@ The readers' findings are in. The sections below tell each patch's story; where 
 |---|---|---|---|---|
 | 1 | `fp-settled-v2` | `ui`, `app`, `tests` | `5933b166...` | VER-S: GO |
 | 2 | `fp-stamps-tables` | `ui`, `tests` | `d9aef05c...` | **VER-E: GO** |
-| 3 | **`fp-stamps-asked-v2`** | `ui`, `app`, `shell`, `tests` | `292b22565aa664263aa16f543bb6a65eb1302d34da953f28dd5d9413b0d40996` | VER-E's finding **VER-E: GO** |
-| 4 | `fp-stamps-given-up` | `host`, `tests` | `32c8f022...` | |
-| 5 | **`fp-stamps-run-fails-v2`** | `ui`, `app`, `tests` | `ad1fe8ba9d746ffb1f37a13d1e3ca4f20d3ff48f9d008d3e806fa559b2e4df90` | VER-E's finding **VER-E: GO** |
-| 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` |
-| 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | |
-| 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | |
-| 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case |
-| 10 | `fp-stamps-recorder` | `shell`, `tests` | `5099e147...` | |
+| 3 | **`fp-stamps-asked-v2`** | `ui`, `app`, `shell`, `tests` | `292b22565aa664263aa16f543bb6a65eb1302d34da953f28dd5d9413b0d40996` | VER-E's finding **VER-E: GO** **VER-S: GO** |
+| 4 | `fp-stamps-given-up` | `host`, `tests` | `32c8f022...` | **VER-S: GO** **C: GO** |
+| 5 | **`fp-stamps-run-fails-v2`** | `ui`, `app`, `tests` | `ad1fe8ba9d746ffb1f37a13d1e3ca4f20d3ff48f9d008d3e806fa559b2e4df90` | VER-E's finding **VER-E: GO** **VER-S: GO** |
+| 6 | **`fp-document-file`** | `host`, `shell`, `app`, `tests` | `2f40080ee000a4cf222a2d772e4138b0f0e472d5319d5e398584de54481e5fab` | new, after 3; row 7 is in it, in place of `fp-stamps-save-as` **VER-S: GO** **C: GO** |
+| 7 | `fp-stamps-card-curve` | `app`, `tests` | `6ee206b7...` | **VER-S: GO** |
+| 8 | `fp-stamps-quality` | `shell`, `tests` | `c005aa0b...` | **VER-S: GO** |
+| 9 | **`fp-stamps-errors-v3`** | `host`, `tests` | `5d3ff62ca8fe46ddd31309ec1d330afe8b93528c991d4dadb77cd5b2713f576e` | VER-S's finding; v3 is v2 with fewer tries in one case **VER-S: GO** **C: GO** |
+| 10 | **`fp-stamps-recorder-v2`** | `shell`, `tests` | `412626caa8f6db51abf7ef2a396cc65a3c4332b5d0f8948127ec4323d4270aa2` | VER-S: GO (24 Dec, 05:51 UTC) |
 | 11 | `fp-stamps-one-run-v2` | `ui`, `tests` | `bf1dfc5e37576feb3986c511f560fd7f05ffba05959fd7bfd8afab75b3d8cf82` | the same code, on 5's v2 **VER-E: GO** |
-| 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S |
-| 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code |
-| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW; C for `host` |
+| 12 | **`fp-stamps-assistant`** | `assistant`, `tests` | `11ba978ef21ad8759507061f68b6333f24175d7274ea1dde5fe0ef9013a267b1` | new, after 6; VER-S **VER-S: GO** |
+| 13 | **`fp-stamps-seen-case`** | `tests` | `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326` | VER-E's LOW: a case, no code **VER-E: GO** |
+| 14 | **`fp-stamps-cells-kept`** | `host`, `ui`, `tests` | `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a` | VER-E's LOW **VER-E: GO** **C: GO** for `host` |
+| 15 | **`fp-stamps-after-ver-s-v2`** | `shell`, `tests` | `a120393e0fddf51a4040c4478920aea916e38171235d49147e8164819a40d77c` | VER-S: GO (24 Dec, 05:51 UTC) |
+
+**C's read of the `host` parts of 4, 6, 9 and 14 (24 Dec, 06:05 UTC; by the code, no new case run): GO, all four.** A LOW of C's on 14: the tables whose cells still knock (`Build::knocking_`) are never dropped, one more a bake, and TUNE compares with every one each frame.
+**Filed (24 Dec, 06:15 UTC): `fp-cells-bound.patch`, sha256 `c089c4d55c43224454c9222d97690a5e510d406fed420c30edc0192f49c842b6`, over `fp-load-warnings-v6`** (`host`, `tests`; C reads). The last 32 are kept, counted by TABLES and not by builds: two bakes of one build are two, and a table told of again moves to the end and is no more.
+A build brought back by Undo over a table older than that says nothing of its cells; a file saved while it was kept has them. *Cases:* `BuildTest.cpp` (the thirty-third drops the first and it alone; a table told of again outlives its turn) and `build.bake.cells` (TUNE says the open build's cells through forty tables). Broken three ways, each red. Run: the host's `[build]` tag, `build.bake.cells`, lint; the whole tier is running on it. **C: GO** (06:16 UTC). A nit on 4: `onPoint` still counts for a bake given up, which nothing shows.
 
 **`asked-v2`.** VER-E: a value turned by the wheel, Ctrl+N within half a second, "Discard them": refused, "the build changed", and it had not. The wheel's burst is a gesture still open at the question, and its step gets its number when it rests.
 The question no longer looks at steps. `files::BuildFile::see` keeps what the build holds, moved on with the bake's own writes as the clean mark is; `still` compares. *Case:* the application's own panel, a value wheeled,
@@ -44,6 +49,13 @@ comparison taken out, 240, 244 and `AskChainTest.cpp`.
 them only of that very table in use, and writes them in its file (`"stillKnocking"`, `docs/formats.md`) when there are any. *By real bakes (MEASURED):* `first` 1, `straight-six-twin-turbo-30` 2, `v12-65` 2, each saved, opened by a service that had baked nothing: 1, 2, 2. *Cases:*
 `BuildTest.cpp`, `build.bake.cells`. *Breaks:* seven, red. **What it does not reach:** a shipped build's file has none, so the five of `fp-stamps-tables` that keep cells say nothing until they are baked and written again. `tee-dyno --bake-spark --save` writes them now;
 `generate.py`, which writes the shipped files from `bake-maps.json`, does not carry them: P's, at the next bake.
+
+**`recorder-v2`.** VER-S: with the block taken out of `push()` row 11's fault was back and every case green; the lead wants it held before it lands. *Case:* `push()` itself, its samples on a page that answers only when the case lets it, so the audio thread stands still
+inside the copy with nothing in the recorder for it (VER-S's way). Red with the block out of `push()`, 5 of 5, and with `stop()` not waiting; green 20 of 20. Linux and macOS. **Windows is a platform this case does not cover**: it has no such signal, and the case is not built there. And writing into the ring is `Block`'s alone now, so `push()` has no other way in. 150 quick
+takes under the thread and the address sanitizer: clean.
+
+**`after-ver-s-v2`.** Two more LOWs of VER-S's, neither holding a patch. (1) A file opened, another build, the file again: the second was not the first's document again, though this page says so; it is. (2) GARAGE's yes loads the card asked about, not
+the one chosen since, and its words after a refusal: cases, both views. *Breaks:* four, red. *Seen on the way, LOW, open:* a screen reader is not told what the present GARAGE says of a load (its message is in no accessible text); the pilot's is.
 
 ### A document and its file: `fp-document-file.patch`
 
@@ -79,7 +91,7 @@ So it neither hangs nor discards without a trace. Load, Keep and the window had 
 *Cases:* `BuildTest.cpp`, `BuildFilesTest.cpp`, `WindowStateTest.cpp` two, `GarageLoadTest.cpp` two, `AskChainTest.cpp`. *Breaks:* the undo without its document, the redo without it, a step for an empty load, a file kept by two, what a reopened file holds, a reopened file a stranger, Open
 unasked, a recent one unasked, and Save as's three: each red. The library's own builds asking has a case and no break of its own.
 
-**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The fourteen together, on 9c9f973 (24 Dec, 04:39 UTC): the whole default tier 1077 of 1077 in 1188 s, `asan` 494 of 494.** The twelve before them (02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494. After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
+**Run:** each patch's cases; lint. The eleven as filed at 00:32: the whole tier 1067 of 1067, `asan` 485 of 485 (01:14 UTC). **The fifteen together, on 9f2523f (24 Dec, ended 05:43 UTC; MEASURED, Linux): the whole default tier 1078 of 1078 in 1870 s (other builds beside it), `asan` 494 of 494.** The fourteen before them, on 9c9f973 (24 Dec, 04:39 UTC): the whole default tier 1077 of 1077 in 1188 s, `asan` 494 of 494. The twelve before them (02:02 UTC): the whole default tier 1077 of 1077 in 1465 s, `asan` 494 of 494. After it `errors-v3` cut the tries of its own case, nothing else; that case was run again. Not run: nightly but the one case, tsan, macOS, Windows, a real window.
 
 ## The mends (23 Dec, 23:50 UTC): four patches
 

@@ -363,3 +363,179 @@ fault Redo brings that back and nothing of the batch (break: the old undo, Tools
 manual's "do not press Redo" sentence is removed (no longer true), and so is the same sentence's truth on this page
 (the 15:3x entry above): a failed batch can no longer come back with Redo once this lands. Run: the assistant set
 53/53 on the commit over 482531fb; lint ok (627).
+
+### 24 Dec, 09:5x: a start its faults stopped again is not made again (a-fault-stop-bound.patch), over FP's top
+
+`patches/a-fault-stop-bound.patch`: one commit, OVER FP's `fp-fault-stop` 3daab93a (over C's `c-restart-policy`
+bcfc9ebd), and over `fp-stop-words` (it touches nothing of mine; FP: either). The stack, `git am` plain on 2ea8ed7b in
+FP's order (24 patches, each sum checked), then `fp-stop-words` bf0f2de6, then this. sha256 d8bd3abb94399182a3d799b4bbd60ec0fae4554df144d4870cdf674354084853.
+The lead's ruling of 08:23:
+- **The bound.** On "its faults stopped it again" the engine tool keeps the build's hash (`Build::hash`, the Spec's
+  values) and the host's `HostStats::restarts`. Claude's next start is REFUSED, nothing pressed, while the engine is
+  still stopped by its faults, the hash is the same and the restarts are the same. The refusal says why, what would
+  lift it (a change to the build, or the owner's own press of START) and that asking in chat does not. A stop is
+  still answered.
+- **What lifts it.** A real change of a value. The owner's START: it makes a fresh instance (`restarts` + 1), so it is
+  seen even when Claude made no call between the owner's press and the next stop. A reload or a new engine (the
+  stats from 0) too. NOT a set and a set back (the same hash), and NOT the owner asking: SETTLED, the lead's reading —
+  Claude tells an owner who asks that their press of START, or a change, is what lets it start again.
+- **(ii)** The first start after a fault stop is made once, and says what had stopped it (FP's `wasStoppedByFaults`).
+- **The LOWs.** The stop's reason through `fileText()`; `wasStoppedByFaults` also on "the owner took the key" and "did
+  not start within 10 s".
+- **Taken in, VER-S's finding by FP (08:30):** a stop is a new one only when the host's faults (guardTrips +
+  engineFaults, the two the policy counts; `stops` is within guardTrips) have grown since the press, not when the
+  stop is still there two seconds on. With no audio nothing started: the call runs to its limit and says so, and
+  arms nothing. `startedAgain` and the two seconds are gone.
+- The tool's description and the manual (`claude.md`, the engine paragraph) state the rule.
+
+*Cases* (`tests/shell/app/FaultStopTest.cpp`, FP's rig; my three and FP's no-audio case): stopped by the owner's START
+→ (ii) Claude's start pressed, stopped again, said → refused, nothing pressed, no restart, a stop still answered →
+(i) set and set back: refused → a real change: pressed, running, `wasStoppedByFaults`. The owner's START lifts it:
+refused → the owner's START, stopped again → Claude's start pressed. No audio after the press: "did not start
+within", told, and the next start not refused.
+*Breaks, each red, restored green:* never armed (:299-:304), the hash not compared (:329), the restarts not compared
+(:363-:365), `>=` for the faults (:381-:382), the time-out not told (:382).
+*Not held by a case:* the reason through `fileText` (the reason in the rig is plain ASCII), and `wasStoppedByFaults` on
+the taken reply.
+*Said, for the lead:* (a) any write that changes the Spec's values lifts it, the app's own included (a bake's tables,
+`setValuesOutside`, change the hash). A bake writes its result once per build change, so it should not loop, but a
+bake that finished after Claude's failed start would lift it once. (b) A start of Claude's from an engine NOT stopped
+answers "running" at once (FP's), and if the faults stop it after the call, nothing is armed: the next start is "the
+first after a fault stop", made once; the one after that is refused. At most two of Claude's starts per build.
+Run: lint ok (743); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) on 226f1b32: 1077 of 1078 (started 09:08 UTC with its build, ctest 1626 s), the one red `ui.frames.checked`, a source scan that names `GarageLoadTest.cpp`'s `rig.host->draw()` from `fp-load-follow` (FP's, told 09:5x; not this patch's files); `tee-shell-app-tests` whole in an app tree (TEE_BUILD_APP ON): 84 cases, 3579 assertions, green. Not run: macOS, Windows, asan.
+
+### 24 Dec, 11:0x: the bound's two untested lines, a case each (a-fault-stop-cases.patch), and "at most twice"
+
+The lead's word of 10:02 on a-fault-stop-bound. (1) **It applies over FP's 26** (the 24, `fp-stop-words`,
+`fp-draw-checked` 987be65a): `git am` plain on 0f30c30f, 10:03 UTC, the tree the same as filed. (2) FP's run had
+begun, so the two cases are a small patch of their own: `patches/a-fault-stop-cases.patch`, one commit OVER
+`a-fault-stop-bound`; sha256 23f5890d646c38c2c30a507645e3d68946e4da6bdb3fce5ce5ffed220a99541c.
+- **The reason through `fileText()`:** the rig's reasons are the host's own ASCII words (FLAG_FAULT's fixed text; a
+  bounds check's message comes from FMinus), so no rig can be given one that is not. The words are now a function by
+  themselves, `faultStopWords(reason)` (Tools.h), and a case in ToolsTest gives it a reason with a bidi override, a line
+  break, a byte that is not text and an overlong '/', one with a path, and one a moment behind the stop. Break:
+  `fileText` off: ToolsTest.cpp:2379, :2380 red.
+- **The taken reply:** FaultStopTest, the owner presses START while Claude's start over a faults' stop is down:
+  `taken`, `wasStoppedByFaults`. Break: `told()` off the taken reply: FaultStopTest.cpp:418 red.
+- **The manual** (the lead's (a) and (b), accepted): a bake that lands is a change; "Claude will try a start at most
+  twice on a build that keeps faulting".
+Run on e3c55223 (over 40241f3d, over FP's 26): lint ok (743); the whole default tier (build-dev, TEE_BUILD_APP OFF)
+1079 of 1079, started 10:10 UTC, ctest 1726 s; `tee-shell-app-tests` whole in an app tree: 85 cases, 3591 assertions,
+green. Not run: macOS, Windows, asan.
+**FP's LOW (10:02), said, not mended:** `faultStop()` reads the host's flag and `faultsOf()` the telemetry's newest copy,
+so a start asked within about a block of the stop could count the old stop's third fault as new: with no audio after
+it, that would arm the bound falsely. The cure would be to ask also that `restarts` grew since the press (the stop
+itself makes no restart; the press's fresh instance does, and clears the flag). No case can hold it in the rig (its
+telemetry is published in the same process() as the fault), so it waits for the lead's word.
+
+### 24 Dec, 12:0x: a-fault-stop-cases-v2.patch (the lead's 10:08 three in one patch; v1 23f5890d superseded)
+
+The lead's word of 10:08 reached me at 10:59, after v1 (its item (3) only) was filed. **v2 replaces v1**: one commit OVER
+`a-fault-stop-bound` (as filed, d8bd3abb), over FP's 26; sha256 785ead3eed687bfcaad08b9ff8d94e3100e189d871b595f8916b2be6356435ce.
+- **(1) VER-S's LOW, mended.** At a press over a faults' stop the engine tool takes the host's counts from ONE read of
+  its telemetry that has the stop in it (`HostStats::faultStopped` in the same copy as guardTrips, engineFaults,
+  restarts: `Tools::countsOf`). A read that fails (`SeqBuffer::read` giving up while the audio thread writes) presses
+  nothing and is looked at again next frame; bounded by the 10 s limit ("the engine's state could not be read; nothing
+  was pressed", no case). `Tools::setHostRead`, a seam for tests only. *Case* (FaultStopTest, "waits for a true read"):
+  30 reads that fail, then no audio after the press: "did not start within", pressed, and the next start not refused.
+  *Break:* a failed read not waited for: FaultStopTest.cpp:457 red.
+- **(2) FP's LOW: covered by (1).** The same wait holds while the copy does not have the stop the flag says (the flag is
+  set within the audio block, the copy at its end). *Case*, the same, second branch: a copy a block behind
+  (faultStopped 0, one fault short) for 30 reads. *Break:* a copy behind not waited for: :457 red. The restarts cure is
+  not needed.
+- **(3)** As v1: `faultStopWords()` and its non-ASCII case (ToolsTest :2379-:2380 on its break), the taken reply
+  (FaultStopTest), the manual's "at most twice". **FP's read of v1 (10:59):** the taken case could let the owner press
+  before Claude's press was down on a loaded runner; it now waits, bounded, until `Controls::pressOutcome` says
+  "pressing" (and REQUIREs it).
+Run on 69e5f977: lint ok (743); the whole default tier (build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 11:13 UTC,
+ctest 1677 s; `tee-shell-app-tests` whole in an app tree: 86 cases, 3616 assertions, green. Not run: macOS, Windows,
+asan.
+**The lead, 12:02 UTC:** v2 STANDS (785ead3e), no v3: the restarts cure of the 10:59 ruling is withdrawn, the one read
+held by a case closing the same gap. FP: GO (12:02; fp-followup and fp-true-stop apply plain over it). VER-S: verdict
+to come. Owed only if VER-S asks: a case for the 10 s "could not be read" answer (a held clock on `setHostRead`'s seam).
+For the round after the application's.
+
+### 24 Dec, 13:1x: a case for "the engine's state could not be read" (a-fault-stop-unread.patch)
+
+VER-S's GO on v2 (12:52: 30 random sequences, one read in three failing, 274 calls, 32 refusals, 0 wrong) asked for it,
+as the lead allowed. A test only: one commit OVER `a-fault-stop-cases-v2`, over FP's `fp-case-folders` 1382431c;
+sha256 2247ea980f86aee96b4f23f783145a5d75d34afa339fc312ba096ec77a798b24. Every read fails (`setHostRead` false): a start and a stop each end at the 10 s limit with "the engine's
+state could not be read; nothing was pressed", `stoppedByFaults` said, the engine still stopped, no restart. Real time
+(the rig's Session has no held clock): 27 s. *Break:* the limit's answer taken out (the call then waits for the job's
+own time-out): FaultStopTest.cpp:486-:488 red, for both. Run on c12119ae: lint ok (744); `ui.frames.checked` green;
+`tee-shell-app-tests` whole: 87 cases, 3633 assertions, green. Not run: the whole default tier (a test file only),
+macOS, Windows, asan.
+**v2, 13:4x: `patches/a-fault-stop-unread-v2.patch`, sha256 26fb035a102a205c1315a2618f3bea371b6c5d84550ac030e266d94e041ecb81 (replaces 2247ea98)**, by the lead's two of 13:15.
+(1) The CLOCK: the case asserts nothing of it, neither above nor below: only the answer's words, nothing pressed, the
+engine still stopped, no restart, however long a loaded machine takes over the 10 s. NIGHTLY now (`[nightly]`:
+`shell.app.cases.nightly`): it waits 20 s of real time, and the default tier's "waits for a true read" (30 failed
+reads, then a true one) holds the wait itself, so nothing it holds is lost from a push. (2) Run on e82636d1: lint ok
+(744); the whole default tier (`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 13:17
+UTC, ctest 1183 s (`shell.app.entries` among them: every case in exactly one entry); the case alone, 18 assertions,
+green. Not run: macOS, Windows, asan.
+
+### 24 Dec, 15:0x: cases v3 and unread v3 (the true-read case under 30 s), replacing cases-v2 and unread-v2
+
+The lead's ask of 14:24 (K's shards: "waits for a true read" 40.7 s alone). **`a-fault-stop-cases-v3.patch`**, sha256
+f0349605e2e08d188ba683883712b769d84d04af6cbe3e94761f92c7313d78d9: v2's commit with that one case changed, tests only, over `fp-case-folders`. **`a-fault-stop-unread-v3.patch`**,
+sha256 be5c6be73308659f67c69b0ed7f7c5bc60e919164aace13bd14265d74db48969: unread-v2's content unchanged, refiled because v2's file no longer applies plain over cases-v3 (the
+changed case's last lines are its context; it went with `git am -3` only).
+- **Where the 40 s went:** not the 30 reads (half a second of frames) but the 10 s limit each branch waited out with no
+  audio. **Now:** 5 untrue reads; the fault put right first; no audio while the reads are untrue and for 30 frames after
+  (where a press made on an untrue read takes the old stop for a new one), then the audio: the press made on the true
+  read starts the engine: `running`, `wasStoppedByFaults`. **41.0 s before, 21.4 s after** (this machine, alone, `-d yes`).
+- **The breaks stay red on each branch:** a failed read not waited for (branch "a read that fails"), a copy behind not
+  waited for (branch "a copy a block behind"): FaultStopTest.cpp:476, "its faults stopped it again" said falsely.
+Run on 796ab287 (cases-v3 and unread-v3 over `fp-case-folders`, over the bound): lint ok (744); the whole default tier
+(`ctest --preset dev -j3`, build-dev, TEE_BUILD_APP OFF) 1079 of 1079, started 14:29 UTC, ctest 1580 s;
+`shell.app.cases.5` 64.4 s (VER-S's 133 s before). Not run: macOS, Windows, asan.
+
+### 24 Dec, 16:2x: owed when FP's fp-cam-refused-v2 (4c8c4095) lands: one manual line, the lead's word of 16:25
+
+In `docs/manual/claude.md`'s list of what Claude can do, pushed by me in the same window as FP's patch, directly after
+it (not before the code is on the branch, not a round later), on the lead's call:
+"- tell you when the intake cam map the app baked for this build did not hold the idle you asked, so the engine runs on
+the formula's cam (or on that map, if you switched it on yourself)". My read of the patch's assistant side: GO (shape,
+nothing hidden settable, the description).
+
+### 30 Dec, 11:5x: LOST, the 0.2.7 screen tools (local branch a-by-name-v2, six commits): what they were, as far as known
+
+**What happened.** The session was moved to a new cloud container after 24 Dec, and the old disk did not carry over.
+The branch `a-by-name-v2` was only on that disk: never pushed, never filed as a patch. It is gone. So are my build
+trees and the deps cache. My own transcript on this machine begins at my last compaction (24 Dec) and holds nothing of
+the code. **The rule I take from it (the lead's, 30 Dec):** work worth an hour goes onto the branch the same day as
+`docs/handoffs/patches/wip-...-NOT-FILED.patch`, with its sum here.
+
+**What is RECORDED** (so the rewrite starts from it):
+- **The commits**, re-based onto 0.2.7 after the fault guards: `0e425d9`, `eaa9ba4`, `a9b6086`, `9a1a0fb`, `7dbda1c`,
+  `f100402`. Their messages are not recorded anywhere I can reach.
+- **The tools** (the lead's acceptance, 10 Dec 20:58, `docs/plan/integration-queue.md`): `list_controls`,
+  `press_control` and `set_control`, over the frame's published tree (FunkGui's `A11yItem`: role, title, value,
+  bounds, enabled; `Panel::a11yAction` press / setValue). A control's name is the titles from the window down,
+  looked up again at each call. The tool count went from 10 to **13**. U5's route (c) on `docs/plan/accessibility.md`.
+- **What the branch proved:** the screen's text (every title and value listed) passes through `fileText()`, as all
+  text from outside does; the assistant set was **53 of 53** on it. Nothing in the window was built with it; the lead's
+  queue entry of that time says "0.2.7 is local to A, never built".
+- **Never pressed or set by Claude** (the lead's list, 10 Dec): the Claude Desktop row and all of SETTINGS (read-only);
+  the key dialog; any ask up for the owner (a press that raises one stops and says so); the chat's line and Send;
+  Undo and Redo; an inspector's Spec row (that is `set_fields`); GARAGE's load, save, rename and delete (their own
+  tools); the output's level and where the sound plays; a control that destroys what the owner made unless an ask
+  guards it; anything while the window is minimised or does not tick. START goes through `EngineHands` (one way to
+  start). Every press and set is said in the status line. Text is listed and read, never typed.
+- **The four answers ruled** (the lead, 10 Dec 22:4x): DYNO's Start run meets every refusal the engine tool has, the
+  held start key included; the cockpit's Start/Stop is refused with "use engine"; the inspector's rows with "use
+  set_fields"; a press makes no card, the status line names the control and that Claude pressed it; and until the
+  guarded list is written, a press is refused for anything not on a stated allow list.
+
+**What was STILL OPEN when it was lost** (why it was held):
+1. **B's half, `ScreenHands`:** the app's side that publishes the tree to the tools and carries a press or a set onto
+   the frame's thread (as `EngineHands` does for the start key). Not written; B's.
+2. **The guarded list from the real frame dump:** every control that destroys the owner's work unguarded, found by
+   dumping the real frame's tree (all views), not by reading code. Until then: the stated allow list only.
+3. **The owner's word on DYNO's Start run and Stop** (asked 10 Dec, "say if that is not wanted"): not answered on any
+   page I can find.
+
+**What I do NOT know now** and will not guess: the exact argument names and reply shapes of the three tools; which
+controls were on the stated allow list; the cases' names and how many; the manual's lines for them; whether the
+status line's wording was settled. The rewrite starts by asking the lead and B for anything they kept, then from the
+rulings above.

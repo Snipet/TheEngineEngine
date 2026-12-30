@@ -1,0 +1,225 @@
+From e2f8ff22db72d3dbd3062d7640f13c619bdf0eae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 07:48:31 +0000
+Subject: [PATCH] A bake that rests says nothing of edits nobody made, and why
+ it was begun in every phase
+
+"Bakes once your edits rest" was said too of a bake begun by a change of QUALITY and of a build opened with stale tables;
+the status cannot tell which began it. "Bakes in a moment" is true of each. What the frame waits on (the assistant's
+get_status) says "the rest before the bake begins", and carries the reason while the bake rests and while its tables are
+taken in, as while it bakes; and a stage not baked again is "kept, still current".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/BuildTests.cpp       |  4 ++--
+ tests/ui/views/FrameTests.cpp | 31 ++++++++++++++++++++++++-------
+ ui/app/AppFrame.cpp           | 13 ++++++++-----
+ ui/app/BakeStatus.cpp         |  6 +++---
+ ui/app/BakeStatus.h           |  6 +++---
+ 5 files changed, 40 insertions(+), 20 deletions(-)
+
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index 72c4451..e7372da 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -379,7 +379,7 @@ namespace
+     // the real Spec: first.json, its tables current once baked (the shipped bake, or the test's own where the program has
+     // moved since it was shipped: it waits for that bake to land, not on the shipped one being current); an edit of the
+     // compression keeps both tables playing, marked stale (their Auto switches still 0), the bake resting, said "Bakes
+-    // once your edits rest" and "Old tables in use until baked"; an edit of the cylinders (a table's axes) sets them
++    // in a moment" and "Old tables in use until baked"; an edit of the cylinders (a table's axes) sets them
+     // aside, today's words alone.
+     BUILD_TEST(bakeAcrossEditsTest, "build.bake.stale")
+     {
+@@ -426,7 +426,7 @@ namespace
+         b = bake.status();
+         std::printf("  after the compression: %s | %s\n", tee::ui::bakeLine(b).c_str(), tee::ui::bakeStaleLine(b).c_str());
+         CHECK(b.phase == P::resting && b.staleSpark && b.staleCam && !b.setAside);
+-        CHECK_MSG(tee::ui::bakeLine(b) == "Bakes once your edits rest", tee::ui::bakeLine(b));
++        CHECK_MSG(tee::ui::bakeLine(b) == "Bakes in a moment", tee::ui::bakeLine(b));
+         CHECK_MSG(tee::ui::bakeStaleLine(b) == "Old tables in use until baked", tee::ui::bakeStaleLine(b));
+         CHECK(rig.doc->get(kla) < 0.5 && rig.doc->get(cia) < 0.5);   // still in use: not set aside
+         if (cyl >= 0)
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index c842666..2def025 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -667,7 +667,7 @@ namespace
+             return b;
+         };
+         const B rest = made(B::Phase::resting, "", 0, 0, true, true);
+-        CHECK_MSG(tee::ui::bakeLine(rest) == "Bakes once your edits rest", tee::ui::bakeLine(rest));
++        CHECK_MSG(tee::ui::bakeLine(rest) == "Bakes in a moment", tee::ui::bakeLine(rest));
+         CHECK_MSG(tee::ui::bakeStaleLine(rest) == "Old tables in use until baked", tee::ui::bakeStaleLine(rest));
+         const B baking = made(B::Phase::baking, "spark map", 12, 80, true, true);
+         CHECK_MSG(tee::ui::bakeLine(baking) == "Baking the spark map 12 of 80", tee::ui::bakeLine(baking));
+@@ -676,7 +676,7 @@ namespace
+         CHECK_MSG(tee::ui::bakeLine(restarted) == "Baking the spark map 0 of 80   restarted: compression changed", tee::ui::bakeLine(restarted));
+         B kept = made(B::Phase::baking, "cam", 3, 56, false, true);
+         kept.kept = "spark map";
+-        CHECK_MSG(tee::ui::bakeLine(kept) == "Baking the cam 3 of 56   spark map kept, unchanged by the edit", tee::ui::bakeLine(kept));
++        CHECK_MSG(tee::ui::bakeLine(kept) == "Baking the cam 3 of 56   spark map kept, still current", tee::ui::bakeLine(kept));
+         CHECK_MSG(tee::ui::bakeStaleLine(kept) == "Old cam in use until baked", tee::ui::bakeStaleLine(kept));
+         CHECK(tee::ui::bakeStaleLine(made(B::Phase::baking, "spark map", 1, 80, true, false)) == "Old spark map in use until baked");
+         B aside = baking;   // a stale table not fit (another build loaded): set aside, today's words alone
+@@ -694,7 +694,7 @@ namespace
+         CHECK(tee::ui::bakeLine(made(B::Phase::checked, "", 0, 0, false, false)).empty());
+         CHECK(tee::ui::bakeLine(made(B::Phase::failed, "", 0, 0, false, false)) == "Calibration bake failed");
+         // The old states, as a string, keep their words (frame.bake's).
+-        CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes once your edits rest");
++        CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes in a moment");
+         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("baking cam 23 of 42")) == "Baking the cam 23 of 42");
+         // Done, its tables not yet written (the host's Ready; C, 10 Dec): still working, in its own words.
+         CHECK(tee::ui::bakeStatusOf("baked, to apply").phase == B::Phase::applying && tee::ui::bakeStatusOf("baked, to apply").working());
+@@ -768,6 +768,15 @@ namespace
+             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
+             rig.host->tick(600);
+             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", "ten seconds on: " + lines());
++            // begun by a change of QUALITY (B's reason), resting: nobody edited anything, and no word says so
++            B quality = made(B::Phase::resting, "", 0, 0, false, false);
++            quality.restartedBy = "QUALITY";
++            rig.bake = quality;
++            rig.host->tick(3);
++            CHECK_MSG(lines() == "Bakes in a moment / Restarted: QUALITY changed"
++                          || lines() == "Bakes in a moment   restarted: QUALITY changed", lines());
++            CHECK_MSG(lines().find("edit") == std::string::npos && rig.frame->waitingOn().find("edit") == std::string::npos,
++                      lines() + "; " + rig.frame->waitingOn());
+             why.restartedBy = "Friction: rings and skirts by piston speed";
+             rig.bake = why;
+             rig.host->tick(3);
+@@ -777,7 +786,7 @@ namespace
+             why.kept = "spark map and cam";
+             rig.bake = why;
+             rig.host->tick(3);
+-            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Spark map and cam kept, unchanged by the edit", lines());
++            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Spark map and cam kept, still current", lines());
+             // old tables in use: the reason first, then which tables, and a new reason again
+             why.kept.clear();
+             why.setAside = false;
+@@ -809,7 +818,7 @@ namespace
+                 picture("frame.bake.stale" + sfx, *rig.host);
+                 rig.bake = rest;
+                 rig.host->tick(3);
+-                CHECK_MSG(shown(rig, "Bakes once your edits rest") && shown(rig, "Old tables in use until baked"), sfx);
++                CHECK_MSG(shown(rig, "Bakes in a moment") && shown(rig, "Old tables in use until baked"), sfx);
+                 rig.bake = restarted;
+                 rig.showWorkspace("dyno");
+                 rig.host->tick(3);
+@@ -821,7 +830,7 @@ namespace
+                 if (w == 1100)   // (its reason has the second line first: below)
+                     rig.host->tick(static_cast<int>(6.5 * 60.0));
+                 CHECK_MSG(shown(rig, "Baking the cam 3 of 56") && shown(rig, "Old cam in use until baked"), sfx);
+-                CHECK_MSG(shown(rig, "park map kept, unchanged by the edit") || !shown(rig, "kept"), sfx);
++                CHECK_MSG(shown(rig, "park map kept, still current") || !shown(rig, "kept"), sfx);
+                 std::printf("  %d at %.0f: the kept reason %s\n", w, dpi, shown(rig, "kept") ? "said" : "dropped (no room)");
+                 picture("frame.bake.kept" + sfx, *rig.host);
+                 // The ribbon (not on DRIVE or DYNO): its caption says the curve is on the old tables while they play.
+@@ -2222,7 +2231,7 @@ namespace
+         // An edit resting before its bake; then the bake at work.
+         rig.bake.phase = P::resting;
+         rig.host->tick(2);
+-        CHECK_MSG(!f.settled() && f.waitingOn() == "an edit resting before its bake", f.waitingOn());
++        CHECK_MSG(!f.settled() && f.waitingOn() == "the rest before the bake begins", f.waitingOn());
+         CHECK(!statusHas("Settled"));
+         // ... while the window does not tick, that is said.
+         rig.windowTicking = false;
+@@ -2240,6 +2249,14 @@ namespace
+             rig.bakeServed = true;
+             rig.bake = again;
+             CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80, restarted: compression changed)", f.waitingOn());
++            again.phase = P::resting;
++            again.restartedBy = "QUALITY";
++            rig.bake = again;
++            CHECK_MSG(f.waitingOn() == "the rest before the bake begins (restarted: QUALITY changed)", f.waitingOn());
++            again.phase = P::applying;
++            rig.bake = again;
++            CHECK_MSG(f.waitingOn() == "the bake's tables being taken in (restarted: QUALITY changed)", f.waitingOn());
++            again.phase = P::baking;
+             again.restartedBy.clear();
+             rig.bake = again;
+             CHECK_MSG(f.waitingOn() == "the bake (baking the spark map 12 of 80)", f.waitingOn());
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 9787b95..bca0200 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -491,11 +491,14 @@ namespace tee::ui
+         std::string out;
+         bool bake = true;
+         if (b.working())
+-            out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
+-                  : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
+-                                                           : "the bake (" + bakeState(b)
+-                                                                 + (b.restartedBy.empty() ? "" : ", restarted: " + b.restartedBy + " changed")
+-                                                                 + ")";
++        {
++            // why it was begun again, in each of its phases
++            const std::string why = b.restartedBy.empty() ? std::string() : "restarted: " + b.restartedBy + " changed";
++            const std::string apart = why.empty() ? std::string() : " (" + why + ")";
++            out = b.phase == BakeStatus::Phase::resting    ? "the rest before the bake begins" + apart
++                  : b.phase == BakeStatus::Phase::applying ? "the bake's tables being taken in" + apart
++                                                           : "the bake (" + bakeState(b) + (why.empty() ? "" : ", " + why) + ")";
++        }
+         else if (dyno_->busy())
+             out = "the dyno's prediction", bake = false;
+         else if (!dyno_->predictedCurrent() && dyno_->error().empty())
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index b6dfe6f..d3f3dba 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -67,7 +67,7 @@ namespace tee::ui
+         switch (b.phase)
+         {
+             case BakeStatus::Phase::resting:   // no number: the rest is a debounce, not counted down under the cursor
+-                return "bakes once your edits rest";
++                return "bakes in a moment";
+             case BakeStatus::Phase::checking:
+                 return "checking the calibration" + countOf(b);
+             case BakeStatus::Phase::baking:
+@@ -110,7 +110,7 @@ namespace tee::ui
+         if (!b.restartedBy.empty())
+             line += "   restarted: " + b.restartedBy + " changed";
+         else if (!b.kept.empty())
+-            line += "   " + b.kept + " kept, unchanged by the edit";
++            line += "   " + b.kept + " kept, still current";
+         return line;
+     }
+ 
+@@ -121,7 +121,7 @@ namespace tee::ui
+         if (!b.restartedBy.empty())
+             return { "Restarted: " + b.restartedBy + " changed", capital(b.restartedBy) + " changed", capital(b.restartedBy) };
+         if (!b.kept.empty())
+-            return { capital(b.kept) + " kept, unchanged by the edit", capital(b.kept) + " kept" };
++            return { capital(b.kept) + " kept, still current", capital(b.kept) + " kept" };
+         return {};
+     }
+ 
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index e934082..5a1231b 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -30,7 +30,7 @@ namespace tee::ui
+         int done = 0, total = 0;              // the stage's count (total 0: no count)
+         bool staleSpark = false, staleCam = false;   // the engine plays on that table from before the edit
+         std::string restartedBy;              // the field whose edit restarted the bake, as the interface names it ("" none)
+-        std::string kept;                     // the stages kept, unchanged by the edit ("spark map"; "spark map and cam")
++        std::string kept;                     // the stages kept, still current ("spark map"; "spark map and cam")
+         bool setAside = false;                // a stale table not fit (another build; a table's axes moved): set aside
+         std::string error;
+ 
+@@ -48,10 +48,10 @@ namespace tee::ui
+ 
+     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
+     // end when short of room): what the bake does, then why it is where it is. "" when there is nothing to say.
+-    //   "Bakes once your edits rest" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
++    //   "Bakes in a moment" (no number: the rest is a few seconds' debounce, not counted down under the cursor)
+     //   "Baking the spark map 12 of 80"
+     //   "Baking the spark map 0 of 80   restarted: compression changed"
+-    //   "Baking the cam 3 of 56   spark map kept, unchanged by the edit"
++    //   "Baking the cam 3 of 56   spark map kept, still current"
+     //   "Taking in the baked tables" (done, written at the next tick)
+     std::string bakeLine(const BakeStatus& b);
+     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
+-- 
+2.43.0
+

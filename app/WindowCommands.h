@@ -45,6 +45,8 @@ namespace tee::settings
     struct Settings;
 }
 
+namespace tee { struct LoadNote; }
+
 namespace tee::app
 {
     // One drop of `files` as SDL delivers it (SDL_SendDrop): its beginning, an event a file, its completion. On the
@@ -65,6 +67,8 @@ namespace tee::app
             settings::Settings* settings = nullptr;   // what is remembered: changed here, saved by the caller
             std::filesystem::path recordFolder;       // where the recorder's files go (the user's folder)
             std::function<void(const std::string&)> say;        // a line for the status bar and the console
+            // What a save over the build's own file would lose (files::BuildFile::cutIn), in words; none: said plainly.
+            std::function<std::string(const std::vector<LoadNote>&)> cutWords;
             std::function<void()> audioChanged;                 // the device was opened again (its line changed)
             std::function<int()> quality;                       // the engine's quality, 0 full, 1 economy (none: no item)
             std::function<void(int)> setQuality;
@@ -128,6 +132,8 @@ namespace tee::app
 
     private:
         void openFile(const std::string& path, int part);
+        void askThenWrite(const std::vector<LoadNote>& cut, std::function<void()> write);
+        void askThenOpen(const std::string& name, std::function<void()> open);   // over unsaved changes it asks, as New does
         void reopenAudio(const audio::Request&);
         void say(const std::string& line) const;
         bool shipped(const std::filesystem::path& file) const;      // under the library's shipped folder

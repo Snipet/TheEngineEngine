@@ -1,0 +1,398 @@
+From d455e2865b63636e93d39b02e411b6b25b09d8b8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 22:42:04 +0000
+Subject: [PATCH] engine: a size typed on a running engine grows by its rate,
+ its throttle and plenum with it
+
+A bore typed to 200 mm and more stalled first.json at idle in 0.3 s, and the roadster at 250; the default V8 typed to 20
+litres stopped, too: the cylinders grew over the dials' 80 ms, the throttle and the plenum half a second later, and the
+engine starved. At 170 mm it lived and ticked, up to 110 times the engine's own sharpest corner.
+
+The swept volume and the bore over the stroke run on ramps in their logarithms, at 1 a second, at least 0.1 s; the
+throttle, the idle valve and the plenum are made from the volume as it stands, as the bore, the valves, the masses and
+the boost machine are. The pipes stay on their own ramps behind it. A drag and the wheel are followed as before; a typed
++30 % is there in half a second.
+
+Cases: typed to the field's largest it runs on and does not tick (four builds and exhausts); the volume arrives by its
+rate; twenty moments of a cycle, eight rows, nightly.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/engine.fm                          |  99 +++++++++-----
+ tests/sim/core/GeometryInPlaceTest.cpp | 176 +++++++++++++++++++++++++
+ 2 files changed, 240 insertions(+), 35 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 2536fd8..3b40671 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -69,6 +69,19 @@ const float kPipesLeastOlder = 1.0f;
+ const float kPipesRateOlder = 0.107f;
+ const float kPipesLongest = 2.0f;
+ 
++// The swept volume's own pace in the running engine (Engine::shapeInPlace): the volume and the bore over the stroke run on
++// ramps in their logarithms, each new target's as long as the change asks at 1 a second, never under 0.1 s: the bore +12 %
++// takes 0.23 s, +30 % 0.52, first's 82.5 to 250 mm 2.2. The bore, the valves, the masses, the throttle, the plenum and the
++// boost machine are made from the volume as it stands, so none waits for another; the pipes stay behind it on their own
++// slower ramps. Glided at the dials' 80 ms, with the throttle and the plenum following 0.5 s later, a bore typed to 200 mm
++// starved the engine and stalled it in 0.3 s, and one to 170 ticked up to 110 times the engine's own corner. On first.json
++// warm at idle, typed, twenty moments, the worst corner over the louder of the engine left alone and the engine it
++// becomes: to 250 mm 1.29 on the newer exhaust and 1.91 on the older (at 2 a second 3.30); to +12 and +30 % at most 1.75.
++// The hand is followed as before: the volume of a bore dragged +30 % over a second is 95 % there at 0.99 s, for 1.00
++// (S1, 24 Dec, docs/handoffs/s1-large-size.md)
++const float kVolumeRate = 1.0f;
++const float kVolumeLeast = 0.1f;
++
+ // A ramp to a target that may move while it runs: from where it stands, a cubic over `dur` s that ends on the target at
+ // rest (from rest, the smoothstep the pipes ramped on before, x0 + (x1 - x0) u^2 (3 - 2u)). When the target moves, a new
+ // cubic begins from where it stands AT THE RATE IT HAS (Hermite), so a long drag is followed and not begun again from rest
+@@ -358,8 +371,11 @@ module Engine
+     float shapeWait;
+     float massSig;      // the masses', the flywheel's and the places' part as read, and as the mechanics were set
+     float massUsed;
+-    float smSwept;      // m^3 a cylinder: the bore and the stroke's, smoothed at the dials' rate, and as last set
++    float smSwept;      // m^3 a cylinder: the bore and the stroke's, on its ramp (fVol), and as last set
+     float lastSwept;
++    Ramp fVol;          // the logarithms of smSwept and smBs on their ramps (shapeInPlace), and the length of the next
++    Ramp fBs;
++    float volDur;
+     float smRod;        // m: the rod's, smoothed, and as the cylinders were last set
+     float tsLaySig;     // a two-stroke's fields in three parts (its cylinders and firing; its ports; its pipe): as read and
+     float tsLayUsed;    // as made, each with the time since it last moved and since it first differed (as the layout's)
+@@ -676,6 +692,8 @@ module Engine
+         // oversquare engine's bore wider, its stroke shorter; a rotary has neither)
+         boreSq = lay.rotary != 0 ? 0.09f : expf(0.33333333f * logf(1.2732395f * swept));
+         smBs = bsOf();
++        fVol.reset(logf(smSwept));
++        fBs.reset(logf(smBs));
+         boreStroke();
+         // the rod: the reference's 3.3 crank radii, or a custom engine's own
+         rodRatio = 3.3f;
+@@ -687,11 +705,7 @@ module Engine
+         ecu.redRpm = ecu.redlineFor(redBase + set.redline);
+         exh.nDuals = lay.topo == 2 ? 2 : 1;
+         // the throttle and the plenum go with the engine's size
+-        intk.aThrottle = 0.0028f * sqrtf(vTotal / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
+-        intk.aBypass = 0.045f * intk.aThrottle;
+-        intk.vPlenum = fmaxf(0.8f * vTotal, 0.0004f);
+-        intk.aThrottleOwn = intk.aThrottle;
+-        intk.vPlenumOwn = intk.vPlenum;
++        airSizes();
+         // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
+         // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+@@ -861,30 +875,45 @@ module Engine
+         return fminf(fmaxf(litres * 0.001f / (lay.rotary != 0 ? 2.0f : (float)lay.n), 3.0e-5f), 5.0e-3f);
+     }
+ 
+-    // Every 16 samples, a custom four-stroke's shape follows its fields in the running engine. The swept volume (the bore
+-    // and the stroke's) and the rod glide at the dials' rate and land on their targets exactly; the cylinders take them
+-    // as they take compression (Cylinder::setup: the gas in them, its mass and energy, kept; the volume's jump taken as
+-    // the piston's), the valves and the bore with them. The masses, the flywheel and the places as written, the crank
+-    // keeping its speed. The sizes that follow the swept volume (the pipes, the throttle, the plenum, the gearing, the
+-    // flywheel's base, the boost machine) once the shape has stood still 0.15 s, or 0.5 s after it first moved
++    // The throttle's area, the idle valve's and the plenum's volume, by the engine's volume as it stands
++    void airSizes()
++    {
++        intk.aThrottle = 0.0028f * sqrtf(vTotal / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
++        intk.aBypass = 0.045f * intk.aThrottle;
++        intk.vPlenum = fmaxf(0.8f * vTotal, 0.0004f);
++        intk.aThrottleOwn = intk.aThrottle;
++        intk.vPlenumOwn = intk.vPlenum;
++    }
++
++    // Every 16 samples, a custom four-stroke's shape follows its fields in the running engine. The swept volume and the bore
++    // over the stroke go on their ramps (kVolumeRate), the rod at the dials' rate, and land on their targets exactly; the
++    // cylinders take them as they take compression (Cylinder::setup: the gas in them, its mass and energy, kept; the
++    // volume's jump taken as the piston's), and with them the valves, the bore, the throttle and the plenum (its pressure
++    // kept). The masses, the flywheel and the places as written, the crank keeping its speed. The other sizes (the pipes'
++    // targets, the gearing, the flywheel's base) once the shape has stood still 0.15 s, or 0.5 s after it first moved
+     void shapeInPlace(float d16)
+     {
+         const EngineSpec* s = &spec.engine;
+         int moved = 0;
+-        {
+-            const float t = sweptOf();
+-            smSwept = glide(smSwept, t);
+-            if (smSwept != lastSwept && (fabsf(smSwept - lastSwept) > 2.0e-4f * lastSwept || smSwept == t))
+-                moved = 1;
+-        }
+-        // (the bore over the stroke, smoothed above as the dial's: landed exactly here, so a resting engine's bore is the
+-        // fresh start's to the bit)
++        const float swept = sweptOf();
+         const float bs = bsOf();
+-        if (smBs != bs && glide(smBs, bs) == bs)
+-        {
+-            smBs = bs;
++        const float lnV = logf(swept);
++        const float lnB = logf(bs);
++        if (fVol.moving(lnV) != 0 || fBs.moving(lnB) != 0)
++        {
++            // (one length for the two, from the larger change: a bore typed at one stroke moves both)
++            if (lnV != fVol.to || lnB != fBs.to)
++                volDur = fmaxf(fmaxf(fabsf(lnV - fVol.x), fabsf(lnB - fBs.x)) / kVolumeRate, kVolumeLeast);
++            fVol.step(lnV, volDur, d16);
++            fBs.step(lnB, volDur, d16);
++            // (landed on the field's own value, not its logarithm's: the fresh start's to the bit)
++            smSwept = fVol.moving(lnV) != 0 ? expf(fVol.x) : swept;
++            smBs = fBs.moving(lnB) != 0 ? expf(fBs.x) : bs;
++        }
++        if (smSwept != lastSwept && (fabsf(smSwept - lastSwept) > 2.0e-4f * lastSwept || smSwept == swept))
++            moved = 1;
++        if (smBs != lastBs && (fabsf(smBs - lastBs) > 2.0e-4f * lastBs || smBs == bs))
+             moved = 1;
+-        }
+         if (s->rodLength > 0.0f)
+         {
+             smRod = glide(smRod, s->rodLength);
+@@ -895,6 +924,8 @@ module Engine
+             boreSq = expf(0.33333333f * logf(1.2732395f * smSwept));
+             lastSwept = smSwept;
+             boreStroke();
++            airSizes();
++            intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
+         }
+         const float rr = customUse != 0 && s->rodLength > 0.0f ? fminf(fmaxf(smRod / (0.5f * strokeUse), 2.2f), 6.0f) : 3.3f;
+         if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
+@@ -912,7 +943,7 @@ module Engine
+         shapeWait = shapeSig != shapeUsed ? shapeWait + d16 : 0.0f;
+         // (made at rest once the glide has landed, so that they are the fresh start's; and at the latest 0.5 s after the
+         // shape first moved, again then until it lands)
+-        const int landed = smSwept == sweptOf() && smBs == bs && (customUse == 0 || s->rodLength <= 0.0f || smRod == s->rodLength)
++        const int landed = smSwept == swept && smBs == bs && (customUse == 0 || s->rodLength <= 0.0f || smRod == s->rodLength)
+                            ? 1 : 0;
+         if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
+             sizesInPlace(landed);
+@@ -1034,12 +1065,6 @@ module Engine
+         }
+         ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
+         ecu.redRpm = ecu.redlineFor(redBase + set.redline);
+-        intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
+-        intk.aBypass = 0.045f * intk.aThrottle;
+-        intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
+-        intk.aThrottleOwn = intk.aThrottle;
+-        intk.vPlenumOwn = intk.vPlenum;
+-        intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
+         clatSize = expf(0.33333333f * logf(swept / 0.0005f));
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
+         ex.setClatter(fuelUse, swept);
+@@ -1649,11 +1674,15 @@ module Engine
+             lastCR = smCR;
+         }
+         // the bore over the stroke: the bore, the valves (the pipes follow it, pipes())
+-        smBs += (bsOf() - smBs) * kDial;
+-        if (fabsf(smBs - lastBs) > 0.0005f)
++        // (a four-stroke's goes with its volume: shapeInPlace)
++        if (!shapeInPlaceOk())
+         {
+-            boreStroke();
+-            valves();
++            smBs += (bsOf() - smBs) * kDial;
++            if (fabsf(smBs - lastBs) > 0.0005f)
++            {
++                boreStroke();
++                valves();
++            }
+         }
+         // (card N1: a custom four-stroke's shape and masses in the running engine)
+         if (shapeInPlaceOk())
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index 9fff85d..69ecdc4 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -9,11 +9,13 @@
+ // build gives, field for field, to the bit.
+ #include "Engine.h"
+ #include "FieldDiff.h"
++#include "tee/Warm.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <functional>
+ #include <cstdio>
+ #include <iomanip>
+ #include <map>
+@@ -1145,3 +1147,177 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+             CHECK(apart == 0);
+         }
+ }
++
++namespace
++{
++// A size typed on a warm idling engine: whether it goes on running, its sharpest corner over the louder of the engine left
++// alone and the engine it becomes (N1's meter), and how long its volume took
++struct Typed
++{
++    double corner = 0.0, least = 1.0e9, end = 0.0, took = 0.0, offLaw = 0.0;
++};
++
++void playedWarm(Bench& b, double seconds, std::vector<float>* out, const std::function<void()>& each = [] {})
++{
++    std::string error;
++    const int blocks = int(seconds * Bench::kRate / Bench::kBlock + 0.5);
++    for (int i = 0; i < blocks; ++i)
++    {
++        for (const tee::HeldValue& h : tee::warmEngine())
++            REQUIRE(b.player().instance().write(b.player().schema(), h.path, h.value, error));
++        b.play(double(Bench::kBlock) / Bench::kRate);
++        if (out != nullptr)
++        {
++            out[0].insert(out[0].end(), b.left().begin(), b.left().end());
++            out[1].insert(out[1].end(), b.right().begin(), b.right().end());
++        }
++        each();
++    }
++}
++
++double sharpest(const std::vector<float> (&x)[2])
++{
++    double m = 0.0;
++    for (const auto& c : x)
++        for (std::size_t i = 2; i < c.size(); ++i)
++            m = std::max(m, std::fabs(double(c[i]) - 2.0 * c[i - 1] + c[i - 2]));
++    return m;
++}
++
++Typed typedWarm(const std::string& build, bool older, const std::string& field, double value, double moment, double seconds = 5.0)
++{
++    std::map<std::string, double> set;
++    if (older)
++        set = {{"exhaust.model", 0.0}, {"boost.model", 0.0}};
++    const auto started = [&](Bench& b) {
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        playedWarm(b, 1.0, nullptr);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        playedWarm(b, 3.0 + moment, nullptr);
++    };
++    double louder = 0.0;
++    for (const bool becomes : {false, true})
++    {
++        auto with = set;
++        if (becomes)
++            with[field] = value;
++        Bench b(build, with);
++        started(b);
++        std::vector<float> x[2];
++        playedWarm(b, seconds, x);
++        louder = std::max(louder, sharpest(x));
++    }
++    Bench b(build, set);
++    started(b);
++    std::string error;
++    REQUIRE(b.player().setSpec(field, value, error));
++    Typed r;
++    std::vector<float> x[2];
++    double t = 0.0;
++    const double bike = b.field("lay.bike") > 0.5 ? 1.25 : 1.0;
++    playedWarm(b, seconds, x, [&] {
++        t += double(Bench::kBlock) / Bench::kRate;
++        r.end = b.field("crank.omega") * 9.5492966;
++        r.least = std::min(r.least, b.field("ecu.rpmAvg"));
++        // the throttle and the plenum are the volume's, at every step of its way
++        const double v = b.field("vTotal");
++        r.offLaw = std::max({r.offLaw, std::fabs(b.field("intk.aThrottle") / (0.0028 * std::sqrt(v / 0.002) * bike) - 1.0),
++                             std::fabs(b.field("intk.vPlenum") / std::max(0.8 * v, 0.0004) - 1.0)});
++        if (r.took == 0.0 && b.field("fVol.s") > 1.0e29)
++            r.took = t;
++    });
++    r.corner = sharpest(x) / louder;
++    std::printf("%s%s, %s typed to %g: %.2f times the louder's own corner; %.0f rpm at the least, %.0f at the end; its volume there in "
++                "%.2f s\n", build.c_str(), older ? " on the older exhaust" : "", field.c_str(), value, r.corner, r.least, r.end, r.took);
++    return r;
++}
++}
++
++// The bore to the field's largest in one write (82.5 to 250 mm on first): the cylinders were nine times the size in 80 ms,
++// the throttle and the plenum half a second later: the engine starved and stood in 0.3 s (S1, 24 Dec,
++// docs/handoffs/s1-large-size.md). A bore of 170 mm did not stop it, and ticked
++TEST_CASE("geometry in place: a bore typed to the field's largest keeps the engine running, and does not tick", "[core][geometry]")
++{
++    struct Row
++    {
++        const char* build;
++        bool older;
++        double bore;
++        double bound;   // (1.5 times the worst of twenty moments with the mend; before it 4.0, 3.4, 110 and 2.7, all but
++                        // the third stalled, and it at some moments)
++    };
++    for (const Row row : {Row{"first", false, 0.25, 1.95}, Row{"first", true, 0.25, 2.9}, Row{"first", true, 0.17, 3.2},
++                          Row{kRoadster, false, 0.25, 1.65}})
++    {
++        const Typed r = typedWarm(row.build, row.older, "engine.bore", row.bore, 0.0);
++        INFO(row.build << (row.older ? ", older" : "") << ", " << row.bore);
++        CHECK(r.end > 600.0);
++        CHECK(r.least > 350.0);
++        CHECK(r.corner < row.bound);
++        CHECK(r.offLaw < 1.0e-3);
++    }
++}
++
++// Its pace: 1 a second in the volume's logarithm, never under 0.1 s
++TEST_CASE("geometry in place: a typed size's volume arrives by its rate", "[core][geometry]")
++{
++    for (const double by : {1.02, 1.12, 1.30})
++    {
++        const Typed r = typedWarm("first", false, "engine.bore", 0.0825 * by, 0.0, 1.5);
++        const double law = std::max(2.0 * std::log(by), 0.1);
++        INFO("the bore x" << by << ": the law " << law << " s, took " << r.took);
++        CHECK(std::fabs(r.took - law) < 2.0 * double(Bench::kBlock) / Bench::kRate);
++        CHECK(r.offLaw < 1.0e-3);
++    }
++}
++
++namespace
++{
++// Twenty moments over a cycle of the idle: it goes on running at every one, its corner under 1.5 times the worst measured
++// with the mend (S1, 24 Dec)
++void atEveryMoment(const char* build, bool older, const char* field, double value, double worst)
++{
++    for (int m = 0; m < 20; ++m)
++    {
++        const Typed r = typedWarm(build, older, field, value, 0.0106667 * m, 4.0);
++        INFO(build << (older ? ", older" : "") << ", " << field << " " << value << ", moment " << m);
++        CHECK(r.end > 450.0);
++        CHECK(r.corner < 1.5 * worst);
++    }
++}
++}
++
++// (a case a row, some four to eight minutes each. Before the mend: stalled, stalled, ticking to 5.3 and 110, stalled (the
++// default V8 at 20 l); the hot vee not measured; the stroke and the small four well then, too)
++TEST_CASE("geometry in place: any moment: first's bore typed to 250 mm", "[core][geometry][nightly]")
++{
++    atEveryMoment("first", false, "engine.bore", 0.25, 1.29);
++}
++TEST_CASE("geometry in place: any moment: first's bore typed to 250 mm on the older exhaust", "[core][geometry][nightly]")
++{
++    atEveryMoment("first", true, "engine.bore", 0.25, 1.91);
++}
++TEST_CASE("geometry in place: any moment: first's bore typed to 170 mm", "[core][geometry][nightly]")
++{
++    atEveryMoment("first", false, "engine.bore", 0.17, 1.49);
++}
++TEST_CASE("geometry in place: any moment: first's bore typed to 170 mm on the older exhaust", "[core][geometry][nightly]")
++{
++    atEveryMoment("first", true, "engine.bore", 0.17, 2.11);
++}
++TEST_CASE("geometry in place: any moment: the hot vee's bore typed to 250 mm", "[core][geometry][nightly]")
++{
++    atEveryMoment("archetypes/twin-turbo-hot-vee-v8-40", false, "engine.bore", 0.25, 2.87);
++}
++TEST_CASE("geometry in place: any moment: the default V8 typed to 20 litres", "[core][geometry][nightly]")
++{
++    atEveryMoment("default", false, "engine.displacement", 0.02, 1.93);
++}
++TEST_CASE("geometry in place: any moment: the small four typed to 20 litres", "[core][geometry][nightly]")
++{
++    atEveryMoment("combo/small-four", false, "engine.displacement", 0.02, 2.14);
++}
++TEST_CASE("geometry in place: any moment: first's stroke typed to 250 mm", "[core][geometry][nightly]")
++{
++    atEveryMoment("first", false, "engine.stroke", 0.25, 0.93);
++}
+-- 
+2.43.0
+

@@ -1329,6 +1329,212 @@ The V10's start at 1.9 and `first`'s 0.967 traced; then the cam proposal measure
 from these ten starts with room; `first`'s peak not bounded, said so), the census, the nightly entries and the window's
 listening check, and `n1-dyno-absorber` over it.
 
+## (25) `n1-remake-carry.patch`: FILED (24 Dec; REFILED in (26)): a remake while the engine runs carries what the engine holds
+
+sha256 `2056b02eb7e326cb7bfb3d37100d8b568350e2a672ae894d6f5d7adcbabf9fea`. One commit over 8dceadbc (`git am` checked on the tip 904ad939, the same sim tree): `sim/engine.fm`, `sim/intake/intake.fm` and
+`tests/sim/core/GeometryInPlaceTest.cpp`. Its trees: sim `3d0715ee`, tests `93604be0`, builds `bc7f18e0` (the tip's).
+Every figure below was played on that tree's own binary, so the sim and the builds are the ones quoted.
+For D (`engine.fm`, `cylinder.fm`, `intake.fm`) to read, for VER-S to measure by its corner, and for the simulator window
+after "the tables' faults" (the lead's ruling, 04:42). **CORRECTED (24 Dec, from VER-S's measure): its window needs P's bake.** The shipped tables' keys hold the simulator's source text, so any change under `sim/` stales them, whether or not a hash moves. With the tip's sim `host.sim.bakes` passes; with this one it fails five cases at `EngineTest.cpp:1422` (`knockLimitCurrent` on `v12-65`). The census of 0 of 306 says the engine's 3 s do not move; it does not speak for the bake's tables, measured at full load over many seconds. The bake is expected to change keys only, and the bake shows it.
+
+### What it carries (a remake while running, of the same engine: same count, cycle, kind, fuel, firing angles)
+
+1. **The cylinders.** Their gas, their burn under way, and their spark and burn, kept across `valvesMade()`. Their
+   shape is made again, and where that moved a volume at its angle, the charge's books are scaled by it. The valve
+   solve's memo and warm start are dropped. The noise bias is kept but still drawn.
+2. **The runners**, filled at the plenum's pressure (`Intake::filled`), not the outside's.
+3. **The exhaust**, kept when the same ducts exist (same ports, topology, model and builder signature).
+4. **The walls' state**, by `wall.size` instead of `wall.setup`, **only under the same walls' decision**
+   (`woschniWalls()` noted before `applyModels`). This condition is new since (24); see below.
+5. **The fade's return**: a remake that kept every cylinder comes back over `kKeptReturn` = 0.16 s, not 80 ms. This is
+   also new since (24).
+
+Another engine's cylinders are made new and cold, as before. `recover()` carries nothing (`ecu.state` 0). The notes
+of the engine remade are forgotten at configure's end (`remakeForgotten`), so an engine made over another holds what one
+made afresh holds.
+
+### The nightly's two reds on the first form, and their mends (the lead's ruling (i), 03:48)
+
+On the first form (2ceb270b), the V8's flips of `boost.model` and `exhaust.model` passed on the head and failed under
+the carry. They failed only at the first flip, 5.023 s, in 2 of 5 copies (2.72 to 3.05, against 2.33).
+- **The cause:** the fade. A remake goes down over 6 ms, configures, and comes back over 80 ms, which is sized for an
+  engine filling its pipes from nothing. Under the carry, the engine fires at full strength through that ramp, and the
+  judge sees a step 17 ms in. A faster return is worse (12 ms: 3.6 to 8.1; 30 ms: 2.6 to 6.1). No fade at all clicks at
+  every flip (3.1 to 6.9): a model's switch is a change of sound.
+- **The value, swept** (five copies each, every window, switches 4 and 5):
+  - 0.10 s is still over at the first flip (2.35 and 2.53).
+  - From 0.12 s nothing is over.
+  - `kKeptReturn` = 0.16 s is 0.12 s plus a third. At 0.16 s the worst windows are 2.13 and 2.42.
+- **Switch 1's "rest", 6.229 s, at 3.10 against 3.00**, was the same at every return, so the return was not its cause.
+  The fifth store was: the wall-heat flip switches the walls' own model, and the carry kept a state the new walls never
+  made. Under the head, its five copies read 1.85 to 2.40. With the walls kept only under the same decision, all 25 of
+  switch 1's windows are under: the rest at 1.80 to 2.50, and the flip at 6.502 falls to 1.60, under X-053's border.
+
+### Measured on the final form (tree above, one binary)
+
+- **Flips, five copies, every window:**
+  - switch 1 (wallHeat): 0 over in 50; flip worst 2.26, rest worst 2.50;
+  - switch 4 (boost.model): 0 over in 50; flip worst 2.13;
+  - switch 5 (exhaust.model): 0 over in 50; flip worst 2.42.
+- **IE-1's long drags** (`build.listen.held` with `ie1-long-drags` 33fb552f applied; 45 px at three moments, 25 and
+  10 px): identical to the bit on the tip and on the carry, in every tick, thump, peak and rpm. A bore drag goes through
+  geometry in place, not a remake, so the return does not reach it.
+- **Geometry in place:** 27 of 27 cases.
+- **Census against the tip's sim (108c8099):** 0 of 306 move.
+- **Default tier:** 1048 of 1049. The one red is `host.sim.bakes`, and it is **this patch's**: the shipped tables' keys stale under any `sim/` change (corrected above). It is not the base's.
+- **Nightly:** 249 of 251. The two reds are the fuzz entries 100-149 and 200-249, whose rows are S1's guard's six seeds (corners 133, 202, 247 and 248, random 227 and 248, each FLAG_FAULT). They are not this patch's: they fail the same way on the head, and S1's `s1-guard-bounds` 04e6dd49 lands first. X-051 passes. Switches 11 to 14 are skipped, by design.
+
+### The carry's figures (from (24), re-measured there on the tip's builds; the cases hold them)
+
+Pure remake (`car.model` switched), ten starts, carry against control:
+- the roadster's lost block 0.976 to 1.036 (control 0.986 to 1.028);
+- `first`'s 0.991 to 1.130 (control 0.986 to 1.113);
+- under the head, they were 0.755 to 0.933 and 0.543 to 0.983;
+- the idle's loud firing: the roadster 0.984 to 1.039, the big block 0.995 to 1.019.
+The cases are "a remake on the dyno keeps the engine's torque" and "a remake at idle does not fire loud". They pass on
+the carry and fail on the head.
+
+**Open, named in the cases' head:**
+- the V10 is over 1.05 in 7 of 30 starts (control none);
+- `first`'s idle peak is unbounded (its control reads 0.746 to 1.410);
+- two edit faults: a valve model's switch (a closing moved back past the crank is never crossed: S1's
+  `s1-cam-events`) and a moved firing angle.
+
+## (26) `n1-remake-carry.patch` REFILED (24 Dec): the joint case, the carry's decisions held, its price bounded
+
+sha256 `5b120ecb987c14dbaf425c9487009bbfc3264cac5bc13dc1161492f6420844d5`. The simulator is unchanged from (25). Only `tests/sim/core/GeometryInPlaceTest.cpp` grows, by three
+cases. The commit now sits where it lands: over the tip 6003a490 (`git am -3` checked again on a85295e4: the same sim tree), then `s1-guard-bounds` 04e6dd49, then `s1-cam-events`
+b80186d3. S1's word: it applies over its three in their landing order, the refile of `s1-cam-maps-smoothed` included,
+and touches none of their lines.
+
+On that stack: sim `450981ca`, tests `456b4bc5`, builds `bc7f18e0`. Every figure below was played on that tree's own
+binary, unless it names a break's sim (one line undone, swapped in by `TEE_CORE_SIM`).
+
+### The tree under it
+
+- **[guard] and the fuzz, with `s1-guard-bounds` under the carry** (the lead's rule): `[guard]` 11 of 11. All eight
+  fuzz entries pass, including the two that were red only for the missing mend.
+- **Census, the carry against the same stack without it:** 0 of 306 move.
+- **Geometry in place:** 30 of 30, the three new cases included.
+
+### The joint closing case, with `s1-cam-events` (the second to land carries it)
+
+`first.json` on the dyno at 1500 rpm and a 0.4 pedal. The reference's valves at cam 0.8 close the intake at 609.6°;
+the switch is to the Lab's free intake closing at 595° (`valve.model` 0 to 1). The remake comes 58.4° after the write
+(the fade's quiet), and is aimed from that.
+
+- **The closing moved back past the cylinder.** The remake lands at 600.6° and 603.7°, so cylinder 0 stands between
+  the two closings. Its work over the cycle after is 472 and 461 J with the events. Without them it is −12 J: never
+  crossing the new closing, it misfires. Landing before both closings (555°) or after both (641°): 466 and 460 J.
+  The case is held to 0.75 to 1.25 of the "before both" figure.
+- **The closing moved on past the cylinder** (the Lab's 535° to the reference's 609.6°, cylinder 0 at 598°): 733 J
+  with the events, 719 J without, against 673 to 742 J wherever the remake lands. A second crossing sets the charge
+  again rather than adding to it, so work cannot tell "twice" from "once". The count is S1's events cases'. Here the
+  case holds the work to 0.75 to 1.25 of "after both".
+- **Red without the events** (the carry plus the guard alone): −11.8 J, against 0.75 of 466.4.
+
+### D's LOW: a cam switched while the cylinders keep a burn under way
+
+`sameCylinder` does not compare the cam's events, so a `valve.model` switch keeps a cylinder whose events move under
+its burn. The in-place cam dial (`valve.cam`, through `valves()`) has always done the same. Measured on the v8 idling,
+ten starts each: the largest step after over the step before, and the loudest sample.
+
+| | step | peak |
+|---|---|---|
+| cam dial 0.9999 to 0.5, in place, carry | 0.75 to 1.09 | 0.96 to 1.00 |
+| `valve.model` 0 to 1 (a remake), tip | 1.42 to 2.64 | 0.99 to 1.02 |
+| `valve.model` 0 to 1 (a remake), carry | 0.91 to 1.16 | 0.95 to 1.00 |
+
+So the carried switch is heard as the in-place cam is. One more term in `sameCylinder` would make those cylinders cold
+and bring back the tip's 1.42 to 2.64. **No term is added.** It stays named as open: events moving under a burn are
+`s1-cam-events`' to handle, and they do.
+
+### What a remake carries, held where the carry decides it (VER-S's 14 breaks)
+
+VER-S's cases caught 3 of its 14 breaks: the cylinders made new, the runners not filled, the exhaust cleared.
+
+**A new case**, "a remake carries its cylinders' spark and walls and carries nothing to another engine". The v8 idles;
+each write remakes, and the case reads the state right after the configure:
+- After a pure remake: 0 of 8 cylinders at the valvetrain's default spark and burn exactly, and the walls' state kept.
+- After each switch of `engine.wallHeat` (on, off, on): the walls made fresh (330 K at the outside's pressure).
+- After the flat-plane's firing angles (`engine.layout` 13), or petrol to diesel: nothing carried (`keptMade` 0).
+
+Measured with each part undone:
+
+| break | the carry | the break |
+|---|---|---|
+| c1, spark and burn not put back | 0 of 8 at the default | 8 of 8 |
+| c4, walls kept under any decision | 330 K each time | 272, 454 and 273 K |
+| c8, firing angles not compared | nothing kept | all kept |
+| c9, fuel not compared | nothing kept | all kept |
+
+Each break is **red** in the case. My comment's "148 against 203 N m" for c1 was one start at an unlucky phase. The
+put-back matters only to a cylinder caught between Combustion's setting of its spark and the spark itself, so three
+random starts miss it, as VER-S found. The case reads it directly.
+
+**Not held, named:**
+- **c6** (the books not scaled by a moved volume): no write I found remakes a kept cylinder into another volume at its
+  angle. A listed engine's size goes in place; `engine.custom` switched on keeps the volume.
+- **c5** (the return's length): held by the nightly's V8 flips, as VER-S says.
+- **c7, c10 to c12** (forgetting the notes, the memo's resets, the topology's and the signature's tests): not held.
+  **Corrected:** VER-S judged only which four deserved a case (c4, c6, c8, c9); it did not judge these, and the reason
+  to leave them is mine. Each is a condition that no remake of a shipped build reaches with a different answer.
+- **c13** (walls always afresh) **is held** by the new case: after a pure remake the walls are not at 330 K. My first
+  line here counted it as not held, which was wrong (VER-S, 11:46).
+
+### Refiled again (24 Dec, after VER-S's 11:46): the exhaust's store held
+
+**c3, the exhaust cleared at every remake, was held by nothing on this stack.** (25)'s form caught it only through one
+of `first`'s starts, and with `s1-cam-events` under it that start no longer goes over.
+- **A new case:** "a remake keeps the exhaust, the manifold no further than 6 % from the engine left alone". It is a
+  pure remake on the dyno at 3500 rpm with a 0.6 pedal: `intk.pPlenum` each 10 ms over the 0.3 s after, against the
+  same engine left alone, with the remake at 2.5, 2.6, 2.7, 2.8 and 2.9 s.
+- **Measured:** the carry 0.967 to 1.039 on `first` and 0.981 to 1.023 on the hot vee. With c3, 0.895 to 0.926 at its
+  least, and up to 1.092.
+- **The bound** was stated from those runs before the case's own: 0.94 to 1.06. VER-S's 0.96 to 1.04 is on its own
+  20 ms rms, and on my reading of the pressure at an instant it left the carry no room (1.039).
+- Green on the carry, red with c3.
+- **The refile:** sha256 `790a7a485ee14dabfe88ce2293d0743ef8ea3e2523ddf280d64fd04f300b2dec`, commit c076a783. Its
+  whole default tier on this commit was measured by VER-S (14:54, sim 450981ca, tests 3260e2f2): 1057 of 1058. The
+  one red is `host.sim.bakes`, by its keys. The new case is green on the carry and red with c3 (0.895 to 1.092). Of the
+  14 breaks, 8 are caught: c1, c2, c3, c4, c8, c9, c13, c14. VER-S: GO WITH P's re-bake, told to the lead.
+
+### The price: a deeper quiet (VER-S's (1))
+
+A remake that kept every cylinder fades down to nothing and comes back over `kKeptReturn`, so its quiet is deeper and
+longer than a cold remake's. Measured on the dyno at 3500 rpm, a 0.5 pedal, a pure remake, ten starts each; the level
+is the rms over 10 ms windows, against the mean over 0.5 s before.
+
+| | least level | under a quarter | under a tenth |
+|---|---|---|---|
+| carry, `first` | 0.037 to 0.050 | 50 ms | 30 ms |
+| carry, hot vee | 0.040 to 0.061 | 40 to 60 ms | 30 ms |
+| tip, `first` | 0.086 to 0.246 | 10 ms | 10 ms |
+| tip, hot vee | 0.110 to 0.193 | 10 ms | 0 ms |
+
+VER-S's own measure, against the engine left alone in the same 20 ms window, reads 0.07 to 0.08 at 20 to 40 ms on
+the carry. Its first window is the same on both sides, and the tip's 1.27 to 2.02 swing after it is the fault the
+carry mends.
+
+**What makes it:** the fade, 6 ms down to nothing, then the 0.16 s return. It is not waves arriving late.
+
+**Made shallower and measured:** a kept remake fading only to a floor instead of to nothing.
+
+| floor | least level | V8 flips (switches 4, 5) |
+|---|---|---|
+| 0.3 | 0.20 to 0.36 | 12 of 20 windows over, worst 4.62 |
+| 0.5 | 0.43 to 0.78 | 17 and 18 of 20 over, worst 6.4 |
+
+Either floor gives the corner back. The fade to nothing is what covers the switch's own change of sound (with no fade,
+the flips clicked at 3.1 to 6.9). **In a person's words:** a switch of that kind (a model, a pipe, a size, on a running engine) now leaves a hole of about a thirtieth of a second, where before it gave a click and a wobble. Whether a person hears the hole is for IE-X's ear when the window is listened to.
+
+**So it is the price, stated:** about 30 ms under a tenth of the level, where the tip
+swings to twice it.
+
+**The case** "the quiet of a remake that kept its engine is no deeper than its fade" (nightly; 20 runs, 3 min):
+the least level at 0.025 or more, and no more than 50 ms under a tenth. Bounds were stated before its run, from the
+ten starts.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

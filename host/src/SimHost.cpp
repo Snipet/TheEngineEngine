@@ -26,10 +26,6 @@ namespace tee
             return std::chrono::duration<double>(b - a).count();
         }
 
-        double wallSeconds()
-        {
-            return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();
-        }
     } // namespace
 
     // ---- the controls by name -------------------------------------------------------------------------------------
@@ -94,6 +90,14 @@ namespace tee
         Scalar stateScalar = Scalar::None;
         std::size_t flagsOffset = 0;   // tel.engine.flags: FLAG_FAULT (4), the engine put at rest after it diverged
         Scalar flagsScalar = Scalar::None;
+        // tel.engine.speed, torque and power, where the program has them: 0 in a frame of an engine the restart
+        // policy stopped (with the state 0), so that every reader of the telemetry reads it at rest
+        struct Zeroed
+        {
+            std::size_t offset = 0;
+            Scalar scalar = Scalar::None;
+        };
+        Zeroed atRest[3];
         struct Held
         {
             Schema::Handle handle;
@@ -127,6 +131,10 @@ namespace tee
                 live.flagsOffset = flags->offset;
                 live.flagsScalar = flags->scalar;
             }
+            const char* const atRest[3] = {"tel.engine.speed", "tel.engine.torque", "tel.engine.power"};
+            for (int i = 0; i < 3; ++i)
+                if (const FieldInfo* f = fields.find(atRest[i]); f != nullptr && f->count == 1)
+                    live.atRest[i] = {f->offset, f->scalar};
         }
 
         // LoadOptions::hold's paths, found in the program (a path it lacks is skipped)
@@ -427,6 +435,7 @@ namespace tee
             return false;
         }
         std::memcpy(shadow_.data() + offset, bytes, step);
+        faultsCleared_.store(true, std::memory_order_release);   // an edit: the faults in a row count from 0 (#69)
         return true;
     }
 
@@ -446,6 +455,7 @@ namespace tee
             return false;
         }
         std::memcpy(shadow_.data() + ref.offset, data, n);
+        faultsCleared_.store(true, std::memory_order_release);
         return true;
     }
 
@@ -573,17 +583,48 @@ namespace tee
                           + " since load): the simulator put it at rest afresh (FLAG_FAULT)";
         }
 
+        // a fault's words (the restart policy's stop says its own below)
+        const auto faultWords = [this](int kind) {
+            fminus::Program& fm = sim_->program().fminus();
+            if (kind == 3)
+            {
+                const auto failed = fm.boundsViolation();
+                return sim_->options().module + "::process failed a bounds check"
+                       + (failed ? ": " + failed->message() : std::string());
+            }
+            if (kind == 2)
+                return sim_->options().module + "::process ran past its loop budget";
+            if (kind == 4)
+                return std::string("the simulator put a diverged engine at rest (FLAG_FAULT)");
+            char limit[32];
+            std::snprintf(limit, sizeof limit, "%g", static_cast<double>(options_.absurdLimit));
+            return "a sample not finite, or beyond " + std::string(limit) + " times full scale";
+        };
+        const bool forStart = freshForStart_.load(std::memory_order_acquire);
+        if (restartWanted_.load(std::memory_order_acquire) && sim_ && faultStoppedNow_.load(std::memory_order_acquire)
+            && !forStart)
+            restartWanted_.store(false, std::memory_order_release);   // stopped by the policy: none until start
         if (restartWanted_.load(std::memory_order_acquire) && sim_)
         {
-            const double now = wallSeconds();
-            if (now - lastRestart_ >= 0.25 || restartsInARow_ == 0)
+            // (at most 4 a second of the audio's own clock, as the policy's quiet seconds are: an offline run faster
+            // than real time restarts as the application does; VER, 24 Dec: on wall time an offline run's guard trips
+            // were each more than quietSeconds apart and never stopped)
+            const std::int64_t now = samplesNow_.load(std::memory_order_relaxed);
+            if (static_cast<double>(now - lastRestart_) >= 0.25 * rate_ || restartsInARow_ == 0 || forStart)
             {
                 lastRestart_ = now;
                 ++restartsInARow_;
                 std::string words;
                 const int kind = tripKind_.exchange(0);
                 fminus::Program& fm = sim_->program().fminus();
-                if (kind == 3)
+                if (forStart)
+                {
+                    // the driver's start after the policy's stop: a fresh instance, cranked; the stop's words go
+                    freshForStart_.store(false, std::memory_order_release);
+                    const std::lock_guard<std::mutex> lock(reasonMutex_);
+                    words = stopReason_.rfind("stopped: the engine faulted", 0) == 0 ? std::string() : stopReason_;
+                }
+                else if (kind == 3)
                 {
                     const auto failed = fm.boundsViolation();
                     words = sim_->options().module + "::process failed a bounds check"
@@ -614,6 +655,19 @@ namespace tee
                     stopReason_ += "; a fresh instance failed too: " + errors;
                 }
             }
+        }
+
+        // the restart policy's stop, said once (after the restart's and FLAG_FAULT's words, which it stands over)
+        if (const std::uint32_t n = stopsNow_.load(std::memory_order_acquire); n != stopsTold_ && sim_)
+        {
+            stopsTold_ = n;
+            const int kind = stopKindNow_.load(std::memory_order_relaxed);
+            if (kind != 4)
+                tripKind_.store(0, std::memory_order_relaxed);   // (the trip's, said here and not by a restart)
+            const std::string words = "stopped: the engine faulted " + std::to_string(options_.faultsToStop)
+                                      + " times in a row (" + faultWords(kind) + "): press start";
+            const std::lock_guard<std::mutex> lock(reasonMutex_);
+            stopReason_ = words;
         }
 
         if (logRing_)
@@ -828,6 +882,35 @@ namespace tee
         }
         fadeLeft_ = fadeInLeft_ = 0;
         restartWanted_.store(false);
+        // (the restart policy from nothing: a new engine)
+        lastRestart_ = 0;
+        faultRun_ = 0;
+        stoppedByFaults_ = false;
+        startHeld_ = false;
+        stats_.faultsInARow = stats_.faultStopped = 0;
+        faultStoppedNow_.store(false);
+        freshForStart_.store(false);
+        faultsCleared_.store(false);
+    }
+
+    void SimHost::noteFault(int kind, std::int64_t sample) noexcept
+    {
+        if (options_.faultsToStop <= 0)
+            return;
+        if (faultRun_ > 0 && static_cast<double>(sample - lastFaultSample_) >= options_.quietSeconds * rate_)
+            faultRun_ = 0;
+        ++faultRun_;
+        lastFaultSample_ = sample;
+        stats_.faultsInARow = static_cast<std::uint8_t>(std::min(faultRun_, 255));
+        if (faultRun_ >= options_.faultsToStop && !stoppedByFaults_)
+        {
+            stoppedByFaults_ = true;
+            stats_.faultStopped = 1;
+            crankLeft_ = 0;
+            stopKindNow_.store(kind, std::memory_order_relaxed);
+            stopsNow_.fetch_add(1, std::memory_order_release);
+            faultStoppedNow_.store(true, std::memory_order_release);
+        }
     }
 
     void SimHost::logEvent(LogEvent::Kind kind, std::uint32_t offset, std::int16_t section, const void* bytes,
@@ -1046,6 +1129,29 @@ namespace tee
         writeControls(*live);
         if (fading_ != nullptr)
             writeControls(*fading_);
+        // the restart policy (LoadOptions::faultsToStop): an edit, or quietSeconds of running, counts from 0 again; the
+        // driver's press of start (the ignition's rise to 2) ends a stop: a fresh instance, cranked at its handover
+        if (faultsCleared_.exchange(false, std::memory_order_acq_rel)
+            || (faultRun_ > 0 && !stoppedByFaults_
+                && static_cast<double>(stats_.samples - lastFaultSample_) >= options_.quietSeconds * rate_))
+        {
+            faultRun_ = 0;
+            stats_.faultsInARow = 0;
+        }
+        {
+            const bool held = controlsApplied_.ignition == 2;
+            if (stoppedByFaults_ && held && !startHeld_)
+            {
+                stoppedByFaults_ = false;
+                faultRun_ = 0;
+                stats_.faultsInARow = stats_.faultStopped = 0;
+                live->dead = true;   // (not run again: replaced by the fresh one)
+                freshForStart_.store(true, std::memory_order_release);
+                faultStoppedNow_.store(false, std::memory_order_release);
+                restartWanted_.store(true, std::memory_order_release);
+            }
+            startHeld_ = held;
+        }
         const Clock::time_point t1 = Clock::now();
 
         float peak = 0.0f;
@@ -1054,6 +1160,20 @@ namespace tee
             const int n = std::min(maxBlock_, frames - at);
             float* l = left + at;
             float* r = right + at;
+            if (stoppedByFaults_)
+            {
+                // stopped by the policy: at rest and silent, the program not run (a short fade from the last sample)
+                const int ramp = std::min(n, 64);
+                for (int i = 0; i < n; ++i)
+                {
+                    const float g = i < ramp ? 1.0f - static_cast<float>(i + 1) / static_cast<float>(ramp) : 0.0f;
+                    l[i] = lastLeft_ * g;
+                    r[i] = lastRight_ * g;
+                }
+                lastLeft_ = lastRight_ = 0.0f;
+                fadeInLeft_ = 0;
+                continue;
+            }
             bool ok = !live->dead && runChunk(*live, l, r, n);
             if (!ok)
             {
@@ -1064,6 +1184,9 @@ namespace tee
                     if (live->stoppedByCheck)
                         ++stats_.stops;
                     stats_.faulted = 1;
+                    // the policy first: a service() between the two then sees the stop with the restart (VER, 24 Dec)
+                    const int kind = tripKind_.load(std::memory_order_relaxed);
+                    noteFault(kind == 0 ? 1 : kind, stats_.samples + at);
                     restartWanted_.store(true, std::memory_order_release);
                     if (fading_ != nullptr)
                     {
@@ -1094,6 +1217,7 @@ namespace tee
                         ++stats_.engineFaults;
                         engineFaultsNow_.store(stats_.engineFaults, std::memory_order_relaxed);
                         crankLeft_ = static_cast<std::int64_t>(options_.restartCrankSeconds * rate_);
+                        noteFault(4, stats_.samples + at);   // (its third in a row stops it: no crank)
                     }
                 }
             }
@@ -1151,6 +1275,16 @@ namespace tee
         {
             std::memcpy(snapshot_.data(), live->instance->data(), std::min(snapshot_.size(), live->moduleSize));
             snapshotState_.store(2, std::memory_order_release);
+        }
+        if (stoppedByFaults_)
+        {
+            // a stopped engine's frame says it is stopped: off and at rest, the rest as its last block left it
+            unsigned char* data = static_cast<unsigned char*>(live->instance->data());
+            if (live->stateScalar != Scalar::None)
+                writeScalar(data + live->stateOffset, live->stateScalar, 0.0);
+            for (const Live::Zeroed& z : live->atRest)
+                if (z.scalar != Scalar::None)
+                    writeScalar(data + z.offset, z.scalar, 0.0);
         }
         publish(*live);
         const Clock::time_point t3 = Clock::now();

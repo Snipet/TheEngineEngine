@@ -1,0 +1,69 @@
+// key START held until it runs or `crank` s, then ON; warm unless cold; rpm read every 10 ms
+#include "tee/EnginePlayer.h"
+#include "tee/Instance.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+using P = tee::EnginePlayer;
+int main(int c, char** v)
+{
+    // p ROOT crank seconds pedal cold trace  then runs:  FILE[,path=value...]
+    std::string e, w, root = v[1];
+    const double crank = atof(v[2]), secs = atof(v[3]), pedal = atof(v[4]);
+    const bool cold = atoi(v[5]), trace = atoi(v[6]);
+    P::Options o;
+    o.directory = root + "/sim";
+    auto p = P::create(o, e);
+    if (!p) { printf("compile: %s\n", e.c_str()); return 1; }
+    const int spd = p->telemetryIndex("engine.speed"), st = p->telemetryIndex("ecu.state");
+    if (spd < 0 || st < 0) { for (auto& n : p->telemetryNames()) printf("%s\n", n.c_str()); return 1; }
+    for (int k = 7; k < c; ++k)
+    {
+        std::string run = v[k], file = run.substr(0, run.find(','));
+        p->reset();
+        tee::EngineBuild b;
+        std::string warn;
+        if (file != "-") { if (!tee::loadBuild(*p, file, b, e, warn, false)) { printf("%-60s LOAD: %s\n", run.c_str(), e.c_str()); continue; } tee::applyBuild(*p, b); }
+        bool after = false;
+        std::vector<std::pair<std::string, double>> later;
+        for (size_t a = run.find(','); a != std::string::npos;)
+        {
+            size_t n = run.find(',', a + 1);
+            std::string s = run.substr(a + 1, n == std::string::npos ? n : n - a - 1);
+            if (s == "then") after = true;
+            else { auto q = s.find('='); if (after) later.push_back({ s.substr(0, q), atof(s.c_str() + q + 1) }); else if (!p->setSpec(s.substr(0, q), atof(s.c_str() + q + 1), e)) printf("SET %s\n", e.c_str()); }
+            a = n;
+        }
+        p->reset(0.0, true);
+        if (!cold) for (auto& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, e);
+        float l[480], r[480];
+        std::vector<double> rpm;
+        double ran = -1, above = 0, peakCrank = 0, peakState = 0;
+        const int blocks = int(secs * 100);
+        for (int i = 0; i < blocks; ++i)
+        {
+            const double t = i * 0.01;
+            const bool key = ran < 0 && t < crank;
+            p->controls().ignition = key ? P::kIgnitionStart : P::kIgnitionOn;
+            p->controls().throttle = key ? float(pedal) : 0.0f;
+            if (t >= 15 && !later.empty()) { for (auto& s : later) p->setSpec(s.first, s.second, e); later.clear(); }
+            p->process(l, r, 480);
+            const double n = p->telemetry(spd) * 9.5492966, s = p->telemetry(st);
+            rpm.push_back(n);
+            peakState = std::max(peakState, s);
+            above = n > 500 ? above + 0.01 : 0; if (ran < 0 && above > 0.3) ran = t;
+            if (ran < 0) peakCrank = std::max(peakCrank, n);
+        }
+        auto stat = [&](double from, double to) { double m = 0, lo = 1e9, hi = 0, q = 0; int N = 0; for (int i = int(from * 100); i < int(to * 100); ++i, ++N) { m += rpm[i]; lo = std::min(lo, rpm[i]); hi = std::max(hi, rpm[i]); } m /= N; for (int i = int(from * 100); i < int(to * 100); ++i) q += (rpm[i] - m) * (rpm[i] - m); printf(" %6.0f (%5.0f to %5.0f, sd %4.0f)", m, lo, hi, std::sqrt(q / N)); };
+        printf("%-60s ", run.c_str() + (run.rfind(root, 0) == 0 ? root.size() + 16 : 0));
+        if (ran < 0) printf("NEVER RUNS; most on the starter %4.0f rpm;", peakCrank); else printf("runs at %5.2f s;", ran);
+        printf(" last third:"); stat(secs * 2 / 3, secs);
+        printf(" end %5.0f state %g\n", rpm.back(), p->telemetry(st));
+        if (trace) { for (size_t i = 0; i < rpm.size(); i += 50) printf("%s%.0f", i ? "," : "   ", rpm[i]); printf("\n"); }
+        fflush(stdout);
+    }
+}

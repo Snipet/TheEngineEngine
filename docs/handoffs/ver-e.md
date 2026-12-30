@@ -46,8 +46,21 @@
 | `m3-picture-folder.patch` | `8cc9076f…` | **GO** (section 22); void: `4ee73427…` |
 | `fp-stamps-tables.patch` | `d9aef05c…` | **GO** (section 23) |
 | `fp-stamps-asked-v2.patch`, `fp-stamps-run-fails-v2.patch`, `fp-stamps-one-run-v2.patch` | `292b2256…`, `ad1fe8ba…`, `bf1dfc5e…` | **GO** each (section 23); void: `6862afac…`, `f36ce051…` (a MEDIUM each), `93a8e925…` |
-| `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `33fb552f…` | **GO** each (section 23); void: `6e43639c…` |
+| `ie1-list-again.patch`, `ie1-long-drags.patch` | `bcf2609b…`, `95d07e7d…` | **GO** each (section 23); void: `6e43639c…`, `33fb552f…` (the same code) |
 | `iex-air-warnings.patch`; then `n2-scroll-feed-ui.patch` with `iex-air-warnings-n2.patch` | `1886e0f5…`; `9f8433c6…`, `4e40e024…` | **GO** each (section 24); void: N2's `c70c52fc…`, GO WITH (section 23) |
+| `iex-air-warnings-2.patch`; `g-solve-open-older-held.patch` | `ec4404bc…`; `a68ef04b…` | **GO** each (section 25) |
+| `iex-air-warnings-3.patch` | `68580f6a…` | **GO** (section 26) |
+| `fp-stamps-seen-case.patch`, `fp-stamps-cells-kept.patch`, `fp-load-warnings-v6.patch` (its `ui/`), `fp-bake-reason.patch` | `483a8168…`, `0d78bf51…`, `08e938c1…`, `7d52b2e4…` | **GO** each (section 27); void: `fp-load-warnings` before v5, a MEDIUM |
+| `fp-reason-line.patch`, `fp-rest-words.patch` | `b8a87598…`, `001002b7…` | **GO** each (section 28) |
+| `fp-load-follow.patch`; `fp-fault-stop.patch` (its `ui/`) | `528ba15f…`; `3daab93a…` | **GO** each, with `fp-stop-words` `bf0f2de6…` and `fp-draw-checked` `987be65a…` over them (section 28) |
+| `fp-followup.patch` | `7c615d1c…` | **GO** (section 29) |
+| `fp-cam-refused-v2.patch` (its `ui/`) | `4c8c4095…` | **GO** on what it does; a v3 follows C's refile, to be diffed (section 30); void: `b3c6b7c2…`, a MEDIUM |
+| `fp-own-keys.patch`, `fp-preparing.patch` | `827aa858…`, `701e2e26…` | **GO**, both (section 31) |
+| `fp-text-past-v2.patch` | `26a90c00…` | **GO** (section 32); void: `581b0806…`, a MEDIUM |
+| `fp-gears-chart.patch` | `5b0226e4…` | **GO** (section 33); a MEDIUM each for the label and the rotary's clutch, both older |
+| `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
+| `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
+| `fp-gears-async-v2.patch` | `d375a58a…` | **GO** (section 36) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -848,7 +861,8 @@ It mends the MEDIUM of section 22. **Broken by me, 7, all caught**, the swipe ca
 | The open end's mend (`2a4626dd`) | 0.49, green |
 | Both | **4.60, red** at 10, 25 and 45 px |
 
-  So one of the two can be lost and this case will not say so. Each has its own case in `tests/sim` by its message (READ, not run by me).
+  So one of the two can be lost and this case will not say so. I had READ that each has its own case in `tests/sim`; IE-1 ran it, and it is not so for all: the ramp cut to 0.08 s, and `exhaust.fm`'s half of the open end's mend, fail nothing there alone (IE-1's measure, `ie1.md`; the lead has put it to N1 and G).
+  **Refiled as `95d07e7d2425840986f39ce153bce74690fb137cd88fc94842064746766cb627`: GO (04:55 UTC).** The head's comment and the message alone moved, and say this; no code.
 
 ### N2: AIR's line for a twin-scroll housing on one collector (`n2-scroll-feed-ui` `c70c52fc`): GO WITH
 
@@ -887,3 +901,171 @@ The word is SURGING, at the most 2.5 px, at three heights of 640 px wide (593 to
 ### Broken by me: 9, 4 caught
 
 Caught: the first line kept past a shorter list's end; the outline for the shown alone; a turn not in the draw key; 85 px. Not caught: a held key turns on and on (LOW); the focus ring gone (LOW: the one sign of where the keyboard is); a press with the menu's button turns (LOW). Nothing to see: one line at the least for two (no size there is comes to it); the hits asked before the line (none lies under it).
+
+## 25. AIR's second patch, and the older exhaust's half held (verdicts 05:35 UTC, 24 Dec)
+
+**GO for `iex-air-warnings-2` `ec4404bc79caf2f3bbdd06d423c8e7640cc25fdadce30f599f3b2953aa73fcbe`** (IE-X), after the first, **and for `g-solve-open-older-held` `a68ef04b08909dd86110bbcb8edd132410e4ae8d500211a615f08688e0601bb8`** (G, tests alone).
+
+- **Run, on `a656a3f5` with IE-X's two, N2's line, `iex-air-warnings-n2` and G's (`333f9df5`):** no warning, lint ok (731); the default tier 1,055 of 1,055, each once; the `ui.` entries under `asan` 495 of 495, no report. Not run: nightly, the application's tree, macOS, Windows.
+- **AIR: section 24's LOWs of the patch's own are closed. Broken by me, 6, all caught:** the menu's button turns; a held key turns; a held key let through to the window; no ring; a ring without the focus; "; " again.
+- **G's case, broken by me (times the engine's own corner, for 6):**
+
+| Taken out, or wrong | The case before it | G's |
+|---|---|---|
+| Nothing | 0.98 | 3.31 |
+| `exhaust.fm`'s half | 1.92, green | **26.22** |
+| That half without its loss | **858** | **976** |
+| That half on a wave 2 % off | **1,149** | **1,359** |
+| `network.fm`'s half | 0.98, green (the builder's case is red) | 3.31, green |
+| The ramp at 0.08 s | 2.20, green | **67.78** |
+
+  So it holds what it says, and the ramp at 0.08 s with it, which no case held before (section 23). It leans on the ramp's 2 s, written in it as a number: another length, and the check that the tail has landed says so or the reading moves. One break fails nothing and is nothing to hear: the area remembered once only, so that the flow is read again at every sample.
+
+## 26. AIR's third patch: the warnings heard, SURGING on its card (verdict 06:08 UTC, 24 Dec)
+
+**GO for `iex-air-warnings-3` `68580f6a0e3cb0255a4ddd06e61d5d5b4f133ef4f577da050f52a5d0429c5de9`** (IE-X), after the first two. It cures section 24's two older LOWs.
+
+- **Run, on `5b396ab5` with IE-X's three, N2's line, `iex-air-warnings-n2` and G's case (`b8705a84`):** no warning in either tree, lint ok (731); the default tier 1,056 of 1,056, each once; window and probe cases 18 of 18; nightly 19 of 19 (those of section 8 and `overprint.near.pictures`); the `ui.` entries under `asan` 496 of 496, no report. Not run: macOS, Windows, a real window, a real reader.
+- **The scan of section 24 once more (MEASURED),** still, surging with the nitrous armed, CHOKED, OVER-SPEED and running plain, all 128 sets of warnings: 618,150 frames, **0** faults (816 before).
+- **What is heard (MEASURED):** in the application's window at two heights, none to seven warnings: each one text, over its own words, and no id twice among all the window's items. In AIR's own window over section 24's 6,000 actions: the texts are the lines on the stage, in order, every time; no id twice.
+- **Broken by me, 6, all caught:** the ids of the items under it; not read-only; the word at the card's very foot; the word 6 px higher, into the line above; the hidden ones as texts too; "Check: " gone.
+
+**What only a real reader can settle: IE-X's four, and three more (READ).** (1) A text's id is its place in the block, not its warning: after a turn the same id has other words. Does a reader that stands on it say them, or keep the old ones? (2) Can a text that takes no focus be come to at all in the window, by the reader's own keys, on each system? Tab goes to the button alone. (3) How the signs are said: "-" for a value not known, "kg/s", "cm2", "A/R".
+
+## 27. FP's four: a case, the cells in the file, what a load changed, the bake's reason (verdicts 07:47 UTC, 24 Dec)
+
+**GO for `fp-stamps-seen-case` `483a8168b157980316b3e09da82575be27d2fdfcb8282bdbeaae3e0dda393326`, `fp-stamps-cells-kept` `0d78bf510b4c4dffff80015d559bd7a4b23706664048609da0fafb20a5d71a9a`** (its `ui/`, and its `host` as TUNE leans on it),
+**`fp-load-warnings-v6` `08e938c1f0d7c61e59f39d703ed922447c9ec0e38f9903ad302feb4b3ec216ea`** (its `ui/`: the words, the status line, both GARAGE views, the question before a save), **`fp-bake-reason` `7d52b2e436e11c41761c08968b23fa52e16bf16bb16d33fe0035f6e455d594a5`**.
+The rest of the load's patch is VER-S's and C's; `fp-cells-bound` `c089c4d5…` I READ, no fault, and it is C's.
+
+- **Run, the whole next round but N2's line:** `8aa317a8` = `532970b0` with FP's fifteen, these with `fp-cells-bound`, IE-1's two, IE-X's three and G's case, in this order. No warning in either tree, lint ok (742); the default tier 1,076 of 1,076, each once; window and probe cases 18 of 18; nightly 19 of 19 (those of section 26); the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+
+### What a load changed, on the status line
+
+- **MEDIUM on v3, closed by v5 (MEASURED):** a sentence that came while another stood kept the other's layout. The first in one line, the next needing two: its second line was never placed, for all its 20 seconds: "Injection timing 61.0 to". Through the application's panel, loads, edits, undos, redos and sizes at random: **269** of 3,214 looks not whole; one load alone at 81 widths, watched for 18 seconds, always whole. **On v5: 0** of 3,214, and 0 of 81 with another load a second before. FP's case is red with the old line back.
+- **Of FP's own finding from it:** the bake's reason, joining a bake already on the line, was dropped for want of room. Mended, with a case; three breaks of mine, all caught.
+- **GARAGE's list** by picture, both views, at 1100 and 1280, with thirteen lines and long notes: whole, legible, over nothing; the wheel reaches its end. **LOW, MEASURED:** another build loaded finds the list scrolled where the last was left, so the values it cut may stand out of sight above.
+
+### Broken by me
+
+- **`seen-case` and `cells-kept`: 7, all caught.** My two LOWs of section 23 are closed.
+- **The load's words and views: 16, 8 caught.** Not caught, LOW all: the sentence for 2 seconds and not 20; the "does not fit" advice over the sentence; the list not scrolled by the wheel; the notes giving way to nothing; SAVE's question not let go of as GARAGE is left, and its answer not taken then (LOAD's twin has the case); a part's sentence counting older loads' lines; the pilot's list with no card chosen.
+
+## 28. The status line's last four: the reason's line, a bake at rest, a load's list, an engine its faults stopped (verdicts 08:42 and 09:32 UTC, 24 Dec)
+
+**GO for `fp-reason-line` `b8a875989627017b275871fe665bf5d943e4a9c08b0e19007e708d9ce526243f` and `fp-rest-words` `001002b7da3f93bab322cfc6ce5b9186cd4281b24afeeb0d6116705443a50c0e`.**
+**GO WITH for `fp-load-follow` `528ba15ff015e477806a66462f3d7b0c8e47f930f1389f62bfa25ec84d7e3a70` and `fp-fault-stop` `3daab93af1478393945e28fff4392d53921027442073cf846c298390e206bf4e`** (its `ui/`; over C's `c-restart-policy` `bcfc9ebd…`): each brings one red case into the default tier. No fault of the program in either.
+
+- **Run to `fp-reason-line`** (`429325cd`: section 27's top, `fp-status`, this): no warning in either tree, lint ok (742); the default tier 1,077 of 1,077, each once; window and probe cases 20 of 20; nightly 19 of 19; the `ui.` entries under `asan` 497 of 497, no report.
+- **Run to `fp-fault-stop`** (`b5f30cda`: that, `fp-rest-words`, `fp-load-follow`, `c-restart-policy`, this): no warning, lint ok (743); window and probe cases 21 of 21; nightly 19 of 19; `asan` 497 entries, one red, no report; **the default tier 1,078 of 1,080:**
+  1. `ui.frames.checked`: `fp-load-follow`'s case draws a frame round `TEE_DRAW` (`GarageLoadTest.cpp`). The macro alone does not mend it: `tee-shell-app-tests` does not link its check. It is the one red under `asan` too.
+  2. `shell: an engine the host's guard restarted is not said to be stopped` (`fp-status`): it holds a NaN for 200 blocks, and under C's policy the third fault, at block 48, stops the engine, as it should. Green before C's patch, red from it on; green with the fault held for 20 or 40 blocks (scratch).
+
+### Random looks at the line (MEASURED)
+
+| | Looks | Wrong |
+|---|---|---|
+| The bake, its reason of all 476 field names, the tables, waits; 1100 to 1900 wide | 18,000 | 0 of the patch's |
+| The same with a stop and a load's sentence besides | 30,000 | 0 of the patches' |
+
+The stop goes before a load, a load before the bake; each whole, in the longest form that fits; the reason said once, on the line or under it, for its six seconds where the tables want the place.
+**LOW, older:** at 1100, with no reason, "Baking the spark map again 22 of 64" loses its total. Seen in both runs (59 and 14 looks); nothing else was.
+
+### Broken by me
+
+- **The reason's line: 8, 6 caught.** Not: its six seconds at one (LOW); one that the line's own cutting hides.
+- **The three others: 9, 5 caught.** Not, LOW: a load's sentence put before the stop's; the stop's words for any reason the engine gives and not the policy's alone; those words kept a moment after a start; the list's redraw asked for once less, which shows nothing.
+- **Void:** five of these nine at first. My filter named no case, the command failed for that, and the failure read as "caught". From here a break counts as caught only with the failing check's own line.
+
+**Closed (09:41 UTC): GO for both, with `fp-stop-words` `bf0f2de66f565ebd7e8c5217016123c11eb9792ecd8f56eb6340c58a5318e779` and `fp-draw-checked` `987be65a7816ebd97e3cf3b3c0dd73275b9865a33a0350eccafccce3c0176a74` over them, in one round.** READ, no fault; neither touches `ui/`.
+On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with the 26 others whose names speak of a stop or the guard, and the nine cases of what a load changed. The whole tier and `asan` on them are FP's: 1,099 of 1,099 and 494 of 494; not run again by me.
+`fp-stop-words` gives each of the host's words its case, which answers one of my four uncaught breaks (the words kept a moment after a start). `SimAdapter`'s rule itself is VER-S's to read.
+
+## 29. FP's follow-up, and the whole tier with the mends in (verdict 10:32 UTC, 24 Dec)
+
+**GO for `fp-followup` `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f`**, over `fp-draw-checked`; for after the round.
+
+- **Run** (`4f185a84`: section 28's top, `fp-stop-words`, `fp-draw-checked`, this): no warning in either tree, lint ok (743); the default tier 1,081 of 1,081, each once; window and probe cases 21 of 21; nightly 19 of 19; the `ui.` entries under `asan` 497 of 497, no report. So the two mends of section 28 have a whole tier of mine too, under this patch. Not run: macOS, Windows, a real window.
+- **Section 28's older LOW is closed (MEASURED):** 30,000 looks as there, the bake's count now asked to have its total: 0 wrong; 14 times in a shorter form, always the longest that fits.
+- **Broken by me, 6, 3 caught:** the shorter forms never asked for; the reason's six seconds at one; a load put before a stop (the last two were section 28's uncaught). Not caught, LOW: always the shortest form; the middle form gone; the shortest without its count, which no room at 1100 comes to.
+- **Open, FP's own and the lead's:** a stop that is not the restart policy's is not said by the frame at 1100 (READ by FP; I have not made one).
+
+## 30. The idle gate's verdict on a cam map, said (verdict 17:28 UTC, 24 Dec)
+
+**GO for `fp-cam-refused-v2` `4c8c4095d96bc228459897c784e56b16360c3a48e7847d9188a26a53051cc0f1`, its `ui/`**, over C's gate `9aa3d7e0…`. FP has a v3 in hand for C's next refile: what differs is to be read then. The assistant's two files are A's.
+
+- **Run** (`537f3c76`: section 28's stack, `a-fault-stop-bound`, `fp-case-folders`, A's two v3, `fp-followup`, `fp-true-stop-v2`, C's three, this): no warning in either tree, lint ok (744); **the default tier 1,081 of 1,082, each once; the one red `host.sim.bakes`**, C's by design until the window's bake: the gate adds fields under `sim/spec`, so every shipped table reads stale, and five cases stop at their first line, `EngineTest.cpp:1508`, the only failing check of the log. **What those five go on to test has not run on this stack;** it has to be seen green after the bake; window and probe cases 21 of 21; nightly 20 of 20, FP's real bakes (`camgate.pictures`) among them; the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **MEDIUM on v1 (`b3c6b7c2…`), MADE with real bakes, closed: one build's refusal said of another.** The economy four at 250 rpm refused; the V12 opened; then the twin-turbo six, refused by its file's mark: the status line gave it the economy four's figures, as news. The guard that stood beside it would not have done: a build whose spark alone is baked still got them (made in scratch). C's words carry the key of the build they are of now, the refusal's, the lifted one's and "not checked" alike; FP's nightly has both sequences.
+- **Nine transitions of one build by real bakes** (refused, switched on, off, undo, another build between, opened again, its idle put right, wrong again): state, TUNE and figures right each time. **LOW, MEASURED:** the page says nothing is said at a person's switch; the line has its news again at each, for 20 s. The words are true. FP's v3 mends it.
+- **Random looks at the line with five claimants:** 29,899 on v1 and 29,845 on v2 with the new states: 0 wrong; the news has its own 20 s after a load's.
+- **By picture, TUNE at 91 widths, 1100 to 2000, in the three states:** the note over the table says a refusal at every width; the line at the top is left out from 1360 to 1740, where the note stands; "Did not hold the idle asked" and "Not checked for idle" take the long line's place from 1360 to 1650 and to 1580. The four pictures looked at: whole, over nothing.
+  LOW, older: at 1100, "not in this program yet" in the knock's card runs some 15 px past the card.
+- **Broken by me:** v1 8, 4 caught; v2 8, 7 caught. Not, LOW: the switched-on map's words over every map of TUNE's (a case comes in v3).
+
+## 31. A bake that is preparing, and the bake cases' own keys (verdict 19:03 UTC, 24 Dec)
+
+**GO for both:** `fp-own-keys` `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a` (one test file) and `fp-preparing` `701e2e26152e0f0fd5072315e55592e78ae24d18304e56bb2a92f4a8012c7645` (over C's `c-economy-keys`, which is VER-S's or the lead's to read, not mine). Applied as filed, no hunk moved. READ, no fault.
+
+- **Run** (`dd77f531`: section 28's stack, `a-fault-stop-bound`, `fp-case-folders`, A's two v3, `fp-followup`, `fp-true-stop-v2`, `fp-own-keys`, `c-economy-keys`, `fp-preparing`; without the idle gate): no warning in either tree, lint ok (744); the default tier 1,082 of 1,082, each once; window and probe cases 21 of 21; nightly 20 of 20, `ui.build.bake.preparing.pictures` among them; the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **`fp-own-keys`, MEASURED:** a line added under `sim/`: `build.bake.cells` and `build.bake.checked` green with the patch, both red with its helper emptied.
+- **`fp-preparing`, real sequences at Economy:** left alone: in a moment, preparing (7.6 s), baking the spark map; the edit undone while it prepares: nothing said; another build opened: nothing said; another edit: "in a moment, restarted: compression changed" for as long as the first compile still runs (some 6 s, longer than the wait itself), then baking. All true enough; nothing to mend.
+- **Random looks at the line with the phase in it:** 30,000, 0 wrong; all 476 field names whole at 1100.
+- **Broken by me: 4, 3 caught** (the phase not counted as working; other words; the host's flag not read). The fourth, preparing put over waiting, changes nothing: `Bake.cpp` never has both, each set under one lock. No finding.
+
+## 32. No word lies across a card's edge (verdict 20:19 UTC, 24 Dec)
+
+**GO for `fp-text-past-v2` `26a90c00d04e302bf2891c66f5b077639b0538751ccd93b20b90a947fa5ea692`**, over `fp-preparing`. Void: v1 `581b0806…`, a MEDIUM. Applied as filed, no hunk moved.
+
+- **Run** (`1de13ea3`: section 31's stack and this): no warning in either tree, lint ok (745); the default tier 1,082 of 1,082, each once; window and probe cases 21 of 21; nightly 20 of 20 by section 31's list; the six `frame.text.over` parts 6 of 6, run by themselves at 20:23 (this line first said they were in the 20: my filter had missed them); the `ui.` entries under `asan` 497 of 497, no report. Not run: macOS, Windows, a real window.
+- **MEDIUM on v1, MEASURED, closed: the check passed a word that climbs out of the top of its card.** It measured sideways only, and there was such a fault, older than the patch: CAR's list of gear speeds. Eighteen gears at 1100: two lines out. Six gears, before a start: 152 of 241 looks at 1100, 123 at 1280, 26 at 1440. v2 takes the rule I measured with (any word any card's edge cuts), and brings the list down.
+- **Old against new, every word of every page, every shipped build, five widths, before a start (10,945 frames each):** v1 moved only the words FP names, nothing at 1920; from v1 to v2 only CAR's column, its count of gears and EXHAUST's note moved. By my own rule v2 leaves three words across a card, LISTEN's, all meant.
+- **Pictures:** CAR with eighteen gears before a start and running at 1100 ("EVERY 2ND OF 18"), running at 1440 (all eighteen); six before a start at 1280; EXHAUST's note; v1's VALVES and TUNE. Whole, over nothing. In neutral only: the live gear of a shortened list I have READ, not seen.
+- **The 26 names, each meant:** 12,404 cuts of the nightly by the box that cuts: LISTEN's by the car's outline (11,673) or the drawn 6 by 7 m garage's wall (731), never by a real card; ENGINE's SPARK by a low box, about 130 by 18.
+- **LISTEN's " POP", added after the names are fitted:** 2,341 looks, never past the plan (16 px to spare at 1100).
+- **Broken by me:** v1 6, 2 caught; one more void (it changed nothing), and VALVES' mend taken back whole instead: red in three nightly parts, green by day. v2 9, 3 caught. One cannot show. **LOW: no case asks what the shortened list says:** which gears, the one it is in, the "2ND", the count under GEARBOX.
+- **LOW, READ: the search for how many gears to skip has no end** in a card with room for two lines (under about 115 px high) and three gears or more. No window comes to it: a CAR window of its own at its smallest has nine. `step < n` closes it.
+- **Older, MEASURED:** LOW, CAR in a window of its own 640 wide: "WHEELBASE 2430 mm" 6.8 px past its card; no text check looks at such windows.
+  **MEDIUM: CAR's gearing chart is wrong for far more than the eighteen-speed FP found.** 208 of the 304 files that show two gears or more give every gear one road speed (the Roots V8: six gears, 225 km/h each). READ: `car.autoGearing` is on by default and the simulator then makes the ratios itself; the chart draws the file's, all 1. Its top speed is reckoned from the same.
+
+## 33. CAR's chart draws the gears the simulator plays (verdict 22:52 UTC, 24 Dec)
+
+**GO for `fp-gears-chart` `5b0226e4984992321744590884a30ccd2176e830ef9cc1e28393463a6b0e7d9c`**, over `fp-text-past-v2`. Applied as filed, no hunk moved. It closes section 32's MEDIUM on the chart and its three LOWs. Only the application's tree compiles `app/Offline.cpp`.
+
+- **Run** (`34e0d09a`: section 32's stack and this): no warning in either tree, lint ok (749); the default tier 1,083 of 1,083, each once; window and probe cases 21 of 21; nightly 27 of 27 (listed by name before the run: the 20, the six `frame.text.over` parts, `ui.build.gearsnightly`); the `ui.` entries under `asan` 498 of 498, no report. Not run: macOS, Windows, a real window.
+- **The gears, MEASURED: 1,500 random builds** (a shipped file, kind, box, model and "Gear it for the engine" at random, one to eight of 69 `car.` fields moved) against the state of the engine that plays them: 0 wrong, 0 without an answer. At Economy the same car on six builds.
+- **The top speed's two loops, against a search by brute force:** 13 shipped builds the same within 0.1 %; 6,000 made-up curves and cars that end by the limiter: 30 off by more than 1 %, the worst 4.9 %, where a coarse curve ends far short of it. LOW: a curve that runs PAST the limiter is read to its last point under it and not at it (565 of 6,000 off, the worst 12 %, always low); none of the 13 has one; it could be met between an edit of the redline and the next curve. As before the patch.
+- **The road, seven more builds driven by FP's case:** the tractor +4.0 %, `diesel-v8-truck` +2.9, the hot hatch +0.7, the V12 +1.7, the rally five +1.4, the flat six +1.7. So the last power held to the limiter stands, on the two whose curve ends 15 % short of it too (the comment says "some 5 %"). **`rotary-twin-13` +11.0 %, and not the chart's: its clutch slips for good.** After 199 s flat out in fifth: engine 7,946 rpm, the wheels' speed says 6,406; the engine makes 183 kW, the road takes 141. **MEDIUM, older, `sim/`'s:** READ, the clutch holds 1.35 times the engine's own estimate of its peak torque (`vehicle.fm:315`). FP's own runs and mine give the same speeds to 0.1 km/h.
+- **What an edit costs, MEASURED:** the instance is asked on the UI thread, in the frame, not beside it: 3 to 8 ms a changed build at the median, 15 the worst of 720. So a drag of any field with CAR open holds each frame that long: inside a 60 Hz frame, not always inside a 120 Hz one. LOW. The chart is never behind the edit for it. Off the audio thread: READ, yes. On other pages nothing is asked.
+- **Before an answer:** no gears, no speed, a line that says why. READ: an answer that is not sound would say "not ready yet" too; none of the 1,500 was.
+- **MEDIUM, older, seen in a picture: "TOP SPEED 153 km/h (LIMITER)" covers part of another word at the small widths.** It stands on an opaque ground and runs past the limiter's line. All six of twelve builds held by their limiter, 1100 to 1140 wide: the top of the top gear's speed cut by 1.6 px, or on the V12 "LIMITER 8900 rpm" by 7 px, there to 1340. No text check sees it: none draws CAR with a predicted curve.
+- **Pictures:** the V8 at 1440; the CVT and the eighteen-speed at 1100; the flat-plane V8 (its own ratios) at 1280; the tractor at 1920. Right, but for the label above.
+- **Broken by me, 12; 2 caught by day** (the shift points, the gear beside the top speed). LOW, no case of the day: the page told when the simulator comes; a new program asked again; a program with the checks left alone; the belt's fan, its count of gears and its live gear; the reference car's drag and rolling (159 of 216 builds; READ right against `car.fm`; the V8's road case judges them once D's mend is in). The limiter's end is held by the nightly's truck (FP's). The search's end shows nothing in any window.
+
+## 34. The road's case waits for a warm engine (verdict 23:09 UTC, 24 Dec)
+
+**GO for `fp-gears-road` `554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610`**, over `fp-gears-chart`. One test file; applied as filed. READ, no fault.
+
+- **Run** (`2c8ecf86`): no warning, lint ok (749); `build.gearsnightly.road` green in 403 s (its entry's limit is 1,800 s), every figure FP's to 0.1 km/h: truck -2.9 %, CVT +3.3, flat-plane +2.8, automatic +1.9, bike +3.5; the V8 +16.4, driven and not judged. The rest of the tier not run again: no other case is touched.
+- **Broken by me, 3, each as it should be:** the limiter's end taken out: red (the truck -7.5 %); the drag a tenth less: red three times (+6.4 to +7.2 %), the truck and the automatic not moved, as FP says; the guard of the platform taken as another's with half the drag: +28.7 % reported, passed. On macOS and Windows itself: not run.
+- **To know:** a drive that never holds its speed in 600 s would be judged where it stands, without a word; none of the six comes near (329 s the longest).
+
+## 35. CAR's chart asks off the frame's thread (verdict 23:34 UTC, 24 Dec)
+
+**NO-GO as filed for `fp-gears-async` `75aab08d39c7dbc2cee9215d46dd0c1b89e7e3db87bd60aed12436b78b5aaee4`: one MEDIUM, a small mend; the rest of it is right.** The whole tier waits for the refile. Built (`c371dcfd`): no warning, lint ok (749), its five daily cases green.
+
+- **MEDIUM, the patch's own, MEASURED with the real `tee-headless`: pictures taken with no window are wrong.** (a) `--workspace car --frames N --shot`: "NO GEARS YET" in 12 of 12 at 5 and 30 frames, and with `--frames 60 --dyno-wait 60`; on the version before (`2c8ecf86`) each has its gears. The page is first drawn at the shot, and the shot does not wait. (b) A script's edit of the final drive and a shot at the same time: the gears of the build before the edit (382 km/h in 7th, the new build's 308), and nothing says so. JUDGEMENT: no frame is held up there; `Answers::waited` is made for it. No case of the tier sees it.
+- **In a window's time, MEASURED at 60 frames a second:** after one edit the chart is behind for 1 frame, 2 on the marine V12, with the predictor at work or not; first shown within 3 frames. A dragged frame: 1.8 to 2.6 ms at the median, 5.6 and 6.3 on two builds with the predictor at work; the worst 9.7. In those frames the last car stands beside the new fields and its top speed is reckoned of both: false for a frame or two, not to be read.
+- **ThreadSanitizer, on the class:** `build.gears.late` and a stress of mine (150 services, 24 calls each, some let go in the middle of an ask): no report; a race planted in it: six. The compiled simulator itself is not seen by it. A current answer was never another build's. READ: who joins at the close: its destructor, after one ask at the most; it goes before the engine's program does.
+- **The labels:** 3,500 looks at random powers and sizes over seven builds: nothing hidden, nothing across a card.
+- **Broken by me, 10; 4 caught**, one of them by never ending; one void (it did not build). **LOW, no case:** the page drawn again when a late answer comes (without it the old gears stay on the screen); an answer of the program before drawn for the new one, which the head of `build.gears.late` says it fails under, and does not; the car kept over a change of program; a drag's answers shown on the way; how far under the limiter's words the label goes.
+- **LOW, READ:** with CAR closed after a change of QUALITY the service keeps the old program in memory until CAR is opened again.
+
+## 36. CAR's chart off the frame's thread, refiled (verdict 10:19 UTC, 30 Dec)
+
+**GO for `fp-gears-async-v2` `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4`**, in the place of section 35's `75aab08d…`, over `fp-gears-road`. It needs `b-quality-reason-v4` `9959adb7…` under it, and then applies as filed. READ whole against v1, no fault.
+
+- **Section 35's MEDIUM is closed, MEASURED with the real `tee-headless`:** ten pictures of CAR at 1, 5, 30 and 60 frames, each with its gears; three scripts that edit the final drive and shoot at the same time: the chart is the one of half a second later, point for point.
+- **Run** (`ad6548e6`): no warning in either tree, lint ok (751); window and probe cases 21 of 21; nightly 27 of 27; the `ui.` entries under `asan` 498 of 498, no report. **The default tier 1,083 of 1,084, each once; the one red `shell.app.cases.5`, `QualityBakeTest.cpp:183`, my stack's and not the patch's:** B's case waits for a bake after a change of QUALITY, and C's keys, there in their first filing (`706338cb…`), start none; C's refile (`00839d19…`) writes that case anew. On the round's own stack (`a5ceec77`: B's v4, C's refile, FP's six and `fp-car-rows-v2`) the case is green, 29 assertions. The whole tier on that stack comes with section 37. Not run: macOS, Windows, a real window.
+- **ThreadSanitizer:** `build.gears.late`, `.redrawn`, `.program` and my stress (150 services, `follow` called at odd moments, some let go in the middle of an ask): no report; a race planted: six.
+- **Broken by me, 10; 5 caught**, the two that v1 let through among them. Two show nothing. LOW, no case: a drag's answers shown on the way; how far under the limiter's words the label goes; the application's own call that lets a program go.
+- LOW, FP's own note: a script's `shot` in a WINDOW may be a frame or two behind an edit.

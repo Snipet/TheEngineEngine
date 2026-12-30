@@ -1,0 +1,303 @@
+From 90b5b389457bb804036774f20e4e4f539eb2e53c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 07:29:08 +0000
+Subject: [PATCH] app: a bake begun by a change of QUALITY says so while it
+ works ("restarted: QUALITY changed")
+
+The lead's 06:30 ruling on ECONOMY, (2)(b) (docs/handoffs/b-economy-rebake.md):
+picking a QUALITY re-bakes the build's tables, and the words named the
+spark map, the cam and the check, never the cause. LateBake makes the
+service for each new program; it now marks one made because the
+player's quality differs from the last service's (a compile of sim/ at
+the same quality is not), and while that bake works its status() carries
+restartedBy "QUALITY", by today's route: bakeLine says "restarted:
+QUALITY changed". The mark clears when that bake ends (baked, checked or
+failed), so a later edit's bake names its own. app::Shown::bakeWords
+reads the same words for a test (ui::bakeLine of LateBake's status).
+
+The case (QualityBakeTest, [app][bake][quality], in shell.app.cases):
+the mild six (spark only, seconds) opened; its launch bake names no
+QUALITY; ECONOMY: the words name it while it works; an edit after it:
+never QUALITY. 27 s. The mark never set fails :136; never cleared, :150.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/FrameSources.cpp                |  17 +++-
+ app/FrameSources.h                  |   9 +-
+ app/Offline.cpp                     |   1 +
+ app/Offline.h                       |   3 +
+ tests/shell/CMakeLists.txt          |   3 +-
+ tests/shell/app/QualityBakeTest.cpp | 151 ++++++++++++++++++++++++++++
+ 6 files changed, 181 insertions(+), 3 deletions(-)
+ create mode 100644 tests/shell/app/QualityBakeTest.cpp
+
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index 82c2700d..0a2ca073 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -76,6 +76,10 @@ namespace tee::app
+                 options.cacheDirectory = cache_;
+                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
+                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
++                // a program made for another QUALITY than the last service's: its bake is QUALITY's (a new program of
++                // the same quality, a compile of sim/, is not)
++                byQuality_ = made_ != nullptr && madeQuality_ >= 0 && player_.quality() != madeQuality_;
++                madeQuality_ = player_.quality();
+                 inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
+                     if (wrote)
+                         wrote(before, after);
+@@ -92,6 +96,12 @@ namespace tee::app
+         }
+         if (inner_)
+             inner_->tick();
++        if (byQuality_ && inner_)
++        {
++            const ui::BakeStatus::Phase p = inner_->status().phase;
++            if (p == ui::BakeStatus::Phase::baked || p == ui::BakeStatus::Phase::checked || p == ui::BakeStatus::Phase::failed)
++                byQuality_ = false;   // QUALITY's bake is done: a later one is an edit's, and says so itself
++        }
+     }
+ 
+     std::vector<std::vector<bool>> LateBake::stillKnocking() const
+@@ -101,7 +111,12 @@ namespace tee::app
+ 
+     ui::BakeStatus LateBake::status() const
+     {
+-        return inner_ ? inner_->status() : ui::bakeStatusOf(std::string("waiting to bake"));
++        if (!inner_)
++            return ui::bakeStatusOf(std::string("waiting to bake"));
++        ui::BakeStatus b = inner_->status();
++        if (byQuality_ && b.working() && b.restartedBy.empty())
++            b.restartedBy = "QUALITY";
++        return b;
+     }
+ 
+     std::string LateBake::state() const
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 20ccf31d..d3d7b853 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -104,7 +104,9 @@ namespace tee::app
+         ~LateBake();
+         void tick();
+         std::string state() const;
+-        ui::BakeStatus status() const;   // the same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting
++        // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a change
++        // of QUALITY says so: restartedBy "QUALITY" ("restarted: QUALITY changed"), while it works.
++        ui::BakeStatus status() const;
+         std::vector<std::vector<bool>> stillKnocking() const;
+         // Told of the bake's own writes into the build (ServiceBake::wrote), whichever program's bake made them.
+         std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
+@@ -116,6 +118,11 @@ namespace tee::app
+         std::shared_ptr<Sim> made_;
+         const ui::ServiceDyno* yieldedTo_ = nullptr;
+         std::unique_ptr<ui::ServiceBake> inner_;
++        // The bake begun by a change of QUALITY (the lead's 06:30 ruling, (2)(b)): the quality the service was made for,
++        // and whether this one was made because it changed. While that bake works its status names QUALITY as the reason
++        // (restartedBy); once it ends (baked, checked or failed) a later bake names its own.
++        int madeQuality_ = -1;
++        bool byQuality_ = false;
+     };
+ 
+     // Ticks `dyno` (this machine's time) until a predicted curve is in, it reports an error, or `seconds` pass. True:
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 005f9e31..690687a8 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -277,6 +277,7 @@ namespace tee::app
+                 const std::string bake = kept->bake.state();
+                 return kept->dyno.busy() || bake.rfind("baking", 0) == 0 || bake.rfind("checking", 0) == 0;
+             };
++            shown.bakeWords = [kept] { return ui::bakeLine(kept->bake.status()); };
+             shown.frame = [kept, appBusy] {
+                 kept->bake.tick();
+                 kept->assistant.frame(appBusy());
+diff --git a/app/Offline.h b/app/Offline.h
+index 1397b881..b9792d09 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -67,6 +67,9 @@ namespace tee::app
+         std::function<std::string()> unitChoices;
+         // Once a frame, before the Panel ticks (the Scope's copy made stale); empty: nothing to do.
+         std::function<void()> frame;
++        // The bake's words as the status line says them while it works (ui::bakeLine of the frame's own bakeStatus: the
++        // same LateBake); "" while it rests or has baked. Empty function: no frame. (A test reads it: QualityBakeTest.)
++        std::function<std::string()> bakeWords;
+         // The assistant's inbox drained on its own (the jobs its tools posted), for a window that does not tick
+         // (minimised: app/AssistantWake.h), with the engine's frame before and after (the simulator adopted, a job's
+         // change sent to it: X-066). Empty: no assistant.
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 9e3bcd94..123a17c2 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -141,7 +141,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
+new file mode 100644
+index 00000000..66b05586
+--- /dev/null
++++ b/tests/shell/app/QualityBakeTest.cpp
+@@ -0,0 +1,151 @@
++// tests/shell/app/QualityBakeTest.cpp: a bake begun by a change of QUALITY says so (the lead's 06:30 ruling on ECONOMY,
++// (2)(b); docs/handoffs/b-economy-rebake.md). The application's own panel (app::makePanel), its LateBake, the real
++// service: a build whose bake is the spark map alone (the mild six, seconds), opened; its bake at launch names no
++// QUALITY; ECONOMY asked: while that bake works the words say "restarted: QUALITY changed"; once it ends, an edit's
++// bake names its own field, not QUALITY.
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++#include "app/AppFrame.h"
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <filesystem>
++#include <functional>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    using Clock = std::chrono::steady_clock;
++
++    constexpr const char* kQuality = "restarted: QUALITY changed";
++
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++
++        Rig()
++        {
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            REQUIRE(shown.document != nullptr);
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->tick(2);
++        }
++
++        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
++
++        void tick()
++        {
++            engine.frame();
++            if (shown.frame)
++                shown.frame();
++            host->tick(1);
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++
++        // Frames until `done`, `most` seconds at most; `each` sees every frame's words (the bake's, as the status
++        // line says them). The seconds it took, or a negative number when it did not come.
++        double until(const std::function<bool()>& done, double most, const std::function<void(const std::string&)>& each = {})
++        {
++            const auto t0 = Clock::now();
++            for (;;)
++            {
++                if (each)
++                    each(shown.bakeWords());
++                if (done())
++                    return std::chrono::duration<double>(Clock::now() - t0).count();
++                if (std::chrono::duration<double>(Clock::now() - t0).count() > most)
++                    return -1.0;
++                tick();
++            }
++        }
++
++        bool settled(double most, const std::function<void(const std::string&)>& each = {})
++        {
++            // the bake neither resting, baking, checking nor taking in (settled() also waits on the dyno: not asked)
++            return until([&] { return shown.bakeWords().empty() && !engine.sim->qualitySwitching(); }, most, each) >= 0.0;
++        }
++    };
++
++    bool has(const std::string& words, const char* what) { return words.find(what) != std::string::npos; }
++}
++
++TEST_CASE("app: a bake begun by a change of QUALITY says so while it works; a later edit's bake names its own field",
++          "[app][bake][quality]")
++{
++    Rig rig;
++    REQUIRE(rig.frame() != nullptr);
++    REQUIRE(rig.shown.bakeWords);
++    std::vector<std::string> warnings;
++    std::string error;
++    const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
++    REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
++    INFO(error);
++
++    // (1) its bake at launch (the spark map alone: seconds): no QUALITY in its words
++    bool sawQuality = false, sawWorking = false;
++    REQUIRE(rig.settled(120.0, [&](const std::string& w) {
++        sawQuality = sawQuality || has(w, "QUALITY");
++    }));
++    CHECK_FALSE(sawQuality);
++
++    // (2) ECONOMY: a new program; while its bake works the words name QUALITY as the reason. (The new service is made on
++    // the first frame after the switch: the words wait for it, then for the bake to end.)
++    rig.engine.sim->requestQuality(1);
++    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    std::string first;
++    const auto watch = [&](const std::string& w) {
++        if (!w.empty())
++        {
++            sawWorking = true;
++            if (first.empty())
++                first = w;
++            sawQuality = sawQuality || has(w, kQuality);
++        }
++    };
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
++    REQUIRE(rig.settled(600.0, watch));
++    INFO("the first words of the ECONOMY bake: " << first);
++    CHECK(sawWorking);
++    CHECK(sawQuality);
++
++    // (3) after it, an edit's bake never names QUALITY
++    Build& b = rig.shown.document->build();
++    const double was = b.get("spec.engine.compression");
++    REQUIRE(b.set("spec.engine.compression", was + 0.5));
++    bool sawEdit = false, sawQualityAfter = false;
++    const auto after = [&](const std::string& w) {
++        sawEdit = sawEdit || !w.empty();
++        sawQualityAfter = sawQualityAfter || has(w, "QUALITY");
++    };
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, after) >= 0.0);
++    REQUIRE(rig.settled(600.0, after));
++    CHECK(sawEdit);
++    CHECK_FALSE(sawQualityAfter);
++}
+-- 
+2.43.0
+

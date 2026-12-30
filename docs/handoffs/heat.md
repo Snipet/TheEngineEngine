@@ -252,7 +252,7 @@ both in either order will be shown with the patch.
 
 ## 8. The patch: `patches/heat-coolant.patch` (24 Dec 04:00 UTC)
 
-**Refiled 24 Dec 04:43 UTC: sha256 `a8c9407edfb76fbfdd0fde1dfc573470cbf26be5bc5eda1a4ea27569eb3fec54`. The whole default tier was run on this very tree: 1055 of 1056, the one red `host.sim.bakes`, by design.** One commit on 47c0d541. By the lead's rulings of 01:59 and
+**Refiled 24 Dec 05:10 UTC: sha256 `755552d364fbd834b1709966aefe2bdf911d1de2aa5d1d8e33e3b9112be014ef`. The whole default tier was run on this very tree: 1055 of 1056, the one red `host.sim.bakes`, by design.** One commit on 47c0d541. By the lead's rulings of 01:59 and
 02:01. Not applied; it lands only in a simulator window, on the lead's word by name.
 
 **What it does,** under the physical walls alone: section 7's prototype, with
@@ -297,7 +297,7 @@ the same to the byte, all 75 on the physical walls differ.
 So on these two it moves no further than the bake's own answer to nothing. (A first control, the air nudged by 0.01 K, was void: the bake
 sets its own air.) The bake's idle check from cold: 1005 rpm against 995.
 
-**The cases:** `HeatTest.cpp`, eight: the capacity and the three heats; the radiator on the road, in a cell, by its fan and
+**The cases:** `HeatTest.cpp`, seven: the capacity and the three heats; the radiator on the road, in a cell, by its fan and
 in still air; the reference's walls to the bit; the heat against the engine's own books; the pickup in its car and on the
 dyno; the reference car's air; a two-stroke's coolant. **Sixteen breaks, one at a time, each caught.** The sum read every 16 samples is within 1 % of
 a two-stroke's books kept every sample.
@@ -341,14 +341,17 @@ and the engine cases here pass on it.
 
 ### The three reds, mended by the lead's rulings of 04:15 (this replaces points 2 and 3 of the tier's list above)
 
-- **H8 (quick):** the engine set warm by Warm.h's three temperatures after `bench()`. Regular 338 knocks a second against a bound of over 2, E85 0
+- **H8 (quick):** the engine set warm by `warmEngine()`, whole, after `bench()`. Regular 338 knocks a second against a bound of over 2, E85 0
   against under 1. The bounds are not moved.
 - **Later timing and a diesel's noise:** a census now, printed and not judged: warm and settled 124 Pa at the timing, 132 with it 6 degrees later
   (the old simulator 126 and 131). It does not fall. OPEN in `docs/models/diesel.md`, and mine as a second card once this patch is read.
-- **The torque ceiling's ripple:** the median of five copies against the same 9.6 N m, the air nudged by the combination judge's own five (`kBoundNudges`: 0,
-  -0.07, -0.03, 0.03, 0.07 K). 6.6 at 2500 rpm (5.4 to 10.4) and 5.5 at 3000 (4.1 to 7.4).
-- **Its time, over the rules' limits:** that case takes 71 s (the limit is 30) and its ctest entry, `diesel.governor-injection`, 142 s with little beside it and
-  204 in the tier (the limit for a group is 90). Splitting it needs `tests/sim/diesel/CMakeLists.txt`, which is not lent.
+- **The torque ceiling's ripple:** a `[nightly]` case of its own (the lead, 04:43: moved, not split), the median of five copies against the same 9.6 N m,
+  the air nudged by the combination judge's own five (`kBoundNudges`: 0, -0.07, -0.03, 0.03, 0.07 K): 6.6 at 2500 rpm (5.4 to 10.4), 5.5 at 3000 (4.1 to
+  7.4), 53 s. The fast case keeps one copy and every other check, 22 s, and says in its comment why no ripple check may come back. Its entry took 125 s in
+  the tier, against 89 on the patch's first run: the noise's census is part of that.
+- **H8's nightly brothers** (H2's question): they do lean. They start from a cold `bench()` and warm as they sweep (H6 from 348 to 379 K, H8's boost
+  sweep from 309 to 345). Held warm throughout they all still hold, moved by a step at most: regular's onset 25 degrees for 27.5, methanol's boost
+  level 0.8 for 0.9, H6's best (20 degrees) and H7's (0.9) the same. Left as they are.
 - The hashes of the 306 builds were taken before the exponent's comment; the simulator's code has not changed since, comments apart.
 
 **For the core's owner, not this card's:** at full load the walls and ports, with 0.6 of the friction, come to 0.52 to 0.55 of the brake power on the two
@@ -357,3 +360,125 @@ turbocharged petrol engines measured, where the one source for such an engine gi
 
 **Open:** a motorcycle's or a truck's grille (card D asks; no source, a car's for all);
 turbocharged engines may still take somewhat too much heat (0.52 to 0.55 of the brake against Duan's 0.33 to 0.45).
+
+## 9. VER's reading of 755552d3: GO (the lead's message of 05:23, 24 Dec)
+
+By VER's own runs on the application's path (`tee-render`, 288.15 K, a cold start, nothing held):
+- **The default turbo four in its car,** full pedal 100 s: before, 383 K at 13 s and the clamp at 19, 316 N m and 7.2 degrees of retard over 60 to 100 s; with
+  the patch 368.8 K at 45 s, settling at 369.1, 325 N m and 4.7 degrees.
+- **The 2.0 diesel,** full pedal on the dyno: before, 372.9 K by 40 s; with the patch 352.1 at 60 s, 369.5 from 120. Its torque and steady boost unchanged after 300 s.
+- **Its breaks,** each caught by `[heat]`: the radiator at half the rated power; half the walls' and ports' heat; the capacity at 9.
+
+**Its limits, as VER states them:**
+- The four factors inside `ratedPower` remain judgement, held by the cases only as their product.
+- Not done by VER: the sources not re-read; the census of 306 builds not re-run.
+- Its V6 pickup run was void (its own key presses left the automatic in neutral), so the pickup stands on my case alone.
+
+It goes last in "the tables' faults" window, after P's rehearsal on all 31 builds. The second card is its own page, [diesel-noise.md](diesel-noise.md).
+
+## 10. The air-cooled six's knock table in P's rehearsal, traced (24 Dec 07:57 UTC)
+
+P's part 2 moved `air-cooled-flat-six-36`'s table by up to +2.6 degrees at 2543 and 3314 rpm, beyond its seven copies. The lead's question: the patch's honest effect, or a slip?
+
+**Neither. It is a coin of the bake's, and the patch is no slip. No refile, and no need to run part 2 again for that build.** Trees: tf5 (sim 96e080ce) and tf6 (029e50b0), rebuilt from P's sums; both of P's tables come out again.
+
+**1. The patch's only road into a held point is the coolant, and it is 0.1 K.** The bake writes the coolant back to 368 K each cycle and the heat steps in between:
+
+| mean over 30 s, held as the bake holds it | tf5 | tf6 |
+|---|---|---|
+| coolant, 2543 rpm, full pedal | 368.10 K | 367.99 K |
+| coolant, 3314 rpm, 0.25 pedal | 368.06 | 367.99 |
+| oil; chamber's walls | 378.00; 455.00 | 378.00; 455.00 |
+| intake air | 310.79, 310.88 | 310.77, 310.87 |
+
+With the coolant's step taken out of both (it stands at 368 K exactly) **the two trees' bakes are the same in every figure printed** (retard to four decimals, torque to two). So there is no other state, no fins, no share of heat.
+
+**2. And that frozen table is the "moved" one.** tf5, WITHOUT the patch, its coolant truly held, writes 2.6 at 2543 rpm / 0.99 atm and 1.3 / 2.3 / 2.8 at 3314. The patched engine's coolant simply stays nearer the 368 K the bake asks for.
+
+**3. Why 0.1 K makes 2.6 degrees: the bake's rule has a step in it.** A cell whose mean retard is under 0.5 degrees is written as 0; at 0.5 it is written as the retard plus 2, and only then is the next pedal down measured at all. These cells sit on it:
+
+| mean retard, degrees | tf5 | tf6 | written |
+|---|---|---|---|
+| 2543 rpm, full pedal | 0.479 | 0.638 | 0 against 2.6 |
+| 3314 rpm, 0.25 pedal | 0.137 | 0.889 | 0 against 2.9, and the cells between |
+
+**4. It is the same coin on both trees once it is tossed.** The coolant's hold moved by -0.5 to +0.5 K, 11 bakes a tree:
+
+| written above 0 | tf5 | tf6 | Fisher p |
+|---|---|---|---|
+| 2543 rpm, 0.99 atm | 8 of 11 | 11 of 11 | 0.21 |
+| 3314 rpm, 0.77 atm | 2 of 11 | 6 of 11 | 0.18 |
+
+**Why P's copies did not show it:** a rod nudged by 1e-5 is too small to toss this one. Over 21 rod nudges to +-2e-5, tf5 writes 0 twenty times (and the whole "moved" table once, at -2e-5, a nudge P did not have); tf6 writes 2.6 all 21 times. 0.05 K of coolant does toss it.
+
+**5. What is left, said plainly.** Over windows of 10 s for the bake's 1 s (ten holds a tree) the patched engine knocks a hair more: +0.044 degrees at 2543 rpm full pedal (0.434 to 0.478, p 0.001), +0.058 at 3314 and 0.75 (p 0.01), +0.015 at 3314 full (p 0.46). It comes through the coolant (1), but
+not by its mean: moving the hold by half a kelvin either way shows no trend. I do not know why. Over those windows both trees write **0** at 3314 rpm / 0.77 atm every time, and at 2543 / 0.99 tf5 0 of 10 and tf6 3 of 10.
+
+**5b. Traced a step further (24 Dec 08:48 UTC): the hair belongs to the old coolant's ripple under the bake's hold, not to the patch.** On tf5 the coolant climbs between each write-back and is pulled down again, a sawtooth of some 0.1 K about its mean; on tf6 it hardly moves. tf5 with that step frozen, so no
+sawtooth, the same ten holds and 10 s windows:
+
+| mean retard, degrees | tf5 | tf5, coolant frozen | tf6 |
+|---|---|---|---|
+| 2543 rpm, full pedal | 0.434 | **0.474** | 0.478 |
+| 3314 rpm, full pedal | 0.562 | 0.568 | 0.577 |
+| 3314 rpm, 0.75 pedal | 0.431 | 0.461 | 0.489 |
+
+Frozen tf5 and tf6 cannot be told apart (p 0.47, 0.62, 0.29). tf5 and frozen tf5 can, at 2543 rpm (+0.040, p 0.002). So the patched engine reads what the old one reads when the bake's 368 K is truly held. At 3314 and 0.75 the frozen tree stands between the two and ten holds do not separate it from either. **The road from the coolant to the knock is the charge's heating in the manifold and ports** (`sim/intake/intake.fm`: the walls stand at the coolant's temperature, a rise of about 0.25 of the difference). With the intake alone given 368 K and the
+heat model left to ripple, tf5 reads 0.470 at 2543 rpm, the frozen tree's figure (p 0.67) and not tf5's (p 0.001). So any change to the coolant's model reaches a baked table through the intake air, by a few hundredths of a kelvin. *Not known:* why a sawtooth that small lowers the knock's mean.
+
+**6. Does this engine truly run cooler?** Yes, with nobody holding it (dyno, 3314 rpm, after 200 s): 366.9 K for 372.1 at 0.25 pedal, 368.0 for 375.8 at full. The bake never sees that: it holds 368 K on both. In this model the "coolant" of an air-cooled engine is its head and case: there is no separate path for fins.
+
+**For the owner's table:** that row is the bake's own coin, 0 or 2.6 degrees on a cell with half a degree of knock; the torque at stake is that of 2.6 degrees of spark there, not measured. **For the bake's owner (C):** the step at 0.5 degrees, met by a one-second mean, can flip any cell that sits on it, on any change under `sim/`. A limit that
+starts from 0 at the threshold, or a longer mean near it, would end that; not tried.
+
+## 11. The oil has no heat of its own at power (P's question from FP's drive, 30 Dec; sources and a direction, no patch)
+
+**CORRECTED the same day by a petrol engine (below): "too slow at a light load already" held for one diesel and does not hold in general.** On a petrol car in town our 240 s is right to 2 K. What stands is high power.
+
+**The question:** the flat-plane 4.5, five minutes flat out with `heat-coolant`: oil 354 K and still climbing, 4.2 % under the curve (P). `heat.fm` has the oil follow the coolant + 10 K, 240 s behind, whatever the power. No heat of its own reaches it. `heat-coolant` does not touch that line; before it the oil only looked quicker because it chased a coolant that was too hot.
+
+**What two measured warm-ups say** (both opened and read, the figures taken off the plots by eye, to 1 K or so):
+
+| source | engine | measured |
+|---|---|---|
+| Torregrosa et al., *Heat Transfer Engineering* 32(10), 2011, figure 17 (author's version, riunet 10251/76645) | a car's diesel, 50 N m at 1500 rpm | the oil only 5 to 9 K under the coolant all the way: at 205 s 51.5 and 58.5 C, at 395 s 74 and 82.5 |
+| Minovski, licentiate thesis, Chalmers 2015, figures 4.14 and 4.15 | a truck's diesel, a drive cycle | the sump ends at some 115 C with the radiator's inlet at 82: **33 K over it, not 10** |
+
+**Our law on Torregrosa's own coolant curve:** 42 C at 205 s and 64 at 395: **10 K too cold at a light load already.** The curve is met (1.6 K rms) by some 125 s with the + 10, as well by 210 s with + 20, so it does not settle the pair.
+
+**Why there should be heat of its own:** the same paper: of the piston's heat part goes by the rings to the coolant, "most of it, though, is transferred to the oil" (an engine with a cooling jet and a gallery). Its fitted conductance from piston to oil grows with the piston's speed to the 0.69.
+
+**The direction, for the lead's word:** the oil as a mass of its own: a share of the friction and of the piston's heat in, a conductance to the coolant out. It then warms faster at power and stands further over the coolant there, and does neither at idle.
+
+**Not found, so no figure proposed:** the friction's share the oil keeps; the oil's heat at full load; a petrol engine's warm-up at high load; the oil's mass by engine size. Tried and not open to a program, so not read: Nottingham's theses (Roberts, Zammit), DieselNet's full article, two copies on core.ac.uk.
+
+**What it would touch:** a car's first minutes (friction, by the oil's thickness). The curves and the bakes hold the oil at 378 K: its lag cannot move them, but if the oil should stand hotter than that at full power, the hold itself is the question, and that would.
+
+**The size, if the hold should move** (P, 30 Dec 09:47, measured on the flat-plane 4.5 at 7878 rpm, full pedal): fmep 2.387 bar with the oil held at 378 K, 2.305 at 389, 2.102 at 430 (coolant and walls raised with it). So a hotter hold in `Warm.h` moves every baked cell's torque, the cam's best advance and the knock's spark: a values bake of its own, in the window it lands in. The lag alone moves no bake.
+
+### Petrol engines, found and read 30 Dec (the lead's reading card, 10:14)
+
+**(a) A light load, measured: our law is right there.** Li, Andrews, Zhu et al., Leeds, SAE 2005-01-3896 (eprints.whiterose.ac.uk 2041, open; figures 6 and 7, read off the plots to 2 K): a 1.8 petrol Ford Orion on a town circuit, water and oil logged, two oil probes.
+
+| | water, C, at 100 / 200 / 300 / 400 s | oil at the top of the sump | our law on that water |
+|---|---|---|---|
+| summer | 45 / 71 / 85 / 85 | 31 / 44 / 57 / 70 | 29 / 43 / 58 / 71: **1.6 K rms over 700 s** |
+| winter | 31 / 56 / 62 / 78 | 24 / 42 / 48 / 59 | 13 / 27 / 41 / 55: 6.7 K rms, ours the colder early |
+
+- The bottom of the sump, which the pump draws, runs 10 to 30 K colder still for the first five minutes. Against it our oil is 7 K (summer) to 11 K (winter) too WARM.
+- So at light load the two engines disagree: Torregrosa's diesel wants some 125 s, the Ford 250 at the top of its sump and 330 to 390 at the bottom. **240 s stays inside what is measured. No change is asked for there.**
+
+**(b) High power: the steady gap, not the lag.** A V8 petrol engine's oil model held against its dynamometer data, by a summary (Bob is the Oil Guy, copied at gomog.com/allmorgan/sumptemps.html): **the sump 18 to 20 K over the coolant at 2000 rpm, some 50 K over it at 4000 rpm full throttle.** Where the oil's heat comes from:
+
+| | 2000 rpm | 4000 rpm |
+|---|---|---|
+| the piston's underside | 76 % | 72 % |
+| main and big-end bearings | 13 % | 19 % |
+| the pump | 8 % | not given |
+| head, cam bearings | 3 % | not given |
+
+**A second hand's words, not the paper's:** it is likely SAE 2001-01-1073 (a V8 spark-ignited engine's lubrication model); its page refused a program, so I have not checked one figure against it. Ours is + 10 K at every speed and load.
+
+**What the card now has:** at light load, leave the 240 s and the + 10 to 20. At power, a gap that grows with the piston's heat, to some + 50 K at 4000 rpm full load on a V8, three quarters of it from the pistons.
+**Still not found:** a petrol engine's oil against TIME at high load; the first paper itself; the oil's mass by engine. So the target is sourced (second hand), its speed is not.
+**And it meets the hold:** + 50 K over a 368 K coolant is 418 K, for `Warm.h`'s 378. By P's figures (2.387 bar at 378, 2.305 at 389) that moves every full-load cell. Engines with an oil cooler sit lower; none of ours says whether it has one.

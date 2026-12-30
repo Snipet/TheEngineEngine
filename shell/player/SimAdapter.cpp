@@ -217,6 +217,7 @@ namespace tee::player
             {
                 const std::lock_guard<std::mutex> lock(qualityMutex_);
                 qualityError_ = ok ? std::string() : (errors.empty() ? std::string("the quality was not changed") : errors);
+                qualityFailed_ = ok ? -1 : q;
             }
             if (ok)
                 madeQuality_ = q;
@@ -226,8 +227,9 @@ namespace tee::player
 
     std::string SimAdapter::qualityError() const
     {
+        // (one given up while it was made, another asked for since, fails for nobody: docs/handoffs/fp-stamps.md, row 9)
         const std::lock_guard<std::mutex> lock(qualityMutex_);
-        return qualityError_;
+        return qualityFailed_ == wantedQuality_ ? qualityError_ : std::string();
     }
 
     double SimAdapter::innerRate() const
@@ -332,16 +334,32 @@ namespace tee::player
         stale_ = true;              // the next value asked is of the newest block, however soon it is asked
     }
 
+    std::string SimAdapter::stopOf(std::string reason, bool faultStopped)
+    {
+        const auto begins = [&reason](const char* words) { return reason.rfind(words, 0) == 0; };
+        const auto says = [&reason](const char* words) { return reason.find(words) != std::string::npos; };
+        // No instance could be made in place of the one that failed: nothing plays, and nothing will. (After a start that
+        // ended a stop the host has no words before these.)
+        if (says("; a fresh instance failed too"))
+            return begins("; ") ? reason.substr(2) : reason;
+        // The restart policy's stop, while it lasts: a start ends it a moment before the host has taken the words away.
+        if (begins("stopped: the engine faulted"))
+            return faultStopped ? reason : std::string();
+        // Put at rest and restarted, by the simulator itself (HostStats::engineFaults) or by the host's guard, its bounds
+        // check or its loop budget (guardTrips): a fresh instance plays in its place at once, and the host keeps the words.
+        if (begins("the engine diverged") || begins("the output guard refused a block") || says("::process failed a bounds check")
+            || says("::process ran past its loop budget"))
+            return {};
+        return reason;
+    }
+
     std::string SimAdapter::why() const
     {
         if (!compileError_.empty())
             return compileError_;
         if (!ready())
             return std::string();
-        // (an engine that diverged is put at rest and restarted by the host: no stop, said apart from the stops:
-        // HostStats::engineFaults)
-        const std::string reason = host_->stopReason();
-        return reason.rfind("the engine diverged", 0) == 0 ? std::string() : reason;
+        return stopOf(host_->stopReason(), host_->faultStopped());
     }
 
     const ParamInfo& SimAdapter::info(int i) const
@@ -466,7 +484,7 @@ namespace tee::player
     {
         if (!ready())
             return;                             // nothing plays yet: the driver's frame waits for the next one
-        SimControls c = host_->controls();      // what the frame does not carry (the dyno's, the scope) stays
+        SimControls c = host_->controls();      // what the frame does not carry (the dyno's sweep, the scope) stays
         c.ignition = f.ignition;
         c.throttle = f.throttle;
         c.brake = f.brake;
@@ -478,6 +496,7 @@ namespace tee::player
         c.shiftDown = f.shiftDown;
         c.buttons = f.buttons;
         c.mode = f.mode;
+        c.dynoSpeed = f.dynoSpeed;
         host_->setControls(c);
     }
 

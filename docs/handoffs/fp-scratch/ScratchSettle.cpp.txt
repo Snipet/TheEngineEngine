@@ -1,0 +1,56 @@
+#include "build/EngineRig.h"
+#include "app/host/HostSources.h"
+#include "views/dyno/Chart.h"
+#include <chrono>
+#include <cstdlib>
+#include <thread>
+namespace
+{
+    using namespace tee::test::build;
+    // TEE_N the build, TEE_MODEL its car.model or -1: driven flat out for TEE_S seconds; 0 to 100, and where the power goes at the end.
+    BUILD_TEST(scratchSettle, "scratch.settle")
+    {
+        const std::string n = std::getenv("TEE_N");
+        const double model = std::atof(std::getenv("TEE_MODEL")), top = std::atof(std::getenv("TEE_TOP"));
+        const int secs = std::atoi(std::getenv("TEE_S"));
+        tee::Build b(rig.sim->fields());
+        std::vector<std::string> notes; std::string error;
+        b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / (n + ".json"), tee::BuildPart::Whole, notes, error);
+        tee::ui::BuildDoc doc(b);
+        if (model >= 0) doc.set(doc.find("car.model"), model);
+        tee::ui::ServiceDyno dyno(rig.sim, b);
+        for (int i = 0; i < 12000 && !dyno.predictedCurrent(); ++i) { dyno.tick(0.05f); std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+        const auto& pred = dyno.predicted();
+        const tee::ui::PlayedCar car = rig.car.of(rig.sim, b);
+        std::printf("  %s model %.0f: radius %.3f drag %.4f roll %.1f eff %.3f; overall", n.c_str(), b.get("car.model"), car.radius, car.drag, car.roll, car.efficiency);
+        for (const double o : car.overall) std::printf(" %.3f", o);
+        std::printf("\n");
+        PlayedEngine e(rig);
+        e.follow(b, n);
+        auto& k = e.player->controls();
+        auto rd = [&](const char* p) { double v = std::nan(""); std::string x; if (!e.player->read(p, v, x)) return std::nan(""); return v; };
+        const bool itself = b.get("car.model") > 0.5 && (b.get("car.gearbox") == 3 || b.get("car.gearbox") == 4);
+        k.ignition = 1; e.run(47); k.ignition = 2; e.run(376); k.ignition = 1; e.run(188);
+        k.mode = 1; e.run(20);
+        if (itself) k.lever = 1; else ++k.shiftUp;
+        e.run(94);
+        k.throttle = 1;
+        const double lim = rd("tel.engine.redline");
+        int since = 0; double t100 = -1, t200 = -1;
+        for (int s = 0; s < secs * 188; ++s)
+        {
+            e.run(1); ++since;
+            const double v = rd("tel.car.speed") * 3.6;
+            if (t100 < 0 && v >= 100) t100 = s / 187.5;
+            if (t200 < 0 && v >= 200) t200 = s / 187.5;
+            if (!itself && since > 188 && rd("tel.car.gear") < top && rd("tel.engine.speed") > 0.96 * lim) { ++k.shiftUp; since = 0; }
+            if (s % (188 * 60) == 188 * 60 - 1) std::printf("    %d s: %.2f km/h in %.0f\n", (s + 1) / 188, v, rd("tel.car.gear"));
+        }
+        double pw = 0, w = 0, v = 0, wheel = 0; const int m = 400;
+        for (int i = 0; i < m; ++i) { e.run(1); pw += rd("tel.engine.power") / m; w += rd("tel.engine.speed") / m; v += rd("tel.car.speed") / m; wheel += rd("tel.car.wheelSpeed[2]") / m; }
+        std::printf("    0 to 100 %.2f s, to 200 %.2f s; at the end %.2f km/h, %.0f rpm, engine %.2f kW (predicted there %.2f), driven wheel %.3f m/s, slip %.2f %%, road needs %.2f kW, share %.3f\n",
+                    t100, t200, v * 3.6, w * 9.5493, pw / 1000, tee::ui::chart::at(pred.speed, pred.power, w) / 1000, wheel, 100 * (wheel / v - 1), car.needs(v) / 1000, car.needs(v) / pw);
+        std::printf("    drag now m1 %.4f b1 %.4f, rolls b1 %.1f %.1f, m1 %.1f %.1f %.1f %.1f, rear load %.0f\n", rd("car.m1.dragK"), rd("car.b1.dragK"), rd("car.b1.front.roll"), rd("car.b1.rear.roll"), rd("car.m1.tyre[0].roll"), rd("car.m1.tyre[1].roll"), rd("car.m1.tyre[2].roll"), rd("car.m1.tyre[3].roll"), rd("tel.car.wheelLoad[2]"));
+        return 0;
+    }
+}

@@ -1,0 +1,31 @@
+tree=tee-today taskset=0 cost: build=first mode=card cores=4 seconds=12.09 cpu=12.07 blocks=2264 late=0 lateWakes=1 bake="" 
+tree=tee-trial taskset=0 cost: build=first mode=card cores=4 seconds=33.94 cpu=33.90 blocks=6363 late=0 lateWakes=0 bake="" 
+tree=tee-today taskset=0 cost: build=v12 mode=card cores=4 seconds=8.42 cpu=8.40 blocks=1579 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=v12 mode=card cores=4 seconds=22.54 cpu=22.50 blocks=4226 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=first mode=control cores=4 seconds=20.00 cpu=0.09 blocks=3750 late=0 lateWakes=0 
+tree=tee-today taskset=0,1 cost: build=first mode=card cores=4 seconds=6.20 cpu=12.04 blocks=1163 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=first mode=card cores=4 seconds=18.35 cpu=29.25 blocks=3441 late=0 lateWakes=0 bake="" 
+tree=tee-today taskset=0,1 cost: build=v12 mode=card cores=4 seconds=4.87 cpu=8.31 blocks=913 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=v12 mode=card cores=4 seconds=15.00 cpu=22.23 blocks=2813 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=first mode=control cores=4 seconds=20.00 cpu=0.09 blocks=3751 late=0 lateWakes=0 
+tree=tee-today taskset=0 cost: build=first mode=card cores=4 seconds=12.05 cpu=12.04 blocks=2258 late=0 lateWakes=1 bake="" 
+tree=tee-trial taskset=0 cost: build=first mode=card cores=4 seconds=29.90 cpu=29.86 blocks=5607 late=0 lateWakes=0 bake="" 
+tree=tee-today taskset=0 cost: build=v12 mode=card cores=4 seconds=8.45 cpu=8.45 blocks=1585 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=v12 mode=card cores=4 seconds=22.50 cpu=22.46 blocks=4219 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=first mode=control cores=4 seconds=20.00 cpu=0.08 blocks=3750 late=0 lateWakes=0 
+tree=tee-today taskset=0,1 cost: build=first mode=card cores=4 seconds=6.42 cpu=12.36 blocks=1202 late=0 lateWakes=1 bake="" 
+tree=tee-trial taskset=0,1 cost: build=first mode=card cores=4 seconds=18.49 cpu=29.48 blocks=3466 late=0 lateWakes=0 bake="" 
+tree=tee-today taskset=0,1 cost: build=v12 mode=card cores=4 seconds=4.90 cpu=8.37 blocks=919 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=v12 mode=card cores=4 seconds=14.65 cpu=21.72 blocks=2748 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=first mode=control cores=4 seconds=20.00 cpu=0.08 blocks=3751 late=0 lateWakes=0 
+tree=tee-today taskset=0 cost: build=first mode=card cores=4 seconds=11.72 cpu=11.71 blocks=2197 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=first mode=card cores=4 seconds=28.42 cpu=28.40 blocks=5329 late=0 lateWakes=0 bake="" 
+tree=tee-today taskset=0 cost: build=v12 mode=card cores=4 seconds=8.15 cpu=8.15 blocks=1528 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=v12 mode=card cores=4 seconds=22.02 cpu=21.98 blocks=4129 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0 cost: build=first mode=control cores=4 seconds=20.00 cpu=0.07 blocks=3750 late=0 lateWakes=0 
+tree=tee-today taskset=0,1 cost: build=first mode=card cores=4 seconds=5.95 cpu=11.59 blocks=1116 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=first mode=card cores=4 seconds=18.12 cpu=28.86 blocks=3397 late=0 lateWakes=0 bake="" 
+tree=tee-today taskset=0,1 cost: build=v12 mode=card cores=4 seconds=4.89 cpu=8.31 blocks=916 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=v12 mode=card cores=4 seconds=14.92 cpu=22.14 blocks=2797 late=0 lateWakes=0 bake="" 
+tree=tee-trial taskset=0,1 cost: build=first mode=control cores=4 seconds=20.00 cpu=0.08 blocks=3751 late=0 lateWakes=0 
+done 11:18

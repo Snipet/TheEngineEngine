@@ -1,0 +1,154 @@
+From e3c55223a00a2f6a703e8809f2223b06bb0e21d8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 10:09:58 +0000
+Subject: [PATCH] assistant: the fault stop's two untested lines get a case
+ each; the manual says "at most twice"
+
+faultStopWords(reason) is the words the assistant is given for a faults' stop, by itself: a case gives it a reason
+that is not ASCII (a bidi override, a line break, bytes that are not text, an overlong '/'), one with a path, and
+one a moment behind the stop. The owner taking the key from Claude's start over a faults' stop is said with what
+had stopped it (wasStoppedByFaults), by a case in FaultStopTest. The manual's engine paragraph says a bake that
+lands is a change, and that Claude tries a start at most twice on a build that keeps faulting.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/include/tee/assistant/Tools.h |  5 +++++
+ assistant/src/Tools.cpp                 | 16 +++++++++-----
+ docs/manual/claude.md                   |  5 +++--
+ tests/assistant/ToolsTest.cpp           | 17 +++++++++++++++
+ tests/shell/app/FaultStopTest.cpp       | 29 +++++++++++++++++++++++++
+ 5 files changed, 64 insertions(+), 8 deletions(-)
+
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index 3ad94dcf..9fa99588 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -83,6 +83,11 @@ namespace tee::assistant
+     // How U1's waitingOn() words begin while the window does not tick: waiting does not help then.
+     inline constexpr const char* kMinimisedWords = "the window is minimised";
+ 
++    // The words the assistant is given for an engine its own faults stopped (SimHost::stopReason): through fileText, as
++    // every string from outside is; the program's own, but for a last reason that names a path (cut out); a reason that
++    // is not the policy's yet ("stopped: ...") is said in the policy's own words.
++    std::string faultStopWords(const std::string& reason);
++
+     struct EngineHands
+     {
+         // A press of the start key as the assistant's own source: a tap to start, held for the stop's hold to stop; the
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 43d6a428..150d35aa 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -490,13 +490,9 @@ namespace tee::assistant
+ 
+     // ---- reading -----------------------------------------------------------------------------------------------------
+ 
+-    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not: the program's own, but
+-    // for a last reason that names a path.
+-    static std::string faultStop(SimHost* host)
++    std::string faultStopWords(const std::string& reason)
+     {
+-        if (host == nullptr || !host->faultStopped())
+-            return {};
+-        std::string words = fileText(host->stopReason());
++        std::string words = fileText(reason);
+         if (words.rfind("stopped:", 0) != 0)
+             words = "stopped: the engine faulted several times in a row: press start";   // (its words a moment behind it)
+         const std::size_t from = words.find(" ("), to = words.rfind("): ");
+@@ -505,6 +501,14 @@ namespace tee::assistant
+         return words;
+     }
+ 
++    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not
++    static std::string faultStop(SimHost* host)
++    {
++        if (host == nullptr || !host->faultStopped())
++            return {};
++        return faultStopWords(host->stopReason());
++    }
++
+     // The host's restarts since load (HostStats::restarts): the owner's START after a faults' stop is one.
+     static std::uint32_t restartsOf(SimHost* host)
+     {
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index 214c5bde..338cdfaf 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -100,8 +100,9 @@ It can:
+   engine, so Claude does not start it for one. **Known limit:** nothing is pressed while the app's window is
+   minimised (the engine does not run then); Claude says so. An engine its own faults stop (three in a row) stays
+   stopped: Claude is told why. If Claude starts it and the faults stop it again, Claude does not start it again until
+-  the build is changed (a value set and set back is no change) or you press START yourself; asking Claude in chat
+-  does not lift this.
++  the build is changed (a value set and set back is no change; a bake that lands is one) or you press START
++  yourself; asking Claude in chat does not lift this. So Claude will try a start at most twice on a build that keeps
++  faulting.
+ 
+ It cannot:
+ 
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 77091ad3..9e4c5c56 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -2368,3 +2368,20 @@ TEST_CASE("assistant: predict_curve says how long it may take, as its bound is",
+             CHECK(t.description.find(words) != std::string::npos);
+         }
+ }
++
++TEST_CASE("assistant: an engine its faults stopped is told in the filter's words, a path cut out", "[assistant]")
++{
++    // a reason the simulator's own words put together: a module's name, a check's message with a line break, a bidi
++    // override, a byte that is not text and an overlong '/' (not a slash: no path is cut for it)
++    const std::string reason = "stopped: the engine faulted 3 times in a row (eng\xE2\x80\xAEine::process failed a bounds "
++                               "check: caf\xC3\xA9\nx\xFF\xC0\xAF" "y): press start";
++    CHECK(faultStopWords(reason) == "stopped: the engine faulted 3 times in a row (engine::process failed a bounds check: "
++                                    "caf\xC3\xA9x\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBDy): press start");
++    CHECK(faultStopWords(reason) == faultStopWords(fileText(reason)));
++    // one that names a path: the parenthesis goes, what to do stays
++    CHECK(faultStopWords("stopped: the engine faulted 3 times in a row (engine::process failed a bounds check at "
++                         "/home/someone/sims/engine.fm:12): press start")
++          == "stopped: the engine faulted 3 times in a row: press start");
++    // the host's words a moment behind its stop: the policy's own
++    CHECK(faultStopWords("the output guard refused a block") == "stopped: the engine faulted several times in a row: press start");
++}
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+index ce475d37..665c26a9 100644
+--- a/tests/shell/app/FaultStopTest.cpp
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -388,3 +388,32 @@ TEST_CASE("app: with no audio after the assistant's start, the old stop is not s
+     CHECK_FALSE(r.value.contains("refused"));
+     CHECK(r.value["pressed"] == true);
+ }
++
++TEST_CASE("app: the owner takes the key from the assistant's start over a faults' stop, and the assistant is told why it had stopped", "[shell][app]")
++{
++    Rig rig;
++    const auto stopped = [&] { return rig.sim().faultStopped(); };
++    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
++    rig.holdStart(0.2);
++    REQUIRE(rig.runUntil(8.0, stopped));
++    rig.run(0.2);
++
++    // the assistant's start, and the owner's own press of START while Claude's is down: Claude's is let go
++    assistant::Session* s = rig.shown.assistant;
++    auto f = std::async(std::launch::async, [s] { return s->tools().call("engine", { { "action", "start" } }); });
++    for (int i = 0; i < 3 && f.wait_for(std::chrono::milliseconds(20)) != std::future_status::ready; ++i)
++        rig.frame();
++    const funkgui::Rect b = rig.startButton();
++    rig.host->moveTo(b.centreX(), b.centreY());
++    rig.host->press(b.centreX(), b.centreY());
++    while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
++        rig.frame();
++    rig.host->release();
++    rig.run(0.1);
++    const assistant::Result r = f.get();
++    INFO(r.value.dump());
++    REQUIRE_FALSE(r.isError);
++    CHECK(r.value["taken"] == true);
++    CHECK(r.value["pressed"] == true);
++    CHECK(r.value["wasStoppedByFaults"] == kReason);
++}
+-- 
+2.43.0
+

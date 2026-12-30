@@ -56,6 +56,7 @@ namespace
             }
             const std::string name = std::string(corners ? "corners " : "random ") + std::to_string(seed);
             report(v, name, "fuzz", corners ? "corners" : "random");
+            costWarning(v, name);
         }
     }
 
@@ -88,7 +89,9 @@ namespace
         Times tm;
         tee::test::Scenario sc = fuzzScenario(spec, drive, seconds, tm);
         const tee::test::Run r = sc.run(tm.end);
-        report(judgeFuzz(r, tm), name + ", drive " + std::to_string(drive), "fuzz", "corners");
+        const Verdict v = judgeFuzz(r, tm);
+        report(v, name + ", drive " + std::to_string(drive), "fuzz", "corners");
+        costWarning(v, name + ", drive " + std::to_string(drive));
     }
 
     // The lead's eight-field reduction of corners 200 (docs/handoffs/patches/x-089-reduced-build.json): 50 cc on the
@@ -108,6 +111,13 @@ TEST_CASE("fuzz: the ranges' corners seed 3 (the one that once overshot) with si
           "[fast][fast-2][combo][fuzz]")
 {
     fuzz(3, 1, 6.0, true, true);
+}
+
+// Corner 247 in the long run of 24 Dec: a guard's bound too near put it at rest 188 times in ten seconds, 0.31 s in first
+TEST_CASE("fuzz: the ranges' corners seed 247 (the one the guard once stopped for ever) with one second of random driving",
+          "[fast][fast-1][combo][fuzz]")
+{
+    fuzz(247, 1, 1.0, true, true);
 }
 
 TEST_CASE("fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each",

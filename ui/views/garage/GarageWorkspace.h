@@ -23,10 +23,10 @@
 #include "views/garage/Describe.h"
 #include "views/garage/Library.h"
 #include "views/garage/Listing.h"
+#include "views/garage/LoadQuestion.h"
 #include "views/scope/ScopePlot.h"
 
 #include <array>
-#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -57,7 +57,11 @@ namespace tee::ui
         const std::vector<int>& shown() const noexcept { return shown_; }
         const std::string& chosen() const noexcept { return chosen_; }
         // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
-        bool loadAsking() const noexcept { return loadAsked_.valid(); }
+        bool loadAsking() const noexcept { return loadAsked_.open(); }
+        bool saveAsking() const noexcept { return saveAsked_.open(); }
+        // How far what was found at the load is scrolled, and where it stands (a test's reading)
+        float foundScroll() const noexcept { return foundScroll_; }
+        const funkgui::Rect& foundRect() const noexcept { return foundRect_; }
         void choose(const std::string& id);
         void setSearch(const std::string& text);
         void setSort(Sort s);
@@ -84,6 +88,7 @@ namespace tee::ui
         void layout(const funkgui::Rect& stage) override;
         void drawStage(funkgui::Canvas& c, const funkgui::Theme& th) const override;
         void step(float dt) override;
+        void shownChanged(bool shown) override;
 
     private:
         const garage::BuildSummary* find(const std::string& id) const;
@@ -96,13 +101,18 @@ namespace tee::ui
         // asked. The answer is read in step().
         void loadChosen();
         void loadNow(const std::string& id, garage::Part part);
-        std::future<bool> loadAsked_;
-        std::string loadAskedId_;
+        void takeLoadAnswer();   // the question's answer, once it is there
+        garage::LoadQuestion loadAsked_;
+        // SAVE, and SAVE AS over the build's own file: asks while that would lose a value the load cut
+        bool saveNow(const std::string& name);   // "": over its own file
+        void takeSaveAnswer();
+        garage::SaveQuestion saveAsked_;
         void relayout();
         int columns() const noexcept;
         float contentHeight() const noexcept;
         void drawCard(funkgui::Canvas& c, const look::Palette& p, const garage::BuildSummary& b, const funkgui::Rect& r) const;
         void drawDetail(funkgui::Canvas& c, const look::Palette& p) const;
+        float drawFound(funkgui::Canvas& c, const look::Palette& p, const funkgui::Rect& in, float top) const;
         void drawDiffs(funkgui::Canvas& c, const look::Palette& p) const;
 
         std::unique_ptr<garage::Library> own_;
@@ -129,6 +139,11 @@ namespace tee::ui
         bool comparing_ = false, demo_ = false;
         std::vector<int> shown_;
         std::vector<garage::Difference> diffs_;
+        // what was found as it was loaded: its box as last drawn, how tall it is whole, and how far it is scrolled
+        mutable funkgui::Rect foundRect_{};
+        mutable float foundHeight_ = 0.0f;
+        float foundScroll_ = 0.0f;
+        std::uint64_t foundLoads_ = 0;   // the load it was of (FrameServices::loads): another begins at its top
         float scroll_ = 0.0f, scrollShown_ = 0.0f, diffScroll_ = 0.0f;
         std::uint64_t libSeen_ = 0, revision_ = 1;
     };

@@ -1,0 +1,1536 @@
+# G: the predictions log of 24 Dec, 07:20Z to 12:09Z (rebuilt after a container restart)
+
+Card G. Every prediction below was written to G's scratch log (`duct/predictions.md`) BEFORE its run, and every
+result after it. The container restarted about 12:10Z and the scratch log was lost. This page is rebuilt from the
+session's own record of each command that wrote to it: the text is the text written, and the time on each entry is
+the moment that command was issued (the stamp inside an entry was read from the clock in that same command, so where
+an entry says `${T}` the time in its heading is that stamp). The run logs it names (`duct/...`) were lost with it;
+their figures are those quoted here and on the pages (`g-junction-step.md`, `g-leave-layout.md`,
+`g-rebuild-corner.md`). Entries written before 07:20Z are on those pages already.
+
+## Written 07:20:50Z
+
+```
+### The cases (written into wtK's TailJunctionTest.cpp at the ruled bounds), read 2026-12-24 07:2xZ
+ the default case (first, five moments, 2.51): the mend 1.43 to 1.59, green; the tip 3.32 (5 of 5 over), the end's
+ part out 2.75 (4 of 5), the junction's part out 2.82 (5 of 5): each red.
+```
+
+## Written 07:44:46Z
+
+```
+## The six nightly fuzz entries and [guard] on (1)+(2) under s1-guard-bounds 04e6dd49 (written 2026-12-24 07:44Z, before the runs)
+Tree: 9c15a372 + the mend (52a2622d) + git am 04e6dd49 (78004803), wtGd, dev build. Predicted: ctest -R "nightly fuzz"
+6 of 6 pass; every [guard] case in tee-tests-core, tee-tests-host and the host's SimHost passes. The mend's new
+stores (zJ, the ramps) are not among carried()'s watched stores and stay inside the bounds of the ones they feed.
+```
+
+## Written 08:03:38Z
+
+```
+### Results, read 2026-12-24 08:03Z
+ Fuzz: 6 of 6 pass (705 s, four cores; #220 241 s, #221 171 s, #223 590 s). [guard]: tee-tests-core 11 cases, 1661
+ assertions, pass; tee-host-tests 4 cases, 1181 assertions, pass. Held.
+ Counts (I refs, R1 = R1b to 30 to 540 instructions in 4e10): per sample of sound, tip / mend / difference:
+   first   at rest 37499 / 37611 / +112 (+0.30 %); moving 36828 / 36988 / +160 (+0.43 %)
+   hot vee at rest 63283 / 63521 / +238 (+0.38 %); moving 62066 / 62399 / +333 (+0.54 %)
+ Under 1 % at rest and under 5 % moving: held. Not "none at rest": the checks of the ramps' counters run every sample.
+```
+
+## Written 08:04:05Z
+
+```
+## The final tree's census and ref.* (written 2026-12-24 08:04Z, before the runs)
+Tree: 52a2622d (the mend and TailJunctionTest on 9c15a372; sim/ and content/ the same at the tip 03dd97ad), wtGd.
+Census [.simhash] with the parts against the tip's sim: 302 of 306 identical; the same four move (h-pipe-dual,
+long-tube-x-pipe, stock-quiet, truck-stack); a lower bound only (the hash's 3 s). ref.* (ctest -R '^ref\.' -LE
+nightly): 43 of 43.
+```
+
+## Written 08:15:47Z
+
+```
+### Results (the final tree), read 2026-12-24 08:15Z
+ Census: 306 rows each; 302 identical; the four move: h-pipe-dual, long-tube-x-pipe, stock-quiet, truck-stack. Held.
+ ref.*: my written command (-LE nightly) holds 41 entries, not 43: a slip in the line above, not in the tree. 41 of 41
+ pass; the two nightly ref entries (#35 block size, #38 the three rates) run after: 2 of 2. 43 of 43.
+```
+
+## Written 08:26:28Z
+
+```
+## VER-G's bang: a size leaving 0 (the layout's) while it runs (written 2026-12-24 08:26Z, before any run or code)
+Probe (scratch, wtGd, not for commit): first idling, one start; at 4 s one size, at 0 in the build, written to a value
+of its own (and, the other way, a size stated in the build written back to 0). Read 4-9 s: the loudest sample over the
+loudest of 1-4 s of the same run (VER-G's), and the sharpest corner over the same start left alone. The 15 sizes sig
+reads: primLen primD primStepAt colLen colD colVol mainLen mainD crossD resD mufSize mufLen bypassD tailLen tailD.
+Predicted on the tree as it is: mainD leaving 0 over 10 times the loudest (VER-G 14.4), tailLen 3 to 8 (5.1); the
+loudness the same within 5 % whatever value is written; going back to 0, mainD over 5 too (the bore glides down to
+the floor before the fade). The others I cannot rank: most under 2 on first (sizes without a pipe of theirs, e.g.
+crossD on one side, near 1).
+The mend (XBuild::glide holds a size whose own-or-layout test differs from the owner's until build() snaps it): every
+size both ways under 1.5 times the loudest; mainD's corner within 3 times its own. If a size stays over, said.
+```
+
+## Written 08:31:50Z
+
+```
+### Results, read 2026-12-24 08:31Z (duct/lz-tip.txt, duct/lz-hold.txt; the hold in duct/simLZ/sim)
+ As it is: mainD leaving 0 15.15 times the loudest (both values 15.15: held, >10, the same to the digit); tailLen 4.10
+ (held, 3 to 8); NEW: mufLen 3.03 (2.88 the other value); tailD 0.82 but its corner 180 times; every other size 0.75
+ to 0.99. Back to 0: mainD 1.05: MISS (predicted over 5); every size 0.79 to 1.16 going back.
+ With the hold: every size both ways 0.68 to 1.16 times the loudest: held (under 1.5). mainD's corner 31.40 times its
+ own: MISS of "within 3". It is the rebuild's own: crossD, resD and bypassD, which build no pipe of theirs on first,
+ read 31.84 on both trees, and every size leaving 0 under the hold reads 17 to 32. The corners as they are: mainD
+ 3523, tailLen 1796, mufLen 870, tailD 180, the rest 19 to 39.
+```
+
+## Written 08:33:40Z
+
+```
+## The leaving-0 mend, the lead's (1) to (4) (written 2026-12-24 08:33Z, before the runs; the lead's go 08:25Z)
+THE LIST (spec/exhaust.fm, every field whose 0, -1 or -2 is "the layout's" or "none"): the 15 sizes sig reads by
+own-or-layout (primLen primD primStepAt colLen colD colVol mainLen mainD crossD resD mufSize mufLen bypassD tailLen
+tailD) and the 4 tables (primaryTo -2, collectorTo -1, sides 0, exitAt -1). No other field has such a 0 (the rest are
+dials, kinds or ranges that start above 0). Element 0 written, as setSpec(path) writes it.
+Probe as before, all three builds (first, archetypes/twin-cam-roadster-18, archetypes/economy-four-15), each field
+leaving its layout value at 4 s and, from a build stating it, going back at 4 s.
+Predicted as it is: mainD over 10 on all three (VER-G 14.4, 18.3, 20.3); tailLen 3 to 8 on all three; mufLen 2 to 5;
+every other size and every table under 1.5 (the tables do not glide: a kind's rebuild); back to 0 every field under
+1.5. With the hold: every field both ways under 1.5 on all three.
+The case's bound, stated now: the loudest sample 4 to 9 s under 1.5 times the loudest of 1 to 4 s of the same run.
+(The fade's own: crossD, resD, bypassD on first, a rebuild that builds no pipe, read 0.96.)
+(3) The older exhaust: model 0 reads none of these fields (it takes its sizes from the Layout, lay->tailD etc.;
+checkSpec rebuilds only for m != 0), so on a model-0 build (v8) every write leaves the sound identical to the bit to
+the run left alone. The reference has no such fields: nothing to compare.
+```
+
+## Written 08:41:44Z
+
+```
+### Results (the list on three builds and v8), read 2026-12-24 08:41Z: duct/lz2-*.txt (tip = sim ac77ec9b; hold = simLZ)
+ AS IT IS, leaving the layout (first / roadster / economy four): mainD 15.15 / 21.17 / 17.70 (held, over 10);
+ tailLen 4.10 / 7.93 / 11.21 (MISS on the economy four, over 8); mufLen 3.03 / 6.30 / 6.93 (MISS on two, over 5);
+ primD 0.96 / 1.01 / 3.37 (MISS: the economy four over 1.5); colD 0.88 / 0.99 / 1.32; every other field 0.75 to 1.11.
+ Back to the layout: 0.68 to 1.44, none over 1.5 (held).
+ WITH THE HOLD: every field both ways 0.68 to 1.44, except mufSize's second value (0.4): 1.07 / 1.36 / 1.50, THE SAME
+ ON BOTH TREES. Read: the window 4 to 9 s holds the new steady sound, and a smaller muffler is louder; not a bang.
+ My stated bound (the loudest 4 to 9 s under 1.5 x the loudest 1 to 4 s) cannot tell a bang from a louder system:
+ a flaw of the bound, said. The case's bound restated below, before the case is run.
+ sides: every build states sides 1, so "leaving 0" wrote what was there (exact to the bit): not tested leaving 0 on
+ these three; back to 0: 0.96 / 1.03 / 1.07.
+ THE OLDER EXHAUST (v8, model 0): every field, every write: the sound identical to the bit to the run left alone, on
+ both trees (held). Model 0 reads none of them.
+ The rebuild's own corner differs by build: first 31.8, the economy four 4.6, the roadster 0.99.
+
+## The case's bound, restated (written 08:41Z, before the case runs): the loudest sample in the 0.5 s after the write
+under 1.5 times the larger of the loudest before it (1 s to the write) and the loudest once settled (1 s after the
+write to the end). A bang is in the first; a louder system is in the last. Predicted: the tip red on mainD, tailLen,
+mufLen on all three and primD on the economy four; the hold green on every field both ways on all three.
+```
+
+## Written 08:56:57Z
+
+```
+### The case's first run on the hold (read 08:56Z): first and the economy four green both ways (worst 0.93 / 1.02,
+ 0.93 / 1.05); the roadster RED on 31 of 38 (1.51 to 1.70). Found (duct/LLScratch): on the roadster, with the write
+ at 3 s, ANY rebuild reads 1.51: crossD given its own (one side: no crossover to build; the rebuild alone) 1.511, mainD
+ 1.521; no write 0.980; at 4 s and 5 s crossD 1.03 and 0.94. So the 1.5 is the fade's own rebuild at that moment on
+ that engine, not the fault. My bound was not the lead's "no sample over the fade's own": said.
+## The case's bound, restated a second time (written 08:56Z, before it runs again): for each build, the fade's own is
+the same figure for crossD given its own (the builds are one-sided: the rebuild with nothing new built). Each field,
+both ways: its figure under 1.5 times the larger of 1 and the fade's own. Predicted: the hold green on all three both
+ways (the roadster's primD back 1.59 against 1.5 x 1.511 = 2.27); the tip red on mainD, tailLen, mufLen on all three
+and primD on the economy four (tip figures in this case's windows not yet read: predicted the same fields red).
+```
+
+## Written 09:02:41Z
+
+```
+### Results (the case at the restated bound), read 2026-12-24 09:02Z: duct/LL2-*.txt
+ The hold: green, 114 of 114 rows (the nightly) and 19 of 19 (the default, 38 s). Worst given its own / given back:
+ first 0.93 / 1.02 (the fade's own 0.72), the roadster 1.52 / 1.70 (its fade's own 1.51, the bound 2.27), the
+ economy four 0.93 / 1.05 (0.86). The tip: red on 9 rows: mainD 13.8 / 19.8 / 18.5, tailLen 5.7 / 12.7 / 11.4,
+ mufLen 5.0 / 8.7 / 7.9 (first / roadster / economy four), all given their own; nothing given back. The default case
+ red on the tip (13.8). primD on the economy four 0.83 at this moment (3 s): MISS of "red" (it read 3.37 written at 4
+ s in the probe: the moment matters for it; not in the case's three). The roadster's tailD 1.79 on the tip, under its
+ bound.
+
+## The census for the hold (written 09:02Z, before its run): 306 of 306 identical to the tip in the hash's 3 s. A build
+snaps gv to the owner's; nothing in the drive writes a size from or to the layout's; the dials do not touch gv.
+```
+
+## Written 09:19:31Z
+
+```
+### Results (census, ref), read 2026-12-24 09:19Z: census 306 of 306 identical (held); ref.* 43 of 43 (all, nightly in).
+## The fuzz and [guard] over the hold (written 09:19Z, before the runs): 71cbef90 + git am 04e6dd49 in wtLZ:
+ "nightly fuzz" 6 of 6; [guard] green in tee-tests-core and tee-host-tests. (The fuzz writes no size while running.)
+```
+
+## Written 09:33:09Z
+
+```
+### Result (fuzz over the hold, first run), read 09:33Z: 5 of 6; #223 (seeds 150 to 199) FAILED in 265 s. MISS of 6 of 6.
+ Its output was lost (my ctest -N overwrote LastTest.log). Run alone after: passed (205 s). The seeds are fixed; the
+ one check that reads the clock is the cost (Combo.cpp: share of a core over costOfR, failed over 4 R); the first run
+ shared 4 cores with the exhaust cases and a build (five or six heavy processes). Likely the cost under my load, NOT
+ SHOWN. Rerun: all six, nothing else running, the output kept.
+```
+
+## Written 09:39:32Z
+
+```
+### Result (the rerun), read 09:39Z: 6 of 6 (load before 0.8; #223 244 s); [guard] core 11 cases, host 4: green.
+ Both patches together (wtGd: junction + leave): the leave default case 0.928 (green), the junction default 1.5911
+ (as alone).
+```
+
+## Written 09:42:41Z
+
+```
+## The rebuild's own corner (about 32 on first) and N1's n1-remake-carry (2056b02e) (written 2026-12-24 09:42Z, before)
+Probe: first idling, crossD written 0.05 at 4 s (a rebuild with nothing new built), the sharpest corner 4 to 9 s over
+the same start left alone, and the moment of it after the write; on wtGd's sim (junction + leave) and the same with
+n1-remake-carry applied. Predicted: the same with and without the carry within 5 % (N1's patch is the ENGINE's
+remake, engine.fm and intake.fm; the exhaust's rebuild is its own, Exhaust::fade/apply under its 6 ms + 12 ms fade,
+which N1's patch does not touch). The moment: inside the fade's 18 ms, by my reading at the fade's turn (the quiet,
+where the rebuilt system starts from rest) or the start of the fade up.
+```
+
+## Written 09:43:50Z
+
+```
+### Result (the carry), read 09:43Z: duct/rc-wtGd.txt, rc-N1.txt: identical to the bit (31.97 both, the same moment):
+ held. N1's carry does not reach the exhaust's rebuild.
+
+## #223 under load, ten on the patch and ten on the tip + 04e6dd49 (the lead 09:41Z; written 09:43Z, before the runs)
+Each round: #223's own command (tee-tests-combo "nightly fuzz: seeds 150 to 199 ...", --order decl, from its ctest
+working directory) on wtLZ (the patch + 04e6dd49) and on wtTG (dc132538 + 04e6dd49) at once, with three loaders
+(the leave case's nightly from wtGd, over and over): five heavy processes on four cores, as in the failed run. Output
+kept: duct/f223/{patch,tip}-N.log, the load average each round.
+Predicted: if the cost check (a clock) is the cause, both trees fail now and then, about alike; if a FLAG_FAULT or a
+guard, it fails on the same seed every time on one tree. I cannot say how often: the first run failed 1 of 1 under
+this load, two quiet runs passed.
+```
+
+## Written 09:44:24Z
+
+```
+## Where the rebuild's corner comes from (written 09:44Z, before the run)
+Read from rc-wtGd.txt: the runs part 182 samples after the write; the fade is down by ~10 ms; near silence to 18.8 ms;
+then a step 0.0006 -> 0.0096 in two samples (the fade's gain then ~0.75, by its rates). Reading: the system rebuilt
+at rest radiates nothing until the first wave from the ports reaches the open end; it arrives as a front. Test: the
+same crossD rebuild with the main pipe stated 2 m and 4 m in the build: the corner's moment moves by about 2 m over
+the hot gas's speed (400 to 600 m/s): 3.3 to 5 ms (160 to 240 samples) later for 4 m. If it does not move, the
+reading is wrong.
+```
+
+## Written 09:45:03Z
+
+```
+### Result, read 09:45Z: mainLen 2 m: the corner 33.67 at 879 samples after the write; 4 m: 9.39 at 1140. It moves
+ 261 samples (5.4 ms) for 2 m, 370 m/s: the band (3.3 to 5 ms) MISSED by 0.4 ms, the reading held: the corner is the
+ first wave of a system rebuilt at rest reaching the open end as a front (at 4 m after the fade is fully up: the
+ fade up ends ~1050 samples after the write). The front is softer through the longer pipe (9.4 against 33.7).
+```
+
+## Written 10:42:01Z
+
+```
+### Result (#223 x 20 under load), read 2026-12-24 10:41Z: duct/f223/ (rounds.txt, patch-N.log, tip-N.log)
+ 20 of 20 pass: the patch 10 of 10, the tip + 04e6dd49 10 of 10; load average 4.8 to 5.1 on four cores each round,
+ 302 to 359 s a run (the failed run took 265 s). No row anywhere not "ok" (no FLAG_FAULT, no guard, no cost). The
+ heaviest build of the entry, random 158: 2.03 to 3.09 R on the patch, 2.07 to 3.95 R on the tip, against the cost
+ check's 4 R (quiet: 2.28 R). Not reproduced; cause not shown. The cost of seed 158 under load comes within 1 % of the
+ bound on the tip: the clock check is the one near its edge.
+```
+
+## Written 10:55:06Z
+
+```
+## VER-G's LOW on g-junction-step: the losses' part held by no case (written 2026-12-24 10:55Z, before the run)
+Probe (wtGd LossProbe, scratch): six sizes stated in the build and typed to 4/3 at 4 s at idle, five starts, the
+sharpest corner over the same start left alone; the mend (with the landing's clearing) against the losses set at once
+(duct/simLB: areaLoss's ramp off). first and the hot vee. Predicted: at least one size reads 1.3 times or more higher
+with the break on one engine (a primary's or the collector's bore: the junctions with an area change of their own);
+I cannot rank them. If none does, the losses' part may not be worth its code, and that is said.
+```
+
+## Written 11:01:03Z
+
+```
+### Result (the losses at idle), read 11:01Z: duct/loss-*.txt: the break reads THE SAME AS THE MEND to four places on
+ every size on both engines (first tailD 1.4713 both; the hot vee colD 1.0966 both). MISS. At idle the junctions'
+ area losses (with the flow squared) are too small for their step to show.
+## The losses under load (written 11:01Z, before the run): the same probe with the throttle at 1 on the bench (the
+engine near its top), first and the hot vee. Predicted: the break reads at least 1.1 times the mend on colD or tailD
+on one engine. If not, the losses' part holds nothing this measure sees anywhere, and I put to the lead whether it
+stays (VER-G's "a case, or a line that no case can hold it").
+```
+
+## Written 11:12:09Z
+
+```
+### Results, read 11:12Z: the losses under full throttle: the break the same as the mend on every size (MISS of 1.1).
+ first, mainD typed: the mend's and the break's sound identical to the bit (431616 samples); with EVERY area loss set
+ to 0 (duct/simL0) the sound is ALSO identical to the bit: on first the junctions' area losses do not reach the sound.
+ The geometry-in-place cases with the landing's clearing and moveJ in readRaw: 25 of 25 (11627 assertions); with the
+ clearing only, 4 fields left (exh.prim[].zJN: the older pipes, readRaw); before, 105 assertions red.
+## The WHOLE default tier (my miss: not run before; written 11:12Z, before the runs)
+(a) g-junction-step v2: 9c15a372 + 39724379 + f88523e6 + 7ad282e4 (wtJS), ctest -LE nightly: every entry passes but
+the known reds of the tree as it is (host.sim.bakes, as S1 found on its tree, if still red on the tip). (b)
+g-leave-layout: dc132538 + 86f340e9 + 71cbef90 (wtLZ reset to it): the same. Each tier's known reds read off the tip's
+own (main repo) if any show.
+```
+
+## Written 11:42:37Z
+
+```
+### Result (tier a), read 11:42Z: g-junction-step v2 (wtJS 7ad282e4): 1046 of 1047; the red: host.sim.bakes (the shipped
+ V12's knock table keyed to the program: any simulator change makes it stale until the keys' bake; S1's had it too).
+ Held. v2 patch: duct/jpatch/g-junction-step-v2.patch sha256 99666ab2...d6fc, git am on 9c15a372: tree 26535f2c,
+ sim 49c80400; applies on the tip 32e30114 and over g-leave-layout, and leave over it.
+## v2's census (written 11:42Z, before): 302 of 306 identical to the tip, the same four (the clearing touches no sound).
+```
+
+## Written 12:09:38Z
+
+```
+### Results, read 12:09Z: tier (b) g-leave-layout: 1047 of 1048, host.sim.bakes red, the same 5 REQUIREs
+ (knockLimitCurrent): held. v2's census: 302 of 306, the same four: held. ref.* nightly two on v2: 2 of 2 (43 of 43).
+## v2's fuzz and [guard] over 04e6dd49 (written 12:09Z, before): 6 of 6 and green, on a quiet machine.
+```
+
+## Written 12:30:40Z (after the rebuild of this page: written here directly)
+
+```
+## g-junction-step v3 (d03f33a, tree 5a27d6b): its checks (written 2026-12-24 12:30Z, before the runs)
+v3 is v2 with the area-loss ramp out; on first that ramp's sound was identical to the bit, so: the whole default
+tier 1046 of 1047 (host.sim.bakes only); the census 302 of 306, the same four (h-pipe-dual, long-tube-x-pipe,
+stock-quiet, truck-stack; whether all four still move without the losses' part is the one thing I cannot say:
+their move came from part 1, which held both the impedance and the losses); ref.* 43 of 43; the junction cases:
+the default first worst 1.5911 as before (to four places), the nightly green at 2.51 / 2.12 / 2.06; over 04e6dd49 the
+six fuzz entries 6 of 6 and [guard] green.
+```
+
+## Written 13:08:44Z: v3's results so far
+
+```
+v3 (d03f33a): the whole default tier 1052 of 1053, the red host.sim.bakes (the 5 knockLimitCurrent REQUIREs):
+held. (1053 entries here against 1047 on v2's tree, the same base: this container's rebuilt toolchain lists 6
+more; not looked into.) The census: 302 of 306, the same four: held (the four still move without the losses' part).
+ref.* nightly two: 2 of 2 (with the tier's 41: 43 of 43). Running: the junction cases, then fuzz and [guard].
+```
+
+## Written 13:38:41Z: v3's last results, and the breaks' table predicted
+
+```
+v3: the junction cases: default first worst 1.5911 (as v2, to four places: held); nightly worst first 1.6759,
+roadster 1.4164, hot vee 1.4407, all under 2.51 / 2.12 / 2.06 (held). Over 04e6dd49: the six fuzz entries 6 of 6
+(quiet), [guard] core 11 cases and host 4 green (held).
+The hot vee's worst, 1.44, is over the first filing's highest (1.37). v3 differs from v1 by the losses' ramp out and
+the landing's clearing (no sound by construction): so the breaks' table also runs v2 (the losses' ramp in) beside v3.
+THE BREAKS (each a sim copy of v3, run through TailJunctionTest's default and nightly cases, the largest difference
+from v3's own figure, any row): (a) a node solving with zJ and sending with z; (b) the end's kOut/kIn out of the
+move; (c) zJInc halved; (d) dLast kept at a new end; and v2. Predicted: (b), (c) and (d) to the bit or nearly
+(VER-G: they pass); (a) small and not zero; v2 against v3: the same to four places on first (shown before), on the
+hot vee within 0.1 of v3's worst. If v2 reads the hot vee's 1.37 where v3 reads 1.44, the losses' ramp did something
+the probe did not see, and that is said.
+```
+
+## Written 13:40:00Z: g-leave-layout's per-field bounds (VER-G's LOW): predicted before the probe
+
+```
+Probe (scratch, wtLZ LZFieldScratch, the case's own figure): tailD and primD given their own at 0.4, 0.7 and 1.0 of
+their range, ten write moments 80 samples apart, first / the roadster / the economy four; on the tip's sim, the mend,
+and the mend with that one field back on the old glide (the break). The bound drawn per field from the mend's own ten
+by the week's rule, max(mean + 6 sd, 1.5 x highest).
+Predicted: the mend at every value near its build's fade's own (first 0.7, the roadster 1.5, the economy four 0.9),
+its rule bound so near 1.5 x the fade's own; the tip, and each break, rising with the value: at 0.4 of the range
+already over the mend's rule on the roadster for tailD (VER-G read 2.5 by its own measure) and for primD (4.4); at
+1.0 of the range over it on all three for both. If a break stays under its field's bound at every value on a build,
+no value of that size can hold it there, and that is said.
+```
+
+## Written 14:20:29Z: the per-field probe, read (tip / mend)
+
+```
+tip | first | exhaust.tailD 0.40 of range | mean 0.819 sd 0.073 worst 0.974 | rule 1.461
+tip | first | exhaust.tailD 0.70 of range | mean 0.959 sd 0.180 worst 1.344 | rule 2.040
+tip | first | exhaust.tailD 1.00 of range | mean 1.043 sd 0.152 worst 1.292 | rule 1.958
+tip | first | exhaust.primD 0.40 of range | mean 1.293 sd 0.388 worst 1.778 | rule 3.621
+tip | first | exhaust.primD 0.70 of range | mean 1.153 sd 0.393 worst 1.625 | rule 3.511
+tip | first | exhaust.primD 1.00 of range | mean 0.887 sd 0.324 worst 1.274 | rule 2.832
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.40 of range | mean 1.144 sd 0.221 worst 1.756 | rule 2.634
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.70 of range | mean 1.370 sd 0.364 worst 1.989 | rule 3.554
+tip | archetypes/twin-cam-roadster-18 | exhaust.tailD 1.00 of range | mean 1.429 sd 0.471 worst 2.224 | rule 4.255
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 0.40 of range | mean 1.023 sd 0.185 worst 1.523 | rule 2.284
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 0.70 of range | mean 0.834 sd 0.179 worst 1.271 | rule 1.911
+tip | archetypes/twin-cam-roadster-18 | exhaust.primD 1.00 of range | mean 0.693 sd 0.182 worst 0.937 | rule 1.784
+tip | archetypes/economy-four-15 | exhaust.tailD 0.40 of range | mean 1.530 sd 0.370 worst 2.077 | rule 3.748
+tip | archetypes/economy-four-15 | exhaust.tailD 0.70 of range | mean 1.611 sd 0.278 worst 1.939 | rule 3.279
+tip | archetypes/economy-four-15 | exhaust.tailD 1.00 of range | mean 1.790 sd 0.429 worst 2.318 | rule 4.364
+tip | archetypes/economy-four-15 | exhaust.primD 0.40 of range | mean 0.943 sd 0.146 worst 1.150 | rule 1.821
+tip | archetypes/economy-four-15 | exhaust.primD 0.70 of range | mean 0.769 sd 0.096 worst 0.897 | rule 1.345
+tip | archetypes/economy-four-15 | exhaust.primD 1.00 of range | mean 0.734 sd 0.099 worst 0.844 | rule 1.326
+mend | first | exhaust.tailD 0.40 of range | mean 0.812 sd 0.066 worst 0.973 | rule 1.460
+mend | first | exhaust.tailD 0.70 of range | mean 0.992 sd 0.111 worst 1.092 | rule 1.655
+mend | first | exhaust.tailD 1.00 of range | mean 1.135 sd 0.216 worst 1.512 | rule 2.434
+mend | first | exhaust.primD 0.40 of range | mean 0.770 sd 0.065 worst 0.878 | rule 1.317
+mend | first | exhaust.primD 0.70 of range | mean 0.643 sd 0.042 worst 0.694 | rule 1.040
+mend | first | exhaust.primD 1.00 of range | mean 0.564 sd 0.098 worst 0.688 | rule 1.154
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.40 of range | mean 1.125 sd 0.170 worst 1.568 | rule 2.352
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 0.70 of range | mean 1.369 sd 0.364 worst 1.995 | rule 3.553
+mend | archetypes/twin-cam-roadster-18 | exhaust.tailD 1.00 of range | mean 1.422 sd 0.491 worst 2.275 | rule 4.369
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 0.40 of range | mean 1.014 sd 0.170 worst 1.478 | rule 2.218
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 0.70 of range | mean 0.829 sd 0.164 worst 1.228 | rule 1.841
+mend | archetypes/twin-cam-roadster-18 | exhaust.primD 1.00 of range | mean 0.691 sd 0.183 worst 0.935 | rule 1.787
+mend | archetypes/economy-four-15 | exhaust.tailD 0.40 of range | mean 1.040 sd 0.134 worst 1.236 | rule 1.854
+mend | archetypes/economy-four-15 | exhaust.tailD 0.70 of range | mean 1.487 sd 0.355 worst 1.930 | rule 3.618
+mend | archetypes/economy-four-15 | exhaust.tailD 1.00 of range | mean 1.745 sd 0.460 worst 2.287 | rule 4.507
+mend | archetypes/economy-four-15 | exhaust.primD 0.40 of range | mean 0.931 sd 0.138 worst 1.126 | rule 1.758
+mend | archetypes/economy-four-15 | exhaust.primD 0.70 of range | mean 0.759 sd 0.093 worst 0.878 | rule 1.317
+mend | archetypes/economy-four-15 | exhaust.primD 1.00 of range | mean 0.733 sd 0.101 worst 0.844 | rule 1.337
+
+MISS of the prediction: the tip does not rise with the value; at the case's moment the tip and the mend are
+near on most rows. Two rows tell them apart by the mend's own rule: primD 0.4 of range on first (rule 1.317, the
+tip's worst 1.778) and tailD 0.4 on the economy four (rule 1.854, the tip's worst 2.077). Next: the two breaks there.
+```
+
+## Written 14:25:31Z: the breaks' table as read, and two checks predicted
+
+```
+Against v3 over 230 rows of its own cases (default 5 + nightly 225), the largest difference (four places):
+v2 (the losses' ramp in) 0 on all 230: so the hot vee's 1.44 is not the losses' ramp; (a) node sends with z: 0 on
+all 230; (b) the end's kOut/kIn out of the move: 0.378 (the hot vee, 1.0627 against 1.4407), none identical;
+(c) zJInc halved: 0.560 (the hot vee), none identical; (d) dLast kept at a new end: 0 on all 230.
+Predicted, two checks: (a) the census with (a)'s sim against v3's: the four parts files that move their sizes in the
+hash's drive differ (zJ is not z while an area moves): small, not zero. (d) a rebuild (crossD 0.05 written at idle on
+first, the rebuild probe): (d) differs from v3 (a new end's first design ramps from the last build's coefficients
+when dLast is kept): small, not zero. If either is identical to the bit, its code goes out, by the lead's rule.
+```
+
+## Written 14:32:53Z: the two checks as read; one more predicted
+
+```
+(a) node sends with z: the census against v3: 1 of 306 moves (parts/exhausts/h-pipe-dual): small, not zero (held).
+(d) dLast kept: the crossD rebuild on first, the roadster, the economy four: IDENTICAL TO THE BIT to v3 (MISS). But
+crossD's rebuild keeps the tail's bore, so no end is redesigned at another bore. Predicted: a rebuild that gives the
+tail's bore its own (tailD 0.05 written at idle, the same probe) differs from v3 with dLast kept. If it is identical
+too, (d)'s code goes out.
+```
+
+## Written 14:33:36Z: (d) as read
+
+```
+(d) dLast kept: a rebuild giving the tail's bore its own (tailD 0.05 at idle): IDENTICAL TO THE BIT to v3 on all
+three builds (MISS). Why, by reading: a rebuilt end's design ramps 16 samples from the last build's coefficients, but
+the new system is built with every pipe at rest, and its first wave reaches the open end milliseconds after (the
+rebuild's front, 9 ms on first): the ramp is over before anything reaches it. So (d)'s two lines in XNet::open go out
+(the lead's rule: to the bit). (a) stays (the consistent form; 1 census file to the bit), with a line in the code.
+That is v4: v3 less those two lines, plus (a)'s comment; its checks again.
+```
+
+## Written 14:38:46Z: g-junction-step v4 and g-leave-layout v2, their checks predicted
+
+```
+v4 (136fb48, tree 89e9370) is v3 less two lines shown to the bit on a rebuild: every figure as v3's to the bit: the
+whole tier every entry but host.sim.bakes; the census 302 of 306, the same four; ref.* 43 of 43; the cases' rows
+equal to v3's on all 230; over 04e6dd49 the six fuzz entries 6 of 6, [guard] green.
+g-leave-layout v2 (9c32404, tree ebe27bf, its sim as filed): the whole tier every entry but host.sim.bakes; the
+nightly leavezero cases green (the three builds both ways, and the two rows of their own bounds).
+```
+
+## Written 14:59:37Z: v4 read so far
+
+```
+v4 (136fb48): the whole default tier 1052 of 1053, the red host.sim.bakes (held). The census, the cases, the fuzz
+and [guard] running. The area loss: areaLoss came in with the builder itself, 0a630f03 (24 Nov).
+```
+
+## Written 15:30:55Z: the area loss inert? (the lead 11:22Z (3)), predicted
+
+```
+The census ([.simhash], the parts, 306 files) with every builder area loss at 0 (areaLoss kf and kr times 0, on the
+tip's sim) against the tip's: I cannot predict a count. first is identical to the bit; the 192 older-exhaust files
+are identical by construction (model 0 does not call areaLoss). Predicted: most builder files identical; a few move
+(those whose branch has a smoothed drive and a flow through an area change at idle). If none of 114 moves: inert
+everywhere in the census's 3 s drive.
+```
+
+## Written 15:53:33Z: the area loss's census, as read (two invalid runs first, said)
+
+```
+Two first runs were INVALID: my edit's anchor did not match the tip's areaLoss (it was the patched form's), then
+matched three lines (bKf is also set directly with fixed coefficients elsewhere); each time the "zero" sim was the
+tip's own and "0 moved" meant nothing. With areaLoss's own two lines times 0: 7 OF 306 MOVE:
+archetypes/inline-five-turbo-rally, archetypes/rotary-twin-na-side-port, archetypes/two-stage-cam-20, their three
+parts/engines copies, parts/exhausts/stock-quiet. So the area loss is NOT a dead term: it reaches the sound where it
+acts, and on first (and the other 299 in this drive) it does not. My reading, not shown: on first every junction
+areaLoss is called at joins pipes of one area (e = 0, so both losses are 0). AND: the losses' ramp was judged out on
+first and the hot vee only; on these 7 it may act. Not measured.
+```
+
+## Written 15:57:11Z: leave v2's tier as read; the rebuild's cost by count, predicted
+
+```
+g-leave-layout v2 (9c324046): the whole default tier 1053 of 1054, the red host.sim.bakes (held). Its nightly running.
+THE COST OF A SECOND SYSTEM, by count (valgrind cachegrind, a start then 1 s and 2 s of idle, differenced: per sample
+= (R2 - R1) / 48000): the sim as v4 against the same with the builder's per-sample work (b.read, b.step) run twice:
+the difference is one more system's instructions a sample. Builds: exhausts/dual-x-resonated-valved (the heaviest
+exhaust I know of), first, the hot vee. Predicted: one more system adds 30 to 60 % of the whole sample's instructions
+(the exhaust is most of the engine's sample on a builder build), most on the dual X.
+```
+
+## Written 16:09:09Z: (d) where its reason is weakest (the lead, 14:39Z), predicted
+
+```
+The rebuild probe (a write that rebuilds, at idle; the output's hash and its sharpest corner), v3's sim (the two lines
+in) against v4's (out), with the tail stated 0.02 m and 0.05 m long (some 0.04 and 0.1 ms of travel: 2 and 5 samples
+at 48 kHz, 4 and 10 at 96: under the end's 16-sample ramp), at 48 and 96 kHz, the rebuild by tailD 0.05 (the end
+redesigned at another bore) and by crossD 0.05, on first, the roadster and the economy four. Predicted: identical to
+the bit everywhere: the new system starts at rest, and a first wave still has the whole system from the ports to
+cross before it reaches the end, however short the tail. Form 3 (not built) is said on the page by reading only.
+```
+
+## Written 16:11:14Z: (d) where its reason is weakest, as read
+
+```
+48 runs (48 and 96 kHz; tails 0.02 and 0.05 m; the rebuild by tailD 0.05 and by crossD 0.05; first, the roadster, the
+economy four; v3 and v4): in all 24 pairs v3's and v4's output hashes are identical (held). So (d) out stands. With
+VER-G's 54 rebuilds against it (another muffler, exits, sides, a bypass, two rebuilds 5 ms apart, rebuilds 20 and 60 ms
+into a glide: 138 of 138 the same bits). Form 3 is not built: by reading, a new system there runs ahead silently for
+30 to 60 ms before it is heard, so a stale end design would have ramped out long before; its own check comes with it.
+```
+
+## Written 16:11:51Z: the three-pass muffler case (the lead 13:39Z and 15:53Z; VER-G's drive), predicted
+
+```
+Rows: (1) first with exhaust.mufKind 3, mainD stated 0.055, typed to 4/3 (0.0733) at 4 s, idle on the bench; (2) the
+same held at 3000 rpm (engine dyno), half throttle; (3) archetypes/inline-five-turbo-rally (one of the seven where the
+losses act), its main pipe's bore stated 0.055 and typed 4/3 at 4 s, idle. The sharpest corner 4 to 9 s over the same
+start left alone, ten starts 80 samples apart, on v4 (the bound drawn per row from these ten by the week's rule), on v2
+(the losses' ramp back) and on the tip. Predicted: v4 near the tip (VER-G: 1.15 and 0.90 against 1.26 and 0.89); v2
+red on rows 1 and 2 by more than twice the drawn bound (VER-G: 4.70, 5.48); row 3 I cannot say: v2 red there too if
+the rally five's muffler is one whose turn adds its loss after areaLoss.
+```
+
+## Written 16:13:49Z: the four fields a rebuild in a glide leaves (VER-G's LOW, the lead's 13:39Z (4)), predicted
+
+```
+VER-G's drive on first: exhaust.tailD 0.05 at 4 s, 0.065 at 5 s, exhaust.mufLen 0.5 at 5.02 s (a rebuild while the
+tail glides); then at 6 s every builder duct's zJTo and zJInc and every end's rTo and rInc read from the instance.
+On v4: some not 0 (VER-G). The mend: Duct::clear also clears zJTo and zJInc (zJ = z already lands it); XEnd::clear
+first lands a ramp under way (its last step, then the clearing v4 already does on landing). Predicted with it: all 0;
+the output of that drive identical to the bit to v4's (VER-G: "the sound the same to the bit"); the census 306 of 306
+identical to v4's.
+```
+
+## Written 16:14:52Z: the four fields, as read
+
+```
+VER-G's drive on first (tailD 0.05 at 4 s, 0.065 at 5 s, mufLen 0.5 at 5.02 s), 588 fields read at 6 s: v4 leaves 2
+not 0 (exh.b.net.d[59].zJTo 184869, .zJInc -5.24; no end's rTo or rInc in this drive); with the mend, 0 (held); the
+output's hash the same on both, 861c81e6c2a94c94 (held: the sound unchanged by the mend). The census is next.
+```
+
+## Written 16:33:56Z: v5's and g-rebuild-glide's checks, predicted
+
+```
+v5 (4e4aa537, sim v4's): the whole tier every entry but host.sim.bakes (one entry more: the three-pass default case);
+the junction nightly green (the tail rows as v4's to the bit; the three-pass rows as the probe's, 1.20 and 1.75).
+g-rebuild-glide (d84625a5): the whole tier every entry but host.sim.bakes (one more: its own case); the census 306 of
+306 identical to v4's sim (the mend acts only at a rebuild in a glide; the census's drive has none) and so 302 of 306
+against the tip, the same four; ref.* 43 of 43; the junction cases as v5's to the bit; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```
+
+## Written 16:55:29Z: v5's tier, as read
+
+```
+v5 (4e4aa537): the whole default tier 1052 of 1053, the red host.sim.bakes (held). MISS of "one entry more": the new
+default case runs inside exhaust.engine-2, no entry of its own. Its nightly running.
+```
+
+## Written 17:47:15Z: g-rebuild-glide's tier, as read: A RED
+
+```
+g-rebuild-glide (d84625a5): the whole tier 1051 of 1053: host.sim.bakes, and "core: geometry in place: a listed
+engine's displacement lands on the fresh start's engine to the bit" (MISS). The fields: exh.b.net.ends[0]'s design
+(r.b0 to a2, kOut, kIn) and its move (rN in place 0, the fresh start 16; rTo, rInc): the fresh start is mid-move at
+the snapshot, the engine in place has had its move landed by the mend's XEnd::clear. So landing a move in clear changes
+state the geometry cases hold to the bit; and the end's rTo/rInc mid-move are in use, not left behind (VER-G's drive
+left none of them; only one pipe's zJTo and zJInc). Census done before the stop (not read: the patch changes). The
+run stopped. Next: the mend reduced to Duct::clear's two lines, which clear only fields dead once zJ = z, zJN = 0.
+```
+
+## Written 17:48:08Z: g-rebuild-glide remade (Duct::clear's two lines only), its checks predicted
+
+```
+38e50744 (cd223d26 the sim, the case as before): the geometry case that was red now green (9 assertions); the case
+0 of 588. Predicted: the whole tier every entry but host.sim.bakes; the census 306 of 306 identical to v4's sim (the
+two lines clear fields nothing reads); 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as
+v5's to the bit; the fuzz 6 of 6 and [guard] green over 04e6dd49.
+```
+
+## Written 17:50:17Z: v6 and g-rebuild-glide over it, their checks predicted
+
+```
+v6 (a7911196; sim v3's, c4a2bd17): the three-pass case's rows as on v4 (first is no open stack: v3 and v4 the same
+bits there): 1.20 and 1.75, green; the exhaust's default entries (ctest -R ^exhaust. -LE nightly) all pass.
+g-rebuild-glide over v6 (e407db1e): the whole tier every entry but host.sim.bakes; the census 306 of 306 identical to
+v3's sim and 302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; its own case 0 of
+588; over 04e6dd49 the six fuzz entries 6 of 6 and [guard] green.
+```
+
+## Written 18:15:04Z: g-rebuild-glide over v6 (e407db1e): its tier, as read: A RED (the case's own)
+
+```
+The whole tier 1051 of 1053: host.sim.bakes, and exhaust.engine-2: MISS. The red is the glide patch's own case: on
+v6's tree, at 6 s, ends[0] is still in a design move (its rTo and rInc in use: 14 fields), and the case counted
+fields in use as left behind. What is "left behind" is a move's target and step once its count says it has ended
+(zJN 0, rN 0). The case is mended to that (tests only); the run stopped; the patch's checks run again on it.
+```
+
+## Written 18:18:55Z: g-rebuild-glide remade (both halves, fd0da2f7), its checks predicted
+
+```
+On a7911196 with Duct::clear's half and XNet::open's: the whole tier every entry but host.sim.bakes (exhaust.engine-2
+green); the census 306 of 306 identical to v6's sim (v3's: nothing reads a move's target or step once its count is 0),
+302 of 306 against the tip, the same four; ref.* 43 of 43; the junction cases as v6's; over 04e6dd49 the six fuzz
+entries 6 of 6 and [guard] green.
+```
+
+## Written 18:22:40Z: form 3's code (the new system run ahead, then crossed over), predicted before any code
+
+```
+Drive: X's (first at a warm idle on the bench, exhaust.crossD 0.05 written at 4 s; a one-sided build: the signature
+changes, nothing new is built). Run-ahead 50 ms, crossover 12 ms. Predicted against today's rebuild:
+- the front: the sharpest corner from the write to 0.5 s after, over the same start left alone: today 32; form 3
+  under 3 (the front passes while the new system is silent);
+- the hole: the least rms over 5 ms windows in the 0.1 s after the write, over the same windows left alone: today
+  about 0.04; form 3 at least 0.7 (the old system heard throughout);
+- X's window (the excess over its firing periods at the tailpipe, over copies): today 8.32 against 1.95; form 3
+  under 1.95 (X to read it: I cannot run X's judge);
+- the books: over the crossover the mass into each system from the ports equal to 1e-6 of it (the same qe into both);
+- finish then next: edits 30 ms apart, five of them: never more than two systems; the heard switches each after a
+  full run-ahead; the last edit's description heard at the end;
+- the peek: during the run-ahead no rotor state and no houseSeen moved by the shadow (a turbo build: the rotor's
+  speed the same to the bit with the shadow's calls on as off).
+At rest and in every drive without such an edit: the same to the bit (the census 306 of 306 against the tree under).
+```
+
+## Written 18:28:34Z: form 3's first read (scratch, wtF3 on g-rebuild-glide)
+
+```
+first, crossD 0.05 written at idle, three starts (0, 400, 800 samples):
+  the tree under (today's fade): the corner 34.58 / 45.41 / 8.73 times the same start alone (at 904 samples); the
+  hole's least (rms over 5 ms, 0.1 s after the write) 0.028 / 0.031 / 0.077 of alone;
+  form 3: the corner 1.09 / 0.95 / 1.86; the hole's least 0.792 / 0.834 / 0.821. HELD (under 3; at least 0.7).
+On the way, a bang of my own: the first form 3 copied the builder whole (b2 = b), and a pipe's wave stores are
+pointers made at setup (Duct::configure's calloc), so the two systems wrote the same waves: 3586 to 5896 times, 207
+samples after the write. Mended: b2 keeps its own stores (held in a small module across the copy) and takes the waves
+of the pipes in use into them.
+```
+
+## 18:42Z form 3, the corner on a graph-changing edit (mufKind 3 on first): what it is
+
+No prediction was written before this run; it is a reading, not a test.
+The probe now also reads the given build's own corner (the build made with
+mufKind 3, no write) against alone: **20.79**. So the 41× "corner" was measured
+against the wrong floor: a three-pass muffler's own sound has 21× the second
+difference of the chambered one. Against the larger of alone and given the
+written run reads **1.97, 0.52, 1.93** (pre 0, 400, 800). So the crossover's end
+is about twice the new sound's own sharpest step, not 41×. The corner metric for
+an edit that changes the sound is from here max(alone, given), and it will be
+stated so on the page. Whether 2× is a tick is still open: the bound will be set
+from the rows of edits that do not change the graph before it is read.
+
+## 18:45Z correction to 18:42Z: the given build is NOT the floor
+
+Read by eighths of a second after the write (first, mufKind 3), the written run settles
+at 2.5–3.2 times alone's corner, the given build (mufKind 3 from the start) at 17–25.
+Their rms agree (1.00–1.05) but they differ by 19–23 % of the given's rms. The tree
+under (no form 3) settles at the same 2.3–2.8 and differs from the given by the same
+23 %. So a three-pass muffler made by a rebuild is not the one made from the start:
+that is today's sim, not form 3, and it is reported apart. The given build cannot be
+the floor for this edit. Against the written run's own settled corner (about 2.8),
+form 3's 41 at the crossover's end is a real step, about 15 times; the tree under
+reads 107 at 927 samples. The 18:42Z "1.97 against the larger" is withdrawn.
+
+## prediction, before the run: does form 3's 41 follow the crossover's end?
+
+Sim copy with xfCross 0.024 s (1152 samples) in place of 0.012. If the step is made at
+the crossover's end, it moves from about 3040 to about 3616 samples (±60) and stays
+over 10 times alone. If it stays near 3040, it is the new system's own, not the end's.
+
+Read (18:46Z–18:47Z): the step stays at 3040 (3035–3041) and halves: 20.81, 5.41, 20.65 (were
+41.00, 10.79, 40.13). So it is not the crossover's end. Doubled, the crossover runs
+2416–3568 and g at 3040 is 0.54, and 0.54 × 41 ≈ 22. So it is the new system's own
+step at a fixed time after the write, heard by the share g gives it.
+
+Prediction, before the run: with xfAhead 0.10 s (4800) in place of 0.05, the new
+system's step at 3040 falls in the run-ahead, unheard: the first eighth's corner falls
+under 4 times alone (the settled 2.5–3.2), unless it has a twin later.
+
+Read (18:47Z–18:48Z): with xfAhead 0.10 s the step moves to 5436–5442 (29.40, 40.21, 18.77).
+With the run-ahead doubled it moved, and with the crossover doubled it did not. So it
+comes a fixed 624 samples (13 ms) after the crossover BEGINS, in the new system's
+share. (The 18:5x read "a fixed time after the write" is wrong: it was a fixed time
+after the crossover's start.)
+
+Prediction, before the run, two sim copies:
+(i) "nearz": the ports keep hearing the old system's near and z through the whole
+    crossover (no blend of the coupling). If the step is the coupling's, the first
+    eighth falls under 4 times alone.
+(ii) "engview": the engine's other views of the system (tUse, faceP, gasTemperature,
+    exhaustSides) stay the old system's until the crossover ends. If the step is
+    one of those, (ii) falls under 4.
+I expect (i): the coupling is the only thing that changes what the engine's ports see
+at the crossover's start by the share g.
+
+Read (18:48Z–18:49Z): both (i) nearz and (ii) engview read the same bits, 41.00, 10.79 and
+40.13. Neither is it; my expectation (i) missed.
+
+The reading since: first.json is turbocharged. In turbinesTwo the shadow takes the
+downpipes' and gates' ANSWERS the heard system was given (from the heard system's
+waves), not answers to its own waves. That's right only while the two are the same
+downstream; a muffler's kind is downstream. At the crossover's start the new system
+becomes the heard one and gets its own answers at once: a step at its downpipe's end,
+and it reaches the tail some 13 ms later.
+
+Prediction, before the run: give the shadow a peek of its own (Boost::downpipePeek and
+gatePipePeek: the same solve, no state moved, BoostEnd's ratio put back: lent, N2's
+files, for N2 to read) and the first eighth falls under 4 times alone on first's
+three. A non-turbo build's mufKind edit (the economy four) read 2.64–2.81 already,
+which is consistent.
+
+(Stamps: four headings above were first written as guesses, "18:5xZ", "19:0xZ",
+"19:1xZ" and "19:0xZ correction". The clock read 18:46Z to 18:49Z for them; they
+are put right in place.)
+
+Read (18:49Z), the downpipe and gate peeks alone: 21.50, 4.13, 10.65 at 3036–3042.
+Half the step, not under 4: the prediction missed in part. What was left: the
+turbines' one state (housings, rotor, downpipes' sources) moved on the old system's
+waves all through the run-ahead and on the new one's from the crossover's first
+sample.
+
+Read (18:50Z), with the peeks AND the state moved on the two systems' waves crossed
+over by g (each system given the answer to its own waves; at g 0 this is the
+run-ahead's own call, bit for bit by reading: answer() is solve()'s return):
+first eighth 3.40, 2.60, 2.56, the settled 2.5–3.2. Under 4 on first's three.
+
+## 18:54Z my probe's fault: the write was not the given build's edit
+
+Rows read at 18:51Z–18:53Z, the turbines handed over by g (5 ms windows; first eighth
+over alone): crossD on first 1.03, 0.96, 0.90; the roadster 0.98, 0.99, 0.98; the
+economy four 1.02 (×3); the hot vee 0.80, 0.90, 0.97 (was 1.52–2.37), its hole
+0.54–0.63. mufKind: first 3.40, 2.69, 2.68; the economy four 2.64, 2.66, 2.81; the
+roadster 2.68, 2.43, 2.61; the hot vee 1.61, 12.19, 6.42 (two lone 32-sample spikes,
+at 3298 and 2904).
+
+Then a fault of my own: EnginePlayer::setSpec(path, v) writes element 0 only, and
+the probe's given build sets both of mufKind's two. So "written" and "given" are not
+the same edit, and the 18:45Z "a rebuilt three-pass is not the given one: today's
+sim" is UNFOUNDED: withdrawn until measured with the same edit.
+
+Prediction, before the run: written with both elements, the written run settles where
+the given does (eighths within 25 % of the given's, late difference under 5 % of the
+given's rms), on first and on the hot vee.
+
+Read (18:54Z), both elements written: first's bits unchanged (3.40, 2.60, 2.56: its
+element 1 is not used), so on first the write IS the given's edit, and the written run
+still settles at 2.5–3.2 against the given's 17–25. The 18:45Z finding stands for
+first, measured with the same edit. The hot vee, both written: settles at 2.0–2.95
+against the given's 19–30. The prediction MISSED on both: a rebuilt three-pass is not
+the one built from the start. That is today's sim (the tree under reads the same on
+first) and mine to find, apart from form 3. The hot vee's two spikes stand: 8.80 at
+3298, 6.37 at 2904 (pre 400, 800).
+
+Prediction, before the run: with ecu.pops 0 in all three runs, the hot vee's two spikes
+go (under 4), if they are bangs heard through the new muffler.
+
+Read (18:55Z): ecu.pops 0 gives the same bits (8.80, 6.37): the hot vee does not pop
+at idle; not bangs. The prediction missed.
+
+Prediction, before the run (two copies of the tree as it is now): with xfCross doubled
+the hot vee's spikes stay where they are in samples if they are the new system's own
+events (they fall in the crossover then and scale by g); with xfAhead doubled they
+move 2400 later if they follow the crossover. I expect them to follow the crossover.
+
+Read (18:56Z), the hot vee mufKind (both elements), corner over alone (pre 0, 400, 800):
+- now (xfAhead 0.05, xfCross 0.012): 2.46, 8.80 (3298), 6.37 (2904)
+- xfCross 0.024: 2.58, 2.44, 3.25 (2904)
+- xfAhead 0.10: 3.54, 19.64 (5479), 2.60
+Neither clean: the prediction (they follow the crossover) is not borne out as stated.
+The pre-800 spike stays at 2904 and halves with the crossover doubled, like first's
+did before the turbines' handover. The pre-400 one moves 2181 later with the run-ahead
+2400 longer, and grows. OPEN: I keep it as a row of the page, not mended. The tree
+under on the same edit is read next for the comparison.
+
+Read (18:57Z), the tree under, the hot vee mufKind (both elements): 136.57 (1145),
+48.25 (1145), 185.22 (1065); the hole 0.168, 0.076, 0.021. Form 3 as it is: 2.46,
+8.80, 6.37; the hole 0.974, 0.405, 0.733.
+
+## form 3's cases: bounds and predictions before the first run (RebuildAheadTest.cpp)
+
+(a)+(c) "through the run-ahead the engine hears the old system alone, to the bit":
+first.json (turbo), mufKind 3 (both elements) at 4 s, 16-sample blocks: every sample
+from the write to the crossover's start (the write's block + 2400) equal to the bit to
+the run without the write, and boost.pressure each block equal to the bit.
+Prediction: equal, unless a pointer inside the copied XBuild still points into b (then
+it fails at the first block, and that is a find).
+(b) "finish, then next": mufKind 3 at 4 s, mufLen 0.5 at 4.02 s (in the run-ahead):
+the second waits (xfPend), exh.xf goes 1, 2, 0, 1, 2, 0 (two crossovers, never a
+third system), and at 4.3 s the built description has both (mufKind 3, mufLen 0.5).
+Prediction: as stated.
+(d) "the load rule": ctl.hostLoad 0.7 (0.7 × 1.51 > 0.9) → tel.exhaust.rebuildForm 0
+(faded); 0.5 → 2. Prediction: as stated.
+Rows (nightly), first at idle, three moments (pre 0, 400, 800 samples): crossD 0.05,
+the corner under 1.55 times alone's (1.5 × the highest read, 1.03) and the hole's
+least window over 0.9 of alone; mufKind 3 (both), the corner under 5.1 (1.5 × 3.40).
+
+Read (19:00Z), the first run of the cases:
+- (d) the load rule: 0.5 → form 2, 0.7 → form 0. As predicted.
+- (b) finish then next: the phases read 1, 2, 1, 2, 0 (not 1, 2, 0, 1, 2, 0), the second
+  edit built after the first (mufKind 3, mufLen 0.500), form 2. My prediction's wording
+  missed: the first crossover's end and the waiting edit's rebuild fall in the same
+  sample (by design: at 2 → 0, xfPend rebuilds at once), so a read per block never sees
+  the 0 between. Two crossovers, never a third system: the check becomes "12120", the
+  reason written in the case. (Not loosened: the same thing stated at the grain read.)
+- (a)+(c) to the bit: MISSED. The sound differed from sample 267 of the run-ahead, boost
+  from block 130. Found: fillEngine fills b.eng alone, so the old system, heard, ran on
+  the engine's rpm, load, port gas, mass flow, air as they were at the rebuild, frozen.
+  Mended (b2.eng's running fields filled too while xf ≠ 0). Then (19:01Z): equal to the
+  bit, sound through the 2400 samples and boost through the 150 blocks.
+  Every row read before 19:01Z was on that leak; they are read again.
+
+## form 3 (wtF3 9b564d98): its whole checks, predicted before the run
+
+- The whole default tier: all but host.sim.bakes (the program-keyed table), as on v3
+  and glide v4. The four [rebuild] cases green.
+- The census, at rest (nothing typed): 306 of 306 the same bits as glide v4's sim
+  (fd0da2f7's tree 0cbdbb3b). Form 3 acts only on a write that rebuilds a running
+  exhaust, and ctl.hostLoad and tel.exhaust.rebuildForm move no sound.
+- ref.* nightly 2/2; the junction nightly green; fuzz and [guard] green on
+  s1-guard-bounds.
+(Run alongside glide v4's own fuzz; a timing case red under that load is run alone again
+and said so.)
+
+Read (19:04Z–19:05Z), the hot vee after the frozen-view mend: crossD 0.86, 0.90, 0.97
+(hole 0.55, 0.54, 0.63: 5 ms windows over the lesser of alone and given); mufKind 2.51,
+9.67 (3298), 6.48 (2904). Its run-ahead is equal to alone to the bit too (the first
+sample unlike at 2583, inside the crossover). So its spikes are made in the crossover.
+
+Prediction, before the run: three of the engine's views of the system still switch from
+the old to the new at the crossover's start, not by g: tUse[0] (the backflow's gas),
+the backflow's face law (vLaw.faceP) and gasTemperature (where a bank's bangs light).
+Crossed by g like the sound, the hot vee's mufKind spikes fall under 4, and first's rows
+stay (3.40, 2.71, 2.74; crossD 1.02, 0.98, 0.90) within 0.1.
+
+Read (19:06Z): with the three views crossed by g, the hot vee reads the same bits (2.51,
+9.67, 6.48; first unlike at 2583). MISSED: they are not it (mufKind is downstream of
+all three). Taken out again; the patch keeps only what a measure moved. The hot vee's
+two spikes stay OPEN, a row of the page.
+
+## 19:09Z the rebuilt three-pass found: the chambered's packing left on
+
+Read (19:07Z–19:09Z), first at 5 s, the written build (mufKind 3 both, typed at 4 s)
+against the given (3 from the start), 1346 fields of the pipes: the same graph, delays,
+lengths and bores. The temperatures differ a little, and one flag differs: packOn on
+pipes 53 and 55 (the muffler's slots +0 and +2) is 0 given and 1 written. The three-pass
+is "unpacked" (slots.fm) and never calls pack(); packOn is put to 0 only at configure.
+So a rebuild from the chambered (which packs +0 and +2) or the straight-through (+0)
+keeps the old kind's packing. The rebuilt one is wrong; the given is the design.
+
+Patch apart (g-rebuild-pack, on glide v4 fda90b36): the three-pass's four pipes given
+pack(700, 0, 4000, 0): packOn 0, one steady key (pack's cache holds).
+Predictions, before the run:
+- its case: first, mufKind 3 typed at 4 s: at 5 s packOn on the muffler's four slots
+  equal to the given's (0); red on fda90b36 (1 on +0 and +2).
+- the settled corner of the written run then within 25 % of the given's (17–25 times the
+  chambered's), not 2.5–3.2.
+- the census 306 of 306 the same bits (configure already puts packOn to 0).
+
+Read (19:10Z–19:11Z), g-rebuild-pack (223e7db5): its case 0 of 252 flags differ on the
+mend, 2 (53, 55) on fda90b36. The written run settles at 16.7–24 times (the given's
+16.8–24.8). Both predictions held. Form 3 on it, mufKind on first, over the larger of
+alone's and the given's corner: 1.08, 1.07, 1.07. The hot vee: 0.93, 0.99, 2.34 (pre
+800: 58 times alone at 2905, still open). Form 3's nightly mufKind row (5.1 over alone)
+was set against the packed sound; it is restated over the larger of the two before
+form 3 is run on the pack patch: bound 1.62 (1.5 × 1.08).
+
+Read (19:14Z), form 3 rebased on g-rebuild-pack (wtF3), the [rebuild] cases: all 5
+green. The pack case 0 of 252; (a)+(c) to the bit (-1, -1); (b) 12120; (d) 2 and 0;
+nightly first: crossD 1.02, 0.98, 0.90 (hole 1.000, 0.999, 0.985); mufKind 22.46,
+22.32, 22.34 times alone's = 1.08, 1.07, 1.07 times the larger (bound 1.62).
+
+## g-rebuild-pack widened (the lead, 19:15Z): every switch a rebuild makes, rebuilt against built from the start
+
+The case: first.json (the hot vee for the crossover's kind), the part set from the start
+to A, typed to B at 4 s, against the build with B from the start; read at 5 s.
+- Flags, exactly: dUse, packOn, backOn, wallOn of every pipe used by either.
+- Sound, 4.5–5 s (settled): rms within 10 % of the given's, the sharpest second difference
+  within 30 % (stated now; the heat's history alone moves the gas's speed some 0.2 %, so
+  not to the bit).
+The switches: mufKind, all 12 ordered pairs of 0–3; resonator 0→1, 0→2, 0→3 and back;
+converter 0→1, 1→2, 2→0 and back; bypass 0→1, 1→0; primStepAt 0→0.5, 0.5→0; crossKind
+(hot vee) 0→1, 1→2, 2→0 and back.
+Predictions, on the pack mend: mufKind's 12 flags all equal. By reading, the chambered
+→ straight-through leaves +2 packed only if +2 stays in use; I expect it is not in use,
+so it reads equal. The rest: I don't know; that is what the case is for. Sound within
+its bounds wherever the flags are equal.
+
+Read (19:21Z), the widened case, 34 switches, on three sims (NOT the build's: a flag
+differs, or the settled sound outside 10 % rms / 30 % sharpest):
+- glide v4: 8 of 34. mufKind 1→3 (53 packed) and 2→3 (53, 55): the pack fault, sharpest
+  0.216 and 0.114. Resonator 0→1, 0→2, 0→3: d[48].backOn 0 given, 1 typed. mufKind 0→2:
+  rms 0.894. crossKind 0→2 (the hot vee): rms 0.818. bypass 0→1: sharpest 0.467.
+- the pack mend: 6 of 34. All 12 muffler pairs' flags equal (the prediction held); the
+  three-pass pairs' sound within (0.905, 0.821). The rest as on glide v4.
+- form 3 on the pack mend: 5 of 34. The resonator's three, mufKind 0→2 (rms 0.876,
+  sharpest 0.765) and bypass 0→1 (sharpest 0.504). crossKind 0→2 reads 1.047 here,
+  against 0.818 on the other two: the hot vee's settled statistic moves some 20 % from
+  run to run, so my 10 % rms bound has no measured floor under it. A floor is read next:
+  the given against itself started 400 samples later.
+Found: a second flag put right only at configure (backOn on the pipe before the muffler
+when a resonator is added). Not explained: bypass 0→1's sharpest at half the given's,
+flags equal.
+
+Prediction, before the run (19:22Z): (1) with the main pipe given back(500, 0) where it
+is set, the resonator's three read flags equal; nothing else moves in the flags. (2) A
+floor for the sound: each switch's given against itself started 400 samples later; a
+switch's bound becomes the larger of 10 % / 30 % and 1.5 times its floor (stated now,
+before the floor is read). I expect the hot vee's crossKind 0→2 and first's mufKind 0→2
+within it, and bypass 0→1 (sharpest 0.47) still out: a real one.
+
+Read (19:25Z), the widened case with the main pipe's mend and the floor: 4 of 34.
+(1) held: the resonator's three now read flags equal. (2) the floor is tiny: the given
+against itself 400 samples later moves 0.3 % at most (rms 0.997–1.008, sharpest 1.000),
+so nothing is explained by a spread. My expectation (crossKind and mufKind 0→2 within
+the floor) MISSED. Four switches are not the build's, flags equal:
+- mufKind 0→2: rms 0.894, sharpest 0.830
+- crossKind 1→2 (the hot vee): rms 1.137; 0→2: rms 0.876
+- bypass 0→1: sharpest 0.467
+So something besides these flags is put right only at configure. Next: every field of
+the network, not only the pipes', rebuilt against built from the start, on these four.
+The hot vee's crossKind figures moved with the main pipe's mend (0.818 → 0.876,
+0.956 → 1.137): the census will say whether a build at rest moved too (predicted not).
+
+Read (19:26Z–19:27Z), the network's description rebuilt against built from the start
+(the pack mend with the main pipe's, scratch probe [.f3net]: every used junction's kind,
+count and branch coefficients, every used pipe's delay, length, bore, area, gains,
+shelves, gas and wall), on three of the four:
+- mufKind 0→2: equal within 1 % but the walls of the muffler's pipes, 0.4 % warmer
+  rebuilt (380.6 against 379.2 K), and one pipe's density 0.5 %.
+- bypass 0→1: equal within 1 %. Only bS differs, a junction's running state, not its
+  description. The valve is shut in both (bypass 1: want 0, vT 0). NOT explained.
+- crossKind 0→2 (the hot vee): equal but walls 0.3–0.4 % (warmer or cooler by pipe).
+So no third flag is found. Open: whether a 0.4 % warmer wall can move the settled rms
+10 %, and what bypass 0→1's sharpest step is (0.467 of the given's, its floor 1.000).
+
+## 19:29Z the four, one at a time (the lead, 19:28Z): first, the walls
+
+Probe [.f3heat]: the typed run's heat state (exh.b.heat tGas, tWall, tUse, seven
+sections) put equal to the given's at the write's block, then 4.5–5 s read as the case
+reads it. Prediction, before the run: if the walls' history is the reason, the four read
+within the case's bounds (rms 10 %, sharpest 30 %). I expect mufKind 0→2 and the two
+crossKind ones to come in (a muffler that was not there has no heat of its own), and
+bypass 0→1 NOT (its walls already agree within 0.4 % and its oddity is the sharpest step).
+
+Read (19:29Z), the heat put equal at the write (all three arrays, seven sections):
+- crossKind 0→2 (hot vee): rms 0.876 → 0.963, sharpest 0.944 → 0.982: within.
+- crossKind 1→2 (hot vee): rms 1.137 → 1.043, sharpest 0.952 → 0.871: within.
+- mufKind 0→2: rms 0.894 → 0.899: NOT moved. My expectation missed.
+- bypass 0→1: sharpest 0.467 → 0.560: not it. As expected.
+On the hot vee no section's heat differed by 0.5 K or more at the write, yet putting it
+equal moved the settled rms 9 %. That is a sensitivity worth its line. Next, the control:
+the given itself with every wall 0.3 K warmer at 4 s, against the given.
+
+Read (19:31Z), the control: the given itself with every wall nudged at 4 s:
+- the hot vee crossKind 0→2's given: +0.3 K → rms 0.906, sharpest 0.882; −0.3 K → rms
+  1.062, sharpest 1.138. The hot vee's settled sound moves 6–9 % for 0.3 K. So its two
+  crossKind rows are what a rebuild rightly carries (the walls' heat), shown both ways:
+  the heat put equal brings them in, and the given moves as far for the same 0.3 K.
+- first mufKind 0→2's given: ±0.3 K → rms 0.997–0.998, sharpest 0.981–1.006. first is not
+  sensitive, so its 0.894 is NOT the heat: a third thing, as is bypass 0→1's 0.467.
+Next: every field of the build outside the network (XBuild's own), on those two.
+
+Read (19:32Z–19:33Z), every field of XBuild (429) and of the ends and the Exhaust
+(329), on mufKind 0→2 and bypass 0→1: only running quantities differ (Mach numbers and
+pressures 1–3 %, the first end's state), and one adaptive one: the books' ratio
+(bookRatio 0.904 / 0.868; 0.773 / 0.890). Behind it is tLet, stepLet's gain on the
+let-out flow with the turbines fed, moved every 50 ms by a fifth of the books' error
+and carried through a rebuild.
+Prediction, before the run: tLet put equal to the given's at the write brings both in
+(rms within 10 %, sharpest within 30 %). If not, tLet's loop is not where history lives.
+
+Read (19:34Z): tLet put equal (it was 0.5293 / 0.5222 and 0.5135 / 0.5293): bypass
+sharpest 0.467 → 0.627, mufKind rms 0.894 → 0.898. Not it: MISSED.
+Prediction, before the run: everything of the exhaust now agrees but running state, so
+the history is the engine's, its idle held by the ECU's integrator over seconds against
+a back pressure the rebuild changed. (a) engine.speed at 5 s differs between typed and
+given by more than the given against itself 400 samples later; (b) read 3 s after the
+write (6.5–7 s) in place of 0.5, the two come within the case's bounds.
+
+Read (19:35Z), 0.5 s and 2.5 s after the write (first):
+- bypass 0→1: 0.5 s on, sharpest 0.467; 2.5 s on, rms 0.997, sharpest 0.987.
+- mufKind 0→2: 0.5 s on, rms 0.894; 2.5 s on, rms 1.004, sharpest 1.099.
+- engine.speed agrees within the given's own spread (it moves ~1 rad/s against itself).
+(b) held: both come in by 2.5 s. (a) MISSED: the idle speed is not it. So both are a
+transient of something carried that decays within 2.5 s: not a lasting difference.
+first is turbocharged, and its rotor carries the old system's back pressure for seconds.
+Prediction, before the run: boost.shaftSpeed at 4.5–5 s differs typed against given by
+more than the given against itself, and agrees by 6.5–7 s.
+
+Read (19:37Z–19:39Z), boost.shaftSpeed[0] (first is a turbo):
+- mufKind 0→2: 0.5 s on, typed 416.2 rad/s against the given's 447.2 (the given
+  400 samples later: 445.3); 2.5 s on, 439.9 against 443.6 (again 446.8). Held.
+- bypass 0→1: 0.5 s on, 432.4 against 425.8 (again 425.5); 2.5 s on, 426.2 against
+  424.9 (again 428.9). A smaller step.
+Prediction, before the run: the rotor (boost.mach.shaft[0].omega) put equal to the
+given's at the write brings both in at 0.5 s on (rms 10 %, sharpest 30 %). Then both are
+what a rebuild rightly carries: a turbo's rotor spinning at the old back pressure's
+speed, settling in some 2 s.
+
+Read (19:40Z), the rotor put equal at the write (typed 330.4 → the given's 442.3 for
+mufKind 0→2; 442.8 → 419.6 for bypass 0→1): mufKind rms 0.894 → 0.910, sharpest 0.830 →
+0.797; bypass sharpest 0.467 → 0.479. NOT it: MISSED.
+Where the two stand (first, mufKind 0→2 and bypass 0→1):
+- Every field of the exhaust's description (network, build, ends, Exhaust) is equal to
+  the given within 1 %.
+- Put equal at the write, each leaves them out: the heat, tLet, the rotor.
+- engine.speed agrees within the given's own spread.
+- Both come in by 2.5 s after the write (1.004 / 1.099; 0.997 / 0.987).
+So it is a transient of something carried, outside the exhaust's own slow state, gone
+within 2.5 s. OPEN, named so in the case. Next candidates: the charge side's slow state
+(the intake plenum, the intercooler and charge pipe's gas), and the engine's own
+loops (the ECU's).
+
+## 19:42Z the lead's reading (the engine's operating point), two looks, time-boxed
+
+Prediction, before the run, first's two (mufKind 0→2, bypass 0→1), each put equal to the
+given's at the write, read 0.5–1 s after it:
+(1) the charge side (boost.mach.v1 and v2: the charge pipe and intercooler-to-throttle
+    gas, m, u, t, p) brings them in;
+(2) the ECU's loops (ecu.one.idle: integral, slow, bypass, trim, trimInt; ecu: idleInt,
+    trimInt, gI, gTrim) brings them in;
+I expect (2), the idle's integral being the slowest loop held against a back pressure.
+Either way, then g-rebuild-pack is filed as the lead set it (19:40Z).
+
+Read (19:42Z), the two looks: (1) the charge side put equal: mufKind rms 0.910,
+sharpest 0.863; bypass 1.002 / 0.468. (2) The ECU's loops put equal: mufKind 0.888 /
+0.910; bypass 0.999 / 0.565. Both MISSED. At the write they already agreed within 0.3 %
+(v2.p 101340 / 101380 Pa; idle integral 0.11969 / 0.11998; the idle valve 0.11688 /
+0.1171; ecu.idleInt 0.42174 / 0.42135). So the engine's operating point, by these
+fields, is not the carrier. The time-box ends here. The two stay OPEN as transients,
+ruled out: the exhaust's every field (1 %), the heat, tLet, the rotor, the charge side,
+the ECU's loops, the idle speed. Both gone by 2.5 s.
+
+## 19:43Z g-rebuild-pack's case as filed (the lead, 19:40Z): bounds before its run
+
+- Flags: every used pipe's dUse, packOn, backOn, wallOn over the 34, exactly.
+- The floor (the lead's (a)): the given itself with every wall 0.3 K warmer at 4 s, its
+  settled statistic against the given's. A switch's bounds: rms within the larger of
+  10 % and 1.5 × the floor's, sharpest within the larger of 30 % and 1.5 × the floor's.
+- Window 2 (THE PROPERTY), 2.5–3 s after the write (6.5–7 s): every switch within its
+  bounds. Predicted: all 34.
+- Window 1, 0.5–1 s after the write, its bounds as the log put them (19:16Z) with the
+  floor above: every switch within, but two named as transients and printed, not held:
+  first mufKind 0→2 and first bypass 0→1. Predicted: the other 32 within.
+
+Read (19:49Z), g-rebuild-pack's case as filed: on the mend (4d60614d's sim), of 34 flags
+0, settled 0, half a second on 0 (first mufKind 0→2 printed as a named transient; the
+bypass 0→1 within its floor this time). On glide v4: flags 5 (the pack's two, the
+resonator's three), settled 3 (the two three-pass, and the hot vee crossKind 0→2 at
+1.236 against a floor of 1.031). Held as predicted. Filed head 4d60614d (two commits on
+fda90b36), sha256 56bd6664…fcab194.
+
+Form 3's tier (9b564d98): 1049 of 1053. Red besides host.sim.bakes:
+- host.sim.cases: EngineTest.cpp:193, SimControls lacks the new ctl field (C's half).
+- the core's engine cases: AirTest.cpp:107, form 3's kept system b2 did not hear the air
+  (airToParts reached exh.b only). Mended: b2's three lines beside mine (lent, engine.fm).
+- exhaust.engine-2: EngineTest.cpp:700, my glide case read a kind change as a fade;
+  form 3 makes it two systems by design. Now read under a host's load of 0.7 (the fade),
+  put back to 0 after. Both green (19:52Z).
+
+Prediction, before the run, g-rebuild-pack at 4d60614d: the whole default tier all but
+host.sim.bakes; the census 306 of 306 against glide v4's (configure already puts both
+flags to 0); ref.* 2/2; fuzz, [guard] green.
+
+Read (20:30Z), form 3's whole checks on 9b564d98 (before the hidden field, the air's
+three lines and the glide case's change): tier 1049 of 1053 (reds read at 19:50Z);
+census 306 of 306 the same bits as glide v4 (as predicted); ref.* nightly 2/2;
+[rebuild] 4/4; junction nightly 2/2; fuzz 6/6; [guard] core 11/11, host 4/4. Its next
+run is on the pack-rebased head with the three mends.
+
+## 20:31Z the hot vee's fork (the lead's (b)), ten minutes, no prediction worth writing
+The given hot vee (crossKind 0) idling, walls nudged ±0.3 K at 4 s, against itself:
+engine.speed, the idle valve (ecu.one.idle.bypass), the gates' lift and the rotors'
+speed, every 0.1 s for 1 s. Read which moves first and whether two runs part in
+opposite directions.
+
+Read (20:31Z), the fork look (the hot vee, crossKind 2, given, walls ±0.3 K at 4 s,
+every 0.1 s for 0.9 s):
+- The wastegates: shut in all three (lift 0).
+- engine.speed (94.3–95.0 rad/s): the nudged runs part from the given by 0.001 rad/s at
+  0.1 s, 0.05 at 0.3 s, up to 0.2–0.3 at 0.5–0.6 s, then stay that size (0.3 %).
+- The idle valve (0.145): ±0.0014 at most. The idle's spark trim: ±0.006.
+- The rotors (~480 rad/s): ±3 (0.6 %). The +0.3 K and −0.3 K runs drift the SAME way.
+No signal takes one of two states, and the two nudges don't part in opposite directions.
+So it is not a fork: a small difference grows some e-fold each 0.05 s and saturates at
+the idle's own cycle-to-cycle scatter. The settled 0.5 s rms is then a statistic of that
+scatter. The 400-sample start shift (0.3 %) understated it because a time shift of the
+same trajectory is not a perturbation of it. For P and X: the hot vee's idle is
+sensitive (chaotic-looking) at the 0.3 % level in speed, not two-state.
+
+Read (20:57Z), g-rebuild-pack's whole checks on 4d60614d:
+- the whole default tier: 1052 of 1053 on 4d60614d (only host.sim.bakes, the keyed table);
+- ref.* 2/2; [rebuild] green; the 34-switch case green; junction nightly 2/2; fuzz 6/6;
+  [guard] 11/11 and 4/4.
+- THE CENSUS MOVED: 28 of 306 differ from glide v4's bits. MY PREDICTION (306 of 306)
+  MISSED. They are twin-turbo and two-sided builds and their parts copies, the boost
+  parts, exhausts/dual-x-resonated-valved, exhausts/glasspack-straight-through,
+  parts/exhausts/h-pipe-dual and stock-quiet, and combo x024 and turbo-v8-dual-all.
+NOT FOR READING. Next: which commit (commit 1's sim hashed alone), then why.
+
+Read (21:03Z): commit 1's sim alone against glide v4 moves 1 (parts/exhausts/stock-quiet).
+Commit 2 moves the other 27.
+By reading: shape() runs each control step and builds side by side. On two-sided and
+crossover builds one side's main pipe can be the other side's muffler inlet. Commit 2's
+back(500, 0) at each side's main pipe then zeroes, in the later side's pass, the
+scattering the earlier side's inlet call set. Commit 2 as filed is WRONG for those
+builds. Withdrawn as filed.
+The mend, before the run: each side's main pipe given back(500, 0) BEFORE the side loop,
+once a pass (two pipes); the inlets' calls after it set theirs. Predictions:
+(1) the census: the same bits as commit 1 alone (305 of 306 against glide v4, only
+    stock-quiet moved);
+(2) the 34-switch case green, the resonator's three flags equal.
+
+Read (21:10Z): with the reset moved before the side loop, the census moves the SAME 28
+(the 27 again, and stock-quiet again against commit 1). MISSED: my reading (the other
+side's inlet) was wrong. Any back() on the main pipe moves them. back() ends in
+setDelay(dNom), which snaps the delay; the returning waves are read at bdi whether
+scattering is on or not (duct.fm:492, 578).
+The mend, before the run: the flag put right without back(): backOn = 0, bComp = 0 on
+each side's main pipe before the side loop. At rest the main pipe is then as configure
+leaves it. Predictions: the census the same bits as commit 1 (306 of 306); the 34 green.
+
+Read (21:17Z–21:23Z): the flag set without back() moves the same 28 (hashes equal to
+4d60614d's). MISSED again. Dumped at rest (1 s), commit 1 against the mend:
+- straight-six-twin-turbo-30 and parts/turbos/turbo-four-20-gdi: pipe 48 (side 0's main)
+  scatters in commit 1 (backOn 1, bComp 39.88) while side 0's muffler inlet is pipe 49
+  (prevMuf[0] 49; side 1's is its main, 64). A main pipe that isn't an inlet scattering
+  at rest: a stale flag from an earlier pass, the same fault's shape, in a build made
+  from the start. The mend clears it: that move is a reason, not a fault.
+- exhausts/glasspack-straight-through and parts/exhausts/h-pipe-dual: every used pipe's
+  flags equal at rest, only the delays (the gas's heat) apart. They moved by the reset
+  touching pipes it needn't, through some path the dump doesn't show.
+The mend, before the run: a side's main pipe is reset only if it is no side's muffler
+inlet (prevMuf of a side on, without a bypass). Predictions: against commit 1, only
+builds whose non-inlet main pipe scattered move (the twin-turbo kind). glasspack and
+h-pipe-dual go back to commit 1's bits. The 34 stay green.
+
+Read (21:27Z–21:33Z): the inlet-aware reset moves the SAME 28 (equal to the reset-all's
+bits). MISSED. Commit 1's sim hashed again gives its own bits exactly (deterministic).
+Prediction, before the run: the 28 move with any edit to that region of slots.fm, a
+comment alone included: through something keyed on the sim's source, not the reset's
+effect (the bakes' keys mix in the sim's source hash). If a comment alone moves them, the
+census here measures source, not sound, for those builds.
+
+Read (21:40Z): a comment alone (in another loop of slots.fm) moves none. MISSED: not the
+source hash. Prediction, before the run: a statement that never runs, placed where the
+reset is (before shape()'s side loop: `if (nSides < 0) net.d[0].backOn = 0;`), moves
+the same 28. If so, the 28 are the JIT's code for shape() (its contraction or ordering
+of floating-point work changed by any code there), not the reset's values.
+
+Read (21:46Z): a statement that never runs, there, moves none. MISSED: not the JIT's code.
+So the reset's running changes those 28. Prediction, before the run: on commit 1's sim,
+every build run 3 s from the key (480-sample blocks), counting the blocks in which a
+side's main pipe that is no side's muffler inlet scatters (backOn 1): the 28 are exactly
+the builds with any such block, and the other 278 have none. If so, the 28 carried the
+fault itself (a stale scattering from an earlier pass) and their move is its mend.
+
+Read (21:49Z), all 306 under commit 1, 3 s from the key at idle (throttle 0), the blocks
+in which a side's main pipe that is no side's muffler inlet scatters:
+- 24 builds have any such block, and all 24 are among the 28 moved.
+- 0 builds have such a block and did not move.
+- 4 moved WITHOUT such a block in this probe: exhausts/dual-x-resonated-valved,
+  exhausts/glasspack-straight-through, parts/exhausts/h-pipe-dual,
+  parts/exhausts/stock-quiet.
+So the prediction ("exactly the 28") MISSED by four. Stopped here, as ruled (the lead
+21:47Z): the 24 are explained (their at-rest sound carried the fault, the move is its
+mend); the four are NOT explained. (This probe's run is 3 s at idle; the census's run may
+reach passes this one did not; not checked.)
+The 24: archetypes/flat-plane-v8-39-twin-turbo archetypes/straight-six-twin-turbo-30 archetypes/twin-turbo-hot-vee-v8-40 archetypes/v6-35-twin-turbo-pickup boost/twin-turbo-v8 combo/findings/x024-tiny-engine-huge-inducer combo/pack/turbo-v8-dual-all parts/engines/flat-plane-v8-39-twin-turbo parts/engines/straight-six-twin-turbo-30 parts/engines/twin-turbo-hot-vee-v8-40 parts/engines/v6-35-twin-turbo-pickup parts/turbos/boxer-four-turbo-unequal parts/turbos/diesel-20-common-rail parts/turbos/flat-plane-v8-39-twin-turbo parts/turbos/inline-five-turbo-rally parts/turbos/kei-660-triple-turbo parts/turbos/pickup-diesel-67-inline-six parts/turbos/rotary-twin-13 parts/turbos/straight-six-twin-turbo-30 parts/turbos/three-cylinder-10-turbo parts/turbos/tractor-15-inline-six parts/turbos/turbo-four-20-gdi parts/turbos/twin-turbo-hot-vee-v8-40 parts/turbos/v6-35-twin-turbo-pickup 
+The 34-switch case's references were built from the start on the same sim as the
+rebuilt run each time; green on the mend (both sides mended), so none was agreeing with
+a wrong reference there. On glide v4 (red) the references of first's switches were
+already right: first is one-sided, so no main pipe was outside an inlet. The hot vee's
+crossKind rows are the only switches on a build in the 24's kind; there both sides carry
+the same mend.
+Put right (21:50Z): the hot vee IS one of the 24 (a non-inlet main pipe scatters in
+300 of 300 blocks from the key). So on glide v4 the six crossKind switches' references
+held the wrong scattering, and so did the typed runs. On the mend both are right, and
+the six agree with the right reference (green there). first's switches had no such pipe.
+
+## 21:55Z the four explained (the lead, 21:50Z: tree against tree, then which side is right)
+
+Each of the four played on the census's own drive and in its own load order (Bench:
+reset at the rate with the Spec at its defaults, then the build applied, so the default
+build is configured first and the build after it), before and after, every used pipe's
+flags each block:
+- parts/exhausts/stock-quiet, glide v4 → commit 1: at block 0, packOn 1 on the three-pass's
+  slots 53, 55, 68, 70 (glide) → 0 (commit 1). The three-pass is unpacked by design:
+  COMMIT 1 IS RIGHT (reading (i)).
+- exhausts/dual-x-resonated-valved, exhausts/glasspack-straight-through,
+  parts/exhausts/h-pipe-dual, commit 1 → commit 2: at block 0, pipes 48 and 63 (side 0's and
+  side 1's main pipes in these layouts) backOn 1, bComp 39.88 → 0. Their muffler inlets:
+  52/67 (dual-x, its bypass on; glasspack) and 49/64 (h-pipe-dual). So neither 48 nor 63
+  is any side's inlet. COMMIT 2 IS RIGHT (reading (i)), on none is it (ii).
+- Why my probes missed them: they reset with the Spec kept (one configure), and the
+  census configures the default first. The stale flags here come from that first
+  configure, the same fault's shape. My 306-count also assumed side 1's main pipe is 64;
+  in these layouts it is 63. Both are faults of the probe, said.
+All 28 now have a reason: the stale flag on 24 seen in a single configure, on these 4
+in the census's order. Each is cleared by the mend, and the mend is right by the model's
+rule each time.
+
+## 21:56Z g-rebuild-pack's two more cases (the lead, 21:55Z), before their run
+
+(1) The rule itself, nightly: every shipped build (content/builds, as the census finds
+    them, sorted), loaded as the census loads it (reset at the rate, the build applied),
+    on the census's drive (1 s key, 1.5 s idle, 1 s idle, 1 s full, 1 s off), read every
+    10 blocks:
+    - no side's main pipe (XD_SIDE + 15 s) scatters unless it is some side's muffler
+      inlet (prevMuf of a side on, without a bypass);
+    - no three-pass slot (XO_MUF + 0..3 of a side with muf 3) packed.
+    Predicted: green on the mend; red on glide v4 (the 28's main pipes and stock-quiet's
+    slots).
+(2) The load's history, nightly: every used pipe's flags (dUse, packOn, backOn, wallOn)
+    of a build loaded after another equal to the same build loaded alone (one configure:
+    reset with its Spec kept), read 1 s after the key:
+    - all 306 after the default (the census's and the application's order);
+    - a dozen pairs chosen to differ most: a three-pass after a chambered; a chambered
+      after a three-pass; a straight-through after a chambered; a plain after each
+      resonator; a single side after a dual with an X; a dual-X after a single; a stepped
+      primary after a plain; a bypass after none; model 0 after model 1 and back.
+    Flags exactly. Predicted: green on the mend; red on glide v4 for the four (and the
+    pairs whose kinds the two mends touch).
+
+Read (22:01Z), no prediction written before (measurements asked for): three builds,
+glide v4 (before) against the mend (after), loaded as the census loads them, on its
+drive. IDLE: the 1 s of idle after the start's; PULL: the 1 s at full pedal. 32768
+samples each, Hann, third octaves 50 Hz–20 kHz.
+- archetypes/twin-turbo-hot-vee-v8-40: IDLE level −0.64 dB, sharpest ×0.981, bands 250–794
+  Hz −1.7 to −3.1 dB, 198 Hz +1.5. PULL +0.02 dB, sharpest ×1.091, 1260 Hz +1.1.
+  (Its idle moves 6–9 % rms for 0.3 K of wall, so part of this may be its own scatter.)
+- parts/exhausts/stock-quiet: IDLE −0.22 dB, sharpest ×10.32; above 1 kHz every band
+  rises, +7.6 dB at 1 kHz, +13.6 at 4 kHz, +18.8 at 8 kHz, +24.0 at 20 kHz. PULL −1.53
+  dB, sharpest ×4.82; 50–630 Hz down 1–6 dB, above 2 kHz up 5–19 dB. The three-pass
+  with the chambered's packing gone: a much brighter, sharper exhaust.
+- exhausts/dual-x-resonated-valved: IDLE −0.12 dB, sharpest ×1.118, 198 Hz +1.3, 794 Hz
+  +1.5; PULL +0.02 dB, sharpest ×1.129, no band over 1.25 dB.
+
+Read (22:03Z), for the owner's choice (the lead, 22:01Z). No prediction written: a search.
+- Facts: of the 306, parts/exhausts/stock-quiet is the ONLY build with a three-pass
+  (mufKind [3, 3]). No whole build copies it (archetypes/generate.py writes the part
+  itself).
+- The nearest the model comes to its OLD sound (glide v4: the packed three-pass), on the
+  mend, the part with other figures. Third octaves 50 Hz–20 kHz; rms of the band
+  differences, the worst band:
+
+| the part as | idle: level, sharpest, bands rms, worst | pull: level, sharpest, bands rms, worst |
+|---|---|---|
+| its file (three-pass) | −0.22, ×10.3, 11.5, +24.0 @20 k | −1.53, ×4.8, 9.0, +18.9 @20 k |
+| chambered, muffler 0.85 | −5.51, ×0.11, 14.7, −19.9 @20 k | −1.20, ×0.56, 3.1, +8.7 @315 |
+| chambered 0.3 | −0.72, ×2.58, 5.0, +12.4 @315 | −0.67, ×1.59, 3.8, +9.6 @315 |
+| **chambered 0.4** | **−1.32, ×1.29, 2.8, +9.0 @315** | **−0.55, ×1.23, 2.8, +9.1 @315** |
+| chambered 0.5 | −2.14, ×0.83, 4.6, −9.1 @125 | −0.44, ×0.88, 2.4, +9.3 @315 |
+| chambered 0.6 | −3.07, ×0.40, 7.4, −13.2 @125 | −0.45, ×1.02, 2.4, +8.9 @315 |
+| chambered 1.0 | −7.09, ×0.07, 17.9, −24.7 @16 k | −2.32, ×0.37, 3.8, −8.7 @125 |
+| chambered 0.4, chamber 0.3 m | −1.29, ×2.85, 5.1, +10.4 @20 k | −0.98, ×1.38, 4.4, +9.7 @20 k |
+| straight-through 0.85 | −0.40, ×4.22, 13.5, +26.2 @198 | −1.10, ×1.40, 5.5, +12.9 @315 |
+
+Nearest: a chambered at muffler 0.4. Bands within 2.8 dB rms at idle and on the pull,
+but every chambered setting keeps one band at 315 Hz some 9 dB over the old. That 315 Hz
+difference is the three-pass's own, and no chambered figure tried removes it. So it's
+"within about 3 dB rms, one band 9 dB off".
+
+Read (22:05Z), the short measurement the lead asked (no prediction written beyond the
+by-reading claim of 22:04Z): glide v4, the census's order.
+- The default build's own slots 53, 55, 68, 70 (its chambered's ch1 and ch2 on both
+  sides), block 0: packOn 1; pb0 0.610349059 / 0.336077392, pb1 −0.556094766 /
+  −0.175850481, pa1 −0.945745707 / −0.839773118 (53, 68); and 0.743563116 / 0.51833719,
+  −0.683637738 / −0.316119432, −0.940074623 / −0.797782242 (55, 70).
+- stock-quiet loaded after it: the same 4 slots, the same 7 values each, to the last
+  digit a float holds (%.9g), at block 0 and at block 516.
+So what stood there IS the default's pack() result, to the bit. Claim held. (My probe's
+throttle line works out to 0 throughout, so this run did not pull. The coefficients
+stood unmoved anyway: nothing writes them but pack().)
+
+Read (22:06Z), the two cases (bounds at 21:56Z):
+- The rule over the 306 in the census's order: 0 of 306 break it on the mend; 28 of 306
+  on glide v4, the SAME 28 the census moved (set equal, none extra, none missing). Held.
+- The load's history: on the mend 0 loads unlike loaded alone. On glide v4 6: the four
+  after the default (dual-x, glasspack, h-pipe-dual: d[48] and d[63] backOn; stock-quiet:
+  those and d[53], d[55] packOn), "a three-pass after a chambered" (d[53], d[55] packOn)
+  and "a dual with an X after a single side" (d[48] backOn). Held as predicted.
+
+Filed head g-rebuild-pack 4b3a7240 (two commits on fda90b36). Prediction for its whole
+checks, before the run: the tier all but host.sim.bakes; the census against glide v4
+moves exactly the 28 (the hash of c5's sim, which is this head's); ref.* 2/2; [rebuild]
+default green; the three nightly cases green; junction nightly 2/2; fuzz 6/6; [guard]
+green.
+
+Read (23:28Z), g-rebuild-pack's whole checks on 4b3a7240: tier 1052 of 1053 (only
+host.sim.bakes); census 28 of 306 moved against glide v4, the 28 exactly (the same bits
+as c5's sim); ref.* 2/2; [rebuild] default 4/4; the three nightly cases 3/3; junction
+nightly 2/2; fuzz 6/6; [guard] 11/11 and 4/4. All as predicted.
+
+## 25 Dec 00:00Z VER-G's GO with two more flags (00:00Z), before the run
+
+VER-G measured on 4b3a7240: (1) the resonator's link pipe (XO_LINK, d[52], d[67]) keeps a
+packed bottle's packing when resonator 3 is typed to 1 or 2 (no pack() in their branch);
+(2) the pipe after a crossover (XO_POST, d[49], d[64]), the muffler's inlet with crossAt 1,
+keeps backOn/bComp when a resonator is added after it (my reset looks at XO_MAIN alone).
+The mend (VER-G's scratch form): lk->pack(700, 0, 4000, 0) after lk->extra in the
+branches for 1 and 2, and the inlet-aware reset done for slot(s, XO_POST) as for XO_MAIN.
+Case rows: resonator 3↔1, 3↔2, 1↔2, and crossAt 1 with a resonator added, on first and
+on the four-cam V8 (VER-G's).
+Predictions: the new rows red on 4b3a7240, green mended; the 34 + the new rows green; the
+rule and load cases green; the census the same bits as 4b3a7240 (no shipped build has
+packed-bottle history on a link or a stale post pipe at rest) — said with less
+confidence, since the 28 surprised me once.
+
+## 00:02Z the refile's random walk (the lead, 00:00Z), bounds before its run
+
+The case (nightly): on each of first, the four-cam V8 and the economy four, a running
+engine walked 100 steps (seeded std::mt19937, 2412). Each step sets one field, both
+sides, to a value drawn from its list:
+- mufKind 0–3; resonator 0–3; converter 0–2; crossKind 0–2; crossAt 0–1; bypass 0–3;
+- primStepAt {0, 0.3, 0.5}; flapKind 0–1; mufSize {−1, 0.3, 0.8};
+- crossD {0, 0.05}; mainD {0, 0.06}; tailD {0, 0.055}.
+Each step plays 0.25 s; a second player then builds the same values from the start
+(key, 1 s).
+Held exactly: every used pipe's dUse, packOn, backOn. wallOn printed, NOT held: it is
+worked out anew each pass from a threshold on the gas's temperature (VER-G's reading), so
+two histories may sit either side of it with no leftover.
+Predicted on the mend (pk6): 0 steps with a held flag unlike the built one. On 4b3a7240:
+some (VER-G found 10 in 140 on its walk).
+
+## 00:05Z the three-pass's model (the lead, 00:00Z): the source, and where stock-quiet lands
+
+The source: Y. Fan and Z. Ji, "Three-pass perforated tube muffler with perforated
+bulkheads", Advances in Mechanical Engineering 8 (2016), DOI 10.1177/1687814016676767,
+read at its abstract only (as listed by DOAJ; its page refused a fetch, and the full text
+is not opened). It says a three-pass reactive muffler's attenuation is set by its
+resonances, and that sound-absorbing material in the middle chamber "may improve the
+acoustic attenuation at middle to high frequencies", while lowering it around the
+resonances. A later paper in the same journal (Huang, Ji and Li, 2018) reports the same
+trend for hybrid mufflers: broadband attenuation with the middle chamber filled. The
+abstract gives no dB to size the absorption from.
+Measured in a scratch tree only (nothing on the branch), stock-quiet on the mend with the
+three-pass's chambers packed by the chambered's own law at the part's dial (0.85),
+against its old sound (third-octave rms, worst band):
+- second chamber only: idle 6.8 dB rms (+14.2 at 20 kHz), sharpest ×3.72; pull 5.5 dB.
+- both chambers: idle 2.0 dB rms (+3.8 at 12.7 kHz), level −0.01 dB, sharpest ×1.46;
+  pull 1.8 dB rms (+4.0 at 20 kHz), level −0.39, ×1.21. Nearer than the chambered at 0.4
+  (2.8 dB rms, 315 Hz +9), with no band 9 dB off.
+
+## 00:06Z the packed three-pass's loudness (the lead, 00:05Z), before the run
+
+dB(A) at idle (the census's load and drive, its second 1 s of idle; A-weighting applied to
+the third-octave bands 50 Hz–20 kHz), the three-pass over the chambered at the same size
+(exhaust.mufSize 0.4 and 0.85, both sides), on first and the four-cam V8:
+- unpacked three-pass (the mend, pk6), as a check of VER-G's +9.3, +12.6, +14.2, +19.3
+  (read on its head; mine may differ in drive and window);
+- packed three-pass (the scratch: both chambers by the chambered's law, tp12).
+Prediction: the packed one stands within +3 dB(A) of the chambered at each of the four.
+If over +3, the label "(quiet)" is not true of it either, said so.
+
+Read (00:08Z), dB(A) at idle over the chambered at the same mufSize:
+| build, size | unpacked three-pass | packed three-pass (both chambers) |
+|---|---|---|
+| first 0.4 | +11.3 | +10.2 |
+| first 0.85 | +15.2 | +14.3 |
+| four-cam V8 0.4 | +14.3 | +9.3 |
+| four-cam V8 0.85 | +19.3 | +12.6 |
+(VER-G's unpacked: +9.3, +12.6, +14.2, +19.3; mine on the V8 agree, on first within 2–3
+dB, the drive and window not the same.)
+My prediction (within +3 dB(A)) MISSED: packed, the three-pass is still 9 to 14 dB(A)
+louder than the chambered. The packing takes the highs; dB(A) at idle is carried lower,
+where the three-pass's geometry rules. By reading: its chambers expand by 1 + 6 mu,
+against the chambered's 1 + 15 mu and 1 + 9 mu, and its turns lose little. So the label
+"(quiet)" is not true of the packed one either.
+
+Read (00:09Z), the random walk (bounds 00:02Z): on the mend (pk6), of 300 steps 0 with a
+held flag unlike the build's; 57 with wallOn alone apart (printed, not held). On
+4b3a7240, 4 with a held flag unlike (53 wallOn alone). Held as predicted.
+
+Read (00:15Z), the refile's runs on the mend (pk6), predictions at 00:00Z:
+- the census against 4b3a7240: 0 of 306 differ (held);
+- the 43 switches (the 34 and VER-G's rows) green; on 4b3a7240 the new rows red: resonator
+  3→1 and 3→2 on first, 3→2 on the V8 (d[52], d[67] packOn), settled sharpest 0.31–0.62
+  (held);
+- the rule 0 of 306; the load's history 0 (held).
+
+g-rebuild-pack refiled: head ae6fbb0c (three commits on fda90b36), sha256 e5238d99…df92324.
+Prediction for its whole checks, before the run: the tier all but host.sim.bakes; the
+census the same bits as 4b3a7240 (so the 28 against glide v4); ref.* 2/2; [rebuild] all
+green (default and nightly, the walk among them); junction nightly 2/2; fuzz 6/6;
+[guard] green.
+
+## 00:16Z the packed three-pass, written (the owner's "make it quiet", the lead 00:08Z)
+
+On the pack's refile (ae6fbb0c), the three-pass's two chambers packed by the chambered's
+own law, the scratch form measured at 00:05Z. Before the runs:
+- stock-quiet against its old sound: 2.0 dB rms at idle and 1.8 on a pull, as the
+  scratch (the same arithmetic).
+- The four kinds' loudness at idle, dB(A), mufSize 0.4 and 0.85, on first and the
+  four-cam V8. Predicted, loudest first: none, straight-through, three-pass, chambered at
+  every one of the four points.
+- The census against ae6fbb0c: stock-quiet alone moves.
+
+Read (00:40Z), the runs under way at the pause, on the NOT-FILED three-pass
+(g-three-pass-packed-NOT-FILED.patch), predictions at 00:16Z:
+- census against the refile: only parts/exhausts/stock-quiet moves (held);
+- the 43 switches green; the rule (its chambers by their own law) 0 of 306, and on the
+  refile 1 of 306, stock-quiet with its four chambers unpacked; the load's history 0 (and
+  0 breaking the rule); the walk 0 of 300 (wallOn alone 57, printed).
+Paused: nothing further on it until the owner's question is answered.
+
+Read (02:07Z), the refile's whole checks on ae6fbb0c, under way at the pause (no new
+prediction; the pre-filing claim was "census = 4b3a7240's bits, all else green"):
+- the whole default tier: 1052 of 1053 on ae6fbb0c, only host.sim.bakes red (held);
+- census 306 bit for bit with 4b3a7240 (held); ref 2/2; rebuild, wide, nightly rebuild and
+  junction cases, fuzz 6/6, core and host guards green (held).
+
+## 30 Dec: the pause lifted (the lead, 09:29Z)
+
+Predictions (09:32Z, before any run), form 3 rebased on ae6fbb0c (its five commits cherry-picked
+clean; the two scratch-probe commits left out):
+- the whole default tier: 1051 of 1053, red host.sim.bakes (as every head) and
+  host.sim.cases (SimControls lacks ctl.hostLoad: C's half, not in); AirTest and
+  exhaust.engine-2 green (both mended on 65ce86aa, neither yet read on a whole tier);
+- census: all 306 bit for bit with ae6fbb0c (a load is not a rebuild);
+- ref 2/2, fuzz 6/6, [guard] core and host green;
+- [rebuild] (RebuildAheadTest with it), the 43 switches, the nightly rebuild and junction
+  cases green. Least sure: the 43 switches' settled windows and the walk under two
+  systems, which on 9b564d98 ran on the tree before the pack's mends.
+
+## 30 Dec: the owner chose road (i) with the packing (the lead, 09:39Z): g-three-pass-packed
+
+A read I did not log (my fault, found 09:41Z): at 00:16Z-00:18Z, after its prediction above and
+before the pause's message reached me, the written tree's sound (a copy of the patch's
+sim/; its help string the only difference) measured:
+- dB(A) at idle over the chambered, loudest first at every point: first 0.4: none +17.6,
+  straight-through +14.5, three-pass +10.2; first 0.85: +26.8, +23.2, +14.3; four-cam V8
+  0.4: +19.7, +13.4, +9.3; four-cam V8 0.85: +30.6, +22.5, +12.6 (the order held);
+- stock-quiet against its old sound (glide v4): idle level -0.01 dB, bands rms 2.0 dB,
+  worst +3.8 dB at 12.7 kHz; pull level -0.39 dB, rms 1.8 dB, worst +4.0 dB at 20.2 kHz
+  (held).
+
+Predictions (09:41Z, before the runs), on the head to file (3f92df1b, one commit over
+ae6fbb0c; its sim the 25 Dec commit's, the case renamed, the model page's words):
+- the same figures as 00:16Z, to the decimal, read on its own sim/;
+- the whole default tier: 1052 of 1053 (host.sim.bakes);
+- census against ae6fbb0c: parts/exhausts/stock-quiet alone moves;
+- ref 2/2; [rebuild] and its nightly cases (the rule 0 of 306, the load 0, the walk 0 of
+  300), fuzz 6/6, [guard] core and host green.
+
+Read (09:45Z), on 3f92df1b's own sim/ (the [.f3listen] probe, SCRATCH_SIM): every figure
+as 00:16Z to the decimal (held): the four kinds' order and dB(A) at all four points;
+stock-quiet idle rms 2.0 dB (worst +3.8 at 12.7 kHz, +3.6 at 16 and 20.2 kHz), pull rms
+1.8 dB (worst +4.0 at 20.2 kHz, +3.6 at 8 and 12.7 kHz). The tier, census and cases:
+running.
+
+## 30 Dec: HEAT's walls (heat-exhaust-walls.patch, sha256 549c3913, passed on by the lead 10:04Z)
+
+Read (10:06Z): both exhaust hunks (sim/exhaust/exhaust.fm's tWall[5], heat2.fm's XHeat
+tWall) and refexhaust.fm's head. By reading:
+- The step is still float arithmetic, added to a double, so the small increments that a
+  float at 380 K drops now accumulate. Every reader casts to float. The rests and
+  engine.fm's settle write a double.
+- refexhaust.fm's head reads "nothing in the arithmetic but the walls' sum", with the
+  stated departure. That is what I asked for. One nit: heat2.fm's comment says "up to
+  33 K short, minutes in", refexhaust.fm's says "up to 28 K short after 25 minutes".
+- The port's wall (exhaust.fm tWallPort) is NOT one of the doubled walls: a float set
+  each step as tC + q/g, not a running sum.
+
+Predictions (10:06Z, before the runs; 3f92df1b, then with s1-guard-bounds, heat-slow-states,
+d-car-speed and the walls applied over it):
+- the port's books ("the exhaust port's walls cool the gas, in full"): unchanged to the
+  printed decimal. The patch does not touch the port's wall, so they close no better;
+- the cases of my stack that read a wall's value: the 43 switches (they write the walls
+  +0.3 K, the floor) and the settle in full (EngineTest:415: the wall's move, under 3 %
+  settled; over 3 times that not settled): all green. The settle's unsettled move grows
+  (the walls no longer stand still);
+- [rebuild] with its nightly cases, [junction][nightly], the glide's cases: green.
+
+## 10:30Z: VER-G's open point on g-three-pass-packed (the lead 10:28Z): the choking taken out
+
+The refile's head is 3ac12a32: words only over 3f92df1b. The help gains "at idle and the same
+size (from 0.2 up)", the size cited from VER-G; exhaust.md gains VER-G's full-pedal
+figures; slots.fm's comment gives the owner's later word.
+
+A mutant, its chambers' law without the choking (lkc = len / 0.45, no "/ (1 + 1.5 mach)"),
+on 3ac12a32. Prediction: the shipped builds' rule case catches it. Its one three-pass,
+stock-quiet, is read every block through the census's 1 s of full throttle. There the
+grazing mach takes the depth more than 0.01 from the law. The walk (it idles) and
+[part-2] (flags only) do not catch it.
+
+Read (10:44Z), the mutant (3ac12a32 with lkc1, lkc2 = len / 0.45, no choking):
+- the shipped builds' rule case is RED, as predicted. parts/exhausts/stock-quiet fails at
+  block 350, in the census's second of full throttle (blocks 328 to 421): chambers 53, 55,
+  68 and 70, pb0[1] not their own law's;
+- [part-2] (flags only) is green on it, as predicted;
+- the walk: running.
+So a case with a pull catches it already, and no assertion is added.
+
+Read (10:44Z), form 3 on ae6fbb0c (bcc2fb23), the whole default tier: 1050 passed, 3 failed,
+0 skipped of 1053. MISSED: I predicted 1051. The three reds:
+- host.sim.bakes, as every head;
+- host.sim.cases (SimControls lacks hostLoad), as predicted;
+- NOT predicted: "core: the engine's cases, one process", tests/sim/core/EngineTest.cpp:861,
+  first.json's two routes after the key: exh.revHeard, written after init 426,
+  initialised over it 479. revHeard is form 3's own field, the Spec's revision copied
+  where heatUp last caught it. That is the kind FieldDiff.h already names inert for
+  exh.seenRev and the .rev fields ("each route writes the Spec ... a different number of
+  times"). The two routes' writes differ in count and the field is a copy of that count.
+  Naming it needs tests/sim/core/FieldDiff.h, which is not mine: asked of the lead. On
+  9b564d98 the case was green (that tier's reds were host.sim.bakes, host.sim.cases,
+  AirTest and exhaust.engine-2). revHeard is in form 3 from its first commit, so the
+  difference lies between the two bases (4d60614d's line against ae6fbb0c's): to be found.
+  (Corrected in place: I had first written "revHeard came in with 8ecb0af5", unchecked and
+  wrong.)
+
+Read (11:33Z), form 3 on ae6fbb0c (bcc2fb23), the rest of its pipeline.
+The pipeline was STOPPED at the two-hour background limit (three pipelines shared the
+machine). It ended inside [junction][nightly]: its one failure is the SIGTERM, not a
+result.
+- Census: all 306 bit for bit with ae6fbb0c (held); ref 2/2 (held).
+- [rebuild] and the 43 switches: RED. That is a miss, on the rows I was least sure of.
+  Flags are not the build's in 0 rows. Two of VER-G's resonator rows (new in ae6fbb0c,
+  green there under the fade) are red under two systems:
+  - first resonator 1 -> 3, half a second on: sharpest 1.752 (floor 1.005);
+  - first resonator 1 -> 2, settled: sharpest 1.388 (floor 1.257).
+  The sound is not the build's while the flags are. Form 3's to find.
+- Not run: the nightly rebuild cases, the whole exhaust binary, the fuzz, [guard].
+Also from 10:44Z: the walk on the mutant was stopped, not read (VER-G's measure made it
+needless).
+
+Read (11:47Z), g-three-pass-packed 3ac12a32, the whole default tier: 1051 passed, 2 failed,
+0 skipped of 1053. MISSED: I predicted 1052. The reds:
+- host.sim.bakes, as every head;
+- ui.build, NOT predicted: ui.build.bake.stale. A bake is held to 600 s, and it read
+  "baking spark map again 17 of 18" at the limit (601 s), with three pipelines on the
+  machine. On ae6fbb0c's tier ui.build passed in 270 s. By reading, it is the load and
+  not the patch (no archetype has a three-pass; the bake's keys hold only Spec values).
+  NOT SHOWN: ui.build is to be run again alone on a quiet machine before the tier's line
+  is filed.
+Also found: my walls script's two "in full" cases have commas in their names, which
+Catch splits. So port-base.txt and settle-base.txt are the short cases. Both are run
+again by tag ([port][nightly], [settle][nightly]), on the base binary kept aside and on
+the walls'.

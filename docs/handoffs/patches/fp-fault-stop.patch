@@ -1,0 +1,636 @@
+From 4b6d1767d619429764221d0ad51eae98865669e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 08:20:18 +0000
+Subject: [PATCH] An engine its own faults stopped is said on the screen, and
+ to the assistant
+
+Over the host's restart policy (three faults in a row stop the engine until START). Its words had nowhere to be read: the
+status line showed "error: the program was stopped", had no room at the smallest window, and gave its place to the load's
+advice. They have the status line's place while the stop lasts, before a load's words and a bake's, in the first form that
+fits whole; each ends with "press start".
+
+The assistant is told why (stoppedByFaults), in get_status and when it asks for a stop. A start it presses after such a
+stop says what had stopped the engine, and is said to run only once it has for two seconds; if its faults stop it again the
+answer is an error with the reason, and says not to start it again until the build is changed or the owner asks.
+
+tee-headless --expect-fault takes the policy's stop for what it expected.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/Main.cpp                          |   6 +-
+ app/Offline.cpp                       |  19 +-
+ app/Offline.h                         |   3 +
+ assistant/src/ToolTable.cpp           |   4 +-
+ assistant/src/Tools.cpp               |  56 +++++-
+ shell/player/SimAdapter.cpp           |   4 +-
+ tests/shell/CMakeLists.txt            |  12 +-
+ tests/shell/app/FaultStopTest.cpp     | 253 ++++++++++++++++++++++++++
+ tests/shell/fixtures/faulty-sim.cmake |   5 +-
+ tests/shell/scripts/faultstop.txt     |  13 ++
+ ui/app/AppFrame.cpp                   |   4 +-
+ ui/app/AppFrame.h                     |   3 +-
+ ui/app/Workspace.h                    |   5 +
+ 13 files changed, 375 insertions(+), 12 deletions(-)
+ create mode 100644 tests/shell/app/FaultStopTest.cpp
+ create mode 100644 tests/shell/scripts/faultstop.txt
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 86ec7aa..9eeb841 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -89,6 +89,8 @@ namespace
+     {
+         if (!engine.error.empty())
+             return "error: the program did not start\n" + engine.error;
++        if (stopped.rfind("stopped:", 0) == 0)   // by its own faults, until START: the host's own sentence
++            return stopped;
+         if (!stopped.empty())
+             return "error: the program was stopped\n" + stopped;
+         return engine.name + "   " + audio;
+@@ -524,7 +526,7 @@ namespace
+                 line += "   " + compiling;
+             if (stopped.empty() && !health.empty())
+                 line += "   " + health;
+-            if (stopped.empty() && !note.empty())
++            if ((stopped.empty() || stopped.rfind("stopped:", 0) == 0) && !note.empty())   // (the files still open and save)
+                 line += "   " + note;
+             if (!wheelLine.empty())
+                 line += "   " + wheelLine;
+@@ -1197,7 +1199,7 @@ namespace
+             if (std::string says = engine.stopped(); says != stopped)
+             {
+                 stopped = std::move(says);
+-                std::printf("engine: %s\n", stopped.empty() ? "running again" : ("stopped: " + stopped).c_str());
++                std::printf("engine: %s\n", stopped.empty() ? "running again" : ((stopped.rfind("stopped:", 0) == 0 ? "" : "stopped: ") + stopped).c_str());
+                 changed = true;
+             }
+             if (engine.sim != nullptr)
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 55ec45d..886757c 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -120,6 +120,19 @@ namespace tee::app
+        #endif
+     }
+ 
++    std::vector<std::string> stopForms(const std::string& reason)
++    {
++        // "stopped: the engine faulted 3 times in a row (<the last one's reason>): press start" (SimHost::stopReason)
++        if (reason.empty())
++            return {};
++        std::vector<std::string> forms = { reason };
++        const std::size_t from = reason.find(" ("), to = reason.rfind("): ");
++        if (from != std::string::npos && to != std::string::npos && from < to)
++            forms.push_back(reason.substr(0, from) + reason.substr(to + 1));
++        forms.push_back("the engine stopped: press start");
++        return forms;
++    }
++
+     std::string compilingLine(double seconds)
+     {
+         char text[96];
+@@ -259,6 +272,9 @@ namespace tee::app
+             // What a load changed of its file, said the same whichever way it was loaded: by the build's own list
+             frameServices.loads = [kept] { return kept->file.build().loads(); };
+             frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
++            frameServices.engineSaid = [sim = engine.sim]() -> std::vector<std::string> {
++                return sim->ready() && sim->host().faultStopped() ? stopForms(sim->why()) : std::vector<std::string>();
++            };
+             shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
+                 const std::uint64_t loads = kept->file.build().loads();
+                 return std::exchange(seen, loads) == loads ? std::string()
+@@ -834,7 +850,8 @@ namespace tee::app
+             shoot(o.shot);
+         if (!o.wav.empty())
+             wroteAll = wav.close() && wroteAll;
+-        if (const std::string stopped = engine.stopped(); !stopped.empty())
++        if (const std::string stopped = engine.stopped();
++            !stopped.empty() && !(o.expectFault && stopped.rfind("stopped: the engine faulted", 0) == 0))
+         {
+             std::fprintf(stderr, "error: the program was stopped: %s\n", stopped.c_str());
+             ++failures;
+diff --git a/app/Offline.h b/app/Offline.h
+index e588a0b..799d0cd 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -51,6 +51,9 @@ namespace tee::app
+ 
+     // The status line while the engine's machine code is being made: "compiling the engine: 3 s".
+     std::string compilingLine(double seconds);
++    // The words of an engine its faults stopped, for a line of any room: the host's own, the same without the last fault's
++    // reason, and the shortest; each ends with "press start".
++    std::vector<std::string> stopForms(const std::string& reason);
+ 
+     // The versions, a line each: the application, FMinus and FunkGui.
+     void printVersions();
+diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
+index 92d2e11..6335028 100644
+--- a/assistant/src/ToolTable.cpp
++++ b/assistant/src/ToolTable.cpp
+@@ -125,7 +125,9 @@ namespace tee::assistant
+              "reason to start it. Answers within 10 seconds with what the engine is doing then. While the owner holds "
+              "the key Claude's press is not made, and if the owner presses it meanwhile Claude's is let go. Nothing is "
+              "pressed while the app's window is minimised (its engine does not run then). While the engine is starting or "
+-             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way).",
++             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way). An "
++             "engine that faulted several times in a row stops itself: a start after that says what had stopped it "
++             "(wasStoppedByFaults), and fails if its faults stop it again (stoppedByFaults).",
+              object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
+         };
+     }
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 8d990ce..a94512b 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -490,6 +490,21 @@ namespace tee::assistant
+ 
+     // ---- reading -----------------------------------------------------------------------------------------------------
+ 
++    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not: the program's own, but
++    // for a last reason that names a path.
++    static std::string faultStop(SimHost* host)
++    {
++        if (host == nullptr || !host->faultStopped())
++            return {};
++        std::string words = host->stopReason();
++        if (words.rfind("stopped:", 0) != 0)
++            words = "stopped: the engine faulted several times in a row: press start";   // (its words a moment behind it)
++        const std::size_t from = words.find(" ("), to = words.rfind("): ");
++        if (words.find_first_of("/\\") != std::string::npos && from != std::string::npos && to != std::string::npos && from < to)
++            words.erase(from, to + 1 - from);
++        return words;
++    }
++
+     Result Tools::status(const json& a, const std::atomic<bool>* cancel)
+     {
+         // wait_seconds: answer once the app has settled, or at that many seconds (real time), whichever is first; at
+@@ -533,6 +548,7 @@ namespace tee::assistant
+                     if (s["engine"] == "running" && std::isfinite(rpm))
+                         s["rpm"] = std::round(rpm);
+                 }
++                const std::string fault = faultStop(sh);
+                 json gauges = json::object();
+                 const Fields& fields = sh->fields();
+                 for (const char* path : kStatusTelemetry)
+@@ -546,6 +562,11 @@ namespace tee::assistant
+                         gauges[std::string(path).substr(4)] = g;
+                     }
+                 s["gauges"] = gauges;
++                if (!fault.empty())
++                {
++                    s["stoppedByFaults"] = fault;
++                    s["gaugesNote"] = "the engine is off; its temperatures and pressures here are of its last moment before it stopped";
++                }
+                 s["units"] = "SI: rotation in rad/s, pressure in Pa absolute, temperature in K, speed in m/s";
+                 return Reply::of(s);
+             },
+@@ -1204,6 +1225,9 @@ namespace tee::assistant
+             std::atomic<std::uint64_t> token{0};
+             std::atomic<bool> released{false};
+             double since = 0.0;
++            std::string stoppedBefore;    // the faults' stop there was at the press ("": none)
++            bool startedAgain = false;    // that stop has been seen over since
++            double runningSince = -1.0;   // when it was first seen running, without a break (-1: it is not)
+         };
+         auto p = std::make_shared<Press>();
+         const double limit = host_.limits.engineSeconds;
+@@ -1223,8 +1247,14 @@ namespace tee::assistant
+                     return v;
+                 };
+                 const std::uint64_t token = p->token.load();
++                const std::string fault = faultStop(host_.simHost ? host_.simHost() : nullptr);
+                 if (token == 0)
+                 {
++                    p->stoppedBefore = fault;   // (what a start that is pressed now is told it started again after)
++                    if (!start && !fault.empty())
++                        return Reply::of(said("stopped", {{"pressed", false},
++                                                          {"stoppedByFaults", fault},
++                                                          {"note", "already stopped, by its own faults: nothing was pressed"}}));
+                     // already where it was asked to go: words, and no press. On its way ("starting", "stopping"), the key
+                     // says whose press it is: Claude's still down, or the engine already going there
+                     if (start && state == "running")
+@@ -1256,10 +1286,32 @@ namespace tee::assistant
+                                                   {"taken", true},
+                                                   {"note", "the owner took the key: Claude's press was let go"}}));
+                 }
+-                if ((start && state == "running") || (!start && state == "stopped"))
++                // stopped by its faults again: said now, not when the time runs out. (The old stop is over a block or two
++                // after the press; one that is there two seconds on is a new one, whether or not a frame fell between.)
++                p->startedAgain = p->startedAgain || fault.empty();
++                if (start && !fault.empty() && (p->startedAgain || this->now() - p->since >= 2.0))
+                 {
+                     letGo();
+-                    return Reply::of(said(state, {{"pressed", true}}));
++                    return Reply::failed("the engine was started and its faults stopped it again; do not start it again "
++                                         "until the build is changed or the owner asks",
++                                         said("stopped", {{"pressed", true}, {"stoppedByFaults", fault}}));
++                }
++                // (one that had stopped by its faults has run for two seconds before it is said to run: it may fault at once)
++                if (state != "running")
++                    p->runningSince = -1.0;
++                else if (p->runningSince < 0.0)
++                    p->runningSince = this->now();
++                const bool runs = state == "running" && (p->stoppedBefore.empty() || this->now() - p->runningSince >= 2.0);
++                if ((start && runs) || (!start && state == "stopped"))
++                {
++                    letGo();
++                    json more = {{"pressed", true}};
++                    if (!p->stoppedBefore.empty())
++                    {
++                        more["wasStoppedByFaults"] = p->stoppedBefore;
++                        more["note"] = "tell the owner why it had stopped: it may again";
++                    }
++                    return Reply::of(said(state, more));
+                 }
+                 if (this->now() - p->since >= limit)
+                 {
+diff --git a/shell/player/SimAdapter.cpp b/shell/player/SimAdapter.cpp
+index af4a313..fdedcbc 100644
+--- a/shell/player/SimAdapter.cpp
++++ b/shell/player/SimAdapter.cpp
+@@ -349,7 +349,9 @@ namespace tee::player
+         const bool restarted = reason.rfind("the output guard refused a block", 0) == 0
+                                || (reason.rfind("stopped:", 0) != 0
+                                    && (says("::process failed a bounds check") || says("::process ran past its loop budget")));
+-        if (reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
++        // Its restart policy's stop is one while it lasts: a start ends it a moment before the host has taken the words away.
++        const bool started = reason.rfind("stopped: the engine faulted", 0) == 0 && !host_->faultStopped();
++        if (started || reason.rfind("the engine diverged", 0) == 0 || (restarted && !says("; a fresh instance failed too")))
+             return std::string();
+         return reason;
+     }
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 9add586..e1b896e 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -142,7 +142,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+@@ -505,6 +506,15 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faulted-no-settings"
+       PASS_REGULAR_EXPRESSION "engine: it faulted and was restarted \\([1-9][0-9]* times since load\\).*checks: 4, 0 failed.*\nstatus: the simulator [^\n]*\n.*tee-app: ok${_exited}"
+       FAIL_REGULAR_EXPRESSION "status: [^\n]*(stopped|faulted)")
++    # An engine that faults at every start, nobody touching it: stopped at the third fault, said, still so after ten
++    # seconds; a press of START runs it again, and it stops again (the host's restart policy, docs/handoffs/fp-stop.md).
++    add_test(NAME shell.window.faultstop
++      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
++              --sim "${_out}/faulty-sim" --script "${_scripts}/faultstop.txt" --frames 10
++      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(shell.window.faultstop PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
++      FIXTURES_REQUIRED faulty-sim ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/faultstop-no-settings"
++      PASS_REGULAR_EXPRESSION "engine: stopped: the engine faulted 3 times in a row \\([^\n]*press start\n.*engine: running again\n.*engine: stopped: the engine faulted 3 times.*checks: 5, 0 failed.*\nstatus: stopped: the engine faulted 3 times in a row [^\n]*press start.*tee-app: ok${_exited}")
+     # The cylinder in ENGINE taken by hand in the real window (docs/handoffs/ie3.md; tests/shell/scripts/engine-edit.txt):
+     # the pointer's events through SDL's queue, FunkGui's window, the frame, the handle, the document and the host, to the
+     # running simulator, which must have the new bore and still run. The stage alone is ui.engine.edit.*'s.
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+new file mode 100644
+index 0000000..3e67c37
+--- /dev/null
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -0,0 +1,253 @@
++// tests/shell/app/FaultStopTest.cpp: an engine its own faults stopped (SimHost's restart policy,
++// docs/handoffs/c-restart-policy.md), through the application's own panel, driver and assistant: the stop is on the
++// screen, whole; START starts the engine again, held or tapped; the assistant is told why it stopped
++// (docs/handoffs/fp-stop.md). The simulator is sim/ with one line added: FLAG_FAULT told in every block the engine runs
++// while spec.engine.idleTrim is over 700, so the document says whether a start faults.
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++#include "tee/assistant/Session.h"
++#include "tee/assistant/Tools.h"
++
++#include "app/AppFrame.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++#include <funkgui/text/FontService.h>
++#include <funkgui/text/TextFit.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <filesystem>
++#include <fstream>
++#include <future>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++namespace fs = std::filesystem;
++
++namespace
++{
++    fs::path faultySim()
++    {
++        const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim";
++        std::error_code ec;
++        fs::remove_all(out, ec);
++        fs::create_directories(out.parent_path());
++        fs::copy(TEE_SOURCE_SIM_DIR, out, fs::copy_options::recursive);
++        std::ifstream in(out / "engine.fm", std::ios::binary);
++        std::string text{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
++        in.close();
++        const std::string last = "        writeTelemetry(peak);\n";
++        const std::size_t at = text.rfind(last);
++        REQUIRE(at != std::string::npos);
++        text.insert(at + last.size(), "        if (ecu.state == 2 && spec.engine.idleTrim > 700.0f)\n"
++                                      "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n");
++        std::ofstream(out / "engine.fm", std::ios::binary) << text;
++        return out;
++    }
++
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        std::vector<float> l = std::vector<float>(800), r = std::vector<float>(800);
++
++        Rig()
++        {
++            options.engine = "sim";
++            options.sim = faultySim().string();
++            engine = app::loadEngine(options, 48000.0);
++            INFO(engine.error);
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            engine.sim->prepare(48000.0, 800);
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->resize(ui::AppFrame::kMinW, ui::AppFrame::kMinH);
++            run(0.2);
++        }
++
++        SimHost& sim() const { return engine.sim->host(); }
++        Build& build() const { return shown.document->build(); }
++
++        // A sixtieth of a second of the application, as its window's loop has it, and of its sound
++        void frame()
++        {
++            engine.frame();
++            shown.frame();
++            controls->tick(1.0f / 60.0f);
++            engine.sim->process(l.data(), r.data(), 800);
++            sim().service();
++            host->tick(1);
++        }
++        void run(double seconds)
++        {
++            for (int i = 0; i < static_cast<int>(seconds * 60.0); ++i)
++                frame();
++        }
++        template <class Done>
++        bool runUntil(double seconds, Done done)
++        {
++            for (int i = 0; i < static_cast<int>(seconds * 60.0) && !done(); ++i)
++                frame();
++            return done();
++        }
++
++        funkgui::Rect startButton() const
++        {
++            for (const funkgui::A11yItem& it : host->accessibility())
++                if (it.title == "Start" && it.role == funkgui::A11yRole::button)
++                    return it.bounds;
++            FAIL("no START");
++            return {};
++        }
++        void holdStart(double seconds)
++        {
++            const funkgui::Rect b = startButton();
++            host->moveTo(b.centreX(), b.centreY());
++            host->press(b.centreX(), b.centreY());
++            run(seconds);
++            host->release();
++            run(0.1);
++        }
++
++        // The stop's words on the screen, whole: in one line or two, each within its room, one right under the other
++        std::string said() const
++        {
++            const auto shownAt = [this](const std::string& words, const funkgui::Rect* over) {
++                for (const funkgui::A11yItem& it : host->accessibility())
++                    if (it.title == words && it.bounds.h > 0.0f && it.bounds.y < 48.0f
++                        && funkgui::text::width(funkgui::FontService::get().atlas(), words.c_str(), ui::kWidgetSmall) <= it.bounds.w
++                        && (over == nullptr || (it.bounds.x == over->x && it.bounds.y >= over->bottom())))
++                        return it.bounds;
++                return funkgui::Rect{};
++            };
++            std::vector<std::string> forms = app::stopForms(sim().stopReason());
++            for (const std::string& form : forms)
++            {
++                if (!shownAt(form, nullptr).isEmpty())
++                    return form;
++                for (std::size_t at = form.find(' '); at != std::string::npos; at = form.find(' ', at + 1))
++                    if (const funkgui::Rect first = shownAt(form.substr(0, at), nullptr); !first.isEmpty())
++                        if (!shownAt(form.substr(at + 1), &first).isEmpty())
++                            return form;
++            }
++            return {};
++        }
++
++        assistant::Result call(const std::string& tool, const nlohmann::json& args)
++        {
++            assistant::Session* s = shown.assistant;
++            auto f = std::async(std::launch::async, [s, tool, args] { return s->tools().call(tool, args); });
++            while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
++                frame();
++            return f.get();
++        }
++    };
++
++    constexpr const char* kReason = "stopped: the engine faulted 3 times in a row (the simulator put a diverged engine at rest "
++                                    "(FLAG_FAULT)): press start";
++}
++
++TEST_CASE("app: the words of an engine its faults stopped, in the room there is, always end with what to do", "[shell][app]")
++{
++    const std::vector<std::string> forms = app::stopForms(kReason);
++    REQUIRE(forms.size() == 3);
++    CHECK(forms[0] == kReason);
++    CHECK(forms[1] == "stopped: the engine faulted 3 times in a row: press start");
++    CHECK(forms[2] == "the engine stopped: press start");
++    CHECK(app::stopForms("").empty());
++}
++
++TEST_CASE("app: an engine its faults stopped: said on the screen, started by START, and the assistant is told", "[shell][app]")
++{
++    Rig rig;
++    const auto stopped = [&] { return rig.sim().faultStopped(); };
++    const auto trim = [&](double v) { REQUIRE(rig.build().set("engine.idleTrim", v)); };
++    trim(750.0);
++    CHECK(rig.said().empty());
++
++    // started, and faulting: stopped at the third, and said
++    rig.holdStart(0.2);
++    REQUIRE(rig.runUntil(8.0, stopped));
++    rig.run(0.2);
++    CHECK(rig.sim().stopReason() == kReason);
++    CHECK(rig.engine.stopped() == kReason);
++    CHECK(rig.said() == "stopped: the engine faulted 3 times in a row: press start");
++    CHECK(rig.controls->engineState() == "stopped");
++    CHECK(rig.controls->engineRpm() == 0.0);
++
++    // nobody touches it, but for what a bake writes: it stays stopped, and nothing starts it
++    const std::uint32_t restarts = rig.engine.sim->hostStats().restarts;
++    const int key = rig.build().fieldOf("ecu.maps.knockLimitKey");
++    for (int i = 0; i < 4; ++i)
++    {
++        rig.run(2.0);
++        REQUIRE(rig.build().setValuesOutside(key, { 1000.0 + i }));
++    }
++    CHECK(stopped());
++    CHECK(rig.engine.sim->hostStats().restarts == restarts);
++    CHECK(rig.said().ends_with("press start"));
++
++    // the assistant: what stopped it, a stop asked of it, and a start that ends as the last did
++    assistant::Result r = rig.call("get_status", nlohmann::json::object());
++    INFO(r.value.dump());
++    REQUIRE_FALSE(r.isError);
++    CHECK(r.value["engine"] == "stopped");
++    CHECK(r.value["stoppedByFaults"] == kReason);
++    CHECK(r.value.contains("gaugesNote"));
++    CHECK(r.value["gauges"]["engine.speed"]["value"] == 0.0);
++    r = rig.call("engine", { { "action", "stop" } });
++    INFO(r.value.dump());
++    CHECK_FALSE(r.isError);
++    CHECK(r.value["pressed"] == false);
++    CHECK(r.value["stoppedByFaults"] == kReason);
++    r = rig.call("engine", { { "action", "start" } });
++    INFO(r.value.dump());
++    CHECK(r.isError);
++    CHECK(r.value["error"].get<std::string>().find("its faults stopped it again") != std::string::npos);
++    CHECK(r.value["stoppedByFaults"] == kReason);
++    rig.run(4.0);
++    REQUIRE(stopped());
++
++    // the cause put right: START held past the time that switches a running engine off still starts this one
++    trim(0.0);
++    rig.run(0.5);
++    CHECK(stopped());
++    rig.holdStart(2.0);
++    REQUIRE(rig.runUntil(6.0, [&] { return rig.controls->engineState() == "running"; }));
++    rig.run(2.0);
++    CHECK(rig.controls->engineState() == "running");
++    CHECK(rig.controls->engineRpm() > 300.0);
++    CHECK(rig.said().empty());
++    CHECK(rig.engine.stopped().empty());
++    r = rig.call("get_status", nlohmann::json::object());
++    CHECK(r.value["engine"] == "running");
++    CHECK_FALSE(r.value.contains("stoppedByFaults"));
++
++    // stopped once more and put right: the assistant's start runs it, and says what had stopped it
++    trim(750.0);
++    REQUIRE(rig.runUntil(8.0, stopped));
++    trim(0.0);
++    rig.run(1.0);
++    r = rig.call("engine", { { "action", "start" } });
++    INFO(r.value.dump());
++    REQUIRE_FALSE(r.isError);
++    CHECK(r.value["engine"] == "running");
++    CHECK(r.value["wasStoppedByFaults"] == kReason);
++}
+diff --git a/tests/shell/fixtures/faulty-sim.cmake b/tests/shell/fixtures/faulty-sim.cmake
+index b0b3171..c9f37fe 100644
+--- a/tests/shell/fixtures/faulty-sim.cmake
++++ b/tests/shell/fixtures/faulty-sim.cmake
+@@ -1,5 +1,6 @@
+ # faulty-sim.cmake: a copy of sim/ (SIM) in OUT whose engine writes one sample far past full scale in every block it
+-# runs with the pedal on the floor, so that the host's guard refuses the block and restarts it.
++# runs with the pedal on the floor, so that the host's guard refuses the block and restarts it; and tells FLAG_FAULT in every
++# block it runs while spec.engine.idleTrim is over 700, so that every start faults until the host stops it.
+ file(REMOVE_RECURSE "${OUT}")
+ file(COPY "${SIM}/" DESTINATION "${OUT}")
+ file(READ "${OUT}/engine.fm" _text)
+@@ -12,4 +13,4 @@ string(LENGTH "${_last}" _length)
+ math(EXPR _after "${_at} + ${_length}")
+ string(SUBSTRING "${_text}" 0 ${_after} _before)
+ string(SUBSTRING "${_text}" ${_after} -1 _rest)
+-file(WRITE "${OUT}/engine.fm" "${_before}        if (ecu.state == 2 && ctl.throttle > 0.95f && n > 0)\n            left[0] = 1.0e30f;\n${_rest}")
++file(WRITE "${OUT}/engine.fm" "${_before}        if (ecu.state == 2 && ctl.throttle > 0.95f && n > 0)\n            left[0] = 1.0e30f;\n        if (ecu.state == 2 && spec.engine.idleTrim > 700.0f)\n            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n${_rest}")
+diff --git a/tests/shell/scripts/faultstop.txt b/tests/shell/scripts/faultstop.txt
+new file mode 100644
+index 0000000..b369555
+--- /dev/null
++++ b/tests/shell/scripts/faultstop.txt
+@@ -0,0 +1,13 @@
++# Every start faults (fixtures/faulty-sim.cmake, engine.idleTrim over 700): the host stops the engine at the third fault
++# in a row. Nothing is touched for ten seconds; then START, and it stops again.
++0.10  set engine.idleTrim 750
++0.10  await sent engine.idleTrim == 750 within 2
++0.30  key return down
++0.60  key return up
++3.00  await engine.state == 0 within 8
++13.00 expect engine.state == 0
++13.00 expect rpm == 0
++13.10 key return down
++13.40 key return up
++16.00 await engine.state == 0 within 8
++16.10 end
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index bca0200..479b52b 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -2241,7 +2241,9 @@ namespace tee::ui
+             loadSaidLeft_ = kSaidSeconds;
+         }
+         const std::vector<std::string> said =
+-            std::exchange(loadSaid_, loadSaidLeft_ > 0.0f && services_.loadSaid ? services_.loadSaid() : std::vector<std::string>());
++            std::exchange(loadSaid_, services_.engineSaid ? services_.engineSaid() : std::vector<std::string>());
++        if (loadSaid_.empty() && loadSaidLeft_ > 0.0f && services_.loadSaid)
++            loadSaid_ = services_.loadSaid();
+         loadSaidLeft_ = std::max(0.0f, loadSaidLeft_ - std::max(0.0f, dt));
+         if (loadSaid_ != said || loadSaid_.empty() == saidShown_)
+             arrange();   // (another sentence may want two lines where the last had one)
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index ff8d50e..f2c414b 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -502,7 +502,8 @@ namespace tee::ui
+         std::string waitingOn() const;
+         bool settled() const { return waitingOn().empty(); }
+     private:
+-        // What the last load changed of its file, said in the status line's place, over the bake's words, for this long
++        // What stopped the engine, while it does; else what the last load changed of its file, for this long: said in the
++        // status line's place, over the bake's words
+         static constexpr float kSaidSeconds = 20.0f;
+         std::vector<std::string> loadSaid_;   // its forms, the longest first
+         float loadSaidLeft_ = 0.0f;
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 0faed0a..e958092 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -349,6 +349,11 @@ namespace tee::ui
+         std::function<bool(const std::string& name, std::string& error)> load;
+         std::function<bool(const std::string& name, std::string& error)> save;   // as that name
+         std::function<float()> outputLevel;                       // 0..1; none: the telemetry's output peak
++        // What a person must be told of the engine now (its own faults stopped it: press start), in the forms the words can
++        // take, the longest first, each ending with what to do or where to look (none: nothing). The status line's place is
++        // theirs while it lasts, before a load's words, a bake's and the load's advice; the first form that fits it whole,
++        // in one line or two, is shown (some 40 characters a line at the smallest window).
++        std::function<std::vector<std::string>()> engineSaid;
+         // How many loads were made into the build, and what the last one changed of its file's values, a sentence in the
+         // forms it can take, the longest first (none: nothing, or that load was undone): the status line says the first that
+         // fits whole, for a while (docs/handoffs/fp-load-warnings.md).
+-- 
+2.43.0
+

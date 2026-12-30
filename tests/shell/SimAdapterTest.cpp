@@ -13,9 +13,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace tee;
@@ -123,6 +126,83 @@ TEST_CASE("shell: the simulator's Spec as parameters, its telemetry by name, and
     CHECK(tel.value(state) != 2.0);
     CHECK(finite);
     CHECK(peak <= 1.0);
+    CHECK(sim->why().empty());
+}
+
+// Each of the host's words (host/src/SimHost.cpp), a stop's or a restart's: a true stop is said, always (VER-S, 24 Dec: one
+// that was not said passed every case).
+TEST_CASE("shell: which of the host's words are a stop", "[shell][sim]")
+{
+    const auto stop = [](const char* words, bool faultStopped = false) { return player::SimAdapter::stopOf(words, faultStopped); };
+    // restarts
+    const std::string guard = "the output guard refused a block: a sample not finite, or beyond 16.000000 (16.000000 times full "
+                              "scale): the simulator was restarted and cranked back to running";
+    const std::string bounds = "Engine::process failed a bounds check: index 9 of 8";
+    const std::string budget = "Engine::process ran past its loop budget";
+    CHECK(stop("").empty());
+    CHECK(stop(guard.c_str()).empty());
+    CHECK(stop(bounds.c_str()).empty());
+    CHECK(stop(budget.c_str()).empty());
+    CHECK(stop("the engine diverged and was restarted (2 times since load): the simulator put it at rest afresh (FLAG_FAULT)").empty());
+    // the same, and no instance to put in its place
+    const std::string failed = "; a fresh instance failed too: Engine::init ran past its loop budget\n";
+    for (const std::string& words : { guard, bounds, budget })
+        CHECK(stop((words + failed).c_str()) == words + failed);
+    CHECK(stop(failed.c_str()) == failed.substr(2));
+    // none could be made at all (a new rate)
+    CHECK(stop("Engine::init failed a bounds check: index 9 of 8\n") == "Engine::init failed a bounds check: index 9 of 8\n");
+    // stopped by its faults, whatever the last one was; and that stop ended by a start
+    for (const char* last : { "a sample not finite, or beyond 16 times full scale", "Engine::process failed a bounds check: index 9 of 8",
+                              "Engine::process ran past its loop budget", "the simulator put a diverged engine at rest (FLAG_FAULT)" })
+    {
+        const std::string words = "stopped: the engine faulted 3 times in a row (" + std::string(last) + "): press start";
+        CHECK(stop(words.c_str(), true) == words);
+        CHECK(stop(words.c_str(), false).empty());
+    }
+}
+
+// The host's guard restarts an engine whose sample is not finite, at once, and keeps its words. That is no stop: the
+// application said "the program was stopped" of an engine running again, until it was closed (24 Dec).
+TEST_CASE("shell: an engine the host's guard restarted is not said to be stopped", "[shell][sim]")
+{
+    // (the stand-in: the simulator itself silences a sample that is not finite before the guard sees it)
+    player::SimAdapter::Options o;
+    o.directory = std::filesystem::path(TEE_SOURCE_DIR) / "tests" / "host" / "fixtures" / "standin";
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = player::SimAdapter::create(o, errors);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    sim->prepare(48000.0, 256);
+    REQUIRE(sim->waitReady(600.0));
+    std::vector<float> l(256), r(256);
+    const auto run = [&](int blocks) {
+        for (int i = 0; i < blocks; ++i)
+        {
+            sim->process(l.data(), r.data(), 256);
+            sim->host().service();
+            sim->frame();
+            CHECK(sim->why().empty());
+        }
+    };
+    run(10);
+    std::string why;
+    const FieldRef level = sim->host().fields().ref("spec.sound.level", why);
+    REQUIRE(why.empty());
+    const auto was = static_cast<float>(sim->host().readSpec(level));
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    REQUIRE(sim->host().setBytes(level, &nan, sizeof nan));
+    ControlsFrame frame;
+    frame.ignition = 2;
+    sim->setControls(frame);
+    // (put right at the first: three in a row are the restart policy's stop, and that one is said)
+    for (int i = 0; i < 200 && sim->hostStats().guardTrips == 0; ++i)
+        run(1);
+    REQUIRE(sim->hostStats().guardTrips >= 1);
+    REQUIRE(sim->host().stopReason().find("output guard") != std::string::npos);   // (the host keeps them)
+    REQUIRE(sim->host().setBytes(level, &was, sizeof was));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));   // (its next fresh instance: four a second at the most)
+    run(400);
+    CHECK(sim->hostStats().faulted == 0);
     CHECK(sim->why().empty());
 }
 

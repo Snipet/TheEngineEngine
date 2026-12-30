@@ -64,7 +64,8 @@ TEST_CASE("the guard: a value that is not a number, or absurd, in what carries t
                    {"boost.turbo", nan}, {"boost.mach.telIcOut", nan}, {"exh.prim[0].mInF", 1e18}, {"exh.mdotSlow", nan},
                    {"ecu.one.speed.avg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
                    {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan},
-                   {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan}});
+                   {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan},
+                   {"cyl[0].rvMass", nan}, {"cyl[0].m", nan}});
 }
 
 TEST_CASE("the guard: the default V8's fault is not told again on every call", "[core][engine][guard]")
@@ -166,4 +167,19 @@ TEST_CASE("the guard: full throttle is no fault, whose waves pass 1e5 Pa", "[cor
     INFO("the largest wave seen " << most << " Pa");
     CHECK(most > 1.0e5);
     CHECK(b.field("faults") == 0.0);
+}
+
+// The long run's six fuzz rows of 24 Dec: the tally of what the intake pushed back was held to a cylinder's 1 kg, and an
+// engine standing with gas leaking through it was put at rest again and again, silent
+TEST_CASE("the guard: the tally of the gas pushed back into the runner may climb, and is no fault", "[core][engine][guard]")
+{
+    Bench b("first");
+    b.start(0.5);
+    for (const double kg : {2.0, 200.0, 2.0e5})
+    {
+        b.write("cyl[0].rvMass", kg);
+        b.play(0.1);
+        INFO("a tally of " << kg << " kg");
+        CHECK(b.field("faults") == 0.0);
+    }
 }

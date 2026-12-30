@@ -1,0 +1,13 @@
+diff --git a/docs/manual/builds.md b/docs/manual/builds.md
+index 152742a..8ededaa 100644
+--- a/docs/manual/builds.md
++++ b/docs/manual/builds.md
+@@ -128,7 +128,7 @@ Made by the packages that built each part of the simulator, to show or test thei
+ | `boost/roots-v8.json` | V8, Roots blower (the machine) | The default V8 with a Roots blower as card F's machine (boost.model 1), its displacement matched to the engine. |
+ | `boost/turbo-four.json` | 2.0 inline four, turbo (the machine) | A 2 L four with one turbo as card F's machine (boost.model 1), its sizes matched to the engine. |
+ | `boost/twin-turbo-v8.json` | V8, twin turbos (the machine) | The default V8 with two turbos, a bank each, as card F's machine (boost.model 1): sizes matched to the engine. |
+-| `cams/continuous-lift.json` | Continuous lift as the load control | The intake's lift and duration follow the pedal from 15 % of full lift up, the throttle plate left open, as BMW's Valvetronic: less pumping at part load. |
++| `cams/continuous-lift.json` | Continuous lift as the load control | The intake's lift and duration follow the pedal from 3 % of full lift up (0.29 mm), the throttle plate left open, as BMW's Valvetronic (0.3 to 9.85 mm on ... |
+ | `cams/cylinder-deactivation.json` | Cylinder deactivation on a V8 | The reference's cross-plane V8 rests every other cylinder in its firing order (cylinders 1, 4, 6 and 7 of its layout's order: bits 0, 3, 5, 6) between 1100 ... |
+ | `cams/dohc-vvt.json` | Four-valve head with two phasers | A modern four-valve head (buckets) with an intake phaser of 50 crank degrees of advance and an exhaust phaser of 40 of retard, on the lab's own schedule ... |
+ | `cams/early-intake-closing.json` | Early intake closing (Miller) | A free intake valve shut 30 degrees before the bottom (510 in the cycle): the charge expands before it is compressed, as Miller's cycle with a free valve ... |

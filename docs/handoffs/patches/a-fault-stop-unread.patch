@@ -1,0 +1,54 @@
+From c12119ae23ffb630e8ecacaeac3b933cd85c14e7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 12:55:31 +0000
+Subject: [PATCH] tests: an engine host that cannot be read over a faults' stop
+ is said so, nothing pressed
+
+Every read of the host's counts fails (Tools::setHostRead): a start and a stop each end at the limit with "the engine's
+state could not be read; nothing was pressed", the engine still stopped and not restarted (VER-S, 24 Dec).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ tests/shell/app/FaultStopTest.cpp | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+index 8cd5185c..272dc3d1 100644
+--- a/tests/shell/app/FaultStopTest.cpp
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -464,3 +464,31 @@ TEST_CASE("app: the assistant's start over a faults' stop waits for a true read
+         CHECK(r.value["pressed"] == true);
+     }
+ }
++
++// The host's counts never to be had over a faults' stop (every read fails): the call ends at its limit with words that
++// say so, nothing pressed, for a start and for a stop (VER-S, 24 Dec)
++TEST_CASE("app: over a faults' stop, a host that cannot be read is said so and nothing is pressed", "[shell][app]")
++{
++    Rig rig;
++    const auto stopped = [&] { return rig.sim().faultStopped(); };
++    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
++    rig.holdStart(0.2);
++    REQUIRE(rig.runUntil(8.0, stopped));
++    rig.run(0.2);
++    rig.shown.assistant->tools().setHostRead([](SimHost&, TelemetryFrame&) { return false; });
++    const std::uint32_t before = rig.engine.sim->hostStats().restarts;
++    for (const char* action : { "start", "stop" })
++    {
++        INFO(action);
++        const assistant::Result r = rig.call("engine", { { "action", action } });
++        INFO(r.value.dump());
++        CHECK(r.isError);
++        CHECK(r.value["error"] == "the engine's state could not be read; nothing was pressed");
++        CHECK(r.value["pressed"] == false);
++        CHECK(r.value["stoppedByFaults"] == kReason);
++        rig.run(0.5);
++        CHECK(stopped());
++        CHECK(rig.engine.sim->hostStats().restarts == before);
++    }
++    rig.shown.assistant->tools().setHostRead(nullptr);
++}
+-- 
+2.43.0
+

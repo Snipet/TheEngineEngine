@@ -199,3 +199,16 @@ VER-S's sixth break that passes, the record handed back with its key at 0, chang
 
 **The whole default tier (MEASURED, Linux, Release, ctest -j3, 23 Dec 21:33 UTC):** on c010f85 with this patch, 1054 of 1054 in 1506 s. No bake patch
 was under it, so it does not meet C's condition: that run is still owed.
+
+## 9. Over C's keys (24 Dec; VER's find, by the lead)
+
+`fp-kept-host-v2` is FILED, NOT LANDED (queued until a window keeps its tables), in no round's order, and no longer applies as it is: `c-economy-keys` moved the lines under it (`git apply --check`: `docs/formats.md`, `Bake.h`,
+`Bake.cpp`, `Build.cpp`, `GarageLoadTest.cpp`). C's patch keys the tables by `Sim::bakeHash` (the rate's define left out). When this one's turn
+comes it is refiled as v3 over C's keys, and takes `bakeHash` at every place it reads `sourceHash` today:
+
+- `keyOn(...)` and the `keptTable(...)` call in `tableStands`;
+- `camKeyOf`, `knockKeyOf` (both calls) and the key on a record's `from`;
+- a record's `from` and `for`, in the file and in the cases; its line in `docs/formats.md`.
+
+The case it owes: a table kept at Full stands at Economy, and is never said to be for another program; red with `sourceHash` left at any one of
+those places. A record written before is still right: with no rate define `bakeHash` is `sourceHash`.

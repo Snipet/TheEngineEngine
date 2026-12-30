@@ -1,0 +1,24 @@
+# FP: where I stand (30 Dec, 10:10 UTC): read this first if my container was replaced
+
+**The round after, over C's `c-economy-keys` 00839d19** (plain, lint clean; local `fp-round4`): `fp-preparing` 701e2e26, `fp-text-past-v2` 26a90c00, `fp-gears-chart` 5b0226e4 (GO, VER-E), `fp-gears-road` 554dac96, `fp-gears-async-v2` d375a58a (with VER-E). Tier 1105 of 1105, `asan` 495 of 495 on it, 25 Dec.
+Not the run that counts: C refiles the keys, then B's.
+
+**Filed and held for the owner:** `fp-car-rows-v3` 6468b3e0 over those (`fp-car-rows.md`); its tier and `asan` running since 11:24 UTC, 30 Dec.
+
+**Owed:** that run's line; the run that counts when C's and B's are in; the cam words' v3 when C files the gate's third form (`wip-fp-cam-refused-v3-NOT-FILED.patch`); "waits" off `v8` in `build.gearsnightly.road` when `d-car-speed` lands. P's drive with `heat-coolant`: done and sent, 30 Dec.
+
+---
+
+# FP: where I stand (24 Dec, 13:03 UTC): read this first if my container was replaced
+
+**Filed and run:** the application's round is 28 patches of mine and A's: the 27 (1099 of 1099, `asan` 494 of 494), then `fp-case-folders` (tests only): the 28: 1099 of 1099, `asan` 494 of 494, 13:03 UTC. For the round after: `a-fault-stop-cases-v2`, `fp-followup`, `fp-true-stop-v2` (1100 of 1100, `asan` 494 of 494, run from 13:03 UTC). `fp-stop.md` sections 8 to 10 have each line.
+
+**The order, by `git am` on 2ea8ed7b or the branch's tip:** fp-settled-v2, fp-stamps-tables, fp-stamps-asked-v2, fp-stamps-given-up, fp-stamps-run-fails-v2, fp-document-file, fp-stamps-card-curve, fp-stamps-quality, fp-stamps-errors-v3, fp-stamps-recorder-v2, fp-stamps-one-run-v2, fp-stamps-assistant, fp-stamps-seen-case, fp-stamps-cells-kept, fp-stamps-after-ver-s-v2, fp-load-warnings-v6, fp-cells-bound, fp-bake-reason, fp-status, fp-reason-line, fp-rest-words, fp-load-follow, c-restart-policy, fp-fault-stop, fp-stop-words, fp-draw-checked, a-fault-stop-bound, fp-case-folders. Then a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys, K's k-app-cases-shards, C's c-economy-keys, fp-preparing, fp-text-past (all plain, 18:27 UTC; B's v4 goes right after the 28).
+
+**Filed, for the window after "the tables' faults":** `fp-cam-refused-v2` over C's three (`fp-cam-refused.md`); 1099 of 1100, the one red C's by design, `asan` 494 of 494; a v3 in hand waits for C's next refile (`wip-fp-cam-refused-v3-NOT-FILED.patch`: the second of its two commits is what is new).
+
+**NOT FILED, work in hand, kept here only against a lost machine (not to be read, not to be landed):**
+- The cam words' v3 (`patches/wip-fp-cam-refused-v3-NOT-FILED.patch`): over C's gate's third form, which comes over `c-economy-keys`. **Owed:** its sum when C files; the tier and `asan`.
+- **Owed on the round after:** the one run that counts, when C's keys are refiled and B's shared program is filed.
+- **Filed 24 Dec, about 21:05:** `fp-gears-chart.patch`, after `fp-text-past-v2` (`fp-gears-chart.md`); owed: its tier's line, and the unread rows of CAR's page (section 3) on the lead's word.
+- **The round after, over C's refiled keys 40fb587d (all plain, 21:55 UTC, local branch `fp-round3`):** c-economy-keys, fp-preparing, fp-text-past-v2, fp-gears-chart, fp-gears-road; then B's two when filed. Tier and `asan` running from 21:58. `fp-car-rows` over it is FILED AND HELD for the owner's eyes (`fp-car-rows.md`).

@@ -1253,6 +1253,7 @@ namespace tee
         key_ = key;
         waiting_ = true;
         ready_ = false;
+        error_.clear();   // (the one before's: error() is this one's, "" until it has failed)
         wake_.notify_all();
         revision_.fetch_add(1);
         return number;

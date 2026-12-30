@@ -1,0 +1,670 @@
+# The pipes' ramp (`kPipesSettle`): how fast a pipe can follow the hand (a table for the lead, then a proposal)
+
+## PAUSED, 25 Dec (03:05Z; the owner's pause of 00:08, the lead's 03:04)
+
+**Filed, as it stands:** `docs/handoffs/patches/n1-pipes-ramp-law.patch`, sha256
+`19da62b5799641b268ba7b25b32b7510cf576bee4bf167d5fddb60ce60e11f98` (pushed in 61e287a). One commit, 71ee79e, over
+the sim window's tree: branch tip d3b9745, then the thirteen by plain `git am` in the lead's order, then v2 (005a3ebd),
+which gives e7917a3, `sim` `a892f255`. The file's tree has `sim` `f3a509ba`, clean. The checks are in §14.4: the tier
+1058/1059 (`host.sim.bakes`, red on the window's base too: the keys), census 0 of 310, the 13 rows on the window's
+re-measured column, nightly fuzz 6/6. Built with h2-continuous-lift fe85b868. The lead says the window's is 1cd44211;
+the two differ in the commit message and one build's notes only, so the trees are the same.
+
+**Waiting for the resume:** VER-F's and VER-G's reading; X's judge on rows 5 and 6 (newer +30 % dragged 1.67, by the
+wheel 1.82, held at 1.93); VER-F's weighing of the re-measured tip column (§14.3). The sums went to VER-F, VER-G and
+X at 03:04, before the lead's stop reached me. Nothing more goes to them.
+
+**After the pause:** the lead's 00:09, 00:12 and 01:59 reached me only at 03:05. So I ran these after the owner's 00:08
+pause: the window's two columns, the final tree's tier, the nightly fuzz, and the sums to VER-F, VER-G and X. The lead's
+03:04 takes the filing on the record as it stands. The re-measured tip column is for VER-F to weigh at the resume (the
+lead's 01:59). It is not settled by being filed.
+
+**What I would do next:** the shared-port solve (`n1-runner-tally.md` §8). The switch is `joint = customUse != 0 ||
+any modelUse[0..10] != 0` in engine.fm's port solve. Every shipped rotary is on the joint path.
+- **By file:** `sim/engine.fm` (the switch and the shared port's solve); the rotary cases in `tests/sim/core`; the
+  rotaries' table.
+- **Then:** the cost by cachegrind, beside R; the census over the shipped builds; P's bake for the keys.
+- **The table against real engines:** each shipped rotary's torque and airflow at its sourced points, before and after.
+
+**FOR THE LEAD:** (1) The rows' tip column in the file is the window's measured one (moved up to 0.14 from 24 Dec's);
+the rule, 1.5 times it, is unchanged. Is that the right reading of "measured again before the file is final", or should
+the column stay 24 Dec's with the window's figures beside it? (2) Answered by X at 03:04 (its page, 326394e3): on the
+resume its six cold renders run on f3a509ba and its 0.30 twin, and the two warm rows come after the warm seam.
+
+N1, 24 Dec. These are the lead's questions of 04:52, 04:58, 05:35, 07:06 and 08:21. **Measures first. No patch.**
+
+Two trees, each measured on its own binary with `kPipesSettle` set in its sim and nothing else changed:
+- **the tip:** sim `108c8099`, builds `bc7f18e0`;
+- **the tip with G's `g-junction-step` 66b878eb:** the same builds. G's tests `g-solve-open-older-held` a68ef04b and
+  IE-1's `ie1-long-drags` 33fb552f were applied on both, so their cases could be read.
+
+## 1. What the ramp moves, and what it does not
+
+`kPipesSettle` is read in one place: `Engine::pipesGlide`. It is the smoothstep by which the pipes' and the tail's
+**diameters** (`fPipeD`, `fTailD`) reach what the sizes in place ask for. A size in place is the bore, the stroke, or
+a listed engine's displacement. So the ramp is **a bore's ramp, not a length's**. No length is on it.
+
+| a person drags | what carries it | the ramp? |
+|---|---|---|
+| the bore, the stroke, a listed engine's displacement | sizes in place; the pipes' diameters follow over `kPipesSettle` | **yes** |
+| a runner's length | the intake's own length filter (`Intake::len`) | no |
+| the plenum's volume | taken at once, with the plenum's pressure kept (`Intake::control`) | no |
+| a tail's or a header's length, a collector, a muffler | the builder's own glide (`XBuild::glide`, G's) | no |
+| the exhaust's shaping dials (headers, pipe, X-pipe, muffler) | the 80 ms dial smoothing (`kDial`) | no |
+| a two-stroke's chamber | H2's in-place rebuild (`h2-chamber-waves`) | no |
+
+So the lead's (1) answers itself. A dragged length bends the pitch (a zip or a chirp), but no length is on this ramp.
+A bore's change moves a pipe's impedance, not its delay, so it has no pitch to bend. What the ramp guards against is
+the **tick**: each step re-sizes every duct, its junctions and the open end.
+
+## 2. The table: each measure against the ramp's length
+
+The lead's (2): for each exhaust model and path, which build, and the figure at each ramp.
+
+| measure (bound) | exhaust, path | 0.08 s | 0.25 s | 0.5 s | 1.0 s | 2.0 s (today) |
+|---|---|---|---|---|---|---|
+| `first`'s tail bore typed 45 to 60 mm, the sharpest corner over the engine's own (6) | newer, the exhaust's own glide, not this ramp: tip | 3.22 | 3.22 | 3.22 | 3.22 | 3.22 |
+| the same | newer, with G's junction mend | 1.43 | 1.43 | 1.43 | 1.43 | 1.43 |
+| IE-1's roadster bore drags 10, 25, 45 px, the worst tick (3) / thump (1.7) over the idle's own | newer, in place: tip | 1.55 / 1.19 | 1.11 / 1.20 | 1.24 / 1.16 | 1.02 / 1.12 | 1.15 / 1.16 |
+| the same | newer, with G's mend | 1.03 / 1.15 | 1.11 / 1.16 | 1.21 / 1.18 | 1.11 / 1.16 | 1.10 / 1.03 |
+| `first` on the older exhaust, its bore dragged +12 % over 1 s (6) | older, in place | 2.20 | 1.22 | 0.98 | 1.04 | 0.98 |
+| the same, typed in one write (printed, not judged) | older, in place | 4.29 | 1.73 | 1.33 | 1.08 | 1.00 |
+| G's case: the older tail moved 8 times faster than the ramp (6) | older, in place, a stress drive | **67.78** | **12.82** | **11.60** | **6.01** | 3.31 |
+| geometry in place, 25 cases (each its own bound) | both, in place | 25 of 25 | | | | 25 of 25 |
+
+Notes:
+- The older column is the same on both trees, because G's mend touches only the builder.
+- On G's tree the geometry cases read 105 red at 2.0 s as well, all in G's new `zJInc` / `zJTo` fields after a landing.
+  That is G's, and is sent.
+- "Newer" is the builder, which `first`, the roadster and the hot vee run (their `boost.model` 1 implies it). "Older"
+  is the reference's exhaust, `exhaust.model` 0 with no machine: G counts 192 of the 306 shipped files on it.
+
+**Reading.**
+- **The newer exhaust:** nothing measured depends on the ramp, down to 0.08 s.
+- **The older exhaust:** a natural drag is clean from 0.25 s (1.22 of 6). A typed bore reads 1.73 there, against
+  4.29 at 0.08 s. The one figure that needs a second or more is G's stress drive. There the tail moves 8 times faster
+  than the pipes beside it, which no person's drag does, since one `kPipesSettle` moves both. It holds G's half
+  (3.31 with it, 26.22 without), and it is tied to 2 s as a number: with a shorter ramp its 8 times is a faster
+  drive, not the same one.
+
+## 3. The proposal (judgement, for the lead's ruling and the owner's)
+
+**The proposal:** one ramp for both models, **0.25 s**, where today it is 2 s. In the owner's terms, the sound arrives
+a quarter of a second after the hand, not two seconds after.
+- **The newer exhaust's 114 files** have no measured cost at any ramp.
+- **The older exhaust's 192 files** read at most 1.22 on a drag and 1.73 on a typed bore, against 6.
+
+**Why not two ramps:** nothing measured tells the models apart on a natural drag. A second number would be held by no
+case.
+
+**What it needs first, and stays owed:**
+1. **G's stress case restated** to its drive, not to the ramp: "the tail moved in 0.25 s while the pipes take 2 s", a
+   time stated in the case. That's G's to write, with this page. VER-E's LOW said the 2 s stands in it as a number.
+2. **A case that holds the number:** the older exhaust's typed bore at the chosen ramp, bounded from a distribution
+   over starts, so it is red when the ramp is shortened below. At 0.25 s it reads 1.73 at the case's one start, and
+   4.29 at 0.08 s. **Its spread is now measured**, at twenty write times across an idle cycle (4.000 to 4.101 s), with
+   the engine left alone at the same moment each time (the tip, sim 108c8099):
+
+   | ramp | the typed bore, over the engine's own corner |
+   |---|---|
+   | 0.08 s | 3.91 to 4.99, mean 4.28 |
+   | 0.25 s | 1.59 to 1.76, mean 1.71 |
+   | 2 s | 0.97 to 1.10, mean 1.03 |
+
+   The spreads do not overlap. A bound of **2.5** has room over 0.25 s's worst (1.76) and is red at 0.08 s's least
+   (3.91). The case, with the ramp at 0.25 s, is "the older exhaust's typed bore stays under 2.5 times the engine's own
+   corner at every write time of a cycle".
+3. **The geometry cases at 0.25 s on the final tree, the nightly and a census**, in the simulator window it would go
+   in. ~~The census will move: every file whose sizes glide at a load would land 8 times sooner.~~ **My prediction was
+   wrong. Measured on the patch (rmp 1fdb4f47, sim 17ce658c, one binary against the tip's 108c8099): 0 of 306 move.**
+   No shipped build glides its sizes at a load. The ramp plays only when a hand moves a size on a running engine.
+   Geometry in place: 25 of 25 on the patch.
+
+**Also found, by reading, and the lead's (08:59):** `intake.throttleArea` and `intake.plenumVolume`, set back to 0 on
+a running engine, keep the last stated value until the next configure. That is a state a fresh start would not have,
+and it is mine (the intake). It goes with this patch, with a case: set, set back, compared with a fresh start to the bit.
+
+## 4. `n1-pipes-ramp.patch`: FILED (the lead, 16:08Z, sha256 e69dbddb; VER-G reads the RadiateTest hunk in G's place, VER-F the ramp)
+
+sha256 `e69dbddb975917d57dccab554a7a031a9d4a13136bfe753af33813d88605da28`. One commit (13512cca) over G's `g-solve-open-older-held` a68ef04b (9e9aaa75), over the tip:
+`sim/engine.fm`, `sim/intake/intake.fm`, `tests/sim/exhaust/RadiateTest.cpp` and a new
+`tests/sim/core/IntakeZeroTest.cpp`. Trees: sim `772252c7` (the same as the version before), builds `bc7f18e0`.
+
+- `kPipesSettle` goes to 0.25 s, with its derivation in the comment. `pipesGlide`'s comment now names the constant.
+- The intake's own sizes (`aThrottleOwn`, `vPlenumOwn`): set where the configure and the sizes in place derive them,
+  and taken again when the field is 0. A bench that sets the sizes itself, with no engine's own, keeps its own; that
+  is `itbbooks.fm`, which went red without the fallback and was mended.
+- Cases:
+  - "an engine bore typed on the older exhaust at any moment of its cycle stays under 2.5 times the engine's own
+    corner": at most 1.76 on the patch.
+  - "an intake size set back to 0 on a running engine is the derived one again, as a fresh start has it": green on
+    the patch, red on the tip's sim.
+- G's case for the older exhaust's half, restated to its own drive (the lead's ruling of 13:31). A pre-run reads the
+  engine's own ramp length from `Ramp::s` where it lands (`rampLength()`). The case then sets, each control step,
+  `fPipeD.s` to (t / 2 s) of that length and `fTailD.s` to (8 t / 2 s), continuing from the ramp's own `s` when it is
+  first seen running. No constant is restated and nothing is added under `sim/`. Against its bound of 6: 3.31 with
+  the ramp at 2 s (G's own figure), 2.12 at 0.25 s, and 13.16 at 0.25 s with the older half taken out (red, so the
+  case still catches the half). A first try restarted the drive one block late and read 5.34; corrected.
+
+**Measured on 13512cca:**
+- The whole default tier is 1046 of 1047. The one red is `host.sim.bakes`, the patch's own stale keys, so its window
+  needs P's bake.
+- "core: the engine's cases, one process" timed out at 900 s in that run, with 8 tier jobs and 3 nightly jobs on 4
+  cores. I predicted it would pass alone. It passed in 213 s.
+- Over S1's guard commit (5ce0422d, sim 0d3dac65): the fuzz entries 8 of 8 and `[guard]` 11 of 11.
+- The census is 0 of 306, measured on 78ebb69e, whose sim tree is the same, 772252c7.
+
+**The nightly, on 78ebb69e (the same sim):** 102 of the first 104 passed before the run hit its 2-hour limit. The two
+reds are fuzz shards (seeds 100 to 149 and 200 to 249). Their output shows S1's guard putting the engine at rest
+(FLAG_FAULT: corners 202, 247, 248; random 227, 248), as on the tip. That tree has no `s1-guard-bounds`, and the fuzz
+over it is green, as above. The other 147 ran in two halves, 79 of 79 and 68 of 68. The whole nightly is 249 of
+251, and the only reds are those two shards.
+
+**G's word (16:10Z, after the filing):** GO on the RadiateTest hunk. One nit: `rampLength()` leaves `c.throttle` as an
+earlier case left it in the shared player, so its pre-run could depend on case order; `c.throttle = 0.0f;` closes it.
+The line is a test-only change. It goes in on the lead's word, either as a refile or in a later patch.
+
+## 5. The ramp by model, warm and cold: the rule, stated before the table (24 Dec 16:36Z, the lead's ruling of 16:34)
+
+**Why.** VER-F's early figure (not a verdict) is on first, warm, the older exhaust, the bore +12 % in one write. At
+0.25 s it reads a median of 2.39 and a worst of 4.56, with 4 to 16 kHz up 5.7 to 6.1 dB; at 2 s, 1.01 and 1.22. My case
+runs cold and reads 1.59 to 1.76. The application starts warm as shipped, so warm is what a person has. My line to the
+owner, "1.6 to 1.8 times", was a cold engine's. My "nothing depends on the ramp down to 0.08 s" on the newer exhaust was
+measured cold too, so it is retaken here.
+
+**The scene.** One scratch probe, not committed: first.json, its own bore and stroke stated, on the bench at idle.
+- Warm: `warmEngine()` held each block of 512 from the start. Cold: as the case has it.
+- Both exhaust models: the older (exhaust.model 0, boost.model 0) and the newer (first's own).
+- The bore +12 % at twenty moments, 4.0 s + 0.0053 s × i, about one idle cycle. Typed in one write, and dragged over
+  94 blocks (about 1 s).
+- The ramp `kPipesSettle` at 0.08, 0.25, 0.5, 1 and 2 s, each its own sim copy and its own process; nothing else
+  differs.
+- Read: the sharpest corner after the write (|second difference|, to 9 s), over the same engine left alone at the same
+  moment; and the 4 to 16 kHz energy over the 1.5 s after the write (two RBJ high-passes at 4 kHz, two low-passes at
+  16 kHz, both channels), in dB over the engine left alone.
+- My denominator is the engine left alone. VER-F's is the louder of alone and the engine it becomes, so mine reads the
+  same or higher.
+
+**The rule.** For each model separately:
+- The bound B is 1.5 times the worst of the 20 moments for a warm, typed change at 2 s, the tip's own ramp. The 1.5 is
+  the room, fixed now, before any figure is read, and not moved after.
+- The model's ramp is the shortest of the five at which the warm, typed change's worst over the 20 moments is under B.
+  The dragged change is reported beside it and must also stay under B.
+- If the two models give two different ramps, that is the answer: two ramps by model.
+- The median and the band are reported. They are not the rule.
+
+**Predictions.**
+- Older, warm, typed, worst: 0.08 s 6 to 10; 0.25 s 3 to 5; 0.5 s 2 to 3; 1 s 1.3 to 2; 2 s 1.0 to 1.3.
+- Newer, warm: under 1.5 at every ramp, because the builder's open end smooths its own impedance. I'm least sure of this
+  one, since my earlier "nothing depends" was cold.
+- Cold, older: as before, about 1.6 to 1.8 at 0.25 s.
+
+## 6. The table (measured 24 Dec, finished 17:12Z): two ramps by model, by the rule of section 5
+
+Sim 772252c7 with `kPipesSettle` changed in each copy and nothing else; builds bc7f18e0; one binary (the scratch probe
+over 6bd1591). There are 20 moments a cell. The raw lines are in `docs/handoffs/data/n1-ramp-table.txt`. Each cell
+gives the corner over the engine left alone at the same moment, as median / worst, and the 4 to 16 kHz band over
+1.5 s, as the worst rise in dB.
+
+| model | ramp | warm typed | warm typed band | warm dragged | cold typed | cold dragged |
+|---|---|---|---|---|---|---|
+| older | 0.08 s | 6.33 / **7.57** | +4.2 | 3.50 / 4.59 | 4.28 / 5.00 | 2.29 / 2.57 |
+| older | 0.25 s | 2.39 / **3.63** | +1.8 | 1.53 / 2.41 | 1.73 / 1.76 | 1.26 / 1.48 |
+| older | 0.5 s | 1.59 / **2.53** | +1.0 | 1.23 / 1.52 | 1.24 / 1.43 | 1.04 / 1.22 |
+| older | 1 s | 1.24 / **1.34** | +0.5 | 1.26 / 1.38 | 1.08 / 1.18 | 0.96 / 1.08 |
+| older | 2 s | 1.10 / **1.23** | +0.05 | 1.19 / 1.26 | 1.02 / 1.10 | 0.99 / 1.03 |
+| newer | 0.08 s | 3.71 / **4.07** | +2.4 | 2.28 / 2.40 | 2.84 / 3.02 | 1.67 / 1.77 |
+| newer | 0.25 s | 1.51 / **1.60** | +0.7 | 1.26 / 1.36 | 1.20 / 1.30 | 1.09 / 1.20 |
+| newer | 0.5 s | 1.25 / **1.37** | +0.3 | 1.16 / 1.35 | 1.17 / 1.23 | 1.11 / 1.16 |
+| newer | 1 s | 1.22 / **1.35** | −0.2 | 1.21 / 1.36 | 1.13 / 1.21 | 1.07 / 1.19 |
+| newer | 2 s | 1.12 / **1.37** | −0.7 | 1.13 / 1.33 | 1.05 / 1.19 | 1.07 / 1.15 |
+
+(The band below 0 dB at the long ramps is the larger bore's own sound: the engine after the change is not the engine
+left alone.)
+
+**The rule, applied** (stated at 16:36Z, before the table):
+- **Older:** B = 1.5 × 1.23 = 1.85. The warm typed worst is 7.57, 3.63 and 2.53 at 0.08, 0.25 and 0.5 s, all over B,
+  and 1.34 at 1 s, under B. Dragged at 1 s: 1.38. So **1 s**.
+- **Newer:** B = 1.5 × 1.37 = 2.06. 4.07 at 0.08 s is over B; 1.60 at 0.25 s is under B. Dragged at 0.25 s: 1.36. So
+  **0.25 s**.
+- The answer is two ramps by model: 0.25 s on the newer exhaust (every one of the 31 archetypes) and 1 s on the older
+  (192 of the library's files).
+
+**My predictions against it:**
+- Older, warm, typed: 0.08 s 6 to 10 (7.57), 0.25 s 3 to 5 (3.63), 0.5 s 2 to 3 (2.53), 1 s 1.3 to 2 (1.34) and 2 s
+  1.0 to 1.3 (1.23): all held.
+- **Newer, warm, "under 1.5 at every ramp": wrong** at 0.08 s (4.07) and at 0.25 s (1.60). My earlier "nothing
+  depends on the ramp down to 0.08 s" on the newer exhaust was a cold engine's and a different drive. It does not hold
+  warm and typed, and it is withdrawn.
+- Cold, older, at 0.25 s: 1.73 / 1.76, as before.
+
+**Against VER-F's early figure** (older, warm, 0.25 s: median 2.39, worst 4.56, band +5.7 to 6.1 dB):
+- The medians agree (2.39 and 2.39).
+- VER-F's worst (4.56) is over mine (3.63). VER-F's denominator is the larger, so the cause is more likely the moments
+  than the reading.
+- VER-F's band rise is three times mine (+1.8 dB). My band is the energy over 1.5 s after the write, so a short tick
+  is diluted in it. VER-F's window is not known to me. Both readings rank the ramps the same way.
+
+**What this asks of `sim/`** (the lead's ruling, not mine to take): one ramp cannot serve both models. Under this rule
+the older exhaust's ramp is 1 s and the newer's 0.25 s. That is a change to `pipesGlide` (the ramp's length chosen by
+`Exhaust::wanted()`), so the `sim/` patch-id moves and VER-F's read of the ramp would need redoing. Then the older case
+goes warm with its bound from these warm runs, and the refile carries the number the table gives.
+
+## 7. The rate law, measured with VER-F's drives (24 Dec, the lead's hypothesis of 17:13; scratch, nothing filed)
+
+**The law, in a scratch sim** (`docs/handoffs/data/n1-ramp-law-scratch.diff`): each new target's length is
+clamp(|target − x| / x / rate, least, 2 s), held along its cubic. Rates come from the warm +12 % column: bore +12 %
+moves the pipes +10.7 % (kPipe = scale^0.45).
+- Newer: least 0.25 s, rate 0.43 per s.
+- Older: least 1 s, rate 0.107 per s.
+
+So +30 % (pipes +26.6 %) takes 0.62 s on the newer and the 2 s cap on the older. The field's largest step, to 250 mm
+(+203 %), takes the 2 s cap on both.
+
+**Drives:** warm, first.json, the same 20 moments; typed (one write), dragged (over 1 s) and VER-F's wheel (8 equal
+notches of the whole change, 10 a second). Each is read over the louder of the engine left alone and the engine it
+becomes (started at the new bore, the same moment). Raw lines are in `data/n1-ramp-law.txt` (the law) and
+`data/n1-ramp-law-tip2s.txt` (the tip's constant 2 s, the same drives).
+
+| model | change | law: typed / dragged / wheel (worst) | tip's 2 s: typed / dragged / wheel |
+|---|---|---|---|
+| newer | +12 % | 1.29 / 1.10 / 1.22 | not run |
+| newer | +30 % | 1.34 / 1.63 / 1.67 | 1.29 / 1.05 / 1.03 |
+| newer | +203 % | 4.28 / 1.85 / 3.44 | **4.28 / 1.85 / 3.44** |
+| older | +12 % | 1.19 / 1.23 / 1.18 | not run |
+| older | +30 % | 1.68 / 1.21 / 1.54 | 1.68 / 1.26 / 1.26 |
+| older | +203 % | 3.17 / 3.71 / 18.23 | **3.17 / 3.71 / 18.23** |
+
+**What it says:**
+- At the field's largest step, the tip's own 2 s ticks the same, to every digit. That includes the older wheel's 18.23,
+  with 4 to 16 kHz up 15.8 dB. The law caps there at the tip's length, so this tick is not the ramp's. It is the tip's
+  own, a separate source that a large bore change sets off however slowly the pipes move. My prediction (the tip ticks
+  there too, the older wheel over 5) held. The source is not found yet. Candidates: the cylinder's own shape glide,
+  and the valves, the masses and `sizesInPlace` re-run at 0.5 s while the shape still moves.
+- At +12 % and +30 %, the law stays within 1.7 on every drive and both models, against the tip's 1.0 to 1.7. On the
+  newer exhaust, the drag and the wheel at +30 % read 1.6 to 1.7 against the tip's 1.0. That is the price of following
+  the hand at the 0.25 s least.
+- The bounds of section 5 were drawn over the engine left alone, at +12 %. At +30 % the engine it becomes is itself 1.2
+  to 1.3 times as loud, so those figures here are over the louder. The tip's +12 % on the louder basis was not run.
+  It is owed before any bound is restated.
+
+**Owed, beside the ruling:** the source of the large-step tick (the tip's own), which cannot be cured by any ramp
+length up to 2 s; VER-F's arrival case; G's case's dependence on the length (section 4's correction: it reads 2.12,
+3.15 and 3.31 at 0.25, 1 and 2 s).
+
+## 8. The law, written: `n1-pipes-ramp-law.patch`, NOT FILED (24 Dec 18:0x; the lead's ruling of 18:00)
+
+sha256 `7973a32f273ec196c57caf4ff9b7da7c958cde2f9c30617994d41304743c46f9`. Two commits over the tip a391343e and G's
+a68ef04b: 6bd1591 (the refile with G's line) and 9fb8c02 (the law). Sim `aa6265f0`, builds `bc7f18e0`.
+- `pipesGlide`: each new target's length is clamp(|change| / x / rate, least, 2 s), taken once and held along its
+  cubic. The newer exhaust: `kPipesLeast` 0.25 s, `kPipesRate` 0.43 a second. The older: `kPipesLeastOlder` 1 s,
+  `kPipesRateOlder` 0.107. Both cap at `kPipesLongest`, 2 s. The two-ramp form is set aside.
+- In a person's words, the price: on the newer exhaust, a drag or the wheel over a large change reads up to 1.6 to 1.7
+  times the engine's own where today it reads 1.0. That buys following the hand in a quarter of a second where today
+  takes two. **Corrected (VER-F, 18:36Z):** a small typed change (+12 %) does read worse than the tip on the newer
+  exhaust, though under its bound: 1.62 against 1.16 by VER-F's moments and window, and 1.29 against 1.11 by mine. The
+  way back from +30 % typed is the nearest to a bound of all: 2.04 against 1.35 (VER-F).
+- `IntakeZeroTest` now also holds VER-F's two low breaks: the idle valve follows a stated throttle area (red under its
+  break), and the plenum's pressure across a volume write stays within 3 % of an untouched step (measured 1.00009 and
+  1.00409 untouched; red at 0.686 under the gas-kept break).
+
+**For VER-F now:** the law in `sim/`, to measure with its own moments and window.
+
+**Not in it yet (the refile):**
+- The radiate cases restated warm at +12 % and +30 %, typed, dragged and by the wheel, over the louder basis. The
+  bound for each model is 1.5 times the worst of the tip's own constant-2 s readings over those drives, stated at
+  18:00Z before the tip's +12 % row on that basis ran. Each case should be red at the law twice as fast (rate × 2,
+  least ÷ 2).
+- VER-F's arrival case.
+- G's case's drive mended to what is measured about its dependence on the length.
+- The checks.
+
+**The large step's tick** (bore to 250 mm, on the tip at 2 s): S1's, by the lead's ruling. My rows go with it.
+
+## 9. The law measured on the mended Ramp; the bounds; G's case found (24 Dec 18:40Z)
+
+**VER-F's Ramp mend, taken.** `Ramp::step` read the running cubic's place and rate with the length handed to it, which
+under the law is the new target's. A retarget mid-ramp then read the old cubic wrongly and could drop its rate to 0 at
+once. The Ramp now keeps the running cubic's own length (`len`, set where the cubic begins). Under a constant length
+nothing changes. The two Engine fields the scratch law had (`pipeDur`, `tailDur`) are gone.
+
+**The bounds, by the rule stated at 18:00Z.** The tip's own constant 2 s, warm, over the louder of the engine left
+alone and the engine it becomes, worst of 20 moments (raw lines in `data/n1-ramp-tip2s-louder.txt`):
+- newer: +12 % typed 1.11, dragged 1.07, wheel 1.09; +30 % typed 1.29, dragged 1.05, wheel 1.03. So B = 1.5 × 1.29 =
+  **1.93**;
+- older: +12 % 1.09, 1.11, 1.20; +30 % 1.68, 1.26, 1.26. So B = 1.5 × 1.68 = **2.52**.
+
+**The law and the law twice as fast** (rate × 2, least ÷ 2), on the mended Ramp, the same drives (raw lines in
+`data/n1-ramp-law-mended.txt`):
+
+| model | change | the law: typed / dragged / wheel | twice as fast | its bound |
+|---|---|---|---|---|
+| newer | +12 % | 1.29 / 1.10 / 1.22 | **2.36** / 1.49 / 1.65 | 1.93 |
+| newer | +30 % | 1.41 / 1.62 / 1.84 | **2.47 / 2.96 / 2.72** | 1.93 |
+| older | +12 % | 1.19 / 1.23 / 1.18 | 2.24 / 1.34 / 1.51 | 2.52 |
+| older | +30 % | 1.68 / 1.27 / 1.55 | 1.85 / 1.76 / 1.76 | 2.52 |
+
+- The law is green on every drive and both models.
+- Its thinnest margin is the newer wheel at +30 %: 1.84 against 1.93, 5 %. The mended Ramp moved it up from the
+  scratch's 1.67.
+- The law twice as fast is red on the newer exhaust: at +12 % typed, and at +30 % on every drive.
+- **On the older exhaust the law twice as fast is NOT red.** Its worst is 2.24 against 2.52. So the older model's
+  cases cannot tell the law from the law twice as fast, and they do not hold its number. That is said here and
+  nothing is tightened (the lead's ruling of 18:01). The older bound is wide because the tip's own +30 % typed reads
+  1.68.
+
+**G's case, found (the lead's ruling of 18:07).** The case's drive was not what it said, as the lead's (c) put it. The
+engine runs at 96 kHz inside (`engine.fm`:430), so its control step (16 of its own samples) is 8 host samples at 48
+kHz. The drive wrote the ramps' `s` once per 16 host samples, which is two control steps. The step between fell where
+the engine's own ramp length put it: a 3 kHz sawtooth in the geometry, different at each length. How it was found:
+- ramps owned from their first step: the diameters bit-identical at every logged step, yet the output different in
+  that first step;
+- no bounds violation with the checks on;
+- not the compiled code.
+
+Driven one control step at a time, the case reads 1.99, 2.01 and 1.99 at 0.25, 1 and 2 s, and 13.13 (red against 6)
+with the half out. The 2.12, 3.15 and 3.31 were readings of the sawtooth. Nothing in `sim/` reads the ramp's length.
+
+## 10. `g-solve-open-older-held-v2.patch` (24 Dec 18:5x; the lead's ruling of 18:37): G's case with its drive's stepping put right
+
+sha256 `005a3ebdcbd78b364edd4e3a3a4600e817878fbeb84de1a37d3b065f1b113c68`. It is one commit, in a68ef04b's place in the
+round (after `c-hunt-census` d1a03170). Tests only: `tests/sim/exhaust/RadiateTest.cpp`. It is G's case exactly, on the
+tip's own constant 2 s, with only the drive's stepping changed:
+- the speed drive plays chunks of 8 host samples, which is one control step (16 of the engine's own at its 96 kHz),
+  where v1 played chunks of 16;
+- it advances the tail (speed − 1) × 8 / 48000 s each chunk, where v1 used 16 / 48000;
+- the comment says why.
+
+v1 advanced the tail once in two control steps, unevenly (15 to 1), a 3 kHz sawtooth of the drive's own. The case read
+that: 3.31 with the half, 26.22 without. v2 reads 1.98 with the half (bound 6, G's) and 13.14 without (red). No bound
+was redrawn.
+
+**Checks:** the exhaust binary's default cases (`~[nightly]`) on the tip with v2, and on the tip with `s1-guard-bounds`
+and v2. Of the round's patches before G's, only the guard's touches `sim/`, and none touches the exhaust's tests.
+Both done: 45 of 45 test cases and 64249 assertions on each, the guard's base at sim 45adf5c7. G: GO, by reading (18:44Z).
+The lead: in the rehearsed tree of the round in a68ef04b's place, the exhaust's default entries 41 of 41; the round's 40th.
+
+## 11. `n1-pipes-ramp-law.patch` over v2, NOT FILED (24 Dec 18:46Z), for X's judge and VER-F's hand
+
+sha256 `fb978da24db5467be0fc58ddad194b258a03f6ff2a577d50a8be8845ec4e08da`. One commit (600555b) over the tip a391343e
+and `g-solve-open-older-held-v2` (6f84f7a). Sim `6b3f8c0e`. It holds the law on the mended Ramp, which keeps its running
+cubic's own length, and VER-F's corrected words in `engine.fm`. Its cases are the per-model form. The per-row form, the
+two-sided geometry case and the sound's rows are to come in the refile.
+
+**The exact drives, for X to play what VER-F and I played** (first.json; its own bore and stroke stated, 82.5 and 92.8
+mm; warm: `warmEngine()` held each block from the start; on the bench at idle, the throttle 0; the key held the first
+second; blocks of 512 host samples at 48 kHz):
+- **Typed:** one write of the bore, × 1.30, at the block at 4.0 s + 0.0053 s × i (i = 0 to 19, the 20 moments).
+- **Dragged over a second:** a write each block of 512 from that block, 94 writes, linear: the bore × (1 + 0.30 × n /
+  94) at the n-th, n = 1 to 94.
+- **The wheel:** 8 equal notches of the whole change, 10 a second. Notch j (0 to 7) is written at the first block at
+  or after 4.0 s + 0.0053 i + 0.1 j, to the bore × (1 + 0.30 × (j + 1) / 8).
+- **The two rows for X:** the newer exhaust (first's own), +30 %, dragged and by the wheel. My worst over 20 moments,
+  over the louder of the engine left alone and the engine it becomes: dragged 1.62 and wheel 1.84 under the law (0.43
+  a second); the tip 1.05 and 1.03. VER-F: 1.71 and 1.76; its tip 1.22 and 1.16.
+- **At 0.3 a second:** one constant changed in `engine.fm` (`kPipesRate = 0.43f` to `0.3f`); nothing else.
+
+## 12. The law's cases, as they stand in `n1-pipes-ramp-law.patch` (NOT FILED; 24 Dec 19:1xZ)
+
+sha256 `cd2b4713de2b562587c0694a93165efedea5ac421b2494da82a443e4ac4760c1`. One commit (e9639d3) over the tip and v2. Sim
+`6b3f8c0e`, the same as §11's; only the tests moved.
+
+**The default tier holds the law by its geometry.** "After a typed bore the pipes arrive at the law's length, the
+least's, the rate's or the cap's": warm, three sizes a model, each governed by its own term. Measured on the law
+(the time from the step the target moved to the step the ramp stood on it):
+- newer: +6 % (pipes +5.0 %), the least, 0.2500 s; +30 % (pipes +26.2 %), the rate, 0.6090 s; ×2.2 (pipes +102.6 %),
+  the cap, 1.9998 s;
+- older: +6 %, the least, 0.9997 s; +15 % (pipes +13.0 %), the rate, 1.2148 to 1.2150 s, the law's 1.2152; +30 %, the
+  cap, 1.9997 s.
+
+All within the tolerance. Each break is red where it should be:
+- the rate doubled: the rate's sizes at 0.3045 s and 0.9998 s, and the caps at 1.19 and 1.22 s;
+- the rate halved: 1.2177 s and 1.9995 s;
+- the least halved: 0.1250 s and 0.4998 s.
+
+**A known property, not a fault:** the ramp's own clock (`Ramp::step`'s `s += d16`, summed in float) may run early,
+by up to (L / d) × ulp(L) / 2: 0.36 ms over a 1 s ramp, 1.4 ms over 2 s. Measured, it lands up to 0.3 ms early. The
+case's tolerance is one control step plus that worst case, as a formula (the lead's ruling of 19:08). An integer step
+count in `Ramp` would cure it and move every ramp's bits. It is not in this patch.
+
+**The nightly holds the sound's reason, row by row.** A case a row, 13 rows, twenty moments each (254 samples, 5.3
+ms, apart from 4.0 s, 0.10 s in all), about 13 minutes apiece. Each row is under 1.5 times the tip's own 2 s on the
+same row:
+- the newer: +12 % typed 1.66, dragged 1.61, wheel 1.64; +30 % typed 1.93;
+- the older: +6 % typed 1.73; +12 % typed 1.63, dragged 1.67, wheel 1.80; +30 % typed 2.52, dragged 1.89, wheel 1.89.
+- The newer's +30 % drag and wheel are over 1.5 times their tip row (1.62 against 1.58, 1.84 against 1.54). They are
+  held under the model's 1.93 while X's judge reads them warm.
+- Rows that cannot tell the law from the law twice as fast are held by the geometry's case: the newer +12 % dragged;
+  the older +12 % dragged and wheel; the older +30 % on every drive.
+
+**The default `[part-2]` entry** with the geometry case and G's takes 1 min 55 s of its 900. G's case on the law reads
+2.01.
+
+**The re-aim, shown alone** (the lead's ruling of 18:12; VER-F's reading of `Ramp::step`). first.json, the newer
+exhaust, the bore typed ×2.2 at 4 s; its pipes' target moves at 4.5 s, onto a 2 s ramp. Mid-way a second write moves
+the target again at 5.30 s. The pipes' diameter is logged every control step (raw lines in
+`data/n1-reaim*.txt.gz`).
+- **The same way on** (the second write ×2.4): before the mend, the rate per step jumps at the re-aim from 6.41e-6 to
+  9.25e-6, a 44 % kink. The old cubic's rate was read with the new length. With the running cubic's own length kept, it
+  goes on 6.4075e-6 to 6.4001e-6, and the largest change of rate within 3 steps of the re-aim is 7.5e-9, as anywhere on
+  the ramp (3.0e-8). **Continuous in value and in rate.**
+- **Back the other way** (the second write ×1.12, below where the pipes stand): in both, the rate goes from 6.41e-6 to
+  zero at once. That is the Ramp's own clip of the carried rate toward the new target ("so the cubic never passes a
+  target that holds still"). It is the same before and after the mend, and it is a kink in rate, not in value: a
+  property of the Ramp since 23 Dec, not of the law. Whether a reversal should glide through zero is for the lead. It
+  is not in this patch.
+
+**X's judge on the two rows, warm** (the lead's ruling of 19:00: X's harness runs from a cold start, so its measure on
+my warm renders decides). The newer exhaust, first.json warm, the bore +30 %, dragged over 1 s and by the wheel, at
+each of my twenty moments. X's measure, as X gave it (19:04Z) and as `tests/sim/combo/Combo.cpp` has it, copied into a
+scratch probe:
+- flip windows 0.3 s long from each 0.1 s step, from the first write to 0.25 s after the last;
+- in each window, the worst sample of either channel's step profile, and its `excessAt` over its ±4 firing periods,
+  the firing rate from `engine.speed` / π;
+- the worst window's excess.
+
+The bound is 1.76 times the median over 20 reference copies: no write, the air nudged 0 and ±0.005 to ±0.045 K and
++0.05 K around 293.15 K. Each row is judged by the median of 5 copies (dT 0, −0.07, −0.03, +0.03, +0.07 K). Raw lines are
+in `data/n1-ramp-judge-warm.txt.gz`.
+
+| row | the tip's 2 s | the law at 0.43 | at 0.30 |
+|---|---|---|---|
+| dragged: the median over moments / the worst moment, as a share of the bound | 0.543 / 0.561 | 0.540 / 0.561 | 0.541 / 0.561 |
+| by the wheel | 0.544 / 0.576 | 0.539 / 0.569 | 0.538 / 0.574 |
+
+No moment is over 0.85 of its bound. Warm as cold (X's 0.57 to 0.58), the judge hears the law's drag and wheel as it
+hears the tip's: each row reads what a row identical to its reference reads. So by the lead's ruling the law at 0.43 a
+second is final, and these two rows are its stated price. They are over 1.5 times their own tip row by the corner's
+measure, and passed by the judge, warm.
+
+## 13. CORRECTION (24 Dec 20:22Z; S1's reading of 20:23): the Ramp mend was missing from the file
+
+`n1-pipes-ramp-law.patch` as pushed at 18:46 (fb978da2) and 19:13 (cd2b4713), and the 7973a32f before them, did **not**
+contain VER-F's Ramp mend. `module Ramp` was untouched (no `len`; `step()` read the running cubic with the `dur` handed
+to it), and the two Engine fields `pipeDur` and `tailDur` were still there. §9 said they were gone; for the file they
+were not.
+
+**How:** I wrote the mend into my working tree uncommitted. A `git checkout -- sim` there, which restored the sim after
+each scratch variant, then wiped it. I copied that tree's `engine.fm` into the law's tree later.
+
+**What it touches:**
+- Measured figures: none. The sim copies the rows were measured on carry the mend. That covers the law's sound rows, the
+  law twice as fast, X's judge warm (at 0.43 and 0.30) and the re-aim shown alone.
+- Run on the file's tree before this correction: the geometry case, VER-G's three, the fuzz and `[guard]`, and the
+  first readings. All typed except the fuzz. A typed change has one target and one length, so it cannot show the
+  mend. The fuzz and the rest are run again anyway.
+
+**Now:** sha256 `c1a6a59c3dace5925552cd0c12adadbaf028e6a366ba7587da5d9db179cb3bc2`, one commit (617c011) over the
+tip and v2, sim `d4d7ee42`. Its `engine.fm` has the same code as the measured sim, every line; only comments differ (VER-F's
+words). All of the refile's checks are run again on it.
+
+## 14. The file moves again: a ramp at rest holds `len` 0; the re-aim case; the window's tree (25 Dec 00:00Z to 03:00Z)
+
+**Why it moved:** my own tier on `d4d7ee42` found it. In "geometry in place: … to the bit lands on the fresh start's
+engine", `fPipeD.len` and `fTailD.len` read 0.25 in place against 0 fresh. A finished Ramp set `from`, `rate0` and `s`
+back to rest but left `len` at its last length; `reset()` gives 0. The mend is in the simulator (`len = 0.0f` at the
+ramp's end), not a name in the test. With it goes the re-aim case (default tier, `[part-2]`): a bore moved twice the same
+way, the second mid-ramp. Its rate must carry across the re-aim: the step's change of rate near the re-aim under twice
+that elsewhere. It reads 95.5 times on the file without the Ramp mend (`6b3f8c0e`), red; 0.33 times on the file, green.
+
+**On the way:** one commit, f44e132, over 6f84f7a (the tip a391343 and v2), `sim` `7ab02427`, clean (sha256
+`864d33c5…0a3d`, not pushed). Its tree is cfd0cfc's (617c011, then the `len` line and the re-aim case), folded so the
+file is one commit. The file pushed now is that commit moved over the window's tree (§14.3).
+
+### 14.1 Nothing heard moves between `d4d7ee42` and `7ab02427` (shown, the lead's 22:08)
+
+One `tee-render` binary, `--build first`, warm, the newer exhaust, the bore +30 % at 4 s, 9 s at 48 kHz in blocks of
+512. Only `--sim` differs: `git archive` of 617c011:sim and cfd0cfc:sim.
+
+| Render | `d4d7ee42` | `7ab02427` |
+|---|---|---|
+| typed (one write) | `9b70bcac…89ae1` | `9b70bcac…89ae1` |
+| dragged (94 writes, 1 s) | `324d400b…44985` | `324d400b…44985` |
+| control: `7ab02427` with `kPipesRate` 0.30, typed | | `b58b36be…` (differs: `--sim` takes effect) |
+
+The scenarios and the full hashes: `docs/handoffs/data/n1-ramp-audio-equal.txt`.
+
+The tail moved 0.0500 → 0.0631 m in both, so the ramp ran. **So every sound figure and X's measure taken on
+`d4d7ee42` (§11–§13) stands for `7ab02427` as it is.** Only the cases, the census and the tier needed the new tree.
+
+### 14.2 The checks on `7ab02427` (cfd0cfc, `git status` clean)
+
+| Check | Result |
+|---|---|
+| exhaust `[engine][part-2]~[nightly]` | 12/12 (the eleven and the re-aim) |
+| G's case (v2) | 2.01 times the engine's own |
+| intake size set back to 0 | 68/68 assertions |
+| exhaust `~[nightly]`, `--order decl` and `--order rand --rng-seed 1224` | 47/47 both |
+| G's case with the older half out | 13.12, red as it must be |
+| the older ramp at 0.25 s and at 2 s | 1.99 and 1.99 |
+| census (`[.simhash]` parts, tip against law) | 0 of 311 lines differ |
+| default tier (`ctest -LE nightly`) | 1052/1053; the one red `host.sim.bakes`: the V12's tables stale against the new sim (keys only, P's 23:21 measure) |
+| the 13 nightly sound rows | 13/13 |
+
+Over the guard (s1-guard-bounds over cfd0cfc, local 9445a29, `sim` `903b60ff`, clean): `[guard]` 11/11; the six
+nightly fuzz cases 6/6.
+
+**The fuzz's one red on 617c011 over the guard** (`sim` `41f3b3c2`): random seed 221 cost 4.13 R against the bound of
+4, while four sound rows held the cores. Alone, seeds 200 to 249: 221 reads 1.93 R on the guard base without the law
+(gv2g, `sim` `45adf5c7`) and 1.95 R with it (`903b60ff`). I predicted near 4 on both; **wrong**: the 4.13 was the load.
+The law's share is 1 %, within the timing's noise.
+
+### 14.3 Over the window's tree (the lead's 23:21)
+
+The window's tree: the branch's tip d3b9745 and, by plain `git am` in the lead's order, the thirteen (s1-guard-bounds
+04e6dd49, s1-cam-events b80186d3, s1-cam-maps-smoothed b02bee01, c-cam-both-lobes bffe3159, p-cams-spark-again c712867c,
+c-spark-no-table bdc38969, p-cams-still-knocking 67cd8844, heat-coolant 755552d3, heat-diesel-noise 6cb1631d,
+v-compression-brake-out 2353d772, h2-idle-law 86e949b1, d-neutral-paddle 6e1060fe, h2-continuous-lift fe85b868), then
+v2 (005a3ebd): e7917a3, `sim` `a892f255`. h2-continuous-lift on the tip now reads 1cd44211 (H2's 638d985 at 23:31,
+after the lead's read): the two differ in the commit message and a build's notes only, nothing under `sim/` and nothing
+the rows read.
+
+**The file goes plainly over it.** Of the fourteen, only v2 touches `tests/sim/exhaust/RadiateTest.cpp`; the hunk P
+found failing at :72 is the file with v2 absent. Over e7917a3 the law's diff equals the one over 6f84f7a, index and
+`@@` lines aside.
+
+**The rows' tip column moved with the window** (heat-coolant's warm state and H2's idle: every row is warm, at throttle 0).
+Measured there (e7917a3's `sim`, `a892f255`), and the law over it (01cf9f1, `sim` `f3a509ba`), the same binary:
+
+| Row | Model | Move | Tip's 2 s, plain tip (24 Dec) | Tip's 2 s, window | Law, plain tip (`7ab02427`) | Law, window (`f3a509ba`) | Bound (1.5 × window tip) |
+|---|---|---|---|---|---|---|---|
+| 1 | newer | +12 % typed | 1.11 | 1.15 | 1.30 | 1.31 | 1.72 |
+| 2 | newer | +12 % dragged | 1.07 | 1.10 | 1.10 | 1.15 | 1.65 |
+| 3 | newer | +12 % wheel | 1.09 | 1.13 | 1.22 | 1.13 | 1.69 |
+| 4 | newer | +30 % typed | 1.29 | 1.18 | 1.41 | 1.44 | 1.77 |
+| 5 | newer | +30 % dragged | 1.05 | 1.04 | 1.62 | 1.67 | held at 1.93 |
+| 6 | newer | +30 % wheel | 1.03 | 1.03 | 1.84 | 1.82 | held at 1.93 |
+| 7 | older | +6 % typed | 1.15 | 1.01 | 1.09 | 1.00 | 1.52 |
+| 8 | older | +12 % typed | 1.09 | 1.15 | 1.19 | 1.24 | 1.72 |
+| 9 | older | +12 % dragged | 1.11 | 1.12 | 1.22 | 1.27 | 1.68 |
+| 10 | older | +12 % wheel | 1.20 | 1.14 | 1.18 | 1.12 | 1.71 |
+| 11 | older | +30 % typed | 1.68 | 1.73 | 1.68 | 1.73 | 2.59 |
+| 12 | older | +30 % dragged | 1.26 | 1.35 | 1.27 | 1.27 | 2.03 |
+| 13 | older | +30 % wheel | 1.26 | 1.37 | 1.55 | 1.66 | 2.06 |
+
+I predicted the tip's column would move under 0.1: **wrong for three rows** (7 by 0.14, 4 by 0.11, 13 by 0.11). The law
+is under 1.5 times the window's column on every judged row; rows 5 and 6 are still over 1.5 times theirs and stay held
+at 1.93, where X's judge is asked again on the final tree. G's case (v2) reads 1.94 on the window (the engine's own
+corner 0.000156 there, 0.000154 on the plain tip).
+
+**The final file:** one commit, 71ee79e, over e7917a3; the window's column in the rows' table (tests only), `sim`
+`f3a509ba`, clean. sha256 `19da62b5799641b268ba7b25b32b7510cf576bee4bf167d5fddb60ce60e11f98`.
+
+### 14.3a The moved rows: stable, or a draw of their own scatter? (30 Dec 09:45Z; the lead's ruling of 09:29)
+
+The tip's own 2 s on the window's tree (e7917a3, `sim` `a892f255`), the filed test binary, three times. Then the
+twenty moments' grid moved by a third and by two thirds of its 5.3 ms step (a scratch build reading the grid's start
+from the environment; put back after, the tree clean):
+
+| Row | Three runs | Grid +1.77 ms | Grid +3.53 ms | Moved from 24 Dec's |
+|---|---|---|---|---|
+| 4 (newer +30 % typed) | 1.18, 1.18, 1.18 | 1.18 | 1.18 | 0.11 |
+| 7 (older +6 % typed) | 1.01, 1.01, 1.01 | 1.01 | 1.01 | 0.14 |
+| 13 (older +30 % wheel) | 1.37, 1.37, 1.37 | 1.29 | 1.33 | 0.11 |
+
+The runs are the same to the digit: the drive has no seed. I predicted the grid would move each row by up to 0.1:
+right for row 13 (by 0.08), **wrong for rows 4 and 7**, which do not move at all. So rows 4 and 7 moved with the
+tree, not by their scatter. Row 13 moved about as far as its own grid scatter. The law's row 13 (1.66) is under 1.5
+times even its lowest grid figure (1.94).
+
+### 14.3b The rows on distinct blocks: ROWS 5 AND 6 RED (30 Dec 11:23Z; VER-F's verdict, the lead's ruling of 10:43). NOT FILED
+
+**What §14.3 and §14.3a got wrong.** The twenty moments were 5.3 ms apart, but a write lands on a block of 512 samples
+(10.7 ms): they fell on ten blocks, 375 to 384, each twice (VER-F). The grid moved by a third and two thirds of a step
+gave the same ten, so §14.3a's "rows 4 and 7 do not move" showed nothing: they could not.
+
+**Now** (tests only, `docs/handoffs/patches/n1-pipes-ramp-law-rows-NOT-FILED.diff`, sha256 `4ad75456`, over the law
+rebased on the restated click case, db8af66): moment i at block 375 + 16 i (sixteen blocks, 0.17 s, apart: a turn-pair at
+750 rpm is fifteen), each required distinct; each run 5 s past its moment. Both columns from the same twenty moments,
+each row's worst of the even and of the odd moments printed (its own scatter).
+
+The tip's column on the window's tree (`sim` `a892f255`), read first, and the bounds it gives, stated before the law's
+column was read; then the law's (`sim` `f3a509ba`):
+
+| Row | Tip (even / odd) | Bound | Law (even / odd) | |
+|---|---|---|---|---|
+| 1 newer +12 % typed | 1.12 (1.12 / 1.10) | 1.68 | 1.57 (1.57 / 1.55) | green; **thin**, see below |
+| 2 newer +12 % dragged | 1.19 (1.11 / 1.19) | 1.79 | 1.17 | green |
+| 3 newer +12 % wheel | 1.13 (1.11 / 1.13) | 1.70 | 1.21 | green |
+| 4 newer +30 % typed | 1.39 (1.32 / 1.39) | 2.09 | 1.57 | green |
+| 5 newer +30 % dragged | 1.17 (1.17 / 1.13) | held 1.93 | **2.01** (1.56 / 2.01) | **RED** |
+| 6 newer +30 % wheel | 1.16 (1.08 / 1.16) | held 1.93 | **2.00** (1.79 / 2.00) | **RED** |
+| 7 older +6 % typed | 1.17 (1.15 / 1.17) | 1.76 | 1.37 | green |
+| 8 older +12 % typed | 1.41 (1.41 / 1.20) | 2.12 | 1.64 | green |
+| 9 older +12 % dragged | 1.17 (1.17 / 1.10) | 1.76 | 1.20 | green |
+| 10 older +12 % wheel | 1.31 (1.14 / 1.31) | 1.97 | 1.19 | green |
+| 11 older +30 % typed | 1.73 (1.73 / 1.67) | 2.60 | 1.73 | green |
+| 12 older +30 % dragged | 1.38 (1.38 / 1.30) | 2.07 | 1.49 | green |
+| 13 older +30 % wheel | 1.42 (1.37 / 1.42) | 2.13 | 1.60 | green |
+
+**Rows 5 and 6 are red.** The two held rows read 2.01 and 2.00 against the held 1.93; on the ten doubled blocks they read
+1.67 and 1.82, on VER-F's forty consecutive blocks 1.81. The 1.93 is a ruling, not mine to move; X's judge on these two
+rows on `f3a509ba` is running. This waits for the lead.
+
+**Row 1 is thin.** On these moments 1.57 against 1.68 (0.11 under). Its own even/odd scatter is 0.02, but across moment
+sets it has read 1.31 (the ten doubled blocks), 1.57 (these twenty) and 1.66 (VER-F's forty): a spread of 0.35, more
+than its margin. So it is a row the next tree can turn red, and I say so now.
+
+**VER-F's LOW, mended in the same diff.** The arrival case gains the way back: the bore typed down from the larger
+engine, 30 % on the newer (the pipes shrink 27.2 %: the law's 0.633 s by the rate) and 15 % on the older (13.3 %:
+1.243 s by the rate); on the law 0.6325 s and 1.2428 s, green. The break "the pipes shrink at the least whatever the
+change" reads 0.250 s and 0.9998 s: red on both. (I predicted the pipes would shrink 14.8 % for 30 %: wrong; they follow
+the bore near its 0.9 power here, the displacement's 0.45.) The two stale names (`kPipesSettle`,
+`kPipesSettleOlder`, RadiateTest.cpp:76 and :303) are restated.
+
+### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
+
+| Check | Result |
+|---|---|
+| exhaust `[engine][part-2]~[nightly]` | 12/12 |
+| G's case (v2) | 1.94 times the engine's own |
+| intake size set back to 0 | 68/68 assertions |
+| exhaust `~[nightly]`, `--order decl` and `--order rand --rng-seed 1224` | 47/47 both |
+| census (`[.simhash]` parts, the window's base `a892f255` against the law) | 0 of 310 lines differ |
+| `[guard]` (s1-guard-bounds is in the window) | 11/11 |
+| the 13 nightly sound rows, the window's column in the table | 13/13, the figures of §14.3 |
+| default tier (`ctest -LE nightly`) | 1058/1059; the one red `host.sim.bakes`, red on the window's base `sim` too (its keys) |
+| the six nightly fuzz cases | 6/6 |
+
+**Not yet on the final tree:** X's judge (cold and warm) on rows 5 and 6. X's warm pass of 24 Dec 19:24Z was on the
+plain tip.

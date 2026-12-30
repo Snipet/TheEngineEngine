@@ -1,4 +1,4 @@
-From fea6454e8f59d6e992e7b23a2204d063926eb2ef Mon Sep 17 00:00:00 2001
+From a62f5981c9d043e04010960bf6fa3b746f4fe6db Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 23 Dec 2026 22:33:44 +0000
 Subject: [PATCH] bake: an intake cam advance moves a two-stage cam's second
@@ -20,13 +20,31 @@ The case (EngineTest, the turbo four at 4500 rpm, above its stage): the first lo
 torque by under 0.5 % (361.1 against 361.9 N m), and the bake's 40 degree cell is more than 5 % under its 0 degree cell.
 With the second lobe left where it was, it fails at the last check (361.9 against 361.1: the flat row).
 
+Refiled for VER's two LOWs (24 Dec):
+- The case holds that the second lobe moves AS THE PHASER DOES, not only that it moves: the bake's 40 degree cell
+  (310.60 N m) against the engine with its own phaser, the range as built, held at 40 by the cam map (310.90): within
+  P's meter, the nudges' 95th percentile 0.77 % (0.10 %). With the second lobe moved the wrong way it fails there
+  (EngineTest.cpp:613).
+- One function, one line: the grid's sweep, the stage's rows and the refine passes all measure their cells through
+  heldCurve (no range, both lobes moved by centreAt); the refine passes built their own held copy, which could be put
+  back to the first lobe alone with no case seeing it. Put back so in heldCurve, the case fails at :598 and :613. The
+  refine pass stays: tests/sim/calibration/na/Probe.cpp uses it besides tee-dyno --refine. No table moves for the
+  refactor, by reading (the same calls, in the same order).
+- P's bound (p-bake-steady.md 3j: no cell gives up more than 1.0 % against the best grid phase held), on the turbo
+  four's four cells, on P's meter (a fresh engine stepped at its one speed, the phase held through the cam map, a 2 s
+  measure; one reading, no air nudges): the mended bake's map (5 degrees above 3131 rpm) gives up -0.18, -0.17, -0.33
+  and 0.71 % at 3135, 3355, 4144 and 6498 rpm (the shipped map: 3.02, 3.42, 1.80, 1.64 %). A scratch probe, not filed.
+
+The whole default tier, alone, on 3e998b50: 99% tests passed, 1 tests failed out of 1047 (1056 s): host.sim.bakes, at
+EngineTest.cpp:1505, the shipped V12's cam map stale under kCamBakeVersion 5, by design until the window's bake.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/Bake.h   |  5 +--
- host/src/Bake.cpp         | 18 +++++++++--
- tests/host/EngineTest.cpp | 67 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 85 insertions(+), 5 deletions(-)
+ host/include/tee/Bake.h   |  5 ++-
+ host/src/Bake.cpp         | 60 ++++++++++++++--------------
+ tests/host/EngineTest.cpp | 82 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 115 insertions(+), 32 deletions(-)
 
 diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
 index bcf72aaf..88b885ee 100644
@@ -45,7 +63,7 @@ index bcf72aaf..88b885ee 100644
      // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
      // another program, a candidate to be checked, never current by itself)
 diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
-index aa8e2076..ea4b4091 100644
+index aa8e2076..3de09f42 100644
 --- a/host/src/Bake.cpp
 +++ b/host/src/Bake.cpp
 @@ -251,6 +251,18 @@ namespace tee
@@ -67,38 +85,89 @@ index aa8e2076..ea4b4091 100644
          // The spark a cell gives up, reported (CamBakeResult::knock): knock control's retard plus the baked knock-limit
          // table's cell at the point, read at its speed and manifold as the simulator reads it. Not a gate (the lead's
          // ruling, 25 Nov, from C's trace of P's knock-limit pass): each cell's torque is already measured at the spark
-@@ -330,7 +342,7 @@ namespace tee
-             if (!held.load(build.save(), BuildPart::Whole, warnings, error))
-                 return false;
-             held.set("valve.inPhaseRange", 0.0);
--            held.set("valve.inCentre", result.parkedCentre - advance);
+@@ -315,6 +327,22 @@ namespace tee
+             if (options.onPlan)
+                 options.onPlan(static_cast<int>(points));
+         };
++        // A curve with the phaser held still at `advance`, at `speeds` (empty: the options' own): no range, both lobes'
++        // centrelines moved earlier by it (centreAt). Every cell of the bake is measured through it, the grid's, the
++        // stage's rows and the refine passes' alike (VER, 24 Dec: the third site could be put back to the first lobe
++        // alone and no case saw it; one function, one line)
++        auto heldCurve = [&](double advance, const std::vector<double>& speeds, PredictCurve& curve) {
++            Build held(build.fields());   // (a copy by its file: never the original's link to a host)
++            std::vector<std::string> warnings;
++            if (!held.load(build.save(), BuildPart::Whole, warnings, error))
++                return false;
++            held.set("valve.inPhaseRange", 0.0);
 +            centreAt(held, advance);
++            PredictOptions po = base;
++            if (!speeds.empty())
++                po.speeds = speeds;
++            return predictCurve(sim, held, po, curve, error, cancel);
++        };
+         plan(result.advances.size()
+              * (base.speeds.empty() ? static_cast<std::size_t>(std::max(base.points, 2)) : base.speeds.size()));
+         for (const double advance : result.advances)
+@@ -324,15 +352,8 @@ namespace tee
+                 error = "cancelled";
+                 return false;
+             }
+-            // the phaser held still at this advance: no range, the centreline moved earlier by it
+-            Build held(build.fields());   // (a copy by its file: never the original's link to a host)
+-            std::vector<std::string> warnings;
+-            if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+-                return false;
+-            held.set("valve.inPhaseRange", 0.0);
+-            held.set("valve.inCentre", result.parkedCentre - advance);
              PredictCurve curve;
-             if (!predictCurve(sim, held, base, curve, error, cancel))
+-            if (!predictCurve(sim, held, base, curve, error, cancel))
++            if (!heldCurve(advance, {}, curve))
                  return false;
-@@ -363,7 +375,7 @@ namespace tee
-             if (!held.load(build.save(), BuildPart::Whole, warnings, error))
-                 return false;
-             held.set("valve.inPhaseRange", 0.0);
+             // the grid's length from the options, not from the first curve (the lead's nit: a first curve taken on trust
+             // would make its own length the rows'): every curve of the sweep exactly the grid's speeds
+@@ -356,19 +377,6 @@ namespace tee
+             result.knock.push_back(std::move(knock));
+         }
+ 
+-        // a curve with the phaser held at `advance`, at `speeds` (empty: the options' own)
+-        auto heldCurve = [&](double advance, const std::vector<double>& speeds, PredictCurve& curve) {
+-            Build held(build.fields());
+-            std::vector<std::string> warnings;
+-            if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+-                return false;
+-            held.set("valve.inPhaseRange", 0.0);
 -            held.set("valve.inCentre", result.parkedCentre - advance);
-+            centreAt(held, advance);
-             PredictOptions po = base;
-             if (!speeds.empty())
-                 po.speeds = speeds;
-@@ -486,7 +498,7 @@ namespace tee
-                 if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+-            PredictOptions po = base;
+-            if (!speeds.empty())
+-                po.speeds = speeds;
+-            return predictCurve(sim, held, po, curve, error, cancel);
+-        };
+         // a row at `speed` measured at every advance, inserted in order (the stage's rows)
+         auto insertRows = [&](const std::vector<double>& at) {
+             plan(result.advances.size() * at.size());
+@@ -481,16 +489,8 @@ namespace tee
+                     error = "cancelled";
                      return false;
-                 held.set("valve.inPhaseRange", 0.0);
+                 }
+-                Build held(build.fields());
+-                std::vector<std::string> warnings;
+-                if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+-                    return false;
+-                held.set("valve.inPhaseRange", 0.0);
 -                held.set("valve.inCentre", result.parkedCentre - result.advances[a]);
-+                centreAt(held, result.advances[a]);
-                 PredictOptions po = base;
-                 po.speeds = at;
+-                PredictOptions po = base;
+-                po.speeds = at;
                  PredictCurve curve;
+-                if (!predictCurve(sim, held, po, curve, error, cancel) || !whole(curve, at.size()))
++                if (!heldCurve(result.advances[a], at, curve) || !whole(curve, at.size()))
+                     return false;
+                 for (const PredictPoint& p : curve.points)
+                 {
 diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
-index f7e840a6..f40c16bd 100644
+index f7e840a6..d43a439e 100644
 --- a/tests/host/EngineTest.cpp
 +++ b/tests/host/EngineTest.cpp
-@@ -531,6 +531,73 @@ TEST_CASE("a cam bake cancelled inside its stage rows says cancelled: the turbo
+@@ -531,6 +531,88 @@ TEST_CASE("a cam bake cancelled inside its stage rows says cancelled: the turbo
      camBakeCancelledAt("turbo-four-20-gdi.json", 7);
  }
  
@@ -167,6 +236,21 @@ index f7e840a6..f40c16bd 100644
 +    REQUIRE(std::fabs(r.speeds[s] - w) < 1e-6);
 +    CAPTURE(r.torque[at(0.0)][s], r.torque[at(40.0)][s]);
 +    CHECK(r.torque[at(40.0)][s] < 0.95 * r.torque[at(0.0)][s]);
++
++    // and it moves as the phaser does (VER, 24 Dec: the second lobe moved the wrong way passed the check above): the
++    // bake's 40 degree cell against the engine with its own phaser, the range as built, held at 40 by the cam map (the
++    // ECU's own way), within P's meter (the nudges' 95th percentile, 0.77 %: p-bake-steady.md 3j)
++    CamBakeResult forty = r;
++    for (double& a : forty.best)
++        a = 40.0;
++    Build phased(sim->fields());
++    REQUIRE(phased.load(build.save(), BuildPart::Whole, warnings, error));
++    REQUIRE(applyIntakeCam(phased, forty, error));
++    PredictCurve c;
++    REQUIRE(predictCurve(sim, phased, po, c, error));
++    REQUIRE(c.points.size() == 1);
++    CAPTURE(c.points[0].torque);
++    CHECK(std::fabs(c.points[0].torque - r.torque[at(40.0)][s]) < 0.0077 * r.torque[at(40.0)][s]);
 +}
 +
  namespace

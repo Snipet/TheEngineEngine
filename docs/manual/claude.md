@@ -85,7 +85,8 @@ It can:
   keep their values. Each change Claude makes answers it with the field's unit, so a number in the wrong unit shows;
 - list the builds GARAGE shows and load one. If the open build has unsaved changes, the app asks you first (**Load**
   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
-  itself and nothing is loaded;
+  itself and nothing is loaded. Claude is told each value the file held that the program could not take, with the
+  file's number and the one the build has;
 - save the open build under a new name, which never overwrites a build, with notes of what it is and where its
   figures come from (without notes, the open build's own are kept). The builds list shows the first line of each build's
   notes;
@@ -97,7 +98,10 @@ It can:
   what the engine is doing. It never presses while you hold the key, and if you press it while Claude's press is
   down, Claude's is let go. The status line says "Claude started the engine". A curve or a dyno run needs no running
   engine, so Claude does not start it for one. **Known limit:** nothing is pressed while the app's window is
-  minimised (the engine does not run then); Claude says so.
+  minimised (the engine does not run then); Claude says so. An engine its own faults stop (three in a row) stays
+  stopped: Claude is told why. If Claude starts it and the faults stop it again, Claude does not start it again until
+  the build is changed (a value set and set back is no change) or you press START yourself; asking Claude in chat
+  does not lift this.
 
 It cannot:
 

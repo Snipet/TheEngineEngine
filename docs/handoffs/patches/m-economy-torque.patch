@@ -1,0 +1,146 @@
+From 435b50d26877baf5c478f5ec3dd12937ff96549a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:05:06 +0000
+Subject: [PATCH] tests: sound: rate: an unboosted engine's torque on Economy
+ within 1.5 % of Full (nightly)
+
+The price of ECONOMY's coarser step on the torque, held so it cannot grow unseen: each naturally aspirated archetype's
+DYNO curve (tee::predictCurve, warm, full pedal) on the 96 and the 48 kHz program, the tables as shipped, at three
+points (the idle end, the middle, the peak of power), within 1.5 %. Measured 24 Dec: 17 builds, 51 cells, the worst
+-1.09 % (economy-four-15's peak); at a bound of 0.5 % nine cells are red. The 14 boosted archetypes are named and left
+out until the boost machine's rate dependence is mended (a turbo below its target: three-cylinder-10-turbo +7.6 % at
+1000 rpm; N2's), then to join with their own bound. The 48 kHz curve is made on the 48 kHz program, as Economy has it:
+PredictOptions::innerRate keeps a boost.model Machine build (every archetype) at 96 kHz. Tagged [nightly]: 2.5 min on
+4 cores. And one hunk lent by the lead in the host's tests/host/PredictTest.cpp, words only: its rate case's title
+said "on each shipped build" and holds four (default, v8, v10, large-diesel, on the reference's boost); it now says
+so, and a comment points here for the archetypes (no check changed). Tests only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
+---
+ tests/host/PredictTest.cpp            |  9 ++-
+ tests/sim/sound/EconomyTorqueTest.cpp | 92 +++++++++++++++++++++++++++
+ 2 files changed, 98 insertions(+), 3 deletions(-)
+ create mode 100644 tests/sim/sound/EconomyTorqueTest.cpp
+
+diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
+index 0d023dfd..4bc8e9c8 100644
+--- a/tests/host/PredictTest.cpp
++++ b/tests/host/PredictTest.cpp
+@@ -480,9 +480,12 @@ namespace
+     }
+ } // namespace
+ 
+-// (the 48 kHz curve against the 96 kHz one: [nightly] alone, on every shipped build, the V8 among them; the default
+-// run's host budget had no room for its second compile)
+-TEST_CASE("the curve at 48 kHz inside is the 96 kHz curve within 3 % of the peak torque (a diesel 5 % on its plateau), on each shipped build",
++// (the 48 kHz curve against the 96 kHz one: [nightly] alone; the default run's host budget had no room for its second
++// compile.) It holds the four builds named below, on the reference's boost (no boost.model): PredictOptions::innerRate
++// keeps a boost.model Machine build at 96 kHz, and every archetype is one, so for them the check above accepts 96 and
++// compares nothing. The archetypes on Economy are tests/sim/sound/EconomyTorqueTest.cpp's (on the 48 kHz program
++// itself; M, 24 Dec).
++TEST_CASE("the curve at 48 kHz inside is the 96 kHz curve within 3 % of the peak torque (a diesel 5 % on its plateau), on the four reference-boost builds",
+           "[predict][engine][sim][nightly]")
+ {
+     ratesAgree({"default", "v8", "v10", "large-diesel"});
+diff --git a/tests/sim/sound/EconomyTorqueTest.cpp b/tests/sim/sound/EconomyTorqueTest.cpp
+new file mode 100644
+index 00000000..42cd20cf
+--- /dev/null
++++ b/tests/sim/sound/EconomyTorqueTest.cpp
+@@ -0,0 +1,92 @@
++// tests/sim/sound/EconomyTorqueTest.cpp: ECONOMY's torque against FULL (the lead's, 24 Dec). Economy compiles the
++// simulator at 48 kHz inside (TEE_ENGINE_RATE_48000): a step twice as coarse. Its price on the torque, measured on the 31
++// archetypes by the DYNO card's own steady curve (tee::predictCurve, warm, full pedal) at the 96 and the 48 kHz program,
++// the tables as shipped: a median of -0.10 %, no sign (55 cells lower of 93), no pattern with revs or runners; the
++// naturally aspirated 51 cells within -1.10 % (economy-four-15's peak) and +0.72 % (vr6-28's). This case holds that price
++// at a bound drawn from it, 1.5 %, so it cannot grow unseen. The boosted archetypes are not in it yet: a turbo below its
++// boost target makes more at 48 kHz (three-cylinder-10-turbo at 1000 rpm, 0.9 kPa against 6.7: +7.6 % of torque; N3's
++// 2 to 6 kPa), the boost machine's own rate dependence (N2's, its mend ordered); they join with their own bound then.
++// The 48 kHz curve is made on the 48 kHz program itself, as Economy has it, not through PredictOptions::innerRate,
++// which keeps a boost.model Machine build (every archetype) at the program's own rate. docs/handoffs/m-rate-strikes.md.
++#include "tee/Build.h"
++#include "tee/Predict.h"
++#include "tee/Sim.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++TEST_CASE("rate: an unboosted engine's torque on Economy within 1.5 % of Full, at its idle end, its middle and its peak",
++          "[sound][rate][nightly]")
++{
++    using namespace tee;
++    const std::filesystem::path root = TEE_SOURCE_DIR;
++    std::string error;
++    const std::shared_ptr<Sim> full = Sim::compile(root / "sim", {}, error);
++    INFO(error);
++    REQUIRE(full != nullptr);
++    const std::shared_ptr<Sim> economy = simAtInnerRate(full, 48000.0, error);
++    REQUIRE(economy != nullptr);
++
++    std::vector<std::filesystem::path> files;
++    for (const auto& e : std::filesystem::directory_iterator(root / "content" / "builds" / "archetypes"))
++        if (e.path().extension() == ".json")
++            files.push_back(e.path());
++    std::sort(files.begin(), files.end());
++    REQUIRE(files.size() >= 31);
++
++    int played = 0, boosted = 0;
++    double worst = 0.0;
++    for (const auto& file : files)
++    {
++        const std::string name = file.stem().string();
++        CAPTURE(name);
++        Build build(full->fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(file, BuildPart::Whole, warnings, error));
++        if (build.fieldOf("boost.kind") >= 0 && build.get("boost.kind") != 0.0)
++        {
++            boosted += 1;   // waiting for the boost machine's mend (above)
++            continue;
++        }
++        PredictOptions options;
++        PredictCurve at96, at48;
++        REQUIRE(predictCurve(full, build, options, at96, error));
++        REQUIRE(predictCurve(economy, build, options, at48, error));
++        CHECK(at96.innerRate == 96000.0);
++        CHECK(at48.innerRate == 48000.0);
++        REQUIRE(at96.points.size() >= 3);
++        // the three points off the 96 kHz curve: the first (the idle end), the peak of power, the one nearest between
++        std::size_t peak = 0;
++        for (std::size_t i = 0; i < at96.points.size(); ++i)
++            if (at96.points[i].torque * at96.points[i].speed > at96.points[peak].torque * at96.points[peak].speed)
++                peak = i;
++        std::size_t mid = 0;
++        const double between = 0.5 * (at96.points.front().speed + at96.points[peak].speed);
++        for (std::size_t i = 0; i < at96.points.size(); ++i)
++            if (std::fabs(at96.points[i].speed - between) < std::fabs(at96.points[mid].speed - between))
++                mid = i;
++        for (std::size_t i : {std::size_t(0), mid, peak})
++        {
++            const PredictPoint& a = at96.points[i];
++            const PredictPoint* b = nullptr;
++            for (const PredictPoint& q : at48.points)
++                if (q.speed == a.speed)
++                    b = &q;
++            CAPTURE(a.speed * 9.5492966);
++            REQUIRE(b != nullptr);
++            const double gap = 100.0 * (b->torque - a.torque) / std::fabs(a.torque);
++            INFO(a.torque << " N m at 96 kHz, " << b->torque << " at 48: " << gap << " %");
++            CHECK(std::fabs(gap) < 1.5);
++            worst = std::max(worst, std::fabs(gap));
++        }
++        played += 1;
++    }
++    WARN("unboosted archetypes " << played << ", their worst cell " << worst << " %; boosted " << boosted
++                                 << " waiting for the boost machine's mend");
++    CHECK(played >= 17);
++}
+-- 
+2.43.0
+

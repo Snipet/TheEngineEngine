@@ -4,6 +4,7 @@
 #include "app/Look.h"
 #include "app/PeakWords.h"
 #include "app/Sheet.h"
+#include "kit/gui/ProseFace.h"
 #include "views/garage/DemoLibrary.h"
 #include "views/garage/ServicesLibrary.h"
 #include "views/scope/ScopePlot.h"
@@ -193,15 +194,64 @@ namespace tee::ui
         const Part part = b != nullptr ? b->part : Part::whole;
         if (part == Part::whole && lib_->unsaved() && ctx_.ask)
         {
-            if (loadAsked_.valid())
-                return;                                     // one question at a time
-            loadAskedId_ = chosen_;
-            const std::string name = b != nullptr ? b->name : chosen_;
-            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
-                                  "Load", "Keep");
+            loadAsked_.ask(ctx_, *lib_, chosen_, b != nullptr ? b->name : chosen_);   // (one question at a time)
             return;
         }
         loadNow(chosen_, part);
+    }
+
+    void GarageView::takeLoadAnswer()
+    {
+        // LOAD loads the build it was asked of, in place of the build as it was then; anything else keeps this one
+        const garage::LoadQuestion::Answer answer = loadAsked_.take();
+        if (answer == garage::LoadQuestion::Answer::none)
+            return;
+        if (answer == garage::LoadQuestion::Answer::load)
+        {
+            chosen_ = loadAsked_.id();
+            loadNow(chosen_, Part::whole);
+            return;
+        }
+        message_ = garage::LoadQuestion::words(answer);
+        messageBad_ = false;
+        invalidate();
+    }
+
+    bool GarageView::saveNow(const std::string& name)
+    {
+        std::string e;
+        const bool ok = name.empty() ? lib_->save(e) : lib_->saveAs(name, e);
+        act(name.empty() ? "Saved" : "Saved as", ok, e);
+        if (ok && !name.empty() && currentBuild() != nullptr)
+            choose(currentBuild()->id);
+        return ok;
+    }
+
+    void GarageView::takeSaveAnswer()
+    {
+        const garage::SaveQuestion::Answer answer = saveAsked_.take();
+        if (answer == garage::SaveQuestion::Answer::none)
+            return;
+        if (answer == garage::SaveQuestion::Answer::save)
+        {
+            saveNow(saveAsked_.name());
+            return;
+        }
+        message_ = garage::SaveQuestion::words(answer);
+        messageBad_ = false;
+        invalidate();
+    }
+
+    void GarageView::shownChanged(bool shown)
+    {
+        if (shown)
+            return;
+        // GARAGE takes its answers on its own frames, and it has no more: one given already is done now, not when a
+        // person next comes back; one still to come is asked for nothing
+        takeLoadAnswer();
+        loadAsked_.forget();
+        takeSaveAnswer();
+        saveAsked_.forget();
     }
 
     void GarageView::loadNow(const std::string& id, Part part)
@@ -324,20 +374,12 @@ namespace tee::ui
 
     void GarageView::update(float dt)
     {
-        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
-        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        takeLoadAnswer();
+        takeSaveAnswer();
+        if (ctx_.services != nullptr && ctx_.services->loads && ctx_.services->loads() != foundLoads_)
         {
-            if (loadAsked_.get())
-            {
-                chosen_ = loadAskedId_;
-                loadNow(loadAskedId_, Part::whole);
-            }
-            else
-            {
-                message_ = "Kept this build: nothing was loaded.";
-                messageBad_ = false;
-                invalidate();
-            }
+            foundLoads_ = ctx_.services->loads();
+            scrollTo(garage_ids::kLoadNotes, 0.0f, 0.0f);
         }
         // The application's library once the frame has been given it: it takes the place of our own.
         if (ctx_.library != nullptr && lib_ != ctx_.library)
@@ -568,6 +610,20 @@ namespace tee::ui
         return e;
     }
 
+    // What was found as the open build was loaded, under the notes; more than there is room for scrolls
+    void GarageView::addLoadNotes(Element& d, const BuildSummary* chosen, const Col& ink, const Col& head) const
+    {
+        const std::vector<std::string> found = lib_->loadNotes();
+        if (found.empty())
+            return;
+        Element list = div().id(garage_ids::kLoadNotes).flex().flexCol().gap(3).mt(4).pr(10).minH(48).overflowYScroll();
+        for (std::size_t i = 0; i < found.size(); ++i)
+            list.child(text(prose::proseText(found[i])).id("load-note:" + std::to_string(i)).cls(sheet::cls::prose)
+                           .textColor(ink).role(funkgui::A11yRole::staticText).label(found[i]).shrink0());
+        d.child(text(garage::loadNotesHead(chosen)).cls(sheet::cls::caps).textColor(head).mt(8).shrink0());
+        d.child(std::move(list));
+    }
+
     Element GarageView::detail(BuildContext& cx)
     {
         const Inks ink{ cx.tokens(), look::Palette::of(cx.theme()) };
@@ -585,6 +641,7 @@ namespace tee::ui
         if (b == nullptr)
         {
             d.child(text("Choose a card.").cls(sheet::cls::body).textColor(ink.label()));
+            addLoadNotes(d, b, ink.text(), ink.label());
             return d;
         }
         d.child(text(b->name).cls(sheet::cls::numM).textColor(ink.value()).maxH(48).overflowHidden().shrink0());
@@ -607,6 +664,7 @@ namespace tee::ui
         else
             d.child(text(b->notes.empty() ? std::string("None.") : b->notes).cls(sheet::cls::prose)
                         .textColor(b->notes.empty() ? ink.dim() : ink.text()).flex1().minH(0).overflowHidden().mt(4));
+        addLoadNotes(d, b, ink.text(), ink.label());
         // What the last action did, over the actions.
         if (!message_.empty())
         {
@@ -633,8 +691,8 @@ namespace tee::ui
             Element r = row();
             if (b.user)
                 r.child(grow(pressable(garage_ids::kSave, "SAVE", "Save this build over its file", [this] {
-                    std::string e;
-                    act("Saved", lib_->save(e), e);
+                    if (!saveAsked_.ask(ctx_, *lib_, {}))
+                        saveNow({});
                 })));
             r.child(grow(pressable(garage_ids::kRevert, "REVERT", "Drop the changes since this build was last saved", [this] {
                 std::string e;
@@ -645,15 +703,10 @@ namespace tee::ui
                           .child(leavable(fu::textInput(cx, garage_ids::kSaveAs, saveAsText_, [this](const std::string& s) { saveAsText_ = s; },
                                     { .onSubmit =
                                           [this](const std::string& name) {
-                                              std::string e;
-                                              const bool ok = lib_->saveAs(name, e);
-                                              act("Saved as", ok, e);
-                                              if (ok)
+                                              if (saveAsked_.ask(ctx_, *lib_, name) || saveNow(name))
                                               {
                                                   blur();   // the field closes, as the kit's does on Enter
                                                   saveAsText_.clear();
-                                                  if (currentBuild() != nullptr)
-                                                      choose(currentBuild()->id);
                                               }
                                           },
                                       .label = "Save as" })
@@ -785,8 +838,13 @@ namespace tee::ui
     std::unique_ptr<Workspace> makeGarageViewWorkspace(WorkspaceContext& c)
     {
         // the slot's names; ribbon() as GarageWorkspace's (the Workspace's default)
-        return std::make_unique<ViewWorkspace>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true },
-                                               std::make_unique<GarageView>(c));
+        class Host final : public ViewWorkspace
+        {
+        public:
+            using ViewWorkspace::ViewWorkspace;
+            void shownChanged(bool shown) override { static_cast<GarageView&>(view()).shownChanged(shown); }
+        };
+        return std::make_unique<Host>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true }, std::make_unique<GarageView>(c));
     }
 
     GarageView* garageViewOf(Workspace& ws)

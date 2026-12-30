@@ -1,0 +1,102 @@
+From ae365dd81d382e761d4cefcb320156d199d1adb9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 06:33:15 +0000
+Subject: [PATCH] The bake's line has room for its reason whenever it comes
+
+"restarted: compression changed" joined a bake already on the status line in the room the bare count had, and was dropped
+for want of it; the frame was laid out again only as the bake began or ended or old tables came into play. Now also as the
+reason comes or goes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/views/FrameTests.cpp | 26 ++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           |  8 +++++---
+ ui/app/AppFrame.h             |  1 +
+ 3 files changed, 32 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 98e283d..9568674 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -709,6 +709,32 @@ namespace
+                     return true;
+             return false;
+         };
++        // A reason that joins a bake already on the line gets the room it would have had from the first (its tables set
++        // aside, so that nothing else moves the line), and gives it back.
++        {
++            FrameRig rig(1400, 800, 1.0f);
++            rig.bakeServed = true;
++            rig.showWorkspace("drive");
++            B why = restarted;
++            why.setAside = true;
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK(shown(rig, "restarted: compression changed"));
++            const auto width = [&rig] {
++                for (const funkgui::A11yItem& it : rig.host->accessibility())
++                    if (it.value.rfind("Baking the spark map", 0) == 0)
++                        return it.bounds.w;
++                return 0.0f;
++            };
++            const float whole = width();
++            rig.bake = aside;
++            rig.host->tick(3);
++            CHECK_MSG(width() < whole, "the room not given back: " + std::to_string(width()));
++            rig.bake = why;
++            rig.host->tick(3);
++            CHECK_MSG(shown(rig, "restarted: compression changed") && width() == whole,
++                      "a reason after the bake began: " + std::to_string(width()) + " of " + std::to_string(whole));
++        }
+         for (const float dpi : { 2.0f, 1.0f })
+             for (const int w : { 1600, 1100 })
+             {
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index bc411de..3f507a1 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1649,6 +1649,7 @@ namespace tee::ui
+         float statusW = 0.0f;
+         bakeShown_ = !bakeWords().empty();
+         staleShown_ = !bakeStaleLine(bakeStatus()).empty();
++        bakeReason_ = bakeWords().find("   ") != std::string::npos;
+         saidShown_ = !loadSaid_.empty();
+         if (load_->verdict() < 1 && !saidShown_)
+         {
+@@ -1670,7 +1671,7 @@ namespace tee::ui
+                 statusW = std::max(statusW, std::min(200.0f, x - left - 182.0f));
+             // across an edit (old tables in play, or a reason after the count: card C's options 1 and 2), up to 420 px, the
+             // name keeping 200
+-            if (staleShown_ || bakeWords().find("   ") != std::string::npos)
++            if (staleShown_ || bakeReason_)
+                 statusW = std::max(statusW, std::min(420.0f, x - left - 200.0f));
+             // two lines while old tables play (the bake, then which tables), else the one line where it always was
+             bool two = staleShown_;
+@@ -2205,8 +2206,9 @@ namespace tee::ui
+             else if (sawRunning_ && std::isfinite(st) && !tryFirstNotes_.empty())
+                 closeTryFirst();
+         }
+-        if (bakeWords().empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_)
+-            arrange();   // a bake began or ended, or old tables came into play or left: the status line's room
++        if (const std::string bake = bakeWords(); bake.empty() == bakeShown_ || bakeStaleLine(bakeStatus()).empty() == staleShown_
++                                                  || (bake.find("   ") != std::string::npos) != bakeReason_)
++            arrange();   // a bake began or ended, its reason came or went, or old tables came into play or left: the line's room
+         if (services_.loads && services_.loads() != loadsSeen_)
+         {
+             loadsSeen_ = services_.loads();
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 7a15681..27c9122 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -509,6 +509,7 @@ namespace tee::ui
+         std::uint64_t loadsSeen_ = 0;
+         std::pair<std::string, std::string> loadSaidLines(float room) const;   // the first that fits one line or two, whole
+         bool saidShown_ = false;
++        bool bakeReason_ = false;   // the bake's line had a reason after the count ("   restarted: ..."), as last laid out
+         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
+         Button *undo_ = nullptr, *redo_ = nullptr;
+         // the cockpit
+-- 
+2.43.0
+

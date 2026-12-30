@@ -216,6 +216,187 @@ TEST_CASE("shell: the bake's write keeps a build clean only when nothing was uns
     }
 }
 
+// What a question was asked about moves on with the bake's writes only from what it was: an edit made since is not carried
+// along by the bake that answers it (VER-E, 24 Dec: no case held it, and the edit would have gone with the yes).
+TEST_CASE("shell: a build asked about is still that build after a bake's write, not after an edit and then the bake's",
+          "[shell][files][sharedsim]")
+{
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    double key = 100.0;
+    const auto bakes = [&] {
+        const std::uint64_t before = build.hash();
+        REQUIRE(build.setValuesOutside(build.fieldOf("ecu.maps.knockLimitKey"), { key += 1.0 }));
+        doc.absorbBake(before, build.hash());
+    };
+    const auto asked = doc.see();
+    bakes();
+    bakes();
+    CHECK(doc.still(*asked));
+    REQUIRE(build.set("engine.compression", build.get("engine.compression") + 0.5));
+    CHECK_FALSE(doc.still(*asked));
+    bakes();
+    CHECK_FALSE(doc.still(*asked));
+    const auto again = doc.see();        // asked anew, of the build as it now is
+    bakes();
+    CHECK(doc.still(*again));
+    CHECK_FALSE(doc.still(*asked));
+}
+
+// A document's file goes with it across undo (the lead, 24 Dec), and a file holds one document: written by another, it is
+// no longer the first's. The same file opened again is the same document's at another time.
+TEST_CASE("shell: undo across an open: each build its own file, and a file written over is no more its first's",
+          "[shell][files][sharedsim]")
+{
+    const fs::path dir = freshFolder("documents");
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto heavier = [&build](double by) { return build.set("spec.car.mass", build.get("spec.car.mass") + by); };
+    REQUIRE(heavier(5.0));
+    REQUIRE(doc.saveAs(dir / "a.json", BuildPart::Whole, error));
+    REQUIRE(heavier(5.0));
+    REQUIRE(doc.saveAs(dir / "b.json", BuildPart::Whole, error));    // the same document, renamed on the disk
+    CHECK(doc.file() == dir / "b.json");
+
+    // opened over, and saved into the first's file: the first has none any more, and says it is unsaved
+    REQUIRE(doc.open(dir / "a.json", BuildPart::Whole, warnings, error));
+    REQUIRE(heavier(100.0));
+    REQUIRE(doc.saveAs(dir / "b.json", BuildPart::Whole, error));
+    REQUIRE(build.undo());
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+    REQUIRE(build.undo());
+    CHECK(doc.file().empty());
+    CHECK(doc.dirty());
+    CHECK_FALSE(doc.save(error));
+    REQUIRE(build.redo());
+    REQUIRE(build.redo());
+    CHECK(doc.file() == dir / "b.json");
+    CHECK_FALSE(doc.dirty());
+
+    // the same file opened again and saved: undone, the build is that file's still, and not what it holds
+    REQUIRE(heavier(3.0));
+    REQUIRE(doc.open(dir / "b.json", BuildPart::Whole, warnings, error));
+    REQUIRE(heavier(9.0));
+    REQUIRE(doc.save(error));
+    REQUIRE(build.undo());
+    REQUIRE(build.undo());
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+    REQUIRE(build.undo());               // as b.json was before that save: it holds another now
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+
+    // the same with another build opened between the two (VER-S): still that file's document
+    REQUIRE(doc.save(error));
+    const std::uint64_t first = build.hash();
+    REQUIRE(doc.open(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "v8.json", BuildPart::Whole, warnings, error));
+    REQUIRE(doc.open(dir / "b.json", BuildPart::Whole, warnings, error));
+    REQUIRE(heavier(21.0));
+    REQUIRE(doc.save(error));
+    REQUIRE(build.undo());
+    REQUIRE(build.undo());
+    CHECK(doc.file().filename() == "v8.json");
+    CHECK_FALSE(doc.dirty());
+    REQUIRE(build.undo());
+    CHECK(build.hash() == first);
+    CHECK(doc.file() == dir / "b.json");
+    CHECK(doc.dirty());
+}
+
+namespace
+{
+    std::string textOf(const fs::path& file)
+    {
+        std::ifstream in(file, std::ios::binary);
+        return { std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+    }
+
+    // The build as it is, saved, with its trim of the idle (its range: -400 to 800) 1500 in the file
+    void writeCut(tee::Build& build, const fs::path& file)
+    {
+        REQUIRE(build.set("engine.idleTrim", 123.0));
+        std::string text = build.save(), error;
+        const std::string had = "\"idleTrim\": 123";
+        const std::size_t at = text.find(had);
+        REQUIRE(at != std::string::npos);
+        std::size_t end = at + had.size();
+        while (end < text.size() && (text[end] == '.' || text[end] == '0'))
+            ++end;
+        text.replace(at, end - at, "\"idleTrim\": 1500");
+        std::ofstream(file, std::ios::binary) << text;
+    }
+}
+
+// What Save would lose (docs/handoffs/fp-load-warnings.md): the caller asks while cutIn says something, and saves on a yes.
+TEST_CASE("shell: a file whose value was cut on opening: asked of until it is written, never of another name, not of an "
+          "edited value", "[shell][files][sharedsim]")
+{
+    const fs::path dir = freshFolder("cut");
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    writeCut(build, dir / "Over.json");
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto open = [&] { REQUIRE(doc.open(dir / "Over.json", BuildPart::Whole, warnings, error)); };
+    open();
+    CHECK(build.get("engine.idleTrim") == 800.0);
+    CHECK_FALSE(doc.dirty());   // (the lead's ruling: read as saved)
+    REQUIRE(doc.cutIn(doc.file()).size() == 1);
+    CHECK(doc.cutIn(doc.file())[0].had == 1500.0);
+    CHECK(doc.cutIn(dir / "Over").size() == 1);          // the same file, by the name a chooser may give it
+    CHECK(doc.cutIn(dir / "Other.json").empty());
+
+    // edited since: the person's own; and undone, the question again
+    REQUIRE(build.set("engine.idleTrim", 700.0));
+    CHECK(doc.cutIn(doc.file()).empty());
+    REQUIRE(build.undo());
+    CHECK(doc.cutIn(doc.file()).size() == 1);
+
+    // the same file opened again there makes no step, and the edit redone after it is still the person's own (VER-S)
+    open();
+    CHECK(doc.cutIn(doc.file()).size() == 1);
+    REQUIRE(build.redo());
+    REQUIRE(build.get("engine.idleTrim") == 700.0);
+    CHECK(doc.cutIn(doc.file()).empty());
+    REQUIRE(build.undo());
+    CHECK(doc.cutIn(doc.file()).size() == 1);
+
+    // saved as another: the first keeps its value, and neither is asked of
+    REQUIRE(doc.saveAs(dir / "Other.json", BuildPart::Whole, error));
+    CHECK(textOf(dir / "Over.json").find("\"idleTrim\": 1500") != std::string::npos);
+    CHECK(doc.cutIn(doc.file()).empty());
+
+    // written over: not asked again, nor by an undo and a redo of the open, nor of an earlier reading of the same file
+    open();
+    REQUIRE(doc.cutIn(doc.file()).size() == 1);
+    REQUIRE(build.set("engine.compression", build.get("engine.compression") + 0.25));
+    open();
+    REQUIRE(doc.cutIn(doc.file()).size() == 1);
+    REQUIRE(doc.save(error));
+    CHECK(textOf(dir / "Over.json").find("\"idleTrim\": 1500") == std::string::npos);
+    CHECK(doc.cutIn(doc.file()).empty());
+    REQUIRE(build.undo());
+    CHECK(doc.cutIn(dir / "Over.json").empty());
+    REQUIRE(build.redo());
+    CHECK(doc.cutIn(dir / "Over.json").empty());
+
+    // a save whose name comes later (the chooser's): of the build it was asked for
+    writeCut(build, dir / "Over.json");
+    open();
+    const files::BuildFile::Taken taken = doc.take();
+    CHECK(doc.cutIn(taken, dir / "Over.json").size() == 1);
+    CHECK(doc.cutIn(taken, dir / "Else.json").empty());
+    doc.makeNew();
+    CHECK(doc.cutIn(dir / "Over.json").empty());
+    CHECK(doc.cutIn(taken, dir / "Over.json").size() == 1);
+}
+
 TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
 {
     const fs::path dir = freshFolder("recent");

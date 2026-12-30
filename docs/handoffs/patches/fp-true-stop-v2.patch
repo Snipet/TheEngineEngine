@@ -1,0 +1,170 @@
+From f7340232db4204b9c6e46daae3b9fb8e03b05b59 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:50:59 +0000
+Subject: [PATCH] app: an engine with no instance to run is said on the screen,
+ and what to do: restart the application
+
+In a build with checks (--checks) a check that also stops the fresh instance leaves no engine, and nothing in the
+application makes one. The frame did not say so at its smallest window. FrameServices::engineSaid has every stop now.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ app/Offline.cpp                   | 13 ++++++-
+ app/Offline.h                     |  3 +-
+ tests/shell/app/FaultStopTest.cpp | 62 +++++++++++++++++++++++++++++--
+ 3 files changed, 72 insertions(+), 6 deletions(-)
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 886757c..a8c8a55 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -125,6 +125,17 @@ namespace tee::app
+         // "stopped: the engine faulted 3 times in a row (<the last one's reason>): press start" (SimHost::stopReason)
+         if (reason.empty())
+             return {};
++        if (reason.rfind("stopped: the engine faulted", 0) != 0)
++        {
++            // "Engine::process failed a bounds check: <where>; a fresh instance failed too: <its own>\n"
++            const std::string todo = ": restart the application";
++            const std::string whole = reason.substr(0, reason.find_last_not_of(" \n") + 1);
++            std::vector<std::string> forms = { whole + todo };
++            if (const std::size_t first = whole.find(": "); first != std::string::npos)
++                forms.push_back(whole.substr(0, first) + todo);
++            forms.push_back("the engine stopped" + todo);
++            return forms;
++        }
+         std::vector<std::string> forms = { reason };
+         const std::size_t from = reason.find(" ("), to = reason.rfind("): ");
+         if (from != std::string::npos && to != std::string::npos && from < to)
+@@ -273,7 +284,7 @@ namespace tee::app
+             frameServices.loads = [kept] { return kept->file.build().loads(); };
+             frameServices.loadSaid = [kept] { return ui::loadSentences(kept->file.build(), kept->doc, kept->units); };
+             frameServices.engineSaid = [sim = engine.sim]() -> std::vector<std::string> {
+-                return sim->ready() && sim->host().faultStopped() ? stopForms(sim->why()) : std::vector<std::string>();
++                return sim->ready() ? stopForms(sim->why()) : std::vector<std::string>();
+             };
+             shown.loadSaid = [kept, seen = std::uint64_t{ 0 }]() mutable {
+                 const std::uint64_t loads = kept->file.build().loads();
+diff --git a/app/Offline.h b/app/Offline.h
+index 799d0cd..2c4437a 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -52,7 +52,8 @@ namespace tee::app
+     // The status line while the engine's machine code is being made: "compiling the engine: 3 s".
+     std::string compilingLine(double seconds);
+     // The words of an engine its faults stopped, for a line of any room: the host's own, the same without the last fault's
+-    // reason, and the shortest; each ends with "press start".
++    // reason, and the shortest; each ends with "press start". Of one with no instance to run (a build with checks:
++    // SimAdapter::why's other words) START, an edit and another build start nothing: each ends "restart the application".
+     std::vector<std::string> stopForms(const std::string& reason);
+ 
+     // The versions, a line each: the application, FMinus and FunkGui.
+diff --git a/tests/shell/app/FaultStopTest.cpp b/tests/shell/app/FaultStopTest.cpp
+index 6541a90..3549c75 100644
+--- a/tests/shell/app/FaultStopTest.cpp
++++ b/tests/shell/app/FaultStopTest.cpp
+@@ -24,7 +24,9 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <chrono>
++#include <cmath>
+ #include <filesystem>
+ #include <fstream>
+ #include <future>
+@@ -38,7 +40,8 @@ namespace fs = std::filesystem;
+ 
+ namespace
+ {
+-    fs::path faultySim()
++    // `noStart`: over the bound the program fails a bounds check in place of the flag, and so does every fresh one's init
++    fs::path faultySim(bool noStart)
+     {
+         const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim" / test::caseName();
+         std::error_code ec;
+@@ -51,8 +54,16 @@ namespace
+         const std::string last = "        writeTelemetry(peak);\n";
+         const std::size_t at = text.rfind(last);
+         REQUIRE(at != std::string::npos);
++        const std::string outside = "            modelUse[(int)spec.engine.idleTrim] = 0;\n";
+         text.insert(at + last.size(), "        if (ecu.state == 2 && spec.engine.idleTrim > 700.0f)\n"
+-                                      "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n");
++                                          + (noStart ? outside : "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n"));
++        if (noStart)
++        {
++            const std::string init = "    void init(float hostRate)\n    {\n";
++            const std::size_t body = text.find(init);
++            REQUIRE(body != std::string::npos);
++            text.insert(body + init.size(), "        if (spec.engine.idleTrim > 700.0f)\n" + outside);
++        }
+         std::ofstream(out / "engine.fm", std::ios::binary) << text;
+         return out;
+     }
+@@ -66,10 +77,11 @@ namespace
+         std::unique_ptr<funkgui::HeadlessHost> host;
+         std::vector<float> l = std::vector<float>(800), r = std::vector<float>(800);
+ 
+-        Rig()
++        explicit Rig(bool noStart = false)
+         {
+             options.engine = "sim";
+-            options.sim = faultySim().string();
++            options.sim = faultySim(noStart).string();
++            options.checks = noStart;
+             engine = app::loadEngine(options, 48000.0);
+             INFO(engine.error);
+             REQUIRE(engine.sim != nullptr);
+@@ -198,6 +210,48 @@ TEST_CASE("app: the words of an engine its faults stopped, in the room there is,
+     CHECK(app::stopForms("").empty());
+ }
+ 
++// Only a build with checks (--checks) can have it: no instance to run, and neither START, an edit nor another build makes
++// one, so "press start" would be false. The frame said nothing at its smallest window (24 Dec).
++TEST_CASE("app: an engine with no instance to run is said to be stopped, and not to press start", "[shell][app]")
++{
++    Rig rig(true);
++    rig.holdStart(0.2);
++    REQUIRE(rig.runUntil(8.0, [&] { return rig.controls->engineState() == "running"; }));
++    CHECK(rig.engine.stopped().empty());
++    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
++    REQUIRE(rig.runUntil(8.0, [&] { return !rig.engine.stopped().empty(); }));
++    rig.run(0.2);
++    const std::string why = rig.engine.stopped();
++    INFO(why);
++    CHECK_FALSE(rig.sim().faultStopped());
++    const std::vector<std::string> forms = app::stopForms(why);
++    REQUIRE(forms.size() == 3);
++    CHECK(forms[0].find("; a fresh instance failed too: ") != std::string::npos);
++    CHECK(forms[0].find('\n') == std::string::npos);
++    CHECK(forms[1] == "Engine::process failed a bounds check: restart the application");
++    CHECK(forms[2] == "the engine stopped: restart the application");
++    for (const std::string& form : forms)
++    {
++        CHECK(form.ends_with(": restart the application"));
++        CHECK(form.find("press start") == std::string::npos);
++    }
++    CHECK(rig.said() == forms[1]);
++
++    // the words are true: the cause put right, and START, run nothing
++    REQUIRE(rig.build().set("engine.idleTrim", 0.0));
++    rig.holdStart(1.0);
++    rig.run(3.0);
++    CHECK(rig.said() == forms[1]);
++    double loudest = 0.0;
++    for (int i = 0; i < 30; ++i)
++    {
++        rig.frame();
++        for (const float v : rig.l)
++            loudest = std::max(loudest, std::fabs(static_cast<double>(v)));
++    }
++    CHECK(loudest == 0.0);
++}
++
+ TEST_CASE("app: an engine its faults stopped: said on the screen, started by START, and the assistant is told", "[shell][app]")
+ {
+     Rig rig;
+-- 
+2.43.0
+

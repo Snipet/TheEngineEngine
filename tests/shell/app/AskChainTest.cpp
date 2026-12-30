@@ -216,6 +216,15 @@ TEST_CASE("app: the assistant's load over unsaved work asks through the frame's 
         CHECK(r.value.contains("undoStep"));
         CHECK(noPath(r.value));
     }
+    // taken back: the build, and its file and that it is unsaved with it, so a save is not into v10's (VER-S, 24 Dec)
+    CHECK(doc.file().stem() == "v10");
+    REQUIRE(doc.build().undo());
+    CHECK(doc.build().hash() == hashBefore);
+    CHECK(doc.file() == fileBefore);
+    CHECK(doc.dirty());
+    REQUIRE(doc.build().redo());
+    CHECK(doc.file().stem() == "v10");
+    CHECK_FALSE(doc.dirty());
     CHECK(doc.file().stem() == "v10");
     CHECK_FALSE(doc.dirty());
     CHECK(doc.build().hash() != hashBefore);
@@ -275,6 +284,92 @@ TEST_CASE("app: the assistant's load over unsaved work asks through the frame's 
     CHECK(gone.isError);
     CHECK(doc.file() == file);
     CHECK(doc.build().hash() == hash);
+    CHECK(doc.dirty());
+}
+
+// The build changing while the assistant's question is open, through the same chain: the calibration bake's own write is no
+// change of the person's (as for GARAGE's question, New and a drop), so Load loads; an edit is, so it refuses and says so.
+TEST_CASE("app: the assistant's load answered over a bake's write loads; over an edit it refuses, and nothing is lost",
+          "[shell][app][assistant]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    Build& b = doc.build();
+    const auto asked = [&](const char* name) {
+        auto call = rig.call("load_build", { { "name", name } });
+        std::string seen;
+        const bool open = rig.waitAsked(call, seen);
+        INFO(seen);
+        REQUIRE(open);
+        return call;
+    };
+    rig.dirty();
+    auto edited = asked("v10");
+    REQUIRE(b.set("spec.car.mass", b.get("spec.car.mass") + 7.0));
+    {
+        // the bake of that edit writes before the answer: it does not carry the question over the edit (VER-E)
+        const std::uint64_t was = b.hash();
+        REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12344.0 }));
+        doc.absorbBake(was, b.hash());
+    }
+    const std::uint64_t mine = b.hash();
+    const fs::path file = doc.file();
+    REQUIRE(clickOn(*rig.host, "Load"));
+    {
+        const assistant::Result r = rig.finish(edited);
+        INFO(r.value.dump());
+        CHECK(r.isError);
+        CHECK(r.value.value("error", std::string()).find("the build changed while the owner was asked") != std::string::npos);
+    }
+    CHECK(b.hash() == mine);
+    CHECK(doc.file() == file);
+    CHECK(doc.dirty());
+
+    auto baked = asked("v10");
+    const std::uint64_t before = b.hash();
+    REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), { 12345.0 }));
+    doc.absorbBake(before, b.hash());            // (as ServiceBake's hook tells it)
+    REQUIRE(clickOn(*rig.host, "Load"));
+    {
+        const assistant::Result r = rig.finish(baked);
+        INFO(r.value.dump());
+        CHECK_FALSE(r.isError);
+    }
+    CHECK(doc.file().stem() == "v10");
+}
+
+// Nobody at the screen: the call neither waits for good nor loads. It ends at the tools' own limit (40 s) with a reason
+// Claude can say, the question is taken down, and the build is as it was. (The soak's, for the wait; with a short limit
+// and no application it is ToolsTest's.)
+TEST_CASE("app: the assistant's load that nobody answers ends in words, its question gone, nothing loaded",
+          "[shell][app][assistant][nightly]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    rig.dirty();
+    const auto mine = doc.see();                 // (not by its hash: the build's own bake may write meanwhile)
+    const fs::path file = doc.file();
+    const auto start = Clock::now();
+    auto call = rig.call("load_build", { { "name", "v10" } });
+    {
+        std::string seen;
+        const bool open = rig.waitAsked(call, seen);
+        INFO(seen);
+        REQUIRE(open);
+    }
+    REQUIRE(rig.tickUntil([&] { return call.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }));
+    const double took = std::chrono::duration<double>(Clock::now() - start).count();
+    const assistant::Result r = call.get();
+    INFO(took << " s: " << r.value.dump());
+    CHECK(r.isError);
+    CHECK(r.value.value("error", std::string()).find("has not answered") != std::string::npos);
+    CHECK(took > 30.0);
+    CHECK(took < 60.0);
+    rig.tick();
+    rig.tick();
+    CHECK_FALSE(rig.frame()->askOpen());
+    CHECK(doc.still(*mine));
+    CHECK(doc.file() == file);
     CHECK(doc.dirty());
 }
 

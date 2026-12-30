@@ -136,7 +136,10 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
   `false`, an array of numbers as an array, an array of modules as an array of objects.
 - A table: a `Curve16` as `{"x": [...], "y": [...]}`, its points in use only (`n` is their count); a `Map16` as
   `{"x": [...], "y": [...], "z": [[...], ...]}`, `z[i]` the row at `x[i]`, one value for each `y`.
-- A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all. A
+  A table is taken whole or not at all: with a point or a cell missing or not a number it is not read, its default stands,
+  and the load says so.
+- A field the file lacks takes its default; a value outside its range is clamped, with one warning naming them all
+  (`Build::loadNotes` has each as data, with both numbers). A
   field the program lacks is kept and written back where it was (a newer build opened by an older application loses
   nothing), with one warning (whatever its name holds: a `.`, a `[` or a backslash in the name itself is shown with a
   backslash before it, `spec.engine.a\.b`). A field marked `ui::hidden` is neither read nor written.
@@ -164,6 +167,17 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
     who placed the table, and the bake's numbers may then stand under it.
   - `tee-validate --sources` is the shipped content's gate: an entry outside the list, a `"sources"` that is not an
     object, a path that is no field of the program, or a file that is no JSON fails it.
+
+- **`"stillKnocking"`** (optional): the cells of the build's knock-limit table (`spec.ecu.maps.knockLimit`) that still knocked
+  after its bake's corrections, by speed and load on the table's own grid, counted from 0, under the table's key:
+
+  ```json
+  "stillKnocking": {"key": 1208261038, "cells": [[0, 2], [1, 3]]}
+  ```
+
+  Written with the table by whatever applied a bake, when there are any, and read back only if `key` is the file's
+  `knockLimitKey`. TUNE marks and counts them. A file without it says nothing of them: none knock, or its table was baked
+  before files carried this (the shipped builds, until they are baked again).
 
 ## A scenario: `tee-scenario`, version 1
 
@@ -292,6 +306,13 @@ least. Torque in N m; `se` is the point's own standard error (`PredictPoint::tor
 | v6-35-na | 3314 | 331.18 (se 0.92) | 332.33 | 333.55 | 332.01 | 0.72 % |
 | turbo-four-20-gdi (knock-limited) | 4047 | 357.24 (se 0.08) | 357.55 | 357.04 | 357.82 | 0.22 % |
 | turbo-four-20-gdi (knock-limited, hunting) | 3247 | 343.90 (se 1.69) | 340.33 | 343.90 | 343.67 | 1.04 % |
+
+A point said hunting (`PredictPoint::boostHunting`: its boost still moving after `boostHuntSeconds`) is drawn as the mean
+over windows with its size beside it. OPEN until the predictor's span rule (c-predict-hunt): the predictor may call a
+hunting point settled. The turbo four's 6700 rpm top point hunts on every simulator tried, and was called settled at some
+90 cycles on 3 to 4 of 6 rod-nudged copies (S1, 24 Dec): the rule takes the first cycle after the hunt's window, and near
+the swing's top that cycle barely moves. So the same point may be drawn steady one day and hunting another; the host's
+case prints which way it fell (`host.sim.cases`, "a predicted point carries its size as it is said").
 
 On these six points the spread is one to two of the point's standard errors, and no direction repeats (neither from
 above nor the longer hold reads consistently higher or lower). That is what was measured; it is not a proof for every

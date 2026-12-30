@@ -1,0 +1,156 @@
+From 251a54dd478aa58941abd48abe5d05a37a886047 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 11:17:23 +0000
+Subject: [PATCH] valvetrain: with the lift as the load control the ECU holds
+ the idle by the lift
+
+The plate stands open there, so the idle valve beside it passes nothing: cams/continuous-lift idled on its least lift alone,
+right when warm and starved when cold: 606 rpm for 1160 asked at 253 K and no start there on a second's crank, the valve wide
+open (VER-F's reading of h2-continuous-lift). The idle valve's opening now adds to the lift, all of it 0.04 of the lift's travel.
+BMW's Valvetronic does it so: the DME sets the intake's lift to hold the idling speed. The figure is judgement.
+
+And on the Maps ECU with its lift map on the formula, which is 1, that was taken for a command: whole lift with the plate open,
+1339 rpm warm for 700, and the pedal had no hand. On its formula the map gives none now, and the valvetrain's own holds.
+
+One shipped build has it, cams/continuous-lift, and it alone moves. The simulator's source moves, so it lands with a bake.
+On h2-idle-law, h2-continuous-lift and h2-idle-cases.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ content/builds/cams/continuous-lift.json |  2 +-
+ sim/README.md                            |  1 +
+ sim/ecu/ecu.fm                           |  2 +-
+ sim/engine.fm                            |  1 +
+ sim/valvetrain/lab.fm                    |  3 ++-
+ sim/valvetrain/valvetrain.fm             |  9 +++++++++
+ tests/sim/core/OwnIdleTest.cpp           | 22 ++++++++++++++++++++++
+ 7 files changed, 37 insertions(+), 3 deletions(-)
+
+diff --git a/content/builds/cams/continuous-lift.json b/content/builds/cams/continuous-lift.json
+index d5a9e9aa..038ce124 100644
+--- a/content/builds/cams/continuous-lift.json
++++ b/content/builds/cams/continuous-lift.json
+@@ -1,7 +1,7 @@
+ {
+   "format": "tee-build", "version": 1,
+   "name": "Continuous lift as the load control",
+-  "notes": "The intake's lift and duration follow the pedal from 3 % of full lift up (0.29 mm), the throttle plate left open, as BMW's Valvetronic (0.3 to 9.85 mm on the N62, BMW's technical training): less pumping at part load. Warm it idles as asked; cold, 3 % is too little air: at 273 K it idles some 330 rpm under what is asked, at 253 K it starts only on a long crank.",
++  "notes": "The intake's lift and duration follow the pedal from 3 % of full lift up (0.29 mm), the throttle plate left open, as BMW's Valvetronic (0.3 to 9.85 mm on the N62, BMW's technical training): less pumping at part load. The ECU holds its idle by the lift too.",
+   "spec": { "valve": {
+     "model": "Lab", "valves": 4, "train": "Finger",
+     "inDurSeat": 255, "inDur1mm": 226, "inLift": 0.0097, "inCentre": 115,
+diff --git a/sim/README.md b/sim/README.md
+index 38852bff..c3994352 100644
+--- a/sim/README.md
++++ b/sim/README.md
+@@ -468,6 +468,7 @@ integrator's.
+ |---|---|---|---|
+ | E | `float Valvetrain::areaEx(Cylinder* cy, int c, float a)`, `areaIn(...)` | m^2, cylinder c's valves' effective areas at its angle a (stubs: the cylinder's own table, as the reference) | each sample, for `Cylinder::stepAreas(a, dDeg, dt, areaE, areaI, bE, zE, tPipe, bI, zI, tAir)` and a rotary's shared ports (`exhaustFlowArea`, `intakeFlowArea`); valve.model 1 |
+ | E | `void Valvetrain::oil(float pressure, float temperature)` | Pa over the air, K: from `Heat::oilPressure()`, `oilTemperature()` | every 16, valve.model 1 |
++| E | `void Valvetrain::idle(float valve)` | 0 to 1 (`ecu.bypass`) | before `control16`: with the lift as the load control, the idle's hand on the lift |
+ | E | `void Valvetrain::control16(float d16, float omega, float redline, float load, float theta, float* fire, float inTarget, float exTarget, float lift)` | rad/s, rad/s, 0 to 1 (`ecu.throttle`), crank degrees and the layout's firing offsets; the intake's and the exhaust's phaser targets in crank degrees from parked (-1: its own schedule) from `Ecu::camTarget(0)`, `camTarget(1)`; the lift command 0 to 1 from `liftCommand()` (0 or less: none, the stub's 0 included) | every 16, valve.model 1 |
+ | H | `float Ecu::camTarget(int cam)` (0 intake, 1 exhaust), `liftCommand()` | as above; **-1 from `camTarget` means "use your own schedule"** (whenever ecu.model is 0 or that map is on auto) | from the valvetrain's hook |
+ | H | `float Ecu::boostTarget()`, `antiLag()`, `nitrous()` | Pa over the air (**-1: use your own schedule**, also whenever ecu.model is 0 or the boost map is on auto); 0 or 1; 0 to 1 | into `Boost::control16`, boost.model 1 |
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index a7e0ffc1..e628a509 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -528,7 +528,7 @@ module Ecu
+ 
+     float liftCommand()
+     {
+-        return model1() ? one.lift : 0.0f;
++        return model1() && !spec->maps.liftAuto ? one.lift : 0.0f;    // (0: the valvetrain's own: whole, or by the pedal)
+     }
+ 
+     // For card F: the boost wanted (Pa over the air; -1: the boost section's own level, as under ecu.model 0 and with
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 95ea1e5b..0928f799 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1779,6 +1779,7 @@ module Engine
+         {
+             vt.oil(heat.oilPressure(), heat.oilTemperature());
+             vt.tCool = heat.tCool;   // (N1, for card E: the cam stage's gate reads the coolant, as an ECU does)
++            vt.idle(ecu.bypass);
+             vt.control16(d16, crank.omega, ecu.redRef * 0.10471976f, ecu.throttle, crank.theta, &lay.fire[0], ecu.camTarget(0),
+                          ecu.camTarget(1), ecu.liftCommand());
+         }
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index d89f41ba..55cc4ad6 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -72,6 +72,7 @@ module ValveLab
+     float stageHyst;
+     int liftOn;
+     float liftMin;
++    float liftIdle;     // the idle's own share of the lift, where the lift is the load control (Engine: Valvetrain::idle)
+     int liftThr;
+     int auxOn;
+     int deacMask;
+@@ -482,7 +483,7 @@ module ValveLab
+         // the lift command, and the table it reads
+         if (liftOn != 0)
+         {
+-            liftCmd = fminf(fmaxf(liftTarget >= 0.0f ? liftTarget : (liftThr != 0 ? load : 1.0f), 0.0f), 1.0f);
++            liftCmd = fminf(fmaxf(liftTarget >= 0.0f ? liftTarget : (liftThr != 0 ? load + liftIdle : 1.0f), 0.0f), 1.0f);
+             if ((dirty & (((1 << VT_LIFTS) - 1) << VT_LIFT0)) == 0 && fabsf(liftCmd - liftMade) > 0.002f)
+             {
+                 const float x = liftCmd * (float)(VT_LIFTS - 1);
+diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
+index e5c257c1..dca41111 100644
+--- a/sim/valvetrain/valvetrain.fm
++++ b/sim/valvetrain/valvetrain.fm
+@@ -160,6 +160,15 @@ module Valvetrain
+         }
+     }
+ 
++    // The idle valve's opening (0 to 1), before control16. With the lift as the load control the plate stands open and that
++    // valve passes nothing: the ECU holds the idle by the lift, as BMW's does (the DME sets the intake's lift to hold the idling
++    // speed, the throttle as it is). Cold, its least lift alone was too little: 606 rpm for 1160 at 253 K (VER-F). All of it is
++    // 0.04 of the lift's travel: judgement, the largest tried that hunts on neither ECU (0.06 swung 330 rpm on the reference's)
++    void idle(float valve)
++    {
++        lab.liftIdle = 0.04f * valve;
++    }
++
+     // Every 16 samples: the lab's phasers, stages, lift, deactivation and float. theta: the crank's angle (degrees),
+     // fire: each cylinder's offset; load 0 to 1; the oil's pressure (Pa over the air) and temperature (K); the ECU's
+     // targets (-1: none)
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index f0888c28..950fb4b2 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -489,6 +489,28 @@ TEST_CASE("the continuous lift idles on its least lift and comes back from a bli
+     CHECK(r.settled < 4.0);
+ }
+ 
++// With its plate open the idle valve passed nothing: at 253 K it idled at 606 rpm for 1160 with the valve wide open (VER-F); and on
++// the Maps ECU the lift's formula, whole, was taken for a command: 1339 rpm warm, for 700
++TEST_CASE("the continuous lift's idle is held by its lift, cold and on either ECU", "[core][engine][idle]")
++{
++    for (const double ecu : {0.0, 1.0})
++        for (const double air : {253.15, 288.15})
++        {
++            INFO("ecu.model " << ecu << ", " << air << " K, cold");
++            Bench b("cams/continuous-lift");
++            std::string error;
++            REQUIRE(b.player().setSpec("ecu.model", ecu, error));
++            REQUIRE(b.player().setSpec("env.temperature", air, error));
++            b.start(12.0);
++            double worst = 0.0;
++            b.play(4.0, [&] { worst = std::max(worst, std::fabs(b.field("ecu.rpmAvg") - b.field("ecu.idleRpm"))); });
++            std::printf("cams/continuous-lift, ECU %.0f, cold at %.0f K: %4.0f of %4.0f, at most %.0f off\n", ecu, air, b.field("ecu.rpmAvg"),
++                        b.field("ecu.idleRpm"), worst);
++            CHECK(b.tel("engine.state") == 2.0);
++            CHECK(worst < 80.0);
++        }
++}
++
+ // A diesel's idle valve is its fuel, and keeps the reference's gain on its own geometry too: a petrol engine's quarter is for
+ // the wait of its air
+ TEST_CASE("a diesel on its own geometry keeps the reference's idle loop", "[core][engine][idle]")
+-- 
+2.43.0
+

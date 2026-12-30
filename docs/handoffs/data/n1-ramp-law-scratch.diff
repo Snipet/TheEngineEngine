@@ -1,0 +1,30 @@
+--- /tmp/claude-0/s/882565191540/scratchpad/rmp4/sim/engine.fm	2026-12-24 17:14:02.903989777 +0000
++++ engine.fm	2026-12-24 17:16:17.662809388 +0000
+@@ -363,6 +363,8 @@
+     float tailDWant;
+     Ramp fPipeD;        // lay.pipeD and lay.tailD on their ramps toward pipeDWant and tailDWant
+     Ramp fTailD;
++    float durP;         // SCRATCH (N1): the rate law's lengths
++    float durT;
+     float machVd;       // the swept volume the boost machine is sized from: the engine's own as it glides (machineVd)
+     int pipesLand;      // 1: the shape has landed and the builder's network is built again once the pipes have landed too
+     float hostRateSeen; // the host's rate, as init was given it
+@@ -968,9 +970,15 @@
+     {
+         if (fPipeD.moving(pipeDWant) != 0 || fTailD.moving(tailDWant) != 0)
+         {
+-            const float settle = exh.wanted() != 0 ? kPipesSettle : kPipesSettleOlder;
+-            fPipeD.step(pipeDWant, settle, d16);
+-            fTailD.step(tailDWant, settle, d16);
++            // SCRATCH (N1): the rate law: each new target's length from the change's size, held along its cubic
++            const float least = exh.wanted() != 0 ? kPipesSettle : kPipesSettleOlder;
++            const float rateK = exh.wanted() != 0 ? 0.4296f : 0.1074f;
++            if (pipeDWant != fPipeD.to)
++                durP = fminf(fmaxf(fabsf(pipeDWant - fPipeD.x) / fmaxf(fPipeD.x, 1.0e-4f) / rateK, least), 2.0f);
++            if (tailDWant != fTailD.to)
++                durT = fminf(fmaxf(fabsf(tailDWant - fTailD.x) / fmaxf(fTailD.x, 1.0e-4f) / rateK, least), 2.0f);
++            fPipeD.step(pipeDWant, durP, d16);
++            fTailD.step(tailDWant, durT, d16);
+             lay.pipeD = fPipeD.x;
+             lay.tailD = fTailD.x;
+             pipes();

@@ -1,0 +1,137 @@
+From d631e3cbbfb58e04a47c78c99b5a70af6c19e812 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 10:53:17 +0000
+Subject: [PATCH] tests: sound: rate: a strike of each scale the case missed:
+ the pump, the block, the slap, the lash, the rattle, the starter's
+
+VER-G's breaks (24 Dec) took each scale of m-rate-strikes out in turn, and eight stayed green: the pump, the
+block's dp/dt, the chain's lash, the gear rattle, the starter's three alone and together. Each now has a line that
+plays it alone at both rates. The rig gains bayClicks, baySlap and bayDrive (each 1 as before) and bayPump (0 as
+before) to part the bay's channels, and starterTap, the key on for one sample: the starter's strikes without its
+motor. The rattle line is the dog box at 2 % ripple (13.3 Hz at 4 % is the open state). The old starter line is
+named for what it holds, the motor. With the mend, 15 lines within 0.38 dB. Each scale taken out alone, its line is
+red (+0.7 to +6.0 dB), and all together +5.4 to +6.0. Tests only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
+---
+ tests/sim/sound/RateTest.cpp | 16 ++++++++++++++--
+ tests/sim/sound/rig.fm       | 31 ++++++++++++++++++++++++++-----
+ 2 files changed, 40 insertions(+), 7 deletions(-)
+
+diff --git a/tests/sim/sound/RateTest.cpp b/tests/sim/sound/RateTest.cpp
+index 04324380..92c67fb3 100644
+--- a/tests/sim/sound/RateTest.cpp
++++ b/tests/sim/sound/RateTest.cpp
+@@ -47,10 +47,22 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+         {"a diesel's clatter and the ping (bay comb, diesel)", 22, [](Rig& r) { r.set("bayOn", 1); r.set("bayDiesel", 1); }, 0.2},
+         {"solid lifters' tick and its tap (head)", Head, [](Rig& r) { r.set("spec.lifters", 1); }, 0.2},
+         {"direct injectors' tick (head)", Head, [](Rig& r) { r.set("spec.injection", 1); }, 0.2},
+-        {"the starter's solenoid, pinion and motor (starter)", Starter,
++        {"the starter running: its motor (its strikes under it; alone below)", Starter,
+          [](Rig& r) { r.set("crankHz", 3.33); r.set("starterOn", 1.0); }, 0.0},
+         {"an internal wastegate's chatter (gate)", Gate,
+          [](Rig& r) { r.set("crankHz", 50.0); r.set("asp", 1); r.set("gateOpen", 0.5); r.set("flowShare", 0.8); }, 0.1},
++        {"the high-pressure pump's tick alone (bay mech)", 20,
++         [](Rig& r) { r.set("bayOn", 1); r.set("bayClicks", 0); r.set("bayPump", 1.0); }, 0.2},
++        {"the block alone, driven by the pressure's rise (bay block, no slap)", 21,
++         [](Rig& r) { r.set("bayOn", 1); r.set("baySlap", 0); }, 0.2},
++        {"the piston's slap alone (bay block, no drive)", 21,
++         [](Rig& r) { r.set("bayOn", 1); r.set("bayDrive", 0); }, 0.2},
++        {"the starter's strikes alone: solenoid, clack, pinion (a key tapped for one sample)", Starter,
++         [](Rig& r) { r.set("crankHz", 0.0); r.set("starterTap", 1); }, 0.0},
++        {"a dog box's neutral rattle at 2 % ripple (rattle)", Rattle,
++         [](Rig& r) { r.inGear(0, 13.33 * 2 * kPi, 0.0); r.set("boxKind", 1); r.set("ripple", 0.02); r.set("engaged", 1.0); }, 0.2},
++        {"the chain's lash closing at 4.5 rad/s (bike chain)", Chain,
++         [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("strike", 4.5); }, 0.0},
+         {"a dry clutch's rattle (bike clutch)", Clutch,
+          [](Rig& r) { r.set("bike", 1); r.set("spec.chain", -60.0); r.set("dryClutch", 1); r.set("lever", 1.0);
+                       r.set("ripple", 0.05); r.set("crankHz", 18.0); }, 0.2},
+@@ -59,7 +71,7 @@ TEST_CASE("rate: every strike rings as loud at 48 kHz as at 96, within 0.5 dB",
+     {
+         const double at96 = level(96000.0, v.which, v.setup, v.settle);
+         const double at48 = level(48000.0, v.which, v.setup, v.settle);
+-        INFO(v.name << ": " << at96 << " dB at 96 kHz, " << at48 << " at 48 kHz");
++        INFO(at48 - at96 << " dB (" << at96 << " at 96 kHz): " << v.name);
+         CHECK(at96 > -150.0);
+         CHECK(std::fabs(at48 - at96) < 0.5);
+     }
+diff --git a/tests/sim/sound/rig.fm b/tests/sim/sound/rig.fm
+index 77a50e82..d5121a2c 100644
+--- a/tests/sim/sound/rig.fm
++++ b/tests/sim/sound/rig.fm
+@@ -58,6 +58,12 @@ module Rig
+     Extras bay;
+     int bayOn;
+     int bayDiesel;
++    int bayClicks;      // the valves' and the injectors' clicks (1, as default)
++    int baySlap;        // the piston's slap (1)
++    int bayDrive;       // the block driven by the pressure's rise (1)
++    float bayPump;      // the pump's tick (0: none; Extras' pumpOn)
++    int starterTap;     // 1: the starter's current on for one sample of the next run, then starterOn's: its strikes
++                        // without its motor (the motor eases in over some 3 ms)
+     float pPrev;
+     // what came out
+     float hzNow;        // the crank's speed with its ripple, this sample
+@@ -76,6 +82,11 @@ module Rig
+         bay.setup(rate, 90.0f, &spec);
+         bayOn = 0;
+         bayDiesel = 0;
++        bayClicks = 1;
++        baySlap = 1;
++        bayDrive = 1;
++        bayPump = 0.0f;
++        starterTap = 0;
+         pPrev = 0.0f;
+         tick16 = 0;
+         cycleDeg = 0.0f;
+@@ -130,6 +141,7 @@ module Rig
+     {
+         const int nc = cylinders < 1 ? 1 : cylinders;
+         const float gap = 720.0f / (float)nc;
++        bay.pumpOn = bayPump;
+         if (bayOn != 0)
+             bay.setClatter(bayDiesel, 0.0005f);
+         for (int i = 0; i < n; ++i)
+@@ -160,11 +172,14 @@ module Rig
+                     const bool crossed = before <= cycleDeg ? (at > before && at <= cycleDeg) : (at > before || at <= cycleDeg);
+                     if (crossed && bayOn != 0)
+                     {
+-                        bay.valveClick(0.5f, e == 0 ? 1 : 0);
++                        if (bayClicks != 0)
++                            bay.valveClick(0.5f, e == 0 ? 1 : 0);
+                         if (e == 1)
+                         {
+-                            bay.injectorClick(0.3f, 1);
+-                            bay.slapClick(0.5f);
++                            if (bayClicks != 0)
++                                bay.injectorClick(0.3f, 1);
++                            if (baySlap != 0)
++                                bay.slapClick(0.5f);
+                             bay.knockClick(0.5f);
+                             if (bayDiesel != 0)
+                                 bay.clatterClick(0.5f);
+@@ -197,12 +212,18 @@ module Rig
+                     a -= 720.0f * floorf((a + 360.0f) / 720.0f);
+                     p += 5.0e6f * expf(-(a * a) / (2.0f * 30.0f * 30.0f));
+                 }
+-                bay.tick(0.0f, 0.0f, hzNow, p - pPrev, 0, 0.0f, 0.0f);
++                bay.tick(0.0f, 0.0f, hzNow, bayDrive != 0 ? p - pPrev : 0.0f, 0, 0.0f, 0.0f);
+                 pPrev = p;
+             }
+             vo.tick(hzNow, strike);
+             strike = 0.0f;
+-            vo.start.tick(hzNow, starterOn);
++            float on = starterOn;
++            if (starterTap != 0)
++            {
++                on = 1.0f;
++                starterTap = 0;
++            }
++            vo.start.tick(hzNow, on);
+             vo.starter = vo.start.out;
+             const float y = channel(which);
+             if (!(y == y) || y > 1.0e6f || y < -1.0e6f)
+-- 
+2.43.0
+

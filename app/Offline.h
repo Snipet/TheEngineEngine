@@ -20,6 +20,8 @@
 #include <utility>
 #include <vector>
 
+namespace tee { struct LoadNote; }
+
 namespace tee::input
 {
     class Controls;
@@ -49,6 +51,9 @@ namespace tee::app
 
     // The status line while the engine's machine code is being made: "compiling the engine: 3 s".
     std::string compilingLine(double seconds);
+    // The words of an engine its faults stopped, for a line of any room: the host's own, the same without the last fault's
+    // reason, and the shortest; each ends with "press start".
+    std::vector<std::string> stopForms(const std::string& reason);
 
     // The versions, a line each: the application, FMinus and FunkGui.
     void printVersions();
@@ -67,6 +72,9 @@ namespace tee::app
         std::function<std::string()> unitChoices;
         // Once a frame, before the Panel ticks (the Scope's copy made stale); empty: nothing to do.
         std::function<void()> frame;
+        // The bake's words as the status line says them while it works (ui::bakeLine of the frame's own bakeStatus: the
+        // same LateBake); "" while it rests or has baked. Empty function: no frame. (A test reads it: QualityBakeTest.)
+        std::function<std::string()> bakeWords;
         // The assistant's inbox drained on its own (the jobs its tools posted), for a window that does not tick
         // (minimised: app/AssistantWake.h), with the engine's frame before and after (the simulator adopted, a job's
         // change sent to it: X-066). Empty: no assistant.
@@ -77,6 +85,10 @@ namespace tee::app
         // A control of the frame is being dragged with the pointer (AppFrame::dragOpen): a Shift pressed then is the
         // drag's, not the driver's (app/WindowEvents.h).
         std::function<bool()> dragOpen;
+        // What the last load changed of its file's values, once a load, for the status bar and the console ("": nothing new
+        // to say; docs/handoffs/fp-load-warnings.md), and what a save would lose, in words. Empty functions: no frame.
+        std::function<std::string()> loadSaid;
+        std::function<std::string(const std::vector<LoadNote>&)> cutWords;
         // A question of the application's own to the owner, through the frame's dialog (AppFrame::ask: the words for
         // yes and no, the future true for yes); a frame gone or none: answered no at once. Empty function: no frame.
         std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask;

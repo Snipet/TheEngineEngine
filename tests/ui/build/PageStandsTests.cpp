@@ -101,6 +101,17 @@ namespace
             }
     }
 
+    // A chat that shows nothing and takes nothing: the column it covers is what is tried.
+    struct Chat final : tee::ui::Widget
+    {
+        Chat() : Widget(0x7A000001u) { setTitle("Chat"); }
+        const char* kind() const override { return "Chat"; }
+        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
+        void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
+        void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+    };
+
     // Two notches with the rest between, the pointer still: both change the row under it, wherever that stands in the view, with
     // CHANGED, a search or a fold on. Fails under: remakeInspectorKeepingPage without standAs; standAs without any of its four.
     BUILD_TEST(pageStandsWheel, "build.page.stands.wheel")
@@ -411,15 +422,6 @@ namespace
         using C = tee::ui::EditCommand;
         open(rig);
         tee::ui::AppFrame& f = *rig.frame;
-        struct Chat final : tee::ui::Widget
-        {
-            Chat() : Widget(0x7A000001u) { setTitle("Chat"); }
-            const char* kind() const override { return "Chat"; }
-            void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
-            void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
-            void accessibility(std::vector<funkgui::A11yItem>&) const override {}
-            bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
-        };
         f.mountChat(std::make_unique<Chat>());
         struct Way { const char* what; std::function<void()> leave, come; };
         const std::vector<Way> ways{
@@ -696,7 +698,7 @@ namespace
 
     // The settings opened and closed from the keys, or by a press: the page is the one that was left, its list where it stood, the keyboard on
     // the row it was on, and the next arrow steps that row (VER-E: lost 24 times of 24). Fails under: showUnits without `beforeSettings_`;
-    // givePage without the keys.
+    // givePage without the keys. (Its wheel, rested: build.page.stands.again.)
     BUILD_TEST(pageStandsSettings, "build.page.stands.settings")
     {
         using C = tee::ui::EditCommand;
@@ -787,30 +789,6 @@ namespace
         rig.host->tick(3);
         CHECK_MSG(rowsOf(rig).filter() == "s" && !rig.frame->keysToText(), "the settings closed: the search says '" + rowsOf(rig).filter() + "', and the keys are in it");
         rowsOf(rig).setFilter("");
-        // The settings opened straight after a scroll of the list, open for ten seconds, and closed: the wheel has rested, though the list was
-        // not ticked under them. A value gone to at once takes the notch, and the list does not scroll. Fails under: showUnits without
-        // `swipeRest = 1.0f`, or with 0.0f.
-        {
-            open(rig);
-            const int bore = rig.doc->find("engine.bore");
-            CHECK(!stand(rig, bore, 0.5f).isEmpty());
-            const funkgui::Rect view = rowsOf(rig).viewRect();
-            rig.host->wheel(view.x + 4.0f, view.centreY(), -0.01f);
-            rig.frame->showUnits(true);
-            for (int i = 0; i < 100; ++i)
-                rig.watch->tick(0.1f);
-            rig.frame->showUnits(false);
-            rig.host->tick(1);
-            funkgui::Rect row, v;
-            CHECK(rowsOf(rig).fieldRect(bore, row, v));
-            const std::vector<double> before = values(rig);
-            const float at = rowsOf(rig).scroll();
-            rig.host->moveTo(v.centreX(), v.centreY());
-            rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
-            CHECK_MSG(rowsOf(rig).scroll() == at, "the settings closed after ten seconds, and a notch over a value scrolled the list by " + std::to_string(rowsOf(rig).scroll() - at) + " px");
-            CHECK_MSG(changed(rig, before) == "engine.bore", "the settings closed after ten seconds, and a notch over Bore changed " + changed(rig, before));
-            rest(rig);
-        }
         // A value half typed when the settings open is left, as it was before: nothing is typed on, and nothing written.
         open(rig);
         const std::vector<double> was = values(rig);
@@ -821,6 +799,49 @@ namespace
         rig.frame->showUnits(false);
         rig.host->tick(3);
         CHECK_MSG(!rowsOf(rig).typing() && changed(rig, was).empty(), "typed on after the settings, or written: " + changed(rig, was));
+        return 0;
+    }
+
+    // The list scrolled, then something else shown for ten seconds, then the list again: its wheel has rested, though it was not ticked
+    // meanwhile. A value gone to at once takes the notch, and the list does not scroll (VER-E's find for the chat and a page's turn). Another
+    // workspace's return makes the list anew, at its top: tried as the others are. Fails under: AppFrame::comesAgain without `swipeRest`, or with 0.
+    BUILD_TEST(pageStandsAgain, "build.page.stands.again")
+    {
+        using C = tee::ui::EditCommand;
+        struct Way { const char* what; std::function<void(tee::ui::AppFrame&)> leave, come; };
+        const std::vector<Way> ways{
+            { "the settings", [](tee::ui::AppFrame& f) { f.showUnits(true); }, [](tee::ui::AppFrame& f) { f.showUnits(false); } },
+            { "the chat", [](tee::ui::AppFrame& f) { f.openChat(true); }, [](tee::ui::AppFrame& f) { f.openChat(false); } },
+            { "another page", [](tee::ui::AppFrame& f) { f.showInspectorPage(1); }, [](tee::ui::AppFrame& f) { f.showInspectorPage(0); } },
+            { "another workspace", [](tee::ui::AppFrame& f) { f.edit(C::workspaceNext, false); }, [](tee::ui::AppFrame& f) { f.edit(C::workspacePrev, false); } },
+        };
+        for (const Way& way : ways)
+        {
+            const std::string what = way.what;
+            open(rig);
+            rig.frame->mountChat(std::make_unique<Chat>());
+            const bool anew = what == "another workspace";
+            // (the list made anew stands at its top, where Bore is out of sight: the layout's row there)
+            const char* const path = anew ? "engine.layout" : "engine.bore";
+            const int field = rig.doc->find(path);
+            CHECK(!stand(rig, field, anew ? 0.4f : 0.5f).isEmpty());
+            const funkgui::Rect view = rowsOf(rig).viewRect();
+            rig.host->wheel(view.x + 4.0f, view.centreY(), -0.01f);
+            way.leave(*rig.frame);
+            for (int i = 0; i < 100; ++i)
+                rig.watch->tick(0.1f);
+            way.come(*rig.frame);
+            rig.host->tick(1);
+            funkgui::Rect row, v;
+            CHECK_MSG(rowsOf(rig).fieldRect(field, row, v), what + " left: " + path + " is not in view");
+            const std::vector<double> before = values(rig);
+            const float at = rowsOf(rig).scroll();
+            rig.host->moveTo(v.centreX(), v.centreY());
+            rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+            CHECK_MSG(rowsOf(rig).scroll() == at, what + " left after ten seconds, and a notch over a value scrolled the list by " + std::to_string(rowsOf(rig).scroll() - at) + " px");
+            CHECK_MSG(changed(rig, before) == path, what + " left after ten seconds, and a notch over " + path + " changed " + changed(rig, before));
+            rest(rig);
+        }
         return 0;
     }
 

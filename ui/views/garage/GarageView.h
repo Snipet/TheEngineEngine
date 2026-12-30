@@ -25,11 +25,11 @@
 #include "views/garage/Describe.h"
 #include "views/garage/Library.h"
 #include "views/garage/Listing.h"
+#include "views/garage/LoadQuestion.h"
 
 #include <funkgui/ui/Ui.h>
 
 #include <cstdint>
-#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -67,6 +67,7 @@ namespace tee::ui
         inline constexpr const char* kSave = "save";
         inline constexpr const char* kRevert = "revert";
         inline constexpr const char* kSaveAs = "save-as";         // a textInput: Enter saves
+        inline constexpr const char* kLoadNotes = "load-notes";   // what was found as it was loaded, a line each
         inline constexpr const char* kNotes = "notes";            // a textArea (the current build's notes)
         inline constexpr const char* kBack = "back";              // BACK TO BUILDS (compare)
         inline constexpr const char* kCurves = "curves";          // the comparison's plot
@@ -95,7 +96,10 @@ namespace tee::ui
         bool demo() const noexcept { return demo_; }
         const std::vector<int>& shown() const noexcept { return shown_; }
         const std::string& chosen() const noexcept { return chosen_; }
-        bool loadAsking() const noexcept { return loadAsked_.valid(); }
+        // Its workspace is shown, or another (Workspace::shownChanged).
+        void shownChanged(bool shown);
+        bool loadAsking() const noexcept { return loadAsked_.open(); }
+        bool saveAsking() const noexcept { return saveAsked_.open(); }
         void choose(const std::string& id);
         void setSearch(const std::string& text);
         const std::string& search() const noexcept { return query_; }
@@ -139,6 +143,7 @@ namespace tee::ui
         Element cards(BuildContext& cx);
         Element card(const garage::BuildSummary& b);
         Element detail(BuildContext& cx);
+        void addLoadNotes(Element& d, const garage::BuildSummary* chosen, const funkgui::Col& ink, const funkgui::Col& head) const;
         Element actions(BuildContext& cx, const garage::BuildSummary& b);
         Element compareBody(BuildContext& cx);
         Element leavable(Element field);
@@ -154,8 +159,13 @@ namespace tee::ui
         std::unique_ptr<ScopePlot> curves_;
         std::unique_ptr<funkgui::GestureController> gestures_;   // the plot's wheel takes one (it uses none of it)
 
-        std::future<bool> loadAsked_;
-        std::string loadAskedId_;
+        void takeLoadAnswer();   // the question's answer, once it is there
+        garage::LoadQuestion loadAsked_;
+        // SAVE, and SAVE AS over the build's own file: asks while that would lose a value the load cut
+        bool saveNow(const std::string& name);   // "": over its own file
+        void takeSaveAnswer();
+        garage::SaveQuestion saveAsked_;
+        std::uint64_t foundLoads_ = 0;   // the load whose list is shown (FrameServices::loads): another begins at its top
 
         std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
         bool messageBad_ = false;

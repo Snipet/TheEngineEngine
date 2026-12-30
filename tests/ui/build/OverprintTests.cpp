@@ -413,6 +413,69 @@ namespace
         std::uint64_t generation() const override { return 1; }
     };
 
+    // What is wrong with a low AIR's frame, w px wide; "": nothing. `cards`: no word off its card; `map`: a compressor map is on it.
+    std::string lowFault(const funkgui::PrimList& frame, float w, bool cards, bool map)
+    {
+        std::string where;
+        if (mostOver(inkOf(frame), where) > 0.0f)
+            return "words meet, " + where;
+        if (const float out = offCard(frame, w); out > 0.0f && cards)
+            return "a word " + std::to_string(out) + " px off its card";
+        if (const float covered = mostCovered(frame); covered > 1.5f)
+            return "a bar over " + std::to_string(covered) + " px of a word";
+        // (a word cut by the map's clip is one the atlas does not have)
+        const std::string text = said(frame);
+        if (text.find('?') != std::string::npos)
+            return "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
+        // (thinned or not, the ratio's axis is numbered from 1)
+        if (const std::size_t unit = text.rfind("0kg/s"); map && unit != std::string::npos && unit < text.find("SURGE")
+                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
+            return "no 1.00 on the ratio's axis";
+        return {};
+    }
+
+    // AIR in a window of its own at EVERY height from the least to where all its warnings have room, with none of them to all: the
+    // warnings give way, not the cards (AirWorkspace.cpp, kCardsLeast: a pixel less of it fails here).
+    BUILD_TEST(testOverprintHeights, "build.overprint.heights")
+    {
+        const std::pair<const char*, bool> builds[] = { { "archetypes/twin-turbo-hot-vee-v8-40.json", true }, { "archetypes/inline-five-turbo-rally.json", true }, { "archetypes/tractor-15-inline-six.json", true },
+                                                        { "archetypes/supercharged-v8-62.json", false }, { "archetypes/v12-65.json", false } };
+        for (const auto& [file, map] : builds)
+        {
+            if (!load(rig, file))
+                continue;
+            Stage stage(rig, tee::ui::makeAirWorkspace);
+            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
+            funkgui::HeadlessHost host(window, 0, 1.0f);
+            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.efficiency[0]", 0.71 }, std::pair{ "boost.shaftSpeed[0]", 10e3 } })
+                stage.engine.set(name, v);
+            for (const int bits : { 0, 1, 3, 7, 15, 31, 159 })
+            {
+                stage.engine.set("boost.mismatch", bits);
+                std::string first;
+                int bad = 0;
+                for (const double flags : { 0.0, 1.0 })
+                {
+                    // (SURGING is a line more in the numbers: with no warning, some and all)
+                    if (flags > 0.0 && bits != 0 && bits != 7 && bits < 159)
+                        continue;
+                    stage.engine.set("boost.flags", flags);
+                    for (const int w : { 640, 1290 })
+                        for (int h = 440; h <= 599; ++h)
+                        {
+                            host.resize(w, h);
+                            host.tick(2);
+                            const std::string what = lowFault(TEE_DRAW(host), static_cast<float>(w), true, map);
+                            if (!what.empty() && ++bad == 1)
+                                first = std::to_string(w) + " x " + std::to_string(h) + (flags > 0.0 ? ", surging: " : ": ") + what;
+                        }
+                }
+                CHECK_MSG(bad == 0, std::string(file) + ", warnings " + std::to_string(bits) + ": at " + std::to_string(bad) + " sizes, first " + first);
+            }
+        }
+        return 0;
+    }
+
     // AIR in a window of its own, narrow and low: no word meets another, on the page's sketch of the map (the longer words),
     // and the map still says what it is.
     BUILD_TEST(testOverprintSmall, "build.overprint.small")
@@ -457,28 +520,16 @@ namespace
                 std::string first;
                 int bad = 0;
                 for (int w = 640; w <= 1300; w += 130)
-                    for (const int h : { 440, 490, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
+                    for (const int h : { 440, 450, 460, 470, 480, 490, 500, 520, 602, 700 })   // (602: a stage of 574, the frame's lowest)
                     {
                         host.resize(w, h);
                         host.tick(2);
                         const funkgui::PrimList& frame = TEE_DRAW(host);
-                        std::string where, what;
-                        if (mostOver(inkOf(frame), where) > 0.0f)
-                            what = "words meet, " + where;
-                        else if (const float out = offCard(frame, static_cast<float>(w)); out > 0.0f && (h < 600 || with != "warnings"))
-                            what = "a word " + std::to_string(out) + " px off its card";
-                        else if (const float covered = mostCovered(frame); covered > 1.5f)
-                            what = "a bar over " + std::to_string(covered) + " px of a word";
-                        // (a word cut by the map's clip is one the atlas does not have)
-                        else if (const std::string text = said(frame); text.find('?') != std::string::npos)
-                            what = "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
-                        // (thinned or not, the ratio's axis is numbered from 1)
-                        else if (const std::size_t unit = text.rfind("0kg/s"); k.map && unit != std::string::npos && unit < text.find("SURGE")
-                                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
-                            what = "no 1.00 on the ratio's axis";
-                        else if (k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
+                        const std::string text = said(frame);
+                        std::string what = lowFault(frame, static_cast<float>(w), h < 600 || with != "warnings", k.map);
+                        if (what.empty() && k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
                             what = "not said that there is no operating point";
-                        else if (with == "running" || with == "surging")
+                        else if (what.empty() && (with == "running" || with == "surging"))
                         {
                             std::string lost = missing(text, words);
                             if (lost.empty() && with == "surging" && k.map)

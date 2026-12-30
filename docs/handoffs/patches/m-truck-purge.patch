@@ -1,0 +1,194 @@
+From b1d896dc0e7fdf70b68b119f0b7e4303631cfdc1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:04:45 +0000
+Subject: [PATCH] sound: a truck's air dryer purges about as loud as the truck
+ idles: the purge's factor 10 to 0.03
+
+HEAT's long census found the tractor's purge some 25 dB over its idle (a second's level; peak 0.73 of full scale).
+The source: Commission Delegated Regulation (EU) No 540/2014, Annex V, compressed air noise: the regulator's venting
+measured with the engine at idle, 7 m from the vehicle, 72 dB(A) at most; an idling 18-wheel truck some 64 to 65 dB
+Lmax at 50 ft (UC Santa Cruz 2021 LRDP EIR, section 3.12), some 71 dB(A) at 7 m: a purge within the limit is within
+about a dB of the idle there. Ours, by a meter's 125 ms at the Tailpipe: 30.6 dB over, at the listener's ceiling
+(the 10's true excess some 47 dB). The factor at engine.fm's call (card D2's line; lent by the lead) is now 0.03: the
+purge's own Lmax -0.5 dB against the idle at the Tailpipe, -5.7 at Chase; at the driver's seat the cab's paths leave
+it some 43 dB under the idle (left as the model gives: no source says a driver hears a purge).
+
+The case: tests/sim/sound/PurgeTest.cpp, [sound][truck][nightly]: the tractor at p-idle-warm, 125 s with the truck's
+air and without, the purge alone (the difference) against the idle's median, within 5 dB either way: red with the 10
+(+30.6). 1.5 min.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRQ16hRv6km8TyZqc5
+---
+ sim/engine.fm                 |   6 +-
+ tests/sim/sound/PurgeTest.cpp | 141 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 146 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/sound/PurgeTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index ffc39286..d6ae58f3 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2259,7 +2259,11 @@ module Engine
+                 {
+                     // (card D2: the air system's purge and brakes, at card L's places; heard with sound.model 1)
+                     air.out();
+-                    listen.extra(LS_PLACE_RIGHT, 10.0f * air.lastPurge);      // (judgement: a purge is as loud as an idling truck nearby)
++                    // the purge about as loud as the truck's idle: EU 540/2014 Annex V measures a regulator's venting at idle,
++                    // 7 m off, 72 dB(A) at most, beside an idling truck's some 71 there (64 to 65 at 50 ft); the tractor's
++                    // purge's own Lmax (125 ms) at the Tailpipe -0.4 dB against its idle at 0.03 (it was 10: some 30 dB over
++                    // it, at the listener's ceiling; M, 24 Dec, tests/sim/sound/PurgeTest.cpp)
++                    listen.extra(LS_PLACE_RIGHT, 0.03f * air.lastPurge);
+                     listen.extra(LS_PLACE_REAR_AXLE, 6.0f * air.lastBrakes);
+                 }
+                 listen.mix(i, cycleUse != 0 ? two.outL * TS_LEVEL : exh.outL, cycleUse != 0 ? two.outR * TS_LEVEL : exh.outR, ex.intake, crank.tqNow, ex.mech, ex.block, boost.turbo, ex.starter, ex.comb, exh.shell[0],
+diff --git a/tests/sim/sound/PurgeTest.cpp b/tests/sim/sound/PurgeTest.cpp
+new file mode 100644
+index 00000000..11c0952a
+--- /dev/null
++++ b/tests/sim/sound/PurgeTest.cpp
+@@ -0,0 +1,141 @@
++// tests/sim/sound/PurgeTest.cpp: a truck's air dryer purges about as loud as the truck idles (the lead, 24 Dec). The
++// source: Commission Delegated Regulation (EU) No 540/2014, Annex V, "compressed air noise": "the noise during venting
++// the pressure regulator is measured with the engine at idling speed", 7 m from the vehicle's contour, 1.2 m up, the
++// highest A-weighted level, limit 72 dB(A); and an idling 18-wheel truck some 64 to 65 dB Lmax at 50 ft (UC Santa
++// Cruz 2021 LRDP EIR, section 3.12), some 71 dB(A) at 7 m. So a purge within the limit is within about a dB of the
++// idle there; a few at most. HEAT's long census found ours some 30 dB over (the tailpipe, a meter's 125 ms; peak 0.73
++// of full scale) until engine.fm's factor on the purge went from 10 to 0.03. The case: the tractor at a warm idle
++// (p-idle-warm) at the Tailpipe, the purge's own Lmax over 125 ms windows (the run with the truck's air less the run
++// without it) against the idle's median, within 5 dB either way. docs/handoffs/m-rate-strikes.md.
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++#include "tee/Timeline.h"
++#include "tee/Warm.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <complex>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++namespace
++{
++    const std::filesystem::path kRoot = TEE_SOURCE_DIR;
++
++    // A-weighted mean square of x (rate Hz), by an FFT, x zero-padded to a power of two
++    double aWeighted(const std::vector<double>& x, double rate)
++    {
++        std::size_t n = 1;
++        while (n < x.size())
++            n *= 2;
++        std::vector<std::complex<double>> a(n);
++        for (std::size_t i = 0; i < x.size(); ++i)
++            a[i] = x[i];
++        for (std::size_t i = 1, j = 0; i < n; ++i)
++        {
++            std::size_t bit = n >> 1;
++            for (; (j & bit) != 0; bit >>= 1)
++                j ^= bit;
++            j ^= bit;
++            if (i < j)
++                std::swap(a[i], a[j]);
++        }
++        for (std::size_t len = 2; len <= n; len <<= 1)
++        {
++            const std::complex<double> wl = std::polar(1.0, -2.0 * 3.14159265358979323846 / double(len));
++            for (std::size_t i = 0; i < n; i += len)
++            {
++                std::complex<double> w = 1.0;
++                for (std::size_t k = 0; k < len / 2; ++k, w *= wl)
++                {
++                    const auto u = a[i + k], v = a[i + k + len / 2] * w;
++                    a[i + k] = u + v;
++                    a[i + k + len / 2] = u - v;
++                }
++            }
++        }
++        double p = 0.0;
++        for (std::size_t k = 1; k < n / 2; ++k)
++        {
++            const double f = double(k) * rate / double(n), f2 = f * f;
++            const double ra = 12194.0 * 12194.0 * f2 * f2 /
++                              ((f2 + 20.6 * 20.6) * std::sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
++            const double g = ra / 0.7943;
++            p += 2.0 * std::norm(a[k]) * g * g;
++        }
++        return p / (double(n) * double(x.size()));
++    }
++
++    // The tractor at a warm idle at the Tailpipe, 125 s, the truck's air on or off: both channels' mean
++    std::vector<double> idle(const std::shared_ptr<tee::Sim>& sim, bool air, double& rate)
++    {
++        using namespace tee;
++        std::string error;
++        Timeline t;
++        REQUIRE(loadTimeline(kRoot / "content" / "validation" / "scenarios" / "p-idle-warm.json", t, error));
++        SimHost host;
++        LoadOptions load;
++        load.sampleRate = t.rate;
++        load.maxBlock = t.block;
++        load.worker = false;
++        if (t.warm)
++            load.hold = warmEngine();
++        INFO(error);
++        REQUIRE(host.attach(sim, load, error));
++        Build build(sim->fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(kRoot / "content" / "builds" / "archetypes" / "tractor-15-inline-six.json", BuildPart::Whole,
++                               warnings, error));
++        REQUIRE(build.set("sound.autoLevel", 0.0));
++        REQUIRE(build.setChoice("sound.camera", "Tailpipe"));
++        REQUIRE(build.set("car.truckAir", air ? 1.0 : 0.0));
++        build.attach(&host);
++        RunOptions options;
++        options.seconds = 125.0;
++        options.telemetry = {"engine.speed"};
++        RunResult run;
++        REQUIRE(runTimeline(host, build, t, options, run, error));
++        rate = run.rate;
++        std::vector<double> m(run.left.size());
++        for (std::size_t i = 0; i < m.size(); ++i)
++            m[i] = 0.5 * (double(run.left[i]) + double(run.right[i]));
++        return m;
++    }
++}
++
++TEST_CASE("truck air: the dryer's purge is about as loud as the truck's idle at the tailpipe, within 5 dB either way",
++          "[sound][truck][nightly]")
++{
++    std::string error;
++    const auto sim = tee::Sim::compile(kRoot / "sim", {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    double rate = 48000.0;
++    const auto on = idle(sim, true, rate);
++    const auto off = idle(sim, false, rate);
++    REQUIRE(on.size() == off.size());
++    const std::size_t w = std::size_t(rate / 8.0);   // a meter's 125 ms
++    auto window = [&](const std::vector<double>& x, std::size_t at) {
++        return std::vector<double>(x.begin() + std::ptrdiff_t(at), x.begin() + std::ptrdiff_t(at + w));
++    };
++    // the idle: the median 125 ms of 60 to 100 s, the air off
++    std::vector<double> idleWin;
++    for (std::size_t at = std::size_t(60.0 * rate); at + w <= std::size_t(100.0 * rate); at += w)
++        idleWin.push_back(aWeighted(window(off, at), rate));
++    std::nth_element(idleWin.begin(), idleWin.begin() + std::ptrdiff_t(idleWin.size() / 2), idleWin.end());
++    const double idleDb = 10.0 * std::log10(idleWin[idleWin.size() / 2]);
++    // the purge alone: the loudest 125 ms of (on - off) over 100 to 124 s (it purges at some 116 s, the tanks at 830 kPa)
++    std::vector<double> d(on.size());
++    for (std::size_t i = 0; i < d.size(); ++i)
++        d[i] = on[i] - off[i];
++    double purge = 0.0;
++    for (std::size_t at = std::size_t(100.0 * rate); at + w <= std::size_t(124.0 * rate); at += w)
++        purge = std::max(purge, aWeighted(window(d, at), rate));
++    const double purgeDb = 10.0 * std::log10(purge + 1e-30);
++    INFO("the idle " << idleDb << " dB(A), the purge's Lmax " << purgeDb << ": " << purgeDb - idleDb << " dB over it");
++    CHECK(purgeDb > idleDb - 5.0);   // it purges, and is heard (a regulator's venting at idle is in the source)
++    CHECK(purgeDb < idleDb + 5.0);   // not over the idle by more than a few (72 dB(A) at 7 m, an idle some 71)
++}
+-- 
+2.43.0
+

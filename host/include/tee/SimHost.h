@@ -120,6 +120,16 @@ namespace tee
         // host) until it runs (tel.engine.state 2) or for at most crankSeconds: the engine comes back as the person
         // left it, not silently off. 0: it does not (the instance waits, stopped, for the driver's start).
         double restartCrankSeconds = 3.0;
+        // The restart policy (the lead's ruling, 24 Dec, #69): faults are counted over both paths, a guard trip (a
+        // sample not finite or beyond absurdLimit, a bounds check, the loop budget) and the program's FLAG_FAULT; one
+        // with quietSeconds or more of running since the one before counts from 1 again. The faultsToStop-th in a row
+        // stops the engine: no fresh instance cranked, the program not run, silence played, its telemetry an engine
+        // stopped (tel.engine.state 0; speed, torque and power 0; the rest, flags among them, as its last block left
+        // them; HostStats::faultStopped 1), and said once (stopReason: "stopped: the engine faulted 3 times in a row (...): press start").
+        // The driver's press of start (ctl.ignition going to 2) makes a fresh instance and cranks it; an edit (set,
+        // setBytes) clears the count but starts nothing. 0: never stops (every fault restarts, as before).
+        int faultsToStop = 3;
+        double quietSeconds = 5.0;
         bool worker = true;                     // a thread of the host's own calls service()
         bool log = false;                       // keep the session log (takeLog)
         double crossfadeSeconds = 0.02;         // a reload's crossfade
@@ -181,6 +191,9 @@ namespace tee
 
         // The words of the last stop (a check, with FMinus's message) or guard trip; empty when there was none.
         std::string stopReason() const;
+        // The restart policy stopped the engine (LoadOptions::faultsToStop): at rest and silent until the driver
+        // presses start. Also HostStats::faultStopped, with the telemetry.
+        bool faultStopped() const noexcept { return faultStoppedNow_.load(std::memory_order_acquire); }
 
         // A reload (development): `next`'s instance made and init'd here, the playing instance's state carried over
         // by field name and type (Reload.h), the Spec bytes the host sent written over it, each section's rev bumped;
@@ -316,7 +329,20 @@ namespace tee
         std::atomic<int> tripKind_{0};        // 1 guard, 2 loop budget, 3 bounds
         std::atomic<std::uint32_t> refused_{0};
         int restartsInARow_ = 0;
-        double lastRestart_ = -1e9;
+        std::int64_t lastRestart_ = 0;   // service()'s: the samples at the last restart
+
+        // the restart policy (LoadOptions::faultsToStop): the audio thread's count, and what it hands to service()
+        void noteFault(int kind, std::int64_t sample) noexcept;   // kind: 1 guard, 2 loop budget, 3 bounds, 4 FLAG_FAULT
+        int faultRun_ = 0;
+        std::int64_t lastFaultSample_ = 0;
+        bool stoppedByFaults_ = false;
+        bool startHeld_ = false;              // the driver's ignition at 2 at the last block (a press is its rise)
+        std::atomic<bool> faultStoppedNow_{false};
+        std::atomic<bool> faultsCleared_{false};      // an edit (set, setBytes): the count from 0
+        std::atomic<bool> freshForStart_{false};      // the fresh instance wanted is the start's, not a fault's
+        std::atomic<int> stopKindNow_{0};             // the last fault's kind, for the words
+        std::atomic<std::uint32_t> stopsNow_{0};      // stops made (the audio thread's)
+        std::uint32_t stopsTold_ = 0;                 // service()'s: the stops it has said
 
         std::thread worker_;
         std::atomic<bool> workerStop_{false};

@@ -1,0 +1,51 @@
+(Recreated 19:53; the old /tmp/claude-0/sp record was lost with the container.)
+CONFIRMING RUN, the tables' window. Starts once the guard's mend has landed, S1 has refiled the smoothed maps, and VER-F has given its GO on h2-idle-law.
+Order: s1-guard-bounds (if not landed), s1-cam-events b80186d3, S1 smoothed (refile), c-cam-both-lobes bffe3159, p-cams-spark-again c712867c,
+ c-spark-no-table bdc38969, p-cams-still-knocking 67cd8844, heat-coolant 755552d3, heat-diesel-noise 6cb1631d, v-compression-brake-out 2353d772,
+ h2-idle-law 86e949b1, then the bake.
+Plain git am of all but S1's: ok on 1ced1d8 (19:50).
+Comparisons:
+ (a) the three faults against shipped;
+ (b) HEAT alone (part 2 against part 1): rebuild part 2's tree, and check its bake-maps.json hashes 371dad54 (part 1 c6e057eb);
+ (c) the idle law alone, against 7 copies a build. Watch the 1000 rpm light-pedal cells and the 5 still-knocking cells there.
+Copies (7 a build): rod +1e-5, -1e-5, +3e-6; coolant hold only (HEAT's Warm.h DT env edit, scratch build): -0.2, -0.05, +0.05, +0.2 K.
+Also report:
+ - the twin-turbo six's cruise retard (1675 rpm, 0.14 pedal) on the baked table: HEAT 12.6 none / 8.0 shipped / 2.7 clean; mine 7.4 at 1814/0.966;
+ - HEAT's cold-idle price in the owner's table: 284 s vs 145, 291 vs 142, 468 vs 175;
+ - the V12 1000-row camIn 0/0/50/50 by load.
+NEXT WINDOW: c-tee-dyno-options (inert, shown), c-idle-gate (third form coming) + p-cams-refusal 75ce1726 (re-run case 2 over C's refile;
+ say whether it applies plain), n1-remake-carry 5b120ecb (keys only?). Its bake: every phased build gains camInIdleKey and camInRefused 0.
+Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, test_keep.py. Tree with the case: scratchpad/ig.
+(23:16) Window tree w2: f03d3c4 + 13 plain (s1-guard-bounds, s1-cam-events, s1-cam-maps-smoothed b02bee01, c-cam-both-lobes, p-cams-spark-again, c-spark-no-table, p-cams-still-knocking, heat-coolant, heat-diesel-noise, v-compression-brake-out, h2-idle-law, d-neutral-paddle, h2-continuous-lift). Head f0834ad, sim a892f255, content 51dd7670. Gates 31/31.
+ The values bake waits for N1's pipes' law, S1's cam at rest and large size, and HEAT's slow states (g-rebuild-pack if the owner chooses).
+ The bake commit must carry docs/manual/builds.md's regenerated continuous-lift line (w/h2-lift-manual-line.diff).
+ Keys only at both stages: d-neutral-paddle, d-paddle-pending, g-junction-step, g-rebuild-glide.
+(23:22) n1-pipes-ramp-law c1a6a59c: keys only (knock x2, cam x1), but its RadiateTest.cpp:72 hunk fails over the window tree; d-car-speed 85b4f8d0: keys only, plain. Bake waits for S1 cam at rest, HEAT first commit (bottle/core/tread), HEAT walls (over d-car-speed), g-rebuild-pack if chosen. S1 large size: 4-minute check when filed.
+ The bake commit's words: the continuous-lift manual line rides in it (lead 23:15).
+(23:36) h2-continuous-lift refiled 1cd44211 (note only; replaces fe85b868 as the 13th). Regenerate the builds.md line from it in the bake commit.
+ h2-idle-start c0e1f8d3, when filed: knock and cam check, plus both idle gates (cold by name).
+ Two-strokes' pair: not in the values bake (no archetype is a two-stroke).
+(00:07) heat-slow-states 45c99905: keys only (knock x3 boosted, cam x1), plain. Bake waits for: S1 cam at rest; HEAT walls over d-car-speed; g-rebuild-pack if chosen.
+(00:11) The lead's order (00:08): the 13 (13th 1cd44211), d-car-speed 85b4f8d0, heat-slow-states 45c99905, HEAT walls, S1 cam at rest (over the third), g-junction-step 3af20f0a, g-rebuild-glide 5a3935a4, g-rebuild-pack (refile), G's three-pass; keys-only others before or after.
+ The first 17 apply plain on baaff30. Waiting: HEAT walls, S1 cam at rest. g-rebuild-pack HELD AGAIN (lead 00:12) until the owner chooses again.
+(30 Dec 09:52) The guard's mend LANDED: tip 3f827d9 (f1e0b62 + my bake, bake-maps 009b06e7). The window's order starts at s1-cam-events.
+ 17 plain on 3f827d9: s1-cam-events ... heat-slow-states, g-junction-step, g-rebuild-glide, g-rebuild-pack e5238d99 (owner: "keep the familiar sound and correct the label").
+ Pack refile: the hot vee only, 30 cells, up to 1.3 deg (copies 3.4); equal on the turbo four, the V12 and the flat-plane 4.5.
+ Waiting: S1 cam at rest, HEAT walls (over d-car-speed), g-three-pass-packed (4-minute check).
+(30 Dec 10:11) heat-exhaust-walls 549c3913 (2 commits; over d-car-speed 6210875e + heat-slow-states): VALUES MOVE (knock: turbo four 26 cells/most 3.2, hot vee 26/0.7, hot hatch 3/0.2, flat-plane 4.5 5/0.2; cam: advances by 1-2 grid steps). Plain in order. Waiting now: S1 cam at rest, G three-pass.
+(30 Dec 10:16) d-paddle-pending refiled bc7e4df2 (sim code changed: a lever's refusal): re-measured keys only (knock x2, cam x1), plain over the window with walls. Order adds N1's tests-only restatement at the head (S1's cam at rest over it); walls on VER+G GO; three-pass over pack after VER-G.
+(30 Dec 10:18) HEAT heat.md s11: oil at power likely ~50 K over coolant (a V8, 4000 rpm WOT), so the warm hold would be ~418 K, not 378. A card AFTER this window: its own values bake when it comes.
+(30 Dec 10:46) v-cam-write 4033bf31: keys only (cam stage turbo four + hot vee, knock turbo four; same curves, no measurable time). Walls: VER GO, waiting G's read. Three-pass: check the words-only refile, not 04ece1fc.
+(30 Dec 10:58) g-three-pass-packed a78c81e4: keys only over the pack (knock hot vee + turbo four, cam turbo four); no archetype has a three-pass. It edits docs/manual/help.tsv and parameters.md (G's lines: keep them).
+(30 Dec 10:51) g-three-pass-packed refiled 6676e6ae: sim code equal to a78c81e4 (stripped diff, 6 code lines); only the help string differs -> keys only. The bake takes 6676e6ae over the pack e5238d99.
+(30 Dec 10:56) The full order, 20 plain on a4ea7bf: n1-click-against-control 9f8b3bfe first, ... heat-exhaust-walls 549c3913 (16), G's four (17-20, three-pass 6676e6ae). Waiting: S1 cam at rest (after 3), G's read of the walls, G/VER-G tier lines on the three-pass.
+(30 Dec 11:08) VER-F: boost with two states at low-speed full load (diesel 1800 rpm 9 %, hot vee 2.5 %). Diesels are unbaked. The hot vee's knock coin: the >1 deg moves all at 2571 rpm full boost (1.94, 2.23 atm). For the steady bake's form: read a boosted spool-point cell twice (up and down) or hold until one state. v-cam-write refile: re-measure when it comes.
+(30 Dec 11:12) RULED: the bake does not wait for VER-F's two-state map; its commit must NAME the coin cells found by the rod copies (the hot vee at 2571 rpm; the turbo four's and the flat-plane's if the copies show them). Figures in p-bake-steady.md 3v.
+(30 Dec 11:17) s1-cam-rest b406207f: keys only (knock + cam on the turbo four and the V12, on the full stack). It conflicts with h2-idle-law in tests/sim/ecu/EcuTest.cpp:234 (both add a TEST_CASE): suggested S1 refile it to sit right after h2-idle-law. Scratch tree 'ord' = all 21 with the union resolved.
+(30 Dec 11:21) The lead 11:09: the bake's tree is 21 = N1's new head (refile coming) + 2..13 + s1-cam-rest REFILE at 14 (told S1) + d-car-speed, heat-slow-states, walls, G's four. Before the lead's word: VER's read of the cam at rest, G's read of the walls, G/VER-G lines on the three-pass, and the whole order plain by my hand with sums. The application's round lands first.
+(30 Dec 11:26) The lead ruled the cam at rest's place: RIGHT AFTER h2-idle-law (12th); S1 corrected at 11:24. It's in the bake only if its refile has VER's GO when (1)-(4) are in (walls G read; three-pass G/VER-G lines; N1 head refile; the order plain). Time told to the lead: ~25 min to the bake commit; +1 h 40 copies; +25 min tier; ~2.5-3 h total.
+(30 Dec 11:29) FINAL place for s1-cam-rest's refile: 14th, after h2-continuous-lift (13), before d-car-speed (the lead 11:15; my 11:24 to S1 withdrawn). Tree 21 if its refile has VER's GO when (1)-(4) are in, else 20.
+(30 Dec, the lead's 11:15:51) FINAL, no more lines: s1-cam-rest's refile goes RIGHT AFTER h2-idle-law (12th). The lead tells S1 directly. (My 11:29 to S1 said 14th: superseded by the lead's own word to S1; either place applies, since none of the nine above touches S1's files.) The whole form: one commit with its coins named and its tier, after the application's round lands.
+(30 Dec 11:46:23) N1's head refiled cf07fbec (tests only): 20 of 20 plain on e38eeb3 with it first. Of (1)-(4): (3) is in. Waiting: G's read of the walls; the three-pass's G and VER-G lines; S1's refile (in only with VER's GO).
+(30 Dec 11:47:23) The application's round called (41 commits; sim/content unchanged). Its four test patches + the window's 20 go plain on ad4b1a1 (c-hunt-census shares EngineTest.cpp with c-cam-both-lobes and c-spark-no-table, and merges clean). Redo the whole order on the round's HEAD when it lands.
+(30 Dec 12:02:34) VER-F's three points (3w): the bake holds a cell 8 s at most today (steady form 16 s); it approaches from below. The commit must name: the turbo four's low-speed full-load cells read before the boost is still; the hot vee at 2571 inside surge; the flat-plane 3.9 at 2310 on the branch without surge. N4's 2.0 diesel torque-peak content patch: check when filed (keys only expected; generator agreement).

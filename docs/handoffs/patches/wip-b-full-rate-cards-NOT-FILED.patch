@@ -1,0 +1,979 @@
+From 2216a443f7c1849f3c5bf57601c392a521563fcd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:54:49 +0000
+Subject: [PATCH] app: the DYNO card's curve and GARAGE's at the full rate
+ whatever QUALITY plays
+
+A measure of a build is a function of the build, not of its history (the
+lead's ruling of 24 Dec, M's find). LateDyno and GARAGE's library make
+their curves on the playing program's full-rate program (C's
+tee::FullRateProgram: the program itself at FULL, one compile at ECONOMY,
+shared with the bake). In the application's order the card takes the FULL
+program before the switch, and C's registry makes it the Economy twin's:
+no compile at launch. A QUALITY change finds the same program, so the cards
+keep their curves and nothing compiles; a program compiled anew from sim/
+is another, and the cards are made again.
+
+The first need (the lead's ruling (a)): the dyno asks for the program only
+while its curve is wanted (the ribbon open, or DYNO or GARAGE shown), asked
+at each tick; GARAGE's library only once GARAGE has been shown.
+
+Cases: FullRateCurveTest, two by day (shell.app.fullrate), three nightly
+(shell.app.fullrate.nightly): curves across two launches to the bit, and a
+reload. QualityBakeTest: (ii) with the ribbon open says no "Preparing";
+nightly, the ribbon-open bake's tables are the folded road's to the bit,
+and the ribbon-open roadster across a switch never names the simulator;
+(iv) and the folded roadster fold the ribbon so their bake prepares its
+own program. GarageCurveTest's nightly QUALITY case says the new rule.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/FrameSources.cpp                  |  38 ++-
+ app/FrameSources.h                    |  18 ++
+ app/GarageLibrary.cpp                 |   7 +-
+ app/GarageLibrary.h                   |   3 +
+ app/Offline.cpp                       |  34 ++-
+ app/Offline.h                         |   9 +-
+ tests/shell/CMakeLists.txt            |  12 +-
+ tests/shell/app/FullRateCurveTest.cpp | 366 ++++++++++++++++++++++++++
+ tests/shell/app/GarageCurveTest.cpp   |  36 ++-
+ tests/shell/app/QualityBakeTest.cpp   | 148 ++++++++++-
+ 10 files changed, 634 insertions(+), 37 deletions(-)
+ create mode 100644 tests/shell/app/FullRateCurveTest.cpp
+
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index c0a8f89..0c3bff5 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -24,24 +24,46 @@ namespace tee::app
+ 
+     void LateDyno::tick(float dt)
+     {
+-        if (!inner_ && player_.ready() && player_.host().sim())
+-        {
+-            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build(), plan_);
+-            service_ = made.get();
+-            inner_ = std::move(made);
+-            made_ = 1000;                         // a revision past the ones said before
+-        }
++        if (player_.ready())
++            if (std::shared_ptr<Sim> now = player_.host().sim(); now != nullptr)
++            {
++                // the full-rate program of what plays, once the curve is wanted; asked anew when another plays, before
++                // the last is let go (a QUALITY change then finds the same object: FullRateProgram.h)
++                if ((!wanted_ || wanted_()) && (now != playing_ || !full_))
++                {
++                    full_ = tee::FullRateProgram::of(now);
++                    playing_ = std::move(now);
++                }
++                if (full_ && full_->ready())
++                    if (std::shared_ptr<Sim> program = full_->program(); program != nullptr && program != on_)
++                    {
++                        auto made = std::make_unique<ui::ServiceDyno>(program, player_.build(), plan_);
++                        service_ = made.get();
++                        inner_ = std::move(made);    // (a run of the old program, if any, goes with it)
++                        on_ = std::move(program);
++                        made_ += 1000;               // a revision past the ones said before
++                    }
++            }
+         if (inner_)
+             inner_->tick(dt);
+     }
+ 
+     const ui::DynoTrace& LateDyno::predicted() const { return inner_ ? inner_->predicted() : none_; }
+     const ui::DynoTrace& LateDyno::before() const { return inner_ ? inner_->before() : none_; }
+-    bool LateDyno::busy() const { return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty(); }
++    bool LateDyno::busy() const
++    {
++        if (full_ && !full_->ready())
++            return true;   // the full-rate program being compiled (ECONOMY): a curve is coming
++        return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty();
++    }
+     bool LateDyno::predictedCurrent() const { return inner_ && inner_->predictedCurrent(); }
+     double LateDyno::progress() const { return inner_ ? inner_->progress() : 0.0; }
+     std::string LateDyno::error() const
+     {
++        if (full_ && !full_->ready() && !inner_)
++            return "Preparing the curve: the engine at its full rate, a few seconds";
++        if (full_ && full_->ready() && full_->program() == nullptr)
++            return full_->error();
+         if (inner_)
+             return inner_->error();
+         return player_.compileError().empty() ? std::string("the engine is being compiled") : player_.compileError();
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 292a3dc..e887ebe 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -10,6 +10,8 @@
+ // UI thread only. Compiled into the executables that have the frame (TEE_HAS_UI_FRAME).
+ #pragma once
+ 
++#include "tee/FullRateProgram.h"
++
+ #if defined(TEE_HAS_UI_FRAME)
+ 
+ #include "app/Workspace.h"
+@@ -84,6 +86,13 @@ namespace tee::app
+         std::string runError() const override { return inner_ ? inner_->runError() : std::string(); }
+         // U1's ServiceDyno once made (the bake yields to its predictor); null until the engine's compile is in.
+         const ui::ServiceDyno* service() const noexcept { return service_; }
++        // Whether its curve is wanted now, asked at each tick (the application's: the frame's ribbon open, or DYNO or
++        // GARAGE shown). While it is not, the full-rate program is not asked for: at ECONOMY a person who folds the
++        // ribbon and opens neither pays no compile and no memory for it (the lead's ruling (a), 24 Dec). None: wanted
++        // (a run with no frame).
++        void wantWhen(std::function<bool()> wanted) { wanted_ = std::move(wanted); }
++        // The program its curves are made on (the full-rate one); null until made. A test's read.
++        const std::shared_ptr<Sim>& program() const noexcept { return on_; }
+ 
+     private:
+         player::SimAdapter& player_;
+@@ -92,6 +101,15 @@ namespace tee::app
+         const ui::ServiceDyno* service_ = nullptr;
+         ui::DynoTrace none_;
+         std::uint64_t made_ = 0;
++        // A measure of a build is a function of the build, not of its history (the lead's ruling of 24 Dec, M's find):
++        // the dyno makes its curves on the playing program's FULL-RATE program (C's tee::FullRateProgram: at FULL the
++        // program itself; at ECONOMY one compile, shared with the bake and GARAGE), and is made again only when that
++        // program changes (a compile of sim/ played anew). A QUALITY change finds the same program: nothing is made
++        // again and the card keeps its curve and its runs.
++        std::shared_ptr<Sim> playing_;                   // the program last seen playing
++        std::shared_ptr<tee::FullRateProgram> full_;     // its full-rate program, asked for once wanted
++        std::shared_ptr<Sim> on_;                        // the program inner_ was made on
++        std::function<bool()> wanted_;
+     };
+ 
+     // TUNE's spark map (card C's knock-limit bake through U1's ServiceBake): made once there is a program (the engine's
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index a10c604..786bc08 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -292,9 +292,10 @@ namespace tee::app
+ 
+     void GarageLibrary::takeProgram()
+     {
+-        // the program asked for each tick (a background compile; a QUALITY change or a new program plays another):
+-        // another program's curves are another program's, all made again
+-        if (!simLater_)
++        // the program asked for each tick: the playing program's full-rate one (app/Offline.cpp), the same across a
++        // QUALITY change; a compile of sim/ played anew is another program, and its curves are all made again. Not
++        // until GARAGE has been shown: its program (at ECONOMY a full-rate compile) is paid for on first need.
++        if (!simLater_ || !everWanted_)
+             return;
+         std::shared_ptr<Sim> now = simLater_();
+         if (!now || now == sim_)
+diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
+index 32c575d..e017668 100644
+--- a/app/GarageLibrary.h
++++ b/app/GarageLibrary.h
+@@ -128,6 +128,9 @@ namespace tee::app
+         const std::string& curveError() const noexcept { return curveError_; }
+         // Whether a curve is being made.
+         bool makingCurves() const noexcept { return asking_; }
++        // The program the cards' curves are made on (the playing program's full-rate one); null until taken. A test's
++        // read.
++        const std::shared_ptr<Sim>& program() const noexcept { return sim_; }
+ 
+     private:
+         std::filesystem::path fileOf(const std::string& name) const;   // the user's file SAVE AS writes for that name
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index d94e72a..7d9d229 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -34,6 +34,7 @@
+  #include "kit/bind/host/LoadWords.h"
+  #include "views/drive/Dash.h"          // DRIVE's dash style, a line of the interface's settings text
+  #include "tee/Build.h"
++#include "tee/FullRateProgram.h"
+  #include "tee/assistant/Session.h"
+  #if defined(TEE_HAS_CHAT_VIEW)
+   #include "ChatView.h"                 // card A's key chat panel, mounted by the frame (U1's place)
+@@ -59,6 +60,7 @@
+ #include <fstream>
+ #include <iterator>
+ #include <string>
++#include <string_view>
+ #include <vector>
+ 
+ #ifndef TEE_VERSION
+@@ -191,8 +193,7 @@ namespace tee::app
+                      std::filesystem::path scenarios, input::Controls& controls)
+                     : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
+                       library(shipped, Presets::userDirectory()),
+-                      garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
+-                             Presets::userDirectory()),
++                      garage(file, [this, &sim] { return garageProgram(sim); }, std::move(shipped), Presets::userDirectory()),
+                       assistant({file, library, [&sim]() -> SimHost* { return sim.ready() ? &sim.host() : nullptr; },
+                                  [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); },
+                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
+@@ -221,6 +222,23 @@ namespace tee::app
+                 ui::Units units;
+                 ui::SimScope scope;
+                 LateDyno dyno;                    // U1's ServiceDyno, made when the engine's compile is in
++                // GARAGE's cards are a measure of each build too, so they are made on the playing program's full-rate
++                // program, the one the dyno and the bake ask for (C's tee::FullRateProgram: one compile at ECONOMY, none
++                // at FULL). Asked anew when another program plays, before the last is let go, so a QUALITY change finds
++                // the same program and GARAGE keeps its curves. GarageLibrary asks only once GARAGE has been shown.
++                std::shared_ptr<Sim> garagePlaying;
++                std::shared_ptr<tee::FullRateProgram> garageFull;
++                std::shared_ptr<Sim> garageProgram(player::SimAdapter& sim)
++                {
++                    if (!sim.ready())
++                        return nullptr;
++                    if (std::shared_ptr<Sim> now = sim.host().sim(); now != nullptr && (now != garagePlaying || !garageFull))
++                    {
++                        garageFull = tee::FullRateProgram::of(now);
++                        garagePlaying = std::move(now);
++                    }
++                    return garageFull && garageFull->ready() ? garageFull->program() : nullptr;
++                }
+                 LateBake bake;                    // U1's ServiceBake (TUNE's spark map), likewise
+                 ui::ServiceCar car;               // the car the simulator plays, for CAR's gearing chart
+                 files::BuildFile file;
+@@ -434,6 +452,15 @@ namespace tee::app
+                 const std::lock_guard<std::mutex> lock(kept->askMutex);
+                 kept->asker = frame.get();
+             }
++            // the dyno's curve is wanted while the frame's ribbon shows it, or DYNO is shown, or GARAGE (whose card of
++            // the current build is DYNO's curve) (the lead's ruling (a), 24 Dec: the open ribbon is a need; folded,
++            // nothing is paid until DYNO or GARAGE is opened). Asked by the dyno as it ticks, on the UI thread.
++            kept->dyno.wantWhen([k = kept.get()] {
++                if (k->asker == nullptr)
++                    return true;
++                const std::string_view shownId = k->asker->current().id();
++                return !k->asker->ribbonFolded() || shownId == "dyno" || shownId == "garage";
++            });
+             shown.panelGoing = [kept] {
+                 const std::lock_guard<std::mutex> lock(kept->askMutex);
+                 kept->asker = nullptr;
+@@ -471,6 +498,9 @@ namespace tee::app
+             }
+            #endif
+             shown.dynoPredicted = [kept]() -> const ui::DynoTrace& { return kept->dyno.predicted(); };
++            shown.dynoBusy = [kept] { return kept->dyno.busy(); };
++            shown.dynoCurrent = [kept] { return kept->dyno.predictedCurrent(); };
++            shown.dynoProgram = [kept] { return kept->dyno.program(); };
+             shown.waitForDyno = [kept](double seconds, std::string& error) {
+                 const bool got = waitForCurve(kept->dyno, seconds);
+                 error = kept->dyno.error();
+diff --git a/app/Offline.h b/app/Offline.h
+index 405e72b..f76f250 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -20,7 +20,7 @@
+ #include <utility>
+ #include <vector>
+ 
+-namespace tee { struct LoadNote; }
++namespace tee { struct LoadNote; class Sim; }
+ 
+ namespace tee::input
+ {
+@@ -104,6 +104,13 @@ namespace tee::app
+         std::function<bool(double, std::string& error)> waitForDyno;
+         // DYNO's predicted curve as it stands (a test's reading: GARAGE's card of the current build is this curve)
+         std::function<const ui::DynoTrace&()> dynoPredicted;
++        // The dyno is working on a curve (or preparing the program it makes them with: ECONOMY's full-rate one): a test's
++        // read beside dynoPredicted. Empty function: no frame.
++        std::function<bool()> dynoBusy;
++        // dynoPredicted is the whole (refined) curve of the build as it is now, not its coarse first. Empty: no frame.
++        std::function<bool()> dynoCurrent;
++        // The program the dyno's curves are made on (its full-rate one); null until made. A test's read. Empty: no frame.
++        std::function<std::shared_ptr<Sim>()> dynoProgram;
+         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
+         std::function<std::vector<std::string>()> workspaces;
+         std::function<void(int)> showWorkspace;
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 8caad05..1e9dc02 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -155,7 +155,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/FullRateCurveTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+@@ -204,7 +205,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
+   # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
+   # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
+-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[nightly]~[pilot]" ""
++  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[fullrate]~[nightly]~[pilot]" ""
+                       "shell;app" 8)
+   # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
+   # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
+@@ -213,6 +214,11 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # ((i) and (ii) cases of their own, (iv) nightly: the lead and K, 30 Dec, on the default run's time; three by day, a
+   # shard each)
+   tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 3)
++  # (the DYNO card's and GARAGE's curves at the full rate whatever QUALITY plays, FullRateCurveTest: two quick cases by
++  # day, 14 and 19 s here, a shard each; the full forms (curves across two launches, to the bit, and a sim/ reloaded:
++  # 27 to 41 s here) are nightly, an entry of their own beside shell.app.cases.nightly. One sim/ copy, in one case)
++  tee_shell_app_entry(shell.app.fullrate "[fullrate]~[nightly]~[pilot]" "-fullrate" "shell;app" 2)
++  tee_shell_app_entry(shell.app.fullrate.nightly "[fullrate][nightly]~[pilot]" "-fullrate-nightly" "shell;app;nightly" 1)
+   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
+   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
+   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
+@@ -225,7 +231,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # so its entries never run side by side)
+   tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
+   set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
+-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
++  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]~[fullrate]" "-nightly" "shell;app;nightly" 1)
+   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
+   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
+   tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
+diff --git a/tests/shell/app/FullRateCurveTest.cpp b/tests/shell/app/FullRateCurveTest.cpp
+new file mode 100644
+index 0000000..ebf2836
+--- /dev/null
++++ b/tests/shell/app/FullRateCurveTest.cpp
+@@ -0,0 +1,366 @@
++// tests/shell/app/FullRateCurveTest.cpp: a measure of a build is a function of the build, not of its history (the
++// lead's ruling of 24 Dec, M's find): the DYNO card's curve (the ribbon's: the frame's predicted curve) is made at the
++// full rate whatever QUALITY the application started in, so started on ECONOMY it is the curve started on FULL, to the
++// bit; and GARAGE's cards likewise. Over C's tee::FullRateProgram (one full-rate program, shared): a switch FULL to
++// ECONOMY compiles nothing while the cards hold their program, and their curves stay as they were; a program compiled
++// anew from sim/ is another, and the cards are made again.
++#include "Engine.h"
++#include "GarageLibrary.h"
++#include "FrameSources.h"
++#include "Offline.h"
++#include "Options.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++#include "app/AppFrame.h"
++#include "views/garage/GarageWorkspace.h"
++#include "tee/FullRateProgram.h"
++#include "tee/SimHost.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <cstring>
++#include <filesystem>
++#include <fstream>
++#include <functional>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    using Clock = std::chrono::steady_clock;
++
++    // The application's own panel over the simulator, the engine first played at `quality` (0 FULL, 1 ECONOMY: as a
++    // person's settings start it), the panel made after: the DYNO card first sees that quality's program.
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++
++        // `folded`: the frame's ribbon folded before the panel's first frame (as a person's settings start it)
++        explicit Rig(int quality, bool folded = false)
++        {
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            if (quality != 0)
++            {
++                engine.sim->requestQuality(quality);
++                REQUIRE(engine.sim->waitQuality(300.0));
++                REQUIRE(engine.sim->qualityError().empty());
++            }
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            REQUIRE(shown.dynoPredicted);
++            REQUIRE(shown.dynoBusy);
++            REQUIRE(shown.dynoCurrent);
++            if (folded)
++            {
++                auto* frame = dynamic_cast<ui::AppFrame*>(shown.panel.get());
++                REQUIRE(frame != nullptr);
++                frame->foldRibbon(true);
++            }
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->tick(2);
++        }
++
++        void tick()
++        {
++            engine.frame();
++            if (shown.frame)
++                shown.frame();
++            host->tick(1);
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++
++        double until(const std::function<bool()>& done, double most)
++        {
++            const auto t0 = Clock::now();
++            while (!done())
++            {
++                if (std::chrono::duration<double>(Clock::now() - t0).count() > most)
++                    return -1.0;
++                tick();
++            }
++            return std::chrono::duration<double>(Clock::now() - t0).count();
++        }
++
++        // The card's whole curve of the build as launched (the refined one, not its coarse first), once the dyno has it
++        // and is not working on another
++        ui::DynoTrace curve()
++        {
++            REQUIRE(until([&] { return shown.dynoCurrent() && shown.dynoPredicted().speed.size() > 2 && !shown.dynoBusy(); },
++                          600.0)
++                    >= 0.0);
++            return shown.dynoPredicted();
++        }
++    };
++
++    bool sameToTheBit(const ui::DynoTrace& a, const ui::DynoTrace& b, std::string& where)
++    {
++        const auto same = [&](const std::vector<double>& x, const std::vector<double>& y, const char* what) {
++            if (x.size() != y.size())
++            {
++                where = std::string(what) + ": " + std::to_string(x.size()) + " points against " + std::to_string(y.size());
++                return false;
++            }
++            for (std::size_t i = 0; i < x.size(); ++i)
++                if (std::memcmp(&x[i], &y[i], sizeof(double)) != 0)
++                {
++                    where = std::string(what) + " at point " + std::to_string(i) + ": " + std::to_string(x[i]) + " against "
++                            + std::to_string(y[i]);
++                    return false;
++                }
++            return true;
++        };
++        return same(a.speed, b.speed, "speed") && same(a.torque, b.torque, "torque") && same(a.power, b.power, "power");
++    }
++
++    // A card's curve by its id, asked anew each time (the library's list is remade as it changes); empty: none yet.
++    ui::DynoTrace cardCurve(ui::GarageWorkspace& garage, const std::string& id)
++    {
++        for (const ui::garage::BuildSummary& b : garage.library().builds())
++            if (b.id == id)
++                return b.curve;
++        return {};
++    }
++
++    // GARAGE shown on the rig's frame (its library asks for the full-rate program from then on): the workspace
++    ui::GarageWorkspace* showGarage(Rig& rig)
++    {
++        const std::vector<std::string> ids = rig.shown.workspaces();
++        auto* frame = dynamic_cast<ui::AppFrame*>(rig.shown.panel.get());
++        REQUIRE(frame != nullptr);
++        ui::GarageWorkspace* garage = nullptr;
++        for (std::size_t i = 0; i < ids.size(); ++i)
++            if (ids[i] == "garage")
++            {
++                rig.shown.showWorkspace(static_cast<int>(i));
++                garage = dynamic_cast<ui::GarageWorkspace*>(&frame->workspace(static_cast<int>(i)));
++            }
++        REQUIRE(garage != nullptr);
++        for (int i = 0; i < 5; ++i)
++            rig.tick();
++        return garage;
++    }
++}
++
++TEST_CASE("app (nightly): the DYNO card's curve started on ECONOMY is the one started on FULL, to the bit",
++          "[app][fullrate][nightly]")
++{
++    ui::DynoTrace full, economy;
++    {
++        Rig rig(0);
++        full = rig.curve();
++    }
++    {
++        Rig rig(1);
++        economy = rig.curve();
++    }
++    std::string where;
++    INFO("the first difference: " << where);
++    CHECK(sameToTheBit(economy, full, where));
++    INFO("the first difference: " << where);
++    CHECK(where.empty());
++}
++
++// By day (K, 30 Dec: docs/plan/01-rules.md section 3, some 20 s here): the application's own order, FULL first and
++// ECONOMY after, the cards on the full-rate program across it. The DYNO card's curve is kept, to the bit, and its
++// program is the one it was (the FULL program, no rate define) while ECONOMY plays; GARAGE's library holds the same
++// program; nothing compiles. The same of curves started on ECONOMY, against FULL, across two launches: nightly, below.
++TEST_CASE("app: a switch FULL to ECONOMY keeps the cards on the full-rate program and compiles nothing", "[app][fullrate]")
++{
++    Rig rig(0);
++    const ui::DynoTrace before = rig.curve();
++    REQUIRE(rig.shown.dynoProgram);
++    const std::shared_ptr<Sim> program = rig.shown.dynoProgram();
++    REQUIRE(program != nullptr);
++    CHECK(program == rig.engine.sim->host().sim());   // at FULL, the playing program itself
++    // GARAGE shown: its library takes the same program
++    ui::GarageWorkspace* garage = showGarage(rig);
++    auto* lib = dynamic_cast<app::GarageLibrary*>(&garage->library());
++    REQUIRE(lib != nullptr);
++    REQUIRE(rig.until([&] { return lib->program() != nullptr; }, 30.0) >= 0.0);
++    CHECK(lib->program() == program);
++    const int compiles = FullRateProgram::compilesStarted();
++    rig.engine.sim->requestQuality(1);
++    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    rig.until([] { return false; }, 1.0);   // frames on the new program: a card would remake itself now if it did
++    const std::shared_ptr<Sim> playing = rig.engine.sim->host().sim();
++    REQUIRE(playing != nullptr);
++    CHECK(playing->rateDefined());          // ECONOMY plays
++    CHECK(playing != program);
++    CHECK(rig.shown.dynoProgram() == program);
++    CHECK_FALSE(rig.shown.dynoProgram()->rateDefined());
++    CHECK(lib->program() == program);
++    CHECK(FullRateProgram::of(playing)->program() == program);
++    const ui::DynoTrace after = rig.curve();
++    std::string where;
++    CHECK(sameToTheBit(after, before, where));
++    INFO("the first difference: " << where);
++    CHECK(where.empty());
++    CHECK(FullRateProgram::compilesStarted() == compiles);
++}
++
++namespace
++{
++    // GARAGE shown on the rig's frame (its library asks for the full-rate program from then on), and a shipped whole
++    // card other than the current build's chosen, its curve waited for: its id. The same card on every rig (the
++    // shipped library's first such card by id).
++    std::string chooseShipped(Rig& rig, ui::GarageWorkspace*& garage)
++    {
++        garage = showGarage(rig);
++        std::string id;
++        for (const ui::garage::BuildSummary& b : garage->library().builds())
++            if (!b.current && !b.user && b.part == ui::garage::Part::whole && (id.empty() || b.id < id))
++                id = b.id;
++        INFO("cards: " << garage->library().builds().size());
++        REQUIRE_FALSE(id.empty());
++        garage->choose(id);
++        REQUIRE(rig.until([&] { return !cardCurve(*garage, id).empty(); }, 600.0) >= 0.0);
++        return id;
++    }
++
++    // A program compiled anew from a copy of sim/ with a comment added (no value moved), at the playing program's
++    // options: another program, as a developer's edit of sim/ played makes.
++    std::shared_ptr<Sim> reloaded(const Sim& playing, std::string& errors)
++    {
++        namespace fs = std::filesystem;
++        const fs::path copy = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "sim-fullrate";
++        std::error_code ec;
++        fs::remove_all(copy, ec);
++        fs::create_directories(copy.parent_path(), ec);   // (out/shell/ is not there in a fresh tree)
++        fs::copy(fs::path(TEE_SOURCE_SIM_DIR), copy, fs::copy_options::recursive, ec);
++        if (ec)
++        {
++            errors = "copy: " + ec.message();
++            return nullptr;
++        }
++        {
++            std::ofstream f(copy / "engine.fm", std::ios::app | std::ios::binary);
++            f << "\n// a developer's edit (FullRateCurveTest): no value moved\n";
++        }
++        return Sim::compile(copy, playing.options(), errors);
++    }
++}
++
++TEST_CASE("app (nightly): GARAGE's card started on ECONOMY is the one started on FULL, to the bit",
++          "[app][fullrate][nightly]")
++{
++    ui::DynoTrace full, economy;
++    std::string fullId, economyId;
++    {
++        Rig rig(0);
++        ui::GarageWorkspace* garage = nullptr;
++        fullId = chooseShipped(rig, garage);
++        full = cardCurve(*garage, fullId);
++    }
++    {
++        Rig rig(1);
++        ui::GarageWorkspace* garage = nullptr;
++        economyId = chooseShipped(rig, garage);
++        economy = cardCurve(*garage, economyId);
++    }
++    REQUIRE(economyId == fullId);
++    std::string where;
++    CHECK(sameToTheBit(economy, full, where));
++    INFO(fullId << ": the first difference: " << where);
++    CHECK(where.empty());
++}
++
++TEST_CASE("app (nightly): a switch FULL to ECONOMY keeps GARAGE's card; a program compiled anew makes it again",
++          "[app][fullrate][nightly]")
++{
++    Rig rig(0);
++    ui::GarageWorkspace* garage = nullptr;
++    const std::string id = chooseShipped(rig, garage);
++    const ui::DynoTrace before = cardCurve(*garage, id);
++    const int compiles = FullRateProgram::compilesStarted();
++    // the switch: the card's curve never dropped on the way, nor after
++    bool dropped = false;
++    const auto watch = [&] { dropped = dropped || cardCurve(*garage, id).empty(); };
++    rig.engine.sim->requestQuality(1);
++    REQUIRE(rig.until([&] { watch(); return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { watch(); return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    rig.until([&] { watch(); return false; }, 3.0);
++    CHECK_FALSE(dropped);
++    std::string where;
++    CHECK(sameToTheBit(cardCurve(*garage, id), before, where));
++    INFO("after the switch, the first difference: " << where);
++    CHECK(where.empty());
++    CHECK(FullRateProgram::compilesStarted() == compiles);
++
++    // a program compiled anew (at ECONOMY now) played: another program, so another full-rate one; the card's curve is
++    // dropped and made again on it (the same, to the bit: no value moved)
++    std::string errors;
++    const std::shared_ptr<Sim> next = reloaded(*rig.engine.sim->host().sim(), errors);
++    INFO(errors);
++    REQUIRE(next != nullptr);
++    REQUIRE(rig.engine.sim->host().reload(next, errors));
++    REQUIRE(rig.until([&] { return cardCurve(*garage, id).empty(); }, 60.0) >= 0.0);
++    CHECK(FullRateProgram::compilesStarted() > compiles);
++    REQUIRE(rig.until([&] { return !cardCurve(*garage, id).empty(); }, 600.0) >= 0.0);
++    where.clear();
++    CHECK(sameToTheBit(cardCurve(*garage, id), before, where));
++    INFO("made again, the first difference: " << where);
++    CHECK(where.empty());
++}
++
++// The first need (the lead's ruling (a), 24 Dec): at ECONOMY, while the card is not wanted (the ribbon folded, neither
++// DYNO nor GARAGE shown: the application's rule, asked at each tick) the dyno asks for no full-rate program, so pays no
++// compile; wanted, the compile begins and the curve comes. The dyno alone over the engine: the application's bake,
++// which compiles the program when it bakes, is not in it.
++TEST_CASE("app: at ECONOMY the DYNO card's full-rate program is compiled on first need, not before", "[app][fullrate]")
++{
++    app::Options options;
++    options.engine = "sim";
++    options.sim = TEE_SOURCE_SIM_DIR;
++    app::Engine engine = app::loadEngine(options, 48000.0);
++    REQUIRE(engine.error.empty());
++    REQUIRE(engine.sim != nullptr);
++    REQUIRE(engine.sim->waitReady(120.0));
++    engine.sim->requestQuality(1);
++    REQUIRE(engine.sim->waitQuality(300.0));
++    REQUIRE(engine.sim->qualityError().empty());
++    const int before = FullRateProgram::compilesStarted();
++    app::LateDyno dyno(*engine.sim);
++    bool wanted = false;
++    dyno.wantWhen([&] { return wanted; });
++    const auto frames = [&](const std::function<bool()>& done, double most) {
++        const auto t0 = Clock::now();
++        while (!done())
++        {
++            if (std::chrono::duration<double>(Clock::now() - t0).count() > most)
++                return false;
++            engine.frame();
++            dyno.tick(1.0f / 60.0f);
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++        return true;
++    };
++    frames([] { return false; }, 1.0);
++    CHECK(FullRateProgram::compilesStarted() == before);
++    CHECK(dyno.predicted().empty());
++    CHECK_FALSE(dyno.busy());
++    // wanted: the compile begins (the next tick), and the curve comes
++    wanted = true;
++    dyno.tick(1.0f / 60.0f);
++    CHECK(FullRateProgram::compilesStarted() == before + 1);
++    CHECK(dyno.busy());
++    REQUIRE(frames([&] { return dyno.predictedCurrent() && !dyno.busy(); }, 600.0));
++    CHECK(dyno.predicted().speed.size() > 2);
++}
+diff --git a/tests/shell/app/GarageCurveTest.cpp b/tests/shell/app/GarageCurveTest.cpp
+index 554a701..0dd9982 100644
+--- a/tests/shell/app/GarageCurveTest.cpp
++++ b/tests/shell/app/GarageCurveTest.cpp
+@@ -2,8 +2,9 @@
+ // GARAGE's card shows the predictor's curve (the default PredictOptions: to the redline less 300, steady, warm), not a
+ // sweep cut at 6,207 rpm. The current build's card is DYNO's predicted curve itself, and says so ("predicted, to N rpm",
+ // "of the unsaved edits" while unsaved); another build's is the same predictor on its file, the chosen card's first;
+-// a QUALITY change (another program) makes them again; a peak at a curve still rising at its end is marked. Over the
+-// application's own frame (app::makePanel over the simulator), its engine and panel frames ticked.
++// a QUALITY change keeps them (the cards are of the full-rate program, the same across it); a peak at a curve still
++// rising at its end is marked. Over the application's own frame (app::makePanel over the simulator), its engine and
++// panel frames ticked.
+ #include "Engine.h"
+ #include "Offline.h"
+ #include "Options.h"
+@@ -217,31 +218,38 @@ TEST_CASE("GARAGE's card of a 9,000 rpm build runs past 6,207 rpm", "[app][garag
+     CHECK(ui::garage::curveSource(*b, false).rfind("predicted, to ", 0) == 0);
+ }
+ 
+-// (the lead, 18 Dec: the QUALITY half is the soak tier's, and it stops at the curve asked again, not made: the same
+-// predictor as above makes it) QUALITY to economy is another program: the curves of the one before are dropped, and the
+-// chosen card's is the first asked on this one.
+-TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen card's again", "[app][garage][power][nightly]")
++// (the lead, 18 Dec: the QUALITY half is the soak tier's) A measure of a build is a function of the build, not of its
++// history (the lead's ruling of 24 Dec, M's find): the cards are made on the playing program's full-rate program, and a
++// QUALITY change plays another program with the same full-rate one. So QUALITY to economy keeps the 9,000 rpm card's
++// curve, never dropped on the way, and asks for it no more (FullRateCurveTest: the same of an ordinary card by day,
++// and a program compiled anew from sim/ making the cards again).
++TEST_CASE("GARAGE's card: a QUALITY change keeps the curves and asks the chosen card's no more", "[app][garage][power][nightly]")
+ {
+     Rig rig;
+     const std::string id = chooseNineThousand(rig);
+     auto* lib = dynamic_cast<app::GarageLibrary*>(&rig.garage->library());
+     REQUIRE(lib != nullptr);
+     REQUIRE(rig.engine.sim != nullptr);
+-    const std::uint64_t asked = lib->curvesAsked();
++    const ui::DynoTrace before = rig.card(id)->curve;
+     rig.engine.sim->requestQuality(1);
+-    // the switch: its compile, then the new program played (the card's curve seen dropped on the way, or after)
++    // the switch: its compile, then the new program played (the card's curve watched on the way, and after)
+     bool dropped = false, switching = false;
+     const auto watch = [&] {
+         const auto* b = rig.card(id);
+-        dropped = dropped || (b != nullptr && b->curve.empty());
++        dropped = dropped || b == nullptr || b->curve.empty();
+         switching = switching || rig.engine.sim->qualitySwitching();
+     };
+     REQUIRE(rig.until([&] { watch(); return switching && !rig.engine.sim->qualitySwitching(); }, 600.0) >= 0.0);
+-    rig.until([&] { watch(); return dropped; }, 5.0);
+-    CHECK(dropped);
+-    // then the chosen card's curve is the first asked on the new program
+-    CHECK(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
+-    CHECK(lib->lastAsked() == id);
++    const std::uint64_t asked = lib->curvesAsked();
++    rig.until([&] { watch(); return false; }, 5.0);
++    CHECK_FALSE(dropped);
++    const auto* b = rig.card(id);
++    REQUIRE(b != nullptr);
++    CHECK(b->curve.speed == before.speed);
++    CHECK(b->curve.torque == before.torque);
++    CHECK(b->curve.power == before.power);
++    // (other cards' curves may still be coming: none of them is the chosen card's again)
++    CHECK_FALSE((lib->curvesAsked() > asked && lib->lastAsked() == id));
+ }
+ 
+ // The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks
+diff --git a/tests/shell/app/QualityBakeTest.cpp b/tests/shell/app/QualityBakeTest.cpp
+index ee1e96e..e479330 100644
+--- a/tests/shell/app/QualityBakeTest.cpp
++++ b/tests/shell/app/QualityBakeTest.cpp
+@@ -26,12 +26,14 @@
+ 
+ #include <algorithm>
+ #include <chrono>
++#include <cstring>
+ #include <filesystem>
+ #include <fstream>
+ #include <functional>
+ #include <memory>
+ #include <string>
+ #include <thread>
++#include <utility>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -50,7 +52,9 @@ namespace
+         app::Shown shown;
+         std::unique_ptr<funkgui::HeadlessHost> host;
+ 
+-        Rig()
++        // `folded`: the frame's ribbon folded before its first frame, DYNO and GARAGE not shown: the DYNO card asks for
++        // no full-rate program, so a bake at ECONOMY prepares its own ("Preparing to bake")
++        explicit Rig(bool folded = false)
+         {
+             options.engine = "sim";
+             options.sim = TEE_SOURCE_SIM_DIR;
+@@ -62,6 +66,11 @@ namespace
+             shown = app::makePanel(options, engine, *controls, false);
+             REQUIRE(shown.problem.empty());
+             REQUIRE(shown.document != nullptr);
++            if (folded)
++            {
++                REQUIRE(frame() != nullptr);
++                frame()->foldRibbon(true);
++            }
+             host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+             host->tick(2);
+         }
+@@ -228,13 +237,21 @@ TEST_CASE("app: an edit at ECONOMY never names the simulator", "[app][bake][qual
+     REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
+     REQUIRE(rig.settled(120.0));
+ 
+-    // (ii) an edit at ECONOMY: its bake (the full-rate program prepared first) never names the simulator
++    // (ii) an edit at ECONOMY: its bake never names the simulator. The ribbon open, the DYNO card holds the full-rate
++    // program (taken at FULL: C's twin), so the bake finds it ready and says no "Preparing to bake" (the lead, 30 Dec;
++    // the tables it makes are the folded road's, to the bit: the nightly case below)
+     sawSimulator = false;
++    bool sawPreparing = false;
++    const auto editOpen = [&](const std::string& w) {
++        edit(w);
++        sawPreparing = sawPreparing || w.rfind("Preparing", 0) == 0;
++    };
+     REQUIRE(b.set("spec.engine.compression", was + 0.5));
+-    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, edit) >= 0.0);
+-    REQUIRE(rig.settled(600.0, edit));
++    REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, editOpen) >= 0.0);
++    REQUIRE(rig.settled(600.0, editOpen));
+     CHECK(sawEdit);
+     CHECK_FALSE(sawSimulator);
++    CHECK_FALSE(sawPreparing);
+ }
+ 
+ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator changed in every phase", "[app][bake][quality]")
+@@ -323,7 +340,9 @@ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator c
+ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never names the simulator",
+           "[app][bake][quality][nightly]")
+ {
+-    Rig rig;
++    // the ribbon folded: the DYNO card holds no full-rate program, so the edit's bake below prepares one, and the switch
++    // comes while it does (with the card's program held, the mild six's spark map is baked before the switch ends)
++    Rig rig(true);
+     REQUIRE(rig.frame() != nullptr);
+     REQUIRE(rig.shown.bakeWords);
+     std::vector<std::string> warnings;
+@@ -386,7 +405,8 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never
+ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried unchanged: an edit's and the simulator's",
+           "[app][bake][quality][nightly]")
+ {
+-    Rig rig;
++    // the ribbon folded, as (iv): the new program's bake prepares its own full-rate program, the word this case reads
++    Rig rig(true);
+     REQUIRE(rig.frame() != nullptr);
+     REQUIRE(rig.shown.bakeWords);
+     std::vector<std::string> warnings;
+@@ -481,3 +501,119 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
+         CHECK_FALSE(has(preparing, "simulator"));
+     }
+ }
++
++namespace
++{
++    // The mild six at ECONOMY, an edit, and its bake to the end, on a rig whose ribbon is `folded` or open: the build's
++    // tables after it (every value of spec.ecu.maps, by path), and whether the bake said "Preparing to bake"
++    std::vector<std::pair<std::string, double>> editsTables(bool folded, bool& sawPreparing)
++    {
++        Rig rig(folded);
++        REQUIRE(rig.frame() != nullptr);
++        std::vector<std::string> warnings;
++        std::string error;
++        const std::filesystem::path six =
++            std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
++        REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
++        INFO(error);
++        Build& b = rig.shown.document->build();
++        REQUIRE(rig.settled(120.0));
++        rig.engine.sim->requestQuality(1);
++        REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++        REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++        REQUIRE(rig.settled(120.0));
++        sawPreparing = false;
++        const auto watch = [&](const std::string& w) { sawPreparing = sawPreparing || w.rfind("Preparing", 0) == 0; };
++        REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + 0.5));
++        REQUIRE(rig.until([&] { return !rig.shown.bakeWords().empty(); }, 60.0, watch) >= 0.0);
++        REQUIRE(rig.settled(600.0, watch));
++        // every value of every ECU map, whole (a table's cells, axes and key; paths from the main module: spec.ecu.maps.)
++        std::vector<std::pair<std::string, double>> tables;
++        const std::vector<FieldInfo>& all = b.fields().all();
++        for (std::size_t i = 0; i < all.size(); ++i)
++            if (all[i].path.rfind("spec.ecu.maps.", 0) == 0)
++                for (const double v : b.values(static_cast<int>(i)))
++                    tables.emplace_back(all[i].path, v);
++        return tables;
++    }
++}
++
++// The new truth of the card's full-rate program (the lead, 30 Dec): with the ribbon open at ECONOMY the bake finds its
++// program ready and says no "Preparing"; folded, it prepares one. The tables are the same either road, to the bit (one
++// program, by either road). Two applications and two bakes: nightly; (ii) above holds the words by day.
++TEST_CASE("app (nightly): at ECONOMY an edit's bake with the ribbon open makes the folded road's tables, to the bit",
++          "[app][bake][quality][nightly]")
++{
++    bool openPrepared = true, foldedPrepared = false;
++    const auto open = editsTables(false, openPrepared);
++    const auto folded = editsTables(true, foldedPrepared);
++    CHECK_FALSE(openPrepared);
++    CHECK(foldedPrepared);   // the other road taken: the premise
++    REQUIRE(open.size() == folded.size());
++    REQUIRE_FALSE(open.empty());
++    std::size_t differ = 0;
++    std::string first;
++    for (std::size_t i = 0; i < open.size(); ++i)
++    {
++        REQUIRE(open[i].first == folded[i].first);
++        if (std::memcmp(&open[i].second, &folded[i].second, sizeof(double)) != 0)
++        {
++            if (differ++ == 0)
++                first = open[i].first + ": " + std::to_string(open[i].second) + " against " + std::to_string(folded[i].second);
++        }
++    }
++    INFO(differ << " of " << open.size() << " differ; the first: " << first);
++    CHECK(differ == 0);
++}
++
++// The ribbon open, where most people will change QUALITY during a bake (VER-S, 30 Dec): the bake at ECONOMY prepares
++// nothing, so "Preparing" cannot tell the new service from the old. The words are read only once the switch is over
++// and two frames have passed (LateBake makes the new service on its first tick after the switch). The roadster, whose
++// bake outlasts the switch: an edit, "Baking", QUALITY; the new program's words never name the simulator.
++TEST_CASE("app (nightly): with the ribbon open an edit's bake across a QUALITY change never names the simulator",
++          "[app][bake][quality][nightly]")
++{
++    Rig rig;
++    REQUIRE(rig.frame() != nullptr);
++    REQUIRE(rig.shown.bakeWords);
++    std::vector<std::string> warnings;
++    std::string error;
++    const std::filesystem::path roadster =
++        std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "twin-cam-roadster-18.json";
++    REQUIRE(rig.shown.document->open(roadster, BuildPart::Whole, warnings, error));
++    INFO(error);
++    REQUIRE(rig.settled(900.0));
++    Build& b = rig.shown.document->build();
++    rig.host->resize(1100, 760);
++    rig.host->tick(2);
++    // at ECONOMY, settled: the card's program is the full-rate one, held
++    rig.engine.sim->requestQuality(1);
++    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    REQUIRE(rig.settled(900.0));
++    // the edit, its bake under way, then FULL
++    REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + 0.3));
++    REQUIRE(rig.until([&] { return rig.shown.bakeWords().rfind("Baking", 0) == 0; }, 60.0) >= 0.0);
++    rig.engine.sim->requestQuality(0);
++    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
++    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
++    // THE PREMISE: the bake still under way as the switch ended
++    INFO("the words as the switch ended: " << rig.shown.bakeWords());
++    REQUIRE_FALSE(rig.shown.bakeWords().empty());
++    rig.tick();
++    rig.tick();   // the new service made, and ticked once
++    bool sawSimulator = false, sawWords = false;
++    std::string first;
++    const auto watch = [&](const std::string& w) {
++        if (w.empty())
++            return;
++        sawWords = true;
++        if (first.empty())
++            first = w;
++        sawSimulator = sawSimulator || has(w, "simulator") || has(rig.frame()->waitingOn(), "simulator");
++    };
++    rig.until([] { return false; }, 5.0, watch);
++    INFO("the new program's first words: " << first);
++    CHECK(sawWords);
++    CHECK_FALSE(sawSimulator);
++}
+-- 
+2.43.0
+

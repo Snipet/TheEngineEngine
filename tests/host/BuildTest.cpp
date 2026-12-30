@@ -1,6 +1,7 @@
 // tests/host/BuildTest.cpp: the document (card C, section 3): JSON round trips, unknown fields kept, a part loaded
 // alone, undo and redo by gesture, the diff, the hash, and what reaches the simulator.
 #include "Support.h"
+#include "tee/Bake.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -190,6 +191,220 @@ TEST_CASE("undo and redo go by gesture", "[build][undo]")
     REQUIRE(b.undo());   // a load is one step
     CHECK(b.get("engine.idle") == 99);
     CHECK(b.get("engine.friction") == 0.2);
+}
+
+// A whole build loaded is another document, and its undo brings the one before back whole: its number, its name, its notes
+// and the fields this program does not know, as they were when it was left (the lead, 24 Dec, on VER-S's finding: after
+// such an undo the application saved one build over another's file, under the other's name).
+TEST_CASE("undo across a load brings back the document: its name, its notes, its unknown fields", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    std::vector<std::string> warnings;
+    std::string error;
+    const auto load = [&](const char* text, BuildPart part = BuildPart::Whole) { return b.load(text, part, warnings, error); };
+    const char* const first = R"({"format": "tee-build", "name": "One", "spec": {"engine": {"idle": 90, "odd": 1}}})";
+    const char* const second = R"({"format": "tee-build", "name": "Two", "notes": "of two", "spec": {"engine": {"idle": 95, "even": 2}}})";
+    const std::uint64_t start = b.document();
+    REQUIRE(load(first));
+    const std::uint64_t one = b.document();
+    CHECK(one != start);
+    b.notes = "typed since";                    // (notes are no step of their own)
+    REQUIRE(b.set("engine.redline", 700));
+    CHECK(b.document() == one);                 // an edit is the same document
+    const std::string left = b.save();
+    REQUIRE(load(second));
+    const std::uint64_t two = b.document();
+    CHECK((two != one && two != start));
+    b.notes += ", and more";
+    const std::string there = b.save();
+
+    REQUIRE(b.undo());
+    CHECK(b.document() == one);
+    CHECK(b.name == "One");
+    CHECK(b.notes == "typed since");
+    CHECK(b.save() == left);                    // the unknown fields with it
+    REQUIRE(b.redo());
+    CHECK(b.document() == two);
+    CHECK(b.save() == there);
+    REQUIRE(b.undo());
+    REQUIRE(b.undo());                          // the edit
+    CHECK(b.document() == one);
+    REQUIRE(b.undo());                          // the first load
+    CHECK(b.document() == start);
+    CHECK(b.name.empty());
+
+    // a copy goes its own way
+    REQUIRE(b.redo());
+    Build copy = b;
+    REQUIRE(copy.undo());
+    CHECK((copy.document() == start && b.document() == one));
+    REQUIRE(b.undo());
+    REQUIRE(b.redo());
+    CHECK((b.document() == one && b.name == "One"));
+
+    // a reset is another document; two in one gesture are one step back to the first; a load taken back leaves none of it
+    b.beginGesture();
+    b.reset();
+    REQUIRE(load(second));
+    b.endGesture();
+    CHECK(b.name == "Two");
+    REQUIRE(b.undo());
+    CHECK((b.document() == one && b.name == "One"));
+    b.beginGesture();
+    REQUIRE(load(second));
+    REQUIRE(b.abandonGesture());
+    b.endGesture();
+    CHECK((b.document() == one && b.name == "One"));
+    REQUIRE(load(second));
+    REQUIRE(b.abandonGesture());                // (the step it just made)
+    CHECK((b.document() == one && b.name == "One"));
+
+    // a part is no other document; nor is there a step for a load of what the build already is, though it is another
+    REQUIRE(load(R"({"format": "tee-build", "part": "engine", "spec": {"engine": {"idle": 93}}})", BuildPart::Engine));
+    CHECK(b.document() == one);
+    const std::uint64_t step = b.undoStep();
+    const std::string same = b.save();
+    REQUIRE(load(same.c_str()));
+    CHECK(b.undoStep() == step);
+    CHECK(b.document() != one);
+}
+
+// The cells of a baked knock-limit table that still knock go where the table goes: into its file and back, across undo, and
+// not to another table (VER-E, 24 Dec: the application started again on a build so saved said none).
+TEST_CASE("the cells still knocking are kept with their table: a file, a part, undo, another table", "[build][sim][bake]")
+{
+    std::string error;
+    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
+    REQUIRE(sim != nullptr);
+    std::vector<std::string> warnings;
+    Build b(sim->fields());
+    const auto bake = [&](Build& to, double key, std::vector<std::vector<bool>> cells) {
+        KnockBakeResult r;
+        r.speeds = {100.0, 200.0, 300.0};
+        r.loads = {0.4, 0.8};
+        r.limit = {{0.0, 1.5}, {0.25, 2.0 / 3.0}, {0.0, 0.1}};
+        r.stillKnocking = std::move(cells);
+        r.key = static_cast<std::int64_t>(key);
+        REQUIRE(applyKnockLimit(to, r, error));
+    };
+    const std::vector<std::vector<bool>> cells = {{false, true}, {false, false}, {true, false}};
+    const auto marked = [](const Build& of) {
+        std::vector<std::pair<int, int>> out;
+        const auto still = of.stillKnocking();
+        for (std::size_t i = 0; i < still.size(); ++i)
+            for (std::size_t j = 0; j < still[i].size(); ++j)
+                if (still[i][j])
+                    out.emplace_back(static_cast<int>(i), static_cast<int>(j));
+        return out;
+    };
+    const std::vector<std::pair<int, int>> two = {{0, 1}, {2, 0}};
+    CHECK(marked(b).empty());
+    CHECK(b.save().find("stillKnocking") == std::string::npos);
+    const std::uint64_t before = b.hash();
+    bake(b, 1234.0, cells);
+    CHECK(marked(b) == two);
+    CHECK(b.hash() != before);
+
+    // a file, whole and the tune alone; not the engine's part
+    const std::string text = b.save();
+    Build read(sim->fields());
+    REQUIRE(read.load(text, BuildPart::Whole, warnings, error));
+    CHECK(marked(read) == two);
+    CHECK(read.save() == text);
+    CHECK(read.hash() == b.hash());
+    CHECK(b.save(BuildPart::Engine).find("stillKnocking") == std::string::npos);
+    Build tuned(sim->fields());
+    REQUIRE(tuned.load(b.save(BuildPart::Tune), BuildPart::Tune, warnings, error));
+    CHECK(marked(tuned) == two);
+    CHECK(warnings.empty());
+
+    // set aside, or a cell of it set by hand: not that table; back again by undo: it is
+    REQUIRE(b.set("ecu.maps.knockLimitAuto", 1.0));
+    CHECK(marked(b).empty());
+    REQUIRE(b.undo());
+    CHECK(marked(b) == two);
+    REQUIRE(b.setMap("ecu.maps.knockLimit", {100.0, 200.0, 300.0}, {0.4, 0.8}, {{0.0, 1.5}, {0.25, 0.7}, {0.0, 0.1}}));
+    CHECK(marked(b).empty());
+    REQUIRE(b.undo());
+    CHECK(marked(b) == two);
+    // another bake of the same table that leaves none; and one never told of
+    bake(b, 1234.0, {{false, false}, {false, false}, {false, false}});
+    CHECK(marked(b).empty());
+    CHECK(b.save().find("stillKnocking") == std::string::npos);
+
+    // a record under another key is another table's; one that is malformed is none, and nothing is lost by it
+    std::string other = text;
+    const auto at = other.find("\"key\": 1234");
+    REQUIRE(at != std::string::npos);
+    other.replace(at, 11, "\"key\": 1235");
+    Build stranger(sim->fields());
+    REQUIRE(stranger.load(other, BuildPart::Whole, warnings, error));
+    CHECK(stranger.hash() == read.hash());
+    CHECK(marked(stranger).empty());
+    for (const char* odd : {"7", "{}", "{\"key\": \"x\", \"cells\": [[0,1]]}", "{\"key\": 1234, \"cells\": [[0], [\"a\", 1], [-1, 2], [99, 99], 3]}"})
+    {
+        std::string bad = tuned.save();
+        const auto from = bad.find("\"stillKnocking\": "), to = bad.find("\"spec\"");
+        REQUIRE((from != std::string::npos && to != std::string::npos));
+        const std::string rest = from < to ? bad.substr(to) : bad.substr(bad.rfind('}'));
+        bad = bad.substr(0, from) + "\"stillKnocking\": " + odd + (from < to ? ", " : "") + rest;
+        Build fresh(sim->fields());
+        INFO(odd);
+        REQUIRE(fresh.load(bad, BuildPart::Tune, warnings, error));
+        CHECK(marked(fresh).empty());
+        CHECK(fresh.hash() == tuned.hash());
+    }
+}
+
+// C, 24 Dec: one more table was kept each bake, without end, and each frame of TUNE compares with them all.
+TEST_CASE("the still-knocking cells of the last thirty-two tables are kept, and of the open build's always", "[build][sim][bake]")
+{
+    std::string error;
+    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
+    REQUIRE(sim != nullptr);
+    Build b(sim->fields());
+    const auto bake = [&](int key, int cells) {
+        KnockBakeResult r;
+        r.speeds = {100.0, 200.0, 300.0};
+        r.loads = {0.4, 0.8};
+        r.limit = {{0.0, 1.5}, {0.25, 0.5}, {0.0, 0.1}};
+        r.stillKnocking.assign(3, std::vector<bool>(2, false));
+        for (int k = 0; k < cells; ++k)
+            r.stillKnocking[static_cast<std::size_t>(k / 2)][static_cast<std::size_t>(k % 2)] = true;
+        r.key = key;
+        REQUIRE(applyKnockLimit(b, r, error));
+    };
+    const auto count = [&] {
+        int n = 0;
+        for (const auto& speed : b.stillKnocking())
+            for (const bool cell : speed)
+                n += cell ? 1 : 0;
+        return n;
+    };
+    // the build over the table of that key (all else the same), as undo brings one back
+    const auto over = [&](int key) { REQUIRE(b.setValuesOutside(b.fieldOf("ecu.maps.knockLimitKey"), {static_cast<double>(key)})); };
+    for (int key = 1; key <= 32; ++key)
+    {
+        bake(key, 1 + key % 5);
+        CHECK(count() == 1 + key % 5);
+    }
+    over(1);
+    CHECK(count() == 2);          // thirty-two: the first still
+    bake(2, 5);                   // a table there already: told again, and none is dropped for it
+    over(1);
+    CHECK(count() == 2);
+    bake(33, 4);                  // the thirty-third table: the first goes, and it alone
+    CHECK(count() == 4);
+    over(1);
+    CHECK(count() == 0);
+    over(3);
+    CHECK(count() == 4);
+    bake(34, 1);                  // the next is the one told of longest ago: 3, not 2, which was told again
+    over(3);
+    CHECK(count() == 0);
+    over(2);
+    CHECK(count() == 5);
 }
 
 // A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
@@ -1286,4 +1501,329 @@ TEST_CASE("sources move no hash: two builds that differ only in their sources ha
     std::string error;
     REQUIRE(c.load(b.save(), BuildPart::Whole, warnings, error));
     CHECK(c.hash() == a.hash());
+}
+
+// ---- what a load found (docs/handoffs/fp-load-warnings.md) ----------------------------------------------------------
+namespace
+{
+    std::vector<LoadNote> live(const Build& b)
+    {
+        std::vector<LoadNote> out;
+        for (const LoadNote& n : b.loadNotes())
+            if (!n.spent)
+                out.push_back(n);
+        return out;
+    }
+
+    void put(Build& b, const std::string& spec, BuildPart part = BuildPart::Whole, const std::string& head = {})
+    {
+        std::vector<std::string> warnings;
+        std::string error;
+        const bool ok = b.load(R"({"format": "tee-build", "version": 1, )" + head + R"("spec": )" + spec + "}", part, warnings, error);
+        INFO(error);
+        REQUIRE(ok);
+    }
+}
+
+TEST_CASE("a load's notes: the field, what the file had and what the build has, of each kind", "[build][notes]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    CHECK(b.loads() == 0);
+    put(b, R"({"engine": {"idle": 5, "layout": 1.5, "starter": "maybe", "new": 3},
+               "sound": {"harmonics": [0.1, 0.2, 7.0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+                                       1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}})");
+    CHECK(b.loads() == 1);
+    using K = LoadNote::Kind;
+    const auto of = [&](const std::string& path, K kind) {
+        for (const LoadNote& n : live(b))
+            if (n.path == path && n.kind == kind)
+                return n;
+        FAIL("no note of " << path);
+        return LoadNote{};
+    };
+    const LoadNote idle = of("spec.engine.idle", K::cut);
+    CHECK(idle.had == 5.0);
+    CHECK(idle.has == 40.0);
+    CHECK(idle.file);
+    CHECK(idle.changed());
+    CHECK(of("spec.engine.layout", K::whole).had == 1.5);
+    CHECK(of("spec.engine.layout", K::whole).has == 1.0);
+    CHECK(of("spec.engine.starter", K::kind).has == 1.0);
+    CHECK_FALSE(of("spec.engine.new", K::kept).changed());
+    const std::size_t room = b.values(b.fieldOf("sound.harmonics")).size();
+    CHECK(of("spec.sound.harmonics", K::shortened).had == 34.0);
+    CHECK(of("spec.sound.harmonics", K::shortened).has == static_cast<double>(room));
+    CHECK(of("spec.sound.harmonics", K::cut).index == 2);
+    CHECK(of("spec.sound.harmonics", K::cut).had == 7.0);
+    // a file with nothing to say of it: the list is empty again
+    put(b, R"({"engine": {"idle": 90}})");
+    CHECK(b.loadNotes().empty());
+    CHECK(b.loads() == 2);
+}
+
+TEST_CASE("a load's notes go with the document: undo and redo of the load, and a new build", "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    put(b, R"({"engine": {"idle": 5}})");
+    put(b, R"({"engine": {"idle": 7000}})");
+    REQUIRE(live(b).size() == 1);
+    CHECK(live(b)[0].had == 7000.0);
+    REQUIRE(b.undo());
+    REQUIRE(live(b).size() == 1);
+    CHECK(live(b)[0].had == 5.0);
+    REQUIRE(b.redo());
+    CHECK(live(b)[0].had == 7000.0);
+    b.reset(BuildPart::Whole);
+    CHECK(b.loadNotes().empty());
+    REQUIRE(b.undo());
+    CHECK(live(b)[0].had == 7000.0);
+}
+
+TEST_CASE("an edit of the field spends its note, and its undo gives it back; another's edit and the bake's do not",
+          "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    put(b, R"({"engine": {"idle": 5}, "sound": {"harmonics": [9.0, 8.0]}})");
+    REQUIRE(live(b).size() == 3);
+    REQUIRE(b.set("engine.redline", 700));
+    CHECK(live(b).size() == 3);
+    REQUIRE(b.set("engine.idle", 60));
+    CHECK(live(b).size() == 2);
+    // set by hand to what the load had made of it: still the person's own
+    REQUIRE(b.set("engine.idle", 40));
+    CHECK(live(b).size() == 2);
+    REQUIRE(b.undo());
+    REQUIRE(b.undo());
+    CHECK(live(b).size() == 3);
+    REQUIRE(b.redo());
+    CHECK(live(b).size() == 2);
+    REQUIRE(b.undo());
+    // one element of a list: its own line alone
+    REQUIRE(b.set("sound.harmonics", 0.25, 1));
+    REQUIRE(live(b).size() == 2);
+    CHECK(live(b)[1].index == 0);
+    REQUIRE(b.undo());
+    // dragged out and back in one gesture: nothing was edited; and one taken back whole
+    b.beginGesture();
+    REQUIRE(b.set("engine.idle", 60));
+    CHECK(live(b).size() == 2);
+    REQUIRE(b.set("engine.idle", 40));
+    b.endGesture();
+    CHECK(live(b).size() == 3);
+    b.beginGesture();
+    REQUIRE(b.set("engine.idle", 60));
+    REQUIRE(b.set("engine.idle", 61));
+    b.abandonGesture();
+    b.endGesture();
+    CHECK(live(b).size() == 3);
+    // the bake's own write is nobody's edit
+    REQUIRE(b.setValuesOutside(b.fieldOf("engine.idle"), {55.0}));
+    CHECK(live(b).size() == 3);
+}
+
+TEST_CASE("a part's load: its sections' notes in place of theirs, the rest kept, and undo brings the list back",
+          "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    put(b, R"({"engine": {"idle": 5}, "ecu": {"mystery": 1}})");
+    REQUIRE(live(b).size() == 2);
+    put(b, R"({"engine": {"idle": 7000}})", BuildPart::Engine);
+    REQUIRE(live(b).size() == 2);
+    CHECK(live(b)[0].path == "spec.ecu.mystery");
+    CHECK(live(b)[1].had == 7000.0);
+    CHECK_FALSE(live(b)[1].file);
+    REQUIRE(b.undo());
+    REQUIRE(live(b).size() == 2);
+    CHECK(live(b)[0].had == 5.0);
+    CHECK(live(b)[0].file);
+    REQUIRE(b.redo());
+    CHECK(live(b)[1].had == 7000.0);
+    REQUIRE(b.undo());
+
+    // the fields alone, by a caller's own reading of the file (files::applyFields)
+    Build other(sim->fields());
+    put(other, R"({"engine": {"idle": 9000, "redline": 1}, "boost": {"mystery": 2}})");
+    const int idle = b.fieldOf("engine.idle");
+    b.beginGesture();
+    REQUIRE(b.setValues(idle, other.values(idle)));
+    b.noteLoaded({idle}, other.loadNotes());
+    b.endGesture();
+    REQUIRE(live(b).size() == 2);
+    CHECK(live(b)[1].had == 9000.0);
+    CHECK_FALSE(live(b)[1].file);
+    REQUIRE(b.undo());
+    CHECK(live(b)[0].had == 5.0);
+}
+
+// C, 24 Dec: the list was empty before, so nothing was journaled, and the undo left the load's lines standing
+TEST_CASE("a part's load into a build with nothing said, undone, says nothing", "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    const double was = b.get("engine.idle");
+    put(b, R"({"engine": {"idle": 7000}})", BuildPart::Engine);
+    REQUIRE(live(b).size() == 1);
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == was);
+    CHECK(b.loadNotes().empty());
+    REQUIRE(b.redo());
+    CHECK(live(b).size() == 1);
+    REQUIRE(b.undo());
+
+    // by a caller's own reading of the file
+    Build other(sim->fields());
+    put(other, R"({"engine": {"idle": 9000}})");
+    const int idle = b.fieldOf("engine.idle");
+    b.beginGesture();
+    REQUIRE(b.setValues(idle, other.values(idle)));
+    b.noteLoaded({idle}, other.loadNotes());
+    b.endGesture();
+    REQUIRE(live(b).size() == 1);
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == was);
+    CHECK(b.loadNotes().empty());
+
+    // one that changes nothing is still no step
+    const std::uint64_t step = b.undoStep();
+    put(b, b.save().substr(b.save().find("\"spec\":") + 7, b.save().rfind('}') - b.save().find("\"spec\":") - 7), BuildPart::Engine);
+    CHECK(b.undoStep() == step);
+}
+
+TEST_CASE("one element back where it was in a gesture: its note is not spent by the redo", "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    put(b, R"({"sound": {"harmonics": [9.0, 8.0]}})");
+    REQUIRE(live(b).size() == 2);
+    const double made = b.get("sound.harmonics", 0);
+    b.beginGesture();
+    REQUIRE(b.set("sound.harmonics", 0.25, 0));
+    REQUIRE(b.set("sound.harmonics", 0.25, 1));
+    REQUIRE(b.set("sound.harmonics", made, 0));
+    b.endGesture();
+    CHECK(live(b).size() == 1);
+    REQUIRE(b.undo());
+    CHECK(live(b).size() == 2);
+    REQUIRE(b.redo());
+    REQUIRE(live(b).size() == 1);
+    CHECK(live(b)[0].index == 0);
+}
+
+// VER-S, 24 Dec: a point that was not a number was left out without a word, and every later one stood one row off its cells
+TEST_CASE("a table with a point or a cell that is not a number, or is missing, is not read in part: said, and its default",
+          "[build][json][notes]")
+{
+    const auto sim = standinSim();
+    using K = LoadNote::Kind;
+    const auto spark = [&](const std::string& table, const std::string& path = "ecu.spark") {
+        Build b(sim->fields());
+        const std::size_t dot = path.find('.');
+        put(b, "{\"" + path.substr(0, dot) + "\": {\"" + path.substr(dot + 1) + "\": " + table + "}}");
+        return b;
+    };
+    const Build plain(sim->fields());
+    for (const char* odd : {R"({"x": [100, null, 300], "y": [0, 1], "z": [[1, 2], [3, 4], [5, 6]]})",
+                            R"({"x": [100, 200], "y": [0, true], "z": [[1, 2], [3, 4]]})",
+                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], 3]})",
+                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, "4"]]})",
+                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2]]})",
+                            R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3]]})",
+                            R"({"x": [100, 200], "y": [0, 1]})"})
+    {
+        INFO(odd);
+        const Build b = spark(odd);
+        REQUIRE(b.loadNotes().size() == 1);
+        CHECK(b.loadNotes()[0].kind == K::kind);
+        CHECK(b.loadNotes()[0].path == "spec.ecu.spark");
+        CHECK(b.hash() == plain.hash());
+    }
+    for (const char* odd : {R"({"x": [0, "300", 600], "y": [1, 2, 3]})", R"({"x": [0, 300, 600], "y": [1, 2]})"})
+    {
+        INFO(odd);
+        const Build b = spark(odd, "engine.torqueShape");
+        REQUIRE(b.loadNotes().size() == 1);
+        CHECK(b.loadNotes()[0].kind == K::kind);
+        CHECK(b.hash() == plain.hash());
+    }
+    // rows, or cells, that no point stands for: the table is read, and what was left out is said
+    for (const char* more : {R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, 4], [5, 6]]})",
+                             R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, 4, 5]]})"})
+    {
+        INFO(more);
+        const Build b = spark(more);
+        REQUIRE(b.loadNotes().size() == 1);
+        CHECK(b.loadNotes()[0].kind == K::shortened);
+        CHECK(b.loadNotes()[0].had == 3.0);
+        CHECK(b.loadNotes()[0].has == 2.0);
+        CHECK(b.get("ecu.spark", 32 + 17) == 4.0);
+    }
+    const Build whole = spark(R"({"x": [100, 200], "y": [0, 1], "z": [[1, 2], [3, 4]]})");
+    CHECK(whole.loadNotes().empty());
+    CHECK(whole.get("ecu.spark", 32 + 17) == 4.0);
+}
+
+// VER-S, 24 Dec: the edit's change ended where it began and went, and the first list, put aside by the load, stayed spent
+TEST_CASE("a cut field edited, then a build loaded in the same gesture, undone: the first list's line stands", "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    for (const BuildPart part : {BuildPart::Whole, BuildPart::Engine})
+    {
+        Build b(sim->fields());
+        put(b, R"({"engine": {"idle": 5}})");
+        b.beginGesture();
+        REQUIRE(b.set("engine.idle", 60));
+        put(b, R"({"engine": {"idle": 6, "redline": 700}})", part);
+        b.endGesture();
+        REQUIRE(live(b).size() == 1);
+        CHECK(live(b)[0].had == 6.0);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == 40.0);
+        REQUIRE(live(b).size() == 1);
+        CHECK(live(b)[0].had == 5.0);
+    }
+}
+
+// VER-S, 24 Dec: the same file loaded again makes no step, and the redo's edit was of the list before it
+TEST_CASE("an edit redone, or undone to, past a load that made no step: the line does not stand for another value",
+          "[build][notes][undo]")
+{
+    const auto sim = standinSim();
+    const char* file = R"({"engine": {"idle": 5, "torqueShape": 3}})";
+    Build b(sim->fields());
+    const auto standing = [&] {
+        int n = 0;
+        for (const LoadNote& note : b.loadNotes())
+            n += b.stands(note) ? 1 : 0;
+        return n;
+    };
+    put(b, file);
+    REQUIRE(standing() == 2);
+    REQUIRE(b.set("engine.idle", 60));
+    REQUIRE(b.setCurve("engine.torqueShape", {0, 300}, {1, 1}));
+    CHECK(standing() == 0);
+    REQUIRE(b.undo());
+    REQUIRE(b.undo());
+    put(b, file);
+    CHECK(standing() == 2);
+    REQUIRE(b.redo());
+    CHECK(b.get("engine.idle") == 60.0);
+    CHECK(standing() == 1);
+    REQUIRE(b.redo());
+    CHECK(standing() == 0);
+
+    // edited, and by hand back to what the load had made; loaded again; undone to the edit
+    Build c(sim->fields());
+    put(c, R"({"engine": {"idle": 5}})");
+    REQUIRE(c.set("engine.idle", 60));
+    REQUIRE(c.set("engine.idle", 40));
+    put(c, R"({"engine": {"idle": 5}})");
+    REQUIRE(c.loadNotes().size() == 1);
+    CHECK(c.stands(c.loadNotes()[0]));
+    REQUIRE(c.undo());
+    CHECK(c.get("engine.idle") == 60.0);
+    CHECK_FALSE(c.stands(c.loadNotes()[0]));
 }

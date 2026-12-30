@@ -1,0 +1,225 @@
+From a9039f15d76baf5f987772d8f883b175f25bb643 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 20:31:09 +0000
+Subject: [PATCH] ecu: with the pedal up near the idle the cams' maps are read
+ at no more than a throttled engine's load
+
+An engine falling with its throttle shut fills its manifold. Read by that alone it looked fully loaded, and its cam's map
+sent the intake cam to the full load's advance: the V12 braked to a stand in first from 45 to 60 km/h had it at 46 to 50
+degrees and stopped, four of four, on its own overlap's spent gas. Makers hold it at rest there ("The intake valve timing
+is set to the most retarded angle while the engine is idling": Toyota Technical Training).
+
+From 1.6 down to 1.2 times the idle asked for, the pedal up, the load the cams' maps see is eased to at most 0.6. Every
+shipped map asks for the rest up to 0.75, so there the cam rests, and a drawn map is still obeyed. The band, the pedal's
+0.01 to 0.03 and the 0.6 are judgement. The V12 lives four of four; a pull from 1000 rpm keeps its 50 degrees.
+
+Cases: the V12 braked from 50 km/h, and nightly from 45, 55 and 60; the pull; on the ECU alone the band crossed down and
+up with the manifold full, with no step.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/ecu/ecu1.fm                | 14 +++++-
+ tests/sim/core/CamRestTest.cpp | 79 ++++++++++++++++++++++++++++++++++
+ tests/sim/ecu/EcuTest.cpp      | 25 +++++++++++
+ tests/sim/ecu/oneline.fm       | 37 ++++++++++++++++
+ 4 files changed, 153 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/core/CamRestTest.cpp
+
+diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
+index 0019396..174c387 100644
+--- a/sim/ecu/ecu1.fm
++++ b/sim/ecu/ecu1.fm
+@@ -207,8 +207,18 @@ module Ecu1
+         // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
+         const float wCam = speed.avg * 0.10471976f;
+         loadAvg += (load - loadAvg) * speed.kAvg;
+-        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg);
+-        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, loadAvg);
++        // (with the pedal up near the idle and below it, at no more than a throttled engine's load: an engine falling with
++        // its throttle shut fills its manifold, and read by that alone it looked fully loaded, its intake cam sent to the
++        // full load's advance and its overlap's spent gas stopping it: the V12 braked to a stand. Makers hold the intake cam
++        // at rest there: "The intake valve timing is set to the most retarded angle while the engine is idling" (Toyota
++        // Technical Training, in NHTSA's INRD-PE21005-17010). Every shipped map asks for the rest up to 0.75. The bounds are
++        // judgement: from 1.6 times the idle asked for, a cold one's own, to 1.2, eased so that the cam is never asked
++        // for a step; the pedal under 0.01, free from 0.03: S1, 24 Dec, docs/handoffs/s1-cam-rest.md)
++        const float shut = fminf(fmaxf((0.03f - pedal) * 50.0f, 0.0f), 1.0f);
++        const float low = fminf(fmaxf((1.6f * idle.target - speed.avg) / fmaxf(0.4f * idle.target, 1.0f), 0.0f), 1.0f);
++        const float camLoad = loadAvg - shut * low * fmaxf(loadAvg - 0.6f, 0.0f);
++        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
++        camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, camLoad);
+         lift = maps.read(&m->lift, m->liftAuto, MAP_LIFT, w, load);
+         plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
+         plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
+diff --git a/tests/sim/core/CamRestTest.cpp b/tests/sim/core/CamRestTest.cpp
+new file mode 100644
+index 0000000..3d787a4
+--- /dev/null
++++ b/tests/sim/core/CamRestTest.cpp
+@@ -0,0 +1,79 @@
++// CamRestTest.cpp: the intake cam near the idle with the pedal up (sim/ecu/ecu1.fm). An engine falling with its throttle
++// shut fills its manifold; read by that alone its cam's map took it for fully loaded, sent the cam to the full load's
++// advance, and the spent gas of the overlap stopped it (docs/handoffs/s1-cam-rest.md).
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <string>
++
++using tee::test::core::Bench;
++
++namespace
++{
++constexpr double kBlockS = double(Bench::kBlock) / Bench::kRate;
++constexpr const char* kV12 = "archetypes/v12-65";     // its map at 1000 rpm: 0 up to a load of 0.75, 50 degrees from 0.95
++
++void warmed(Bench& b)
++{
++    std::string error;
++    REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++}
++
++// Driven in first to `kmh` and braked to a stand, the pedal up
++void braked(double kmh)
++{
++    INFO("braked from " << kmh << " km/h");
++    Bench b(kV12);
++    warmed(b);
++    b.start(1.5);
++    b.ctl().mode = 1;
++    b.play(2.0);
++    b.ctl().shiftUp += 1;
++    b.play(0.5);
++    b.ctl().throttle = 0.5f;
++    for (int i = 0; i < 2000 && b.tel("car.speed") < kmh / 3.6; ++i)
++        b.play(kBlockS);
++    REQUIRE(b.tel("car.speed") >= kmh / 3.6);
++    b.ctl().throttle = 0.0f;
++    b.ctl().brake = 0.5f;
++    double least = 1.0e9, most = 0.0;
++    b.play(10.0, [&] {
++        const double rpm = b.field("ecu.rpmAvg");
++        least = std::min(least, rpm);
++        if (rpm < 1.2 * 900.0)
++            most = std::max(most, b.field("vt.lab.phIn.phase"));
++    });
++    std::printf("the V12 braked from %.0f km/h: %.0f rpm at the least, its intake cam at most %.1f degrees near the idle\n", kmh, least, most);
++    CHECK(b.tel("engine.state") == 2.0);
++    CHECK(b.field("ecu.rpmAvg") > 800.0);
++    CHECK(most < 1.0);
++}
++}
++
++TEST_CASE("the V12 braked to a stand keeps its intake cam at rest and goes on idling", "[core][engine][ecu]")
++{
++    braked(50.0);
++}
++
++TEST_CASE("the V12 braked to a stand from 45 to 60 km/h keeps its intake cam at rest and goes on idling", "[core][engine][ecu][nightly]")
++{
++    for (const double kmh : {45.0, 55.0, 60.0})
++        braked(kmh);
++}
++
++TEST_CASE("a pull from near the idle has the full load's intake cam", "[core][engine][ecu]")
++{
++    Bench b(kV12);
++    warmed(b);
++    b.start(2.0);
++    CHECK(b.field("vt.lab.phIn.phase") < 1.0);
++    b.ctl().mode = 2;
++    b.ctl().dynoSpeed = float(1000.0 * 3.14159265358979 / 30.0);
++    b.ctl().throttle = 1.0f;
++    b.play(2.0);
++    CHECK(b.field("vt.lab.phIn.phase") > 45.0);
++}
+diff --git a/tests/sim/ecu/EcuTest.cpp b/tests/sim/ecu/EcuTest.cpp
+index 6f6c976..0fae84c 100644
+--- a/tests/sim/ecu/EcuTest.cpp
++++ b/tests/sim/ecu/EcuTest.cpp
+@@ -231,6 +231,31 @@ TEST_CASE("H4: the idle holds within 30 rpm warm and comes down from its cold fa
+     }
+ }
+ 
++// An engine falling with its throttle shut fills its manifold, and its cam's map took it for fully loaded. The band, 1.6 to
++// 1.2 times the idle asked for, crossed slowly down and up: the cam goes to its rest and back with no step of its own
++TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there and back without a step", "[h][ecu][cam]")
++{
++    Fm fm = engine();
++    fm.call<void>("OneLine::camMap");
++    fm.call<void>("OneLine::running");
++    const auto sweep = [&](double from, double to, double seconds, double pedal) {
++        fm.call<void>("OneLine::camSweep", static_cast<float>(from), static_cast<float>(to), static_cast<float>(seconds),
++                      static_cast<float>(pedal));
++        return fm.get("camLast");
++    };
++    const double idle = 750.0;
++    CHECK(sweep(1.8 * idle, 1.8 * idle, 1.0, 0.0) == Catch::Approx(50.0));      // above the band: the map's
++    CHECK(sweep(1.8 * idle, idle, 4.0, 0.0) == Catch::Approx(0.0).margin(1e-4)); // near the idle: at rest
++    const double down = fm.get("camStep");
++    CHECK(sweep(idle, 1.8 * idle, 4.0, 0.0) == Catch::Approx(50.0));
++    const double up = fm.get("camStep");
++    WARN("the most the cam asked for moved in a step of the ECU: " << down << " degrees down, " << up << " up");
++    CHECK(down < 0.05);     // (a phaser moves 0.033 in one at 200 degrees a second; a threshold would ask for 50)
++    CHECK(up < 0.05);
++    CHECK(sweep(idle, idle, 1.0, 0.0) == Catch::Approx(0.0).margin(1e-4));
++    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));                 // the pedal down: the map's at once
++}
++
+ TEST_CASE("H4: the key cranks, runs, stalls and runs down", "[h][ecu][state]")
+ {
+     Fm fm = engine();
+diff --git a/tests/sim/ecu/oneline.fm b/tests/sim/ecu/oneline.fm
+index 750bb33..abb7e32 100644
+--- a/tests/sim/ecu/oneline.fm
++++ b/tests/sim/ecu/oneline.fm
+@@ -160,6 +160,43 @@ module OneLine
+         }
+     }
+ 
++    // The ECU alone, its engine's manifold full and the speed taken evenly from one to another (rpm), the pedal as given:
++    // the intake cam it asks for, and the most that moved between two of its steps. The map: the V12's at 1000 rpm
++    float camLast;
++    float camStep;
++    void camMap()
++    {
++        Map16* m = &set.maps.camIn;
++        set.maps.camInAuto = false;
++        m->nx = 2;
++        m->ny = 4;
++        m->x[0] = 104.72f;
++        m->x[1] = 900.0f;
++        m->y[0] = 0.0f;
++        m->y[1] = 0.75f;
++        m->y[2] = 0.95f;
++        m->y[3] = 3.0f;
++        for (int i = 0; i < 2; ++i)
++            for (int j = 0; j < 4; ++j)
++                m->z[i][j] = j < 2 ? 0.0f : 50.0f;
++    }
++    void camSweep(float from, float to, float seconds, float pedalAsked)
++    {
++        const int steps = (int)(seconds / d16);
++        in.coolant = coolant;
++        in.warm = 1.0f;
++        in.manifold = 0.99f * 101325.0f;
++        in.pedal = pedalAsked;
++        camStep = 0.0f;
++        for (int s = 0; s < steps; ++s)
++        {
++            in.omega = (from + (to - from) * (float)s / (float)steps) * 0.10471976f;
++            ecu.control(&in, &set, d16);
++            camStep = fmaxf(camStep, fabsf(ecu.camIn - camLast));
++            camLast = ecu.camIn;
++        }
++    }
++
+     float mean()
+     {
+         return samples > 0 ? rpmMean / (float)samples : 0.0f;
+-- 
+2.43.0
+

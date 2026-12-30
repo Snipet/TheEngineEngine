@@ -32,7 +32,13 @@ asks (below), and Z and X then toggle from there.
 
 **The start key.** Press it and the starter cranks the engine; it goes on cranking by itself until the engine
 runs (two seconds at the most: an engine that will not catch is left on, not cranking; press again). Hold it for a second while the engine runs and the engine is switched off. A tap is enough to start: a press
-shorter than a frame is still held for 0.15 s.
+shorter than a frame is still held for 0.15 s. An engine that stalls is switched off, on the BENCH as in the
+car: press START again.
+
+**The mode button** (beside START) goes round DRIVE, BENCH and DYNO. BENCH is the engine alone, free. DYNO holds it at the
+speed it has as you press, never under its idle, whatever the pedal; an engine started in DYNO is held at its idle. To hold
+another speed, take the engine there in BENCH and press again. (The DYNO page's runs are an engine of their own: they
+neither read nor move this speed.)
 
 **The gears.** The clutch is the driver's setting, not the car's (the settings file's `driver.autoClutch` and
 `driver.shifterLever`, never in a build), three ways, switched at once by F9, "Clutch", with a line of what it means
@@ -106,7 +112,7 @@ Taken before the keys above (so Ctrl+S saves and does not brake). On a Mac, Cmd 
 | Ctrl+S | Save the build to its file; an untitled one, or a shipped one (the first build, an archetype), asks for a file of your own. |
 | Ctrl+Shift+S | Save it as another file. |
 | F2 | The File menu: the above, the recent files, the builds of the library (shipped and your own), and a part (engine, car, tune) loaded from or saved to a file apart from the rest. |
-| F9 | The Audio menu: the device by name (or the system's default), the rate (or the device's own), the buffer asked for; the QUALITY (Full: the engine at 96 kHz inside, the default; Economy: 48 kHz inside, about half the load, the top octave lost; a change compiles the engine again and crossfades to it, the engine cranked back if the key was on; a build on the edge of lighting, such as a diesel whose charge only just lights, may come back on the other branch, lit or misfiring, as after any reload); and the recorder, which writes what is heard to a WAV file in the user's folder (`recordings/` beside `builds/`). |
+| F9 | The Audio menu: the device by name (or the system's default), the rate (or the device's own), the buffer asked for; the QUALITY (Full: the engine at 96 kHz inside, the default; Economy: 48 kHz inside, about half the load, the top octave lost; on Economy the engine's torque is within about a per cent of Full, either way, except a turbo below its boost target, which can make several per cent more until the boost machine's mend (measured: `docs/handoffs/m-rate-strikes.md`); a change compiles the engine again and crossfades to it, the engine cranked back if the key was on; a build on the edge of lighting, such as a diesel whose charge only just lights, may come back on the other branch, lit or misfiring, as after any reload); and the recorder, which writes what is heard to a WAV file in the user's folder (`recordings/` beside `builds/`). |
 
 The top bar shows the build's name with a star while it has unsaved changes. A build still unsaved when the window
 closes is kept as the build "Unsaved changes" in your folder of builds, and opens at the next start; otherwise the

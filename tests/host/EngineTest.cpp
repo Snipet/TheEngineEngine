@@ -247,8 +247,11 @@ TEST_CASE("an engine the simulator found diverged (FLAG_FAULT) is counted, said 
         broken.service();
     }
     REQUIRE(broken.telemetry(t));
-    CHECK(t.host.engineFaults > 0);
-    CHECK(broken.stopReason().find("the engine diverged and was restarted") != std::string::npos);
+    // (the restart policy, LoadOptions::faultsToStop: the third in a row stops it, and the words say so)
+    CHECK(t.host.engineFaults == 3);
+    CHECK(t.host.faultStopped == 1);
+    CHECK(broken.stopReason().rfind("stopped: the engine faulted 3 times in a row (the simulator put a diverged engine "
+                                    "at rest (FLAG_FAULT))", 0) == 0);
     for (const float v : l)
         CHECK(std::isfinite(v));
 }
@@ -585,15 +588,19 @@ namespace
     }
 } // namespace
 
-// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size): the turbo four at
-// 2100 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
-// swings. One point, explicit (no top point). Restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1): there
-// the swing was 0.2 kPa, on the predictor's own threshold (1 % of the boost, 200 Pa), and item 17's converged exhaust
-// flow, which shrinks a real slow boost swing by about a fifth, moved it under. At 2100 the swing is 2.0 kPa here (2.5 on
-// the default grid), ten times the old point's, and the point settled (its own threshold, 1 % of its higher boost, is not
-// measured here); the case takes some 28 s either way.
-TEST_CASE("a boost-hunting point carries its size: the cycles' least and most torque about its mean, and the boost's "
-          "swing",
+// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size), on the real
+// build: the turbo four at 2100 rpm and its top point. Each carries its size as it is said: flagged, its counted
+// cycles' least and most torque about its mean and its boost's swing; not, none. Whether either hunts is the
+// simulator's and is printed, not judged (the lead's ruling, 24 Dec: a case that stands on a coin is red the day a
+// simulator change tips it). OPEN, the predictor's, until c-predict-hunt's span rule lands: THE PREDICTOR MAY CALL
+// A HUNTING POINT SETTLED: the turbo four's 6700 rpm top point hunts on every simulator S1 tried, and was called
+// settled at some 90 cycles on 3 to 4 of 6 rod-nudged copies (S1, 24 Dec; C's made hunt in c-hunt-made-series shows
+// the same at two phases of five): the first cycle after the hunt's window, near the swing's top, barely moves. So a
+// person may see that point drawn steady one day and hunting another; the census line says which way it fell, for the
+// nightly's count.
+// History: restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1); 2100 swung 2.0 kPa then. Some 28 s.
+TEST_CASE("a predicted point carries its size as it is said: flagged hunting, its cycles' least and most torque about "
+          "its mean and its boost's swing; not, none (the turbo four at 2100 rpm and its top point)",
           "[engine][sim][predict]")
 {
     if (!haveSim())
@@ -612,18 +619,33 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
     REQUIRE(curve.points.size() == 1);
     const PredictPoint& p = curve.points[0];
     CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
-    REQUIRE(p.boostHunting);   // 22 Dec: 2100 rpm hunting, 384.9 to 397.5 N m about 390.3, 2.0 kPa
-    CHECK(p.torqueMin <= p.torque);
-    CHECK(p.torqueMax >= p.torque);
-    CHECK(p.torqueMax > p.torqueMin);
-    // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
-    CHECK(p.torqueMin > 0.75 * p.torque);
-    CHECK(p.torqueMax < 1.25 * p.torque);
-    CHECK(p.boostSpread > 0.0);
+    // whether it hunts is the simulator's (22 Dec 2.0 kPa: near the flag's band), not judged here (above); what is
+    // judged is that a point carries its size as it is said: flagged, the cycles' least and most about its own mean;
+    // not, unset
+    CAPTURE(p.boostHunting);
+    if (p.boostHunting)
+    {
+        CHECK(p.torqueMin <= p.torque);
+        CHECK(p.torqueMax >= p.torque);
+        CHECK(p.torqueMax > p.torqueMin);
+        // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
+        CHECK(p.torqueMin > 0.75 * p.torque);
+        CHECK(p.torqueMax < 1.25 * p.torque);
+        CHECK(p.boostSpread > 0.0);   // and its boost's swing (VER's LOW, 23 Dec: as the top point's branch)
+    }
+    else
+    {
+        CHECK(p.torqueMin == 0.0);
+        CHECK(p.torqueMax == 0.0);
+        CHECK(p.boostSpread == 0.0);
+    }
+    std::printf("census: the turbo four at 2100 rpm %s, %.1f N m (%.1f to %.1f), boost swing %.2f kPa\n",
+                p.boostHunting ? "said hunting" : "settled", p.torque, p.torqueMin, p.torqueMax, p.boostSpread / 1000.0);
 
-    // the curve's top point (the redline less 100 rpm) waits out the hunt's window before it may settle (VER, 17 Dec: it
-    // settled in 29 cycles, 0.5 s, and held longer it was the curve's worst hunter): on the turbo four it is kept and
-    // said hunting, its size beside its mean (tee-dyno --predict: 6700 rpm 277.9 N m, 257.3 to 301.0, 19.4 kPa)
+    // the curve's top point (the redline less 100 rpm) is kept, and said as it was measured: a hunting point carries its
+    // size beside its mean, a settled one none (VER, 17 Dec: it settled in 29 cycles, 0.5 s, and held longer it was the
+    // curve's worst hunter). Whether it is said hunting is a coin today (above: OPEN), and not judged: the census
+    // printed, and that the flag and its size agree.
     {
         PredictOptions t;   // the ribbon's own curve: on it the top point, coming after its share's grid points,
                             // settled early (with two points it starts its share and settles late either way)
@@ -631,10 +653,26 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
         REQUIRE(predictCurve(sim, build, t, tc, error));
         REQUIRE(tc.points.size() == static_cast<std::size_t>(t.points) + 1);
         const PredictPoint& top = tc.points.back();
-        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.torque, top.torqueMin, top.torqueMax, top.boostSpread);
+        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.boostHunting, top.torque, top.torqueMin, top.torqueMax,
+                top.boostSpread);
+        CHECK(std::fabs(top.speed * 30.0 / 3.14159265358979 - 6700.0) < 1.0);
         CHECK_FALSE(top.limited);
-        CHECK(top.boostHunting);
-        CHECK(top.boostSpread > 5000.0);   // a swing worth the word: its neighbours 2 to 5 kPa, it some 20
+        if (top.boostHunting)
+        {
+            CHECK(top.torqueMin < top.torque);
+            CHECK(top.torqueMax > top.torque);
+            CHECK(top.boostSpread > 0.0);
+        }
+        else
+        {
+            CHECK(top.settled);
+            CHECK(top.boostSpread == 0.0);   // a settled point carries no size (Predict.h)
+            CHECK(top.torqueMin == 0.0);
+            CHECK(top.torqueMax == 0.0);
+        }
+        std::printf("census: the turbo four's top point %.0f rpm %s, %.1f N m (%.1f to %.1f), boost swing %.1f kPa\n",
+                    top.speed * 30.0 / 3.14159265358979, top.boostHunting ? "said hunting" : "settled", top.torque,
+                    top.torqueMin, top.torqueMax, top.boostSpread / 1000.0);
     }
 
     // the grid's points as without the top point, to the bit, on an engine whose points carry their history (three

@@ -490,6 +490,38 @@ namespace tee::assistant
 
     // ---- reading -----------------------------------------------------------------------------------------------------
 
+    // The words of an engine its own faults stopped (SimHost's restart policy), "" while it is not: the program's own, but
+    // for a last reason that names a path.
+    static std::string faultStop(SimHost* host)
+    {
+        if (host == nullptr || !host->faultStopped())
+            return {};
+        std::string words = fileText(host->stopReason());
+        if (words.rfind("stopped:", 0) != 0)
+            words = "stopped: the engine faulted several times in a row: press start";   // (its words a moment behind it)
+        const std::size_t from = words.find(" ("), to = words.rfind("): ");
+        if (words.find_first_of("/\\") != std::string::npos && from != std::string::npos && to != std::string::npos && from < to)
+            words.erase(from, to + 1 - from);
+        return words;
+    }
+
+    // The host's restarts since load (HostStats::restarts): the owner's START after a faults' stop is one.
+    static std::uint32_t restartsOf(SimHost* host)
+    {
+        TelemetryFrame t;
+        return host != nullptr && host->telemetry(t) ? t.host.restarts : 0;
+    }
+
+    // The faults the restart policy counts, since load: the guard's trips (with the checks' stops) and the simulator's
+    // own FLAG_FAULT. A stop is a new one only when these have grown: no audio, no fault, whatever the clock says.
+    static std::uint64_t faultsOf(SimHost* host)
+    {
+        TelemetryFrame t;
+        return host != nullptr && host->telemetry(t)
+                   ? static_cast<std::uint64_t>(t.host.guardTrips) + t.host.engineFaults
+                   : 0;
+    }
+
     Result Tools::status(const json& a, const std::atomic<bool>* cancel)
     {
         // wait_seconds: answer once the app has settled, or at that many seconds (real time), whichever is first; at
@@ -533,6 +565,7 @@ namespace tee::assistant
                     if (s["engine"] == "running" && std::isfinite(rpm))
                         s["rpm"] = std::round(rpm);
                 }
+                const std::string fault = faultStop(sh);
                 json gauges = json::object();
                 const Fields& fields = sh->fields();
                 for (const char* path : kStatusTelemetry)
@@ -546,6 +579,11 @@ namespace tee::assistant
                         gauges[std::string(path).substr(4)] = g;
                     }
                 s["gauges"] = gauges;
+                if (!fault.empty())
+                {
+                    s["stoppedByFaults"] = fault;
+                    s["gaugesNote"] = "the engine is off; its temperatures and pressures here are of its last moment before it stopped";
+                }
                 s["units"] = "SI: rotation in rad/s, pressure in Pa absolute, temperature in K, speed in m/s";
                 return Reply::of(s);
             },
@@ -952,6 +990,49 @@ namespace tee::assistant
         }
     }
 
+    // What the load changed of its file's values, each with both numbers, in the fields' stored units as every tool's (the
+    // person sees the same list in the app, in theirs: ui/kit/bind/host/LoadWords.h). Paths are the program's own fields'.
+    static void loadChanges(const Build& build, json& out)
+    {
+        constexpr std::size_t kMost = 40;
+        json list = json::array();
+        std::size_t more = 0;
+        for (const LoadNote& n : build.loadNotes())
+        {
+            if (n.load != build.loads() || !n.changed())
+                continue;
+            if (list.size() == kMost)
+            {
+                ++more;
+                continue;
+            }
+            const int f = build.fieldOf(n.path);
+            if (f < 0)
+                continue;
+            const FieldInfo& info = build.fields().all()[static_cast<std::size_t>(f)];
+            using Kind = LoadNote::Kind;
+            const char* why = n.kind == Kind::cut         ? "out of its range, cut to it"
+                              : n.kind == Kind::whole     ? "not a whole number"
+                              : n.kind == Kind::refused   ? "under the least stated bore: 0, derived"
+                              : n.kind == Kind::shortened ? "more entries than the field takes: the first read"
+                                                          : "not a value of its kind: its default";
+            json one = {{"path", shortPath(info)}, {"build", n.has}, {"why", why}};
+            if (n.kind != Kind::kind)
+                one["file"] = n.had;
+            if (info.count > 1 && !info.table() && n.kind != Kind::shortened)
+                one["index"] = n.index;
+            if (!info.quantity.empty())
+                one["quantity"] = info.quantity;
+            else if (!info.unit.empty())
+                one["unit"] = info.unit;
+            list.push_back(std::move(one));
+        }
+        if (!list.empty())
+            out["changedFromTheFile"] = std::move(list);
+        if (more > 0)
+            out["changedFromTheFileMore"] = more;
+    }
+
     Result Tools::loadBuild(const json& a, const std::atomic<bool>* cancel)
     {
         const std::string name = a["name"].get<std::string>();
@@ -961,7 +1042,7 @@ namespace tee::assistant
         struct Asked
         {
             std::future<bool> answer;
-            std::uint64_t hash = 0;
+            std::shared_ptr<const files::BuildFile::Seen> seen;   // the build asked about (the bake's writes move it on)
             std::string open;
             std::shared_ptr<std::atomic<bool>> withdrawn = std::make_shared<std::atomic<bool>>(false);
         };
@@ -1022,6 +1103,7 @@ namespace tee::assistant
                 out["note"] = "every value was already so: no undo step";
             if (!warnings.empty())
                 out["warnings"] = loaderWarnings(warnings);
+            loadChanges(build, out);
             return Reply::of(out);
         };
         // real time, as the tickets wait: what the first job takes, waiting for the hand or for a frame, the second does not
@@ -1045,7 +1127,7 @@ namespace tee::assistant
                     return load();
                 if (!host_.ask)
                     return Reply::failed("the open build has unsaved changes and the owner cannot be asked; nothing was loaded");
-                asked->hash = host_.document.build().hash();
+                asked->seen = host_.document.see();
                 asked->open = host_.document.build().name;
                 asked->answer = host_.ask("Claude asks to load \"" + found + "\". The open build, \"" + asked->open
                                               + "\", has unsaved changes, which would be lost. Load it?",
@@ -1076,7 +1158,7 @@ namespace tee::assistant
             [this, asked, load, wait, handOn]() -> std::optional<Reply> {
                 if (handOn())
                     return wait();
-                if (host_.document.build().hash() != asked->hash || host_.document.build().name != asked->open)
+                if (!host_.document.still(*asked->seen))
                     return Reply::failed("the build changed while the owner was asked; nothing was loaded");
                 return load();
             },
@@ -1160,6 +1242,9 @@ namespace tee::assistant
             std::atomic<std::uint64_t> token{0};
             std::atomic<bool> released{false};
             double since = 0.0;
+            std::string stoppedBefore;    // the faults' stop there was at the press ("": none)
+            std::uint64_t faultsAt = 0;   // the host's faults at the press (faultsOf)
+            double runningSince = -1.0;   // when it was first seen running, without a break (-1: it is not)
         };
         auto p = std::make_shared<Press>();
         const double limit = host_.limits.engineSeconds;
@@ -1179,8 +1264,29 @@ namespace tee::assistant
                     return v;
                 };
                 const std::uint64_t token = p->token.load();
+                SimHost* const sh = host_.simHost ? host_.simHost() : nullptr;
+                const std::string fault = faultStop(sh);
                 if (token == 0)
                 {
+                    // Claude's start that its faults stopped again is not made again on the same build: refused, nothing
+                    // pressed, until the build's values change or the engine has been started since (the owner's START).
+                    // (A set and a set back is the same build.) The owner asking in chat lifts nothing: their own press does
+                    FaultBound& bound = faultBound_;
+                    if (bound.armed
+                        && (fault.empty() || host_.document.build().hash() != bound.hash || restartsOf(sh) != bound.restarts))
+                        bound = FaultBound{};
+                    if (start && bound.armed)
+                        return Reply::failed("not started: Claude's last start ran into the engine's own faults, which "
+                                             "stopped it again, and the build has not changed since. Nothing was pressed. "
+                                             "A change to the build, or the owner's own press of START, would lift this; "
+                                             "asking in chat does not",
+                                             said("stopped", {{"pressed", false}, {"refused", true}, {"stoppedByFaults", fault}}));
+                    p->stoppedBefore = fault;   // (what a start that is pressed now is told it started again after)
+                    p->faultsAt = faultsOf(sh);
+                    if (!start && !fault.empty())
+                        return Reply::of(said("stopped", {{"pressed", false},
+                                                          {"stoppedByFaults", fault},
+                                                          {"note", "already stopped, by its own faults: nothing was pressed"}}));
                     // already where it was asked to go: words, and no press. On its way ("starting", "stopping"), the key
                     // says whose press it is: Claude's still down, or the engine already going there
                     if (start && state == "running")
@@ -1205,17 +1311,46 @@ namespace tee::assistant
                     e.release(token);
                     p->released = true;
                 };
+                // what had stopped it, on every answer after a start that was pressed over a faults' stop
+                auto told = [&](json more) {
+                    if (start && !p->stoppedBefore.empty())
+                        more["wasStoppedByFaults"] = p->stoppedBefore;
+                    return more;
+                };
                 if (e.outcome && e.outcome(token) == "taken")
                 {
                     letGo();
-                    return Reply::of(said(state, {{"pressed", true},
-                                                  {"taken", true},
-                                                  {"note", "the owner took the key: Claude's press was let go"}}));
+                    return Reply::of(said(state, told({{"pressed", true},
+                                                       {"taken", true},
+                                                       {"note", "the owner took the key: Claude's press was let go"}})));
                 }
-                if ((start && state == "running") || (!start && state == "stopped"))
+                // stopped by its faults again: said now, not when the time runs out. A stop is a new one only when the
+                // host has faulted since the press (VER-S, 24 Dec): with no audio running nothing started, and the old stop
+                // still there is not said to be new; the call then runs to its limit
+                if (start && !fault.empty() && faultsOf(sh) > p->faultsAt)
                 {
                     letGo();
-                    return Reply::of(said(state, {{"pressed", true}}));
+                    faultBound_ = FaultBound{true, host_.document.build().hash(), restartsOf(sh)};
+                    return Reply::failed("the engine was started and its faults stopped it again; another start of "
+                                         "Claude's is refused until the build is changed or the owner presses START",
+                                         said("stopped", {{"pressed", true}, {"stoppedByFaults", fault}}));
+                }
+                // (one that had stopped by its faults has run for two seconds before it is said to run: it may fault at once)
+                if (state != "running")
+                    p->runningSince = -1.0;
+                else if (p->runningSince < 0.0)
+                    p->runningSince = this->now();
+                const bool runs = state == "running" && (p->stoppedBefore.empty() || this->now() - p->runningSince >= 2.0);
+                if ((start && runs) || (!start && state == "stopped"))
+                {
+                    letGo();
+                    json more = {{"pressed", true}};
+                    if (!p->stoppedBefore.empty())
+                    {
+                        more["wasStoppedByFaults"] = p->stoppedBefore;
+                        more["note"] = "tell the owner why it had stopped: it may again";
+                    }
+                    return Reply::of(said(state, more));
                 }
                 if (this->now() - p->since >= limit)
                 {
@@ -1223,7 +1358,7 @@ namespace tee::assistant
                     const std::string secs = std::to_string(static_cast<int>(limit));
                     return Reply::failed(start ? "the engine did not start within " + secs + " s; Claude's press was let go"
                                                : "the engine did not stop within " + secs + " s; Claude's press was let go",
-                                         said(state, {{"pressed", true}}));
+                                         said(state, told({{"pressed", true}})));
                 }
                 return std::nullopt;
             },
