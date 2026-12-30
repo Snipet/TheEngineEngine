@@ -1,0 +1,163 @@
+From 6cd80c8ca2c95d085850c7ced12692d7bc2e5a2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 10:41:15 +0000
+Subject: [PATCH] tests: geometry in place: the click case judged against a
+ no-write control at twenty moments, by the sharpest corner
+
+It read the loudest sample of the 3 s after one write over the loudest of
+the second before, at one moment, bound 1.5: a coin (S1's reading: with no
+write at all a median of 1.13 and a most of 1.41 over 40 moments; 4 of 40
+writes over 1.5). Now: a control run with nothing written and a drive that
+writes the field times the factor and back, in turn, every 3.05 s, twenty
+writes; each 3 s window's sharpest corner (|x - 2 x1 + x2|, either channel)
+within 3 times the control's in the same window, the bound stated before the
+run. The engine cannot be forked at each moment: its ducts' waves, the hall
+and the resampler live in memory it allocates, outside the instance.
+
+On the tip at most 1.47 (the control's own spread at most 1.23); on S1's cam
+at rest at most 1.47; on the window's tree at most 1.45. Red with the pipes
+stepped (kPipesSettle 1e-4): the medians 53, 8.6, 380 and 416 times. The
+ramp at the dials' 80 ms reads only 2.61 and 2.65 on first and the turbo four
+and nothing on the roadster, said in the case. Some 180 s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ tests/sim/core/GeometryInPlaceTest.cpp | 117 +++++++++++++++++++++----
+ 1 file changed, 102 insertions(+), 15 deletions(-)
+
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index c0f4726..1da91ce 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -519,25 +519,112 @@ TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the h
+ // The sizes made in place change the pipes' diameters; stepped at once they clicked (IE-3, 22 Dec: the roadster's idle, one
+ // write of its bore 83 to 92.5 mm, the output 0.616 for three samples half a second after, the idle's own peak 0.035;
+ // the pipes +10 % in diameter in one sample at the sizes' 0.5 s cap; first.json 0.491, the V10 0.621, the big-bore V8
+-// 0.624 at a bore 11.45 % up; the stroke 0.085 to 0.095 0.115). They glide there now. Stated before the run: on IE-3's
+-// builds, one boosted (the turbo four) and the roadster's stroke, one write 11 % up at idle, the largest sample over the
+-// 3 s after within 1.5 times the largest of the second before (the head without the glide: the roadster 20 times)
++// 0.624 at a bore 11.45 % up; the stroke 0.085 to 0.095 0.115). They glide there now.
++// Restated 30 Dec (S1's reading, s1-cam-rest.md; the lead's ruling of 09:47). It read the loudest sample of the 3 s after
++// one write over the loudest of the second before, at one moment, bound 1.5: a coin. With no write at all that ratio
++// read a median of 1.13 and a most of 1.41 over 40 moments, and 4 of 40 writes over 1.5, so any change to sim/ tossed it
++// again. Now each write is judged against a no-write control at the same moment, at twenty moments, by the sharpest
++// corner (the largest |x - 2 x1 + x2|, either channel: the step a click is), not the loudest sample. Two runs of the
++// build: the control, written nothing; the drive, written the field times the factor and back again, in turn, every
++// 286 blocks (3.05 s: past the sizes' 0.5 s cap and the pipes' 2 s ramp; different runs of firings, which S1 found
++// 0.032 s apart are not and 2.03 s apart are). (The engine cannot be forked at each moment: its ducts' waves, the hall
++// and the resampler live in memory it allocates, outside the instance.) Stated before the run: in every window of 3 s
++// from a write, the drive's corner within 3 times the control's in the same window. A click was 13 to 20 times the idle;
++// the bigger engine is a little louder of itself; the control's own spread (each window over its second before) is
++// printed beside. Red for what it was made for, the pipes stepped (kPipesSettle 1e-4: the click IE-3 heard): 30 Dec on
++// the tip, the medians 53, 8.6, 380 and 416 times. The ramp at the dials' 80 ms reads only 2.61 and 2.65 (most 3.16 and
++// 3.00) on first and the turbo four, and nothing on the roadster: so this case is not what holds the ramp's length (the
++// exhaust's radiate cases do). The tip itself at most 1.47, the control's own spread at most 1.23. Some 180 s
+ namespace
+ {
++// The sharpest corner of what is heard, either channel, a block at a time; its last two samples carried between blocks
++struct Corner
++{
++    float l1 = 0.0f, l2 = 0.0f, r1 = 0.0f, r2 = 0.0f;
++    int seen = 0;
++    double block(const Bench& b)
++    {
++        double m = 0.0;
++        for (std::size_t i = 0; i < b.left().size(); ++i)
++        {
++            const float l = b.left()[i], r = b.right()[i];
++            if (seen >= 2)
++                m = std::fmax(m, std::fmax(std::fabs(double(l) - 2.0 * double(l1) + double(l2)),
++                                           std::fabs(double(r) - 2.0 * double(r1) + double(r2))));
++            l2 = l1;
++            l1 = l;
++            r2 = r1;
++            r1 = r;
++            ++seen;
++        }
++        return m;
++    }
++};
++
++constexpr int kClickWrites = 20;
++constexpr int kClickApart = 286;     // blocks of 512: 3.05 s
++constexpr int kClickListen = 281;    // 3.0 s
++constexpr int kClickBefore = 94;     // 1.0 s
++constexpr double kClickBound = 3.0;
++
+ void noClick(const char* build, const std::string& field, double factor)
+ {
+-    Bench b(build, true);
+-    b.start(1.5);
+-    b.play(2.0);
+-    Ear ear{b};
+-    ear.listenBefore();
+-    std::string error;
+-    const double was = b.field("spec." + field);
+-    REQUIRE(was > 0.0);
+-    REQUIRE(b.player().setSpec(field, was * factor, error));
+-    b.play(3.0, [&] { ear.heard(); });
+-    ear.check(std::string(build) + ", " + field + " x" + std::to_string(factor));
+-    CHECK(b.tel("engine.state") == 2.0);
++    const int blocks = kClickBefore + kClickWrites * kClickApart;
++    std::vector<double> drive, control;
++    double was = 0.0;
++    for (int run = 0; run < 2; ++run)
++    {
++        Bench b(build, true);
++        b.start(1.5);
++        std::string error;
++        was = b.field("spec." + field);
++        REQUIRE(was > 0.0);
++        Corner c;
++        auto& out = run == 0 ? control : drive;
++        for (int k = 0; k < blocks; ++k)
++        {
++            const int w = k - kClickBefore;
++            if (run == 1 && w >= 0 && w % kClickApart == 0)
++                REQUIRE(b.player().setSpec(field, (w / kClickApart) % 2 == 0 ? was * factor : was, error));
++            b.play(double(Bench::kBlock) / Bench::kRate, [&] { out.push_back(c.block(b)); });
++        }
++        INFO(build << (run == 0 ? ": the control" : ": the drive") << " still running");
++        CHECK(b.tel("engine.state") == 2.0);
++    }
++    REQUIRE(int(drive.size()) == blocks);
++    REQUIRE(int(control.size()) == blocks);
++    const auto worstOf = [](const std::vector<double>& v, int from, int n) {
++        double m = 0.0;
++        for (int i = from; i < from + n; ++i)
++            m = std::fmax(m, v[std::size_t(i)]);
++        return m;
++    };
++    std::vector<double> ratio, spread;
++    for (int m = 0; m < kClickWrites; ++m)
++    {
++        const int at = kClickBefore + m * kClickApart;
++        const double ctl = worstOf(control, at, kClickListen);
++        REQUIRE(ctl > 0.0);
++        ratio.push_back(worstOf(drive, at, kClickListen) / ctl);
++        spread.push_back(ctl / worstOf(control, at - kClickBefore, kClickBefore));
++    }
++    const auto median = [](std::vector<double> v) {
++        std::sort(v.begin(), v.end());
++        return 0.5 * (v[v.size() / 2 - 1] + v[v.size() / 2]);
++    };
++    double up = 0.0, down = 0.0;
++    for (int m = 0; m < kClickWrites; ++m)
++        (m % 2 == 0 ? up : down) = std::fmax(m % 2 == 0 ? up : down, ratio[std::size_t(m)]);
++    std::printf("%s, %s x%.4f and back, %d writes: the drive's corner over the control's at most %.2f up, %.2f back, median "
++                "%.2f (the bound %.1f); the control's own window over its second before at most %.2f, median %.2f\n",
++                build, field.c_str(), factor, kClickWrites, up, down, median(ratio), kClickBound,
++                *std::max_element(spread.begin(), spread.end()), median(spread));
++    for (int m = 0; m < kClickWrites; ++m)
++    {
++        INFO(build << ", " << field << (m % 2 == 0 ? " up" : " back") << ", write " << m << ": "
++                   << ratio[std::size_t(m)] << " times the control's corner");
++        CHECK(ratio[std::size_t(m)] < kClickBound);
++    }
+ }
+ }
+ 
+-- 
+2.43.0
+
