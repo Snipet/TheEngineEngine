@@ -19,18 +19,59 @@
   the 27 L marine V12 (one more program).
 - The audio: 0 late blocks in every run.
 
-The work-in-progress patches (30 Dec, 14:00 by `date -u`), over 2ad8e81 and, by plain `git am`, C's
-`c-economy-keys-classes-2ad8e81` (3ad1947b), the six, fp-preparing, fp-text-past-v2 and fp-gears-chart; none filed, do not
-land. v2 is filed over C's next sum (VER2's three points; only the classes' commit changes, which none of mine touches):
-1. `patches/wip-b-simulator-changed-v2-NOT-FILED.patch` (sha256 b02fbe77): v2, its bake waits by the bake's progress, (ii)
-   and (iv) nightly (K's placing, the lead's ruling). Its tier from empty on this tree (ae405a7b), a check and not the
-   filing's line: lint ok (756); dev passed 1096, failed 0, skipped 0 of 1096; window 21 of 21; app shell 42 of 42.
-2. `patches/wip-b-headless-not-lowered-NOT-FILED.patch` (a0373ac1): a bake where no audio device plays is not lowered; its own
-   patch, after v2 (the lead, 12:41).
-3. `patches/wip-b-full-rate-cards-NOT-FILED.patch` (4ed88748): (b).
+## v2 FILED (30 Dec, 14:53 UTC by `date -u`): `patches/b-simulator-changed-v2.patch`, sha256 b68f920c
 
-Leg 6 landed: b-quality-reason-v4 is on the branch (17e72b2..ca3a2bc). v2 and (b) wait for C's small refile; v2 is
-filed over it (the lead, 11:22).
+**Base and order.** Over 2ad8e81, by plain `git am`, in this order: C's `c-economy-keys-classes-v2` (37a1ee07: two
+commits), the six (a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys,
+k-app-cases-shards), fp-preparing, fp-text-past-v2, fp-gears-chart, then this file. One commit, 1fe94b2d. It touches
+app/FrameSources.{h,cpp}, tests/shell/app/QualityBakeTest.cpp and tests/shell/CMakeLists.txt. No host hunk.
+
+**Its tier**, a clean first run from empty trees on 1fe94b2d (14:14 to 14:53):
+- lint ok (757 sources)
+- dev: passed 1097, failed 0, skipped 0 of 1097 (947 s)
+- window: passed 21, failed 0, skipped 0 of 21
+- app shell: passed 42, failed 0, skipped 0 of 42
+`b-simulator-changed.patch` (b46637a4) stays WITHDRAWN: do not land it.
+
+**The rule.** A program keyed otherwise than the last one (`Sim::bakeHash` differs: a compile of sim/ played anew)
+says "restarted: the simulator changed", in every phase of its bake. A QUALITY change (keyed the same: the rate is
+left out of the keys, C's c-economy-keys) bakes nothing. A bake under way when QUALITY changes carries its reason
+across and never changes it (the lead, 21:27, 24 Dec). LateBake keeps the reason in `carried_`, and clears it when
+the bake it named is done.
+
+**The cases** (QualityBakeTest, `[app][bake][quality]`):
+- By day, in `shell.app.quality` (2 shards): (i) a QUALITY change bakes nothing; (iii) a program compiled anew from a
+  changed sim/ says the simulator changed in every phase.
+- Nightly, in `shell.app.cases.nightly`, each said in its name:
+  - (ii) an edit at ECONOMY never names the simulator (K, 12:42). The night is its only guard until (b).
+  - (iv) an edit's bake that a QUALITY change interrupts (the lead, 12:07).
+  - The roadster: (v) and (vi), the reason carried across a QUALITY change mid-bake.
+- Every bake wait goes by the bake's own progress (C's rule and number, the lead's ruling): `Rig::byProgress` is red
+  when the bake's words have not moved for 300 s. The QUALITY switches keep bounded waits, since their compile is
+  not lowered.
+- Each switch's premise is REQUIREd. The sim/ copies are named by the case (FP's CaseName.h) and make out/shell/ first
+  (C's find).
+
+**The breaks**, each red where it should be. The five rule breaks ran on v2's cases before the waits went by progress
+and before (ii) went nightly, over the same code; by the lines they failed at:
+- nocarry and versline: red on the roadster.
+- everynew (b46637a4's rule): red on (ii), (iv) and the roadster.
+- nevercleared: red on (iii).
+- neverset: red on (iii) and the roadster.
+After the progress waits, the stall span at 1 s: red at the first settle.
+The rule's code did not change since.
+
+**Its readers:** VER-S on the application's side (the form as ruled). There is no host side for VER2.
+
+**Still not filed, in this order after v2:**
+1. `patches/wip-b-headless-not-lowered-NOT-FILED.patch`: a bake where no audio device plays is not lowered (C's item
+   (1)).
+2. A tests-only patch: the landed app-road cases onto the progress rule (AskChain, GarageLoad, WindowState:111,
+   BuildFiles).
+3. `patches/wip-b-full-rate-cards-NOT-FILED.patch`: (b).
+4. The kept-engine patch, after v2 and (b).
+
+Leg 6 landed: b-quality-reason-v4 is on the branch (17e72b2..ca3a2bc).
 
 ## PAUSED, 25 Dec (00:11 UTC, by `date -u`)
 
