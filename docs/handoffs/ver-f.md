@@ -71,7 +71,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-surge-margin`, `n4-diesel-peak`, `n4-vanes-loop`; `n4-housing-give` | **GO; GO;** the loop as filed (25e5dd34) had GO WITH, and **N4 has withdrawn it** (the lead, 17:02); **NO-GO** for the give (section 67) |
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
 | `h2-idle-cold-start.patch` (`768b081d…`) | no verdict; superseded. **I looked no further than 140 s of idle; after 300 s and more the window's tree does lose cranks (N3)** (section 71) |
-| `h2-idle-nights.patch` (`22c4ef8e…`), tests only | **GO** (section 73) |
+| `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
