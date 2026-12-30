@@ -1,4 +1,4 @@
-From c5da9fb080e6d4ab3fc517cec291033f20af0ec2 Mon Sep 17 00:00:00 2001
+From c38d20d34820147284042194623ac830e1babc17 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 25 Dec 2026 00:11:05 +0000
 Subject: [PATCH] valvetrain: a cam written far in one step no longer stops an
@@ -11,7 +11,7 @@ slowly. One write of the CAM dial from 0.35 to 0.9 killed engines/v10-90,
 v16-45, w12 and w16 at 14 instants of 14 (H2's row); both lobes later, hardly
 any overlap added, killed archetypes/four-cam-v8-50 (VER's).
 
-The furthest of the three is held to a rate, 25 degrees a second
+The furthest of the three is held to a rate, 22 degrees a second
 (sim/valvetrain/lobes.fm), every field of that write going with it, so that what
 stands on the way is a cam between the two. The CAM dial, whose lobes move one
 way together, is held to 0.55 of its range a second upwards. A write that asks
@@ -23,23 +23,23 @@ Four of the lab's cases restated, each saying what it held before. New cases in
 tests/sim/valvetrain/CamWriteTest.cpp, red without the limit.
 
 NEEDS A BAKE OF THE KEYS: the simulator's source text moves. No build whose cam
-nobody touches changes. Goes over the tables' window's thirteen patches.
+nobody touches changes. Goes over the tables' window's patches.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
 ---
  sim/engine.fm                              |   5 +-
  sim/valvetrain/lab.fm                      | 100 ++++++++--
- sim/valvetrain/lobes.fm                    |  81 ++++++++
+ sim/valvetrain/lobes.fm                    |  83 ++++++++
  sim/valvetrain/valvetrain.fm               |  14 +-
  tests/sim/valvetrain/CamWriteTest.cpp      | 216 +++++++++++++++++++++
  tests/sim/valvetrain/ValvetrainLabTest.cpp |  94 +++++++--
- 6 files changed, 476 insertions(+), 34 deletions(-)
+ 6 files changed, 478 insertions(+), 34 deletions(-)
  create mode 100644 sim/valvetrain/lobes.fm
  create mode 100644 tests/sim/valvetrain/CamWriteTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 2e153125..463ad447 100644
+index bd566dfe..96dc8bf5 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -1504,6 +1504,7 @@ module Engine
@@ -212,10 +212,10 @@ index 0e0ad4a5..6a488496 100644
              buildNext();
 diff --git a/sim/valvetrain/lobes.fm b/sim/valvetrain/lobes.fm
 new file mode 100644
-index 00000000..efd52fc8
+index 00000000..da8dab33
 --- /dev/null
 +++ b/sim/valvetrain/lobes.fm
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,83 @@
 +// valvetrain/lobes.fm: the lobes a person has set, and how fast a running engine is given them. Owner: package E.
 +//
 +// Three ways to move a cam make an idling engine want more air at once than its idle's valve can give in time, and it
@@ -234,8 +234,10 @@ index 00000000..efd52fc8
 +
 +// The CAM dial's most, a second upwards (its whole range is 88 degrees of overlap)
 +const float kCamRate = 0.55f;
-+// The lab's most, degrees a second of the furthest of the three
-+const float kEventRate = 25.0f;
++// The lab's most, degrees a second of the furthest of the three: the fastest that stopped no shipped build on a cam it can
++// idle on, but for those a rate cannot save (on seeds of the engine's noise, 30 Dec: 35 stops archetypes/four-cam-v8-50
++// and pushrod-v6-38 always, 25 two-stage-cam-20 in 22 runs of 60, 22 none of the three)
++const float kEventRate = 22.0f;
 +
 +// The lobes of both stages and the free valves' angles, as spec.valve has them
 +module Lobes
@@ -338,7 +340,7 @@ index cecb8c20..9c22dba3 100644
      {
 diff --git a/tests/sim/valvetrain/CamWriteTest.cpp b/tests/sim/valvetrain/CamWriteTest.cpp
 new file mode 100644
-index 00000000..e28c7085
+index 00000000..3a7f7cbe
 --- /dev/null
 +++ b/tests/sim/valvetrain/CamWriteTest.cpp
 @@ -0,0 +1,216 @@
@@ -364,7 +366,7 @@ index 00000000..e28c7085
 +{
 +    constexpr double kBlockSeconds = Rig::kBlock / Rig::kRate;
 +    constexpr double kCamRate = 0.55;       // lobes.fm's: the CAM dial, a second upwards
-+    constexpr double kEventRate = 25.0;   // lobes.fm's: the lab, degrees of an event a second
++    constexpr double kEventRate = 22.0;   // lobes.fm's: the lab, degrees of an event a second
 +
 +    double rpm(const Rig& r) { return r.tel("engine.speed") * 30.0 / 3.14159265358979; }
 +
@@ -518,7 +520,7 @@ index 00000000..e28c7085
 +{
 +    Rig r("default", {{"valve.model", 1.0}});
 +    r.start(1.5);
-+    r.set("valve.inDurSeat", 360.0);    // 129 degrees of overlap between them: 5.2 s of the rate
++    r.set("valve.inDurSeat", 360.0);    // 129 degrees of overlap between them: 5.9 s of the rate
 +    r.set("valve.exDurSeat", 360.0);
 +    r.play(0.1);
 +    CHECK(r.field("vt.lab.lobesMoving") == 1.0);
@@ -559,7 +561,7 @@ index 00000000..e28c7085
 +    CHECK(r.field("vt.lab.cam[0].durSeat") == 360.0);
 +}
 diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
-index 6c98a3fa..4e325664 100644
+index 6c98a3fa..847f4079 100644
 --- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
 +++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
 @@ -18,6 +18,11 @@
@@ -568,7 +570,7 @@ index 6c98a3fa..4e325664 100644
  
 +namespace
 +{
-+    constexpr double kEventRate = 25.0;   // sim/valvetrain/lobes.fm's: degrees of an event a second
++    constexpr double kEventRate = 22.0;   // sim/valvetrain/lobes.fm's: degrees of an event a second
 +}
 +
  namespace
