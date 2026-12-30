@@ -19,7 +19,7 @@ int main(int c, char** v)
     const int spd = p->telemetryIndex("engine.speed");
     for (int k = 2; k < c; ++k)
     {
-        auto a = cut(v[k], ';'); std::string w; tee::EngineBuild b; p->reset();
+        auto a = cut(v[k], ';'); std::string w; tee::EngineBuild b; p->reset(48000.0);
         if (!tee::loadBuild(*p, root + "/content/builds/" + a[0] + ".json", b, e, w, false)) { printf("%s LOAD %s\n", v[k], e.c_str()); continue; }
         tee::applyBuild(*p, b);
         auto set = [&](const std::string& f, double x) { if (!p->setSpec(f, x, e)) printf("SET %s %s\n", f.c_str(), e.c_str()); };
@@ -27,8 +27,8 @@ int main(int c, char** v)
         struct M { std::string f; double a, b; }; std::vector<M> mv;
         for (auto& s : cut(a[2], ',')) { auto q = cut(s, ':'); double from = 0; if (q[1] == "*") p->read("spec." + q[0], from, e); else from = atof(q[1].c_str()); mv.push_back({ q[0], from, q[2][0] == 'x' ? from * atof(q[2].c_str() + 1) : atof(q[2].c_str()) }); if (q[1] != "*") set(q[0], from); }
         const double T = atof(a[3].c_str()), t0 = atof(a[4].c_str()), after = atof(a[5].c_str());
-        p->reset(0.0, true);
-        if (a.size() > 8 && !a[8].empty()) p->instance().write(p->schema(), "noise.rs", atof(a[8].c_str()), e);
+        // (reset, applyBuild and no second reset: the engine the application opens fresh, docs/handoffs/heat-seeds.md; warmed once, its heat free)
+        if (a.size() > 8 && !a[8].empty() && a[8][0] != 'm') p->instance().write(p->schema(), "noise.rs", atof(a[8].c_str()), e);
         for (auto& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, e);
         int gear = 0; double pedal = 0, since = -9; if (a.size() > 6 && a[6].size() > 2) { auto q = cut(a[6], ':'); gear = atoi(q[0].c_str()); pedal = atof(q[1].c_str()); p->controls().shiftUp = 0; }
         const bool tr = std::getenv("TR") != nullptr; p->controls().mode = 0;
@@ -41,6 +41,7 @@ int main(int c, char** v)
             if (t >= t0) { const double u = T > 0 ? std::min((t - t0) / T, 1.0) : 1.0; if (t - t0 <= T + 0.01) for (auto& m : mv) set(m.f, m.a + (m.b - m.a) * u); }
             if (gear > 0 && t >= 4) { auto& cc = p->controls(); cc.mode = 1; cc.lever = 0; cc.throttle = float(pedal); double g = 0; p->read("tel.car.gear", g, e); if (g < gear && t - since > 1.2) { cc.shiftUp += 1; since = t; } }
             p->process(l, r, 160);
+            if (i == 0 && a.size() > 8 && a[8].size() > 1 && a[8][0] == 'm') p->instance().write(p->schema(), "noise.rs", atof(a[8].c_str() + 1), e);
             if (tr && t >= t0 - 0.2 && i % 6 == 0) { auto R = [&](const char* f) { double x = 0; std::string er; return p->read(f, x, er) ? x : -9999.0; };
                 const double ov = 0.5 * (R("vt.lab.cam[0].durSeat") + R("vt.lab.cam[2].durSeat")) - (R("vt.lab.cam[0].centre") - 360) - (360 - R("vt.lab.cam[2].centre"));
                 printf("  %.2f rpm %.0f ov %.1f ivc %.0f evo %.0f phIn %.1f to %.1f phEx %.1f pPl %.0f mv %.0f byp %.3f tq %.0f idle %.0f air %.2f\n", t - t0, p->telemetry(spd) * 9.5493, ov, R("vt.lab.showIvc"), R("vt.lab.showEvo"), R("vt.lab.phIn.phase"), R("vt.lab.phIn.target"), R("vt.lab.phEx.phase"), R("intk.pPlenum") / 1000, R("vt.lab.lobesMoving"), R("ecu.bypass"), R("tel.engine.torque"), R("ecu.idleTarget"), R("tel.engine.airPerCycle")); }
