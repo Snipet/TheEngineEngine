@@ -53,6 +53,8 @@ module Intake
     Duct run[MAX_PORTS];       // the intake runners
     Biquad endRun[MAX_PORTS];  // each intake runner's end in the plenum: the same, in the air of the plenum
     float aThrottle;    // the throttle's area wide open, m^2
+    float aThrottleOwn; // the engine's own throttle area and plenum volume, as configure and the sizes in place derive
+    float vPlenumOwn;   // them: what a field's 0 takes back to (a stated 0 is the derived value, running or not)
     float aBypass;      // the idle valve's
     float vPlenum;
     float pPlenum;      // Pa absolute
@@ -161,13 +163,16 @@ module Intake
         }
         if (model == 0)
             return;
-        if (spec->throttleArea > 0.0f)
-            aThrottle = spec->throttleArea;
+        // (a field set back to 0 on a running engine takes the derived value again: it kept the last stated one until a
+        // configure, a state a fresh start does not have (N1, 24 Dec); with no engine's own given, as a bench sets
+        // the sizes itself, the sizes it set stand)
+        aThrottle = spec->throttleArea > 0.0f ? spec->throttleArea : (aThrottleOwn > 0.0f ? aThrottleOwn : aThrottle);
         aBypass = 0.045f * aThrottle;
-        if (spec->plenumVolume > 0.0f && spec->plenumVolume != vPlenum)
+        const float vWant = spec->plenumVolume > 0.0f ? spec->plenumVolume : (vPlenumOwn > 0.0f ? vPlenumOwn : vPlenum);
+        if (vWant != vPlenum)
         {
             // the same pressure in the new volume (its mass follows)
-            vPlenum = spec->plenumVolume;
+            vPlenum = vWant;
             mPlenum = pPlenum * vPlenum / (287.0f * tAir);
         }
         len.control(d16, omega);

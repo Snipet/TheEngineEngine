@@ -123,7 +123,8 @@ const char* differsByDesign(const std::string& p)
     // the wall's loss was last made at, which the gas's moves remake (Duct::set, a sound speed 1.5 m/s off), not the
     // bore's on a plain duct; on the pipes' way back to their own size the last making can fall a few um short of it,
     // 0.0520081 for 0.052, until the gas next moves. pgLast is the pass gain cached with pgIn, made at the same
-    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes 2 s after the sizes)
+    // moment from the same gas: since the pipes' ramp, the builder's landing rebuild comes the ramp's length (at most
+    // 2 s, engine.fm's pipesGlide) after the sizes)
     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
         || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
         || starts("exh.b.tickPass"))
@@ -198,7 +199,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
         }
         else
             REQUIRE(a.player().setSpec(field, value, error));
-        // (the shape's glide lands in some 0.9 s; the pipes' ramp 2 s after the sizes, which come at rest or at the 0.5 s
+        // (the shape's glide lands in some 0.9 s; the pipes' ramp at most 2 s after the sizes, which come at rest or at the 0.5 s
         // cap: so 5.5 s, both runs; out and back, the ramp carried on from where it stands at the way back)
         a.play(5.5, [&] { ear.heard(); });
         ear.check(field + " = " + std::to_string(value));
@@ -268,7 +269,7 @@ Returned returnedAt(const char* build, double factor, bool drag)
     }
     if (drag)
         REQUIRE(b.player().setSpec("engine.bore", was, error));
-    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps 2 s after)
+    b.play(5.5);    // (at rest by 1 s, the pipes' and the machine's ramps at most 2 s after)
     Returned r;
     r.pipeD = b.field("lay.pipeD");
     r.tailD = b.field("lay.tailD");
@@ -498,7 +499,7 @@ DialDrive dialDrive(double to, double rate)
         b.play(1.0 / rate, watch);
         tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
     }
-    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' 2 s ramp)
+    // (5 s after the drag, not VER's 2: the builder's landing rebuild waits for the pipes' ramp, at most 2 s)
     for (int i = 0; i < 300; ++i)
     {
         b.play(1.0 / 60.0, watch);
