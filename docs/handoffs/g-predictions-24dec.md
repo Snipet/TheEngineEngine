@@ -1931,3 +1931,11 @@ So neither break shows the floor can be crossed. Told to the lead before filing.
 Prediction (before b8, the fade's rise 1.5 s, so the gain is a third at 0.5 s and two
 thirds at 1 s): every row's rms half a second on about 0.5 of the built; the into-X rows
 under their floors by more than 0.3.
+
+## 15:34Z: the lead's 15:33Z: the closer break (b9) is the one filed
+
+b9: the rebuilt system's output held at 0.85 for the first second after the change (the
+fade's gain capped at 0.85 for 48000 samples after apply()), on the walls tree's sim/.
+Prediction (the lead's figures): RED ON EVERY ROW half a second on. The hot vee's into-X
+rows near 0.75 (floor 0.82), the four-cam's near 0.77 (floor 0.891), the others near 0.85
+(bound 0.90). If a row is not red, the fade's gain is not on that row's heard path, said.
