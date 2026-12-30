@@ -580,6 +580,10 @@ module Engine
 
     void configure()
     {
+        // (another engine has not learned this one's idle air; a small edit's, or the air's, is the same engine. A tenth of
+        // its size: judgement)
+        if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || fabsf(set.size - lastSize) > 0.1f * lastSize)
+            ecu.one.idle.learned = 0.0f;
         airToParts();
         applyModels();
         lay.load(set.layout);

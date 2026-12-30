@@ -32,10 +32,28 @@
 //   held is not to feel it. What it would have opened, held under the target, waits beside it (idleWaits) and is given as the
 //   dyno lets go, no further than IDLE_ENOUGH: opened to its end it latched, and without it the V12 let go 50 to 100 rpm under
 //   its idle died, 8 of 20 (VER-F), 13 of 22 (N3).
-// (Not to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
-// The caller sets it to its start's value at a stand.
+// (Not down to a value learnt at the last idle: a speed held just under the target winds the valve, and that was learnt, VER-F.)
+// The caller sets it to its start's value at a stand. (The Maps ECU's cranks on no less than it last idled on (learned), as
+// an ECU keeps its idle air: from what a crank winds alone, some 0.13, a V6 with a race cam, which idles in air of 253 K on
+// its valve half open, caught at some 450 rpm and died on one first crank in four, stalled with its coolant at 296 to 328 K;
+// the after-start air below is taken from the integral too. Learned only while nothing holds the speed, near the target, 3 s
+// after a start; and only a start's: the loop takes it down after 3 s. A warm engine's crank winds past it, and starts as
+// without. Another engine opened over it forgets it (Engine::configure); a small edit keeps it, or the cold start would be
+// lost with it. And one that sags after its catch, still IDLE_SAG under its target IDLE_CAUGHT after it, winds its valve
+// faster, and opens it at once when the speed is heading IDLE_SAG_DEEP under, until its first three seconds are over: a cam
+// put in while the engine stands is one it never idled on, and warm the V6 died of the race cam, 6 of 6, and the pickup's.
+// With the winding alone, four times as fast, they lived, but the pickup's fell to 140 to 200 rpm first; with both the V6
+// keeps 400, the pickup's 410, the hot-vee V8 320, where the wound valve of the ECU before held 620 and more. Only of itself:
+// with a clutch let up in first just after a start, which pulls it down, and put down again, a kei stood 200 rpm over its
+// idle for 7 s (VER-F). Most starts are over their target by then: of 305 builds' first starts 36 feel it from cold, with a
+// second kick of some 200 rpm over the target by the mean, 0.5 to 3.5 s after the catch (without it 89, the ECU before 160),
+// and one warm, the 7.4 big block (VER3, P).)
 const float IDLE_FALLING = -300.0f;
 const float IDLE_LIFTED = 1.5f;     // (a rev's top is past by then: judgement)
+const float IDLE_SAG = 0.1f;        // thousands of rpm; this and the next two are judgement (under 200 rpm the pickup's V6 died)
+const float IDLE_CAUGHT = 0.5f;     // s
+const float IDLE_SAG_GAIN = 8.0f;   // the winding's; and the valve at once, a share for each 1000 rpm over IDLE_SAG_DEEP
+const float IDLE_SAG_DEEP = 0.3f;   // (from 100 rpm it threw 31 ordinary cold starts some 300 rpm over their idle, VER3)
 const float IDLE_ENOUGH = 0.2f;     // (the shipped petrol engines' warm idles stand at 0.05 to 0.19)
 
 enum
@@ -101,6 +119,9 @@ module IdleControl
 {
     float target;       // the idle speed now, rpm
     float integral;     // the idle valve's integral
+    float learned;      // the integral it last idled on: it cranks on no less
+    float wound;        // what the crank alone has wound
+    bool pulled;        // something has held its speed since it caught: a sag then is the clutch's, not its own
     float waits;        // what it is given as the engine's dyno lets go (idleWaits; 0: nothing held)
     float slow;         // the speed over some 0.5 s (how far off the target it stands, for the valve's gain)
     float bypass;       // the idle valve, 0 to 1
@@ -114,6 +135,9 @@ module IdleControl
     void reset()
     {
         integral = 0.0f;
+        learned = 0.0f;
+        wound = 0.0f;
+        pulled = false;
         waits = 0.0f;
         slow = 0.0f;
         look = 0.08f;
@@ -144,6 +168,7 @@ module IdleControl
     {
         const float ie = (target - s->avg) * 0.001f;
         const float iep = (target - s->avg - 0.2f * s->rate) * 0.001f;
+        bool sags = false;
         // (not down through the start and post-start phase, the first 3 s, as Bosch's idle-speed control holds its
         // integrator then (Gasoline-Engine Management: the start and post-start phases): the start's flare is the
         // proportional part's to shave, not the integral's to unlearn. Unlearned, it left the valve at its idle
@@ -153,6 +178,8 @@ module IdleControl
         if (gasoline)
         {
             const bool mayFall = sinceStart >= 3.0f;
+            pulled = !stands && sinceStart > 0.0f && (pulled || held != IDLE_FREE);
+            sags = !pulled && sinceStart > IDLE_CAUGHT && !mayFall && ie > IDLE_SAG;
             // (running down it is kept: a key flicked off and on finds the idle's air, VER-F)
             waits = held == IDLE_DYNO && turning ? idleWaits(0.5f, waits, integral, ie, d16) : waits;
             if (held != IDLE_DYNO || !turning)
@@ -163,7 +190,13 @@ module IdleControl
             if (stands)
                 integral = 0.0f;
             else if (turning)
-                integral = idleAir(0.5f, integral, ie, s->rate, pedal < 0.02f ? sinceLift : 0.0f, held, mayFall, d16);
+                integral = idleAir(sags ? 0.5f * IDLE_SAG_GAIN : 0.5f, sinceStart <= 0.0f ? wound : integral, ie, s->rate,
+                                   pedal < 0.02f ? sinceLift : 0.0f, held, mayFall, d16);
+            // (cranking: the greater of what it winds and what it last idled on, not one on the other: that threw a warm
+            // engine 270 rpm over its idle at every restart)
+            wound = integral;
+            if (turning && sinceStart <= 0.0f)
+                integral = fmaxf(integral, learned);
         }
         else if (s->avg < target + 500.0f)
             integral = fminf(fmaxf(integral + 0.5f * ie * d16, 0.0f), 1.0f);
@@ -182,9 +215,14 @@ module IdleControl
         // quick reading itself stays: read slow (0.15 or 0.5 s) or without its rate, the V10 and V12 hunted 41 to 160
         // rpm, their plenum's loop wanting it. 0.5 s: judgement, longer than a lope)
         slow += (s->avg - slow) * (1.0f - expf(-d16 / 0.5f));
+        // (what it idles on, over some 1 s, for its next start: the speed near the target now and over the last 0.5 s, or a dying
+        // engine's wound valve is learned for a moment. 50 rpm: judgement)
+        if (gasoline && held == IDLE_FREE && pedal < 0.02f && sinceStart > 3.0f
+            && fmaxf(fabsf(target - slow), fabsf(target - s->avg)) < 50.0f)
+            learned += (integral - learned) * d16;
         const float off = s->avg < 0.6f * target ? 1.0f : fminf(fmaxf((fabsf(target - slow) * 0.001f - 0.15f) / 0.15f, 0.0f), 1.0f);
         const float near = !gasoline ? 1.0f : (sinceStart < 3.0f ? 0.5f : 0.25f + 0.25f * off);
-        bypass = fminf(fmaxf(integral + near * iep, 0.0f), 1.0f);
+        bypass = fminf(fmaxf(integral + near * iep + (sags ? IDLE_SAG_GAIN * fmaxf(iep - IDLE_SAG_DEEP, 0.0f) : 0.0f), 0.0f), 1.0f);
         // the spark's integral: with the pedal up near the idle and the valve shut (it can take no more air away), the
         // spark takes the excess torque out over a second or two; it gives it back as the valve opens again
         // (and gives it back at once under the target: after a start's flare the integral must not hold the torque down

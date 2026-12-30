@@ -26,13 +26,13 @@ set_tests_properties("core: the idle's cases, one process" PROPERTIES TIMEOUT 90
 # one row of each kind, the sentinels, a full 15 s: in feet the V12 at 0.05, in heldtwin the V12 100 rpm under, in jolts the twin
 # 180's cam, the W12's air conditioner, the V10 90's key off 0.5 s and the V-twin 90's cam step; a braked car's all do, in moves)
 add_test(NAME "core: the engine's cases' full forms, one process"
-         COMMAND tee-tests-core "[engine][nightly]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]" --durations yes)
+         COMMAND tee-tests-core "[engine][nightly]~[cold]~[feet]~[held]~[heldtwin]~[jolts]~[moves]~[restarts]" --durations yes)
 set_tests_properties("core: the engine's cases' full forms, one process" PROPERTIES TIMEOUT 1800 LABELS "core;engine;nightly")
 # Each TIMEOUT: over one and a half times what CI's slowest class would take, by the full forms' entry, 230 s here and 528 there (K):
 # and a fifth more, this machine's own spread; quiet, here, 30 Dec: feet 492 s, held 497, heldtwin 233, jolts 323, moves 341,
 # restarts 525. COST: ctest starts the dearest
 # first, on a fresh runner too, so that these do not make the job's tail
-foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200")
+foreach(_tee_idle "feet 2400" "held 2400" "restarts 2400" "jolts 1500" "moves 1500" "heldtwin 1200" "cold 1800")
   separate_arguments(_tee_idle)
   list(GET _tee_idle 0 _tee_tag)
   list(GET _tee_idle 1 _tee_limit)

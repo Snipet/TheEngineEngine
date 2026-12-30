@@ -301,6 +301,102 @@ TEST_CASE("the idle valve's integral gives nothing back in the first three secon
     CHECK(flare(3.0) < kept - 0.15);
 }
 
+// Started from an empty valve, a cold V6 with a race cam died on one first crank in four (card H2, 30 Dec)
+TEST_CASE("an engine cranks on no less than the idle valve it last idled on", "[h][ecu][idle]")
+{
+    // idling with the valve at 0.4 for some seconds, `off` rpm from the idle, held or its pedal down; then stalled with the key on, and
+    // cranked: the integral as the crank begins, over a first crank's
+    const auto starts = [](double seconds, double off, int held, double pedal) {
+        Fm fm = engine();
+        fm.set("in.key", 2);
+        for (int i = 0; i < 400 && fm.get("ecu.key.state") != 2.0; ++i)
+            fm.call<void>("OneLine::run", 0.01f);
+        REQUIRE(fm.get("ecu.key.state") == 2.0);
+        CHECK(fm.get("ecu.idle.learned") == 0.0);                   // (a first start is from nothing)
+        fm.set("in.key", 1);
+        fm.set("in.held", held);
+        for (int i = 0; i < int(seconds * 500.0); ++i)      // (every 2 ms: an open pedal runs off in 10)
+        {
+            fm.set("in.pedal", pedal);
+            fm.set("omega", (fm.get("ecu.idle.target") + off) * 3.14159265358979 / 30.0);
+            fm.set("ecu.idle.integral", 0.4);
+            fm.call<void>("OneLine::run", 0.002f);
+        }
+        fm.set("in.pedal", 0.0);
+        fm.set("in.held", 0);
+        for (int i = 0; i < 400 && fm.get("ecu.key.state") != 0.0; ++i)
+        {
+            fm.set("omega", 0.0);
+            fm.set("ecu.idle.integral", 0.9);                       // (wound as it died: not what it idled on)
+            fm.call<void>("OneLine::run", 0.01f);
+        }
+        REQUIRE(fm.get("ecu.key.state") == 0.0);
+        fm.call<void>("OneLine::run", 0.5f);
+        CHECK(fm.get("ecu.idle.integral") == 0.0);
+        fm.set("in.key", 2);
+        fm.call<void>("OneLine::run", 0.002f);
+        CHECK(fm.get("ecu.key.state") == 1.0);
+        const double began = fm.get("ecu.idle.integral");
+        for (int i = 0; i < 50; ++i)
+        {
+            fm.set("omega", 20.0);
+            fm.call<void>("OneLine::run", 0.002f);
+        }
+        const double wound = fm.get("ecu.idle.integral") - began;   // (0.1 s of it winds 0.03: the greater, not the sum)
+        CHECK(fm.get("ecu.key.state") == 1.0);
+        CHECK((began > 0.1 ? std::fabs(wound) < 1.0e-6 : wound > 0.0));
+        return began;
+    };
+    constexpr int kFree = 0, kDyno = 2;
+    CHECK(std::fabs(starts(12.0, 0.0, kFree, 0.0) - 0.4) < 0.01);
+    CHECK(starts(2.5, 0.0, kFree, 0.0) < 0.005);                    // (a start's first three seconds)
+    CHECK(starts(12.0, -100.0, kFree, 0.0) < 0.02);                 // (off its idle)
+    CHECK(starts(12.0, 0.0, kDyno, 0.0) < 0.02);                    // (the dyno holds the speed: VER-F's wound valve)
+    CHECK(starts(12.0, 0.0, kFree, 0.1) < 0.02);                    // (the pedal down)
+}
+
+// Its valve as slow as a settled idle's, a warm V6 given a race cam at a stand caught, sagged and died, 6 of 6 (card H2)
+TEST_CASE("an engine that sags after its catch opens its idle valve faster, for three seconds", "[h][ecu][idle]")
+{
+    // what the integral takes in 0.2 s, `off` rpm from the idle, `after` s after the catch; and the valve over it then
+    struct Taken { double integral, hand; };
+    const auto takes = [](double after, double off, int holds = 0) {
+        Fm fm = engine();
+        fm.set("in.key", 2);
+        for (int i = 0; i < 2000 && fm.get("ecu.key.state") != 2.0; ++i)
+            fm.call<void>("OneLine::run", 0.002f);
+        REQUIRE(fm.get("ecu.key.state") == 2.0);
+        fm.set("in.key", 1);
+        fm.set("in.held", holds);
+        const auto held = [&](double seconds) {
+            for (int i = 0; i < int(seconds * 500.0); ++i)
+            {
+                fm.set("omega", (fm.get("ecu.idle.target") + off) * 3.14159265358979 / 30.0);
+                fm.call<void>("OneLine::run", 0.002f);
+            }
+        };
+        held(after);
+        fm.set("ecu.idle.integral", 0.1);
+        held(0.2);
+        return Taken{fm.get("ecu.idle.integral") - 0.1, fm.get("ecu.idle.bypass") - fm.get("ecu.idle.integral")};
+    };
+    const Taken sags = takes(1.0, -160.0), caught = takes(0.25, -160.0), near = takes(1.0, -80.0), over = takes(4.0, -160.0);
+    const Taken deep = takes(1.0, -400.0), justCaught = takes(0.25, -400.0), late = takes(4.0, -400.0), geared = takes(1.0, -400.0, 1);
+    CHECK(std::fabs(sags.integral - 0.128) < 0.02);                 // (4 a second for each 1000 rpm)
+    CHECK(sags.hand < 0.2);                                         // (an ordinary cold start's dip: opened at once here, it kicked)
+    CHECK(deep.hand > 0.5);
+    CHECK(justCaught.hand < 0.35);
+    CHECK(late.hand < 0.35);
+    CHECK(geared.hand < 0.35);                                      // (a clutch let up pulls it down: no failed start, VER-F)
+    CHECK(geared.integral < 0.06);
+    CHECK(std::fabs(caught.integral - 0.016) < 0.005);              // (just caught: the settled idle's 0.5)
+    CHECK(caught.hand < 0.2);
+    CHECK(std::fabs(near.integral - 0.008) < 0.003);                // (near its idle)
+    CHECK(near.hand < 0.2);
+    CHECK(std::fabs(over.integral - 0.016) < 0.005);                // (its start is over)
+    CHECK(over.hand < 0.2);
+}
+
 TEST_CASE("H4: the key cranks, runs, stalls and runs down", "[h][ecu][state]")
 {
     Fm fm = engine();

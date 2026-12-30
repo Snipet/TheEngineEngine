@@ -518,6 +518,50 @@ TEST_CASE("keys flicked for a tenth to a second, and cams stepped down, stall no
         camStep(build, std::string(build) == "engines/vtwin-90" ? kFull : 0.0);                                 // and this)
 }
 
+// N3's fault, by the coolant: in air of 253 K a V6 with a race cam, idling and then stalled with the key on, 3 s at a stand, started.
+// Its first cranks caught at some 450 rpm and died, some one in four between 296 and 328 K of coolant and none over it; this row
+// lost two of its nine. (The coolant written by hand does not show it: the walls and the oil must be as cold as they come)
+TEST_CASE("half warm in hard cold, a race cam's first crank catches and holds after a stall", "[core][engine][idle][nightly][cold]")
+{
+    Bench b("archetypes/v6-35-na");
+    std::string error;
+    for (const auto& [field, value] : {std::pair<const char*, double>{"env.temperature", 253.15}, {"valve.inDurSeat", 310.0}, {"valve.inDur1mm", 270.0},
+                                       {"valve.inLift", 0.0152}, {"valve.inCentre", 104.0}, {"valve.exDurSeat", 316.0}, {"valve.exDur1mm", 276.0},
+                                       {"valve.exLift", 0.015}, {"valve.exCentre", 108.0}})
+        REQUIRE(b.player().setSpec(field, value, error));
+    b.ctl().mode = 1;
+    b.start(301.4);
+    // (the state stays 2 on the bench as it dies: its speed says it)
+    const auto crank = [&](double listen) {
+        for (int i = 0; i < 400 && b.tel("engine.state") != 0.0; ++i)
+        {
+            b.write("crank.omega", 0.0);
+            b.play(double(Bench::kBlock) / Bench::kRate);
+        }
+        b.play(3.0);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        b.play(2.0);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        double least = 1.0e9;
+        b.play(listen, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
+        return least;
+    };
+    constexpr int kCranks = 9;
+    double coolant = 0.0;
+    for (int n = 0; n < kCranks; ++n)
+    {
+        coolant = b.field("heat.tCool");
+        const double asked = b.field("ecu.idleRpm"), least = crank(n == 5 ? kFull : 8.0);       // (the sentinel)
+        std::printf("v6-35-na, a race cam, 253 K, coolant %.0f, stalled and started: least %4.0f of %4.0f\n", coolant, least, asked);
+        INFO("crank " << n << ", coolant " << coolant);
+        CHECK(least > 150.0);
+        if (least < 150.0)
+            crank(6.0);         // (for the rows after it)
+        b.play(40.0);
+    }
+    CHECK(coolant > 328.0);     // (it has gone through the cold stretch, and out of it)
+}
+
 TEST_CASE("every archetype started again idles where its first start did, after a second's stop and after five", "[core][engine][idle][nightly][restarts]")
 {
     int n = 0;
@@ -593,6 +637,108 @@ TEST_CASE("the idle valve's second hand is whole on an eight and a tenth on a bi
         });
         CHECK(most > 0.15);
         CHECK(worst < 1.0e-3);
+    }
+}
+
+// A clutch let up in first bogs an engine just started: the clutch's sag, not a failed start. Helped as one, the kei went to 1565 rpm
+// over an idle of 850 and stood 200 over it for 6.8 s, put down as it bogged or after (VER-F)
+TEST_CASE("a clutch let up in first just after a start and put down again does not send the engine up", "[core][engine][idle]")
+{
+    for (const double down : {1.4, 2.3})
+    {
+        Bench b("archetypes/kei-660-triple-turbo");
+        std::string error;
+        REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
+        for (const tee::HeldValue& h : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), h.path, h.value, error);
+        b.ctl().mode = 1;
+        b.ctl().clutch = 1.0f;
+        b.ctl().lever = 1;
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
+            b.play(double(Bench::kBlock) / Bench::kRate);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        double t = 0.0, over = 0.0, most = 0.0;
+        for (int i = 0; i < int(9.0 * Bench::kRate / Bench::kBlock); ++i)
+        {
+            b.ctl().clutch = t >= down ? 1.0f : float(std::clamp(1.0 - (t - 0.7), 0.0, 1.0));
+            b.play(double(Bench::kBlock) / Bench::kRate);
+            t += double(Bench::kBlock) / Bench::kRate;
+            const double rpm = b.field("ecu.rpmAvg");
+            if (t > down)
+                most = std::max(most, rpm);
+            over += rpm > b.field("ecu.idleRpm") + 200.0 ? double(Bench::kBlock) / Bench::kRate : 0.0;
+        }
+        std::printf("kei-660-triple-turbo in first, the clutch up at 0.7 s and down at %.1f: %4.0f at the most of %4.0f, %.1f s over 200\n", down, most, b.field("ecu.idleRpm"), over);
+        CHECK(over < 3.5);
+    }
+}
+
+// A build opened over another that stood cranked on the other's air (VER3); a small edit's engine is the same one
+TEST_CASE("another engine opened at a stand has not learned the first one's idle air, a small edit's has", "[core][engine][idle]")
+{
+    Bench b("archetypes/big-block-74-pushrod-v8");
+    std::string error, warnings;
+    b.start(8.0);
+    b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+    for (int i = 0; i < 1500 && b.tel("engine.state") != 0.0; ++i)
+        b.play(double(Bench::kBlock) / Bench::kRate);
+    b.play(3.0);
+    const double learned = b.field("ecu.one.idle.learned");
+    CHECK(learned > 0.05);
+    REQUIRE(b.player().setSpec("env.temperature", b.field("spec.env.temperature") + 2.0, error));
+    REQUIRE(b.player().setSpec("engine.bore", b.field("spec.engine.bore") + 1.0e-4, error));
+    b.play(0.5);
+    CHECK(b.field("ecu.one.idle.learned") == learned);
+    tee::EngineBuild other;
+    REQUIRE(tee::loadBuild(b.player(), std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json", other, error, warnings));
+    tee::applyBuild(b.player(), other);
+    b.play(0.5);
+    CHECK(b.field("ecu.one.idle.learned") == 0.0);
+}
+
+// A fault makes the ECU afresh, and what the engine last idled on with it: a bake's rig, cranked again after one, starts as at first
+TEST_CASE("a fault takes the idle air the engine learned", "[core][engine][idle]")
+{
+    Bench b("first");
+    std::string error;
+    for (const tee::HeldValue& h : tee::warmEngine())
+        b.player().instance().write(b.player().schema(), h.path, h.value, error);
+    b.start(8.0);
+    CHECK(b.field("ecu.one.idle.learned") > 0.05);
+    const double faults = b.field("faults");
+    b.write("crank.omega", std::nan(""));
+    b.play(double(Bench::kBlock) / Bench::kRate);
+    CHECK(b.field("faults") > faults);
+    CHECK(b.field("ecu.one.idle.learned") == 0.0);
+}
+
+// The race cam on the V6 warm: from the valve's empty integral it caught, sagged and died, 6 of 6, and the pickup's V6
+TEST_CASE("a race cam put in while a warm engine stands does not stop it from starting", "[core][engine][idle]")
+{
+    for (const char* build : {"archetypes/v6-35-na", "archetypes/v6-35-twin-turbo-pickup"})
+    {
+        Bench b(build);
+        std::string error;
+        for (const tee::HeldValue& h : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), h.path, h.value, error);
+        b.start(8.0);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+        b.play(4.0);
+        for (const auto& [field, value] : {std::pair<const char*, double>{"valve.inDurSeat", 310.0}, {"valve.inDur1mm", 270.0}, {"valve.inLift", 0.0152},
+                                           {"valve.inCentre", 104.0}, {"valve.exDurSeat", 316.0}, {"valve.exDur1mm", 276.0}, {"valve.exLift", 0.015}, {"valve.exCentre", 108.0}})
+            REQUIRE(b.player().setSpec(field, value, error));
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
+            b.play(double(Bench::kBlock) / Bench::kRate);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        // (it sags after its catch: with the winding alone to 344 and 140 rpm)
+        double least = 1.0e9;
+        b.play(8.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
+        const double asked = b.field("ecu.idleRpm"), last = b.field("ecu.rpmAvg");
+        std::printf("%s, a race cam put in at a stand: least %4.0f, after 8 s %4.0f of %4.0f\n", build, least, last, asked);
+        CHECK(least > 250.0);
+        CHECK(last > 0.7 * asked);
     }
 }
 
