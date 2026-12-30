@@ -215,7 +215,8 @@ the tour's all-off reference, 20 copies each:
   - over its bound on copy 0 (the played engine), **80**; on the median over engines off the line, **16**;
   - both, 13; **copy 0 only, 67**; median only, 3 (X-096's diesel cut, held; custom+valve+boost / mild / lift; valve
     +fuel+ecu / small-four / shift 3-2);
-  - most of the 67 read 1.00 to 1.10 on copy 0, and 41 of them are on the turbo six or the mild six's pull.
+  - 46 of the 67 read 1.00 to 1.10 on copy 0, and 36 of the 67 are on the turbo six's or the mild six's pull.
+    (**Corrected 17:2x:** the first push of this line said "41". I had not counted that figure; it is counted here.)
   - So yes: the as-built 1.76 × median can be read copy 0 first without another night. But read so, **67 more
     row-events are over, each on ONE draw of the played engine.** That is the one unlucky draw the copies were built
     to avoid, and nothing measures how much of it is chance until the kind (2) copies (the same engine at other
