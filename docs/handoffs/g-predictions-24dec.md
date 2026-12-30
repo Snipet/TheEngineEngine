@@ -1672,3 +1672,53 @@ nothing; not read further.
 Prediction (before [.wallscratch7], base only): the seeds' spread of typed over built
 (12 seeds, two rows a family), sd of the settled rms: first and four-cam under 5 %; the
 hot vee at idle 10 to 25 %; the hot vee at a held dyno speed (1500 rpm) under 5 %.
+
+Read (13:12Z), the seeds' spread on the base [.wallscratch7]. 12 seeds a row, noise.rs and
+ex.noise.rs written alike in a pair at block 5; typed over built, mean (sd):
+- first mufKind 1 -> 0: 0.5 s rms 0.999 (0.032), sharpest 1.034 (0.070); 2.5 s rms
+  1.013 (0.030), sharpest 0.999 (0.075).
+- first resonator 1 -> 2: 0.997 (0.014), 1.012 (0.107); 1.000 (0.013), 1.023 (0.083).
+- four-cam resonator 3 -> 2: 1.000 (0.003), 1.009 (0.075); 1.001 (0.003), 0.995 (0.117).
+- four-cam resonator 0 -> 1 (crossover 2 at 1.0): 0.995 (0.004), 0.968 (0.093); 1.000
+  (0.001), 0.978 (0.080).
+- hot vee at idle, crossKind 1 -> 2: 1.017 (0.147), 0.950 (0.116); 0.956 (0.070), 1.052
+  (0.171).
+- hot vee at idle, 2 -> 0: 0.983 (0.044), 1.007 (0.110); 1.016 (0.048), 1.017 (0.056).
+- hot vee held at 1500 rpm, 1 -> 2: 0.900 (0.022), 0.940 (0.117); 0.997 (0.030), 0.959
+  (0.119).
+- hot vee held, 2 -> 0: 1.013 (0.021), 1.019 (0.142); 0.990 (0.034), 1.019 (0.114).
+Cost: 5.4 s a run (first) to 8.4 s (the V8s), four processes on the machine.
+Predictions: first and four-cam rms under 5 % HELD; the hot vee held under 5 % HELD; the
+hot vee at idle 10 to 25 % held for 1 -> 2 at 0.5 s (14.7 %) and MISSED for the others
+(4.4 to 7 %).
+A FINDING: the hot vee held, crossKind 1 -> 2, half a second on, typed rms is 0.900 of
+built (sd 0.022, 4.5 sigma), on the base. It is a transient of the rebuild under the
+fade (HEAT saw 0.88 at 4 sigma). Asked of the lead: named, or the hot vee left at idle.
+
+## 13:14Z: the window's 21st (tests only, RebuildKindTest.cpp over g-three-pass-packed), written
+
+- (a) The load case reads its flags settled: heat settled on request and 0.2 s on.
+- (b) and (c), the 43 switches: 4 seeds a switch, typed and built on the same seed. The
+  mean of typed over built is held within max(10 %, 4 sd / 2) on rms and max(30 %, 4 sd /
+  2) on sharpest, the sd stated from 13:12Z. The one-run floor is gone. The hot vee is held
+  at 1500 rpm. The hot vee's crossKind 1 -> 2 half a second on is named a transient,
+  awaiting the lead's ruling between (i) named and (ii) at idle.
+Predictions, on the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named aside);
+- the load case: 0 of 306 after the default and 0 of 12 pairs; 0 breaking the rule;
+- the walk and the rule case unchanged (they are not edited): green.
+Cost predicted: the switch case 344 runs, about 30 min alone on this machine.
+
+Predictions (13:17Z, before the breaks). Each break takes one mend out of the walls tree's
+sim/ copy, run by SCRATCH_SIM (scratch Twin.h). The binary is the 21st's cases. Case
+keys: sw = the 43 switches, load = the load case, walk, p2 = [part-2], rule = the
+shipped builds' rule.
+- b1, the three-pass's tubes not unpacked: caught by NONE. No kind packs slots +1 or +3,
+  so it is no break today, said so.
+- b2, the three-pass's chambers not packed by their law: rule (stock-quiet), p2 (typed
+  from the chambered keeps the chambered's packing), sw (mufKind -> 3 flags), load (its
+  rule check).
+- b3, the main pipe's reset taken out: load (the census's 28), sw (resonator rows'
+  flags), walk.
+- b4, the post pipe's reset taken out: sw (the four-cam's crossover rows), walk.
+- b5, the resonator link's unpack taken out: sw (resonator 3 -> 1, 3 -> 2 flags), walk.
