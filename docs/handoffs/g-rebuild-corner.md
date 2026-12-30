@@ -40,6 +40,17 @@
     shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
     are at work.
   - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
+- **CARD (the lead via N1, 17:25Z; written 17:22Z): the junction step for the older exhaust too?** N1's cut: my
+  `g-junction-step` first commit (`bc07e8f6`, a moving size's junction impedance and open end spread over the 16
+  samples of a control step) is what took the tick out of a dragged bore on the newer exhaust. N1's ramp law at four
+  times its pace read 2.58 and 3.63 before it, and 1.040 and 1.101, the engine's own, with it (`n1-pipes-ramp.md`
+  14.7 to 14.8). The older exhaust (model 0) keeps the once-a-control-step stair and still hears the pace.
+  - The question: give it the same?
+  - The catch: model 0 is the reference's own, and the null holds it to `sim/ref` to the bit.
+    - Spreading its junction step would be a stated departure, as HEAT's walls were (`refexhaust.fm`'s head and a
+      `tests/sim/ref-*.patch` for the whole-reference null), or it would break the null.
+    - Or model 0 is left as the reference's and the stair is said to be the reference's.
+  - To weigh after the window, with N1, before any line is written.
 - **CARD (the lead, 16:13Z; written 16:14Z): the switch case could read the exhaust's own output.** Today it reads the
   heard sound, which carries the engine's other voices too. So a rebuild that loses 15 % of the exhaust's output (my
   break b9) is 8 to 10 % at the listener, and passes on 30 rows of 45. Read before the mix (`exh.outL`), 15 % would be
