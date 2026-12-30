@@ -1791,7 +1791,7 @@ as before; with the tree's `sim/` emptied all fail. No green break of that day m
 
 ## 75. H2's E7 (`h2-idle-cold-start-E7-NOT-FILED`, 1ef7c00c, `sim` 1e91eb52): the memory of the last idle. A candidate, no verdict
 
-***Corrected at 22:40 UTC.*** *Every start in this section, for every tree, was read for 8 s after START, so "lives" means "alive at 8 s". The V12 on this cam idles on no tree, today's included: it dies 11 to 15 s after START (N3). Its rows are
+***Corrected at 22:33 UTC.*** *Every start in this section, for every tree, was read for 8 s after START, so "lives" means "alive at 8 s". The V12 on this cam idles on no tree, today's included: it dies 11 to 15 s after START (N3). Its rows are
 no mark, and "E7 mends one of the two" falls with them. All V6 rows were in bench mode; in drive mode, in neutral, the 23 lives (section 76).*
 
 *30 December, 20:01 to 20:34 UTC. Over the twenty-three. The engine a person opens fresh, heat free, one stream: a "can", not a rate. No tier, no break of its code.*
@@ -1830,7 +1830,7 @@ which is its own idle's air and better. H2's sentence stands against these.
 
 ## 76. The candidates after E7, F8 to F13: driven, not yet filed, no verdict
 
-*30 December, 20:40 to 22:40 UTC. The engine a person opens fresh, warm written once, heat free, START let go as the engine catches; the least speed from 1 s after that. One start each unless said: a "can", not a rate. Patches over the twenty-three:
+*30 December, 20:40 to 22:33 UTC. The engine a person opens fresh, warm written once, heat free, START let go as the engine catches; the least speed from 1 s after that. One start each unless said: a "can", not a rate. Patches over the twenty-three:
 F8 01911670, F9 60c22acd, F11 3f473341, F13 c8d3b146 (`sim` 6468f900).*
 
 **1. The marks hold.** The V6, the pickup's turbo V6 and the hot-vee V8 each idle a full minute at their asked speed on the race cam, on today's code.
