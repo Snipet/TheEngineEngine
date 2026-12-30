@@ -506,7 +506,7 @@ The boxer's and the five's rows on `main` are N4's figures again (388 for 405, 4
 
 **2. What a real one rejects.** Sections 3, 4 and 7, read then, not from memory: 0.55 to 0.9 of the brake power at full throttle without a turbo, 0.33 to 0.45 on a 1.5 L turbocharged direct-injection engine. `main` puts in 1.16 to 1.49 of it: about double. Leg 8 puts in 0.52 to 0.68, from the engine's own walls and ports. Its radiator is sized for 0.6 of the rated power over 58 K at 20 m/s; `main`'s goes by displacement alone.
 
-**3. Unblown engines do it too:** the table's last five rows, all at or near the ceiling on `main`.
+**3. Unblown engines do it too:** the table's last five rows: four at the ceiling on `main`, the 1.5 at 398 K.
 
 **4. The mend is filed and read (VER: GO).** What it moves: every sustained full-load figure played free. **"The bake holds the heat, so no cell" is NOT right:** section 8 measured that knock and cam cells move, though no further than the bake's own answer to nothing. That is why it rides with the values bake.
 
