@@ -16,9 +16,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 
 **Half done**
 - **`heat-slow-states` `45c99905…`, its two boost hunks:** the bottle and the core are right by my runs; one row of a diesel is not explained (section 60). No verdict yet.
-- **N1's pipes:** the law measured and good (section 57); no verdict, for the final file has not come. `c1a6a59c…` read, its tier stopped by me when the lead said it is superseded.
+- **N1's pipes:** the law measured and good (section 57); no verdict. The final file came in the pause, `19da62b5…` (N1, 03:04 UTC): by N1's word one line of `sim/` since `c1a6a59c…`, which I had read, and a re-aim case. **Not read, not run: it waits for the word to go on.** It lies over the window's tree.
 
-**Next, in this order:** N1's final file (its arrival and re-aim cases, my breaks again, the whole tier); `h2-idle-start` `c0e1f8d3…`, when filed, with my twenty and sixty holds of the V12 and the four load rows; `h2-idle-cases` `ca175be2…`; the diesel's row.
+**Next, in this order:** N1's `19da62b5…` (its arrival and re-aim cases, my breaks again, the whole tier); `h2-idle-start` `c0e1f8d3…`, when filed, with my twenty and sixty holds of the V12 and the four load rows; `h2-idle-cases` `ca175be2…`; the diesel's row.
 Nothing of mine is running. My probes are in this container only; each section states its scene well enough to write them again.
 
 **FOR THE LEAD**

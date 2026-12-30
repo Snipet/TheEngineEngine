@@ -1,5 +1,56 @@
 # X-072: is six seconds of wheelspin what the turbo V8 should do? (D, the vehicle's owner; 10 Dec, 22:5x UTC)
 
+## PAUSED, 25 Dec (card D, the integrator; date -u at the write: 02:37)
+
+**Filed** (each with its checks on its own page):
+- `patches/d-car-speed.patch`, sha256 6210875e0ee49047…, commit 08e3bc7 over the guard stack. The reference's car's
+  speed and wheels in double, and the vehicle model's `won`. The null's reference is a list of stated patches
+  (`tests/sim/ref-car-speed.patch`, 29bf704f…). Tier 1055 passed, 1 failed (the keys), 0 skipped of 1056. Page
+  `d-car-speed.md`.
+- `patches/d-paddle-pending.patch`, sha256 bc7e4df2fe987595…, commit 787d779 over d-neutral-paddle. Tier 1057
+  passed, 1 failed (the keys), 0 skipped of 1058. Page `d-paddle-pending.md`.
+- `patches/d-neutral-paddle.patch`, sha256 6e1060fe02757105…, commit 3cf8dbf. Page `d-neutral-paddle.md`.
+- `patches/d-vehsound-level.patch`, sha256 954abc0482c863eb…, tests only. Page `d-vehsound-level.md`.
+- **The guard's window** (s1-guard-bounds + p-guard-bounds-bake over e97ac65b): checked and ready, trees sim 45adf5c
+  and content b257829. It waits on the owner's word in my session (asked 05:51 on the 24th).
+
+**Half done:** nothing filed half. One thing was run after the pause, which was my error: the pause notice of 00:09 was
+lost in my machine's restart at about 00:03. That is the rotary clutch sweep below. Its probe
+(`tests/sim/vehicle/ClutchSweepProbe.cpp`) is an unfiled scratch file in my worktree, not on the branch.
+
+**Next, on the resume:** the rotary's clutch (below), on the lead's word. Then the nightly listener-mix case at the
+cruise (after M's stack is filed whole and after the guard's push).
+
+### FOR THE LEAD
+
+**The clutch sweep, measured** (the figures as sent at 02:34). Every whole build file (165 read, 2 data files left
+out), flat out from rest, the paddles up at 95 %, 60 s, the clutch's slip read over 50 to 60 s, on the 787d779 tree:
+- **Slipping for good in top gear at full pedal:**
+  - `archetypes/rotary-twin-13`: slip 266, 7,925 rpm, 214 km/h in 5th (VER-E's, reproduced);
+  - `combo/findings/x025-two-stroke-rotary-silent`: slip 28, 272 km/h in 6th;
+  - `archetypes/straight-six-32-high-rev`, marginally: 8.4 at 262 km/h in 6th.
+- `rotary-twin-na-side-port` holds, only because its file sets `car.clutchTorque` 350 by hand. All the others hold
+  (slip at most 5).
+- **NOT READ:** the five eighteen-speed trucks and `combo/findings/x007-heavy-piston` never left gear 0. My paddle
+  driver cannot work those boxes: no reading, not a slip.
+- **An oddity, not looked at:** `combo/findings/x036-random103` reads 0 rpm at 300 km/h in 1st.
+- **Why** (read): the dry clutch's capacity is 1.35 × `peakTorque()` (vehicle.fm:315, :377, read at :638).
+  `peakTorque()` = 1.6 × `mech.idleTq` × (1 + 0.8 b), and `mech.idleTq` = 0.6 MPa × vTotal / (4π) (engine.fm:2201),
+  a four-stroke's torque from its displacement. A rotary fires each chamber once per eccentric-shaft turn (a two-stroke
+  once per turn), so for those the estimate is about half the real torque. The launch helper (:767) already uses
+  1.35 × max(peakTq, tqSeen); the dry clutch alone does not.
+- **My proposal, for your word:**
+  - The dry clutch's capacity becomes 1.35 × max(peakTq, tqSeen) where `car.clutchTorque` is not set, the launch
+    helper's law. It is sim-only, follows the engine's real torque (N1's shared-port mend included), and leaves a
+    hand-set clutch alone.
+  - The other way, sizing from the predicted curve's peak, needs the host to put it in the Spec: a host change and a
+    seam across owners.
+  - The case: the two rotaries flat out lock in top within 20 s (red today), and the v8's top speed unmoved within
+    0.5 %.
+  - The estimate itself is not mended here: it feeds the gearing, the starter and the load. That is N1's, or yours to
+    rule.
+
+
 The lead asked at 22:42 UTC, on the steward's read (k-x072-cause.md): under car.model, with neither boost.model nor
 ecu.model, the turbo V8's pull spins its tyres from 3.9 s to 10.5 s.
 

@@ -55,6 +55,17 @@ started. The two nights already under way run to their end, and their lines are 
   - The scratchpad survived. `proof/night.sh <tree> <name> 2` resumes each night on only the entries not yet ended.
     Those entries' warnings are read from that resume; the ones already ended would need their own re-run.
 
+- **N1's final law file reached X at 03:04 UTC, during the pause, and nothing was run on it.**
+  - The file: `n1-pipes-ramp-law.patch`, sha256 19da62b5 (pushed in 61e287a).
+  - Its tree: 71ee79e is the branch tip d3b9745 + the sim window's thirteen + g-solve-open-older-held-v2 (e7917a3),
+    then the law. Its `sim` tree is f3a509ba.
+  - Against c1a6a59c it changes one sim line: a finished ramp sets `len` to 0. N1 says the audio hashes equal.
+  - The window's tree under it changes the warm state and the idle. So the c1a6a59c trees prepared above (d4d7ee42
+    and 013a6bc3) are of an older tree, and are NOT the ones to judge.
+  - On the resume, the six run on f3a509ba (e7917a3 + the patch) and on its 0.30 twin. The tip row runs on e7917a3's
+    own `sim`.
+  - This answers FOR THE LEAD (a).
+
 **Next, on the resume, in this order:**
 1. Read the two nights' ends, if they finished, and write their lines here with hours. If the container was
    replaced, run both again: P by `git am` of the patch on c4103419; W as above.

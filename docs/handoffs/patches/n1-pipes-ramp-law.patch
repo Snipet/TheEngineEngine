@@ -1,6 +1,6 @@
-From 617c01154a81982737d88f6bc842a70b6e2188c2 Mon Sep 17 00:00:00 2001
+From 71ee79ece94dd5efcf1d1cb015eb2990e77f2dd1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 18:43:15 +0000
+Date: Thu, 24 Dec 2026 22:20:47 +0000
 Subject: [PATCH] engine: the pipes' ramps bounded in rate, not time; an intake
  size set back to 0 is the derived one again
 
@@ -11,6 +11,12 @@ second, the older at least 1 s and 0.107 a second, the cap today's 2 s (the lead
 constant 0.25 s read 4.50 times the engine's own corner on the newer with the bore +30 % typed (VER-F); the law 1.41.
 Ramp keeps its running cubic's own length (VER-F's reading): a new target's place and rate are read on the cubic it
 leaves.
+At rest it holds len 0, as reset() gives, so a finished ramp is a fresh one's (the geometry-in-place case); len is
+read only while s < len. A bore moved twice the same way, the second mid-ramp, carries its rate across the re-aim
+(default tier): the step's change of rate near the re-aim under twice that elsewhere, red on the file without the
+mend (95.5 times), green on it.
+Over the sim window's thirteen and v2: the rows' tip column measured there (heat-coolant's warm state,
+H2's idle), where it moved up to 0.14 from the tip's of 24 Dec; the law under 1.5 times it on every judged row.
 
 The law held by its geometry (default tier): after a typed bore of three sizes a model, one where each term governs,
 the pipes and the tail arrive at clamp(|change| / x / rate, least, 2 s) read off the ramp, within one control step and
@@ -27,16 +33,16 @@ fresh start has them; the idle valve follows a stated throttle area and the plen
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          |  69 ++++--
+ sim/engine.fm                          |  70 +++--
  sim/intake/intake.fm                   |  13 +-
  tests/sim/core/GeometryInPlaceTest.cpp |   9 +-
- tests/sim/core/IntakeZeroTest.cpp      |  65 ++++++
- tests/sim/exhaust/RadiateTest.cpp      | 307 +++++++++++++++++++++++--
- 5 files changed, 410 insertions(+), 53 deletions(-)
+ tests/sim/core/IntakeZeroTest.cpp      |  65 +++++
+ tests/sim/exhaust/RadiateTest.cpp      | 382 +++++++++++++++++++++++--
+ 5 files changed, 486 insertions(+), 53 deletions(-)
  create mode 100644 tests/sim/core/IntakeZeroTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 307e3c7..2536fd8 100644
+index 2e15312..fc3dd6e 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -46,13 +46,28 @@
@@ -113,7 +119,7 @@ index 307e3c7..2536fd8 100644
              }
              const float d = target - x;
              const float rMax = 3.0f * fabsf(d) / dur;
-@@ -100,9 +118,10 @@ module Ramp
+@@ -100,20 +118,22 @@ module Ramp
              rate0 = r;
              to = target;
              s = 0.0f;
@@ -126,8 +132,9 @@ index 307e3c7..2536fd8 100644
          {
              x = to;
              from = to;
-@@ -110,10 +129,10 @@ module Ramp
+             rate0 = 0.0f;
              s = 1.0e30f;
++            len = 0.0f;         // at rest as a fresh one is (reset): len is read only while s < len
              return;
          }
 -        const float u = s / dur;
@@ -139,7 +146,7 @@ index 307e3c7..2536fd8 100644
      }
  };
  
-@@ -671,6 +690,8 @@ module Engine
+@@ -673,6 +693,8 @@ module Engine
          intk.aThrottle = 0.0028f * sqrtf(vTotal / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
          intk.aBypass = 0.045f * intk.aThrottle;
          intk.vPlenum = fmaxf(0.8f * vTotal, 0.0004f);
@@ -148,7 +155,7 @@ index 307e3c7..2536fd8 100644
          // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
          // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
-@@ -941,14 +962,15 @@ module Engine
+@@ -969,14 +991,15 @@ module Engine
          return vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f);
      }
  
@@ -168,7 +175,7 @@ index 307e3c7..2536fd8 100644
      // The pipes' diameters ramp to what the sizes in place ask for (a step of them clicked; a ramp begun again from rest
      // at each write lagged the hand, first's pipes 17 % of the way at a 5 s drag's end: VER-G, 23 Dec 01:45). The boost
      // machine is sized at the engine's own swept volume as it glides, each control step it moves. Re-sized in one step at
-@@ -960,8 +982,11 @@ module Engine
+@@ -988,8 +1011,11 @@ module Engine
      {
          if (fPipeD.moving(pipeDWant) != 0 || fTailD.moving(tailDWant) != 0)
          {
@@ -182,7 +189,7 @@ index 307e3c7..2536fd8 100644
              lay.pipeD = fPipeD.x;
              lay.tailD = fTailD.x;
              pipes();
-@@ -1012,6 +1037,8 @@ module Engine
+@@ -1040,6 +1066,8 @@ module Engine
          intk.aThrottle = 0.0028f * sqrtf(vT / 0.002f) * (lay.bike > 0.5f ? 1.25f : 1.0f);
          intk.aBypass = 0.045f * intk.aThrottle;
          intk.vPlenum = fmaxf(0.8f * vT, 0.0004f);
@@ -226,7 +233,7 @@ index 59f0ed9..232b0f9 100644
          }
          len.control(d16, omega);
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index c0f4726..9fff85d 100644
+index af8ee0b..cd4916b 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
 @@ -123,7 +123,8 @@ const char* differsByDesign(const std::string& p)
@@ -239,7 +246,7 @@ index c0f4726..9fff85d 100644
      if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
          || has(".dWall") || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast")
          || starts("exh.b.tickPass"))
-@@ -193,7 +194,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
+@@ -198,7 +199,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
          }
          else
              REQUIRE(a.player().setSpec(field, value, error));
@@ -248,7 +255,7 @@ index c0f4726..9fff85d 100644
          // cap: so 5.5 s, both runs; out and back, the ramp carried on from where it stands at the way back)
          a.play(5.5, [&] { ear.heard(); });
          ear.check(field + " = " + std::to_string(value));
-@@ -263,7 +264,7 @@ Returned returnedAt(const char* build, double factor, bool drag)
+@@ -268,7 +269,7 @@ Returned returnedAt(const char* build, double factor, bool drag)
      }
      if (drag)
          REQUIRE(b.player().setSpec("engine.bore", was, error));
@@ -257,7 +264,7 @@ index c0f4726..9fff85d 100644
      Returned r;
      r.pipeD = b.field("lay.pipeD");
      r.tailD = b.field("lay.tailD");
-@@ -493,7 +494,7 @@ DialDrive dialDrive(double to, double rate)
+@@ -498,7 +499,7 @@ DialDrive dialDrive(double to, double rate)
          b.play(1.0 / rate, watch);
          tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
      }
@@ -338,7 +345,7 @@ index 0000000..92b2e5b
 +    }
 +}
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 5dd978c..59317e7 100644
+index 5dd978c..dbb8da3 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
 @@ -1,6 +1,7 @@
@@ -498,17 +505,17 @@ index 5dd978c..59317e7 100644
 +                    REQUIRE(p.instance().read(p.schema(), "fTailD.s", sTail, error));
 +                    const double d16 = 8.0 / 48000.0;   // (one control step)
 +                    if (sTail < 1.0e29 && kRamp < 0)
-                     {
--                        REQUIRE(p.instance().write(p.schema(), "fTailD.s",
--                                                   std::fmin(sRamp + (speed - 1) * 8.0 / 48000.0, 1.999), error));
--                        if (kRamp < 0)
--                            kRamp = k;
++                    {
 +                        // (first seen running: its own s is the time since it began, so the drive goes on from there)
 +                        kRamp = k;
 +                        tRamp = sPipe < 1.0e29 ? sPipe : sTail;
 +                    }
 +                    if (kRamp >= 0)
-+                    {
+                     {
+-                        REQUIRE(p.instance().write(p.schema(), "fTailD.s",
+-                                                   std::fmin(sRamp + (speed - 1) * 8.0 / 48000.0, 1.999), error));
+-                        if (kRamp < 0)
+-                            kRamp = k;
 +                        const double t0 = tRamp + d16;
 +                        tRamp = t0;
 +                        if (sPipe < 1.0e29 && t0 / 2.0 * len < len - d16)
@@ -542,7 +549,7 @@ index 5dd978c..59317e7 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -247,3 +324,185 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -247,3 +324,260 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
      CHECK(alone.corner > 0.0);
      CHECK(fast.corner < 6.0 * alone.corner);
  }
@@ -553,8 +560,9 @@ index 5dd978c..59317e7 100644
 +// write, dragged over 1 s (a write each block of 512), or by the wheel (VER-F's: 8 notches of the whole change, 10 a
 +// second). Each reading is the sharpest corner after the change over the louder of the engine left alone and the
 +// engine it becomes (first.json started at the new bore), at twenty moments of an idle cycle, the worst. Each row's
-+// bound is 1.5 times the tip's own constant 2 s on the same row (the same drive, the same size), measured 24 Dec
-+// before the law's rows were read. Rows that cannot tell the law from the law twice as fast (said on the page) are held
++// bound is 1.5 times the tip's own constant 2 s on the same row (the same drive, the same size): the rule stated 24 Dec
++// before the law's rows were read; the column measured 25 Dec on the tree the law lands on (the sim window's thirteen
++// and v2, sim a892f255: heat-coolant's warm state, H2's idle), where it moved by up to 0.14 from the tip's of 24 Dec. Rows that cannot tell the law from the law twice as fast (said on the page) are held
 +// by the geometry's case below, not by these
 +namespace
 +{
@@ -565,14 +573,15 @@ index 5dd978c..59317e7 100644
 +        int writes;    // 1 typed, 94 dragged, -8 by the wheel
 +        double tip;    // the tip's own 2 s on this row
 +        bool judged;   // false: over 1.5 times its tip row, the law's stated price: passed by X's judge, warm, at 0.54 to
-+                       // 0.58 of its bound as the tip (24 Dec 19:24Z), and held under the model's 1.93
++                       // 0.58 of its bound as the tip (24 Dec 19:24Z, on the tree before the window), and held under the
++                       // model's 1.93
 +    };
 +    const SoundRow kSoundRows[] = {
-+        {false, 0.12, 1, 1.11, true}, {false, 0.12, 94, 1.07, true}, {false, 0.12, -8, 1.09, true},
-+        {false, 0.30, 1, 1.29, true}, {false, 0.30, 94, 1.05, false}, {false, 0.30, -8, 1.03, false},
-+        {true, 0.06, 1, 1.15, true},
-+        {true, 0.12, 1, 1.09, true},  {true, 0.12, 94, 1.11, true},  {true, 0.12, -8, 1.20, true},
-+        {true, 0.30, 1, 1.68, true},  {true, 0.30, 94, 1.26, true},  {true, 0.30, -8, 1.26, true},
++        {false, 0.12, 1, 1.15, true}, {false, 0.12, 94, 1.10, true}, {false, 0.12, -8, 1.13, true},
++        {false, 0.30, 1, 1.18, true}, {false, 0.30, 94, 1.04, false}, {false, 0.30, -8, 1.03, false},
++        {true, 0.06, 1, 1.01, true},
++        {true, 0.12, 1, 1.15, true},  {true, 0.12, 94, 1.12, true},  {true, 0.12, -8, 1.14, true},
++        {true, 0.30, 1, 1.73, true},  {true, 0.30, 94, 1.35, true},  {true, 0.30, -8, 1.37, true},
 +    };
 +
 +    double rowBound(const SoundRow& row)
@@ -727,6 +736,79 @@ index 5dd978c..59317e7 100644
 +            CHECK(took >= law - tolerance);
 +        }
 +    }
++}
++
++// A ramp re-aimed mid-way, the same way on, carries its rate (VER-F's reading of Ramp::step, the lead's ruling of 24 Dec
++// 20:23: the mend had no case a tree without it failed). first.json on the newer exhaust, the bore x2.2 typed at 4 s
++// (its pipes' target moves at 4.5 s onto the 2 s cap), then x2.4 typed 0.3 s after that, so its target moves again
++// mid-ramp, the same way. The pipes' diameter each control step: the largest change of its rate a step within 3 steps of
++// the re-aim, against the largest anywhere else on the moving ramp (more than 10 steps from it). Measured 24 Dec on
++// the law: 7.5e-9 at the re-aim, 3.0e-8 elsewhere; with the running cubic read on the new length (the form before the
++// mend) the rate jumped 6.41e-6 to 9.25e-6 at the re-aim, 2.85e-6. The bound, stated before the case's own run: within
++// twice the largest elsewhere
++TEST_CASE("a ramp re-aimed mid-way the same way on carries its rate", "[exhaust][engine][radiate][part-2]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EngineBuild b = test::engineBuild(*p, "first");
++    b.values["engine.bore"] = {0.0825};
++    b.values["engine.stroke"] = {0.0928};
++    p->reset();
++    applyBuild(*p, b);
++    p->reset(48000.0, true);
++    const int fb = p->specIndex("engine.bore");
++    REQUIRE(fb >= 0);
++    const double v0 = p->spec(static_cast<std::size_t>(fb));
++    EnginePlayer::Controls& c = p->controls();
++    c.mode = EnginePlayer::kModeBench;
++    std::vector<float> l(8), r(8);
++    const double d = 8.0 / 48000.0;   // (one control step: 16 of the engine's samples at its 96 kHz)
++    std::vector<double> x;
++    std::vector<int> moves;           // the steps at which the pipes' target moved
++    double want = -1.0, firstMove = -1.0;
++    bool again = false;
++    for (int k = 0; k < static_cast<int>(8.0 / d); ++k)
++    {
++        const double t = (k + 1) * d;
++        c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++        c.throttle = 0.0f;
++        if (k == static_cast<int>(4.0 / d))
++            p->setSpec(static_cast<std::size_t>(fb), 2.2 * v0);
++        if (!again && firstMove > 0.0 && t >= firstMove + 0.3)
++        {
++            p->setSpec(static_cast<std::size_t>(fb), 2.4 * v0);
++            again = true;
++        }
++        p->process(l.data(), r.data(), 8);
++        std::string e;
++        double w = 0.0, xp = 0.0;
++        REQUIRE(p->instance().read(p->schema(), "pipeDWant", w, e));
++        REQUIRE(p->instance().read(p->schema(), "fPipeD.x", xp, e));
++        if (t > 4.0 && want >= 0.0 && w != want)
++        {
++            moves.push_back(static_cast<int>(x.size()));
++            if (firstMove < 0.0)
++                firstMove = t;
++        }
++        want = w;
++        x.push_back(xp);
++    }
++    REQUIRE(moves.size() == 2);   // (onto the ramp, then mid-ramp)
++    const int at = moves[1];
++    auto change = [&](int i) { return std::fabs((x[i] - x[i - 1]) - (x[i - 1] - x[i - 2])); };
++    double near = 0.0, elsewhere = 0.0;
++    for (int i = moves[0] + 2; i < static_cast<int>(x.size()); ++i)
++    {
++        if (x[i] == want)
++            break;   // (landed on the last target)
++        if (std::abs(i - at) <= 3)
++            near = std::fmax(near, change(i));
++        else if (std::abs(i - at) > 10)
++            elsewhere = std::fmax(elsewhere, change(i));
++    }
++    REQUIRE(elsewhere > 0.0);
++    std::printf("first.json on the newer exhaust, a ramp re-aimed mid-way the same way on: the largest change of the pipes' rate a "
++                "step within 3 steps of the re-aim %.3g, elsewhere on the ramp %.3g (%.2f times)\n", near, elsewhere, near / elsewhere);
++    CHECK(near < 2.0 * elsewhere);
 +}
 -- 
 2.43.0
