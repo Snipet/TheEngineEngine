@@ -1061,6 +1061,47 @@ Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is 
 
 Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the same blocks: 1.0 at most in 3 s, 1.6 in 4.9.
 
+**Do my blocks share the random stream in a way that matters?** (Asked by the lead, 30 Dec, after HEAT's find that nudged runs share one.) They share it, and the line still holds. MEASURED, `f3a509ba` at 0.30, the engine's own noise started from four other seeds (`noise.rs` in `setupAll`), twenty blocks each, a seed judged against its own untouched engines:
+
+| seed | dragged: median, most | wheel: median, most |
+|---|---|---|
+| as shipped | +0.2, +2.0 | +0.6, +1.7 |
+| second | +0.1, +1.6 | +0.1, +1.5 |
+| third | +0.1, +1.4 | -0.1, +1.1 |
+| fourth | +0.2, +1.9 | +0.5, +1.4 |
+| fifth | +0.6, +1.8 | +0.7, +1.9 |
+
+- **None of the 100 blocks a row is over 2.5 dB,** nor against one reference pooled over all five seeds (+2.0 at most on both rows).
+- **What twenty blocks of one seed are not:** twenty independent readings of the untouched engine. Its 3 s windows, 0.17 s apart, overlap nearly whole: its loudest 2 ms move by 0.2 to 0.5 dB over the blocks and by 0.7 over the seeds. The block varies where in the firing the write falls; the seed varies the engine. One block at 3.1 on the law at 0.43 was read on one seed.
+- **Not shown:** that the five are independent by a measure. Their samples differ; the correlation of their levels, 0.92 to 0.94, says only that an idle repeats itself. The other noise sources kept their seeds.
+
+**The line itself, by seeds** (the lead's question of 13:10, by HEAT's recipe, `heat-seeds.md`: `noise.rs` written before the first block, 1 + 1000003 k, the same seed in both). MEASURED, the click case's drives on the tip (sim `45adf5c7`), the shipped seed and four others, twenty writes each, a sliding 2 ms, in dB over the louder of the two engines:
+
+| | writes | least, median, most | over 3 dB |
+|---|---|---|---|
+| the tip, roadster, bore | 100 | -1.8, -0.3, +1.3 | none |
+| the tip, roadster, stroke | 100 | -2.4, -0.7, +1.0 | none |
+| the tip, `first`, bore | 100 | -3.4, -0.1, **+2.0** | none |
+| the tip, turbo four, bore | 100 | -3.1, -0.2, +1.9 | none |
+| a ramp of 80 ms, `first` | 100 | +2.7, +5.3, +7.6 | 98 |
+| a ramp of 80 ms, turbo four | 100 | +2.3, +5.1, +7.7 | 98 |
+
+- **3 dB stands:** no seed puts the tip over it, or over 2.5, in 400 writes; the known tick is over it in 196 of 200. The +2.5 given for the tip above was read in fixed slots of 2 ms; sliding, the same writes give +1.8.
+- Two untouched engines of different seeds, window against window, differ by up to 3.0 dB on `first`: so the same seed in both, and the louder of two references, are part of the line. Without them 3 dB would not be one.
+- The click case's bound of 2.4: over the same 400 writes its corner is 1.52 at most.
+- The five seeds of the table before this one were set in the source, far apart, and stand as the recipe asks.
+
+**At 0.33 a second** (N1, 13:29: the fastest by the third worst corner of twenty, the statistic ruled at 12:00): **row 5 is over the half decibel to spare; the rule falls to 0.30.** MEASURED, 30 Dec 13:36 UTC, `f3a509ba` with `kPipesRate` alone at 0.33. Said before the run: the twenty blocks 375 + 16 i on the shipped seed decide; the rest is told beside.
+
+| | row 5, dragged: most, blocks over 2.5 | row 6, the wheel: most, blocks over 2.5 |
+|---|---|---|
+| **the twenty blocks, shipped seed** | **+2.6, one (663)** | +1.5, none |
+| the same, four other seeds | +2.7, +1.0, +3.0, +2.1; four | +1.3, +1.5, +2.1, +2.1; none |
+| 383 + 16 i, shipped seed | +1.6, none | +1.9, none |
+| all 120 | +3.0; five over 2.5, one over 3 | +2.1; none |
+
+At 0.30, 100 blocks a row over the same number of seeds have none over 2.5 (above). The third worst corners at 0.33 are N1's: 1.34 and 1.39, 1.44 and 1.47.
+
 ## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.

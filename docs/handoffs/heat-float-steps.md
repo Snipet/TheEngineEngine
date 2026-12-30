@@ -6,7 +6,7 @@
 - `patches/heat-slow-states.patch` 45c99905a909…: the nitrous bottle, the intercooler's core, the tyre's tread. P: keys only, by measure. D: its hunks taken.
 - **`patches/heat-exhaust-walls.patch`, sha256 549c39138b9fda2a95f0f6b5ffa10ea0b7cd853b0130305db45882ed23da566e**: both exhausts' walls, over `s1-guard-bounds` 04e6dd49, `heat-slow-states` and `d-car-speed` 6210875e. Two commits; `sim/` f1cbd1f5, `tests/` 089e3d98.
 
-**VER: GO, both commits** (30 Dec 10:38; its own tier the same; the economy four's walls after 1500 s within 0.01 K of its own double-wall copy). **G: GO** (12:21; one run of its own still to end). P's values bake runs with it since 12:21, 16th of the tables' twenty. Reader from now: VER2.
+**VER: GO, both commits** (30 Dec 10:38; its own tier the same; the economy four's walls after 1500 s within 0.01 K of its own double-wall copy). **G: GO at 12:21, withdrawn at 12:24 on its own stack's cases: see below; traced, not the walls; G's word on that is awaited.** P's values bake runs with it since 12:21, 16th of the tables' twenty. Reader from now: VER2.
 
 **Its checks, on that very tree (a50a266c):**
 - Build: no warning. Lint: ok, 733 sources.
@@ -44,6 +44,22 @@ VER's page: `ver-float-steps.md`. A `float` stepped by less than half its own st
 |---|---|---|
 | 1 | the nitrous bottle, the intercooler's core, the tyre's tread | **FILED:** `patches/heat-slow-states.patch`, sha256 45c99905a909838e05543c0b7e9b62b1894dbbbb452d55d92c5f7d55a46309c3 |
 | 2 | the exhaust pipes' walls, both exhausts | **FILED:** `patches/heat-exhaust-walls.patch`, over D's `d-car-speed.patch` and its list |
+
+## G's three reds on the walls over its own stack (30 Dec, 12:46 to 13:01 UTC): not the walls
+
+G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with the walls, green without. Traced on its stack (`g-junction-step`, `g-rebuild-glide`, `g-rebuild-pack`, `g-three-pass-packed` 6676e6ae, over `s1-guard-bounds`, `heat-slow-states`, `d-car-speed`), with and without the walls' patch; G's figures come out exactly.
+
+**What a load does to the walls, by the code:** on a stopped engine they are put at rest for the new build (`slots.fm`, `heat.rest`). A part changed while it runs keeps them (`exhaust.fm` `apply()`, "the heat kept"), in float as in double; a part that was not there starts at the last rest's temperature.
+
+| red | what it is | with the walls | G's base |
+|---|---|---|---|
+| (a) `v6-35-na` after the default: a flag 0 for 1 | a pipe on its switch's threshold as it warms: 0.5008 or 0.4997 for 0.5. Walls 288.1500 K at the start on both routes | flips | flips too: 2 of 7 runs, walls + 0.03 K |
+| (b) hot vee, crossover typed 1 or 0 to 2: rms 0.733, 0.825 | its idle fails 10 % against ITSELF: 45 % of pairs built the same, 2.5 s on | typed over built, 12 runs: 1.01, 1.00 | 1.05, 1.01; 47 % of pairs |
+| (c) `first`, muffler typed off: sharpest 1.344 | one draw of the noise | 60 seeds: 0.98 (1.5 sigma), none outside | 1.01, none outside |
+
+(The recipe for independent runs: `heat-seeds.md`.)
+
+**A trap, and I was in it: runs nudged by a float's step are not independent.** They share the engine's one random stream, so the same loud firing decides them all. For (c) 80 nudged runs read 1.14 at "12 sigma"; with 60 seeds (`noise.rs` written at block 5, the same in both runs of a pair) it was 0.98. **So the counts of chance on this page made with nudges are worth less than they say:** the census's control (seven outside the spread for five expected; a lean of two sigma) and the Scope's twelve runs. What they showed stands without the counts: the tip alone spreads as far as the patch moves it, and turns that case red by itself.
 
 ## The mend: a `double`, each time
 

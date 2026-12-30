@@ -1,0 +1,25 @@
+s=open('/tmp/claude-0/s/473427993414/scratchpad/rr6.py').read()
+i=s.index("J=[");h=s[:i].replace("'r6_%s","'us_%s").replace("def r(j):","ENV={}\ndef r(j):")
+h=h.replace("if k<2: q=load(t+'_%d.raw'%fr);return j,{(i,w):win(q,i,w) for i in range(20) for w in (3,4.9)}","if k<2:\n        x=np.fromfile(t+'_%d.raw'%fr,np.float32).reshape(-1,2,512)[40:,0].astype(float);ENV[(s,k)]=np.sqrt((x.reshape(-1,256)**2).mean(1));q=load(t+'_%d.raw'%fr);return j,{(i,w):win(q,i,w) for i in range(20) for w in (3,4.9)}")
+exec(h)
+U=['u%d'%n for n in range(5)];R={}
+with ThreadPoolExecutor(4) as ex:
+    for (s,k,f,st),o in ex.map(r,[(s,k,0,20) for s in U for k in (0,1)]+[(s,k,f,4) for s in U for k in (2,3) for f in range(4)]): R.setdefault((s,k),{}).update(o)
+print('are the seeds different runs? the untouched engine, correlation of its 5 ms levels, best over +-0.2 s of shift:')
+a0=ENV[('u0',0)]
+for s in U[1:]:
+    b=ENV[(s,0)];best=0
+    for d in range(-38,39):
+        x=a0[max(0,d):len(a0)+min(0,d)];y=b[max(0,-d):len(b)+min(0,-d)];n=min(len(x),len(y));
+        res=lambda v:v-np.convolve(v,np.ones(9)/9,'same');best=max(best,np.corrcoef(x[:n],y[:n])[0,1])
+    print('  ',s,'%.2f'%best,'same samples:',bool((a0==b).all()))
+A=np.array([[10*np.log10(max(R[(s,0)][(i,3)][1],1e-30)) for i in range(20)] for s in U]);print('untouched, loudest 2 ms in 3 s, dB: per seed median',np.round(np.median(A,1),1),'spread over blocks (sd)',np.round(A.std(1),2),'over seeds (sd)',np.round(A.std(0).mean(),2))
+for k in (2,3):
+    alls=[]
+    for s in U:
+        own=[10*np.log10(R[(s,k)][(i,3)][1]/max(R[(s,0)][(i,3)][1],R[(s,1)][(i,3)][1])) for i in range(20)];alls+=own
+        c=[R[(s,k)][(i,3)][0]/max(R[(s,0)][(i,3)][0],R[(s,1)][(i,3)][0]) for i in range(20)]
+        print(K[k],s,'against its own seed: least %+.1f med %+.1f most %+.1f over 2.5: %d | corner most %.2f'%(min(own),np.median(own),max(own),sum(x>2.5 for x in own),max(c)))
+    m=[10*np.log10(R[(s,k)][(i,3)][1]/max(np.median([R[(t,0)][(j,3)][1] for t in U for j in range(20)]),np.median([R[(t,1)][(j,3)][1] for t in U for j in range(20)]))) for s in U for i in range(20)]
+    print('  all 100: most %+.1f, over 2.5: %d, over 3: %d | against the pooled reference (median of 100 windows): most %+.1f'%(max(alls),sum(x>2.5 for x in alls),sum(x>3 for x in alls),max(m)))
+print('USDONE')

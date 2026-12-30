@@ -1615,3 +1615,165 @@ nudge's floor shows, with no history in it. On the base the spread stays within 
 first mufKind 0 (c), half a second on: the sharpest step spreads past 1.3 for some nudge
 on the walls tree. If the spreads stay inside the floors, (b) and (c) are findings about
 the walls and not a test's bound.
+
+Read (12:54Z), the spread probe [.wallscratch3]. Each row is against nudge 0 from the start.
+(b) The hot vee crossKind 2, settled rms (2.5 s on), from the start nudged +0.01, ±0.1,
+±0.3, ±1 K:
+- walls tree: 0.961, 0.820, 0.946, 1.094, 0.821, 0.875, 0.686. The typed rows 0.733
+  (1 -> 2) and 0.825 (0 -> 2) lie INSIDE it. HELD.
+- base: 0.980, 0.933, 1.109, 0.835, 0.999, 1.011, 0.983 (typed 0.895, 0.878). HELD (within
+  ±17 %).
+So the hot vee's settled sound is not the history's. It is a sound that moves by up to
+31 % for a nudge of its walls, with no history in it. The case's floor took one nudge
+(+0.3 K), which on the walls tree reads 1.094 and so understates the spread. (b) is a
+bound that held only while the floats stood still. Its mend is under tests/ alone: the
+floor taken over several nudges.
+(c) first mufKind 0, half a second on, sharpest step:
+- from the start, nudged: walls 0.948 to 1.097; base 0.831 to 1.257;
+- typed 1 -> 0: walls 1.344; base 0.924.
+The typed row lies OUTSIDE the walls tree's spread. My prediction (the from-start spread
+past 1.3) MISSED. Next: the typed row nudged the same ways, to see whether the typed
+runs spread to 1.344 themselves.
+
+Predictions (12:55Z, before the probes [.wallscratch5] and [.wallscratch4], scratch only):
+- (c): the typed row 1 -> 0, nudged as the from-start runs are, spreads in its sharpest
+  half a second on to cover both 1.344 and the from-start range (0.95 to 1.10). If so, it
+  is the transient's own spread and the mend is tests/. Its neighbour 2 -> 0, run the same
+  way, is printed beside it.
+- (a), the edge's census (306 builds alone): fewer than 10 ducts lie within 1 % of the
+  threshold at the case's read, d[4] of v6-35-na among them. Settled, d[4]'s kap * 100
+  lies more than 1 % above 0.5 on both routes and both trees, the pipe warmer still.
+
+Read (13:02Z), HEAT's traces (13:00Z, measured by HEAT on my stack with and without its walls;
+cited as HEAT's). All three reds are tests/ alone; none is the walls' history.
+- (a) The walls stand at 288.1500 K on both routes and both trees. My base also flips, by
+  a +0.03 K nudge, in 2 runs of 7.
+- (b) With seeds (noise.rs written alike in a pair): the hot vee's idle fails the 10 %
+  bound against itself, built against built, in 45 to 58 % of pairs, on both trees.
+  Typed over built, means of 12: 1.05 and 1.01 on the base, 1.01 and 1.00 with the walls.
+- (c) 60 seeds: 0.982 of the built with the walls, 1.011 on the base, 0 of 60 outside.
+A FAULT IN MY METHOD (HEAT's catch): nudged runs share one random stream and are not
+independent. My 12:54Z nudge spreads are weaker evidence than I stated, and so is the
+case's floor (one run, walls +0.3 K). The cases' mend: means over seeds, under tests/ only.
+I will confirm (c) with my own seeds.
+
+Read (13:04Z), the edge's census [.wallscratch4], 306 builds loaded alone, kap * 100 within 1 %
+of 0.5. My prediction (fewer than 10) MISSED:
+- base: 27 ducts in 26 builds at the read, 28 in 25 settled;
+- walls: 26 in 25 at the read, 27 in 24 settled.
+- d[4] of v6-35-na settled: 0.534089 and 0.534261 (base), 0.534447 and 0.534147 (walls),
+  6.8 % above the threshold, so the lead's condition (1) holds for it.
+- Many of the near ducts read the same at the read and settled (cold pipes, which cannot
+  cross: d[48] 0.498746 in three combo findings, diesel-v8-truck d[0] and d[5] 0.495159).
+- Others settle near it (v6-35-na d[3] 0.503, pushrod-v6-38 d[3] 0.502): those can be the
+  next coins. The card's cure (a shelf over a width) is the cure for them.
+The nudged typed runs [.wallscratch5] are not independent (HEAT's catch) and settle
+nothing; not read further.
+Prediction (before [.wallscratch7], base only): the seeds' spread of typed over built
+(12 seeds, two rows a family), sd of the settled rms: first and four-cam under 5 %; the
+hot vee at idle 10 to 25 %; the hot vee at a held dyno speed (1500 rpm) under 5 %.
+
+Read (13:12Z), the seeds' spread on the base [.wallscratch7]. 12 seeds a row, noise.rs and
+ex.noise.rs written alike in a pair at block 5; typed over built, mean (sd):
+- first mufKind 1 -> 0: 0.5 s rms 0.999 (0.032), sharpest 1.034 (0.070); 2.5 s rms
+  1.013 (0.030), sharpest 0.999 (0.075).
+- first resonator 1 -> 2: 0.997 (0.014), 1.012 (0.107); 1.000 (0.013), 1.023 (0.083).
+- four-cam resonator 3 -> 2: 1.000 (0.003), 1.009 (0.075); 1.001 (0.003), 0.995 (0.117).
+- four-cam resonator 0 -> 1 (crossover 2 at 1.0): 0.995 (0.004), 0.968 (0.093); 1.000
+  (0.001), 0.978 (0.080).
+- hot vee at idle, crossKind 1 -> 2: 1.017 (0.147), 0.950 (0.116); 0.956 (0.070), 1.052
+  (0.171).
+- hot vee at idle, 2 -> 0: 0.983 (0.044), 1.007 (0.110); 1.016 (0.048), 1.017 (0.056).
+- hot vee held at 1500 rpm, 1 -> 2: 0.900 (0.022), 0.940 (0.117); 0.997 (0.030), 0.959
+  (0.119).
+- hot vee held, 2 -> 0: 1.013 (0.021), 1.019 (0.142); 0.990 (0.034), 1.019 (0.114).
+Cost: 5.4 s a run (first) to 8.4 s (the V8s), four processes on the machine.
+Predictions: first and four-cam rms under 5 % HELD; the hot vee held under 5 % HELD; the
+hot vee at idle 10 to 25 % held for 1 -> 2 at 0.5 s (14.7 %) and MISSED for the others
+(4.4 to 7 %).
+A FINDING: the hot vee held, crossKind 1 -> 2, half a second on, typed rms is 0.900 of
+built (sd 0.022, 4.5 sigma), on the base. It is a transient of the rebuild under the
+fade (HEAT saw 0.88 at 4 sigma). Asked of the lead: named, or the hot vee left at idle.
+
+## 13:14Z: the window's 21st (tests only, RebuildKindTest.cpp over g-three-pass-packed), written
+
+- (a) The load case reads its flags settled: heat settled on request and 0.2 s on.
+- (b) and (c), the 43 switches: 4 seeds a switch, typed and built on the same seed. The
+  mean of typed over built is held within max(10 %, 4 sd / 2) on rms and max(30 %, 4 sd /
+  2) on sharpest, the sd stated from 13:12Z. The one-run floor is gone. The hot vee is held
+  at 1500 rpm. The hot vee's crossKind 1 -> 2 half a second on is named a transient,
+  awaiting the lead's ruling between (i) named and (ii) at idle.
+Predictions, on the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named aside);
+- the load case: 0 of 306 after the default and 0 of 12 pairs; 0 breaking the rule;
+- the walk and the rule case unchanged (they are not edited): green.
+Cost predicted: the switch case 344 runs, about 30 min alone on this machine.
+
+Predictions (13:17Z, before the breaks). Each break takes one mend out of the walls tree's
+sim/ copy, run by SCRATCH_SIM (scratch Twin.h). The binary is the 21st's cases. Case
+keys: sw = the 43 switches, load = the load case, walk, p2 = [part-2], rule = the
+shipped builds' rule.
+- b1, the three-pass's tubes not unpacked: caught by NONE. No kind packs slots +1 or +3,
+  so it is no break today, said so.
+- b2, the three-pass's chambers not packed by their law: rule (stock-quiet), p2 (typed
+  from the chambered keeps the chambered's packing), sw (mufKind -> 3 flags), load (its
+  rule check).
+- b3, the main pipe's reset taken out: load (the census's 28), sw (resonator rows'
+  flags), walk.
+- b4, the post pipe's reset taken out: sw (the four-cam's crossover rows), walk.
+- b5, the resonator link's unpack taken out: sw (resonator 3 -> 1, 3 -> 2 flags), walk.
+
+## 13:22Z: the lead's 13:12Z: N = 4 accepted; the seeds by HEAT's recipe; the named transients held one-sided
+
+A FAULT OF MINE, found by HEAT's page (docs/handoffs/heat-seeds.md) after my 13:12Z read.
+My seeds were 1000 + 37k, close together (the generator's first number is nearly the
+seed), and written at block 5, so they reseeded the draws but not the cylinders' bias. So
+the 13:12Z spreads may be too narrow. They are measured again by the recipe (noise.rs after
+reset and before the first block; seeds 1 + 1000003k), and the case's sds come from the
+new read. The runs on the old seeding (the 21st's on the walls tree, the breaks) were
+stopped unread; only b2's [part-2] red is noted (2 of 252 flags, held to its flags).
+Prediction (before [.wallscratch7] by the recipe, base, 12 seeds a row): every sd at or
+above its 13:12Z figure, within a factor of 2. first's mufKind 0 -> 2 half a second on,
+rms mean under 0.90; its bypass 0 -> 1, sharpest mean under 0.70; the hot vee held 1 -> 2,
+rms mean 0.88 to 0.92.
+
+Read (13:34Z), the seeds' spread on the base by HEAT's recipe [.wallscratch7], 12 seeds a row,
+typed over built, mean (sd), 0.5 s on rms, sharpest; settled rms, sharpest:
+- first mufKind 1 -> 0: 0.998 (0.033), 1.000 (0.038); 0.991 (0.040), 1.052 (0.100).
+- first resonator 1 -> 2: 0.994 (0.011), 1.034 (0.120); 1.001 (0.009), 0.988 (0.080).
+- four-cam resonator 3 -> 2: 0.998 (0.003), 0.980 (0.108); 1.001 (0.004), 1.038 (0.132).
+- four-cam resonator 0 -> 1: 0.997 (0.003), 0.994 (0.097); 1.002 (0.003), 1.033 (0.066).
+- hot vee held 1 -> 2: 0.924 (0.021), 0.956 (0.099); 0.997 (0.030), 1.054 (0.120).
+- hot vee held 2 -> 0: 1.005 (0.032), 0.963 (0.092); 0.987 (0.037), 0.978 (0.139).
+- first mufKind 0 -> 2 (named): 0.899 (0.019), 0.962 (0.117); 0.998 (0.011), 0.961 (0.057).
+- first bypass 0 -> 1 (named): 1.004 (0.007), 0.715 (0.260); 0.998 (0.010), 1.000 (0.168).
+Cost: 10 to 13 s a run (the machine shared by six jobs).
+Prediction (every sd at or above 13:12Z's, within a factor 2) MISSED in part: first's
+sharpest half a second on read 0.038 against 0.070 on mufKind 1 -> 0. The others hold or
+are within a factor 2 either way. The named: first mufKind 0 -> 2 rms 0.899, under 0.90
+(HELD); bypass 0 -> 1 sharpest 0.715, not under 0.70 (MISSED by a hair); the hot vee held
+1 -> 2 rms 0.924, outside 0.88 to 0.92 (MISSED by a hair).
+The case's sds (the largest of a family's regular rows): first {0.033, 0.120}, {0.040,
+0.100}; four-cam {0.003, 0.108}, {0.004, 0.132}; hot vee held {0.032, 0.099}, {0.037,
+0.139}. With N = 4 every bound is 10 % and 30 %.
+The named, held below at mean - 4 sd / 2: the hot vee 1 -> 2 rms 0.882; first mufKind
+0 -> 2 rms 0.861; bypass 0 -> 1 sharpest 0.195. That last holds little; it is the
+bypass's own spread (sd 0.26), said so.
+
+## 13:34Z: the 21st committed (2143a821 on 3ac12a32; patch sha256 c9387989…), predictions before its runs
+
+On the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named held at their own
+  figures);
+- the load case: 0 of 306 and 0 of 12 pairs; the rule 0;
+- the walk, [part-2] and the rule case unedited: green.
+The breaks (each one mend out of the walls tree's sim/), by case:
+- b1, the tubes not unpacked: caught by none (no kind packs +1, +3);
+- b2, the chambers not packed by their law: rule, p2, sw (flags), load (its rule);
+- b3, the main pipe's reset out: load, sw (flags), walk;
+- b4, the post pipe's reset out: sw (the four-cam crossover rows' flags), walk;
+- b5, the link's unpack out: sw (the resonator rows' flags), walk.
+On the window's tree (2ad8e81 with P's twenty, sim e09e5bbe, with the 21st): the whole
+default tier: 1052 passed, 1 failed (host.sim.bakes, the keys), 0 skipped of 1053. The
+21st's cases there as on the walls tree.
+Cost: the switch case 344 runs; on a quiet machine about 30 min.
