@@ -3093,6 +3093,37 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 09:32 UTC (the lead, by `date -u`). RESUMED AT THE OWNER's WORD ("Continue where you left off", 30 Dec).
+NOTHING LANDED IN THE PAUSE (25 to 30 Dec): `main` AT 028a81d9, the branch's code at R b57cf4c8; the scheduled night
+was red every night on fuzz #222 and #224 (the guard), by K's reads.**
+
+- **EVERY WORKING SESSION WAS TOLD AT 09:29 TO GO ON, each with the lead's word on what it left under "FOR THE
+  LEAD":** C: Linux nice +10, macOS UTILITY, Windows BELOW_NORMAL accepted (not a class the system parks); the small
+  refile of `c-economy-keys` to be filed with the class read back as its case and the frame's locks shown; then the
+  gate's third form. D: the dry clutch by the launch helper's law (1.35 times the larger of the estimate and the
+  torque seen) GO; whether the estimate itself should know a rotary's and a two-stroke's firings is asked of N1. N1:
+  the rows' bound is 1.5 times the tip's own row ON THE TREE THE CASE RUNS ON (the window's re-measured column stands,
+  the 24th's beside it; VER-F weighs each moved row); the shared-port solve GO. H2: `h2-idle-start` may be two files;
+  the bench's stall is the shell's to read (`h2-stall`), the simulator's state left; the compressor filed as written
+  while its size is the owner's. N3: the law does not wait for `h2-idle-start`. K: mend the schedule's skip. V: a load
+  over a running engine takes a cam at the rate. S1: the cam at rest's own red (a larger bore at idle, 1.68 times
+  where 1.5 is the bound) explained before it is filed; N1's case decides the large size's row. X: the tier at filing
+  is on the branch's tip.
+- **FILED IN OR JUST BEFORE THE PAUSE, sums from the sessions' pages:** `n1-pipes-ramp-law` 19da62b5 (final; `sim`
+  f3a509ba; over the window's thirteen and `g-solve-open-older-held-v2`); `d-car-speed` 6210875e (refiled: the list of
+  stated patches); `d-paddle-pending` bc7e4df2 (the last refile); `g-rebuild-pack` e5238d99 (refiled: VER-G's two
+  flags, the resonators' pairs, the walk); `heat-slow-states` 45c99905 (its census's speed a coin on the tip, shown).
+  NOT FILED: `s1-cam-rest` (b406207f), HEAT's walls (one case red), `c-economy-keys-classes` (36e8c4ae),
+  `g-three-pass-packed` (8c2865b1), B's `b-simulator-changed` v2, `h2-idle-cases`, `h2-idle-start`, the compressor,
+  FP's press.
+- **THE VALUES BAKE WAITS, as before:** S1's cam at rest; HEAT's walls over `d-car-speed`; `g-rebuild-pack` if the
+  owner has chosen what the three-pass is. The lead gives the word for it.
+- **ASKED OF THE OWNER AGAIN TODAY:** the guard's go-ahead (in the integrator's session); what the three-pass is
+  (packing with the help's words made true: `stock-quiet` 2 dB rms from its old sound, still 9 to 14 dB(A) over a
+  chambered; or its geometry revisited from a source so that it is quiet); CAR's dead rows (pictures in FP's session);
+  the compressor's size; the cold idle's longer settling with `heat-coolant` and the loudness stage; the turbo
+  housing.
+
 **25 Dec, 00:22 UTC (the lead, by `date -u`). STILL PAUSED. Three reports that crossed the pause, kept here for the
 resume; no ruling was made on them.**
 
