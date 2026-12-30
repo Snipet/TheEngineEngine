@@ -9,6 +9,17 @@
 - Still owed with form 3: C's host half for `ctl.hostLoad` (the four conditions' cases), S1's word on the `engine.fm`
   lines, N2's read of the peeks, the carry form, the hot vee's one spike in the crossover.
 - HEAT's walls' hunks: to read when they come, with the port's-books case run on them.
+- **X's rebuild corner, the independent measure** (X, 10:35Z, measured).
+  - The tree is N1's final law tree (sim `f3a509ba`), with none of my stack on it.
+  - The run is `first.json` through combo's tour, with `exhaust.crossD` written to 0.05 at 4.0 s, judged as a flip
+    window against the same tour unwritten, over 20 copies at ±0.05 K.
+  - Warm: at the tailpipe RED, median 5.14× its bound (4.89 to 5.32); in the engine bay 0.57×.
+  - Cold (24 Dec, sim `5a71fa80`): at the tailpipe 4.40×; in the bay 0.58×.
+  - X will judge the same row warm and cold, before and after form 3, with the same bound, when form 3 is filed.
+- **Form 3's tier on `bcc2fb23`: 1050 passed, 3 failed, 0 skipped of 1053** (a miss, `g-predictions-24dec.md`).
+  - Beyond `host.sim.bakes` and `host.sim.cases`, the core case "first.json's two routes after the key" is red on
+    `exh.revHeard`, a copy of the Spec's revision count.
+  - Naming it inert is in `tests/sim/core/FieldDiff.h`, which is not mine.
 
 ## PAUSED, 25 Dec (00:32Z, G)
 
