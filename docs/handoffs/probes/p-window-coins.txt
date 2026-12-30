@@ -1,0 +1,33 @@
+knock tables with a coin cell: 18 of 28; cam maps with a coin row: 14 of 14
+  air-cooled-flat-six-36, knock: 3314 rpm (0.65 atm 0.0-1.3, 0.77 atm 0.0-2.3, 0.88 atm 1.3-3.0)
+  boxer-four-turbo-unequal, cam: 1000 rpm 10-15; 1814 rpm 10-30; 3443 rpm 25-30; 4257 rpm 20-25; 5071 rpm 15-20; 5886 rpm 12-20; 6700 rpm 15-25
+  economy-four-15, knock: 1000 rpm (1.01 atm 11.8-13.1); 3271 rpm (0.66 atm 2.3-3.4, 0.78 atm 3.7-4.9, 0.90 atm 4.5-6.1, 1.01 atm 5.0-6.9)
+  economy-four-15, cam: 1000 rpm 20-25; 1757 rpm 25-30; 3271 rpm 30-35; 4029 rpm 30-35
+  flat-plane-v8-39-twin-turbo, knock: 1000 rpm (1.09 atm 0.0-2.7, 1.39 atm 0.0-2.7, 1.68 atm 0.0-2.7, 1.98 atm 0.0-2.7, 2.28 atm 0.0-2.7); 2914 rpm (1.68 atm 5.1-6.6, 1.98 atm 10.6-17.1, 2.28 atm 11.5-17.3); 3871 rpm (1.68 atm 0.0-2.6); 4829 rpm (1.98 atm 4.2-5.4, 2.28 atm 8.4-9.7); 5786 rpm (1.98 atm 2.4-4.9, 2.28 atm 6.8-8.3)
+  flat-plane-v8-39-twin-turbo, cam: 1000 rpm 15-20; 1957 rpm 30-35; 2914 rpm 30-35; 3871 rpm 30-35; 4829 rpm 20-30; 5786 rpm 20-30; 6743 rpm 20-25; 7700 rpm 20-25
+  flat-plane-v8-45, cam: 2100 rpm 45-50; 4300 rpm 45-50; 5400 rpm 45-50; 6500 rpm 45-50; 8700 rpm 35-40
+  four-cam-v8-50, knock: 2771 rpm (0.88 atm 0.7-2.7)
+  four-cam-v8-50, cam: 4543 rpm 25-30
+  rotary-twin-13, knock: 1957 rpm (1.29 atm 4.2-5.6, 1.51 atm 9.0-12.6, 1.73 atm 9.0-12.6); 2914 rpm (1.51 atm 1.0-4.3); 3871 rpm (0.20 atm 0.0-3.5, 0.42 atm 0.0-3.5, 0.64 atm 0.0-3.5, 0.85 atm 0.0-3.5, 1.07 atm 0.0-3.5, 1.29 atm 0.0-3.5, 1.51 atm 0.0-3.5); 4829 rpm (0.20 atm 0.0-5.1, 0.42 atm 0.0-5.1, 0.64 atm 0.0-5.1, 0.85 atm 0.0-5.1, 1.07 atm 0.0-5.1, 1.29 atm 0.0-5.1, 1.51 atm 0.0-5.6, 1.73 atm 0.0-5.6); 5786 rpm (1.51 atm 0.0-2.6)
+  rotary-twin-na-side-port, knock: 1000 rpm (0.99 atm 0.0-3.3)
+  straight-six-32-high-rev, knock: 2914 rpm (0.88 atm 0.0-3.0); 3871 rpm (0.88 atm 5.2-6.5, 0.99 atm 4.9-5.9)
+  straight-six-32-high-rev, cam: 5786 rpm 30-35; 6743 rpm 20-30
+  straight-six-twin-turbo-30, knock: 1000 rpm (0.96 atm 26.7-27.8); 2629 rpm (0.96 atm 0.0-4.0, 1.22 atm 1.9-4.1); 3443 rpm (0.71 atm 0.0-2.1, 0.96 atm 0.0-5.2, 1.22 atm 0.1-3.1, 1.47 atm 3.7-5.5); 5071 rpm (1.22 atm 0.0-1.0, 1.47 atm 0.0-2.0, 1.73 atm 0.0-3.0); 6700 rpm (0.96 atm 0.0-1.2, 1.22 atm 0.0-2.0, 1.47 atm 0.0-2.7)
+  straight-six-twin-turbo-30, cam: 2629 rpm 50-55; 3443 rpm 30-40; 4257 rpm 20-25; 5071 rpm 15-20
+  supercharged-v8-62, knock: 1700 rpm (1.01 atm 0.0-1.6, 1.21 atm 0.0-2.7); 2400 rpm (0.80 atm 0.0-1.4, 1.01 atm 0.0-2.6, 1.21 atm 1.1-2.8); 3100 rpm (0.80 atm 0.0-2.0, 1.01 atm 0.2-2.9, 1.21 atm 1.1-2.8)
+  three-cylinder-10-turbo, knock: 2486 rpm (1.48 atm 7.0-8.5)
+  three-cylinder-10-turbo, cam: 2486 rpm 45-50; 3229 rpm 40-50; 3971 rpm 30-40; 4714 rpm 30-35; 5457 rpm 30-35; 6200 rpm 30-35
+  turbo-four-20-gdi, knock: 1000 rpm (0.78 atm 11.4-13.7); 1786 rpm (1.06 atm 0.0-3.2, 1.35 atm 4.6-6.2); 2571 rpm (1.06 atm 1.2-3.8, 1.35 atm 4.0-5.5, 1.64 atm 5.6-7.1, 1.93 atm 10.1-11.8); 3357 rpm (1.64 atm 2.7-4.5, 1.93 atm 7.2-8.9); 4143 rpm (0.20 atm 0.0-2.7, 0.49 atm 0.0-2.7, 0.78 atm 0.0-2.7, 1.06 atm 0.0-2.7, 1.35 atm 0.0-2.7, 1.64 atm 0.0-3.2, 1.93 atm 6.3-8.0); 4929 rpm (1.93 atm 2.0-4.1); 5714 rpm (1.93 atm 0.0-3.2); 6500 rpm (1.93 atm 1.7-4.3, 2.22 atm 6.0-7.4)
+  turbo-four-20-gdi, cam: 2571 rpm 50-60; 2772 rpm 45-55; 3131 rpm 5-15; 3357 rpm 5-15; 4143 rpm 5-10; 4929 rpm 0-10; 5714 rpm 0-10; 6500 rpm 0-5
+  twin-cam-roadster-18, knock: 1814 rpm (0.90 atm 0.0-1.6); 2629 rpm (0.90 atm 0.0-2.2)
+  twin-turbo-hot-vee-v8-40, knock: 1786 rpm (1.05 atm 3.4-4.5); 2571 rpm (1.62 atm 8.9-10.0, 1.90 atm 13.5-15.4, 2.19 atm 16.8-18.4); 4143 rpm (1.90 atm 8.0-9.3); 4929 rpm (1.90 atm 7.2-8.8, 2.19 atm 10.9-11.9); 5714 rpm (1.90 atm 4.7-5.8); 6500 rpm (1.90 atm 3.0-4.0)
+  twin-turbo-hot-vee-v8-40, cam: 1786 rpm 30-35; 2571 rpm 30-35; 4143 rpm 25-30; 4929 rpm 20-30; 5714 rpm 20-25; 6500 rpm 20-25
+  two-stage-cam-20, knock: 2100 rpm (0.20 atm 0.0-2.8, 0.31 atm 0.0-2.8, 0.43 atm 0.0-2.8, 0.54 atm 0.0-2.8, 0.65 atm 0.0-2.8, 0.76 atm 0.0-2.8, 0.88 atm 0.0-2.8, 0.99 atm 0.0-2.7)
+  v10-52, cam: 2057 rpm 15-20; 3114 rpm 15-20
+  v12-65, knock: 2086 rpm (0.88 atm 6.6-8.3, 1.00 atm 4.4-5.7); 4257 rpm (0.43 atm 1.7-2.8, 0.54 atm 3.0-4.8, 0.65 atm 3.1-4.8, 0.77 atm 3.0-6.3, 0.88 atm 5.0-6.4, 1.00 atm 3.1-7.2)
+  v12-65, cam: 6429 rpm 40-50; 7514 rpm 35-40
+  v6-35-na, knock: 3314 rpm (0.65 atm 1.4-2.7, 0.77 atm 2.9-5.7, 0.88 atm 4.0-6.0, 0.99 atm 4.5-5.7)
+  v6-35-na, cam: 3314 rpm 35-40; 4086 rpm 30-35; 4857 rpm 30-35; 5629 rpm 30-35; 6400 rpm 30-35
+  v6-35-twin-turbo-pickup, knock: 3014 rpm (0.46 atm 0.0-1.2, 0.71 atm 0.0-3.2, 0.97 atm 0.0-3.0, 1.22 atm 3.5-5.4)
+  v6-35-twin-turbo-pickup, cam: 2343 rpm 45-50; 3014 rpm 40-50; 3686 rpm 35-45
+  vr6-28, knock: 3229 rpm (0.99 atm 0.0-3.0)

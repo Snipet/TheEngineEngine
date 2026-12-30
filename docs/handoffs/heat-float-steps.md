@@ -61,19 +61,22 @@ G withdrew its GO at 12:24: its `[rebuild]` cases, 3 of 957 assertions red with 
 
 On G's base, the four-cam at idle typed into an X: 0.907 and 0.911 of the built for half a second, as G has it. Walls within 0.02 K in every section. The engine's own state differs, and fades on the dip's scale (12 seeds, typed over built): smoothed exhaust flow 0.967 at the switch, 0.985 at 0.5 s, 0.992 at 1 s, 0.998 at 2 s; port gas 1.020, 1.013, 1.009, 1.003; speed equal. A lead, not shown: 1.5 % of flow is not 9 % of sound.
 
-### Do the walls deepen the crossover's transient? Not found (15:10 to 15:22 UTC)
+### Do the walls deepen the crossover's transient? No (15:10 to 15:27 UTC)
 
 G, by seeds, hot vee held at 1500 rpm, crossover 1 to 2, half a second on: rms of the built 0.924 without the walls, 0.898 with (12 seeds, some 3 standard errors, one row of eight looked at). Its reading, not shown: walls warmed by the H carry into the X.
 
-| my holds at 1500 rpm, typed over built, 0.5 to 1 s after the switch | G's base | with the walls | paired difference |
+| 1500 rpm, typed over built, 0.5 to 1 s after the switch | G's base | with the walls | paired difference |
 |---|---|---|---|
-| closed pedal, 36 fresh seeds (predicted: within 0.010) | 0.987 | 0.981 | -0.006 (standard error 0.007) |
+| **G's own harness** (`holdSpeed` from the key's end), 36 fresh seeds (predicted: within 0.012) | **0.913** | **0.911** | **-0.002 (standard error 0.007)** |
+| the same, eleven of G's seeds | 0.906 | 0.899 | -0.007 (0.012) |
+| on the dyno: closed pedal, 36 fresh seeds (predicted: within 0.010) | 0.987 | 0.981 | -0.006 (standard error 0.007) |
 | closed pedal, G's twelve seeds | 0.988 | 0.986 | -0.002 (0.009) |
 | pedal 0.4, 12 seeds | 0.977 | 0.972 | -0.005 (0.007) |
 | full pedal, 12 seeds | 0.977 | 0.982 | +0.005 (0.004) |
 
 - **The carrier is not there:** at the switch the typed and the built walls stand 0.08 K apart at the most (pedal 0.4), 0.005 K with the pedal closed.
-- **I do not get G's 0.92 on any hold of mine**, so its hold is another and its row is not refuted under it. G's base alone read 0.900 in one set of twelve (13:12) and 0.924 in the next (15:06): it moves by itself as far as the walls are said to move it.
+- **The dip is G's, and real on both trees** (0.91): it shows where the engine holds its own speed by its pedal, and is a third as deep on the dyno.
+- CORRECTED: I had written that G's base moved by itself from 0.900 to 0.924. Those were two ways of seeding (close seeds after the first block, then the recipe's), not a drift.
 
 (The recipe for independent runs: `heat-seeds.md`.)
 

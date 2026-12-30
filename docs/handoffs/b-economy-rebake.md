@@ -64,8 +64,13 @@ The rule's code did not change since.
 **Its readers:** VER-S on the application's side (the form as ruled). There is no host side for VER2.
 
 **Still not filed, in this order after v2:**
-1. `patches/wip-b-headless-not-lowered-NOT-FILED.patch`: a bake where no audio device plays is not lowered (C's item
-   (1)).
+1. FILED (30 Dec, 15:27 UTC by `date -u`): `patches/b-headless-not-lowered.patch`, sha256 d86f6f7c. One commit (b0e2c11b) over v2.
+   A bake where no audio device plays is not lowered: tee-headless and --no-audio (C's item (1); its own patch, the
+   lead, 12:41). LateBake takes `lowered`, makePanel gives `!noAudio`, and runOffline sets noAudio on its copy.
+   BakeLoweredTest (7.9 s, in shell.app.cases) reads the wiring at the panel (`Shown::bakeLowered`), with a device
+   and without. A break (the flag always true) is red at :43. That the flag reaches the bake's threads is C's case.
+   Its tier from empty on b0e2c11b (15:00 to 15:27): lint ok (758 sources); passed 1097, failed 0, skipped 0 of 1097;
+   window: passed 21, failed 0, skipped 0 of 21; app shell: passed 42, failed 0, skipped 0 of 42.
 2. A tests-only patch: the landed app-road cases onto the progress rule (AskChain, GarageLoad, WindowState:111,
    BuildFiles).
 3. `patches/wip-b-full-rate-cards-NOT-FILED.patch`: (b).
