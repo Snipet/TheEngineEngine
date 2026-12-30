@@ -3093,6 +3093,50 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 10:51 UTC (the lead, by `date -u`). THE GUARD's WINDOW: THREE OF FOUR JOBS GREEN, THE LONG RUN STILL GOING,
+macOS CANCELLED UNACQUIRED; `main` NOT MOVED. THE TABLES' WINDOW IS TWENTY ON THE TIP; THE VALUES BAKE WAITS FOR THREE
+SMALL THINGS. The morning's verdicts and rulings, so that nobody acts on an older list.**
+
+- **THE GUARD's WINDOW (3f827d9; run 52723178015):** linux-x64-asan 493 of 493; windows-x64 1043 of 1043; linux-x64
+  1053 of 1053 and its 18 window tests; macos-arm64 CANCELLED UNACQUIRED at 09:55:12 (job 163173870449, no step run,
+  GitHub's capacity notice on it): the lead starts it again when the run has ended (the standing exception; once an
+  hour under the notice); linux-x64-soak in progress since 09:40. THE LEAD's BUILD of 3f827d9: 0 warnings; the tier
+  passed 1053, failed 0, skipped 0 of 1053; the 27 nightly `ui.` entries 27 of 27. `main` moves when the long run and
+  macOS are in.
+- **THE TABLES' WINDOW, P's ORDER ON THE TIP (plain `git am`, sums checked, all go):** 1 `n1-click-against-control`
+  9f8b3bfe (tests only; NEW HEAD), 2 `s1-cam-events`, 3 `s1-cam-maps-smoothed` b02bee01, 4 `c-cam-both-lobes`, 5
+  `p-cams-spark-again`, 6 `c-spark-no-table`, 7 `p-cams-still-knocking`, 8 `heat-coolant`, 9 `heat-diesel-noise`, 10
+  `v-compression-brake-out`, 11 `h2-idle-law`, 12 `d-neutral-paddle`, 13 `h2-continuous-lift` 1cd44211, 14
+  `d-car-speed` 6210875e, 15 `heat-slow-states` 45c99905, 16 `heat-exhaust-walls` 549c3913, 17 `g-junction-step`, 18
+  `g-rebuild-glide`, 19 `g-rebuild-pack` e5238d99, 20 `g-three-pass-packed` 6676e6ae. `s1-guard-bounds` is off its
+  head (landed). S1's cam at rest goes in after 3 when filed. THE BAKE WAITS FOR: S1's cam at rest (files over 1); G's
+  read of the walls' exhaust hunks; G's tier line and VER-G's line on 6676e6ae. Then on the lead's word.
+- **VERDICTS, 30 Dec:** `d-car-speed` 6210875e: VER GO with 1 LOW (a comment for `Ref.h`, to ride in a later refile).
+  `d-paddle-pending` bc7e4df2: VER CONFIRMED; P measured THAT sum again: keys only. `heat-slow-states` 45c99905: VER
+  GO (keys only). `heat-exhaust-walls` 549c3913: VER GO, both commits (the Scope's case restated on ten cycles' mean:
+  a mend, and red with a burn put out, 720 kPa); P: VALUES MOVE (the turbo four 26 of 64 knock cells, most 3.2
+  degrees). `g-rebuild-pack` e5238d99: VER-G GO. `g-three-pass-packed`: the owner's choice built (packing by default);
+  VER-G GO for the sound; the help made true in two words-only refiles ("at idle and the same size (from 0.2 up)"); P:
+  keys only against the pack. `n1-pipes-ramp-law` 19da62b5: VER-G GO for its hunk; VER-F GO for `sim/`, with the
+  nightly rows' moments to be a whole block apart (its twenty were ten, twice) as a tests-only patch after; X: rows 5
+  and 6 warm and six cold renders: no click. `fp-gears-async-v2` d375a58a: VER-E GO. `v-cam-write` 4033bf31 FILED (25
+  degrees of overlap a second): P keys only; one row untraced (`v6-35-na`, 4 of 4 dead at 25 against 0 of 4 at 35):
+  into no window until traced.
+- **RULINGS, 30 Dec:** (1) a case that is a coin is restated before a patch files over it: N1's bore click case (over
+  1.5 on 4 of 40 moments on the tip; 1.41 with no write) is now judged against a no-write control (9f8b3bfe); it holds
+  the step, not the ramp's length. (2) D's clutch mend (`d-clutch-hold`, not filed): `engine.launch`'s third-gear line
+  restated with its reason (the old hook-up was the clutch slipping, 31.3 rad/s), on five conditions (the force budget
+  stated first; a hook-up it can fail; the clutch's own line; a break; a table of what a person feels on every shipped
+  build it reaches); the robot clutch's closing is a card with a source first. (3) `fp-car-rows-v2` d90f0db5 (HELD FOR
+  THE OWNER): VER-E's early word: on a Motorcycle the press does not give the same vehicle: the press writes what each
+  kind reads, or is not offered for that kind. (4) G's form 3: `exh.revHeard` is named inert in `FieldDiff.h` only
+  after the cause of the changed count is found, and with a case that nothing is pending on either route. (5) HEAT's
+  stopped engine: time with the application closed does not count; a held warm engine is left alone; a card after the
+  window, to the owner first; its standing constant from the source (some 100 minutes; ours cools 2 to 2.5 times too
+  fast). The oil: no patch on a second-hand figure. (6) N1's shared-port solve: its own session's check refused to
+  begin it on a peer's go: it waits for the owner's word IN N1's SESSION; nobody carries it. The torque estimate's
+  factor of 2 for rotaries and two-strokes is a patch of its own after it.
+
 **30 Dec, 09:44 UTC (the lead, by `date -u`). THE GUARD's WINDOW IS PUSHED AND READ BACK; `main` NOT YET MOVED (its
 runs are being read). A STANDING WORD OF THE OWNER's, 09:41, in their words: "You also have my permission to merge any
 FunkGui or FMinus PRs, even if you did not create them."**
