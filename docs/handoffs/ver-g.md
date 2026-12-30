@@ -1106,6 +1106,18 @@ Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the
 
 At 0.30, 100 blocks a row over the same number of seeds have none over 2.5 (above). The third worst corners at 0.33 are N1's: 1.34 and 1.39, 1.44 and 1.47.
 
+**Which engine was that?** (The lead, 30 Dec 16:22: a seed written before the first block, or in the source, redraws each cylinder's fixed bias too, so it is *another engine off the line*. The application always plays the default one.) The four "other seeds" above, at 0.30 and at 0.33, were all of that kind; so was "the line itself, by seeds". The rows "as shipped" are the default engine. Read again on **the default engine at other moments' draws**: the seed written after the first block, the same in the three runs of a row. MEASURED, 30 Dec 16:44 UTC, `sim` `0a16b4c6`; the four cylinders' biases read back the same in every run, `noise.rs` not.
+
+| the engine a person hears | 0.30: row 5, row 6 | 0.33: row 5, row 6 |
+|---|---|---|
+| **as it plays (the default draw), 40 blocks a row** | **+2.0, +1.8; none over 2.5** | **+2.6 (block 663)**, +1.9 |
+| the same engine, four other draws, 80 blocks a row | +2.1, **+2.9**; one over 2.5 | +2.3, **+3.3**; one over 2.5, which is over 3 |
+| both, 240 blocks | one over 2.5, none over 3 | two over 2.5, one over 3 |
+
+- **The choice holds on the engine a person hears:** as it plays, 0.30 is under 2.5 at every block and 0.33 is not; over its other draws 0.30 stays under the 3 dB line and 0.33 does not.
+- **But 0.30 has less to spare than I wrote.** The one block, 599 by the wheel on the fifth seed, is the ramp's own: 2 s reads -0.1 there. So: 0.1 dB under the line at the worst of 240, not 1.0. The two rates are told apart by one block in each count, not by a gulf.
+- LOW, with the other two comments of `engine.fm`: "the high band stays under 2.5 dB at every block" is true of the default draw, not of every draw.
+
 ## 39. The ramp law refiled at 0.30, and its rows
 
 **`n1-pipes-ramp-law` `40d9d7c8` and `n1-pipes-ramp-law-rows` `47a2e195` (tests only): GO, both.** 30 Dec 15:25 UTC, Linux, on the window's thirteen over `d3b9745` and v2 (`sim` `0a16b4c6`, the hash N1 files).
