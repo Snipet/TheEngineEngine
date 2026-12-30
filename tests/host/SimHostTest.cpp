@@ -289,6 +289,42 @@ TEST_CASE("prepare makes the instance afresh at the new rate with the Spec the h
     CHECK(tel(host, t, "tel.probe.calls") == 2);   // the instance is new: two calls since
 }
 
+// prepare() on a host whose own worker runs (the application's road: SimAdapter attaches, then prepares at each load
+// and at each opening of the audio device). The worker's service() reads the rate and the restart policy's counts and
+// may hand in a fresh instance; prepare() writes them. Before 30 Dec prepare() did so outside the worker's lock: a race
+// only tsan calls. The overlap is made, not waited for (VER2's, 30 Dec: with the worker's own 4 ms beside a 3 ms sleep
+// the race was caught one run in three): a second thread calls service() without pause (it is public, off the audio
+// thread) while this one prepares, beside the worker. In the plain build the case checks that every prepare leaves an
+// instance at its rate and the engine running. Its name carries "simhost" for the tsan preset's filter (its tag alone
+// is not matched there).
+TEST_CASE("simhost: prepare on a host whose worker runs: each rate taken, nothing raced", "[simhost]")
+{
+    SimHost host;
+    std::string errors;
+    LoadOptions options = offline();
+    options.worker = true;   // the host's own thread calls service() every few milliseconds, as in the application
+    REQUIRE(host.attach(standinSim(), options, errors));
+    host.setControls(running());
+    std::atomic<bool> going{true};
+    std::thread servicing([&] {
+        while (going.load())
+            host.service();
+    });
+    Blocks b(256);
+    for (int i = 0; i < 200; ++i)
+    {
+        const double rate = i % 2 == 0 ? 96000.0 : 48000.0;
+        host.prepare(rate, 256);   // the audio stopped (this thread plays it), service() not
+        CHECK(host.sampleRate() == rate);
+        b.play(host, 4);
+    }
+    going = false;
+    servicing.join();
+    TelemetryFrame t;
+    REQUIRE(host.telemetry(t));
+    CHECK(tel(host, t, "tel.probe.calls") > 0);
+}
+
 TEST_CASE("the scope is copied only while asked for, and ctl.scopeOn says so", "[simhost][scope]")
 {
     SimHost host;

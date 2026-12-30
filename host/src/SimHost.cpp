@@ -557,6 +557,12 @@ namespace tee
     void SimHost::service()
     {
         const std::lock_guard<std::mutex> guard(serviceMutex_);
+        serviceLocked();
+    }
+
+    // (under serviceMutex_: service()'s, or prepare()'s over its whole body)
+    void SimHost::serviceLocked()
+    {
         for (auto& slot : retired_)
             if (Live* l = slot.exchange(nullptr, std::memory_order_acq_rel))
                 destroyLive(l);
@@ -856,8 +862,13 @@ namespace tee
     {
         if (!sim_)
             return;
-        // the audio is stopped: everything handed over or back is ours
-        service();
+        // The audio is stopped, so what it hands over or back is ours; the host's own worker is not, and runs service()
+        // on its own clock: it read rate_ and the restart policy's counts, and could hand in a fresh instance, while this
+        // wrote them (tsan, 30 Dec; the application's road does this: SimAdapter prepares a host it has attached, at
+        // each load and at each opening of the audio device). So the whole of it under serviceMutex_, the worker's lock.
+        // The audio's side never takes that lock (process() calls nothing that does): no wait is put where it can wait.
+        const std::lock_guard<std::mutex> guard(serviceMutex_);
+        serviceLocked();
         if (Live* p = pending_.exchange(nullptr))
             destroyLive(p);
         if (fading_ != nullptr)

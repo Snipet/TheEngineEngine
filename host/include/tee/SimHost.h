@@ -252,6 +252,7 @@ namespace tee
         void logEvent(LogEvent::Kind kind, std::uint32_t offset, std::int16_t section, const void* bytes,
                       std::uint32_t size) noexcept;
         void workerLoop();
+        void serviceLocked();   // service()'s body, serviceMutex_ held
         void stopWorker();
 
         std::shared_ptr<Sim> sim_;
