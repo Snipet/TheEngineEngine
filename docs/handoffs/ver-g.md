@@ -1075,6 +1075,22 @@ Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the
 - **What twenty blocks of one seed are not:** twenty independent readings of the untouched engine. Its 3 s windows, 0.17 s apart, overlap nearly whole: its loudest 2 ms move by 0.2 to 0.5 dB over the blocks and by 0.7 over the seeds. The block varies where in the firing the write falls; the seed varies the engine. One block at 3.1 on the law at 0.43 was read on one seed.
 - **Not shown:** that the five are independent by a measure. Their samples differ; the correlation of their levels, 0.92 to 0.94, says only that an idle repeats itself. The other noise sources kept their seeds.
 
+**The line itself, by seeds** (the lead's question of 13:10, by HEAT's recipe, `heat-seeds.md`: `noise.rs` written before the first block, 1 + 1000003 k, the same seed in both). MEASURED, the click case's drives on the tip (sim `45adf5c7`), the shipped seed and four others, twenty writes each, a sliding 2 ms, in dB over the louder of the two engines:
+
+| | writes | least, median, most | over 3 dB |
+|---|---|---|---|
+| the tip, roadster, bore | 100 | -1.8, -0.3, +1.3 | none |
+| the tip, roadster, stroke | 100 | -2.4, -0.7, +1.0 | none |
+| the tip, `first`, bore | 100 | -3.4, -0.1, **+2.0** | none |
+| the tip, turbo four, bore | 100 | -3.1, -0.2, +1.9 | none |
+| a ramp of 80 ms, `first` | 100 | +2.7, +5.3, +7.6 | 98 |
+| a ramp of 80 ms, turbo four | 100 | +2.3, +5.1, +7.7 | 98 |
+
+- **3 dB stands:** no seed puts the tip over it, or over 2.5, in 400 writes; the known tick is over it in 196 of 200. The +2.5 given for the tip above was read in fixed slots of 2 ms; sliding, the same writes give +1.8.
+- Two untouched engines of different seeds, window against window, differ by up to 3.0 dB on `first`: so the same seed in both, and the louder of two references, are part of the line. Without them 3 dB would not be one.
+- The click case's bound of 2.4: over the same 400 writes its corner is 1.52 at most.
+- The five seeds of the table before this one were set in the source, far apart, and stand as the recipe asks.
+
 ## 39. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
