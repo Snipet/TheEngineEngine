@@ -686,7 +686,7 @@ Predicted before the run (VER-G's 0.36 and 0.30 figures): rows 5 and 6 at about 
 
 **So 0.30 by the rule**, waiting on VER-G's high band at 0.30 at every block (its 0.36 read +2.4 and +1.6 dB).
 
-### 14.3d The newer rate on the ruled statistic, the third worst (30 Dec 13:2xZ; the lead's ruling of 12:00): 0.33 a second. NOT YET FILED. §14.3c's 0.30 is replaced
+### 14.3d The newer rate on the ruled statistic, the third worst (30 Dec 13:2xZ; the lead's ruling of 12:00): 0.33 a second on one seed. FALLS to seeds (§14.3e): 0.30
 
 **The price, first.** The newer exhaust's pipes at 0.33 a second: a +30 % bore (the pipes 26.2 %) in 0.79 s (0.61 s at
 0.43, 0.87 s at 0.30; today's tip 2 s); +12 % (some 10.6 %) in 0.32 s; every change under some 8.3 % of the pipes at
@@ -720,6 +720,33 @@ whole table, all thirteen rows, both sets, all three rates: `docs/handoffs/data/
 
 **Waiting on:** VER-G's high band at 0.33 at every one of the twenty blocks (under 3 dB with half a dB to spare; its
 0.36 read +2.4 and +1.6). If it does not clear, the rule falls to 0.30, which clears here with more room.
+
+### 14.3e Seeds, not only moments (30 Dec 13:5xZ; HEAT's method, `heat-seeds.md`; the lead's 13:08): 0.30 it is
+
+Every run of a build draws from one random stream (`noise.rs`, 123456789 at init), so §14.3c and §14.3d's two sets of
+moments were one seed. Rows 5 and 6 again at the same twenty moments (A), on four more seeds (1 + 1000003 k, k = 1 to
+4, written after the reset and before the first block; the three renders of a moment, the engine left alone, the
+engine it becomes and the moved one, on the same seed: A against B), the tip and the law at 0.30 and at 0.33. The third
+worst of twenty, by seed (the default, then k = 1 to 4):
+
+| Row | | default | 1 | 2 | 3 | 4 | Seed spread | Room (§14.3d) |
+|---|---|---|---|---|---|---|---|---|
+| 5 | tip | 1.074 | 1.013 | 1.003 | 1.132 | 1.042 | 0.129 | |
+| | law 0.30 | 1.289 | 1.194 | 1.233 | 1.344 | 1.420 | 0.226 | 0.295 |
+| | law 0.33 | 1.343 | 1.231 | 1.336 | 1.415 | 1.499 | **0.268** | **0.219** |
+| 6 | tip | 1.077 | 1.056 | 0.993 | 1.010 | 1.014 | 0.084 | |
+| | law 0.30 | 1.363 | 1.246 | 1.265 | 1.354 | 1.310 | 0.117 | 0.181 |
+| | law 0.33 | 1.441 | 1.324 | 1.370 | 1.385 | 1.403 | 0.117 | 0.144 |
+
+I predicted the seeds would move the rows less than the moments did (under 0.15): **wrong**, they move them 0.08 to
+0.27. By the lead's test, at 0.30 the seeds move rows 5 and 6 by less than their room (0.226 for 0.295, 0.117 for
+0.181): the rows stand as moments. At 0.33 they move row 5 by more than its room (0.268 for 0.219): 0.33 clears only by
+its seed's draw. **So 0.30**, as the lead ruled at 13:08, and §14.3d's 0.33 falls.
+
+**The click case on seeds** (`n1-click-against-control` cf07fbec, ten writes, a seed written into every run, the
+control's and the drive's the same: the A against B pair it should be): green on all three, the most 1.31, 1.34 and
+1.41 (the default 1.47), the bound 2.4; the control's own spread at most 1.17 to 1.27. Its margin (some 1.0) is many
+times the seeds' spread (some 0.2): it stands as filed.
 
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
