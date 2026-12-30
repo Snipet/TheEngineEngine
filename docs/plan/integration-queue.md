@@ -3093,6 +3093,27 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Dec, 09:40 UTC (the lead, by `date -u`). THE OWNER HAS CHOSEN WHAT THE THREE-PASS IS: "Keep the familiar sound
+and correct the label" (09:39, in their words, between the two roads as put to them at 09:32). Nothing has landed;
+`main` at 028a81d9.**
+
+- **WHAT IT SETTLES:** G's road (i) with the packing: the three-pass's two chambers packed by default as part of the
+  kind (the chambered's own packing law at the muffler's dial); the help's "three-pass (quiet)" replaced by the four
+  kinds in the order they are loud as measured (the packed three-pass is still 9 to 14 dB(A) over a chambered at
+  idle); `stock-quiet`, the only three-pass of the 306, stays within about 2 dB rms of the sound it has had. Road (ii)
+  (quiet by its geometry, from a source opened in full) is not asked. G files `g-three-pass-packed` (the wip is
+  8c2865b1) directly over the pack's refile.
+- **SO `g-rebuild-pack` e5238d99 IS NO LONGER HELD** and is on the values bake's road with the three-pass over it: the
+  tables' window takes, after its thirteen, `g-junction-step` 3af20f0a, `g-rebuild-glide` 5a3935a4, the pack and the
+  three-pass (VER-G reads the pack now and the three-pass when filed, and listens; P checks each for a baked value).
+  THE VALUES BAKE NOW WAITS FOR THREE: S1's cam at rest; HEAT's walls over `d-car-speed`; G's pack with the
+  three-pass.
+- **ALSO THIS MORNING:** K filed `k-schedule-nights` c3c3ec35 (`ci:`: the nightly's skip counts the scheduled nights'
+  own long runs; one night ran twice in the pause): to ride in the application's round as its 43rd if it goes plain
+  there. K measured B's roadster case RED 3 of 3 on C's 00839d19 (no "Preparing to bake" within 60 s; VER-S had it
+  green over df780aca): C is asked whether the preparing phase no longer shows there or takes longer under the lowered
+  class. N3: the V12 alone dies when let go by the dyno under its idle (the other 27 petrol archetypes 0 of 162).
+
 **30 Dec, 09:32 UTC (the lead, by `date -u`). RESUMED AT THE OWNER's WORD ("Continue where you left off", 30 Dec).
 NOTHING LANDED IN THE PAUSE (25 to 30 Dec): `main` AT 028a81d9, the branch's code at R b57cf4c8; the scheduled night
 was red every night on fuzz #222 and #224 (the guard), by K's reads.**

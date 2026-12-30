@@ -110,6 +110,13 @@ TEST_CASE("fuzz: the ranges' corners seed 3 (the one that once overshot) with si
     fuzz(3, 1, 6.0, true, true);
 }
 
+// Corner 247 in the long run of 24 Dec: a guard's bound too near put it at rest 188 times in ten seconds, 0.31 s in first
+TEST_CASE("fuzz: the ranges' corners seed 247 (the one the guard once stopped for ever) with one second of random driving",
+          "[fast][fast-1][combo][fuzz]")
+{
+    fuzz(247, 1, 1.0, true, true);
+}
+
 TEST_CASE("fuzz: random Specs inside the ranges with seeds 1 to 6 and six seconds of random driving each",
           "[nightly][fuzz]")
 {

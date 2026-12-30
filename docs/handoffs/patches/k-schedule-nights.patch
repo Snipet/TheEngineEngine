@@ -1,0 +1,78 @@
+From 48be1beb0b8a256e9e1fb376c3a40a54f24f4b1f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 09:36:31 +0000
+Subject: [PATCH] ci: the nightly's skip counts the scheduled nights' own long
+ runs
+
+A scheduled run is main's: its head_branch is main and its jobs'
+head_sha main's, so the branch's list of runs never held one, and "the
+tip has its long run already" (and the trees' compare) saw only pushed
+[soak] runs. The night of 28 Dec soaked cbc7abf4 a second time. The step
+now also reads the last ten scheduled runs (this one left out): each
+names the commit it soaked in its platforms job's log ("the nightly long
+run: <sha8>, the tip of ..."), and that commit, in full, stands for its
+soak job; a night that skipped has none, and one from before 23 Dec
+named none and is left out. Both lists are taken newest first by time.
+
+Dry run of the step as the YAML parses, under bash -eo pipefail, on the
+live API (30 Dec 09:3x): the old step would soak 7a3d373e; the new one
+skips ("the tip 7a3d373e has the trees of 6c784f52, which has its long
+run already"), 34 s. Hand-fed: a night in progress makes it skip as
+waiting; no scheduled runs at all gives the old behaviour.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 32 ++++++++++++++++++++++++++++----
+ 1 file changed, 28 insertions(+), 4 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index e4b934f7..2898062d 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -187,14 +187,38 @@ jobs:
+               # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
+               # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
+               # is never run on a list that could not be read
+-              ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[].id')
++              ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.created_at)"')
+               [ -n "$ids" ] || { echo "::error::the branch's runs read as none"; exit 1; }
+               soaks=
+-              for r in $ids; do
++              while read -r r at; do
+                 jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" \
+                   --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
+-                soaks+="$jobs"$'\n'
+-              done
++                [ -z "$jobs" ] || soaks+=$(sed "s/^/$at /" <<< "$jobs")$'\n'
++              done <<< "$ids"
++              # and the scheduled nights' own long runs (K, 30 Dec; found by the night of 28 Dec, which soaked
++              # cbc7abf4 a second time): a scheduled run is main's, its head_branch main and its jobs' head_sha main's,
++              # so the branch's list above never holds one. Each night names the commit it soaked in its platforms
++              # job's log ("the nightly long run: <sha8>, the tip of ..."); that commit, in full, stands for its soak
++              # job. The last ten nights, this one left out; a night that skipped has no soak job.
++              nights=$(gh api "repos/$REPO/actions/runs?event=schedule&per_page=10" \
++                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | \"\(.id) \(.created_at)\"")
++              while read -r r at; do
++                [ -n "$r" ] || continue
++                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status) \(.conclusion)"')
++                night=$(grep -E '^[0-9]+ linux-x64-soak ' <<< "$jobs" || true)
++                [ -n "$night" ] || continue
++                pid=$(awk '$2 == "platforms" { print $1 }' <<< "$jobs")
++                log=$(gh api "repos/$REPO/actions/jobs/$pid/logs")
++                named=$(sed -nE 's/.*the nightly long run: ([0-9a-f]{8}), the tip of .*/\1/p' <<< "$log" | head -1)
++                # (a night from before 23 Dec named none: it soaked whatever the tip was when a runner came, and
++                # cannot be matched to a commit; it is left out)
++                [ -n "$named" ] || continue
++                full=$(gh api "repos/$REPO/commits/$named" --jq .sha)
++                read -r _ _ st co <<< "$night"
++                soaks+="$at $full $st $co"$'\n'
++              done <<< "$nights"
++              # newest first across both lists, then without the time
++              soaks=$(grep . <<< "$soaks" | sort -r | cut -d' ' -f2- || true)
+               # the trees a night compares, a line each ("sim <tree sha>"), read from the API: a tree missing or a
+               # read that fails fails the step. TEN, not the checkpoint's eight: the eight are the rule for when main
+               # may move without a new long run (the lead plays the nightly ui. entries on that tip by hand); the
+-- 
+2.43.0
+
