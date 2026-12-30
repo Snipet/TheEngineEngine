@@ -2,7 +2,7 @@
 
 ## WHERE I STAND, 30 Dec
 
-The pause of 25 Dec is lifted (the lead, 09:29 UTC). Waiting for `b-simulator-changed` v2's filing, which waits for C's refile of the keys; nothing else is open. The rest of this section is as written at the pause.
+The pause of 25 Dec is lifted (the lead, 09:29 UTC, 30 Dec). `b-simulator-changed-v2` (b68f920c) has its GO; `b-headless-not-lowered-v2` and `b-bake-waits-by-progress` are being measured (the last section). The rest of this section is as written at the pause.
 
 Written at 00:11 UTC, at the owner's word by the lead. Nothing of mine is running. All of it Linux only; the figures are in the sections below.
 
@@ -728,3 +728,7 @@ Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's
 **The cure**, one line, taken by B: `byNewProgram_ = made_ != nullptr && (now->bakeHash() != made_->bakeHash() || byNewProgram_)`. MEASURED here over the first form, twelve runs of the words: named in the three where `sim/` really changed (alone, with an edit waiting, and with its bake interrupted by a QUALITY change), in none of the nine others; an edit over a changed simulator's bake is said by its own field. The verdict is on B's refile.
 
 **The second form, before its filing** (B's wip, 0149a6de; 23:34 UTC): nothing against it; the GO goes with the filed one if its `app/` files are the same. The reason is now carried across a QUALITY change and never changed. MEASURED over the stack with `c-economy-keys` df780aca: fifteen runs of the words, right in all (the simulator named in the five where `sim/` changed, in none of the other ten); B's two cases green, 72 assertions, and red with each of the rule's three parts undone; the application's cases entries and `shell.app.entries` 9 of 9. Remark: both cases stand in the last shard, `shell.app.cases.8`, 138 s here. Not run: the whole tier on it.
+
+**`b-simulator-changed-v2` as filed** (b68f920c, 30 December, 16:03 UTC): **GO.** Linux, over 2ad8e81, `c-economy-keys-classes-v2` 37a1ee07, the six, `fp-preparing`, `fp-text-past-v2`, `fp-gears-chart`. MEASURED: its `app/` lines are the wip's; the whole default tier 1118 passed, 0 failed, 0 skipped of 1118; my fifteen runs of the words right in all; B's five cases, day and nightly, green, and red with each of four breaks (the reason not carried; every program taken for a new simulator; never the simulator; the reason never cleared); `shell.app.quality.1` and `.2` 25 and 30 s. By day no case catches a QUALITY change blamed on the simulator: the nightly does, by the lead's ruling.
+
+Under way: `b-headless-not-lowered` (d86f6f7c, refiled as v2 e31173bd) and `b-bake-waits-by-progress` (010c16c1).
