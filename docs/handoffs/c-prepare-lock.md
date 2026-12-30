@@ -40,3 +40,20 @@ swapped the live one. tsan found it on the read-back case: `SimHost.cpp:872` (`r
      entry): its wall-time bound (the stand-in's mean 28.3 µs a block against 20) is broken by tsan's own slowness,
      not by a race.
    - In the plain build the case checks that every prepare leaves an instance at its rate and the engine running.
+
+## Re-entry (the lead's 15:11, for VER2): can `prepare` be reached from inside `serviceLocked()`? NO, by reading.
+
+**Every caller of `SimHost::prepare`, on 2ad8e81:**
+- `shell/player/SimAdapter.cpp:284`: the adapter's compile landing (attach, then prepare), on the adapter's own thread.
+- `shell/player/SimAdapter.cpp:514`: `SimAdapter::prepare`, called by the audio device as it opens
+  (`shell/audio/AudioDevice.cpp:129`, before its stream starts) and passed through by `shell/audio/Recorder.h:92`.
+- `app/Offline.cpp:585`: the offline render's player, before its first block.
+- The host cases (`tests/host/`), on the case's own thread.
+
+None is reached from inside `serviceLocked()`. What `serviceLocked()` calls is SimHost's own: `destroyLive`;
+`makeLive`, which runs the simulator's `init` (a compiled FMinus function) and writes the instance; the log ring's drain
+through a lambda local to it; and `reasonMutex_` and `logMutex_` taken and released. SimHost holds no `std::function`,
+listener or callback member, so nothing it runs under the lock calls out to a caller's code. Neither does `prepare`'s
+own body: it calls `serviceLocked()` directly, never `service()`, so it takes `serviceMutex_` once. `serviceMutex_` is a
+plain `std::mutex`: a second lock on the same thread would deadlock at once, not pass silently. The tsan runs (three of
+the case, the 28 `[simhost]` cases) showed no lock-order or double-lock report.
