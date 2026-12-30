@@ -38,7 +38,11 @@ scratchpad). The section below this one is kept as written in the pause.
 - **The two lines lent in host/test:**
   - `Scenario& warm(bool on = true)`, which sets Timeline::warm;
   - in run(), `if (timeline_.warm) load.hold = warmEngine();`.
-  - The hunk went to C for its word at 09:43; C's word is awaited.
+  - The hunk went to C for its word at 09:43. **C said YES to both lines as written** (09:5x): run() sets nothing else
+    on `load.hold`, so this is its only writer, and it is set before attach.
+  - **C's correction:** my reason "a scenario file with `"warm": true` is now held warm under Scenario too" was
+    WRONG. Scenario never reads a file; its timeline is built by calls. No existing case and none of the ten
+    `"warm": true` files under content/ change. The only way in is `warm()`.
 - **On my side:**
   - `Kind::Warm`: held warm from the first block, a start, a warm idle from 3 to 8 s, the key off at 9 s. Its row and
     its reference both go through `scenarioOn`, which calls `.warm()` on each.
@@ -47,7 +51,16 @@ scratchpad). The section below this one is kept as written in the pause.
     unchanged.
   - A fast case: the warm idle's row and reference hold the coolant over 367 K, and the tour, from 20 C, stays under
     320 K. It passes.
-  - A nightly entry: the warm idle on every archetype, with nothing on and with each switch alone. It is running now.
+  - A nightly entry: the warm idle on every archetype, with nothing on and with each switch alone.
+    - **The first run was a miss of mine, and red:** 72 of 73 checks failed (09:47 to 09:54). The label `warm` was
+      missing from `scenarioScript`'s table, so every row was refused before it was judged. Nothing was judged in
+      that run.
+    - Mended: `{"warm", "warm"}` is in the table, and in BoundRulesTest's list of labels.
+    - Run again, 09:55:41 to 10:02:49 at one lane (on the branch's tip, `sim` 108c8099): **green**. 72 rows, the
+      highest 0.73 of its bound, no warnings and no NEAR row. Predicted: green, 5 to 15 min. It held.
+  - The combo suite's fast cases on the filing tree: 28 cases, all green.
+- **Folded in:** the warm seam is now part of the judge's commit, which is still one signed commit: 989e0cff, over
+  the branch's tip d209c857. Its tier on that tree is running, and the patch file is replaced when it ends green.
 - **The ramp's rows 5 and 6, judged warm:** no click on any of the four renders (the law f3a509ba and the window tip
   a892f255, drag and wheel), each at 0.55 of its bound, row and reference both held warm. Predicted: no click, 0.50 to
   0.80. It held.
