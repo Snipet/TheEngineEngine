@@ -1869,3 +1869,19 @@ final case (0b8c30bf's file) on the walls tree:
   on read under 0.82. If they read over 0.82 the floor holds little: told to the lead
   before filing.
 - ok, the final case on the unbroken walls tree: green (the into-2 rows inside 0.82).
+
+Read (15:15Z), the four-cam V8 NA at idle, 12 seeds by the recipe, both trees, half a second on,
+rms mean (sd) [least, largest]:
+| switch | base 3f92df1b | walls 663d0269 |
+|---|---|---|
+| 0 -> 2 | 0.909 (0.006) [0.897, 0.920] | 0.907 (0.006) [0.895, 0.916] |
+| 1 -> 2 | 0.908 (0.008) [0.894, 0.918] | 0.908 (0.006) [0.894, 0.915] |
+| 2 -> 0 | 1.003 (0.005) | 1.002 (0.006) |
+Sharpest half a second on into 2: 0.897 to 0.964. Settled: every sense 0.996 to 1.000.
+My prediction (0.97 to 1.03, the hot vee's alone) MISSED. The four-cam shows the same
+shortfall into an X, tighter. So it is not the turbines; it goes with switching into an X.
+This fits HEAT's reading: a part not there before starts at the last rest's temperature.
+The walls do not move the four-cam's switches.
+Its floor: the lowest of its four means (0.907) less 4 x the largest sd (0.008) / sqrt 4 =
+0.891, under every one of its 24 seeds (least 0.894). The final switch runs (ok, b6, b7)
+were stopped unread to add the four-cam's two rows.
