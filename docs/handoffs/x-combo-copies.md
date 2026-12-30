@@ -31,6 +31,33 @@ reloadWith race. Then a night on that form, its prediction written first, both l
 - `x-judge-copy0-WIP-NOT-FILED.patch` (a0266620 over it, sha256 d2fa9500): rule (i), the verdict on copy 0 first.
   Kept as a reference, not as the form.
 
+**N4's test of the mild six's lift rows** (N4, 17:46: "one engine, and its wastegate hunts").
+- Setup: turbo-six-mild / pull / boost.model+ecu.model+sound.model, one engine at a time, the lift moved by 0.03 s.
+  Each lift time had its own all-off reference with its lift moved the same way (20 engines, not the night's 80).
+- The prediction (17:47:56): the figure crosses from under 0.80 to over 1.0 and back within half a second, and goes
+  against the boost before the lift.
+
+| Lift at (s) | 10.50 | 10.53 | 10.56 | 10.59 | 10.62 | 10.65 | 10.68 |
+|---|---|---|---|---|---|---|---|
+| default engine (k 0): figure of its bound | 1.22 | 0.90 | 1.27 | 0.83 | 0.78 | 0.77 | 0.65 |
+| its boost before the lift, kPa | 65.3 | 65.6 | 66.1 | 66.6 | 67.0 | 67.5 | 67.7 |
+| k 5: figure of its bound | 0.55 | 0.49 | 0.56 | 0.54 | 0.44 | 1.02 | 0.46 |
+
+- **The row is a coin on the lift's moment:** the default engine crosses its bound and back twice within 0.09 s. The
+  crossing held.
+- **It does not follow the boost:** the boost moves smoothly while the figure flips on a 30 ms scale, finer than the
+  gate's half-second swing. That half of the prediction missed. The 37-of-40 split by boost across engines stands as a
+  correlation, not the cause. The cause, untested: the firing or a shift-cut phase at the lift.
+- From 10.71 s no lift window is judged, likely because the window reaches the 11.0 s downshift.
+- **My first two runs of this test were invalid:**
+  - the first: an override at 10.5001 did not undo the 10.5 lift;
+  - the second: the moved lift was judged against a reference that lifted at 10.5.
+  The lift is now moved in the pull's own steps, in the probe tree only.
+- **For the judge's form:** copies at other moments (kind 2) will take this coin in, and the lift row's median over
+  them is the honest figure; copy 0 alone at a fixed 10.5 s is not.
+- **A correction of stamps:** my messages of this test to N4 and the lead said "18:1x" without a `date -u` read. This
+  section is written after a read of 18:16:08.
+
 **Next, in this order:**
 1. When C's afterFirst lands: the kind-2 copies, the second line, a tier.
 2. The night on that form, its prediction written first, both lines read.
