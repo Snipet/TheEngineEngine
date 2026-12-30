@@ -1,6 +1,6 @@
 # G: a rebuild's switches held over four engines, not one run; the load's flags read settled (`patches/g-rebuild-seeds.patch`)
 
-**Status: FILED, THE LAST RUN GOING** (30 Dec). The window's 24th: tests only, `tests/sim/exhaust/RebuildKindTest.cpp`
+**Status: FILED; VER-G GO, no condition (17:24Z); THE LAST RUN GOING** (30 Dec). The window's 24th: tests only, `tests/sim/exhaust/RebuildKindTest.cpp`
 alone, one commit `fb16e2b2` over `g-three-pass-packed` (`3ac12a32`). The patch's sha256 is
 `2c8964b0e651fb885b883763f30bebb5e7cd9872ab1b0fb1febc2402153e20dd`. It applies plainly on the window's 23 (head
 `3f6dc183`; `sim` 42261eba as P's, `tests` 07a1898a with it). The last run on that tree (the day's tier, `[part-2]`,
@@ -104,3 +104,14 @@ engine.
 - On 2ad8e81 with P's twenty (14:53Z): 1097 passed, 2 failed, 0 skipped of 1099. The two are the keys
   (`host.sim.bakes`, `ui.build`), as on every `sim/` patch before its bake.
 - On the 23: going.
+
+## VER-G's read (17:24Z, measured by VER-G on the 23, cited as VER-G's)
+
+- GO, no condition. Unbroken: 45 of 45 green (0.875 to 1.009 half a second on). VER-G's own 0.75 break for a second:
+  red on the 9 rows run (0.674 to 0.842). The link's unpack out: the walk and the switches red.
+- The application's engine by itself, 13 draws a sense: the hot vee's least 0.849 for its 0.82, the four-cam's 0.902
+  for its 0.891. None under.
+- **LOW, for a next change: the case starts COLD** (no warm start written), where the application starts warm. Warm,
+  the four-cam's least of 26 is 0.891, its floor itself, and the hot vee's dip is smaller (mean 0.95 to 0.97). So
+  warm, the four-cam's floor would be a coin. Said here; a card (17:24Z): the case's runs warm, and its floors set again
+  on a warm start.

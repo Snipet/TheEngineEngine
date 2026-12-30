@@ -739,4 +739,4 @@ Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's
 
 **`b-bake-waits-by-progress-v2`** (a723d38b): **GO** (16:54 UTC). MEASURED: a real bake held dead turns `shell.app.undo` red after 311 s and its phase is said (v1 did not say it); one that counts without end is red at 313 s, since past its total the words lose their count. A bake begun again and again has only ctest's 600 s over it.
 
-The whole tier on the head of both was running at this writing.
+The whole default tier on the head of both: 1119 passed, 0 failed, 0 skipped of 1119 (17:26 UTC). Not run: the nightly tier but for B's three cases, asan, macOS, Windows.

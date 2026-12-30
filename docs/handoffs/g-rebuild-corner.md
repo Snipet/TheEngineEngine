@@ -40,6 +40,29 @@
     shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
     are at work.
   - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
+- **FOR FORM 3 (VER-G, 17:24Z; written 17:24Z): the four-cam's thump at a crossover change.** At idle, any crossover
+  change (0 -> 2, 1 -> 2, 2 -> 0, 2 -> 1) has a thump 20 to 50 ms after the write: +15 to +22 dB(A) in its loudest
+  10 ms over the settled idle, mostly 250 to 1000 Hz, peak 1.9 times. Going INTO the X only, it is then 4 to 2 dB
+  under for the next half second. The tip reads the same, so it is not my stack's. No case holds it: the switch case
+  begins at 0.5 s. VER-G holds form 3 to it, on the four-cam beside `first`; VER-G's probe on request.
+  - **Form 3's claim, as a figure (the lead, 17:24Z; written 17:25Z).** In the first 100 ms after a rebuild, on the
+    application's engine, warm, the peak and the loudest 10 ms against the settled idle. A row holds it from the
+    write, not from half a second on. Today, on `main` too (the tip 2ad8e81 reads the same): every crossover change
+    on the four-cam V8 at idle puts 10 ms at +15 to +22 dB(A), some 20 ms after the write and some 30 ms long, its
+    peak 1.9 times the settled idle's. Plainly heard. The owner is told of it as a known fault, with this card.
+  - The dip after it, for scale: on the hot vee not heard (0.5 to 1 dB, inside its own wander); on the four-cam at
+    the edge (-2.1 dB between 0.25 and 0.5 s, gone by 1 s).
+- **CARD (the lead via N1, 17:25Z; written 17:22Z): the junction step for the older exhaust too?** N1's cut: my
+  `g-junction-step` first commit (`bc07e8f6`, a moving size's junction impedance and open end spread over the 16
+  samples of a control step) is what took the tick out of a dragged bore on the newer exhaust. N1's ramp law at four
+  times its pace read 2.58 and 3.63 before it, and 1.040 and 1.101, the engine's own, with it (`n1-pipes-ramp.md`
+  14.7 to 14.8). The older exhaust (model 0) keeps the once-a-control-step stair and still hears the pace.
+  - The question: give it the same?
+  - The catch: model 0 is the reference's own, and the null holds it to `sim/ref` to the bit.
+    - Spreading its junction step would be a stated departure, as HEAT's walls were (`refexhaust.fm`'s head and a
+      `tests/sim/ref-*.patch` for the whole-reference null), or it would break the null.
+    - Or model 0 is left as the reference's and the stair is said to be the reference's.
+  - To weigh after the window, with N1, before any line is written.
 - **CARD (the lead, 16:13Z; written 16:14Z): the switch case could read the exhaust's own output.** Today it reads the
   heard sound, which carries the engine's other voices too. So a rebuild that loses 15 % of the exhaust's output (my
   break b9) is 8 to 10 % at the listener, and passes on 30 rows of 45. Read before the mix (`exh.outL`), 15 % would be
