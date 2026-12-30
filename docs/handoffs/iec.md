@@ -10,6 +10,22 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
+## The listener does not play the engine alone where no hand plays (30 Dec)
+
+**`iec-listen-idles.patch`** (tests only, `Listen.h` alone; over `ie1-held-by-day`), on the lead's word of 15:01 and IE-1's reading. **Nothing compared is lost:** each playing begins from a reset, and the engine alone at a moment is read by the drags of that moment and by nothing else. Where a case's hands are all played `once`, its other moments have no drag, and the engine alone there is not played; the log names them. Under `TEE_LISTEN_EVERY` every hand plays at every moment, as before.
+
+| Case, here, one at a time | Before | After | Drags | What it prints |
+|---|---|---|---|---|
+| `build.listen.held` (by day) | 15.4 s | **9.3 s** | 1 | the same, and two lines naming the moments not played |
+| `build.enginenightly.held` | 43.6 | 49.6 | 5 | the same, line for line |
+| `build.enginenightly.listen` | 94.1 | 86.9 | 22 | the same |
+| `build.valvesnightly.listen` | 70.1 | 72.1 | 20 | the same |
+| `build.exhaustnightly.listen` | 636.7 | 730.9 | 94 | the same |
+| `build.listen.bike` (not on `Listen.h`) | 6.3 | 8.0 | | |
+
+*(Only the first plays less. The others play what they played: their differences, up to a quarter either way, are this machine's.)* The program's start, some 8 s, is not in these.
+**Breaks:** nothing sent, and one sample of 0.01 at each write in one ear: every drag of all five fails. The engine alone kept from the first moment, for all: each drag of another moment fails (2 of 2, 17 of 17, 14 of 14; the day's case has one moment, and EXHAUST's was not tried so). IE-1's own break (both mends lost) not run again: the drag that hears it reads to the last digit what it read.
+
 ## The second exhaust event that keeps an engine from starting (24 Dec)
 
 The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event.patch`**, filed 24 Dec and refiled the same morning (it replaces fc9a9847): an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
