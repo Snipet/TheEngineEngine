@@ -1670,3 +1670,6 @@ A seed written before the first block redraws each cylinder's fixed bias too: an
 - **Default engine:** the 60 and 24 holds; section 63's holds, grid, traces and pulls; the 200 to 300 s holds; section 67's table of which patch does what and the petrols' loss; every tier, case and hash of the shipped builds.
 - **Seeded engines alone:** section 67's gain table and its overshoot at 3000 (four each); section 66's equal hashes (which do not hang on the engine); section 69's rows, as filed. The gain table is being read on the default engine now.
 - **Both:** section 64's five rows (one default, four seeded).
+- **"Default" here is the application's, as HEAT defines it (16:28 UTC): a build opened fresh.** My drive makes the player (or resets it to its rate) and then applies the build. MEASURED: the first four cylinders' biases read -2.28 +0.67 -2.19 -0.25 % on the V12, the boxer and the V6, HEAT's figures for
+  the application. **Heat FREE throughout:** the warm state is written once.
+- **Except the ramp rows (sections 57, 61, 64, 68, 69):** the case's own order (`reset()`, the build, `reset(rate, true)`) gives another engine even unseeded, by HEAT's table. The tip and the law were read on the same one.
