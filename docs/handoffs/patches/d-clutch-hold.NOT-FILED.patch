@@ -1,0 +1,197 @@
+From 3b665b737b302e76033136d4ac7d8fb91df6ef1d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 09:51:12 +0000
+Subject: [PATCH] vehicle: a dry clutch holds the engine it is fitted to: 1.35
+ times the larger of the estimate and the torque seen
+
+The dry clutch's capacity was 1.35 times the engine's own estimate of its peak (vehicle.fm, configure and apply), a
+four-stroke's torque from its displacement (engine.fm: 0.6 MPa x vTotal / 4 pi, peakTorque 1.6 times that). A rotary
+fires each chamber once a turn of its shaft and a two-stroke once a turn, so the estimate is about half their torque
+and the clutch slipped for good at full pedal: rotary-twin-13 flat out in fifth at 7,925 rpm with the wheels at 6,406
+(VER-E's find; card D's sweep, 25 Dec). Now, where car.clutchTorque is not set, 1.35 times the larger of the estimate
+and tqSeen (the most of the engine's 16-sample means, fading over a minute): the launch helper's own law since P's NA
+rotary, now one helper for both (dryCap()). tqSeen is updated before the capacity is read in the same 16 samples and
+never falls under that call's own mean, so the capacity is never under 1.35 times what the engine makes at that moment,
+however long the torque seen has faded. A hand-set clutch, and the automatic's lock-up (lockCap), are left as they were.
+
+The cases (tests/sim/vehicle/ClutchHoldTest.cpp): flat out up the gears, the clutch's slip 20 to 30 s after the last
+upshift under 1 rad/s: rotary-twin-13 0.000 at 260.5 km/h (before 400.7 at 162.9: red), the two-stroke rotary 0.000 at
+298.8 (before 0.49 in top, but its climb slowed by slipping in the lower gears: 206 km/h in the same window); and the
+torque seen faded (70 s at 15 % pedal in top) then the pedal floored: 0.000 (before 430.6: red).
+
+Measured beside them: the supercharged V8 (a manual on the vehicle model) 301.4 km/h before and after; the v8 (the
+reference's car, whose clutch is car.fm's and not reached) 230.0 both; the five eighteen-speeds in L at full pedal to
+their governed speed, locked (0.000) both ways; straight-six-32-high-rev 0.108 before, 0.000 after (the sweep's 8.4
+was its last upshift inside the window).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/vehicle/vehicle.fm               |  17 +++-
+ tests/sim/vehicle/ClutchHoldTest.cpp | 112 +++++++++++++++++++++++++++
+ 2 files changed, 127 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/vehicle/ClutchHoldTest.cpp
+
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index d161813..6d404a5 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -303,6 +303,19 @@ module Vehicle
+         eLift = 0.0;
+     }
+ 
++    // The dry clutch's capacity, N m: the build's own (car.clutchTorque), else 1.35 times the larger of the engine's own
++    // estimate of its peak and the torque it has shown (tqSeen: the most of its 16-sample means, fading over a minute).
++    // On the estimate alone it slipped for good under any engine that made more: the rotaries and the two-strokes,
++    // whose estimate is a four-stroke's from their displacement, about half their torque (rotary-twin-13 at 7,925 rpm
++    // in fifth with the wheels at 6,406; card D's sweep, the lead's ruling, 30 Dec). tqSeen is updated before this is
++    // read in the same 16 samples and never falls under that call's own mean, so the capacity is never under 1.35 times
++    // what the engine is making now, however long the torque seen has faded. The launch helper has used the same law
++    // since P's NA rotary; a hand-set clutch, and the automatic's lock-up (lockCap), are left as they were.
++    float dryCap()
++    {
++        return spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
++    }
++
+     void configure(float jEngine, float peak, float idle, float red, float gear)
+     {
+         const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f || fabsf(gear - gearW) > 1.0f;
+@@ -635,7 +648,7 @@ module Vehicle
+         else
+         {
+             merged = false;
+-            const float c = clutchCap * engage * box.robot;
++            const float c = dryCap() * engage * box.robot;
+             gA = gIn;
+             gB = gNew;
+             capA = c * box.aFrom;
+@@ -764,7 +777,7 @@ module Vehicle
+         const float guard = box.kind == VEH_MANUAL || box.kind == VEH_SEQUENTIAL || box.kind == VEH_DUALCLUTCH ? x * x * (3.0f - 2.0f * x) : 1.0f;
+         const float rob = box.shifting ? box.robot : guard;     // (a paddle's shift still opens and closes its clutch)
+         const float gFrom = fabsf(box.ratioOf(box.shifting ? box.from : box.gear));
+-        const float most = spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
++        const float most = dryCap();
+         capA = gFrom > 0.0f ? fminf(most * engage * rob, wheel / gFrom) * box.aFrom : 0.0f;
+         if (box.shifting && box.kind == VEH_DUALCLUTCH)
+         {
+diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
+new file mode 100644
+index 0000000..741f05e
+--- /dev/null
++++ b/tests/sim/vehicle/ClutchHoldTest.cpp
+@@ -0,0 +1,112 @@
++// ClutchHoldTest.cpp: a dry clutch holds the engine it is fitted to. Its capacity was 1.35 times the engine's own
++// estimate of its peak, a four-stroke's torque from its displacement; a rotary and a two-stroke make about twice that,
++// so their clutch slipped for good at full pedal (card D's sweep, 25 Dec: rotary-twin-13 slipping 266 rad/s in fifth
++// at 7,925 rpm; the two-stroke rotary 28 in sixth). Now 1.35 times the larger of the estimate and the torque the engine
++// has shown (vehicle.fm, dryCap()). The cases:
++//   flat out up the gears, the clutch locked within 20 s of top gear (red before);
++//   the torque seen faded (70 s cruising at 15 % pedal in top) and then the pedal floored: the clutch stays locked,
++//   since the capacity is never under 1.35 times what the engine makes now.
++// Card D, the vehicle's owner.
++#include "sim/core/Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++
++namespace
++{
++    using tee::test::core::Bench;
++
++    struct Pull
++    {
++        double topAt = -1.0;    // when it reached its top gear (the last upshift)
++        int top = 0;
++        double slip = -1.0;     // the clutch's mean slip over the window (rad/s)
++        double kmh = -1.0;
++    };
++
++    // Started in DRIVE, first on the paddle, the paddles up at 95 % of the redline. The pedal: flat out until `cruiseAfter`
++    // s past the last upshift, then `cruise` for `cruiseFor` s (none if 0), then floored again. The clutch's slip read
++    // from `from` to `to` s after that last upshift (or after the floor, with a cruise)
++    Pull pull(const std::string& build, double seconds, double cruiseAfter, double cruise, double cruiseFor, double from, double to)
++    {
++        Bench b(build, true);
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().lever = 0;
++        b.start(1.0);
++        const double red = b.tel("engine.redline");
++        const double dt = 512.0 / 48000.0;
++        double t = 0.0, lastShift = 0.0, sum = 0.0, kmh = 0.0, floorAt = -1.0;
++        int n = 0;
++        Pull out;
++        const int gears = int(b.field("car.m1.box.n") + 0.5);     // (the box's own top gear)
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 1.0f;
++        b.play(seconds, [&] {
++            t += dt;
++            const int g = int(b.tel("car.gear") + 0.5);
++            if (g > out.top)
++            {
++                out.top = g;
++                out.topAt = t;
++            }
++            // (the cruise only once the box's own top gear has been in for cruiseAfter s)
++            const double sinceTop = out.top >= gears ? t - out.topAt : -1.0;
++            if (cruiseFor > 0.0 && sinceTop >= cruiseAfter && sinceTop < cruiseAfter + cruiseFor)
++                b.ctl().throttle = float(cruise);
++            else
++            {
++                if (cruiseFor > 0.0 && sinceTop >= cruiseAfter + cruiseFor && floorAt < 0.0)
++                    floorAt = t;
++                b.ctl().throttle = 1.0f;
++            }
++            if (b.tel("engine.speed") > 0.95 * red && t - lastShift > 0.6)
++            {
++                b.ctl().shiftUp += 1;
++                lastShift = t;
++            }
++            const double ref = cruiseFor > 0.0 ? floorAt : (out.top >= gears ? out.topAt : -1.0);
++            if (ref > 0.0 && t - ref >= from && t - ref <= to)
++            {
++                sum += std::fabs(b.tel("car.clutchSlip"));
++                kmh += b.tel("car.speed") * 3.6;
++                ++n;
++            }
++        });
++        out.slip = n ? sum / n : -1.0;
++        out.kmh = n ? kmh / n : -1.0;
++        return out;
++    }
++}
++
++TEST_CASE("clutch: a rotary's clutch flat out locks within 20 s of top gear", "[vehicle][clutch]")
++{
++    for (const char* b : {"archetypes/rotary-twin-13", "combo/findings/x025-two-stroke-rotary-silent"})
++    {
++        DYNAMIC_SECTION(b)
++        {
++            // flat out for 90 s; the slip read 20 to 30 s after its last upshift
++            const Pull p = pull(b, 90.0, 0.0, 0.0, 0.0, 20.0, 30.0);
++            std::printf("clutch: %s flat out: top gear %d at %.1f s; the clutch's slip 20 to 30 s on %.3f rad/s at %.1f km/h\n",
++                        b, p.top, p.topAt, p.slip, p.kmh);
++            INFO(b << ": top gear " << p.top << " at " << p.topAt << " s, slip " << p.slip << " (-1: the window was not reached)");
++            REQUIRE(p.slip >= 0.0);
++            CHECK(p.slip < 1.0);
++        }
++    }
++}
++
++TEST_CASE("clutch: the torque seen faded, the pedal floored, the clutch stays locked", "[vehicle][clutch]")
++{
++    // flat out to top gear, 5 s on, then 70 s at 15 % pedal (the torque seen fades over a minute), then floored: the
++    // slip over the 2 to 20 s after the floor
++    const char* b = "archetypes/rotary-twin-13";
++    const Pull p = pull(b, 130.0, 5.0, 0.15, 70.0, 2.0, 20.0);
++    std::printf("clutch: %s faded then floored: top gear %d at %.1f s; the slip 2 to 20 s after the floor %.3f rad/s at %.1f km/h\n",
++                b, p.top, p.topAt, p.slip, p.kmh);
++    INFO("top gear " << p.top << " at " << p.topAt << " s, slip " << p.slip << " (-1: the window was not reached)");
++    REQUIRE(p.slip >= 0.0);
++    CHECK(p.slip < 1.0);
++}
+-- 
+2.43.0
+
