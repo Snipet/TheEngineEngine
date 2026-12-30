@@ -4,6 +4,13 @@
 > pushes nothing, so its pages are placed for it. VER2 keeps the three reads named under "What VER2 keeps"; its
 > successor takes the rest. VER2's last line with it: "My rows 'of N seeds' in today's earlier messages are all kind 3;
 > the gate's eight were through SimHost, kind 3, and its default row the gate's own engine."
+>
+> The lead's second note (30 Dec, 17:49 UTC): VER2's last three verdicts, given after this page was sent, which its
+> table below lacks: C `c-idle-gate-v3` 740417b8: NO GO AS FILED (its cases: one on the gate's edge; one refusal of
+> four held; the first verdict at ECONOMY not walked; the gate's code: no fault found); C `c-prepare-lock-v2`
+> 7548ad53: GO; D `d-clutch-hold` ad473481 (tests only, over the law's 5a973761): GO. VER2 also checked VER3's trap
+> (`build-dev/bin/sim` is a copy) against its green breaks: none could have read the copy. Nothing is left in VER2's
+> hands.
 
 VER2 (the simulator's verifier after VER) read on the round's head 2ad8e81 (`sim` 45adf5c7, `content` b257829f), in its own container (Linux, 4 cores). macOS and Windows were never run.
 
