@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** N1's law at 0.65 and 0.25, with other builds and off idle; N1's rows as five seeds by four moments; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next:** N1's rows, refiled on the application's engine; form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -80,6 +80,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **withdrawn by N1** 30 Dec 15:20; my GO does not carry to its next form (section 39) |
 | `g-rebuild-seeds.patch` `2c8964b0` (tests only) | **GO** (section 40) |
 | `g-tail-one-moment.patch` `8249916b` (tests only) | **GO** (section 41) |
+| `n1-pipes-ramp-law.patch` `bccb5976` (0.65 a second, least 0.25 s), in place of `40d9d7c8` | **GO** (section 43) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1259,7 +1260,30 @@ At once, in one control step: +34 to +45, every block; 50 ms at up to +19 dB(A).
 
 **The engine's bore typed in one write has a tick of its own, on `main` today** (`b8aa4a4`, 20 writes each): +30 % up to +6.3 dB, 7 over 2.5, between 17 and 57 ms after the write; +20 % up to +3.9, 3 over; dragged or by the wheel to +30 %: none, at most +0.5 and +1.5. On the 23, +12 % and +6 %: none. It is the same at every pipe rate and at 2 s. MEDIUM, a card. Probe: `docs/handoffs/probes/verg-ramp-ladder.cpp.txt`, `.py.txt`.
 
-## 43. Not shown
+## 43. The ramp law filed at 0.65 a second
+
+**`n1-pipes-ramp-law` `bccb5976`: GO.** 30 Dec 23:14 UTC, Linux, over the window's 23 with `g-rebuild-seeds` and `g-tail-one-moment`.
+
+READ: in `sim/` it differs from `40d9d7c8` in `kPipesRate` (0.30 to 0.65) and its head comment alone; in the tests, in the arrival case's rate and its two larger sizes.
+
+MEASURED:
+
+- **The whole default tier,** which the filing does not state, run here with the rows' `4cd1909a` over it: 25 minutes, two red, `host.sim.bakes` and `ui.build`. Both are the shipped tables found stale, as after any change of `sim/` before its bake.
+- **The arrival case** is green, and red with the rate at 0.86, with it at 0.43, and with the least at 0.18 s.
+- **Two other builds** at idle, the bore +70 % by the wheel, the high band's most over the louder engine, 20 blocks a cell, none over 2.5:
+
+| | 0.65 | 2 s |
+|---|---|---|
+| the 2.0 turbo four, 10 a second | +1.0 | +0.9 |
+| the same, 20 a second | +1.5 | +0.9 |
+| the 7.0 pushrod V8, 10 a second | +0.6 | +0.9 |
+| the same, 20 a second | +0.9 | +0.6 |
+
+LOW, one phrase of the comment, for the next change to the file: "a pipe's size changed at full pedal swells the treble": it is the engine's bore that was changed.
+
+The rows' `4cd1909a` is not read: N1 took it back for the application's engine (22:26).
+
+## 44. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
