@@ -584,6 +584,7 @@ module Engine
         // its size: judgement)
         if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || fabsf(set.size - lastSize) > 0.1f * lastSize)
             ecu.one.idle.learned = 0.0f;
+        car.m1.forgetTorque();      // (another engine, or this one remade: the car's clutch forgets the last one's torque)
         airToParts();
         applyModels();
         lay.load(set.layout);
@@ -2025,6 +2026,7 @@ module Engine
     void crankStep(float torque, float tf, float tsc)
     {
         const float was = crank.omega;
+        car.m1.cycRad = lay.cyc * 0.01745329252f;     // (the car means the torque over one cycle: its clutch's size)
         if (customUse != 0)
         {
             const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
