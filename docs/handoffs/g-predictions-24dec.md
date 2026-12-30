@@ -1885,3 +1885,10 @@ The walls do not move the four-cam's switches.
 Its floor: the lowest of its four means (0.907) less 4 x the largest sd (0.008) / sqrt 4 =
 0.891, under every one of its 24 seeds (least 0.894). The final switch runs (ok, b6, b7)
 were stopped unread to add the four-cam's two rows.
+
+Predictions (15:16Z), the final case (2bcc8b47's file, patch 68a26834…: 45 switches, the
+four-cam's two into an X named at their floor 0.891), on the walls tree:
+- ok: green; the four into-2 rows inside their floors (0.82, 0.891).
+- b6 (the fade's rise 0.6 s): the into-2 rows under their floors, by 0.03 or more.
+- b7 (built at warm 0): the into-2 rows under their floors. If over, told to the lead
+  before filing.
