@@ -1777,3 +1777,8 @@ On the window's tree (2ad8e81 with P's twenty, sim e09e5bbe, with the 21st): the
 default tier: 1052 passed, 1 failed (host.sim.bakes, the keys), 0 skipped of 1053. The
 21st's cases there as on the walls tree.
 Cost: the switch case 344 runs; on a quiet machine about 30 min.
+
+Read (14:19Z), g-three-pass-packed 3ac12a32's last checks: [rebuild] 957, the 43 switches
+648, [junction][nightly] 490, [rebuild][nightly] 954, fuzz 6/6, [guard] core 1661 and host
+1181, all green (held). On the walls tree before the 21st: [junction][part-2] 17 and
+[junction][nightly] 490 green; [rebuild][nightly] has the same three reds (the 21st's).

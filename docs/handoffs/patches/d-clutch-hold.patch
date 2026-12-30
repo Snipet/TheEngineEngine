@@ -1,4 +1,4 @@
-From 58680e8f1df9c1351669d27f9d7f1eb80879d903 Mon Sep 17 00:00:00 2001
+From 553885bef71a27fac65f443f9e56cf4a68a101ec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 09:51:12 +0000
 Subject: [PATCH] vehicle: a dry clutch holds the engine it is fitted to: 1.35
@@ -15,22 +15,33 @@ The launch helper is on the same law: it had sized its clutch on the most of 16-
 ride each firing's pulse (the air-cooled six 1,027 N m against a mean of 300). A hand-set clutch, and the automatic's
 lock-up (lockCap), are left as they were.
 
-Cases (tests/sim/vehicle/ClutchHoldTest.cpp): rotary-twin-13 and the two-stroke rotary flat out, the slip 20 to 30 s
-after the last upshift under 1 rad/s (0.000; before 400.7 and 0.49); the torque seen faded and the pedal floored (0.000;
-before 430.6); the small turbo triple's slip at each firing under the base tree's own (0.866 and 2.38 rad/s each cycle's
-most, against 1.276 and 3.12: the cure to nothing is a sprung hub, a card of its own). engine.launch restated
-(EngineTest.cpp): on this clutch the coupe's drive in third is under its tyres' sliding grip and it hooks up; the lift
-case, whose spin in third no longer arises, is gone; third's closing has a line of its own (synchronised within 0.75 s
-of the shift: 8.05 s on this clutch, 8.29 on the estimate alone, 7.72 on the pulse's).
+The torque seen belongs to this engine and this run: a car's reset clears it (and the cycle's sums), and an engine
+changed in place (its estimate moved by more than 1 %, with its displacement) takes it down or up in the same ratio, so
+a smaller engine set in place of a larger does not keep the larger's clutch while it fades. Through a run the estimate
+does not move, and no figure below moves with it.
+
+Cases (tests/sim/vehicle/ClutchHoldTest.cpp), each red on its own break of the law:
+- rotary-twin-13 flat out, the slip 20 to 30 s after the last upshift under 1 rad/s (0.000; the estimate alone 400.7);
+- the torque seen faded and the pedal floored (0.000; the estimate alone 430.6);
+- the small turbo triple's slip at each firing, halfway between the base and the mean (0.866 mean, 2.377 each cycle's
+  most, against bounds of 1.07 and 2.75; the estimate alone 1.276 and 3.116), and its 86 cycles counted;
+- the cycle's angle the engine gives the car: 720, 360 and 1080 degrees (the line in engine.fm taken out: 0);
+- the launch helper: the roadster on drag slicks passes 199.5 N m, over 1.02 x 1.35 x its estimate (189.7 on the old law);
+- the rotary's size dial halved in place: the torque seen 309 to 162 N m (294 without the scaling).
+The two-stroke rotary's flat-out section is gone: it held on the estimate alone in top, so it held nothing of the law.
+engine.launch restated (EngineTest.cpp): on this clutch the coupe's drive in third is under its tyres' sliding grip and
+it hooks up, as on the base; that tells the pulse's clutch from this one. Third's closing has a line of its own
+(synchronised within 0.75 s of the shift: 0.55 s here, 0.79 on the base, 0.22 on the pulse's), which tells the base
+from it. The lift case, whose spin in third no longer arises, is gone.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
  sim/engine.fm                        |   1 +
- sim/vehicle/vehicle.fm               |  42 ++++++-
- tests/sim/vehicle/ClutchHoldTest.cpp | 177 +++++++++++++++++++++++++++
- tests/sim/vehicle/EngineTest.cpp     | 140 +++++++++++++++++++--
- 4 files changed, 346 insertions(+), 14 deletions(-)
+ sim/vehicle/vehicle.fm               |  56 +++++-
+ tests/sim/vehicle/ClutchHoldTest.cpp | 256 +++++++++++++++++++++++++++
+ tests/sim/vehicle/EngineTest.cpp     | 141 +++++++++++++--
+ 4 files changed, 440 insertions(+), 14 deletions(-)
  create mode 100644 tests/sim/vehicle/ClutchHoldTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
@@ -46,7 +57,7 @@ index ffc39286..404de00f 100644
          {
              const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
 diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
-index d1618134..3868e7c2 100644
+index d1618134..ec91dc6a 100644
 --- a/sim/vehicle/vehicle.fm
 +++ b/sim/vehicle/vehicle.fm
 @@ -187,7 +187,12 @@ module Vehicle
@@ -63,7 +74,20 @@ index d1618134..3868e7c2 100644
      float tqLast;       // its last 16-sample mean
      float launchSet;    // launch control's speed (rad/s) when it is on, else 0
      float wLaunch;      // the engine speed a launch holds: launchSet, or 60 % of the redline
-@@ -303,6 +308,21 @@ module Vehicle
+@@ -251,6 +256,12 @@ module Vehicle
+         tsh = 0.0f;
+         tClutch = 0.0f;
+         slipC = 0.0f;
++        // (the torque seen is this engine's, for this run: a reset starts it again, the clutch on the estimate until a
++        // whole cycle has turned)
++        tqSeen = 0.0f;
++        tqCycle = 0.0f;
++        cycTq = 0.0f;
++        cycAng = 0.0f;
+         fAbsorb = 0.0f;
+         engage = 1.0f;
+         brakeIn = 0.0f;
+@@ -303,9 +314,32 @@ module Vehicle
          eLift = 0.0;
      }
  
@@ -85,7 +109,18 @@ index d1618134..3868e7c2 100644
      void configure(float jEngine, float peak, float idle, float red, float gear)
      {
          const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f || fabsf(gear - gearW) > 1.0f;
-@@ -583,7 +603,7 @@ module Vehicle
++        // (an engine changed in place, its estimate with its displacement: the torque seen goes with it, so a smaller
++        // engine set in place of a larger does not keep the larger's clutch while the torque seen fades)
++        if (fabsf(peak - peakTq) > 0.01f * peakTq && peakTq > 0.0f)
++        {
++            const float k = fmaxf(peak, 10.0f) / peakTq;
++            tqSeen *= k;
++            tqCycle *= k;
++        }
+         jE = fmaxf(jEngine, 0.01f);
+         iEcfg = 1.0f / jE;
+         peakTq = fmaxf(peak, 10.0f);
+@@ -583,7 +617,7 @@ module Vehicle
          const float tqMean = tqSum / 16.0f;
          tqSum = 0.0f;
          tqLast = tqMean;
@@ -94,7 +129,7 @@ index d1618134..3868e7c2 100644
          mode = ctlMode;
          buttons = btn;
          pedal = fminf(fmaxf(throttle, 0.0f), 1.0f);
-@@ -635,7 +655,7 @@ module Vehicle
+@@ -635,7 +669,7 @@ module Vehicle
          else
          {
              merged = false;
@@ -103,7 +138,7 @@ index d1618134..3868e7c2 100644
              gA = gIn;
              gB = gNew;
              capA = c * box.aFrom;
-@@ -764,7 +784,7 @@ module Vehicle
+@@ -764,7 +798,7 @@ module Vehicle
          const float guard = box.kind == VEH_MANUAL || box.kind == VEH_SEQUENTIAL || box.kind == VEH_DUALCLUTCH ? x * x * (3.0f - 2.0f * x) : 1.0f;
          const float rob = box.shifting ? box.robot : guard;     // (a paddle's shift still opens and closes its clutch)
          const float gFrom = fabsf(box.ratioOf(box.shifting ? box.from : box.gear));
@@ -112,7 +147,7 @@ index d1618134..3868e7c2 100644
          capA = gFrom > 0.0f ? fminf(most * engage * rob, wheel / gFrom) * box.aFrom : 0.0f;
          if (box.shifting && box.kind == VEH_DUALCLUTCH)
          {
-@@ -892,6 +912,20 @@ module Vehicle
+@@ -892,6 +926,20 @@ module Vehicle
      {
          const float idt = 1.0f / dt;
          tqSum += tq;
@@ -135,22 +170,27 @@ index d1618134..3868e7c2 100644
          // energy: with a heavy piston on a light flywheel, a run-away (finding X-007).
 diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
 new file mode 100644
-index 00000000..6dac2cd2
+index 00000000..77e3d9a1
 --- /dev/null
 +++ b/tests/sim/vehicle/ClutchHoldTest.cpp
-@@ -0,0 +1,177 @@
+@@ -0,0 +1,256 @@
 +// ClutchHoldTest.cpp: a dry clutch holds the engine it is fitted to. Its capacity was 1.35 times the engine's own
 +// estimate of its peak, a four-stroke's torque from its displacement; a rotary and a two-stroke make about twice that,
 +// so their clutch slipped for good at full pedal (card D's sweep, 25 Dec: rotary-twin-13 slipping 266 rad/s in fifth
 +// at 7,925 rpm; the two-stroke rotary 28 in sixth). Now 1.35 times the larger of the estimate and the most of the
 +// engine's means over a whole cycle, fading over a minute (vehicle.fm, dryCap(); the lead's law (ii), 30 Dec). The cases:
-+//   flat out up the gears, the clutch locked within 20 s of top gear (red before);
++//   flat out up the gears, the rotary's clutch locked within 20 s of top gear (red before; the two-stroke rotary, once in
++//   this case, held on the estimate alone in top, so it held nothing of the law and is gone);
 +//   the torque seen faded (70 s cruising at 15 % pedal in top) and then the pedal floored: the clutch stays locked,
 +//   since once a cycle has passed the capacity is never under 1.35 times the mean the engine makes now;
 +//   the pulse: a clutch sized on the mean slips a little at each firing where the crank's inertia does not carry the
 +//   pulse: the small turbo triple most (three-cylinder-10-turbo in sixth). It slipped so on the estimate alone, and
-+//   more; the case holds it under the base tree's own figures. The cure is what a real car has between the engine and
-+//   the friction face (the disc's sprung hub, a dual-mass flywheel): a card of its own, not a larger factor here.
++//   more; the case holds it halfway between the two. The cure is what a real car has between the engine and the friction
++//   face (the disc's sprung hub, a dual-mass flywheel): a card of its own, not a larger factor here;
++//   the cycle's angle the engine gives the car (four-stroke, two-stroke, rotary);
++//   the launch helper (Vehicle::launch) on the same capacity: on a light car on drag slicks its clutch passes more than
++//   1.35 times the estimate;
++//   an engine made smaller in place takes the torque seen down with its estimate.
 +// Card D, the vehicle's owner.
 +#include "sim/core/Engine.h"
 +
@@ -229,7 +269,7 @@ index 00000000..6dac2cd2
 +
 +TEST_CASE("clutch: a rotary's clutch flat out locks within 20 s of top gear", "[vehicle][clutch]")
 +{
-+    for (const char* b : {"archetypes/rotary-twin-13", "combo/findings/x025-two-stroke-rotary-silent"})
++    for (const char* b : {"archetypes/rotary-twin-13"})
 +    {
 +        DYNAMIC_SECTION(b)
 +        {
@@ -260,8 +300,10 @@ index 00000000..6dac2cd2
 +TEST_CASE("clutch: on the cycle's mean the turbo triple's clutch slips at each firing less than on the estimate alone", "[vehicle][clutch]")
 +{
 +    // flat out up the paddles to sixth, 10 s on, then 2 s read every 16 samples: the clutch's slip, its mean and each
-+    // engine cycle's most. On the base tree (the estimate alone, 30 Dec): mean 1.276 rad/s, each cycle's most 3.12.
-+    // (Under the mean: 0.866 and 2.38. The cure to nothing is the hub's compliance: a card of its own.)
++    // engine cycle's most. On the base tree (the estimate alone, 30 Dec): mean 1.276 rad/s, each cycle's most 3.116; on
++    // the cycle's mean 0.866 and 2.377. The bounds stand halfway between (1.07 and 2.75), so that a capacity giving
++    // back half of what the mean gained is red, and the base's own figures are. (The cure to nothing is the hub's
++    // compliance: a card of its own.) The cycles counted: 5,190 rpm over 2 s is 86 four-stroke cycles.
 +    Bench b("archetypes/three-cylinder-10-turbo", true);
 +    b.ctl().mode = tee::EnginePlayer::kModeDrive;
 +    b.ctl().lever = 0;
@@ -312,15 +354,87 @@ index 00000000..6dac2cd2
 +    const double mean = sum / steps, perCycle = cycles ? mostSum / cycles : -1.0;
 +    std::printf("clutch: three-cylinder-10-turbo in %d: slip mean %.3f rad/s, each cycle's most %.3f over %d cycles\n", top, mean,
 +                perCycle, cycles);
-+    REQUIRE(cycles > 10);
-+    CHECK(mean < 1.276);
-+    CHECK(perCycle < 3.12);
++    CHECK(cycles >= 80);
++    CHECK(cycles <= 92);
++    CHECK(mean < 1.07);
++    CHECK(perCycle < 2.75);
++}
++
++TEST_CASE("clutch: the engine gives the car its cycle's angle: a four-stroke's 720 degrees, a two-stroke's 360, a rotary's 1080", "[vehicle][clutch]")
++{
++    struct Row
++    {
++        const char* build;
++        double deg;
++    };
++    for (const Row& r : {Row{"archetypes/v6-35-na", 720.0}, Row{"engines/two-stroke-kart", 360.0}, Row{"archetypes/rotary-twin-13", 1080.0}})
++    {
++        DYNAMIC_SECTION(r.build)
++        {
++            Bench b(r.build, true);
++            b.start(0.5);
++            const double deg = b.field("car.m1.cycRad") * 57.29577951;
++            std::printf("clutch: %s: the car's cycle %.1f degrees\n", r.build, deg);
++            CHECK(std::fabs(deg - r.deg) < 0.01);
++        }
++    }
++}
++
++TEST_CASE("clutch: the launch helper sizes its clutch on the same law: on drag slicks the roadster's passes more than 1.35 times the estimate", "[vehicle][clutch]")
++{
++    // the twin-cam roadster (its estimate 141 N m, its cycle's mean some 174) on drag slicks, the ECU's traction control
++    // on, a standing start on the paddles floored from 0.5 s: what the launch helper lets its clutch pass (capA) while
++    // it launches. On its old law, 1.35 times the estimate, it could not pass 190 N m (189.7 read, 30 Dec); on the
++    // cycle's mean it passes 199.5. (On the other builds tried, the rotary, the triples, the hot hatch, the two-stage
++    // cam, the tyres' target binds first and the helper's law does not show.)
++    Bench b("archetypes/twin-cam-roadster-18", {{"ecu.model", 1.0}, {"ecu.traction.on", 1.0}, {"car.tyre", 6.0}, {"env.temperature", 300.0}}, true);
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.ctl().lever = 0;
++    b.start(1.0);
++    const double est = b.field("car.m1.peakTq");
++    b.ctl().shiftUp += 1;
++    double t = 0.0, most = 0.0;
++    int launching = 0;
++    b.play(4.0, [&] {
++        t += 512.0 / 48000.0;
++        b.ctl().throttle = t > 0.5 ? 1.0f : 0.0f;
++        if (b.field("car.m1.launching") > 0.5)
++        {
++            ++launching;
++            most = std::fmax(most, b.field("car.m1.capA"));
++        }
++    });
++    std::printf("clutch: the roadster's launch on drag slicks: the helper's clutch at most %.1f N m, 1.35 x the estimate %.1f (%d blocks launching)\n",
++                most, 1.35 * est, launching);
++    REQUIRE(launching > 50);
++    CHECK(most > 1.02 * 1.35 * est);
++}
++
++TEST_CASE("clutch: an engine made smaller in place takes the torque seen down with its estimate", "[vehicle][clutch]")
++{
++    // rotary-twin-13 flat out in first for 3 s (the torque seen well over its estimate), then its displacement halved in
++    // place: 3 s on, the torque seen has come down with the estimate (it would fade 5 % in 3 s alone)
++    Bench b("archetypes/rotary-twin-13", true);
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.ctl().lever = 0;
++    b.start(1.0);
++    b.ctl().shiftUp += 1;
++    b.ctl().throttle = 1.0f;
++    b.play(3.0);
++    const double est0 = b.field("car.m1.peakTq"), seen0 = b.field("car.m1.tqSeen");
++    b.write("set.size", 0.5 * b.field("set.size"));     // (the size dial, litres: the engine remade at the fade once it rests)
++    b.play(3.0);
++    const double est1 = b.field("car.m1.peakTq"), seen1 = b.field("car.m1.tqSeen");
++    std::printf("clutch: the rotary halved in place: the estimate %.0f to %.0f N m, the torque seen %.0f to %.0f\n", est0, est1, seen0, seen1);
++    REQUIRE(est1 < 0.6 * est0);
++    CHECK(seen1 / seen0 < 0.7);
++    CHECK(seen1 >= 1.0 * est1);
 +}
 diff --git a/tests/sim/vehicle/EngineTest.cpp b/tests/sim/vehicle/EngineTest.cpp
-index 7fe370c6..acb6924e 100644
+index 7fe370c6..f379dbec 100644
 --- a/tests/sim/vehicle/EngineTest.cpp
 +++ b/tests/sim/vehicle/EngineTest.cpp
-@@ -59,17 +59,69 @@ namespace
+@@ -59,17 +59,70 @@ namespace
      }
  
      int bits(double flags) { return static_cast<int>(flags); }
@@ -375,14 +489,15 @@ index 7fe370c6..acb6924e 100644
  } // namespace
  
 -TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in first, and hooks up in the higher gears",
-+// (Restated 30 Dec, the lead's rulings (a) and (ii): this case once wanted the spin gone in third, and it passed because
-+// the clutch slipped for good as third closed (its capacity 1.35 times an estimate the engine's 533 N m passed): the
-+// tyres were not the limit, the clutch was. The clutch is now sized on the engine's mean torque over a cycle
-+// (vehicle.fm, dryCap()), as a real dry clutch is: it closes third by 8.5 s and holds. The spin of first and second
-+// heats the treads some 4 K over the street tyre's window, and in third the drive force lies under what the tyre takes
-+// sliding: so the spin it brings from second recovers, and the tyre holds. The case says that by the force budget, and
-+// the case after it holds a third gear taken without a spin. On a clutch sized on the pulse (the most of 16-sample
-+// means) the drive lay over the sliding grip and the spin did not recover: that was the clutch's size, not the tyre.)
++// (Restated 30 Dec, the lead's rulings (a) and (ii). This case once wanted the spin gone in third. On the base tree, the
++// clutch at 1.35 times the estimate, it hooked up: third's closing took 0.79 s (synchronised at 8.29 s) and the clutch
++// then held. On a clutch sized on the pulse (the most of 16-sample means) the spin of first and second carried on
++// through third: the drive lay over the tyre's sliding grip (3,371 N against 3,002), and that was the clutch's size,
++// not the tyre's. The clutch is now sized on the engine's mean torque over a cycle (vehicle.fm, dryCap()), as a real
++// dry clutch is: the drive in third is under the sliding grip and it hooks up, as on the base. So the budget's lines,
++// the spin in third and the holding line tell a clutch sized on the pulse from this one, not the base from it; the line
++// that tells the base from this one is third's closing (synchronised within 0.75 s: 0.55 s here, 0.79 on the base), and
++// the cases in ClutchHoldTest.cpp. The case after this one holds a third gear taken without a spin.)
 +TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in first; in third its drive is under the sliding grip and it hooks up",
            "[vehicle][engine]")
  {
@@ -396,7 +511,7 @@ index 7fe370c6..acb6924e 100644
      s.at(2.8).throttle(1.0).ramp(0.1);
      s.at(5.5).shiftUp();
      s.at(7.5).shiftUp();
-@@ -79,27 +131,95 @@ TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in
+@@ -79,27 +132,95 @@ TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in
      // its peak slip)
      const auto flags = r.tel("car.flags");
      REQUIRE(!flags.empty());
