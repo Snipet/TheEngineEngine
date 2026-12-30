@@ -1597,3 +1597,12 @@ at blocks 399, 499 and 699:
   carry their history, where the floats' stood at rest;
 - on the base, every section is within 0.3 K.
 If the walls agree within 0.3 K on the walls tree too, (b) lies elsewhere.
+
+Read (12:49Z), the probe on (b). Prediction MISSED: the walls do NOT carry the history. The
+hot vee crossKind 1 -> 2 typed against 2 from the start: every section's tWall agrees
+within 0.003 K at blocks 399, 499 and 699, on both trees (walls tree, 699: 291.0479 /
+291.0457, 291.8638 / 291.8619, ..., 288.6546 / 288.6551). tUse agrees within 0.3 K.
+Seen beside it: on the base, sections 2, 4, 5 and 6 stand at 288.1500 K from the key to
+block 699 (the floats' stall HEAT found). On the walls tree they move (288.39 -> 288.63
+etc.). So (b) is not walls carried across a rebuild. Next: the settled sound's spread on
+the walls tree under several small nudges (+-0.1, +-0.3, +1 K), against 0.733.
