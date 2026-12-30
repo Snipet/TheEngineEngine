@@ -1838,3 +1838,9 @@ above 0.83; the senses out of 2 are within 0.97 to 1.03.
   every single seed of the 24 (least 0.836).
 - (e) 2 -> 0 and 2 -> 1 stay at 0.90.
 The sharpest step into 2 is not short, so it stays at the others' 0.70.
+
+Read (15:07Z), condition (c), which builds can switch into crossKind 2 [.wallscratch8], base,
+each of the 306 loaded alone: 214 have two exhaust sides and can be typed into an X; 66 of
+them are on exhaust.model 1. crossKind as shipped: H 212, X 2, none 0. The switch case types
+an X on the hot vee alone. The 21st is amended locally (0b8c30bf, patch ea748803…): the
+switches into crossKind 2 named as one transient, floor 0.82; not yet filed.
