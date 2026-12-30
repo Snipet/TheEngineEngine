@@ -76,6 +76,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
 | `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
 | the same, refiled, `cf07fbec` | **GO** (section 37) |
+| `n1-pipes-ramp-law.patch` `40d9d7c8` (the rate at 0.30), with `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **GO**, both; two sentences of comment to restate, LOW (section 39) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1102,7 +1103,32 @@ Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the
 
 At 0.30, 100 blocks a row over the same number of seeds have none over 2.5 (above). The third worst corners at 0.33 are N1's: 1.34 and 1.39, 1.44 and 1.47.
 
-## 39. Not shown
+## 39. The ramp law refiled at 0.30, and its rows
+
+**`n1-pipes-ramp-law` `40d9d7c8` and `n1-pipes-ramp-law-rows` `47a2e195` (tests only): GO, both.** 30 Dec 15:25 UTC, Linux, on the window's thirteen over `d3b9745` and v2 (`sim` `0a16b4c6`, the hash N1 files).
+
+READ: against `19da62b5` the law's patch changes `kPipesRate`, its head comment and the arrival case's newer rate, nothing else. The high band at 0.30 is section 38's. The whole default tier is N1's statement (1058 of 1059, the keys' one red); I did not run it.
+
+MEASURED, the tests as they stand:
+
+| | |
+|---|---|
+| the arrival case, eight sizes | green, 32 s; newer +30 % on it in 0.873 s, -30 % in 0.907 s |
+| row 5, +30 % dragged | green: third worst 1.289 for 1.611, worst 1.509 for 2.340 |
+| row 6, +30 % by the wheel | green: third worst 1.363 for 1.615, worst 1.444 for 2.328 |
+
+MEASURED, two breaks of mine, each put back:
+
+| Break | Arrival case | Row 5 | Row 6 |
+|---|---|---|---|
+| the rate back at 0.43 | red, four checks | **green**: 1.597 for 1.611, worst 2.013 | red: 1.786 |
+| the tail's change taken over where it goes, not where it stands | red, six checks, both ways | not run | not run |
+
+Row 5 alone does not tell 0.43 from 0.30, though my high band does (+3.1 dB at one block); row 6 and the arrival case do, and the arrival case is in the default tier. No finding.
+
+LOW, comments of `engine.fm`, neither holds the patch: the head comment says that at 0.43 the rows "read 2.0 times the tip's own". On the rows as filed it is 2.0 times the *engine's own* (the worst, 2.013 and 1.996), 1.7 times the tip's. And `pipesGlide`'s comment still gives "7.1 dB under the law" for +30 % typed, read on 24 Dec at 0.43.
+
+## 40. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
