@@ -1000,6 +1000,86 @@ joins the list of what is known and not mended.
 They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
 filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
 
+### 14.14 FILED 30 Dec 22:2xZ: the newer exhaust at least 0.25 s, 0.65 a second (the lead's ruling of 20:55)
+
+`n1-pipes-ramp-law.patch` **bccb5976** (replaces 40d9d7c8) and `n1-pipes-ramp-law-rows.patch` **4cd1909a** (replaces
+9303d706), on the window's 23 (8aeed047). The law commit is f66512c3 (`sim` c31c91d7); the rows commit is 01d92c0c
+(`sim` c31c91d7, tests c55592be). `git status` was clean; every run below is on 01d92c0c. Lint ok.
+
+**The constant** was chosen by VER-G's high band (ver-g.md section 42). 0.65 a second is the fastest rate with nothing
+over VER-G's 2.5 dB line that today's 2 s is free of. The least is 0.25 s, because 0.18 s fails the wheel at 20 a second.
+The cap stays at 2 s. A +30 % bore takes 0.40 s, a +12 % one the least's 0.25 s; `main` takes 2 s for both. The
+older exhaust is unchanged (1.0 s, 0.107 a second); its rate is measured separately.
+
+**The arrival case:** green. The newer exhaust's rows:
+- +6 %: the least, 0.2500 s.
+- +60 %: the rate, 0.8017 s.
+- 50 to 250 mm (pipes +170 %): THE CAP, 2.0000 s. At 0.65 the cap governs the largest change again.
+- -30 %: the rate, 0.4185 s.
+
+**The rows**, in the filed form (five seeds written before the first block: five engines off the line, four moments
+each). Third worst / worst:
+
+| row | 0.65 | bound (1.5x tip third / 2x tip worst) |
+|---|---|---|
+| 1 +12 % typed | 1.091 / 1.215 | 1.662 / 2.248 |
+| 2 +12 % dragged | 1.013 / 1.033 | 1.514 / 2.078 |
+| 3 +12 % wheel | 1.039 / 1.056 | 1.599 / 2.198 |
+| 4 +30 % typed | 1.195 / 1.260 | 1.706 / 2.486 |
+| 5 +30 % dragged | 1.119 / 1.135 | 1.551 / 2.316 |
+| 6 +30 % wheel | 1.078 / 1.099 | 1.490 / 2.018 |
+| the train, +70 % wheel | 1.206 / 1.213 | 1.568 / 2.168 (the tip's 1.045 / 1.084) |
+
+**Each row's own break.** The least is cut to a quarter, an eighth and a sixteenth of 0.25 s (0.06, 0.03 and 0.015 s),
+with the rate unbounded. Third worst:
+
+| row | a quarter | an eighth | a sixteenth |
+|---|---|---|---|
+| 1 | 1.127 | **1.799** | **3.437** |
+| 2 | 1.069 | 1.154 | **2.037** |
+| 3 | 1.086 | 1.271 | **2.228** |
+| 4 | **2.238** | **4.311** | **9.567** |
+| 5 | 1.341 | **2.325** | **4.410** |
+| 6 | 1.444 (bound 1.490) | **2.547** | **4.799** |
+| the train | **2.734** | **4.526** | **10.071** |
+
+What the rows hold:
+- "not a quarter": row 4 and the train;
+- "not an eighth": rows 1, 4, 5 and 6 and the train;
+- "not a sixteenth": all seven.
+No more is claimed. **The rows rank; they do not choose.** They put the rungs in the band's order at 5 and 10 a second
+but cannot hear the 20 a second cells, and a least of 0.125 s reads 1.22 on the played engine where the band fails it by
+5.1 dB.
+
+**The band on other builds and off idle** (played engine, FREE heat, 40 blocks a cell; most dB over the louder
+reference, blocks over 2.5). The probe is `probes/n1-band-probe.cpp.txt` and the script `probes/n1-band-cells.py.txt`,
+VER-G's made general. On first.json +70 % by the wheel it reads +2.06 where VER-G's reads +1.8. My "engine it
+becomes" is set at load, VER-G's from the build's values; the two ways were not checked against each other.
+
+| cell | 0.65 | 2 s |
+|---|---|---|
+| first, +30 % wheel | +1.11 (0) | +1.21 (0) |
+| first, +30 % dragged | +1.77 (0) | +1.14 (0) |
+| roadster, +70 % wheel | +2.19 (0) | +2.15 (0) |
+| turbo four, +70 % wheel | +2.06 (0) | +1.08 (0) |
+| big-bore V8, +70 % wheel | +0.89 (0) | +0.87 (0) |
+| first at a cruise (dyno 2500 rpm, throttle 0.3), +70 % wheel | +2.41 (0) | +2.41 (0) |
+| first at full pedal (dyno 3000 rpm, 1.0), +70 % wheel | +10.74 (40) | +11.97 (40) |
+
+**A CARD, the full pedal: a swell of treble at full pedal, on `main` today, half as long at 0.65 (VER-G's words).**
+- Against the same engine grown into +70 % over 30 s (`probes/n1-band-probe.py.txt`, kind 5), it still reads:
+  - 2 s: most +12.47, median +11.2;
+  - 0.65: most +10.63, median +9.1.
+- The grown reference and the engine started at the size agree within -0.7 to +1.3 dB. So my reading that the
+  reference was unfair is STRUCK, and my prediction ("within 2.5 of the grown") was wrong.
+- VER-G finds it no tick: the loudest 2 ms stands no higher over the mean than in the engine left alone. It is over
+  2 dB for some 1 s at 0.65 and 2 s at 2 s.
+- VER-G's reading, not shown: the bigger engine blows through the old pipes until theirs arrive.
+- It belongs to geometry in place, beside the bore's own tick and the largest-bore stall (section 14.13), not to the
+  law.
+
+Data: `data/n1-law065.txt`.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |

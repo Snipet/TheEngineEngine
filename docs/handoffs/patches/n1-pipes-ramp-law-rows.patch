@@ -1,8 +1,9 @@
-From 49e5c5ef76a922e7d6d15b0a7a6aa309084552d1 Mon Sep 17 00:00:00 2001
+From 01d92c0c678aef98560d065194aba99338704534 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 14:00:24 +0000
 Subject: [PATCH] tests: exhaust: the law's rows as five seeds by four moments,
- held by the third worst of twenty; the way back's rate
+ held by the third worst of twenty; the way back's rate; the train; each row's
+ own break
 
 Each nightly row is twenty renders: five seeds (noise.rs = 1 + 1000003 k,
 k = 1 to 5, written after the reset and before the first block, the same in
@@ -19,14 +20,21 @@ arrival case gains the way back: the bore typed down from the larger engine,
 break, the pipes shrinking at the least whatever the change, passed every
 case before). Two stale names restated.
 
+At the law of 0.25 s and 0.65 a second (the lead's ruling of 30 Dec 20:55) the newer rows read, third worst / worst,
+1.091 / 1.215, 1.013 / 1.033, 1.039 / 1.056, 1.195 / 1.260, 1.119 / 1.135, 1.078 / 1.099. And a train among them,
+its own nightly entry: +70 % by the wheel, 8 notches 10 a second, the drive VER-G's band heard a least of 0.125 s fail
+(the tip's own 1.045 / 1.084; the law 1.206 / 1.213). Each newer row's own break is written beside the table: the
+least a quarter, an eighth, a sixteenth of 0.25 s; row 4 and the train red from a quarter, rows 1, 5 and 6 from an
+eighth, rows 2 and 3 at a sixteenth. The rows rank; they do not choose: the band chose.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- tests/sim/exhaust/RadiateTest.cpp | 150 +++++++++++++++++++-----------
- 1 file changed, 95 insertions(+), 55 deletions(-)
+ tests/sim/exhaust/RadiateTest.cpp | 170 ++++++++++++++++++++----------
+ 1 file changed, 115 insertions(+), 55 deletions(-)
 
 diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
-index 9a0fdcf7..f6c00166 100644
+index 6a66517a..dc12b67c 100644
 --- a/tests/sim/exhaust/RadiateTest.cpp
 +++ b/tests/sim/exhaust/RadiateTest.cpp
 @@ -6,8 +6,11 @@
@@ -106,7 +114,7 @@ index 9a0fdcf7..f6c00166 100644
  // impedance stands between the tail's moving impedance and a tick. (Landed in one control step it reads 1454 times
  // with the half and 5158 without: another source, the older exhaust's junction before the tail, until its mend.)
  // The bound, stated before the run (24 Dec 04:59Z): under 6 times the engine's own corner, the builder case's
-@@ -330,68 +342,92 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
+@@ -330,68 +342,105 @@ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times fas
  // sound's reason for the numbers, row by row. A bore moved on a warm engine (as the application starts): typed in one
  // write, dragged over 1 s (a write each block of 512), or by the wheel (VER-F's: 8 notches of the whole change, 10 a
  // second). Each reading is the sharpest corner after the change over the louder of the engine left alone and the
@@ -124,7 +132,16 @@ index 9a0fdcf7..f6c00166 100644
 +// median lets that pass on two). The 1.5 stated 24 Dec before the law's rows were read; the tip's column measured
 +// 30 Dec on the tree the law lands on (the sim window's twelve and v2 over the tip, sim a892f255: heat-coolant's warm
 +// state, H2's idle), at these twenty moments on distinct blocks, before the law's column there was read. Rows that
-+// cannot tell the law from the law twice as fast (said on the page) are held by the geometry's case below
++// cannot tell the law from the law twice as fast (said on the page) are held by the geometry's case below.
++// THE ROWS RANK; THEY DO NOT CHOOSE: the newer's 0.25 s and 0.65 a second were chosen by VER-G's high band (the lead's
++// ruling of 30 Dec 20:55), which hears what these do not (a least of 0.125 s by the wheel at +70 % fails the band by
++// 5.1 dB and reads 1.22 here on the played engine, under its bound). EACH NEWER ROW's OWN BREAK, the least made a quarter, an eighth and a
++// sixteenth of 0.25 s (0.06, 0.03, 0.015 s, the rate unbounded), these twenty, 30 Dec on the 23: row 1 1.13 / 1.80 /
++// 3.44 (red from an eighth); row 2 1.07 / 1.15 / 2.04 (red at a sixteenth); row 3 1.09 / 1.27 / 2.23 (a sixteenth); row
++// 4 2.24 / 4.31 / 9.57 (red from a quarter); row 5 1.34 / 2.33 / 4.41 (an eighth); row 6 1.44 / 2.55 / 4.80 (an eighth;
++// at a quarter 1.44 for its bound 1.49); the train 2.73 / 4.53 / 10.07 (red from a quarter). So row 4 and the train
++// hold "not a quarter", rows 1, 4, 5 and 6 and the train "not an eighth", all seven "not a sixteenth"; no more is
++// claimed. The older rows' breaks are not measured here (the older's rate, separately)
  namespace
  {
      struct SoundRow
@@ -152,6 +169,10 @@ index 9a0fdcf7..f6c00166 100644
 +        {true, 0.12, 1, 1.151, 1.207}, {true, 0.12, 94, 1.130, 1.176}, {true, 0.12, -8, 1.214, 1.391},
 +        {true, 0.30, 1, 1.491, 1.521}, {true, 0.30, 94, 1.273, 1.298}, {true, 0.30, -8, 1.296, 1.378},
      };
++    // The train (the lead's ruling of 30 Dec 19:31): +70 % by the wheel, 8 notches 10 a second, a drive none of the rows
++    // above is, where VER-G's band heard a least of 0.125 s (+5.1 dB, 14 of 40 blocks over its line). The tip's own
++    // measured 30 Dec 21:5xZ on the 23 (sim 42261eba) before the law's column was read
++    const SoundRow kTrainRow = {false, 0.70, -8, 1.045, 1.084};
  
 -    double rowBound(const SoundRow& row)
 -    {
@@ -242,31 +263,46 @@ index 9a0fdcf7..f6c00166 100644
  RADIATE_SOUND_ROW(1)
  RADIATE_SOUND_ROW(2)
  RADIATE_SOUND_ROW(3)
-@@ -425,8 +461,11 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
+@@ -407,6 +456,13 @@ RADIATE_SOUND_ROW(12)
+ RADIATE_SOUND_ROW(13)
+ #undef RADIATE_SOUND_ROW
+ 
++TEST_CASE("nightly: a bore moved on a warm engine is not heard as a tick, the train (+70 % by the wheel)",
++          "[exhaust][engine][radiate][nightly]")
++{
++    static EnginePlayer* p = test::enginePlayer(48000.0).release();
++    lawThird(*p, kTrainRow);
++}
++
+ // The law itself, held by the geometry (the lead's ruling of 18:38): after a typed bore the pipes and the tail arrive at
+ // the law's length, clamp(|change| / x / rate, least, 2 s) read off the ramp where its last target moved, not later
+ // than it and one control step and not sooner than it less one. Three sizes a model, one where each term governs: the
+@@ -425,8 +481,11 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
          double by;
          int term;   // 0 the least governs, 1 the rate, 2 the cap
      };
--    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.30, 1}, Row{false, 1.20, 2}, Row{true, 0.06, 0},
+-    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.60, 1}, Row{false, 4.0, 2}, Row{true, 0.06, 0},
 -                          Row{true, 0.15, 1}, Row{true, 0.30, 2}})
 +    // (and the way back, the bore typed back down: 30 % on the newer (the pipes shrink 27 %), 15 % on the older (14 %),
 +    // the rate governing on both: VER-F's break, the pipes shrinking at the least whatever the change, passed every case
 +    // before, 30 Dec; it reads 0.25 s and 1.00 s on these rows)
-+    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.30, 1}, Row{false, 1.20, 2}, Row{false, -0.30, 1}, Row{true, 0.06, 0},
++    for (const Row row : {Row{false, 0.06, 0}, Row{false, 0.60, 1}, Row{false, 4.0, 2}, Row{false, -0.30, 1}, Row{true, 0.06, 0},
 +                          Row{true, 0.15, 1}, Row{true, 0.30, 2}, Row{true, -0.15, 1}})
      {
-         const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.30, longest = 2.0;
+         const double least = row.older ? 1.0 : 0.25, rate = row.older ? 0.107 : 0.65, longest = 2.0;
          EngineBuild b = test::engineBuild(*p, "first");
-@@ -435,7 +474,8 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
+@@ -435,8 +494,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
              b.values["exhaust.model"] = {0.0};
              b.values["boost.model"] = {0.0};
          }
--        b.values["engine.bore"] = {0.0825};
 +        // (the way back starts from the larger engine and is typed back to 82.5 mm: the pipes never go under the layout's own)
-+        b.values["engine.bore"] = {row.by < 0.0 ? 0.0825 / (1.0 + row.by) : 0.0825};
+         // (and the largest: from a 50 mm bore to 250 mm, the swept volume's ceiling near, its pipes +170 %)
+-        b.values["engine.bore"] = {row.by > 2.0 ? 0.050 : 0.0825};
++        b.values["engine.bore"] = {row.by < 0.0 ? 0.0825 / (1.0 + row.by) : (row.by > 2.0 ? 0.050 : 0.0825)};
          b.values["engine.stroke"] = {0.0928};
          p->reset();
          applyBuild(*p, b);
-@@ -492,9 +532,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
+@@ -493,9 +553,9 @@ TEST_CASE("after a typed bore the pipes arrive at the law's length, the least's,
              const double law = std::fmin(std::fmax(ask, least), longest);
              const int term = ask < least ? 0 : (ask > longest ? 2 : 1);
              const double took = arrived[j] - moved[j] + d;   // (its first step included)

@@ -1,0 +1,69 @@
+
+// N1 SCRATCH (not filed): VER-G's band probe made general (verg-ramp-ladder.cpp.txt): any build, at idle or on the
+// engine dyno. NB_BUILD, NB_KIND (0 alone, 1 becomes, 2 dragged over 94 blocks, 3 wheel 8 notches, 4 typed), NB_BY,
+// NB_PACE, NB_RPM (0 idle on the bench; else the engine dyno held there from 1.5 s), NB_THR, NB_B0, NB_FROM/NB_STEP
+// (moments i, the write at B0 + 16 i), NB_OUT. The played order, warm written once (FREE), the application's engine
+TEST_CASE("n1 band probe2", "[.n1band]")
+{
+    EnginePlayer* p = test::enginePlayer(48000.0).release();
+    const auto env = [](const char* k, const char* d) { const char* v = std::getenv(k); return std::string(v ? v : d); };
+    const int kind = std::stoi(env("NB_KIND", "0")), from = std::stoi(env("NB_FROM", "0")), step = std::stoi(env("NB_STEP", "1"));
+    const int b0 = std::stoi(env("NB_B0", "375"));
+    const double by = std::stod(env("NB_BY", "0.3")), pace = std::stod(env("NB_PACE", "0.1")), rpm = std::stod(env("NB_RPM", "0"));
+    const double thr = std::stod(env("NB_THR", "0"));
+    const int shift = std::stoi(env("NB_SHIFT", "0"));
+    const double grow = std::stod(env("NB_GROW", "30"));
+    for (int i = from; i < 20; i += step)
+    {
+        if ((kind < 2 || kind == 5) && i != from)
+            break;
+        const int at = b0 + shift + 16 * i;
+        EngineBuild eb = test::engineBuild(*p, env("NB_BUILD", "first"));
+        p->reset(48000.0);
+        applyBuild(*p, eb);
+        const int ix = p->specIndex("engine.bore");
+        REQUIRE(ix >= 0);
+        const double v0 = p->spec(std::size_t(ix));
+        REQUIRE(v0 > 0.0);
+        if (kind == 1)
+            p->setSpec(std::size_t(ix), v0 * (1.0 + by));
+        std::FILE* out = std::fopen((env("NB_OUT", "/tmp/nb") + "_" + std::to_string(i) + ".raw").c_str(), "wb");
+        std::vector<float> l(512), r(512);
+        const int n = (kind < 2 || kind == 5 ? b0 + shift + 16 * 19 : at) + 489;
+        std::string w;
+        double sp = 0.0;
+        for (int k = 0; k < n; ++k)
+        {
+            const double t = k * 512.0 / 48000.0;
+            EnginePlayer::Controls& c = p->controls();
+            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+            c.mode = rpm > 0.0 && t >= 1.5 ? 2 : 0;
+            c.dynoSpeed = float(rpm * 0.10471976);
+            c.throttle = rpm > 0.0 && t >= 1.5 ? float(std::fmin(thr, (t - 1.5) / 0.5 * thr)) : 0.0f;
+            if (k == 0)
+                for (const tee::HeldValue& h : tee::warmEngine())
+                    REQUIRE(p->instance().write(p->schema(), h.path, h.value, w));
+            if (kind == 2 && k >= at && k < at + 94)
+                p->setSpec(std::size_t(ix), v0 * (1.0 + by * (k - at + 1) / 94.0));
+            if (kind == 5 && t >= 1.5 && t <= 1.5 + grow)
+                p->setSpec(std::size_t(ix), v0 * (1.0 + by * (t - 1.5) / grow));
+            if (kind == 4 && k == at)
+                p->setSpec(std::size_t(ix), v0 * (1.0 + by));
+            if (kind == 3)
+                for (int j = 0; j < 8; ++j)
+                    if (k == at + int(std::ceil(j * pace * 48000.0 / 512.0)))
+                        p->setSpec(std::size_t(ix), v0 * (1.0 + by * (j + 1) / 8.0));
+            p->process(l.data(), r.data(), 512);
+            if (k >= 335 + shift)
+            {
+                std::fwrite(l.data(), 4, 512, out);
+                std::fwrite(r.data(), 4, 512, out);
+            }
+            if (k == at)
+                sp = p->telemetry(std::size_t(p->telemetryIndex("engine.speed")));
+        }
+        std::fclose(out);
+        std::printf("NB %d speed at the write %.1f rad/s, at the end %.1f, state %.0f\n", i, sp,
+                    p->telemetry(std::size_t(p->telemetryIndex("engine.speed"))), p->telemetry(std::size_t(p->telemetryIndex("engine.state"))));
+    }
+}
