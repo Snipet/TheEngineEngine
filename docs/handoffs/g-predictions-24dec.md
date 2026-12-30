@@ -1794,3 +1794,16 @@ window's tree has 1099 tests, and a second red.
   limit. SHOWN not the 21st's: applying the 21st rebuilt RebuildKindTest.cpp alone and
   relinked tee-tests-exhaust alone, so ui.build ran the twenty's own binary. That it is
   the keys is my reading of its message, NOT SHOWN: P's tier on the twenty would show it.
+
+Read (14:54Z), the 21st on the walls tree, the unbroken sim (SCRATCH_SIM = the tree's own):
+[part-2] green (47 s); walk green, 301 assertions (886 s); load case green, 0 of 306 and
+0 of 12 (1427 s); rule green (1588 s). The 43 switches RED, 1 assertion (2580 s): flags
+0, settled 0, half a second on 1. My prediction MISSED.
+- The red: the hot vee crossKind 0 -> 2 held, half a second on, rms 0.884 against the
+  0.90 bound (4 seeds).
+- The named 1 -> 2: 0.896, inside its floor 0.88. first's two named are inside theirs.
+- So the shortfall goes with switching INTO crossKind 2, and I measured only 1 -> 2 and
+  2 -> 0 on the base.
+Prediction (before [.wallscratch7] hv2, base, 12 seeds): the hot vee held, crossKind
+0 -> 2, half a second on, rms 0.88 to 0.93 (the same transient as 1 -> 2); 2 -> 1 within
+0.97 to 1.03.
