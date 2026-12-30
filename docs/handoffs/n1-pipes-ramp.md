@@ -873,6 +873,37 @@ to 0.30 this morning (measured before bc07e8f6).
 tree; (ii) the owner's faster pipes back, the newer at 0.43 or faster, measured on this tree by the same rule; (iii)
 rows 1 to 6 restated to hold something here. The older rows still catch the break but row 9.
 
+### 14.8 What bc07e8f6 does, and what a person hears on the window's tree (30 Dec 17:2xZ; the lead's 16:56)
+
+**By reading.** bc07e8f6 does not replace the ramp: the pipes' area still moves on the law's ramp each control step.
+While an area moves, the junctions' impedance (`Duct::zJ`) and the open end's reflection and exit losses (`XEnd::design`)
+were redesigned once a control step (16 samples) and stepped there; each now reaches that step's value over its 16
+samples, a sample at a time. That staircase's corner is what the newer rows heard. So the size still reaches the
+sound and the rate still sets how long; only the stair is gone. The older exhaust is untouched (the reference's own),
+so its rows still hear the break.
+
+**Measured on the window's tree with the law** (`sim` `abcf154b`, the arrival case, default tier, green): the newer's
+pipes reach +30 % in 0.8727 s (the law's 0.8728), +6 % in 0.25 s (the least), +120 % at the 2 s cap, the way back from
+30 % in 0.9067 s; the older's +15 % in 1.2148 s. Without the law every change takes 2 s: the pipes follow the hand
+faster than today, as the owner ruled. The click case (drive against control, the corner, bound 2.4): worst 1.48 on the
+law's tree, 1.35 on the window's base, the control's spread at most 1.17: the step is clean.
+
+**The seeds and the engines (the lead's 16:22, 16:29, 16:31).** Every seeded figure of mine today (the rows' seeds, rows
+5 and 6's four, the click case's three) was written after the reset and before the first block: another engine off the
+line. The rows' unseeded "default" goes by `RadiateTest`'s `reset()`, `applyBuild`, `reset(rate, true)`: not the played
+engine either. A drag of the bore on a running engine goes in place (`shapeInPlaceOk`): it does not configure, so it
+redraws no cylinder; the rows' drags stay one engine.
+
+### 14.9 The lead's ruling of 17:12 on §14.7: the newer rate chosen again, upward, on the 23
+
+The hold on the window is lifted: bc07e8f6 took out the once-in-16-samples step the newer rows heard, by design. Not (i)
+but (ii) and (iii) together: on the 23 a ladder for the newer exhaust, 0.43, 0.86, 1.7, 3.4 a second and at once (one
+control step), each by VER-G's band on rows 5 and 6, the rows' statistic and the click case, on the played engine
+(`reset(rate)` then `applyBuild`, heat free) and four of its moments, engines off the line beside; the fastest rung
+under VER-G's line with its room is the rate; rows 1 to 6 restated to hold something on this tree; the older exhaust's
+rate chosen separately on what still hears it, and a card for G's junction step on it. The law's sum 40d9d7c8 and the
+rows' 9303d706 are then both replaced, on the 23, in the window after the tables'. Measuring now (§14.10, to come).
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |

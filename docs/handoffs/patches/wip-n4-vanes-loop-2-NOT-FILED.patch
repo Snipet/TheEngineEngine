@@ -1,4 +1,4 @@
-From 670a4ef1081b1ced7a2e8357e858af2856069178 Mon Sep 17 00:00:00 2001
+From 118b5b7cc861bc59b54b735926e5fe29c2e4295e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 17:08:49 +0000
 Subject: [PATCH] sim/boost: the vanes' boost loop takes its gains from its own
@@ -12,12 +12,12 @@ does not carry the boost far past its target. docs/handoffs/n4.md, sections 12 a
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
 ---
- sim/boost/machine.fm                     |  76 +++++++++++--
- tests/sim/calibration/boost/GateTest.cpp | 138 +++++++++++++++++++++++
- 2 files changed, 207 insertions(+), 7 deletions(-)
+ sim/boost/machine.fm                     |  78 ++++++++++-
+ tests/sim/calibration/boost/GateTest.cpp | 165 +++++++++++++++++++++++
+ 2 files changed, 236 insertions(+), 7 deletions(-)
 
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index edb87475..ac254a74 100644
+index edb87475..effdfd0a 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
 @@ -103,6 +103,9 @@ module BoostMachine
@@ -50,7 +50,7 @@ index edb87475..ac254a74 100644
          vanesHeld = 0;
          seqOpen = 0.0f;
          seqWant = 0.0f;
-@@ -622,6 +631,39 @@ module BoostMachine
+@@ -622,6 +631,41 @@ module BoostMachine
              shaft[t].size(s->inertia, dT, dEx, s->bearing, s->assist);
              omegaMax[t] = s->maxSpeed > 0.0f ? s->maxSpeed : 560.0f / comp[t].rTip;
          }
@@ -79,7 +79,9 @@ index edb87475..ac254a74 100644
 +            const float c25 = (1.0f + tauD) * (1.0f + tauD) * sqrtf(1.0f + tauD);
 +            const float byShaft = 7.0f * tauD * c25 * pOut / fmaxf(asked, 1000.0f);
 +            const float slope = byShaft * byVanes * powerP / fmaxf(shaft[0].j * wP * wP, 1.0e-3f);
-+            const float fill = s->chargeVolume * prDesign * pOut / (1.4f * kBoostR * tCharge * fmaxf(mMatch * nPeak / nDesign, 1.0e-3f));
++            // (the plenum fills with the pipes, a diesel's intake standing open: 0.8 of the displacement, engine.fm's own. Left
++            // out, a 15 L six on 5 L of pipes had twice the gain of before and hunted against the back-pressure limit)
++            const float fill = (s->chargeVolume + 0.8f * vd) * prDesign * pOut / (1.4f * kBoostR * tCharge * fmaxf(mMatch * nPeak / nDesign, 1.0e-3f));
 +            const float late = 0.5f * fmaxf(fill, 0.05f) + fminf(fill, 0.05f) + 0.002f;
 +            kpVanes = fminf(1.0f / fmaxf(2.0f * slope * late, 0.1f), 2.0f);
 +            kiVanes = kpVanes / (8.0f * late);
@@ -90,7 +92,7 @@ index edb87475..ac254a74 100644
          aTransfer = turb[1].aNoz;
          aSecValve = comp[1].aInd * 1.5f;
          seqFlow = s->seqFlow > 0.0f ? s->seqFlow : 0.4f * mMatch;
-@@ -1305,9 +1347,8 @@ module BoostMachine
+@@ -1305,9 +1349,8 @@ module BoostMachine
                  for (int t = 0; t < turbos; ++t)
                      shaftMost = fmaxf(shaftMost, shaft[t].omega / fmaxf(0.948f * omegaMax[t], 1.0f));
              const float e = fminf((tg - boost) / tg, 1.0f - shaftMost * shaftMost);
@@ -102,7 +104,7 @@ index edb87475..ac254a74 100644
              int vanes = 0;
              for (int t = 0; t < turbos; ++t)
                  if (turb[t].vgt != 0)
-@@ -1321,14 +1362,35 @@ module BoostMachine
+@@ -1321,14 +1364,35 @@ module BoostMachine
                  // tractor's step to rated and the truck's re-application at 1300 rpm (vgt-windup.md). Not
                  // back-calculation: that needs a tracking time, a number this loop has no source for; here the stops
                  // the vanes have decide, and nothing new is chosen)
@@ -143,7 +145,7 @@ index edb87475..ac254a74 100644
              else
              {
 diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
-index eadd3c79..da8cb074 100644
+index eadd3c79..ac1e56ce 100644
 --- a/tests/sim/calibration/boost/GateTest.cpp
 +++ b/tests/sim/calibration/boost/GateTest.cpp
 @@ -5,6 +5,7 @@
@@ -154,7 +156,7 @@ index eadd3c79..da8cb074 100644
  #include <cmath>
  #include <cstdio>
  
-@@ -294,6 +295,143 @@ TEST_CASE("calibration boost: variable vanes past the surge line open: one state
+@@ -294,6 +295,170 @@ TEST_CASE("calibration boost: variable vanes past the surge line open: one state
      CHECK(std::fabs(up.at("boost.pressure") - down.at("boost.pressure")) < 0.15 * down.at("boost.pressure"));
  }
  
@@ -187,6 +189,33 @@ index eadd3c79..da8cb074 100644
 +    }
 +}
 +
++TEST_CASE("calibration boost: a 15 L six's vanes hold one boost where its charge pipes are short", "[calibration][boost][vanes]")
++{
++    // The truck's sets of tests/sim/diesel/BrakeTest.cpp's variable-vane brake (5 L of charge pipes by default on 15 L): full load
++    // at 1500 rpm, where the shaft's ceiling and the back-pressure limit hold it short of its target. With the plenum left
++    // out of the loop's delay its boost hunted 140 to 275 kPa here, every 1.5 s, and the brake took over a shaft at 0.96 to
++    // 1.06 of its limit by where in the hunt it came. The bound, stated before the run: 0.2 s means over the last 8 of 20 s
++    // span under a tenth of their mean.
++    Sims s;
++    const std::vector<std::pair<std::string, double>> sets = {{"exhaust.model", 1},    {"boost.model", 1},  {"boost.kind", 1},
++                                                              {"boost.layout", 1},     {"boost.vanes", 1},  {"boost.gateSpring", 220000},
++                                                              {"boost.target", 260000}, {"boost.size", 1}};
++    std::vector<Row> rows;
++    std::string error;
++    REQUIRE(tee::calib::dyno(s.sim, "content/builds/truck-15l-six.json", std::vector<double>(100, 1500.0), sets, {"boost.pressure"},
++                             rows, error, 0.0, 0.2, 8.0, false));
++    double least = 1.0e9, most = 0.0, mean = 0.0;
++    for (std::size_t i = 60; i < rows.size(); ++i)
++    {
++        const double b = rows[i].at("boost.pressure") / 1000.0;
++        least = std::min(least, b);
++        most = std::max(most, b);
++        mean += b / 40.0;
++    }
++    std::printf("15 L six, vanes, 1500 rpm full: boost %.1f kPa, %.1f to %.1f\n", mean, least, most);
++    CHECK(most - least < 0.1 * mean);
++}
++
 +TEST_CASE("calibration boost: a vaned diesel floored at a held speed comes up without a great overshoot", "[calibration][boost][vanes]")
 +{
 +    // The application's engine: opened fresh, warm at the start and its heat then its own, on the engine dyno, 10 s with the
@@ -197,8 +226,8 @@ index eadd3c79..da8cb074 100644
 +    // at both speeds, at 3000 4.9 s until within 5 % (docs/handoffs/n4.md). It stands with the wheel its torque peak asks.
 +    // The pickup's row is of a dip UNDER, not an overshoot: its exhaust is some 150 K hotter while it spools than once the
 +    // boost is in, so its turbine loses power as the target is reached, whatever the loop: 7.2 to 7.4 % under at four
-+    // moments with the loop of before, 6.3 to 6.5 % now. Held at 9 %, and not to the 3 s, which it
-+    // meets by a hair here (2.8) and misses read by the millisecond (3.3).
++    // moments with the loop of before, 6.7 to 7.0 % now. Held at 9 %, and not to the 3 s, which it
++    // misses (3.3 here, 3.6 read by the millisecond).
 +    Sims s;
 +    struct Point
 +    {

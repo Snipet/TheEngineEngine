@@ -1562,7 +1562,7 @@ No bound in a case I have passed was set by me from such runs. N1's rows were th
 |---|---|
 | `n4-surge-margin` | **GO** |
 | `n4-diesel-peak` | **GO**, with the first; alone it does little (section 63) |
-| `n4-vanes-loop` | **GO WITH** its price told to the owner: more overshoot on the floored 2.0 |
+| `n4-vanes-loop` | **My GO WITH does not stand (17:27 UTC): withdrawn by N4.** It hunts on a 15 L truck (below) |
 | `n4-housing-give` | **NO-GO as it stands**, though its arithmetic is right: it takes 5 to 7 % from petrol engines at their spool |
 
 - **The four together:** no warning, lint ok, **1087 of 1089** (red: `host.sim.bakes`, `ui.build`, the keys). Nightlies: diesel 8 cases (the truck's brakes among them), boost, back-flow, the boost calibration's: all pass. The first two with the loop and without the housing's give (`sim` e65248c7): **1087 of 1089, the same two, by itself, 16:02 to 16:32.**
@@ -1632,6 +1632,8 @@ three want 220 to 260 s, the V6 pickup over 200. My "within 0.2 %" set (turbo fo
 | **Its torque peak taken as the rated speed** | **NO TEST FAILS** |
 
 - **MEDIUM: nothing holds the overshoot.** No case reads the peak after a floored pedal on a vaned diesel at 2200 or 3000 as shipped; it could grow unseen. Wanted with the loop, with a bound the owner accepts.
+- **What I missed, found by N4 after:** the loop hunts on `BrakeTest.cpp`'s 15 L with 5 L of pipes, 140 to 275 kPa at 1500 rpm, and passed that nightly case, which I ran and counted as a pass, by where in the hunt the brake came (0.93 to 0.996 of the shaft's limit at eight moments). I drove the
+  three shipped diesels and took a green nightly for the rest: a case that reads one moment of a loop says nothing of a hunt.
 - **LOW: the five breaks that pass.**
 - **`GovernorTest:285` stands near its bound:** 9.6 N m of swing allowed at 3000 rpm, and a small change of wheel turned it (10.1). It is one draw on one seed.
 - **Not run:** the build generator's idle check on the stated peak, P's tables, a listen, 5th gear, a hill, another air.

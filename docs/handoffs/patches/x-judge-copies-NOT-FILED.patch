@@ -1,4 +1,4 @@
-From 989e0cff442f0230437a5c14c23a952dd605aa22 Mon Sep 17 00:00:00 2001
+From d8065a4fa137c253a1aa8b1e4bc4e35fb523698e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:57:14 +0000
 Subject: [PATCH] tests/sim/combo: the nightly's combinations judged over
@@ -33,6 +33,12 @@ row and its reference both held warm, is not in allKinds(); its scenario file is
 A fast case checks that the warm idle is held warm and the tour is not; a nightly entry judges the warm idle on every
 archetype with nothing on and with each switch alone (72 rows: green, the highest 0.73 of its bound).
 
+Copies by seed, not by nudge (the lead's ruling of 30 Dec, on HEAT's finding that nudged runs share one random
+stream): a copy is still named by its dT, but it plays at the scenario's own temperature with noise.rs written before
+its first block (copySeed: 1 + 1000003 (k + 1000), k = dT / 0.005; copy 0, the default tier's single draw, the
+program's own stream), so a row's copy k and its reference's copy k share one draw. One more line lent in host/test:
+Scenario::seed(n), through LoadOptions::initial.
+
 The smallest excess caught 19 times in 20: about 1.09 x its bound on a row of the references' spread, about
 1.45 x on a row as wide as the mild six's cut. Proofs and figures: docs/handoffs/x-combo-copies.md.
 
@@ -40,17 +46,18 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
  content/scenarios/combo/warm.json  |  24 ++
- host/include/tee/test/Scenario.h   |   1 +
- host/test/Scenario.cpp             |   1 +
- tests/sim/combo/BoundRulesTest.cpp |  13 +-
- tests/sim/combo/Combo.cpp          | 568 ++++++++++++++++++++++++++++-
- tests/sim/combo/Combo.h            | 121 ++++++
- tests/sim/combo/ComboTest.cpp      | 125 ++++++-
+ host/include/tee/test/Scenario.h   |   3 +
+ host/test/Scenario.cpp             |   2 +
+ tests/sim/combo/BoundRulesTest.cpp |  24 +-
+ tests/sim/combo/Combo.cpp          | 580 +++++++++++++++++++++++++++--
+ tests/sim/combo/Combo.h            | 127 +++++++
+ tests/sim/combo/ComboTest.cpp      | 139 ++++++-
  tests/sim/combo/Filed.h            |  91 +++++
- tests/sim/combo/Report.cpp         | 185 +++++++++-
- tests/sim/combo/SwitchTest.cpp     |  10 +-
+ tests/sim/combo/Report.cpp         | 185 ++++++++-
+ tests/sim/combo/SwitchTest.cpp     |  14 +-
+ tests/sim/combo/TargetsTest.cpp    |  10 +-
  tools/tee-fuzz/main.cc             |   4 +-
- 11 files changed, 1105 insertions(+), 38 deletions(-)
+ 12 files changed, 1147 insertions(+), 56 deletions(-)
  create mode 100644 content/scenarios/combo/warm.json
  create mode 100644 tests/sim/combo/Filed.h
 
@@ -85,34 +92,52 @@ index 00000000..51b01fea
 +  ]
 +}
 diff --git a/host/include/tee/test/Scenario.h b/host/include/tee/test/Scenario.h
-index aa1be742..66119ea2 100644
+index aa1be742..89b51dce 100644
 --- a/host/include/tee/test/Scenario.h
 +++ b/host/include/tee/test/Scenario.h
-@@ -187,6 +187,7 @@ namespace tee::test
+@@ -187,6 +187,8 @@ namespace tee::test
          Scenario& rate(double hz);
          Scenario& block(int samples);
          Scenario& log(bool on = true);                    // keep the session log (Run::log)
 +        Scenario& warm(bool on = true) { timeline_.warm = on; return *this; }   // held warm (Warm.h), as tee-render
++        Scenario& seed(unsigned n) { seed_ = n; return *this; }   // noise.rs before the first block (0: the program's own)
  
          Scenario& at(double seconds);
          Scenario& until(double seconds) { return at(seconds); }
+@@ -221,6 +223,7 @@ namespace tee::test
+         Scenario& press(const char* counter);
+ 
+         Timeline timeline_;
++        unsigned seed_ = 0;
+         std::filesystem::path sim_;
+         Sim::Options options_;
+         double time_ = 0.0;
 diff --git a/host/test/Scenario.cpp b/host/test/Scenario.cpp
-index cc5bb457..1443cfa5 100644
+index cc5bb457..97790762 100644
 --- a/host/test/Scenario.cpp
 +++ b/host/test/Scenario.cpp
-@@ -352,6 +352,7 @@ namespace tee::test
+@@ -352,6 +352,8 @@ namespace tee::test
          load.maxBlock = std::max(timeline_.block, 16);
          load.worker = false;
          load.log = log_;
 +        if (timeline_.warm) load.hold = warmEngine();
++        if (seed_ != 0) load.initial.push_back({"noise.rs", static_cast<double>(seed_)});
          if (!host.attach(run.sim_, load, errors))
          {
              run.error_ = errors;
 diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
-index 1270afca..0fa0f819 100644
+index 1270afca..20f760bd 100644
 --- a/tests/sim/combo/BoundRulesTest.cpp
 +++ b/tests/sim/combo/BoundRulesTest.cpp
-@@ -84,7 +84,7 @@ TEST_CASE("every scenario a case reports names its reference's script, and a bor
+@@ -15,6 +15,7 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <algorithm>
++#include <set>
+ #include <string>
+ #include <vector>
+ 
+@@ -84,7 +85,7 @@ TEST_CASE("every scenario a case reports names its reference's script, and a bor
            "[fast][fast-1][combo]")
  {
      // every label the cases report (Report.cpp fails a row whose label is not in the table, in every tier)
@@ -121,7 +146,7 @@ index 1270afca..0fa0f819 100644
                              "boost-extras", "X-001", "X-007", "launch-control", "dog-box", "wet-traction-on",
                              "wet-traction-off", "wet-rolling-traction-on", "wet-rolling-traction-off", "limiter-0",
                              "limiter-1", "limiter-2", "limiter-3", "random", "corners", "soak", "load", "keyfields",
-@@ -136,14 +136,19 @@ TEST_CASE("a record that names a shift event holds a click there under either cl
+@@ -136,14 +137,19 @@ TEST_CASE("a record that names a shift event holds a click there under either cl
      CHECK_FALSE(knownHolds(atShift, Failure{"click", "made", "shift 3-2"}));
  }
  
@@ -144,8 +169,28 @@ index 1270afca..0fa0f819 100644
      CHECK(single == std::vector<double>{0.0});
      Times times;
      times.end = 9.0;
+@@ -168,10 +174,18 @@ TEST_CASE("a targeted case's reference has the copies every reference has: five
+             INFO("pops " << pops << ", dT " << dT);
+             Times got;
+             const tee::test::Scenario s = baselineCopy(off, times, pops)(dT, got);
+-            CHECK(at0(s, "env.temperature") == Catch::Approx(293.15 + dT));
++            CHECK(at0(s, "env.temperature") == Catch::Approx(293.15));   // a copy is a seed, not a nudge (30 Dec)
+             CHECK(at0(s, "ecu.pops") == (pops ? 0.3 : -1.0));
+             CHECK(at0(s, "ecu.model") == 0.0);   // the switches under test stay off
+             CHECK(got.end == times.end);
+             CHECK(got.driveFrom == times.driveFrom);
+         }
++    // each copy its own stream, copy 0 the program's own; and a row's copy k and its reference's copy k one seed
++    std::set<unsigned> seeds;
++    for (const double dT : nightly)
++        seeds.insert(copySeed(dT));
++    CHECK(copySeed(0.0) == 0u);
++    CHECK(seeds.size() == nightly.size());
++    CHECK(copySeed(0.03) == copySeed(6 * kNudgeStep));
++    CHECK(copySeed(-0.2) != 0u);
+ }
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index 6a6eada7..cfc53359 100644
+index ecf6fc05..cd149ca4 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
 @@ -5,6 +5,9 @@
@@ -442,8 +487,8 @@ index 6a6eada7..cfc53359 100644
 -                std::printf(" %.2f", e);
 +            std::vector<double> sorted = wholeAll;
 +            std::sort(sorted.begin(), sorted.end());
-+            std::printf("reference | %-13s | %-6s | excess over its %zu copies (+-%.3f K by %.3f)%s: lowest %.2f, median %.2f, highest %.2f",
-+                        what.c_str(), script.empty() ? kindName(kind) : script.c_str(), excess.size(), 0.5 * kNudgeStep * static_cast<double>(nudges.size()), kNudgeStep,
++            std::printf("reference | %-13s | %-6s | excess over its %zu copies (seeds k = -%d to %d)%s: lowest %.2f, median %.2f, highest %.2f",
++                        what.c_str(), script.empty() ? kindName(kind) : script.c_str(), excess.size(), static_cast<int>(nudges.size() / 2), static_cast<int>(nudges.size() / 2),
 +                        fromFile ? " (kept)" : "", sorted.empty() ? -1.0 : sorted.front(), medianOf(sorted), sorted.empty() ? -1.0 : sorted.back());
              // "(from N copies)" where a bound was drawn from fewer than all of them: a copy with none measured (-1) has
              // no say (lowestExcess(), worstByEvent()), so the lead's ruling of 29 Nov 04:00 asks the line to show it
@@ -460,7 +505,7 @@ index 6a6eada7..cfc53359 100644
              for (const auto& [e, x] : ref.byName)
              {
                  const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
-@@ -1119,11 +1271,35 @@ namespace combo
+@@ -1119,11 +1271,41 @@ namespace combo
          return (*cache)[key] = ref;
      }
  
@@ -477,6 +522,12 @@ index 6a6eada7..cfc53359 100644
 +            ~ReferenceCopiesScope() { gReferenceCopiesNow = was; }
 +        };
 +    } // namespace
++
++    unsigned copySeed(double dT)
++    {
++        const long k = std::lround(dT / kNudgeStep);
++        return k == 0 ? 0u : static_cast<unsigned>(1 + 1000003L * (k + 1000));
++    }
 +
      std::vector<double> referenceNudges(bool nightly)
      {
@@ -497,7 +548,15 @@ index 6a6eada7..cfc53359 100644
      }
  
      ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops)
-@@ -1140,6 +1316,8 @@ namespace combo
+@@ -1133,18 +1315,20 @@ namespace combo
+             tee::test::Scenario s = off();
+             if (pops)
+                 s.at(0.0).spec("ecu.pops", 0.3);
+-            s.at(0.0).spec("env.temperature", 293.15 + dT);
++            s.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+             return s;
+         };
+     }
  
      const ReferenceBound& referenceBound(const std::string& build, Kind kind)
      {
@@ -506,7 +565,13 @@ index 6a6eada7..cfc53359 100644
          return referenceBound(build, kind, archetype(build),
                                [build, kind](double dT, Times& tm) {
                                    tee::test::Scenario sc = referenceScenario(kind, build, tm);
-@@ -1225,7 +1403,7 @@ namespace combo
+                                   if (dT != 0.0)
+-                                      sc.at(0.0).spec("env.temperature", 293.15 + dT);
++                                      sc.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+                                   return sc;
+                               },
+                               build, kindName(kind));
+@@ -1225,7 +1409,7 @@ namespace combo
          // test off); the scenarios on a timeline of their own, each with a reference of that timeline; "none" where no
          // per-event reference judges the row (the step alone, or no click check)
          static const std::map<std::string, std::string> table = {
@@ -515,7 +580,16 @@ index 6a6eada7..cfc53359 100644
              {"X-003", "cold"},
              {"flip", "flip"}, {"dyno", "dyno"}, {"short-key", "short-key"}, {"step", "step"},
              {"boost-extras", "boost-extras"}, {"X-001", "X-001"}, {"X-007", "X-007"},
-@@ -1314,6 +1492,240 @@ namespace combo
+@@ -1257,7 +1441,7 @@ namespace combo
+         {
+             Times tm;
+             tee::test::Scenario sc = referenceScenario(kind, build, tm);
+-            sc.at(0.0).spec("ecu.pops", 0.3).spec("env.temperature", 293.15 + dT);
++            sc.at(0.0).spec("ecu.pops", 0.3).spec("env.temperature", 293.15).seed(copySeed(dT));
+             const tee::test::Run r = sc.run(tm.end);
+             requireReferenceRuns(r, tm, build + " " + kindName(kind) + " (pops)");
+             const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
+@@ -1314,6 +1498,240 @@ namespace combo
          return v;
      }
  
@@ -756,7 +830,7 @@ index 6a6eada7..cfc53359 100644
      namespace
      {
      Verdict judgeWith(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning, double refStep,
-@@ -1433,6 +1845,20 @@ namespace combo
+@@ -1433,6 +1851,20 @@ namespace combo
                  worstLeft[static_cast<std::size_t>(e)] = left;
              }
          }
@@ -777,7 +851,7 @@ index 6a6eada7..cfc53359 100644
          for (std::size_t e = 0; e < evs.size(); ++e)
          {
              if (worstR[e] < 0.0f)
-@@ -1492,6 +1918,55 @@ namespace combo
+@@ -1492,6 +1924,55 @@ namespace combo
                  bound = wb.bound;
                  basis = wb.basis;
                  raised = wb.raised;
@@ -833,7 +907,7 @@ index 6a6eada7..cfc53359 100644
              }
              v.windows.push_back({evs[e].name, excess, step, at, bound, basis, raised});
              const bool byExcess = bound >= 0.0 && excess >= 0.0;
-@@ -1619,6 +2094,7 @@ namespace combo
+@@ -1619,6 +2100,7 @@ namespace combo
      namespace
      {
  #include "Known.h"
@@ -841,7 +915,7 @@ index 6a6eada7..cfc53359 100644
  
          bool matches(const char* pattern, const std::string& s)
          {
-@@ -1650,6 +2126,60 @@ namespace combo
+@@ -1650,6 +2132,60 @@ namespace combo
          }
      } // namespace
  
@@ -903,7 +977,7 @@ index 6a6eada7..cfc53359 100644
      {
          std::vector<const Known*> out;
 diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
-index 49942d7d..70fd2bba 100644
+index 39e02a46..01606d7a 100644
 --- a/tests/sim/combo/Combo.h
 +++ b/tests/sim/combo/Combo.h
 @@ -68,9 +68,13 @@ namespace combo
@@ -1002,7 +1076,20 @@ index 49942d7d..70fd2bba 100644
      // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
      // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
      // error and the printed reference line
-@@ -243,6 +308,17 @@ namespace combo
+@@ -218,6 +283,12 @@ namespace combo
+                                          const ReferenceCopy& copy, const std::string& what, const std::string& script);
+     // The nudges a reference's copies are drawn at: kBoundNudges in a [nightly] case, the 293.15 K copy alone otherwise
+     std::vector<double> referenceNudges(bool nightly);
++    // A copy's own draw (the lead's ruling, 30 Dec, on HEAT's finding: nudged runs share one random stream). A copy is
++    // still named by its dT, but it is played at the scenario's own temperature on a stream of its own: copy k =
++    // lround(dT / kNudgeStep) writes noise.rs = 1 + 1000003 (k + 1000) before its first block (Scenario::seed), and
++    // copy 0 (dT 0, the default tier's single draw) is the program's own stream. A row's copy k and its reference's copy
++    // k share a seed (HEAT's point 3: A against B on one draw).
++    unsigned copySeed(double dT);
+     // A targeted case's reference copy (TargetsTest; the lead's ruling, 29 Nov 02:55: one construction for every
+     // reference): the case's own timeline with the switches under test off, `off()`, with ecu.pops 0.3 where the case
+     // sends fuel to the pipe (`pops`: card H's ruling, 15:26), its air at 293.15 + dT, its times `times`. Played through
+@@ -243,6 +314,17 @@ namespace combo
      // The air temperatures' offsets (K, from 293.15) of the nightly bound's reference copies: fixed, so the bound is one
      // number on a given tree and anyone can recompute it (tests/sim/combo/spread.sh with SPREAD_DT set to these)
      inline constexpr double kBoundNudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
@@ -1020,7 +1107,7 @@ index 49942d7d..70fd2bba 100644
      // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
      double lowestExcess(const std::vector<double>& excess);
      // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
-@@ -292,6 +368,51 @@ namespace combo
+@@ -292,6 +374,51 @@ namespace combo
      double costOfRIfMeasured();
  
      // The known failures: reported, not failed (Known.h holds the list).
@@ -1073,7 +1160,7 @@ index 49942d7d..70fd2bba 100644
      {
          const char* id;        // "X-001"
 diff --git a/tests/sim/combo/ComboTest.cpp b/tests/sim/combo/ComboTest.cpp
-index 7ca78abd..56b1c7c6 100644
+index 7ca78abd..e6fe9dca 100644
 --- a/tests/sim/combo/ComboTest.cpp
 +++ b/tests/sim/combo/ComboTest.cpp
 @@ -68,14 +68,27 @@ namespace
@@ -1102,7 +1189,7 @@ index 7ca78abd..56b1c7c6 100644
 +            [&](double dT, Times& tm) {
 +                tee::test::Scenario sc = scenario(kind, build, mask, tm);
 +                if (dT != 0.0)
-+                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15) + dT);
++                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15)).seed(copySeed(dT));
 +                return sc;
 +            },
 +            archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)),
@@ -1154,6 +1241,15 @@ index 7ca78abd..56b1c7c6 100644
      {
          const auto path = scenarioDirectory() / (std::string(kindName(k)) + ".json");
          std::FILE* f = std::fopen(path.string().c_str(), "rb");
+@@ -276,7 +322,7 @@ namespace
+                                   for (const Switch& w : switches())
+                                       off.spec(w.path, 0);
+                                   if (dT != 0.0)
+-                                      off.spec("env.temperature", 293.15 + dT);
++                                      off.spec("env.temperature", 293.15).seed(copySeed(dT));
+                                   return off;
+                               },
+                               "corpus " + f.stem().string(), kindName(kind));
 @@ -292,9 +338,16 @@ namespace
          // tree's hash
          const std::string file = f.string();
@@ -1166,7 +1262,7 @@ index 7ca78abd..56b1c7c6 100644
 +            [&](double dT, Times& tm) {
 +                tee::test::Scenario sc = scenario(kind, file, 0u, tm);
 +                if (dT != 0.0)
-+                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15) + dT);
++                    sc.at(0.0).spec("env.temperature", (kind == Kind::Cold ? 253.15 : 293.15)).seed(copySeed(dT));
 +                return sc;
 +            },
 +            &generic, true, ref, anyFiled("as built", f.stem().string(), kindName(kind)),
@@ -1174,6 +1270,60 @@ index 7ca78abd..56b1c7c6 100644
          report(v, "as built", f.stem().string(), kindName(kind));
      }
  
+@@ -446,7 +499,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+                                      while (names >> name)
+                                          off.spec(name, 0);
+                                      if (dT != 0.0)
+-                                         off.spec("env.temperature", 293.15 + dT);
++                                         off.spec("env.temperature", 293.15).seed(copySeed(dT));
+                                      return off;
+                                  },
+                                  "corpus " + kindArg + " (" + offList + " off)", kindName(kind));
+@@ -461,7 +514,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+         {
+             Times tm;
+             tee::test::Scenario sc = scenario(kind, file, 0u, tm);
+-            sc.at(0.0).spec("env.temperature", 293.15 + dT);
++            sc.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+             const tee::test::Run r = sc.run(tm.end);
+             const Verdict v = judge(r, tm, &generic, true, ref);
+             printWindows(v, dT);
+@@ -504,7 +557,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+     {
+         auto playRef = [&](double dT, Times& tm) {
+             tee::test::Scenario off = referenceScenario(kind, build, tm);
+-            off.at(0.0).spec("env.temperature", 293.15 + dT);
++            off.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+             for (const auto& [path, value] : sets)
+                 off.spec(path, value);
+             tee::test::Run r0 = off.run(tm.end);
+@@ -519,7 +572,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+                      : referenceBound("boundproof, with " + setList + ": " + build, kind, archetype(build),
+                                       [kind, build, sets](double dT, Times& tm) {
+                                           tee::test::Scenario off = referenceScenario(kind, build, tm);
+-                                          off.at(0.0).spec("env.temperature", 293.15 + dT);
++                                          off.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+                                           for (const auto& [path, value] : sets)
+                                               off.spec(path, value);
+                                           return off;
+@@ -534,7 +587,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+         {
+             Times tm;
+             tee::test::Scenario sc = scenario(kind, build, mask, tm);
+-            sc.at(0.0).spec("env.temperature", 293.15 + dT);
++            sc.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+             for (const auto& [path, value] : sets)
+                 sc.spec(path, value);
+             const tee::test::Run r = sc.run(tm.end);
+@@ -600,7 +653,7 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
+         while (list >> dT)
+         {
+             tee::test::Scenario c = sc;
+-            c.at(0.0).spec("env.temperature", 293.15 + dT);
++            c.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+             const tee::test::Run rc = c.run(tm.end);
+             std::printf("copy | %+.2f | %.0f | %.2f | %.0f\n", dT, rc.tel("engine.state").during(tm.driveFrom, tm.driveTo).min(),
+                         rc.tel("car.speed").during(tm.driveFrom, tm.driveTo).max(), rc.tel("car.gear").at(tm.driveTo));
 @@ -619,3 +672,55 @@ TEST_CASE("gear probe: car.gear through a scenario", "[.gearprobe]")
      for (double s = 1.0; s <= tm.end; s += 1.0)
          std::printf("state | %.1f | %.0f | %.0f | %.1f\n", s, gear.at(s), rpm.at(s), kmh.at(s));
@@ -1328,7 +1478,7 @@ index 00000000..4d658d9a
 +    {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
 +};
 diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
-index 0118542a..3351f233 100644
+index efd76ee3..683db1ec 100644
 --- a/tests/sim/combo/Report.cpp
 +++ b/tests/sim/combo/Report.cpp
 @@ -9,16 +9,51 @@
@@ -1384,7 +1534,7 @@ index 0118542a..3351f233 100644
                      ++n;
              return n;
          }
-@@ -107,6 +142,39 @@ namespace combo
+@@ -120,6 +155,39 @@ namespace combo
                                                       ? "ok (known findings only)"
                                                       : "FAILED"),
                      margin, silent.c_str());
@@ -1424,7 +1574,7 @@ index 0118542a..3351f233 100644
          std::fflush(stdout);
          // a row a run for the measurements' table (docs/measurements/combo/), under out/ (never committed)
          {
-@@ -129,6 +197,25 @@ namespace combo
+@@ -142,6 +210,25 @@ namespace combo
          int knownCount = 0;
          for (const Failure& f : v.failures)
          {
@@ -1450,7 +1600,7 @@ index 0118542a..3351f233 100644
              if (shiftCutRuled(c, f))
              {
                  ++knownCount;
-@@ -143,6 +230,102 @@ namespace combo
+@@ -156,6 +243,102 @@ namespace combo
              else
                  FAIL_CHECK(c << " / " << build << " / " << scenario << ": " << f.check << ": " << f.detail);
          }
@@ -1554,7 +1704,7 @@ index 0118542a..3351f233 100644
      }
  } // namespace combo
 diff --git a/tests/sim/combo/SwitchTest.cpp b/tests/sim/combo/SwitchTest.cpp
-index e1797c3c..ebd038f3 100644
+index e1797c3c..b4386b56 100644
 --- a/tests/sim/combo/SwitchTest.cpp
 +++ b/tests/sim/combo/SwitchTest.cpp
 @@ -53,7 +53,11 @@ namespace
@@ -1570,6 +1720,24 @@ index e1797c3c..ebd038f3 100644
          mustRun(r, 3.0, 11.0, v);
          report(v, "flip " + w.path, build, "flip");
      }
+@@ -70,7 +74,7 @@ namespace
+         if (w != nullptr || all)
+             tm.flips = {5.0, 6.5, 8.0, 9.5};
+         tee::test::Scenario sc(buildPath(build));
+-        sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
++        sc.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+         sc.at(tm.start).ignition(tee::Start);
+         sc.at(tm.started).ignition(tee::On);
+         sc.at(3.0).shiftUp();
+@@ -117,7 +121,7 @@ namespace
+             t0 = Times{};
+             t0.idleFrom = -1.0;
+             tee::test::Scenario sc(buildPath("v8"));
+-            sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
++            sc.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+             if (!stepped)
+                 everySwitchOff(sc);
+             sc.at(t0.start).ignition(tee::Start);
 @@ -288,7 +292,9 @@ namespace
      {
          Times tm;
@@ -1581,6 +1749,55 @@ index e1797c3c..ebd038f3 100644
          mustRun(r, 3.0, 11.0, v);
          report(v, "flip all at once", build, "flip");
      }
+diff --git a/tests/sim/combo/TargetsTest.cpp b/tests/sim/combo/TargetsTest.cpp
+index 91f4dd3e..97478cc1 100644
+--- a/tests/sim/combo/TargetsTest.cpp
++++ b/tests/sim/combo/TargetsTest.cpp
+@@ -85,7 +85,7 @@ TEST_CASE("targets: the new turbo with either ECU makes boost; anti-lag and nitr
+             t0.driveFrom = 3.3;
+             t0.driveTo = 11.0;
+             tee::test::Scenario s = started("turbo-six");
+-            s.at(0.0).spec("env.temperature", 293.15 + dT);
++            s.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT));
+             if (extras)
+                 s.spec("boost.model", 1).spec("ecu.model", withEcu).spec("ecu.nitrous.on", 1).spec("boost.nitrousShot", 50000);
+             else
+@@ -350,7 +350,7 @@ namespace
+             t0.idleFrom = -1.0;
+             t0.end = 9.0;
+             tee::test::Scenario s(buildPath(name));
+-            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).ignition(tee::On);
++            s.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT)).control("mode", 1).lever(0).ignition(tee::On);
+             if (on)
+                 for (const Switch& w : switches())
+                     s.spec(w.path, w.on);
+@@ -431,7 +431,7 @@ TEST_CASE("fixed X-001: the custom engine over the default build, its geometry a
+             s.spec("engine.custom", 1);
+         else
+             everySwitchOff(s);
+-        s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
++        s.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+         s.at(t0.start).ignition(tee::Start);
+         s.at(t0.started).ignition(tee::On);
+         s.at(5.0).throttle(1.0).ramp(0.15);
+@@ -487,7 +487,7 @@ TEST_CASE("fixed X-007: the reduced Spec (an 18 kg piston on a single with the a
+                                              sc.at(0.0);
+                                              everySwitchOff(sc);
+                                              if (dT != 0.0)
+-                                                 sc.spec("env.temperature", 293.15 + dT);
++                                                 sc.spec("env.temperature", 293.15).seed(copySeed(dT));
+                                              return sc;
+                                          },
+                                          "X-007"));
+@@ -512,7 +512,7 @@ namespace
+             t0.idleTo = 6.0;
+             t0.end = 6.0;
+             tee::test::Scenario s(buildPath(name));
+-            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
++            s.at(0.0).spec("env.temperature", 293.15).seed(copySeed(dT)).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
+             if (on)
+                 for (const Switch& w : switches())
+                     s.spec(w.path, w.on);
 diff --git a/tools/tee-fuzz/main.cc b/tools/tee-fuzz/main.cc
 index 55b8f217..8fd7270b 100644
 --- a/tools/tee-fuzz/main.cc

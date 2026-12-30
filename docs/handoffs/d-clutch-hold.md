@@ -1,19 +1,50 @@
 # d-clutch-hold: a dry clutch holds the engine it is fitted to (card D, 30 Dec)
 
-**FILED for VER2: law (ii), the lead's rulings of 11:01, 11:18 and 13:28.** `docs/handoffs/patches/d-clutch-hold.patch`
-(sha256 5a973761e4c58246be9afe0e370af13fd2025bef2e7e6bd22bb36431e20fd52f) is commit 25fb7e5e over the guard stack
-(e97ac65b + s1-guard-bounds + p-guard-bounds-bake, f2ce0d51); its sim tree is da705d1. It replaces the NOT-FILED
-patch of the first law (3b665b7, the most of 16-sample means), which is withdrawn.
+**FILED for VER2: law (ii), the lead's rulings of 11:01, 11:18, 13:28 and 15:53.**
+`docs/handoffs/patches/d-clutch-hold.patch` (sha256 ad473481921033ed5f621fb99c99c052974e24f517f23c7eba7e1c7992cf257f)
+is commit 31e418aa over the guard stack (e97ac65b + s1-guard-bounds + p-guard-bounds-bake, f2ce0d51); its sim tree
+is **da705d1, the same as 5a973761's**, which VER2 read and gave GO WITH 1 MEDIUM and 3 LOW. This refile is tests
+only. It replaces the NOT-FILED patch of the first law (3b665b7), which is withdrawn.
 
 **Refiles:**
 - 4b2aee1e (13:23): third's closing line.
 - 289e219e (14:24): crossed VER2's verdict of 13:28. It is not to be read.
-- This sum, on that verdict and the lead's ruling of 13:28:
-  - `engine.launch` on a Bench over six seeds, its budget printed and not held;
-  - each bound set midway between seeds' spreads;
-  - a true two-stroke;
-  - the torque seen put back when the engine is remade (`sim/`, one line in `Engine::configure` and a helper; the
-    sim tree moves e2e0318 → da705d1, and VER2's GO on the law was for e2e0318).
+- 5a973761 (15:20): VER2's GO WITH 1 MEDIUM and 3 LOW.
+- **This one, tests only, on the lead's ruling of 15:53 (and K's word of 16:51 on the row):**
+  - one `vehicle.clutch` entry, its long cases and further engines by night;
+  - the application's engine among each seeded case's draws;
+  - the helper's "old law" put right.
+  - LOW 2 (`forgetTorque()` in `Vehicle::reset()`, which no case can hold) comes out with my next `sim/` change, and
+    so does LOW 3 (the comment's place).
+
+**The tests' time and the `vehicle` row (K's word, 16:51, and the lead's):**
+- `vehicle` is written as **over its 100**, by what remains: 174 test-s here, **109 scaled**. This runner is 1.59
+  times the reference by tee-bench's -O2 compile. On the base tree it was 148 here, 93 scaled.
+- No new prefix: a new name would have taken the default 80 without anyone weighing it.
+- **`vehicle.clutch`** (by day, `[clutch]~[nightly]`, one process, one kept player, one compile, TIMEOUT 900): 25.3 s
+  here. Its five cases are the cycle's angle, the helper, the load in place, the halving, and `engine.launch` on two
+  draws.
+- **`vehicle.clutch.nightly`** (`[clutch][nightly]`, TIMEOUT 900): 62.6 s here. It takes:
+  - the rotary flat out, then eased off and floored (21.8 s here; K: some 25 on the slowest runner class);
+  - the triple's pulse (24.2 s here; some 27 there, at §3's 30 s);
+  - the further four engines of the launch and of the helper.
+- `vehicle.engine` is back at the base's time (59.3 to 61.2 s here, both trees).
+- **Every break is still red by day** (16:53-16:54, the day's entry as it is filed), so none is caught only by night:
+
+  | break (one line in a copy of `sim/`) | red by day in |
+  |---|---|
+  | dryCap on the estimate alone | the helper (both draws) and `engine.launch`'s closing (both draws) |
+  | `cycRad`'s line out of `engine.fm` | the cycle's angle (all three builds) |
+  | `forgetTorque()` out of `Engine::configure` | the load in place and the halving |
+  | the helper on the estimate (`most = clutchCap`) | the helper (both draws) |
+
+**Which engine each figure is (heat-seeds.md, the lead's 16:22 and 16:29):**
+- Every case makes its engine as the application does, the fresh-open one: the Bench's `reset(48000)` then
+  `applyBuild`. Temperatures are free: no case holds them.
+- In the seeded cases the first draw (k = 0) writes no seed: **the default engine**. Each further draw writes
+  `noise.rs` = 1 + 1000003 k before the first block: **another engine off the line** (kind 3).
+- My earlier "six seeds" were all kind 3, and my "seed 0" was seed 1, not the default. The default engine's figures,
+  each by itself, are given below.
 
 **Two builds the mend saves:** `rotary-twin-13`, whose clutch slipped for good flat out in top (400.6 rad/s), and the
 `v12-65`, whose clutch slipped for good in seventh on the base tree (70.8 rad/s). Both are 0.000 now.
@@ -37,8 +68,13 @@ has sized its clutch on 1.35 × max(estimate, the most of 16-sample means) since
 - On most builds it does not show: the traction target's wheel torque binds the launch's clutch first under either
   law. The rotary, both triples, the hot hatch, the two-stage cam and x025, on street tyres and drag slicks, gave the
   same digits with the helper on the estimate.
-- It shows on the twin-cam roadster on drag slicks: 199.6 to 200.2 N m over six seeds, against 189.7 on all six on
-  its old law (1.35 × 141). A case holds that.
+- On the twin-cam roadster on drag slicks it passes 199.1 N m on the default engine, and 199.3 to 200.2 over twelve
+  other engines (six mine, six VER2's). With the helper on 1.35 × the estimate alone (the break) it passes 189.7 on
+  all six. A case holds that.
+- **What the case does not tell** (VER2's LOW 4, corrected): the base's own helper, on the larger of 1.35 × the
+  estimate and the most of 16-sample means, passes the same 199.1 and 199.7 here, because the tyres' target binds
+  both. So the case holds the helper off the estimate alone, not the base's helper apart from this one. My earlier
+  "its old law, 1.35 × the estimate" was the break's law, not the base's.
 
 ## The fault and the law
 
@@ -82,56 +118,49 @@ wheels at 6,406).
 
 ## The cases
 
-Each case is red on its own break of the law, a one-line change in a copy of `sim/` (14:29-14:36; the breaks VER2
-named, plus the forgetting):
+Each is red on its own break of the law (a one-line change in a copy of `sim/`).
 
-**tests/sim/vehicle/ClutchHoldTest.cpp:**
+**By day, `vehicle.clutch`** (ClutchHoldTest.cpp, and EngineTest.cpp's `engine.launch` tagged `[clutch]`):
 
-| case | (ii) | red on |
+| case | (ii), the default engine | red on |
 |---|---|---|
-| `rotary-twin-13` flat out: slip 20 to 30 s after the last upshift < 1 rad/s | 0.000 at 260.5 km/h | dryCap = estimate: 400.651 |
-| the torque seen faded, then floored: slip 2 to 20 s after < 1 | 0.000 at 177.0 km/h | estimate alone: 430.628 |
-| the triple in sixth: mean < 1.07, each cycle's most < 2.75, 80 to 92 cycles | 0.866, 2.377, 86 | estimate alone: 1.276, 3.116; cycRad out: 6,000 cycles |
-| the cycle's angle on car.model 1: v6-35-na 720°, two-stroke-triple 360°, rotary 1080° | 720, 360, 1080 | cycRad out: 0, 0, 0 |
-| the launch helper, roadster on drag slicks, six seeds: capA > 1.027 × 1.35 × estimate | 199.6 to 200.2 | `most = clutchCap`: 189.7 on all six |
-| another engine loaded in place while driving (rotary → kei): the cap 1 s on < 1.35 × 1.5 × the kei's estimate | 103 | forgetTorque out: 410 |
-| the rotary's size dial halved in place: tqSeen down with the estimate | 309 → 160 | forgetTorque out: 309 → 294 |
+| the cycle's angle on car.model 1: v6-35-na 720°, two-stroke-triple 360°, rotary 1080° | 720, 360, 1080 | `cycRad` out: 0, 0, 0 |
+| the launch helper, roadster on drag slicks: capA > 1.027 × 1.35 × estimate (the default engine and one other) | 199.1 | `most = clutchCap` or the estimate alone: 189.7 |
+| another engine loaded in place while driving (rotary → kei): the cap 1 s on < 1.35 × 1.5 × the kei's estimate | 103 | `forgetTorque` out: 410 |
+| the rotary's size dial halved in place: tqSeen down with the estimate | 309 → 160 | `forgetTorque` out: 309 → 294 |
+| `engine.launch`, the default engine and one other: a spin in first; third synchronised by 8.18 s; no spin and the clutch holding over 8.5 to 10 s | 2.40 s; 8.064 s; 0.00 s, 0.000 | the estimate alone: 8.309 s (the closing); the pulse's clutch: 1.51 s of spin |
 
-- **The triple's bounds** stand in the gap between VER2's six-seed spreads: with the law 0.855 to 0.871 and 2.349 to
-  2.386; on the estimate alone 1.285 to 1.354 and 3.143 to 3.248. The first filing's bounds were the base's own
-  figures, which the base passed. Its comment says the cure to nothing is the hub.
-- **The roadster's bound** is midway between its spreads, from six seeds each: 199.6 to 200.2 against 189.7.
-- **The two-stroke** is a true one (`engines/two-stroke-triple`, its cycle "Two-stroke", with car.model 1). x025 is
-  refused its two-stroke cycle and runs as a rotary.
-- **The two-stroke rotary's flat-out section is gone.** It held on the estimate alone in top, so it held nothing of
-  the law. My first page's "before 0.49" was its lower gears.
+**By night, `vehicle.clutch.nightly`:**
 
-**tests/sim/vehicle/EngineTest.cpp, `engine.launch`, on a Bench over six seeds** (`noise.rs` = 1 + 1000003 k before
-the first block, docs/handoffs/heat-seeds.md). The reference's 6.2 L V8 in the rear-drive coupe on street tyres,
-300 K air, a full-pedal launch on the paddles, up at 5.5 and 7.5 s. Read on three trees, six seeds each:
+| case | (ii), the default engine | red on |
+|---|---|---|
+| `rotary-twin-13` flat out: slip 5 to 8 s after the last upshift < 1 rad/s; then 18 s at 15 % pedal and floored: slip 2 to 5 s after < 1 | 0.000; 0.000 | the estimate alone: some 400 and 430 |
+| the triple in sixth, 3 s on: mean < 1.06, each cycle's most < 2.74, 80 to 92 cycles | 0.807, 2.255, 86 | the estimate alone: 1.272 to 1.354, 3.125 to 3.243; `cycRad` out: 6,000 cycles |
+| the launch's and the helper's further four engines | | |
 
-| holds, on each seed | (ii) | the estimate alone (base) | the pulse's clutch (first law) |
-|---|---|---|---|
-| spin in first > 0.3 s | 2.40 | 2.40 | 2.40 |
-| third synchronised by 8.18 s | 8.011 to 8.064 | **8.299 to 8.331: red 6 of 6** | 7.733 |
-| no spin over 8.5 to 10 s | 0.00 | 0.00 | **1.45 to 1.51: red 6 of 6** |
-| the clutch's slip over 8.5 to 10 s < 0.5 | 0.000 | 0.000 | 0.000 |
-
-- **The force budget is printed, not held** (the lead's ruling). Its margin is chance: sliding less drive on wheel 2
-  ran −14 to +42 N on some 3,200 over the six seeds (VER2: red on 2 of 6 as a CHECK). The base's ran +31 to +97; the
-  pulse's −392 to −306.
-- **The closing's bound,** 8.18 s (0.68 s after the shift asked), stands midway between this clutch's and the
-  estimate's spreads. It replaces 4b2aee1e's 8.25, which was set after one read. What a person feels (half a second
-  of falling revs at full pedal) and what would shorten it (the cut held until the clutch synchronises) go on the
-  lead's card for the robot clutch's closing, not here.
-- **Why the holding line starts at 8.5 s:** a line about holding must not read a closing. Through a closing the
-  clutch slips by design. The closing has its own line.
-- **What tells which apart:** the spin in third's hold tells the pulse's clutch from this one. The closing tells the
-  base from it. The base also hooks up in third, closes third in some 0.8 s, then holds. My first comment ("the
-  clutch slipped for good as third closed") was wrong, and the comment now says what the base does.
-- **`engine.launch: into third without a spin`** (a Scenario, the default seed): no spin over 3 to 8 s or 8.5 to 10 s;
-  drive under the peak. Green.
-- **The lift case is gone.** Its spin in third no longer arises.
+- **Each length, and why.**
+  - The rotary reads 5 to 8 s after the last upshift: the estimate alone never locks, so 3 s of reading tell it.
+  - Its cruise is 18 s: 12 s is the least that fades the memory under 1/1.35 of what the floor makes (262 N m against
+    290). The case checks it on each run (198 → 267 against 289).
+  - The triple reads 3 s after sixth, for 2 s: 86 of its cycles.
+  - The helper's launch is 3 s; the launch is the coupe's 10 s.
+- **The bounds, from spreads of other engines (kind 3) with the default engine given by itself:**
+  - the triple's (1.06 and 2.74), midway between the law's 0.804 to 0.856 and 2.235 to 2.358 and the estimate's
+    1.272 to 1.354 and 3.125 to 3.243, six engines each;
+  - the helper's 1.027, midway between 199.3 to 200.2 and 189.7;
+  - the launch's closing, 8.18 s, midway between 8.000 to 8.064 (twelve engines) and the estimate's 8.299 to 8.331.
+- **Draws by day:** the launch and the helper take the default engine and one other. Their margins are some twice
+  (the closing) and five times (the helper) the twelve engines' whole spread, so no draw is a coin. The other four go
+  by night.
+- **The force budget is printed, not held.** Its margin is chance: sliding less drive on wheel 2 ran −14 to +42 N on
+  some 3,200 across the engines (VER2: red on 2 of 6 as a CHECK). The base's ran +31 to +97, the pulse's −392 to
+  −306.
+- **What tells which apart in the launch:** the spin in third's hold tells the pulse's clutch from this one, and the
+  closing tells the base from it. The base also hooks up in third: it closes third in some 0.8 s, then holds.
+- **The load in place** reads a kei that is not the fresh-open one: its cylinders' biases are drawn again at that
+  configure. That is no matter to the claim, which is about the clutch's memory; the case's comment says so.
+- **Gone:** the two-stroke rotary's flat-out section (it held on the estimate alone) and the lift case (its spin in
+  third no longer arises).
 
 ## (2) The pulse, all 43: no build chatters more than on the base tree
 
@@ -204,6 +233,20 @@ All others are within ±8 %. The largest moves:
 | straight-six-32-high-rev | 7.90 → 7.81 (−1.1 %) | 15.64 → 15.52 | 3: 0.1 → 2.2 |
 | v8-vehicle | 7.61 → 7.58 | 15.17 → 15.16 | 3: 0.1 → 1.9 |
 
+- **The table is the default engine's** (the feel probe writes no seed), and it reads the same digits on da705d1 as
+  on e2e0318.
+- **`four-cam-v8-50`, the row nearest its line,** over six other engines (kind 3): 0 to 100 in 7.70 to 7.72 s on the
+  base, 8.31 to 8.36 s on this sim, +7.8 % to +8.6 %, under the tenth on all six. The default engine: 7.72 → 8.32,
+  +7.8 %.
+- **Which is nearer the real car** (the lead's question):
+  - The build's notes give the engine's figures (300 to 343 kW, 530 to 570 N m, makers' figures) and no time.
+  - A car of the kind is Ford's Mustang GT, the 5.0 Coyote four-cam V8 with the six-speed manual: Car and Driver
+    tested 0 to 60 mph in 4.3 s at 3,782 lb, about 1,715 kg (2016), and 4.2 s (2024). The build is 1,750 kg.
+  - So the real car is some 4.5 to 5 s to 100 km/h. The base's 7.7 s is the nearer, by 0.6 s, but both are some 3 s
+    slower than the real car.
+  - That gap is not the clutch's. It is the probe's full-pedal launch spinning the Sport tyres: 1.2 s in first, and
+    4.1 to 6.0 s in fourth on both trees. It is a finding for the tyres' and the launch's owner: I name it, and I have
+    not traced it.
 - **Against the first law:** the first law moved the same builds the same way (four-cam-v8-50 +8.7 %, v8-vehicle
   +9.5 %). On (ii) the v8-vehicle's +9.5 % is gone (−0.4 %).
 - **The four-cam-v8-50's "top slip" 0.00 → 0.84: TRACED, the probe's window, not a fault.**
@@ -218,24 +261,19 @@ All others are within ±8 %. The largest moves:
     cycle's mean) against 1.35 × 385 (the estimate).
 - The bikes, the combo diesels and the findings builds: identical, or within 0.3 %.
 
-## Checks on 25fb7e5e (30 Dec, dev RelWithDebInfo, a full build with 0 warnings; predictions written before the runs)
+## Checks on 31e418aa (30 Dec, dev RelWithDebInfo, a full build with 0 warnings)
 
-- **The census** ([.simhash], TEE_SIMHASH_PARTS=1, the guard stack's sim against da705d1, 14:37-14:45): **0 of 306
-  differ**, a lower bound (the hash's 3 s drive).
-- **[guard]:** 11 of 11, 1661 assertions.
-- **The six nightly fuzz entries #220-#225:** 6 of 6 (14:45-14:52).
-- **The vehicle group** (`ctest -R ^vehicle. -LE nightly`): 43 of 43 (14:52-14:54).
-- **The whole default tier** (`ctest -LE nightly -j4`, 14:54-15:14 UTC): **1059 passed, 1 failed, 0 skipped of
-  1060**. The failure is `host.sim.bakes`, the stale keys, as before this patch. (VER2 finds `ui.build` red too on
-  the round's head with any change under `sim/`: a stale key of its own. My tier runs over the guard stack, where it
-  is green.)
-- **The null test** (`ctest -R ^ref.null`): 11 of 11 (15:14-15:17).
+- **The sim tree is da705d1, as 5a973761's.** So these carry from 25fb7e5e: census 0 of 306 (a lower bound),
+  [guard] 11 of 11, fuzz #220-#225 6 of 6, null 11 of 11. VER2's read of the `sim/` hunks holds.
+- **The whole default tier** (`ctest -LE nightly -j4`, 16:59-17:25 UTC): **1053 passed, 1 failed, 0 skipped of
+  1054**. The failure is `host.sim.bakes`, the stale keys, as before this patch. There are six entries fewer than on
+  25fb7e5e: the clutch's cases are now one entry, and two of them go by night.
+- **The nightly entries, by ctest's entry and its limit** (17:25-17:26): `vehicle.clutch.nightly` passed in 76.16 s
+  against TIMEOUT 900; `vehicle.engine.nightly` passed in 34.73 s against 3600. Both are under two thirds of their
+  limit here.
+- **The breaks, on the day's entry as filed** (16:53-16:54): each red by day, in the table at the head.
 - **lint:** exit 0 (732 sources).
-- **The breaks** (each case red on its own): 14:29-14:36 for ClutchHoldTest.cpp; 14:27-14:32 for `engine.launch` by
-  seeds on the base tree and the pulse's.
-- **The tables** (the pulse on 43, the feel on 43, the triple's top speed) were read on e2e0318. da705d1 adds only
-  the forgetting at a reset and at a remake, neither of which acts through a run: the clutch cases print the same
-  digits on both.
+- **The `vehicle` row:** over, 109 scaled against 100 (above).
 
 ## Next, not in this patch
 
@@ -244,6 +282,9 @@ All others are within ±8 %. The largest moves:
   slip at each firing to nothing. It wants a source for the damper's rate and travel, for a small turbo triple and for
   a V8.
 - **My half-law probe** (closing the shifts on the old capacity) stays unfiled.
+- **With my next `sim/` change** (the lead's ruling of 16:50): `forgetTorque()` comes out of `Vehicle::reset()`, with
+  a line saying why it was never needed (a reset keeps the engine; another engine goes through `Engine::configure`).
+  The forgetting's comment moves so that it does not sit between dryCap()'s comment and dryCap().
 - **My prediction was wrong in where** (11:04, before the first pulse runs). I named the kei and the air-cooled six to
   chatter. The six holds, the kei slips 0.14 rad/s at each cycle's most, and the triple, which I did not name,
   chatters.
