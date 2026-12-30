@@ -1823,4 +1823,4 @@ which is its own idle's air and better. H2's sentence stands against these.
 | **another build applied over it at the stand** (the race-cam V6's memory, cold), the worst of seven | +243, 0.4 | **+703, 5.2 (the economy four)** | +844, 7.8 |
 
 - **So the memory does cross from one build to the next** when a build is applied over the player at a stand. Never as bad as today's. Whether the application ever opens a build that way I did not trace.
-- **5. A first start is the 23's:** nine engines at 253 and 288 K, every printed figure the same. The start hashes: not yet run.
+- **5. A first start is the 23's:** nine engines at 253 and 288 K, every printed figure the same; and my start hashes of 167 shipped builds: 0 differ from the twenty-three.
