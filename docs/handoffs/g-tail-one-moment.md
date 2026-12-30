@@ -1,6 +1,6 @@
 # G: a tail bore typed while idling, by day at one moment on the application's engine (`patches/g-tail-one-moment.patch`)
 
-**Status: FILED (30 Dec).** Tests only, `tests/sim/exhaust/TailJunctionTest.cpp` alone, one commit `5fb00689` over
+**Status: FILED; VER-G GO, no condition (19:27Z) (30 Dec).** Tests only, `tests/sim/exhaust/TailJunctionTest.cpp` alone, one commit `5fb00689` over
 `g-rebuild-seeds` (head `3f6dc183`, the window's 23 with it). The patch's sha256 is
 `8249916b9a8a2e4780b6d3f149fd39ad7a48b75ddfbfc06e7f28006508df63be`. `g-junction-step` 3af20f0a keeps its place and its
 sum.
@@ -72,3 +72,15 @@ own player (`test::enginePlayer`): this one, "a size typed on a three-pass muffl
   a header my cases reach. But a kept player carries its controls from case to case (a held dyno speed left set), so
   each case would have to set every control it does not use. A bigger change than tonight's; for K and the lead.
 - The night's 75-start case still runs on the harness's own engine.
+
+## VER-G's read (19:27Z, measured by VER-G on the 23 with `g-rebuild-seeds`, cited as VER-G's)
+
+- GO, no condition. As filed: 1.490, 12 s alone. VER-G's own edits of the three breaks: both parts out 3.372, the
+  end's 2.837, the junction's 2.973, all red, the same figures to the digit.
+- The order is the application's. The night's 75 starts hold the five old moments. `exhaust.engine-2` takes the case
+  by tag, and nothing names the old name.
+- **What passes it (VER-G's):**
+  - the junction's step spread over 2 samples in place of 16 reads 2.480 for 2.51: a stair cut to an eighth is not
+    caught;
+  - the exit losses alone stepped read 1.488: not heard on `first`.
+- VER-G's thump probe for form 3: `docs/handoffs/probes/verg-thump.cpp.txt`.
