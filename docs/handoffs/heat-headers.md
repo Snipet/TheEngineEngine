@@ -49,7 +49,7 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 
 - The hot vee's header is the longer, 0.46 m, where a real one's sits in the valley beside its turbos. Its build's note calls that length judgement.
 - **Trial, the header's heat transfer at a third** (its factor 1.5 to 0.5; a trial, not a proposal): the vee's 5 s goes 450 to 498 N m, 10 s 456 to 544, its end 521 to 585, 90 % at 31 s for 86. The boxer: 99 kPa for 68, 90 % at 26.5 s for 71.
-- *Not known, to be looked up:* a real manifold's loss at a step and settled; whether 1.5 for pulsing flow is right.
+- **Looked up since: section 3. The trial does not stand.**
 
 **(b) The turbine's: HALF OF IT IS STARVED, and it stands on its threshold.** On the four twin-scroll archetypes read or named before (the vee, the straight six, the flat-plane 3.9, the turbo four) the second scroll gets no gas: at full pedal the vee's houses stand at 1052 K and 285 K, the empty one under the outside's pressure (97 kPa; the flat-plane's 60). **Known since 23 December and mended on file: N2's `twin-scroll-feed.md`,** waiting for the owner's word and a new match.
 - `tel.boost.turbineInTemp` shows the mean of the two: some 670 K where the gas is 1050. A wrong gauge on these builds, and nobody should judge the spool by it.
@@ -60,6 +60,39 @@ The 23, the hot vee held at 2000 rpm from 80 N m, floored (N m at 1, 2, 5, 10, 3
 ## The order, agreed by the lead (30 Dec 21:19), after the window
 
 1. The owner's word on N2's twin-scroll series, and its match.
-2. The header's loss: a source for a real manifold's, then the factor and the hot vee's length. It moves every turbo build's low end: a values bake.
+2. The hot vee's header length, with a source. NOT the factor (section 3).
 3. The header out of the car's wind (the main pipe and the tail keep it), in the same patch.
 4. N4's turbine side, read again on that.
+
+## 3. THE SOURCE: the header's factor must NOT be cut (30 Dec, the lead's 23:14; read this before N4's column "with the header's heat")
+
+**My trial at a third is refuted. What is published puts the factor at 1.5 OR MORE.** Our law is Dittus and Boelter's for a steady flow in a pipe; the factor is what the pulses, bends and entrance add.
+
+| source | what it says | how I read it |
+|---|---|---|
+| Condie and McEligot, SAE 950618 (1995): a V6's exhaust pipe, heated, the engine turned as an air pump | 3 to 8 times a modified Dittus-Boelter up to 1750 rpm; about 2 with STEADY flow from the same kind of manifold | the abstract |
+| Malchow, Sorenson, Buckius, SAE 790309 (1979): the straight of a petrol engine's exhaust port | "due to the pulsing flow, about 50 % greater than given by steady flow correlations" | through Colorado State's course page (engr.colostate.edu/~allan/heat_trans/page9) |
+| "Transient heat transfer modelling in automotive exhaust systems", IMechE 1997 | Nu = 0.0774 Re^0.769 for exhaust parts | a search's extract; its page not opened |
+| Wendland, SAE 931085 (1993) | measured over ideal Nusselt about constant for each part | a search's extract |
+| *Computation* 13 (2025) 223: a diesel's manifold, the wall's heat flux measured | steady pipe laws UNDERPREDICT it | the abstract |
+
+**In our terms,** the hot vee's header at the first second (8 g/s a branch, Re 6100): the share-of-heat number NTU is 0.22 by Dittus and Boelter, 0.32 with our 1.5, 0.48 by the port law `portLoss()` already uses, 0.69 by the 1997 one. So 1.5 is at the LOW end, and 0.5 is a third of the least anybody measured. I have found nothing under 1.
+
+**Not found:** a turbo petrol engine's measured loss from port to turbine, in per cent or kW; a pedal's step with a cold and a hot manifold; a hot vee's runner length. A 5.5 L marine diesel's WATER-COOLED manifold loses up to 47 kW (Chalmers thesis, figure 1.2): no guide for a dry one.
+
+**What each choice does** (the 23, half-fed turbines as shipped, one run each):
+
+| header | hot vee, 2000: N m at 5 s, 10 s, 160 s | boxer, 3000: 10 s, 160 s |
+|---|---|---|
+| as it is: 1.5, 0.46 m | 450, 456, 521 | 294, 336 |
+| my trial: 0.5 | 498, 544, 585 | 331, 396 |
+| the 1997 law: about 3.2 | 423, 427, 477 | 276, 302 |
+| **1.5, the vee's header 0.21 m** | **492, 539, 593** | not touched |
+| 3.2 and 0.21 m | 461, 488, 566 | not touched |
+
+- **So the honest source makes the boxer's low end weaker, not stronger.** It is short of its boost for another reason than the header's heat.
+- **On the hot vee the LENGTH does what the trial did.** 0.46 m is far from the engine: a hot vee is built to shorten the runners (BMW N63, Wikipedia: "decreases the exhaust runner length"). 0.21 m is MY GUESS, chosen to try it; no measure found. It is shortened for the heat alone here: the real change also moves the pulses and the sound.
+
+**What falls:** N4's third column (`n4.md` 27 to 29) for the six, the flat-plane and the four rests on a factor nobody measured. **What stands:** the feed and the matches without it.
+
+**What I propose:** no change of the factor in the turbo window. The vee's header length, once sourced (a drawing, a teardown, a measured volume), with N2's feed and match. The header out of the wind on its own merits (at most 3 %).

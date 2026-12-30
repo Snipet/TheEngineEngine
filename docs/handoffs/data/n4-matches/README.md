@@ -14,6 +14,8 @@ Each file is the archetype on that tree with the lines named below, and with its
 | `m.flat.match` | `boost.turbEta` 0.75; `exhaust.primaryTo` [0, 1, 1, 0, 2, 3, 3, 2]; `exhaust.collectorTo` [0, 0, 1, 1] | 3p: "for the flat-plane, the pairs 3b used"; the numbers from 3 (A). `collectorTo` is mine, by the vee's. Its maker's pairs: not found |
 | `m.six.match` | `boost.turbEta` 0.75; `boost.scrolls` Single scroll | 3p: "The six has two mono-scroll turbos (BMW S55 / S58)" |
 | `m.four.match` | `boost.turbEta` 0.75; `boost.scrolls` Single scroll; `boost.turbAR` 0.40; `boost.gateDiameter` 0.0223 | 3l: "A40E: A/R 0.40, eta 0.75"; the gate from 3b's sweep and A45E. The A/R is chosen against the maker's curve |
+| `m.six.40` | as `m.six.match`, and `boost.turbAR` 0.40; its gate the model's own | 3p's six, the column "A/R 0.40" |
+| `m.vee.40`, `m.vee.45` | as `m.vee.match`, and `boost.turbAR` 0.40 or 0.45; its gate the model's own | 3p's hot vee, those columns |
 
 **The pull:** `car.gearbox` set to 0 (Manual) on ALL twelve, the shipped ones too, the ratios left as they are. From rest in first on the paddle at 0.35 pedal, up at 2600 rpm to sixth; then 1500 rpm held by the pedal for 60 s, `exhaust.heatSettle` and `boost.heatSettle` each raised once at 25 s and at 40 s; then the pedal at 1. The torque is `tel.engine.torque`, the mean over 0.15 s either side of the moment the speed is first passed. Heat free from the warm start.
 **Settled:** held from 3 s after the start, pedal at 1, the two counters raised at 3 and 5 s, 100 s more, the last 20 s.
