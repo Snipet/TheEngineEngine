@@ -9,11 +9,13 @@
 // build gives, field for field, to the bit.
 #include "Engine.h"
 #include "FieldDiff.h"
+#include "tee/Warm.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <cstdio>
 #include <iomanip>
 #include <map>
@@ -744,12 +746,15 @@ struct Band
     double frame = 0.0;     // the loudest 10 ms frame of the first difference's energy
     double step = 0.0;      // the largest sample-to-sample step
 };
-Band bandOf(const char* build, const std::string& field, double factor, int writes, double over)
+// (seed, after: another moment of the same engine's idle: its noise's stream, and how long it idles first)
+Band bandOf(const char* build, const std::string& field, double factor, int writes, double over, int seed = 0, double after = 2.0)
 {
     Bench b(build, true);
     b.start(1.5);
-    b.play(2.0);
     std::string error;
+    if (seed != 0)
+        REQUIRE(b.player().instance().write(b.player().schema(), "noise.rs", 1.0 + 1000003.0 * seed, error));   // lint: moment
+    b.play(after);
     const double was = b.field("spec." + field);
     REQUIRE(was > 0.0);
     Band out;
@@ -814,9 +819,34 @@ void quietRamp(const char* build, const std::string& field, double factor, int w
 }
 }
 
+// The step of one write, heard at twenty moments of the idle (five streams by four places). It is the largest of ten
+// seconds, made by one firing, and at the day's one moment it read 1.06 to 1.50 over patches that did not move it. The
+// bound is the day's, 1.5. The rule: at most three of the twenty over it (the fourth worst under). It rests on 80 draws of
+// four healthy simulators, 3 of them over: at that rate four or more come once in some 169 runs, three or more once in 27
+// (the lead's ruling, 31 Dec). Its blind side: a click that reaches three moments of twenty or fewer passes
+TEST_CASE("geometry in place: a larger bore at idle steps no more than its null, at twenty moments", "[core][geometry][nightly]")
+{
+    std::vector<double> steps;
+    for (int seed = 0; seed < 5; ++seed)
+        for (int m = 0; m < 4; ++m)
+        {
+            const double after = 2.0 + 16.0 * m * double(Bench::kBlock) / Bench::kRate;
+            const Band null = bandOf("first", "engine.bore", 1.18, 0, 0.0, seed, after);
+            const Band drive = bandOf("first", "engine.bore", 1.18, 1, 0.0, seed, after);
+            steps.push_back(drive.step / null.step);
+            CHECK(10.0 * std::log10(drive.frame / null.frame) < 5.0);
+        }
+    std::sort(steps.begin(), steps.end());
+    const auto over = std::count_if(steps.begin(), steps.end(), [](double x) { return x >= 1.5; });
+    std::printf("first's bore x1.18 in one write, the step over the null's at twenty moments: %d over 1.5 (median %.2f, worst %.2f)\n",
+                int(over), steps[10], steps[19]);
+    CHECK(over <= 3);
+}
+
 TEST_CASE("geometry in place: a larger bore at idle makes nothing over its null in the high band", "[core][geometry]")
 {
-    quietRamp("first", "engine.bore", 1.18, 1, 0.0);
+    // (its step at one moment wanders over the bound on a healthy engine, 3 of 80 draws: held nightly, on twenty moments)
+    quietRamp("first", "engine.bore", 1.18, 1, 0.0, "1.26 at the median of twenty moments, 1.50 at the worst; held nightly");
     quietRamp("first", "engine.bore", 1.18, 18, 0.3);
     quietRamp(kRoadster, "engine.bore", 1.18, 1, 0.0);
 }
@@ -1290,9 +1320,308 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off 
         }
 }
 
+namespace
+{
+// A size typed on a warm idling engine: whether it goes on running, its sharpest corner over the louder of the engine left
+// alone and the engine it becomes (N1's meter), and how long its volume took
+struct Typed
+{
+    double corner = 0.0, least = 1.0e9, end = 0.0, took = 0.0, offLaw = 0.0;
+};
+
+void playedWarm(Bench& b, double seconds, std::vector<float>* out, const std::function<void()>& each = [] {})
+{
+    std::string error;
+    const int blocks = int(seconds * Bench::kRate / Bench::kBlock + 0.5);
+    for (int i = 0; i < blocks; ++i)
+    {
+        for (const tee::HeldValue& h : tee::warmEngine())
+            REQUIRE(b.player().instance().write(b.player().schema(), h.path, h.value, error));
+        b.play(double(Bench::kBlock) / Bench::kRate);
+        if (out != nullptr)
+        {
+            out[0].insert(out[0].end(), b.left().begin(), b.left().end());
+            out[1].insert(out[1].end(), b.right().begin(), b.right().end());
+        }
+        each();
+    }
+}
+
+double sharpest(const std::vector<float> (&x)[2])
+{
+    double m = 0.0;
+    for (const auto& c : x)
+        for (std::size_t i = 2; i < c.size(); ++i)
+            m = std::max(m, std::fabs(double(c[i]) - 2.0 * c[i - 1] + c[i - 2]));
+    return m;
+}
+
+// (seed: the engine's random stream, noise.rs, written after the first block, so that its cylinders stay its own; 0: as it
+// comes. Two moments of one stream share its firings' luck: HEAT, 30 Dec, docs/handoffs/heat-seeds.md)
+Typed typedWarm(const std::string& build, bool older, const std::string& field, double value, double moment, double seconds = 5.0, int seed = 0)
+{
+    std::map<std::string, double> set;
+    if (older)
+        set = {{"exhaust.model", 0.0}, {"boost.model", 0.0}};
+    const auto started = [&](Bench& b) {
+        std::string error;
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        playedWarm(b, double(Bench::kBlock) / Bench::kRate, nullptr);
+        if (seed != 0)
+            REQUIRE(b.player().instance().write(b.player().schema(), "noise.rs", 1.0 + 1000003.0 * seed, error));   // lint: moment
+        playedWarm(b, 1.0 - double(Bench::kBlock) / Bench::kRate, nullptr);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        playedWarm(b, 3.0 + moment, nullptr);
+    };
+    double louder = 0.0;
+    for (const bool becomes : {false, true})
+    {
+        auto with = set;
+        if (becomes)
+            with[field] = value;
+        Bench b(build, with);
+        started(b);
+        std::vector<float> x[2];
+        playedWarm(b, seconds, x);
+        louder = std::max(louder, sharpest(x));
+    }
+    Bench b(build, set);
+    started(b);
+    std::string error;
+    REQUIRE(b.player().setSpec(field, value, error));
+    Typed r;
+    std::vector<float> x[2];
+    double t = 0.0;
+    const double bike = b.field("lay.bike") > 0.5 ? 1.25 : 1.0;
+    playedWarm(b, seconds, x, [&] {
+        t += double(Bench::kBlock) / Bench::kRate;
+        r.end = b.field("crank.omega") * 9.5492966;
+        r.least = std::min(r.least, b.field("ecu.rpmAvg"));
+        // the throttle and the plenum are the volume's, at every step of its way
+        const double v = b.field("vTotal");
+        r.offLaw = std::max({r.offLaw, std::fabs(b.field("intk.aThrottle") / (0.0028 * std::sqrt(v / 0.002) * bike) - 1.0),
+                             std::fabs(b.field("intk.vPlenum") / std::max(0.8 * v, 0.0004) - 1.0)});
+        if (r.took == 0.0 && b.field("fVol.s") > 1.0e29)
+            r.took = t;
+    });
+    r.corner = sharpest(x) / louder;
+    std::printf("%s%s, %s typed to %g: %.2f times the louder's own corner; %.0f rpm at the least, %.0f at the end; its volume there in "
+                "%.2f s\n", build.c_str(), older ? " on the older exhaust" : "", field.c_str(), value, r.corner, r.least, r.end, r.took);
+    return r;
+}
+}
+
+// The bore to the field's largest in one write (82.5 to 250 mm on first): the cylinders were nine times the size in 80 ms,
+// the throttle and the plenum half a second later: the engine starved and stood in 0.3 s (S1, 24 Dec,
+// docs/handoffs/s1-large-size.md). A bore of 170 mm did not stop it, and ticked
+namespace
+{
+struct LargestRow
+{
+    const char* build;
+    bool older;
+    double bore;
+    double bound;   // (some 1.5 times the worst of twenty with the mend; before it 4.0, 3.4, 110 and 2.7, all but
+                    // the third stalled, and it at some moments)
+};
+void typedToLargest(const LargestRow& row)
+{
+    const Typed r = typedWarm(row.build, row.older, "engine.bore", row.bore, 0.0);
+    INFO(row.build << (row.older ? ", older" : "") << ", " << row.bore);
+    CHECK(r.end > 600.0);
+    CHECK(r.least > 350.0);
+    CHECK(r.corner < row.bound);
+    CHECK(r.offLaw < 1.0e-3);
+}
+}
+
+TEST_CASE("geometry in place: a bore typed to the field's largest keeps the engine running, and does not tick", "[core][geometry]")
+{
+    typedToLargest({"first", false, 0.25, 1.7});
+}
+
+TEST_CASE("geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster", "[core][geometry][nightly]")
+{
+    typedToLargest({"first", true, 0.25, 2.9});
+    typedToLargest({"first", true, 0.17, 3.2});
+    typedToLargest({kRoadster, false, 0.25, 1.65});
+}
+
+// An engine that states its plenum (two shipped ones do) keeps it, and the gas in it, while its size moves: counted twice a
+// step, on air without the charge's heating, the warm big block's idle manifold rose to some 90 times the air's. Its own
+// at a smaller bore stands at 0.83 (it draws less)
+TEST_CASE("geometry in place: a stated plenum keeps its air while the size moves", "[core][geometry]")
+{
+    Bench b("archetypes/big-block-74-pushrod-v8");
+    std::string error;
+    for (const tee::HeldValue& h : tee::warmEngine())
+        REQUIRE(b.player().instance().write(b.player().schema(), h.path, h.value, error));
+    b.start(1.5);
+    b.play(2.0);
+    const double was = b.field("spec.engine.bore"), stated = b.field("spec.intake.plenumVolume");
+    REQUIRE(stated > 0.0);
+    double most = 0.0;
+    for (const double factor : {0.8615, 1.0, 0.8615})
+    {
+        REQUIRE(b.player().setSpec("engine.bore", factor * was, error));
+        b.play(1.5, [&] {
+            most = std::max(most, b.field("intk.pPlenum") / b.field("spec.env.pressure"));
+            CHECK(b.field("intk.vPlenum") == stated);
+        });
+    }
+    std::printf("the big block's bore to 93 mm, back, and again: its idle's manifold at most %.2f of the air's\n", most);
+    CHECK(most < 1.0);
+    CHECK(b.tel("engine.state") == 2.0);
+}
+
+// Every size a build may state, one at a time on first.json, its bore then typed +30 % and back, twice: the size stays as
+// stated wherever it is in use, the manifold as it was, and nothing ticks. (The stated plenum counted twice a step read
+// 24.7 times its own idle's corner here, its manifold at 2.87 of the air's: the lead's question, 31 Dec)
+TEST_CASE("geometry in place: each size a build states stays as stated while its bore moves", "[core][geometry][nightly]")
+{
+    struct Stated
+    {
+        const char* field;
+        double value;
+        const char* used;       // where the engine keeps it in use
+    };
+    for (const Stated& f : {Stated{"intake.plenumVolume", 0.00297, "intk.vPlenum"}, Stated{"intake.throttleArea", 0.00197, "intk.aThrottle"},
+                            Stated{"intake.runnerLength", 0.3717, "intk.run[0].len"}, Stated{"intake.runnerBore", 0.0333, "intk.run[0].diam"},
+                            Stated{"intake.boxVolume", 0.0091, "intk.box.vol"}, Stated{"intake.snorkelLength", 0.4171, "intk.box.neckLen"},
+                            Stated{"engine.rodLength", 0.14371, "mm.sc.l"}, Stated{"engine.flywheelInertia", 0.17131, "jFly"},
+                            Stated{"exhaust.primD", 0.03713, "exh.b.net.d[0].diam"}, Stated{"exhaust.primLen", 0.6137, "exh.b.gs.primLen[0]"},
+                            Stated{"exhaust.colD", 0.05237, "exh.b.net.d[32].diam"}, Stated{"exhaust.mainD", 0.05713, "exh.b.net.d[48].diam"},
+                            Stated{"valve.dIn", 0.03371, "vt.lab.head.dIn"}, Stated{"valve.dEx", 0.02871, "vt.lab.head.dEx"}})
+    {
+        INFO(f.field << " " << f.value);
+        Bench b("first");
+        std::string error;
+        REQUIRE(b.player().setSpec(f.field, f.value, error));
+        b.start(1.5);
+        b.play(3.0);
+        CHECK(std::fabs(b.field(f.used) - f.value) < 1.0e-5 * f.value);
+        const double was = b.field("spec.engine.bore");
+        const auto manifold = [&] { return b.field("intk.pPlenum") / b.field("spec.env.pressure"); };
+        std::vector<float> alone[2], moved[2];
+        double before = 0.0, most = 0.0;
+        int off = 0;
+        const auto kept = [&](std::vector<float>* x) {
+            x[0].insert(x[0].end(), b.left().begin(), b.left().end());
+            x[1].insert(x[1].end(), b.right().begin(), b.right().end());
+        };
+        b.play(3.0, [&] { kept(alone); before = std::max(before, manifold()); });
+        for (const double factor : {1.3, 1.0, 1.3, 1.0})
+        {
+            REQUIRE(b.player().setSpec("engine.bore", factor * was, error));
+            b.play(2.5, [&] {
+                kept(moved);
+                most = std::max(most, manifold());
+                off += std::fabs(b.field(f.used) - f.value) > 1.0e-5 * f.value ? 1 : 0;
+            });
+        }
+        const double corner = sharpest(moved) / sharpest(alone);
+        std::printf("%-24s stated: %.2f times its own idle's corner; the manifold at most %.2f for %.2f\n", f.field, corner, most, before);
+        CHECK(off == 0);
+        CHECK(most < 1.4 * before);
+        CHECK(corner < 3.3);        // (the most, a stated primary's bore, 2.16)
+    }
+}
+
+// Its pace: 1 a second in the volume's logarithm, never under 0.1 s
+TEST_CASE("geometry in place: a typed size's volume arrives by its rate", "[core][geometry]")
+{
+    for (const double by : {1.02, 1.12, 1.30})
+    {
+        const Typed r = typedWarm("first", false, "engine.bore", 0.0825 * by, 0.0, 1.5);
+        const double law = std::max(2.0 * std::log(by), 0.1);
+        INFO("the bore x" << by << ": the law " << law << " s, took " << r.took);
+        CHECK(std::fabs(r.took - law) < 2.0 * double(Bench::kBlock) / Bench::kRate);
+        CHECK(r.offLaw < 1.0e-3);
+    }
+}
+
+// The volume and the bore over the stroke have one length, the larger change's. A listed engine's bore over stroke moves alone
+TEST_CASE("geometry in place: a bore over stroke typed alone arrives by its own change", "[core][geometry]")
+{
+    Bench b("combo/small-four");
+    b.start(1.5);
+    b.play(1.0);
+    std::string error;
+    const double was = b.field("smBs");
+    REQUIRE(b.player().setSpec("engine.boreStroke", 0.6 * was, error));
+    double t = 0.0, took = 0.0;
+    b.play(1.5, [&] {
+        t += double(Bench::kBlock) / Bench::kRate;
+        if (took == 0.0 && b.field("fBs.s") > 1.0e29)
+            took = t;
+    });
+    const double law = std::fabs(std::log(0.6));
+    INFO("took " << took << " s, the law " << law);
+    CHECK(std::fabs(took - law) < 2.0 * double(Bench::kBlock) / Bench::kRate);
+    CHECK(b.tel("engine.state") == 2.0);
+}
+
+namespace
+{
+// Five streams (0 the engine as it comes) by four moments of the idle (16 blocks apart): it goes on running at every one, its corner under 1.5 times the
+// worst of the twenty measured with the mend (S1, 30 Dec)
+void atEveryMoment(const char* build, bool older, const char* field, double value, double worst)
+{
+    std::vector<double> corners;
+    for (int seed = 0; seed < 5; ++seed)
+        for (int m = 0; m < 4; ++m)
+        {
+            const Typed r = typedWarm(build, older, field, value, 16.0 * m * double(Bench::kBlock) / Bench::kRate, 4.0, seed);
+            INFO(build << (older ? ", older" : "") << ", " << field << " " << value << ", seed " << seed << ", moment " << m);
+            CHECK(r.end > 450.0);
+            CHECK(r.corner < 1.5 * worst);
+            corners.push_back(r.corner);
+        }
+    std::printf("as it comes: %.2f %.2f %.2f %.2f; ", corners[0], corners[1], corners[2], corners[3]);
+    std::sort(corners.begin(), corners.end());
+    std::printf("%s%s, %s typed to %g, five streams by four moments: the third worst %.2f, the worst %.2f\n", build, older ? ", older" : "",
+                field, value, corners[17], corners[19]);
+}
+}
+
+// (a case a row, some four to eight minutes each. Before the mend: stalled, stalled, ticking to 5.3 and 110, stalled (the
+// default V8 at 20 l); the hot vee not measured; the stroke and the small four well then, too)
+TEST_CASE("geometry in place: any moment: first's bore typed to 250 mm", "[core][geometry][nightly]")
+{
+    atEveryMoment("first", false, "engine.bore", 0.25, 1.14);
+}
+TEST_CASE("geometry in place: any moment: first's bore typed to 250 mm on the older exhaust", "[core][geometry][nightly]")
+{
+    atEveryMoment("first", true, "engine.bore", 0.25, 1.94);
+}
+TEST_CASE("geometry in place: any moment: first's bore typed to 170 mm", "[core][geometry][nightly]")
+{
+    atEveryMoment("first", false, "engine.bore", 0.17, 1.31);
+}
+TEST_CASE("geometry in place: any moment: first's bore typed to 170 mm on the older exhaust", "[core][geometry][nightly]")
+{
+    atEveryMoment("first", true, "engine.bore", 0.17, 2.19);
+}
+TEST_CASE("geometry in place: any moment: the hot vee's bore typed to 250 mm", "[core][geometry][nightly]")
+{
+    atEveryMoment("archetypes/twin-turbo-hot-vee-v8-40", false, "engine.bore", 0.25, 2.03);
+}
+TEST_CASE("geometry in place: any moment: the default V8 typed to 20 litres", "[core][geometry][nightly]")
+{
+    atEveryMoment("default", false, "engine.displacement", 0.02, 2.06);
+}
+TEST_CASE("geometry in place: any moment: the small four typed to 20 litres", "[core][geometry][nightly]")
+{
+    atEveryMoment("combo/small-four", false, "engine.displacement", 0.02, 2.63);
+}
+TEST_CASE("geometry in place: any moment: first's stroke typed to 250 mm", "[core][geometry][nightly]")
+{
+    atEveryMoment("first", false, "engine.stroke", 0.25, 1.09);
+}
+
 // What a moving size costs, without a clock: every cam solved and every table built again is the landing's alone. Made at
-// each control step, 3000 a second, a block took five times as long as it lasts for as long as the size moved (VER3,
-// 31 Dec): the live engine fell behind and no test here, rendering offline, saw it. A mark is left in a
+// each control step, 3000 a second, a block took five times as long as it lasts for as long as the size moved, two
+// seconds to the largest (VER3, 31 Dec): the live engine fell behind and no test here, rendering offline, saw it. A mark is left in a
 // lift step's cam, which first.json does not use and a whole build writes over: the blocks that lose it are counted
 TEST_CASE("geometry in place: a size on its way builds no cam table again until it lands", "[core][geometry]")
 {
@@ -1316,9 +1645,9 @@ TEST_CASE("geometry in place: a size on its way builds no cam table again until 
         return n;
     };
     CHECK(wholes(0.5) == 0);
-    for (const double factor : {1.3, 1.0, 1.6})
+    for (const double factor : {1.3, 1.0, 3.03})
     {
-        REQUIRE(b.player().setSpec("engine.bore", factor * was, error));
+        REQUIRE(b.player().setSpec("engine.bore", std::min(factor * was, 0.25), error));
         const int n = wholes(3.0);
         std::printf("first's bore typed to %.2f times its own: every cam table built in %d of 281 blocks\n", factor, n);
         CHECK(n >= 1);          // (at the landing: a fresh start's to the bit)
