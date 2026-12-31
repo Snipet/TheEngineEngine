@@ -73,3 +73,57 @@ Either way, it lands after N4's file, with P's bake in the turbo window.
 On the tree with N4's file: the turbo four's card in GARAGE beside its compare, the ring on the unsettled point, and
 the cursor there reading "not settled: still rising". Then the same build at the point given up falling. They are
 made with `tee-headless --screenshot` at 1100 wide, as the other GARAGE pictures are.
+
+## Written (31 Dec, 23:46 UTC): one commit, over N4's file; not yet filed
+
+The lead's rulings of 22:28 and 22:47:
+- "still rising" alone, not naming torque;
+- DYNO's cursor to take the same phrase: a card for DYNO's owner (U4, `session_01LFAGgPYn8yFr9MJ2vQvgRd` by
+  `docs/plan/STATUS.md`). The lead names who writes it when the turbo window is laid.
+- I write GARAGE's drawing, by a grant of `ui/views/garage/GarageWorkspace.cpp` for it alone.
+
+**The commit** is 0355a1ff (tree 472290ef), on `b-unsettled`, over N4's `n4-predict-settled.patch` applied by a plain
+`git am` on fd9b542a.
+- **Outside my paths:** only `ui/views/garage/GarageWorkspace.cpp`. Everything is in its own anonymous namespace
+  (`unsettledWords`, `dashedRing`, `unsettledAtCursor`), the compare plot's two overlays and the workspace's
+  accessibility. No header changed.
+- **The ring:** DYNO's, the same radius and dashes, on each build's torque curve at a point flagged `kNotSettled`.
+- **The words:** at the cursor, "<name>: not settled: still rising", "...: still falling" or "...: not settled", for
+  each build's nearest point within 0.6 of a step, as DYNO's cursor finds it. They are shown where the legend is
+  (the plot's own readout keeps the figures) and given as a static text in the accessibility. Nothing at a settled
+  point.
+
+**The cases** are `tests/shell/app/GarageUnsettledTest.cpp`, `[garage][unsettled]`, so they run in `shell.app.garage`.
+They draw over a made-up library on `DemoRig`, with no simulator, and every frame goes through `TEE_DRAW`.
+- The cursor swept across the compare meets the three phrases and nothing else, with no digit.
+- The rings, counted by drawing with and without flags: one a point, the same on either build's curve, none for a
+  ripple.
+- A hidden case, `[.pictures]`, run by name only, writes the pictures.
+
+**Breaks**, each red at its case: the direction dropped; no ring; a figure in the words.
+
+**U5's own:** the garage's 40 entries are green and its goldens are unchanged (the demo library's curves carry no
+flags). U5's session did not read this. It has been idle since 17 Dec and disconnected, on an older model, and the
+lead does not wake it. VER-F reads the code and this page instead, with those 40 entries and their goldens standing
+for the owner's guard.
+
+**The pictures**, made-up curves from the test, not an engine (`docs/handoffs/pictures/b-unsettled/`), 1100 x 700 at
+density 2:
+- `rest.png`: the compare, three rings (This at 2,500 and 5,500 rpm, That at 4,000);
+- `cursor-1.png`: "This: not settled: still rising";
+- `cursor-2.png`, `cursor-3.png`: the other two phrases.
+
+The real ones come on N4's tree once P's bake has the turbo four's unsettled point, in the turbo window, before the
+owner is shown anything.
+
+**The tier**, so far:
+- The first run, 22:47, was lost to a full disk (a Bus error at the link). My own stale build trees were cleared:
+  0 MB free before, 43 GB after.
+- The second run, 23:00 to 23:39, on 90098fe5, was RED in the dev tree, 2 of 1122:
+  - `ui.frames.checked`: MINE. The case drew with `host->draw()` and not `TEE_DRAW`. Mended in 0355a1ff, and that
+    entry is green on it.
+  - `host.sim.bakes`: N4's file alone. `EngineTest.cpp:1660`, `REQUIRE(knockLimitCurrent(build, *sim))` false. N4's
+    file raises the knock bake's version, so the shipped tables read stale until P's bake. That is why it lands with
+    P's bake, never alone.
+  - The window step passed 21 of 21; the app shell 43 of 43. Free space after it: 32 GB.
+- The clean tier waits for P's bake file under it, to be named by the lead.
