@@ -62,3 +62,40 @@ engine at this rate is X's T1. Where only the BOUND moved, the reference's copie
 - c6c43146 on the dual-turbo V8 and the three pull triples.
 
 Next, (B): the flat-plane as built at its 2-3 shift, by ear and measure, the window against 2ad8e81.
+
+## The large diesel's new "cut" event: one commit, and it stays (31 Dec 06:38)
+
+Rows: engine.wallHeat+car.model+sound.model and engine.wallHeat+exhaust.model+car.model, large diesel, pull. One
+played draw a point, the row's own windows (BOUNDPROOF_DT=0), at all 25 points (`data/n1-diesel-cut-bisect.txt`).
+- No "cut" window at any of the 22 points up to 79a6e3fa.
+- From **92f1df3a** (D: "a dry clutch holds the engine it is fitted to: 1.35 times") on, both rows have it: 1.17 at
+  10.648 s and 1.21 at 10.691 s, under their bound 2.34.
+- At the same commit the first row's first 2-3 shift goes 1.47 to 2.62 (bound 2.31, click-shift-cut), and its 1-2
+  comes earlier, at 6.371 s instead of 6.499.
+An event appearing at one commit is not a coin redrawn. The commit is named as the event's source, not as a fault;
+what the cut is, is D's to read.
+
+## (B) The flat-plane V8 as built, the pull, its 2-3: by measure (31 Dec 06:43). I cannot listen: the clips are here for a person to hear
+
+Probe `probes/n1-combo-bisect/ear-probe.cpp.txt`. It plays the corpus build through the pull at seven start nudges
+(dT 0, +-0.03, +-0.05, +-0.07 K), finds the 2-3 change and the clutch's closing (its slip under 2 % of the engine's
+speed), and writes the audio from 0.5 s before to 1.0 s after. There are four points: before the window; before D's
+clutch; after it; and the window with its bake. Medians of the seven:
+
+| point | the shift (change to closed) | the shaft's most torque | largest sample step at the closing | rms 20 ms at the closing | 4-16 kHz: the shift's loudest 40 ms over the 0.4 s before |
+|---|---|---|---|---|---|
+| 2ad8e81 (before the window) | 0.021 s | 5048 N m | 0.123 | 0.0998 | +7.4 dB |
+| 79a6e3fa (before D's clutch) | 0.021 s | 5056 | 0.107 | 0.1000 | +7.1 dB |
+| 92f1df3a (D's clutch) | **0.011 s** | **5811** | 0.108 | 0.1015 | +8.0 dB |
+| 1d41b0ad (the window, baked) | 0.011 s | 5832 | **0.090** | 0.1043 | **+4.8 dB** |
+
+**Read, by measure:**
+- D's clutch halves the shift and raises the driveline's peak torque by 15 %. That is a quicker, harder shift, as D
+  measured.
+- The audio does not get a louder click. The largest sample step at the closing falls over the window (0.123 to
+  0.090), the level round the closing rises only 0.4 dB, and the shift stands out in the treble by less on the
+  window (+4.8 against +7.4 dB). D's clutch adds under a dB of that; the bake takes some 3 dB off.
+- So the row's excess over its firing periods grows while the shift's own step and treble do not. That fits the
+  lead's alternative: a shorter, harder shift, and the engine's running around it changed by the bake.
+- A listener's word is still wanted. The clips are in `data/n1-flatplane-23/` (a to d, dT 0, 1.5 s each, the change
+  at 0.5 s); the measures are in `measures.txt` there.
