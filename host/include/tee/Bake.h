@@ -293,6 +293,11 @@ namespace tee
         // bake made where there is neither, an offline tool's or a case that tests what a bake computes, has nothing
         // of ours to yield to and is not lowered (false). Default true, so that the application never forgets it.
         bool lowered = true;
+        // At Economy, how long the full-rate program a bake measured on is kept once the service is idle, so that a
+        // person who edits again soon does not wait for its compile again (7 to 9 s on the economy four, 4 cores: C,
+        // 31 Dec). While kept it holds its memory (some 80 MB on the economy four; the process did not give those pages
+        // back when it was let go either). 0: let go at once.
+        double keepFullRateSeconds = 120.0;
         // The wait for the edits to rest before a bake starts (the owner's choice 27 Nov, docs/plan/bake-across-edits.md
         // option 2): the larger of debounceSeconds and debounceShare of the expected bake (its points at this machine's
         // measured seconds a point), at most debounceMostSeconds; each edit starts it again. With no measurement yet (no
@@ -465,6 +470,8 @@ namespace tee
         std::condition_variable wake_;
         bool stop_ = false;
         bool asked_ = false;               // a bake of json_ waits to start
+        bool idle_ = true;                 // the coordinator has found nothing to do since its last job
+        std::chrono::steady_clock::time_point idleSince_{};   // from then (the full-rate program's keep)
         std::string json_;                 // the build asked, saved
         std::int64_t sparkKey_ = -1;       // its keys
         std::int64_t camKey_ = -1;

@@ -2038,8 +2038,23 @@ namespace tee
         {
             if (!asked_)
             {
-                if (fullRate_)   // idle: the full-rate program a bake measured on is let go (its compile is
-                {                // seconds; freed here unless another holds it), a compile still running with it
+                // idle: the full-rate program a bake measured on is kept a while (CalibrationBakeOptions::
+                // keepFullRateSeconds: a person who edits edits again, and its compile is 7 to 9 s), then let go
+                // (freed here unless another holds it), a compile still running with it
+                if (!idle_)   // the first look since a job: its keep runs from here
+                {
+                    idle_ = true;
+                    idleSince_ = std::chrono::steady_clock::now();
+                }
+                if (fullRate_)
+                {
+                    const auto until = idleSince_ + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                                        std::chrono::duration<double>(options_.keepFullRateSeconds));
+                    if (options_.keepFullRateSeconds > 0.0 && std::chrono::steady_clock::now() < until)
+                    {
+                        wake_.wait_until(lock, until);
+                        continue;
+                    }
                     std::shared_ptr<FullRateProgram> freed = std::move(fullRate_);
                     lock.unlock();
                     freed.reset();
@@ -2055,6 +2070,7 @@ namespace tee
                 continue;
             }
             asked_ = false;
+            idle_ = false;
             const std::string json = json_;
             const std::int64_t sparkKey = sparkKey_, camKey = camKey_;
             cancel_ = false;
@@ -2073,8 +2089,9 @@ namespace tee
             // The program the bake measures on: the engine's own at its full rate, whatever quality the engine plays
             // at (the lead's ruling, 24 Dec: a table is a function of the build, not of a preference; Economy's own
             // bakes are the worse, N3's measures). At Economy that is a program of its own, compiled here when a bake
-            // first wants it (seconds; BakeStatus::preparing meanwhile) and freed when the service is idle; the keys are
-            // the same either way (Sim::bakeHash). The bake then runs on one worker, the player keeping the rest.
+            // first wants it (seconds; BakeStatus::preparing meanwhile) and let go once the service has been idle
+            // keepFullRateSeconds; the keys are the same either way (Sim::bakeHash). The bake runs on the options' own
+            // workers, lowered (below).
             std::shared_ptr<Sim> m = sim_;
             const bool economy = sim_->rateDefined();
             std::string prepareError;
@@ -2183,8 +2200,13 @@ namespace tee
             CamBakeOptions cam = options_.cam;
             cam.predict.onPoint = onPoint;
             cam.onPlan = onPlan;
-            if (economy)   // (the workers decide only how many shares run at once: the same points, the same tables)
-                spark.predict.threads = cam.predict.threads = 1;
+            // At Economy the bake runs on the options' own workers (the cores this process may use less one), lowered with
+            // its coordinator: on 4 cores 42 s to the tables against 80 on one worker, the player beside it 0 blocks late
+            // in three runs. On 2 cores that count is ONE worker, as the round's: some 60 to 67 s, the player's worst
+            // block 4.2 ms. Three there were weighed and not taken (the lead's, 31 Dec): 45 s, but the worst block 7.3 ms;
+            // on a two-core machine the sound comes before the bake's seconds (docs/handoffs/c-economy-threads.md). The
+            // workers decide only how many shares run at once: the same points, the same tables, to the bit (EngineTest:
+            // "an Economy bake's tables are the same to the bit on one worker and on several").
             const auto sparkPoints = [&](const Build& b) {
                 const bool turbo = b.fieldOf("boost.kind") >= 0 && b.get("boost.kind") >= 1.0 && b.get("boost.kind") <= 3.0;
                 return spark.speeds * (static_cast<int>(spark.pedals.size()) + (turbo ? spark.boostSteps : 0));
