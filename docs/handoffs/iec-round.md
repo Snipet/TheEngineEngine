@@ -1,21 +1,21 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 11:30 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 11:37 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **ON THE STACK, by the lead's word: the whole table, 40 files, 41 commits, tree `a8827276`** (11:11 UTC). `d-clutch-closing-v3` 0e4e66fa is laid for good at VER-E's GO (11:11): **A's `sim` is d872f13f**, and P bakes on it. D's tests-only `d-clutch-closing-lows` d074bc44 goes right behind it at VER-E's word on it: then 41 files, A `359279b3`, the whole `e9ded8e1`; `sim` the same.
 
-**The table below names `k-soak-two-parts-v4`** 79528799 in v3's place (K's refile, named by the lead at 11:27): the same 40 files then give `67d47e43`. What is built and running its tier is `a8827276`, with v3; the two differ in the split's files alone.
+**The table below names `k-soak-two-parts-v5`** 9cb5f607 in v3's place (K's last deal of the lists, 11:37): the same 40 files then give `b69b8566`. What is built and running its tier is `a8827276`, with v3; the two differ in the split's files alone (`build.yml`, `docs/testing.md`, `tests/night-parts/`).
 
-**TRIED, waiting for a word, plain:** C's `c-economy-measure` f1df661a at A's end (VER3 reads): A 37 files, tree `91b91693`. K's `k-night-logs` 98c942a3 last of B (VER3 reads): its own test passes here. With both, and v4: **42 files, 43 commits, tree `bd6217bc`**. (With `k-night-logs` alone: 41 files, `9420f014`.)
+**TRIED, waiting for a word, plain:** C's `c-economy-measure` f1df661a at A's end (VER3 reads): A 37 files, tree `91b91693`. K's `k-night-logs` 98c942a3 last of B (VER3 reads): its own test passes here. With both, and v5: **42 files, 43 commits, tree `2f248ec5`**. There the split's check is green: the night's 277 entries each in one part, 139 and 138; the gate's four shard lists are the same 277.
 
-**OPEN, for K: the split's lists do not hold `host.sim.economy.measure`**, the nightly entry C's file adds. `scripts/night-parts.py check` ends 1 on it (277 entries, v4's lists hold 276), and the soak makes that check: B's soak would stop there. The gate's four shard lists hold 276 too. The entry runs by itself (RUN_SERIAL), 201 s measured.
+**v5 and C's file go together:** v5's part 2 names `host.sim.economy.measure`, which C's file brings. Without C's file the check ends 1 and B's soak stops there; then it is v4.
 
 **TWO PUSHES (the lead; the owner accepted the long run's cost and its two jobs on 31 Dec).** If B is ready before A has gone, it is one. `main` moves on B's soak alone.
 
 | | Files | Tree now |
 |---|---|---|
 | **A**; the day's jobs, no soak asked | the table to `n4-marks-off`; the riders that have their word; then C's mend of its timing case; P's keys last | `31879515` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v4`, then K's `k-night-logs` (`.github`, its test and its fixture; VER3 reads; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `67d47e43` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs` (`.github`, its test and its fixture; VER3 reads; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `b69b8566` |
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
@@ -80,4 +80,4 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 37 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
 | 38 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
 | 39 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
-| 40 | k-soak-two-parts-v4.patch | `79528799b54c6f6da82c3de8bc5efef43b917717b78bd847b0c8979a7addc76f` | `7bd36d923c5371ed978d6e203d224a4d5011949e` |
+| 40 | k-soak-two-parts-v5.patch | `9cb5f6072c0b1e21f8fe94197b9acd310c668eb40618d7cc21f8ab58decc37a7` | `037b8b4a7ec03852b6aa254b22f29f5b653c1d8b` |
