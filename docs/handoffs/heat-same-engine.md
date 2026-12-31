@@ -1,5 +1,26 @@
 # A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; first form filed 31 Dec)
 
+## WHAT A PERSON MEETS TODAY: a switch flipped while the engine runs gives it other cylinders (for the owner; 31 Dec, 08:33 UTC)
+
+**Every model's switch does it, the voices' and the sound's as well as the car's or the fuel's:** the engine is made anew under a short fade, and each making deals the cylinders again. Flipped back, they are others still.
+
+- **(a) What the percentages are:** the heat one cylinder's burn gives, over what it would (`combustion.fm:149`, `:266`, `:370`: a factor on the charge's heat), evenly between -2.5 and +2.5 %, meant to be that cylinder's for good. **How many: 301 of the 305 shipped builds, by the voices' switch and by the sound's alike; the other four are findings that never run.** The most one cylinder moved: 5.0 points of heat. With form A: 0 of 305.
+- **(b) Is it heard? AT IDLE, NO.** Six builds idling, the voices' switch flipped and back, 30 s before against 30 s after, each firing's own pulse at the tailpipe (A-weighted, the mean of some 180 to 250 cycles):
+
+| | the most one pulse moved, dB | the whole level, dB | the same with nothing touched, dB |
+|---|---|---|---|
+| economy four | 0.52 | 0.02 | 0.03 |
+| high-revving six | 0.08 | 0.02 | 0.14 |
+| flat-plane 4.5 | 0.31 | 0.03 | 0.07 |
+| V12 | 0.45 | 0.01 | 0.10 |
+| turbo four | 0.29 | 0.09 | 0.08 |
+| small block | 0.17 | 0.05 | 0.05 |
+
+  A swing in level is reported heard from about -25 dB of modulation, some 1 dB from crest to trough (Viemeister 1979 and later work, by a search's extract; the papers not read). These are half of that at the most.
+- **Under load it can be a figure:** the turbo boxer at 3000 rpm floored made 256 to 266 N m with cylinders dealt so (`heat-seeds.md`). Not run for a switch flipped under load.
+- **(c) The case:** "a model switched and switched back while it runs": three builds, four switches, and it asks that the engine was made anew twice, or it would ask nothing. **24 of 24 red on 1d41b0ad's simulator, green on form A.** Not in d43d7721: it rides the refile.
+- On `main` (b8aa4a4a) the line that deals them is the same, by reading.
+
 ## WHAT THE OWNER'S APP PLAYS (the lead's question; measured 31 Dec, 05:47 UTC)
 
 **The engine a person hears when they open a build fresh does not change: on all 305 shipped builds the same sound to the bit** (4 s, a start and a rev).
