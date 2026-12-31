@@ -97,8 +97,11 @@ clutch; after it; and the window with its bake. Medians of the seven:
   window (+4.8 against +7.4 dB). D's clutch adds under a dB of that; the bake takes some 3 dB off.
 - So the row's excess over its firing periods grows while the shift's own step and treble do not. That fits the
   lead's alternative: a shorter, harder shift, and the engine's running around it changed by the bake.
-- A listener's word is still wanted. The clips are in `data/n1-flatplane-23/` (a to d, dT 0, 1.5 s each, the change
-  at 0.5 s); the measures are in `measures.txt` there.
+- A listener's word is still wanted. Rendered audio is not committed (the project's rule), so the clips went to the
+  owner in N1's session. To make them again: `probes/n1-combo-bisect/ear-probe.cpp.txt` and `ear.sh`, on
+  tee-tests-combo built at 1d41b0ad, at the points' own sim/ and content/ (TEE_SIM_DIR, TEE_CONTENT_DIR), EAR_DT
+  "0 -0.07 -0.05 -0.03 0.03 0.05 0.07". Each clip is 1.5 s, the change at 0.5 s. The measures are in
+  `data/n1-flatplane-23/measures.txt`.
 
 ### (B) continued: the same code, only the tables differ (31 Dec 06:5xZ; the lead's 06:38)
 
@@ -133,5 +136,7 @@ change. Medians of seven (`data/n1-flatplane-23/tables.txt`):
   0.14, 5 to 6 times. Something just ahead of the shift (the ECU's cut or the limiter, not yet read) is sharper with
   the window's tables. That is the place to listen first.
 
-Clips: e (window code, `main`'s tables), f (`main`'s knock), g (`main`'s cam), beside d (window) and a (2ad8e81).
-Each is 1.5 s, the change at 0.5 s; the spot still open is at the very start of each clip.
+Clips, given to the owner in N1's session, not committed: e (window code, `main`'s tables), f (`main`'s knock), g
+(`main`'s cam), beside d (window) and a (2ad8e81). Each is 1.5 s, the change at 0.5 s; the spot still open is at the
+very start of each clip. To make them again: as above, with TEE_CONTENT_DIR at 1d41b0ad's content overlaid with
+`probes/p-variants-3.9/<variant>/`.
