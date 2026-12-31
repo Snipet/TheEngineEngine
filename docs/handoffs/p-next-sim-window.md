@@ -556,7 +556,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | **FP's light** | | | | |
 | 19 | `fp-clutch-light-v2` | c571a4d1 | plain, no `sim` | 9ed65767 |
 | 20 | `fp-clutch-light-warm-v2` | 1147e98e | plain, no `sim` | 9ed65767 |
-| 20a | `ie3-layout-6` (IE-3, filed 23:08) | a924afc6 | plain, no `sim` | 9ed65767 |
+| 20a | `ie3-layout-6` (IE-3, filed 23:08; VER-G GO measured 23:20; joins on its night's green) | a924afc6 | plain, no `sim` | 9ed65767 |
 | **S1's wall** | | | | |
 | 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
 | 21b | `h2-opened-parts` with `stepIs` (H2, being filed) | — | plain on the window (H2) | 81b181aa over 0f9dbafd (H2's figure) |
@@ -733,3 +733,10 @@ For the bake:
   Spec, so P expects keys only.
 - Its crank hold ("two turns at the least, eight at the most") acts only on an opening over an idling engine. The
   gate's cold starts are fresh, so P expects the gate's readout unchanged, and the readout on the final `sim` shows it.
+
+`ie3-layout-6`: **VER-G's GO is now a MEASURED one (23:20, `ver-g.md` 45b11715), with nothing open.**
+- VER-G built it at 20a over 1 to 20 on ce7e9cf2: it goes on plain, `sim` 9ed65767 unmoved, ui's day tier 506 of 506.
+- The older air conditioner switch stays where today's program has it (71 fields against 70 in -5).
+- VER-G walked it by the keys over a V6, a two-stroke, a rotary and a listed V8, folded and open.
+- Not run by VER-G: the nights (IE-3's are 9 of 30 at 23:09, none red), macOS and Windows.
+- It joins on that night's green.
