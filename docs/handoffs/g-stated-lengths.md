@@ -155,6 +155,11 @@ First lay it against HEAT's same-engine form A, when HEAT files. My probe of the
 
 So the first block reads state the last engine left in several units before it is derived again: more than one carrier, set by route 0's order (the default V8, then the VR6 written over it). Which line reads which: not yet traced. **Named as far as this:** the engine's own state in `sim/engine.fm` and its units (cylinders, ECU, friction, dyno, mechanics, layout), not `sim/exhaust`.
 
+**RULED (the lead, 06:21):**
+- (a) model 0's exhaust keeps the reference's order, not mended: the null's rule stands over it;
+- (b) no route-slip patch from me: by what can be measured nothing of the exhaust's is apart, and the one limit stands as written (the torque reads the engine, not the exhaust's sound beneath it);
+- (c) the carriers outside the exhaust (section 6b's twelve units) are HEAT's, a card behind form A. HEAT has the probe (`docs/handoffs/probes/g-routes.cpp.txt`, sent 05:04). Their size is 0.2 % of the VR6's torque, and the application always takes one route.
+
 ## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
 
 **Why v1 could not land.** "Model 1 at its defaults is model 0 in the engine" is ruled on route 1 (renderRoute1). It wants the builder, laid out as the reference, to carry the reference's history: "built at every configure, so its pipes carry the reference's history" (`exhaust/EngineTest.cpp`). Model 0's pipes time their lines by their own old delay. Any builder line timed otherwise parts the two:
