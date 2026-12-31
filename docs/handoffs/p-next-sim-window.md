@@ -69,3 +69,29 @@ moves is named with its file.
 ## Refiles owed, by author
 
 None for this order: HEAT, H2, S1 (three), V, N1 (two) and N4 (three) all go on plainly as filed.
+
+## The lead's ruling (04:24): a values-bake window, after the application's round
+
+The order of windows is:
+- **(A)** tonight's tables' window goes to `main` when the soak is green;
+- **(B)** then the application's round (IE-C's 23 over 1d41b0ad, the tier 1119 of 1119; no `sim`, no table);
+- **(C)** then this `sim` window, over the round's head.
+
+This window's order:
+1. the eleven above, in their order, N4's three last and only on the owner's yes;
+2. C's `c-idle-gate-v5`: the gate's four with the second lobe skipped, and d41c7aea, over the round's
+   `c-economy-keys-classes-v2` 37a1ee07; it sets `kCamBakeVersion` 7 and `kKnockBakeVersion` 7;
+3. FP's `fp-cam-refused-v3` (e48cdd0d);
+4. P's values bake, with P's two from the limited point.
+
+The chain runs in two stages, so that a moved cell can be laid at one door:
+- **Stage 1**, on the `sim` after the seventh file, on the round's head: against 6966549a cell by cell, expecting keys
+  alone. A cam cell that moves is `v-cam-write`'s, and is named with its reason before anything is laid on it. The
+  starter's v2 is read at the gate's cold start.
+- **Stage 2**, after C's gate and FP's: the values bake. Every moved cell is given with its reason, by the rule for a
+  values bake (no golden made again for a platform, none loosened).
+- If N4's three ride: the generator's twin check and the gate on the diesel, and that no boosted petrol's cell moves by
+  `machine.fm`.
+
+When (A) is `main` and (B) is pushed, the trial is run again over the round's head with C's v5 and FP's in their places.
+The refiles owed, if any, are known then.
