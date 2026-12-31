@@ -94,8 +94,9 @@ const Filed kFiled[] = {
     // the firings at the lift; 1d41b0ad has the same click at other timings: over its bound 2.4772 at 31 of 144 shift
     // timings without the file and 39 with it (D, docs/handoffs/probes/d-lift-timings.txt; neighbouring timings go
     // together). N3's sweep (24 timings by 3 copies, 31 Dec 14:19) confirms it old, the step in the exhaust's voice
-    // alone, and N3's trace (n3-shard-2.md) finds its source: the wastegate opening as the throttle shuts, the housing
-    // near the top of its swing; with the gate held, 1 of 21 plays is over against 16. N4 owns the boost's model and the
+    // alone, and N3's trace (n3-shard-2.md, probes/n3-lift-click/) finds its source: the wastegate opening as the
+    // throttle shuts, on a hunting boost, the housing near the top of its swing; with the gate held, 1 of 21 plays is
+    // over against 16. N4 owns the boost's model and the
     // gate's hunting (its card on N4's page).
     // ITS FIGURES ARE THE MEDIAN OVER TIMINGS AND TEMPERATURES (the timing nudge, x-timing-nudge.md: a copy's upshifts
     // over +-0.15 s): the judge's own 40 nudged copies against the nudged reference on d872f13f (X, 31 Dec 15:47 to
@@ -106,7 +107,7 @@ const Filed kFiled[] = {
     // would be if `g-pipe-mean` lands (N3's trial of that law: 0 of 72). (Filed at 2.920 / 3.382 / 1.21 by one timing,
     // 6f93cb68; set right in the file after the round, the lead's ruling of 14:44.)
     {"X-097", "2026-12-31", "N4 (boost.model: the wastegate opening as the throttle shuts; N3's trace, n3-shard-2.md)", "fault",
-     "d-clutch-closing.md (last section), probes/d-lift-timings.txt, n3-shard-2.md; probes/x-known-x097/ (the record's 40 copies)",
+     "d-clutch-closing.md (last section), probes/d-lift-timings.txt, n3-shard-2.md, probes/n3-lift-click/; probes/x-known-x097/ (the record's 40 copies)",
      "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 2.030, 2.203, 1.19, 40,
      "the lift's click at about one shift timing in four: over its bound in 17 of 40 nudged copies, their median 0.88 of it"},
     {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
