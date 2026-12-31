@@ -2630,3 +2630,29 @@ law's, TEE_CORE_SIM): the clamp at 4 (5b) 0.388; at 1 0.391; at 0.3 0.400; at 0 
   (pi to -0.69, slower) steepened in all three. So:
 Prediction (14:45Z), (iii) by sides: (c) only the compressions steepen (pi 0 to 4): the shaft at 12 s 0.80 or more;
   (d) only the rarefactions (pi -0.69 to 0): 0.45 or less. That is, the brake is lost to its rarefactions slowed.
+
+Read (14:46Z), (iii) by sides: (c) the compressions alone (pi 0 to 4): 0.745 at 1 s, 0.864 at 2, 0.819 at 6, 0.844 at
+12: HELD (0.80 or more). (d) the rarefactions alone (pi -0.69 to 0): 0.570, 0.496, 0.430, 0.409: HELD (0.45 or less).
+  So the brake is lost to its RAREFACTIONS slowed, not to the compressions' timing. At the clamp -0.69 the exact
+  simple wave's speed is 6 (0.31)^(1/7) - 5 = 0.08 a0: a deep trough stalls in the pipe, at up to 13 times its delay
+  (the wave's c + u goes to 0 at pi = (5/6)^7 - 1 = -0.72, the flow back at the speed of sound); the old fit's clamp
+  -0.6 gave 0.24 a0 (4 times). Under the mend the reference P is the pipe's (up to 3 bar fired), so a braking
+  engine's waves read as deep rarefactions against a mean that falls at 0.5 Hz. My reading, not shown.
+
+Read (14:46Z), (iv) the steepening off under the key:
+  (a) diesel.brakes: GREEN, 12 of 12 cases (104,997 assertions), unloosened: the matched wheel 324 kPa and 462 kW at
+      2000 rpm, 283 / 287 at 1500, 247 / 438 at 2400; the small wheel 260 kPa, 334 kW, five cylinders at the fewest.
+      Green: HELD; the manifold 255 to 285: MISSED (324, over); over 330 kW: HELD.
+  (b) the sound (probes/g-iv-levels.txt; the left channel, 1 s after 4 s settled, dB of full scale). The combo turbo six
+      is the reference's turbo and exhaust (the key off): the same to the digit in all three trees, so the six read is
+      archetypes/straight-six-twin-turbo-30 (the builder, twin machine turbos), rendered after the prediction, said.
+      Off against today, above 2 kHz: the four -0.4 / -0.9 (full, 2500 / red), -0.3 / -1.2 (0.3); the V8 -0.2 / -1.5,
+      +0.1 / -1.3; the six +1.6 / -0.6, +0.4 / -2.3. Down 2 to 6 dB at full at the redline: MISSED (0.6 to 1.5). Down 0
+      to 3 at 0.3 and at 2500: HELD but in three rows it is up (+0.1, +0.4, +1.6): MISSED there.
+      The whole level against today: the four +1.0 / -0.3, +1.0 / +0.6; the V8 +1.0 / +1.1, +0.8 / +1.3; the six +3.1 /
+      +4.4, +0.5 / +5.0. Within 1.5 dB: HELD for the four and the V8, MISSED for the six (the law reads the same as
+      off there, so the six's rise is the pipe-mean mend's, not the steepening's).
+      Off against the law: within 0.6 dB in every row of the four and the six; the V8 at full at its redline LOUDER
+      off, +2.4 whole and +4.2 above 2 kHz (the law takes 5.6 dB above 2 kHz from today's there), at 0.3 at the redline
+      -1.9 above 2 kHz. The same signs as against today, smaller: MISSED.
+  (c) the turbo nightlies: running (34 tests).
