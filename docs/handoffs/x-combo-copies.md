@@ -4,6 +4,54 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## v4's COST ON THE LONG RUN: WHAT IT CAN BEAR (the lead, 07:34 and 07:41)
+
+Written by X. Sent to the lead before 07:43:39 by `date -u` (stamped "07:44" there: a minute late). The lead's rough
+sum: some 355 min on the slowest runner class, for a limit of 350.
+
+- **Where the night goes** (v4's old-simulator night, counted in runs; one run is about 4 s of one lane here):
+  - first draws: 2,818, 31 %;
+  - copies past the first: 3,163, 35 % (252 rows took 5, 23 took 15, 47 took 40; the 40s alone are 1,833);
+  - references drawn: 2,720, 30 % (12 x 80 + 88 x 20; 277 of 377 reference lines were read back from the kept store);
+  - the second line: 345, 4 %.
+- **(a) The least copies, measured** (prediction 07:42:54).
+  - On every row-event with 15 or more copies (555, both simulators), the first N in the judge's own order.
+  - False red: each row's median set exactly at its bound, width 0.02 (the strictest).
+  - Catch: its median set at 1.5 x its bound, width 0.065 (the loosest).
+```
+row-events with 15 or more copies: 555 ; with 40: 372
+N=15: ranks 4 and 12, coverage of the median 96.5 %
+N=11: ranks 2 and 10, coverage of the median 98.8 %
+N=9: ranks 2 and 8, coverage of the median 96.1 %
+N=15: FALSE RED (median at the bound, width 0.02): 1 of 555 = 0.18 %;  CATCH (median 1.5 x, width 0.065): 541 of 555 = 97.5 %
+N=11: FALSE RED (median at the bound, width 0.02): 0 of 555 = 0.00 %;  CATCH (median 1.5 x, width 0.065): 530 of 555 = 95.5 %
+N=9: FALSE RED (median at the bound, width 0.02): 1 of 555 = 0.18 %;  CATCH (median 1.5 x, width 0.065): 538 of 555 = 96.9 %
+on the 372 row-events with 40 copies: N=40: false red 0 (0.00 %), catch 372 (100.0 %)
+on the 372 row-events with 40 copies: N=15: false red 1 (0.27 %), catch 362 (97.3 %)
+```
+  - **Every N holds false red under 1 in 100. None keeps the full catch**; a missed catch is NEAR, never a pass.
+  - Predicted a 100 % catch at 15 and 11: **missed**.
+  - The limit of this measure: it scales a row's own scatter, while a real planted click adds a level. VER-S's audio
+    breaks are the truer test.
+  - Runs: capped at 15, 87 % of now; at 11, 84 %; at 9, 82 %.
+  - **X's choice if one must: cap at 15** (drop the 40 stage). About 13 % saved, about 310 min on the lead's 355.
+  - For VER-S's GO again: NEAR said at 15, not 40; catch 97.5 %, not 100 %; the trap case re-made at 15.
+- **(b) Copies on half the shards by turns:** about 14 % saved, about the same as (a). It loses more: half the rows a
+  night are judged on one draw, and a red takes up to two nights to show. (a) is better on every count.
+- **(c) References are 30 %,** drawn again whenever the binary changes, because the kept store's key includes the
+  executable's hash. Keyed on sim + content + tests/sim/combo's source and kept across nights by CI's cache, they
+  would be reused on every night whose simulator did not change: up to 30 % saved. My key change plus K's cache step;
+  a card.
+- **Card (5), the stale lock, in CI** (Combo.cpp, the LockGuard):
+  - The lock is a file made with "wx", taken away when its scope ends. One older than an hour is cleared as a dead
+    process's, so with a writable folder a waiter loses at most an hour, not for ever.
+  - A lock is held only while a reference is drawn (minutes, at an entry's start). An entry killed at ctest's 7200 s
+    almost never holds one, and a cancelled job leaves no entry to wait.
+  - The risks: a draw that hangs or is killed (up to an hour lost, in a job near its limit); and an UNWRITABLE folder,
+    where "wx" always fails, the lock cannot be aged, and the loop runs for ever.
+  - The mend: the lock holds its pid, and a waiter clears it at once when that pid is gone; the age limit drops to
+    15 min; an unwritable folder means drawing without keeping, with a ::warning::, never a wait. Tests-only, mine.
+
 ## v4 IN THE ROUND (the lead's ruling, 31 Dec 06:44): ITS READER's CONDITIONS
 
 - **VER-S: GO (06:03)**, on its condition, in its words and the lead's: **v4 is a judge of LEVEL, not of growth.** A
