@@ -8,14 +8,19 @@ given where it missed.
 
 VER-S's low note on v5: with `report()` made to print a watch's red instead of failing on it, all three day groups
 stayed green, because the cases read `filedWord` and `filedLines`' word, not `report()`'s FAIL_CHECK. A small file of
-its own over v5, for the next push (v5 is not opened again): `docs/handoffs/patches/x-watch-report-case.patch` (sha256 661f719c4a96b104fa9b6f41b450bce88b1be39e5bc581b542a7f929e6c024eb), one
-commit over v5's tip b2be9399. It holds two fast-1 cases in FiledWordTest.cpp:
+its own over v5, for the next push (v5 is not opened again): `docs/handoffs/patches/x-watch-report-case.patch` (sha256 df08d6b01bfc7343628dc543daba081b65470df8bf272abc219b7c9d34ce8992; first filed at 661f719c with two cases), two
+commits over v5's tip b2be9399. It holds three fast-1 cases in FiledWordTest.cpp:
 - "report() passes a watch's row that has not grown": an ungrown watch's row, nothing failed;
 - "report() fails the night on a watch grown over its red ceiling, confirmed" (`[!shouldfail]`): it fails at the
   ROSE line, Report.cpp:387.
 
+- "report() passes a watch grown over its red ceiling at 40 that the 80 pooled do not confirm" (VER-S, 22:46): the
+  same grown row with its 80 pooled at 2.3, under the ceiling. With it, the pooled figure alone stands between this
+  case and the red, so the red can't come from anything else in report(): a false check planted beside the watch's
+  line turns this case red.
+
 The first makes the second fail for the watch alone. Mutation: with `report()` printing the red, the second case is
-red. fast-1: 34 cases, 33 passed and 1 failed as expected, 86 s here. lint ok. libc++ clean. Tests only, and
+red. fast-1: 35 cases, 34 passed and 1 failed as expected, 77 s here. lint ok. libc++ clean. Tests only, and
 milliseconds.
 
 ## THE FILE AFTER THE ROUND, v5: the heavy day cases to the night, the same laws by day over fake copies (31 Dec, from 20:23)
