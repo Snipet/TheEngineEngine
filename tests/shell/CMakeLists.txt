@@ -247,7 +247,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # so its entries never run side by side)
   tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
   set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]~[fullrate]" "-nightly" "shell;app;nightly" 1)
+  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]~[fullrate]" "-nightly" "shell;app;nightly" 2)
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
   tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 4)
