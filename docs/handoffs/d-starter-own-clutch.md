@@ -31,4 +31,6 @@ Over the light's v4 (sim 2fd31a1f, tests d3939cdd) it gives sim 3acc1067, tests 
 
 ## The tier
 
-RUNNING as this is written: the line follows here, and the file counts as filed with it. Lint exit 0.
+`ctest -LE nightly -j4`, 13:56:11 to 14:14:28 UTC: **1105 passed, 2 failed, 0 skipped of 1107**; the two are the stale tables
+(`host.sim.bakes`, `ui.build`). For its first two minutes light git and lint runs of mine shared the machine. `vehicle.clutch` 199.5 s in it: over the
+90 s of 01-rules section 3, by the cases of this window and of `d-clutch-closing`; `d-clutch-case-day` and `d-window-cases` bring it back. Lint exit 0.

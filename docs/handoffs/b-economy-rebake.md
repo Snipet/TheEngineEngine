@@ -1,9 +1,23 @@
 # B: picking ECONOMY re-bakes every shipped table; the words of a bake begun by a new program
 
-## (b) refile, after VER-S's read (31 Dec, 12:55 UTC by `date -u`): `patches/wip-b-full-rate-cards-v2-NOT-FILED.patch`, sha256 313447dd
+## (b) FILED AGAIN (31 Dec, 14:12 UTC by `date -u`): `patches/b-full-rate-cards-v2.patch`, sha256 7cf83cd5
 
-Not filed yet: its tier from empty is run over A's final tree when IE-C names it (the lead, 10:19). It replaces
-5588cbb5, which VER-S's read stopped: with the ribbon folded, CAR and AIR never got the curve.
+**What it is.** One commit (60811294), over A's final tree eb08c432 (IE-C's rows 1 to 39 on 1d41b0ad, laid from the
+files, each sum checked, plain). It replaces 5588cbb5, which VER-S's read stopped: with the ribbon folded, CAR and AIR
+never got the curve.
+
+**VER-S:** GO once its tier ran on A's final tree (13:22). Its low, a reader in a window of its own, is taken.
+
+**K's placing:** the switch case by day keeps only the checks no bake can disturb (19.3 s here; about 28 s on Windows
+at K's floor factors, so CI's first run decides). Its curve to the bit and never dropped is nightly.
+
+**Its tier from empty on 60811294** (13:26 to 14:12):
+- lint ok (777 sources);
+- passed 1126, failed 0, skipped 0 of 1126;
+- window: passed 21, failed 0, skipped 0 of 21;
+- app shell: passed 47, failed 0, skipped 0 of 47.
+
+**Where it lands:** after the round, with or directly behind C's threads file. It touches no line of host/ (told to C).
 
 **The census of readers**, made by reading `app/` and `ui/` for every use of the dyno source (its `predicted()`, and
 every file that holds a DynoSource):
@@ -17,7 +31,8 @@ every file that holds a DynoSource):
 - **What reads the dyno's state but no figure:** AppFrame's waitingOn (busy, current, revision).
 - **Not readers:** Demo.h and Placeholders.h are other DynoSources; Workspace.h only carries the context.
 
-**The rule now** (the lead's ruling, 10:28): the five readers are the needs, at both qualities. A wait for the curve
+**The rule now** (the lead's ruling, 10:28): the five readers are the needs, at both qualities, in the main window or
+in a window of its own (VER-S's low; FrameServices::detached). A wait for the curve
 asks at once (`LateDyno::askNow`). Not asked yet, the dyno says "No curve yet: it is made once the ribbon, DYNO,
 GARAGE, CAR or AIR is open" (FP's words to settle), not "the engine is being compiled".
 

@@ -1,0 +1,100 @@
+# G, 31 Dec: the law's prototype. Arrivals A_j = j + D(p_j), no floor; the curve (A, R), R = integral of p dA along it
+# (trapezoids); its loops cut where it crosses itself (equal areas); the reader point-samples p on the cut curve.
+import math
+def D_fit(p,pm,d0):
+    x=max(min(0.87*p/pm,1),-0.6); return d0/(1+x-0.437*x*x)
+def D_ex(p,pm,d0): return d0/(6*max(1+p/pm,1e-6)**(1/7)-5)
+def cut(As,ps):
+    # streaming: P kept (monotone in A), each point (A,p,R)
+    P=[]; fall=0
+    for A,p in zip(As,ps):
+        if not P: P.append([A,p,0.0]); continue
+        a0,p0,r0=P[-1]
+        if A>a0:
+            P.append([A,p,r0+0.5*(p0+p)*(A-a0)]); continue
+        # pending fold: the curve runs back; follow it (kept separately) until it crosses P going forward
+        P.append([A,p,r0+0.5*(p0+p)*(A-a0)])  # tentative: mark by non-monotone
+    return P
+def cutfull(As,ps):
+    # offline: the curve, then remove loops by finding self-intersections (forward branch vs later forward branch)
+    n=len(As); R=[0.0]*n
+    for i in range(1,n): R[i]=R[i-1]+0.5*(ps[i]+ps[i-1])*(As[i]-As[i-1])
+    out=[]  # list of (A,p,R) kept, monotone in A
+    i=0
+    pend=[]
+    for i in range(n):
+        pt=(As[i],ps[i],R[i])
+        if not out: out.append(pt); continue
+        if not pend and pt[0]>out[-1][0]: out.append(pt); continue
+        pend.append(pt)
+        # does the pending path's last segment cross a kept segment?
+        q0=pend[-2] if len(pend)>1 else out[-1]
+        q1=pt
+        if q1[0]<=q0[0]: continue   # still running back
+        # forward segment q0->q1: find kept segment k with A range overlapping, R crossing
+        hit=None
+        for k in range(len(out)-1,0,-1):
+            s0,s1=out[k-1],out[k]
+            if s1[0]<q0[0]: break
+            lo=max(s0[0],q0[0]); hi=min(s1[0],q1[0])
+            if hi<lo: continue
+            def rk(a,u,v): return u[2]+(v[2]-u[2])*(a-u[0])/(v[0]-u[0]) if v[0]!=u[0] else u[2]
+            d_lo=rk(lo,q0,q1)-rk(lo,s0,s1); d_hi=rk(hi,q0,q1)-rk(hi,s0,s1)
+            if d_lo*d_hi<=0 and d_lo!=d_hi:
+                a=lo+(hi-lo)*d_lo/(d_lo-d_hi); hit=(k,a); break
+        if hit is None:
+            if q1[0]>out[-1][0]:
+                # passed the kept curve's end without crossing: cut there (fallback)
+                out.append(q1); pend=[]
+            continue
+        k,a=hit
+        s0,s1=out[k-1],out[k]
+        f=(a-s0[0])/(s1[0]-s0[0]) if s1[0]!=s0[0] else 0
+        X1=(a,s0[1]+(s1[1]-s0[1])*f,s0[2]+(s1[2]-s0[2])*f)
+        g=(a-q0[0])/(q1[0]-q0[0])
+        X3=(a,q0[1]+(q1[1]-q0[1])*g,q0[2]+(q1[2]-q0[2])*g)
+        del out[k:]
+        out.append(X1); out.append((a+1e-9,X3[1],X3[2])); out.append(q1); pend=[]
+    return out
+def sample(out,n):
+    y=[0.0]*n; k=0
+    for t in range(n):
+        while k+1<len(out) and out[k+1][0]<=t: k+=1
+        if k+1<len(out) and out[k][0]<=t:
+            a0,p0,_=out[k]; a1,p1,_=out[k+1]; y[t]=p0+(p1-p0)*(t-a0)/(a1-a0)
+    return y
+def box(out,n):
+    # M(t) - M(t-1)
+    def M(t):
+        lo,hi=0,len(out)-1
+        if t<=out[0][0]: return 0.0
+        if t>=out[-1][0]: return out[-1][2]
+        while hi-lo>1:
+            m=(lo+hi)//2
+            if out[m][0]<=t: lo=m
+            else: hi=m
+        a0,p0,r0=out[lo]; a1,p1,_=out[hi]; u=t-a0
+        return r0+u*(p0+0.5*(p1-p0)*u/(a1-a0))
+    return [M(t)-M(t-1) for t in range(n)]
+def case(pm,pi,law='fit',reader='sample'):
+    rate=96000; c=math.sqrt(1.4*287*900); d0=2*rate/c; width=0.002*rate; t0=16+2*d0
+    n=int(t0+width+4*d0+256)
+    shape=lambda u: pi*pm*math.sin(math.pi*(u-t0)/width) if t0<=u<=t0+width else 0.0
+    inn=[shape(i) for i in range(n)]
+    D=D_fit if law=='fit' else D_ex
+    As=[j+max(D(p,pm,d0),2) for j,p in enumerate(inn)]
+    out=cutfull(As,inn)
+    y=sample(out,n) if reader=='sample' else box(out,n)
+    # reference: exact law, fine grid, energy = integral p^2 dA on the cut curve
+    k=64; fin=[shape(i/k) for i in range(n*k)]
+    Af=[i/k+D_ex(p,pm,d0) for i,p in enumerate(fin)]
+    of=cutfull(Af,fin)
+    eref=sum((of[i][1]**2+of[i][1]*of[i+1][1]+of[i+1][1]**2)/3*(of[i+1][0]-of[i][0]) for i in range(len(of)-1))
+    mref=of[-1][2]
+    mi=sum(inn); 
+    return sum(y)/mi, sum(v*v for v in y)/eref, mref/mi, max(y,key=abs)/pm
+if __name__=='__main__':
+    for pi in (0.1,0.3,0.8,1.5,-0.5):
+        for rd in ('sample','box'):
+            m,e,mr,pk=case(101325,pi,reader=rd)
+            print(f"pi {pi:+.1f} {rd:6s}: mass {m:.4f} energy/eqarea {e:.4f} (ref mass {mr:.4f}) peak {pk:.3f}")

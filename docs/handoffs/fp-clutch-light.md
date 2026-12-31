@@ -3,9 +3,9 @@
 **BUILT, 31 Dec, two files, over the round with `d-clutch-closing-v3`, `d-clutch-closing-lows` and `d-clutch-state-tel-v4` (b9163b47), which they need:**
 
 1. `docs/handoffs/patches/fp-clutch-light-v2.patch`, sha256 c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096 (applies as filed; VER-E: GO).
-2. `docs/handoffs/patches/fp-clutch-light-warm.patch`, sha256 24a077321465262877b2c75cd1bc8595361b5322c5db9252127dad102e310839, commit 80d5dcd1: tests only.
+2. `docs/handoffs/patches/fp-clutch-light-warm-v2.patch`, sha256 1147e98e0f15b936abf53cdea8533d97891ee8054c516ebe270b15a106f94ce5, commit 31d835a6: tests only.
 
-It waits for the owner's word. The tier and `asan` run on both from 13:31 UTC; their lines follow here.
+It waits for the owner's word. MEASURED, Linux, on both, 31 Dec, 13:31 to 14:04 UTC: the tier passed 1144, failed 1, skipped 0 of 1145 (`host.sim.bakes`: the shipped keys, stale until the window's bake); `asan` passed 504, failed 0, skipped 0 of 504. That run had the second file's first form, with `build.car.slip` inside `ui.build.car` (60.5 s of its 90 beside the other tests, 32.5 before). By the lead's word it has an entry of its own now, `ui.build.car.slip` (21.5 s beside two others, `ui.build.car` 33.8): one line of `tests/ui/CMakeLists.txt`, 1146 entries; the nine entries it touches or neighbours run again, 9 of 9.
 
 **What a person sees** (MEASURED, Linux, D's v4, 20 s flat out from rest, up a gear at 95 % of the redline; warm, as the application starts an engine, is the one that counts):
 

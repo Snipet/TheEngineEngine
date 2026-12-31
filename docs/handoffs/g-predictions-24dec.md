@@ -2527,3 +2527,61 @@ Read (13:59Z), the census (probes/g-floor-census-1d41b0ad.txt, its probe probes/
   sample whatever the delay, so a long delay's own swing over a wave passes it far more often.
   So: the new law, wherever it differs from today's in a write the floor binds, moves 68 of the 70; to keep them and
   model 0 to the bit (the lead's condition 2) it must be switched by the build, not left to a "never binds".
+
+Read (14:05Z), the census's two rows not read (the lead: find out why before the census is called whole). Both were
+not running: Bench::start cranks 1 s, and neither fires in 1 s.
+  large-diesel: its plugs first: it fires after 12.5 s of cranking (CarRowsTests waits for it the same way), then holds
+      both dyno speeds (1265 and 2361 rpm). Read so: the floor binds on 23.3 % of all its writes at 0.45 and 37.1 % at
+      0.85; its headers 24 to 28 % and 41 to 45 %, sec 15 and 25 %, pipe 22 and 25 %.
+  combo/findings/x036-random103: cranked 20 s it stays cranking (142 rpm) and never fires; off when the key comes
+      back. It is one of the four combo fixtures known never to start (v-cams-start.md), a free main intake valve. Its
+      counts were the ducts settling with no engine. It is model 0 with a turbo, so the ruled key holds its law off
+      whatever it does. Not a "never binds": no engine to bind on.
+  So the census whole: the floor binds in 69 of the 70 at both speeds; the 70th does not run.
+  And sim/ref, by reading: the same floor, sim/ref/pipes.fm:476, df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)),
+  cap - 4), its comment at 91 to 93 the same ("none may arrive sooner than half a sample after the one before"). The
+  floor is the original's.
+
+Withdrawn (14:29Z), my line in the 14:05 read that x036's law is "held off" by the key because it is model 0 with a
+turbo: WRONG. Its boost model 1 implies the builder (exhaust.fm:14, `implied`), so the key is ON for it, as for
+x004, x021 and turbo-six-boost (the hash table, g-steepening-high section 5). It never fires, so nothing of an engine
+is moved by it; but the line was wrong.
+
+Prediction (14:29Z), g-steepening-high 5c: the energy the six primaries pass (the [.gbrake] fixture, truck-15l-six with
+the vane turbo on the builder, stage 3 at 2000 rpm). Scratch counters in Duct: the forward wave's energy written,
+sum of (in - mean)^2, against read at the far end, sum of (out - mean)^2, before the wall and the gain; summed over
+the six; over 1 s fired (the last second before the brake) and over the brake's first second. Two runs: the law (the
+crossing exact, 5b) and today's floor (the cut switched off, the same tree, the pipe-mean mend in both).
+  (a) fired, the law: out/in 0.97 to 1.00 (the cuts' dissipation small at full fire);
+  (b) fired, the floor: out/in under the law's, by 2 % or more (it packs and loses);
+  (c) the brake's first second, the law: out/in 0.80 to 0.92: the cuts take 8 to 20 % of the release pulses' energy;
+  (d) the brake's first second, the floor: under the law's (it binds four writes in five there, 8b of g-pipe-mean).
+If (c) holds, the law dissipates in the brake what the case does not test; if (c) reads near 1, the energy is not
+lost in the primaries' lines and the brake's fault is elsewhere (what the turbine gets from the collectors).
+
+Read (14:31Z), 5c, the primaries' energy (scratch counters: per primary the variance over the window of the wave
+written and of the wave read at the far end, before the wall and the gain, the window's own mean common to both;
+summed over the six; a first form against the running mean read over 1 in the brake because the step from fired to
+braking moves the mean between a write and its read, and was replaced before reading):
+  the law:   fired 1 s 0.9940 (14,758 cuts, 17 fallbacks); the brake's first second 0.9659 (32,170 cuts, 312 fallbacks),
+             shaft 0.556 at its end;
+  the floor: fired 0.9629; the brake's first second 1.2182, shaft 0.511.
+  (a) the law fired 0.97 to 1.00: HELD. (b) the floor under it by 2 % or more: HELD (3.1 %).
+  (c) the law in the brake 0.80 to 0.92: MISSED: 0.966, the cuts take 3.4 %, not 8 to 20.
+  (d) the floor in the brake under the law's: MISSED, the other way: 1.218, the floor GAINS 22 % (its stretched
+      troughs, as the case's rarefaction gained 2.56 of its mass).
+  So by my own branch: the energy is not lost in the primaries' lines, and the brake's fault under the mend is
+  elsewhere. The law and the floor both collapse the brake (137 and 130 kPa) though one keeps the primaries' energy
+  to 3 % and the other adds 22 %; and the steepening off holds it (0.886). What is common to both steepening laws and
+  not to a linear line is the TIMING: a release pulse's high part arrives earlier than its own front's delay, at the
+  collector and the turbine. That is my next guess, not shown.
+
+Prediction (14:34Z), 5d, the fallbacks made to keep mass. The remaining "none found" (replayed, probes/g-steep-law-replay2:
+the fold lies on a long expansion segment of the kept curve, 343 to 79 kPa over 13.6 samples, and the pending path
+stays above it, so there is no crossing to find) and "pending too long": the pending samples still dropped, but the
+mass they carried (the chain's R at the sample kept, less the kept curve's) kept as a debt on that sample and paid
+out by the reader from its arrival, an eighth of what is left each sample. Then:
+  (a) SteepHighTest the same to 4 digits (it has no fallback);
+  (b) a new row of the scratch counters: the debt's sum over the brake's first 2 s as a share of the six primaries'
+      mass written there (sum of |wave - mean|): under 0.5 %;
+  (c) diesel.brakes: within 10 kPa and 15 kW of 5b's 137 / 209 (the fallbacks are not the brake's cause, 5c): still red.

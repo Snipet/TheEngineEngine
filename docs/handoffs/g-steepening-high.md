@@ -100,9 +100,73 @@ At one station, the equal-area rule is a self-intersection.
 - whether this is implementable at the duct's cost;
 - the census of where today's floor binds on unblown engines, which answers whether the switch must follow the mean as `g-pipe-mean`'s does.
 
-## 4. Next
+## 4. The census, the key, and sim/ref (13:55 to 14:05Z)
 
-1. ~~The source~~ (section 1).
-2. ~~The case, first form~~ (section 2). It is red on today's law at every mean.
-3. The census of where today's floor binds: unblown builds and model 0.
-4. The law of section 3, built in scratch. The case must go green on it, the brake case green unloosened, and the census the same to the bit where the floor never binds.
+- **The census** (prediction 13:55, read 13:59 and 14:05, in `g-predictions-24dec.md`; `probes/g-floor-census-1d41b0ad.txt`): the floor binds in 69 of the 70 unblown or model-0 builds at full throttle at both speeds. The 70th (`x036-random103`) never fires. Model 0's headers bind 17 % and 31 % of their writes in the middle, its main pipe 45 % and 59 %, the builder's ducts 16 % and 30 %. Three of my four predictions missed.
+- **The key, ruled by the lead (14:00Z):** the new law is on only where the exhaust is the builder's and a turbine is fitted. That is the same switch as `g-pipe-mean`'s mean (`slots.fm`'s `shape()`, its `turbo`). It is off for every unblown engine, for a blower without a turbine, and for the reference's exhaust, which stay to the bit.
+- **What the hold keeps wrong, on every engine where it is off:** where the floor binds it loses mass and energy, 0.895 to 0.655 of a pulse's mass and 0.64 to 0.83 of its energy by the case, and 2.56 of the mass on a rarefaction.
+- **sim/ref has the same floor** (by reading, `sim/ref/pipes.fm:476`, its comment at 91 to 93). It is the original's, so changing it outside the turbo key is the owner's to choose.
+
+## 5. The law, in scratch (14:06 to 14:23Z; NOT FILED; `probes/g-steep-law-duct.diff.txt`)
+
+**What it is:**
+- No floor: each sample arrives on its own characteristic at the exact simple wave's c + u, a0 (6 (1 + pi)^(1/7) - 5), pi the wave over P (x / 0.87, clamped -0.69 to 4).
+- The curve (A, R), R the integral of p dA along it (trapezoids, kept in double), is cut where it crosses itself: the equal-area rule. Its loop is taken out and the reader reads the kept curve between its last two arrivals.
+- Under the key the wave's mean is tracked at 0.5 Hz, not 5. At 5 Hz a pulse moves its own mean, and its mass goes 1.007 at pi 0.1 and 1.072 at 1.5.
+- Its first form was a Python prototype (`probes/g-steep-law-proto.py.txt`).
+- **I wrote no prediction before the duct's first run.** The prototype's figures stood for one and are not a written prediction. The duct with its mean held matched the prototype to the digit: 0.9990, 0.9975, 0.9981, 0.9992.
+
+**The case (`SteepHighTest`, its bounds unchanged, stated before its first run): GREEN, 125 of 125 assertions.** The same at 100, 250 and 400 kPa:
+
+| pi | mass out/in | energy over the equal-area's | fallbacks |
+|---|---|---|---|
+| +0.1 | 1.0007 | 1.0007 | 0 |
+| +0.3 | 1.0009 | 1.0014 | 0 |
+| +0.8 | 1.0027 | 1.0027 | 0 |
+| +1.5 | 1.0067 | 1.0073 | 0 |
+| -0.5 | 0.9994 | 0.9993 | 0 |
+
+The old law (`G_LAW=1`) reads as it did: 0.8952 at +0.3.
+
+**To the bit where the switch is off: HELD.** Item 15's null (`[.simhash]`: every shipped build, 3 s from its start, both channels and the speed hashed), simbase (1d41b0ad's sim plus counters) against the scratch tree, which also carries the pipe-mean mend (`probes/g-steep-law-simhash.txt`):
+- 142 of 166 are the same to the bit.
+- The 24 that move all have a turbo on the builder's exhaust.
+- Four of them name exhaust model 0 (x004, x021, x036, turbo-six-boost). Their boost model 1 implies the builder (`exhaust.fm:14`, `implied`), so the key is on for them as ruled.
+- Every unblown build and every build on the reference's exhaust is the same to the bit.
+
+**The brake (`diesel.brakes`, unloosened): STILL RED.** The variable-vane brake on High at 2000 rpm, matched wheel:
+
+| | manifold (case: 250 or more) | settled power (case: over 330) |
+|---|---|---|
+| 1d41b0ad | 270 kPa | 365 kW |
+| the pipe-mean mend, today's floor | 130 | 196 |
+| the mend and the law | 179 | 266 |
+
+- With the law the small wheel's shaft reaches 0.982 of its limit (the case wants over 0.985), and the brake keeps all six cylinders.
+- `[.gbrake]`, the brake's first 2 s over the six primaries: 54,513 cuts and 8,923 fallbacks.
+- 8,911 of the fallbacks are "none found": the pending path runs past the last kept arrival without crossing the kept curve. Only its forward segments are searched, and the fallback drops the pending samples' mass.
+- With the 5 Hz mean the brake is about the same (shaft 0.72 at 12 s, against 0.70). So the tracker is not the cause.
+- **My reading, not shown:** with the release pulses' ringing the pending path folds more than once, and the crossing falls on a backward segment, which the search does not test.
+
+### 5b. The "none found" fallbacks, found and mended; the brake WORSE (14:28Z)
+
+- **The cause, by a replay** (`probes/g-steep-law-replay.py.txt`). The stream was written to the first primary until its first "none found", 0.2 s after the key came on, while it was firing, not braking.
+- Inside a segment I interpolated R linearly, which takes p as the segment's average. A short fold (here a single sample run back by 0.11) overlaps only the end of a long forward segment, and there the average's error, about 50, is larger than the loop. So the sign change is lost.
+- With p linear in A, R is quadratic within a segment. With R exact the replay finds the crossing: 34 cuts and no fallback, where the linear R gave 33 cuts and 1.
+- **Mended in scratch:** `rSeg`, R exact within a segment; the crossing halved to (24 steps); the crossing point's R exact.
+- **The case:** unchanged to the digit, GREEN.
+- **The brake's first 2 s:** 62,768 cuts, 638 fallbacks (607 "none found", 31 pending too long), where it was 8,923.
+- **The brake: WORSE.** `diesel.brakes` matched wheel 137 kPa / 209 kW, where the linear R gave 179 / 266. The small wheel settles at 223 kW and 147 kPa.
+- `[.gbrake]`: shaft 0.637 at 1 s, 0.574 at 2, 0.626 at 6, 0.388 at 12; `pTurb` 50 kPa over at 12 s.
+- **So the fallbacks were not what broke the brake.** If anything their floor-like fronts held it up.
+- The cut law itself passes the case: single pulses keep their mass, and their energy is the equal-area solution's.
+- On the brake's primaries the floor would bind on 17 % of the writes, and a cut comes every 18 writes. Each cut takes out a lobe's energy, which is the shock's dissipation.
+- The steepening off altogether holds the brake (8b of `g-pipe-mean.md`: shaft 0.886 at 12 s).
+- **My reading, not shown:** the cuts on the release pulses' sample-scale ringing take out more energy than a real pipe's shocks would. The case's smooth half-sine has no ringing and does not test that.
+- The next reading is the energy the six primaries carry to the collector, in against out, with and without the cut, over the brake's first second.
+
+## 6. Next
+
+1. The "none found" fallback: find where the crossing is in those events, by a dump, and search every pending segment against the kept curve, not the forward ones alone. Then the brake again, unloosened.
+2. Then `g-pipe-mean` over it, and the derived pipes' law.
+3. For the owner, the floor where it stays (unblown, model 0, sim/ref's own): what the law would do to the Default's and the V8's sound, as a figure, measured in scratch and never filed. Only once the law is whole.

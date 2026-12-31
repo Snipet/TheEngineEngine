@@ -1,4 +1,4 @@
-From 80d5dcd1d0ca15389092cf55f21323efaa4033f9 Mon Sep 17 00:00:00 2001
+From 31d835a6653a1ae354daa582cb0850e5f959a677 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 13:26:37 +0000
 Subject: [PATCH] tests: ui: the slipping clutch on the rev bar with a warm
@@ -6,15 +6,33 @@ Subject: [PATCH] tests: ui: the slipping clutch on the rev bar with a warm
 
 The application starts its engine warm, and a cold one pulls less: driven cold the plain V8 never slips. The case holds
 its slip in first, and the V12's after its shifts on the reference's car, which comes down for seconds and does not close.
+build.car.slip has an entry of its own: with it build.car came to 60 s of its 90 in the tier.
 
 Needs d-clutch-state-tel-v4 under it.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
+ tests/ui/CMakeLists.txt            |  5 ++--
  tests/ui/build/ClutchSlipTests.cpp | 41 +++++++++++++++++++++++-------
- 1 file changed, 32 insertions(+), 9 deletions(-)
+ 2 files changed, 35 insertions(+), 11 deletions(-)
 
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index ed0f7152..6b1fba7c 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -181,8 +181,9 @@ if(TARGET tee_ui_build)
+     "build.gearsnightly"
+     "build.car"
+     "build.carnightly")
+-  # one case long enough to have an entry of its own, by its whole name; its group leaves it out
+-  set(TEE_BUILD_ALONE "build.tune.rows")
++  # cases long enough to have an entry of their own, by their whole names; their groups leave them out
++  # (build.car.slip: some 13 s of flat-out pulls, build.car having come to 60 s of its 90 with it)
++  set(TEE_BUILD_ALONE "build.tune.rows" "build.car.slip")
+ 
+   # Each entry's own arguments are written down as it is made, for ui.build.entries.
+   set(_tee_build_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries.cmake")
 diff --git a/tests/ui/build/ClutchSlipTests.cpp b/tests/ui/build/ClutchSlipTests.cpp
 index 9d279f0b..7c8657a4 100644
 --- a/tests/ui/build/ClutchSlipTests.cpp
