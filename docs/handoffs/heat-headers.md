@@ -486,12 +486,12 @@ The three moments agree within 1 dB. The efficiency adds nothing at idle.
 
 ## 15. `heat-ref-staged-2`: VER-E's two LOWs on the mended reference (filed 31 Dec, 06:18 UTC)
 
-`patches/heat-ref-staged-2.patch`, sha256 `1577f776eee8a07c43c89c28c28893f1d04ddf0b785c61f2e30a2cdfe9356eec`, tests only, over 1d41b0ad and `heat-ref-staged`; tree 514746da. Reader: VER-E.
+`patches/heat-ref-staged-2.patch`, sha256 `d12b03959f8c315aab89eb771a3f9350e64c8d48a079a0378b8d458cc4b4f090`, tests only, over 1d41b0ad and `heat-ref-staged`; tree c8dcbf64. Reader: VER-E. **Refiled 31 Dec, 06:41 UTC (it was 1577f776):** the new case wanted the copy under its content's name, and would have been red on Windows for a scanner's one refused rename (VER-E). It asks now that the copy is whole; and it plants in a second directory, so that it deletes nothing it needs again. Every rename refused: green. `Ref.h` the same to the letter.
 
 - **(7) The case emptied another run's directory.** Each case now has one of its own, by random numbers. Two at once in one build tree, 20 times: 0 of 40 red (VER-E had 17 of 20).
 - **(8) No case failed on a name two processes could share.** So the name is random no more: a copy goes into the first numbered directory the process is ITSELF the one to make, which the system grants once whoever asks. A new case: four hundred directories half written by others stay as they are, and what is given is whole; and a letter changed in one file is another copy.
 - **Broken and red:** the name by the process's own count alone; the key without the contents. (My first form of the case planted two directories, not 400, and was GREEN on the first of these.)
-- **80 starts, eight at a time from an empty copy: 0 red. The whole default tier on this tree: 1106 passed, 0 failed, 0 skipped of 1106.**
+- **80 starts, eight at a time from an empty copy: 0 red. The whole default tier on 514746da, before the case's few lines changed: 1106 passed, 0 failed, 0 skipped of 1106.**
 - **Left (VER-E's 9):** a finished copy damaged later stays until `ref-mended` is deleted; killed runs leave directories. Windows: read, not run.
 
 ## 16. For the owner's ear: the three-cylinder 1.0, and whether its flutter is heard (31 Dec, 06:33 UTC)
