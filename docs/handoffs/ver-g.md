@@ -1748,7 +1748,9 @@ Probe: `docs/handoffs/probes/verg-wall-tick.cpp.txt`.
 
 ## 60. A truck's own sounds by the older listener
 
-**`d-truck-sounds-v3` `60529e3e`, by its sound: NO in the Cabin as it stands; Exhaust, Side and Engine: yes; the hiss at the first START is gone.** MEASURED, 31 Dec 17:48 UTC, Linux, `sim` 4cf4e918 (D's sum); warm, 10 s of idle, the three sounds made as D says, each split off by a twin without them, at level -50 and as shipped (the two agree within 1 dB(A) but for quiet grinds); no ear. The tier and the cases are D's.
+**`d-truck-sounds-v3` `60529e3e`, by its sound: NO in the Cabin as it stands; Exhaust, Side and Engine: yes; the hiss at the first START is gone.** MEASURED, 31 Dec 17:48 UTC, Linux, `sim` 4cf4e918 (D's sum); warm, 10 s of idle, the three sounds made as D says, each split off by a twin without them; no ear.
+
+**CORRECTED 17:56 UTC: the rows I first asked for Exhaust, Side and Engine were wrong.** I had thought them read at level -50; that write never took (the section's `rev` was not moved), so they were read as shipped, with the output's limiter in them: at the Exhaust the engine alone peaks at 0.84. The Cabin's stand, read again. The table below is as shipped; the rows at the end are at a level that is down (the idle's peak 0.009) The tier and the cases are D's.
 
 **Why D's table and mine part.** D's figures are plain energy. A truck's idle is mostly below 100 Hz, which an ear hardly hears; these sounds are hiss. In dB(A), the loudest tenth of a second over the idle's middle:
 
@@ -1778,7 +1780,18 @@ Probe: `docs/handoffs/probes/verg-wall-tick.cpp.txt`.
 
 Each within 3.6 dB(A) of the newer listener's but the V8 truck's grind, 5.8 over, which I would keep: by the newer listener it is only just heard there (+2.3), and a refused gear should be. The bands follow the newer's within some 10 dB, where they were up to 50 off.
 
-- **The other three views:** heard as what they are, a grind and not a buzz, in both channels. In dB(A) the valves and the purge are 6 dB under the newer's at the Exhaust, the grind 3 to 6 under at the Side; all are plainly over the idle. LOW: if the rows are made again, make them in dB(A): Exhaust 0.98, 3.1, 3.2; Side 1.56, 1.37, 1.23; Engine 1.09, 0.66, 0.66.
+- **The other three views:** heard as what they are, a grind and not a buzz, in both channels, all plainly over the idle.
+- **The rows in dB(A),** at the low level, the mean of the three trucks against the newer listener (grind, valves, purge):
+
+| | v3's | asked by dB(A) |
+|---|---|---|
+| Exhaust | 0.80, 1.61, 1.61 | **0.76, 1.58, 1.67: as it is** (first said 0.98, 3.1, 3.2: wrong) |
+| Rear | 0.65, 0.80, 0.80 | 0.86, 1.17, 1.13 |
+| Side | 0.91, 0.99, 0.99 | 1.07, 1.18, 1.25 (first said 1.56, 1.37, 1.23) |
+| Engine | 1.05, 0.79, 0.79 | 0.71, 0.62, 0.56 (first said 1.09, 0.66, 0.66) |
+| Cabin, with the low-pass | 1.00, 0.145, 0.145 | 1.80, 1.10, 1.10, tried again: within 4 dB(A) of the newer's but the V8 truck's grind, 5.8 over |
+
+- **The Exhaust's purge at twice the gain, as shipped** (the lead's question): its peak rises by 0.5 dB(A) only, for the limiter holds it, and it stays over the idle 80 to 140 ms longer (0.9 to 1.1 s for 0.8 to 0.9). Under half of the engine's bands below 920 Hz are left for 60 to 380 ms, where v3 has 40 to 180 and the newer listener 150 to 400. At no moment is the engine gone. So it would do no harm, and it is not asked: **the row stays.**
 - **Nothing masks the engine** outside a purge, one second in minutes.
 - **The first START with the parking brake off:** on d872f13f, by the newer listener, a hiss of -20 to -39 dB(A) as the key turns; with v3 nothing, 16 of 16.
 - The tractor by the older listener is louder still in the Cabin (+24.5 for +8.9); it ships on the newer.
