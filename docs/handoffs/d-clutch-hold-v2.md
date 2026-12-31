@@ -140,6 +140,62 @@ No refile for it, by VER-E's word.
 - So my engine is floored with its exhaust and turbos still warm from the climb. I expect that is the 3 to 4 %; I
   have not measured it.
 
+## A TRIAL, NOT A FILE: the hold kept, the closing left as it was (the lead's 06:11; MEASURED, 31 Dec, 06:16 to 06:30 UTC)
+
+**Why:** at a floored upshift v2 closes in about half the time, at up to 1.5 times the torque (the flat-plane's 2-3:
+0.372 to 0.184 s, 464 to 684 N m). The tables' window's long run is red at the 2-3 shift, and N1 is bisecting it.
+"Hold v2" lets the six slip again in top gear. "Take the bounds again" moves a bound after the count. So the lead asked
+for a third way to be on the table.
+
+**The law tried** (in a copy of v2's sim, 4426ef63; the diff is `docs/handoffs/probes/d-clutch-closing-trial.diff`,
+vehicle.fm only):
+- **A closing** runs from an opening (a shift under way, the robot under 1, the pedal's engagement under 1) until the
+  slip has fallen under 3 rad/s. Through it the clutch has the estimate's capacity, the old 1.35 × `peakTq`.
+- **One not synchronised by 0.8 s** is brought up to the full capacity over 0.5 s. Without that, an engine past the
+  estimate never locks: the rotary's clutch slipped for good on the estimate.
+- **Once synchronised**, the capacity is brought up to the full one, 1.35 × max(estimate, torque seen), over 0.25 s.
+  A first version stepped it at once, and the clutch's torque then rose at up to 669 N m per ms at the lock (against
+  114 without v2): a jolt of its own. So the step is a ramp.
+- **A hand-set clutch** is the capacity throughout.
+
+**The thresholds, set first: both met.**
+
+| at the floored 2-3 shift | without v2 (c28f1300) | v2 (4426ef63) | the trial |
+|---|---|---|---|
+| flat-plane V8 4.5: closing; the crank's steepest fall | 0.372 s; 0.92 rad/s per ms | 0.184; 1.36 | **0.371; 0.92** |
+| flat-plane: the clutch's most; its steepest rise | 464 N m; 114.3 N m per ms | 684; 114.4 | 466; 114.6 |
+| small-four-all: closing; fall | 0.624; 9.27 | 0.495; 9.11 | **0.623; 9.24** |
+| twin-turbo six: closing; fall | 0.470; 2.48 | 0.268; 2.41 | **0.468; 2.42** |
+
+- **At 1-2 and 3-4** the trial is the same as without v2, within a few per cent.
+- **One difference:** the flat-plane's 4-5, which took 1.151 s to synchronise without v2, takes 0.966 s: the 0.8 s
+  guard bringing it up.
+
+| floored in top gear from 1,500 rpm | v2 | the trial |
+|---|---|---|
+| "Try first" | most slip 2.3 rad/s | 2.4 |
+| twin-turbo six | 0.0 | 0.0 |
+| two-stage-cam-20 (unblown manual) | 2.5 | 2.1 |
+| rotary-twin-13 | 0.0 | 0.0 |
+
+**What it would change in v2's cases, if it were filed:**
+- `engine.launch`'s closing line (synchronised by 8.18 s) would go red: the trial closes third at the old pace, as
+  the base does (8.30 to 8.33 s).
+- That line was set to tell the base from v2 by its closing. Under the trial the closing is meant to be the base's,
+  so the line would be restated: "within a tenth of the base's", or the hold alone told by the top-gear cases.
+- Not run: the tier, the cases, the table of 43, the combinations' judge.
+
+**Why v2 might sharpen a combination's shift and not its reference's** (the lead's question; a reasoning, NOT
+MEASURED):
+- The capacity rises over the estimate only where the engine makes more than the estimate. The estimate is the
+  displacement and the boost knob alone.
+- A row's switches (valve, fuel, ECU; boost, fuel) can raise the engine's torque without moving the estimate. So the
+  combination's clutch grows under v2 and the reference's grows less.
+- The combination's shift then closes faster and harder. The reference's, nearer its estimate, hardly moves: its
+  bound 2.48 to 2.52 against the combination's excess 2.19 to 3.57.
+- To be measured on one red row's two engines (the torque seen and the capacity at the shift, reference against
+  combination), if N1's line lands on v2.
+
 ## Still owed
 
 - The automatics in drive: a card for the turbo window.
