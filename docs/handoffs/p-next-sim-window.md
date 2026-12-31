@@ -587,3 +587,23 @@ one push with C's rows by load and C's host case". So it waits for the values ba
 
 **(c) The night:** if the owner gives no third soak part, K and P cut to what fits. P's cut, in order of what leaves
 first: H2's three (16 to 18), then FP's light, then S1's wall. D's five, the starter's three and the page's six stay.
+
+**Readers' words brought to today (the lead, 22:50):**
+- `s1-volume-clock` 9bc5a69d: **VER3, GO WITH 2 LOW** (10:31:55). Its base was 1d41b0ad, the starter v2, 437a2d2a,
+  6d2278b0, 39d81c16, 89dc251f and 44dadf0c (`sim` 62445ed1). The tier was 1112 of 1114 with the keys' pair.
+  - LOW 1: the tenth break stays green and `mPlenum` is not made again; S1 measures no harm.
+  - LOW 2: one day case runs 73 s against 30.
+  The PENDING row of 07:31 is closed.
+- N1's rows 44dadf0c: **VER-G, GO** with 89dc251f (30 Dec 23:52, `ver-g.md` section 43).
+- IE-C's trial holds 24 files in this order over ce7e9cf2 and matches every `sim` hash this page gives.
+
+**N4's last two cells (22:50), nudged by the rod, five a tree:**
+- The flat-plane's 5786 top row is REAL: 6.6 to 7.0 without the stroke, 5.4 to 5.9 with it, about 1.2 deg less. Its cam
+  there is a tie, and so is its 4829 (knock and cam).
+- The hot vee's 6500 at 1.90 is REAL: 4.9 to 5.1 against 3.1 to 4.0. At 2.18 nothing moves; only the axis does.
+- The vee's 6500 cam reads 15 to 20 without and 25 all five times with. That is one grid step and inside P's earlier
+  range of 20 to 25. By the spread of eight alone it is outside its scatter. **Under the floor of one grid step that P
+  proposed, it is a tie.** It falls to C's floor when C writes the rule.
+- So the turbo window's real moves are the flat-plane's 5786 top, the vee's 6500 at middling load, and the rotary's
+  5786 top load, which is small. The turbo four is to be read on P's bake with its new spring.
+- Not nudged: the straight six's 4257, the boxer's 3443, and the vee's 1000 and 1786.
