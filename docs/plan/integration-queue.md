@@ -3093,6 +3093,41 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 09:53 UTC (the lead, by `date -u`). THE OWNER HAS WRITTEN SIX THINGS (between about 09:48 and 09:52 UTC,
+their words quoted): three decisions and three reports. `main` still at b8aa4a4a; nothing pushed but documents.
+Earlier the same hour they accepted the CAR page in FP's session (09:20:52 UTC: "Accept the CAR page": read there by
+the lead).**
+
+- **"Go with 0.47 for Try first. Go with your recommendations for the others too. I will likely have some good
+  feedback for you later today, but keep working through your TODOs right now."** THE TURBO WINDOW's CONTENT IS
+  CHOSEN: `first.json` on A/R 0.47; the hot-vee V8 on 0.80; the twin-turbo six as chosen (0.45, its price at 1800
+  named); the three as today (`n4-turbo-builds-2` 615c8e38; the 0.70 variant 067b1bd4 not shipped); the flat-plane 3.9
+  as filed; the three diesels' boost changes landed. The window is opened by that word and lands after the next `sim`
+  window when its conditions are met (G's lengths; H2's rule with C's rows; the over-boost cut's case; the predictor's
+  "settled" asking the boost; the twin-scroll case). THE LEAD READS "the others" AS EVERY OPEN QUESTION IT HAD PUT A
+  RECOMMENDATION ON (they went on to answer one further item by itself), and has said so to them, to be corrected: the
+  fixed gain kept; the air conditioner sized to the engine and none by default on a motorcycle (H2's
+  `h2-air-conditioner`, rebased for the next `sim` window; N3 reads); a nightly thread check (K, after B's soak is
+  green, never in B); the 90 reference-model engines given the corrected cooling with the original behind a switch
+  (HEAT: a proposal first; at "original" the same to the bit; if the Default's sound moves beyond its own scatter it
+  goes back to the owner). NOT covered, for they carried no recommendation in the list: level trims for the eight
+  loudest; FMinus #34's one line; N1's rotary port; B's price.
+- **"And I do want a clutch slip indicator."** IE-C routes it among the application's sessions as a proposal with
+  pictures; D says what the simulator can tell and what "slipping" means so that an ordinary shift does not light it.
+- **"Also look at the shifting for the large diesel trucks. I cannot get out of neutral for those."** On `main`'s
+  builds. M3 reproduces it in the application by script, by every input, on each large diesel, on b8aa4a4a and on the
+  round's stack; D reads the cause after its refile (the truck's air, the clutch, the gears' count). Not yet
+  reproduced by anyone.
+- **"Also, when I use a turbo, the engine sound is much quieter and overpowered by an air sound."** N1 measures each
+  voice by itself at each listening place on `main`, on 1d41b0ad and on N4's stack, the same engine with and without
+  its turbo, against sources; a proposal before any mend.
+- **"Also, the engine layout (V6, I6, V8, etc) is confusing with the cylinder count selector."** IE-C routes it to the
+  ENGINE page's owner: what the page does today written down, then one choice that cannot contradict itself, with
+  pictures for the owner.
+- **THE CAR PAGE:** `fp-car-rows-v5` b2488aa1 (VER-E GO) goes into A at the end of the application's files with
+  `fp-page-top` 14f33644 behind it (IE-1 and VER-E GO); `fp-car-clutch-v2` 0b652504 if VER-E's word comes before A's
+  final tier. Both need D's refile third beneath them.
+
 **31 Dec, 09:22 UTC (the lead, by `date -u`). THE OWNER HAS ANSWERED: "Accept and split" (their words, at about 09:20
 UTC, to the question "Accept the replacement click test's cost and run the long run as two jobs?"). So X's judge v4
 lands AT 40 COPIES, as VER-S gave its GO, and the long run goes in two jobs (K's split). `main` still at b8aa4a4a;
