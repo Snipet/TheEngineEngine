@@ -113,7 +113,7 @@ In the proof: the silence, the roads above, the engine's undo by a mark on its s
 
 **The breaks, on H2's draft, checks red of 16:** the duck out 8; the silence 0.1 s 3; a thump put in 50 ms into the rise 3 for the switch and 1 for the 2 s; the 1.3 s after the rise six times louder 5.
 
-## 9. A CARD: any model switch flipped over an idling engine thumps (no hand on it yet)
+## 9. Any model switch flipped over an idling engine thumps (ruled at 14:41 UTC: ducked by the host; section 10)
 
 The eleven, flipped by hand and flipped back on 16 builds (`first`, `default`, twelve archetypes, the single, the kart), warm, at idle; the 2 s after, in times of the louder idle's own second. One reading each; nothing flipped: 0.97 and 1.02, 1.4 at the most.
 
@@ -136,3 +136,19 @@ The eleven, flipped by hand and flipped back on 16 builds (`first`, `default`, t
 - **It is every remake:** a quality change, an opening and a layout picked are the same thing, larger. The host's duck covers those; a flip by hand, a tune part and a car part are not covered.
 - None stops. The single falls under 200 rpm on `ecu.model` off and on `engine.cycle`.
 - X's flip rows (`combo.switch N flipped on and off`) play the same remake while it pulls.
+
+## 10. A switch flipped is ducked, 0.7 s (31 Dec, 15:17 UTC)
+
+By the lead's word: by hand, by a TUNE or a CAR part that flips one, and by undo and redo. **The engine is NOT cranked again at a flip:** it turns on, and is made again under it.
+
+The same 16 builds, eleven switches, both ways, over H2's newer draft, the 2 s after, in times of the louder idle's own second:
+
+| | tick: middle; 90 %; most | thump: middle; 90 %; most | over 1.5, of 330: tick; thump |
+|---|---|---|---|
+| 0.4 s | 1.11; 1.95; 7.5 | 1.06; 1.72; 12.3 | 70; 52 |
+| **0.7 s** | **0.95; 1.16; 2.6** | **1.02; 1.27; 7.9** | **8; 9** |
+
+- **So 0.7 s.** Left over 1.5: `ecu.model` to the reference's on five builds (its idle hunts: 1.8 to 2.9, up to 2 s on), `engine.cycle` on the single (made a two-stroke, 7.9), the rotary and the big block once each. The engine's own running, not the switch.
+- **What a person hears:** the engine goes away for 0.7 s and fades back in 0.3 s, at each flip. A comparison by ear of two models has that gap in it.
+- An opening that flips switches on its way stays an opening: 0.4 s.
+- **The cases:** every road of the page with its own length; the eleven switches read out of `sim/engine.fm`, so a twelfth added there is red until `Build::makesAgain` has it; the V8 with `valve.model` flipped both ways under 1.5 of an idle (1.18). **Breaks:** the switches out of it, 17 checks red (thump 3.96); a quality change out of it, 1 red.
