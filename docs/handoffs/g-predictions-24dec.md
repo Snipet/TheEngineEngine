@@ -2585,3 +2585,48 @@ out by the reader from its arrival, an eighth of what is left each sample. Then:
   (b) a new row of the scratch counters: the debt's sum over the brake's first 2 s as a share of the six primaries'
       mass written there (sum of |wave - mean|): under 0.5 %;
   (c) diesel.brakes: within 10 kPa and 15 kW of 5b's 137 / 209 (the fallbacks are not the brake's cause, 5c): still red.
+
+Read (14:38Z), 5d, the fallbacks' mass as a debt (probes/g-steep-law-5d-debt.diff.txt; NOT KEPT, the scratch law put
+back to 5b and checked: the case green, the brake's fixture fired at 0.939 and 0.388 at 12 s as before):
+  (a) SteepHighTest the same to 4 digits: HELD (no fallback in it).
+  (b) the debt under 0.5 % of the primaries' |mass| written: MISSED: 2.76 % since the start (the pay-out off to read
+      it: 3.98e9 of 1.44e11), from 437 fallbacks in the brake's first 2 s (410 none found, 27 pending too long).
+  (c) the brake within 10 kPa of 137: NOT READ: with the pay-out on, the truck does not start (state 0 after the probe's
+      start; the debt paid back into the lines while it cranks). With the pay-out off it fires as before.
+  So the polyline cut does not resolve these folds. In the replayed event the fold sits on a long expansion
+  segment of the kept curve (one sample to the next, 343 to 79 kPa over 13.6 samples), and the overtaking samples'
+  wave (96 kPa) is below the kept curve's there, not above it (an "inverted" loop): the segment's straight line is not
+  what the gas between those samples does. Its intermediate pressures would arrive sooner than the line puts them.
+  The fallbacks are few (0.04 % of the writes), but each carries a large share of a pulse. A law that resolves them
+  needs the curve between samples, as the case's reference has (64 points a sample), or a conservative
+  form of the transport (a finite-volume line). Neither is built.
+
+Prediction (14:39Z), g-steepening-high (iv), ruled by the lead at 14:38: under the key the steepening OFF altogether
+(the linear line), with g-pipe-mean's mean on; scratch, the same tree as the law's with the key's pipes read linearly.
+  (a) diesel.brakes, unloosened: GREEN: the matched wheel's manifold 255 to 285 kPa and over 330 kW (8b of g-pipe-mean:
+      the steepening off held the shaft at 0.886 at 12 s, 1d41b0ad 0.870);
+  (b) the sound, the turbo four (boost/turbo-four), the six (combo/turbo-six) and the V8 (boost/twin-turbo-v8) on the
+      dyno at 0.3 and full pedal, 2500 rpm and 0.97 of the redline, 1 s after 4 s settled, the left channel: against
+      today (1d41b0ad's sim) the level above 2 kHz DOWN by 2 to 6 dB at full pedal at the redline and by 0 to 3 dB at
+      0.3 and at 2500; the whole level within 1.5 dB of today's in every row; against the law the same signs, smaller;
+  (c) the boost nightlies (tee-tests-boost [nightly]): the same reds as the mend on today's floor, and none new; I
+      expect the four's boost ratio at 6500 rpm (1.76 under the mend, N4's bound) still red.
+
+Prediction (14:41Z), g-steepening-high (iii), the brake's timing. The test: the law (5b) with the wave's pi clamped lower
+than 4, so that a high pulse may outrun its delay by less: the clamp at 4 (the law as built), 1, 0.3 and 0 (no
+steepening, through the cut's own reader). A release pulse at pi 3 runs at 2.29 a0 and arrives at 0.44 of the
+primary's delay (some 43 of 76 samples sooner, 5 degrees of crank at 2000 rpm); at the clamp 1 it runs at 1.81 a0,
+at 0.3 at 1.23. The [.gbrake] fixture, the shaft (of its limit) at 2 and at 12 s after the brake comes on:
+  (a) the shaft at 12 s rises as the clamp falls, monotonically: 4 -> 0.39 (5b), 1 -> 0.55 to 0.80, 0.3 -> 0.75 to
+      0.88, 0 -> 0.85 to 0.90 (the steepening off held 0.886);
+  (b) at the clamp 0 the cut's reader gives within 0.03 of the linear line's 0.886.
+If (a) holds, the brake is lost to how much sooner the release pulses' high parts arrive, not to mass or energy.
+
+Read (14:45Z), (iii) the clamps (the [.gbrake] fixture's shaft, of its limit, at 12 s; the clamps' trees copies of the
+law's, TEE_CORE_SIM): the clamp at 4 (5b) 0.388; at 1 0.391; at 0.3 0.400; at 0 (no steepening either way) 0.895.
+  (a) rising as the clamp falls, monotonically, 0.55 to 0.80 at 1 and 0.75 to 0.88 at 0.3: MISSED: flat at 0.39 to
+      0.40 until the steepening is gone. (b) the clamp 0 within 0.03 of the linear line's 0.886: HELD (0.895).
+  So it is not how much sooner the high parts arrive. But my clamps capped the high side alone; the rarefactions
+  (pi to -0.69, slower) steepened in all three. So:
+Prediction (14:45Z), (iii) by sides: (c) only the compressions steepen (pi 0 to 4): the shaft at 12 s 0.80 or more;
+  (d) only the rarefactions (pi -0.69 to 0): 0.45 or less. That is, the brake is lost to its rarefactions slowed.
