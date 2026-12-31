@@ -1,6 +1,8 @@
 # A size on its way no longer builds every cam table again (S1, 31 Dec)
 
-`patches/s1-valves-in-place.patch`, sha256 `b9cdbfdd035c3c2f9f4ff43e6df7078b43e55e1ff4d51d58158bd70a17d72025`. **Its order:** the tables' window's 23, `s1-cam-rest` 6d2278b0, `v-cam-write` 2420dec0, N1's law `n1-pipes-ramp-law-v2` 89dc251f and its rows 44dadf0c, then this. `s1-volume-clock` goes over it. It also goes plainly with either of the first two left out. For VER3, before the large size; V (the split below); N1 (`shapeInPlace`).
+`patches/s1-valves-in-place.patch`, sha256 `0bea9ee1bd80f7343efd7b0c9d1929086535e641dd6b7bdd26dd3b556e011cad`. **It replaces b9cdbfdd** (the cam dial's fault, below). **Its place:** by itself over the pushed window 1d41b0ad, or after `h2-starter-back-v2`; then `s1-cam-rest` 6d2278b0, `v-cam-write` 9f57e7d4, `n1-pipes-ramp-law-v2` 89dc251f, its rows 44dadf0c, `s1-volume-clock`. All by plain `git am`. For VER3, before the large size; V (the split below).
+
+**Which checks are on which file:** the cost with the dial, the case and its breaks are on this file. The tier, the nightlies and the census below are b9cdbfdd's, on the base before; **they are running again on this file and base** and will replace them here.
 
 **What it is for:** on `main` today a bore or a stroke typed on a running engine costs far more than real time while it moves. The sound breaks up. VER3 found it on my larger patch; the fault is older than that patch.
 
@@ -11,7 +13,7 @@ While a size moves, `shapeInPlace` made the valves again at each step, 3000 time
 - **On the way:** the cams stay as they are solved; only the areas in the tables in use are filled again (`Lab::resize`, `Valvetrain::resize`).
 - **Where the size lands:** everything is built, once, as a fresh start builds it, to the bit.
 - **A cam or a valve written while a size is on its way** goes the old way: the whole build. The size's next steps then fill the new tables.
-- **For V, how the build is split from the refill:** `Lab::apply` alone solves cams. `Lab::resize` calls no `solve`: it takes `cam[i]` as it stands, builds the area from it and the new head, and places it at the profile's shift. `lab.resized` says that a whole build is owed; `Lab::setup` clears it.
+- **For V, how the build is split from the refill:** `Lab::apply` alone solves cams. `Lab::resize` calls no `solve`: it takes `cam[i]` as it stands, builds the area from it and the new head, and places it at the profile's shift. `lab.resized` says that a whole build is owed; `Lab::setup` clears it. **Only the landing and `configure()` call that debt in** (`Valvetrain::landed()`): any other call of `events()` on the way leaves it.
 - A rotary, the reference's valve model and a changed cylinder count go the old way.
 
 ## What it costs, before and after (measured)
@@ -32,6 +34,16 @@ Before: one run; an earlier one read 25, 28, 25 and 26 over. After: the largest 
 `first` at 250 mm still stalls with this patch alone: that is the large size's, `s1-volume-clock`.
 
 **The sound is the same to every printed digit** in the three scenes I compared with and without it.
+
+## The cam dial beside a size (VER3's finding on b9cdbfdd)
+
+`valve.cam`'s glide calls for the events 3000 times a second, too. Written in the same moment as a size, as a build taken in place writes both, it brought the whole build back at each step: VER3 read 27 blocks over on this patch, 92 to 250 mm with the large size over it. Now, the bore with `valve.cam` to 0.95, four engines: **none over, at most 5.3 ms of 10.67**, alone and with the whole order; the bore with `valve.inCentre`, the same: none, at most 5.4. The case writes both: the tables built in 1 block; with the fault back 47, for a bound of 2.
+
+**An older table copy** (VER3's LOW, read): while a cam changes over, a cylinder still on the older copy keeps its area at the old bore until its valve is next shut, about a cycle. The lobe it came from is no longer kept, so it cannot be filled again. At an idle's 0.16 s a cycle the bore moves some 5 % in that time (worked out, not measured). Left so.
+
+## A ratio of bore to stroke typed alone (N1's question)
+
+On the small four, `engine.boreStroke` x0.6, x1.4, and out and back, with b9cdbfdd alone: no cam, table or area differs from a fresh start's (`probes/s1-ratio-alone.cpp.txt`). **An older fault seen there, on the window without this patch, too, digit for digit:** the exhaust builder keeps the old bore (`exh.b.eng.bore`), and with it the area of the four port ducts, some 29 % off at x0.6 (worked out). Not mended here.
 
 ## What was heard live (read in the code; not listened to)
 

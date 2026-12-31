@@ -1,4 +1,4 @@
-From c0a0050cbc54ed8ed8d623d8eeb0955e9307e767 Mon Sep 17 00:00:00 2001
+From 47cb6e5ee66bf11a5ddd63e6a26b18e422ec999d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 02:06:20 +0000
 Subject: [PATCH] valvetrain: a size on its way in the running engine refills
@@ -14,30 +14,44 @@ is the same. An engine on its second stage stays on it through the move; the who
 
 Case: a mark in a cam table nobody reads, which only a whole build writes over: once a typed size, at the landing.
 
+Only the landing and configure() call for the whole build. The cam dial's glide calls for the events 3000 times a second,
+too, and written beside a size (a build taken in place writes both) brought it back at each step (VER3).
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/engine.fm                          |  7 +++--
- sim/valvetrain/lab.fm                  | 27 +++++++++++++++++
- sim/valvetrain/valvetrain.fm           | 21 ++++++++++++-
- tests/sim/core/GeometryInPlaceTest.cpp | 41 ++++++++++++++++++++++++++
- 4 files changed, 93 insertions(+), 3 deletions(-)
+ sim/engine.fm                          | 11 +++++-
+ sim/valvetrain/lab.fm                  | 29 +++++++++++++++
+ sim/valvetrain/valvetrain.fm           | 28 +++++++++++++-
+ tests/sim/core/GeometryInPlaceTest.cpp | 51 ++++++++++++++++++++++++++
+ 4 files changed, 116 insertions(+), 3 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index cf7cc99a..439388ad 100644
+index 75a78cb1..68b21b54 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -911,7 +911,8 @@ module Engine
+@@ -624,6 +624,7 @@ module Engine
+         boost.smTb = set.turbo;
+         boost.smTs = boost.tsOf(set.tsize);
+         vt.smCam = set.cam;
++        vt.landed();
+         sizeSeen = set.size;
+         sizeRest = 0.0f;
+         // the size dial: the engine's displacement in litres (a rotary's: its two rotors' chambers), each cylinder kept
+@@ -891,7 +892,11 @@ module Engine
              for (int c = 0; c < lay.n; ++c)
                  cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
              // (the valves' areas go with the bore: a rod alone moves none of them)
 -            if (moved != 0)
 +            // (on the way by the bore alone; where the size has landed, whole, as a fresh start makes them)
-+            if (moved != 0 && ((smSwept == sweptOf() && smBs == bs) || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
++            const int there = smSwept == sweptOf() && smBs == bs ? 1 : 0;
++            if (moved != 0 && there != 0)
++                vt.landed();
++            if (moved != 0 && (there != 0 || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
                  valves();
              massesInPlace();
          }
-@@ -1709,7 +1710,9 @@ module Engine
+@@ -1682,7 +1687,9 @@ module Engine
          if (fabsf(smBs - lastBs) > 0.0005f)
          {
              boreStroke();
@@ -49,7 +63,7 @@ index cf7cc99a..439388ad 100644
          // (card N1: a custom four-stroke's shape and masses in the running engine)
          if (shapeInPlaceOk())
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
-index be40c0ff..9019a998 100644
+index 0e0ad4a5..eaf63123 100644
 --- a/sim/valvetrain/lab.fm
 +++ b/sim/valvetrain/lab.fm
 @@ -118,6 +118,7 @@ module ValveLab
@@ -60,7 +74,7 @@ index be40c0ff..9019a998 100644
          nCyl = n > VT_MAXCYL ? VT_MAXCYL : n;
          cyc = cycIn;
      }
-@@ -232,6 +233,32 @@ module ValveLab
+@@ -232,6 +233,34 @@ module ValveLab
          bench.measure(&head);
      }
  
@@ -68,7 +82,9 @@ index be40c0ff..9019a998 100644
 +    // filled again from the cams as they are solved: a bore moves no lobe. setup() and apply(s, 1) solved every cam and
 +    // built every table each time, and a block took five times as long as it lasts (VER3, 31 Dec). What is not in use
 +    // waits for the landing, which makes all of it
-+    int resized;        // 1: on the way, not all made: the next setup() makes it whole, whatever the bore it lands on
++    // 1: on the way, not all made. 2: landed (or the engine is configured): the next events() makes it whole, whatever the
++    // bore it lands on; any other call of events() on the way (the cam dial's, 3000 times a second, too) leaves it at 1
++    int resized;
 +    void resize(float boreIn)
 +    {
 +        resized = 1;
@@ -94,7 +110,7 @@ index be40c0ff..9019a998 100644
      int inUse(int t)
      {
 diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
-index cecb8c20..c29e8345 100644
+index cecb8c20..15100a96 100644
 --- a/sim/valvetrain/valvetrain.fm
 +++ b/sim/valvetrain/valvetrain.fm
 @@ -130,7 +130,7 @@ module Valvetrain
@@ -102,14 +118,21 @@ index cecb8c20..c29e8345 100644
          // the lab: taken here, where the engine makes its events (configure, under the fade)
          const int want = haveSpec != 0 && rotaryIn == 0 && spec->model == 1 ? 1 : 0;
 -        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl))
-+        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl || lab.resized != 0))
++        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl || lab.resized == 2))
          {
              lab.setup(bore, n, cyc);
              if (model == 0)
-@@ -142,6 +142,25 @@ module Valvetrain
+@@ -142,6 +142,32 @@ module Valvetrain
              place();
      }
  
++    // The size is where it is going: what resize() left is owed to the next events()
++    void landed()
++    {
++        if (lab.resized != 0)
++            lab.resized = 2;
++    }
++
 +    // The bore on its way in the running engine: the valves' areas alone, the events as they are. 0: not to be had so (a
 +    // rotary, or another model than the one running), events() is to be called
 +    int resize(Cylinder* cylIn, int n, int rotaryIn, float bore)
@@ -133,10 +156,10 @@ index cecb8c20..c29e8345 100644
      // them), and their areas at full lift
      void place()
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index b95cdc0f..e5b1c277 100644
+index e021804f..83ffb6d3 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -1289,3 +1289,44 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+@@ -1288,3 +1288,54 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
              CHECK(apart == 0);
          }
  }
@@ -175,6 +198,16 @@ index b95cdc0f..e5b1c277 100644
 +        CHECK(n >= 1);          // (at the landing: a fresh start's to the bit)
 +        CHECK(n <= 2);
 +    }
++    // the cam dial written beside it, as a build taken in place writes both: its glide calls for the events, too, 3000 times
++    // a second, and each built all of it again (VER3, 31 Dec)
++    REQUIRE(b.player().setSpec("engine.bore", was, error));
++    b.play(3.0);
++    REQUIRE(b.player().setSpec("engine.bore", 1.3 * was, error));
++    REQUIRE(b.player().setSpec("valve.cam", 0.95, error));
++    const int both = wholes(3.0);
++    std::printf("and the cam dial to 0.95 in the same write: in %d\n", both);
++    CHECK(both >= 1);
++    CHECK(both <= 2);
 +    // out, and back to the bore it had before it landed: made whole all the same
 +    REQUIRE(b.player().setSpec("engine.bore", 1.3 * was, error));
 +    b.play(0.05);

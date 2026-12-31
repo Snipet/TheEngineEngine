@@ -36,6 +36,8 @@ By plain `git am`, nothing refused, 23 commits, last tree `bdd19a2b`: c-economy-
 **With C's `c-after-first-v2` (81c64539) after c-prepare-lock-v2, twenty-three:** plain, 24 commits, last tree `e849535a`. **The whole default tier on it, by `ctest --preset dev`, the six `soak` entries among them: 1104 of 1104** (1666 s, ended 19:33 UTC), lint ok (763), no warning.
 Measured, Linux: the first nineteen (without c-prepare-lock, k-tsan-preset, iec-listen-due), built from empty: the default tier 1102 of 1102 in two runs, seven nightly entries 7 of 7. With c-prepare-lock-v2: ten host and thread entries 10 of 10, the window's 21 of 21. All 22: built, no warning, lint ok (762), the interface's 502 of 502.
 
+**On the tables' window** (over `1d41b0ad`, 31 Dec): the same 23, plain, last tree `b73cfd5d`; `ctest --preset dev` 1119 of 1119, `host.sim.bakes` and `host.sim.cases` among them (C's keys against P's tables), eight nightly entries 8 of 8 (EXHAUST's listening case among them), lint ok (773), no warning.
+
 ## The second exhaust event that keeps an engine from starting (24 Dec)
 
 The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event.patch`**, filed 24 Dec and refiled the same morning (it replaces fc9a9847): an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
@@ -134,7 +136,19 @@ bounds.filed = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bor
 | The idle's speed | 0.14 | 0.22 |
 | Heard after, at the soonest (held at 96 samples) | 200 (193) | 191 (191) |
 
-The nearest: VALVES' thump, the roadster, the intake lobe's top, 4960 samples on; ENGINE's thump, `first.json`, the compression dragged, 3280 on. EXHAUST's case is not part of this check.
+The nearest: VALVES' thump, the roadster, the intake lobe's top, 4960 samples on; ENGINE's thump, `first.json`, the compression dragged, 3280 on. EXHAUST's case is not part of this check; on this window the lead asked for it as well.
+**EXHAUST on the same tree** (`build.exhaustnightly.listen`, `TEE_LISTEN_EVERY=800 TEE_LISTEN_ROOM=0.9`, ended 04:28 UTC): 22 hands at 8 moments of three engines, 528 sounds, **none red**. Of each bound, the most: the roadster, `first.json`, the V8 (`twin-turbo-hot-vee-v8-40`):
+
+| | Roadster | `first.json` | V8 |
+|---|---|---|---|
+| The loudest sample | 0.52 | 0.58 | 0.56 |
+| Tick | 0.39 | 0.38 | 0.57 |
+| Thump | 0.62 | 0.67 | 0.65 |
+| The first write, 20 ms: tick, thump | 0.24, **0.86** | 0.56, 0.75 | 0.61, 0.25 |
+| The idle's speed | 0.05 | 0.05 | 0.08 |
+| Heard after, at the soonest (held at 96) | 182 | 182 | 181 |
+
+The nearest: the roadster, the muffler's length out, typed, the first write's thump, 5600 samples on: 0.43 of the idle's own for a bound of 0.5. On the simulator of 23 Dec the same row read 0.41 at the most, over all 75 starts. **Eight moments of 75: the cycle's worst may lie between them.**
 **Not measured: which patch moved ENGINE's figures** (its tick from 0.71 to 0.24; its thump from 0.65 to 0.75 and the first write's from 0.66 to 0.73, on `first.json`, the compression dragged and the bore written at once). A card for N1 and S1, by the lead.
 **`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
 

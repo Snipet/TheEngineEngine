@@ -2,9 +2,9 @@
 
 ## FILED, 31 Dec: a size typed on a running engine no longer starves it
 
-`patches/s1-volume-clock.patch`, sha256 `8961c401aa5b412dc3040e9a45a8c5a5e21fbc42a51183520c241b8f99e48032`. **It replaces 8bdf5305, which must not land:** a moving size cost up to five times real time there (VER3). **Its order:** the window's 23, `s1-cam-rest` 6d2278b0, `v-cam-write` 2420dec0, N1's law 89dc251f and rows 44dadf0c, **`s1-valves-in-place` b9cdbfdd** (its page: `s1-valves-in-place.md`), then this. Plain `git am` in that order, and with either of the first two left out. For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
+`patches/s1-volume-clock.patch`, sha256 `e8b2df4f98b7685c8d07dd73bbf920a7aa75c854d70d2de174b50b08db59b985`. **It replaces 8961c401 and 8bdf5305, which must not land** (what a moving size cost: VER3, twice). **Its order,** over the pushed window 1d41b0ad: `h2-starter-back-v2`, **`s1-valves-in-place` 0bea9ee1** (its page: `s1-valves-in-place.md`), `s1-cam-rest` 6d2278b0, `v-cam-write` 9f57e7d4, N1's law 89dc251f and rows 44dadf0c, then this. Plain `git am`. **The tier, the nightlies and the census below are 8961c401's, on the base before; they are running again on this file and order.** The code differs from 8961c401's only in one line, for the lower patch's mend. For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
 
-**What changed since 8bdf5305:**
+**What changed since 8bdf5305** (read on 8961c401, but the cost with the dial, which is on this file):
 
 - **The cost** is `s1-valves-in-place`'s to mend, under this. A block of 512 while the size moves: 45 blocks over their time for +30 % and 194 for 250 mm before; **none over now, at most 5.4 ms of 10.67**; at 256 a block at most 3.1 of 5.33. The sound is the same to every printed digit in four scenes, so the table of 160 runs below, made on 8bdf5305, stands; all eight rows ran again on this file, green.
 - **The day's case "typed to the field's largest"** took VER3 57.5 s. Day: `first` to 250 mm, 9.5 s here. Its three other rows are a nightly case.

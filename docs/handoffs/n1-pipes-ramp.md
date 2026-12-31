@@ -1000,6 +1000,14 @@ joins the list of what is known and not mended.
 They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
 filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
 
+**Another card, of geometry in place (S1, 31 Dec 04:26, measured; it predates both of S1's patches and the law): THE
+EXHAUST's COPY OF THE BORE GOES STALE when only a listed engine's bore over stroke is typed and its volume is not.**
+The exhaust builder's copy (`exh.b.eng.bore`) stays the old bore, so the four port ducts keep 0.46 of it
+(slots.fm:932 and 1072). By the bore's cube-root law that is some 29 % of area at x0.6 (worked out, not read). Out and
+back leaves nothing. **The lead has given it to S1** (31 Dec 04:31), as a small patch of its own after S1's two; VER-G reads it. It is
+off my cards. The reason as I read the code went to S1 at 04:32: a ratio alone calls neither the pipes' ramps nor
+sizesInPlace, so Engine::pipes() and the Exhaust's boreNow are never told.
+
 ### 14.17 The older exhaust's ladder (31 Dec 00:2xZ). NOT FILED: for VER-G's band
 
 Rows 7 to 13, the application's engine and four moments, FREE heat. The newer is at the filed 0.25 s / 0.65; the sim
