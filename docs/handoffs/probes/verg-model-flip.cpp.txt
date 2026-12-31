@@ -1,0 +1,30 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// A model switch flipped on an idling engine (docs/handoffs/ver-g.md, section 61). VG_JOBS lines: build name path from to sets(k=v,.. or -). The engine built with path=from, warm, 1.2 s of START, idle; the flip
+// 11 s in and later by VG_AT ms; written: 1 s before it to 5 s after, both ears, and the crank a line each 2 ms. to = from: nothing flipped.
+TEST_CASE("vg f", "[.vgf]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string b, name, path, sets; double from = 0, to = 0, at = 0; if (!(in >> b >> name >> path >> from >> to >> at >> sets)) continue; for (char& ch : sets) if (ch == ',') ch = ' ';
+        tee::EngineBuild eb; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, w, false)); eb.values[path] = { from };
+        { std::istringstream z(sets); std::string q; while (z >> q) if (const auto i = q.find('='); i != std::string::npos) eb.values[q.substr(0, i)] = { std::atof(q.c_str() + i + 1) }; }
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        auto& c = p->controls(); c = {}; const int ix = p->specIndex(path); REQUIRE(ix >= 0); float l[96], r[96]; std::FILE* a = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".log").c_str(), "w"); REQUIRE((a && g));
+        const int f = 5500 + int(at / 2);
+        for (int k = 0; k < f + 2500; ++k)
+        {
+            c.ignition = k < 600 ? 2 : 1; if (k == f && to != from) p->setSpec(std::size_t(ix), to);
+            p->process(l, r, 96); if (k >= f - 500) { double om = 0; p->instance().read(p->schema(), "crank.omega", om, w); std::fprintf(g, "%.1f", om * 9.5492966); if (std::getenv("VG_MORE")) for (const char* q : { "tel.ecu.idleValve", "tel.engine.manifold", "tel.ecu.lambda", "tel.ecu.advance", "tel.engine.gasTorque", "tel.ecu.flags", "ecu.state", "tel.engine.veManifold", "tel.ecu.lambdaTarget" }) { double v = -99; p->instance().read(p->schema(), q, v, w); std::fprintf(g, " %.4g", v); } std::fprintf(g, "\n"); std::fwrite(l, 4, 96, a); std::fwrite(r, 4, 96, a); }
+        }
+        std::fclose(a); std::fclose(g); std::printf("J %s\n", name.c_str()); std::fflush(stdout);
+    }
+}

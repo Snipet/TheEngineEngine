@@ -101,6 +101,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
 | `d-truck-sounds-v4.patch` `2ddec866` (`sim` c32df4bc) | By its sound: **GO, all five views** (section 60, its end) |
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
+| `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1832,7 +1833,37 @@ Each within 3.6 dB(A) of the newer listener's but the V8 truck's grind, 5.8 over
 
 Probe: `docs/handoffs/probes/verg-truck-air.cpp.txt`.
 
-## 61. Not shown
+## 61. A model switch flipped as the engine runs
+
+**`heat-switch-keeps` `a320bb6f`, by its sound: (a), the engine's own answer. It may land as a Known. MEDIUM, to follow: from Reference to Lab valves a V12 all but stops, where today it does not.** The sound alone; the code read only for the cause. MEASURED, 31 Dec 20:56 UTC, Linux, over 9c851746 (`sim` 7a8cdeed), warm, idling, each flip at six moments, each way, beside engines that idle by themselves on either model; no ear.
+
+**The first 100 ms: no click.** The sharpest corner, and the loudest 20 ms in dB(A), against the most either idle makes by itself; in the last column when it comes:
+
+| Flip | corner, 0 to 0.1 s | dB(A), 0 to 0.1 s | then |
+|---|---|---|---|
+| economy four, `ecu`, 0 to 1 | 0.84 to 0.87 four times, 1.34, 1.94 | +5.6 at the most | at 85 and 99 ms, the first firings of the dip; not at the flip |
+| economy four, `ecu`, 1 to 0 | 0.58 to 0.99 | +1.3 | up to 8.3 and +13.7 in the flare, 0.1 to 0.4 s |
+| V12, `valve`, 0 to 1; 1 to 0 | 0.66 to 1.05; 0.44 to 0.50 | -0.8; +2.1 | 7.5 and +14.6 at 0.4 to 2 s; 2.3 and +6.7 at 0.1 to 0.4 |
+| rotary, `valve`, 0 to 1; 1 to 0 | 0.08 to 0.25; 0.63 to 0.98 | -3.7; +0.1 | +3.8; +6.4 |
+| for contrast: `fuel`, the four and the V12, each way | 0.63 to 0.91 | +0.2 | 1.07 and +0.2 at the most |
+| **today**, the same `ecu`, `fuel` and `valve` flips | up to 6.4 | up to **+12.6** | |
+
+So the thump of today is gone, and what is heard later goes with the revs:
+
+| revs in the 2 s after | the file | today |
+|---|---|---|
+| economy four, `ecu`, 0 to 1; 1 to 0 | 614 to 866; 729 to **1411** | 628 to 889; 657 to 1416 |
+| V12, `valve`, 0 to 1; 1 to 0 | **134** to 1210; 820 to 1094 | 731 to 1052; 796 to 1302 |
+| rotary, `valve`, 0 to 1; 1 to 0 | 738 to 894; 564 to 895 | 664 to 1073; 676 to 1019 |
+| big block, `valve`, 0 to 1; 1 to 0 | **285** to 878; 604 to 780 | not run |
+
+- **MEDIUM: the V12's stumble.** From 900 to 134 to 166 rpm at every one of the six moments, and a bark 14.6 dB(A) over its idle as it catches. It never stopped for good. A person who flips the valves to compare hears an engine nearly die. *The cause, traced:* the V12 idles at 28 kPa of manifold on the Reference's cams and at 64 on Lab's. The file keeps the 28, the cylinders take almost nothing (volumetric efficiency 0.08) until the plenum has filled, some 0.8 s; `configure()` today comes back near 50.
+- **A cure, half tried** (scratch, `remodel()`): at a flip of `valve`, the plenum brought up to 0.6 of the outside's pressure if it stands under it. The big block then dips to 535 for 285, and its bark is +1.4 for +9.4; the V12 dips to 443, but its bark stays (+13.0). So it is the right place and not yet the whole of it.
+- **One corner IS tied to the flip:** `ecu` on the twin-turbo V8, 20.5 ms after it at every moment but one, as the fade ends: 1.1 to 1.45 of the idles' own most, 0.9 to 1.4 dB(A) under them. *Judgement:* not heard. LOW.
+
+Not run: in gear, on the dyno (HEAT's figures), the other six switches, two flips at once. Probe: `docs/handoffs/probes/verg-model-flip.cpp.txt`.
+
+## 62. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
