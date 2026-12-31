@@ -1,0 +1,92 @@
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 0a09189..ea3161e 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -39,6 +39,18 @@ const float OWN_QUICK_FROM = 0.08f;
+ // coming; without it a big cam stepped to a small one at the idle killed the big twins
+ const float OWN_CATCH_GAIN = 0.6f;
+ const float OWN_CATCH_FROM = 0.3f;
++// A rotary of its own geometry is held by the spark, its valve all but still: its torque falls off under the idle, and the
++// valve's air, which comes a manifold's filling late, swung three rotors by 1700 rpm and four until they stopped. The spark's
++// gain, a share of the torque per 1000 rpm, and how far ahead it looks on the speed's rate, s: the middle of what holds both
++// (2.4 to 3.2, 0.12 to 0.16; under it three rotors swing by 150, over it both do by 60: H2, docs/handoffs/h2.md 22); and the
++// valve's gain, with no quick hand beside it
++const float ROTARY_TRIM_GAIN = 2.8f;
++const float ROTARY_TRIM_LOOK = 0.14f;
++const float ROTARY_IDLE_GAIN = 0.03f;
++// More than 100 rpm under its idle the valve winds so fast (a share a second for each 1000 rpm; the Maps ECU's does as much on a
++// sag, idle.fm): with the runners' waves on (intake.model 1) four rotors want twice the valve a start leaves them, and stopped
++// before it came
++const float ROTARY_SAG_RATE = 2.0f;
+ 
+ module Ecu
+ {
+@@ -110,6 +122,7 @@ module Ecu
+     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
+     int cylinders;
+     int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
++    bool rotary;        // such a one with rotors
+     float fireGap;      // and the longest gap between two of its firings, crank degrees
+     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
+     float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
+@@ -265,7 +278,7 @@ module Ecu
+             // (0.15: the reference's before a first start)
+             // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
+             const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
+-            const float gain = fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE;
++            const float gain = rotary && ie > 0.1f ? ROTARY_SAG_RATE : (fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE);
+             if (held == IDLE_DYNO)
+                 idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
+             else
+@@ -280,17 +293,18 @@ module Ecu
+         }
+         else if (rpmAvg < idleRpm + 500.0f)
+             idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
+-        bypass = idleInt + (own ? OWN_IDLE_GAIN : 0.5f) * iep;
++        bypass = idleInt + (rotary ? ROTARY_IDLE_GAIN : (own ? OWN_IDLE_GAIN : 0.5f)) * iep;
+         if (own)
+         {
+             const float waits = fireGap / (0.006f * idleRpm);       // ms, at the idle asked
+             const float quick = fminf(fmaxf(2.5f * (20.0f / fmaxf(waits, 1.0f) - 0.35f), 0.1f), 1.0f);
+-            bypass += OWN_QUICK_GAIN * quick * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
++            bypass += (rotary ? 0.0f : OWN_QUICK_GAIN * quick) * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
+                       + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
+         }
+         bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
+         // and the spark, which acts at once: more torque when the speed sags, less when it runs up
+-        trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
++        const float asks = 1.0f + (rotary ? ROTARY_TRIM_GAIN : 1.6f) * (idleRpm - rpmAvg - (rotary ? ROTARY_TRIM_LOOK : 0.08f) * rpmRate) * 0.001f;
++        trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(asks, 0.55f), 1.35f) : 1.0f;
+         // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
+         // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
+         // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
+@@ -300,8 +314,7 @@ module Ecu
+         // its blips
+         if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
+         {
+-            const float tr = 1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f;
+-            trim = pedal < 0.02f ? fminf(fmaxf(tr, 0.3f), 1.35f) : fminf(fmaxf(tr, 1.0f), 1.35f);
++            trim = pedal < 0.02f ? fminf(fmaxf(asks, 0.3f), 1.35f) : fminf(fmaxf(asks, 1.0f), 1.35f);
+         }
+         // holding a key's speed, the ECU trims the same way (as a drive-by-wire car holds revs in neutral)
+         if (keyCount > 0 && state == 2 && drive == 0 && target > idleRpm + 120.0f && rpmAvg > target - 400.0f)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 75a78cb..b886864 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -429,6 +429,7 @@ module Engine
+         cycleUse = 0;
+         ecu.ownGeometry = 0;
+         ecu.fireGap = 0.0f;
++        ecu.rotary = false;
+         cycleRefused = 0;
+         tsSig = 0.0f;
+         quiet = 1.0e9f;
+@@ -756,6 +757,7 @@ module Engine
+         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
+         ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
+         ecu.fireGap = longestGap();
++        ecu.rotary = ecu.ownGeometry != 0 && fuelUse == 0 && lay.rotary != 0;
+         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
+         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
+         mechanicsSetup();
