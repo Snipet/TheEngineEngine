@@ -246,12 +246,12 @@ Within 2 % but the four's 7 % at 5 s, on the steep of its boost. Economy comes u
 | tractor, 1000 | 0.42 + 0.07 | 0.72 | 1892, 2572, 2549 | 1963, 2510, 2552 | 0.9, 1.1 |
 | V6 pickup, 1800 | 0.185 + 0.06 | 0.72 | 414, 421, 426 | 450, 457, 467 | 0.2, 0.2 |
 | five, 2500 | 0.22 + 0.06 | 0.78 | 238, 233, 234 | 268, 266, 267 | 0.4, 0.4 |
-| three, 2000 | 0.155 + 0.06 | 0.72 | 109, 110, 111 | 118, 120, 119 | 1.8, 2.4 |
+| three, 2000 (CORRECTED by VER-E: section 9) | **0.10 + 0.06** | 0.72 | 109, 110, 111 | 120, 121, 122 | 1.8, 2.5 |
 | kei, 3500 | 0.14 + 0.06 | 0.72 | 95, 94, 95 | 96, 96, 96 | 2.1, 1.9 |
 | rotary, 3000 | 0.17 + 0.06 | 0.83 | 305, 307, 311 | 316, 317, 316 | 3.2, 0.4 |
 
 - **The boxer and the flat-plane are left:** their classes carry long tubes (the boxer's unequal headers are its point; the flat-plane's by its maker's word).
-- **The petrols on their threshold gain most:** the V6 and the five 9 to 14 %, the three 8. The kei and the rotary hardly move.
+- **The petrols on their threshold gain most:** the V6 and the five 9 to 14 %, the three 10. The kei and the rotary hardly move.
 - **The diesels gain 3 to 6 % and still flutter as they did:** N4's vanes were tuned on the long pipes, and whether they hunt on these is N4's to read, with N4's patches. These rows are without them.
 - One run each. 80 N m before the step, but the big diesels (77 to 98, and 5 to 11 on the tractor).
 
@@ -301,3 +301,15 @@ Which of them hold a number that moves is known only by running them, on the tre
 **The tables:** the three's knock limits and cam maps are baked for the old pipes (`data/bake-maps.json`, `cam-maps.json`): all three again, a values bake. N4 bakes its own for its rows; the ones that land are P's.
 
 **Not started, and why:** the tier with the change in it. It belongs on `main` after the window, over N2's five, with the tables baked. On anything earlier its reds would be the old tables'.
+
+## 9. VER-E's look at the other eight (31 Dec, 00:06 UTC)
+
+**Yes to seven, as geometry:** the 2.0 diesel, the pickup diesel, the tractor, the V6, the five, the kei, the rotary.
+
+**One no, and VER-E is right: the 1.0 three** has its manifold cast in the head, and I had taken the run out of the head off the turbo four and not off it. **0.10 + 0.06.** The source: the engine of its bore and stroke (71.9 x 82 mm) is Ford's 1.0 EcoBoost, "with an integrated exhaust manifold", cast inside the head's cooling jacket (WardsAuto, a search's extract). Run again: 120, 121, 122 N m at 3, 10, 60 s, in Economy 123, 123, 125.
+
+**So eleven builds have two hands' lengths.** Rule and judgement still, no measured manifold.
+
+**Said, not proposed:** a manifold cast in the head gives its heat to the COOLANT. The model cools these runners in the car's air like any header, and only the port feeds the coolant. For the four and the three that puts the heat in the wrong place; how much, not measured.
+
+**The boxer, left as it is, has a slip of the heat's (VER-E's find):** its second bank's primaries are 1.75 times as long in the waves (`hdrBank1`: 0.66 m to the housing on one bank, 0.86 on the other), but `sections()` gives the walls' heat one length and leaves the 1.75 out. The heat sees 0.28 m where the mean of the two banks is 0.38. A simulator's mend, for the header's patch, if the lead wants it; it would cool the boxer's gas a little more.
