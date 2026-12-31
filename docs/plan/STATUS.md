@@ -58,6 +58,14 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**31 Dec 09:53 UTC: THE OWNER's DECISIONS AND REPORTS OF THIS HOUR.** Decided: the CAR page accepted (it rides part
+A); the turbo window's content (`first.json` on A/R 0.47 and the lead's recommendation for each other: it lands after
+the next `sim` window); the lead's recommendations on the other open questions it had made one on (the gain kept; the
+air conditioner sized to the engine; a nightly thread check; the reference model's 90 engines' cooling), as the lead
+reads "the others"; a clutch-slip indicator wanted. REPORTED, each with a session on it and none yet reproduced: the
+large diesel trucks cannot be got out of neutral; with a turbo the engine is much quieter and an air sound stands over
+it; the engine's layout and the cylinder count are confusing together. `main` still at b8aa4a4a.
+
 **31 Dec 09:22 UTC: THE OWNER: "Accept and split".** The new click judge (X's v4, at 40 copies) lands with its cost
 accepted (the long run from some 216 to some 396 machine minutes on the slowest runner class), run as two jobs. `main`
 is still at b8aa4a4a and moves when part B's long run is green: B waits now for the held-rows file and for a local
