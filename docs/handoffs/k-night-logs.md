@@ -54,7 +54,7 @@ A `--jq` that prints ids, times, shas and names from our own workflow cannot hol
 
 So, with k-night-logs, the night has no raw gh read left. The two others are outside the night: one is a fallback on CI, the other a session's tool.
 
-## v2, and the gathering job (31 Dec, about 12:00 UTC)
+## v2, and the gathering job (31 Dec, about 11:45 UTC)
 
 | File | sha256 | patch-id | State |
 |---|---|---|---|
