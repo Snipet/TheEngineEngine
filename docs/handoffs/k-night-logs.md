@@ -111,3 +111,12 @@ Neither v1 (b33d9c26) nor v2 (92b93953) lands, in B or after it. Both files and 
 B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's entry), and k-night-logs (v2, or v3 if VER3 has read its difference before B's tree is named). The held three parts are refiled over v5 and the night-logs that land, without the gather.
 
 **Kept for after the round, one small file:** the new copy's reading leaves out a job listed as `skipped`, as well as a `cancelled` one, with the case "an ordinary push whose soak job is skipped: the night runs" (lifted from k-soak-gather v2). Today neither copy can meet a skipped job named `linux-x64-soak` without the gathering job: a soak job exists only in the build matrix, and when the matrix is skipped GitHub lists it under its unexpanded name ("${{ matrix.platform }}…", as on the nights of 30 and 31 Dec). So the line is a guard for the future, and it can wait.
+
+## 31 Dec, A's run 52969687987: a window test that falls keeps nothing (filed: `k-window-crash-output`)
+
+- `shell.window.fullscreen` fell on Linux by a segmentation fault (13.45 s). ctest's kept log holds only xvfb-run.sh's line ("Segmentation fault (core dumped)") and "xvfb-run: exit status 139". None of the application's output survived, and the run keeps no core.
+- The history: 60 runs read (the branch's last 30, 23 to 31 Dec, and main's last 30, 14 to 31 Dec), 324 jobs. 234 logs were read; 90 jobs have none (80 cancelled, 10 skipped). The scan grepped for "Segmentation fault", "exit status 139", "exit status 134", Aborted, SIGSEGV, SIGABRT, ctest's "***Exception" and Windows' 0xc0000005 and 0xc0000409. Of the 64 Linux jobs with a log, 42 ran `shell.window.fullscreen`. The one hit in all 234 logs is this run's. This is the first death by a signal in that window, on any platform.
+- The file: `patches/k-window-crash-output.patch` (sha256 a113a2c91f89238d49d208faa9139dcbfd73ca4fd9329792064029bad571327b, patch-id 8628359702e21e3daecf160e4820d2b1dcaaf4c6). It applies on ebad0742 and on a806ea1a. It is for VER3, and lands only on the lead's word.
+  - xvfb-run.sh runs the command under `stdbuf -oL -eL`, names the signal, and with TEE_CORE_DIR and gdb prints each thread's stack, all before the exit status line.
+  - build.yml's two window steps point `kernel.core_pattern` at `$RUNNER_TEMP/cores`.
+  - bootstrap-cloud.sh installs gdb.
