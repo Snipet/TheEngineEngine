@@ -6,7 +6,7 @@
 
 **FINDING: the bake has measured an engine the app never plays, on 111 of the 305 shipped builds, 23 of the 31 archetypes among them.** So has TUNE's predicted curve: both go through `predictCurve`.
 - **How:** the predictor writes the build and starts the engine up on it (`Predict.cpp:142` on); the application writes the build over the default. With the cylinders' differences drawn from wherever the stream stood, the two drew other numbers.
-- **Seen:** the predictor's own opening steps beside the application's, every cylinder's bias read after both. Today the same on 194 of 305 (176 eights, and those on the default's dials), other on 111. **With form A the same on 305 of 305.**
+- **Seen:** the predictor's own opening steps beside the application's, every cylinder's bias read after both. Today the same on 194 of 305 (176 of the 179 eights, and 18 others, the diesels' big sixes among them; why those I did not trace), other on 111. Of the archetypes the 8 eights are the same and the 23 others are not. **With form A the same on 305 of 305.**
 
 | | the app's cylinders 1 and 2 | the bake's until now |
 |---|---|---|
@@ -16,7 +16,7 @@
 | three | -2.28 +0.67 | +0.31 -0.42 |
 | flat-plane 4.5, an eight | -2.28 +0.67 | the same |
 
-**Its size: up to 3.4 degrees in one cell (the turbo four), its mean +0.32. BUT NOT ALL OF THAT IS THE FINDING'S:** a bake of the turbo four with its rod longer by 1 in 100,000, the same cylinders, moves 27 cells by up to 2.6 degrees. One bake each: I cannot part the two. What is sure is which engine is right, and that no eight moves.
+**Its size: up to 3.4 degrees in one cell (the turbo four), its mean +0.32. BUT NOT ALL OF THAT IS THE FINDING'S:** a bake of the turbo four with its rod longer by 1 in 100,000, the same cylinders, moves 27 cells by up to 2.6 degrees. One bake each: I cannot part the two. What is sure is which engine is right, and that no eight among the archetypes moves (three other eights do: `engines/inline-8`, `engines/ref-12-v8-cross`, finding X-001).
 
 **What a person would meet:** no sound changes until the bake lands; then a build's knock table is of its own engine.
 
@@ -103,7 +103,7 @@ sha256 `a30d9285298a7edf930cfe68570049b7c8080999691a924ceb95a36a45434486`, over 
 | high-revving six | 8 | 0.31 | +0.02 |
 | **flat-plane 4.5, an eight (the check)** | **0** | **0** | **0** |
 
-So, as read: eights stay to the bit, the others move by about what a bake moves on nothing (the turbo four, its rod longer by 1 in 100,000: 27 cells, 2.6 degrees: `heat.md`, section 8). The cam maps were not baked.
+So, as read: the eights among the archetypes stay to the bit, the others move by about what a bake moves on nothing (the turbo four, its rod longer by 1 in 100,000: 27 cells, 2.6 degrees: `heat.md`, section 8). The cam maps were not baked.
 
 **The check that is no key:** `EngineTest.cpp:642` (C's: the turbo four at 4500 rpm, its first lobe moved alone, "changes nothing" within 0.5 %) reads -1.26 %. **It is one reading of a knock-limited point.** At nine speeds 0.4 % apart the same difference has a mean of +0.12 % (sd 0.61) with this patch and +0.02 (sd 0.40) today, and is OVER the 0.5 % at 3 of the 9 speeds, **and at 2 of the 9 today.** 4500 happens to be one of ours. Held 16 s in the player it is 0.1 %, on the same engine. The rod nudged by parts in a million does not toss this coin (eight of eight stay): I took it for a real effect at first. Asked of its owner: the mean of a few speeds against the same 0.5 %.
 
