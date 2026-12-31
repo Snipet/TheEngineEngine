@@ -5,7 +5,7 @@
 1. `docs/handoffs/patches/fp-clutch-light-v2.patch`, sha256 c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096 (applies as filed; VER-E: GO).
 2. `docs/handoffs/patches/fp-clutch-light-warm.patch`, sha256 24a077321465262877b2c75cd1bc8595361b5322c5db9252127dad102e310839, commit 80d5dcd1: tests only.
 
-It waits for the owner's word. The tier and `asan` run on both from 13:31 UTC; their lines follow here.
+It waits for the owner's word. MEASURED, Linux, on both, 31 Dec, 13:31 to 14:04 UTC: the tier passed 1144, failed 1, skipped 0 of 1145 (`host.sim.bakes`: the shipped keys, stale until the window's bake); `asan` passed 504, failed 0, skipped 0 of 504. `ui.build.car` 60.5 s of its 90 beside the other tests, 32.5 before.
 
 **What a person sees** (MEASURED, Linux, D's v4, 20 s flat out from rest, up a gear at 95 % of the redline; warm, as the application starts an engine, is the one that counts):
 
