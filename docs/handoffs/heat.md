@@ -731,11 +731,16 @@ Warm start, 40 s floored at 0.85 of the redline, then twelve speeds from 0.97 do
 | `v10` | 669 at 4505 | 682 at 4505 | +2.0 % | 363 at 6375 | 368 at 6375 | +1.2 % |
 | `v8` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
 
-### 14d. The file (in proof; not filed)
+### 14d. The file: FILED, `heat-cooling-field.patch`
 
 Written as 14b has it, over `makeLive`'s. So far: the null's free revs with these files at "Reference": no difference at all; the coolant of the Default and the superbike 369 and 370 K where the original's is 420; a file without the field "Reference". Under Woschni's walls or the physical burn the row leaves the page and the search says why. 89 files: one line in 67, a section of one line in 22; `default.json`'s note put right. The whole tier runs next.
 
 **The first whole tier (tree 201784e7): 1098 passed, 8 failed, 0 skipped of 1106 (31 Dec, 15:17 UTC).** Two are the stale keys (`host.sim.bakes`, `ui.build`: the same lines as without the file). Five are mine, mended: the three car-only files carried an engine's section (`vehicle.cars.files` and the garage's library: they no longer do, **so 86 files, 19 of them with a section of one line** (cams, exhausts, boosts)); `docs/parameters.md` made again; 70 fields for 69 on a two-stroke's page; "every field of the default build at its default", but this one. The eighth is a coin of the idle's cases, H2's row: `engines/bike-v4-screamer` with the air conditioner on.
 
 **The coin counted: does the cooling stop engines under the air conditioner? No.** 24 moments of the screamer: dead 2 before, 1 with it. The builds the file changes, two moments each: the same 24 builds stop in both, 49 of 178 before and 47 with it (the screamer once, before). They are the small bikes, the two-strokes, the rotaries, the V16 and the W16: engines that never carried one. Told to H2.
+
+**FILED (31 Dec, 16:13 UTC): `patches/heat-cooling-field.patch`,** sha256 `1d00a3c620fa0e0dab9fa5be8e9f93c060c5d95afcf1ec8a5f7d8414f5f65286`, tree d7c17187, over `heat-one-road-v2`. Reader: VER-S. It lands with a bake: a new field moves the program's hash and every table's key.
+- **The whole default tier on that tree: 1103 passed, 3 failed, 0 skipped of 1106:** the two stale keys, and H2's coin (the screamer under the air conditioner). A second tier before it had one more red, my own case naming a car-only file. **No nights run on it.**
+- **At "Reference" nothing changes: 89 of 89 builds the same sound to the bit** (the 86, and the three car-only files), 7 s from the key to the floor, against the simulator and the files without it.
+- **What a person meets, from 14a and 14c:** the Default's sound where it was, warm; coolant 365 to 373 K under a long full pedal for 420; peak power 0.8 % up in the middle, none by 10 %; **a cold engine warms up two to five times slower** (the Default 416 s for 221, the V8 799 for 166).
 
