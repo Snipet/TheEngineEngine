@@ -1,0 +1,57 @@
+--- /home/user/tr-v2/sim/vehicle/vehicle.fm	2026-12-31 00:49:44.000000000 +0000
++++ sim/vehicle/vehicle.fm	2026-12-31 06:13:59.107896714 +0000
+@@ -193,6 +193,9 @@
+     float cycTq;        // the torque times the angle turned, summed over the cycle under way
+     float cycAng;       // the angle turned in it
+     float tqCycle;      // the last whole cycle's mean torque
++    bool closing;       // (TRIAL) a closing under way: from an opening (a shift, the pedal, the robot) until the slip has fallen under 3 rad/s
++    float closeT;       // (TRIAL) its seconds
++    float sinceSync;    // (TRIAL) seconds since the last closing synchronised (the capacity brought up to the full over 0.25 s)
+     float tqLast;       // its last 16-sample mean
+     float launchSet;    // launch control's speed (rad/s) when it is on, else 0
+     float wLaunch;      // the engine speed a launch holds: launchSet, or 60 % of the redline
+@@ -333,7 +336,18 @@
+ 
+     float dryCap()
+     {
+-        return spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
++        if (spec.clutchTorque > 0.0f)
++            return clutchCap;
++        const float full = 1.35f * fmaxf(peakTq, tqSeen);
++        if (!closing)
++        {
++            const float r = fminf(sinceSync / 0.25f, 1.0f);
++            return clutchCap + r * fmaxf(full - clutchCap, 0.0f);
++        }
++        // (TRIAL: a closing at the old pace, on the estimate's capacity; one not synchronised by 0.8 s brought up to the
++        // full capacity over 0.5 s, so that an engine past the estimate still locks)
++        const float k = fminf(fmaxf((closeT - 0.8f) / 0.5f, 0.0f), 1.0f);
++        return fmaxf(clutchCap + k * (full - clutchCap), 0.0f);
+     }
+ 
+     void configure(float jEngine, float peak, float idle, float red, float gear)
+@@ -624,6 +638,24 @@
+         const float upC = 1.0f - fminf(fmaxf(clutch, 0.0f), 1.0f);
+         const float xc = fminf(fmaxf((upC - 0.32f) / 0.43f, 0.0f), 1.0f);
+         engage += (xc * xc * (3.0f - 2.0f * xc) - engage) * kPedal;
++        // (TRIAL) the closing's state
++        if (box.shifting || box.robot < 0.999f || engage < 0.999f)
++        {
++            if (!closing)
++                closeT = 0.0f;
++            closing = true;
++        }
++        if (closing)
++        {
++            closeT += d16;
++            if (!box.shifting && box.robot >= 0.999f && engage >= 0.999f && fabsf(slipC) < 3.0f)
++            {
++                closing = false;
++                sinceSync = 0.0f;
++            }
++        }
++        else
++            sinceSync += d16;
+         const float b = fminf(fmaxf(brake, 0.0f), 1.0f);
+         brakeIn += (b * sqrtf(b) - brakeIn) * kPedal;
+         handIn += (fminf(fmaxf(handbrake, 0.0f), 1.0f) - handIn) * kPedal;

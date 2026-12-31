@@ -138,6 +138,36 @@ Each window is read A-weighted and in octaves from 31.5 Hz to 8 kHz, dB. **The y
 
 First lay it against HEAT's same-engine form A, when HEAT files. My probe of the routes is `docs/handoffs/probes/g-routes.cpp.txt`, given to HEAT. On form A I run it and count how many of the 42 remain. What remains is the exhaust's own and mine to mend over form A, as its own patch, with the case's routes widened to every model-1 build. Not before.
 
+## 6b. The 42 by exhaust model, and the VR6's carrier (31 Dec, 06:20)
+
+**Measured (scratch probe on the census's route, `exh.model` read 0.05 s after the load): 41 of the 42 run exhaust model 0. Only `combo/findings/x029-rotary-tiny-primary` runs model 1.**
+- Model 0's pipes are the reference's. They time their lines by their own old delay, and `sim/ref` does the same, so `ref.null` holds them to it: v1's trial in `Duct::clear` broke all ten ref.null entries. So their exhaust part is the reference's load order, not mendable in `sim/exhaust` without a ruling.
+- My section 4 said straight-pipes was "partly mine". That was read before I knew its model, and its first trace named builder state. Both are now in question, to be read again.
+
+**The VR6 (model 0), outside the exhaust.** Route 0 takes route 1's whole state right after the load (my copy probe), torque at 1500 rpm floored:
+- with everything copied the routes are equal;
+- with the exhaust alone, 515.54 against 516.67 N m;
+- **taking any one of these twelve away parts them again:** `bore`, `customUse`, `cyl`, `dyno`, `ecu`, `fric`, `jFly`, `lay`, `mm`, `redBase`, `shapeUsed`, `smSwept`;
+- the twelve with the exhaust are not enough either; only the whole state is;
+- the derived values printed (bore, smSwept, customUse, shapeUsed, redBase, jFly) are equal on both routes from the first block on.
+
+**x029-rotary-tiny-primary, the one model-1 build of the 42** (on v3's sim, torque judge): 316.446 against 316.072 N m. Copying `exh.*`, `exh.b` or `exh.b.net.d` from route 1 changes nothing, so its torque gap is outside the exhaust. Whether the exhaust also parts its sound, under the engine's own gap: not separable by this probe.
+
+So the first block reads state the last engine left in several units before it is derived again: more than one carrier, set by route 0's order (the default V8, then the VR6 written over it). Which line reads which: not yet traced. **Named as far as this:** the engine's own state in `sim/engine.fm` and its units (cylinders, ECU, friction, dyno, mechanics, layout), not `sim/exhaust`.
+
+**RULED (the lead, 06:21):**
+- (a) model 0's exhaust keeps the reference's order, not mended: the null's rule stands over it;
+- (b) no route-slip patch from me: by what can be measured nothing of the exhaust's is apart, and the one limit stands as written (the torque reads the engine, not the exhaust's sound beneath it);
+- (c) the carriers outside the exhaust (section 6b's twelve units) are HEAT's, a card behind form A. HEAT has the probe (`docs/handoffs/probes/g-routes.cpp.txt`, sent 05:04). Their size is 0.2 % of the VR6's torque, and the application always takes one route.
+
+**VER-G (06:23): g-stated-lengths-v3: GO, no condition** (ver-g.md section 47; probe `docs/handoffs/probes/verg-stated-lengths.cpp.txt`).
+- *Measured there:* the case 162 of 162, red for each of primLen, colLen and mainLen alone; identity green; census 305 of 305 the same. Six builder builds with six stated lengths, after four engines: 180 of 180 as loaded alone (76 apart without). Typed on a running engine: 15 of 15 the same bits as before.
+- **Low, written as found:**
+  1. the mufLen and tailLen clause of `statesLength()` is held by no case: taken out, the case is green. first with either, loaded after `engines/ref-00-single`, would hold it;
+  2. 40 samples in place of 4 passes too: the case holds "not the last engine's", not the 4 itself;
+  3. my words: `combo/findings/x038-boost-tiny-tailpipe` does state a tailLen, on the reference's exhaust (model 0), so this clause never reaches it; its hash does not move.
+- **For HEAT's card:** my 42 are after the default only. With no length stated, first and the roadster (model 1) are apart after the single; the hot vee and the flat-plane twin turbo after the diesel or the single. straight-pipes and the VR6 stay apart with a stated length. These are the reference's order kept by the builder laid out as the reference, as ruled (a).
+
 ## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
 
 **Why v1 could not land.** "Model 1 at its defaults is model 0 in the engine" is ruled on route 1 (renderRoute1). It wants the builder, laid out as the reference, to carry the reference's history: "built at every configure, so its pipes carry the reference's history" (`exhaust/EngineTest.cpp`). Model 0's pipes time their lines by their own old delay. Any builder line timed otherwise parts the two:
@@ -160,4 +190,14 @@ First lay it against HEAT's same-engine form A, when HEAT files. My probe of the
 
 ## The filing
 
-`docs/handoffs/patches/g-stated-lengths.patch`, over 1d41b0ad (commit 335cad4f there): `sim/exhaust/network.fm` and the case. sha256 69a72980244d8825c4d73c4246f5f0475dabb79c4edc64dfb218fc4fe13e66d0; `git apply --check` clean on 1d41b0ad. The default tier: running, its counts to follow here.
+**`docs/handoffs/patches/g-stated-lengths-v4.patch`, over 1d41b0ad**, two commits (d4b8fc05, v3's, then 95f0a940), sha256 b4527add120531c2ef1373980acd7729e70d137a8ee5dbebbcfb092d409872aa, filed 06:28Z. Ruled by the lead at 06:25.
+- **v4 is v3 with one row more, tests only.** **The `sim` tree is ad54db94 in both v3's commit and v4's**: the `sim` diff is empty, so VER-G's GO on v3 carries for the code.
+- **The row** (VER-G's low 1): first with `mufLen`, and with `tailLen`, stated 0.2 m, written over `engines/ref-00-single`.
+  - With the clause `mufLen` / `tailLen` taken out of `statesLength()`, exactly those two rows go red (193 of 194). Put back, 194 of 194; the case takes 20.5 s.
+  - `exhaust.engine-1`: passed, 59.0 s. `exhaust.engine-all`: passed. `scripts/lint.sh`: clean.
+  - Over form A it applies by `git am -3`, and HEAT's `scripts/lint-seed.py` passes on the file there. On 1d41b0ad that lint flags only line 117, the older seeded helper, which HEAT's patch rewrites.
+- **VER-G's other two lows:**
+  - (2) 40 samples in place of 4 passes too. Not a fault, and no card: a cleared line timed at or under its pipe's delay only catches up, so any timing up to the shortest pipe's delay is the same sound. The case holds "never longer than the pipe"; 4 is the reference's own after an init.
+  - (3) the words on x038: closed on this page (section 6b and VER-G's lows, above).
+- **The figures read on v3's sim, which v4's is, byte for byte:** the default tier on f446e2da, 1102 passed, 2 failed (the tables' key: `host.sim.bakes`, `ui.build`), 0 skipped of 1104; the census 0 of 305; the exhaust's 17 nightlies 17 of 17. The tier was not run again for the row.
+- **Replaced:** v3 (20cc99f6) by v4; v2 (3788df1a) by v3. **Withdrawn:** v1 (69a72980).

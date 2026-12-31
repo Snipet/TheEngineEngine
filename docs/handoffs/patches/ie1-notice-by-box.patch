@@ -1,0 +1,104 @@
+From a997ed7c737f8e7b18cdce559915e9fc50415864 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:04:50 +0000
+Subject: [PATCH] tests/ui/build: TUNE's notice is known by its box, not by how
+ its lines break
+
+The nightly look for a word over a word was red for one the reader never sees:
+TUNE at 1280x800, a map not baked yet, "11.8" under the notice's second line, which
+there is "map)." alone. The notice is meant to hide the map's numbers, but was known
+by two phrases of its words, and a line that has neither was a find.
+
+Now it is known by the words it begins with, and all that lies on its box is its
+own, wherever the lines break. Nothing on a page moves. What it does not cover is a
+find as before, and so is a word drawn over the notice's.
+
+Fails under: the box clear; the box ending above its second line; a number drawn
+over the notice. Of 42 widths, 1100 to 1920, the phrases failed on this build at a
+dozen or more; the box at none.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/TextOverTests.cpp | 56 ++++++++++++++++++++++++++++----
+ 1 file changed, 49 insertions(+), 7 deletions(-)
+
+diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
+index 58456391..565a0541 100644
+--- a/tests/ui/build/TextOverTests.cpp
++++ b/tests/ui/build/TextOverTests.cpp
+@@ -35,10 +35,53 @@ namespace
+     struct Size { int w, h; };
+     constexpr Size kSizes[] = { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } };
+ 
+-    // Words meant to hide others: TUNE's notice over a map not baked yet, opaque, over the map's numbers (its lines, as they
+-    // break at each width). Only where they do hide them.
+-    struct Meant { const char* page; const char* words; };
+-    constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" }, { "tune", "itsstateisoverthemap" } };
++    // Boxes meant to hide what is under them: TUNE's notice over a map not baked yet, opaque, over the map's numbers. Each by
++    // the words it begins with, and so all of it, wherever its lines break: at 1280 the second is "map)." alone (31 Dec).
++    // Only what it does hide: a word it does not cover is a find, and so is one of its own under another.
++    struct Meant { const char* page; const char* begins; };
++    constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" } };
++    struct Notice
++    {
++        funkgui::Rect box;
++        std::set<std::string> words;
++        bool hides(const tee::test::InkOver& o) const { return o.hidden && box.contains({ o.x, o.y }) && words.count(o.b) == 1 && words.count(o.a) == 0; }
++    };
++
++    // Those of `page` in this frame: each box is the last opaque one drawn before its first word and round it.
++    std::vector<Notice> notices(const funkgui::PrimList& list, const std::string& page)
++    {
++        std::vector<Notice> out;
++        for (const Meant& m : kMeant)
++        {
++            if (page.rfind(m.page, 0) != 0)
++                continue;
++            const std::vector<tee::test::InkWord> words = tee::test::inkWords(list);
++            const auto on = [&](const tee::test::InkWord& w, std::size_t i) {
++                const funkgui::Prim& p = list.prims[i];
++                return i < w.ink.front().at && p.x0 <= w.x0 && p.y0 <= w.y0 && p.x1 >= w.x1 && p.y1 >= w.y1;
++            };
++            for (const tee::test::InkWord& first : words)
++            {
++                if (first.text.rfind(m.begins, 0) != 0)
++                    continue;
++                std::size_t i = first.ink.front().at;
++                const auto opaque = [&](const funkgui::Prim& p) {
++                    return tee::test::primKind(p) == static_cast<int>(funkgui::PrimKind::rrect) && p.c0 >> 24 >= 245;
++                };
++                while (i > 0 && !(opaque(list.prims[i - 1]) && on(first, i - 1)))
++                    --i;
++                if (i == 0)
++                    continue;
++                const funkgui::Prim& p = list.prims[i - 1];
++                Notice n{ { p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0 }, {} };
++                for (const tee::test::InkWord& w : words)
++                    if (on(w, i - 1))
++                        n.words.insert(w.text);
++                out.push_back(std::move(n));
++            }
++        }
++        return out;
++    }
+ 
+     // Words meant to lie across a box's edge, each by its page and its name, its digits apart: another is a find. LISTEN's
+     // names and levels of the sources over the car seen from above, which is drawn as a box; ENGINE's spark, by its plug and
+@@ -78,11 +121,10 @@ namespace
+         int frames = 0, builds = 0, others = 0;
+         const auto see = [&](const funkgui::PrimList& list, const std::string& page, const std::string& build) {
+             ++frames;
++            const std::vector<Notice> meant = notices(list, page);
+             for (const tee::test::InkOver& o : tee::test::textOver(list, true))
+             {
+-                if (o.hidden && std::any_of(std::begin(kMeant), std::end(kMeant), [&](const Meant& m) {
+-                        return page.rfind(m.page, 0) == 0 && (o.a.find(m.words) != std::string::npos || o.b.find(m.words) != std::string::npos);
+-                    }))
++                if (std::any_of(meant.begin(), meant.end(), [&](const Notice& n) { return n.hides(o); }))
+                     continue;
+                 std::string key = page + ": ";
+                 for (const char c : o.a + "|" + o.b)
+-- 
+2.43.0
+

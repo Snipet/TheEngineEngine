@@ -4,6 +4,85 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## THE WINDOW's 52, READ (31 Dec, from 06:02): the excess before and on the window
+
+Written by X; times are `date -u` reads. The lead's questions of 05:50 and 05:54. The tables' window's long run (run
+52887013483 on 1d41b0ad) reds 52 combo rows by event and one by dc, under the tree's own five-copy judge. That judge's
+code is the same to the byte as at 2ad8e81, whose long run was green (K's page, `k-soak-1d41b0ad.md`).
+
+- **(1) My v4 night was NOT on the window's simulator.** It ran on b8aa4a4 + C's three + v4: `sim` 45adf5c7, `content`
+  b257829f (2ad8e81's). 1d41b0ad is `sim` 4426ef63, `content` d18d2a50.
+  - So 141 of 141 is v4 on the OLD simulator.
+  - v4 on the window is built: 1d41b0ad + C's three + v4 = b4e2f4f6 (`sim` 4426ef63).
+- **(2) The excess, old against new, for K's rows.** Played on both simulators: each row's copy 0, which is exactly the
+  old judge's nominal run (no seed, 293.15 K). The excess is a row's own figure; the bound is apart.
+  - The 50 rows of K's table that are a mask or an as-built build on the tour or the pull. The two flips and the
+    targets row are left for their whole entries.
+  - Probe 06:06:50; prediction written first.
+  - **On every one of the 49 rows with the event on both simulators, the excess GREW on the window**: least +0.1 %,
+    quartiles +15.5 / +40.9 / +67.6 %, most +134.7 %.
+  - Predicted: grown on at least 35 of 50 (held); a median of 5 to 15 % (**missed**: +40.9 %).
+  - The dc row: 0.0048 before, 0.0052 on the window (predicted so).
+  - Also seen: on the window the large diesel's pulls have a "cut" event that they do not have on the old simulator.
+  - **So the 52 are not scatter of a strict bound. The window's simulator raised the rows' own excess** (K's bound is
+    the window's; the old judge's bound on the old simulator is in the 2ad8e81 run's log).
+
+| Row | Event | Excess before the window | Excess on the window | Change | K's bound on the window |
+|---|---|---:|---:|---:|---:|
+| valve.model+intake.model+boost.model / turbo-six / pull | shift 2-3 | 1.837 | 2.642 | +43.8 % | 2.26 |
+| valve.model+intake.model+boost.model / turbo-six-mild / pull | shift 2-3 | 2.778 | 2.861 | +3.0 % | 2.63 |
+| engine.custom+valve.model+car.model / turbo-v8-dual / tour | dc | 0.0048 | 0.0052 | +8.3 % | 0.005 |
+| valve.model+fuel.model+car.model / turbo-v8-dual / pull | limiter | 3.228 | 3.367 | +4.3 % | 3.14 |
+| engine.custom+engine.wallHeat+exhaust.model / turbo-v8-dual / pull | lift | 1.243 | 2.521 | +102.8 % | 2.42 |
+| fuel.model+car.model+voices.model / turbo-six-mild / pull | the rest | 1.993 | 2.834 | +42.2 % | 2.65 |
+| valve.model+exhaust.model+fuel.model / large-diesel / pull | shift 2-3 | 1.795 | 2.397 | +33.5 % | 2.31 |
+| valve.model+boost.model+car.model / turbo-six-mild / pull | shift 2-3 | 1.958 | 2.758 | +40.9 % | 2.63 |
+| valve.model+boost.model+voices.model / turbo-six-mild / tour | cut | 1.735 | 3.094 | +78.3 % | 3.05 |
+| engine.wallHeat+boost.model+fuel.model / large-diesel / pull | shift 2-3 | 2.178 | 2.321 | +6.6 % | 2.31 |
+| engine.wallHeat+boost.model+fuel.model / turbo-six-mild / pull | shift 2-3 | 2.330 | 3.345 | +43.6 % | 2.63 |
+| engine.custom+intake.model+voices.model / turbo-six / tour | the rest | 1.518 | 2.916 | +92.1 % | 2.63 |
+| boost.model+fuel.model+voices.model / large-diesel / pull | shift 2-3 | 2.369 | 2.405 | +1.5 % | 2.31 |
+| boost.model+fuel.model+voices.model / turbo-six-mild / pull | shift 2-3 | 2.294 | 3.340 | +45.6 % | 2.63 |
+| engine.wallHeat+intake.model+car.model / small-four / tour | the rest | 2.035 | 2.386 | +17.2 % | 2.29 |
+| exhaust.model+fuel.model+car.model / turbo-v8-dual / pull | limiter | 3.006 | 3.213 | +6.9 % | 3.14 |
+| valve.model+boost.model+sound.model / turbo-six-mild / tour | cut | 1.770 | 3.403 | +92.3 % | 3.05 |
+| exhaust.model+fuel.model+voices.model / v8 / pull | shift 1-2 | 2.722 | 3.066 | +12.6 % | 3.01 |
+| engine.custom+intake.model+exhaust.model / turbo-v8-dual / pull | lift | 1.953 | 2.804 | +43.6 % | 2.42 |
+| engine.custom+boost.model+car.model / turbo-six-mild / tour | lift | 2.599 | 3.690 | +42.0 % | 2.86 |
+| engine.wallHeat+exhaust.model+fuel.model / v8 / pull | shift 1-2 | 2.738 | 3.069 | +12.1 % | 3.01 |
+| valve.model+ecu.model+car.model / turbo-v8-dual / pull | limiter | 3.152 | 3.173 | +0.7 % | 3.14 |
+| engine.wallHeat+boost.model+voices.model / v8 / pull | shift 1-2 | 2.546 | 3.393 | +33.3 % | 3.01 |
+| valve.model+boost.model+exhaust.model / turbo-six-mild / tour | cut | 1.735 | 3.088 | +78.0 % | 3.05 |
+| boost.model+exhaust.model+fuel.model / large-diesel / pull | shift 2-3 | 2.178 | 2.321 | +6.6 % | 2.31 |
+| boost.model+exhaust.model+fuel.model / turbo-six-mild / pull | shift 2-3 | 2.330 | 3.345 | +43.6 % | 2.63 |
+| engine.custom+fuel.model+ecu.model / v8 / tour | cut | 2.833 | 4.830 | +70.5 % | 3.44 |
+| fuel.model+sound.model+voices.model / small-four / tour | the rest | 1.881 | 2.576 | +36.9 % | 2.29 |
+| engine.wallHeat+boost.model+exhaust.model / v8 / pull | shift 1-2 | 2.531 | 3.377 | +33.4 % | 3.01 |
+| boost.model+exhaust.model+ecu.model / turbo-six-mild / tour | cut | 1.377 | 3.232 | +134.7 % | 3.05 |
+| engine.wallHeat+car.model+sound.model / large-diesel / pull | shift 2-3 | 1.564 | 2.622 | +67.6 % | 2.31 |
+| intake.model+boost.model+voices.model / turbo-six / pull | shift 2-3 | 2.155 | 2.492 | +15.6 % | 2.26 |
+| boost.model+ecu.model+voices.model / turbo-six-mild / tour | cut | 1.577 | 3.217 | +104.0 % | 3.05 |
+| intake.model+boost.model+exhaust.model / turbo-six / pull | shift 2-3 | 2.161 | 2.476 | +14.6 % | 2.26 |
+| engine.wallHeat+fuel.model+ecu.model / small-four / tour | cut | 2.091 | 2.708 | +29.5 % | 2.61 |
+| engine.wallHeat+exhaust.model+car.model / large-diesel / pull | shift 2-3 | 1.899 | 2.709 | +42.7 % | 2.31 |
+| fuel.model+ecu.model+voices.model / small-four / tour | cut | 2.087 | 2.696 | +29.2 % | 2.61 |
+| engine.custom+engine.wallHeat+boost.model / large-diesel / pull | shift 1-2 | 1.547 | 2.694 | +74.1 % | 2.41 |
+| valve.model+fuel.model+ecu.model / small-four / pull | shift 3-2 | 1.825 | 3.573 | +95.8 % | 2.52 |
+| engine.wallHeat+fuel.model+sound.model / small-four / tour | the rest | 1.888 | 2.559 | +35.5 % | 2.29 |
+| intake.model+fuel.model+ecu.model / small-four / pull | shift 3-2 | 1.947 | 2.838 | +45.8 % | 2.52 |
+| intake.model+fuel.model+ecu.model / turbo-six / pull | cut | 2.452 | 2.454 | +0.1 % | 2.44 |
+| intake.model+fuel.model+ecu.model / turbo-v8-dual / pull | cut | 1.617 | 3.647 | +125.5 % | 2.77 |
+| engine.wallHeat+car.model+voices.model / turbo-v8-dual / tour | the rest | 1.953 | 3.250 | +66.4 % | 2.72 |
+| fuel.model+car.model+sound.model / large-diesel / pull | lift | 1.836 | 2.120 | +15.5 % | 2.06 |
+| engine.custom+intake.model+boost.model / turbo-six / pull | shift 2-3 | 2.319 | 2.712 | +16.9 % | 2.26 |
+| boost.model+fuel.model+sound.model / turbo-six-mild / pull | lift | 1.601 | 2.476 | +54.7 % | 2.47 |
+| as built / flat-plane-v8-39-twin-turbo / pull | shift 2-3 | 1.488 | 3.165 | +112.7 % | 2.06 |
+| engine.wallHeat+fuel.model+car.model / turbo-six-mild / pull | the rest | 2.007 | 2.823 | +40.7 % | 2.65 |
+| intake.model+boost.model / turbo-six / pull | shift 2-3 | 2.161 | 2.476 | +14.6 % | 2.26 |
+
+
+rows with the event on both: 49; the excess grew on 49; change: least +0.1 %, quartiles +15.5 / +40.9 / +67.6 %, most +134.7 %
+
 ## FILED v4, 31 Dec 05:0x: the night on it is in
 
 Written by X after a `date -u` read of 05:06:01.
@@ -28,6 +107,22 @@ Written by X after a `date -u` read of 05:06:01.
   - X-096 held: held, 10 of 15;
   - 3 to 4 h: **MISSED**, 2 h 49 min.
   - 164 rows read "known findings only", each held by its Known.h record.
+- **HEAT's quick test** (HEAT, 05:39; measured, read after 05:40), `cyl[0]` and `cyl[1].bias` after the first block
+  through SimHost:
+  - with no build, plain, a seed at load and a seed after the first block all read -1.4079 / +2.2816 %. A seed at load
+    is a moment there;
+  - on all six combo builds: plain -2.2809 / +0.6698, at load -1.4043 / -2.1459, after the first block -2.2809 /
+    +0.6698;
+  - on all 31 archetype corpus builds, a seed at load changes the biases on every one.
+  - **So none of the judge's copies run on a default-layout build.** The second line is other engines and the copies
+    are moments, as labelled.
+- **OWED, if HEAT's `heat-same-engine-v2` (4a961ed2) lands:** it makes a seed at load a moment, and two of my lent
+  host/test lines then change (C's file):
+  - a "line" push before noise.rs for `Scenario::seed`;
+  - `// lint: moment` on the `seedAfterFirst` line (its lint rule 14).
+  - Unchanged, the second line would silently become moments. It is never red, so no verdict would change, but its
+    label would be false. The order is the lead's.
+  - (My message to HEAT was stamped "06:0x" from a read taken after it: 06:02:09.)
 - **C's word on late blocks** (the lead, 02:37; a card for after the round):
   - The host counts a block late (`HostStats::lateCallbacks`) when its processing took at least its own audio
     duration in wall time (SimHost.cpp, at "if (load >= 1.0)"). That counts in an offline Scenario run too, so it

@@ -867,3 +867,15 @@ Not run: X's night, the bimodal record's break, asan, macOS, Windows.
 
   (At 0.3 to 0.4 and over, at full pedal, the peak check is red by itself, the sum passing full scale; "passed" above is the click check alone.)
 - **Is it heard?** MEASURED against the engine's own level in 5 ms, in four bands from 100 Hz to 12 kHz: at full pedal a click of 0.3 lies 5 to 13 dB under the engine's median in every band, 0.4 lies 2.5 dB higher. At idle 0.3 stands 5 dB over the median at 500 to 2000 Hz and 3 to 5 dB under it in the others; 0.2 stands some 1 dB over there. JUDGEMENT: at full pedal the missed ones are covered by the engine; at idle one just under 0.3 may be heard, so that is the band to state. Nobody has listened.
+
+### v4 as filed (35986ce1): GO (31 December, 06:04 UTC)
+
+Linux. v1 and v2 are superseded; what they lacked is in the sections above. MEASURED unless marked.
+
+- **The live breaks on v4**, on X's base: all 13 wrong passes of v1 come out by the rule (two red, eleven NEAR); copies all copy 0: red; five times full scale, or a NaN, in copy 4 alone: red, the copy named; a NaN in the engines off the line: red (the lead's ruling); five times full scale there: green, a figure.
+- **The rules taken out of the judge itself, one at a time:** each turns a case red. The interval's is a case of the night (40 copies); by day its rule is held in its function alone.
+- **The clip check fires for real:** with the simulator's own limiter broken and its sound doubled, `HostStats::clippedBlocks` reads 789 and the v8's day case is red.
+- **On the round's simulator** (1d41b0ad with `heat-ref-staged`, C's three and v4; `sim` 4426ef63): it applies plain; the day cases 71, 85 and 43 s, green; rows with a record played there: X-092's three rows held, X-094's dual with `car.model` and X-095's tractor held, the flips of `boost`, `exhaust` and `car.model` green.
+- **Its green night is not of that simulator.** X's 141 were played on 45adf5c7; the window's simulator is another. One night on the round's tree is owed; not run by me.
+- A slip, harmless: in `playTo` the hook and `clipFault` stand twice; with the second pair taken out every case is the same.
+- **It meets HEAT's `heat-same-engine-v2` badly:** `Scenario::seed` writes `noise.rs` alone, which there is no longer another engine. HEAT's lint does not look in `host/test/`, and is green with both applied. Whoever lands second writes `line` there.

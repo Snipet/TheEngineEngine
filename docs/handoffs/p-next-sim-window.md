@@ -130,7 +130,10 @@ read both. HEAT refiles it over the trial stack when the final sums are in, and 
 
 Until now the bake measured other cylinders than the application plays on 111 of 305 builds: 23 of the 31 archetypes,
 all but the 8 eights. The predictor starts up on the build; the application writes the build over the default. With
-this patch they are one engine on all 305. The application's own sound does not change. HEAT's one bake each so far:
+this patch the predictor and the application have the same CYLINDERS on all 305. They are not yet quite one engine: 44 builds
+still differ a little by which way they were opened (G's routes; the largest known, the VR6, 4.3 N m). HEAT traces that
+next (HEAT's correction, 06:22). The bake's words will say "the same cylinders as the application", not "the application's
+engine", until that is traced. The application's own sound does not change. HEAT's one bake each so far:
 
 | build | knock cells that move | most |
 |---|---|---|
@@ -186,3 +189,82 @@ window's own cam printout (probes/p-first-cam-6700.txt, interpolated between mea
 So the middle's big move (33.4 to 15 at 3131, 29.7 to 15 at 3357) is worth some 2 % of torque on the window's engine. The
 bake moves the second lobe with the first, and less advance is better there. At 5714 the map's 0 is 0.8 % under 5 deg
 (304.2 N m), a little more than a cell's error: that is the smoothing's choice, and the tie-break card covers it too.
+
+## G's stated lengths (06:06): G says the lead wants them in this window, over N1's ramp law
+
+`g-stated-lengths-v3` (20cc99f6) touches sim/exhaust/network.fm, sim/exhaust/slots.fm and
+tests/sim/exhaust/RebuildKindTest.cpp. It is v2 (3788df1a) plus one comment: the case's seed line is marked
+"// lint: moment" for HEAT's rule 14. P checked:
+- over 1d41b0ad plus `n1-pipes-ramp-law-v2`, plain `git am`: `sim` 88a49907;
+- over the trial stack's head without N4's three (cc6fdd13), plain: `sim` a9cba4c7.
+
+G measured on that stack:
+- its case 162 of 162;
+- "model 1 at its defaults is model 0" identical to the bit;
+- the core [models] cases 511 of 511.
+
+The exhaust is in every build. So the chain's stage 1 must say, cell by cell, that no table moves by it; it is not
+taken by reading.
+
+**CONFIRMED BY THE LEAD (06:07):** moved at 06:02 from the turbo window into this one, behind N1's ramp law.
+- The first form moved 54 shipped builds and is withdrawn. This one moves none (G's census 0 of 305).
+- It mends what a person makes today by typing a pipe's length.
+- N4's turbo stack is red without it (`EngineTest:867, :934`).
+
+Still owed before it is ordered: VER-G's read (G's 17 exhaust nightlies on it: 17 of 17, G, 06:22). Nothing is assembled while the
+window's red soak stands (N1's bisect is naming the patch).
+
+## H2's follow-up behind the starter (06:12), and whether a README under sim/ moves the keys
+
+`h2-starter-back-cases` (5aa3ce4b, over `h2-starter-back-v2` 1fc8ac2c) stands directly behind v2, first in the window.
+It adds VER-F's three breaks as a case each, plus `sim/README.md`'s two calls; no line of code. VER-F reads it.
+
+**A README under `sim/` does NOT move the bake's keys.** The keys hash the program's source as Sim::sourceHash, which
+(host/src/Sim.cpp, `sourcesOf`) reads only the `.fm` files under the directory. Measured: the economy four's spark bake on
+the window's sim gives key 234370424; on a copy of that sim with a line added to README.md, the same 234370424. So the
+`sim` TREE's hash moves (76751c98 to 12768cf3) and the tables' keys do not. A docs-only edit under `sim/` needs no chain.
+The tree hash and the key are two different things, and the window's checks name both.
+
+## V's third form (06:20), and the window's list as it stands
+
+`v-cam-write` is now 39d81c16, pushed as 14f337f7. 9f57e7d4 and 9fd58f18 are VOID. V's order, checked by P too over
+1d41b0ad by plain `git am` (scratch), each sum read:
+
+| file | sum | sim after |
+|---|---|---|
+| s1-valves-in-place | 437a2d2a | 646224b6 |
+| s1-cam-rest | 6d2278b0 | fc48fec7 |
+| v-cam-write | 39d81c16 | 5d2fd1eb |
+| n1-pipes-ramp-law-v2 | 89dc251f | de18b470 |
+| n1-pipes-ramp-law-rows | 44dadf0c | de18b470 |
+| s1-volume-clock | e8b2df4f (not final) | c950ee00 |
+
+V's own measures on it:
+- the tier 1106 of 1108 (the bake's pair);
+- its nightly green (607 s);
+- 166 hashes equal over S1's two;
+- no table is asked sooner than 21 ms after the last.
+
+VER3 reads it.
+
+The window's list as it stands, with what is new since 05:44:
+- the starter, `h2-starter-back-v2`, and behind it `h2-starter-back-cases` (5aa3ce4b);
+- S1's two, V's third form, N1's ramp law and its rows, and `s1-volume-clock`;
+- G's `g-stated-lengths-v3` (20cc99f6), behind N1's ramp law;
+- C's gate v5, FP's `fp-cam-refused-v3`, HEAT's same engine, N1's rows and X's line, then P's values bake.
+
+Coming:
+- H2's and C's mend of the ECU's cam map across the lobe's change (the row of the lobe in use; two builds reached);
+- S1's dials that ease, over HEAT's.
+
+The H2 and C mend is a cam-map read, so the chain's stage 1 must say whether a cam cell moves by it.
+
+G's lengths, v4 in v3's place (the lead, 06:25): `g-stated-lengths-v4` (b4527add), two commits: v3's, then one
+tests-only commit. P checked over 1d41b0ad by plain `git am`:
+
+| form | sim | tests |
+|---|---|---|
+| v3 | ad54db94 | 7808cdcd |
+| v4 | ad54db94 | 321ff84c |
+
+Over 1d41b0ad plus N1's v2, v4 gives sim 88a49907, v3's to the hash. Its place is unchanged, behind N1's ramp law.

@@ -2,10 +2,24 @@
 
 ## FILED, 31 Dec, the fifth time: `patches/v-cam-write.patch`: over S1's cam at rest, 18 degrees a second
 
-sha256 `9fd58f18a445a1302070a8992d67288ef0a7dd7ac1ef4c62d51b3b486008719c`, one commit (960b33fb), over the tables' window's twenty-three **and then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
+sha256 `39d81c1673d25a36b6007f21eee587a6d171127711159be21914e1a29e0309d6`, one commit (4ce79619), over the tables' window as pushed, **then `s1-valves-in-place.patch` (437a2d2a), then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
 
-**This is the filing's second form, for the tests alone** (the lead, 31 Dec 04:34). The first, 9f57e7d4 (71778111), had VER3's GO WITH 1 MEDIUM: a day case of 35.6 s against 30. Between the two commits only `tests/sim/valvetrain/CamWriteTest.cpp` differs: the case is cut in two and its last row, a cam made a free valve, stands in the case of the kinds. No row is lost and none goes to the night.
-Alone on this machine: 17.2, 18.6 and 13.6 s; the groups `-4` and `-5`, 49 and 64 s. Each of the three red with the rate broken. **The tiers, nightlies, marks and hashes below were run on the first form.**
+**This is the filing's third form.** The first two, 9f57e7d4 and 9fd58f18, are void: S1 found and VER3 confirmed a HIGH in them.
+
+### What the third form mends: the stage that rests was made again at every control tick
+
+- **The fault** (S1, 31 Dec 04:50; VER3, 04:56): with two stages on, a field of the stage not playing, written alone, ran over real time for its whole way: `valve.inCentreB` to 60 on `first`, 260 blocks over, 669 ms behind (VER3).
+- **The cause:** a travelling cam asked for its next tables as soon as the last were made. Only a cylinder still reading the old copy held it back, and no cylinder reads the stage that rests. **It is true both ways** (measured): with the second stage playing, `first` at 5000 rpm, a first-stage field made 64 tables a block.
+- **The mend:** no new asking sooner than 21 ms after the last table was made (`VT_REST`, 128 control ticks at 48 kHz), whoever reads it.
+- **My reading had missed it:** I had timed the first stage's centre, duration and flank, and the *Cam* control, and nothing of the second stage.
+- **The case, widened to the class:** all 52 fields of the valves but the model, alone and with a bore, on `four-cam-v8-50` (one stage) and on `first` with each stage playing. At most 12 tables a block and 70 after one write. **Red without the rest: 64 and 576.** 20 s alone. (A block of 512 samples has 64 control ticks. Its rows with a bore need S1's valves in place under them.)
+- **S1's own probe on this form,** all 459 fields of a build, on `first` and `cams/two-stage`, alone and with a bore: no field of the valves over. `engine.compression` with a bore and `boost.seqFlow` alone read 2 and 3 blocks over in one run, and 0 in three more on a quiet machine.
+
+**The marks again on this form** (one write, read 60 s; dead, least rpm): `four-cam-v8-50`'s free intake 0 of 32, 423; `straight-six-twin-turbo-30`'s exhaust centre 0 of 32, 478; `v6-35-na` 0 of 8 each: exhaust 576, intake 590, flank to 10 330, to 20 380; `first` 0 of 8, 593; the four-cam's flank to 10 and 20, 415 and 507; the six's, 472 and 496.
+**On this form:** the tier 1106 of 1108 (`host.sim.bakes`, `ui.build`); the nightly green, 607 s; the 166 hashes equal with it and without; the groups `-4` and `-5`, 55 and 61 s.
+**Not run again on it:** the sweep of 1,021, the 21 breaks and the table of processor time further down; they are the first form's.
+
+**From the second form** (the lead, 31 Dec 04:34; VER3's MEDIUM, a day case of 35.6 s against 30): that case is cut in two and its last row stands in the case of the kinds. No row lost, none by night alone. Alone here: 17.2, 18.6 and 13.6 s; each red with the rate broken.
 
 **The rule** (the lead's, 30 Dec): *the furthest of the overlap's growth, the intake's closing, the exhaust's opening (sooner or later) and a free valve's flank is held to 18 degrees a second, each degree of the flank counted for one and a half* (the last by its ruling of 31 Dec 00:59). Every field of the write travels with it. The *Cam* control is held to 0.55 of its range a second upwards.
 At once, as before: a lift, a shape, ports and valves alone; an edge that adds no overlap and moves neither of the two; a standing engine; a configure; a fresh start.
@@ -108,7 +122,7 @@ Flank 40 to 20 as filed: none of 8 dead on each, least 505 (`four-cam-v8-50`), 4
 
 - The exhaust's centre to 60 on `archetypes/small-block-57-carb`, with the bore at the throw, the stroke and the *Cam* control half a second after, and the bore dragged: the lobe's own speed, its arrival and the engine's life. **Red on 2420dec0.** By night three builds, 1 % and 0.1 % of bore, stroke, control, at both times, and both dragged.
 - The flank 40 to 20 on `four-cam-v8-50` and `straight-six-twin-turbo-30`, 40 to 10 on `v6-35-na`: speed, arrival, life. Red with the flank at the events' own rate.
-- **What a travel costs, counted and not timed:** the lab's tables made in a block and over a travel, on `first`, `four-cam-v8-50` and `cams/continuous-lift`. 11 a block at most, 90 to 150 a second. Red (704 a block) where every step makes them all. The lab has a counter for it, `tablesMade`.
+- What a write costs, counted and not timed: every field of the valves; at the head of this page. The lab has a counter for it, `tablesMade`.
 - Each of the four free angles across 720/0, there and back, on the dyno: never the long way, there in 2.2 s, or at once where it adds no overlap.
 - A kind change on top of a write on its way goes on from where the cam stands.
 - They run in two groups of their own (`valvetrain.integrated-4` and `-5`, 64 and 49 s here): the first group had grown past its 90 s.
@@ -163,7 +177,7 @@ What would cure it is an idle that does not hunt on `cams/hot-street`. A finding
 | *a bore typed 30 % up, `first` (VER3's finding)* | *25 over, 617 to 644 ms behind* | *25; 621* | *22; 443* |
 
 - **No block of any cam's travel is over real time.** Most of the spread between trees is the machine's: the idle before the write moves by as much (1.8 to 2.8 on `first`). One row stood 2 ms up through its travel, `four-cam-v8-50`'s centre to 60 (3.7 before, 5.7 through it); another row of the same engine idled at 5.6 with nothing moving, so I cannot say whose those 2 ms are.
-- **Why (read):** a lab cam's travel does not go through `valves()`. It asks for new tables only when the last are made, one table a tick, and each only into a copy no cylinder is reading. The *Cam* control does go through `valves()`, which without a changed bore makes no table.
+- **Why (read):** a lab cam's travel does not go through `valves()`. It asks for new tables only when the last are made, one table a tick, and each only into a copy no cylinder is reading. (**That held only for the stage a cylinder reads:** the third form's mend, at the head of this page.) The *Cam* control does go through `valves()`, which without a changed bore makes no table.
 - **The typed bore stays as slow as on `main`,** with a cam on its way or without. That is S1's to mend in `valves()`; nothing here stands on it.
 
 
