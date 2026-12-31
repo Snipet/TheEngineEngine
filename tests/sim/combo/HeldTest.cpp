@@ -318,7 +318,7 @@ TEST_CASE("the gap test reads the first five copies, also on a row that has its 
                 w.excess = w.bound * (w.event == "start" ? at : 0.5);
     });
     const Verdict v = judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, tinyBounds(),
-                                  true, {}, {}, {"start"});
+                                  true, {}, {}, {{"start", 0.0}});
     setCopyHook(nullptr);
     CHECK(v.copiesTaken == 40);
     CHECK(v.bimodalWarn.empty());
@@ -347,7 +347,7 @@ TEST_CASE("every copy the judge plays is built under its own shift offset", "[fa
     // the night's 40 (a filed event's row), red at 1.10: its 40 confirming draws and the second line's 5 engines off
     // the line
     startAt(1.10);
-    (void)judgeCopies(make, archetype("v8"), true, withSteady(1.0), true, {}, {}, {"start"});
+    (void)judgeCopies(make, archetype("v8"), true, withSteady(1.0), true, {}, {}, {{"start", 0.0}});
     setCopyHook(nullptr);
     CHECK(got.size() == 85);
     CHECK(got[0].first == 0.0);   // copy 0 unmoved
@@ -361,4 +361,30 @@ TEST_CASE("every copy the judge plays is built under its own shift offset", "[fa
     (void)ref.byTime(0.5, 3.5);
     CHECK(got.size() == drawn + 3);
     CHECK(allTheirOwn(0) >= 6);
+}
+
+// A watch's red ceiling (the lead, 31 Dec 18:48): over it at 40, the row draws 40 fresh copies and keeps the 80 pooled
+// for report() to read; under it, none are drawn
+TEST_CASE("a watch's event over its red ceiling at 40 draws its confirming copies, and only then", "[fast][fast-2][combo]")
+{
+    const NightlyFor nightly;
+    const auto play = [](double ceiling) {
+        return judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, tinyBounds(), true, {},
+                           {}, {{"start", ceiling}});
+    };
+    // every draw at 1.10 of the bound 0.02 (a median of 0.022 in excess), fresh ones too: over 0.021, confirmed
+    startAt(1.10);
+    const Verdict over = play(0.021);
+    // fresh draws at 0.90: the 80 pooled about 0.020, under 0.021
+    startAt(1.10, 0.90);
+    const Verdict notConfirmed = play(0.021);
+    // under its ceiling at 40: no fresh draw
+    startAt(1.10);
+    const Verdict under = play(0.03);
+    setCopyHook(nullptr);
+    REQUIRE(over.watchPooled.count("start") == 1);
+    CHECK(over.watchPooled.at("start") > 0.021);
+    REQUIRE(notConfirmed.watchPooled.count("start") == 1);
+    CHECK(notConfirmed.watchPooled.at("start") < 0.021);
+    CHECK(under.watchPooled.empty());
 }

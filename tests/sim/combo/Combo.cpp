@@ -1780,7 +1780,7 @@ namespace combo
 
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* a, bool expectRunning, const ReferenceBound& reference,
                         bool force, const std::vector<std::string>& bimodal, const std::vector<HeldRow>& held,
-                        const std::vector<std::string>& forty)
+                        const std::vector<std::pair<std::string, double>>& forty)
     {
         Times tm;
         const tee::test::Run r0 = make(0.0, tm).run(tm.end);
@@ -2299,6 +2299,16 @@ namespace combo
             const std::size_t m = xs.size();
             v.medianExcess[e] = m % 2 != 0 ? xs[m / 2] : 0.5 * (xs[m / 2 - 1] + xs[m / 2]);
         }
+        // a watch's red ceiling (Filed's "watch"): its event's median over the 40 over it is confirmed by kConfirmCopies
+        // fresh draws, and the 80 pooled are kept for report() to read: RED only if they too are over it
+        for (const auto& [e, ceiling] : forty)
+            if (ceiling > 0.0 && v.medianExcess.count(e) && v.medianExcess[e] > ceiling)
+            {
+                playFresh();
+                const std::vector<double> p = pooledAt(e, true);
+                if (!p.empty())
+                    v.watchPooled[e] = 0.5 * (p[(p.size() - 1) / 2] + p[p.size() / 2]);
+            }
         return v;
     }
 
@@ -2734,19 +2744,21 @@ namespace combo
                           const char* check)
     {
         for (const Filed& f : kFiled)
-            if (f.id != nullptr && std::string(f.check) == check && filedCombo(f.combo, c) && build == f.build &&
-                scenario == f.scenario && event == f.event)
-                return &f;
+            if (f.id != nullptr &&
+                (std::string(f.check) == check || (std::string(check) == "click" && std::string(f.check) == "watch")) &&
+                filedCombo(f.combo, c) && build == f.build && scenario == f.scenario && event == f.event)
+                return &f;   // (a watch is a click's record: found with them)
         return nullptr;
     }
 
-    std::vector<std::string> filedEventsFor(const std::string& c, const std::string& build, const std::string& scenario)
+    std::vector<std::pair<std::string, double>> filedEventsFor(const std::string& c, const std::string& build,
+                                                               const std::string& scenario)
     {
-        std::vector<std::string> out;
+        std::vector<std::pair<std::string, double>> out;
         for (const Filed& f : kFiled)
             if (f.id != nullptr && f.copies >= 40 && std::string(f.check) != "bimodal" && std::string(f.check) != "count" &&
                 filedCombo(f.combo, c) && build == f.build && scenario == f.scenario)
-                out.push_back(f.event);
+                out.emplace_back(f.event, std::string(f.check) == "watch" ? f.ceiling : 0.0);
         return out;
     }
 

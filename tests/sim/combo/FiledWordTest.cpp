@@ -1,8 +1,8 @@
-// tests/sim/combo/FiledWordTest.cpp: what a filed record does for a row (filedWord; the lead's ruling, 31 Dec 16:09). A
-// record whose ceiling stands under the row's bound (X-097 under the timing nudge: ceiling 2.203, the nudged lift bound
-// 2.302) is a note and a watch, not a gate: it never holds a click, so it can never turn a row its copies judge green
-// red, and a row its copies judge red is red by its own judging; on a row that passes it is said every night. A record
-// whose ceiling stands over the bound holds and rises as before. Verdicts made by hand, as the judge leaves them.
+// tests/sim/combo/FiledWordTest.cpp: what a filed record does for a row (filedWord; the lead's rulings, 31 Dec 16:09 and
+// 18:48). A "watch" (X-097 under the timing nudge) is a note and a watch, not a gate: it never holds a click, so a row
+// its copies judge red is red by its own judging; on a row that passes it is said every night, and it is RED when its
+// median over 40 grows over its red ceiling (2.416) and the 80 pooled with fresh draws are over it too. A click's
+// record holds and rises as before. Verdicts made by hand, as the judge leaves them.
 #include "Combo.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -40,14 +40,26 @@ TEST_CASE("a record whose ceiling is under the row's bound is a watch: silent on
     const Filed* r = filedFor(kRow, "turbo-six-mild", "pull", "lift");
     REQUIRE(r != nullptr);
     REQUIRE(std::string(r->id) == "X-097");
-    REQUIRE(r->ceiling < 2.302);   // the nudged bound: the record is a watch
+    REQUIRE(std::string(r->check) == "watch");
+    REQUIRE(r->ceiling == 2.416);   // its red ceiling: 1.19 x its median over 40 (2.030), over the nudged bound 2.302
     // green by its copies (the measured night: median 2.030, copy 0 at 4.43): the record says, and holds nothing
     const Verdict green = row(2.302, 2.030, 4.43);
     CHECK(filedWord(green, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
-    // a median over the ceiling on a row that passes is still only said: the ceiling is never compared where the row
-    // passes without the record
+    // a median over the bound but under the red ceiling on a row that passes: said
     const Verdict higher = row(2.302, 2.25, 4.43);
     CHECK(filedWord(higher, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
+    // over the red ceiling at 40 (the lead, 18:48: a watch that cannot go red is a note): RED when the 80 pooled with
+    // fresh draws are over it too; said when they are not, or when none were drawn
+    Verdict grownGreen = row(2.302, 2.6, 4.43);
+    CHECK(filedWord(grownGreen, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
+    grownGreen.watchPooled["lift"] = 2.55;
+    CHECK(filedWord(grownGreen, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Rose);
+    const std::vector<std::string> rose = filedSaid(grownGreen, kRow, "turbo-six-mild", "pull");
+    REQUIRE(rose.size() == 1);
+    CHECK(rose[0].find("filed X-097 ROSE (a watch's red ceiling)") == 0);
+    grownGreen.watchPooled["lift"] = 2.3;
+    CHECK(filedWord(grownGreen, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
+    CHECK(filedSaid(grownGreen, kRow, "turbo-six-mild", "pull")[0].find("not by the 80 pooled") != std::string::npos);
     // under the floor (1.19) and the bound: stale, said
     const Verdict cured = row(2.302, 0.9, 1.0);
     CHECK(filedWord(cured, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Stale);

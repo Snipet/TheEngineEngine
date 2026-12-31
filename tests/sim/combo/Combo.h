@@ -142,6 +142,7 @@ namespace combo
         // Over the copies (judgeCopies; X, 23 Dec): each event's excess, the median over the copies that measured it,
         // and how many copies were taken (1: the nominal draw alone, the map empty)
         std::map<std::string, double> medianExcess;
+        std::map<std::string, double> watchPooled;   // a watch's event over its red ceiling at 40: the median of the 80 pooled (in excess)
         std::map<std::string, std::vector<double>> copiesExcess;   // each event's figure in each copy, dT 0 first
         int copiesTaken = 1;
         // Rows the third stage could not decide at 40 copies (the median's interval holds the bound): NEAR, said and
@@ -325,9 +326,12 @@ namespace combo
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* archetype, bool expectRunning,
                         const ReferenceBound& reference, bool force = false,
                         const std::vector<std::string>& bimodal = {}, const std::vector<HeldRow>& held = {},
-                        const std::vector<std::string>& forty = {});
+                        const std::vector<std::pair<std::string, double>>& forty = {});
     // The events a filed record judged over 40 copies or more names for a row (its row plays to 40: judgeCopies)
-    std::vector<std::string> filedEventsFor(const std::string& comboName, const std::string& build, const std::string& scenario);
+    // with each its red ceiling if the record is a watch (0 otherwise): a watch's event over its ceiling at 40 is confirmed
+    // by kConfirmCopies fresh draws pooled to 80 (Verdict::watchPooled)
+    std::vector<std::pair<std::string, double>> filedEventsFor(const std::string& comboName, const std::string& build,
+                                                               const std::string& scenario);
     // The events a "bimodal" record names for a row
     std::vector<std::string> bimodalEventsFor(const std::string& comboName, const std::string& build,
                                               const std::string& scenario);
@@ -611,6 +615,10 @@ namespace combo
         // over kCountFactor of its reference's, or at or under a quarter of it: held while so, red as stale once it comes
         // back between; median, ceiling and floor unused)
         const char* check = "click";
+        // "watch" (the lead's rulings, 31 Dec 16:09 and 18:48): a note and a watch, not a gate. It holds no click: a row its
+        // copies judge red is red by its own judging. Its ceiling is a RED ceiling, set no looser than the round's record
+        // and with under 1 in 100 false reds for a change that moved nothing: a row its copies pass is RED when its median
+        // over 40 is over it AND the 80 pooled with kConfirmCopies fresh draws are too. Else said every night.
     };
 
     // The count check (the lead's ruling, 24 Dec 23:59 and 09:28): an event's count of windows on the nominal copy over

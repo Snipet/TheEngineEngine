@@ -382,7 +382,12 @@ namespace combo
         }
         // a filed record whose event the row no longer fails by a click (NEAR or not): its lines (filedSaid)
         for (const std::string& line : filedSaid(v, c, build, scenario))
-            std::printf("%s\n", line.c_str());
+        {
+            if (line.find(" ROSE (a watch's red ceiling)") != std::string::npos)
+                FAIL_CHECK(line);   // (a watch's own red: its median grown over its red ceiling, confirmed)
+            else
+                std::printf("%s\n", line.c_str());
+        }
         return knownCount;
     }
 
@@ -411,15 +416,24 @@ namespace combo
             char line[640];
             // (stale is SAID, not red: the lead's ruling, 31 Dec 14:44: a record whose click went away, as X-097's would
             // if g-pipe-mean lands, comes out by the floor's own rule in the next file, and the night is not red for it)
-            if (filedWord(v, c, build, scenario, w.event, false) == FiledWord::Stale)
+            const FiledWord fw = filedWord(v, c, build, scenario, w.event, false);
+            const auto pooled = v.watchPooled.find(w.event);
+            if (fw == FiledWord::Rose)
+                std::snprintf(line, sizeof line, "filed %s ROSE (a watch's red ceiling): %s / %s / %s: %s: median %.3f over %d copies "
+                              "and %.3f over the 80 pooled with %d fresh draws, both over its red ceiling %.3f (filed at %.3f; %s); %s",
+                              fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken,
+                              pooled->second, kConfirmCopies, fr->ceiling, fr->median, fr->owner, watchLine(v, w.event, b).c_str());
+            else if (fw == FiledWord::Stale)
                 std::snprintf(line, sizeof line, "filed %s STALE: %s / %s / %s: %s: median %.2f over %d copies, under its floor %.2f "
                               "and its all-off bound %.2f: said, not red: take the record out (filed at %.3f, %s)",
                               fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, fr->floor, b,
                               fr->median, fr->owner);
             else
                 std::snprintf(line, sizeof line, "filed %s: %s / %s / %s: %s:%s median %.2f over %d copies, its bound %.2f, over its "
-                              "floor %.2f; %s: held, said", fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(),
-                              nearRow ? " NEAR," : "", m, v.copiesTaken, b, fr->floor, watchLine(v, w.event, b).c_str());
+                              "floor %.2f%s; %s: held, said", fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(),
+                              nearRow ? " NEAR," : "", m, v.copiesTaken, b, fr->floor,
+                              pooled != v.watchPooled.end() ? " (over its red ceiling at 40, not by the 80 pooled)" : "",
+                              watchLine(v, w.event, b).c_str());
             out.push_back(line);
         }
         return out;
@@ -435,11 +449,19 @@ namespace combo
             return rowFails ? FiledWord::Holds : FiledWord::None;
         double b = -1.0;
         const double m = eventFigure(v, event, &b);
+        const bool watch = std::string(r->check) == "watch";
         if (rowFails)
         {
-            if (b > 0.0 && r->ceiling < b)
-                return FiledWord::Watch;   // (never compared: a ceiling under the bound is a note, not a gate)
+            if (watch)
+                return FiledWord::Watch;   // (holds nothing: the row is red by its own judging)
             return m <= r->ceiling ? FiledWord::Holds : FiledWord::Rose;
+        }
+        if (watch && m > r->ceiling)
+        {
+            // its red ceiling, confirmed by the 80 pooled with fresh draws (judgeCopies' watchPooled): red only so
+            const auto it = v.watchPooled.find(event);
+            if (it != v.watchPooled.end() && it->second > r->ceiling)
+                return FiledWord::Rose;
         }
         return m >= 0.0 && m < r->floor && (b <= 0.0 || m < b) ? FiledWord::Stale : FiledWord::Said;
     }

@@ -373,14 +373,15 @@ TEST_CASE("the judge names a fault in a copy but the first", "[fast][fast-1][com
 TEST_CASE("a filed record's row always plays 40 copies; the same row without one stops at five", "[nightly][combo]")
 {
     const NightlyFor nightly;
-    const auto play = [](const std::vector<std::string>& forty) {
+    const auto play = [](const std::vector<std::pair<std::string, double>>& forty) {
         return judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, noBounds(), true, {},
                            {}, forty);
     };
     CHECK(play({}).copiesTaken == 5);
-    CHECK(play({"start"}).copiesTaken == 40);
+    CHECK(play({{"start", 0.0}}).copiesTaken == 40);
     // and the night's rows name their records' events (X-097's row: boost.model+fuel.model+car.model / turbo-six-mild)
-    CHECK(filedEventsFor("boost.model+fuel.model+car.model", "turbo-six-mild", "pull") == std::vector<std::string>{"lift"});
+    CHECK(filedEventsFor("boost.model+fuel.model+car.model", "turbo-six-mild", "pull") ==
+          std::vector<std::pair<std::string, double>>{{"lift", 2.416}});   // a watch: its red ceiling
     CHECK(filedEventsFor("boost.model+fuel.model", "turbo-six-mild", "pull").empty());
 }
 

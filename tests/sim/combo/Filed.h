@@ -101,14 +101,19 @@ const Filed kFiled[] = {
     // ITS FIGURES ARE THE MEDIAN OVER TIMINGS AND TEMPERATURES (the timing nudge, x-timing-nudge.md: a copy's upshifts
     // over +-0.15 s): the judge's own 40 nudged copies against the nudged reference on d872f13f (X, 31 Dec 15:47 to
     // 15:55; probes/x-known-x097/nudged-0.15.txt): the lift's bound 2.302, the median of 40 2.030 in excess (0.882 of
-    // it), 17 of 40 over, its 14th of 40 0.662: green by its copies. The ceiling is that median with a median of 40's
-    // 8.5 %: 2.203. The floor is the lowest median of five neighbouring timings in D's sweep with the file (1.19; VER-S,
-    // 15:09: not a single draw). Held, it is said each night; it is stale, and said, under 1.19 and the bound, as it
-    // would be if `g-pipe-mean` lands (N3's trial of that law: 0 of 72). (Filed at 2.920 / 3.382 / 1.21 by one timing,
-    // 6f93cb68; set right in the file after the round, the lead's ruling of 14:44.)
+    // it), 17 of 40 over, its 14th of 40 0.662: green by its copies. A WATCH (the lead's rulings, 16:09 and 18:48): it
+    // holds no click, and its ceiling is a RED ceiling, 1.19 x that median (2.416), no looser than the round's record:
+    // the row is red when its median over 40 is over it and the 80 pooled with 40 fresh draws are too. The law, by
+    // resampling the 40 measured copies (3 x 50,000): a false red 0.91 to 0.98 % of the times nothing moved; a click
+    // grown 1.19, 1.3 and 1.5 x is red 34, 70 and 88 % of nights. The floor is the lowest median of five neighbouring
+    // timings in D's sweep with the file (1.19; VER-S, 15:09: not a single draw): stale, and said, under it and the
+    // bound, as it would be if `g-pipe-mean` lands (N3's trial of that law: 0 of 72). The way out of the row is N4's
+    // card on its source, never a higher ceiling. (Filed at 2.920 / 3.382 / 1.21 by one timing, 6f93cb68; set right in
+    // the file after the round, the lead's ruling of 14:44.)
     {"X-097", "2026-12-31", "N4 (boost.model: the wastegate opening as the throttle shuts; N3's trace, n3-shard-2.md)", "fault",
      "d-clutch-closing.md (last section), probes/d-lift-timings.txt, n3-shard-2.md, probes/n3-lift-click/; probes/x-known-x097/ (the record's 40 copies)",
-     "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 2.030, 2.203, 1.19, 40,
-     "the lift's click at about one shift timing in four: over its bound in 17 of 40 nudged copies, their median 0.88 of it"},
+     "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 2.030, 2.416, 1.19, 40,
+     "the lift's click at about one shift timing in four: over its bound in 17 of 40 nudged copies, their median 0.88 of it",
+     "watch"},
     {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
 };
