@@ -329,3 +329,7 @@ The lead's row, after H2 found `engines/ref-01-twin-360` worse on the window tha
 
 **A row of eight moments at one stop length misled me first** (1 for 0 and 1 for 8 on the twin-360): the seeds change the burns, and the crank still rests in the same place. Count such a start over many stops.
 In section 2, "starts on the bench left standing, 6 for 7" is this same row, not split by build there.
+
+**The second press** (the filed tree, bench, natural stops). With the key off between, it started every first press that had died: off 1 s: twin-360 19 of 19, single 22 of 22, V-twin 3 of 3;
+off 0.2 s: 5 of 5, 33 of 33, 3 of 3. START pressed again without the key off: 0 of 61, for the ECU still says it runs. The application turns the key off itself once the crank has stood 0.1 s
+(READ, `h2-stall`; not driven through the shell). In these stops a few first presses did live: twin-360 4 of 45, single 5 of 92.
