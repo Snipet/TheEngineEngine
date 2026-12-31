@@ -4,6 +4,68 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## x-known-ceiling: A ROW OVER ITS BOUND IS A FINDING (the lead's rulings, 31 Dec 08:54 to 10:28)
+
+Written by X after 10:50:31 by `date -u`.
+
+### Why, and what the lead ruled
+
+- **The night's coin, from v4's old-simulator night** (a model: each row-event's own copies resampled, the bound drawn by
+  three readings):
+  - Under bare v4, a change of `sim` that moves nothing heard has at least one unheld red on 95 to 98 % of nights at
+    width 0.02, and 46 to 64 % at 0.065.
+  - The night is deterministic: K's night on 1d41b0ad matched CI's 2,002 rows to the digit. So the coin is tossed
+    once per change of `sim`, not once per night.
+- **The ruled design:**
+  - A list made by a list-mode night: held rows are those whose median of 80 copies stands at 0.97 of the steady
+    bound or over.
+  - A held row is held by its own interval: red when a night's 14th of 40 is over the listed 27th. There is no
+    ceiling.
+  - Every red, held or not, is confirmed by 40 fresh draws pooled to 80, against the reference drawn at 4 x its
+    copies.
+  - The list mode's candidates are any event with one of its first 5 copies over 0.60. It stops a candidate at 15
+    (median at or under 0.60) and at 40 (under 0.85).
+  - The shards are dealt by reference.
+- **The model's line with all of it:** 0.9 to 1.5 % of changes of `sim` at width 0.02; 0.4 to 0.9 % at 0.065. The
+  lead's line is under 2 %.
+- **The lead's order:** B goes first under bare v4 if its gate night is green. x-known-ceiling is the first file after
+  the round, before the next `sim` window's gate.
+
+### The file
+
+- **The patch:** `docs/handoffs/patches/x-known-ceiling.patch`, sha256
+  8cee9359d2839dd140495df3b6a9028aa0b431df7d0c545620fa49e862bf84e9.
+  - Commit db7269f1; tests/sim/combo only: 9 files, +1010 -56.
+  - Over v4 (6c267956) and x-combo-lock, by plain `git am`.
+- **Its proofs on the filing tree:**
+  - The new cases pass: the seed families; the held list's check; the pooled confirming; a held row by its own
+    interval; the list mode at 80 copies.
+  - Each rule's case fails with that rule taken out: the seed family past 40, the confirming, the held skip, the
+    pooling, and the held confirming.
+  - The combo groups fast-1, fast-2 and fast-3 pass (28, 10 and 4 cases); the night cases pass.
+  - A real list-mode run of two pieces went through run-shard.sh to make-held.py: 6 listed, 0 held, no fault.
+  - **Its default tier is NOT yet run.** It waits for the window night, which shares the machine.
+- **Its limit:** the model's draws are re-dealt on one simulator's rows with one shape of click. A `sim` change that truly
+  moves a row by a tenth will show, and should.
+
+### The list mode's tools
+
+- `docs/handoffs/probes/x-list-mode/` holds `run-shard.sh`, `deal.py`, the README and eight provisional shard lists.
+- The lists come to 2.1 to 2.9 h a shard at 4 lanes (old night's counts, candidates scaled 1.0 to 1.5). 75 references
+  are drawn 77 times over the eight shards.
+- **A cost I first gave wrong:** 40,000 to 56,000 runs. The candidate rule gives 1,612 candidates on the old night alone,
+  so it was about 140,000 before the stops.
+
+### Two true draws beside the model
+
+- **N4's half night under bare v4** (the round's tree, sim 4426ef63):
+  - 0 combo reds; 17 rows NEAR, all with no record; 10 row-events at a median of 0.97 or over.
+  - The nearest to red began its interval at 0.977, against 1.02 needed at width 0.02. Three NEAR rows had medians
+    over their bounds: the turbo six's tour at the start (1.057), the mild six's tour at the lift (1.037), and the mild
+    six's pull at shift 3-2 (1.059).
+  - The small four's fuel+ECU rows at shifts 3-2 and 1-2 stood at 1.02 to 1.09 of their bounds.
+- **The window night** (v4 on the window's tree) is still running: 54 of 141 entries in at 10:50.
+
 ## K's RECKONING, AND THE CAP WITH THE REFERENCES HALVED (the lead, 31 Dec 08:41; X's measure, 08:46)
 
 Written by X after 08:46:20 by `date -u`.
