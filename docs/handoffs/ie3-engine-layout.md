@@ -112,7 +112,16 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 | the refusal always "two fire together" | **no behaviour:** the other wording, "one has no bank", cannot be reached. A bank of 9 is held to 3 when it is set and when a file is opened (both tried). The words that can be reached are held by `.says` |
 | the page's key blind to the choice | **no behaviour (READ):** the choice is worked out from the layout, count, rotors, bank angles, banks, pins and firing, each of which is in the key by itself. The word is spare; the bank angles' part is held by `.hand` |
 
-- **To do:** VER-G's count of picks that stop an idling engine (7 of 90 on three builds) again, once `h2-opened-live` and HEAT's duck are filed. Wanted: 0.
+- **Picks that stop an idling engine: none left (31 Dec, 17:56 UTC).** VER-G's probe (`vg.stall`), 31 layouts at three moments:
+
+| | Without H2's files | Over `h2-opened-live` `b44c210b` |
+|---|---|---|
+| `default`, `rwd-v8-coupe`, `awd-turbo-six` | 7 of 90 each, the same seven VER-G named | **0 of 90 each** |
+| twelve other builds | 0 of 90 each | 0 of 90 each |
+| the list's dial of today, on the listed builds | 9 of 48 on those three, 2 of 48 on `boost/turbo-four` | 0 of 48 each |
+
+  `large-diesel` does not start by the probe's key, with or without: not tried. The stack: H2's five in their order (`starter-back-v2`, `starter-back-cases`, `two-stroke-start`, `redline-at-rest-v2`, `opened-live`) under v2 and the cases; the interface's default tier 504 of 504 on it; the simulator's tests and the nightly not run.
+- **The duck does not reach a pick yet.** [HEAT's page](heat-open-duck.md) ducks whole builds, parts and switches inside `Build`, and leaves ENGINE's picks to a line of mine: `SimHost::openingBuild()`. My page cannot make that call: it has the document (`FieldDoc`) and not the host (READ).
 
 ### The kit's flag
 

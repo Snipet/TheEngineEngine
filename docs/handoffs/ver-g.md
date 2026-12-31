@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); D's `d-truck-sounds` v3 (three views) and HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); D's truck sounds again at the Cabin, HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -98,6 +98,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | X-097, a click at a lift | Heard, if at all, as a crack of the overrun, not a fault (section 57) |
 | `ie1-truck-hands.patch` `d234373e` | **GO on the flat and downhill; a climb wants a mend** (MEDIUM: rolling back, no gear goes in), before it lands if it can be had, else named with it (section 58) |
 | `s1-wall-carry.patch` `8ec59715` | By its sound: the ticks are gone and nothing new is heard (section 59); no verdict on the rest |
+| `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1745,7 +1746,60 @@ The first run of the shell's cases had `shell.app.cases.8` red: my last break wa
 
 Probe: `docs/handoffs/probes/verg-wall-tick.cpp.txt`.
 
-## 60. Not shown
+## 60. A truck's own sounds by the older listener
+
+**`d-truck-sounds-v3` `60529e3e`, by its sound: NO in the Cabin as it stands; Exhaust, Side and Engine: yes; the hiss at the first START is gone.** MEASURED, 31 Dec 17:48 UTC, Linux, `sim` 4cf4e918 (D's sum); warm, 10 s of idle, the three sounds made as D says, each split off by a twin without them; no ear.
+
+**CORRECTED 17:56 UTC: the rows I first asked for Exhaust, Side and Engine were wrong.** I had thought them read at level -50; that write never took (the section's `rev` was not moved), so they were read as shipped, with the output's limiter in them: at the Exhaust the engine alone peaks at 0.84. The Cabin's stand, read again. The table below is as shipped; the rows at the end are at a level that is down (the idle's peak 0.009) The tier and the cases are D's.
+
+**Why D's table and mine part.** D's figures are plain energy. A truck's idle is mostly below 100 Hz, which an ear hardly hears; these sounds are hiss. In dB(A), the loudest tenth of a second over the idle's middle:
+
+| | V8 truck: older, newer | mechanical | truck-15l-six |
+|---|---|---|---|
+| **Cabin**, grind | **+18.8**, +2.2 | **+18.2**, +9.7 | **+19.5**, +9.8 |
+| Cabin, valves | +11.8, +2.9 | +10.5, +8.2 | +12.2, +8.4 |
+| Cabin, purge | +19.9, +11.0 | +19.3, +16.9 | +20.3, +16.7 |
+| Exhaust, grind | +2.7, +3.6 | +1.7, +2.3 | +2.8, +6.5 |
+| Exhaust, purge | +15.9, +21.4 | +14.9, +20.7 | +14.9, +21.5 |
+| Side, grind | +10.8, +14.0 | +9.9, +15.0 | +11.4, +17.1 |
+| Engine, grind | +11.7, +9.8 | +13.8, +16.9 | +12.9, +11.8 |
+
+**D's two questions, at the wheel:**
+1. *The mechanical: is a refused gear heard?* Yes, and far too much: 8.5 dB(A) over the newer listener's.
+2. *The V8 truck: too loud?* Yes, by 17.
+
+**No gain between 0.87 and 1.24 answers it: the sound is wrong, not only its level.** By the newer listener the grind reaches the driver through the floor: against its own 200 to 630 Hz it is 14 dB down by 1 kHz, 27 by 2, 38 by 4. By the older it is flat to 4 kHz, with all its hiss, as if the box lay open beside the seat; at 10 to 15 kHz it stands 45 to 57 dB over the idle.
+
+**A cure, tried** (scratch, `listen.fm`, nine lines): in the Cabin the three pass two one-poles at 400 Hz, beside the ones the exhaust and the intake have there, and the row becomes 1.80, 1.10, 1.10:
+
+| Cabin, over the idle | V8 truck | mechanical | truck-15l-six |
+|---|---|---|---|
+| grind | +8.1 | +9.4 | +10.2 |
+| valves | +6.7 | +5.5 | +6.9 |
+| purge | +14.2 | +13.8 | +14.6 |
+
+Each within 3.6 dB(A) of the newer listener's but the V8 truck's grind, 5.8 over, which I would keep: by the newer listener it is only just heard there (+2.3), and a refused gear should be. The bands follow the newer's within some 10 dB, where they were up to 50 off.
+
+- **The other three views:** heard as what they are, a grind and not a buzz, in both channels, all plainly over the idle.
+- **The rows in dB(A),** at the low level, the mean of the three trucks against the newer listener (grind, valves, purge):
+
+| | v3's | asked by dB(A) |
+|---|---|---|
+| Exhaust | 0.80, 1.61, 1.61 | **0.76, 1.58, 1.67: as it is** (first said 0.98, 3.1, 3.2: wrong) |
+| Rear | 0.65, 0.80, 0.80 | 0.86, 1.17, 1.13 |
+| Side | 0.91, 0.99, 0.99 | 1.07, 1.18, 1.25 (first said 1.56, 1.37, 1.23) |
+| Engine | 1.05, 0.79, 0.79 | 0.71, 0.62, 0.56 (first said 1.09, 0.66, 0.66) |
+| Cabin, with the low-pass | 1.00, 0.145, 0.145 | 1.80, 1.10, 1.10, tried again: within 4 dB(A) of the newer's but the V8 truck's grind, 5.8 over |
+
+- **The Cabin through the listener's own floor** (L's word, ruled: a Biquad at 260 Hz, Q 0.8, a copy of `cabEx`): **better than my 400 Hz; take it.** The grind on `truck-15l-six`, dB over the idle in the ear's bands from 200 to 920 Hz: 39, 23, 15, 21, 16, 11, 9 for the newer listener's 39, 25, 17, 19, 12, 12, 6; mine was 4 to 9 too bright from 630 Hz up. It is not too dull: it clears the idle in 10 to 13 bands on the three trucks, the newer's in 9 to 22. **The row with it: 1.80, 1.90, 1.90** (tried).
+- **The Exhaust's purge at twice the gain, as shipped** (the lead's question): its peak rises by 0.5 dB(A) only, for the limiter holds it, and it stays over the idle 80 to 140 ms longer (0.9 to 1.1 s for 0.8 to 0.9). Under half of the engine's bands below 920 Hz are left for 60 to 380 ms, where v3 has 40 to 180 and the newer listener 150 to 400. At no moment is the engine gone. So it would do no harm, and it is not asked: **the row stays.**
+- **Nothing masks the engine** outside a purge, one second in minutes.
+- **The first START with the parking brake off:** on d872f13f, by the newer listener, a hiss of -20 to -39 dB(A) as the key turns; with v3 nothing, 16 of 16.
+- The tractor by the older listener is louder still in the Cabin (+24.5 for +8.9); it ships on the newer.
+
+Probe: `docs/handoffs/probes/verg-truck-air.cpp.txt`.
+
+## 61. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
