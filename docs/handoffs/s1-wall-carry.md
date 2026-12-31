@@ -30,7 +30,7 @@ One pipe alone, a 60 Hz wave (`WallRemakeTest.cpp`):
 | waking | 1.43e-5 | 4.41e-2 | 1.76e-4 |
 
 - Tried and dropped: scaling the state by `(1 - b0 new)/(1 - b0 old)`, which stores nothing. It leaves up to 9 times the resting step at 30 Hz.
-- **Not cured:** a wall going off still steps by about 0.002 of the wave (the shelves' small lag goes with them). At 18 such moments on `first`, `v6-35-na` and `economy-four-15` it never was the sharpest step near it.
+- **Not cured:** a wall going off still steps by about 0.002 of the wave (the shelves' small lag goes with them). In 14 such switches, at 10 moments, on `first`, `v6-35-na` and `economy-four-15` it never was the sharpest step near it.
 
 ## The builder against the reference
 
