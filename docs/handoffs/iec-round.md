@@ -1,29 +1,30 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 12:13 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 12:20 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**ON THE STACK, by the lead's word: the whole table, 42 files, 43 commits, tree `53513c66`**; A 37 files, `359279b3`. D's tests-only `d-clutch-closing-lows` d074bc44 is laid for good behind `d-clutch-closing-v3` at VER-E's GO (from the lead, 11:44). **A's `sim` is d872f13f**, as before it, and P bakes on it. `k-soak-two-parts-v5` 9cb5f607 has the lead's word in v4's place, and VER3's GO (from the lead, 11:48). K's `k-night-logs-v3` 1a0c2658 is laid for good after it at VER3's GO (11:56; v2 and one line). What is built and running its tier is `a8827276`: the table without D's file and K's last, and with the split's v3.
+**THE LAST TREES, named at VER3's word on `c-economy-measure-v2` alone; all else in the table has its word:**
+- **A: rows 1 to 39, 40 commits, tree `eb08c432`.** `sim` d872f13f, `ui` a25034a8, `host` 8ee8ae1a, `app` 8d741bea, `content` 37afeb00 (`content/builds` a346d5fa), `tests` ebf4ac5f. C's entry is row 38, P's keys row 39, last.
+- **A and B: rows 1 to 44, 45 commits, tree `ebad0742`.** Lint exit 0 there with K's night-reading test in it (it wants `jq`); the split's check green, the night's 277 entries each in one part, 139 and 138.
 
-**TRIED, waiting for a word, plain:** at A's end C's timing case, still by its first form (its v2 is not filed; words only): **43 files, 44 commits, tree `293f9fc8`**. On that tree, run at 11:57: K's night-reading test exit 0; lint exit 0 with that test in it (it wants `jq`); the split's check green, the night's 277 entries each in one part, 139 and 138.
+A's build, lint, default tier and asan started at 12:20 UTC on `eb08c432`, ahead of VER3's word: C's v2 changes one test's words and counts and no more. A NO costs that run.
 
-**v5 and C's file go together:** v5's part 2 names `host.sim.economy.measure`, which C's file brings. Without C's file the check ends 1 and B's soak stops there.
+**The split's v5 and C's file go together:** part 2 names `host.sim.economy.measure`, which C's file brings.
 
 **The first forms of `c-economy-measure` and `k-night-logs` do not land** (VER3: a LOW each). **`k-soak-gather` is off** (VER3: NO GO; withdrawn by the lead, 11:51, its v2 too): on an ordinary push its job is skipped, GitHub lists it by its name all the same, and every tip would read as already soaked: no scheduled night would run again.
 
-**P's keys are filed and tried:** `p-round-a-keys` 74821997, one commit, `content/builds` alone, 58 files, key fields only (`content/builds` a346d5fa, `content` 37afeb00). It goes last in A, over C's entry. By trial, with C's first form: A **39 files, 40 commits, `4dd56979`**; the whole **44 files, 45 commits, `fe1ebaae`**. C's v2 will move both. P's own tier on A's 36 with the keys: 1122 of 1122 (P, from the lead).
+**P's keys** (`p-round-a-keys` 74821997): one commit, `content/builds` alone, 58 files, key fields only. `host.sim.bakes` is green with them here (12:14 UTC). P's own tier on A's 36 with the keys: 1122 of 1122 (P, from the lead).
 
 **TWO PUSHES (the lead; the owner accepted the long run's cost and its two jobs on 31 Dec).** If B is ready before A has gone, it is one. `main` moves on B's soak alone.
 
 | | Files | Tree now |
 |---|---|---|
-| **A**; the day's jobs, no soak asked | the table to `n4-marks-off`; the riders that have their word (D's has); then C's mend of its timing case; P's keys last | `359279b3` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs-v3` (`.github`, its test and its fixture; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `53513c66` |
+| **A**; the day's jobs, no soak asked | rows 1 to 39 | `eb08c432` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs-v3` (`.github`, its test and its fixture; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `ebad0742` |
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
 **The bake at ECONOMY** (the lead, 12:04 UTC): A goes as it is, the bake after an edit there on one lowered thread, 55 to 59 s where it took 10 to 11; the full rate stays. C's file on the bake's threads is the first after the round. The owner is told, with the figures, before the push (the lead).
-**A awaits two files:** C's `c-economy-measure-v2` (its Economy timing case), with VER3's word; P's keys on its `sim` (until then `host.sim.bakes` is red); its last tier and asan here. (The day's scheduled night has fired on the old head, 11:16 UTC, and ended at once in its `platforms` job, playing nothing: that wait is met.). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G).
-**B's last tree cannot be named before P's keys:** they change `content/builds`, which every car and engine of the night is read from. The gate's night starts on the tree that has them.
+**A awaits:** VER3's word on C's v2; the default tier and asan here. IE-X's `iex-air-named-2` b4c6b462 is not in: VER-G's word had not come when the tree was named.
 **B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
 
 **What has run, Linux, by tree**
@@ -81,8 +82,10 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 35 | fp-page-top.patch | `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22` | `c5c32354a8321803a46356468440bf3abcfdbced` |
 | 36 | fp-car-clutch-v3.patch | `ccb3b2357afd20e3f4aff11681d677debf9138de961519e9c64fef6c4bfcfafd` | `e3b2fa6a39cabb94d85669c7cc287b2efd558ab9` |
 | 37 | n4-marks-off.patch | `7dd798249e1ab1274604bbd036324b81eb6290c1d1b1b581df42f14cb3fcbe17` | `3a1cdce032661a5e8b2d50b5d89319fee2e6d099` |
-| 38 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 39 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
-| 40 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
-| 41 | k-soak-two-parts-v5.patch | `9cb5f6072c0b1e21f8fe94197b9acd310c668eb40618d7cc21f8ab58decc37a7` | `037b8b4a7ec03852b6aa254b22f29f5b653c1d8b` |
-| 42 | k-night-logs-v3.patch | `1a0c26581f6286b8315a9e068fe71c69f0719f2c4ad9f8c710ba109d3aa721d8` | `f43fbad7e0fcf24f4ffd113bef996d5e754f6463` |
+| 38 | c-economy-measure-v2.patch | `53d74822a3f19e7945eca64b9749599784d8bdeb84fb01f1217773a24f83c002` | `6362d6340857df0822b155c745f796e6d4227a77` |
+| 39 | p-round-a-keys.patch | `74821997826d87c7ba26f0941d7eee23c3d4ceb82d08f0b15518718400598163` | `c0c73c1899c9973ff37a89bce07bf52212866b44` |
+| 40 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
+| 41 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 42 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
+| 43 | k-soak-two-parts-v5.patch | `9cb5f6072c0b1e21f8fe94197b9acd310c668eb40618d7cc21f8ab58decc37a7` | `037b8b4a7ec03852b6aa254b22f29f5b653c1d8b` |
+| 44 | k-night-logs-v3.patch | `1a0c26581f6286b8315a9e068fe71c69f0719f2c4ad9f8c710ba109d3aa721d8` | `f43fbad7e0fcf24f4ffd113bef996d5e754f6463` |
