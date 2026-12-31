@@ -1,4 +1,4 @@
-From 3977b606fafc33d566e218ad5f9bc4c9842afedc Mon Sep 17 00:00:00 2001
+From 2d676ba0efdbe6ce8fed66ca0946e1e6c48a2cc8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 10:09:36 +0000
 Subject: [PATCH] tests: vehicle: the clutch's closing, its edges held: the
@@ -20,12 +20,12 @@ Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
  1 file changed, 214 insertions(+)
 
 diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
-index 6885c6f8..f8568996 100644
+index a10ed070..d9e7ddca 100644
 --- a/tests/sim/vehicle/ClutchHoldTest.cpp
 +++ b/tests/sim/vehicle/ClutchHoldTest.cpp
-@@ -673,3 +673,217 @@ TEST_CASE("clutch: a shift begins its closing afresh: the rotary and the two-sta
-     quickChain("archetypes/rotary-twin-13", 4);
-     quickChain("archetypes/two-stage-cam-20", 4);
+@@ -716,3 +716,217 @@ TEST_CASE("clutch: the launch helper on the full capacity: the rotary on drag sl
+     REQUIRE(t > 0.0);     // (100 km/h within 11.5 s)
+     CHECK(t < 1.1 * 7.44);
  }
 +
 +// The closing's own times and its edges (VER-E's LOWs on d-clutch-closing: no case failed when the pedal was not an

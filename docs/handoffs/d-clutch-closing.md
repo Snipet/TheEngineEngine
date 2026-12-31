@@ -9,16 +9,16 @@ that back and keeps the hold.
   quicker than before v2, by the guard's design: the rotary; the two-stage's 1-2 (2.53 s before v2, 0.94 on v2, 1.52
   now, VER-E's figures); a foot's shift to third at full throttle.
 
-**The patch (REFILED, 31 Dec 09:30, by the lead's ruling of 08:52 on VER-E's medium):**
-`docs/handoffs/patches/d-clutch-closing-v2.patch`, sha256
-32d32ae3dc70e55312870da21adcf5a1467bfc019d15a4faa4f06e0558908935, commit 80292661.
+**The patch (THIRD FILING, 31 Dec 11:05, by the lead's ruling of 10:14 on VER-E's second medium):**
+`docs/handoffs/patches/d-clutch-closing-v3.patch`, sha256
+0e4e66fae0253d1cd844f39abdbb6daa20dc51231387b12bb9e11f53212258c2, commit 02f8f852.
 - It goes over 1d41b0ad (sim 4426ef63, tests b22709b0) by plain `git am` (checked in a fresh worktree).
-- It gives sim d8d468db, tests c3094681. It changes `sim/vehicle/vehicle.fm`, `tests/sim/vehicle/ClutchHoldTest.cpp` and
+- It gives sim d872f13f, tests a36166a9. It changes `sim/vehicle/vehicle.fm`, `tests/sim/vehicle/ClutchHoldTest.cpp` and
   `tests/sim/vehicle/EngineTest.cpp`. No content, no entry added.
-- **It replaces the first filing**, `d-clutch-closing.patch` (4f703d30, commit b6bf806d, sim 45684c2d), which VER-E read
-  (GO, with the medium below). The refile adds 13 lines to `vehicle.fm` and one case; nothing else moves.
-- The first filing's sim part alone, as N1 ran it: `docs/handoffs/probes/d-clutch-closing-b6bf806d-sim.diff`. Where a
-  figure below was read on the first filing and not again, it says so.
+- **It replaces both earlier filings:** the first, `d-clutch-closing.patch` (4f703d30, b6bf806d, sim 45684c2d), and the
+  second, `d-clutch-closing-v2.patch` (32d32ae3, 80292661, sim d8d468db). "The refile" below is the second.
+- **VER-E's LOWs** go over it as a tests-only file, `d-clutch-closing-lows.patch` (its section, below).
+- Where a figure below was read on an earlier filing and not again, it says so.
 
 ## The law
 
@@ -34,6 +34,28 @@ that back and keeps the hold.
   changing), so a gear asked before the last closing was shut begins its own closing on the estimate.
 - **A hand-set clutch** (`car.clutchTorque`) is its capacity throughout. The lock-up (`lockCap`), the bike and the
   reference's car (model 0) are untouched.
+
+## The third filing: the launch helper on the full capacity (MEASURED, 31 Dec 10:36 to 10:42 UTC)
+
+- **The medium (VER-E's, on the refile):** the launch helper (traction control on) took its clutch from `dryCap()` too.
+  A launch is one long closing, so the helper was on the estimate; and with each shift starting the guard again, an
+  engine past its estimate never shut its clutch. The rotary on drag slicks hung at its limiter from second to fifth.
+- **The cure is VER-E's:** in `Vehicle::launch()` the clutch is sized on the full capacity (`fullCap()`: a hand-set
+  clutch its own, else 1.35 x max(estimate, torque seen)), as on v2. The helper holds the launch to the tyres itself.
+- **Its case,** by day: `rotary-twin-13`, tyre 6 (drag slicks), traction control on, floored on the paddles, up at 95 %
+  of the redline; 0 to 100 km/h under a tenth over the time before v2 (8.18 s).
+
+  | | before v2 | v2 | the refile | this filing |
+  |---|---|---|---|---|
+  | 0 to 100 km/h, my case | 7.44 s | 6.85 | **14.13** | 6.85 |
+  | VER-E's own probe | 7.58 | 6.97 | 13.99 | 6.97 (its trial of the cure) |
+
+  So with the helper on, this engine is quicker than before v2, as v2 was. The case does not hold the quicker side.
+- **The roadster's helper case, looked at again:** on the refile it passed only because the guard came in. Now it passes
+  with the guard taken out too (199.3 to 200.1 N m over six engines, against 189.7 on the estimate alone, which is red).
+- **What it can move:** by reading, only a launch with traction control on (`launch()` returns at once without it). So
+  the table of 43, the `[idle]` lines and FP's launches were not run again on this filing. The large diesel's two rows
+  were: all 11 windows the same as without v2.
 
 ## The refile: VER-E's medium on the first filing (4f703d30), ruled in by the lead at 08:52
 
@@ -128,16 +150,21 @@ tenth past the base's latest; the margins are three to four times the six engine
 |---|---|
 | v2 (4426ef63) | red: all nine shifts part from the twin 1 to 3 ms after the press (the 2-3s close in 0.150 to 0.230 s at 681 to 958 N m); the rotary's upshifts all shut by 0.739 s, none past the guard; the pull-away and the chain cases; engine.launch's line (8.000 to 8.064 s) |
 | without v2 (c28f1300) | red: the shifts the same to the sample, but top gear slips 56 to 81 rad/s, the rotary never shuts, and the chain's last gear never shuts |
-| the guard out (`return clutchCap;` in a closing) | red: the rotary never shuts, nor the chain's last gear; the launch helper's roadster (by day and by night) red too, which I had not predicted |
+| the guard out (`return clutchCap;` in a closing) | red: the rotary never shuts, nor the chain's last gear. (On the refile the launch helper's roadster went red here too; on the third filing it does not) |
 | the ramp stepped (`return full;` once shut) | red: the steepest rise 270 to 861 N m per ms |
 | the trial (`probes/d-clutch-closing-trial.diff`) | red on the pull-away case: 27.01 N m off |
 | the first filing (4f703d30) | red on the chain case alone: 290.19 and 80.37 N m off |
+| the refile (32d32ae3) | red on the rotary's slicks launch alone |
+| the helper on the estimate alone (`most = clutchCap`) | red on the slicks launch and the roadster |
 
 - I swapped the two-stage cam out of the three builds. Its top-gear tell was a coin (1.8 rad/s against 5.2 on the
   estimate), and its closings run past the guard (1.5 s).
 
 ## The tier, alone (MEASURED, 31 Dec)
 
+- **On the third filing, 02f8f852:** a full build, 0 warnings; lint exit 0. `ctest -LE nightly -j4`, nothing else on the
+  machine, 10:42:38 to 11:00:32 UTC: **1102 passed, 2 failed, 0 skipped of 1104**, the same two. `vehicle.clutch`
+  72.26 s alone, `vehicle.clutch.nightly` 113.43 s alone (limits 900).
 - **On the refile, 80292661:** a full build, 0 warnings; `scripts/lint.sh` exit 0. `ctest -LE nightly -j4`, nothing else
   on the machine (the container fresh from a restart at 08:49), 09:00:09 to 09:16:40 UTC: **1102 passed, 2 failed, 0
   skipped of 1104.** The two are `host.sim.bakes` (`knockLimitCurrent`) and `ui.build`: the stale keys, as on v2's tier
@@ -236,10 +263,12 @@ No prediction was written before this table. One content (1d41b0ad's), the defau
 
 ## VER-E's LOWs, held: a tests-only file after the refile (MEASURED, 31 Dec 10:05 to 10:30 UTC)
 
-**The file:** `docs/handoffs/patches/d-clutch-closing-lows.patch`, sha256
-f2e6984a62b848b46df03d942bcec6b384e2be3f724960eb966307feb249944d, commit 3977b606, over the refile (80292661).
-- Tests only: `tests/sim/vehicle/ClutchHoldTest.cpp`, 214 lines added. The sim stays d8d468db; tests c3094681 go to
-  90c143ce. No entry added: both cases are in `vehicle.clutch`.
+**The file, laid over the third filing:** `docs/handoffs/patches/d-clutch-closing-lows.patch`, sha256
+d074bc44e9f82192ecf0b602cfb1490b8f564b1817ff545d3efedb0757c1af74, commit 2d676ba0. (It was f2e6984a, 3977b606, over the
+refile; the two cases' text is the same, only its place in the file moves.)
+- Tests only: `tests/sim/vehicle/ClutchHoldTest.cpp`. The sim stays d872f13f; tests a36166a9 go to ae16e98b. No entry
+  added: both cases are in `vehicle.clutch`.
+- The breaks below were read over the refile's sim. Both cases pass over the third filing's.
 - **The cases:**
   - **The pedal and the lever:** the rotary as a manual, by the pedal and the lever. A quick 1-2 by the pedal leaves
     second applied and slipping (286.7 rad/s; the guard 0.30 of the way up). 0.75 s on, the pedal goes down and the
@@ -258,7 +287,7 @@ f2e6984a62b848b46df03d942bcec6b384e2be3f724960eb966307feb249944d, commit 3977b60
   | the lock's ramp over 0.1 s | the times: 1.000 at 0.125 s after the shut |
   | the first filing's fall (the ramp started again at the shut) | the times: a step down of 190.30 N m at the lock |
 
-- **The tier,** on 3977b606 alone, 10:09:55 to 10:27:15 UTC: **1102 passed, 2 failed, 0 skipped of 1104** (the stale
+- **The tier over the refile** (3977b606) alone, 10:09:55 to 10:27:15 UTC: **1102 passed, 2 failed, 0 skipped of 1104** (the stale
   keys: `host.sim.bakes`, `ui.build`). Lint exit 0, 0 warnings. `vehicle.clutch` 77.09 s alone (64.25 on the refile;
   limit 900); `vehicle.clutch.nightly` 113.50 s alone (limit 900).
 
