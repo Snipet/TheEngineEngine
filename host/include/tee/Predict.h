@@ -47,7 +47,7 @@ namespace tee
 {
     struct PredictOptions
     {
-        int threads = 0;              // workers; 0: the machine's cores less one (for the audio and the UI), 1 to 6
+        int threads = 0;              // workers; 0: the cores this process may use less one (for the audio and the UI), 1 to 6
         // The speeds' shares, each run in turn on an instance of its own (the k-th, (k + shares)-th, ... of the order),
         // a worker running whole shares: fixed, so a point's history and so the curve are the same whatever the
         // machine's cores (the workers only decide how many shares run at once). 3: a share's instance starts and warms
@@ -177,6 +177,11 @@ namespace tee
 
     // On a predicted curve: its valid points clear of the limiter (PredictPoint::valid, !limited), by speed.
     PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share = kPeakShare, int bridge = kPeakBridge);
+
+    // The cores this process may run on: on Linux its affinity (sched_getaffinity: a process held to two cores of four by
+    // taskset, a container's cpuset), elsewhere the machine's (std::thread::hardware_concurrency). At least 1.
+    // PredictOptions::threads 0 takes one less than this.
+    int usableCores() noexcept;
 
     // The Sim `sim` compiled again with the engine's own rate at `rate` (the define TEE_ENGINE_RATE_<rate>, e.g. TEE_ENGINE_RATE_48000): nullptr, with
     // `error`, when it does not compile or does not take the define (its Engine::rate is not `rate`).
