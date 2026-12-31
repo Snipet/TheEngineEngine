@@ -1,10 +1,10 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Written 06:55 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 06:58 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**The trial: 30 files, 31 commits, nothing refused, tree `043cc96645dc14dec759968321a0a11cf5fb6ad6`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
+**The trial: 30 files, 31 commits, nothing refused, tree `5041a375488c745fb74bcc1b89d9a3069c52afe4`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
 
-**Known not to land as they are:** 27 (IE-1 is refiling it: a new sum will come) and 30 (M3: `shell.window.edits` red at line 80, 4 runs of 4 here).
+**Known not to land as they are:** 30 (M3: `shell.window.edits` red at line 80, 4 runs of 4 here; it is being refiled).
 **Not filed yet, and their places:** `d-clutch-closing` (D) after 2; IE-X's mend of AIR's nameless frame after 30; K's guard for the combos' skips after that, written over 26; P's keys bake last, because D's file changes `sim/`.
 
 | | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
@@ -35,7 +35,7 @@
 | 24 | iec-second-event.patch | `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` | `e8d5a0c2dbe85f40c11b4f4124ea3bb51de1616c` |
 | 25 | iec-second-event-2.patch | `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967` | `a25a1b4bed5b3f37b82eb20660b5dcb0edac55fa` |
 | 26 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 27 | ie1-notice-by-box.patch | `9b97401c19bd011d786e5c5bd3eb09bd477aa77e491db89778460d531e076328` | `6999d2f8d56d7ed15bfdbbf4557de8a14ef432b9` |
+| 27 | ie1-notice-by-box.patch | `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4` | `6523920bbb49d9a304981d7b6e5d7d3b65080a38` |
 | 28 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
 | 29 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
 | 30 | m3-valve-waits.patch | `e2efc1ffe9d040b50329b2cc7c90ab2490ea261ce9b6093c3cf42c0596e3f78a` | `cb1e4fb2e8a6516350ce3472f1895fb79c9c3392` |
