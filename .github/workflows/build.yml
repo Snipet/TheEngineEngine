@@ -220,7 +220,12 @@ jobs:
                 night=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq "$joined")
                 [ -n "$night" ] || continue
                 pid=$(awk '$2 == "platforms" { print $1 }' <<< "$jobs")
-                log=$(gh api "repos/$REPO/actions/jobs/$pid/logs")
+                # the log read by curl, not printed by gh: from 31 Dec the runner's gh refuses to print a response
+                # that holds terminal escape codes, and every job log holds the runner's colour codes (the night of
+                # 31 Dec, 52954725345, failed here: k-night-logs). A read that fails still fails the step (-f, bash -e):
+                # a night is never chosen on a list that could not be read
+                log=$(curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "${GITHUB_API_URL:-https://api.github.com}/repos/$REPO/actions/jobs/$pid/logs")
                 named=$(sed -nE 's/.*the nightly long run: ([0-9a-f]{8}), the tip of .*/\1/p' <<< "$log" | head -1)
                 # (a night from before 23 Dec named none: it soaked whatever the tip was when a runner came, and
                 # cannot be matched to a commit; it is left out)

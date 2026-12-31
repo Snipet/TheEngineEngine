@@ -233,6 +233,21 @@ if [ "${TEE_LINT_GENERATORS:-1}" != 0 ] && command -v python3 > /dev/null; then
   fi
 fi
 
+# ---- 14. the night's reading of its past nights, over stand-in gh and curl (k-night-logs) ------------------------------
+# scripts/test-night-reading.sh runs build.yml's own night text; it needs bash, python3 and jq. On CI (CI=true) a
+# missing jq is a fault, never a skip: the check must run there.
+if [ "${TEE_LINT_NIGHT:-1}" != 0 ] && command -v python3 > /dev/null; then
+  if command -v jq > /dev/null; then
+    if ! out=$(scripts/test-night-reading.sh 2>&1); then
+      while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$out"
+    fi
+  elif [ "${CI:-}" = true ]; then
+    say "scripts/test-night-reading.sh: no jq on this runner: the night's reading is unchecked"
+  else
+    echo "lint: note: no jq here: the night's reading (scripts/test-night-reading.sh) not checked"
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "lint: the rules are at the top of scripts/lint.sh"
   exit 1
