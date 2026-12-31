@@ -1,10 +1,35 @@
 # A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; first form filed 31 Dec)
 
+## WHAT THE OWNER'S APP PLAYS (the lead's question; measured 31 Dec, 05:47 UTC)
+
+**The engine a person hears when they open a build fresh does not change: on all 305 shipped builds the same sound to the bit** (4 s, a start and a rev).
+
+**FINDING: the bake has measured an engine the app never plays, on 111 of the 305 shipped builds, 23 of the 31 archetypes among them.** So has TUNE's predicted curve: both go through `predictCurve`.
+- **How:** the predictor writes the build and starts the engine up on it (`Predict.cpp:142` on); the application writes the build over the default. With the cylinders' differences drawn from wherever the stream stood, the two drew other numbers.
+- **Seen:** the predictor's own opening steps beside the application's, every cylinder's bias read after both. Today the same on 194 of 305 (176 eights, and those on the default's dials), other on 111. **With form A the same on 305 of 305.**
+
+| | the app's cylinders 1 and 2 | the bake's until now |
+|---|---|---|
+| turbo four, economy four | -2.28 +0.67 % | -0.42 -2.17 |
+| the high-revving six | -2.28 +0.67 | -1.21 -1.95 |
+| V12 | -2.28 +0.67 | -0.49 +1.27 |
+| three | -2.28 +0.67 | +0.31 -0.42 |
+| flat-plane 4.5, an eight | -2.28 +0.67 | the same |
+
+**Its size: up to 3.4 degrees in one cell (the turbo four), its mean +0.32. BUT NOT ALL OF THAT IS THE FINDING'S:** a bake of the turbo four with its rod longer by 1 in 100,000, the same cylinders, moves 27 cells by up to 2.6 degrees. One bake each: I cannot part the two. What is sure is which engine is right, and that no eight moves.
+
+**What a person would meet:** no sound changes until the bake lands; then a build's knock table is of its own engine.
+
+## THE NIGHT, before it is ordered (the lead's third)
+
+None run yet. Of the 270 nightly entries, those whose file writes `noise.rs`: **19 cases in five files** (`RebuildKindTest` 4, `GeometryInPlaceTest` 6, `vehicle/EngineTest` 2 and `ClutchHoldTest` 3, `core/EngineTest` 4); of them **four cases ride a seed themselves:** "every part a rebuild switches...", "...no click, on engines off the line", "the coupe's launch, its further seeds", "the launch helper on the roadster, its further seeds". Their engines are the same to the bit (point 3 below).
+**But a seed is not the only way in:** a night case that starts up on its own build, or goes by the predictor, gets the app's cylinders now where it had others. So I run every nightly entry on this tree, not these alone.
+
 ## FILED, SECOND FORM (31 Dec, 05:39 UTC): `patches/heat-same-engine-v2.patch`
 
-sha256 `4a961ed2ed9dfd56e7c10d5892536c01b90c8a37cb27e12bf4cbb70ff639fcb4`, over 1d41b0ad and `c-after-first-v2`; tree 5a3308ec, `sim` 5a3f22bb (the first form's, not a letter moved). Reader: VER-S. **It wants a values bake.** 
+sha256 `d43d77219baf28d9e7d4d2711ab2655efec273ed99597386e85e5f6b34c9b2b1` (refiled 31 Dec, 05:47 UTC as one commit with its message: 4a961ed2 was a bare diff and `git am` refused it, S1's catch; the tree is the same 5a3308ec), over 1d41b0ad and `c-after-first-v2`; tree 5a3308ec, `sim` 5a3f22bb (the first form's, not a letter moved). Reader: VER-S. **It wants a values bake.** 
 
-**The whole default tier on this very tree: 1103 passed, 2 failed, 0 skipped of 1105** (`ui.build`, `host.sim.bakes`; no nightly run). Five of the six checks red in `host.sim.bakes` are stale keys, the bake's, as are `ui.build`'s. **The sixth is no key, and the bake may not cure it:** `tests/host/EngineTest.cpp:642`, C's (below, under the first form).
+**The whole default tier on this very tree: 1103 passed, 2 failed, 0 skipped of 1105** (`ui.build`, `host.sim.bakes`; no nightly run). Five of the six checks red in `host.sim.bakes` are stale keys, the bake's, as are `ui.build`'s. **The sixth is no key, and no bake cures it:** `tests/host/EngineTest.cpp:642`, C's (below, under the first form): C restates it, and form A does not land before (the lead).
 
 ### What the second form adds (the lead's ruling, 04:30)
 
@@ -28,7 +53,7 @@ sha256 `4a961ed2ed9dfd56e7c10d5892536c01b90c8a37cb27e12bf4cbb70ff639fcb4`, over 
 
 Shown on the builds, not by re-running each case both ways: today's simulator with the seed in `noise.rs`, this one with it in both; 4 s of sound with a start and a rev, two seeds, every shipped build in the application's order: **187 of 305 the same hash, every build above among them.** Started up on its own build, as `RebuildKindTest` does: its three, three seeds, 9 of 9.
 
-**4. THE OTHER 118 WERE NEVER OTHER ENGINES, AND I HAD WRITTEN THAT THEY WERE.** The first form's page said the new way gives "today's kind 3, number for number". Not for the builds on the default's own dials (`default.json`, 94 of `parts/`, the `cams/`, 8 `exhausts/`, 3 `cars/`, some findings): nothing configures them after start-up, so today a seed before the first block leaves their cylinders alone. **Whoever counted "other engines" on `default.json` so has counted moments.** With `line` they are other engines, and read differently than before. No landed case does it on such a build; a probe may have.
+**4. THE OTHER 118 WERE NEVER OTHER ENGINES, AND I HAD WRITTEN THAT THEY WERE.** The first form's page said the new way gives "today's kind 3, number for number". Not for the builds on the default's own dials (`default.json`, 94 of `parts/`, the `cams/`, 8 `exhausts/`, 3 `cars/`, some findings): nothing configures them after start-up, so today a seed before the first block leaves their cylinders alone. **Whoever counted "other engines" on `default.json` so has counted moments.** With `line` they are other engines, and read differently than before. No landed case does it on such a build. Whose counts lean on it: I read every page here that names a seed. The seeded builds are `first`, the roadster, the turbo four, the economy four, the boxer, the three, the hot vee, the four-cam, the V12, the bikes: all configured, so those counts stand. **Open: X's combos** (`x-combo-copies.md`), whose base I cannot tell from the page: asked.
 
 **5. The filed patches, read one by one. THIS REPLACES THE FIRST FORM'S LIST, WHICH WAS WRONG IN TWO:**
 
