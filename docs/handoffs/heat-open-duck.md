@@ -28,3 +28,16 @@ void openingBuild() noexcept;   // before a whole build's fields are written; an
 ## 3. The bound (the lead's)
 
 The opening's largest step in level is to be no more than the same engine's own largest step from one second to the next, left alone for 30 s. Measured in the case, build by build; each one over it named with what it is.
+
+## 4. The roads traced (31 Dec, 11:54 UTC): ONE PLACE FOR ALL BUT ENGINE's PICKS: `Build`
+
+**There are not two open documents.** There is one, and Undo or Redo across a load brings the other back (`Build::undo`, `redo`: a step that carries a "paper", the document's name and number). That is the road back and forth, and it is ducked (the lead, 11:54).
+
+**Every whole build comes in through `host/src/Build.cpp`,** whoever opens it: `load(..., Whole)`, which `BuildFile::open`, a drop, the script and `--preset` all call; `reset(Whole)`, NEW; and `undo()`/`redo()`. Both of the first take a new document number (`nextDocument()`). `Build` holds the host its fields go to. So instead of a line in each caller:
+
+- in `load` and `reset`, where the whole document becomes another and before the first field is sent: `if (host_ != nullptr) host_->openingBuild();`
+- in `undo` and `redo`, before the step is played, when it carries a paper.
+
+Then no caller can forget it, a scratch build (no host) never makes it, a part or a dial never does, and FP's and the application's files need no line for this. **ENGINE's picks are the one road left** (they write fields within the same document): IE-3's line.
+
+`Build` is C's: asked of the lead. The table of section 2 is then only who CALLS `Build`.
