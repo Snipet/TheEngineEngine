@@ -1,6 +1,6 @@
 # B: the G29 on Windows without outside software: the probe's two roads (a page first; no code yet)
 
-*31 Dec 2026, 14:16 UTC by `date -u`. The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
+*31 Dec 2026, 14:15 UTC by `date -u` (14:15:45). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
 know. This page says what it would send to the wheel, whether anything it sends could leave the wheel in a state a
 person must undo, and how that is undone. Read from the code (`shell/input/g29/`, `app/InputProbe.cpp`) and the
