@@ -1,5 +1,7 @@
 # CAR's page without the rows that do nothing, and one press that gives the same car (FP, 30 Dec)
 
+**THE OWNER ACCEPTED IT, 31 Dec, in FP's session, word for word: "Accept the CAR page"**, in answer to "Should the CAR page go in as the nine pictures show it?". It lands on the lead's word, after D's `d-clutch-closing`; then `fp-page-top` and `fp-car-clutch`.
+
 **`fp-car-rows-v5.patch`, sha256 b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14, over `fp-gears-async-v2`. HELD: it lands only after the owner has seen it.** The round after's order, all plain on the round's head: `c-economy-keys-classes-v2` 37a1ee07 (C's two), then my five, then this.
 In place of v4 (6ece9f40; VER-E: nothing in it to change). v4 was in place of v3
 (6468b3e0): one more row that did nothing, found by myself: **Shift time** with a Manual, a Sequential or the Eighteen-speed (READ, `gearbox.fm:131`: its only readers are the Dual clutch's, the Automatic's and the CVT's; SHOWN: moved, the drive the same bit for bit). v3 was in place of v2 (d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
