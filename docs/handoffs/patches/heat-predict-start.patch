@@ -1,0 +1,224 @@
+From 23a9fb7922b349d2abe008b390232e398b605647 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:14:36 +0000
+Subject: [PATCH] host: the predictor starts an engine as the application opens
+ one
+
+The predictor wrote the build and started the program up on it; the application starts the program up on its own defaults
+and writes the build over them. What start-up leaves behind made them two engines a hair apart. So the bakes and TUNE's
+curves measured one the application does not play: other cylinders on 111 of 305 shipped builds until heat-same-engine,
+and with that still 44 apart in the rest of their state (the VR6 4.3 N m of 516).
+
+One road now, startAtBuild(): the application's. 305 of 305 shipped builds started at and opened give the same sound to
+the bit, idling and floored. The case holds seven, one of each kind; five of them red with the old order.
+
+The application's own engine does not change. It wants a values bake, the one heat-same-engine wants.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/include/tee/Predict.h      |  7 +++
+ host/src/Predict.cpp            | 59 ++++++++++------------
+ tests/host/StartAtBuildTest.cpp | 88 +++++++++++++++++++++++++++++++++
+ 3 files changed, 122 insertions(+), 32 deletions(-)
+ create mode 100644 tests/host/StartAtBuildTest.cpp
+
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index 576e6790..3d04211f 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -256,6 +256,13 @@ namespace tee
+         std::string error_;
+     };
+ 
++    // An instance's memory (Module::size of it, zeroed) started and set to `build` as the application opens one: the program's
++    // init on its own defaults, then the build written over them, every section's rev moved. In that order, or it is not quite
++    // the engine a person plays: some of the program's state is what start-up left, and started up on the build in place it
++    // is another's (44 of 305 shipped builds sounded or pulled a hair apart: docs/handoffs/heat-routes.md). The predictor's
++    // own start, and so the bakes' and TUNE's curves'.
++    void startAtBuild(const Sim& sim, const Build& build, unsigned char* data, double sampleRate);
++
+     // The key of a build's curve under these options (what the cache holds it by).
+     std::uint64_t predictKey(const Build& build, const PredictOptions& options);
+ } // namespace tee
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index 5a388d6e..a3c0ff67 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -16,6 +16,31 @@
+ 
+ namespace tee
+ {
++    void startAtBuild(const Sim& sim, const Build& build, unsigned char* data, double sampleRate)
++    {
++        const Fields& fields = sim.fields();
++        sim.writeDefaults(data);
++        {
++            const ScopedFlushDenormals flush;
++            sim.init()(data, static_cast<float>(sampleRate));
++        }
++        for (std::size_t i = 0; i < fields.all().size(); ++i)
++        {
++            const FieldInfo& f = fields.all()[i];
++            if (f.block != "spec" || build.values(static_cast<int>(i)).empty())
++                continue;
++            const std::vector<unsigned char> b = build.bytes(static_cast<int>(i));
++            std::memcpy(data + f.offset, b.data(), std::min(b.size(), f.size));
++        }
++        for (const Section& s : fields.sections())
++        {
++            std::int32_t rev = 0;
++            std::memcpy(&rev, data + s.revOffset, 4);
++            ++rev;
++            std::memcpy(data + s.revOffset, &rev, 4);
++        }
++    }
++
+     namespace
+     {
+         constexpr double kFourPi = 12.566370614359172;   // a cycle: two turns of the crank, whatever the engine
+@@ -141,18 +166,8 @@ namespace tee
+ 
+                 instance_ = std::make_unique<Instance>(sim_->module());
+                 unsigned char* data = static_cast<unsigned char*>(instance_->data());
+-                sim_->writeDefaults(data);
+-                const auto writeSpec = [&] {
+-                    for (std::size_t i = 0; i < fields.all().size(); ++i)
+-                    {
+-                        const FieldInfo& f = fields.all()[i];
+-                        if (f.block != "spec" || build.values(static_cast<int>(i)).empty())
+-                            continue;
+-                        const std::vector<unsigned char> b = build.bytes(static_cast<int>(i));
+-                        std::memcpy(data + f.offset, b.data(), std::min(b.size(), f.size));
+-                    }
+-                };
+-                writeSpec();
++                startAtBuild(*sim_, build, data, options_.sampleRate);
++                begun_ = true;
+                 // The host's brake replaces the bench's load: its torque and its added inertia are not the engine's.
+                 if (!hasTorque_)
+                     if (const FieldInfo* load = fields.find("spec.engine.benchLoad"); load != nullptr && load->scalar == Scalar::Float)
+@@ -160,26 +175,6 @@ namespace tee
+                         const float zero = 0.0f;
+                         std::memcpy(data + load->offset, &zero, sizeof zero);
+                     }
+-                {
+-                    const ScopedFlushDenormals flush;
+-                    sim_->init()(data, static_cast<float>(options_.sampleRate));
+-                    begun_ = true;
+-                }
+-                // init may have set the Spec's memory from its own idea: the build's again, and every section's rev moved
+-                writeSpec();
+-                if (!hasTorque_)
+-                    if (const FieldInfo* load = fields.find("spec.engine.benchLoad"); load != nullptr && load->scalar == Scalar::Float)
+-                    {
+-                        const float zero = 0.0f;
+-                        std::memcpy(data + load->offset, &zero, sizeof zero);
+-                    }
+-                for (const Section& s : fields.sections())
+-                {
+-                    std::int32_t rev = 0;
+-                    std::memcpy(&rev, data + s.revOffset, 4);
+-                    ++rev;
+-                    std::memcpy(data + s.revOffset, &rev, 4);
+-                }
+                 if (options_.warm)
+                     for (const HeldValue& h : warmEngine())
+                     {
+diff --git a/tests/host/StartAtBuildTest.cpp b/tests/host/StartAtBuildTest.cpp
+new file mode 100644
+index 00000000..a97bd54b
+--- /dev/null
++++ b/tests/host/StartAtBuildTest.cpp
+@@ -0,0 +1,88 @@
++// tests/host/StartAtBuildTest.cpp: the predictor's engine is the application's (docs/handoffs/heat-routes.md). The predictor,
++// and so the bakes and TUNE's curves, started the program up on the build; the application writes the build over the
++// program's own defaults. What start-up leaves behind made them two engines, a hair apart, on 44 of 305 shipped builds
++// (the VR6 4.3 N m of 516). One road now: startAtBuild(). Here: the same sound to the bit as the player's, a build of
++// each kind, idling and floored.
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/Denormals.h"
++#include "tee/EnginePlayer.h"
++#include "tee/Instance.h"
++#include "tee/Predict.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test;
++
++TEST_CASE("the predictor's engine is the application's: a build started at sounds as one opened, to the bit", "[engine][predict]")
++{
++    std::string error;
++    const auto dir = std::filesystem::path(TEE_SOURCE_DIR) / "sim";
++    const auto sim = compiled(dir, {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    EnginePlayer::Options o;
++    o.directory = dir.string();
++    o.sampleRate = 48000.0;
++    const auto player = EnginePlayer::create(o, error);
++    REQUIRE(player != nullptr);
++    Schema::Handle from, to;
++    std::vector<float> left(512), right(512), l(512), r(512);
++
++    // the VR6, the straight pipes and the cruiser were apart; the others not: a four, a turbo V8, a diesel, a two-stroke
++    for (const char* name : {"engines/vr6", "exhausts/straight-pipes", "bike-cruiser", "first", "archetypes/twin-turbo-hot-vee-v8-40",
++                             "archetypes/diesel-20-common-rail", "engines/two-stroke-mx125"})
++    {
++        INFO(name);
++        const auto file = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (std::string(name) + ".json");
++        Build build(sim->fields());
++        std::vector<std::string> notes;
++        REQUIRE(build.loadFile(file, BuildPart::Whole, notes, error));
++        EngineBuild opened;
++        std::string warnings;
++        REQUIRE(loadBuild(*player, file, opened, error, warnings));
++        player->reset(48000.0);
++        applyBuild(*player, opened);
++
++        Instance instance(sim->module());
++        startAtBuild(*sim, build, static_cast<unsigned char*>(instance.data()), 48000.0);
++        long apart = 0;
++        double loudest = 0.0;
++        for (int k = 0; k < 330; ++k)       // (3.5 s: the key, an idle, floored from 2.5 s)
++        {
++            EnginePlayer::Controls& c = player->controls();
++            c.ignition = k < 19 ? EnginePlayer::kIgnitionOn : k < 140 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            c.throttle = k < 235 ? 0.0f : 1.0f;
++            player->process(left.data(), right.data(), 512);
++            // the controls as the player has just written them, for the other
++            for (const char* q : {"ctl.ignition", "ctl.throttle", "ctl.mode", "ctl.clutch", "ctl.dynoSpeed"})
++            {
++                REQUIRE(player->schema().find(q, from, error));
++                REQUIRE(sim->schema().find(q, to, error));
++                instance.write(to, player->instance().read(from));
++            }
++            {
++                const ScopedFlushDenormals flush;
++                sim->process()(instance.data(), l.data(), r.data(), 512);
++            }
++            for (std::size_t i = 0; i < l.size(); ++i)
++            {
++                apart += std::memcmp(&l[i], &left[i], 4) != 0 || std::memcmp(&r[i], &right[i], 4) != 0 ? 1 : 0;
++                loudest = std::fmax(loudest, std::fabs(double(left[i])));
++            }
++        }
++        sim->end()(instance.data());
++        std::printf("started at against opened: %-42s %ld samples apart, the loudest %.3f\n", name, apart, loudest);
++        CHECK(loudest > 0.001);
++        CHECK(apart == 0);
++    }
++}
+-- 
+2.43.0
+
