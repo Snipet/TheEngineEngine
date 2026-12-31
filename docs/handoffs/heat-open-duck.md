@@ -249,3 +249,13 @@ Between them the engine is heard, half a second behind the hand. `default` and `
 **The turn crossed under the hand (19:48 UTC; the lead's question of 19:40, for IE-3's rule): SMALL, AND IN.** The glide compares where each cylinder fires in the cycle's two turns, and no field: an angle carried across the turn with that cylinder's `fireRev` moved in the same step is a small step like any other. The V8's bank from 90 to 75 and the V-twin's by 30, dragged so: tick 0.96 and 0.92, thump 1.02 and 0.88 of an idle, no engine made, no silence.
 - Its two writes may come a block apart: the engine waits its 0.15 s before it makes another. The host is asked for the duck at the first write and told no at the second; a block that falls between them (a few microseconds of ten milliseconds) is a silence for nothing, once in a long while.
 - Some 60 lines, most in `Build`. The angle alone across the turn, as today's page writes it, is another engine and ducked, as it was. Both ways cased.
+
+## 14. FILED: `patches/heat-switch-keeps.patch` (31 Dec, 20:44 UTC)
+
+sha256 `a320bb6fead1402bdd8f5e7f0bcba4fddc0be36e722363affd65cc8abd9681e2`, tree 8e8edf91, over B's 9c851746 with form A, `heat-predict-start` and `heat-one-road` laid on it (to be refiled over B's tree with its case). Readers VER-S and VER3; N1 the intake's part, L the listener's; VER-G's ear on three flips; IE-C's sounds.
+- **The whole default tier on that tree: 1122 passed, 1 failed, 0 skipped of 1123:** `host.sim.bakes`, the stale keys. **Its nights not run:** they are in the night over the whole stack.
+- **No switch flipped: 307 of 307 builds the same sound to the bit,** 7 s.
+- **All eleven on the 16 builds, both ways, idling, no duck, on the code as filed; a thump in times of the idle's own second (middle; 90 %; most), and how many of 32 over 1.5:** `car`, `voices` 1.02; 1.15; 1.4; 0. `exhaust` 1.02; 1.11; 1.1; 0. `boost` 0.99; 1.18; 1.2; 0. `fuel` 1.04; 1.11; 1.2; 0. `sound` 0.97; 1.31; 1.5; 0. `intake` 1.05; 1.19; 1.5; 1. `wallHeat` 1.02; 1.37; 1.6; 1. Nothing flipped: 1.02; 1.13; 1.4; 0.
+- **CORRECTED: `valve` is not over on the V12 alone** (that was of the case's three builds). `valve` 1.02; 2.41; 3.7; 8 of 32: the V12, the big block, the rotary, the twin-turbo six. `ecu` 1.13; 2.49; 4.3; 11 of 32: the economy four the most. Held at half the redline on the dyno both are under 1.2 on eight builds, and in gear under 1.1 on five: what is heard is an idle answering another cam or another tune, up to 1.5 s after the flip. It is not the flip, and it is not cured here.
+- `engine.cycle` as before: another engine.
+

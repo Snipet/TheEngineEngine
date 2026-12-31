@@ -250,3 +250,24 @@ v1's breaks still hold.
 A run with no terminal and no wheel ends 0: there is no G29 in compatibility mode, so nothing is asked.
 
 **Not run** on Windows or on a wheel.
+
+### On Windows, and whose need `--switch` is (the lead, 20:33)
+
+- **Is there a terminal to ask on?** By reading the build: the Windows `TheEngineEngine.exe` is a console program.
+  No `WIN32_EXECUTABLE` is set anywhere in `app/Window.cmake`, the app's CMake or the root's, so it is built for the
+  console subsystem. Run from cmd or PowerShell, its stdin and stderr are that console, `_isatty` says so, and
+  `--switch` can ask there. `> wheel-switch.txt` sends stdout alone to the file, so the plain probe's print reaches
+  it. Not seen on Windows: nobody here has run it there.
+- **If it is ever built without a console, or started where there is none:** stdin and stderr are no terminal, so
+  `--switch` sends nothing and the run ends with 3 (the rule above). On Windows, `--switch` sends nothing when there
+  is no terminal to ask on. A way to ask in a window instead is a card of its own, not this file.
+- **Whose need is it?** Windows' alone, by what is in the tree and the sources M3 names:
+  - On **macOS** the application's own reader (`RacingWheelMac.cpp`, `G29Driver.h`) already sends these two reports
+    at every plug-in. The owner's wheel ran on it on 26 and 27 Nov. Nothing there needs the probe.
+  - On **Linux** the kernel's hid-lg4ff sends them itself (`lg4ff_mode_switch_ext09_g29`).
+  - On **Windows** nothing of ours sends them, and the wheel stays in compatibility mode (0xC294) unless Logitech's
+    software (G HUB, or the older Gaming Software) switches it. That is what the owner's rule rules out. This is
+    from M3's reading, not seen here.
+
+  So `--switch` is how we learn whether Windows lets us do what Logitech's software and macOS do. The physical switch
+  only chooses PS3 or PS4; neither is the G29's own mode.

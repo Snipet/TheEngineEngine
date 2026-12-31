@@ -2799,3 +2799,13 @@ form, the off form + the stroke:
   (b) X-051 (the valve floor's row): red on the off form with and without the stroke, its floors within half and
       twice of the off form's (55 / 209 / 4944 / 11979 / 2392 / 1805); green on pristine + the stroke (a gate's span
       does not reach the valve's face at the outside's mean).
+
+Read (20:39Z), N4's gate stroke beside g-pipe-mean (the four at 1733 by TEE_CORE_SIM, scratch probe [.g1733]; X-051
+by the folder's swap, checked, the off tree put back and checked, 20:31 to 20:38):
+  (a) the turbo four floored at 1733 (the dyno holding 1804 to 1809 rpm, not 1733: said), the last 10 of 26 s:
+      pristine 264.81 N m, 31.4 kPa boost, the gate 0.000; pristine + the stroke the same to the digit; the off form
+      274.10 N m, 35.9 kPa, 0.000; the off form + the stroke the same to the digit. The stroke moves nothing there:
+      HELD (the gate shut). g-pipe-mean's off form against pristine: +3.5 % torque, +4.5 kPa.
+  (b) X-051: pristine + the stroke GREEN: HELD. The off form + the stroke RED, its floors 36 / 589 / 5672 / 12858 /
+      1927 / 1715 against the off form's 55 / 209 / 4944 / 11979 / 2392 / 1805: within half and twice: HELD for five of
+      the six rows, MISSED for the builder's six (2.8 times). The stroke neither makes nor cures X-051 beside the mean.

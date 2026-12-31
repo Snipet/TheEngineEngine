@@ -629,7 +629,14 @@ the floor cannot move without the place where it is false moving with it. Its va
 
 **The cases** (`SharedPortTest.cpp`, five): the cranked corner, marked `[!mayfail]`; the lifted twin; the lifted `rotary-4`, and never on the reference's intake, a throttle a runner or a V8; `rotary-4` held at 700 rpm never solved;
 and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to 385 mg. **With the condition out the last three are red** (the pocket's 220 to 614 mg).
-**Runs:** `-3`'s nights were stopped at 234 of 270, its code being gone. The default tier, the census, Economy's rate: going since 20:06, then the nights. **THE ORDER** (with or after H2's rotary file) is kept.
+**Runs of `-4`** (on its first filing, 5384cbd2, the same engine to the bit on 305 files; `-3`'s nights were stopped at 234 of 270, its code being gone):
+- **The default tier** (20:06 to 20:38): 1102 of 1104, no warning. The two red are the stale tables (`host.sim.bakes` 5, `ui.build` 3), and wait for P's bake.
+- **The census:** the two rotary cars and their two engine parts move, 301 of 305 to the bit. The null green.
+- **Economy's rate** (20:44): torque 299.4 and 221.1 N m, today's to the digit; 60 s of idle on both cars today's to the digit; lifts at 2000, 5500 and 7500 rpm 0.28 to 0.35 g/s for 0.31; no solve ran out.
+- **On the sum as filed** (b02f548f, tree 0a4081ee): built without a warning, its five cases as they should be; **the nights going since 20:45**, under the old judge as `-2`'s were.
+- **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file. VER-S: to come.
+
+**THE ORDER** (with or after H2's rotary file) is kept.
 Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).
 
 ### 13.1 The count at idle, a case of its own (the lead's ask of 20:07)
@@ -638,3 +645,11 @@ Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses a
 A warm minute on each of the five shipped rotaries, both intakes, walls off and on (20 rows): **0 solves in every row** with H2's law of 19:17, the plenum never under 15 kPa (`data/n1-shared-port/idle-count.txt`). On the two rotary cars 0 with today's law too.
 With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174 s of one core here, in "core: the engine's cases' full forms". To be run again on H2's law as centred.
 - **G: GO on `-4` for the exhaust** (20:12, on 5384cbd2; its case 49 samples in 43 cycles, today's to the digit). The sum b02f548f touches two of G's lines since: asked again.
+
+## 14. HEAT's `heat-switch-keeps` (a320bb6f), its intake's part read and run: GO (31 Dec, 20:47)
+
+- **Read:** `Intake::takeModel()` and `Engine::remodel()`'s use of it. The model is taken before `pipes()` sizes the runners; the plenum keeps its pressure in either size; what model 1 alone follows starts afresh, `pEnds` from the plenum; another kind of throttle clears the runners, both ways.
+- **Run with `-4` beneath** (its `sim` hunks apply over it by offsets alone): `intake.model` 1 to 0 and back on the two rotary cars, two bikes with a throttle a runner and the V8, at idle and at full load at 4500 rpm. No engine made (2 before);
+  the plenum and the speed after each flip are those of the engine made again, and at load the speed stays within 50 rpm of what is held, for 275 when the engine is made again. `data/n1-shared-port/heat-switch-keeps.txt`.
+- **LOW, no change asked:** the charge's heating (`heatRise`) stays where it was last followed, so on 0 to 1 it climbs over half a second, and on 1 to 0 the air is some 20 to 35 K colder at once and the plenum's pressure steps with it, a tenth at the most. It falls in the fade's quiet, and is today's too.
+- **Not run:** in gear; by ear; with H2's law.
