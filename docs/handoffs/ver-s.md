@@ -1004,3 +1004,40 @@ CAR then says "TOP SPEED - NO PREDICTED POWER YET" (READ) until the ribbon, DYNO
 **A cure that works,** two lines: a program with no rate define is always asked for (nothing compiles), and at ECONOMY CAR and AIR are needs too. B's two day cases stay green on it. Its price is the lead's to weigh: a person who folds at FULL and then takes ECONOMY keeps the full-rate program in memory (64 MB, B's figure). A case for CAR with the ribbon folded should come with it.
 
 **What holds:** B's two day cases, four nightly, QUALITY's five nightly and GARAGE's two: green. **LOW:** (a) the day case holds the curve's figures and its program, not that it stays on the card: with the dyno's curve thrown away and made again at every QUALITY change it is green; GARAGE's nightly watches for that, the DYNO card's does not. (b) READ: `LateDyno::error()` says "the engine is being compiled" while the card is only not wanted. Not run: the whole tier, a window, macOS, Windows.
+
+## X's `x-known-ceiling` (8cee9359): NOT as filed, two faults to mend; the design holds (31 December, 11:57 UTC)
+
+Linux, on the round's tree. The filed patch only: X has mended both faults and the third point, and that refiling is not read yet.
+
+**My line, by my own model: a change of `sim` that moves nothing turns a night red about 1 time in 100.** It takes X's rows (2,062 of v4's old-simulator night) and X's bound scatter; the model is mine: each row's level drawn from what its copies leave open, its shape from the rows with 40 copies, one bound shared by all rows of a build and event. 8,000 to 12,000 nights a figure (sampling error 0.1 to 0.15). A click that an older record covers is not red.
+
+| Every row's width | As filed | Held rows red whatever older record there is | The same, with X's proposed factor for events the steady reference lacks |
+|---|---|---|---|
+| 0.02, X's scatter | 0.7 % | 1.5 % | 1.7 % |
+| 0.02, scatter widened 1.65 times | 1.2 % | 1.7 % | 3.0 % |
+| 0.065, X's scatter | 0.8 % | 1.4 % | 1.4 % |
+| 0.065, widened | 0.7 % | 1.3 % | 2.0 % |
+
+- "As filed" is low because of fault 1: a held row under an older record cannot be red.
+- The 3.0 % is nearly all one row, `flip car.model` on the turbo six at its flip. It assumes that a flip's 20-copy reference scatters twice as much as one of 80, and that every row is at the narrow width.
+- About 33 rows are held. v4 bare, in the same model but with older records' clicks counted: 90 to 100 % red.
+- The rows' own widths are not in yet: 0.02 and 0.065 are the two ends. Rows that took no copies that night are not in the model. Script: `probes/ver-s-night-model/night.py`.
+
+**The planted click through a held row, by the judge itself.** MEASURED, one run each: `valve+fuel+ecu`, small four, pull, shift 3-2, listed 27th 2.617.
+
+| Planted | Its 14th of 40 | Its median, of its bound | Word |
+|---|---|---|---|
+| none | 2.089 | 0.89 | back under 0.90 |
+| 0.3 | 1.976 | 0.88 | back under 0.90 |
+| 0.5 | 2.551 | 1.12 | held |
+| 0.8 | 4.077 | 1.76 | red; the 31st of 80 is 4.019: confirmed |
+
+A click that raises a held row's median by a quarter stays held; one that nearly doubles it is red.
+
+**To mend:**
+
+1. MEASURED: a held row at three times its listed interval, "red", confirmed, passes its case when an older record in `Known.h` covers the row (X-043, `intake+exhaust+car`, turbo six, tour): the red goes out as a plain click and is taken as known.
+2. MEASURED: a `finite` or `guard` fault in a fresh confirming draw is never said.
+3. MEASURED: an event the steady reference does not name (the flips' "flip", the flat-plane's limiter on the pull) prints "no steady reference to list it against": it is never held, and its red is not confirmed. Today it costs 0.4 % of nights at most, because older records cover the rows nearest their bound. The list should at least name such rows.
+
+**X's five cases for it:** green, unhooked binary. My first run of the third was stopped by my own limit of 250 s (SIGTERM); it needs 255 s alone here. The two judge cases add about 8 minutes to fast-1, whose limit is 900 s: **READ the whole of fast-1's time before it lands.** Not run: the rest of the tier, a night, macOS, Windows.

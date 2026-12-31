@@ -1,6 +1,8 @@
 # The Economy player beside the bake: a measure, not a check (C, 31 Dec 2026)
 
-*File: `docs/handoffs/patches/c-economy-measure.patch` (sha256 `f1df661a1d1ae6eb3ee9a7e11c486f1c6ac5e3365179d2b3c8a45aab08b04967`; commit d38e5f12 over the round's stack, tree `8b015834`; patch-id `8bc82e6b6414d2cf114b0d5eb63eb77f819c90d1`; tests and their CMake only). Default tier on it, alone: passed 1121, failed 0, skipped 0 of 1121; `host.sim.economy.measure` alone: passed, 201.1 s.*
+*v2 (supersedes v1): `docs/handoffs/patches/c-economy-measure-v2.patch` (sha256 `53d74822a3f19e7945eca64b9749599784d8bdeb84fb01f1217773a24f83c002`; commit 7f0160ab over the round's stack, tree `8b015834`; patch-id `6362d6340857df0822b155c745f796e6d4227a77`). Against v1, `tests/host/EngineTest.cpp` alone: v1 counted the compiles before the second bake began and said "one compile" as if over the run; VER3 counted at the end: TWO (nothing holds the full-rate program between the services, so the second bake compiles its own). v2 asserts both: one when the first bake is in (the second service took the compile the first let go), two at the run's end; the words made true; the paced "more than 5000 blocks alone" check dropped (it could not fail; VER3's LOW 2), the window counts kept only as the print's need. `host.sim.economy.measure` alone on v2: passed, 199.8 s. Lint ok. The default tier was run on v1 (1121 of 1121); v2 moves only this nightly case.*
+
+*v1: `docs/handoffs/patches/c-economy-measure.patch` (sha256 `f1df661a1d1ae6eb3ee9a7e11c486f1c6ac5e3365179d2b3c8a45aab08b04967`; commit d38e5f12 over the round's stack, tree `8b015834`; patch-id `8bc82e6b6414d2cf114b0d5eb63eb77f819c90d1`; tests and their CMake only). Default tier on it, alone: passed 1121, failed 0, skipped 0 of 1121; `host.sim.economy.measure` alone: passed, 201.1 s.*
 
 *The mend of `host.sim.nightly`'s red at `EngineTest.cpp:3732` (N4's first pass of the round's night, tree 14384999). Over the round's stack (tree `8b015834`). The lead's rulings of 08:39, 08:51 and 10:34 UTC.*
 
@@ -11,7 +13,7 @@
 ## The form now
 
 - Alone and beside BY TURNS in one run: alone 20 s, beside a compile let go and a bake taking it, alone 20 s, beside a second bake (a second edit, on the program the first left), alone 20 s. Each stretch in windows of 937 blocks (10 s); a window's figure its 99.9th (its worst); each side's figure the median of its windows'. Whatever else the machine runs falls on both sides.
-- Measured, not assumed: the second bake does not compile again. `FullRateProgram::compilesStarted()` rises by 1 over the run.
+- Measured: the second service takes the compile the first let go (one compile when the first bake is in); the second bake compiles its own (two at the run's end; v1 said one, counted too early: VER3).
 
 ## What it measured (every run beside three entries on 4 cores; ms, beside median less alone median)
 
@@ -25,7 +27,7 @@ The lead's rule for a bound (at least m + 3(L - m) from the null, at most S/2 fr
 
 ## So (the lead's 10:34)
 
-- The case is a MEASURE: `host.sim.economy.measure`, an entry of its own, `RUN_SERIAL`, COST 100000 so it runs first, some 3.5 minutes of the night (222 s by ctest here). It prints both sides' windows, the difference of the medians and the late blocks; it asserts only what cannot be a coin: both bakes applied, the windows there, one compile.
+- The case is a MEASURE: `host.sim.economy.measure`, an entry of its own, `RUN_SERIAL`, COST 100000 so it runs first, some 3.5 minutes of the night (222 s by ctest here). It prints both sides' windows, the difference of the medians and the late blocks; it asserts only what cannot be a coin: both bakes applied, one compile when the first bake is in and two at the end.
 - `host.sim.nightly` leaves it out by its tag (`[economy-measure]`); the default entries leave it out by `[nightly]` as before.
 - Two hidden cases keep the measure's other halves for the card: `[timing-calibration]` (nothing beside; `TEE_TIMING_IDLE_BESIDE` windows each, 6 by default) and `[timing-break]` (`lowered = false`).
 - AFTER THE ROUND, a card: the three sets again QUIETLY (one at a time) and the soak's nightly figures; the bound placed by the lead's rule, or the statement that even quiet it cannot tell; the assertion then as a file of its own. Under load nothing is asserted.

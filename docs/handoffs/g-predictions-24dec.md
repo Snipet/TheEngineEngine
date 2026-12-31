@@ -2412,3 +2412,45 @@ the housing against the downpipe's leaving it, p^2 / z, within 8 Hz of the tone)
   1d41b0ad: 16.90 dB at 3000 (100 Hz), 13.57 at 6000 (200 Hz): N3's 16.5 and 13.6 by another probe;
   the whole mend: 12.93 and 7.67: inside the sources' 6 to 13 (N3's trial: 13.0 and 8.3).
 The pipe before the turbine now has z 2.45e5 to 2.86e5 for 1.0e5 to 1.05e5 (its gas at 236 to 290 kPa absolute).
+
+Read (11:31Z), WITH NO PREDICTION WRITTEN BEFORE THEM (my slip, twice more): (a) the drift over a floored rise from idle
+(first.json, 3 s): the output's sharpest corner 0.0126 on the mend for 0.0158 on 1d41b0ad, its thump 0.107 for 0.135,
+the peak 0.098 for 0.059: no click from the moving mean. (b) Figure (4), a scratch trial never to be filed (model 0's
+headers at outside + the ports' mean, and the builder's switch off): the Default, the V8, the small block and the V6
+floored at 3000 and 5000: the torque -1.6 to +3.2 %, the A level -0.7 to +1.4 dB, an octave up to +4.5 dB.
+
+Read (12:10Z), the default tier on the mend (clean tree wtPM: 1d41b0ad, the five sim files, the three cases; no prediction
+written for the tier: my slip): 1100 passed, 4 failed, 0 skipped of 1104. host.sim.bakes and ui.build: the tables' sim
+key. calibration.boost.rest (GateTest.cpp:81): the turbo four's exhaust over intake port at 6500, 1.76 for 1.65 on
+1d41b0ad (bound 1.7). diesel.brakes (BrakeTest.cpp:247, 262, 263): the variable-vane brake on High at 2000, manifold
+130 kPa for 270, 196 kW for 365. By cuts: the pipes BEFORE the turbine at their mean, in z, do it (V5 127 kPa; V2, V4
+with them off 270 and 269; V3, rho at the outside's, 130). Not traced.
+
+Read (12:16Z), the lead's test of my guess (the mean frozen at its fired value as the brake comes on, scratch): the brake
+is WORSE, not held: shaft 0.177 at 1 s, 0.003 at 12 s; pTurb below the outside's. MY GUESS (a loop of the mean through
+the pipes' own z) IS REFUTED. With the steepening off the brake holds (0.886); counted, the steepening's clamps and
+floor are what the mend's waves reach (the floor 80 % of the brake's first 2 s, for 6 %).
+
+Prediction (12:19Z), WRITTEN BEFORE THE COUNT (the lead's condition (4) for g-steepening-high): first.json floored at 3000
+and 6000, settled 8 s, one second counted, the steepening's x at its +1 and -0.6 clamps and the shock floor binding, per
+builder duct, on the whole mend and on 1d41b0ad. Today's law was fitted to 0.7 bar; with the mend a release pulse writes a
+wave about 2.5 times the height it did (z at 2.4 to 2.9 times), so I predict: on 1d41b0ad the clamps never or almost never
+bind on the primaries (under 0.5 % of samples) and the floor binds under 10 %; on the mend the +1 clamp binds on every
+primary at both speeds (1 to 10 % of its samples), the floor 20 % or more, more at 6000 than at 3000. If so, the four's
+figures (12.9 and 7.7; 9.0 and 7.0 on the stack; the torque 320) were made on a clipped wave and are provisional.
+Downstream of the turbine (side 0's pipes) nothing binds on either.
+
+Read (12:20Z), the count (scratch probe [.gclamp], wtTW: the whole mend plus four counters in Duct::write; the base a copy
+of 1d41b0ad's sim/ with the same counters, by TEE_CORE_SIM; first.json floored, 8 s settled, 1 s = 96,256 writes per duct;
+the raw output in probes/g-clamp-first-mend.txt and g-clamp-first-1d41b0ad.txt):
+  1d41b0ad: x never at either clamp on any duct; the floor binding on the four primaries 3.3 to 4.6 % at 3000 and
+    2.8 to 3.6 % at 6000; the collector d[32] 2.4 and 1.3 %; the downpipe d[48] 0.3 and 0.5 %.
+  the mend: x at +1 0.00 % at 3000 and at most 0.01 % (two primaries) at 6000, never at -0.6; the floor on the primaries
+    10.0 to 13.5 % at 3000 and 15.9 to 18.9 % at 6000; d[32] 8.0 and 10.2 %; d[48] 1.4 and 5.3 %.
+  Against the prediction: 1d41b0ad held (clamps under 0.5 %, floor under 10 %). The mend: the +1 clamp on every primary
+  at 1 to 10 %: MISSED (it all but never binds: the wave on the four is high but inside x's fit range; the brake's 7,184
+  is the brake's own). The floor 20 % or more: MISSED (10 to 19 %). More at 6000 than at 3000: held. Nothing downstream:
+  MISSED (the downpipe's floor 1.4 and 5.3 %).
+  So: the four's figures were not made on a clipped x, but on a wave whose shock floor binds 3 to 5 times as often
+  as today's; whether that floor keeps what the wave carries is the file's case (1); until it says so the figures
+  (12.9 and 7.7; 9.0 and 7.0; the torque 320) are provisional.

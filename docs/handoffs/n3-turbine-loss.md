@@ -253,6 +253,44 @@ So the ram's tuning is worth 0 to 3 % of filling here, by where the speed falls 
 
 **The predictions (written before the runs):** C1, 5 to 8 dB at 100 to 200 Hz: half right, 4 to 5 at 3000 and 8 to 9 at 6000. C2, 10 dB at 400 Hz, 18 to 20 at 1.5 kHz, no peaks: right. C3, not the compressor: right; that the pulsing is played twice I had not foreseen.
 
+## 10. The seat, run and not worked out; and what a real air cleaner takes (MEASURED, 31 Dec, 11:26 to 11:37 UTC)
+
+**The runs confirm section 9.** Scratch trees over the stack with the exhaust's trial (section 7). "One copy": the intake's voice silent while a machine feeds the engine. "The box": the inlet's flow through the intake's own default box (4.0 litres, 90 Hz, Q 2.2) before it sounds; its rush and the whistle not.
+`first.json`, camera Driver, one ear, 1 s held after 12; the airs (intake, inlet, whistle) summed as they sound together, over the exhaust, dB(A):
+
+| pedal, rpm (torque) | 1d41b0ad | the stack | the exhaust's trial | and one copy | and the box |
+|---|---|---|---|---|---|
+| floored, 3000 (322 N m) | +9.0 | +4.3 | +1.9 | **-1.0** | -2.9 |
+| floored, 5000 (321) | +9.8 | +6.6 | +1.4 | **-1.9** | -5.7 |
+| floored, 6000 (281) | +10.8 | +9.5 | +4.4 | **-0.8** | -5.7 |
+| 0.3, 2500 (338) | +4.6 | -0.1 | -1.2 | -1.1 | -0.6 |
+| **0.3, 4000 (247)** | **+15.6** | +8.7 | +4.2 | +3.9 | **-1.0** |
+| 0.12, 2500 (74) | -13.2 | -13.5 | -14.1 | -12.9 | -6.2 |
+
+With the intake's trial as well (both halves): +7.0 / +8.1 / +5.7 floored; one copy +4.6 / +3.3 / +1.1; and the box **-0.6 / -3.2 / -5.1**. At 0.3: 4000 rpm +6.1, +6.3, +4.5; 2500 rpm +0.9, +1.1, +1.3.
+
+- **The levels are cleaner than sections 8 and 9.** There the cabin's boom was taken off by power; it is one wave with the tone, so here it is taken off sample by sample. That moves single sources by up to 3 dB, and the airs, now summed as they sound, stand up to 2.6 dB higher over the exhaust than section 8 has them. No conclusion changes.
+- **The double voice is proven:** the intake's copy and the inlet add IN PHASE: floored, the airs together are 1.5 to 2.3 dB over the sum of their powers. They are one pulsing. Taking the copy out gives 3 to 5 dB floored; at a part pedal it gives nothing, for there the copy is some 20 dB under the inlet already.
+- **Pedal 0.3 is not a light load on a held dyno:** the turbo brings it to 338 N m at 2500. At 74 N m the turbo makes 6 kPa and the exhaust leads by 13: the owner's complaint is of an engine that pulls.
+- **The worst place in the table is 0.3 at 4000, and there it is the inlet alone** (-43.6 dB(A) on every tree without a box). Neither the exhaust's file nor the copy's cures it; the box does.
+- **The default box has a price at low speed:** it rings at 90 Hz, on the four's firing tone at 2500 to 3000, and ADDS 5 dB there. It lifts the air by 7 dB at the light load, where the exhaust still leads. The real cleaner below adds nothing at 100 Hz.
+
+**What a real one takes, by measurement**
+
+| source | what was measured | figure |
+|---|---|---|
+| **Donnelly, Tokar and Wagner (Donaldson), DOT-TSC-OST-73-38, 1974,** table 2, pp. 19 to 26 read. A TURBOCHARGED Cummins NTC-335 on a dyno, the highest level from high idle to full load, 75 inches from the inlet and square to it | the open pipe, then 17 production air cleaners | **95.0 dB(A) open; 74.0 to 88.0 with a cleaner: 7 to 21 less, the middle one 19.5** |
+| the same, table 1: a Detroit 8V-71, blower-scavenged, no turbo | the same cleaners | 102.2 open; 80.2 to 96.7: 5.5 to 22 less, the middle one 15.7 |
+| **Veerababu et al., Int. J. Acoust. Vib. 28 (2023) 353,** fig. 13, by eye. A car-type round filter of 7.7 litres with its paper, no flow, 30 mm tubes with cones | transmission loss | 23 dB at 100 Hz, 28 at 200, 31 at 300, **8 from 450 to 650**, 21 at 900 to 1000 |
+| **Cha et al., JSME Int. J. C 47 (2004) 873,** fig. 5, by eye. A passenger car's whole intake: manifold, hoses, cleaner; engine not named | transmission loss | 30 to 42 from 125 to 225 Hz, dips to 7 to 15 near 50 to 90 and 260 to 280 |
+| our default box, worked out for the second row's rig | transmission loss | 15 at 100 Hz, 21 at 200, 25 at 300: **some 6 to 8 under the real 7.7 litres**; with 45 mm pipes 9, 15, 19 |
+
+- **The Donaldson report says it in words too:** "intake noise from a turbo-charged engine is easier to attenuate than the intake noise from a naturally-aspirated or blown engine", for it lies higher, and a cleaner takes the higher sounds best.
+- **So a real turbo engine is never heard past a bare inlet, and ours is.** A cleaner takes the hiss and the whistle as well as the pulsing. Our whistle, -50 to -51 dB(A) in every cell that pulls, passes no box. WORKED OUT, not run: with it behind a real cleaner the exhaust would lead by 6 to 14 floored in the "and the box" column.
+- **Still not known:** a turbo petrol car's own box, its volume and its duct. No such measurement was found; the turbo engine above is a 14 litre diesel. An abstract names one for a small turbo petrol engine (Siano, 2015 and 2017, Proc. IMechE); not read.
+
+**The predictions (written before the runs):** the worked-out row floored: without the copy and with the box right within 0.8 dB; "as it is" stands 1.3 to 2.0 higher, for I had added the two copies as powers. At 0.3 the exhaust leading by 3 to 6 as it is: WRONG, only level at 2500 and behind by 4 at 4000. The copy worth 1 to 2 there: WRONG, nothing. The box under 1: WRONG, 5 at 4000.
+
 ## Sources
 - Tiikoja's thesis with SAE 2011-01-1525: https://digikogu.taltech.ee/en/Download/f817b3ba-f185-4a4d-aeff-f059e315c995
 - Kabral et al.: https://www.euroturbo.eu/paper/ETC2017-363.pdf
@@ -261,3 +299,6 @@ So the ram's tuning is worth 0 to 3 % of filling here, by where the speed falls 
 - UFC 3-450-02, the page read: https://buildingcriteria2.tpub.com/ufc_3_450_02/ufc_3_450_020017.htm
 - Peat, Elsari, Dequand: https://academy.edu.ly/ar/publications/77/download-file
 - SAE 2010-01-1424, 2012-01-1560, 2019-01-1488: abstracts, through OpenAlex and SAE's pages
+- DOT-TSC-OST-73-38 (Donaldson): https://rosap.ntl.bts.gov/view/dot/11977
+- Veerababu et al.: https://doi.org/10.20855/ijav.2023.28.41959
+- Cha et al.: https://www.jstage.jst.go.jp/article/jsmec/47/3/47_3_873/_pdf
