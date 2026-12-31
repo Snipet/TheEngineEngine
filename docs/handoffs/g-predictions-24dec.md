@@ -2371,3 +2371,33 @@ maker's part as the energy the output loses with it off; 1d41b0ad first):
 - with the turbo the jet's part is 10 dB or more over the unblown engine's: the mean flow is about twice, and u^6
   gives 18 dB for twice the speed;
 - the cap is not reached (un under 4) at 3000; it may be at 6000.
+
+Read (11:10Z): the turbo's hiss. My "the jet the larger part" MISSED: at 2 kHz the flow's noise at the joints is the larger
+on both trees (stack 3000: -36.2 against the jet's -38.5). "The jet's part 10 dB or more over the unblown's" HELD on the
+stack at 3000 (+13.1); on 1d41b0ad there is little hiss at all (turbo and unblown within 1 dB above 1 kHz). "The cap not
+reached at 3000, perhaps at 6000": HELD (un 3.31; 5.49). Why more: the derived pipes follow the displacement alone, so the
+turbo's gas runs 1.77 times as fast at the tail (132 against 75 m/s). Page g-turbo-hiss.md.
+
+## 11:15Z, 31 Dec: the lead's 11:08 card: a pipe at another mean pressure takes its own (g-pipe-mean)
+
+Prediction, before the builder's half runs in scratch on 1d41b0ad (Duct::set at a mean the builder gives; before
+a turbine outside + pTurb, after it outside + pConv / pMuf; the tail at the outside's; nothing for an unblown build;
+the valve's gain NOT yet mended, the lent line asked). first.json floored on the dyno, 8 s, the output's octaves:
+- the firing band (the 125 Hz octave at 3000 rpm) at the tail rises 3 to 6 dB with the turbo (N3's trial: 4 to 7
+  given back);
+- the torque at 3000 falls a few per cent (N3's: 323 for 335 on the stack): on 1d41b0ad from 353 to 335 to 345;
+- the unblown first.json the same to the bit (the switch).
+
+Read (11:16Z), the builder's half in scratch on 1d41b0ad (the valve's gain not mended), [.ghiss]:
+- unblown first.json at 3000 and 6000: THE SAME TO THE DIGIT in every octave and the torque. HELD.
+- turbo at 3000: the 125 Hz octave -26.56 for -30.02, +3.5 dB (predicted 3 to 6: HELD); 250 Hz +8.3; 2 kHz -1.5.
+  Torque 351 N m for 353: my "335 to 345" MISSED, it moved 0.6 %.
+- turbo at 6000: 250 Hz +8.7, 500 Hz +9.5; torque 291 for 287.
+
+Read (11:18Z), the whole mend in scratch (the builder's half, Valve::gkOf at the port's mean, the one lent line in
+sim/engine.fm): turbo first.json at 3000: the 125 Hz octave -27.10 for -30.02 (+2.9), 250 Hz +6.4; torque 354 for 353.
+At 6000: 250 Hz +8.7, 500 Hz +7.3; torque 292 for 287. Unblown: the same to the digit.
+Prediction (11:18Z), before the census ([.simhash] with parts, the mend against 1d41b0ad) is read: only builds with a
+turbine on the builder's exhaust move: the turbo archetypes, their engine parts, first.json, the turbo combos and
+findings; every unblown and every supercharged build (no housing) the same to the bit; and every build of exhaust
+model 0 the same (the switch reads the builder's housings).
