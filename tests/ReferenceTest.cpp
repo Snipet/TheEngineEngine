@@ -11,8 +11,13 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
+#include <cstdio>
+#include <exception>
 #include <fstream>
 #include <sstream>
+#include <thread>
+#include <vector>
 
 using namespace tee;
 using namespace tee::test;
@@ -498,4 +503,66 @@ TEST_CASE("the strongest low line at a held speed sits where the layout's firing
         CHECK(std::fabs(harmonic - std::round(harmonic)) < 0.03);
         CHECK(std::round(harmonic) < 8.0);
     }
+}
+
+TEST_CASE("the null's mended reference is never read half written, however many ask for it at once", "[ref][support]")
+{
+    // (31 Dec: every test process wrote it in place into one directory, and two started together read each other's files
+    // cut short. Eight askers let go together, each reading every file of what it was given at once; thirty rounds, each
+    // from an empty directory. Catch2's checks are made after: they are not for several threads)
+    namespace fs = std::filesystem;
+    const Program::Files source = referenceFiles();
+    const std::map<std::string, std::string> files(source.begin(), source.end());
+    const fs::path to = fs::path(TEE_REF_MENDED_DIR).parent_path() / "ref-staged-case";
+    std::error_code none;
+    int torn = 0, missing = 0, reads = 0, left = 0;
+    for (int round = 0; round < 30; ++round)
+    {
+        fs::remove_all(to, none);
+        std::atomic<int> ready{0}, cut{0}, gone{0}, read{0};
+        std::vector<std::thread> askers;
+        for (int k = 0; k < 8; ++k)
+            askers.emplace_back([&] {
+                ready.fetch_add(1);
+                while (ready.load() < 8)
+                    std::this_thread::yield();
+                fs::path given;
+                try
+                {
+                    given = stagedWhole(to, files);
+                }
+                catch (const std::exception&)
+                {
+                    gone.fetch_add(int(files.size()));      // (thrown out of a thread it would end the run)
+                    return;
+                }
+                for (const auto& [name, text] : files)
+                {
+                    std::ifstream f(given / name, std::ios::binary);
+                    if (!f)
+                    {
+                        gone.fetch_add(1);
+                        continue;
+                    }
+                    std::ostringstream seen;
+                    seen << f.rdbuf();
+                    read.fetch_add(1);
+                    if (seen.str() != text)
+                        cut.fetch_add(1);
+                }
+            });
+        for (std::thread& t : askers)
+            t.join();
+        torn += cut.load();
+        missing += gone.load();
+        reads += read.load();
+        for (const auto& e : fs::directory_iterator(to))
+            left += e.is_directory() ? 1 : 0;
+    }
+    fs::remove_all(to, none);
+    std::printf("the mended reference asked for by 8 at once, 30 rounds: %d files read, %d cut short, %d missing, %d copies left\n",
+                reads, torn, missing, left);
+    CHECK(torn == 0);
+    CHECK(missing == 0);
+    CHECK(reads == 30 * 8 * int(files.size()));
 }
