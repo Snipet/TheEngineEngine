@@ -1,0 +1,461 @@
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index 9f622ca9..e19f3cac 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -42,16 +42,15 @@
+ 
+ // model 0's gains on another package's sources (extra), by view (EXHAUST, REAR, SIDE, ENGINE, CABIN) and by place (the
+ // gearbox's line, under the right side, the driven axle). Each brings its source to where model 1 has it at the camera that
+-// answers the view, against each listener's own idle, the mean of the three trucks' engines that play model 0: warm, idled
+-// 10 s, both channels' energy, at spec.sound.level -50, where nothing after the mix squeezes it (cards D and L and VER-E, 31
+-// Dec; docs/handoffs/d-truck-sounds.md). The cabin's grind stands over the mean's 0.77, for a refused gear is heard at the
+-// wheel: there no truck of the three is more than 2 dB quieter than by model 1 (the lead's ruling)
++// answers the view, in dB(A) against each listener's own idle, the mean of the three trucks' engines that play model 0: warm,
++// idled 10 s, at spec.sound.level -50, where nothing after the mix squeezes it (docs/handoffs/d-truck-sounds.md). In dB(A),
++// for a truck's idle is mostly under 100 Hz, which an ear hardly hears, and these are hiss (VER-G, 31 Dec)
+ const float LS_EXTRA0[15] = {
+     0.80f, 1.61f, 1.61f,
+-    0.65f, 0.80f, 0.80f,
+-    0.91f, 0.99f, 0.99f,
+-    1.05f, 0.79f, 0.79f,
+-    1.00f, 0.145f, 0.145f};
++    0.84f, 1.10f, 1.08f,
++    1.06f, 1.23f, 1.15f,
++    0.70f, 0.50f, 0.54f,
++    2.00f, 1.90f, 1.90f};
+ 
+ module Listen
+ {
+@@ -102,6 +101,8 @@ module Listen
+     float kSt;
+     float kCb;
+     OnePole cabLp;      // the cabin: the body's boom from the engine's torque, through the mounts, ringing its modes
++    Biquad xtFloor;     // the cabin: another package's sources (extra) through the floor cabEx has, its own state
++    int xtRings;        // 1 while they still ring there
+     OnePole tankWall;   // model 1: the fuel tank's wall between its pump and the air (the mass law, mix)
+     Biquad cabMode[6];
+     Biquad cabEx[2];
+@@ -278,6 +279,7 @@ module Listen
+             cabEx[i].setLowpass(260.0f, 0.8f, rate);
+         }
+         cabLp.set(180.0f, rate);
++        xtFloor.setLowpass(260.0f, 0.8f, rate);
+         // the mass law at field incidence, TL = 20 log10(m f) - 47 dB (Bies and Hansen, Engineering Noise Control):
+         // a moulded HDPE tank's 5 mm wall, m = 4.75 kg/m2, is a one-pole low-pass at 10^(47/20) / m = 47 Hz (its
+         // fall above, 6 dB an octave, is the law's); 38 dB at 3.9 kHz. The fuel, the floor and the leaks are left out
+@@ -378,6 +380,8 @@ module Listen
+             cabMode[i].clear();
+         cabIn.clear();
+         cabLp.clear();
++        xtFloor.clear();
++        xtRings = 0;
+         tankWall.clear();
+         for (int i = 0; i < 3; ++i)
+             extraIn[i] = 0.0f;
+@@ -724,6 +728,12 @@ module Listen
+         gSt = viewGain(v, 6) * kSt;
+         for (int k = 0; k < LS_PLACES; ++k)
+             gXt[k] = LS_EXTRA0[v * LS_PLACES + k];
++        if (v != 4 && xtRings != 0)
++        {
++            // (left the cabin while one rang: not heard on coming back)
++            xtFloor.clear();
++            xtRings = 0;
++        }
+         gCb = viewGain(v, 7) * kCb;
+         // (the tyres heard from here, measured: at 100 km/h some 28 dB under the exhaust behind it, 12 under it in
+         // the cabin; a burnout's squeal 26 dB under the engine at its limiter behind it, 10 in the cabin)
+@@ -776,7 +786,7 @@ module Listen
+             extraIn[2] = 0.0f;
+             return;
+         }
+-        const float xt = gXt[0] * extraIn[0] + gXt[1] * extraIn[1] + gXt[2] * extraIn[2];
++        float xt = gXt[0] * extraIn[0] + gXt[1] * extraIn[1] + gXt[2] * extraIn[2];
+         extraIn[0] = 0.0f;
+         extraIn[1] = 0.0f;
+         extraIn[2] = 0.0f;
+@@ -807,6 +817,19 @@ module Listen
+             L += rd;
+             R += rd;
+         }
++        if (vNow == 4 && (xt != 0.0f || xtRings != 0))
++        {
++            // at the wheel they come through the floor, as model 1 has them (scene.fm, floorF: the same filter; flat, a refused
++            // gear sounded as if the box lay open beside the seat). On their own road: the exhaust's cabEx is not touched
++            xt = xtFloor.tick(xt);
++            // (they ring out, some milliseconds, and then the road is empty and costs nothing; a value that is not a number stays)
++            xtRings = fabsf(xt) + fabsf(xtFloor.z1) + fabsf(xtFloor.z2) <= 1.0e-9f ? 0 : 1;
++            if (xtRings == 0)
++            {
++                xtFloor.clear();
++                xt = 0.0f;
++            }
++        }
+         if (xt != 0.0f)
+         {
+             // a truck's own sounds (extra), only where it makes one: every other sample stays the reference's to the bit
+diff --git a/tests/sim/listen/ListenerTest.cpp b/tests/sim/listen/ListenerTest.cpp
+index e59e9ccf..104299e7 100644
+--- a/tests/sim/listen/ListenerTest.cpp
++++ b/tests/sim/listen/ListenerTest.cpp
+@@ -532,7 +532,7 @@ TEST_CASE("another package's source heard from its place: Listen::extra", "[list
+ TEST_CASE("another package's source in model 0: the views' order by place, as model 1 has it", "[listen]")
+ {
+     // model 0 has no places, but a gain for each view and place (it dropped these until 31 Dec: a truck's refused gear made no
+-    // sound). The two under the car's tail are louder behind it than over the bay, and least in the cabin
++    // sound). The two under the car's tail are louder behind it than over the bay and in the cabin
+     Rig rig;
+     rig.set("ln.sc.windOff", 1);
+     rig.set("ss.model", 0);
+@@ -548,7 +548,7 @@ TEST_CASE("another package's source in model 0: the views' order by place, as mo
+         std::printf("Listen::extra in model 0, place %d: %.1f, %.1f, %.1f, %.1f, %.1f dB by view\n", p, at[0], at[1], at[2], at[3], at[4]);
+         INFO("place " << p);
+         CHECK(at[0] > at[3] + 3.0);
+-        CHECK(at[4] < at[3] - 9.0);
++        CHECK(at[4] < at[0] - 3.0);
+     }
+ }
+ 
+@@ -556,7 +556,7 @@ TEST_CASE("another package's source in model 0: its gains by view and place, pin
+ {
+     // a pin of listen.fm's LS_EXTRA0 (card D's), not a match to model 1 on this path: the numbers come from the trucks' output
+     // (tests/sim/vehicle/TruckSoundsTest.cpp, by night). A source of its own level, view by view, dB, within 1
+-    const double pinned[3][5] = {{-70.1, -72.1, -69.2, -67.9, -69.7}, {-64.4, -70.3, -68.5, -70.3, -86.3}, {-64.1, -70.2, -68.2, -70.3, -86.3}};
++    const double pinned[3][5] = {{-70.1, -69.9, -67.9, -71.4, -70.2}, {-64.4, -67.5, -66.6, -74.3, -70.2}, {-64.1, -67.6, -66.9, -73.6, -70.3}};
+     Rig rig;
+     rig.set("ln.sc.windOff", 1);
+     rig.set("ss.model", 0);
+@@ -572,6 +572,61 @@ TEST_CASE("another package's source in model 0: its gains by view and place, pin
+         }
+ }
+ 
++TEST_CASE("another package's source at the wheel in model 0: through the floor, and the engine's own sound as it was", "[listen]")
++{
++    // the engine alone, the engine with a source under it that sounds twice for 60 ms, and that
++    // source alone. The low-pass is on the source's road, not on the cabin's output
++    std::vector<float> got[3];
++    double tail = 0.0, step = 0.0;
++    for (int run = 0; run < 3; ++run)
++    {
++        Rig rig;
++        rig.set("ln.sc.windOff", 1);
++        rig.set("ss.model", 0);
++        rig.set("view", 4);
++        rig.set("extraPlace", 0);
++        rig.set("src", kTails);
++        rig.set("amp", run == 2 ? 0.0 : 0.02);
++        rig.reset();
++        rig.play(0.2, false);
++        for (int burst = 0; burst < 2; ++burst)
++        {
++            rig.set("under", run == 0 ? 0.0 : 1.0e-3);
++            rig.play(0.0625);       // (a sine at 300 Hz stopped three quarters through its turn, where a cut would be heard)
++            rig.set("under", 0.0);
++            rig.play(0.1);
++        }
++        CHECK(rig.get("ln.xtRings") == 0.0);
++        got[run] = rig.left();
++    }
++    double engine = 0.0, left = 0.0, most = 0.0;
++    std::size_t same = 0;
++    const std::size_t on = 6000, whole = got[0].size() / 2;
++    for (std::size_t i = 0; i < got[0].size(); ++i)
++    {
++        engine = std::max(engine, double(std::fabs(got[0][i])));
++        left = std::max(left, std::fabs(double(got[1][i]) - got[0][i] - got[2][i]));
++        most = std::max(most, double(std::fabs(got[2][i])));
++        if (i > 0)
++            step = std::max(step, std::fabs(double(got[2][i]) - got[2][i - 1]));
++        if (i % whole >= on)
++            tail = std::max(tail, double(std::fabs(got[2][i])));
++        // (rung out: 50 ms after it stops)
++        if (i % whole >= on + 4800)
++        {
++            same += got[1][i] == got[0][i] && std::fabs(got[2][i]) < 1.0e-30f ? 0u : 1u;
++        }
++    }
++    std::printf("Listen::extra at the wheel in model 0: the engine's peak %.3g, the source's %.3g, what is left %.2g; its largest step %.3g, its tail's peak %.3g\n",
++                engine, most, left, step, tail);
++    CHECK(engine > 1.0e-5);
++    CHECK(most > 0.2 * engine);
++    CHECK(left < 1.0e-6 * (engine + most));     // (rounding)
++    CHECK(same == 0);
++    CHECK(tail > 0.2 * most);                   // (it rings on, and is not cut: a cut is a step of the tail's own height)
++    CHECK(step < 0.05 * most);                  // (300 Hz's own is 0.020)
++}
++
+ TEST_CASE("a source that is not finite is dropped: no NaN, no offset, the rest as it was", "[listen]")
+ {
+     // X-024: a NaN in one subsystem's signal (here the turbo's, then the road's, the mouth's, the gearbox's) must leave
+diff --git a/tests/sim/listen/rig.fm b/tests/sim/listen/rig.fm
+index ada004cd..794c0b16 100644
+--- a/tests/sim/listen/rig.fm
++++ b/tests/sim/listen/rig.fm
+@@ -35,6 +35,8 @@ module LRig
+     float lift;
+     int nanSrc;         // a slot (as src) also fed a NaN and an infinity on alternate samples, -1 none
+     int extraPlace;     // src 13: the signal through Listen::extra at this place
++    float under;        // beside src: a sine at 300 Hz of this amplitude through Listen::extra at extraPlace (0 none)
++    float underPh;
+     float shake;        // the free forces' amplitude (N), fed as a sine at freq into fy when src is 3
+     // the test signal: src 0 the left tail, 1 the right, 2 the intake, 3 the torque (cabin), 4 mech, 5 block, 6 turbo,
+     // 7 starter, 8 comb, 9 the headers' walls (both), 10 the road; 11 both tails; 12 the driveline (package M's)
+@@ -77,6 +79,8 @@ module LRig
+         nCyl = 8;
+         cyc = 720.0f;
+         nanSrc = -1;
++        under = 0.0f;
++        underPh = 0.0f;
+         for (int c = 0; c < 8; ++c)
+             fire[c] = 90.0f * (float)c;
+         src = 0;
+@@ -149,6 +153,13 @@ module LRig
+                 }
+                 else
+                     s[src < 0 ? 0 : (src > 10 ? 10 : src)] = x;
++                if (under != 0.0f)
++                {
++                    underPh += 300.0f / rate;
++                    if (underPh >= 1.0f)
++                        underPh -= 1.0f;
++                    ln.extra(extraPlace, under * sinf(6.28318531f * underPh));
++                }
+                 if (nanSrc >= 0 && nanSrc < 13)
+                     s[nanSrc] = (i & 1) == 0 ? sqrtf(-1.0f - x * x) : 1.0f / (x * 0.0f);
+                 ln.mix(i, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], s[9], s[9], driven, s[10], cutG, s[11], 0.0f, 0.0f,
+diff --git a/tests/sim/vehicle/TruckSoundsTest.cpp b/tests/sim/vehicle/TruckSoundsTest.cpp
+index ec3eb893..eba9944f 100644
+--- a/tests/sim/vehicle/TruckSoundsTest.cpp
++++ b/tests/sim/vehicle/TruckSoundsTest.cpp
+@@ -6,10 +6,13 @@
+ #include "sim/core/Engine.h"
+ 
+ #include "tee/Warm.h"
++#include "support/Audio.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <cmath>
++#include <complex>
+ #include <cstdio>
+ #include <string>
+ #include <vector>
+@@ -20,14 +23,49 @@ namespace
+ 
+     constexpr int kWindow = 60;     // blocks: 0.64 s
+ 
++    // Samples of both channels, one after the other in each pair, as played and as an ear weighs them
++    struct Windows
++    {
++        std::vector<std::vector<float>> played;
++        std::vector<std::vector<float>> weighed;
++    };
++
++    // The A weighting (IEC 61672) of a whole record at 48 kHz, by its spectrum: no delay, exact to the band's end. The left
++    // channel is the transform's real part and the right its imaginary
++    std::vector<float> aWeighted(const std::vector<float>& stereo)
++    {
++        std::size_t size = 1;
++        while (size < stereo.size() / 2 + 4800)
++            size *= 2;
++        std::vector<std::complex<double>> a(size);
++        for (std::size_t i = 0; i < stereo.size() / 2; ++i)
++            a[i] = {double(stereo[2 * i]), double(stereo[2 * i + 1])};
++        tee::test::fft(a);
++        for (std::size_t k = 0; k < size; ++k)
++        {
++            const double f = 48000.0 * double(std::min(k, size - k)) / double(size), f2 = f * f;
++            const double w = std::pow(10.0, 0.1) * 12194.0 * 12194.0 * f2 * f2
++                             / ((f2 + 20.6 * 20.6) * std::sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
++            a[k] = std::conj(a[k] * (w / double(size)));
++        }
++        tee::test::fft(a);
++        std::vector<float> out(stereo.size());
++        for (std::size_t i = 0; i < stereo.size() / 2; ++i)
++        {
++            out[2 * i] = float(a[i].real());
++            out[2 * i + 1] = float(-a[i].imag());
++        }
++        return out;
++    }
++
+     // THE READING (docs/handoffs/d-truck-sounds.md): the engine warm, as the application starts one, idled 10 s; 48 kHz, drive
+     // mode, out of gear, the parking brake on; sound.level -50, written past the field's range (-24): there nothing after the
+     // mix squeezes a sound (at -24 twice the purge read +0.8 dB). Then five windows of 0.64 s, both channels: the lever
+     // pushed to 1 with the clutch up (refused, grinding), and drawn back; the parking brake let off, and set again before the
+     // tanks reach where the dryer purges; then the purge's envelope let go at half and at the whole, for the straightness.
+     // `acts` false: the same seconds with nothing done. By the older listener (sound.model 0) or the newer, at one of model
+-    // 0's views or the camera that answers it
+-    std::vector<std::vector<float>> windows(const std::string& build, int listener, int view, bool acts)
++    // 0's views or the camera that answers it. Weighed whole, then cut
++    Windows windows(const std::string& build, int listener, int view, bool acts)
+     {
+         Bench b(build, {{"sound.model", double(listener)}, {"sound.view", double(view)}, {"sound.camera", double(view)}});
+         b.write("spec.sound.level", -50.0);
+@@ -36,23 +74,24 @@ namespace
+             b.player().instance().write(b.player().schema(), h.path, h.value, error);
+         b.ctl().mode = tee::EnginePlayer::kModeDrive;
+         b.ctl().handbrake = 1.0f;
+-        b.start(10.0);
+-        std::vector<std::vector<float>> out;
++        b.start(10.0 - 0.64);
++        std::vector<float> all;
++        std::vector<std::size_t> kept;
+         std::vector<float> l(512), r(512);
+         auto play = [&](bool keep) {
+-            std::vector<float> w;
++            if (keep)
++                kept.push_back(all.size());
+             for (int i = 0; i < kWindow; ++i)
+             {
+                 b.player().process(l.data(), r.data(), 512);
+                 for (std::size_t k = 0; k < 512; ++k)
+                 {
+-                    w.push_back(l[k]);
+-                    w.push_back(r[k]);
++                    all.push_back(l[k]);
++                    all.push_back(r[k]);
+                 }
+             }
+-            if (keep)
+-                out.push_back(w);
+         };
++        play(false);
+         if (acts)
+             b.ctl().lever = 1;
+         play(true);
+@@ -91,6 +130,14 @@ namespace
+             play(false);
+             play(false);
+         }
++        const std::vector<float> weighed = aWeighted(all);
++        Windows out;
++        for (std::size_t at : kept)
++        {
++            const std::ptrdiff_t from = std::ptrdiff_t(at), to = std::ptrdiff_t(at + kWindow * 1024);
++            out.played.emplace_back(all.begin() + from, all.begin() + to);
++            out.weighed.emplace_back(weighed.begin() + from, weighed.begin() + to);
++        }
+         return out;
+     }
+ 
+@@ -113,42 +160,71 @@ namespace
+         return 10.0 * std::log10(most + 1.0e-24);
+     }
+ 
++    // What a sound adds in the octave about fc, against the same in 200 to 630 Hz, dB
++    double octave(const std::vector<float>& a, const std::vector<float>& b, double fc)
++    {
++        std::vector<float> d(a.size() / 2);
++        for (std::size_t i = 0; i < d.size(); ++i)
++            d[i] = a[2 * i] - b[2 * i];
++        double in = 1.0e-24, low = 1.0e-24;
++        for (std::size_t from = 0; from + 4096 <= d.size(); from += 2048)
++        {
++            const std::vector<double> power = tee::test::powerSpectrum(d, from, 4096);
++            for (std::size_t k = 1; k < power.size(); ++k)
++            {
++                const double f = double(k) * 48000.0 / 4096.0;
++                in += f >= fc / std::sqrt(2.0) && f < fc * std::sqrt(2.0) ? power[k] : 0.0;
++                low += f >= 200.0 && f < 630.0 ? power[k] : 0.0;
++            }
++        }
++        return 10.0 * std::log10(in / low);
++    }
++
+     const char* kSounds[3] = {"grind", "valves", "purge"};
+     const char* kViews[5] = {"Exhaust", "Rear", "Side", "Engine", "Cabin"};
+ 
+-    // Each sound's loudest tenth over the idle's by the older listener, at each view: a pin of 31 Dec's, 2.5 dB each side, which
++    // Each sound's loudest tenth over the idle's in dB(A) by the older listener, at each view: a pin, 2.5 dB each side, which
+     // holds the gains and the sources (twice or half either is red); and its distance from the newer listener's, inside what
+-    // one gain for all trucks can hold, a bound a view: the farthest truck's of 31 Dec (3.3, 4.4, 4.3, 0.6 and, the V8's
+-    // grind in the cabin, 7.3) and 0.7
++    // one gain for all trucks can hold, a bound a view: the farthest truck's of 31 Dec and 0.7. (In dB(A): a truck's idle is mostly under 100 Hz, which an ear hardly
++    // hears, and by plain energy a sound 18 dB(A) too loud passed. The plain figures are printed beside, and hold nothing)
+     using Pins = double[3][5];
+     void asJudged(const char* build, const Pins& pins)
+     {
+-        const double apart[5] = {4.0, 5.1, 5.0, 1.3, 8.0};
++        const double apart[5] = {4.5, 5.5, 4.5, 3.4, 5.8};
+         for (int v = 0; v < 5; ++v)
+         {
+-            double over[2][3];
++            double over[2][3], plain[2][3], high[2][3];
+             for (int m = 0; m < 2; ++m)
+             {
+-                const auto still = windows(build, m, v, false), moved = windows(build, m, v, true);
++                const Windows still = windows(build, m, v, false), moved = windows(build, m, v, true);
+                 INFO(build << ", " << kViews[v] << ", sound.model " << m);
+                 // the reading shows itself straight first: twice the source, twice the sound
+-                const double half = loudest(moved[3], &still[3]), whole = loudest(moved[4], &still[4]);
++                const double half = loudest(moved.played[3], &still.played[3]), whole = loudest(moved.played[4], &still.played[4]);
+                 REQUIRE(std::fabs(whole - half - 6.02) < 0.3);
+                 for (std::size_t a = 0; a < 3; ++a)
+                 {
+-                    over[m][a] = loudest(moved[a], &still[a]) - loudest(still[a], nullptr);
++                    over[m][a] = loudest(moved.weighed[a], &still.weighed[a]) - loudest(still.weighed[a], nullptr);
++                    plain[m][a] = loudest(moved.played[a], &still.played[a]) - loudest(still.played[a], nullptr);
+                     if (m == 0)     // (model 0 puts it in the middle: a channel out is heard here)
+-                        CHECK(std::fabs(loudest(moved[a], &still[a], 0) - loudest(moved[a], &still[a], 1)) < 0.5);
++                        CHECK(std::fabs(loudest(moved.played[a], &still.played[a], 0) - loudest(moved.played[a], &still.played[a], 1)) < 0.5);
+                 }
++                for (int o = 0; o < 3; ++o)
++                    high[m][o] = octave(moved.played[0], still.played[0], 1000.0 * std::pow(2.0, o));
+             }
+-            // (at the wheel no truck's refused gear is more than 2 dB quieter than by the newer listener: the lead's
+-            // condition, 31 Dec; the mechanical's 1.5)
+             if (v == 4)
++            {
++                // at the wheel a refused gear is heard (no truck's more than 2 dB quieter than by the newer listener: the
++                // lead's condition, 31 Dec), and through the floor: its highs as far down as by the newer
+                 CHECK(over[0][0] > over[1][0] - 2.0);
++                std::printf("truck sounds: %-26s Cabin, the grind's octaves at 1, 2 and 4 kHz against its 200 to 630 Hz: %.1f, %.1f, %.1f dB by the older listener, %.1f, %.1f, %.1f by the newer\n",
++                            build, high[0][0], high[0][1], high[0][2], high[1][0], high[1][1], high[1][2]);
++                for (int o = 0; o < 3; ++o)
++                    CHECK(std::fabs(high[0][o] - high[1][o]) < 8.0);
++            }
+             for (int a = 0; a < 3; ++a)
+             {
+-                std::printf("truck sounds: %-26s %-7s %-6s over the idle %+.1f dB by the older listener, %+.1f by the newer: %+.1f\n", build, kViews[v],
+-                            kSounds[a], over[0][a], over[1][a], over[0][a] - over[1][a]);
++                std::printf("truck sounds: %-26s %-7s %-6s over the idle %+.1f dB(A) by the older listener, %+.1f by the newer: %+.1f (plain: %+.1f, %+.1f)\n",
++                            build, kViews[v], kSounds[a], over[0][a], over[1][a], over[0][a] - over[1][a], plain[0][a], plain[1][a]);
+                 INFO(build << ", " << kViews[v] << ", " << kSounds[a]);
+                 CHECK(std::fabs(over[0][a] - pins[a][v]) < 2.5);
+                 CHECK(std::fabs(over[0][a] - over[1][a]) < apart[v]);
+@@ -159,13 +235,13 @@ namespace
+ 
+ TEST_CASE("truck sounds: as loud by the older listener as judged, at every view: the 15 litre six", "[vehicle][clutch][trucksounds][nightly]")
+ {
+-    asJudged("truck-15l-six", {{-10.5, -6.2, -0.4, 10.8, -7.9}, {8.2, 8.2, 12.9, 20.9, -15.6}, {15.5, 15.5, 20.2, 28.1, -8.2}});
++    asJudged("truck-15l-six", {{4.5, 10.2, 17.5, 18.7, 8.2}, {23.2, 24.9, 30.9, 28.9, 7.8}, {30.4, 32.3, 38.6, 35.2, 15.1}});
+ }
+ 
+ TEST_CASE("truck sounds: as loud by the older listener as judged, at every view: the V8 and the mechanical", "[vehicle][clutch][trucksounds][nightly]")
+ {
+-    asJudged("diesel-v8-truck", {{-12.1, -7.0, -1.7, 7.0, -9.8}, {6.4, 7.3, 11.5, 17.0, -16.9}, {13.6, 14.5, 18.7, 24.1, -9.6}});
+-    asJudged("diesel-mechanical-classic", {{-18.8, -14.7, -8.5, 2.6, -17.1}, {-0.7, -0.9, 4.3, 12.0, -24.9}, {6.6, 6.4, 11.6, 19.4, -17.5}});
++    asJudged("diesel-v8-truck", {{5.5, 11.4, 17.7, 16.8, 7.2}, {23.9, 26.4, 30.9, 27.0, 7.4}, {31.2, 33.6, 38.4, 33.2, 14.8}});
++    asJudged("diesel-mechanical-classic", {{-9.0, -3.3, 4.6, 10.7, -1.3}, {8.4, 10.2, 16.6, 19.5, -1.6}, {15.7, 17.6, 24.5, 26.6, 5.5}});
+ }
+ 
+ // The tractor plays the newer listener as shipped, and the gains were not set on it: by the older its three sounds alone, as
+@@ -178,13 +254,13 @@ TEST_CASE("truck sounds: on a truck the gains were not set on, the same levels b
+         for (int t = 0; t < 2; ++t)
+         {
+             const char* build = t == 0 ? "truck-15l-six" : "archetypes/tractor-15-inline-six";
+-            const auto still = windows(build, 0, v, false), moved = windows(build, 0, v, true);
++            const Windows still = windows(build, 0, v, false), moved = windows(build, 0, v, true);
+             for (std::size_t a = 0; a < 3; ++a)
+-                level[t][a] = loudest(moved[a], &still[a]);
++                level[t][a] = loudest(moved.weighed[a], &still.weighed[a]);
+         }
+         for (int a = 0; a < 3; ++a)
+         {
+-            std::printf("truck sounds: %-7s %-6s alone by the older listener: the litre six %.1f dB, the tractor %.1f\n", kViews[v], kSounds[a], level[0][a], level[1][a]);
++            std::printf("truck sounds: %-7s %-6s alone by the older listener: the litre six %.1f dB(A), the tractor %.1f\n", kViews[v], kSounds[a], level[0][a], level[1][a]);
+             INFO(kViews[v] << ", " << kSounds[a]);
+             CHECK(std::fabs(level[1][a] - level[0][a]) < 1.5);
+         }
