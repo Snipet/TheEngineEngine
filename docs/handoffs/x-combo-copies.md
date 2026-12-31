@@ -62,6 +62,21 @@ ROWS THE TREE'S JUDGE PASSED on the old simulator (copy 0 under the five-copy bo
   - The count rests on rows v4 took into copies, which are its higher ones, so over every row the rate would be lower.
   - Predicted: 5 to 20 %. It held.
 
+**v4's CONTROL AGAINST ITSELF** (06:45:36 prediction; the lead's threshold before any count: v4's false red under 1
+in 100):
+- Setup: 25 rows per reference (v8 tour, v8 pull, turbo-six-mild pull, large-diesel pull), each row a set of further
+  moments of the all-off reference, seeded far from the reference's own, judged by v4 against that reference.
+- **Old simulator: 100 rows, 0 red, 0 NEAR. The window: 100 rows, 0 red, 0 NEAR.** Predicted: red 0, NEAR 0 to 6. It
+  held.
+- **What it can say:** 0 of 100 is consistent with "under 1 in 100", but it cannot prove it at that count (the 95 %
+  upper limit is about 3 in 100). Most rows passed on copy 0 alone; only some took copies.
+- **Two corrections of my own run:**
+  - (a) My first run's seeds passed 2^31 from row 15, and `noise.rs` is an int, so every copy of those rows drew one
+    stream. The judge's own "not draws" caught them as red, which was right for that run. The run is withdrawn and was
+    played again with seeds under 2^31.
+  - (b) Two runs of the old simulator then waited 31 minutes on reference locks left by runs I had killed. That is
+    VER-S's card (5) met for real: a killed run's lock makes the next wait for ever. I cleared my own stale locks.
+
 **(c) v4 ON THE WINDOW** (b4e2f4f6; the 49 mask rows of K's table, played as the nightly plays them; prediction
 06:12:42):
 - **0 red, 7 NEAR, 42 clean.** Predicted: red unheld 5 to 20 (**missed**: 0); NEAR 10 to 30 (**missed**: 7).
