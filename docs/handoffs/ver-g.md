@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** `ie3-layout`; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** L's `l-one-intake-voice-v2`; D's `d-truck-sounds` v2 and HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -90,6 +90,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie1-gear-says.patch` `617daba7` | **GO WITH** D's mend of reverse (`sim/vehicle`) before it or beside it; one case asked for (MEDIUM), which may follow (section 51) |
 | `iex-air-named-2.patch` `b4c6b462` | **GO**; one LOW (section 52) |
 | `h2-two-stroke-start.patch` `b2b005b6` | By its sound alone: nothing that would hold it (section 53); no verdict on the rest |
+| `ie3-layout.patch` `81fabfc0` (the rows open) | **GO WITH** one line, the cycle written by every pick, before it lands; one case asked for (MEDIUM), which may follow (section 54) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1547,7 +1548,32 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 - *My judgement:* on the kart, from the bay, the first go is so short that the help IS the cranking: a tick, a gap of a twentieth of a second, a short whirr, the engine; 150 ms in all. Where the help is 6 to 33 ms it is a flutter at most.
 - **Not met:** the mx125's 150 to 160 ms on the bench, in none of its 75 second starts there by my sequence; nor the kart's in drive (75). No second start stood dead.
 
-## 54. Not shown
+## 54. ENGINE's layout as one choice
+
+**`ie3-layout` `81fabfc0`, the rows open: GO WITH one line before it lands** (MEDIUM 1). MEASURED, 31 Dec, Linux, on `b523561e`: the interface's 498 by day green, no golden moved; looked at by me at 1280 x 800, three builds. The folded form was not read. The nightly is IE-3's figure.
+
+**Do the changed cases hold what they held? Yes for the page's stand.** Thirteen breaks of the wheel, the rest, the stand and the settings, each put in the tree before the patch and in the patched one, over `build.page.*`, `build.engine.*`, `build.outline.*`, `build.rows`, `ui.inspect.*` and `ui.engine.*`: **the same cases fail, name for name, 13 of 13.** So the two-stroke's page holds what ENGINE's did for `.keys`, `.rows`, `.roll` and `.other`. `build.rows` holds a little less, as IE-3 says; `.launch` covers it. Opening BY HAND first takes nothing from the other five.
+
+**The choice itself.** 300 builds that have the rows (`combo/` too), each to all 31, 9300 picks: every one is taken, keeps the cylinder's volume and is undone in one step; 9272 are read back as what was picked, lit, and write nothing when pressed again. The 28 are one build, MEDIUM 1.
+
+- **MEDIUM 1: a rotary whose Cycle says two-stroke becomes a two-stroke.** `choose` writes `engine.cycle` for a listed engine alone. On `two-stroke-road-twin`, Rotors set to 2 by hand (a rotary, so the rows come), then V and 6: a two-stroke parallel twin, and the rows are gone. The same on `combo/findings/x025-two-stroke-rotary-silent` for all 28 piston choices. *Cure:* write the cycle 0 always; the rows are only for what runs as a four-stroke.
+- **MEDIUM 2, a case, may follow: `exhaust.sides` left as it was fails nothing.** 66 of the 300 state it, and it is what leaves a second pipe with nothing in it. `collectorTo` the same; `primaryTo` alone is held.
+- **LOW: the lit button of a crank set by hand writes.** `ref-14-v10-72`: V is lit, and pressing it replaces the 72 degrees by the list's 90. Undo brings it back; the button's help does not say it.
+- **Picked on an idling engine,** 15 builds, 30 choices at three moments: none stops on 12. `cars/rwd-v8-coupe`, `cars/awd-turbo-six` and `default` (one engine by these figures) stop in 7 of 90 (a single, twins, V4 even, crossplane four), and each starts by the key; today's Layout list stops them in 9 of 48. Not worse than today. `large-diesel` did not start by my key and was not tried.
+- **From six builds** (a truck, a V8, a superbike, a diesel, a rotary, `first`) the 31 keep the redline; the truck's moves within 2170 to 2226 of 2190.
+
+| My break of the new code | Fails |
+|---|---|
+| the opened headings not kept over a remake | `engine.choice.hand`, `page.held.wheel`, four of `.stands`, `inspect.startsfolded` |
+| a search does not open a fold | `inspect.startsfolded` |
+| the displacement not written; no gesture; the redline figured again | `engine.choice`, each |
+| the lit shape of a choice writes | `engine.choice.files` |
+| `sides`, or `collectorTo`, not handed back | none: MEDIUM 2 |
+| the cycle of a listed engine not written; the place along the crank not written; a shape's nearest count the smaller; the help silent of the headers; the refusal always "two fire together"; the page's key blind to the choice | none, each: LOW |
+
+Probe: `docs/handoffs/probes/verg-layout-choice.cpp.txt`.
+
+## 55. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
