@@ -7,9 +7,13 @@ Written 31 Dec 2026, about 09:18 UTC by date -u. The base is the round's 33 as I
 | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` | Tree after | State |
 |---|---|---|---|---|
 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` | 8b406ee3 | for VER3's word on the difference; replaces v1 |
-| k-soak-two-parts-v2.patch | `61507afd8fe332cd2149536bc11a82627ee3ef2a5b832a8524f9908c70a6e4cc` | `5e4aa4e1e8f6890cf51592bf197f0f0b154a0402` | 62e9ca2d | HELD for the owner's word; over the guard's v2 |
+| k-soak-two-parts-v3.patch | `2888c14cdc1e681ca633ad5f61f0f635d1a083ad37a4ce4e8e5a025037697bb9` | `d4eb3d2142c35fb05caa016ba891b5d44f3a6c94` | 32de1472 | HELD for the owner's word; AFTER the guard's v2 |
 
-v1 of each (k-skip-guard.patch cb39920c, k-soak-two-parts.patch c9b19f3b) is replaced and should not land.
+The earlier forms are replaced and should not land: k-skip-guard.patch (cb39920c), k-soak-two-parts.patch (c9b19f3b) and k-soak-two-parts-v2.patch (61507afd).
+
+**The order:** the guard first, the split AFTER it. The guard lies on the round's 33 with or without the split: if the owner says no, the tail is v4, the lock and the guard in one job. The split laid on the 33 without the guard does not apply (build.yml:895, soak-summary.py:10). All three checked on a fresh tree from 1d41b0ad: the 33 give 14492904; with the guard, 8b406ee3; with the split after it, 32de1472. (My line of 09:12 said "beneath" the guard; it meant after, as VER3 found.)
+
+The split's v3 (VER3's two lows): the warnings' step names each part's artifact, and `docs/testing.md` has a section on the two parts with the ruling that nobody asks for `[soak-all]` until the Mac's and Windows' long runs are dealt with.
 
 ## The guard: what changed in v2
 
