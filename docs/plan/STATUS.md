@@ -58,6 +58,26 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**31 Dec 17:58 UTC: `main` STILL AT b8aa4a4a: THE ROUND's TWO STEPS ARE ON THE BRANCH; THE SECOND IS RED ON WINDOWS BY
+ONE UNUSED FUNCTION AND WAITS FOR A ONE-LINE MEND.** STEP ONE (A, a806ea1a, 13:04): green on macOS, Windows and asan;
+Linux red by one window entry dead by a signal: FOUND the same afternoon (M3): an old fault in bgfx as FunkGui pins it
+(a render pass larger than its image at a change of the window's size; D-12 in
+`docs/handoffs/funkgui-0.29-findings.md`; upstream has the mend); a workaround in our own build is filed
+(`m3-bgfx-render-area`, second form) for the push after the round. STEP TWO (B, 9c851746, 16:22, with the long run):
+Linux and asan green; WINDOWS RED AT THE COMPILE (`bootId` unused there); macOS given no runner; both parts of the
+long run still running. THE MEND is one attribute on one line with no line moved, so that the Linux programs can be
+the same bytes and the long run now running can stand for it: that is being proved by three clean builds; then it is
+pushed without a long run and `main` moves when its three platforms and both parts are green. LEARNED: the Windows
+build can be seen here in part (clang set to Windows with MinGW's headers): a script for it is filed and is part of
+every round's report from now. THE OWNER TODAY (their own words): "Go with your recommendations" (about 10:46); "Allow
+one re-run" (17:55: one failed job may be started once again where its printed stack shows exactly the bgfx crash; the
+limits are in the queue's FREEZE STATE); "Fold under LAYOUT" (17:58: the engine's layout rows fold under a LAYOUT
+heading; IE-3 refiles for the next `sim` window). THE NEXT `sim` WINDOW gathers: the clutch's light, the starter's own
+clutch, reverse, the two-stroke's start, the redline at rest, engines opened live, the cooling field, the wall's carry
+(`s1-wall-carry`), the layout rows, the gear's words; NOT YET: the truck's sounds (a fourth form: read in dB(A) at all
+five views, the cabin through the older listener's own floor filter), the rotaries' idle with `n1-shared-port-3` after
+it, the duck. THE TURBO WINDOW waits on the valve floor's row and the predictor's file lands with P's bake.
+
 **31 Dec 09:53 UTC: THE OWNER's DECISIONS AND REPORTS OF THIS HOUR.** Decided: the CAR page accepted (it rides part
 A); the turbo window's content (`first.json` on A/R 0.47 and the lead's recommendation for each other: it lands after
 the next `sim` window); the lead's recommendations on the other open questions it had made one on (the gain kept; the
