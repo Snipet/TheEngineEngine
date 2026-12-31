@@ -4,6 +4,73 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## REFILED (v2), 31 Dec 00:5x: VER-S's fault mended, and the two silences
+
+Written by X after a `date -u` read of 00:52:44. VER-S's read of c7ffd203 (30 Dec 23:56) was NOT GO: the judge passed
+rows that were over. The lead ruled one refile, over the same base.
+
+- **The file:** `docs/handoffs/patches/x-judge-copies.patch`, now sha256
+  7d9e7d360227a17082c1110d57645dc024133f8ef71da74ffdc49f6c37d1505f. One signed commit, 38ae5e52, author noreply.
+  - Its base, by plain `git am`: b8aa4a4 + `c-economy-keys-classes-v2` + `c-prepare-lock-v2` + `c-after-first-v2`.
+    `sim` 45adf5c7.
+- **Its tier: 1092 of 1092 green**, 00:33:37 to 00:51:10 at 4 lanes. Predicted: green, 15 to 25 min. It held.
+  - A first start at 00:22:24 was stopped at 46 of 1092, to fold in the blind band's comment.
+- **The mends, each with a fast case red without it:**
+  - **(1) The fault:** the third stage is read by the count of copies the row HAS (`copyInterval`, `stageOf`: the
+    14th and 27th of 40, else the 4th and 12th of 15).
+    - It had been read by the stage the event was in. When an earlier event had taken the row to 40 copies, the 4th
+      and 12th of 40 (its 9 to 29 % quantiles) said "under" for rows over their bound.
+    - The case: 12 low copies and 28 over (the 12th of 40 is 0.91, the 14th is 1.035) is red by count. The old read
+      said under.
+  - **(2)** A fault (not finite, a peak, the guard, telemetry not finite) in ANY copy fails the row, named "[in copy i
+    of n]" (`faultsInCopies`). It was silent.
+    - Also in an engine off the line: ruled yes by the lead at 00:53 (see (6)).
+  - **(3)** A row whose copies all read as copy 0 to the bit fails: they are no draws (`copiesAreDraws`). It was
+    silent.
+  - **(4) A bimodal record's share is read on the first 15 copies.**
+    - What was wrong: the share counted every copy the row had. When another event of the row had taken it to 40, a
+      record's "4 or more of 15" was read on 40.
+    - What holds it: **no fast case.** It is a change to the loop that counts (Combo.cpp, the bimodal block: now
+      `i < 15`). VER-S's break, or a case on a pure function in a later file, is what would hold it.
+  - **(5) A print's stale count.**
+    - What was wrong: "over its bound in k of n copies" gave n as the 5 copies first played, while k counted every copy
+      the row had ("6 of 5" on the mild six).
+    - Now: n is the copies played.
+    - What holds it: **no case.** It is a print only, and no verdict reads it.
+  - **(6) A fault in an engine off the line is red** (the lead's ruling, 00:53: a NaN is never chance). Its figures
+    stay never red. What holds it: the `faultsInCopies` case (from given figures), the same function applied to those
+    engines.
+  - Combo fast cases: 32, green.
+- **The night (K, 19:18 to 22:17) read again by count** from its kept figures (453 events with 15 or more copies;
+  no replay). Then the four row-events over 1.02 were played on the mended judge (00:08:25, prediction written first):
+  - **red and held: 3.** Each is a finding about the application, held by its record:
+    - boost.model+fuel.model+sound.model / mild / pull / shift 3-2: interval 1.035 to 1.171 (so its width is under
+      0.035). Held by X-048.
+    - engine.custom+exhaust.model+ecu.model / small-four / pull / shift 2-3: median 1.15, interval 1.06 to 1.18.
+      Held by the lead's ruling of 23:15 (the upshift cut with ecu.model).
+    - engine.custom+fuel.model+ecu.model / small-four / pull / shift 3-2: held by X-030.
+    - The first two had been passed as "under" by the fault.
+  - **red and unheld: 0.** So none touches a patch of the round.
+  - **NEAR: 33** by count (the night printed 27). Among them is flip car.model / turbo-six / limiter (1.021 to 1.077,
+    so its width is 0.021 or more).
+  - Predicted (00:08:25): two red, one red or held, one NEAR. The red and NEAR held; I had not foreseen that all
+    three reds would be held by records.
+- **THE BLIND BAND (VER-S's measure; written beside `kMedianFactor`):**
+  - On the v8's pull row with a 2 ms click planted in every copy (share of full scale): at idle it passes at 0.2 and
+    is RED at 0.3; at full pedal it passes at 0.4 and is RED at 0.5 to 0.6.
+  - VER-S's judgement, not listened: at full pedal a missed click lies 5 to 13 dB under the engine in every band; at
+    idle one between 0.2 and 0.3 stands 1 to 5 dB over the engine at 500 to 2000 Hz and may be heard. One build, one
+    row.
+  - **Can idle's bound be drawn tighter without false reds? Not known, and I cannot say so from what is kept.** The
+    night prints the copies only of rows that reached them, so the healthy rows' figures at idle are not on record. A
+    tighter idle bound wants its false-red rate read on every row's own figure.
+  - The card: one night printing every row's per-event nominal figure; then idle's factor set where the healthy rows'
+    99.5th percentile sits, if that is under 1.76 x by enough to catch 0.2 of full scale.
+- **The cards that follow** (the lead, 23:57):
+  - the cold reference playing at +20 C while its rows play at -20 C (older than this patch). VER-S measured the v8's
+    cold bound at 3.05 now and 2.70 with every copy at -20 C: 13 % tighter when mended;
+  - a references folder that cannot be written waits for ever: a failure with a message instead.
+
 ## FILED, 30 Dec 22:5x: the nightly's judge over copies of the played engine
 
 Written by X after a `date -u` read of 22:55:35, at the lead's ruling of 22:21: file when its tier is green, with the

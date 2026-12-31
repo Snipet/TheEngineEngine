@@ -1,0 +1,46 @@
+From 10ae2b9c029375daad97f032c26e3390878aca88 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 00:20:19 +0000
+Subject: [PATCH] tests: vehicle: the paddle into neutral at a stop and at
+ speed has its own entry, its limit 1500 s
+
+K's timing of the window's nightly entries by ctest at -j4: "vehicle.neutral: a manual's paddle into
+neutral, standing, after a stop and at speed, leaves the engine running" took 358.83 s, some 500 to 720
+on the slowest runner class: at two thirds of its 900. Its limit was catch_discover_tests' own, shared
+by every discovered vehicle case, so it gets an entry of its own by the same name and labels, TIMEOUT
+1500, and discovery leaves it out. Nothing else changes. (Refiled over d-clutch-hold-v2, whose vehicle.clutch entries the spec also leaves out: the
+spec's two halves each keep ~[clutch].)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/vehicle/CMakeLists.txt | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/vehicle/CMakeLists.txt b/tests/sim/vehicle/CMakeLists.txt
+index 87f77a6b..6374ce82 100644
+--- a/tests/sim/vehicle/CMakeLists.txt
++++ b/tests/sim/vehicle/CMakeLists.txt
+@@ -11,7 +11,7 @@ target_link_libraries(tee-tests-vehicle PRIVATE Tee::host Tee::test Catch2::Catc
+ target_compile_definitions(tee-tests-vehicle PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+ # The light cases one a process; the launches and the tyres' start (the whole simulator through tests/sim/ecu/Sim.h) in one process, one
+ # compile, the kept player reset between them (docs/plan/01-rules.md section 3).
+-catch_discover_tests(tee-tests-vehicle DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[launch]~[sim]~[engine]~[clutch]" TEST_PREFIX "vehicle."
++catch_discover_tests(tee-tests-vehicle DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[launch]~[sim]~[engine]~[clutch]~[neutral],[neutral]~[nightly]~[launch]~[sim]~[engine]~[clutch]" TEST_PREFIX "vehicle."
+                      PROPERTIES TIMEOUT 900)
+ add_test(NAME "vehicle.launch" COMMAND tee-tests-vehicle "[launch]~[nightly],[sim]~[nightly]" --durations yes)
+ set_tests_properties("vehicle.launch" PROPERTIES TIMEOUT 900 LABELS "vehicle;launch")
+@@ -29,3 +29,10 @@ add_test(NAME "vehicle.clutch" COMMAND tee-tests-vehicle "[clutch]~[nightly]" --
+ set_tests_properties("vehicle.clutch" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
+ add_test(NAME "vehicle.clutch.nightly" COMMAND tee-tests-vehicle "[clutch][nightly]" --durations yes)
+ set_tests_properties("vehicle.clutch.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
++# the paddle into neutral at a stop and at speed (NeutralTest.cpp's nightly case, card D): its own entry, by its
++# discovered name and labels, for its limit: some 359 s at -j4 on K's machine, 500 to 720 on the slowest runner class
++# (K, 31 Dec): 900 was at two thirds of it
++add_test(NAME "vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
++         COMMAND tee-tests-vehicle "[neutral][nightly]")
++set_tests_properties("vehicle.neutral: a manual's paddle into neutral, standing, after a stop and at speed, leaves the engine running"
++                     PROPERTIES TIMEOUT 1500 LABELS "vehicle;neutral;nightly")
+-- 
+2.43.0
+

@@ -1021,6 +1021,23 @@ here: a typed +30 % then takes the 1 s least, where it takes the 2 s cap today. 
 0.43, for VER-G's band, since the older keeps the junction's stair. My predictions were wrong on three counts and
 right on two (`pred` in my scratch).
 
+**VER-G's band (31 Dec 00:58, ver-g.md section 44): LEAVE THE OLDER AT 1 s / 0.107. 0.43 fails.** On first.json at
+model 0, 40 blocks a cell, the band's most in dB (blocks over 2.5), at 2 s / 0.107 / 0.2 / 0.43:
+
+| cell | 2 s | 0.107 | 0.2 | 0.43 |
+|---|---|---|---|---|
+| +30 % typed | 3.3 (5) | 3.3 (5) | 3.3 (8) | 3.8 (14) |
+| +70 % dragged | 3.3 (2) | the same | 2.6 (1) | 4.6 (39) |
+| +70 % wheel, 10 a second | 3.0 (2) | the same | 2.5 (1) | 5.2 (40) |
+| +70 % wheel, 20 a second | 4.3 (38) | the same | the same | 6.2 (40) |
+
+- 0.107 is as quiet as 2 s in every cell.
+- 0.2 misses only the typed cell. VER-G judges it not worth a refile.
+- The older is over the band's line at 2 s already on a big fast change. VER-G's reading, not shown: its junctions'
+  step once in 16 samples, which g-junction-step left alone there on purpose, would need mending before any faster
+  rate.
+- **My rows were green at 0.43 where the band is red: they rank; the band chooses.**
+
 ### 14.16 v2 30 Dec 23:4xZ: the arrival case's day cut (the lead's ruling of 23:28): `n1-pipes-ramp-law-v2.patch` **89dc251f**, rows over it **44dadf0c**
 
 **Why:** VER-G timed the arrival case at 30.6 s alone, where a day's case must stay under 30 s on the slowest runner
