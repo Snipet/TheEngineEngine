@@ -296,3 +296,24 @@ own evidence. It is NOT the cause of the spot N1 left open before the 2-3 change
 (data/n1-flatplane-23/pre-limiter.txt) has the engine at its rev limiter there, at 822 to 839 rad/s. ecu.knockRetard
 moves only 0.02 deg per 10 ms row, on either table, and the step is the limiter's fuel cut switching (engine.flags 0
 to 3 about every 10 ms), the same size in every set. P's guess at 06:54 was wrong, and N1 said so.
+
+## The tie-break card's first evidence (VER-S, 07:05): a tie in torque is not a tie in sound
+
+On the flat-plane 3.9 twin turbo's 2-3 on the pull (the nightly's combo judge), VER-S ran the window's simulator, medians
+of 40 seeded draws. The row's excess for its bound 2.06:
+
+| cam map | knock table | excess |
+|---|---|---|
+| main's | main's (all 0) | 1.52 |
+| main's | the window's | 1.47 |
+| the window's | main's | 1.95 |
+| the window's | the window's | 2.26 |
+
+So THE CAM MAP grows the excess, not the knock table. Its cells moved inside their nudge ranges, as ties in torque
+(1000 rpm 10 to 20; 1957 to 3871 rpm 35 to 30; 5786 rpm 25 to 30; 7700 rpm 25 to 20), but they are not ties for this
+shift. Which cell is not known yet. One-row variants for VER-S: probes/p-variants-3.9/cam-row-<rpm>/. The shift runs from
+the limiter (about 7900 rpm) down, so 7700 and 5786 come first.
+
+For the card: a pick that leans to the map last played (the cell the previous bake had), or to the smoother map, would
+not have moved these rows. The rule for C to weigh: where cells tie in torque inside their error, keep the previous
+bake's cell. The cost is a map that keeps an older choice. The gain is that no shipped sound moves on a coin.
