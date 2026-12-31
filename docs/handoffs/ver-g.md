@@ -1307,7 +1307,25 @@ The way back in the arrival case: with the pipes shrinking at the least whatever
 
 - **LOW:** so the older exhaust's rate and the cap are held by the night alone: the whole `exhaust.engine-2` entry, 16 cases, is green with either broken. The day case's name still says "or the cap's".
 
-## 44. Not shown
+## 44. The older exhaust's rate
+
+N1 asked (31 Dec 00:20) whether the older exhaust may go from 0.107 to 0.43 a second, its least kept at 1 s. **No; and 0.2 buys little.** MEASURED, 31 Dec 00:58 UTC, Linux, `first` on exhaust model 0 with boost model 0, N1's v2 on the 23 (`sim` `c31c91d7`), the application's order, the heat free, 40 blocks a cell; the most over the louder engine, dB, in brackets the blocks over 2.5:
+
+| | 2 s, `main`'s | 0.107, as filed | 0.2 | 0.43 |
+|---|---|---|---|---|
+| +30 % typed | 3.3 (5) | 3.3 (5) | 3.3 (8) | 3.8 (14) |
+| +30 % dragged; by the wheel | 2.0; 1.7 | 1.6; 1.4 | 2.2; 2.3 | 2.2; 2.3 |
+| +70 % dragged | 3.3 (2) | 3.3 (2) | 2.6 (1) | **4.6 (39)** |
+| +70 %, wheel, 10 a second | 3.0 (2) | 3.0 (2) | 2.5 (1) | **5.2 (40)** |
+| +70 %, wheel, 20 | 4.3 (38) | 4.3 (38) | 4.3 (38) | **6.2 (40)** |
+| +120 %, wheel, 10 | 4.6 (38) | 4.6 (38) | 4.6 (38) | 4.6 (38) |
+| +120 %, wheel, 20 | 12.9 (40) | 12.9 (40) | 12.9 (40) | 12.9 (40) |
+
+- **0.107 as filed is as quiet as `main` in every cell.** Leave it.
+- **0.2** fails only the typed cell by the kept condition (8 blocks for 5) and gives a +30 % bore in 1.3 s for 2; +12 % is 1 s either way.
+- **The older exhaust is over the line at 2 s already** on a big fast change, on `main`'s ramp too: its junctions still step once in 16 samples, which `g-junction-step` left alone there on purpose. That step, not the rate, is what a faster older exhaust would need mended.
+
+## 45. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
