@@ -1,16 +1,17 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 08:16 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 08:34 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**The trial: all 32 of the table, 33 commits, nothing refused, tree `35b0a499` (`sim` 45684c2d). Not built.** Built and run whole: the 24 without 2, 3 and 27 to 32 (tree `a3506815`), `ctest --preset dev` 1120 of 1120. The 31 without 3: built, no warning, lint ok; the interface by day 502 of 502 and eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them. The window's four valve scripts 4 of 4 over 1, 4 to 27 and 32.
-
-**ON THE STACK, by the lead's word: all but 3; 31 files, 32 commits, tree `00156230`** (08:10 UTC).
+**ON THE STACK, by the lead's word: all but 3; 32 files, 33 commits, tree `8b015834`** (08:34 UTC). X's lock (28) went in behind the judge and the files after it go on untouched.
+**With 3 as well, tried: all 33 of the table, 34 commits, nothing refused, tree `14492904`** (`sim` 45684c2d).
 
 **3, D's:** waits for VER-E. With it on, `host.sim.bakes` and `ui.build` are red until P's keys (D's own tier: 1102 of 1104).
-**Not filed yet, and their places:** X's `x-combo-lock` behind the judge; K's guard for the combos' skips last but one, written over the judge; P's keys bake last, because 3 changes `sim/`. Then the final tier, asan and the whole night, on that tree.
+**M3's `m3-stage-speed` 639be684**, behind 33: with VER-F; it joins only if the word comes before the stack closes. Tried: plain.
+**Not filed yet, and their places:** K's guard for the combos' skips, written over 27 and 28; P's keys bake last, because 3 changes `sim/`. Then the final tier, asan and the whole night, on that tree.
+
+**What has run, Linux, by tree.** `a3506815` (1, 4 to 26): the default tier 1120 of 1120. `14384999` (that, 2, 27, 29 to 32): 1121 of 1121. `00156230` (that and 33): the interface by day 502 of 502; eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them; the window's 30 of 30, the nine of the night among them.
 
 **The clutch is not heard on the bench: shown (31 Dec, ended 08:16 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, on `sim` 4426ef63 and with 3's `vehicle.fm`: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for 3 alone; for any other change of `sim/` it is.
-**The whole default tier on the 30** (all but 3 and 32, tree `14384999`): `ctest --preset dev` 1121 of 1121, ended 08:12 UTC.
 
 | | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
 |---|---|---|---|
@@ -41,8 +42,9 @@
 | 25 | iec-second-event.patch | `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` | `e8d5a0c2dbe85f40c11b4f4124ea3bb51de1616c` |
 | 26 | iec-second-event-2.patch | `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967` | `a25a1b4bed5b3f37b82eb20660b5dcb0edac55fa` |
 | 27 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 28 | ie1-notice-by-box.patch | `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4` | `6523920bbb49d9a304981d7b6e5d7d3b65080a38` |
-| 29 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
-| 30 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
-| 31 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
-| 32 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
+| 28 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 29 | ie1-notice-by-box.patch | `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4` | `6523920bbb49d9a304981d7b6e5d7d3b65080a38` |
+| 30 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
+| 31 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
+| 32 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
+| 33 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
