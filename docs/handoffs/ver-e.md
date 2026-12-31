@@ -79,8 +79,9 @@
 | `fp-page-top.patch` | `14f33644…` | **GO** (section 56) |
 | `fp-car-clutch.patch` | `d9159ce7…` | replaced by v2 |
 | `fp-car-clutch-v3.patch` | `ccb3b235…` (first `d9159ce7…`, v2 `0b652504…`, not to be used) | **GO** (section 56, its end) |
-| `d-clutch-state-tel-v3.patch` | `62ffc926…` (first `94b86441…`: NO-GO) | **GO WITH** a MEDIUM (section 57); next window |
+| `d-clutch-state-tel-v4.patch` | `b9163b47…` (first `94b86441…`: NO-GO; v2, v3 replaced) | **GO** (section 57, its end); next window |
 | `fp-clutch-light-v2.patch` | `c571a4d1…` (first `9cac741a…`) | **GO** on D's (section 57); next window |
+| `fp-clutch-light-warm.patch` | `24a07732…` | **GO**, tests alone (section 57, its end) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1935,3 +1936,23 @@ Floored from rest, up at 95 % of the redline, 20 s, warm engines, 38 builds on e
 - **The hatching is the revs lost:** from the engine's speed less the simulator's slip to the engine's speed, in the bar's own scale; the gearbox's end 0.9 % from the road's speed in that gear.
 - **No golden file moves;** `ui.` and `docs.` by day 505 of 505 on the first form.
 - **The V8 that FP read dark and I read lit is one file:** FP's engine starts cold and makes too little torque; warm it slips in first from 3.8 to 5.4 s. Run cold, my probe reads 0.00 too. LOW: the case's "dark" is therefore of cold engines.
+
+### `d-clutch-state-tel-v4` (read 13:21 UTC, 31 Dec): GO
+
+**`b9163b473aa96bd91026fbf3df43b29161542f74217670128665220811063b21` (`sim` 2fd31a1f), in place of v3.** The MEDIUM and the three LOWs are mended.
+
+- **The second clock, at 2.25 s and not my 2.0:** right, the high-rev six's longest closing is 2.04 by D. My 38 on both models, warm: said after an upshift on 7 of 76: the four rotary rows of before and the side-port's, the flat six once, and now the V12. No other everyday shift.
+- **THE V12: 0.39 s OR 4.9? BOTH, AND THE ENGINE'S HEAT IS THE DIFFERENCE.** From a WARM engine my run says it for 0.15, 1.26 and 3.49 s after its shifts into third, fourth and fifth, **4.90 s in twenty.** From a COLD start 0.37 s, D's figure: cold it slips less (to 1.6 to 2.8 s after a press, for 5.7 in fifth warm). The clock is not at fault and the slip does not fall under 3. The application starts warm, so 4.9 is what a person sees. LOW: D's sweeps, like FP's case, drive cold engines, the kinder half.
+- **A superbike's rider easing the clutch for the rear's grip** is a closing (`eased`), and its case is red without it.
+- **The breaks:** seven red in the day's cases (the sign on either car, the helper's and the rider's exceptions, the manual's lever, the state left when not driven, the clock out or at 1 s), 50 for 5 rad/s red in the word's own case. Two are held by no case yet: an automatic's and the reference car's "reverse", which come with `d-reverse-stays`.
+- **By night** the two sweeps pass here. LOW: the two rotaries' pull-aways are held to bands of half a second; a bake may move them.
+
+**The tier and `asan` on v3 with FP's light over the round:** 1,122 of 1,123, `host.sim.bakes` alone red, on the keys; `ui.` under `asan` 504 of 504. Not run again on v4: `vspec.fm` and `bike.fm`'s word alone differ.
+
+### `fp-clutch-light-warm` (read 13:39 UTC, 31 Dec): GO
+
+**`24a077321465262877b2c75cd1bc8595361b5322c5db9252127dad102e310839`, tests alone, over `fp-clutch-light-v2` on D's v4.** My LOW is mended: the case drives warm engines, the V8's true slip in first is in it, and by night the V12's on the reference's car (1.39 s of 14).
+
+- **Run here:** 0 warnings, lint ok (778), `ui.` and `docs.` by day 505 of 505, both cases green, the night's among them.
+- **Breaks:** D's first law red by day (hot hatch 2.11 s, roadster 1.75) and by night; D's 5 % without the second clock red by night (the V12 dark). The slip's sign on the vehicle model passes here, no lit car being on it; D's own case holds that.
+- Not run by me on it: the whole tier, `asan` (FP's run).

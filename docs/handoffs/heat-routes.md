@@ -75,6 +75,13 @@ I wrote, and it was passed on, that the application always writes a build over t
 
   None of these seven is among G's 44: with the noise paired the two roads are one engine there, and unpaired they stand at other moments of it. The same knock-limited cells move whatever is changed, and by as much; the turbo four's by nothing at all is 3.8 (VER-S). So no cell of these is moved by the change of road that can be told. The cam maps not run, nor the other 24 archetypes.
 
-## 6. The application's one road: written, its tier running
+## 6. The application's one road: FILED, `heat-one-road.patch`
 
-`SimHost::makeLive`, and the swap of a quality change: up on the defaults, then the Spec laid in. By the lead's word of 09:23. `tests/host/OneRoadTest.cpp`: eight builds, launched with, after a device change and opened from the library: **0 samples apart; five of the eight apart with the host as it was.** Through `SimHost`, which is what the application runs; the application's own launch not run yet.
+`SimHost::makeLive`, and the swap of a quality change: up on the defaults, then the Spec laid in. By the lead's word of 09:23. `tests/host/OneRoadTest.cpp`: eight builds, launched with, after a device change and opened from the library: **0 samples apart; five of the eight apart with the host as it was.** Through `SimHost`, which is what the application runs.
+
+**FILED (31 Dec, 13:59 UTC): `patches/heat-one-road.patch`,** sha256 `27a18ce84fa0125eca350c65e681df42b2246ca4c86288972cd79752a4bb9bfa`, over form A and `heat-predict-start`; tree b0918dc0. C reads as `host`'s owner, VER-S as form A's reader; IE-C then reads its 252 sounds on it.
+- **The default tier, on that tree: 1104 passed, 2 failed, 0 skipped of 1106:** `ui.build` and `host.sim.bakes`, stale keys.
+- **The nights, on that tree: 231 passed, 25 failed, 14 skipped of 270: form A's own 25, and all 56 lines of failure the same word for word.** (1d41b0ad: 233, 23, 14. The reds are its own combo rows and form A's two turbo-six flips: `k-soak-1d41b0ad.md`, `heat-same-engine.md`.)
+- **What moves:** no pinned figure, by day or by night. Launched with, 122 of 305 builds move to what the library gives: torque 0.78 % at the most (nine in ten under 0.20), floored 0.44 dB. The application itself (`tee-headless`), launch against opening, three builds, 312,000 samples each: 0 apart.
+- **The hot reload is untouched** (`carry`): its cases are `ReplayReloadTest.cpp:76` and `:130`; a quality change's heat, `EngineTest.cpp:259` and `:2158`.
+- **The time, `SimHost::prepare` (the launch's instance, a device's change), 40 of each on a busy machine, twice, four builds, ms:** the middle 1.30 to 1.51 before, 1.36 to 1.69 after: no difference that outlasts the second run. The first block after: 0.82 to 0.86, and 0.72 to 0.98. A launch is seconds of compile beside it.

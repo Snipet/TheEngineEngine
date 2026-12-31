@@ -2493,3 +2493,51 @@ same to the digit on the mend and on 1d41b0ad's sim (the steepening does not rea
   down half a sample a sample until they meet the natural ones, so the high samples behind the peak are packed at
   half-sample spacing: their mass is lost. The replica: 0.874 with the floor, 0.988 without it (a reader between
   arrivals). The floor, not the clamps, is what breaks; and it breaks at any mean wherever it binds.
+
+Prediction (13:55Z, 31 Dec), g-steepening-high, the census (the lead's condition 2): where today's floor binds on the
+unblown builds and on model 0, before the law. The set: every build under content/builds whose exhaust is model 0
+(the reference's) or whose aspiration is natural, parts/ left out (its engines are the archetypes' again): 70 builds.
+Each on the dyno at full throttle at 0.45 and 0.85 of its redline, 8 s settled, 1 s counted, every duct with steep on
+(model 0: prim, sec, pipe; model 1: the network's), on 1d41b0ad's sim with the counters (simbase). The count: the
+writes where the floor (no delay under the last one's less half a sample) binds, over the writes.
+  (a) no build of the 70 is without the floor binding somewhere at full throttle: the set where it never binds, and so
+      where the new law could stay to the bit unswitched, is EMPTY at full load;
+  (b) on the headers it binds 1 to 6 % of the writes in every build at both speeds; more at 0.85 than at 0.45;
+  (c) after a collector (model 0's sec and pipe, model 1's collector and downpipe) under 3 %, and in the main pipe
+      under 1 %;
+  (d) the bikes (short headers, high speeds) the most, the diesels and the truck sixes the least.
+So I predict the switch by the build is what keeps them to the bit, not a law that never acts on them.
+
+Read (13:59Z), the census (probes/g-floor-census-1d41b0ad.txt, its probe probes/g-floor-census.cpp.txt; 140 rows, the
+70 builds at the two speeds, run 13:56:53 to 13:58:40 on simbase, 4 shards, nothing else running):
+  (a) the floor binds somewhere in 68 of the 70 at both speeds: HELD, the set where it never binds is empty. Two rows
+      are NOT READ, not a "never": large-diesel found its 24 ducts but none written in the counted second (an engine
+      not running on the dyno, I believe, not checked); combo/findings/x036-random103 the same to the digit at both
+      speeds (the dyno's speed not reaching it, I believe, not checked).
+  (b) on the headers 1 to 6 %: MISSED, by far. model 0's prim: median 17.0 % (4.8 to 38.0) at 0.45, 30.7 % (10.4 to
+      52.6) at 0.85. More at 0.85 than at 0.45: HELD in every row read.
+  (c) after a collector under 3 %, the main pipe under 1 %: MISSED. model 0's sec: median 5.5 % (1.0 to 10.3) at 0.45,
+      9.8 % (2.8 to 20.3) at 0.85; its pipe the most of any duct: median 45.5 % (0.4 to 50.8), 59.4 % (1.8 to 63.3).
+      model 1's network ducts: median 16.2 % (0 to 60.4), 29.5 % (0 to 75.6).
+  (d) the bikes the most, the diesels the least: MISSED, the other way for the bikes: they are the LEAST of the set (all
+      ducts 2.6 to 14.7 %), the turbos next (turbo-six-boost 4.2/4.4 %, x004 3.8/1.1 %), the diesels in the middle
+      (7 to 23 %); the most the rotary and the high-revving NA eights, sixes and twelves (33 to 47 % of all writes).
+  Why I was low: my figure was first.json's (3 to 4.6 % on its headers), a turbo, whose turbine smooths its waves;
+  the unblown engine's waves are not smoothed. The main pipe's high count is its length: the floor is a half sample a
+  sample whatever the delay, so a long delay's own swing over a wave passes it far more often.
+  So: the new law, wherever it differs from today's in a write the floor binds, moves 68 of the 70; to keep them and
+  model 0 to the bit (the lead's condition 2) it must be switched by the build, not left to a "never binds".
+
+Read (14:05Z), the census's two rows not read (the lead: find out why before the census is called whole). Both were
+not running: Bench::start cranks 1 s, and neither fires in 1 s.
+  large-diesel: its plugs first: it fires after 12.5 s of cranking (CarRowsTests waits for it the same way), then holds
+      both dyno speeds (1265 and 2361 rpm). Read so: the floor binds on 23.3 % of all its writes at 0.45 and 37.1 % at
+      0.85; its headers 24 to 28 % and 41 to 45 %, sec 15 and 25 %, pipe 22 and 25 %.
+  combo/findings/x036-random103: cranked 20 s it stays cranking (142 rpm) and never fires; off when the key comes
+      back. It is one of the four combo fixtures known never to start (v-cams-start.md), a free main intake valve. Its
+      counts were the ducts settling with no engine. It is model 0 with a turbo, so the ruled key holds its law off
+      whatever it does. Not a "never binds": no engine to bind on.
+  So the census whole: the floor binds in 69 of the 70 at both speeds; the 70th does not run.
+  And sim/ref, by reading: the same floor, sim/ref/pipes.fm:476, df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)),
+  cap - 4), its comment at 91 to 93 the same ("none may arrive sooner than half a sample after the one before"). The
+  floor is the original's.

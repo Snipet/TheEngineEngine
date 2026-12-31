@@ -14,6 +14,10 @@ out of the compressor's inlet beside it.
 
 The 11:29 and 11:39 rulings reached this session only at 12:23, after v1 had been filed.
 
+**THE FIGURES BELOW ARE ON `sim` 4426ef63. They are made again (the census, the levels, the tier) on the turbo
+window's stack when it is assembled, over G's files** (the lead, 13:05). The head's `sim` has since moved to d872f13f,
+by `sim/vehicle/vehicle.fm` alone; v2 applies there.
+
 ## THE FILE TO LAND: `docs/handoffs/patches/l-one-intake-voice-v2.patch`
 
 - **It replaces `l-one-intake-voice.patch` (v1, the gate alone, 5a907f49), which does not land.**
@@ -88,6 +92,18 @@ The 11:29 and 11:39 rulings reached this session only at 12:23, after v1 had bee
 - **Parts:** the boosted archetypes' 31 `parts/` files, loaded alone.
 - **Which a person picks from the library: the `boost/` three only.** `combo/` is the test suite's fixtures and is
   never listed (`app/GarageLibrary.h:54`, `files::BuildLibrary::kFixtureFolders`).
+- **For the lead's ruling later: a gate at listener model 0.** A build with `boost.model` other than 0 is no reference
+  build (the reference has no machine), so a model-0 gate that acts only where the machine plays its inlet leaves every
+  reference build to the bit; the null holds it.
+  - **What it would take:** model 0 has no mouth's place of its own. Its intake is one signal, `in` (mouth and hiss),
+    through each view's intake gain `gIn` (with the 0.35 on a turbo), and the machine's inlet rides in `turbo`
+    through `gTb`.
+  - So the same two moves inside model 0's mix: `in` with the mouth replaced by the boxed `outPulse`, at `gIn`
+    without the 0.35, and `gTb` on `turbo` less it. Some ten lines in `listen.fm`'s model-0 sample.
+  - **What the three would sound like against today: NOT MEASURED.** By the Places figures, I'd expect the same
+    kind: the second copy gone, the inlet under the INTAKE dial, a 63 Hz octave fuller at part load and the 250 Hz
+    octave down. The views' gains are not Places' paths, so the sizes would differ.
+  - `boost/roots-v8` would change little: its inlet is smooth (N4).
 - **For the lead's ruling:** for those three to be heard once, their files would ask for Places (`sound.model` 1).
   That is a content change, and it changes their whole listener, not only the intake. The other choice is nothing:
   the reference's listener stays untouched by rule.
@@ -135,9 +151,37 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
 - Its 200 to 400 Hz band in the seat is the same, within 0.1 dB, at 0.3 at 2500 and 4000 and on the pull. It falls
   1.2 dB on the rev limiter (−29.1 → −30.3).
 - **The INTAKE dial does nothing on it under v2 either** (below).
-- So the machine's `outPulse` for this blower is near nought, and the stand-in hardly reached the seat. Read, not
-  traced; it is N4's to say whether a Roots's inlet pulsing is in `mInlet`. The blower's voice in the seat is its case
-  (`cased`) and its exhaust.
+- **Why, by N4's reading (13:06; read, not traced):** the positive-displacement path draws a smooth inlet.
+  - `mInlet` carries the blower, as `pd.mDel − pd.mLeak`, but `mDel` is the inlet's density × displacement × the
+    rotor's speed: a mean flow, with no pocket in it. Only the leak back through the clearances sees the charge
+    pressure move, and it is a small share. So `outPulse` is near nought, and my 0.0 dB is the model's true answer,
+    not a fault of the wiring.
+  - That is half right as physics: a Roots or a screw shuts the engine's own pulsing off from the inlet.
+  - What is missing is the blower's own suck: its pockets open to the inlet some times a turn. The model plays the
+    pockets only as the case's whine (`outCase`).
+  - **So on that build the INTAKE dial has nothing to turn after v2.** A centrifugal blower and every turbo go by the
+    compressor's own duct, and do pulse.
+  - N4's card 23 takes it, with the blower's throttle before it: one job, both are the blower's inlet. Nothing for
+    this window.
+  - **So the INTAKE dial is NOT given back on a supercharger on the machine.** A Roots's inlet pulses hard in life;
+    it is N4's card, and this file is not held by it.
+
+**The turbo four at pedal 0.3, by octave, in the seat** (13:06 to 13:07 UTC by `date -u`, the lead's ask; one run, reached from idle to
+2000 rpm, then 2500, then 3000, each held 8 s, the last 3 s read; dB unweighted, the change against today):
+
+| | LU: today, v1, v2 | 31.5 | 63 | 125 | 250 | 500 | 1 k | 2 k and up |
+|---|---|---|---|---|---|---|---|---|
+| 2000 rpm (67 Hz firing) | −30.9, +0.8, **+2.5** | +1.1 / +3.1 | +1.1 / +3.1 | −0.6 / −1.2 | −1.0 / −0.3 | +0.6 / +0.6 | 0.0 / −0.3 | 0.0 / −0.3 |
+| 2500 rpm (83 Hz) | −32.6, +1.3, **+2.3** | +1.4 / +2.6 | +1.7 / +3.2 | +1.1 / +1.8 | −0.3 / **−4.1** | −0.6 / −2.2 | 0.0 / −0.1 | 0.0 |
+| 3000 rpm (100 Hz) | −30.6, +0.9, **−2.8** | +0.7 / −1.4 | +1.1 / −2.4 | +1.0 / −2.5 | −0.2 / **−6.9** | −0.6 / −0.9 | 0.0 / −0.1 | 0.0 |
+
+- **The rise is in the 31.5 to 125 Hz octaves**: +3.1 to +3.2 dB in the 63 Hz octave at 2000 and 2500. The box takes
+  the 250 Hz octave down 4 to 7 dB. Above 1 kHz nothing moves.
+- **SAID PLAINLY: the +5.9 LU of the table above does not reproduce.** The same point, 2500 rpm at 0.3, reached
+  through 2000 instead of from idle, reads +2.3 under v2. Today's level is the same both ways (−33.0 and −32.6); v2's
+  is not (−27.1 and −30.3). One reading each; the turbo's state on the way in moves it, and that is not traced. **VER-G
+  should hear both ways in.**
+- At 3000 rpm the whole falls 2.8 LU: the box's ring is below the firing there, and the 250 octave goes −6.9.
 
 **The INTAKE dial's reach, in the seat, dial at its most over its least (dB): today / v1 / v2:**
 
@@ -169,8 +213,8 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
   - the dial's reach on it is 16.9 dB, which is (0.25 + 1.5) / 0.25;
   - the box takes 25.5 dB off a 400 Hz pulsing.
   - **Breaks:** the pulsing left in the bay's sum, red (7.93e-5 in the bay); the box bypassed, red (0.0 dB).
-- **The whole default tier at v2** (the listener's cases with it): running; its count goes here. At v1 it was 1103
-  of 1105, the bake keys' pair.
+- **The whole default tier at v2** (`ctest -LE nightly -j4` on e64d8766, 12:47 to 13:08 UTC): **1104 of 1106**, the
+  listener's cases among the passes. The two reds are the bake keys' pair, as at v1: `host.sim.bakes` and `ui.build`.
 
 ## Predictions, against the results
 
@@ -196,3 +240,9 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
   - "v1 under 0.3": **right**;
   - "v2 2 to 6": **partly wrong** (0.2 to 8.9).
   - And the supercharger's dial does nothing under v2, which I had not foreseen.
+
+**The octaves (written 13:06 UTC, by `date -u`):**
+- "The rise in the 63 and 125 Hz octaves": **right** in place.
+- "8 to 14 dB up there": **wrong**, +1.8 to +3.2.
+- "2000 and 3000 rise +2 to +5 LU": **right at 2000** (+2.5), **wrong at 3000** (−2.8).
+- And the +5.9 did not reproduce, which I had not foreseen.

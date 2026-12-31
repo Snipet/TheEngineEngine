@@ -1,0 +1,586 @@
+From f25d857614da9a49dc26d9e6680f8c0658761d4b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 13:03:50 +0000
+Subject: [PATCH] vehicle: reverse stays in until another gear is asked for, on
+ every box
+
+The 5 km/h that reverse is refused at was asked every 16 samples, not only as it goes in: every box but a manual by its
+lever fell out of reverse at 5 to 11 km/h, and an eighteen-speed as soon as its clutch was let up. Now it is asked as
+reverse goes in, and only of a car that moves forwards. Rolling backwards a car takes reverse, on a box that works by
+paddles or a selector up to 97 % of the redline in it, as a downshift.
+The reference's car (car.model 0) on its paddles too: a stated departure from sim/ref, which stays byte for byte
+(tests/sim/ref-reverse-paddles.patch, in Ref.h's list). The null's new row is the same to the bit with it; the record is
+in NullTest.cpp: after 4.5 s of throttle the original in neutral at 3.4 km/h, the simulator in reverse at 47.
+By the shifter that car has no such bound, as the original.
+
+Cases in vehicle.clutch, nine kinds: a manual by paddles and by lever, a sequential, a dual clutch, an automatic, a CVT,
+the tuned pickup, the reference's car, the eighteen-speed: each backs up floored with the gear in, comes out when asked,
+goes in again rolling backwards, and is refused moving forwards over 5 km/h. docs/controls.md says it.
+
+VER-G's and IE-1's findings; card D, the lead's rulings of 31 Dec 12:24 and 12:28.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ docs/controls.md                         |   4 +-
+ sim/vehicle/car.fm                       |   9 +-
+ sim/vehicle/gearbox.fm                   |  25 +--
+ sim/vehicle/vehicle.fm                   |   7 +-
+ tests/sim/NullTest.cpp                   |  31 +++
+ tests/sim/ref-reverse-paddles.patch      |  24 +++
+ tests/sim/scenarios/reverse-paddles.json |  55 ++++++
+ tests/sim/vehicle/ReverseTest.cpp        | 242 +++++++++++++++++++++++
+ tests/support/Ref.h                      |   1 +
+ 9 files changed, 380 insertions(+), 18 deletions(-)
+ create mode 100644 tests/sim/ref-reverse-paddles.patch
+ create mode 100644 tests/sim/scenarios/reverse-paddles.json
+ create mode 100644 tests/sim/vehicle/ReverseTest.cpp
+
+diff --git a/docs/controls.md b/docs/controls.md
+index b3049fcd..e4fd9faf 100644
+--- a/docs/controls.md
++++ b/docs/controls.md
+@@ -82,7 +82,9 @@ Reference, reads no gearbox and is driven as a manual's paddles whatever the fie
+ - **Automatic, CVT: the selector.** The box picks its own gears in D; the controls move its selector, R, N, D, held
+   whatever the automatic clutch says. E (a paddle up) steps towards D: R to N, N to D. Q (a paddle down) steps towards
+   R, and out of D only at a crawl (under 5 km/h): at speed Q does nothing, so a press hoping for a kickdown never drops
+-  the car into neutral. N is N at any speed; the reverse key R (the box takes it only at a crawl); 1 to 6 and the
++  the car into neutral. N is N at any speed; the reverse key R (refused while the car moves
++  forwards over 5 km/h; once in, it stays until another gear is asked for; rolling backwards it goes in, up to the
++  speed at which it would take the engine past its redline); 1 to 6 and the
+   shifter's forward gates D; its reverse gate R; out of every gate N.
+ - **Eighteen-speed: the lever, and your clutch.** The truck's box has no clutch of its own and no synchromesh in its
+   main box: the lever reaches it whatever the automatic clutch says, and the clutch pedal is yours (Left Shift, or
+diff --git a/sim/vehicle/car.fm b/sim/vehicle/car.fm
+index 4ed16a1b..cadefc0c 100644
+--- a/sim/vehicle/car.fm
++++ b/sim/vehicle/car.fm
+@@ -780,13 +780,14 @@ module Car
+                 to = gear > lo ? gear - 1 : lo;
+             if (to != gear)
+                 why.reset();
+-            if (to == -1 && kmh() > 5.0f)
++            // (as it goes in only, and only moving forwards: the original asks it on every call, and falls out of reverse at
++            // 5 km/h; a stated departure, tests/sim/ref-reverse-paddles.patch)
++            if (to == -1 && gear == 0 && v > 0.0 && kmh() > 5.0f)
+             {
+-                if (gear == 0)
+-                    why.note(VEH_WHY_REVERSE);
++                why.note(VEH_WHY_REVERSE);
+                 to = 0;
+             }
+-            if (to > 0 && to < gear && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++            if ((to > 0 && to < gear || to == -1 && gear == 0) && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+             {
+                 why.note(VEH_WHY_OVERREV);
+                 to = gear;
+diff --git a/sim/vehicle/gearbox.fm b/sim/vehicle/gearbox.fm
+index 81f31c7c..3664c6ab 100644
+--- a/sim/vehicle/gearbox.fm
++++ b/sim/vehicle/gearbox.fm
+@@ -138,7 +138,7 @@ module VehGearbox
+ 
+     // The gear the counters ask for from `g`, within lo to hi; into reverse only at a crawl, never down into a gear
+     // that would take the engine past its redline
+-    int asked(int g, int ups, int downs, float wOut, float redW, float kmh)
++    int asked(int g, int ups, int downs, float wOut, float redW, float ahead)
+     {
+         int k = g;
+         if (ups > 0)
+@@ -147,13 +147,14 @@ module VehGearbox
+             k = g - 1 < -1 ? -1 : g - 1;
+         if (k != g)
+             why.reset();
+-        if (k == -1 && kmh > 5.0f)
++        // (asked as it goes in only: a gear that is in stays in until another is asked for. On every call, every car fell
++        // out of reverse at 5 km/h. Rolling backwards it goes in, at any speed the engine can take in it)
++        if (k == -1 && g == 0 && ahead > 5.0f)
+         {
+-            if (g == 0)
+-                why.note(VEH_WHY_REVERSE);
++            why.note(VEH_WHY_REVERSE);
+             k = 0;
+         }
+-        if (k > 0 && k < g && fabsf(wOut * ratioOf(k)) > 0.97f * redW)
++        if ((k > 0 && k < g || k == -1 && g == 0) && fabsf(wOut * ratioOf(k)) > 0.97f * redW)
+         {
+             why.note(VEH_WHY_OVERREV);
+             k = g;
+@@ -176,6 +177,7 @@ module VehGearbox
+         sinceShift += d16;
+         refused = false;
+         why.tick(d16);
++        const float ahead = wRoad > 0.0f ? kmh : 0.0f;      // forwards: what reverse is refused at
+         // the automatic clutch for pulling away: it closes with the revs from just over idle (as the reference's paddles)
+         const float x = fminf(fmaxf((w - idleW - 15.7f) / 94.2f, 0.0f), 1.0f);
+         float launch = x * x * (3.0f - 2.0f * x);
+@@ -218,7 +220,7 @@ module VehGearbox
+             if (!paddles && pend != gear)
+             {
+                 const float want = ratioOf(pend) * wOut;
+-                if (pend == -1 && kmh > 5.0f)
++                if (pend == -1 && ahead > 5.0f)
+                 {
+                     refused = true;
+                     why.note(VEH_WHY_REVERSE);
+@@ -239,7 +241,7 @@ module VehGearbox
+             {
+                 if (!shifting)
+                 {
+-                    const int k = asked(gear, ups, downs, wOut, redW, kmh);
++                    const int k = asked(gear, ups, downs, wOut, redW, ahead);
+                     // into neutral: the dogs out at once, as the sequential's (a shift's timeline closed the clutch
+                     // from 60 ms while the drive still ran through the gear it left: into first on a standing car, it
+                     // pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of 16 manuals standing,
+@@ -279,7 +281,7 @@ module VehGearbox
+         {
+             if (!shifting)
+             {
+-                const int k = asked(gear, ups, downs, wOut, redW, kmh);
++                const int k = asked(gear, ups, downs, wOut, redW, ahead);
+                 if (k != gear)
+                 {
+                     if (gear == 0 || k == 0 || gear == -1)
+@@ -328,7 +330,7 @@ module VehGearbox
+         {
+             if (!shifting)
+             {
+-                const int k = asked(gear, ups, downs, wOut, redW, kmh);
++                const int k = asked(gear, ups, downs, wOut, redW, ahead);
+                 if (k != gear)
+                 {
+                     if (gear == 0 || k == 0 || gear == -1 || k == -1)
+@@ -374,9 +376,10 @@ module VehGearbox
+                 k = 0;
+             else if (sel == -1)
+             {
+-                k = kmh < 5.0f ? -1 : 0;
++                const bool fast = fabsf(wOut * ratioOf(-1)) > 0.97f * redW;     // (rolling backwards)
++                k = gear == -1 || (ahead <= 5.0f && !fast) ? -1 : 0;
+                 if (k == 0)
+-                    why.note(VEH_WHY_REVERSE);
++                    why.note(ahead > 5.0f ? VEH_WHY_REVERSE : VEH_WHY_OVERREV);
+             }
+             else if (gear <= 0)
+                 k = 1;
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index 87f8a4b2..100dfe64 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -1309,15 +1309,18 @@ module Vehicle
+     {
+         const float wBox = (float)(wo * (double)box.fd);
+         rr.control(d16, lever, buttons, clutchPedal, pedal, wLast, wBox);
++        // (the pedal and the crawl are asked as reverse goes in; in, it stays in while the lever holds it there, as any gear
++        // of the box does: asked on every tick, the clutch let up dropped it to neutral, and so did 5 km/h: IE-1's
++        // finding, 31 Dec)
+         if (lever == -1)
+-            box.gear = fabsf(v) * 3.6f < 5.0f && (clutchPedal > 0.5f || fabsf(wLast) < 1.0f) ? -1 : 0;
++            box.gear = box.gear == -1 || ((float)v * 3.6f < 5.0f && (clutchPedal > 0.5f || fabsf(wLast) < 1.0f)) ? -1 : 0;
+         else
+             box.gear = rr.gear;
+         box.refused = rr.grinding > 0.0f;
+         box.why.tick(d16);
+         if (box.gear != 0 || lever == 0)
+             box.why.reset();
+-        else if (lever == -1 && fabsf(v) * 3.6f >= 5.0f)
++        else if (lever == -1 && (float)v * 3.6f >= 5.0f)
+             box.why.note(VEH_WHY_REVERSE);
+         else if (lever == -1 || box.refused)
+             box.why.note(VEH_WHY_DOGS);
+diff --git a/tests/sim/NullTest.cpp b/tests/sim/NullTest.cpp
+index ac3dbd74..97ddf4d2 100644
+--- a/tests/sim/NullTest.cpp
++++ b/tests/sim/NullTest.cpp
+@@ -79,6 +79,37 @@ TEST_CASE("null: a car switched off in gear and started again, on the paddles an
+             nullOf(build, scenario, 48000.0, 512);
+ }
+ 
++TEST_CASE("null: a car backed up on the paddles", "[sim][null]")
++{
++    for (const char* build : {"default", "v8"})
++        nullOf(build, "reverse-paddles", 48000.0, 512);
++}
++
++// The record of tests/sim/ref-reverse-paddles.patch: the original falls out of reverse at 5 km/h, the simulator backs up
++TEST_CASE("the record: the original falls out of reverse on the paddles past 5 km/h", "[sim][null][record]")
++{
++    static auto& original = *new std::unique_ptr<RefPlayer>(test::refPlayer(48000.0));
++    Players& p = players(48000.0);
++    EngineScenario s = test::engineScenario("reverse-paddles");
++    s.seconds = 8.0;    // (the throttle still on)
++    EngineBuild b = test::engineBuild(*p.engine, "v8");
++    test::twin(*p.engine, *original, b, s, 512, 0.0);
++    std::string e;
++    double gear = 0.0, kmh = 0.0;
++    REQUIRE(original->shared().read(original->sharedSchema(), "showGear", gear, e));
++    REQUIRE(original->shared().read(original->sharedSchema(), "showKmh", kmh, e));
++    const int at = p.engine->telemetryIndex("car.gear"), speed = p.engine->telemetryIndex("car.speed");
++    REQUIRE(at >= 0);
++    REQUIRE(speed >= 0);
++    const double ours = p.engine->telemetry(std::size_t(at)), oursKmh = p.engine->telemetry(std::size_t(speed)) * 3.6;
++    std::printf("record: reverse-paddles, 4.5 s of throttle: the original in gear %.0f at %.1f km/h, the simulator in %.0f at %.1f\n",
++                gear, kmh, ours, oursKmh);
++    CHECK(gear == 0.0);
++    CHECK(kmh < 8.0);
++    CHECK(ours == -1.0);
++    CHECK(oursKmh > 10.0);
++}
++
+ // The record of tests/sim/ref-starter-paddles.patch: where the simulator departs from the original, and that it does
+ // nowhere else. Switched off in gear on the paddles, the original stays dead at the key and the simulator starts; by the
+ // shifter both keep the switch, and start with the pedal down
+diff --git a/tests/sim/ref-reverse-paddles.patch b/tests/sim/ref-reverse-paddles.patch
+new file mode 100644
+index 00000000..ccd29e48
+--- /dev/null
++++ b/tests/sim/ref-reverse-paddles.patch
+@@ -0,0 +1,24 @@
++# tests/sim/ref-reverse-paddles.patch: a stated departure of the null test's reference from sim/ref (card D, 31 Dec).
++#
++# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
++# paddles take reverse "only at a crawl", and ask that every 16 samples, not only as it goes in: past 5 km/h the car falls
++# out of reverse into neutral. VER-G measured it on the vehicle model's boxes (31 Dec) and the lead ruled the mend for
++# every box: once in, reverse stays until another gear is asked for. It is refused as it goes in, where the car moves
++# forwards over 5 km/h, or backwards faster than the engine can take in it (as any downshift). It differs from the
++# original only where that one falls out of reverse, or refuses it rolling backwards (tests/sim/NullTest.cpp keeps the
++# record). To take it out: the two lines of car.fm's paddles, and this file with its name in Ref.h.
++# The null test's reference is a copy of sim/ref built in the build tree with this patch applied after the others.
++--- a/engine.fm
+++++ b/engine.fm
++@@ -1629,9 +1629,9 @@
++                 to = car.gear < hi ? car.gear + 1 : hi;
++             else if ((down & 32) != 0)
++                 to = car.gear > lo ? car.gear - 1 : lo;
++-            if (to == -1 && car.kmh() > 5.0f)
+++            if (to == -1 && car.gear == 0 && car.v > 0.0f && car.kmh() > 5.0f)
++                 to = 0;
++-            if (to > 0 && to < car.gear && fabsf((float)car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+++            if ((to > 0 && to < car.gear || to == -1 && car.gear == 0) && fabsf((float)car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++                 to = car.gear;
++             if (to != car.gear)
++             {
+diff --git a/tests/sim/scenarios/reverse-paddles.json b/tests/sim/scenarios/reverse-paddles.json
+new file mode 100644
+index 00000000..e85e8025
+--- /dev/null
++++ b/tests/sim/scenarios/reverse-paddles.json
+@@ -0,0 +1,55 @@
++{
++  "format": "tee-engine-scenario/1",
++  "name": "reverse-paddles",
++  "description": "A car on the paddles backed up past the 5 km/h reverse goes in at, then taken out of it.",
++  "seconds": 10,
++  "events": [
++    {
++      "t": 0.0,
++      "spec": {
++        "env.temperature": 300,
++        "car.kind": 0
++      },
++      "ctl": {
++        "mode": 1,
++        "lever": 0,
++        "clutch": 0,
++        "brake": 0,
++        "throttle": 0,
++        "ignition": 1
++      }
++    },
++    {
++      "t": 0.25,
++      "ctl": {
++        "ignition": 2
++      }
++    },
++    {
++      "t": 2.5,
++      "ctl": {
++        "ignition": 1
++      }
++    },
++    {
++      "t": 3.0,
++      "press": "shiftDown"
++    },
++    {
++      "t": 3.5,
++      "ctl": {
++        "throttle": 0.5
++      }
++    },
++    {
++      "t": 8.5,
++      "ctl": {
++        "throttle": 0
++      }
++    },
++    {
++      "t": 9.0,
++      "press": "shiftUp"
++    }
++  ]
++}
+diff --git a/tests/sim/vehicle/ReverseTest.cpp b/tests/sim/vehicle/ReverseTest.cpp
+new file mode 100644
+index 00000000..fb6b5a06
+--- /dev/null
++++ b/tests/sim/vehicle/ReverseTest.cpp
+@@ -0,0 +1,242 @@
++// ReverseTest.cpp: every box backs up. Reverse goes in at a crawl (an eighteen-speed's with the clutch down) and stays
++// in past the crawl it goes in at. Both were asked on every tick: a truck's clutch let up dropped it to neutral (IE-1's
++// finding, 31 Dec), and every other box fell out of it at 5 km/h (VER-G's, the same day). Card D, the vehicle's owner.
++#include "sim/core/Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <map>
++#include <string>
++
++TEST_CASE("reverse: an eighteen-speed backs up with the clutch let up, and past 5 km/h", "[vehicle][clutch][reverse]")
++{
++    using tee::test::core::Bench;
++    Bench b("truck-15l-six-bobtail");
++    auto gear = [&] { return int(std::lround(b.tel("car.gear"))); };
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.start(1.5);
++    // the clutch up: refused, as any gear from a stand
++    b.ctl().lever = -1;
++    b.play(0.5);
++    CHECK(gear() == 0);
++    b.ctl().clutch = 1.0f;
++    b.play(0.3);
++    REQUIRE(gear() == -1);
++    // the pedal up over a second and a half, then the throttle: it stays in, and backs up past the crawl
++    double t = 0.0, fastest = 0.0;
++    int out = 0;
++    b.play(12.0, [&] {
++        t += 512.0 / 48000.0;
++        b.ctl().clutch = float(std::fmax(1.0 - t / 1.5, 0.0));
++        b.ctl().throttle = t > 1.0 ? 0.6f : 0.2f;
++        fastest = std::fmax(fastest, b.tel("car.speed") * 3.6);
++        out += gear() != -1 ? 1 : 0;
++    });
++    std::printf("reverse: the bobtail backs up at %.1f km/h; out of reverse on %d looks\n", fastest, out);
++    CHECK(out == 0);
++    CHECK(fastest > 5.5);
++    // the lever out: neutral; and rolling backwards, the clutch down, it goes in again at that speed
++    b.ctl().throttle = 0.0f;
++    b.ctl().clutch = 1.0f;
++    b.ctl().lever = 0;
++    b.play(0.1);
++    CHECK(gear() == 0);
++    REQUIRE(b.tel("car.speed") * 3.6 > 5.0);
++    b.ctl().lever = -1;
++    b.play(0.1);
++    CHECK(gear() == -1);
++    CHECK(std::lround(b.tel("car.shiftWhy")) == 0);
++}
++
++namespace
++{
++    using tee::test::core::Bench;
++
++    struct Kind
++    {
++        const char* name;
++        const char* build;
++        double model;       // spec.car.model
++        int box;            // spec.car.gearbox, on the vehicle model
++        bool lever;         // by the lever, or the paddles
++        double fast;        // km/h it backs up faster than, floored for ten seconds
++    };
++
++    const Kind kKinds[] = {{"manual, paddles", "cars/rwd-v8-coupe", 1.0, 0, false, 25.0},
++                           {"manual, lever", "cars/rwd-v8-coupe", 1.0, 0, true, 25.0},
++                           {"sequential", "cars/rwd-v8-coupe", 1.0, 1, false, 25.0},
++                           {"dual clutch", "cars/rwd-v8-coupe", 1.0, 2, false, 25.0},
++                           {"automatic", "cars/rwd-v8-coupe", 1.0, 3, true, 25.0},
++                           {"CVT", "cars/rwd-v8-coupe", 1.0, 4, true, 25.0},
++                           {"diesel automatic", "diesel-pickup-tuned", -1.0, -1, true, 20.0},
++                           {"the reference's", "v8", 0.0, -1, false, 25.0},
++                           {"eighteen-speed", "truck-15l-six-bobtail", -1.0, -1, true, 7.0}};
++
++    // (a model or a box under nought: the build's own)
++    std::map<std::string, double> with(const Kind& k)
++    {
++        std::map<std::string, double> m;
++        if (k.model >= 0.0)
++            m["car.model"] = k.model;
++        if (k.box >= 0)
++            m["car.gearbox"] = double(k.box);
++        return m;
++    }
++
++    struct Driver
++    {
++        Bench& b;
++        const Kind& k;
++        bool pedal;         // it has a clutch pedal to work
++
++        Driver(Bench& bench, const Kind& kind)
++            : b(bench), k(kind), pedal(kind.lever && (kind.box == 0 || std::string(kind.name) == "eighteen-speed"))
++        {
++            b.ctl().mode = tee::EnginePlayer::kModeDrive;
++            b.start(1.5);
++        }
++        int gear() { return int(std::lround(b.tel("car.gear"))); }
++        double kmh() { return b.tel("car.speed") * 3.6; }
++        void clutch(bool down)
++        {
++            b.ctl().clutch = pedal && down ? 1.0f : 0.0f;
++            b.play(0.3);
++        }
++        void press(bool up)
++        {
++            if (up)
++                b.ctl().shiftUp += 1;
++            else
++                b.ctl().shiftDown += 1;
++            b.play(0.3);
++        }
++        void reverse()
++        {
++            if (k.lever)
++                b.ctl().lever = -1;
++            else
++                press(false);
++            b.play(0.4);
++        }
++        void neutral(bool fromReverse)
++        {
++            if (k.lever)
++                b.ctl().lever = 0;
++            else
++                press(fromReverse);
++            b.play(0.6);        // (an automatic's shift is 0.38 s)
++        }
++        void first()
++        {
++            if (k.lever)
++                b.ctl().lever = 1;
++            else
++                press(true);
++            b.play(0.4);
++        }
++        // the pedal, where there is one, up over a second and a half, and the throttle from nought to floored over two
++        template <class Look>
++        void away(double seconds, Look look)
++        {
++            double t = 0.0;
++            b.play(seconds, [&] {
++                t += 512.0 / 48000.0;
++                b.ctl().clutch = pedal ? float(std::fmax(1.0 - t / 1.5, 0.0)) : 0.0f;
++                b.ctl().throttle = float(std::fmin(0.2 + 0.4 * t, 1.0));
++                look();
++            });
++            b.ctl().throttle = 0.0f;
++        }
++    };
++}
++
++TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear still in", "[vehicle][clutch][reverse]")
++{
++    for (const Kind& k : kKinds)
++    {
++        INFO(k.name);
++        Bench b(k.build, with(k));
++        Driver d(b, k);
++        d.clutch(true);
++        d.reverse();
++        CHECK(d.gear() == -1);
++        double fastest = 0.0, rpm = 0.0;
++        int out = 0;
++        d.away(10.0, [&] {
++            fastest = std::fmax(fastest, d.kmh());
++            rpm = std::fmax(rpm, b.tel("engine.speed") * 9.5493);
++            out += d.gear() != -1 ? 1 : 0;
++        });
++        std::printf("reverse: %-17s backs up at %.1f km/h, %.0f rpm at most; out of reverse on %d looks\n", k.name, fastest, rpm, out);
++        CHECK(out == 0);
++        CHECK(fastest > k.fast);
++        if (out > 0)
++            continue;           // (it fell out: nothing below can be asked of it)
++        // another gear asked for takes it out
++        d.clutch(true);
++        d.neutral(true);
++        CHECK(d.gear() == 0);
++        // and rolling backwards at a speed the engine can take, it goes in again
++        REQUIRE(d.kmh() > 5.0);
++        b.ctl().brake = 0.3f;
++        for (int i = 0; i < 200 && d.kmh() > 12.0; ++i)
++            b.play(0.05);
++        b.ctl().brake = 0.0f;
++        b.play(0.05);
++        REQUIRE(d.kmh() > 5.5);
++        d.reverse();
++        CHECK(d.gear() == -1);
++    }
++}
++
++TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every kind of box", "[vehicle][clutch][reverse]")
++{
++    for (const Kind& k : kKinds)
++    {
++        INFO(k.name);
++        Bench b(k.build, with(k));
++        Driver d(b, k);
++        d.clutch(true);
++        d.first();
++        d.away(std::string(k.name) == "eighteen-speed" ? 8.0 : 3.0, [] {});
++        d.clutch(true);
++        if (k.lever)
++            d.neutral(false);
++        else
++            for (int i = 0; i < 8 && d.gear() > 0; ++i)
++                d.press(false);
++        const int neutral = d.gear();
++        const double kmh = d.kmh();
++        REQUIRE(kmh > 6.5);
++        d.reverse();
++        std::printf("reverse: %-17s forwards at %.1f km/h: gear %d, then %d; why %.0f\n", k.name, kmh, neutral, d.gear(), b.tel("car.shiftWhy"));
++        CHECK(neutral == 0);
++        CHECK(d.gear() == 0);
++        CHECK(std::lround(b.tel("car.shiftWhy")) == 3);
++    }
++}
++
++TEST_CASE("reverse: refused rolling backwards faster than the engine can take in it", "[vehicle][clutch][reverse]")
++{
++    for (const Kind& k : kKinds)
++    {
++        const std::string name = k.name;
++        if (name != "manual, paddles" && name != "dual clutch" && name != "automatic")
++            continue;       // (the reference's car knows no grade: its line is car.fm's, by reading)
++        INFO(k.name);
++        std::map<std::string, double> set = with(k);
++        set["env.grade"] = 0.3;     // (down it backwards, in neutral)
++        Bench b(k.build, set);
++        Driver d(b, k);
++        for (int i = 0; i < 400 && d.kmh() < 100.0; ++i)
++            b.play(0.05);
++        const double kmh = d.kmh();
++        REQUIRE(kmh >= 100.0);
++        d.reverse();
++        std::printf("reverse: %-17s backwards at %.1f km/h in neutral: gear %d; why %.0f\n", k.name, kmh, d.gear(), b.tel("car.shiftWhy"));
++        CHECK(d.gear() == 0);
++        CHECK(std::lround(b.tel("car.shiftWhy")) == 2);
++    }
++}
+diff --git a/tests/support/Ref.h b/tests/support/Ref.h
+index 3c603bd0..5ee5fd13 100644
+--- a/tests/support/Ref.h
++++ b/tests/support/Ref.h
+@@ -43,6 +43,7 @@ namespace tee::test
+             "ref-car-speed.patch",      // the car's speed and its wheels' doubles (card D, 24 Dec)
+             "ref-exhaust-walls.patch",  // the exhaust's five walls doubles (HEAT, 25 Dec)
+             "ref-starter-paddles.patch",    // the starter in gear on the paddles (card D, 31 Dec)
++            "ref-reverse-paddles.patch",    // the paddles' reverse stays in past 5 km/h (card D, 31 Dec)
+         };
+         return list;
+     }
+-- 
+2.43.0
+
