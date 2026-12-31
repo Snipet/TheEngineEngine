@@ -522,4 +522,17 @@ The three moments agree within 1 dB. The efficiency adds nothing at idle.
 
 Floored from 25 to 98 % of the redline, LU: its own camera -29.8 to -29.0, the driver's seat -32.2 to **-34.8, quieter;** the peak there 0.07 to 0.16, one reading, not looked into. The output's limiter never acts. So: louder low down, where it now makes its torque, and as loud as today over the whole pull.
 
-*Not run:* the hold from a pull or a cruise; other cameras at the hold; the flutter's sound at the inlet (the engine bay), where it may be the louder.
+**IN THE ENGINE BAY IT IS THE LOUDEST THING THERE** (31 Dec, 06:37 UTC; the same holds, the camera in the bay; one run each; `three-10-engine-bay.wav`, the same order, raised 7.0 dB):
+
+| held floored | the note once a cycle; twice; four times; five times, against the firing's own, dB | how much the 100 to 500 Hz swings once a cycle; 500 to 2000 |
+|---|---|---|
+| 1700 today | -54, -45, -60, -56 | 2 %; 1 % |
+| **1700, 0.70** | **+4, 0, 0, -4** | **58 %; 55 %** |
+| 2200 today | -43, -56, -50, -60 | 1 %; 0 % |
+| 2200, 0.70 | -40, -58, -40, -54 | 1 %; 2 % |
+
+- At 1700 the once-a-cycle tone stands OVER the firing's, and the hold is **+10.7 dB(A)** over today's there (+20 dB in the octave at 500 Hz, +19 at 250): a chuffing, 14 a second. At 2200, no air running back, no trace of it (+4.8 dB(A), another turbo's sound).
+- Today's flutter in the bay: not heard as one either; it stays at the firing's own beat.
+- **So for the owner's choice: from the tailpipe a limp; under the bonnet, below some 1900 rpm floored, plain to hear.** The driver's seat at this hold: not run.
+
+*Not run:* the hold from a pull or a cruise; the driver's seat and the other cameras at the hold.
