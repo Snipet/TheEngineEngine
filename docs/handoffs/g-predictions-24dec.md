@@ -2558,3 +2558,20 @@ crossing exact, 5b) and today's floor (the cut switched off, the same tree, the 
   (d) the brake's first second, the floor: under the law's (it binds four writes in five there, 8b of g-pipe-mean).
 If (c) holds, the law dissipates in the brake what the case does not test; if (c) reads near 1, the energy is not
 lost in the primaries' lines and the brake's fault is elsewhere (what the turbine gets from the collectors).
+
+Read (14:31Z), 5c, the primaries' energy (scratch counters: per primary the variance over the window of the wave
+written and of the wave read at the far end, before the wall and the gain, the window's own mean common to both;
+summed over the six; a first form against the running mean read over 1 in the brake because the step from fired to
+braking moves the mean between a write and its read, and was replaced before reading):
+  the law:   fired 1 s 0.9940 (14,758 cuts, 17 fallbacks); the brake's first second 0.9659 (32,170 cuts, 312 fallbacks),
+             shaft 0.556 at its end;
+  the floor: fired 0.9629; the brake's first second 1.2182, shaft 0.511.
+  (a) the law fired 0.97 to 1.00: HELD. (b) the floor under it by 2 % or more: HELD (3.1 %).
+  (c) the law in the brake 0.80 to 0.92: MISSED: 0.966, the cuts take 3.4 %, not 8 to 20.
+  (d) the floor in the brake under the law's: MISSED, the other way: 1.218, the floor GAINS 22 % (its stretched
+      troughs, as the case's rarefaction gained 2.56 of its mass).
+  So by my own branch: the energy is not lost in the primaries' lines, and the brake's fault under the mend is
+  elsewhere. The law and the floor both collapse the brake (137 and 130 kPa) though one keeps the primaries' energy
+  to 3 % and the other adds 22 %; and the steepening off holds it (0.886). What is common to both steepening laws and
+  not to a linear line is the TIMING: a release pulse's high part arrives earlier than its own front's delay, at the
+  collector and the turbine. That is my next guess, not shown.
