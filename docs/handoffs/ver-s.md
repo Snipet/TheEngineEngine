@@ -984,3 +984,23 @@ Neither is to land unless the night cannot be run as two jobs. Linux, over v4 an
 - If runs must be saved, the references halved (with the width's floor at 0.045) cost less than either: the section above.
 
 Not run: a night of either.
+
+## B's `b-full-rate-cards` (5588cbb5): GO WITH one fault mended first (31 December, 10:28 UTC)
+
+Linux, on B's stated base. MEASURED unless marked.
+
+**To mend before it lands: with the ribbon folded, CAR and AIR lose the dyno's curve for good, at FULL as at ECONOMY.** Both read it: CAR's TOP SPEED, AIR's PREDICTED PEAK. The patch asks for the program only with the ribbon open or DYNO or GARAGE shown. `first`, the panel headless, the ribbon folded before the first frame:
+
+| Shown, QUALITY | Before the patch | With it | With the cure below |
+|---|---|---|---|
+| CAR, FULL | 0.7 s | none in 45 s | 0.7 s |
+| CAR, ECONOMY | 0.4 s | none in 45 s | 8.0 s (the full-rate compile) |
+| AIR, FULL | not run | none in 45 s | 0.8 s |
+| AIR, ECONOMY | not run | not run | 8.0 s |
+| DRIVE, ECONOMY | not run | not run | none, as the rule wants |
+
+CAR then says "TOP SPEED - NO PREDICTED POWER YET" (READ) until the ribbon, DYNO or GARAGE is opened.
+
+**A cure that works,** two lines: a program with no rate define is always asked for (nothing compiles), and at ECONOMY CAR and AIR are needs too. B's two day cases stay green on it. Its price is the lead's to weigh: a person who folds at FULL and then takes ECONOMY keeps the full-rate program in memory (64 MB, B's figure). A case for CAR with the ribbon folded should come with it.
+
+**What holds:** B's two day cases, four nightly, QUALITY's five nightly and GARAGE's two: green. **LOW:** (a) the day case holds the curve's figures and its program, not that it stays on the card: with the dyno's curve thrown away and made again at every QUALITY change it is green; GARAGE's nightly watches for that, the DYNO card's does not. (b) READ: `LateDyno::error()` says "the engine is being compiled" while the card is only not wanted. Not run: the whole tier, a window, macOS, Windows.
