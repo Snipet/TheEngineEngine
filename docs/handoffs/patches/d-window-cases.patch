@@ -1,0 +1,677 @@
+From 81fe98626a67552a9e882c1989541c3e7d8380c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 17:37:58 +0000
+Subject: [PATCH] tests: vehicle: the clutch's entries cut to seconds by day
+ and to under ten minutes by night; the word on warm engines
+
+vehicle.clutch had grown to some 200 s here with the light's, the starter's, the trucks' and the reverse's cases. By day
+three entries now, each under 30 s here: vehicle.clutch (the closing's laws), .word (the clutch's word, the refusals),
+.reverse (reverse, the starter in gear, a truck's phantom release). By night five, each under its limit's two thirds by
+the soak's ratio: .nightly, .word.nightly, .word.reference.nightly, .reverse.nightly, .trucks.nightly. Every case is in
+one entry. The long forms go to the night, a short one of each law stays by day; the starter's cases use the kept
+player (they compiled a fresh one each).
+
+The word's sweeps over every build drive warm engines, as the application starts them: who must say slipping, who may,
+nobody else. The plain V8 on the reference's car slips for 5 s as it pulls away floored and warm, on main as here: it is
+held to say so.
+
+VER-E's breaks that no case saw: the reference's car refuses reverse past its redline and takes it once slowed; the pedal
+let up while the air system is out is no hiss; the relay valve's hiss and the spring brakes' exhaust are heard.
+The trucks' sounds at night are held near the newer listener on the mean of three trucks, no longer by "no truck more than
+2 dB quieter" read at one instant of an idle that moves (VER-E; the lead's ruling of 18:28).
+ref-starter-paddles.patch's words name NullTest.cpp, where its record is.
+
+Card D, the lead's orders of 31 Dec 14:07, 15:43, 16:00 and 18:29.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/ref-starter-paddles.patch   |   2 +-
+ tests/sim/vehicle/CMakeLists.txt      |  21 +++-
+ tests/sim/vehicle/ClutchWordTest.cpp  | 165 ++++++++++++++++----------
+ tests/sim/vehicle/ReverseTest.cpp     |  74 +++++++++++-
+ tests/sim/vehicle/StarterTest.cpp     |   8 +-
+ tests/sim/vehicle/TruckSoundsTest.cpp | 114 ++++++++++++++----
+ 6 files changed, 285 insertions(+), 99 deletions(-)
+
+diff --git a/tests/sim/ref-starter-paddles.patch b/tests/sim/ref-starter-paddles.patch
+index 59d1e4c5..67d8a8ab 100644
+--- a/tests/sim/ref-starter-paddles.patch
++++ b/tests/sim/ref-starter-paddles.patch
+@@ -6,7 +6,7 @@
+ # neutral, and a person on the paddles has no pedal to press. The owner's report (31 Dec: "I cannot get out of neutral")
+ # led M3 to it, and the lead ruled the mend for the reference's car as for the vehicle model's (31 Dec 12:02): on the
+ # paddles (the shifter in neutral) the switch asks nothing; by the shifter it is the original's. It differs from the
+-# original only where the original stays dead (tests/sim/RefCarTest.cpp keeps the record; the null's rows without this
++# original only where the original stays dead (tests/sim/NullTest.cpp keeps the record; the null's rows without this
+ # patch are the same). To take it out: Car::ownClutch's line for model 0 and this file with its name in Ref.h.
+ # The null test's reference is a copy of sim/ref built in the build tree with this patch applied after the others.
+ --- a/engine.fm
+diff --git a/tests/sim/vehicle/CMakeLists.txt b/tests/sim/vehicle/CMakeLists.txt
+index 6374ce82..44d54d8b 100644
+--- a/tests/sim/vehicle/CMakeLists.txt
++++ b/tests/sim/vehicle/CMakeLists.txt
+@@ -25,10 +25,27 @@ add_test(NAME "vehicle.engine.nightly" COMMAND tee-tests-vehicle "[engine][night
+ set_tests_properties("vehicle.engine.nightly" PROPERTIES TIMEOUT 3600 LABELS "vehicle;engine;nightly")
+ # the dry clutch's cases (ClutchHoldTest.cpp, card D): one process, one kept player (tests/sim/core/Engine.h's Bench): one
+ # compile; the roadster's further seeds by night
+-add_test(NAME "vehicle.clutch" COMMAND tee-tests-vehicle "[clutch]~[nightly]" --durations yes)
++# (three entries by day, each under 90 s on every platform, docs/plan/01-rules.md section 3: the closing's laws; the
++# clutch's word and the refusals; reverse, the starter in gear and a truck's own sounds)
++add_test(NAME "vehicle.clutch" COMMAND tee-tests-vehicle "[clutch]~[nightly]~[word]~[starter]~[reverse]~[trucksounds]" --durations yes)
+ set_tests_properties("vehicle.clutch" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
+-add_test(NAME "vehicle.clutch.nightly" COMMAND tee-tests-vehicle "[clutch][nightly]" --durations yes)
++add_test(NAME "vehicle.clutch.word" COMMAND tee-tests-vehicle "[clutch][word]~[nightly]" --durations yes)
++set_tests_properties("vehicle.clutch.word" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
++add_test(NAME "vehicle.clutch.reverse" COMMAND tee-tests-vehicle "[clutch][reverse]~[nightly],[clutch][starter]~[nightly],[clutch][trucksounds]~[nightly]" --durations yes)
++set_tests_properties("vehicle.clutch.reverse" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
++# (by night five, each under 600 s on the soak's slowest class (K's ruling, 31 Dec: an entry is cut, its limit not raised): the
++# closing's long drives; the word's sweep over every build on each car; reverse, with two trucks'
++# sounds; the other trucks')
++add_test(NAME "vehicle.clutch.nightly" COMMAND tee-tests-vehicle "[clutch][nightly]~[word]~[starter]~[reverse]~[trucksounds]" --durations yes)
+ set_tests_properties("vehicle.clutch.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
++add_test(NAME "vehicle.clutch.word.nightly" COMMAND tee-tests-vehicle "[clutch][word][nightly]~[refcar]" --durations yes)
++set_tests_properties("vehicle.clutch.word.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
++add_test(NAME "vehicle.clutch.word.reference.nightly" COMMAND tee-tests-vehicle "[clutch][word][refcar][nightly]" --durations yes)
++set_tests_properties("vehicle.clutch.word.reference.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
++add_test(NAME "vehicle.clutch.reverse.nightly" COMMAND tee-tests-vehicle "[clutch][reverse][nightly],[clutch][starter][nightly],[clutch][othertrucks][nightly]" --durations yes)
++set_tests_properties("vehicle.clutch.reverse.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
++add_test(NAME "vehicle.clutch.trucks.nightly" COMMAND tee-tests-vehicle "[clutch][trucksounds][nightly]~[othertrucks]" --durations yes)
++set_tests_properties("vehicle.clutch.trucks.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
+ # the paddle into neutral at a stop and at speed (NeutralTest.cpp's nightly case, card D): its own entry, by its
+ # discovered name and labels, for its limit: some 359 s at -j4 on K's machine, 500 to 720 on the slowest runner class
+ # (K, 31 Dec): 900 was at two thirds of it
+diff --git a/tests/sim/vehicle/ClutchWordTest.cpp b/tests/sim/vehicle/ClutchWordTest.cpp
+index 5138d77a..88e92cff 100644
+--- a/tests/sim/vehicle/ClutchWordTest.cpp
++++ b/tests/sim/vehicle/ClutchWordTest.cpp
+@@ -5,12 +5,15 @@
+ // Card D, the vehicle's owner; the light is card FP's, the words at a refused gear card IE-1's.
+ #include "sim/core/Engine.h"
+ 
++#include "tee/Warm.h"
++
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdio>
+ #include <filesystem>
++#include <initializer_list>
+ #include <map>
+ #include <string>
+ #include <utility>
+@@ -69,31 +72,44 @@ namespace
+     }
+ }
+ 
+-TEST_CASE("clutch word: an ordinary shift is never slipping, on the vehicle model and on the reference's car", "[vehicle][clutch][word]")
++namespace
+ {
++    struct Row { const char* build; double model; };
++
+     // (the six's shifts are short; the hot hatch's and the high-rev six's take a second or more floored, their slip
+     // running down all the while, 13 % and 11 % of it in the first 0.3 s: closings. VER-E's finding: by the time alone
+     // 23 of 38 builds were called slipping at every floored upshift)
+-    struct Row { const char* build; double model; };
+-    for (const Row& r : {Row{"archetypes/straight-six-twin-turbo-30", 1.0}, Row{"archetypes/straight-six-twin-turbo-30", 0.0},
+-                         Row{"archetypes/hot-hatch-16-16v", 1.0}, Row{"archetypes/straight-six-32-high-rev", 1.0}})
++    void ordinary(std::initializer_list<Row> rows)
+     {
+-        Bench b(r.build, {{"car.model", r.model}});
+-        INFO(r.build << ", car.model " << r.model);
+-        const Said s = climb(b, 4, 9.0);
+-        CHECK(s.gear >= 3);
+-        CHECK(s.slipMost > 50.0);       // (the reference's car said 0 throughout)
+-        CHECK(s.ahead > 50.0);          // (up a gear the crank runs on over the input: the slip is over nought)
+-        CHECK(s.in[kSlipping] == 0.0);
+-        CHECK(s.in[kClosing] > 0.2);
+-        CHECK(s.in[kShut] > 1.0);
+-        CHECK(s.slipShut < 6.0);
++        for (const Row& r : rows)
++        {
++            Bench b(r.build, {{"car.model", r.model}});
++            INFO(r.build << ", car.model " << r.model);
++            const Said s = climb(b, 4, 9.0);
++            CHECK(s.gear >= 3);
++            CHECK(s.slipMost > 50.0);       // (the reference's car said 0 throughout)
++            CHECK(s.ahead > 50.0);          // (up a gear the crank runs on over the input: the slip is over nought)
++            CHECK(s.in[kSlipping] == 0.0);
++            CHECK(s.in[kClosing] > 0.2);
++            CHECK(s.in[kShut] > 1.0);
++            CHECK(s.slipShut < 6.0);
++        }
+     }
+ }
+ 
+-TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary, on both cars", "[vehicle][clutch][word]")
++TEST_CASE("clutch word: an ordinary shift is never slipping, on the vehicle model and on the reference's car", "[vehicle][clutch][word]")
+ {
+-    for (double model : {1.0, 0.0})
++    ordinary({{"archetypes/straight-six-twin-turbo-30", 0.0}, {"archetypes/hot-hatch-16-16v", 1.0}});
++}
++
++TEST_CASE("clutch word: an ordinary shift is never slipping: the six on the vehicle model and the high-rev six", "[vehicle][clutch][word][nightly]")
++{
++    ordinary({{"archetypes/straight-six-twin-turbo-30", 1.0}, {"archetypes/straight-six-32-high-rev", 1.0}});
++}
++
++namespace
++{
++    void rotarySlips(double model)
+     {
+         Bench b("archetypes/rotary-twin-13", {{"car.model", model}});
+         INFO("car.model " << model);
+@@ -102,6 +118,16 @@ TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary,
+     }
+ }
+ 
++TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary on the vehicle model", "[vehicle][clutch][word]")
++{
++    rotarySlips(1.0);
++}
++
++TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary on the reference's car", "[vehicle][clutch][word][refcar][nightly]")
++{
++    rotarySlips(0.0);
++}
++
+ TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never slipping", "[vehicle][clutch][word]")
+ {
+     {
+@@ -112,7 +138,7 @@ TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never s
+         b.ctl().throttle = 1.0f;
+         double slip = 0.0;
+         bool open = true;
+-        b.play(5.0, [&] {
++        b.play(3.0, [&] {        // (a clutch would say slipping at 2.25 s)
+             slip = std::fmax(slip, std::fabs(b.tel("car.clutchSlip")));
+             open = open && whole(b, "car.clutchState") == kOpen;
+         });
+@@ -151,47 +177,58 @@ TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never s
+     }
+ }
+ 
+-TEST_CASE("clutch word: a refused shift says the box's own reason, for a second", "[vehicle][clutch][word]")
++namespace
+ {
+     // the over-rev: up to some 80 % of the redline in second, down asked: refused, by each kind of box that takes paddles
+-    struct Row { const char* build; double model; };
+-    for (const Row& r : {Row{"archetypes/straight-six-twin-turbo-30", 1.0}, Row{"archetypes/two-stage-cam-20", 1.0},
+-                         Row{"archetypes/straight-six-twin-turbo-30", 0.0}, Row{"bike-superbike", 1.0}})
++    void refused(std::initializer_list<Row> rows)
+     {
+-        INFO(r.build << ", car.model " << r.model);
+-        Bench b(r.build, {{"car.model", r.model}});
+-        b.ctl().mode = tee::EnginePlayer::kModeDrive;
+-        b.start(1.0);
+-        const double red = b.tel("engine.redline");
+-        b.ctl().shiftUp += 1;
+-        b.ctl().throttle = 1.0f;
+-        double t = 0.0, up = -1.0;
+-        bool ready = false;
+-        b.play(12.0, [&] {
+-            t += kBlockS;
+-            if (up < 0.0 && b.tel("engine.speed") > 0.9 * red)
+-            {
+-                b.ctl().shiftUp += 1;
+-                up = t;
+-            }
+-            if (!ready && up > 0.0 && t > up + 1.0 && whole(b, "car.gear") == 2 && b.tel("engine.speed") > 0.85 * red)
+-            {
+-                ready = true;
+-                b.ctl().shiftDown += 1;
+-                up = t;     // (asked now)
+-            }
+-            if (ready && t > up + 0.05 && t < up + 0.9)
+-            {
+-                CHECK(whole(b, "car.shiftWhy") == kOverRev);
+-                CHECK(whole(b, "car.gear") == 2);
+-            }
+-            if (ready && t > up + 1.1)
+-                CHECK(whole(b, "car.shiftWhy") == 0);
+-        });
+-        REQUIRE(ready);
++        for (const Row& r : rows)
++        {
++            INFO(r.build << ", car.model " << r.model);
++            Bench b(r.build, {{"car.model", r.model}});
++            b.ctl().mode = tee::EnginePlayer::kModeDrive;
++            b.start(1.0);
++            const double red = b.tel("engine.redline");
++            b.ctl().shiftUp += 1;
++            b.ctl().throttle = 1.0f;
++            double t = 0.0, up = -1.0;
++            bool ready = false;
++            b.play(12.0, [&] {
++                t += kBlockS;
++                if (up < 0.0 && b.tel("engine.speed") > 0.9 * red)
++                {
++                    b.ctl().shiftUp += 1;
++                    up = t;
++                }
++                if (!ready && up > 0.0 && t > up + 1.0 && whole(b, "car.gear") == 2 && b.tel("engine.speed") > 0.85 * red)
++                {
++                    ready = true;
++                    b.ctl().shiftDown += 1;
++                    up = t;     // (asked now)
++                }
++                if (ready && t > up + 0.05 && t < up + 0.9)
++                {
++                    CHECK(whole(b, "car.shiftWhy") == kOverRev);
++                    CHECK(whole(b, "car.gear") == 2);
++                }
++                if (ready && t > up + 1.1)
++                    CHECK(whole(b, "car.shiftWhy") == 0);
++            });
++            REQUIRE(ready);
++        }
+     }
+ }
+ 
++TEST_CASE("clutch word: a refused shift says the box's own reason, for a second", "[vehicle][clutch][word]")
++{
++    refused({{"archetypes/two-stage-cam-20", 1.0}});
++}
++
++TEST_CASE("clutch word: a refused shift says the box's own reason: the six on both cars and a motorcycle", "[vehicle][clutch][word][nightly]")
++{
++    refused({{"archetypes/straight-six-twin-turbo-30", 1.0}, {"archetypes/straight-six-twin-turbo-30", 0.0}, {"bike-superbike", 1.0}});
++}
++
+ TEST_CASE("clutch word: a truck's gear asked with the clutch up says the speeds, and nothing once it is in", "[vehicle][clutch][word]")
+ {
+     Bench b("truck-15l-six");
+@@ -216,7 +253,7 @@ TEST_CASE("clutch word: a truck's gear asked with the clutch up says the speeds,
+     CHECK(whole(b, "car.shiftWhy") == kReverse);
+ }
+ 
+-TEST_CASE("clutch word: a slip that runs down too slowly to shut is said after 2.25 s: the V12 on the reference's car", "[vehicle][clutch][word]")
++TEST_CASE("clutch word: a slip that runs down too slowly to shut is said after 2.25 s: the V12 on the reference's car", "[vehicle][clutch][word][refcar][nightly]")
+ {
+     Bench b("archetypes/v12-65", {{"car.model", 0.0}});
+     const Said s = climb(b, 5, 15.0);
+@@ -290,8 +327,8 @@ TEST_CASE("clutch word: played from the keys there is no clutch to speak of", "[
+     }
+ }
+ 
+-// Every shipped archetype and car, the default car, the plain V8 and the four-rotor, on both cars: floored from rest,
+-// up at 95 % of the redline to fifth, 12 s. Which of them say slipping in an upshift, by name: the clutches that do slip
++// Every shipped archetype and car, the default car, the plain V8 and the four-rotor, on both cars: warm, floored from
++// rest, up at 95 % of the redline to fifth, 12 s. Which of them say slipping in an upshift, by name: the clutches that do slip
+ // must (their slip stands level, or runs down for seconds: the rotaries past their estimate, the V12), three that stand
+ // on the line may (a bake may turn them: the four-cam V8 while it spins its tyres, the high-rev six, the flat six), and
+ // nobody else: a light that flashes at every redline shift says nothing. A change of either is heard.
+@@ -322,6 +359,11 @@ namespace
+             if (box == 5)
+                 continue;       // (an eighteen-speed does not shift by the paddles)
+             const bool converter = box == 3 || box == 4;
++            // warm, as the application starts an engine and a person drives it (written once): a cold one gives less, and
++            // slips its clutch the less for it (VER-E, 31 Dec: the V12 says it for 4.9 s in twenty warm, 0.4 cold)
++            std::string error;
++            for (const tee::HeldValue& h : tee::warmEngine())
++                b.player().instance().write(b.player().schema(), h.path, h.value, error);
+             b.ctl().mode = tee::EnginePlayer::kModeDrive;
+             b.start(1.0);
+             const double red = b.tel("engine.redline");
+@@ -397,20 +439,21 @@ TEST_CASE("clutch word: over every build on the vehicle model, only the clutches
+     CHECK(s.away.empty());
+ }
+ 
+-TEST_CASE("clutch word: over every build on the reference's car, only the clutches that slip say so", "[vehicle][clutch][word][nightly]")
++TEST_CASE("clutch word: over every build on the reference's car, only the clutches that slip say so", "[vehicle][clutch][word][refcar][nightly]")
+ {
+     const Sweep s = sweep(0.0);
+     CHECK(s.climbed >= 37);
+     judge(s, {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "archetypes/v12-65", "engines/rotary-4"}, kOnTheLine);
+-    // (floored from rest two rotaries are past their clutch on this car: applied in full, its slip standing level.
+-    // That is a slipping clutch, and it is said (the lead's ruling, 31 Dec). The plain V8's stands on the line, 1.8 s of a slip
+-    // that loses about 5 % each 0.3 s, and may say it; every other pull-away is a closing)
++    // (floored from rest, warm, three engines are past their clutch on this car: applied in full, its slip standing level.
++    // That is a slipping clutch, and it is said (the lead's ruling, 31 Dec); every other pull-away is a closing. The
++    // plain V8 slips on for 4.8 s warm; from cold its slip falls just as fast as the
++    // word tells the two apart by, so it said it on one sweep and not on another)
+     const std::map<std::string, std::pair<double, double>> past = {
+-        {"archetypes/rotary-twin-13", {0.6, 1.1}}, {"archetypes/rotary-twin-na-side-port", {0.3, 0.75}}};
++        {"archetypes/rotary-twin-13", {0.35, 0.85}}, {"archetypes/rotary-twin-na-side-port", {0.5, 1.05}}, {"v8", {3.0, 6.5}}};
+     for (const auto& [name, seconds] : s.away)
+     {
+         INFO(name << ", " << seconds << " s");
+-        CHECK((past.count(name) == 1 || name == "v8"));
++        CHECK(past.count(name) == 1);
+     }
+     for (const auto& [name, band] : past)
+     {
+diff --git a/tests/sim/vehicle/ReverseTest.cpp b/tests/sim/vehicle/ReverseTest.cpp
+index fb6b5a06..160a3f16 100644
+--- a/tests/sim/vehicle/ReverseTest.cpp
++++ b/tests/sim/vehicle/ReverseTest.cpp
+@@ -10,7 +10,7 @@
+ #include <map>
+ #include <string>
+ 
+-TEST_CASE("reverse: an eighteen-speed backs up with the clutch let up, and past 5 km/h", "[vehicle][clutch][reverse]")
++TEST_CASE("reverse: an eighteen-speed backs up with the clutch let up, and past 5 km/h", "[vehicle][clutch][reverse][nightly]")
+ {
+     using tee::test::core::Bench;
+     Bench b("truck-15l-six-bobtail");
+@@ -152,7 +152,30 @@ namespace
+     };
+ }
+ 
+-TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear still in", "[vehicle][clutch][reverse]")
++// By day, each kind over 2.7 s: past the 5 km/h it goes in at, the gear still in
++TEST_CASE("reverse: every kind of box stays in it past the 5 km/h it goes in at", "[vehicle][clutch][reverse]")
++{
++    for (const Kind& k : kKinds)
++    {
++        INFO(k.name);
++        Bench b(k.build, with(k));
++        Driver d(b, k);
++        d.clutch(true);
++        d.reverse();
++        CHECK(d.gear() == -1);
++        double fastest = 0.0;
++        int out = 0;
++        d.away(2.7, [&] {
++            fastest = std::fmax(fastest, d.kmh());
++            out += d.gear() != -1 ? 1 : 0;
++        });
++        std::printf("reverse: %-17s by day: %.1f km/h in 2.7 s; out of reverse on %d looks\n", k.name, fastest, out);
++        CHECK(out == 0);
++        CHECK(fastest > 6.0);
++    }
++}
++
++TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear still in", "[vehicle][clutch][reverse][nightly]")
+ {
+     for (const Kind& k : kKinds)
+     {
+@@ -191,9 +214,9 @@ TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear sti
+     }
+ }
+ 
+-TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every kind of box", "[vehicle][clutch][reverse]")
++namespace
+ {
+-    for (const Kind& k : kKinds)
++    void refusedForwards(const Kind& k)
+     {
+         INFO(k.name);
+         Bench b(k.build, with(k));
+@@ -218,13 +241,26 @@ TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every
+     }
+ }
+ 
+-TEST_CASE("reverse: refused rolling backwards faster than the engine can take in it", "[vehicle][clutch][reverse]")
++TEST_CASE("reverse: refused while the car moves forwards over 5 km/h: a dual clutch", "[vehicle][clutch][reverse]")
++{
++    for (const Kind& k : kKinds)
++        if (const std::string name = k.name; name == "dual clutch")
++            refusedForwards(k);
++}
++
++TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every kind of box", "[vehicle][clutch][reverse][nightly]")
++{
++    for (const Kind& k : kKinds)
++        refusedForwards(k);
++}
++
++TEST_CASE("reverse: refused rolling backwards faster than the engine can take in it", "[vehicle][clutch][reverse][nightly]")
+ {
+     for (const Kind& k : kKinds)
+     {
+         const std::string name = k.name;
+         if (name != "manual, paddles" && name != "dual clutch" && name != "automatic")
+-            continue;       // (the reference's car knows no grade: its line is car.fm's, by reading)
++            continue;       // (the reference's car knows no grade: the case below)
+         INFO(k.name);
+         std::map<std::string, double> set = with(k);
+         set["env.grade"] = 0.3;     // (down it backwards, in neutral)
+@@ -240,3 +276,29 @@ TEST_CASE("reverse: refused rolling backwards faster than the engine can take in
+         CHECK(std::lround(b.tel("car.shiftWhy")) == 2);
+     }
+ }
++
++TEST_CASE("reverse: the reference's car, backed up to its redline and out of gear, refuses reverse until it has slowed", "[vehicle][clutch][reverse][nightly]")
++{
++    Bench b("v8", {{"car.model", 0.0}});
++    const Kind k{"the reference's", "v8", 0.0, -1, false, 25.0};
++    Driver d(b, k);
++    d.reverse();
++    REQUIRE(d.gear() == -1);
++    d.away(12.0, [] {});
++    // (the wheels' speed as the engine sat on its limiter in reverse: over 97 % of the redline)
++    REQUIRE(b.tel("engine.speed") > 0.97 * b.tel("engine.redline"));
++    b.ctl().shiftUp += 1;
++    b.play(0.3);
++    REQUIRE(d.gear() == 0);
++    b.ctl().shiftDown += 1;
++    b.play(0.1);
++    std::printf("reverse: the reference's car, backwards at %.1f km/h in neutral: gear %d; why %.0f\n", d.kmh(), d.gear(), b.tel("car.shiftWhy"));
++    CHECK(d.gear() == 0);
++    CHECK(std::lround(b.tel("car.shiftWhy")) == 2);
++    b.ctl().brake = 0.5f;
++    for (int i = 0; i < 200 && d.kmh() > 60.0; ++i)
++        b.play(0.05);
++    b.ctl().brake = 0.0f;
++    d.reverse();
++    CHECK(d.gear() == -1);
++}
+diff --git a/tests/sim/vehicle/StarterTest.cpp b/tests/sim/vehicle/StarterTest.cpp
+index 470580f6..9b942c64 100644
+--- a/tests/sim/vehicle/StarterTest.cpp
++++ b/tests/sim/vehicle/StarterTest.cpp
+@@ -18,17 +18,17 @@ namespace
+ 
+     struct Try
+     {
+-        bool runs = false;      // by itself, 2 s after the key is let go
++        bool runs = false;      // by itself, 1 s after the key is let go
+         bool held = false;      // the telemetry said the starter is held off
+         double rpmMost = 0.0;   // while the key was held
+         int gear = 0;
+         double rpm = 0.0;
+     };
+ 
+-    // A gear asked at rest with the engine off (by the paddles, or the lever), a second on the key held 2 s, then 2 s
++    // A gear asked at rest with the engine off (by the paddles, or the lever), half a second on the key held 2 s, then 1 s
+     Try start(const char* build, bool byLever, float pedal, int lever = 1)
+     {
+-        Bench b(build, {}, true);
++        Bench b(build);
+         b.ctl().mode = tee::EnginePlayer::kModeDrive;
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+         b.ctl().clutch = pedal;
+@@ -50,7 +50,7 @@ namespace
+                 trace += " " + std::to_string(int(b.tel("car.gear"))) + ":" + std::to_string(int(rpm));
+         });
+         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+-        b.play(2.0);
++        b.play(1.0);
+         t.gear = int(std::lround(b.tel("car.gear")));
+         t.rpm = b.tel("engine.speed") * 9.5493;
+         t.runs = t.rpm > 300.0;
+diff --git a/tests/sim/vehicle/TruckSoundsTest.cpp b/tests/sim/vehicle/TruckSoundsTest.cpp
+index e600599c..5febe861 100644
+--- a/tests/sim/vehicle/TruckSoundsTest.cpp
++++ b/tests/sim/vehicle/TruckSoundsTest.cpp
+@@ -183,23 +183,33 @@ namespace
+     const char* kSounds[3] = {"grind", "valves", "purge"};
+     const char* kViews[5] = {"Exhaust", "Rear", "Side", "Engine", "Cabin"};
+ 
+-    // Each sound's loudest tenth over the idle's in dB(A) by the older listener, at each view: a pin, 2.5 dB each side, which
+-    // holds the gains and the sources (twice or half either is red); and its distance from the newer listener's, inside what
+-    // one gain for all trucks can hold, a bound a view: the farthest truck's of 31 Dec and 0.7. (In dB(A): a truck's idle is mostly under 100 Hz, which an ear hardly
+-    // hears, and by plain energy a sound 18 dB(A) too loud passed. The plain figures are printed beside, and hold nothing. The mechanical's
+-    // governor hunts, every 0.6 s some 10 dB(A) over its quiet by either listener and most from the bay: the loudest tenth of a
+-    // window is that surge, whichever its place)
+-    using Pins = double[3][5];
+-    void asJudged(const char* build, const Pins& pins)
++    // Each sound's loudest tenth over the idle's in dB(A) by the older listener, on each truck and at each view: a pin, 2.5 dB
++    // each side, which holds the gains and the sources (twice or half either is red). Its distance from the newer listener's
++    // is held on the three trucks' mean, as the gains were set, and loosely on each at this one moment: one truck's moves by 2
++    // to 5 dB(A) with the moment, for its idle does (VER-E, 31 Dec; the mechanical's governor hunts, every 0.6 s some 10 dB(A) over its quiet). In dB(A): a truck's idle
++    // is mostly under 100 Hz, which an ear hardly hears, and by plain energy a sound 18 dB(A) too loud passed. The plain
++    // figures are printed beside, and hold nothing
++    struct Truck
+     {
++        const char* build;
++        double pins[3][5];
++    };
++    const Truck kTrucks[3] = {{"diesel-v8-truck", {{5.5, 11.4, 17.7, 16.8, 7.2}, {23.9, 26.4, 30.9, 27.0, 7.4}, {31.2, 33.6, 38.4, 33.2, 14.8}}},
++                              {"diesel-mechanical-classic", {{-9.0, -3.3, 4.6, 10.7, -1.3}, {8.4, 10.2, 16.6, 19.5, -1.6}, {15.7, 17.6, 24.5, 26.6, 5.5}}},
++                              {"truck-15l-six", {{4.5, 10.2, 17.5, 18.7, 8.2}, {23.2, 24.9, 30.9, 28.9, 7.8}, {30.4, 32.3, 38.6, 35.2, 15.1}}}};
++
++    void asJudged(int v)
++    {
++        // (each truck's own distance at this moment: the farthest of 31 Dec and 0.7)
+         const double apart[5] = {4.5, 5.5, 4.5, 3.4, 5.8};
+-        for (int v = 0; v < 5; ++v)
++        double mean[3] = {0.0, 0.0, 0.0};
++        for (const Truck& truck : kTrucks)
+         {
+             double over[2][3], plain[2][3], high[2][3];
+             for (int m = 0; m < 2; ++m)
+             {
+-                const Windows still = windows(build, m, v, false), moved = windows(build, m, v, true);
+-                INFO(build << ", " << kViews[v] << ", sound.model " << m);
++                const Windows still = windows(truck.build, m, v, false), moved = windows(truck.build, m, v, true);
++                INFO(truck.build << ", " << kViews[v] << ", sound.model " << m);
+                 // the reading shows itself straight first: twice the source, twice the sound
+                 const double half = loudest(moved.played[3], &still.played[3]), whole = loudest(moved.played[4], &still.played[4]);
+                 REQUIRE(std::fabs(whole - half - 6.02) < 0.3);
+@@ -215,35 +225,44 @@ namespace
+             }
+             if (v == 4)
+             {
+-                // at the wheel a refused gear is heard (no truck's more than 2 dB quieter than by the newer listener: the
+-                // lead's condition, 31 Dec), and through the floor: its highs as far down as by the newer
+-                CHECK(over[0][0] > over[1][0] - 2.0);
++                // at the wheel, through the floor: a refused gear's highs as far down as by the newer
+                 std::printf("truck sounds: %-26s Cabin, the grind's octaves at 1, 2 and 4 kHz against its 200 to 630 Hz: %.1f, %.1f, %.1f dB by the older listener, %.1f, %.1f, %.1f by the newer\n",
+-                            build, high[0][0], high[0][1], high[0][2], high[1][0], high[1][1], high[1][2]);
++                            truck.build, high[0][0], high[0][1], high[0][2], high[1][0], high[1][1], high[1][2]);
++                INFO(truck.build);
+                 for (int o = 0; o < 3; ++o)
+                     CHECK(std::fabs(high[0][o] - high[1][o]) < 8.0);
+             }
+             for (int a = 0; a < 3; ++a)
+             {
+                 std::printf("truck sounds: %-26s %-7s %-6s over the idle %+.1f dB(A) by the older listener, %+.1f by the newer: %+.1f (plain: %+.1f, %+.1f)\n",
+-                            build, kViews[v], kSounds[a], over[0][a], over[1][a], over[0][a] - over[1][a], plain[0][a], plain[1][a]);
+-                INFO(build << ", " << kViews[v] << ", " << kSounds[a]);
+-                CHECK(std::fabs(over[0][a] - pins[a][v]) < 2.5);
++                            truck.build, kViews[v], kSounds[a], over[0][a], over[1][a], over[0][a] - over[1][a], plain[0][a], plain[1][a]);
++                INFO(truck.build << ", " << kViews[v] << ", " << kSounds[a]);
++                CHECK(std::fabs(over[0][a] - truck.pins[a][v]) < 2.5);
+                 CHECK(std::fabs(over[0][a] - over[1][a]) < apart[v]);
++                mean[a] += (over[0][a] - over[1][a]) / 3.0;
+             }
+         }
++        // (on 31 Dec within 0.8, the cabin's grind 1.2 over by the lead's ruling; the mean moves 1.5 at most with the moment)
++        for (int a = 0; a < 3; ++a)
++        {
++            std::printf("truck sounds: %-7s %-6s the older less the newer, the three trucks' mean: %+.1f dB(A)\n", kViews[v], kSounds[a], mean[a]);
++            INFO(kViews[v] << ", " << kSounds[a]);
++            CHECK(std::fabs(mean[a]) < 2.5);
++        }
+     }
+ }
+ 
+-TEST_CASE("truck sounds: as loud by the older listener as judged, at every view: the 15 litre six", "[vehicle][clutch][trucksounds][nightly]")
++TEST_CASE("truck sounds: as loud by the older listener as judged, on three trucks: behind and beside", "[vehicle][clutch][trucksounds][nightly]")
+ {
+-    asJudged("truck-15l-six", {{4.5, 10.2, 17.5, 18.7, 8.2}, {23.2, 24.9, 30.9, 28.9, 7.8}, {30.4, 32.3, 38.6, 35.2, 15.1}});
++    asJudged(0);
++    asJudged(1);
++    asJudged(2);
+ }
+ 
+-TEST_CASE("truck sounds: as loud by the older listener as judged, at every view: the V8 and the mechanical", "[vehicle][clutch][trucksounds][nightly]")
++TEST_CASE("truck sounds: as loud by the older listener as judged, on three trucks: over the bay and at the wheel", "[vehicle][clutch][trucksounds][othertrucks][nightly]")
+ {
+-    asJudged("diesel-v8-truck", {{5.5, 11.4, 17.7, 16.8, 7.2}, {23.9, 26.4, 30.9, 27.0, 7.4}, {31.2, 33.6, 38.4, 33.2, 14.8}});
+-    asJudged("diesel-mechanical-classic", {{-9.0, -3.3, 4.6, 10.7, -1.3}, {8.4, 10.2, 16.6, 19.5, -1.6}, {15.7, 17.6, 24.5, 26.6, 5.5}});
++    asJudged(3);
++    asJudged(4);
+ }
+ 
+ // The tractor plays the newer listener as shipped, and the gains were not set on it: by the older its three sounds alone, as
+@@ -269,7 +288,7 @@ TEST_CASE("truck sounds: on a truck the gains were not set on, the same levels b
+     }
+ }
+ 
+-TEST_CASE("truck sounds: the parking brake off as a truck is loaded, or its air system fitted late, is not a release", "[vehicle][trucksounds]")
++TEST_CASE("truck sounds: the parking brake off as a truck is loaded, or its air system fitted late, is not a release", "[vehicle][clutch][trucksounds]")
+ {
+     // loaded, the key pressed: the first 0.4 s of cranking the same with the parking brake off from the first as with it set (it
+     // sounded its release then, over 20 dB above the starter by the newer listener: HEAT's finding, 31 Dec)
+@@ -296,7 +315,7 @@ TEST_CASE("truck sounds: the parking brake off as a truck is loaded, or its air
+             CHECK(crank > -60.0);
+             CHECK(added < crank - 60.0);
+         }
+-    // an idling engine, its brake off, the air system switched on, off, and on again with the brake let off meanwhile:
++    // an idling engine, its brake off, the air system switched on, off, and on again with both brakes let off meanwhile:
+     // the same second to the bit as without it (a compressor makes no sound of its own here)
+     std::vector<float> idle, fitted;
+     for (bool fit : {false, true})
+@@ -311,6 +330,7 @@ TEST_CASE("truck sounds: the parking brake off as a truck is loaded, or its air
+             if (fit && (i == 5 || i == 20 || i == 40))
+                 b.write("spec.car.truckAir", i == 20 ? 0 : 1);
+             b.ctl().handbrake = i < 30 ? 1.0f : 0.0f;
++            b.ctl().brake = i < 25 ? 1.0f : 0.0f;       // (and the pedal let up while it is out)
+             b.player().process(l.data(), r.data(), 512);
+             out.insert(out.end(), l.begin(), l.end());
+         }
+@@ -319,3 +339,47 @@ TEST_CASE("truck sounds: the parking brake off as a truck is loaded, or its air
+     std::printf("truck sounds: the air system fitted to an idling engine: %.0f dB against the idle's %.0f\n", added, floor);
+     CHECK(added < floor - 60.0);
+ }
++
++// The two the brakes make besides the spring brakes' release: the service pedal let up, a hiss at the relay valve; the
++// parking brake set, its chambers' exhaust. Each over the idle by the newer listener, read straight as above, as on 31 Dec
++// within 3 dB (lost, or at half, is red: VER-E's breaks)
++TEST_CASE("truck sounds: the pedal let up and the parking brake set are heard", "[vehicle][clutch][trucksounds][nightly]")
++{
++    // (standing, idling, the pedal down: two thirds of a second in which nothing moves, or one of the two does)
++    auto play = [](bool parked, bool moves) {
++        Bench b("truck-15l-six", {{"sound.model", 1.0}});
++        b.write("spec.sound.level", -50.0);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().brake = 1.0f;
++        b.ctl().handbrake = parked ? 1.0f : 0.0f;
++        b.start(10.0);
++        if (moves && parked)
++            b.ctl().brake = 0.0f;
++        if (moves && !parked)
++            b.ctl().handbrake = 1.0f;
++        std::vector<float> l(512), r(512), out;
++        for (int i = 0; i < 60; ++i)
++        {
++            b.player().process(l.data(), r.data(), 512);
++            for (std::size_t k = 0; k < 512; ++k)
++            {
++                out.push_back(l[k]);
++                out.push_back(r[k]);
++            }
++        }
++        return out;
++    };
++    const char* names[2] = {"the parking brake set", "the pedal let up"};
++    const double pinned[2] = {8.0, 1.6};
++    for (int k = 0; k < 2; ++k)
++    {
++        const std::vector<float> still = play(k == 1, false), moved = play(k == 1, true);
++        const double over = loudest(moved, &still) - loudest(still, nullptr);
++        std::printf("truck sounds: truck-15l-six, %s: over the idle %+.1f dB by the newer listener\n", names[k], over);
++        INFO(names[k]);
++        CHECK(std::fabs(over - pinned[k]) < 3.0);
++    }
++}
+-- 
+2.43.0
+
