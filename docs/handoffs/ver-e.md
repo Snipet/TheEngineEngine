@@ -1408,7 +1408,7 @@ Laid against the table above, which I wrote before I had seen any of HEAT's. **S
 | the six, own box, sixth, three moments | not run | 6.9, 8.2, 14.2 | 0.0 each |
 | "Try first", own box, sixth | 7.7, 2293 to 2802 | 8.0, 2259 to 2829, 1.7 s; two more moments 7.9, 8.0 | 2.4 |
 | "Try first", box Manual, sixth | 7.9 | 8.2 | 2.6 |
-| the rotary, box as shipped, fifth | not run | **530, and still slipping at the limiter's edge** | 1.0 |
+| the rotary, box as shipped, fifth | not run | **530, still growing when the run ended at 7365 rpm** | 1.0 |
 
   The clutch over the most torque: the six 0.96 to 0.97 without, 1.33 to 1.35 with; "Try first" 0.98 and 1.31 to 1.32; the rotary 0.67 and 1.38. **D's finding stands: both slip in every pull I made. It is smaller by my hand:** D has 45 rad/s on the six and 17 on "Try first"; I make 575 N m at the most for D's 594, and 409 for 425. The way the cruise before it was settled differs; I have not taken it apart. The box is not the cause: own and Manual read alike.
 
