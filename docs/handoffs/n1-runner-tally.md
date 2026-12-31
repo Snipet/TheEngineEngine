@@ -573,4 +573,7 @@ with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): t
 - **The census:** 305 files; the two rotary archetypes and their two engine parts move, 301 to the bit.
 - **Read again: G: GO** (18:04; `flowAt` is `flowConv`'s law; the rotary's hold case green, 46 samples in 40 cycles for 49 in 43). **VER-S: GO as code, with one check moved** (18:03): `nPortOut == 0` stood only in the case that may fail.
   Done in this refile: it stands in the lifted twin's too, green; with the solve cut to two steps that check is red.
-- **Going since 18:04:** Economy's rate, then the nights. **To come from H2:** the two rotary cars under the Maps ECU, the air conditioner, drive.
+- **Going since 18:04:** Economy's rate, then the nights. 
+- **H2, on this `sim` put over its own stack** (18:05; `intake.model` 1, 253, 288 and 300 K, 25 s, one run each): `rotary-3`, `rotary-4`, `ref-16` and the two rotary cars, on the bench, in neutral, the air conditioner on, two blips: 75 runs, none stops.
+  Idle: `rotary-3` 648 to 770, `rotary-4` 629 to 798 (700 asked), `ref-16` 833 to 1001 (900), the cars 784 to 814 (800). Its cases green on both intakes.
+- **Not run by anyone:** `engine.wallHeat` with `intake.model` 1 under H2's law (without the law `rotary-4` stops there: VER-S); in gear; the whole tier with both files.
