@@ -321,3 +321,48 @@ Which of them hold a number that moves is known only by running them, on the tre
 - **Lengths land on:** the vee, the six, the four, the V6, the five, the three (0.10 + 0.06), the rotary. **Keep today's pipes:** the boxer, the flat-plane, and now THE KEI (its length adds a flutter passing 2500 rpm in five pulls of five, by N4), and the three diesels.
 - **Chosen with them by N4:** the vee's turbo size 0.80 (0.75 the owner's other choice), the six's A/R 0.45, the four's 0.50.
 - **Mine, once the tables' window has landed, not before:** the census, the goldens by name, the note by bands, and the two sound files made again, all ON N4's BUILDS with those sizes. The files of 30 Dec have the lengths alone: they are not what would land.
+
+## 11. FOR THE OWNER'S EAR: what would land, four engines (31 Dec, by 02:47 UTC)
+
+**The files** (in HEAT's session, never committed), each: today first, then what would land. Per version 24 s: idle 4 s, a blip, floored on the dyno from 1500 to 4500 rpm in 10 s (3000 at the fifth second), then held at 2500 floored for 5 s. One gain for a whole file, so the difference in loudness is true. The build's own camera, the application's warm start.
+
+| file | first, at 0 s | second, at 25 s | third, at 50 s |
+|---|---|---|---|
+| `hot-vee-v8.wav` | today | N2's five, short pipes, turbo size 0.80 | the same at size 0.75 |
+| `twin-turbo-six.wav` | today | N2's five, short pipes, A/R 0.45 | the same on its shipped housing |
+| `turbo-four.wav` | today | N2's five, short pipes, A/R 0.50 | |
+| `pickup-v6.wav` | today | N2's five, short pipes, its own turbos | |
+
+"Today" is the window as pushed (1d41b0ad: `sim` 4426ef63, content with P's bake). "Then" is that simulator with N2's five and N4's builds as played. "Try first" is the turbo four: its render is the same to the sample. No fault in any.
+
+**Less today's, dB, by octave from 31 Hz to 8 kHz; the last is A-weighted:**
+
+| | | 31 | 63 | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k | A |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| vee, 0.80 | idle | +3.5 | +2.4 | +2.1 | -0.4 | -4.0 | +2.1 | +5.8 | +3.5 | +2.0 | +2.2 |
+| | through 3000 | +3.8 | +5.8 | +3.7 | +3.9 | +4.3 | +8.1 | +9.6 | +10.4 | +11.1 | **+8.1** |
+| | 2500 held | -1.2 | +5.0 | +5.6 | -2.0 | +4.7 | +10.0 | +10.5 | +11.2 | +12.0 | **+7.8** |
+| six, 0.45 | idle | +2.2 | +4.2 | +4.8 | +2.3 | +2.6 | +0.5 | +3.8 | +3.2 | +0.1 | +2.8 |
+| | through 3000 | +1.5 | +5.5 | +3.8 | +5.0 | +2.3 | +7.4 | +8.2 | +8.5 | +8.5 | **+6.2** |
+| | 2500 held | +1.3 | +4.7 | +4.3 | +5.4 | +4.4 | +6.7 | +7.6 | +7.1 | +7.5 | **+6.1** |
+| four, 0.50 | idle | +1.7 | +3.8 | +0.8 | -2.6 | +6.1 | -5.5 | +3.7 | +2.1 | +2.9 | +2.6 |
+| | through 3000 | +1.8 | +2.6 | +4.5 | +2.5 | +2.6 | +4.1 | +5.8 | +8.1 | +9.2 | **+6.0** |
+| | 2500 held | +1.5 | +3.8 | +1.6 | +3.0 | +2.9 | +4.8 | +6.6 | +8.5 | +9.7 | **+6.5** |
+| V6 | idle | +0.7 | +1.3 | +2.0 | -1.6 | +2.7 | -3.0 | +1.9 | +1.1 | +0.5 | +0.9 |
+| | through 3000 | +0.4 | +3.7 | +3.2 | +2.5 | -0.8 | -0.1 | +0.6 | +0.8 | +1.0 | +0.5 |
+| | 2500 held | +0.9 | +2.6 | +3.1 | +2.8 | -1.2 | -0.7 | 0.0 | 0.0 | +0.2 | 0.0 |
+
+The vee at 0.75 and the six on its shipped housing: as their second versions within 1.2 dB, all but the vee's 31 Hz held (1.9).
+
+**NEW, AND NOBODY HAD SAID IT: THREE OF THE FOUR COME OUT 6 TO 8 dB LOUDER FLOORED, AND BRIGHTER.** Not the lengths: they alone give the vee 1.4 dB held at 2500. Taken apart, held 2500, A-weighted: the four fed alone +6.8, with everything +6.5; the vee fed alone +2.5, lengths alone +1.4, all of it with the smaller turbo +7.8. The V6, one scroll already, does not get louder.
+
+**The cause is today's fault, by reading and one check.** `machine.fm`'s `downpipe()` takes the gas leaving the turbine at the MEAN of its two houses. With one empty and cold, that is some 650 K for 1050, so the pipe behind the turbine is given about two thirds of the volume it should carry. The turbo four, held at 2500, the same torque and the same mass of gas (0.103 and 0.106 kg/s): Mach in the tail 0.169 today, 0.252 fed. The rushing noise goes by a high power of that speed. **So today these engines are too QUIET, and fed they come to where the healthy V6 stands** (dB, A-weighted, held 2500, the file's own scale):
+
+| | V6 | vee | six | four |
+|---|---|---|---|---|
+| today | -32.5 | -39.9 | -42.0 | -37.3 |
+| then | -32.5 | -32.1 | -35.9 | -30.8 |
+
+It goes for every build with a twin scroll on one collector. *Not run:* the other cameras, the car's cabin, Economy.
+
+**The recipe in the application's window (section 7), on these builds:** the files are N4's, `docs/handoffs/data/n4-lengths/m.*.json`, but **the application as it stands cannot play "then": N2's five are not in it.** Opened today they play the pipes and the turbo's size on a turbine still half fed. So for this the sound files are the only true ones. Opening N4's files in the window: not tried.
