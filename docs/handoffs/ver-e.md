@@ -1541,3 +1541,25 @@ Not run: 6000 rpm, the other seven builds, "Try first" by itself, Economy, other
 - **The commit's words, checked against the files by a script:** the 32 names, their order and sums; 59 files (28 archetypes, their 28 tunes, `first.json`, `bake-maps.json`, `builds.md`); `bake-maps.json` 6966549a; against the bake of the twenty (`eb0cdd04…`) only the three kinds of key differ in any build, no cell; `stillKnocking.key` equals `knockLimitKey` on all 4; 18 knock tables and 14 cam maps listed as it counts them. "Cells that move under a nudge of the start"; no "coin", no "toss"; `[soak]` alone on the last line. READ and not measured again: the nudged copies' ranges, and what each patch did to the cells.
 - Not run: the long run, macOS, Windows, `asan`, the application's window.
 - **If H2's `3edabab1` joins, this GO is not for that tree:** the tier runs again.
+
+## 49. N4's petrols' page, the other rows, on the pushed window (written 02:49 UTC, 31 Dec; no patch, no verdict)
+
+**Every row N4 has is N4's by a second hand: no torque of mine 1 % from it here. No build's clutch slips with D's hold and nothing in scratch, but the three's at its own firing.** MEASURED, Linux, Full quality, my own probe. "Today": the pushed `1d41b0ad` (`sim` 4426ef63, `content` d18d2a50). "Then": the same with N2's five, plain by `git am` (`sim` aab5ae1a), N4's builds (`data/n4-lengths/`), whose tables were baked before the window's last twelve patches. Section 47's method, box Manual, `car.clutchTorque` as shipped. One run a cell, the kei three.
+
+N m today to then, the change, N4's change in brackets:
+
+| top gear read | 2000 | 2500 | 3000 | 3500 | 4000 | s to 4000 |
+|---|---|---|---|---|---|---|
+| five, sixth | 195 to 214, +10 (+10) | 206 to 235, +14 (+14) | 229 to 292, +28 (+28) | 314 to 414, +32 (+32) | 431 to 425, -1 (-1) | 12.2 to 10.4 |
+| three 1.0, sixth | 109 to 125, +15 (+16) | 123 to 177, +44 (+45) | 171 to 178, +4 (+3) | 172 to 176, +2 (+3) | 174 to 176, +1 (+2) | 43.9 to 36.5 |
+| rotary, fifth | 215 to 275, +28 (+28) | 310 to 318, +3 (+2) | 304 to 313, +3 (+3) | 308 to 315, +2 (+3) | 302 to 309, +2 (+2) | 19.8 to 17.9 |
+| boxer, sixth | 188 to 191, +2 (+2) | 218 to 227, +4 (+4) | 249 to 280, +12 (+12) | 388 to 393, +1 (+1) | 398 to 392, -2 (-2) | 30.8 to 28.9 |
+| flat-plane, sixth of seven | 317 to 437, +38 (+37) | 377 to 478, +27 (+27) | 509 to 533, +5 (+6) | 692 to 689, 0 (0) | 711 to 773, +9 (+8) | 9.5 to 7.7 |
+| kei, fifth, pipes left, three each | 58 to 58, 0 (+1) | 62 to 64, +3 (+3) | 68 to 72, +6 (+5) | 78 to 87, +12 (+12) | 94 to 93, -1 (-1) | 22.9 to 21.8 |
+
+- **The kei's exception stands, small:** passing 2500 the air runs back 3 % of the second about it, in three pulls of three; today none in three. At 2000 both flutter, 10 for 9.
+- **The three flutters more where it flutters today,** at 2000: 17 for 8 (N4: 17 to 18 for 7 to 8). The flat-plane loses its flutter: today 29, 36, 31, 12 % at 2000 to 3500, then none. The five, the rotary, the boxer: none, today or then.
+- **The vee held at 6000, the smaller turbo's price,** free / held: today 657 / 658; 0.80 651 / 652 (**-1 %**); 0.75 637 / 638 (**-3 %**). N4's 657, 651, 637.
+- **The clutch, as it is pushed,** the most slip in the pull then: 0.0 rad/s on the five, the flat-plane, the six (595 N m), the V6, the vee at both sizes; 0.1 the boxer; 1.0 the rotary; 2.3 the kei; 2.4 the turbo four. **The three 5.8, over 5 for 0.3 s at 2509 rpm** (4.6 today): its pulse at each firing, which D names. No flare anywhere. So section 47's rows on the six, the four, the V6 and the vee come out the same without the scratch clutch, within 1 %.
+
+Not run: "Try first" by itself, other moments but the kei's, Economy, other seeds, tables baked on this very tree, the sound.
