@@ -831,10 +831,17 @@ jobs:
         # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)
         run: |
           log="$RUNNER_TEMP/ctest-window.log"
+          # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
+          # (gdb, scripts/bootstrap-cloud.sh) in the test's output, so in ctest's log and its kept LastTest.log
+          export TEE_CORE_DIR="$RUNNER_TEMP/cores"; mkdir -p "$TEE_CORE_DIR"
+          pattern=$(cat /proc/sys/kernel/core_pattern)   # (set back after the tests: the rest of the job as before)
+          sudo sysctl -q -w kernel.core_pattern="$TEE_CORE_DIR/core.%e.%p" \
+            || echo "the window's tests: core_pattern not set: a test that dies by a signal keeps no core"
           set +e
           ctest --test-dir build-app -R '^shell\.(window|probe)\.' -LE '^nightly$' --no-tests=error --output-on-failure \
             2>&1 | tee "$log"
           rc=${PIPESTATUS[0]}
+          sudo sysctl -q -w kernel.core_pattern="$pattern" || echo "the window's tests: core_pattern not set back"
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
           [ "$ran" -eq 21 ] || { echo "::error::the window's tests: $ran ran, not 21 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)"; exit 1; }
@@ -983,10 +990,17 @@ jobs:
         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
         run: |
           log="$RUNNER_TEMP/ctest-window-soak.log"
+          # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
+          # (gdb, scripts/bootstrap-cloud.sh) in the test's output, so in ctest's log and its kept LastTest.log
+          export TEE_CORE_DIR="$RUNNER_TEMP/cores"; mkdir -p "$TEE_CORE_DIR"
+          pattern=$(cat /proc/sys/kernel/core_pattern)   # (set back after the tests: the rest of the job as before)
+          sudo sysctl -q -w kernel.core_pattern="$TEE_CORE_DIR/core.%e.%p" \
+            || echo "the window's tests: core_pattern not set: a test that dies by a signal keeps no core"
           set +e
           ctest --test-dir build-app -R '^shell\.(window|probe)\.' -L '^nightly$' --no-tests=error --output-on-failure \
             2>&1 | tee "$log"
           rc=${PIPESTATUS[0]}
+          sudo sysctl -q -w kernel.core_pattern="$pattern" || echo "the window's tests: core_pattern not set back"
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
           [ "$ran" -eq 9 ] || { echo "::error::the window's nightly tests: $ran ran, not 9 (ref, plain, last, edits, stage.cold, twostage, resize.full, detached.beside, detached.minimised)"; exit 1; }
