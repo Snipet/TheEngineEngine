@@ -1,6 +1,8 @@
-# A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; nothing built)
+# A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; first form filed 31 Dec)
 
-## FILED (31 Dec, 05:16 UTC): `patches/heat-same-engine.patch`
+## FIRST FORM FILED (31 Dec, 04:58 UTC), NOT FOR A READER YET: `patches/heat-same-engine.patch`
+
+(The hour first written here, 05:16, was wrong: it was typed, not read from the clock.) **A second form follows, by the lead's ruling of 04:30:** a test's old use of `noise.rs` before the first block must be made loud, not go on silently as another moment.
 
 sha256 `a30d9285298a7edf930cfe68570049b7c8080999691a924ceb95a36a45434486`, over 1d41b0ad and `c-after-first-v2`. `sim` 5a3f22bb. No reader yet. **It wants a values bake.**
 
@@ -25,7 +27,7 @@ sha256 `a30d9285298a7edf930cfe68570049b7c8080999691a924ceb95a36a45434486`, over 
 
 So, as read: eights stay to the bit, the others move by about what a bake moves on nothing (the turbo four, its rod longer by 1 in 100,000: 27 cells, 2.6 degrees: `heat.md`, section 8). The cam maps were not baked.
 
-**The check that is no key:** `EngineTest.cpp:642` (C's: the turbo four at 4500 rpm, its first lobe moved alone, "changes nothing" within 0.5 %) reads -1.26 %. **It is one reading of a knock-limited point.** At nine speeds 0.4 % apart the same difference has a mean of +0.12 % (sd 0.61) with this patch and +0.02 (sd 0.40) today, and passes 0.5 % at 3 of 9 and **at 2 of 9 today.** 4500 happens to be one of ours. Held 16 s in the player it is 0.1 %, on the same engine. The rod nudged by parts in a million does not toss this coin (eight of eight stay): I took it for a real effect at first. Asked of its owner: the mean of a few speeds against the same 0.5 %.
+**The check that is no key:** `EngineTest.cpp:642` (C's: the turbo four at 4500 rpm, its first lobe moved alone, "changes nothing" within 0.5 %) reads -1.26 %. **It is one reading of a knock-limited point.** At nine speeds 0.4 % apart the same difference has a mean of +0.12 % (sd 0.61) with this patch and +0.02 (sd 0.40) today, and is OVER the 0.5 % at 3 of the 9 speeds, **and at 2 of the 9 today.** 4500 happens to be one of ours. Held 16 s in the player it is 0.1 %, on the same engine. The rod nudged by parts in a million does not toss this coin (eight of eight stay): I took it for a real effect at first. Asked of its owner: the mean of a few speeds against the same 0.5 %.
 
 **WHAT A SEED DOES CHANGES, and every probe of the fleet must know it:** `noise.rs` before the first block is now another MOMENT, not another engine. **Another engine: write `line` and `noise.rs`, both with the seed,** before the first block (or in `LoadOptions::initial`): the engines are then today's kind 3, number for number. A quality change loses `line`, as it loses the seed. Moved in the patch: `RebuildKindTest`, `GeometryInPlaceTest`, vehicle's `EngineTest` and `ClutchHoldTest`, `AfterFirstTest`. **Filed and not landed, each to take one more line:** `d-clutch-hold-v2`, `n1-pipes-ramp-law-rows`, `s1-volume-clock`, `v-cam-write`, `x-judge-copies`; N4's scratch drivers. Left alone they stay green and test one engine where they mean several.
 
