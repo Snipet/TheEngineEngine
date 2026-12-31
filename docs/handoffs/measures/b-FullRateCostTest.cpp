@@ -16,7 +16,10 @@
 #include "player/SimAdapter.h"
 #include "app/AppFrame.h"
 #include "tee/Build.h"
-#include "tee/FullRateProgram.h"
+#if __has_include("tee/FullRateProgram.h")
+ #include "tee/FullRateProgram.h"
+ #define TEE_COST_HAS_FULL_RATE 1
+#endif
 #include "tee/Sim.h"
 #include "tee/SimHost.h"
 #include "tee/Telemetry.h"
@@ -177,7 +180,11 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
         // the application's own order (Main.cpp): the engine loaded (its compile in the background), ECONOMY asked at
         // once (made once the engine is ready), the panel made, frames from then on. Measured from the first frame to
         // the ribbon's curve of the launch build at ECONOMY, with the full-rate compiles counted
+#if defined(TEE_COST_HAS_FULL_RATE)
         const int compiles0 = FullRateProgram::compilesStarted();
+#else
+        const int compiles0 = 0;   // (before the round: no full-rate program, no compile of one)
+#endif
         engine.sim->requestQuality(1);
         Audio audio(engine);
         auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
@@ -196,9 +203,16 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
             if (shown.frame)
                 shown.frame();
             host->tick(1);
-            // ECONOMY playing: the host's program is the one with a rate define (C's twin)
+            // ECONOMY playing: the host's program is the one with a rate define (C's twin); before the round (no
+            // rateDefined), the switch seen and over
+#if defined(TEE_COST_HAS_FULL_RATE)
             const std::shared_ptr<Sim> playing = engine.sim->ready() ? engine.sim->host().sim() : nullptr;
             const bool economy = playing != nullptr && playing->rateDefined() && !engine.sim->qualitySwitching();
+#else
+            static bool sawSwitch = false;
+            sawSwitch = sawSwitch || engine.sim->qualitySwitching();
+            const bool economy = engine.sim->ready() && sawSwitch && !engine.sim->qualitySwitching();
+#endif
             if (economy && economyAt < 0.0)
                 economyAt = std::chrono::duration<double>(Clock::now() - t0).count();
             if (economy && shown.dynoCurrent() && !shown.dynoBusy() && shown.dynoPredicted().speed.size() > 2)
@@ -213,7 +227,12 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
                     "fullRateCompiles=%d bake=\"%s\"\n",
                     std::thread::hardware_concurrency(), std::chrono::duration<double>(Clock::now() - t0).count(),
                     economyAt, cpuSeconds() - cpu0, audio.blocks.load(), lateBlocks(*engine.sim),
-                    audio.lateWakes.load(), FullRateProgram::compilesStarted() - compiles0,
+                    audio.lateWakes.load(),
+#if defined(TEE_COST_HAS_FULL_RATE)
+                    FullRateProgram::compilesStarted() - compiles0,
+#else
+                    0 - compiles0,
+#endif
                     shown.bakeWords ? shown.bakeWords().c_str() : "");
         CHECK(got);
         return;
@@ -224,6 +243,77 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     REQUIRE(engine.sim->qualityError().empty());
     Audio audio(engine);
 
+    if (mode == "edit")
+    {
+        // at ECONOMY, the panel made and the build opened, all settled (the card's curve in, no bake working); then an
+        // edit that asks a bake (compression, a field every bake's key reads): the seconds until the page shows the
+        // new curve (its coarse first, then the whole) and until the bake's tables are in (its words gone)
+        auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
+        app::Shown shown = app::makePanel(options, engine, *controls, false);
+        REQUIRE(shown.problem.empty());
+        REQUIRE(shown.document != nullptr);
+        REQUIRE(shown.dynoCurrent);
+        std::vector<std::string> warnings;
+        std::string error;
+        REQUIRE(shown.document->open(file, BuildPart::Whole, warnings, error));
+        auto host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+        const auto frame = [&] {
+            engine.frame();
+            if (shown.frame)
+                shown.frame();
+            host->tick(1);
+        };
+        auto next = Clock::now();
+        const auto pace = [&] {
+            next += frameEvery;
+            std::this_thread::sleep_until(next);
+        };
+        const auto settledNow = [&] {
+            return shown.dynoCurrent() && !shown.dynoBusy() && shown.dynoPredicted().speed.size() > 2
+                   && (!shown.bakeWords || shown.bakeWords().empty());
+        };
+        int still = 0;   // a second of settled frames
+        for (const auto t0 = Clock::now(); still < 60 && std::chrono::duration<double>(Clock::now() - t0).count() < 900.0;)
+        {
+            frame();
+            still = settledNow() ? still + 1 : 0;
+            pace();
+        }
+        REQUIRE(still >= 60);
+        const ui::DynoTrace old = shown.dynoPredicted();
+        Build& b = shown.document->build();
+        const std::uint32_t late0 = lateBlocks(*engine.sim);
+        const double cpu0 = cpuSeconds();
+        REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + 0.5));
+        const auto t0 = Clock::now();
+        next = t0;
+        double coarse = -1.0, whole = -1.0, tables = -1.0;
+        bool baking = false;
+        while (std::chrono::duration<double>(Clock::now() - t0).count() < 900.0)
+        {
+            frame();
+            const double now = std::chrono::duration<double>(Clock::now() - t0).count();
+            const ui::DynoTrace& d = shown.dynoPredicted();
+            const bool moved = !d.empty() && (d.speed != old.speed || d.power != old.power || d.torque != old.torque);
+            if (moved && coarse < 0.0)
+                coarse = now;
+            if (moved && whole < 0.0 && shown.dynoCurrent() && !shown.dynoBusy())
+                whole = now;
+            const std::string w = shown.bakeWords ? shown.bakeWords() : std::string();
+            baking = baking || !w.empty();
+            if (baking && w.empty() && tables < 0.0)
+                tables = now;
+            if (whole >= 0.0 && tables >= 0.0)
+                break;
+            pace();
+        }
+        std::printf("cost: build=%s mode=edit cores=%u coarse=%.2f whole=%.2f tables=%.2f cpu=%.2f late=%u\n",
+                    which.c_str(), std::thread::hardware_concurrency(), coarse, whole, tables, cpuSeconds() - cpu0,
+                    lateBlocks(*engine.sim) - late0);
+        CHECK(whole >= 0.0);
+        CHECK(tables >= 0.0);
+        return;
+    }
     if (mode == "control")
     {
         // the engine as launched, played, with no panel: nothing asked of the machine but the audio and the frames

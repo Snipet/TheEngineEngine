@@ -1,5 +1,32 @@
 # B: picking ECONOMY re-bakes every shipped table; the words of a bake begun by a new program
 
+## What a person waits for at ECONOMY: before the round, the round (A), and A with (b) (31 Dec, 12:26 UTC by `date -u`)
+
+The lead's three columns (10:31). first.json at ECONOMY, the machine to itself, one run each; the 1- and 2-core card
+and launch figures for A and A + (b) are three runs each, from the run before (10:19). The harness is
+`measures/b-FullRateCostTest.cpp`, now with an edit mode: settled, then compression +0.5, then the seconds to the new
+curve (coarse, then whole) and to the bake's tables. The figures are in `measures/b-three-columns-31dec.txt` and
+`measures/b-full-rate-price-on-A-31dec.txt`. Trees: 1d41b0ad; A = fc80bd60 (IE-C's 35, laid from the files); A + (b)
+5588cbb5, plain.
+
+| 4 / 2 / 1 cores | before the round | A alone | A + (b) |
+|---|---|---|---|
+| after an edit: tables in | 96 / 140 / 238 s | 410 / 406 / 449 s | 406 / 406 / 441 s |
+| after an edit: whole curve | 6.8 / 12.2 / 21.4 s | 7.0 / 10.0 / 18.4 s | 15.5 / 18.4 / 34.3 s |
+| after an edit: coarse curve | 2.9 / 5.9 / 8.4 s | 2.9 / 5.5 / 8.6 s | 6.2 / 10.2 / 15.9 s |
+| card mode (ECONOMY playing, the card asks first): whole curve | 7.2 / 13.4 / 23.0 s | 6.7 / 10.7-11.2 / 19.6-19.8 s | 21.9 / 27.1-27.9 / 46.0-46.5 s |
+| launch order: the curve at ECONOMY | 8.0 / 9.8 / 13.4 s | 8.3 / 9.2-10.6 / 13.3-13.8 s | 8.7 / 9.5-9.9 / 13.3-13.4 s |
+| late audio blocks | 0 | 0 | 0 |
+
+- **The round costs a person at ECONOMY the bake's tables after an edit.** They come in after about 7 minutes,
+  where they came in 1.6 to 4. On the round it is about the same at 4 cores and at 2, at about one core's CPU over
+  the wait: the round's bake is made at the full rate on one lowered worker (Bake.cpp: "the bake then runs on one
+  worker"). Before the round it shrank with more cores. The curves, the launch and the audio are not slowed by the
+  round.
+- **(b) adds nothing to that bake** (406 s against 410). It slows the page's new curve after an edit (the whole curve
+  in 15.5 s against 7.0 on 4 cores, 34.3 against 18.4 on 1) and the first curve when the card first asks at ECONOMY.
+  It gives back the same curves at every QUALITY, and costs nothing at launch. Memory on A: 289 MB against 305 MB.
+
 ## (b) FILED (31 Dec, 10:08 UTC by `date -u`): `patches/b-full-rate-cards.patch`, sha256 5588cbb5
 
 One commit (30c0fff7), on 2ad8e81 by plain `git am` after: C's c-economy-keys-classes-v2 37a1ee07, the six, FP's
