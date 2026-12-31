@@ -229,3 +229,20 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
   **So it is the pipes before the turbine at their mean, through z.** It is not rho, not the pipes after the turbine, not the valve's gain. Why: not traced. My guess, not shown: `pTurb`, the collectors' mean, feeds the z of the very pipes whose waves make it, so with the vanes shut there may be a second, lower state the loop settles in. The next reading is whether the brake's engagement from an already high `pTurb` lands at 270.
 
 **So the file is not ready.** The diesel brake's fault is to be found and mended first. I will not loosen the brake's case.
+
+### 8b. The brake's collapse, second by second (12:12Z; scratch probe `[.gbrake]`, the case's fixture: truck-15l-six, a variable-vane turbo on the builder, brake stage 3, 2000 rpm)
+
+| | fired, floored | brake 1 s | 2 s | 6 s | 12 s |
+|---|---|---|---|---|---|
+| 1d41b0ad: shaft (of its limit) | 0.940 | 0.926 | 0.913 | 0.876 | 0.870 |
+| 1d41b0ad: pTurb (Pa over the outside) | 287,787 | 324,899 | 324,755 | 291,084 | 285,841 |
+| 1d41b0ad: the boost (engine.manifold, Pa abs) | 304,156 | 290,982 | 293,944 | 273,254 | 268,120 |
+| **the mend: shaft** | 0.942 | **0.402** | 0.527 | 0.359 | 0.355 |
+| **the mend: pTurb** | 286,257 | **55,289** | 101,909 | 47,837 | 35,885 |
+| the mend: the boost | 301,584 | 125,093 | 148,347 | 117,584 | 118,918 |
+| the mend: the primary's z | 3.02e5 | 1.30e5 | 1.71e5 | 1.27e5 | 1.17e5 |
+
+- **Fired, the two trees agree** (shaft 0.94, `pTurb` 286 to 288 kPa over, boost 302 to 304 kPa).
+- **The collapse is in the brake's first second:** the shaft falls 0.94 to 0.40 and `pTurb` 286 to 55 kPa, where on 1d41b0ad `pTurb` rises to 325. So the turbine's power from the compression releases fails at once when the firing stops. It is not a slow drift of the mean.
+- **Not the vane command:** `heavy.fm`'s `vaneCommand` reads engine speed and the shaft only, no pressure.
+- **What is left:** how the compression release's pulses (cold air from about 30 to 40 bar near top centre) are solved into a pipe whose z was set for the fired gas's mean a moment before. The valve solve, the exhaust hold (`heldFlowE`) and the steepening are each the next to cut. Not done.
