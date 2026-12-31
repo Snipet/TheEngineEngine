@@ -1,0 +1,238 @@
+From faf5186557bcba444c1f3d4100d91b726517f375 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:54:03 +0000
+Subject: [PATCH] ecu: a stopped engine's redline and idle are what its limiter
+ and dials say
+
+A limiter moved on a stopped engine, or a tune opened over it, left the
+dash's red band where it had been until the key turned: 29 of 31 tunes over
+the first build (HEAT read it, IE-C saw it in the application). The rule was
+asked when the engine is configured, which a limiter's change does not do,
+and by sense(), which a stopped engine does not reach, sounding or silent.
+
+The rule for both is Ecu::limits now; sense() asks it as before, and the
+Engine asks it once a block while the engine is stopped (Ecu::standing).
+
+Under ecu.model 1 the idle is the Maps ECU's own, not the layout's: its rule
+is Ecu1::idleFor, asked by its control as before and by the stopped engine
+too. A first form of this commit asked the layout's there, and 36 of 305
+builds showed another idle after a stop than they had run by (VER3). Before
+the first start they had always shown it: that is mended with it.
+
+An engine that cranks or runs asks what it asked before. With no starter
+motor the key sets the crank at the idle shown, so there a Maps build's first
+start comes in at its own idle.
+
+Cases: a limiter, a governed diesel's rated speed, the redline's dial and the
+idle's, moved on a stopped engine: read before the start and after it; three
+Maps builds' idle before the start, running and after the stop.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                       | 28 ++++++++--
+ sim/ecu/ecu1.fm                      | 14 +++--
+ sim/ecu/idle.fm                      |  4 +-
+ sim/engine.fm                        |  7 +++
+ tests/sim/core/RedlineAtRestTest.cpp | 82 ++++++++++++++++++++++++++++
+ 5 files changed, 124 insertions(+), 11 deletions(-)
+ create mode 100644 tests/sim/core/RedlineAtRestTest.cpp
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index fbdeed21..664af4a7 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -189,15 +189,33 @@ module Ecu
+         return (idleRpm + f * (redRpm - idleRpm)) * expf(0.0577622650f * b);
+     }
+ 
+-    // Every 16 samples, first: the knock retard given back, the idle and the redline this engine has (the layout's,
+-    // idleBase and redBase, moved by the dials, and coldIdle: Heat's fast idle), the speed it goes by
+-    void sense(float d16, float rpm, float idleBase, float idleDial, float cam, float coldIdle, float redBase,
+-               float redlineDial)
++    // The idle and the redline this engine has: the layout's, idleBase and redBase, moved by the dials, and coldIdle, Heat's fast
++    // idle. sense() asks as it turns
++    void limits(float idleBase, float idleDial, float cam, float coldIdle, float redBase, float redlineDial)
+     {
+-        kRet = fmaxf(kRet - 2.0f * d16, 0.0f);
+         // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
+         idleRpm = fmaxf(idleBase + idleDial + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle, 350.0f);
+         redRpm = redlineFor(redBase + redlineDial);
++    }
++
++    // The same of a stopped engine, which does not sense: the dash showed the last limiter until the key turned (HEAT, IE-C).
++    // Under ecu.model 1 the idle its own idle control will ask, warm or cold, not the layout's (VER3)
++    void standing(float idleBase, float idleDial, float cam, float coldIdle, float redBase, float redlineDial, int fuelUse)
++    {
++        limits(idleBase, idleDial, cam, coldIdle, redBase, redlineDial);
++        if (model1())
++        {
++            idleRpm = one.idleFor(spec, idleBase + idleDial, redBase + redlineDial, cam, heatP->tCool, fuelUse == 0);
++            redRpm = redlineFor(redBase + redlineDial);
++        }
++    }
++
++    // Every 16 samples, first: the knock retard given back, the idle and the redline, the speed it goes by
++    void sense(float d16, float rpm, float idleBase, float idleDial, float cam, float coldIdle, float redBase,
++               float redlineDial)
++    {
++        kRet = fmaxf(kRet - 2.0f * d16, 0.0f);
++        limits(idleBase, idleDial, cam, coldIdle, redBase, redlineDial);
+         rpmAvg += (rpm - rpmAvg) * (1.0f - expf(-d16 / 0.035f));
+         rpmRate += ((rpmAvg - rpmLast) / d16 - rpmRate) * (1.0f - expf(-d16 / 0.05f));
+         rpmLast = rpmAvg;
+diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
+index c6fdd545..248e176e 100644
+--- a/sim/ecu/ecu1.fm
++++ b/sim/ecu/ecu1.fm
+@@ -157,15 +157,21 @@ module Ecu1
+         loadAvg = 0.0f;
+     }
+ 
++    // The idle speed it asks for, rpm (a stopped engine's too: Ecu::standing): the Spec's, else the layout's; a diesel's, a
++    // quarter-odd of its governed speed: heavy diesels idle at some 25 to 30 % of their rated speed and 600 to 800 rpm: at
++    // most 750, judgement; and no big cam's bump, which is a spark engine's answer to its overlap's dilution
++    float idleFor(EcuSpec* set, float idleBase, float redBase, float cam, float coolant, bool gasoline)
++    {
++        return idle.speedFor(set->idle.speed > 0.0f ? set->idle.speed * 9.5492966f : (gasoline ? idleBase : fminf(0.28f * redBase, 750.0f)),
++                             set->idle.speed > 0.0f || !gasoline ? 0.35f : cam, coolant, (gasoline ? 1.0f : 0.5f) * set->idle.coldRise * 9.5492966f);
++    }
++
+     void control(EcuIn* in, EcuSpec* set, float d16)
+     {
+         speed.control(in->omega, d16);
+         const float rpm = speed.rpm;
+         const float w = in->omega;
+-        // (the warm idle: the Spec's, else the layout's; a diesel's, a quarter-odd of its governed speed: heavy diesels
+-        // idle at some 25 to 30 % of their rated speed and 600 to 800 rpm: at most 750, judgement; and no big cam's bump,
+-        // which is a spark engine's answer to its overlap's dilution)
+-        idle.speed(set->idle.speed > 0.0f ? set->idle.speed * 9.5492966f : (in->gasoline ? in->idleBase : fminf(0.28f * in->redBase, 750.0f)), set->idle.speed > 0.0f || !in->gasoline ? 0.35f : in->cam, in->coolant, (in->gasoline ? 1.0f : 0.5f) * set->idle.coldRise * 9.5492966f);
++        idle.target = idleFor(set, in->idleBase, in->redBase, in->cam, in->coolant, in->gasoline);
+         const float redRpm = fmaxf(in->redBase, idle.target + 1500.0f);
+         if (in->external)
+             key.follow(in->stateIn, in->omega, speed.avg, in->warm, in->coolant, d16);
+diff --git a/sim/ecu/idle.fm b/sim/ecu/idle.fm
+index dfba6514..1a44db63 100644
+--- a/sim/ecu/idle.fm
++++ b/sim/ecu/idle.fm
+@@ -156,9 +156,9 @@ module IdleControl
+ 
+     // The idle speed: the base (the layout's, and the trim), the cam's share of overlap over 0.35 (the reference's cam
+     // dial, 0 to 1), the coolant
+-    void speed(float base, float cam, float coolant, float rise)
++    float speedFor(float base, float cam, float coolant, float rise)
+     {
+-        target = fmaxf(base + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle(coolant, rise), 350.0f);
++        return fmaxf(base + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle(coolant, rise), 350.0f);
+     }
+ 
+     // Every 16 samples: the speed, the pedal, whether driven (a car's idle spark), seconds since the pedal lifted, the
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 215216ba..d5db4a73 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2967,6 +2967,13 @@ module Engine
+         // at the key: D's finding, 26 Nov)
+         if (ecu.state == 0 && sounding == 0 && dialsMoved())
+             configure();
++        // (a limiter or an idle moved configures nothing, and a stopped engine does not sense, sounding or not: its last notes, the
++        // key's pump)
++        if (ecu.state == 0)
++        {
++            ecu.standing(idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline, fuelUse);
++            showRed = ecu.redRpm;
++        }
+         readControls();
+         ignition();
+         float peak = 0.0f;
+diff --git a/tests/sim/core/RedlineAtRestTest.cpp b/tests/sim/core/RedlineAtRestTest.cpp
+new file mode 100644
+index 00000000..676453e9
+--- /dev/null
++++ b/tests/sim/core/RedlineAtRestTest.cpp
+@@ -0,0 +1,82 @@
++// tests/sim/core/RedlineAtRestTest.cpp: a stopped engine's redline and idle are what its limiter and dials say (Ecu::limits). They were
++// asked for when it was configured and as it turned: a limiter moved on a stopped engine, or a tune opened over it, configures
++// nothing, and the dash showed the last redline until the key turned (HEAT, IE-C: 29 of 31 tunes over the first build)
++#include "Engine.h"
++
++#include <catch2/catch_approx.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using tee::EnginePlayer;
++using tee::test::core::Bench;
++
++TEST_CASE("a stopped engine shows the redline and the idle it will run by", "[core][engine][ecu]")
++{
++    constexpr double kRpm = 3.14159265358979 / 30.0;
++    struct Move
++    {
++        const char* build;
++        const char* field;
++        double to;
++        double redline;     // rpm (0: whatever it runs by)
++        const char* told;
++    };
++    const std::vector<Move> moves = {
++        {"first", "ecu.limiter.speed", 9000.0 * kRpm, 9000.0, "engine.redline"},
++        {"default", "engine.redlineTrim", 700.0, 0.0, "engine.redline"},            // (the reference's ECU: its dial)
++        {"truck-15l-six", "ecu.ratedSpeed", 180.0, 0.0, "engine.redline"},          // (a diesel's governor caps it)
++        {"default", "engine.idleTrim", 150.0, 0.0, "engine.idle"},
++    };
++    for (const Move& m : moves)
++    {
++        INFO(m.build << ": " << m.field << " put to " << m.to);
++        Bench b(m.build);
++        std::string error;
++        b.play(0.05);
++        const double was = b.tel(m.told) / kRpm;
++        REQUIRE(b.player().setSpec(m.field, m.to, error));
++        b.play(0.05);
++        const double stopped = b.tel(m.told) / kRpm;
++        const double state = b.tel("engine.state");
++        const double dash = b.field("showRed");             // (what an adapter that knows no telemetry reads)
++        b.start(0.0);
++        const double runs = b.tel(m.told) / kRpm;
++        std::printf("%s, %s: %.0f rpm before, %.0f stopped, %.0f as it runs\n", m.build, m.field, was, stopped, runs);
++        CHECK(state == 0.0);
++        CHECK(std::abs(stopped - was) > 50.0);
++        if (std::string(m.told) == "engine.redline")
++            CHECK(dash == Catch::Approx(stopped).margin(1.0));
++        CHECK(stopped == Catch::Approx(runs).margin(5.0));     // (the oil warming moves the idle some 3 rpm)
++        if (m.redline > 0.0)
++            CHECK(stopped == Catch::Approx(m.redline).margin(1.0));
++    }
++}
++
++// Under ecu.model 1 the idle is its own idle control's: a warm one of the Spec's, or a cam's bump and a cold engine's fast idle by
++// the coolant. Stopped, the layout's stood there before the first start, and (the first form of this, VER3) after every stop: 36 of
++// 305 builds, and the crank of one with no starter motor, which the key sets at that speed
++TEST_CASE("a stopped engine under the Maps ECU shows its own idle, before it has run and after", "[core][engine][ecu]")
++{
++    constexpr double kRpm = 3.14159265358979 / 30.0;
++    for (const char* build : {"parts/tunes/flat-plane-v8-45", "archetypes/economy-four-15", "parts/tunes/diesel-20-common-rail"})
++    {
++        INFO(build);
++        Bench b(build);
++        b.play(0.05);
++        const double before = b.tel("engine.idle") / kRpm;
++        b.start(0.0);
++        const double started = b.tel("engine.idle") / kRpm;
++        b.play(2.0);
++        const double ran = b.tel("engine.idle") / kRpm;
++        b.ctl().ignition = EnginePlayer::kIgnitionOff;
++        b.play(4.0);
++        const double after = b.tel("engine.idle") / kRpm;
++        std::printf("%s: idle %.0f rpm before the start, %.0f as it starts, %.0f as it runs, %.0f after the stop\n", build, before, started, ran, after);
++        CHECK(b.tel("engine.state") == 0.0);
++        CHECK(before == Catch::Approx(started).margin(5.0));
++        CHECK(after == Catch::Approx(ran).margin(5.0));
++    }
++}
+-- 
+2.43.0
+
