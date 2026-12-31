@@ -80,6 +80,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-starter-back-v2.patch` (`1fc8ac2c…`), over 1d41b0ad | **GO** (section 82) |
 | `h2-starter-back-cases.patch` (`5aa3ce4b…`), over it | **GO** (section 83) |
 | `m3-valve-waits.patch` (`c742e921…`, for e2efc1ff), over the application's round | **GO** (section 84) |
+| `m3-stage-speed.patch` (`639be684…`), over it | **GO** (section 85) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2162,3 +2163,25 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **On the turbo window's cam map** (my own bake, A/R 0.45, laid in today's `first.json`): green. READ: at the held speed that map asks 5 degrees where today's asks 10, and the script wants over 3.5: less room, enough.
 
 **Not run:** the round's 25th, the whole tier on it, macOS, Windows; more than one run a row (IE-C: `valve-edits` three of three).
+
+## 85. `m3-stage-speed` (`639be684…`): section 84's LOW mended, and the wait for the stop at 30 s: GO
+
+*31 December, 08:29 to 08:50 UTC. One commit over `m3-valve-waits`, on the round's 24; three scripts and `docs/testing.md`. Every line read. The application in its window under Xvfb, one run a row, the machine's other cores busy.*
+
+- **As filed, green:** `valve-edits` 78 checks, twice; `first-launch` 15; `first-stage` cold 13. Green on a stale cam map and on the turbo window's (`valve-edits`).
+- **Each new wait can fail,** the edit taken away with its own "sent" and "held" checks:
+
+| Taken away | Red at |
+|---|---|
+| `valve-edits`: the change to 400; to 250; both | 43; 106, 111; 43, 104 |
+| the limiter at 370; at 290 | 42, 43; 110 |
+| the limiter raised to 440, first; second | 47, 48; 114, 116 |
+| **the stop itself (the key never held)** | **87, 91: "engine.state == 0 within 30 s, and it is 2 after 30.02 s"** |
+| `first-launch`: the change to 400; the raise | 23; 27, 28 |
+| `first-stage` cold: the change to 400 | 22 |
+
+- **The 30 s hides nothing:** it is a wait on the state, it ends when the state comes, and an engine that never stops is red twice.
+- **M3's two places to look:** the raise stands at a later time than its checks in all three scripts, both times. The narrow margin (3,621 rpm cold for a change at 3,820) held in my cold run; I have one.
+- **LOW, a thing to know:** the bands stand on the file's own change, 324.6 rad/s, lying between 290 and 370. Moved outside them (N4 may move it for the turbo four), one of the two rows would pass without its edit again, and silently. A check of the file's figure at the script's head (`expect param valve.stageSpeed > 300`, `< 360`) would say so. Not for the round.
+
+**Not run:** the round's later patches under it, `two-stage-cams` (unchanged), the whole window set, macOS, Windows.
