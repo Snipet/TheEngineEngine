@@ -574,3 +574,13 @@ NOT among them, so mended by leg 8: all 31 archetypes, `first`, the two trucks, 
 - **Why so far:** a different heat turns the engine a little differently over the 4 s from the key. 64 degrees is 0.18 of a turn in some 70.
 - **So a moment fixed in samples does not hold a place in the cycle:** any patch that touches the heat, the friction or the idle moves every such row, up or down. The row's worst over the cycle is the figure to hold.
 - *Not run:* the walls' own step (82d6b6de, G: 0.40 to 0.45 at 1760) and the bake's; the other rows and engines; the starts between these.
+
+## 14. The cooling for the 90 on the reference's walls: a proposal (the lead, 09:51: the owner has taken the recommendation; 31 Dec, 09:53 UTC)
+
+**The recommendation:** the 90 builds of 12c, the Default among them, get the corrected cooling as shipped, the original behind a switch. Nothing lands before the owner has the sound's figures, if the Default's sound moves by more than its own scatter.
+
+**Prediction, before the run** (the 90, warm start: idle a minute, floored at 0.85 of the redline 40 s, idle again; today, corrected, and today at another moment for the scale):
+- idle after the warm start: the same within the engine's own scatter on nearly all; today's coolant sits at its thermostat there too;
+- floored: the torque up 0 to 1.5 %, the level within 0.2 dB, no octave by more than 0.5;
+- idle just after the pull: the largest step: today's coolant is still over 400 K, its fast idle and friction the same (both are done by 363 K), so under 0.3 dB;
+- the Default: not to be told from itself by ear in any of the three.
