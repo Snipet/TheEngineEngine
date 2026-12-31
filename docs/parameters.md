@@ -440,7 +440,7 @@
 | `wheelieControl` | Wheelie control | choice: Off, By the throttle, By the clutch | 0 to 2 | By the throttle |  | What holds the front up at the angle below: a rider or an anti-wheelie control easing the throttle, or a rider slipping the clutch |
 | `wheelieAngle` | Wheelie held at | number | 0 to 40 | 4 | deg | The wheelie control holds the front wheel at about this angle |
 | `clutchDry` | Dry clutch | switch |  | 0 |  | Off: a wet multi-plate clutch in oil (it drags a little when open); on: a dry one (no drag; it rattles at idle) |
-| `truckAir` | Air system | switch |  | 0 |  | A truck's air brakes heard: the compressor's governor and the dryer's purge, the brakes' release, the spring brakes (with the listener, sound.model 1) |
+| `truckAir` | Air system | switch |  | 0 |  | A truck's air brakes heard: the compressor's governor and the dryer's purge, the brakes' release, the spring brakes |
 
 ## `spec.env`
 

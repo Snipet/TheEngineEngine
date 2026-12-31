@@ -1720,6 +1720,8 @@ module Engine
         hd.feed(&comb.diesel);
         if (spec.car.truckAir)
             air.control(d16, ecu.state == 2 ? crank.omega : 0.0f, set.brake, ctl.handbrake);   // (card D2: the air system)
+        else
+            air.lastPark = -1.0f;       // (off: it takes the brakes as it finds them when it is fitted)
         if (hd.on != 0)
         {
             hd.flapReal = exh.flapFitted();          // (card G's butterfly, where fitted, makes the exhaust brake's back pressure)
@@ -2317,7 +2319,7 @@ module Engine
                     listen.extra(LS_PLACE_GEARBOX, 4.0f * car.grindOut());    // (card D2: an eighteen-speed's grind; card I's Car)
                 if (spec.car.truckAir)
                 {
-                    // (card D2: the air system's purge and brakes, at card L's places; heard with sound.model 1)
+                    // (card D2: the air system's purge and brakes, at card L's places)
                     air.out();
                     listen.extra(LS_PLACE_RIGHT, 10.0f * air.lastPurge);      // (judgement: a purge is as loud as an idling truck nearby)
                     listen.extra(LS_PLACE_REAR_AXLE, 6.0f * air.lastBrakes);

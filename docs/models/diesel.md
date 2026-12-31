@@ -114,12 +114,14 @@ the input shaft is the crank's with the clutch in, coasts down at 30 rad/s^2 wit
 pushed there. The range shifts as the lever passes neutral (synchronised); the splitter, preselected, when the torque
 breaks. `sim/vehicle/truckair.fm`: 120 L of tanks charged by 0.5 L of free air a crank turn; the governor cuts out at
 8.3 bar (the dryer's purge, a 0.6 s hiss) and in at 6.9; a brake's release hisses at the relay valve; the spring
-brakes' release blasts, their setting exhausts. Levels are judgement. In the engine with `spec.car.truckAir` and card
+brakes' release blasts, their setting exhausts (the brakes are taken as they stand when a truck is loaded). Levels are judgement. In the engine with `spec.car.truckAir` and card
 L's listener (sound.model 1): the purge at `LS_PLACE_RIGHT` x 10, the brakes at `LS_PLACE_REAR_AXLE` x 6 (my gains:
 at L's valvetrain scale alone a purge was lost under an idling 15 L six). Measured: a spring-brake release lifts the
 mix ~1 dB over 0.5 s (exhaust camera, idling); a purge (36.7 s after a start motoring at 2000 rpm) leaves L's
 limiter at 0 dB (it has 18.7 dB of headroom; lower the purge, not the brakes, if it ever drives it below -3 dB).
-The grind waits on card I taking the eighteen-speed's gear into its gearbox (the hook is asked through the lead).
+The grind is at `LS_PLACE_GEARBOX` x 4. The older listener (sound.model 0) has no places: it hears each by a gain for the
+view and the place (`LS_EXTRA0`), near the newer's level against the idle in dB(A) at the camera that answers the
+view; in the cabin through the floor's filter, as the newer has them.
 
 ## After card D's walls counted once (9e3a44f), the trucks on card H's fuel model
 

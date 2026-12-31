@@ -40,6 +40,19 @@
 #include "../spec/sound.fm"
 #include "../spec/telemetry.fm"
 
+// model 0's gains on another package's sources (extra), by view (EXHAUST, REAR, SIDE, ENGINE, CABIN) and by place (the
+// gearbox's line, under the right side, the driven axle). Each brings its source to where model 1 has it at the camera that
+// answers the view, in dB(A) against each listener's own idle, the mean of the three trucks' engines that play model 0: warm,
+// idled 10 s, at spec.sound.level -50, where nothing after the mix squeezes it (docs/handoffs/d-truck-sounds.md). In dB(A),
+// for a truck's idle is mostly under 100 Hz, which an ear hardly hears, and these are hiss (VER-G, 31 Dec). The cabin's are met through its floor (xtFloor); its grind stands some 1 dB
+// over the mean, for a refused gear is heard at the wheel: no truck's more than 2 dB quieter than by model 1 (the lead's ruling)
+const float LS_EXTRA0[15] = {
+    0.80f, 1.61f, 1.61f,
+    0.84f, 1.10f, 1.08f,
+    1.06f, 1.23f, 1.15f,
+    0.70f, 0.50f, 0.54f,
+    2.00f, 1.90f, 1.90f};
+
 module Listen
 {
     float rate;         // the engine's: 96 kHz
@@ -89,6 +102,8 @@ module Listen
     float kSt;
     float kCb;
     OnePole cabLp;      // the cabin: the body's boom from the engine's torque, through the mounts, ringing its modes
+    Biquad xtFloor;     // the cabin: another package's sources (extra) through the floor cabEx has, its own state
+    int xtRings;        // 1 while they still ring there
     OnePole tankWall;   // model 1: the fuel tank's wall between its pump and the air (the mass law, mix)
     Biquad cabMode[6];
     Biquad cabEx[2];
@@ -111,6 +126,7 @@ module Listen
     float gSh;
     float gTb;
     float gCo;
+    float gXt[3];       // other packages' sources (extra), by place
     float gSt;
     float gCb;
     float rt;
@@ -264,6 +280,7 @@ module Listen
             cabEx[i].setLowpass(260.0f, 0.8f, rate);
         }
         cabLp.set(180.0f, rate);
+        xtFloor.setLowpass(260.0f, 0.8f, rate);
         // the mass law at field incidence, TL = 20 log10(m f) - 47 dB (Bies and Hansen, Engineering Noise Control):
         // a moulded HDPE tank's 5 mm wall, m = 4.75 kg/m2, is a one-pole low-pass at 10^(47/20) / m = 47 Hz (its
         // fall above, 6 dB an octave, is the law's); 38 dB at 3.9 kHz. The fuel, the floor and the leaks are left out
@@ -364,6 +381,8 @@ module Listen
             cabMode[i].clear();
         cabIn.clear();
         cabLp.clear();
+        xtFloor.clear();
+        xtRings = 0;
         tankWall.clear();
         for (int i = 0; i < 3; ++i)
             extraIn[i] = 0.0f;
@@ -708,6 +727,14 @@ module Listen
         const float coV[5] = {0.3f, 0.3f, 0.45f, 0.64f, 0.25f};
         gCo = coV[v] * kBk * (0.5f + 1.25f * mechK);
         gSt = viewGain(v, 6) * kSt;
+        for (int k = 0; k < LS_PLACES; ++k)
+            gXt[k] = LS_EXTRA0[v * LS_PLACES + k];
+        if (v != 4 && xtRings != 0)
+        {
+            // (left the cabin while one rang: not heard on coming back)
+            xtFloor.clear();
+            xtRings = 0;
+        }
         gCb = viewGain(v, 7) * kCb;
         // (the tyres heard from here, measured: at 100 km/h some 28 dB under the exhaust behind it, 12 under it in
         // the cabin; a burnout's squeal 26 dB under the engine at its limiter behind it, 10 in the cabin)
@@ -760,6 +787,7 @@ module Listen
             extraIn[2] = 0.0f;
             return;
         }
+        float xt = finite(gXt[0] * extraIn[0] + gXt[1] * extraIn[1] + gXt[2] * extraIn[2]);
         extraIn[0] = 0.0f;
         extraIn[1] = 0.0f;
         extraIn[2] = 0.0f;
@@ -789,6 +817,25 @@ module Listen
             const float rd = gRoad * road;
             L += rd;
             R += rd;
+        }
+        if (vNow == 4 && (xt != 0.0f || xtRings != 0))
+        {
+            // at the wheel they come through the floor, as model 1 has them (scene.fm, floorF: the same filter; flat, a refused
+            // gear sounded as if the box lay open beside the seat). On their own road: the exhaust's cabEx is not touched
+            xt = xtFloor.tick(xt);
+            // (they ring out, some milliseconds, and then the road is empty and costs nothing)
+            xtRings = fabsf(xt) + fabsf(xtFloor.z1) + fabsf(xtFloor.z2) <= 1.0e-9f ? 0 : 1;
+            if (xtRings == 0)
+            {
+                xtFloor.clear();
+                xt = 0.0f;
+            }
+        }
+        if (xt != 0.0f)
+        {
+            // a truck's own sounds (extra), only where it makes one: every other sample stays the reference's to the bit
+            L += xt;
+            R += xt;
         }
         gdS += (gdT - gdS) * kGlide;
         const float g = gdS * cutG * cutG * (3.0f - 2.0f * cutG);
@@ -1034,9 +1081,11 @@ module Listen
         return x < 0.0f ? -a : a;
     }
 
-    // Another package's source for this sample, heard (model 1) from one of the places LS_PLACE_*: call it each sample
+    // Another package's source for this sample, heard from one of the places LS_PLACE_*: call it each sample
     // before mix. A heavy truck's eighteen-speed's grind at the gearbox, its air dryer's purge under the right side,
-    // its relay valve and spring brakes at the rear axle (package D2). Model 0 has no such sources: there it is dropped
+    // its relay valve and spring brakes at the rear axle (package D2). Model 0 has no places: it hears the three together,
+    // by a gain for the view and the place, at model 1's level against the engine's idle (LS_EXTRA0). It dropped
+    // them: a refused gear on four of the five eighteen-speeds made no sound at all (M3's finding, card D's mend, 31 Dec)
     void extra(int where, float x)
     {
         if (where >= 0 && where < LS_PLACES)

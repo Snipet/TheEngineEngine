@@ -50,7 +50,7 @@ module TruckAir
         p = 600000.0f;
         loaded = 1;
         lastBrake = 0.0f;
-        lastPark = 1.0f;
+        lastPark = -1.0f;       // (not seen yet)
         purge = 0.0f;
         relay = 0.0f;
         spring = 0.0f;
@@ -68,6 +68,13 @@ module TruckAir
     // Every 16 samples. omega: the crank (rad/s); brake: the service pedal 0 to 1; park: the parking brake 0 released, 1 set
     void control(float d16, float omega, float brake, float park)
     {
+        // the brakes as it finds them: a truck loaded, or its air system fitted, with the parking brake off is not
+        // one whose brake was let off just now (it blasted at the first sample: HEAT's finding, 31 Dec)
+        if (lastPark < 0.0f)
+        {
+            lastPark = park;
+            lastBrake = brake;
+        }
         // the compressor: 0.5 L of free air a crank turn into 120 L of tanks
         if (loaded != 0)
             p += outside() * 0.0005f * omega * 0.15915494f / 0.12f * d16 * (1.0f - p / 1.3e6f);

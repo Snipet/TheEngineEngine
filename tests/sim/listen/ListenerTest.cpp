@@ -514,7 +514,7 @@ TEST_CASE("the rider's seat: on a motorcycle the intake leads, the exhaust behin
 
 TEST_CASE("another package's source heard from its place: Listen::extra", "[listen]")
 {
-    // a truck's air brakes at the rear axle are heard better behind the car than over the bay; dropped in model 0
+    // a truck's air brakes at the rear axle are heard better behind the car than over the bay; model 0's is the next case's
     Rig rig;
     rig.set("ss.model", 1);
     rig.set("ln.sc.windOff", 1);
@@ -525,11 +525,128 @@ TEST_CASE("another package's source heard from its place: Listen::extra", "[list
     const double behind = dB(heard(rig, 13)) - 20.0 * std::log10(0.28183815);
     rig.set("ss.camera", 3);
     const double over = dB(heard(rig, 13));
-    rig.set("ss.model", 0);
-    const double off = dB(heard(rig, 13));
-    std::printf("Listen::extra at the rear axle: %.1f dB behind the car, %.1f over the bay, %.1f in model 0\n", behind, over, off);
+    std::printf("Listen::extra at the rear axle: %.1f dB behind the car, %.1f over the bay\n", behind, over);
     CHECK(behind > over + 3.0);     // (2.6 m from it behind, 3.5 m and the floor pan above)
-    CHECK(off < -250.0);
+}
+
+TEST_CASE("another package's source in model 0: the views' order by place, as model 1 has it", "[listen]")
+{
+    // model 0 has no places, but a gain for each view and place (it dropped these until 31 Dec: a truck's refused gear made no
+    // sound). The two under the car's tail are louder behind it than over the bay and than in the cabin (the cabin and the bay are
+    // not compared: the cabin's row stands for the trucks' own spectrum through the floor, in dB(A), not for this rig's band, on
+    // which it reads some 4 dB over the bay)
+    Rig rig;
+    rig.set("ln.sc.windOff", 1);
+    rig.set("ss.model", 0);
+    for (int p : {1, 2})
+    {
+        double at[5];
+        rig.set("extraPlace", p);
+        for (int v = 0; v < 5; ++v)
+        {
+            rig.set("view", v);
+            at[v] = dB(heard(rig, 13));
+        }
+        std::printf("Listen::extra in model 0, place %d: %.1f, %.1f, %.1f, %.1f, %.1f dB by view\n", p, at[0], at[1], at[2], at[3], at[4]);
+        INFO("place " << p);
+        CHECK(at[0] > at[3] + 3.0);
+        CHECK(at[4] < at[0] - 3.0);
+    }
+}
+
+TEST_CASE("another package's source in model 0: its gains by view and place, pinned", "[listen]")
+{
+    // a pin of listen.fm's LS_EXTRA0 (card D's), not a match to model 1 on this path: the numbers come from the trucks' output
+    // (tests/sim/vehicle/TruckSoundsTest.cpp, by night). A source of its own level, view by view, dB, within 1
+    const double pinned[3][5] = {{-70.1, -69.9, -67.9, -71.4, -70.2}, {-64.4, -67.5, -66.6, -74.3, -70.2}, {-64.1, -67.6, -66.9, -73.6, -70.3}};
+    Rig rig;
+    rig.set("ln.sc.windOff", 1);
+    rig.set("ss.model", 0);
+    for (int p = 0; p < 3; ++p)
+        for (int v = 0; v < 5; ++v)
+        {
+            rig.set("extraPlace", p);
+            rig.set("view", v);
+            const double level = dB(heard(rig, 13));
+            std::printf("Listen::extra in model 0, place %d, view %d: %.2f dB\n", p, v, level);
+            INFO("place " << p << ", view " << v);
+            CHECK(std::fabs(level - pinned[p][v]) < 1.0);
+        }
+}
+
+TEST_CASE("another package's source at the wheel in model 0: through the floor, and the engine's own sound as it was", "[listen]")
+{
+    // the engine alone, the engine with a source under it that sounds twice for 60 ms, and that
+    // source alone. The low-pass is on the source's road, not on the cabin's output
+    std::vector<float> got[3];
+    double tail = 0.0, step = 0.0;
+    for (int run = 0; run < 3; ++run)
+    {
+        Rig rig;
+        rig.set("ln.sc.windOff", 1);
+        rig.set("ss.model", 0);
+        rig.set("view", 4);
+        rig.set("extraPlace", 0);
+        rig.set("src", kTails);
+        rig.set("amp", run == 2 ? 0.0 : 0.02);
+        rig.reset();
+        rig.play(0.2, false);
+        for (int burst = 0; burst < 2; ++burst)
+        {
+            rig.set("under", run == 0 ? 0.0 : 1.0e-3);
+            rig.play(0.0625);       // (a sine at 300 Hz stopped three quarters through its turn, where a cut would be heard)
+            rig.set("under", 0.0);
+            rig.play(0.1);
+        }
+        CHECK(rig.get("ln.xtRings") == 0.0);
+        got[run] = rig.left();
+    }
+    double engine = 0.0, left = 0.0, most = 0.0;
+    std::size_t same = 0;
+    const std::size_t on = 6000, whole = got[0].size() / 2;
+    for (std::size_t i = 0; i < got[0].size(); ++i)
+    {
+        engine = std::max(engine, double(std::fabs(got[0][i])));
+        left = std::max(left, std::fabs(double(got[1][i]) - got[0][i] - got[2][i]));
+        most = std::max(most, double(std::fabs(got[2][i])));
+        if (i > 0)
+            step = std::max(step, std::fabs(double(got[2][i]) - got[2][i - 1]));
+        if (i % whole >= on)
+            tail = std::max(tail, double(std::fabs(got[2][i])));
+        // (rung out: 50 ms after it stops)
+        if (i % whole >= on + 4800)
+        {
+            same += got[1][i] == got[0][i] && std::fabs(got[2][i]) < 1.0e-30f ? 0u : 1u;
+        }
+    }
+    std::printf("Listen::extra at the wheel in model 0: the engine's peak %.3g, the source's %.3g, what is left %.2g; its largest step %.3g, its tail's peak %.3g\n",
+                engine, most, left, step, tail);
+    CHECK(engine > 1.0e-5);
+    CHECK(most > 0.2 * engine);
+    CHECK(left < 1.0e-6 * (engine + most));     // (rounding)
+    CHECK(same == 0);
+    CHECK(tail > 0.2 * most);                   // (it rings on, and is not cut: a cut is a step of the tail's own height)
+    CHECK(step < 0.05 * most);                  // (300 Hz's own is 0.020)
+
+    // a source that is not a number for 20 ms: dropped before the floor, which stays finite and is empty 100 ms after
+    Rig rig;
+    rig.set("ln.sc.windOff", 1);
+    rig.set("ss.model", 0);
+    rig.set("view", 4);
+    rig.set("src", kTails);
+    rig.set("amp", 0.02);
+    rig.reset();
+    rig.play(0.1, false);
+    rig.set("under", std::nan(""));
+    rig.play(0.02);
+    rig.set("under", 0.0);
+    rig.play(0.1);
+    bool finite = true;
+    for (float x : rig.left())
+        finite = finite && std::isfinite(x);
+    CHECK(finite);
+    CHECK(rig.power() > 0.0);
+    CHECK(rig.get("ln.xtRings") == 0.0);
 }
 
 TEST_CASE("a source that is not finite is dropped: no NaN, no offset, the rest as it was", "[listen]")
