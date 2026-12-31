@@ -1162,6 +1162,9 @@ namespace tee::ui
         if (const RowsPage* rows = inspectorRows())
         {
             k.list = rows->rows().stand();
+            // At its very top with no hand on it (the frame's pointer: the list is not told when it leaves; what is typed in has the
+            // focus), it stands at its top again: what comes in above its rows is seen.
+            k.list->atTop = rows->rows().scroll() <= 0.0f && !rows->rows().contentRect().contains(pointer_) && k.list->focus < 0 && !k.list->searching;
             k.focused = rows->focus() >= 0;
             k.keys = panes_->hasKeys(rows);
         }
