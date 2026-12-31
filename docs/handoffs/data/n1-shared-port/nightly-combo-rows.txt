@@ -1,0 +1,56 @@
+The nightlies' 53 failed combination rows, 31 Dec: the same lines with n1-shared-port-2 (sim 852d0395) and without it (sim 4426ef63).
+The % core column is left out. Beside them, 1949 rows of the same 21 entries, also the same on both.
+
+combo | as built                                 | flat-plane-v8-39-twin-turbo | pull         | step  10.8 | dc 0.0002 | idle  1152 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.17 of 2.06 | fallback to any event
+combo | boost.model+ecu.model+voices.model       | turbo-six-mild | tour         | step  10.3 | dc 0.0010 | idle   952 rpm | revs  7131 rpm | 0.00 R  | FAILED | excess 3.22 of 3.05 | fallback by time
+combo | boost.model+exhaust.model+ecu.model      | turbo-six-mild | tour         | step  10.3 | dc 0.0010 | idle   952 rpm | revs  7131 rpm | 0.00 R  | FAILED | excess 3.23 of 3.05 | fallback by time
+combo | boost.model+exhaust.model+fuel.model     | large-diesel  | pull         | step   9.0 | dc 0.0014 | idle  1311 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.32 of 2.31
+combo | boost.model+exhaust.model+fuel.model     | turbo-six-mild | pull         | step  10.5 | dc 0.0029 | idle   984 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.35 of 2.63
+combo | boost.model+fuel.model+sound.model       | turbo-six-mild | pull         | step  10.4 | dc 0.0002 | idle   984 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.06 of 2.47 | known silent: X-048 shift 1-2 click
+combo | boost.model+fuel.model+voices.model      | large-diesel  | pull         | step   9.2 | dc 0.0014 | idle  1311 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.40 of 2.31
+combo | boost.model+fuel.model+voices.model      | turbo-six-mild | pull         | step  10.5 | dc 0.0029 | idle   984 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.34 of 2.63
+combo | ecu.model+car.model                      | v8            | limiter-1    | step  21.6 | dc 0.0014 | idle  1440 rpm | revs       n/a | 0.00 R  | FAILED | excess 4.00 of 3.92
+combo | engine.custom+boost.model+car.model      | turbo-six-mild | tour         | step  15.1 | dc 0.0007 | idle   958 rpm | revs  8055 rpm | 0.00 R  | FAILED | excess 3.69 of 2.86 | fallback by time
+combo | engine.custom+engine.wallHeat+boost.model | large-diesel  | pull         | step   9.2 | dc 0.0015 | idle  1313 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.69 of 2.41
+combo | engine.custom+engine.wallHeat+exhaust.model | turbo-v8-dual | pull         | step  16.3 | dc 0.0005 | idle  1366 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.52 of 2.42
+combo | engine.custom+fuel.model+ecu.model       | v8            | tour         | step  22.4 | dc 0.0011 | idle  1385 rpm | revs  6966 rpm | 0.00 R  | FAILED | excess 4.83 of 3.44
+combo | engine.custom+intake.model+boost.model   | turbo-six     | pull         | step   8.1 | dc 0.0001 | idle  1421 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.71 of 2.26 | fallback to any event
+combo | engine.custom+intake.model+exhaust.model | turbo-v8-dual | pull         | step  15.4 | dc 0.0002 | idle  1419 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.80 of 2.42
+combo | engine.custom+intake.model+voices.model  | turbo-six     | tour         | step  15.7 | dc 0.0005 | idle  1504 rpm | revs  8118 rpm | 0.00 R  | FAILED | excess 2.92 of 2.63
+combo | engine.custom+valve.model+car.model      | turbo-v8-dual | tour         | step  13.4 | dc 0.0052 | idle  1350 rpm | revs  6944 rpm | 0.00 R  | FAILED | excess 2.48 of 2.72 | fallback by time
+combo | engine.wallHeat+boost.model+exhaust.model | v8            | pull         | step  12.8 | dc 0.0017 | idle  1270 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.38 of 3.01
+combo | engine.wallHeat+boost.model+fuel.model   | large-diesel  | pull         | step   9.0 | dc 0.0014 | idle  1311 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.32 of 2.31
+combo | engine.wallHeat+boost.model+fuel.model   | turbo-six-mild | pull         | step  10.5 | dc 0.0029 | idle   984 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.35 of 2.63
+combo | engine.wallHeat+boost.model+voices.model | v8            | pull         | step  12.8 | dc 0.0017 | idle  1270 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.39 of 3.01
+combo | engine.wallHeat+car.model+sound.model    | large-diesel  | pull         | step  13.2 | dc 0.0003 | idle  1415 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.62 of 2.31 | fallback to any event
+combo | engine.wallHeat+car.model+voices.model   | turbo-v8-dual | tour         | step  11.7 | dc 0.0019 | idle  1348 rpm | revs  6637 rpm | 0.00 R  | FAILED | excess 3.25 of 2.72
+combo | engine.wallHeat+exhaust.model+car.model  | large-diesel  | pull         | step  12.8 | dc 0.0004 | idle  1415 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.71 of 2.31 | fallback to any event
+combo | engine.wallHeat+exhaust.model+fuel.model | v8            | pull         | step  13.1 | dc 0.0017 | idle  1323 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.07 of 3.01
+combo | engine.wallHeat+fuel.model+car.model     | turbo-six-mild | pull         | step  16.3 | dc 0.0013 | idle   981 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.82 of 2.65
+combo | engine.wallHeat+fuel.model+ecu.model     | small-four    | tour         | step  13.0 | dc 0.0004 | idle  1494 rpm | revs  7029 rpm | 0.00 R  | FAILED | excess 2.71 of 2.61
+combo | engine.wallHeat+fuel.model+sound.model   | small-four    | tour         | step  12.7 | dc 0.0001 | idle  1480 rpm | revs  7059 rpm | 0.00 R  | FAILED | excess 2.56 of 2.29
+combo | engine.wallHeat+intake.model+car.model   | small-four    | tour         | step  11.5 | dc 0.0002 | idle  1461 rpm | revs  7060 rpm | 0.00 R  | FAILED | excess 2.39 of 2.29
+combo | exhaust.model+fuel.model+car.model       | turbo-v8-dual | pull         | step  15.7 | dc 0.0033 | idle  1396 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.21 of 3.14 | fallback to any event
+combo | exhaust.model+fuel.model+voices.model    | v8            | pull         | step  13.1 | dc 0.0017 | idle  1323 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.07 of 3.01
+combo | flip fuel.model                          | turbo-six     | flip         | step  13.8 | dc 0.0005 | idle  1469 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.52 of 2.46 | fallback by time
+combo | flip voices.model                        | turbo-six     | flip         | step  14.1 | dc 0.0004 | idle  1469 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.66 of 2.46 | fallback by time
+combo | fuel.model+car.model+sound.model         | large-diesel  | pull         | step  13.4 | dc 0.0001 | idle  1415 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.12 of 2.06 | fallback to any event
+combo | fuel.model+car.model+voices.model        | turbo-six-mild | pull         | step  16.3 | dc 0.0013 | idle   981 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.83 of 2.65
+combo | fuel.model+ecu.model+voices.model        | small-four    | tour         | step  13.0 | dc 0.0004 | idle  1494 rpm | revs  7029 rpm | 0.00 R  | FAILED | excess 2.70 of 2.61
+combo | fuel.model+sound.model+voices.model      | small-four    | tour         | step  12.7 | dc 0.0001 | idle  1480 rpm | revs  7059 rpm | 0.00 R  | FAILED | excess 2.58 of 2.29
+combo | intake.model+boost.model                 | turbo-six     | pull         | step   9.1 | dc 0.0002 | idle  1157 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.48 of 2.26 | fallback to any event
+combo | intake.model+boost.model+exhaust.model   | turbo-six     | pull         | step   9.1 | dc 0.0002 | idle  1157 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.48 of 2.26 | fallback to any event
+combo | intake.model+boost.model+voices.model    | turbo-six     | pull         | step   9.1 | dc 0.0002 | idle  1157 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.49 of 2.26 | fallback to any event
+combo | intake.model+fuel.model+ecu.model        | small-four    | pull         | step  18.4 | dc 0.0003 | idle  1478 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.84 of 2.52 | known silent: X-030 (any event) click-shift-cut
+combo | intake.model+fuel.model+ecu.model        | turbo-six     | pull         | step  12.1 | dc 0.0006 | idle  1509 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.45 of 2.44 | known silent: X-030 (any event) click-shift-cut
+combo | intake.model+fuel.model+ecu.model        | turbo-v8-dual | pull         | step  15.5 | dc 0.0010 | idle  1463 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.65 of 2.77 | known silent: X-030 (any event) click-shift-cut
+combo | valve.model+boost.model+car.model        | turbo-six-mild | pull         | step   8.2 | dc 0.0027 | idle   928 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.76 of 2.63
+combo | valve.model+boost.model+exhaust.model    | turbo-six-mild | tour         | step  10.3 | dc 0.0009 | idle   937 rpm | revs  7132 rpm | 0.00 R  | FAILED | excess 3.09 of 3.05 | fallback by time
+combo | valve.model+boost.model+sound.model      | turbo-six-mild | tour         | step  10.4 | dc 0.0001 | idle   937 rpm | revs  7132 rpm | 0.00 R  | FAILED | excess 3.40 of 3.05 | fallback by time
+combo | valve.model+boost.model+voices.model     | turbo-six-mild | tour         | step  10.3 | dc 0.0009 | idle   937 rpm | revs  7132 rpm | 0.00 R  | FAILED | excess 3.09 of 3.05 | fallback by time
+combo | valve.model+ecu.model+car.model          | turbo-v8-dual | pull         | step  13.9 | dc 0.0036 | idle  1372 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.17 of 3.14 | fallback to any event
+combo | valve.model+exhaust.model+fuel.model     | large-diesel  | pull         | step  11.8 | dc 0.0008 | idle  1404 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.40 of 2.31
+combo | valve.model+fuel.model+car.model         | turbo-v8-dual | pull         | step  16.5 | dc 0.0046 | idle  1382 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.37 of 3.14 | fallback to any event
+combo | valve.model+fuel.model+ecu.model         | small-four    | pull         | step  16.5 | dc 0.0003 | idle  1508 rpm | revs       n/a | 0.00 R  | FAILED | excess 3.57 of 2.52 | known silent: X-030 (any event) click-shift-cut
+combo | valve.model+intake.model+boost.model     | turbo-six     | pull         | step   8.3 | dc 0.0005 | idle  1185 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.64 of 2.26 | fallback to any event
+combo | valve.model+intake.model+boost.model     | turbo-six-mild | pull         | step   9.6 | dc 0.0021 | idle   966 rpm | revs       n/a | 0.00 R  | FAILED | excess 2.86 of 2.63
