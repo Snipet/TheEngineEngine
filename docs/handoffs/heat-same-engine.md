@@ -24,10 +24,29 @@
 
 Its own probes give every figure here again. **Before it lands:** the lint's rule reading everywhere and `line` in X's `Scenario::seed`; P's values bake; the nightlies. **Its LOW, closed for the refile:** with the pressure left out of `spreadSeed()` every case stayed green, for both routes agreed on the wrong engine. A seventh core case now holds the figures themselves (`default`, `first`, `default` in thin air: what 1d41b0ad draws, to 1e-8): red with the pressure out and with the two seeds changed about, and no other case is.
 
-## THE NIGHT, before it is ordered (the lead's third)
+## THE NIGHT (31 Dec, 06:19 to 08:16 UTC; written 08:22 UTC): no new kind of red
 
-None run yet. Of the 270 nightly entries, those whose file writes `noise.rs`: **19 cases in five files** (`RebuildKindTest` 4, `GeometryInPlaceTest` 6, `vehicle/EngineTest` 2 and `ClutchHoldTest` 3, `core/EngineTest` 4); of them **four cases ride a seed themselves:** "every part a rebuild switches...", "...no click, on engines off the line", "the coupe's launch, its further seeds", "the launch helper on the roadster, its further seeds". Their engines are the same to the bit (point 3 below).
-**But a seed is not the only way in:** a night case that starts up on its own build, or goes by the predictor, gets the app's cylinders now where it had others. So I run every nightly entry on this tree, not these alone.
+All 270 nightly entries on the filed tree (24dc5252, tree 5a3308ec): **231 passed, 14 skipped, 25 failed.** 1d41b0ad's own long run (`k-soak-1d41b0ad.md`): 233, 14, 23. Laid side by side:
+
+| | |
+|---|---|
+| **combo rows printed; red** | 2003; **54, against 53.** Of the 53, **51 are the same to every printed figure** |
+| apart: all four are the turbo six with one switch flipped on and off as it drives | `fuel.model` 2.52 to 2.38 (green now), `sound.model` 2.20 to 2.49 and `car.model` 2.26 to 2.55 (red now), `voices.model` 2.66 to 2.79; bounds 2.46 to 2.49 |
+| `ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures` | red in both |
+| `ui.build.reverse` | red here only: `BakeTablesTests` 90, 156, 157: the stale tables, the bake's |
+
+**The four flips, run again on both simulators with one test program: K's figures and mine come back to the digit.** They are this patch's doing, and it is right:
+
+**A FAULT A PERSON MEETS, not known before: today EVERY model switch flipped while the engine runs, the sound's and the voices' too, gives it other cylinders;** back again, others still. The turbo six's first three, %:
+
+| | before | the switch on | off again |
+|---|---|---|---|
+| today, `sound.model`, `car.model` or `voices.model` | -2.28 +0.67 -2.19 | +0.26 -1.13 -0.65 | -1.33 +2.44 -2.20 |
+| with form A, each of the four | -2.28 +0.67 -2.19 | the same | the same |
+
+So those rows play another engine than they did, and the judge (one played draw against its bound) tosses them: 2 red become 3, none by more than 13 % over, and that one was red before. Whose coin that is: X's judge v4, ruled on elsewhere.
+
+**The cases that ride a seed** ("every part a rebuild switches...", the clicks off the line, the launch's further seeds, the helper's): green.
 
 ## FILED, SECOND FORM (31 Dec, 05:39 UTC): `patches/heat-same-engine-v2.patch`
 
