@@ -134,3 +134,15 @@ B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's en
   - Its "no core left" case reads WRONG when the caller's environment already sets TEE_CORE_DIR. The mend is `env -u`.
   - VER3: 8 of 8, lint 0, four breaks each red in the right case, and a 13-thread program's faulting function on line 16 of 404.
   - VER3's note: A's run's log says "(core dumped)", so the runner's core limit is not 0 today. Setting the pattern back is needed, not a nicety.
+
+## 31 Dec, evening: the three parts refiled (v4), held for the owner's word
+- `patches/k-soak-three-parts-v4.patch`: sha256 904e62f574eb0d074085a592640dbf087fd092093d64310eca7c32b85f8bc357, patch-id 7b417314f4b9a615cc3c5de0c9f7818ba833e9d8. It sits over the branch as it stands after the second mend (0429792f), on k-night-logs v3, without the gather. It replaces v1 to v3, which are not to be laid.
+- Lists: 281 entries in 94, 93 and 94, by weights.tsv, with IE-C's four (three at the median weight). night-parts check: "281 entries are each in one part (94 + 93 + 94)".
+- Night reading: eight cases. The two new guards each fail on a copy that lacks them (7: the skipped filter; 8: "partial" for two parts).
+- Reckoning (weights, four lanes, plus 9 min of other steps): gate 0.75, middling 165 to 167 min, slowest 184 to 186; gate 0.70, middling 193 to 199, slowest 215 to 222. All under 233. Not in yet: the filed rows' 40 copies, the three median weights, D's clutch night entries.
+- lint 0. Reader: VER3.
+- v5, on VER3's GO WITH 1 LOW, 1 CONDITION (19:33): `patches/k-soak-three-parts-v5.patch`, sha256 91314b2dc344dd5112e434eb96091ae5fcfcb193a6751e081e25a4e8dda2497a, patch-id a14aee49b212190258d46a96e704f96ef595a16b. It replaces v4.
+  - Case 9 is added: the night builds all three parts. It fails on a matrix with part 3 taken out.
+  - The words are mended: build.yml's skipped-job comment, and night-parts.py's first lines.
+  - THE CONDITION, said in its message: it lands only with x-known-ceiling and b-full-rate-cards v2, whose four entries its lists name. On the branch alone every part stops at the check. Lay it when no two-part soak is running.
+  - Not in its weights yet: C's c-economy-threads v3, two cases in host.sim.nightly (some 170 to 190 s on VER3's machine).

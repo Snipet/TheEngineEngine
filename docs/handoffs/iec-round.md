@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 19:19 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 19:35 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -68,13 +68,13 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 
 The next push, in the lead's order (18:53 UTC), tried over `0429792f`: **eight files, 14 commits, all plain, tree `c1c36ed6`**; `sim` and `content` do not move. Built, no warning; lint ok (784 sources); 1127 entries by day; no tier yet: the round is not over. **The Windows check:** 68 sources read, nothing found, none unread. **The Mac's:** 69 read, nothing found, none unread, two read but for their `__APPLE__` branch (`app/Offline.cpp`, `tests/host/EngineTest.cpp`); by the second form of 19:18 UTC, which reads our other branch: the first reading, of 18:58, had read Linux's branches, and said less than it seemed to.
 
-1. B's `b-quality-hold` 9be72439 (tests only: a race in the QUALITY bake's cases). VER-S reads.
+1. B's `b-quality-hold` 9be72439 (tests only: a race in the QUALITY bake's cases). VER-S: GO, the race made by hand and the mend green under it.
 2. IE-X's `iex-air-named-2` b4c6b462: VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble.
 3. C's `c-economy-threads-v3` 49a011d8: the bake at ECONOMY.
 4. B's `b-full-rate-cards-v2` 7cf83cd5.
 5. X's `x-known-ceiling-v3` d1d689b9: a v4 is to come.
 6. M3's `m3-bgfx-render-area` 60839a83 (VER3: GO): the full-screen crash.
-7. IE-C's `iec-windows-look-v4` 18204c87 (VER-S: GO), then `iec-mac-look-v2` 609eb9ff, which needs it before it (VER-S reads the difference; 2690755f is void: it read Linux's branches).
+7. IE-C's `iec-windows-look-v4` 18204c87 (VER-S: GO), then `iec-mac-look-v3` a584252c, which needs it before it (VER-S: GO on v2 with its last line put right, which v3 does; 2690755f is void: it read Linux's branches).
 
 **Behind them, not plain:** `ie1-truck-hands` (seven files; IE-1 re-stacks it) and `k-soak-three-parts-v3` (`build.yml:189`, `scripts/test-night-reading.sh:9`; only at the owner's yes). HEAT's `heat-one-road-v2` 7c598e52, over form A and `heat-predict-start`: the bench's 252 sounds are read on it first.
 

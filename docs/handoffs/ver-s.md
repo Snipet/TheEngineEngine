@@ -1348,3 +1348,12 @@ Tests only. Over the tree with both mends; Linux. The patch and the bake's debou
 4. **The time.** (iv) 35 s quiet, 141 s beside four busy loops; (vi) 56 s quiet.
 
 **LOW, not this patch's: the entry they stand in has little room.** `shell.app.cases.nightly` is one entry of nine cases: 315 s here on a quiet machine, for a limit of 600. A machine twice as slow reaches it. Two shards would do.
+
+**`iec-mac-look-v2` (609eb9ff): GO WITH its last line put right (31 December, 19:32 UTC).** The difference READ whole; its 30 cases green; my six holes red or NOT READ. Of my six Mac faults four are red now. The third class is as asked: exit 0 under `--all`, not 0 when the push changes one or a header it includes.
+
+**The two it cannot see: said in full, but not where a reader looks.** MEASURED:
+
+- A file with a fault in its `__APPLE__` branch is named, and then the last line counts it among the read: "1 read, 0 with something found, ... 0 NOT READ". The last line should say how many were read but for their Apple branch.
+- A file no build tree has is called both "read but for its __APPLE__ branch" and "NOT READ". It was not read: the first line should go.
+
+**`iec-mac-look-v3` (a584252c): GO.** The difference READ: the last line says how many were read but for their Apple branch, and a file with no flags is NOT READ alone. MEASURED: my case prints both rightly; its 32 cases green; my earlier cases as on v2. One LOW: a changed header with such a branch is counted there too, so the number may stand for headers beside sources.
