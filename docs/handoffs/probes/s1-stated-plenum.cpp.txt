@@ -1,0 +1,19 @@
+#include "sim/core/Engine.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+using tee::test::core::Bench;
+TEST_CASE("bb", "[.bb]")
+{
+    const char* build = std::getenv("BB") ? std::getenv("BB") : "archetypes/big-block-74-pushrod-v8"; const double f = std::getenv("BX") ? std::atof(std::getenv("BX")) : 0.8615; const int writes = std::getenv("BN") ? std::atoi(std::getenv("BN")) : 8;
+    Bench b(build); b.start(1.5); b.play(3.0); const double was = b.field("spec.engine.bore"); std::string e; float p1 = 0, p2 = 0;
+    for (int w = 0; w <= writes; ++w)
+    {
+        if (w > 0) REQUIRE(b.player().setSpec("engine.bore", w % 2 ? was * f : was, e));
+        double c = 0, at = 0, t = 0, lo = 1e9, hi = 0, pk = 0, man = 0, manlo = 1e9, spk = 0;
+        b.play(3.05, [&] { t += 512.0 / 48000; for (std::size_t i = 0; i < b.left().size(); ++i) { const float x = b.left()[i]; const double d = std::fabs(double(x) - 2.0 * p1 + p2); if (d > c) { c = d; at = t; } pk = std::max(pk, std::fabs(double(x))); p2 = p1; p1 = x; } const double r = b.field("ecu.rpmAvg"); lo = std::min(lo, r); hi = std::max(hi, r); const double m = b.field("intk.pPlenum") / 101325; man = std::max(man, m); manlo = std::min(manlo, m); });
+        std::printf("W%d bore %.4f corner %.5f at %.3f s peak %.3f rpm %.0f..%.0f man %.2f..%.2f | vTotal %.6f vPl %.6f aThr %.3e aByp %.3e bypass %.3f int %.3f pipeD %.5f tailD %.5f jBase %.4f vc %.3e spark %.1f\n", w, b.field("spec.engine.bore"), c, at, pk, lo, hi, manlo, man, b.field("vTotal"), b.field("intk.vPlenum"), b.field("intk.aThrottle"), b.field("intk.aBypass"), b.field("ecu.bypass"), b.field("ecu.one.idle.integral"), b.field("lay.pipeD"), b.field("lay.tailD"), b.field("mech.jBase"), b.field("cyl[0].vc"), b.field("cyl[0].sparkAt"));
+    }
+}

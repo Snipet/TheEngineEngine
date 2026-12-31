@@ -1,0 +1,374 @@
+== with s1-volume-clock
+Filters: "geometry in place: any moment: first's stroke typed to 250 mm"
+first, engine.stroke typed to 0.25: 1.04 times the louder's own corner; 677 rpm at the least, 744 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.89 times the louder's own corner; 680 rpm at the least, 756 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.04 times the louder's own corner; 680 rpm at the least, 748 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.89 times the louder's own corner; 678 rpm at the least, 747 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.01 times the louder's own corner; 675 rpm at the least, 742 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.97 times the louder's own corner; 679 rpm at the least, 757 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.00 times the louder's own corner; 680 rpm at the least, 746 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.04 times the louder's own corner; 679 rpm at the least, 747 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.09 times the louder's own corner; 676 rpm at the least, 739 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.05 times the louder's own corner; 679 rpm at the least, 754 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.99 times the louder's own corner; 680 rpm at the least, 748 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.84 times the louder's own corner; 675 rpm at the least, 747 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.00 times the louder's own corner; 678 rpm at the least, 741 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.84 times the louder's own corner; 679 rpm at the least, 755 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 1.00 times the louder's own corner; 680 rpm at the least, 749 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.90 times the louder's own corner; 675 rpm at the least, 747 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.93 times the louder's own corner; 679 rpm at the least, 739 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.93 times the louder's own corner; 678 rpm at the least, 754 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.91 times the louder's own corner; 683 rpm at the least, 747 at the end; its volume there in 0.99 s
+first, engine.stroke typed to 0.25: 0.98 times the louder's own corner; 679 rpm at the least, 747 at the end; its volume there in 0.99 s
+as it comes: 1.04 0.89 1.04 0.89; first, engine.stroke typed to 0.25, five streams by four moments: the third worst 1.04, the worst 1.09
+== with s1-volume-clock
+Filters: "geometry in place: any moment: first's bore typed to 170 mm"
+first, engine.bore typed to 0.17: 1.05 times the louder's own corner; 650 rpm at the least, 754 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.05 times the louder's own corner; 651 rpm at the least, 746 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.10 times the louder's own corner; 652 rpm at the least, 739 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.02 times the louder's own corner; 650 rpm at the least, 742 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.95 times the louder's own corner; 647 rpm at the least, 752 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.94 times the louder's own corner; 651 rpm at the least, 747 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.96 times the louder's own corner; 652 rpm at the least, 735 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.99 times the louder's own corner; 648 rpm at the least, 742 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.11 times the louder's own corner; 649 rpm at the least, 753 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.12 times the louder's own corner; 649 rpm at the least, 747 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.20 times the louder's own corner; 650 rpm at the least, 735 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.31 times the louder's own corner; 648 rpm at the least, 747 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.98 times the louder's own corner; 647 rpm at the least, 753 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.97 times the louder's own corner; 651 rpm at the least, 746 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.94 times the louder's own corner; 649 rpm at the least, 736 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 0.96 times the louder's own corner; 649 rpm at the least, 745 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.11 times the louder's own corner; 648 rpm at the least, 752 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.02 times the louder's own corner; 650 rpm at the least, 747 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.07 times the louder's own corner; 653 rpm at the least, 734 at the end; its volume there in 1.45 s
+first, engine.bore typed to 0.17: 1.20 times the louder's own corner; 648 rpm at the least, 748 at the end; its volume there in 1.45 s
+as it comes: 1.05 1.05 1.10 1.02; first, engine.bore typed to 0.17, five streams by four moments: the third worst 1.20, the worst 1.31
+== with s1-volume-clock
+Filters: "geometry in place: any moment: first's bore typed to 170 mm on the older*"
+first on the older exhaust, engine.bore typed to 0.17: 2.01 times the louder's own corner; 648 rpm at the least, 750 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.19 times the louder's own corner; 652 rpm at the least, 741 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.96 times the louder's own corner; 652 rpm at the least, 729 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.09 times the louder's own corner; 649 rpm at the least, 753 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.03 times the louder's own corner; 649 rpm at the least, 752 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.00 times the louder's own corner; 652 rpm at the least, 741 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.95 times the louder's own corner; 650 rpm at the least, 732 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.95 times the louder's own corner; 648 rpm at the least, 751 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.11 times the louder's own corner; 649 rpm at the least, 750 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.06 times the louder's own corner; 651 rpm at the least, 744 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.10 times the louder's own corner; 652 rpm at the least, 730 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.06 times the louder's own corner; 644 rpm at the least, 755 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.96 times the louder's own corner; 648 rpm at the least, 752 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.92 times the louder's own corner; 652 rpm at the least, 744 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.95 times the louder's own corner; 648 rpm at the least, 730 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.95 times the louder's own corner; 648 rpm at the least, 754 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.04 times the louder's own corner; 649 rpm at the least, 753 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.99 times the louder's own corner; 649 rpm at the least, 744 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 1.90 times the louder's own corner; 650 rpm at the least, 731 at the end; its volume there in 1.45 s
+first on the older exhaust, engine.bore typed to 0.17: 2.02 times the louder's own corner; 647 rpm at the least, 753 at the end; its volume there in 1.45 s
+as it comes: 2.01 2.19 1.96 2.09; first, older, engine.bore typed to 0.17, five streams by four moments: the third worst 2.10, the worst 2.19
+== with s1-volume-clock
+Filters: "geometry in place: any moment: first's bore typed to 250 mm on the older*"
+first on the older exhaust, engine.bore typed to 0.25: 1.72 times the louder's own corner; 593 rpm at the least, 723 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.72 times the louder's own corner; 594 rpm at the least, 713 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.76 times the louder's own corner; 594 rpm at the least, 717 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.76 times the louder's own corner; 593 rpm at the least, 725 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.94 times the louder's own corner; 592 rpm at the least, 723 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.94 times the louder's own corner; 593 rpm at the least, 712 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.93 times the louder's own corner; 592 rpm at the least, 707 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.89 times the louder's own corner; 593 rpm at the least, 733 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.61 times the louder's own corner; 594 rpm at the least, 724 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.61 times the louder's own corner; 597 rpm at the least, 718 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.72 times the louder's own corner; 591 rpm at the least, 705 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.60 times the louder's own corner; 593 rpm at the least, 729 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.81 times the louder's own corner; 593 rpm at the least, 725 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.65 times the louder's own corner; 596 rpm at the least, 721 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.69 times the louder's own corner; 596 rpm at the least, 701 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.70 times the louder's own corner; 595 rpm at the least, 726 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.66 times the louder's own corner; 594 rpm at the least, 723 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.76 times the louder's own corner; 592 rpm at the least, 719 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.70 times the louder's own corner; 595 rpm at the least, 713 at the end; its volume there in 2.22 s
+first on the older exhaust, engine.bore typed to 0.25: 1.77 times the louder's own corner; 590 rpm at the least, 731 at the end; its volume there in 2.22 s
+as it comes: 1.72 1.72 1.76 1.76; first, older, engine.bore typed to 0.25, five streams by four moments: the third worst 1.93, the worst 1.94
+== with s1-volume-clock
+Filters: "geometry in place: any moment: the hot vee's bore typed to 250 mm"
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.67 times the louder's own corner; 484 rpm at the least, 618 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.79 times the louder's own corner; 482 rpm at the least, 609 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.34 times the louder's own corner; 484 rpm at the least, 618 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.70 times the louder's own corner; 478 rpm at the least, 611 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.43 times the louder's own corner; 482 rpm at the least, 621 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.14 times the louder's own corner; 480 rpm at the least, 604 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.33 times the louder's own corner; 483 rpm at the least, 620 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.57 times the louder's own corner; 479 rpm at the least, 612 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.67 times the louder's own corner; 481 rpm at the least, 619 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.28 times the louder's own corner; 481 rpm at the least, 605 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 2.03 times the louder's own corner; 481 rpm at the least, 622 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.91 times the louder's own corner; 479 rpm at the least, 613 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.73 times the louder's own corner; 481 rpm at the least, 617 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.74 times the louder's own corner; 480 rpm at the least, 607 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.57 times the louder's own corner; 485 rpm at the least, 619 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.01 times the louder's own corner; 481 rpm at the least, 607 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.09 times the louder's own corner; 482 rpm at the least, 616 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.37 times the louder's own corner; 482 rpm at the least, 603 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.76 times the louder's own corner; 484 rpm at the least, 617 at the end; its volume there in 2.14 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 1.63 times the louder's own corner; 481 rpm at the least, 609 at the end; its volume there in 2.14 s
+as it comes: 1.67 1.79 1.34 1.70; archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25, five streams by four moments: the third worst 1.79, the worst 2.03
+== with s1-volume-clock
+Filters: "geometry in place: any moment: the small four typed to 20 litres"
+combo/small-four, engine.displacement typed to 0.02: 2.12 times the louder's own corner; 1267 rpm at the least, 1248 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.19 times the louder's own corner; 1266 rpm at the least, 1260 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.17 times the louder's own corner; 1264 rpm at the least, 1246 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.49 times the louder's own corner; 1266 rpm at the least, 1269 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.39 times the louder's own corner; 1265 rpm at the least, 1300 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.28 times the louder's own corner; 1267 rpm at the least, 1253 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.26 times the louder's own corner; 1267 rpm at the least, 1250 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.03 times the louder's own corner; 1262 rpm at the least, 1250 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.21 times the louder's own corner; 1267 rpm at the least, 1270 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.31 times the louder's own corner; 1265 rpm at the least, 1250 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.22 times the louder's own corner; 1265 rpm at the least, 1249 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.19 times the louder's own corner; 1266 rpm at the least, 1263 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.57 times the louder's own corner; 1265 rpm at the least, 1269 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.23 times the louder's own corner; 1266 rpm at the least, 1259 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.25 times the louder's own corner; 1265 rpm at the least, 1244 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.25 times the louder's own corner; 1266 rpm at the least, 1249 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.63 times the louder's own corner; 1265 rpm at the least, 1255 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.14 times the louder's own corner; 1267 rpm at the least, 1244 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.26 times the louder's own corner; 1263 rpm at the least, 1249 at the end; its volume there in 2.53 s
+combo/small-four, engine.displacement typed to 0.02: 2.15 times the louder's own corner; 1264 rpm at the least, 1296 at the end; its volume there in 2.53 s
+as it comes: 2.12 2.19 2.17 2.49; combo/small-four, engine.displacement typed to 0.02, five streams by four moments: the third worst 2.49, the worst 2.63
+== with s1-volume-clock
+Filters: "geometry in place: any moment: the default V8 typed to 20 litres"
+default, engine.displacement typed to 0.02: 1.64 times the louder's own corner; 560 rpm at the least, 820 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.33 times the louder's own corner; 536 rpm at the least, 832 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.20 times the louder's own corner; 568 rpm at the least, 782 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.53 times the louder's own corner; 554 rpm at the least, 825 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.70 times the louder's own corner; 582 rpm at the least, 576 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.69 times the louder's own corner; 559 rpm at the least, 833 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.65 times the louder's own corner; 553 rpm at the least, 591 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.58 times the louder's own corner; 565 rpm at the least, 692 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.34 times the louder's own corner; 583 rpm at the least, 712 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.34 times the louder's own corner; 572 rpm at the least, 802 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.27 times the louder's own corner; 582 rpm at the least, 688 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.55 times the louder's own corner; 555 rpm at the least, 819 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.34 times the louder's own corner; 586 rpm at the least, 768 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.22 times the louder's own corner; 547 rpm at the least, 817 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.26 times the louder's own corner; 584 rpm at the least, 774 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.36 times the louder's own corner; 559 rpm at the least, 818 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.67 times the louder's own corner; 575 rpm at the least, 558 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.50 times the louder's own corner; 572 rpm at the least, 659 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 1.57 times the louder's own corner; 595 rpm at the least, 724 at the end; its volume there in 1.25 s
+default, engine.displacement typed to 0.02: 2.06 times the louder's own corner; 546 rpm at the least, 642 at the end; its volume there in 1.25 s
+as it comes: 1.64 1.33 1.20 1.53; default, engine.displacement typed to 0.02, five streams by four moments: the third worst 1.69, the worst 2.06
+== with s1-volume-clock
+Filters: "geometry in place: any moment: first's bore typed to 250 mm"
+first, engine.bore typed to 0.25: 0.95 times the louder's own corner; 588 rpm at the least, 731 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.91 times the louder's own corner; 596 rpm at the least, 719 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.85 times the louder's own corner; 595 rpm at the least, 711 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.91 times the louder's own corner; 594 rpm at the least, 717 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.86 times the louder's own corner; 586 rpm at the least, 731 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.92 times the louder's own corner; 590 rpm at the least, 721 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.88 times the louder's own corner; 595 rpm at the least, 711 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.98 times the louder's own corner; 593 rpm at the least, 713 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.87 times the louder's own corner; 593 rpm at the least, 729 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.94 times the louder's own corner; 592 rpm at the least, 719 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.82 times the louder's own corner; 595 rpm at the least, 706 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 0.92 times the louder's own corner; 590 rpm at the least, 723 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.00 times the louder's own corner; 589 rpm at the least, 726 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.00 times the louder's own corner; 593 rpm at the least, 720 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.07 times the louder's own corner; 594 rpm at the least, 707 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.14 times the louder's own corner; 591 rpm at the least, 726 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.02 times the louder's own corner; 589 rpm at the least, 732 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.12 times the louder's own corner; 592 rpm at the least, 723 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.08 times the louder's own corner; 595 rpm at the least, 714 at the end; its volume there in 2.22 s
+first, engine.bore typed to 0.25: 1.02 times the louder's own corner; 593 rpm at the least, 721 at the end; its volume there in 2.22 s
+as it comes: 0.95 0.91 0.85 0.91; first, engine.bore typed to 0.25, five streams by four moments: the third worst 1.08, the worst 1.14
+== N1 law alone
+Filters: "geometry in place: any moment: first's stroke typed to 250 mm"
+first, engine.stroke typed to 0.25: 0.92 times the louder's own corner; 542 rpm at the least, 745 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.16 times the louder's own corner; 558 rpm at the least, 754 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.08 times the louder's own corner; 553 rpm at the least, 751 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.17 times the louder's own corner; 551 rpm at the least, 751 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.12 times the louder's own corner; 543 rpm at the least, 746 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.99 times the louder's own corner; 560 rpm at the least, 756 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.15 times the louder's own corner; 556 rpm at the least, 752 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.02 times the louder's own corner; 546 rpm at the least, 751 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.91 times the louder's own corner; 548 rpm at the least, 742 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.93 times the louder's own corner; 554 rpm at the least, 759 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.00 times the louder's own corner; 554 rpm at the least, 748 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.96 times the louder's own corner; 548 rpm at the least, 750 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.01 times the louder's own corner; 545 rpm at the least, 743 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.01 times the louder's own corner; 558 rpm at the least, 757 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.03 times the louder's own corner; 555 rpm at the least, 751 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.00 times the louder's own corner; 551 rpm at the least, 752 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.95 times the louder's own corner; 546 rpm at the least, 741 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 1.06 times the louder's own corner; 559 rpm at the least, 755 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.95 times the louder's own corner; 548 rpm at the least, 751 at the end; its volume there in 0.00 s
+first, engine.stroke typed to 0.25: 0.97 times the louder's own corner; 547 rpm at the least, 749 at the end; its volume there in 0.00 s
+as it comes: 0.92 1.16 1.08 1.17; first, engine.stroke typed to 0.25, five streams by four moments: the third worst 1.15, the worst 1.17
+== N1 law alone
+Filters: "geometry in place: any moment: first's bore typed to 170 mm"
+first, engine.bore typed to 0.17: 3.91 times the louder's own corner; 301 rpm at the least, 753 at the end; its volume there in 0.00 s
+geometry in place: any moment: first's bore typed to 170 mm
+first, engine.bore typed to 0.17: 3.13 times the louder's own corner; 302 rpm at the least, 755 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.50 times the louder's own corner; 247 rpm at the least, 754 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 5.48 times the louder's own corner; 162 rpm at the least, 753 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.37 times the louder's own corner; 298 rpm at the least, 757 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 2.80 times the louder's own corner; 301 rpm at the least, 757 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 2.88 times the louder's own corner; 242 rpm at the least, 753 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 139.33 times the louder's own corner; 49 rpm at the least, 748 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.86 times the louder's own corner; 321 rpm at the least, 757 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.46 times the louder's own corner; 314 rpm at the least, 754 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.79 times the louder's own corner; 214 rpm at the least, 750 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 4.46 times the louder's own corner; 222 rpm at the least, 734 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.75 times the louder's own corner; 283 rpm at the least, 756 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.00 times the louder's own corner; 300 rpm at the least, 759 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 2.85 times the louder's own corner; 230 rpm at the least, 749 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.74 times the louder's own corner; 215 rpm at the least, 736 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.60 times the louder's own corner; 330 rpm at the least, 758 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.19 times the louder's own corner; 310 rpm at the least, 757 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 3.45 times the louder's own corner; 235 rpm at the least, 753 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.17: 4.00 times the louder's own corner; 244 rpm at the least, 738 at the end; its volume there in 0.00 s
+as it comes: 3.91 3.13 3.50 5.48; first, engine.bore typed to 0.17, five streams by four moments: the third worst 4.46, the worst 139.33
+== N1 law alone
+Filters: "geometry in place: any moment: first's bore typed to 170 mm on the older*"
+first on the older exhaust, engine.bore typed to 0.17: 6.64 times the louder's own corner; 311 rpm at the least, 757 at the end; its volume there in 0.00 s
+geometry in place: any moment: first's bore typed to 170 mm on the older
+first on the older exhaust, engine.bore typed to 0.17: 7.88 times the louder's own corner; 298 rpm at the least, 752 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 11.51 times the louder's own corner; 187 rpm at the least, 741 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 7.05 times the louder's own corner; 311 rpm at the least, 759 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 5.27 times the louder's own corner; 312 rpm at the least, 758 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 6.44 times the louder's own corner; 308 rpm at the least, 751 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 10.53 times the louder's own corner; 208 rpm at the least, 742 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 5.71 times the louder's own corner; 317 rpm at the least, 756 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 6.25 times the louder's own corner; 304 rpm at the least, 760 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 6.84 times the louder's own corner; 301 rpm at the least, 752 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 10.33 times the louder's own corner; 214 rpm at the least, 740 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 9.75 times the louder's own corner; 247 rpm at the least, 756 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 5.66 times the louder's own corner; 302 rpm at the least, 757 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 6.71 times the louder's own corner; 297 rpm at the least, 754 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 10.03 times the louder's own corner; 209 rpm at the least, 741 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 61.81 times the louder's own corner; 148 rpm at the least, 757 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 5.32 times the louder's own corner; 312 rpm at the least, 757 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 6.66 times the louder's own corner; 301 rpm at the least, 753 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 9.81 times the louder's own corner; 177 rpm at the least, 739 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.17: 8.48 times the louder's own corner; 264 rpm at the least, 754 at the end; its volume there in 0.00 s
+as it comes: 6.64 7.88 11.51 7.05; first, older, engine.bore typed to 0.17, five streams by four moments: the third worst 10.53, the worst 61.81
+== N1 law alone
+Filters: "geometry in place: any moment: first's bore typed to 250 mm on the older*"
+first on the older exhaust, engine.bore typed to 0.25: 1.94 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+geometry in place: any moment: first's bore typed to 250 mm on the older
+first on the older exhaust, engine.bore typed to 0.25: 3.06 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.79 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.37 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 1.87 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 3.42 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 3.21 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.66 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 1.53 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.64 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.58 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.14 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 1.35 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.74 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.78 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.45 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 1.74 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.92 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.60 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first on the older exhaust, engine.bore typed to 0.25: 2.53 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+as it comes: 1.94 3.06 2.79 2.37; first, older, engine.bore typed to 0.25, five streams by four moments: the third worst 3.06, the worst 3.42
+== N1 law alone
+Filters: "geometry in place: any moment: the hot vee's bore typed to 250 mm"
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.35 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+geometry in place: any moment: the hot vee's bore typed to 250 mm
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 4.80 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 4.66 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.62 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.55 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.16 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.27 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 6.23 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.60 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 4.65 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.74 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 6.45 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.48 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 4.74 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.24 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.97 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.47 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 4.77 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 4.89 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25: 5.41 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+as it comes: 5.35 4.80 4.66 5.62; archetypes/twin-turbo-hot-vee-v8-40, engine.bore typed to 0.25, five streams by four moments: the third worst 5.97, the worst 6.45
+== N1 law alone
+Filters: "geometry in place: any moment: the small four typed to 20 litres"
+combo/small-four, engine.displacement typed to 0.02: 2.15 times the louder's own corner; 902 rpm at the least, 1368 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.14 times the louder's own corner; 855 rpm at the least, 1365 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.44 times the louder's own corner; 1042 rpm at the least, 1360 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.13 times the louder's own corner; 1048 rpm at the least, 1250 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.32 times the louder's own corner; 1067 rpm at the least, 1369 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.35 times the louder's own corner; 948 rpm at the least, 1347 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.13 times the louder's own corner; 1104 rpm at the least, 1313 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.20 times the louder's own corner; 1057 rpm at the least, 1362 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.41 times the louder's own corner; 844 rpm at the least, 1357 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.26 times the louder's own corner; 1050 rpm at the least, 1266 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.37 times the louder's own corner; 1070 rpm at the least, 1291 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.25 times the louder's own corner; 1020 rpm at the least, 1284 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.31 times the louder's own corner; 1059 rpm at the least, 1360 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.52 times the louder's own corner; 725 rpm at the least, 1250 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.25 times the louder's own corner; 1071 rpm at the least, 1363 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.31 times the louder's own corner; 1073 rpm at the least, 1359 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.19 times the louder's own corner; 999 rpm at the least, 1252 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.12 times the louder's own corner; 1091 rpm at the least, 1334 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.28 times the louder's own corner; 1069 rpm at the least, 1349 at the end; its volume there in 0.00 s
+combo/small-four, engine.displacement typed to 0.02: 2.55 times the louder's own corner; 1063 rpm at the least, 1249 at the end; its volume there in 0.00 s
+as it comes: 2.15 2.14 2.44 2.13; combo/small-four, engine.displacement typed to 0.02, five streams by four moments: the third worst 2.44, the worst 2.55
+== N1 law alone
+Filters: "geometry in place: any moment: the default V8 typed to 20 litres"
+default, engine.displacement typed to 0.02: 1.03 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+geometry in place: any moment: the default V8 typed to 20 litres
+default, engine.displacement typed to 0.02: 1.08 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.90 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.83 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.21 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.04 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.16 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.20 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.85 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.97 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.84 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.94 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.97 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.94 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.83 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 0.93 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.23 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.23 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.08 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+default, engine.displacement typed to 0.02: 1.21 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+as it comes: 1.03 1.08 0.90 0.83; default, engine.displacement typed to 0.02, five streams by four moments: the third worst 1.21, the worst 1.23
+== N1 law alone
+Filters: "geometry in place: any moment: first's bore typed to 250 mm"
+first, engine.bore typed to 0.25: 4.22 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+geometry in place: any moment: first's bore typed to 250 mm
+first, engine.bore typed to 0.25: 4.20 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.54 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 3.85 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 3.66 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.02 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.18 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.08 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 3.61 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 3.90 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.11 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 3.65 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.37 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.57 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.91 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.44 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.48 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.91 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.83 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+first, engine.bore typed to 0.25: 4.87 times the louder's own corner; 0 rpm at the least, 0 at the end; its volume there in 0.00 s
+as it comes: 4.22 4.20 4.54 3.85; first, engine.bore typed to 0.25, five streams by four moments: the third worst 4.87, the worst 4.91

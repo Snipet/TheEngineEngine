@@ -1,28 +1,55 @@
 # A big size typed on a running engine: the ticks, and an engine that stalls (S1, 24 Dec)
 
-## PAUSED, 25 Dec (the owner's pause; the lead, 00:09 UTC). S1's whole state
+## FILED, 31 Dec: a size typed on a running engine no longer starves it
 
-**Filed, nothing landed:**
+`patches/s1-volume-clock.patch`, sha256 `8e3ee542960f22c29f01bcedd3f65e114c1849e0bd42c6dca81e4be0bb87fed7`. **Its order:** N1's law `n1-pipes-ramp-law-v2` (89dc251f; the newer exhaust at 0.65 a second) and its rows (44dadf0c), then this. All three go plainly on the tables' window's 23, and on those with the four tests patches and `s1-cam-rest` 6d2278b0. For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
 
-| Patch | sha256 | Read |
-|---|---|---|
-| `s1-guard-bounds.patch` | `04e6dd49...` | VER: GO; the integrator took it; waits for the owner's word |
-| `s1-cam-events.patch` | `b80186d3...` | VER: GO |
-| `s1-cam-maps-smoothed.patch`, refiled over those two | `b02bee01...` | VER: GO on 4df39a54, the same change; the refile not read |
+**What it does:** the volume of the cylinders goes on N1's kind of ramp, 1 a second in its logarithm, and the throttle and the plenum follow it as it stands. A size typed, however large, no longer starves the engine.
 
-**Half done, in `patches/`, both named NOT-FILED:**
+**The checks (measured):**
 
-1. **The cam at rest near the idle** (`s1-cam-rest-NOT-FILED.patch`, on the three above; page `s1-cam-rest.md`, its own head). Its checks have ended with **one red of its own, not explained**. It must not be built into the tables' tree yet.
-2. **The large size, this page** (`s1-volume-clock-NOT-FILED.patch`, sha256 `2845e8c2d059bd7d1b9dc615fa8af8b3b206445625f7dcf2abf5dcaf07af3be2`). It lies over `g-solve-open-older-held-v2` and N1's law c1a6a59c. **N1's file has moved since (the lead: cfd0cfc), so it wants rebasing.** Measured in full (below); its two quick cases passed; **its tier, its nightlies, N1's nightly sound rows, the census and the long fuzz have not run.** I stopped them for the cam's order.
-3. **The dials eased at a load:** one line in `dialsMoved()`, tried in scratch only (`data/s1-dials-at-a-load-scratch.diff`). No case, no checks.
+- **N1's own fourteen rows: 14 of 14 green, so my pace stays.** N1's form of 30 Dec: the application's engine, its heat free, twenty renders. The third worst, for N1's bound:
 
-**What I would do next, in this order:** find the cam at rest's red; its bake with P's idle gates, and H2's rows; file it. Rebase the large size on N1's final file, run its checks, file it to N1, VER-F and X. The dials.
+| | Typed | Dragged | By the wheel |
+|---|---|---|---|
+| Newer, +12 % | 1.15 of 1.63 | 1.15 of 1.67 | 1.08 of 1.66 |
+| Newer, +30 % | 1.19 of 1.75 | 1.17 of 1.62 | 1.17 of 1.64 |
+| Newer, +70 %, the train | | | 1.04 of 1.50 |
+| Older, +6 % | 1.06 of 1.67 | | |
+| Older, +12 % | 1.20 of 1.64 | 1.15 of 1.64 | 1.10 of 1.62 |
+| Older, +30 % | 1.29 of 2.30 | 1.19 of 2.00 | 1.21 of 1.97 |
 
-**FOR THE LEAD:**
+  **I had predicted the row "+12 % typed" red.** Wrong.
+- **To the largest sizes, typed** (`tests/sim/core/GeometryInPlaceTest.cpp`, nightly; five draws by four moments, the first draw the engine as it comes, the others the same engine with a seed after its first block; the application's order of calls; the warm engine's temperatures HELD). The sharpest corner over the louder of the engine left alone and the engine it becomes. **None stalls, 160 runs of 160; N1's law alone loses 80 of the same 160:**
 
-- **The cam at rest changes 15 of the 306 builds, not the V12 alone:** the 14 archetypes with a cam map and `first.json`, in one second of idle, one of full throttle and one after the lift. By how much is not measured.
-- **N1's nightly row, newer exhaust, +12 % typed, is bounded at 1.66. I read 1.71 there with my patch, and 1.66 with N1's law alone,** where N1 reads 1.29: our moments differ. N1's own case on my patch decides, and has not run. If it is red, is the row's bound N1's to restate, or my pace to slow?
-- **The hot vee typed to 250 mm reads 2.87 with the patch,** the highest of all. I did not measure it before the patch, so I cannot say it is better.
+| | N1's law alone: stalls, of 20 | The worst | **With this: stalls** | As it comes | The third worst | **The worst** |
+|---|---|---|---|---|---|---|
+| `first`, bore to 170 mm | 0 | 139.33 | **0** | 1.10 | 1.20 | **1.31** |
+| `first`, bore to 250 mm | 20 | 4.91 (dead) | **0** | 0.95 | 1.08 | **1.14** |
+| `first`, stroke to 250 mm | 0 | 1.17 | **0** | 1.04 | 1.04 | **1.09** |
+| `first`, older exhaust, bore to 170 mm | 0 | 61.81 | **0** | 2.19 | 2.10 | **2.19** |
+| `first`, older exhaust, bore to 250 mm | 20 | 3.42 (dead) | **0** | 1.76 | 1.93 | **1.94** |
+| The hot vee, bore to 250 mm | 20 | 6.45 (dead) | **0** | 1.79 | 1.79 | **2.03** |
+| The small four, displacement to 20 l | 0 | 2.55 | **0** | 2.49 | 2.49 | **2.63** |
+| The default V8, displacement to 20 l | 20 | 1.23 (dead) | **0** | 1.64 | 1.69 | **2.06** |
+
+
+- **The census: 0 of 305 builds move:** nothing here runs until a size is written. (Before the stated plenum's mend, which acts only while a size moves.)
+- **The tier,** on the window's 23, its four tests patches, `s1-cam-rest` and N1's two: 1103 passed, 2 failed, 0 skipped of 1105. Both fail only for want of the bake: `host.sim.bakes`, and two table cases of `ui.build`.
+- **The nightlies** of geometry, the bores, the ramps, the open end, the dyno and the long fuzz, on the same tree: 47 of 47. (The file as filed has one nightly case more than the one the tier and these ran on, "each size a build states"; it is green.)
+- **Breaks:** a rate of 20 a second: the ticks and the rate's case red. 0.6: the rate's. The throttle and the plenum only once the size has landed: stall, tick and rate red. The stated plenum let go: both its cases red. **One is green:** the plenum's pressure not kept as it grows (`mPlenum` not made again): at this pace a dip no case notices.
+
+**The fault a night found (30 Dec), and what would have found it here.** N1's "no click on the big engines" read 113 times the control's corner on the 7.4 big block, its bore to 93 mm and back twenty times; the law alone reads 1.72. **That build states its plenum, 3.0 l.** My ramp set the plenum to the engine's own size at every step, and the intake put the stated one back in the same step and counted its gas again, at the air's temperature before the charge's heating: about a tenth more each time, 3000 times a second. The idle's manifold rose to 0.88 of the air's in one write and to 2.5 in eight. Proved by mending that temperature alone, which cured it, too.
+
+- **The cure:** a stated plenum stays as stated while the size moves.
+- **None of my rows could see it:** none of their builds states a plenum. Two shipped engines do, the big block and the small block with the carburettor.
+- **What a build may state that the ramp writes** (the lead's question). New at every step with this patch: the throttle's area, the idle valve's, the plenum's volume. The throttle is put back in the same step, before anything reads it. The rest (the bore's parts, the valves, the masses, the boost machine) went by the moving size before this patch. **Each of 14 sizes stated on `first` in turn, the bore typed +30 % and back twice: each stands as stated, the manifold at most 0.47 for 0.40, no tick** (at most 1.95 times its own idle's corner). It is a nightly case now; on the fault it reads 25.9 and 2.93.
+
+**A mistake on the way:** the first tier of 30 Dec had four reds of its own, "lands on the fresh start's engine to the bit": I had kept the ramp's length in a field of its own, which a fresh start holds at 0. N1's `Ramp` keeps it already; the field is gone, and no sample changed (8 scenes, digit for digit).
+
+**Not measured:** a size typed at a load, or on the dyno.
+
+**Next in this area:** the dials that ease at a load: decided, and waiting for `heat-same-engine.md` (its section below).
 
 
 *A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7).*
@@ -117,7 +144,7 @@ Each part taken out by itself in a scratch simulator (one engine, one write, 4 m
 | The roadster, bore to 250 mm | 2.70, **dead** | 1.10 (1.00) |
 | **The default V8, displacement to 20 l** | 1.35, **dead** | 1.93 (1.73) |
 | The small four, displacement to 20 l | 2.07 (8 moments, the tip) | 2.14 (1.97) |
-| The hot-vee V8, bore to 170, 250 mm | not measured | 2.40 (2.31), 2.87 (2.65) |
+| The hot-vee V8, bore to 170, 250 mm | 65 (4.13), 5.96 (4.57), **dead** | 2.40 (2.31), 2.87 (2.65) |
 | `first`, stroke to 250 mm, newer, older | 1.00, 0.94 (8 moments, the tip) | 0.93, 0.94 |
 
 Typed on `first`, with the patch: +12 % 1.71 newer, 1.17 older; +30 % 1.75 and 1.33; 170 mm 1.49 and 2.11; 250 mm 1.29 and 1.91. **None stalls, in any row.** Every row as printed: `data/s1-large-size-rows.txt`.
@@ -134,7 +161,13 @@ Typed on `first`, with the patch: +12 % 1.71 newer, 1.17 older; +30 % 1.75 and 1
 
 **The cause, read and confirmed:** `configure()` does set the smoothed dials to the file's, in the reference, too. But a stopped engine is configured again only if `dialsMoved()` says so, and that asks about the layout, the fuel, the air, the size and the geometry, not about these dials. A build that differs in them alone starts from the last ones: `parts/exhausts/truck-stack` begins at a muffler of 0.500 for the file's 0.600 (measured, loaded alone or after the default V8; after `first` or the V12, which change the layout, it begins at 0.600).
 
-**The smallest cure:** the four pipe dials, the turbo's two and the cam's in `dialsMoved()`. Tried in scratch: all four files then start at their own values, whatever was loaded before. **The reference has the same gap** (`ref/engine.fm:1222`), and the null test's path would have to keep it.
+**How much, measured 30 Dec** (every file loaded onto the stopped default, `s1-dials-at-a-load` probe): 6 of 306, all exhaust parts; the pipe dials ease for some 0.3 s into the start. The same for a dial turned by hand on a stopped engine. **A low item.**
+
+**The cure, decided, NOT FILED:** `dialsMoved()` asks about the dials that ease, too: the four pipe dials, the turbo's two, the cam, the compression, the bore over the stroke, each within 0.001 (`data/s1-dials-at-a-load-scratch.diff`; its case `probes/s1-dials-at-rest-case.cpp.txt`, its second half still too strict). With it none of the 306 is off (measured with an earlier form of it).
+
+- **It waits for HEAT's card, `heat-same-engine.md`.** A configure draws each cylinder's offset again, so without that card a dial turned on a stopped engine would make it another engine.
+- **Tried and dropped:** setting the eased dials and re-making the pipes without a configure. It left the cylinders' volumes, the runners and the idle where they were.
+- **The reference has the same gap** (`ref/engine.fm:1222`), and the null test's path would have to keep it.
 
 **"The first second identical to the bit after two different builds" fails on every build. It is not a leak: it is the random numbers.** The engine's generator (`noise`) runs on across a load and is seeded once, when the engine is first made. `configure()` draws each cylinder's own small offset from it (`cyl[c].bias`, up to 2.5 % either way), and the firings' variation follows from it. So the same build loaded after another has other cylinders a little rich or lean, and other luck from one firing to the next.
 
