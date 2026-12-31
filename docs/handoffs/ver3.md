@@ -1,0 +1,76 @@
+# VER3: the verdicts, one section each
+
+*A reader's page: verdicts and findings, no code. Each patch is checked at the sum given, laid by plain `git am`, built and broken on Linux. Times are by `date -u`. "The keys' pair" is `host.sim.bakes` and `ui.build`, red until a bake. From 31 Dec 2026, 22:51; sections 1 to 6 are filled in afterwards from the messages the verdicts were sent in.*
+
+*Placed on the branch by the lead, 31 Dec 22:53 UTC, from VER3's text unchanged: VER3's brief is that it pushes nothing and its pages come to the lead as text. Each later verdict is added the same way.*
+
+| | File | Sum | Verdict | Sent |
+|---|---|---|---|---|
+| 1 | `s1-volume-clock` | `9bc5a69d` | GO WITH 2 LOW | 31 Dec 10:31 |
+| 2 | `h2-opened-live` | `b44c210b` | GO WITH 1 LOW | 31 Dec 18:37 |
+| 3 | `m3-bgfx-render-area`, second form | `60839a83` | GO | 31 Dec 18:37 |
+| 4 | `h2-recover-means` | `814bce59` | GO | 31 Dec 21:10 |
+| 5 | `heat-switch-keeps` | `a320bb6f` | **NO GO as it stands: 1 HIGH**, 1 LOW | 31 Dec 22:18 |
+| 6 | `k-soak-three-parts-v8`; `k-night-lists-two` | `8e58f94d`; `6be9d2aa` | GO both; exactly one is laid | 31 Dec 22:27 |
+
+Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
+
+## 1. `s1-volume-clock` `9bc5a69d` (S1): GO WITH 2 LOW
+
+- **Base:** 1d41b0ad + `h2-starter-back-v2` 1fc8ac2c + `s1-valves-in-place` 437a2d2a + `s1-cam-rest` 6d2278b0 + `v-cam-write` 39d81c16 + N1's law 89dc251f + rows 44dadf0c. With it `sim` 62445ed1.
+- **LOW 1:** `mPlenum` not made again stays green: no case would miss that line. S1 measured that it does no harm.
+- **LOW 2, not S1's:** the day case "a larger bore at idle makes nothing over its null in the high band" took 73 s in the tier, against 30.
+- **Run:** tier 1112 of 1114 (the keys' pair); geometry nights 19 of 19; census of 305 builds the same to the byte with and without it; none of the 160 runs stops, worst corner 2.63; nine breaks of ten red.
+- **Not run:** the live host, by ear, sanitizers, a size typed on the engine dyno.
+
+## 2. `h2-opened-live` `b44c210b` (H2): GO WITH 1 LOW
+
+- **Base:** 1d41b0ad + `h2-starter-back-v2`, its cases, `h2-two-stroke-start` b2b005b6, `h2-redline-at-rest-v2` a87221ba. With it `sim` 9224f858, `tests` ac8fcfc2.
+- **LOW:** a hold of 9.5 turns for the two stays green (60 rad for 12.6). H2 says it is mended in `h2-opened-parts`.
+- **Run:** 305 builds opened one after another, those that stop before and after: bench 22 and 7, neutral 23 and 9. Median time to the idle on the bench 1.85 and 0.90 s. Nothing opened: 305 the same to the bit. Tier 1104 of 1106 (the keys' pair).
+- **Still stops:** four fuzz findings that die alone; governed diesels after a fault (section 4 mends it); an engine of the same size with another's cams or parts (`h2-opened-parts`, to come).
+- **Not run:** the nights (H2's 14 of 14); undo, redo and `attach` through the application; by ear.
+
+## 3. `m3-bgfx-render-area` `60839a83` (M3), second form: GO
+
+- **Base:** a806ea1a. No `sim` in it.
+- **First form** de5d1c55, 17:40: GO WITH 3 LOW, all closed by the second.
+- **Run, first form:** 200 presses of F11 a run, 20 runs a side: without it 3 died, with it 0. bgfx's lines are upstream's (aa736d56).
+- **Run, second form:** every road by which bgfx's file could go on unmended: mended, stopped, or warned of.
+- **Not run:** Windows, macOS (read only); the F11 loop again on the second form.
+
+## 4. `h2-recover-means` `814bce59` (H2): GO
+
+- **Base:** section 2's, with `h2-opened-live` on it. With this file `sim` 712fb843, `tests` 6e6c7138.
+- **Run:** a NaN put into every float store that moves, 12 builds: without it torque, power and bmep are not numbers for good, and two diesels stop; with it every telemetry field is finite after the second run and all 12 turn. Each of the seven lines out: red. Never faulted: 305 builds the same to the bit. Tier 1104 of 1106 (the keys' pair).
+- **Seen, old, no card asked:** when the NaN has reached the coolant the engine comes back cold and idles some 200 rpm higher for over a minute.
+- **Not run:** the nights (H2's 14 of 14); the application.
+
+## 5. `heat-switch-keeps` `a320bb6f` (HEAT): NO GO as it stands
+
+Read for how it lies with H2's files of `sim/engine.fm`.
+
+- **Base:** 9c851746 + `heat-same-engine-v2` d43d7721 + `heat-predict-start` 9ca729a7 + `heat-one-road` 27a18ce8, this file, H2's six. Merged `sim` 31705ebb. Left out because they did not apply: `scripts/lint.sh` of the first, and `tests/sim/core/SameEngineTest.cpp` of this file.
+- **HIGH: engines opened over a running one die, by this file alone.** Dead of 8 moments, on its base, with it, with H2's files without it, with both:
+
+| opened | over | base | with it | H2's alone | both |
+|---|---|---|---|---|---|
+| `ref-00-single` | `bike-single` | 0 | **8** | 0 | **8** |
+| `ref-01-twin-360` | `bike-twin-360` | 0 | **8** | 0 | **8** |
+| `ref-02-twin-270` | `bike-twin-270` | 0 | **8** | 0 | **8** |
+
+  The same in neutral. An opening flips models and moves sizes in one step; a flip no longer asks for `configure()`, and with the same layout and count nothing else does. `OpenedLiveTest.cpp:209` is red on it. **Ruled by the lead, 22:18:** a flip keeps the engine only when it is a flip alone; one function in `sim/engine.fm`, asked by all, says what a step is; H2 writes it.
+- **LOW:** `h2-opened-live` does not go on over it by plain `git am` (`sim/engine.fm:2273`); the second to land is refiled.
+- **What it does well:** of 305 openings 41 no longer make the engine again. Of those 41, dips under 0.7 of the idle 17 to 3, rises over 1.5 of it 34 to 3. A NaN inside a flip's fade: nothing left waiting.
+- **Run:** `ModelFlipTest` 6 of 6, `RedlineAtRestTest` 2 of 2, `OpenedLiveTest` 3 of 4.
+- **Not run:** the merged tree's tier and nights; the application; the duck; `s1-volume-clock` was not in this base.
+
+## 6. `k-soak-three-parts-v8` `8e58f94d` and `k-night-lists-two` `6be9d2aa` (K): GO both, exactly one is laid
+
+The three parts only on the owner's yes, with no two-part soak running.
+
+- **Base:** main 0429792f + `b-full-rate-cards-v2` 7cf83cd5 + `b-full-rate-shards` 8158130b + `x-known-ceiling-v5` 8684e144. Trees f937559a (three parts) and faeb2931 (two).
+- **Run:** `shell.app.cases.nightly`'s two shards by the binary's own listing: 6 and 5 cases, the eleven, none twice; both green side by side. 289 names, each in one part. The split's check and the skips' guard go red as they should, for two and for three. The two-part file touches nothing under `.github/` or `scripts/`.
+- **Entries over two thirds of their own TIMEOUT, by weight on the soak's runner: none.** Nearest: `combo.nightly` shard 11, 0.53. `host.sim.economy.measure` is read by its own 272 s (estimated), not the 1089 of its four lanes.
+- **Not run:** a soak on GitHub's runner; the nights; K's minutes.
+- **Stale as soon as a night case is added or renamed.** Withdrawn by K, my GO with it: v7 `1e489d1a`.
