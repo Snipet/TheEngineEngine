@@ -645,3 +645,11 @@ Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses a
 A warm minute on each of the five shipped rotaries, both intakes, walls off and on (20 rows): **0 solves in every row** with H2's law of 19:17, the plenum never under 15 kPa (`data/n1-shared-port/idle-count.txt`). On the two rotary cars 0 with today's law too.
 With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174 s of one core here, in "core: the engine's cases' full forms". To be run again on H2's law as centred.
 - **G: GO on `-4` for the exhaust** (20:12, on 5384cbd2; its case 49 samples in 43 cycles, today's to the digit). The sum b02f548f touches two of G's lines since: asked again.
+
+## 14. HEAT's `heat-switch-keeps` (a320bb6f), its intake's part read and run: GO (31 Dec, 20:47)
+
+- **Read:** `Intake::takeModel()` and `Engine::remodel()`'s use of it. The model is taken before `pipes()` sizes the runners; the plenum keeps its pressure in either size; what model 1 alone follows starts afresh, `pEnds` from the plenum; another kind of throttle clears the runners, both ways.
+- **Run with `-4` beneath** (its `sim` hunks apply over it by offsets alone): `intake.model` 1 to 0 and back on the two rotary cars, two bikes with a throttle a runner and the V8, at idle and at full load at 4500 rpm. No engine made (2 before);
+  the plenum and the speed after each flip are those of the engine made again, and at load the speed stays within 50 rpm of what is held, for 275 when the engine is made again. `data/n1-shared-port/heat-switch-keeps.txt`.
+- **LOW, no change asked:** the charge's heating (`heatRise`) stays where it was last followed, so on 0 to 1 it climbs over half a second, and on 1 to 0 the air is some 20 to 35 K colder at once and the plenum's pressure steps with it, a tenth at the most. It falls in the fade's quiet, and is today's too.
+- **Not run:** in gear; by ear; with H2's law.
