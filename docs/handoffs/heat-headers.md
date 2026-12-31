@@ -322,7 +322,7 @@ Which of them hold a number that moves is known only by running them, on the tre
 - **Chosen with them by N4:** the vee's turbo size 0.80 (0.75 the owner's other choice), the six's A/R 0.45, the four's 0.50.
 - **Mine, once the tables' window has landed, not before:** the census, the goldens by name, the note by bands, and the two sound files made again, all ON N4's BUILDS with those sizes. The files of 30 Dec have the lengths alone: they are not what would land.
 
-## 11. FOR THE OWNER'S EAR: what would land, four engines (31 Dec, by 02:47 UTC)
+## 11. FOR THE OWNER'S EAR: what would land, four engines (31 Dec, by 02:40 UTC)
 
 **The files** (in HEAT's session, never committed), each: today first, then what would land. Per version 24 s: idle 4 s, a blip, floored on the dyno from 1500 to 4500 rpm in 10 s (3000 at the fifth second), then held at 2500 floored for 5 s. One gain for a whole file, so the difference in loudness is true. The build's own camera, the application's warm start.
 
