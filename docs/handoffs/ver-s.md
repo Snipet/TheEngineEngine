@@ -1475,3 +1475,7 @@ The difference from v2 READ whole; the real program with a pretended wheel drive
 **New, from the way v3 treats a failed SECOND write.** The second report makes the wheel leave the computer. So its write may well come back as failed because it worked: that is my judgement of the hazard; whether Windows and a real G29 do so I do not know. MEASURED with a pretended wheel that takes the switch, returns -1 and is back a second later: v3 says "NOTHING MORE SENT: the first report was sent, the second not", lists no device, finds "no G29 to read", and ends. The wheel had switched. **The mend:** after a failed second write send nothing more, as now, but wait for the wheel as after a good one, say "the write reported a failure; the wheel came back / did not come back", and read it if it did. It writes nothing, so it adds no risk. A case with a stand-in that takes the switch and returns -1.
 
 **LOW:** "the wheel is as it was" after a failed first write is more than is known: a write can fail by its time limit and still arrive. "Should be as it was" would do.
+
+## X's `x-watch-report-case` (661f719c), over v5: GO (31 December, 22:45 UTC)
+
+Two test cases, nothing else; READ whole. They hold the step my LOW on v5 named. MEASURED, Linux, over B's tree with v5: `[fast-1]` 33 passed and 1 failed as expected of 34, at `report()`'s own line and nowhere else. With `report()` made to print the red instead, the group goes red.
