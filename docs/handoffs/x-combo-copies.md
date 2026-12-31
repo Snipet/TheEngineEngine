@@ -28,6 +28,22 @@ Written by X after a `date -u` read of 05:06:01.
   - X-096 held: held, 10 of 15;
   - 3 to 4 h: **MISSED**, 2 h 49 min.
   - 164 rows read "known findings only", each held by its Known.h record.
+- **HEAT's quick test** (HEAT, 05:39; measured, read after 05:40), `cyl[0]` and `cyl[1].bias` after the first block
+  through SimHost:
+  - with no build, plain, a seed at load and a seed after the first block all read -1.4079 / +2.2816 %. A seed at load
+    is a moment there;
+  - on all six combo builds: plain -2.2809 / +0.6698, at load -1.4043 / -2.1459, after the first block -2.2809 /
+    +0.6698;
+  - on all 31 archetype corpus builds, a seed at load changes the biases on every one.
+  - **So none of the judge's copies run on a default-layout build.** The second line is other engines and the copies
+    are moments, as labelled.
+- **OWED, if HEAT's `heat-same-engine-v2` (4a961ed2) lands:** it makes a seed at load a moment, and two of my lent
+  host/test lines then change (C's file):
+  - a "line" push before noise.rs for `Scenario::seed`;
+  - `// lint: moment` on the `seedAfterFirst` line (its lint rule 14).
+  - Unchanged, the second line would silently become moments. It is never red, so no verdict would change, but its
+    label would be false. The order is the lead's.
+  - (My message to HEAT was stamped "06:0x" from a read taken after it: 06:02:09.)
 - **C's word on late blocks** (the lead, 02:37; a card for after the round):
   - The host counts a block late (`HostStats::lateCallbacks`) when its processing took at least its own audio
     duration in wall time (SimHost.cpp, at "if (load >= 1.0)"). That counts in an offline Scenario run too, so it
