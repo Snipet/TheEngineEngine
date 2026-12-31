@@ -107,7 +107,7 @@ clutch; after it; and the window with its bake. Medians of the seven:
   "0 -0.07 -0.05 -0.03 0.03 0.05 0.07". Each clip is 1.5 s, the change at 0.5 s. The measures are in
   `data/n1-flatplane-23/measures.txt`.
 
-### (B) the third column: D's closing law (31 Dec 07:0xZ; D's 07:09)
+### (B) the third column: D's closing law (31 Dec 07:06; D's message stamped 07:09)
 
 D's law, `probes/d-clutch-closing-b6bf806d-sim.diff`, applied over 1d41b0ad's sim (D checked that this gives
 b6bf806d's sim exactly), with 1d41b0ad's content (the window's tables). The same seven nudges. Data:
