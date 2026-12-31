@@ -30,6 +30,17 @@ What the played grid can still say is the SHAPE:
 
 The table below is kept as the data it is: played draws.
 
+### The rows by their MEDIANS (VER-S, 40 seeded draws after the first block, 31 Dec 06:58 to 07:05)
+
+Before the window, then on it:
+- **Row 4** (intake+fuel+ecu, dual, pull): the cut's median is 2.68, then 2.85. The 10th to 90th percentiles are 2.02 to 3.32, then 2.00 to 3.55. **Not grown**; its bound fell.
+- **Row 5:** not grown (the lift 2.62 to 2.56, the limiter 2.99 to 3.04).
+- **Row 6** (wallHeat+boost+fuel, mild six, pull): every event within about 0.15, the largest move the 2-3 (2.23 to 2.38). **Not grown.**
+- **Rows 7 and 8:** VER-S is drawing them.
+- **The flat-plane:** it is P's bake, and by the median the CAM map: the new cam with the old knock table gives 1.95, the old cam with the new knock table 1.47, both new 2.26. D's clutch hold has no share in it.
+
+So by the lead's rule (bisect only a row whose median has grown), none of rows 4 to 6 is bisected.
+
 ### (data: played draws) The commits that move a row's played excess over bound by more than a tenth
 
 | commit (author) | what it says | rows moved over 0.1 (the change in excess/bound) |
