@@ -2600,3 +2600,14 @@ back to 5b and checked: the case green, the brake's fixture fired at 0.939 and 0
   The fallbacks are few (0.04 % of the writes), but each carries a large share of a pulse. A law that resolves them
   needs the curve between samples, as the case's reference has (64 points a sample), or a conservative
   form of the transport (a finite-volume line). Neither is built.
+
+Prediction (14:39Z), g-steepening-high (iv), ruled by the lead at 14:38: under the key the steepening OFF altogether
+(the linear line), with g-pipe-mean's mean on; scratch, the same tree as the law's with the key's pipes read linearly.
+  (a) diesel.brakes, unloosened: GREEN: the matched wheel's manifold 255 to 285 kPa and over 330 kW (8b of g-pipe-mean:
+      the steepening off held the shaft at 0.886 at 12 s, 1d41b0ad 0.870);
+  (b) the sound, the turbo four (boost/turbo-four), the six (combo/turbo-six) and the V8 (boost/twin-turbo-v8) on the
+      dyno at 0.3 and full pedal, 2500 rpm and 0.97 of the redline, 1 s after 4 s settled, the left channel: against
+      today (1d41b0ad's sim) the level above 2 kHz DOWN by 2 to 6 dB at full pedal at the redline and by 0 to 3 dB at
+      0.3 and at 2500; the whole level within 1.5 dB of today's in every row; against the law the same signs, smaller;
+  (c) the boost nightlies (tee-tests-boost [nightly]): the same reds as the mend on today's floor, and none new; I
+      expect the four's boost ratio at 6500 rpm (1.76 under the mend, N4's bound) still red.
