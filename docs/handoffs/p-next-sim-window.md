@@ -645,6 +645,16 @@ What would stop them, in order:
    gate's readout on the rotaries is run in the car with the air conditioner off, as the gate asks. Also owed:
    - the owner's table;
    - the night's room for N1's and H2's entries.
+   **N1's measure (22:56, `n1-runner-tally.md` 13.3, `data/n1-shared-port/cells.txt`):** the two rotary cars on the dyno,
+   five pedals by six speeds against today's `sim`:
+   - At 56 of 60 points `-4` never solves, and the torque is today's to 0.01 N m. That is every point at pedal 0.2 or
+     more, and all of `rotary-twin-13`'s.
+   - It acts at four points only, all on the side-port car and all under zero torque: pedal 0.05 at 5000, 6500 and
+     8000 rpm, and 0.1 at 8000.
+   - It adds no Spec field and changes no default.
+   So P expects keys only from `-4` at loaded cells. If a loaded rotary cell moves beyond the tie, P looks first at
+   `h2-rotary-idle` or at a ramp through an overrun. `nPortSolve`, read before and after the cell, says whether `-4` had
+   a part in it.
 4. **`ie3-layout-5`** has nothing of its own in `sim`. Once the air conditioner's refile is in, it needs only its own
    lay. IE-C or IE3 checks that it goes on plain behind it, and the tier.
 
