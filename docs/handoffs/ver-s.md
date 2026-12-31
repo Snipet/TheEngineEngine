@@ -906,3 +906,27 @@ The lead's question. MEASURED, Linux: the event's excess over its firing periods
 ## `c-lobe-mean-v2` (4ba5ff74): GO (31 December, 07:23 UTC)
 
 C's case at `tests/host/EngineTest.cpp` restated over nine speeds, on HEAT's tree and on the window's simulator. MEASURED, Linux: green on both; the control's mean -0.04 % and +0.04 %, the phaser check's -0.11 % and +0.01 %, C's figures. My breaks: the second lobe moved the wrong way, red (the mean +15.6 %); not moved at all, red in both checks; moved nine tenths, red (-2.5 % for 0.77 %).
+
+## HEAT's `heat-same-engine-v2` (d43d7721): GO WITH three things before it lands (31 December, 07:33 UTC)
+
+Linux; 1d41b0ad with `c-after-first-v2`; `sim` 5a3f22bb, tree 5a3308ec. MEASURED by my own probes unless marked.
+
+**To be done before it lands**
+
+1. **Rule 14 reads `host/`, and X's `Scenario::seed` writes `line`.** As filed, with X's judge (35986ce1) in the tree the lint is green and X's five engines off the line have the played engine's cylinders to the last figure; X's own case stays green. HEAT has both mended for the refile; to be read there.
+2. **A values bake** of P's, its chain whole (HEAT's own condition).
+3. **The nightlies**, not run by anybody yet on this patch.
+
+**What holds**
+
+- Every shipped build that loads, 305, opened as the application does, 4 s with a start and a rev: the same sound to the bit as on 1d41b0ad.
+- A seed before the first block never made another engine on 118 of them; on the other 187 `line` with `noise.rs` gives the old seeded engine to the bit, and the five moved cases' builds are among those. `RebuildKindTest`'s own route: 9 of 9. So those cases play what they played, and their breaks with them (READ; the cases were not broken again one by one).
+- `line` makes another engine on all 305, `noise.rs` alone on none. After a device opened again every build keeps its cylinders; before, a four, a six or a twelve did not.
+- Its cases: red on the old draw, on `line` unseen by `dialsMoved`, and on "start-up's dials" asked by the way the build was reached.
+- `lint-air.allow`'s 101325: a good reason. It is compared with the dial and no air is reckoned from it.
+
+**Why the knock tables move.** READ: the predictor writes the build and starts up on it, so it baked fours, sixes and twelves on other cylinders than a person opens; with the patch on the same. MEASURED, the turbo four baked eight times, each simulator with four rod lengths a hundred-thousandth apart: the patch moves 20 to 29 cells of 64, the most 1.8 to 3.8 degrees; **the rod's nudge alone, on one simulator, moves 19 to 33 cells, the most 1.0 to 3.8.** Mean of the four bakes, old to new: +0.09 degrees. So the 3.4 degrees is the bake's own scatter, not the cylinders.
+
+LOW: no case says which engine a fresh build is, but for `first` (C's `AfterFirstTest`): with the pressure term taken out of `spreadSeed` every case stays green. Not run: 96 kHz, macOS, Windows, other builds' bakes.
+
+**The flat-plane's cam row** (the soak's row 1): of P's six changed rows, each set back alone: 7700 rpm back to 25 degrees brings the 2-3's median to 1.58 from 2.26; 5786 back leaves it at 2.47. The other four are being drawn.
