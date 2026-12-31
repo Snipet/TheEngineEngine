@@ -27,7 +27,7 @@ size 1920 x 1080; the main thread waits in `bgfx::vk::RendererContextVK::flip`. 
 No thread of the bake, of FullRateProgram or of PlayedCar is in any of it.
 
 **How rare.** The entry itself never fell here: a806ea1a 200 of 200 passed four at a time, and CI's binary of it 200 of 200 one at a time on 2 cores;
-1d41b0ad's CI binary 154 of the first 154 on 2 cores (the 200 still running). The 200-press script: 0 of 8 runs without the filled memory or the layer.
+1d41b0ad's CI binary 200 of 200 on 2 cores. The 200-press script: 0 of 8 runs without the filled memory or the layer.
 
 **ASan and TSan of the application on a806ea1a:** ASan 15 entries and one 200-press run: nothing. TSan 7 entries and one 200-press run: two
 reports each time, both wholly inside lavapipe (a mutex and a condition destroyed); none in our code. Neither tool sees inside the driver.

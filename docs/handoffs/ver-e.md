@@ -2031,3 +2031,20 @@ What stands:
 
   From the other's place either moves by 0.5 dB or less. The newer listener's cabin takes the floor's sources through a low-pass that passes the grind's lows; the older has none. A rig that measures the path has to send the grind's own noise. L's interim 1.08 for the gearbox in the cabin is what these figures ask (1.07).
 - At EXHAUST the high-pass changes nothing; the place moves the grind by 5 dB. The other views were not cut apart.
+
+### At which level the output may be read (16:34 UTC)
+
+MEASURED: five views, both listeners, the three trucks and the tractor; each sound at gain 1, then its source scaled in `engine.fm`. Straight is +20 dB for ten times.
+
+- **`sound.level` -24 is not enough.** From a tenth to 1 the worst truck reads, older / newer: the grind 19.1 / 19.8, the valves 17.8 / 17.7, the purge 15.5 / 15.2. Twice the gain moves the older listener's purge by 0.4 to 4.7 dB at EXHAUST, REAR and SIDE and by -0.2 to 1.7 at ENGINE: a 2.5 dB band lets it pass.
+- **-24 with the source at a tenth is straight:** 19.7 to 20.0 from a hundredth to a tenth, at every view, for every sound, at both listeners. A case has to read there.
+- **The gains on the source that match the newer listener, read there** (the mean of the three trucks; in brackets half the spread between them):
+
+| | EXHAUST | REAR | SIDE | ENGINE | CABIN |
+|---|---|---|---|---|---|
+| grind | 0.81 (1.7 dB) | 0.64 (3.7) | 0.72 (2.4) | 0.96 (1.7) | 0.84 (4.6) |
+| valves | 1.57 (1.8) | 0.79 (3.7) | 0.78 (2.7) | 0.73 (1.6) | 0.17 (4.7) |
+| purge | 1.76 (1.6) | 0.81 (3.7) | 0.83 (2.5) | 0.71 (1.6) | 0.17 (4.7) |
+
+- The valves and the purge ask one row within 1 dB: they are one noise. The litre six alone asks 1.27, 0.26 and 0.26 in the cabin.
+- One row cannot hold 2.5 dB against the newer listener at REAR and in the CABIN: the V8 truck stands 5 to 9 dB from the other two there.

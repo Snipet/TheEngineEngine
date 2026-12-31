@@ -1182,3 +1182,28 @@ Not run by me: the whole tier and the nights (HEAT: 1104 of 1106, the two red st
 `x-known-ceiling` plays a held row to 40 always and has no stale red (READ), so neither note applies to a row it lists.
 
 **`heat-one-road-v2` (7c598e52): GO (31 December, 15:28 UTC).** The difference READ whole: `laySpec` copies the Spec in one piece and sets the revs after; two cases added. MEASURED: all 34 cases of `[simhost]` green, the nightly ones with them. My case is red with the swap's line put back (112,351 apart), and the case that `init` writes nothing in the Spec is red with such a write planted in `Engine::init`. Tier and nights are HEAT's.
+
+## HEAT's `heat-cooling-field` (1d00a3c6): GO WITH a night run on it before it lands (31 December, 16:30 UTC)
+
+Linux, over `heat-one-road-v2` on the round's tree. Code and a sample of the files READ; MEASURED unless marked. Power lines: `probes/ver-s-cooling/power.txt`.
+
+- **At Reference nothing changes:** 86 of 86 builds the same sound to the bit, 7 s from the key to the floor, against the simulator and files before it. The null and the contract: 18 cases green. A file without the field is Reference.
+- **The coolant** under a long full pedal: 365 to 371 K on the 24 builds I played; 420 before on most. HEAT's two cases green.
+- **For the owner's 3 %: thirteen motorcycle files pass it, hot.** After 40 s at full pedal, the largest of three speeds near the redline:
+
+| Build | Before, kW | With it | |
+|---|---|---|---|
+| `bike-superbike` | 73.3 | 77.8 | +6.1 % |
+| `bike-supersport-600` | 60.4 | 64.3 | +6.5 % |
+| `bike-naked-twin` | 41.5 | 44.0 | +6.0 % |
+| `bike-adventure-twin` | 70.1 | 73.8 | +5.3 % |
+| `engines/bike-i4-600`, `-crossplane`, `-screamer` | 60.9, 73.0, 77.1 | 64.7, 77.7, 81.7 | +6.0 to +6.4 % |
+| `engines/bike-v4-screamer`, `-vtwin-90`, `-triple` | 86.7, 65.8, 59.9 | 92.3, 69.9, 63.4 | +5.8 to +6.5 % |
+| `engines/bike-boxer-twin`, `-twin-180`, `-twin-270` | 71.2, 41.9, 40.8 | 75.2, 44.2, 42.9 | +5.1 to +5.6 % |
+
+  **It is power they had and lost.** In the first pull the same builds differ by 0.5 to 2.1 %, the inline-four screamer by 3.4 %. With the patch the hot figure is the first pull's within 2 %; before, it fell by 2 to 7 % as the coolant climbed. The Default +0.6 %, the V8 +1.1, the V10 +0.3, the large diesel +0.1.
+- **From cold it is a slower warm-up** (HEAT's figures, not run by me): the V8 799 s for 166. The owner's to know.
+- **WITH: a night on it.** None has been run, and the nightly rows play files it changes: `v8` and `large-diesel` in the combinations' suite among them (READ). Their references are drawn again, and their rows with them.
+- **As it should be:** another engine taken into a build brings its own cooling, whichever the person had; so does a cam's or an exhaust's file taken as the engine.
+
+Not run by me: the whole tier (HEAT: 1103 of 1106), the interface's pages, a night, anyone's ears.
