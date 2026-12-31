@@ -133,3 +133,7 @@ page offers each as if it did: 159 of the 216 builds. The side view, the grip cu
 3. On the vehicle model the same by its box: with "Gear it for the engine" on, the ratios and the final drive are left out ("chosen for the engine: switch that off to set
    them"); on an eighteen-speed the gears and ratios ("this box has its own"); the converter's rows only with an automatic, the belt's only with a CVT.
 4. The side view and the grip curve on the reference's car: its own tyre and drag, and its words say "THE REFERENCE'S CAR"; no compound's curve where no compound is played.
+
+## 31 Dec: the reference's car is judged on the road (`patches/fp-gears-road-v8.patch`, 58d1d0a8, tests only)
+
+The reference's car's speed is a double since the tables' window. `build.gearsnightly.road` judged five builds and drove `v8` unjudged; now six are judged. MEASURED, Linux, chart against road: truck-15l-six -2.8 %, economy-four-15 +2.3, flat-plane-v8-45 +1.6, big-block-74 +1.9, bike-naked-twin +3.6, **v8 320.5 km/h against 319.0, +0.5**. The bound is 5.

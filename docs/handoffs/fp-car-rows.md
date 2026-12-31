@@ -89,11 +89,28 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
 - The motorcycle was tried with every field the motorcycle reads. The reference pushes with its whole weight; a motorcycle has one driven wheel and lifts its front. Only weak engines come out the same.
 - **"The reference's `large-diesel` truck does not move off" was my test's driver, not the truck.** It cranked for 8.00 s; that engine, as a truck, starts at 8.24 s, its plugs still heating. Cranked until it runs it reaches 100 km/h in 19.27 s, by the paddles
   or by the lever with the clutch floored first (19.38). The driver now waits 20 s.
-- **Every shipped build of the reference's car made a truck** (MEASURED: 170 files, the parts' among them; 60 s each): 132 reach 100 km/h before and after: **128 within a tenth**, the median 0.941 times. Four are over it, all quicker: `parts/engines/rotary-twin-13` 27.05 to 23.08 s,
-  `parts/engines/tractor-15-inline-six` 17.39 to 15.33, `combo/large-diesel` 17.87 to 15.96, `large-diesel` 19.27 to 17.22. 32 reach it neither before nor after. Two only after: `engines/bike-v4-bigbang` (49.56 s) and `combo/small-four` (20.62; before, 91 km/h at most: its
-  file's own tyres, drag and radius are a car's, and are kept). Four are not offered.
+- **Every shipped build of the reference's car made a truck** (MEASURED, 60 s each, the 159 of the table): 124 reach 100 km/h before and after: **122 within a tenth**, the median 0.942 times. Two over it, both quicker: `combo/large-diesel` 17.87 to 15.96 s, `large-diesel`
+  19.27 to 17.22. 28 reach it neither before nor after, three only after, four are not offered. In the rest of the folder (files that are parts of builds) two more: `rotary-twin-13` 0.853, `tractor-15-inline-six` 0.882. *(On 30 Dec this line said 170 files, 132 and 128: I had read the
+  run before it ended. The files over the bound and the median were right.)*
 - Why quicker, as a JUDGEMENT: the reference's truck takes 0.53 s over each paddle shift (READ, `car.fm`: two and a half times the car's), the vehicle model's Manual 0.21 s whatever it drives (READ, `gearbox.fm`), and a truck makes some fifteen. No field sets it.
 - Of the 159 made trucks, 4 have a gearbox of their own and are not offered the press.
+
+## Again on the tables' window (31 Dec; `1d41b0ad` and the round over it)
+
+MEASURED, Linux, the same 159 (158: `cams/compression-brake` has left the folder), by the case's own driver:
+
+| | as a car | as a truck |
+|---|---|---|
+| reach 100 km/h before and after | 146 | 126 |
+| within a tenth | **141** (136 within 5 %) | **123** |
+| the median | 1.004 | 0.940 |
+| over it, slower | `turbo-v8-dual` 2.86 to 3.68 s, `v8-custom` 4.42 to 5.12, `v16-45` 3.31 to 3.65 (1.103) | none |
+| over it, quicker | **`engines/rotary-4` 5.87 to 3.65, `engines/rotary-3` 5.79 to 3.64** | `bike-v4-bigbang` 57.42 to 49.70, `large-diesel` 18.95 to 16.82, `combo/large-diesel` 17.86 to 15.96 |
+
+- **The two rotaries are new, and the reason is SHOWN: the reference's car's clutch slips on them.** `rotary-4` holds 6,300 to 6,650 rpm through the whole pull while the car gathers speed at one rate in every gear. Its clutch passes 1.35 times an estimate of the torque made for a four-stroke
+  (`car.fm:201`). The vehicle model's had the same fault, and the two times agreed (5.55, 5.35); D's `d-clutch-hold` mended the vehicle model's, landed in this window. Among the files of parts it is worst: `rotary-twin-na-side-port` 18.49 to 6.11 s.
+- So on a rotary the press gives a car whose clutch holds: quicker by a third, and right. What to say of it is the lead's; the press writes nothing for the clutch, as ruled.
+- "At most 15 %" for a truck stands on shipped builds (the most: 13).
 
 ## The cases
 
