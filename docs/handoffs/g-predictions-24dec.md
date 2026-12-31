@@ -2255,3 +2255,17 @@ not mine, and with the content's bake (1760 thump / the idle's own, then 2160 an
   content before 1d41b0ad's bake, sim 4426ef63: 0.42 (0.00534867 / 0.0126222); 0.27; 0.23
 The thump grows, x3.6 at 1760 over the window; the idle's own falls 1.5 %. 2160 and 960 fall as 1760
 rises. Full page: g-roadster-thump.md.
+
+Read (05:17Z), the tier on g-stated-lengths 69a72980 (clean tree, 335cad4f over 1d41b0ad): 1100 passed, 4
+failed, 0 skipped of 1104. Red: exhaust.engine-1 and exhaust.engine-all ("model 1 at its defaults is
+model 0 in the engine", depths 2.41, -0.74 and 0.69 dB on layouts 5, 10 and 12, wanted 60; identical to
+the bit on 1d41b0ad); host.sim.bakes (knockLimitCurrent; firstAlone against parked); ui.build (bake
+state). THE FILING IS WITHDRAWN: it broke a ruled property. Model 1 laid out as the reference must
+carry the reference's history, line timing and all.
+Mend C (wtTW): XNet::clear times the lines for 4 samples only when the build states one of the
+implied lengths (primLen, colLen, mainLen, mufLen, tailLen, any element); a build that states none
+keeps the reference's timing. On it: first with primLen 235.221095471 both routes; core [models] 511
+of 511 with and without; identity "identical to the bit"; the new case 162 of 162.
+Prediction (05:17Z), before they run: the census on mend C moves 0 of 305 (no shipped build states one of
+those lengths, HEAT's section 13); ref.null green; the tier 1104 of 1104 (the bakes and ui.build were
+red from the moved builds).

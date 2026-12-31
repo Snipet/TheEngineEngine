@@ -1,5 +1,7 @@
 # g-stated-lengths: a stated pipe length heard the same however the build was loaded (G, 31 Dec)
 
+**WITHDRAWN (69a72980, as filed at 04:46): its default tier is 1100 passed, 4 failed, 0 skipped of 1104.** It broke "model 1 at its defaults is model 0 in the engine": exhaust.engine-1 and -all, depths 2.41, -0.74 and 0.69 dB on layouts 5, 10 and 12, wanted 60; identical to the bit on 1d41b0ad. The bakes followed from the 54 moved builds: host.sim.bakes (knockLimitCurrent) and ui.build (bake state). Model 1 laid out as the reference must carry the reference's history, line timing and all, and that mend took it off. Sections 2 and 5 describe that withdrawn mend. A narrower one, laid out as the reference keeping the reference's timing, is in section 7 and is being measured.
+
 The lead's ask (03:50 UTC) on HEAT's finding (`heat-headers.md` section 13). (1) Reproduce it on 1d41b0ad and say which state of the pipes carries over, and whose it is. (2) The smallest mend, and what it moves on the census. (3) A case. (4) File it over 1d41b0ad. Predictions and reads, each written before it was run: `g-predictions-24dec.md`, from 03:52Z. Everything here is MEASURED on Linux, in scratch trees at 1d41b0ad, unless marked.
 
 ## 1. What carries over: each builder pipe's delay, through the clear
