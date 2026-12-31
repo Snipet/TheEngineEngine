@@ -76,6 +76,33 @@ So section 1b's doubt was right: **the cuts move the hill; they do not end it.**
 **The cut that would show it, tried and not working:** the speed held fixed over the idle. The rig's frame loop did not take my scratch `holdSpeed` (the same 994 to 1024 rpm with it and without).
 *Not tried:* the turbine's part (IE-X's `pTurbine` is the first to part).
 
+## 1d. Shown: the outsized pulses are made by the turbine housing (07:46Z)
+
+**The lead's test (07:42):** the speed held fixed in a core bench probe, then wandering by the idle's own 30 rpm, then the turbine's part cut out. The prediction was written first (g-predictions-24dec.md, 07:43).
+
+**How (MEASURED, Linux).** A scratch probe in `EngineExplore.cpp` (`[.gheld]`, not filed): first.json with the listener's sizes, every element stated as its bare stage states them, written over (the application's route). The start, 3 s of idle, the idle's own speed read over 1 s, then 2 s of pulses (the left ear's troughs, as in section 1c; shares of the median). Speeds are read at each block's end.
+
+| run | as shipped: rpm; over 1.10; over 1.15; the largest | **the housings cut out**: rpm; over 1.10; over 1.15; the largest |
+|---|---|---|
+| free | 997 to 1018; 2; 1; **1.415** | 997 to 1018; **0; 0; 1.048** |
+| the dyno at the idle's own speed | 992 to 1031; 4; 2; 1.315 | 991 to 1030; **0; 0; 1.058** |
+| the dyno wandering +-15 rpm at 0.5 Hz | 976 to 1044; 9; **8**; 1.485 | 975 to 1042; 3; **0**; 1.119 |
+| the crank's speed written every block | 993 to 1039; 6; 3; 1.232 | 991 to 1037; **0; 0; 1.042** |
+| the same, wandering +-15 rpm | 983 to 1048; 7; 5; 1.258 | 981 to 1047; **0; 0; 1.074** |
+
+"The housings cut out" is one scratch line: every collector's `eng.housing[c] = -1` after the builder assigns them (`slots.fm`). The collectors then end direct, as for a supercharger; the turbo's machine still runs.
+
+**What it shows:**
+- **With the turbine's housing out of the exhaust's path, the tail's pulses are even:** none over 1.10 at any speed held or free, the largest 1.04 to 1.07. That is the cylinders' own spread (IMEP 0.95 to 1.04, section 1c), even with the speed wandering by 30 rpm (the largest 1.12).
+- **With it in, they are uneven:** 1 to 8 of 68 over 1.15, up to 1.42 to 1.49, and more as the speed wanders.
+- **So the outsized pulse is made at the turbine housing** (card F's machine at `XJ_HOUSE`, first.json's twin scroll on one collector), not by the pipes' waves as I read it in section 1c. That reading is withdrawn.
+
+**What I could not do:** hold the speed fixed at the firing's scale. The dyno at idle wanders 39 rpm; the bench's `holdSpeed` does not act at idle; the crank's speed written every block still swings within the block. So "held fixed, even" is not tested as the lead asked. The turbine cut answers the question without it: even, whatever the speed does.
+
+**Whose, and is it meant:** not `sim/exhaust`'s pipes. The housing junction is the builder's (`XJ_HOUSE`), and what it does is card F's machine's (`sim/boost/machine.fm`). HEAT's section 11 found that machine's `downpipe()` takes the gas at the MEAN of the two houses, one empty and cold, on twin scrolls on one collector, which first.json is; N2's five mend that (not in 1d41b0ad). Whether these pulses are that fault: not tested. The next cut would be the same probe on N2's five.
+
+**For IE-X's meter:** the idle's own spread, as shipped on 1d41b0ad, free, 2 s, is 1 of 68 over 1.15, the largest 1.415 of the median, the least 0.917. With the housing out, 0 over 1.10, the largest 1.048. So "the idle's own pulses are uneven and that is right" holds only if the housing's unevenness is right, which is the question above.
+
 ## 2. Next, before any mend
 - **Shown, not read:** where the floor binds. I'll count in each primary, sample by sample, with and without the write, over the 20 ms.
 - **Heard?** The row's level against the idle's own, by band, at 1040.

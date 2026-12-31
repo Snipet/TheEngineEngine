@@ -2328,3 +2328,12 @@ Prediction (07:42Z), before the core bench probe runs (the lead's 07:42): first.
   over 1.15;
 - held fixed with the turbine's part cut out: even, as held fixed.
 If held fixed still gives pulses over 1.15, the unevenness has another maker.
+
+Read (07:46Z), the core bench probe ([.gheld], scratch, 1d41b0ad): THE OUTSIZED PULSES ARE THE TURBINE HOUSING'S.
+- As shipped: free 1 of 68 over 1.15 (the largest 1.42); the dyno held 2; wandering +-15 rpm 8 (1.49).
+- The housings cut out (no housing on the exhaust's side, the turbo still running): free 0 over 1.10 (the largest
+  1.048); held 0 (1.058); wandering 0 over 1.15 (1.119); pinned 0 (1.042).
+MY PREDICTION: "held fixed -> even" NOT TESTED as asked: no hold I could reach is fixed at the firing's scale (the
+dyno 991 to 1031 rpm; the bench's holdSpeed does not act at idle; the crank's speed written each block 993 to
+1039). "With the turbine cut, even as held": HELD. My reading, the pipes' acoustics with the speed's wander:
+MISSED. The pulses are even within the cylinders' own (1.04) once the housing is out, whatever the speed does.
