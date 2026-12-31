@@ -400,6 +400,23 @@ namespace combo
     // copy 0 (dT 0, the default tier's single draw) is the program's own stream. A row's copy k and its reference's copy
     // k share a seed (HEAT's point 3: A against B on one draw).
     unsigned copySeed(double dT);
+    // THE TIMING NUDGE (x-timing-nudge.md, the lead's word of 31 Dec 14:56): a copy's upshifts after the pull-away moved
+    // by its own offset, so a row's copies pool over shift timings as well as over draws (a pull row's verdict hung on
+    // where one timing fell: 9 of 28 NEAR row-events, probes/x-phase-near). A function of the copy alone (k = lround(dT /
+    // kNudgeStep) and the seed family), so a row's copy k and its reference's copy k move alike, and the night stays
+    // the same on every machine. Copy 0 (dT 0, family 0: the default tier's single draw) is never moved. The night's
+    // copies 1 to 4 (kBoundNudges) stand at -A, +A, -A/2, +A/2; every other copy at A (2 frac(m g) - 1), g the golden
+    // ratio's fraction and m = k + 1000 x family. kShiftNudge 0 turns it off.
+    inline constexpr double kShiftNudge = 0.15;   // s: the span (x-timing-nudge.md, "The span")
+    double shiftNudgeFor(double dT);
+    // Every scenario built inside the scope (scenario(), referenceScenario()) has its upshifts after the pull-away
+    // moved by shiftNudgeFor(dT) beside the caller's own shiftPhase: set around each copy's make(dT, ...)
+    struct ShiftNudgeScope
+    {
+        double was;
+        explicit ShiftNudgeScope(double dT);
+        ~ShiftNudgeScope();
+    };
     // The third stage's interval of a sorted set of an event's figures, by the count the row has: the 14th and 27th of
     // 40, else the 4th and 12th of 15 ({-1, -1} under 15). Read by the count, never by the stage the event is in: an
     // earlier event may have taken the row to 40 (VER-S, 30 Dec 23:56).

@@ -309,6 +309,7 @@ namespace combo
 
     namespace
     {
+        double gShiftNudgeNow = 0.0;   // ShiftNudgeScope's: added to every upshift after the pull-away
         tee::test::Scenario scenarioOn(Kind kind, const std::string& build, std::uint32_t mask, Times& times,
                                        double shiftPhase, bool reference);
     }
@@ -353,7 +354,7 @@ namespace combo
             // shiftPhase moves the upshifts after the pull-away (3 s) by a few ms: where a shift cut ends among the
             // firings sets its bang's size, so a case reads the worst over a firing interval
             const bool moved = st.what == "press" && st.name == "shiftUp" && st.t > 3.0;
-            sc.at(moved ? st.t + shiftPhase : st.t);
+            sc.at(moved ? st.t + shiftPhase + gShiftNudgeNow : st.t);
             if (st.what == "ctl")
                 sc.control(st.name, st.value);
             else if (st.what == "spec")
@@ -805,6 +806,32 @@ namespace combo
         };
     } // namespace
 
+    double shiftNudgeFor(double dT)
+    {
+        const long k = std::lround(dT / kNudgeStep);
+        if (kShiftNudge == 0.0 || (k == 0 && gSeedFamily == 0))
+            return 0.0;
+        if (gSeedFamily == 0)
+            switch (k)
+            {
+            case -14: return -kShiftNudge;
+            case -6: return kShiftNudge;
+            case 6: return -0.5 * kShiftNudge;
+            case 14: return 0.5 * kShiftNudge;
+            default: break;
+            }
+        const double m = static_cast<double>(k + 1000L * gSeedFamily);
+        const double u = m * 0.6180339887498949 - std::floor(m * 0.6180339887498949);
+        return kShiftNudge * (2.0 * u - 1.0);
+    }
+    ShiftNudgeScope::ShiftNudgeScope(double dT) : was(gShiftNudgeNow)
+    {
+        gShiftNudgeNow = shiftNudgeFor(dT);
+    }
+    ShiftNudgeScope::~ShiftNudgeScope()
+    {
+        gShiftNudgeNow = was;
+    }
     SeedFamilyScope::SeedFamilyScope(int family) : was(gSeedFamily)
     {
         gSeedFamily = family;
@@ -937,6 +964,8 @@ namespace combo
             h = refcache::mix(h, &d, sizeof d);
         const int c = copies ? 1 : 0;
         h = refcache::mix(h, &c, sizeof c);
+        if (copies)   // (the timing nudge: no reference drawn without it is read with it)
+            h = refcache::mix(h, &kShiftNudge, sizeof kShiftNudge);
         if (gReferenceFamiliesNow > 1)   // (a steady reference: the night's own keys unchanged, so their stores still read)
             h = refcache::mix(h, &gReferenceFamiliesNow, sizeof gReferenceFamiliesNow);
         char name[32];
@@ -1285,6 +1314,7 @@ namespace combo
                 break;
             const SeedFamilyScope family(fam);
             Times tm;
+            const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
             const tee::test::Run r = copy(dT, tm).run(tm.end);
             requireReferenceRuns(r, tm, what);
             const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
@@ -1376,6 +1406,7 @@ namespace combo
                 {
                     const double dT = nudges[i];
                     Times tm;
+                    const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
                     tee::test::Run r = copy(dT, tm).run(tm.end);
                     requireReferenceRuns(r, tm, what + " (by time)");
                     timed->push_back(timedCopy(std::move(r), tm));
@@ -1769,6 +1800,7 @@ namespace combo
             if (dT == 0.0)
                 continue;
             Times t;
+            const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
             const tee::test::Run r = make(dT, t).run(t.end);
             copies.push_back(judge(r, t, a, expectRunning, reference));
             if (copyHook())
@@ -1847,6 +1879,7 @@ namespace combo
                 const double dT = (jj % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(jj / 2));
                 const SeedFamilyScope family(static_cast<int>(j / 35));
                 Times t;
+                const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
                 const tee::test::Run r = make(dT, t).run(t.end);
                 copies.push_back(judge(r, t, a, expectRunning, reference));
                 // (once each: VER-S's low of 31 Dec 06:03, the hook and the clip's check were pasted twice)
@@ -1926,6 +1959,7 @@ namespace combo
                 const double dT = (jj % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(jj / 2));
                 const SeedFamilyScope family(2 + static_cast<int>(j / 35));
                 Times t;
+                const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
                 const tee::test::Run r = make(dT, t).run(t.end);
                 fresh.push_back(judge(r, t, a, expectRunning, reference));
                 if (copyHook())
