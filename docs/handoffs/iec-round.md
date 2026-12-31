@@ -1,12 +1,12 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 07:04 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 07:10 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**The trial: 30 files, 31 commits, nothing refused, tree `5041a375488c745fb74bcc1b89d9a3069c52afe4`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
+**The trial: 30 files, 31 commits, nothing refused, tree `4498163f65a3995865b7943f712a538337d4880c`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
 
 **ON THE STACK, by the lead's word:** 1 and 3 to 26, tree `52b2890f` (26, X's judge, 07:03: built, no warning, lint ok, its eleven entries by day 11 of 11). The others wait for their readers.
 
-**Known not to land as they are:** 30 (M3: `shell.window.edits` red at line 80, 4 runs of 4 here; it is being refiled).
+**Where the others stand (07:10 UTC):** 2 and 27 with VER-E; 28 and 29 have VER-G's GO and go on behind 27; 30 as refiled, green here, with VER-F.
 **Not filed yet, and their places:** `d-clutch-closing` (D) after 2; IE-X's mend of AIR's nameless frame after 30; K's guard for the combos' skips after that, written over 26; P's keys bake last, because D's file changes `sim/`.
 
 | | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
@@ -40,4 +40,4 @@
 | 27 | ie1-notice-by-box.patch | `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4` | `6523920bbb49d9a304981d7b6e5d7d3b65080a38` |
 | 28 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
 | 29 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
-| 30 | m3-valve-waits.patch | `e2efc1ffe9d040b50329b2cc7c90ab2490ea261ce9b6093c3cf42c0596e3f78a` | `cb1e4fb2e8a6516350ce3472f1895fb79c9c3392` |
+| 30 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
