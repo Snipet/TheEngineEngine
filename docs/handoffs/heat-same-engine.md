@@ -74,7 +74,7 @@ Mechanical: each patch's added lines were put through the rule; it flags every r
 
 ### G's two routes: form A closes NONE of the 44, and could not
 
-The two ways to a build (written after the default; started up on itself), paired as G pairs them, my own probe: **44 of 305 apart on 1d41b0ad (G's count), 44 with form A, the same 44.** The pairing writes the cylinders' differences and the noise by hand in both routes, so what is left is by its making not the cylinders'. All of it is G's to mend over this, the VR6's part outside the exhaust still nobody's.
+The two ways to a build (written after the default; started up on itself), paired as G pairs them: **44 of 305 apart on 1d41b0ad, 44 with form A, the same 44,** by my own probe and by G's `[.groutehash]`, one list. The pairing writes the cylinders' differences and the noise by hand in both routes, so what is left is by its making not the cylinders'. All of it is G's to mend over this, the VR6's part outside the exhaust still nobody's.
 
 Unpaired, as the two routes come: the cylinders differ on 111 of 305 today and **on none with form A;** the sound still differs on the same 122, for start-up on itself draws a different number of times and stands at another place in the stream: the same engine, another moment.
 
