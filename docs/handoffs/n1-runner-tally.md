@@ -629,7 +629,14 @@ the floor cannot move without the place where it is false moving with it. Its va
 
 **The cases** (`SharedPortTest.cpp`, five): the cranked corner, marked `[!mayfail]`; the lifted twin; the lifted `rotary-4`, and never on the reference's intake, a throttle a runner or a V8; `rotary-4` held at 700 rpm never solved;
 and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to 385 mg. **With the condition out the last three are red** (the pocket's 220 to 614 mg).
-**Runs:** `-3`'s nights were stopped at 234 of 270, its code being gone. The default tier, the census, Economy's rate: going since 20:06, then the nights. **THE ORDER** (with or after H2's rotary file) is kept.
+**Runs of `-4`** (on its first filing, 5384cbd2, the same engine to the bit on 305 files; `-3`'s nights were stopped at 234 of 270, its code being gone):
+- **The default tier** (20:06 to 20:38): 1102 of 1104, no warning. The two red are the stale tables (`host.sim.bakes` 5, `ui.build` 3), and wait for P's bake.
+- **The census:** the two rotary cars and their two engine parts move, 301 of 305 to the bit. The null green.
+- **Economy's rate** (20:44): torque 299.4 and 221.1 N m, today's to the digit; 60 s of idle on both cars today's to the digit; lifts at 2000, 5500 and 7500 rpm 0.28 to 0.35 g/s for 0.31; no solve ran out.
+- **On the sum as filed** (b02f548f, tree 0a4081ee): built without a warning, its five cases as they should be; **the nights going since 20:45**, under the old judge as `-2`'s were.
+- **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file. VER-S: to come.
+
+**THE ORDER** (with or after H2's rotary file) is kept.
 Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).
 
 ### 13.1 The count at idle, a case of its own (the lead's ask of 20:07)
