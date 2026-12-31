@@ -2232,3 +2232,16 @@ Reads (04:39Z), on the predictions above:
 - The route probe: 44 of 305 apart on 1d41b0ad, 42 on mend B. My prediction ("equal on all but
   bike-cruiser") MISSED: a wider slip, partly mine (the application's route takes the exhaust's
   fade and apply(), a build initialised over itself configures). Not mended: the page's section 4.
+
+## 04:49Z, 31 Dec: the lead's 04:40 question: the roadster, the muffler's length out typed, the first write's thump
+
+IE-C: 0.4523 of the idle's own at 1760 samples on (bound 0.5); the case's 2160 reads 0.26 now, 0.41 on
+"the simulator of 23 Dec". The bisect: the listener's one row (scratch filters in wtTW), the roadster at
+1760 and 2160, sim/ set to each of the window's 20 sim commits from its base 45adf5c7 (51c3ec2c) to
+4426ef63 (1d41b0ad), content at 1d41b0ad; then content toggled at the end. The listener's absolute
+thump and the idle's own printed beside the share.
+Prediction, before it runs: the move at 1760 comes from 9e0f23d8 (g-rebuild-glide's first, what a
+junction and the open end see a sample at a time), since a typed muffler length is a size that glides
+and that patch changed what its first 20 ms are. The thump itself grows; the idle's own moves little
+(under 5 %). 2160 falls from 0.41 to 0.26 at the same patch (the moment moved, the hill shifted). The
+walls in double (82d6b6de) and the idle's patches move it by under 0.01.
