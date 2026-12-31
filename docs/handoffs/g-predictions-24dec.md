@@ -2585,3 +2585,18 @@ out by the reader from its arrival, an eighth of what is left each sample. Then:
   (b) a new row of the scratch counters: the debt's sum over the brake's first 2 s as a share of the six primaries'
       mass written there (sum of |wave - mean|): under 0.5 %;
   (c) diesel.brakes: within 10 kPa and 15 kW of 5b's 137 / 209 (the fallbacks are not the brake's cause, 5c): still red.
+
+Read (14:38Z), 5d, the fallbacks' mass as a debt (probes/g-steep-law-5d-debt.diff.txt; NOT KEPT, the scratch law put
+back to 5b and checked: the case green, the brake's fixture fired at 0.939 and 0.388 at 12 s as before):
+  (a) SteepHighTest the same to 4 digits: HELD (no fallback in it).
+  (b) the debt under 0.5 % of the primaries' |mass| written: MISSED: 2.76 % since the start (the pay-out off to read
+      it: 3.98e9 of 1.44e11), from 437 fallbacks in the brake's first 2 s (410 none found, 27 pending too long).
+  (c) the brake within 10 kPa of 137: NOT READ: with the pay-out on, the truck does not start (state 0 after the probe's
+      start; the debt paid back into the lines while it cranks). With the pay-out off it fires as before.
+  So the polyline cut does not resolve these folds. In the replayed event the fold sits on a long expansion
+  segment of the kept curve (one sample to the next, 343 to 79 kPa over 13.6 samples), and the overtaking samples'
+  wave (96 kPa) is below the kept curve's there, not above it (an "inverted" loop): the segment's straight line is not
+  what the gas between those samples does. Its intermediate pressures would arrive sooner than the line puts them.
+  The fallbacks are few (0.04 % of the writes), but each carries a large share of a pulse. A law that resolves them
+  needs the curve between samples, as the case's reference has (64 points a sample), or a conservative
+  form of the transport (a finite-volume line). Neither is built.
