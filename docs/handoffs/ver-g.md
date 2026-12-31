@@ -84,6 +84,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law-rows.patch` `a879db33` (tests only) | **GO**; its day case is at the 30 s limit (section 43) |
 | `n1-pipes-ramp-law-v2.patch` `89dc251f` with its rows `44dadf0c`, in place of the two above | **GO**, both (section 43) |
 | `g-stated-lengths-v3.patch` `20cc99f6`; now `g-stated-lengths-v4.patch` `b4527add` | **GO**, each (section 47) |
+| `fp-tune-notice.patch` `27469fce` | **GO** (section 48) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1395,7 +1396,33 @@ Probe: `docs/handoffs/probes/verg-starter-back.cpp.txt`.
 
 Probe: `docs/handoffs/probes/verg-stated-lengths.cpp.txt`.
 
-## 48. Not shown
+## 48. TUNE's notice over a map not in use
+
+**`fp-tune-notice` `27469fce`: GO.** MEASURED, 31 Dec 06:47 UTC, Linux, over `1d41b0ad`, the round's 24 (tree `a3506815`, IE-C's) and `ie1-notice-by-box`; drawn without a screen.
+
+- **Nothing of it is lost at any size.** Two builds, both ECU models, all eight maps: the frame from 1100 to 2560 wide at four heights, and TUNE in a window of its own from 640 x 440 to 1400 x 800:
+
+| | notices | not whole | a last line of one word |
+|---|---|---|---|
+| without it | 10400 | 20 | 364 |
+| with it | 10400 | **0** | **0** |
+
+  Never past its box, never off the window; at most three lines, 57 px high for the 42 it had.
+- **The other callers of `chart::wrap` draw what they drew.** CAR, DYNO and TUNE on three builds at 48 sizes, 432 frames hashed: 27 move, all TUNE's, at the three widths where its notice breaks anew.
+- **No golden moves:** the interface's 502 of 502 by day. The nightly look for a word over a word or past a card, TUNE's page over every archetype: 0 places.
+
+| Break | The patch's case | The nightly text look |
+|---|---|---|
+| two lines at most; broken where a line is full; the bracket not a mark | red, each | not run |
+| the box a line short | green | red |
+| the lines 25 px too wide for the box | green | red |
+
+- **LOW:** so that the box holds its words is kept by the night alone.
+- The whole tier was not run here: the round's own run has it.
+
+Probe: `docs/handoffs/probes/verg-tune-notice.cpp.txt`.
+
+## 49. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

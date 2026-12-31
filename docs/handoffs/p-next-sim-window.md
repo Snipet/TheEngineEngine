@@ -268,3 +268,19 @@ tests-only commit. P checked over 1d41b0ad by plain `git am`:
 | v4 | ad54db94 | 321ff84c |
 
 Over 1d41b0ad plus N1's v2, v4 gives sim 88a49907, v3's to the hash. Its place is unchanged, behind N1's ramp law.
+
+## Readiness (the lead, 06:32), and tonight's red as it now reads
+
+- `g-stated-lengths-v4` (b4527add): VER-G's GO, its 17 exhaust nightlies 17 of 17. Ready behind N1's ramp law.
+- `s1-valves-in-place` (437a2d2a): VER3's GO, nothing owed.
+- D's `d-clutch-closing` files and rides the APPLICATION's ROUND's head. So the round's push changes `sim/vehicle.fm`, and
+  P's keys bake closes that push: the chain on the round's final `sim`, every cell 6966549a's expected, with the gate's
+  readout.
+- Tonight's red: N1 has withdrawn every name its grid gave (one played draw per point). By VER-S's medians two of three
+  rows did not change; the flat-plane 3.9 twin turbo's 2-3 did, and VER-S traces it, code and bake apart.
+- What the window's bake changed in flat-plane-v8-39-twin-turbo (sent to VER-S):
+  - its knock table goes from all 0 on `main` to real retard at boost. At 1.98 and 2.28 atm: 2914 rpm 14.2 and 11.5 deg,
+    3871 6.1 and 10.2, 4829 5.2 and 9.7, 5786 2.4 and 6.8, 7700 1.5 and 5.1; 6743 3.9 at 2.28. This is the mend of the
+    spark chain (p-cams-spark-again, c-spark-no-table), not a tie. The values sit inside the window's nudge ranges.
+  - its cam rows move inside their nudge ranges, as ties.
+  - P offered VER-S one-build variants: the knock table back to `main`'s; then the cam back too.

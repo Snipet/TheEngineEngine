@@ -1,4 +1,4 @@
-From 1ea48d47dee0015c0dbca0b6b092384ce6bc87f2 Mon Sep 17 00:00:00 2001
+From cf8d1e5aa730ece6f633a938902a875e204253aa Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 05:42:06 +0000
 Subject: [PATCH] tests: the mended reference: a copy's directory is its
@@ -9,6 +9,9 @@ name that did not hang on what the files say (VER-E). The directory is now the f
 the one to make, which the system does once whoever asks. The new case: a letter of one file changed is another copy;
 four hundred directories half written by others are left as they are, and what is given is whole. Red on each of the two.
 
+The case asks that what it is given is whole, not what it is called, and deletes nothing it needs again: a scanner that
+refuses a rename or a deletion on Windows makes no right program red (every rename refused: green; VER-E).
+
 Each case has a directory of its own: two test runs at once in one build tree emptied each other's.
 
 Tests only.
@@ -16,12 +19,12 @@ Tests only.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
 ---
- tests/ReferenceTest.cpp | 64 ++++++++++++++++++++++++++++++++++++++++-
+ tests/ReferenceTest.cpp | 65 ++++++++++++++++++++++++++++++++++++++++-
  tests/support/Ref.h     | 20 +++++++------
- 2 files changed, 74 insertions(+), 10 deletions(-)
+ 2 files changed, 75 insertions(+), 10 deletions(-)
 
 diff --git a/tests/ReferenceTest.cpp b/tests/ReferenceTest.cpp
-index 16f93a30..fcfd5c60 100644
+index 16f93a30..45665987 100644
 --- a/tests/ReferenceTest.cpp
 +++ b/tests/ReferenceTest.cpp
 @@ -15,6 +15,8 @@
@@ -60,7 +63,7 @@ index 16f93a30..fcfd5c60 100644
      std::error_code none;
      int torn = 0, missing = 0, reads = 0, left = 0;
      for (int round = 0; round < 30; ++round)
-@@ -566,3 +579,52 @@ TEST_CASE("the null's mended reference is never read half written, however many
+@@ -566,3 +579,53 @@ TEST_CASE("the null's mended reference is never read half written, however many
      CHECK(missing == 0);
      CHECK(reads == 30 * 8 * int(files.size()));
  }
@@ -78,7 +81,6 @@ index 16f93a30..fcfd5c60 100644
 +        return seen.str();
 +    };
 +    const fs::path first = stagedWhole(to, files);
-+    CHECK(stagedWhole(to, files) == first);
 +
 +    // one letter of one file, its length kept: a copy of its own, or an edit of sim/ref would play the old one in silence
 +    auto edited = files;
@@ -89,29 +91,31 @@ index 16f93a30..fcfd5c60 100644
 +    CHECK(text(second / edited.begin()->first) == edited.begin()->second);
 +    CHECK(text(first / files.begin()->first) == files.begin()->second);
 +
-+    // other processes in the middle of theirs (their directories made, a file half written): left as they are, and what
++    // elsewhere, other processes in the middle of theirs (their directories made, a file half written): left as they are, and what
 +    // is given is whole. (Four hundred: more than this process has asked for before, so a name by its own count, which
 +    // the case above cannot see, its askers being threads, falls on one)
-+    const std::string name = first.filename().string(), half = files.begin()->second.substr(0, files.begin()->second.size() / 2);
-+    std::error_code none;
-+    fs::remove_all(first, none);
++    // (the copy's name is not asked: a scanner that refuses the rename on Windows leaves it its own, and that is right)
++    const std::string given = first.filename().string(), name = given.substr(0, given.find('-'));
++    const std::string half = files.begin()->second.substr(0, files.begin()->second.size() / 2);
++    const fs::path busy = stagedCaseDirectory();
 +    for (int n = 0; n < 400; ++n)
 +    {
-+        REQUIRE(fs::create_directory(to / (name + "-" + std::to_string(n))));
-+        std::ofstream(to / (name + "-" + std::to_string(n)) / files.begin()->first, std::ios::binary) << half;
++        REQUIRE(fs::create_directories(busy / (name + "-" + std::to_string(n))));
++        std::ofstream(busy / (name + "-" + std::to_string(n)) / files.begin()->first, std::ios::binary) << half;
 +    }
-+    const fs::path third = stagedWhole(to, files);
-+    CHECK(third.filename().string() == name);
++    const fs::path third = stagedWhole(busy, files);
 +    for (const auto& [file, whole] : files)
 +        CHECK(text(third / file) == whole);
 +    int touched = 0;
 +    for (int n = 0; n < 400; ++n)
 +    {
-+        const fs::path theirs = to / (name + "-" + std::to_string(n));
++        const fs::path theirs = busy / (name + "-" + std::to_string(n));
 +        touched += text(theirs / files.begin()->first) == half && std::distance(fs::directory_iterator(theirs), fs::directory_iterator()) == 1 ? 0 : 1;
 +    }
 +    CHECK(touched == 0);
++    std::error_code none;
 +    fs::remove_all(to, none);
++    fs::remove_all(busy, none);
 +}
 diff --git a/tests/support/Ref.h b/tests/support/Ref.h
 index e9ef4355..39a2b963 100644
