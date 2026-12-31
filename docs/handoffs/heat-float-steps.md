@@ -240,3 +240,20 @@ By these laws a warm 5.7 V8 in 15 C air restarts, after ten minutes, at some 338
 **Ours, by the law of `heat.fm`:** a 2.0 litre 17 minutes, 42 with `heat-coolant`; a 5.7 V8 21 and 52. **So a stopped engine would cool some two to two and a half times too fast even with `heat-coolant`, and five to six times without** (the V8 against a four's figure: no V8 was found). The loss with the thermostat shut (10 W/K by the litre to the 0.7) is too large for a car standing. If the card is built, the standing loss wants a figure of its own, some 0.4 to 0.5 of that; the running one is another matter, with air moving over the block.
 
 **What a person would hear:** the cold idle ends at 55 C. At 100 minutes, a warm engine in 15 C air is at some 80 C after twenty minutes and 59 after an hour: **no cold idle after either.** By today's law it would be at 46 and 20 (the 5.7 V8), with `heat-coolant` at 69 and 40. So the line to the owner should not promise a cold idle after a twenty minute pause: a real engine has none.
+
+## The Default and the V8 from cold: the walls' patch moves them, by design (30 Dec 23:52 UTC; the lead's question, N3's row)
+
+**By design, and written above:** "The census: 297 of 306 move", both exhausts, `default.json` and `v8.json` among them. **At every temperature, not in the cold alone.** The null test holds because its reference takes the same change (`tests/sim/ref-exhaust-walls.patch`, a stated one on D's list): it proves the engine equal to the original WITH its walls in double, not to `sim/ref` as it lies.
+
+**The three split,** 253 K, bench, 60 s from cold, 3 s stopped, 60 s, each over `main` alone: `d-car-speed` and `heat-slow-states`: **every value the same.** `heat-exhaust-walls`: from the first wall step the engine runs, 0.25 to 0.33 s.
+
+**What differs is the exhaust pipe's wall** (the headers' read here): 0.1 to 0.2 K on the Default, 0.2 to 0.8 on the V8, a float's stuck steps now taken. From it the gas's temperature, the pipes' tuning, and each burn a hair. **The rest is chance, and here is its size.** `main` against itself, six other moments of the same engine:
+
+| | most apart after the restart, rpm | the first minute | settled idle, off `main`'s |
+|---|---|---|---|
+| Default: the walls' patch | 689, at 0.5 s (the catch) | 42 | 0.4 |
+| Default: six moments of `main` | 240 to 816 | 38 to 92 | 0.0 to 0.3 |
+| V8: the walls' patch | 146, at 6.3 s | 8 | 0.2 |
+| V8: six moments of `main` | 91 to 220 | 6 to 15 | 0.1 to 0.4 |
+
+(Speed read every 64 samples, so larger than N3's 0.2 s means.) A restart catches and falls from its flare on single firings: one burn's difference moves the moment, and two steep curves a moment apart are hundreds of rpm apart. In a car the load holds the speed.

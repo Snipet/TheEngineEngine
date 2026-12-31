@@ -82,6 +82,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-tail-one-moment.patch` `8249916b` (tests only) | **GO** (section 41) |
 | `n1-pipes-ramp-law.patch` `bccb5976` (0.65 a second, least 0.25 s), in place of `40d9d7c8` | **GO** (section 43) |
 | `n1-pipes-ramp-law-rows.patch` `a879db33` (tests only) | **GO**; its day case is at the 30 s limit (section 43) |
+| `n1-pipes-ramp-law-v2.patch` `89dc251f` with its rows `44dadf0c`, in place of the two above | **GO**, both (section 43) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1295,6 +1296,16 @@ The way back in the arrival case: with the pipes shrinking at the least whatever
 
 - **LOW:** the arrival case, in the day's tier, now takes 30.6 s alone here, for the day's 30 s a case.
 - **LOW:** a comment over the rows still says "every row at twenty moments, 3.4 s in all": it is five draws by four moments.
+
+**`n1-pipes-ramp-law-v2` `89dc251f` and its rows `44dadf0c`: GO, both.** 30 Dec 23:52 UTC. READ: `sim/` is the same (`c31c91d7`); the arrival case alone is cut in two, a day's and a night's, its code otherwise as it was; the rows move onto the new base unchanged. MEASURED: by day 16 s here, by night 22, both green.
+
+| Break | by day | by night |
+|---|---|---|
+| the newer's rate 0.86; 0.43; its least 0.18 s; the pipes shrinking at the least always | red, each | not run |
+| the older's rate doubled | green | red |
+| the cap 1 s, not 2 | green | red |
+
+- **LOW:** so the older exhaust's rate and the cap are held by the night alone: the whole `exhaust.engine-2` entry, 16 cases, is green with either broken. The day case's name still says "or the cap's".
 
 ## 44. Not shown
 

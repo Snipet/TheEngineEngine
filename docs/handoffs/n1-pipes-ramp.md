@@ -1000,6 +1000,43 @@ joins the list of what is known and not mended.
 They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
 filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
 
+### 14.16 v2 30 Dec 23:4xZ: the arrival case's day cut (the lead's ruling of 23:28): `n1-pipes-ramp-law-v2.patch` **89dc251f**, rows over it **44dadf0c**
+
+**Why:** VER-G timed the arrival case at 30.6 s alone, where a day's case must stay under 30 s on the slowest runner
+class (some 70 s there).
+
+**What moved:**
+- The law commit is now 425c662a. The law's code is the same to the byte: `sim` c31c91d7, the diff of sim/ against
+  f66512c3 is empty.
+- Only the arrival case moved. It is now one helper with two entries:
+  - **by day**, the newer exhaust's least (+6 %) and rate (+60 %), and with the rows over it the way back (-30 %),
+    played to 5.5 s;
+  - **by night**, "nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older
+    exhaust's": the newer's cap (50 to 250 mm) and the older's four.
+- The rows over it are commit 427408a3, tests 86db4fa6. Same rows, new base.
+
+**Measured on 427408a3:**
+- The day case: **12 s alone** here (was 25 s), green. It is red under each of VER-G's three breaks: the rate 0.86,
+  the rate 0.43, and a least of 0.18 s.
+- The night entry: 17 s, green.
+- The default tier keeps its count; the nightly gains one entry (with the train's, two over 9303d706).
+
+**The floor, measured (my fit's "9.1 s fixed" is STRUCK):**
+- Making the player alone (test::enginePlayer) takes **5.8 s**.
+- An arrival row costs some 2.0 to 2.2 s. Of that, some 0.8 s is its build and resets and some 1.4 s is the engine
+  running 5.5 s in control steps (about 0.26 s of wall time a simulated second once it fires).
+- **Its reads and writes by name each control step cost 0.07 s a row** (1.48 s of play with them, 1.41 s without).
+  So resolving the names once is NOT the cheaper cut. The cheaper cut is the 4 s each row plays before its write.
+- My first scratch, "play 4 s for 0.3 s", never turned the ignition on: the engine was not running.
+- The lead's ruling of 23:49: v2 stands as filed, the three rows by day. Some 34 s on the slowest class is accepted as
+  a seventh over section 3's 30, because each row holds a break of its own.
+
+**Cards, for K and me after the windows:**
+- **(a) 5.8 s a case to make a player.** Of the exhaust binary's 52 day cases, timed alone one by one (328 s in all),
+  30 take 5.8 s or more. So at most 30 pay it, some 174 s if all do. Which of them make a player is not traced case
+  by case. Data: `data/n1-exhaust-day-case-times.txt`.
+- **(b) A row's play.** Its warm lead-in of 4 s before the write is some 1 s of each arrival row.
+
 ### 14.15 THE ROWS REFILED 30 Dec 23:1xZ on the application's engine (the lead's question of 22:26): `n1-pipes-ramp-law-rows.patch` **a879db33** (replaces 4cd1909a); the law's bccb5976 stands
 
 The lead asked whether the fresh-open engine was among the rows' five seeds. It was not.
@@ -1050,8 +1087,9 @@ an eighth"; all seven "not a sixteenth". **Section 14.14's row figures are of fi
 read these.**
 
 **The whole default tier.** VER-G ran it over the 23 with the law and 4cd1909a (ver-g.md section 43): 25 minutes, two
-red, `host.sim.bakes` and `ui.build`, both the shipped tables found stale before a bake. My own run on 5aee07c2 is
-running; its line follows here when it ends. VER-G: GO on bccb5976.
+red, `host.sim.bakes` and `ui.build`, both the shipped tables found stale before a bake. My own run on 5aee07c2 (ctest -j3, the
+default tier, 1359 s): 1098 of 1100, the same two red, `host.sim.bakes` and `ui.build`. VER-G: GO on bccb5976 and on
+a879db33.
 
 LOW, for the next change to engine.fm (VER-G): the comment's "a pipe's size changed at full pedal swells the treble"
 should say it is the BORE that was changed.
