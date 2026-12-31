@@ -2,7 +2,10 @@
 
 ## FILED, 31 Dec, the fifth time: `patches/v-cam-write.patch`: over S1's cam at rest, 18 degrees a second
 
-sha256 `9f57e7d4d0b475efaf4c06cba3b1f237a3c9a2fc03c42f335428f2ae5b1b0c60`, one commit (71778111), over the tables' window's twenty-three **and then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
+sha256 `9fd58f18a445a1302070a8992d67288ef0a7dd7ac1ef4c62d51b3b486008719c`, one commit (960b33fb), over the tables' window's twenty-three **and then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
+
+**This is the filing's second form, for the tests alone** (the lead, 31 Dec 04:34). The first, 9f57e7d4 (71778111), had VER3's GO WITH 1 MEDIUM: a day case of 35.6 s against 30. Between the two commits only `tests/sim/valvetrain/CamWriteTest.cpp` differs: the case is cut in two and its last row, a cam made a free valve, stands in the case of the kinds. No row is lost and none goes to the night.
+Alone on this machine: 17.2, 18.6 and 13.6 s; the groups `-4` and `-5`, 49 and 64 s. Each of the three red with the rate broken. **The tiers, nightlies, marks and hashes below were run on the first form.**
 
 **The rule** (the lead's, 30 Dec): *the furthest of the overlap's growth, the intake's closing, the exhaust's opening (sooner or later) and a free valve's flank is held to 18 degrees a second, each degree of the flank counted for one and a half* (the last by its ruling of 31 Dec 00:59). Every field of the write travels with it. The *Cam* control is held to 0.55 of its range a second upwards.
 At once, as before: a lift, a shape, ports and valves alone; an edge that adds no overlap and moves neither of the two; a standing engine; a configure; a fresh start.
@@ -58,7 +61,7 @@ At once, as before: a lift, a shape, ports and valves alone; an edge that adds n
 | flank 40 to 10: `v6-35-na`; `four-cam-v8-50`; `straight-six-twin-turbo-30` | 0 of 8 each | 341; 417; 473 | 352; 425; 465 |
 | flank 40 to 20: the same three | 0 of 8 each | 397; 502; 484 | 381; 510; 490 |
 
-The whole tier there: 1105 of 1107, red `host.sim.bakes` and `ui.build`. **VER3, 04:33: GO with one MEDIUM:** the first day case takes 35.6 s alone, over the 30 s of a day case; asked of the lead.
+The whole tier there: 1105 of 1107, red `host.sim.bakes` and `ui.build`. **VER3, 04:33: GO with one MEDIUM:** the first day case takes 35.6 s alone, over the 30 s of a day case: mended in the second form, above.
 
 ### The flank: a degree of it counts for one and a half
 
