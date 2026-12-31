@@ -172,3 +172,23 @@ The cheap engines' small differences are what N3 named, up to 2.6 dB in a tone a
 | **1d41b0ad's `sim`** (by `SCRATCH_SIM`, the case's own binary) | 16.91 | 13.35 | **red**, 16 of 18 |
 
 **Said plainly:** at 3000 the mend stands 0.04 dB under the sources' top (13). The sources' range is the bound the lead gave; I have not widened it. Run twice, it gives the same 12.96 and 7.61 to the printed digit. On another tree (the stack), the margin there decides whether this is a case or a figure. Read next.
+
+## 7. On N4's stack (11:34Z; scratch; no prediction written before it: said)
+
+The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a8, the 11 files through `n4-turbo-builds-2`, content 4fedbeb9) by plain `git apply`: the stack touches only `sim/boost` and `sim/spec`. The stack's own `first.json`, floored on the dyno:
+
+| | 3000 rpm | 6000 rpm |
+|---|---|---|
+| the turbine's loss at the tone: the stack | 12.8 (N3) | 12.6 (N3) |
+| **the stack and the mend** | **8.97 dB** | **6.99 dB** |
+| N3's trial on the stack | 9.4 | 8.3 |
+| torque: the stack, the stack and the mend | 335, **320** N m (-4.5 %) | 285, 280 (-1.8 %) |
+| the 125 Hz octave at the output: the stack, with the mend | -26.47, **-23.41** | -59.49, -57.22 |
+| the 250 Hz octave | -35.70, **-31.52** | -34.02, **-26.51** |
+| 2 kHz, turbo over unblown | +7.8, **+5.2** dB | +4.6, +3.3 |
+| the tail's speed | 132, 124 m/s | 220, 206 |
+| unblown | the same to the digit as the stack's | |
+
+- **On the stack the loss stands in the sources' range with room** (9.0 and 7.0 against 6 to 13), so the case's thin margin on 1d41b0ad (12.96) is the old turbine's: the stack mends its second scroll.
+- **The hiss shrinks a little** (2 kHz +5.2 dB over the unblown for +7.8). The firing band and its next octave come up 3 to 8 dB.
+- **The torque falls 4.5 % at 3000 on the four** (N3's trial: 323). N4 tries the owner's sizes again on it.
