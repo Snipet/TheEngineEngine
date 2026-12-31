@@ -75,6 +75,8 @@
 | `heat-ref-staged-2.patch` | `d12b0395…` (first `1577f776…`) | **GO** (section 53) |
 | `ie1-notice-by-box.patch` | `f83f6f1a…` (first `9b97401c…`) | **GO** (section 53) |
 | `d-clutch-closing.patch` | `4f703d30…` | **GO** (section 55); a MEDIUM for the lead to rule; needs the tables' keys |
+| `fp-page-top.patch` | `14f33644…` | **GO** (section 56) |
+| `fp-car-clutch.patch` | `d9159ce7…` | **GO WITH** one condition: not where the build states its own clutch (section 56) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1823,3 +1825,22 @@ The crank's speed hashed at every 16 samples from the press until the clutch is 
 Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the robot not asked; the neutral clause out; a hand-set clutch not asked.
 
 **Not run:** D's table of 43, the large diesel's combo rows and the shaft's 5,059 N m (D's and N1's hands); the rest of the nights; the sound; macOS, Windows; the round's 24 with it.
+
+## 56. FP's two after `fp-car-rows-v5`: `fp-page-top` and `fp-car-clutch` (verdict 09:36 UTC, 31 Dec)
+
+**`fp-page-top` `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22`: GO. `fp-car-clutch` `d9159ce7dc809b0addc5f965e9b6afd240a48a6f1a79de103bfd6b58964fda8a`: GO WITH ONE CONDITION (finding 1): the sentence is false where the build states its own clutch.** They mend my LOWs (7) and (8) of section 37.
+
+- **Assembled:** `1d41b0ad`, IE-C's 24, `heat-ref-staged-2`, `ie1-notice-by-box`, `fp-car-rows-v5` `b2488aa1`, these two: plain, no hunk refused. 0 warnings, lint ok (776). The application's tree compiles all their files under `ui/`.
+- **THE WHOLE DEFAULT TIER: 1,122 of 1,122,** 1,304 s. **The `ui.` entries under `asan`: 503 of 503,** no report. No golden moved.
+- **By night, `ui.build.carnightly`:** RED on that base, one line: `engines/w16` 3.31 s, pressed 3.64, over the tenth. **With D's `d-clutch-closing` 4f703d30 under it: GREEN, `w16` 3.31 and 3.31.** So v5 lands with D's or after it, never before; it is v2's closing, not FP's code.
+- **My GO on v5 stands on this base,** by the same runs. It wants no other look.
+
+**The page's top.** Breaks of mine, all red in `build.page.stands.top`: 40 px scrolled counted as the top; the pointer, the focus, the search each not asked.
+
+**The clutch's sentence.** Red in `build.car.press`: the bound at 1.3 and at 1.0; every speed counted; a truck's sentence put first. `rotary-4` 5.87 s to 3.88 with D's, `ref-16-rotary-2` 4.01 to 3.62: quicker, as it says.
+
+1. **MEDIUM, MEASURED. On a build with a clutch of its own (`car.clutchTorque`) the page says the vehicle model's clutch holds "so it is quicker", and it does not.** `rotary-4` with 150 N m stated: said; 0 to 100 km/h 5.87 s before the press, **48.39 s after.** The press rightly keeps the build's own value, which the reference's car never read, so the row is not on the page. No shipped build of the reference's car states one; a person's saved build can. **Cure, tried: say it only where `car.clutchTorque` is 0;** the case green, the sentence gone at 150 and there at 0. That a press then gives so slow a car without a word is v5's own, and LOW: the hover could name a clutch the build states.
+2. **LOW, MEASURED.** Another engine loaded over a rotary: the sentence stays for some 0.8 s, until the new engine's first curve: it asks `predicted()` and not whether that is of the build as it stands. `predictedCurrent()` is there to ask.
+3. **LOW, NO TEST FAILS:** points on the rev limiter counted in the average (`limitedAt` not asked).
+
+**Not run:** macOS, Windows; the round's other files under it (FP and IE-C did); the picture parts by night.

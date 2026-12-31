@@ -1,29 +1,29 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 08:59 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 09:37 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**ON THE STACK, by the lead's word: every file of the table but `d-clutch-closing`: 33 files, 34 commits, tree `b194186b`** (08:51 UTC). With it too, tried: 34 files, nothing refused, tree `2261edf7`.
+**ON THE STACK, by the lead's word: every file of the table but `d-clutch-closing`, `fp-car-rows-v5` and `fp-page-top`: 35 files, 36 commits, tree `e77d0852`** (09:30 UTC). With the three (D's in its first form), tried: 38 files, nothing refused, tree `935ffcd6`.
 
-**THE CUT (the lead, 08:41 UTC): the round can go in two pushes.** The judge and its lock stand at the end; that changes no tree.
+**TWO PUSHES (the lead; the owner accepted the long run's cost and its two jobs on 31 Dec).**
 
-| | Files | Tree without `d-clutch-closing` | Tree with it |
+| | Files | On the stack now | With `d-clutch-closing`'s first form and FP's two of the page |
 |---|---|---|---|
-| **A**, everything but the judge; the day's jobs, no soak asked | the table to `m3-stage-speed`; then C's mend of its timing case and P's keys, as each has its word | `6762f68e` | `b55226d2` |
-| **B**, the tail; asks the soak, at the owner's word on its cost | `x-judge-copies`, `x-combo-lock`; then `k-skip-guard`, and K's split of the long run | `b194186b` | `2261edf7` |
+| **A**; the day's jobs, no soak asked | the table to `fp-page-top`; C's mend of its timing case; P's keys last | `6762f68e` | `4fb73b15` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, X's `x-known-ceiling`, `k-skip-guard-v2`, `k-soak-two-parts` | `e77d0852` | `935ffcd6` |
 
-B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`; with K's guard also `scripts/` and ten lines of `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
+If B is ready before A has gone, it is one push. `main` moves on B's soak alone.
+B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
-**`d-clutch-closing` 4f703d30 is not to land as it is:** VER-E's GO had one MEDIUM, and the lead ruled the cure into a refile (08:52 UTC). The trees "with it" change then, and the bench's sounds are hashed again on the new `sim`. With it on, `host.sim.bakes` and `ui.build` are red until P's keys.
-**`k-skip-guard` cb39920c is not to land as it is:** VER3's GO had three LOWs, and the first is mended in a refile. Tried behind the table with `d-clutch-closing`: plain, tree `12cb99ae`.
-**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case, for A (being measured; VER3 reads); P's keys on the final `sim`; K's split (held for the owner's word).
-**When A goes:** at the lead's word, and only after the day's scheduled night has begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights), or that night would play A with the old judge.
+**A awaits:** D's refile of `d-clutch-closing` (4f703d30 is not to land as it is), VER-E on its difference, and the bench's sounds hashed again on its `sim`; `fp-car-rows-v5` goes on with it, for it needs it (the owner accepted the page on 31 Dec); C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; P's keys on the final `sim` (until then `host.sim.bakes` is red over D's file; `ui.build`, red in D's own tier, is green on the round, 504 of 504, for `fp-own-keys` is under it); the day's scheduled night begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights). `fp-page-top` (IE-1 and VER-E: GO) goes on right behind it. FP's `fp-car-clutch` d9159ce7 is being refiled and rides only if VER-E's word comes before A's last tier.
+**B awaits:** X's `x-known-ceiling` (VER-S reads), before the guard; the lists of the long run's two parts dealt once more on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); a whole local night on its last tree, in two shards, by hands that made none of it.
 
 **What has run, Linux, by tree**
 - `a3506815` (`heat-ref-staged` and the 23 from `c-economy-keys-classes-v2` to `iec-second-event-2`): the default tier 1120 of 1120.
 - `14384999` (that, `heat-ref-staged-2`, `x-judge-copies`, IE-1's, FP's two, IE-X's): the default tier 1121 of 1121.
 - `00156230` (that and `m3-valve-waits`): the interface by day 502 of 502, eleven of its nights 11 of 11 (`overprint.near` and `text.over.1` among them), the window's 30 of 30, asan 502 of 502.
 - `8b015834` (that and `x-combo-lock`): built, no warning, lint ok, the combos' entries by day 4 of 4.
-- `b194186b` (that and `m3-stage-speed`; the stack): the window's 30 of 30.
+- `b194186b` (that and `m3-stage-speed`): the window's 30 of 30.
+- `5f08c00c` (that and `k-skip-guard-v2`): built, no warning, lint ok, the combos' and the soak's entries by day 8 of 8.
 
 **The clutch is not heard on the bench: shown (31 Dec, ended 08:16 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, on `sim` 4426ef63 and with `d-clutch-closing`'s `vehicle.fm`: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for that file alone; for any other change of `sim/` it is.
 
@@ -61,5 +61,9 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 30 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
 | 31 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
 | 32 | m3-stage-speed.patch | `639be684fbd403dec6d35ebcee2ccf74adc43a7c605a7ad17857b4830fcb4704` | `a090ce1927e70e05a0e35fa138af066354110226` |
-| 33 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 34 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 33 | fp-car-rows-v5.patch | `b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14` | `7dfa4865a60beee8d3ddcca5b8260475b8b1e7a4` |
+| 34 | fp-page-top.patch | `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22` | `c5c32354a8321803a46356468440bf3abcfdbced` |
+| 35 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
+| 36 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 37 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
+| 38 | k-soak-two-parts-v3.patch | `2888c14cdc1e681ca633ad5f61f0f635d1a083ad37a4ce4e8e5a025037697bb9` | `d4eb3d2142c35fb05caa016ba891b5d44f3a6c94` |

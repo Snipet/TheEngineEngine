@@ -255,6 +255,16 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## Read for FP: `fp-page-top` 14f33644, 31 Dec: it keeps the rule
+
+Over the 24, `ie1-notice-by-box`, `fp-tune-notice` and `fp-car-rows-v5`; all plain; `ui.*` and `docs.*` by day 504 of 504, every case of `build.page.*` among them.
+
+- **By reading:** with the pointer over the rows, a value focused, the search open or the list scrolled, not a line of what runs is new. Only a list at its top without any of these stands otherwise. Each page made again is a new list, so "at its top" needs no scroll.
+- **MEASURED by a probe, not kept:** three builds, every page with a list, every number, choice and switch that makes the page again, there and back: 1,793 pages made again. No hand, or a wheel a moment before and the pointer gone: at its top every time (without the patch it left it by 27 to 51 px). A row under the pointer or with the focus: stood every time, but where the list's end stops it (24, in all the ways held). 379 times two notches after it: none wrote to another row.
+- **A button with the keyboard's focus is not counted as a hand, and that is right:** its place unchanged in 268 of 270, 28 px down in 2, the focus kept. Counted as one, it slides up 45 px in 98.
+- **Pages:** ENGINE, VALVES, TUNE, CAR and DRIVE are made again by a value. AIR, EXHAUST and LISTEN never were; GARAGE, FUEL and DYNO had no list here. There is no page BUILD.
+- **JUDGEMENT:** a hand on its way to a row when a line comes in above finds the row lower. Nothing is written by that; a press is on what is there. It is the price of the new line being seen.
+
 ## TUNE's notice known by its box: `ie1-notice-by-box.patch`, REFILED 31 Dec, 06:57 UTC (before it 9b97401c, not to be used), for VER-E, after the application round's 24
 
 sha256 `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4`. One test file (`TextOverTests.cpp`); needs `fp-text-past-v2` under it. It mends the red `ui.frame.text.over.1.pictures` of the tables' window's long run (found out by IE-C).

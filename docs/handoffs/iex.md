@@ -40,6 +40,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | **On the branch: `6d145a5`,** 11:55, 30 Dec; made on `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
 | `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | **On the branch: `7a6ffef`,** 11:55, 30 Dec; made on `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
 | `iex-air-named.patch` | the branch (`1d41b0ad`); stands alone, no golden moved; for the round after the soak of 31 Dec | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` |
+| `iex-listen-first.patch` (tests only): `ui.build.exhaustnightly.first`, nightly | **lands with the turbo window (n4.md, section 40) or after it, never before**; made on `1d41b0ad`, applies over the stack too; for VER-G | `e9733149d85766134d089beb8ad15402171df58f579aae52d8d2f529e0763317` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
@@ -580,6 +581,62 @@ the axis's 0.15; the eight places round it were all taken and its "1" was left o
 | the rings used past the map's edge too | `.near.pictures`, the moves over their bound: 113 for 100 |
 
 **State:** no warning, lint ok (756), dangling check clean, the whole default tier **1104 of 1104**; nightly, only `ui.build.overprint.near.pictures`, passed.
+
+## The first write, listened to at every moment (`iex-listen-first.patch`)
+
+**The rule (the lead's, 31 Dec): the fine scan is the nightly; no moment is picked by hand for the first write. The same case with `TEE_LISTEN_ROOM=0.9` runs before each `sim` window's bake.**
+
+**Why.** What a typed size leaves in the engine's next pulse can be there for writes in some 60 samples of a cycle of 6000 and gone 8 samples on, and it moves with every `sim` window. The nightly
+played most rows at one moment. A scan at every 80 is no answer: at 2ad8e81 it read 0.382 at 4320 where 4328 reads 0.566.
+
+**What the cases' moments missed:** the first write's thump in 20 ms, of the idle's own; the bound 0.5 (the V8's was 1.0). Every row typed. The 14 rows under 0.1 everywhere are left out.
+
+| Engine | Row | At the case's moments, `1d41b0ad` | Worst of 75 (every 80) | Worst of 750 (every 8) | Worst of 750 on the turbo stack |
+|---|---|---|---|---|---|
+| roadster | the primaries' length out | 0.058 at 2160 | 0.193 at 1680 | 0.193 at 1680 | 0.193 at 1680 |
+| roadster | the collectors' length out | 0.023 at 2160 | 0.108 at 2960 | 0.117 at 2896 | 0.117 at 2896 |
+| roadster | the main pipe's length in | 0.083 at 2160 | 0.309 at 320 | 0.335 at 352 | 0.335 at 352 |
+| roadster | the muffler's length out | 0.259 at 2160 | 0.452 at 1760 | 0.453 at 1776 | 0.453 at 1776 |
+| first.json | the primaries' bore out | 0.003 at 5600 | **0.688** at 1040 | **0.688** at 1048 | 0.017 at 2448 |
+| first.json | the primaries' bore in | 0.002 at 5600 | 0.241 at 960 | **0.548** at 2264 | 0.013 at 5296 |
+| first.json | the primaries' length out | 0.015 at 5600 | **0.596** at 1040 | **0.690** at 1048 | 0.062 at 4576 |
+| first.json | the collectors' length out | 0.008 at 5600 | 0.374 at 2400 | **0.690** at 1088 | 0.054 at 4632 |
+| first.json | the main pipe's bore out | 0.013 at 5600 | 0.147 at 2240 | 0.247 at 2232 | 0.021 at 2688 |
+| first.json | the main pipe's length in | 0.025 at 5600 | 0.063 at 1520 | 0.076 at 1456 | 0.120 at 2448 |
+| first.json | the muffler's length out | 0.109 at 960 | 0.120 at 1520 | 0.123 at 1464 | 0.205 at 2448 |
+| V8 | the primaries' bore out | 0.005 at 3840 | **0.537** at 5200 | **0.541** at 5336 | 0.016 at 2720 |
+| V8 | the primaries' bore in | 0.004 at 3840 | **0.569** at 5200 | **0.571** at 5264 | 0.012 at 2912 |
+| V8 | the primaries' length out | 0.012 at 3840 | **0.543** at 5200 | **0.563** at 5240 | 0.082 at 1744 |
+| V8 | the collectors' bore out | 0.003 at 3840 | **0.557** at 5200 | **0.558** at 5208 | 0.012 at 5992 |
+| V8 | the collectors' length out | 0.010 at 3840 | **0.548** at 5200 | **0.548** at 5200 | 0.051 at 512 |
+| V8 | the main pipe's bore out | 0.026 at 3360 | **0.543** at 5360 | **0.543** at 5376 | 0.051 at 3408 |
+| V8 | the main pipe's length in | 0.030 at 3840 | **0.556** at 5200 | **0.560** at 5176 | 0.143 at 1744 |
+| V8 | the muffler's length out | 0.234 at 5440 | 0.251 at 5600 | 0.263 at 5576 | 0.332 at 5672 |
+
+**The cause was the turbine, not the pipes and not the meter.** Left alone, `first.json` on `1d41b0ad` gives a pulse up to a third deeper than the rest now and then (5 of 66 in 2 s over 1.15 of the
+median), and a write at the right moment tips one onto the next firing: the same height whatever was typed. G found the maker ([g-typed-primaries.md](g-typed-primaries.md)): the second scroll of a
+twin-scroll housing on one collector, which N2's `n2-scroll-feed` mends. On the stack (`sim` 5cba88a8, its own builds) the four rows of `first.json` and the V8's seven are quiet.
+
+**The roadster's muffler, 0.91 of its bound, is named in the case, not cured.** A longer muffler is heard later: its next pulse is the idle's own, 1 sample late growing to 5. The idle against itself 4 samples later reads 0.455, the row 0.453.
+
+**The case, `ui.build.exhaustnightly.first`:** one idle is played through one cycle; at every 8 samples the process is copied for each of the eleven sizes, writes it and plays 20 ms. Windows cannot copy a process: nothing is played there, and it says so.
+
+- **Cost:** 4.4 minutes here, all of it more than today. The older case takes as long as before: 9.7 minutes on `1d41b0ad`, 9.6 on the stack, the two run side by side.
+- **On the stack:** green; green at 0.9 of the bounds. **On `1d41b0ad`:** red on exactly those eleven rows. The older case is green on both, its V8 at 0.5 too.
+
+| Broken | Fails |
+|---|---|
+| the pipes' glide out of the simulator (`slots.fm`, `kGlide` 1: sizes that step) | `Listen.h:584`: all nine exhaust rows of all three engines, 1.1 to 122 times the idle's own thump |
+| the roadster's row not named, at 0.9 | `Listen.h:584`: 0.453 for 0.450 |
+| a hand that writes nothing | `Listen.h:543`, `:571` |
+
+**State:** no warning, lint ok (756), dangling check clean, the whole default tier on `1d41b0ad` **1104 of 1104** (before one figure in a comment was put right). The other listening cases, whose listener this touches, green.
+
+**Not finished:** the scan of the DRAGGED rows at 75 moments stopped at its time limit with the V8 at 427 of 825 listenings; the roadster and `first.json` are whole. Nothing played is over a bound.
+
+**A card, not filed:** `patches/wip-iex-meter-nearest-NOT-FILED.patch`: a meter that holds the first write against the nearest stretch of 20 s of the idle, for an engine whose idle is uneven by right.
+On `1d41b0ad` it reads `first.json` 0.128 at the most, the roadster 0.239, the V8 0.283. With bounds of 0.20, 0.30 and 0.40, of 275 added bumps an engine, at 0.002, 0.003 and 0.005 high, it caught every one
+today's meter did (today's bounds then), and more. At 0.004 on the roadster it missed 21 that today's caught.
 
 ## What a colour says, and the case that holds it
 
