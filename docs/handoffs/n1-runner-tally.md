@@ -673,3 +673,10 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
 - **KNOWN (the lead, 22:11):** `ref-16` with both switches, lifted from some 9100 rpm in first: the plenum falls to 20 Pa for a moment in the first half second, with this file and without. The books close over the overrun; nothing is held for it.
 - **THE ORDER, ruled (22:11):** H2's rotary file (with the air conditioner's), `n1-shared-port-4`, `n1-shared-port-idle-count`; with P's bake; the owner's table before anything lands. The whole tier with both files, and H2's new night entry, are N1's to run once H2's file is filed.
 - **Left:** the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).
+
+### 13.3 For P's bake: where `-4` acts at a held point (31 Dec, 22:56)
+
+The two rotary cars held on the dyno, five pedals (0.05 to 1) by six speeds (1000 to 8000 rpm), against today's `sim`, one run a point (`data/n1-shared-port/cells.txt`):
+- **56 of 60 points: never solved**, and the torque today's to 0.01 N m. That is every point at a pedal of 0.2 or more, and all of `rotary-twin-13`'s.
+- **4 points it acts at, all on the side-port car and all below zero torque:** pedal 0.05 at 5000, 6500 and 8000 rpm (-15.4, -24.1, -32.4 N m for -14.9, -23.5, -31.9) and 0.1 at 8000 (-24.3 for -24.1). The plenum there is 5 to 7 kPa.
+- **So no cell of a table measured under load should move by this file.** One that does is the scatter of another start, or of a bake that passes through an overrun on its way to the cell. No nudge ranges were measured for the rotaries' cells.
