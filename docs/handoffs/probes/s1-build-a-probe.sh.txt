@@ -1,0 +1,8 @@
+# S1, 31 Dec: builds one probe (a .cpp with a Catch case, using tests/sim/core/Engine.h) into a copy of tee-tests-core, in
+# place of GuardTest.cpp; nothing in the tree changes. From the repository's root, with build-dev built:
+#   bash s1-build-a-probe.sh /abs/path/probe.cpp /abs/path/out
+set -e
+SRC=$1; OUT=$2; ROOT=$(pwd); cd build-dev
+O=tests/sim/core/CMakeFiles/tee-tests-core.dir/GuardTest.cpp.o
+eval "$(ninja -t commands $O | tail -1 | sed "s#-Werror##; s#-o tests[^ ]*##; s# -c [^ ]*# -I$ROOT/tests/sim/core -o $OUT.o -c $SRC#")"
+eval "$(ninja -t commands bin/tee-tests-core | tail -1 | sed "s#$O#$OUT.o#; s#-o bin/tee-tests-core#-o $OUT#; s#--dependency-file=[^ ]*#--dependency-file=$OUT.d#")"
