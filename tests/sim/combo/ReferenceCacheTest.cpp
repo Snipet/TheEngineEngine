@@ -6,6 +6,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
+
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -15,6 +17,10 @@
 #include <set>
 #include <string>
 #include <vector>
+#if !defined(_WIN32)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 using namespace combo;
 
@@ -92,4 +98,90 @@ TEST_CASE("the kept reference sets: a key per build, scenario and copies; a chan
     CHECK_FALSE(readKeptReference(key, step, back, backEvents));
     std::filesystem::remove(file);
     CHECK_FALSE(readKeptReference(key, step, back, backEvents));
+}
+
+TEST_CASE("the reference lock: a killed holder's is cleared at once, an untouched one after its age, and a folder that "
+          "takes no lock is drawn in, never waited on",
+          "[fast][fast-1][combo]")
+{
+#if defined(_WIN32)
+    SKIP("no holder is told on Windows, and no set is kept there (referenceKey)");
+#else
+    using namespace std::chrono_literals;
+    const auto dir = std::filesystem::temp_directory_path() / ("tee-reflock-test-" + std::to_string(std::random_device{}()));
+    std::filesystem::create_directories(dir);
+    const auto lock = dir / "set.lock";
+    std::string boot;
+    std::ifstream("/proc/sys/kernel/random/boot_id") >> boot;
+    const auto write = [&](long long pid, const std::string& b) { std::ofstream(lock) << pid << " " << b << "\n"; };
+    const auto timed = [&](const std::function<bool()>& keptNow, std::chrono::seconds stale, ReferenceLock& got) {
+        const auto t0 = std::chrono::steady_clock::now();
+        got = takeReferenceLock(lock, keptNow, stale, 20ms);
+        return std::chrono::steady_clock::now() - t0;
+    };
+    int asked = 0;
+    const auto never = [&] {
+        ++asked;
+        return false;
+    };
+    ReferenceLock got{};
+
+    // a lock left by a killed process (CI's timeout, a cancelled job): the next run takes it at once, no age waited
+    const pid_t child = ::fork();
+    REQUIRE(child >= 0);
+    if (child == 0)
+        ::_exit(0);
+    REQUIRE(::waitpid(child, nullptr, 0) == child);
+    write(child, boot);
+    CHECK(referenceLockHolderGone(lock));
+    CHECK(timed(never, 15min, got) < 1s);
+    CHECK(got == ReferenceLock::Held);
+    long long mine = 0;
+    std::ifstream(lock) >> mine;
+    CHECK(mine == static_cast<long long>(::getpid()));   // the lock now names its holder
+    std::filesystem::remove(lock);
+
+    // one made on another machine or before this boot (a folder restored from a cache) is gone, whatever its pid
+    if (!boot.empty())
+    {
+        write(static_cast<long long>(::getpid()), "another-boot");
+        CHECK(referenceLockHolderGone(lock));
+        std::filesystem::remove(lock);
+    }
+
+    // a live holder is waited for until the set is kept, however long it draws (it touches the lock after each copy)
+    write(static_cast<long long>(::getpid()), boot);
+    CHECK_FALSE(referenceLockHolderGone(lock));
+    int left = 3;
+    CHECK(timed([&] { return --left < 0; }, 15min, got) >= 60ms);   // three waits of 20 ms, then kept
+    CHECK(got == ReferenceLock::Kept);
+    CHECK(std::filesystem::exists(lock));   // a waiter never takes a live holder's lock away
+
+    // one untouched for longer than its age (a holder that cannot be told: a pid used again) is cleared; younger is not
+    std::filesystem::last_write_time(lock, std::filesystem::file_time_type::clock::now() - 16min);
+    asked = 0;
+    CHECK(timed(never, 15min, got) < 1s);
+    CHECK(got == ReferenceLock::Held);
+    CHECK(asked == 1);
+    std::filesystem::last_write_time(lock, std::filesystem::file_time_type::clock::now() - 14min);
+    left = 1;
+    CHECK(timed([&] { return --left < 0; }, 15min, got) >= 20ms);
+    CHECK(got == ReferenceLock::Kept);
+    touchReferenceLock(lock);   // the holder's mark: its age starts again
+    CHECK(std::filesystem::file_time_type::clock::now() - std::filesystem::last_write_time(lock) < 1min);
+    std::filesystem::remove(lock);
+
+    // a folder that takes no lock: none (or a file in its place) is never waited on, and no lock is made
+    for (const auto& at : {dir / "none" / "set.lock", dir / "a-file" / "set.lock"})
+    {
+        std::ofstream(dir / "a-file") << "x";
+        asked = 0;
+        const auto t0 = std::chrono::steady_clock::now();
+        CHECK(takeReferenceLock(at, never, 15min, 20ms) == ReferenceLock::Unkept);
+        CHECK(std::chrono::steady_clock::now() - t0 < 1s);
+        CHECK(asked == 0);
+        CHECK_FALSE(std::filesystem::exists(at));
+    }
+    std::filesystem::remove_all(dir);
+#endif
 }

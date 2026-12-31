@@ -1,4 +1,4 @@
-# A nudge of timing among a row's copies (X's card, a DRAFT: the count in; the records' figures pending)
+# A nudge of timing among a row's copies (X's card: the span ruled; coded on a local tree; in the file after the round)
 
 Written by X, 31 Dec, from after 14:57:04 by `date -u` (the read of the lead's word of 14:56:49). It goes with `x-known-ceiling` v3 in the
 push after the round if it is ready and read; if not, v3 goes alone and this follows before the next `sim` window.
@@ -27,23 +27,68 @@ verdict says where one timing fell, not what the row does.
 
 ## The nudge
 
-- **Each copy gets its own timing.** Copy j of a pull or tour row (j >= 1) plays its upshifts after the pull-away (the
-  ones `scenario`'s `shiftPhase` already moves) by
-  phi_j = A x (-1, +1, -1/2, +1/2) for j = 1 to 4, and A x (2 frac(j x 0.6180339887) - 1) from j = 5, with
-  A = 0.075 s, beside the temperature it already has. Copy 0 stays at phi = 0: the night's own play, the first block and the default
-  tier (the 293.15 K copy alone) are unchanged, and so is every figure a gate reads at copy 0.
-- **A function of j alone**, not of the clock or the machine: the night stays deterministic across machines and its
-  coin is still tossed per change of `sim` only. The first 5 copies stand A/2 apart over the whole span; the
-  golden-ratio step then fills it: every timing in the span lies within 0.15 A of one of the first 15 copies and
-  0.03 A of one of the first 40 (golden steps alone left the first 5 a gap of 0.47 A, so they are fixed).
-- **A = 0.075 s** is two to four of D's waves, inside D's swept span, and the probe's own step: its timings 0.075 s
-  apart do not cluster, so the span is wide enough for the median to read the row rather than one wave. (The count
-  may move it; it is a constant in Combo.h, `kShiftNudge`.)
-- **The reference plays the same phi_j at copy j.** The bound is 1.76 x the median of the reference's copies; with
-  the row and its reference nudged alike, the ratio compares like with like. The flip references' by-time bound (v3:
-  40 copies) is drawn the same way.
+- **Each copy gets its own timing, named by the copy itself.** A copy is named by its k = lround(dT / kNudgeStep) and
+  its seed family (`copySeed`), and a row's copy k and its reference's copy k already share a seed. The nudge is a
+  function of that name, `shiftNudgeFor(dT)`: the copy's upshifts after the pull-away (the ones `scenario`'s
+  `shiftPhase` already moves) are moved by it, beside the temperature the copy already has.
+  - Copy 0 (k 0, family 0) is never moved. The night's own play, the first block, the default tier (the 293.15 K copy
+    alone) and every figure a gate reads at copy 0 are unchanged.
+  - The night's copies 1 to 4 (kBoundNudges, k = -14, -6, +6, +14) stand at -A, +A, -A/2, +A/2: the first five copies
+    are A/2 apart over the span.
+  - Every other copy stands at A (2 frac(m g) - 1), with g = 0.618... and m = k + 1000 x family. Every timing in the
+    span lies within 0.10 A of one of the night's first 15 copies, within 0.06 A of one of its 40, and within 0.04 A
+    of one of a combination reference's 81 (k = -40 to 40).
+- **A function of the copy alone**, not of the clock or the machine: the night stays the same on every machine, and
+  its coin is still tossed per change of `sim` only.
+- **The reference is nudged alike.** Its copy k plays the same timing as the row's copy k. The bound is 1.76 x the
+  median of the reference's copies, so with both nudged the ratio compares like with like. The flip references'
+  by-time bound (v3: 40 copies) is drawn the same way.
+- **Where it is set:** `ShiftNudgeScope` is set around each copy's make(dT, ...) at the five places a copy is played:
+  the night's copies 1 to 4, playTo, the confirming draws, the reference's copies, and its by-time copies.
+  `scenarioOn` adds the scope's offset to every upshift after the pull-away. Scenarios built by hand outside
+  `scenario()` (SwitchTest's flips) are not moved.
 - **The kept store's key adds A** (beside the exe, `sim` and content hashes), so no reference drawn without the nudge
   is read with it.
+
+## The span: A = 0.15 s, and why
+
+The lead's question (15:34:20): is +-0.075 s the right span? A real change between two `sim`s moves a shift's lock
+by D's 25 ms, and N3's sweep's cluster runs 12 to 190 ms. The span should pool the timings a real change can reach,
+and no wider, or a row's verdict becomes an average over clicks nobody would meet. Measured on the nine
+timing-hung rows of the phase probe (the eight NEAR row-events and the flat-plane V8's shift 2-3) and X-097 (D's
+sweep), with v4's stages simulated by drawing copies over the span about a centre c, the timing a `sim` would move the
+shift to (`probes/x-phase-near/span.txt`, `span.py`; 4000 nights a cell, w = 0.04):
+
+| span | cells (row x centre -0.075, 0, +0.075) with a red at 20 % or more | copies a timing-hung row takes (mean of 10) |
+|---|---|---|
+| none (today) | 10 of 30 | 22.9 (11.7 to 32.8) |
+| +-0.075 s | 0 of 30 | 21.5 (11.6 to 37.6) |
+| +-0.15 s | 0 of 30 | 16.9 (9.1 to 38.6) |
+| +-0.225 s | 0 of 30 | 14.0 (6.9 to 39.1) |
+
+- **What each span judges as it should.** "As it should" is the verdict the row's timings within a real change's reach
+  give pooled: under its bound for all ten (pooled over +-0.225: 0.59 to 1.00). Every span judges all ten as it
+  should at all three centres: 30 of 30 cells each. Without the nudge 10 of 30 cells are red one night in four or
+  five, and which centre is red turns on where the shift falls.
+- **What separates them is steadiness.** D's sweep is at 4.2 ms steps, so X-097 can be read at every centre within
+  +-0.075 s. The pooled median then ranges, over 35 centres:
+
+  | span | without D's file | with it |
+  |---|---|---|
+  | none | 0.44 to 1.44 | 0.42 to 1.79 |
+  | +-0.075 s | 0.54 to 0.78 | 0.76 to 0.84 |
+  | +-0.15 s | 0.64 to 0.70 | 0.76 to 0.81 |
+  | +-0.225 s | 0.62 to 0.71 | 0.72 to 0.80 |
+
+  At +-0.075 a move of the lock within its own span still moves the pooled figure by up to 0.23. At +-0.15 that is
+  0.06. +-0.225 is no steadier, and it reaches past the 190 ms a real change has been seen to reach.
+- **So A = 0.15 s:** the narrowest span that is steady under a real change's move, and inside that change's reach. It
+  also costs fewer copies than +-0.075: a click at a few timings pools lower, and more often stops at 5.
+- **How far to trust the table:** without the nudge, each of the nine probe rows is drawn from its 5 plays at the one
+  timing, and X-097 from D's single draw at each timing, so its one red cell (1.00) is that draw's. The judge's own
+  40 copies at the script's timing read 1.18 and were red at the gate, so the cell is right in kind.
+- **Not measured:** steadiness on the nine probe rows below the probe's 75 ms step, and the 20 rows that sit on their
+  bound (flat over timing, so the span should not move them). The first nudged night prints both stage counts.
 
 ## The pooling
 
@@ -62,13 +107,15 @@ The arithmetic is v4's, unchanged: 5 copies, then 15, then 40; red when the inte
 
 A record's median and ceiling become the row's pooled median over timings and temperatures (40 copies, the judge's
 own), and its ceiling 1.085 x that, as x-known-ceiling rules. Every record judged over copies is measured anew under
-the nudge, each named with its figure (FIGURES PENDING: 40 copies each, after the 22 rows):
+the nudge where the nudge reaches it. **It reaches only the pull and the launch.** The tour plays no upshift (start,
+idle, free revs to the limiter, a lift, a blip, off: `steps()`), so a tour row's copies are the same runs with the
+nudge as without it, and its reference too:
 
 | record | row | today (median, ceiling, floor; in excess) | under the nudge |
 |---|---|---|---|
-| X-092 | (tour / cut, 3 rows) | 2.68 / 3.33 / 1.68; 2.43 / 3.47 / 1.62; 2.37 / 3.49 / 1.62 | pending |
-| X-096 | (tour / cut) | 5.00 / 6.17 / 1.02 | pending |
-| X-097 | boost+fuel+car / turbo-six-mild / pull / lift | 2.920 / 3.382 / 1.21 | pending |
+| X-092 | boost+exhaust+voices, boost+sound+voices, boost+exhaust+sound / turbo-six-mild / tour / cut | 2.68 / 3.33 / 1.68; 2.43 / 3.47 / 1.62; 2.37 / 3.49 / 1.62 | the same: a tour, not moved |
+| X-096 | as built / pickup-diesel-67-inline-six / tour / cut | 5.00 / 6.17 / 1.02 | the same: a tour, not moved |
+| X-097 | boost+fuel+car / turbo-six-mild / pull / lift | 2.920 / 3.382 / 1.21 | 2.030 / 2.203 / 1.19: the median of 40 nudged copies, 0.882 of the nudged bound 2.302; 17 of 40 over; its 14th of 40 0.662: green by its copies, held and said |
 
 - The records without copies (X-094, X-095: kind "sound", median 0) hold by event and are not measured.
 - The 170 records of `Known.h`, X-055 among them, hold by event; the held list is made again by the list mode, run
@@ -80,8 +127,15 @@ the nudge, each named with its figure (FIGURES PENDING: 40 copies each, after th
   - The floor is taken from the lowest median of five neighbouring timings, not from single draws: 3 of D's 140 such
     medians are under 1.21, against 18 of 144 single draws. Under the nudge the pooled median replaces it, so a quiet
     timing can no longer make a record stale. In either case staleness is said, not red.
-- X-097 under the nudge most likely pools between its floor and its bound: held, and said. If it pools under its
-  floor (1.21) and the bound, it is stale, and comes out (said, not red: the after-round file's mend).
+- **X-097 under the nudge** (`probes/x-known-x097/nudged-0.15.txt`; on d872f13f, 15:47 to 15:55): the nudged
+  reference's lift bound is 2.302, 7 % under the unnudged 2.477. The median of the 40 nudged copies is 2.030 in excess,
+  0.882 of that bound; 17 of 40 are over, and the 14th of 40 is 0.662. So the row is green by its copies. Copy 0 is
+  unmoved and reads 4.43, as at the gate. The record is set right with these figures: the median is the median over
+  timings and temperatures, the ceiling is that median with a median of 40's 8.5 % (2.203), and the floor is the
+  lowest median of five neighbouring timings in D's sweep (1.19). It is held and said each night. If `g-pipe-mean`
+  lands and the row falls under 1.19 and its bound, it is stale, and said.
+- **The prediction (15:47:14) missed twice:** the bound was within 3 % (it is 7.1 % under), and the median was 0.55 to
+  0.85 of it (it is 0.882). The excess (1.36 to 2.11) and "not red" were hit.
 
 ## Its cost in runs a night
 
@@ -95,3 +149,23 @@ the nudge, each named with its figure (FIGURES PENDING: 40 copies each, after th
 - **References: drawn anew once** per change of the key, as now; the nudge adds no reference copies.
 - **The list mode:** the same runs (about 140k before its stops); its stops are crossed as above.
 - **The records' measure (once, now):** 5 rows x 40 copies, and their references.
+
+## The file after the round (X's tree, local, not pushed)
+
+At the lead's ruling of 15:50:04, the push after the round carries `x-known-ceiling` v3 with the nudge, the stale
+check's change and X-097's text. The commits, over v3's 240e0081:
+
+- **6eea2c34, the nudge:** `kShiftNudge` (0.15 s), `shiftNudgeFor`, `ShiftNudgeScope` at the five places a copy is
+  played, the kept store's key holding A, and `NudgeTest.cpp` (two fast-1 cases).
+- **2b579532, X-097 as filed** (6f93cb68's record, unchanged).
+- **21bd6104, the rest:**
+  - A filed record's row plays its 40 copies at once (`filedEventsFor`, judgeCopies' `forty`): VER-S's first road
+    to a false red, closed. Its case is nightly: 5 copies without a record, 40 with.
+  - The floor's stale check prints "STALE ... said, not red: take the record out", with no FAIL_CHECK. The count's
+    and the bimodal records' stale checks are unchanged: they are red as before, and the ruling named the floor's.
+  - X-097 set right: N4 as owner, N3's trace named, the figures over timings and temperatures (2.030 / 2.203), and
+    the floor from medians of five neighbouring timings (1.19): VER-S's second road, closed.
+
+Its whole tier first, then the sum to VER-S. The first nudged night is to be printed in full on the page by a hand
+not X's when the push after the round is assembled: the stage counts of the 20 flat rows, and steadiness under the
+probe's 75 ms step.

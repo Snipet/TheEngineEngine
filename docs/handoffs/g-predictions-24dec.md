@@ -2733,3 +2733,33 @@ mean (the same figure, read differently); (v) its base is d872f13f (ebad0742's 4
   (b) X-051 on N3's form: RED, floors of the same order as mine (the troughs that reach vacuum are in the primaries,
       before the turbine, which both forms set at the collectors' mean: my reading of 15:35);
   if (b) holds, the after-turbine means are not X-051's cause, and the cuts below are read for X-097 alone.
+
+Read (15:42Z), N3's form as it is (d872f13f + N3's diff; the 72 15:36 to 15:38; X-051 on the gate tree's build with its
+sim/ swapped, checked, and put back, checked, 15:38 to 15:42):
+  (a) the 72: 0 of 72, nominal 0 of 24, median 1.65, largest 2.48: HELD (N3's digits).
+  (b) X-051: RED, HELD: turbo-four 335, straight-six 1975, boxer-four 3, rally five 14507, flat-plane 20763, hot vee
+      pull 4332 and lug 3461 (mine, off form: 55 / 209 / 0 / 4944 / 11979 / 2392 / 1805). d872f13f alone is green on it
+      (the gate's night: X-097 its only red). So X-051 is BOTH forms': the mean before the turbine. N3's floors are
+      larger than mine: its z at the mean with rho at the outside's, its floor-steepening on.
+Prediction (15:42Z), the cuts into my form, for X-097 (the 72) first:
+  (c) my off form with the pipes AFTER the turbine at the outside's (their pMean 0; the ones before it at the
+      collectors' mean as now): 0 to 3 of 72, largest under 2.7: the after-turbine means carry X-097;
+  (d) my off form with the valve's gain at the outside's (the lent line out): 9 to 13 of 72 (no change: the gain is
+      not X-097's).
+
+Read (15:55Z), the two cuts into my off form (the 72 at 15:43 and 15:45; X-051 on the scratch tree's build with its
+sim/ swapped and checked, 15:47 to 15:55, the off tree put back and checked; files probes/g-x097-72-<cut>.txt):
+  | form | the 72: over, nominal, median, largest | X-051's floors (four / six / five / flat-plane / hot vee pull, lug) |
+  | my off form | 11, 4 of 24, 1.62, 3.05 | 55 / 209 / 4944 / 11979 / 2392 / 1805 |
+  | off, the pipes after the turbine at the outside's | 3, 2 of 24, 1.61, 3.00 | 58 / 270 / 4890 / 11874 / 2156 / 2086 |
+  | off, the valve's gain at the outside's | 1, 0 of 24, 1.39, 2.64 | 85 / 1033 / 9695 / 19968 / 3278 / 3227 |
+  | N3's form (d872f13f) | 0, 0 of 24, 1.65, 2.48 | 335 / 1975 / 14507 / 20763 / 4332 / 3461 (and boxer four 3) |
+  (c) after-turbine cut 0 to 3 of 72: HELD (3); largest under 2.7: MISSED (3.00).
+  (d) the gain's cut 9 to 13: MISSED: 1 of 72, largest 2.64: the valve's gain as my lent line hands it IS X-097's,
+      more than the after-turbine means.
+  X-051: red in every form and cut: the mean before the turbine (z), not either difference. Without the gain its
+  floors are larger (the gain eases the trough at the valve).
+  So the two reds part: X-051 is the pipes' mean before the turbine in all forms; X-097 is carried by the valve's gain
+  as handed (and in part by the after-turbine means). N3's form has a gain too and reads 0: N3 hands the primary's
+  pMul, (outside + pTurb) / outside, mine the port's mean exh.portMean; whether they differ in value under the lift
+  is not read.

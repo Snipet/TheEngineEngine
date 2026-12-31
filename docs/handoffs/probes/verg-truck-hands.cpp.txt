@@ -1,0 +1,48 @@
+// verg-truck-hands.cpp.txt: VER-G's probes on ie1-truck-hands (docs/handoffs/ver-g.md, section 58), at the end of tests/shell/app/TruckHandsTest.cpp.
+// vg truck rough: VG_PART 0..3, VG_SECONDS, VG_BLOCK (frames of the window to a block of sound).
+#include <cstdio>
+#include <cstdlib>
+#include <random>
+TEST_CASE("vg truck rough", "[.vgtruck]")
+{
+    const char* pe = std::getenv("VG_PART"); const int part = pe ? std::atoi(pe) : 0; const char* se = std::getenv("VG_SECONDS"); const double secs = se ? std::atof(se) : 90; const char* be = std::getenv("VG_BLOCK"); int k = 0;
+    std::unique_ptr<Rig> rig;
+    for (const char* file : { "truck-15l-six.json", "truck-15l-six-bobtail.json", "diesel-v8-truck.json", "diesel-mechanical-classic.json", "archetypes/tractor-15-inline-six.json" }) for (const double grade : { 0.0, 0.05, -0.05 }) for (const int wild : { 0, 1 })
+    {
+        if (k++ % 4 != part) continue;
+        rig = std::make_unique<Rig>(file); rig->framesABlock = be ? std::atoi(be) : 1; rig->engine.sim->set(rig->engine.sim->findParam("env.grade"), grade); rig->run(0.2); 
+        std::mt19937 rnd(static_cast<unsigned>(k * 7 + wild)); const auto u = [&] { return std::uniform_real_distribution<double>(0, 1)(rnd); };
+        rig->controls->key(input::key::kSpace, true); rig->start(1.0, 3.0); rig->grinds = 0; const auto V = [&](const char* n) { return rig->value(n); };
+        int presses = 0, stalls = 0, spells = 0, top = 0; double neutral = 0, over = 0, saidFor = 0; std::string words, log; bool was = false, w = false, s = false; double nextPedal = 0, nextShift = 0; const double red = V("engine.redline"); int seen = 0;
+        rig->press(input::key::kE); rig->run(1.0); { const double v0 = V("car.speed") * 3.6; const int g0 = int(V("car.gear")); rig->controls->key(input::key::kW, true); rig->run(0.7); rig->controls->key(input::key::kSpace, false); rig->run(2.0); char b[120]; std::snprintf(b, sizeof b, " (start: g%d at %.1f, 2 s on g%d at %.1f)", g0, v0, int(V("car.gear")), V("car.speed") * 3.6); log += b; }
+        for (double t = 0; t < secs; t += 0.05)
+        {
+            const double rpm = V("engine.speed") * 9.5493, kmh = V("car.speed") * 3.6; const int g = int(V("car.gear"));
+            if (t >= nextPedal) { nextPedal = t + (wild ? 0.2 + 3 * u() : 3 + 5 * u()); const double q = u(); w = wild ? q < 0.7 : q < 0.85; s = !w && u() < 0.6; rig->controls->key(input::key::kW, w); rig->controls->key(input::key::kS, s); }
+            if (t >= nextShift)
+            {
+                nextShift = t + (wild ? 0.15 + 2 * u() : 1.8 + u()); int key = 0;
+                if (!wild) key = rpm > 1450 ? input::key::kE : (rpm < 1000 && g > 1 ? input::key::kQ : (g == 0 ? input::key::kE : 0));
+                else { const double q = u(); key = q < 0.45 ? input::key::kE : q < 0.75 ? input::key::kQ : q < 0.80 ? input::key::kN : q < 0.86 ? input::key::kZ : q < 0.90 ? input::key::kX : q < 0.95 ? input::key::k3 : 0; }
+                if (key) { rig->controls->key(key, true); rig->run(0.03); rig->controls->key(key, false); ++presses; }
+            }
+            rig->run(0.05); const auto a = rig->controls->gearAsk(); const bool on = !a.what.empty(); if (on) { saidFor += 0.05; words = a.what + " | " + a.todo; if (!was) ++spells; } was = on;
+            if (rig->grinds > seen) { seen = rig->grinds; char b[120]; std::snprintf(b, sizeof b, " [%.1fs from g%d at %.1f km/h %.0f rpm%s%s now g%d]", t, g, kmh, rpm, w ? " W" : "", s ? " S" : "", int(V("car.gear"))); if (log.size() < 700) log += b; }
+            top = std::max(top, int(V("car.gear"))); if (int(V("car.gear")) == 0) neutral += 0.05; over = std::max(over, V("engine.speed") / red);
+            if (V("engine.state") != 2.0) { ++stalls; char b[80]; std::snprintf(b, sizeof b, " {stalled %.1fs g%d %.1f km/h}", t, g, kmh); log += b; rig->controls->key(input::key::kW, false); rig->controls->key(input::key::kS, false); rig->start(1.0, 2.0); }
+        }
+        std::printf("VG %-38s grade %+.2f %s: %d presses, top gear %d, grinds %d, stalls %d, neutral %.0f%%, speed over redline %.2f, said %d times %.1f s %s%s\n", file, rig->engine.sim->get(rig->engine.sim->findParam("env.grade")), wild ? "wild" : "sane", presses, top, rig->grinds, stalls, 100 * neutral / secs, over, spells, saidFor, words.c_str(), log.c_str()); std::fflush(stdout);
+    }
+}
+TEST_CASE("vg truck slope", "[.vgtruck]")
+{
+    for (const double grade : { 0.05, -0.05, 0.02, -0.02 }) for (const bool brakeFirst : { false, true })
+    {
+        Rig rig("truck-15l-six.json"); rig.engine.sim->set(rig.engine.sim->findParam("env.grade"), grade); rig.start(1.0, 4.0); const auto V = [&](const char* n) { return rig.value(n); };
+        std::printf("SLOPE grade %+.2f%s: rolling at %.1f km/h in neutral;", grade, brakeFirst ? ", the brake held first" : "", V("car.speed") * 3.6); rig.grinds = 0;
+        if (brakeFirst) { rig.controls->key(input::key::kS, true); for (int i = 0; i < 100 && std::fabs(V("car.speed")) > 0.02; ++i) rig.run(0.1); }
+        rig.press(input::key::kE); if (brakeFirst) { rig.run(0.8); rig.controls->key(input::key::kS, false); } rig.controls->key(input::key::kW, true);
+        for (int i = 0; i < 6; ++i) { rig.run(1.5); if (int(V("car.gear")) == 0) rig.press(input::key::kE); const auto a = rig.controls->gearAsk(); std::printf(" %.1fs g%d %.1f km/h %.0f rpm%s;", 1.5 * (i + 1), int(V("car.gear")), V("car.speed") * 3.6, V("engine.speed") * 9.5493, a.what.empty() ? "" : (" [" + a.what + "|" + a.todo + "]").c_str()); }
+        std::printf(" grinds %d\n", rig.grinds); std::fflush(stdout);
+    }
+}

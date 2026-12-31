@@ -1,0 +1,42 @@
+#include <vulkan/vulkan.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <pthread.h>
+/* the loader's link info (vk_layer.h), written out */
+typedef struct IL_ { struct IL_* pNext; PFN_vkGetInstanceProcAddr gipa; PFN_vkVoidFunction gpdpa; } IL;
+typedef struct { VkStructureType sType; const void* pNext; int function; union { IL* link; void* p; } u; } ICI;
+typedef struct DL_ { struct DL_* pNext; PFN_vkGetInstanceProcAddr gipa; PFN_vkGetDeviceProcAddr gdpa; } DL;
+typedef struct { VkStructureType sType; const void* pNext; int function; union { DL* link; void* p; } u; } DCI;
+static PFN_vkGetInstanceProcAddr gipa; static PFN_vkGetDeviceProcAddr gdpa;
+static PFN_vkCreateFramebuffer cf; static PFN_vkCmdBeginRenderPass brp; static PFN_vkCreateSwapchainKHR csc;
+static struct { VkFramebuffer f; uint32_t w, h; } fbs[8192]; static unsigned nfb; static unsigned passes, over; static double t0;
+static double now(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return t.tv_sec+t.tv_nsec*1e-9; }
+static FILE* out(void){ static FILE* f; if(!f){ const char* p=getenv("AREA_LOG"); f=fopen(p?p:"/dev/stderr","w"); t0=now();} return f; }
+static VKAPI_ATTR VkResult VKAPI_CALL xcf(VkDevice d,const VkFramebufferCreateInfo* i,const VkAllocationCallbacks* a,VkFramebuffer* f){
+  VkResult r=cf(d,i,a,f); if(r==VK_SUCCESS){ unsigned k=nfb++%8192; fbs[k].f=*f; fbs[k].w=i->width; fbs[k].h=i->height; } return r; }
+static VKAPI_ATTR void VKAPI_CALL xbrp(VkCommandBuffer c,const VkRenderPassBeginInfo* b,VkSubpassContents s){
+  passes++; for(unsigned n=0;n<8192&&n<nfb;n++){ unsigned k=(nfb-1-n)%8192; if(fbs[k].f==b->framebuffer){
+    uint32_t w=b->renderArea.offset.x+b->renderArea.extent.width,h=b->renderArea.offset.y+b->renderArea.extent.height;
+    if(w>fbs[k].w||h>fbs[k].h){ over++; fprintf(out(),"%.3f OVER pass %u: area %ux%u framebuffer %ux%u\n",now()-t0,passes,w,h,fbs[k].w,fbs[k].h); fflush(out()); } break; } }
+  if(passes%500==1){ fprintf(out(),"%.3f passes %u over %u\n",now()-t0,passes,over); fflush(out()); }
+  brp(c,b,s); }
+static VKAPI_ATTR VkResult VKAPI_CALL xcsc(VkDevice d,const VkSwapchainCreateInfoKHR* i,const VkAllocationCallbacks* a,VkSwapchainKHR* s){
+  fprintf(out(),"%.3f swapchain %ux%u\n",now()-t0,i->imageExtent.width,i->imageExtent.height); fflush(out()); return csc(d,i,a,s); }
+static VKAPI_ATTR VkResult VKAPI_CALL xci(const VkInstanceCreateInfo* i,const VkAllocationCallbacks* a,VkInstance* o){
+  ICI* c=(ICI*)i->pNext; while(c&&!(c->sType==47&&c->function==0)) c=(ICI*)c->pNext; if(!c) return VK_ERROR_INITIALIZATION_FAILED;
+  gipa=c->u.link->gipa; c->u.link=c->u.link->pNext; out(); return ((PFN_vkCreateInstance)gipa(0,"vkCreateInstance"))(i,a,o); }
+static VkInstance inst0;
+static VKAPI_ATTR VkResult VKAPI_CALL xcd(VkPhysicalDevice p,const VkDeviceCreateInfo* i,const VkAllocationCallbacks* a,VkDevice* o){
+  DCI* c=(DCI*)i->pNext; while(c&&!(c->sType==48&&c->function==0)) c=(DCI*)c->pNext; if(!c) return VK_ERROR_INITIALIZATION_FAILED;
+  PFN_vkGetInstanceProcAddr g=c->u.link->gipa; gdpa=c->u.link->gdpa; c->u.link=c->u.link->pNext;
+  VkResult r=((PFN_vkCreateDevice)g(inst0,"vkCreateDevice"))(p,i,a,o);
+  if(r==VK_SUCCESS){ cf=(void*)gdpa(*o,"vkCreateFramebuffer"); brp=(void*)gdpa(*o,"vkCmdBeginRenderPass"); csc=(void*)gdpa(*o,"vkCreateSwapchainKHR"); } return r; }
+__attribute__((visibility("default"))) VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL area_gdpa(VkDevice d,const char* n);
+#define H(x,y) if(!strcmp(n,x)) return (PFN_vkVoidFunction)y;
+__attribute__((visibility("default"))) VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL area_gdpa(VkDevice d,const char* n){
+  H("vkGetDeviceProcAddr",area_gdpa) H("vkCreateFramebuffer",xcf) H("vkCmdBeginRenderPass",xbrp) H("vkCreateSwapchainKHR",xcsc) return gdpa(d,n); }
+__attribute__((visibility("default"))) VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL area_gipa(VkInstance i,const char* n){
+  if(i) inst0=i; H("vkGetInstanceProcAddr",area_gipa) H("vkGetDeviceProcAddr",area_gdpa) H("vkCreateInstance",xci) H("vkCreateDevice",xcd) H("vkCreateFramebuffer",xcf) H("vkCmdBeginRenderPass",xbrp) H("vkCreateSwapchainKHR",xcsc)
+  return gipa?gipa(i,n):0; }

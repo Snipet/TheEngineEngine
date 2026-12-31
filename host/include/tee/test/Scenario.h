@@ -187,6 +187,9 @@ namespace tee::test
         Scenario& rate(double hz);
         Scenario& block(int samples);
         Scenario& log(bool on = true);                    // keep the session log (Run::log)
+        Scenario& warm(bool on = true) { timeline_.warm = on; return *this; }   // held warm (Warm.h), as tee-render
+        Scenario& seed(unsigned n) { seed_ = n; return *this; }   // noise.rs before the first block (0: the program's own)
+        Scenario& seedAfterFirst(unsigned n) { seedLater_ = n; return *this; }   // noise.rs after it: the same engine, another moment
 
         Scenario& at(double seconds);
         Scenario& until(double seconds) { return at(seconds); }
@@ -221,6 +224,8 @@ namespace tee::test
         Scenario& press(const char* counter);
 
         Timeline timeline_;
+        unsigned seed_ = 0;
+        unsigned seedLater_ = 0;
         std::filesystem::path sim_;
         Sim::Options options_;
         double time_ = 0.0;

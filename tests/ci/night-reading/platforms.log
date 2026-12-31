@@ -1,0 +1,131 @@
+﻿2026-12-29T11:20:14.7989831Z Current runner version: '2.338.2'
+2026-12-29T11:20:14.8019744Z ##[group]Runner Image Provisioner
+2026-12-29T11:20:14.8020780Z Hosted Compute Agent
+2026-12-29T11:20:14.8021630Z Version: 20261111.635
+2026-12-29T11:20:14.8022438Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-29T11:20:14.8023340Z Build Date: 2026-11-11T01:49:01Z
+2026-12-29T11:20:14.8024416Z Worker ID: {1a8ce6ca-7bb3-4d7c-8bcf-8266b122948e}
+2026-12-29T11:20:14.8025304Z Region: eastus2
+2026-12-29T11:20:14.8026054Z Cloud: Azure
+2026-12-29T11:20:14.8026749Z ##[endgroup]
+2026-12-29T11:20:14.8028333Z ##[group]Operating System
+2026-12-29T11:20:14.8029427Z Ubuntu
+2026-12-29T11:20:14.8030065Z 24.04.5
+2026-12-29T11:20:14.8030745Z LTS
+2026-12-29T11:20:14.8031380Z ##[endgroup]
+2026-12-29T11:20:14.8032060Z ##[group]Runner Image
+2026-12-29T11:20:14.8032872Z Image: ubuntu-24.04
+2026-12-29T11:20:14.8033569Z Version: 20261129.29.1
+2026-12-29T11:20:14.8035231Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-29T11:20:14.8037221Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-29T11:20:14.8038711Z ##[endgroup]
+2026-12-29T11:20:14.8040363Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T11:20:14.8042801Z Actions: read
+2026-12-29T11:20:14.8043534Z Contents: read
+2026-12-29T11:20:14.8044253Z Metadata: read
+2026-12-29T11:20:14.8045068Z ##[endgroup]
+2026-12-29T11:20:14.8047438Z Secret source: Actions
+2026-12-29T11:20:14.8048686Z Cache mode: write
+2026-12-29T11:20:14.8050023Z Prepare workflow directory
+2026-12-29T11:20:14.8406751Z Prepare all required actions
+2026-12-29T11:20:14.8536877Z Complete job name: platforms
+2026-12-29T11:20:14.9549396Z ##[group]Run names=$(printf '%s\n' "$ONLY" | tr ', ' '\n\n' | sed '/^$/d' | sort -u)
+2026-12-29T11:20:14.9550570Z [36;1mnames=$(printf '%s\n' "$ONLY" | tr ', ' '\n\n' | sed '/^$/d' | sort -u)[0m
+2026-12-29T11:20:14.9551482Z [36;1mif [ -z "$names" ] || [ "$names" = all ]; then[0m
+2026-12-29T11:20:14.9552223Z [36;1m  matrix=$(jq -c . <<< "$ALL")[0m
+2026-12-29T11:20:14.9552775Z [36;1melse[0m
+2026-12-29T11:20:14.9553271Z [36;1m  for n in $names; do[0m
+2026-12-29T11:20:14.9553945Z [36;1m    jq -e --arg n "$n" 'any(.[]; .platform == $n)' <<< "$ALL" > /dev/null || {[0m
+2026-12-29T11:20:14.9554927Z [36;1m      echo "::error::no platform $n: platforms takes all, or some of $(jq -r 'map(.platform) | join(" ")' <<< "$ALL")"[0m
+2026-12-29T11:20:14.9555899Z [36;1m      exit 1; }[0m
+2026-12-29T11:20:14.9556388Z [36;1m  done[0m
+2026-12-29T11:20:14.9557316Z [36;1m  matrix=$(jq -c --arg names "$names" '($names | split("\n")) as $n | map(select(.platform as $p | any($n[]; . == $p)))' <<< "$ALL")[0m
+2026-12-29T11:20:14.9558169Z [36;1mfi[0m
+2026-12-29T11:20:14.9559171Z [36;1m# two tiers (docs/plan/01-rules.md §3): `fast`, the default tests; `soak`, the [nightly] tests (ctest[0m
+2026-12-29T11:20:14.9560348Z [36;1m# --preset nightly), only when asked (see the header): a push's [soak] or [soak-all], by hand, each night[0m
+2026-12-29T11:20:14.9561239Z [36;1mfast=true; soak='[]'[0m
+2026-12-29T11:20:14.9561786Z [36;1mcase "$EVENT" in[0m
+2026-12-29T11:20:14.9562286Z [36;1m  push|pull_request)[0m
+2026-12-29T11:20:14.9563222Z [36;1m    # the tag counts only as a line of its own (spaces around it allowed), never in a subject or prose: a[0m
+2026-12-29T11:20:14.9564124Z [36;1m    # commit that talks about [soak] does not start one[0m
+2026-12-29T11:20:14.9565025Z [36;1m    lines=$( { jq -r '.[]?' <<< "${MESSAGES:-[]}" 2>/dev/null || true; printf '%s\n' "$MESSAGE"; } | tr -d '\r')[0m
+2026-12-29T11:20:14.9565966Z [36;1m    if grep -qxE '[[:space:]]*\[soak-all\][[:space:]]*' <<< "$lines"; then[0m
+2026-12-29T11:20:14.9566705Z [36;1m      soak='["linux-x64","macos-arm64","windows-x64"]'[0m
+2026-12-29T11:20:14.9567522Z [36;1m    elif grep -qxE '[[:space:]]*\[soak\][[:space:]]*' <<< "$lines"; then[0m
+2026-12-29T11:20:14.9568267Z [36;1m      soak='["linux-x64"]'[0m
+2026-12-29T11:20:14.9568822Z [36;1m    fi[0m
+2026-12-29T11:20:14.9569864Z [36;1m    # main moves only forward to a commit the integration branch already carries and has soaked: main[0m
+2026-12-29T11:20:14.9570937Z [36;1m    # builds, tests and packs the fast tier on every platform (the owner's artefacts), and soaks nothing[0m
+2026-12-29T11:20:14.9571894Z [36;1m    [ "$REF" = refs/heads/main ] && soak='[]' ;;[0m
+2026-12-29T11:20:14.9572568Z [36;1m  workflow_dispatch)[0m
+2026-12-29T11:20:14.9573153Z [36;1m    case "$TIER" in[0m
+2026-12-29T11:20:14.9573801Z [36;1m      soak) fast=false; soak=$(jq -c 'map(.platform)' <<< "$matrix") ;;[0m
+2026-12-29T11:20:14.9574559Z [36;1m      both) soak=$(jq -c 'map(.platform)' <<< "$matrix") ;;[0m
+2026-12-29T11:20:14.9575203Z [36;1m    esac ;;[0m
+2026-12-29T11:20:14.9575922Z [36;1m  # The nightly long run of the integration branch: on the commit that is its tip NOW (named here and[0m
+2026-12-29T11:20:14.9577131Z [36;1m  # checked out by that name, not whatever the tip is when a runner comes), and only when that commit has[0m
+2026-12-29T11:20:14.9578272Z [36;1m  # no long run yet and none is running or waiting on the branch. GitHub may start a schedule hours late[0m
+2026-12-29T11:20:14.9579468Z [36;1m  # (23 Dec: created 10:27 for 03:23): it then waited behind a pushed [soak] run, took the soak group ahead[0m
+2026-12-29T11:20:14.9580576Z [36;1m  # of the next pushed one, and soaked the tip of that second (the lead cancelled it, on the owner's word).[0m
+2026-12-29T11:20:14.9581366Z [36;1m  schedule)[0m
+2026-12-29T11:20:14.9581926Z [36;1m    fast=false; soak='["linux-x64"]'[0m
+2026-12-29T11:20:14.9582539Z [36;1m    branch=claude/awesome-gates-ntdb58[0m
+2026-12-29T11:20:14.9583449Z [36;1m    sha=$(gh api "repos/$REPO/commits/$branch" --jq .sha)[0m
+2026-12-29T11:20:14.9584117Z [36;1m    echo "sha=$sha" >> "$GITHUB_OUTPUT"[0m
+2026-12-29T11:20:14.9584949Z [36;1m    # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an[0m
+2026-12-29T11:20:14.9586086Z [36;1m    # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night[0m
+2026-12-29T11:20:14.9586975Z [36;1m    # is never run on a list that could not be read[0m
+2026-12-29T11:20:14.9587851Z [36;1m    ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[].id')[0m
+2026-12-29T11:20:14.9588858Z [36;1m    [ -n "$ids" ] || { echo "::error::the branch's runs read as none"; exit 1; }[0m
+2026-12-29T11:20:14.9589613Z [36;1m    soaks=[0m
+2026-12-29T11:20:14.9590176Z [36;1m    for r in $ids; do[0m
+2026-12-29T11:20:14.9590799Z [36;1m      jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" \[0m
+2026-12-29T11:20:14.9667992Z [36;1m        --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')[0m
+2026-12-29T11:20:14.9668879Z [36;1m      soaks+="$jobs"$'\n'[0m
+2026-12-29T11:20:14.9669496Z [36;1m    done[0m
+2026-12-29T11:20:14.9669841Z [36;1m    why=[0m
+2026-12-29T11:20:14.9670320Z [36;1m    waiting=' (queued|in_progress|pending|waiting|requested) '[0m
+2026-12-29T11:20:14.9670924Z [36;1m    if grep -qE "$waiting" <<< "$soaks"; then[0m
+2026-12-29T11:20:14.9671718Z [36;1m      why="a long run is running or waiting on the branch: $(grep -E "$waiting" <<< "$soaks" | head -1)"[0m
+2026-12-29T11:20:14.9672602Z [36;1m    elif grep -E "^$sha completed " <<< "$soaks" | grep -qv ' cancelled$'; then[0m
+2026-12-29T11:20:14.9673291Z [36;1m      why="the tip ${sha:0:8} has its long run already"[0m
+2026-12-29T11:20:14.9673785Z [36;1m    fi[0m
+2026-12-29T11:20:14.9674139Z [36;1m    if [ -n "$why" ]; then[0m
+2026-12-29T11:20:14.9674626Z [36;1m      echo "the nightly long run skipped: $why"[0m
+2026-12-29T11:20:14.9675327Z [36;1m      { echo "### The nightly long run: skipped"; echo; echo "$why"; } >> "$GITHUB_STEP_SUMMARY"[0m
+2026-12-29T11:20:14.9676003Z [36;1m      echo "matrix=[]" >> "$GITHUB_OUTPUT"[0m
+2026-12-29T11:20:14.9676456Z [36;1m      exit 0[0m
+2026-12-29T11:20:14.9677093Z [36;1m    fi[0m
+2026-12-29T11:20:14.9677554Z [36;1m    echo "the nightly long run: ${sha:0:8}, the tip of $branch" ;;[0m
+2026-12-29T11:20:14.9678088Z [36;1mesac[0m
+2026-12-29T11:20:14.9678544Z [36;1mmatrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \[0m
+2026-12-29T11:20:14.9679362Z [36;1m  '(if $fast then map(. + {tier: "fast"}) else [] end)[0m
+2026-12-29T11:20:14.9680058Z [36;1m   + map(select(.platform as $p | $soak | index($p)) + {tier: "soak"})' <<< "$matrix")[0m
+2026-12-29T11:20:14.9680835Z [36;1m[ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }[0m
+2026-12-29T11:20:14.9681615Z [36;1mecho "building: $(jq -r 'map(.platform + " " + .tier) | join(", ")' <<< "$matrix")"[0m
+2026-12-29T11:20:14.9682256Z [36;1mecho "matrix=$matrix" >> "$GITHUB_OUTPUT"[0m
+2026-12-29T11:20:14.9682970Z [36;1m# the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it[0m
+2026-12-29T11:20:14.9683900Z [36;1mecho "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"[0m
+2026-12-29T11:20:15.1232439Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-29T11:20:15.1233236Z env:
+2026-12-29T11:20:15.1233589Z   ONLY: linux-x64
+2026-12-29T11:20:15.1233960Z   TIER: fast
+2026-12-29T11:20:15.1234305Z   EVENT: schedule
+2026-12-29T11:20:15.1234657Z   MESSAGES: []
+2026-12-29T11:20:15.1235006Z   MESSAGE: 
+2026-12-29T11:20:15.1235346Z   REF: refs/heads/main
+2026-12-29T11:20:15.1238609Z   GH_TOKEN: ***
+2026-12-29T11:20:15.1239122Z   REPO: Snipet/TheEngineEngine
+2026-12-29T11:20:15.1240431Z   ALL: [
+  {"platform": "macos-arm64", "os": "macos-latest", "jobs": 3, "tests": 3},
+  {"platform": "windows-x64", "os": "windows-latest", "jobs": 4, "tests": 4},
+  {"platform": "linux-x64", "os": "ubuntu-24.04", "jobs": 4, "tests": 4}
+]
+2026-12-29T11:20:15.1241538Z ##[endgroup]
+2026-12-29T11:20:46.0900744Z the nightly long run: 6c784f52, the tip of claude/awesome-gates-ntdb58
+2026-12-29T11:20:46.0965355Z building: linux-x64 soak
+2026-12-29T11:20:46.1137369Z Evaluate and set job outputs
+2026-12-29T11:20:46.1145351Z Set output 'matrix'
+2026-12-29T11:20:46.1146643Z Set output 'asan'
+2026-12-29T11:20:46.1147312Z Set output 'sha'
+2026-12-29T11:20:46.1147873Z Cleaning up orphan processes
