@@ -135,6 +135,7 @@ bounds.filed = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bor
 | Heard after, at the soonest (held at 96 samples) | 200 (193) | 191 (191) |
 
 The nearest: VALVES' thump, the roadster, the intake lobe's top, 4960 samples on; ENGINE's thump, `first.json`, the compression dragged, 3280 on. EXHAUST's case is not part of this check.
+**Not measured: which patch moved ENGINE's figures** (its tick from 0.71 to 0.24; its thump from 0.65 to 0.75 and the first write's from 0.66 to 0.73, on `first.json`, the compression dragged and the bore written at once). A card for N1 and S1, by the lead.
 **`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
 
 ### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written
