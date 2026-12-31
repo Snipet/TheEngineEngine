@@ -1,0 +1,16 @@
+[10:50 31 Dec] THE SHARED-PORT JOINT SOLVE, before any run, base sim 4426ef63. Section 7's predictions stand unchanged. Added for this form
+(one port pressure P = rest + z G(Q) Q, Q the faces' summed flow, G the simple wave's gain on the SUM; each face's flow at P; bracketed root):
+ J1 the null: layout 16 with every model 0 and custom off, and every piston build, to the bit.
+ J2 iterations: 4 to 8 a port a sample on the mean; none out of evaluations.
+ J3 full pedal at 1100 rpm: ref-16 about 640 N m (factor 0: 642), rotary-4 about 1165; both within 5 % of factor 0.
+ J4 lifted: manifold under the ambient on both; torque of the order of 70 to 140 N m.
+ J5 rotary-twin-13 and the side-port move less than 10 % in full-pedal torque (their overlap is small).
+[10:54] J6 the reference rotaries with engine.wallHeat 1 (conserve: the pushed-back gas returns as itself), lifted: joint: throttle and valve books agree within 15 %, the manifold under 60 kPa; the base still makes gas on ref-16.
+[10:59] RESULTS so far: J2 right (6.1 to 8.1 evaluations, none ran out). J3 WRONG (ref-16 498, not 640; rotary-4 947, not 1165). J4 WRONG (the manifold at 90 to 101 kPa, 400 to 460 N m). J6 WRONG: walls alone do not close the books; intake.model 1 does (both on ref-16 and the V8): the rest of the made gas is the simple intake's, not the port's.
+ J7 before the held table: the two shipped twins move under 5 % at every held speed; the three bare ones 0 to 15 % up.
+ J8 simhash: every piston and two-stroke build the same to the bit; only builds holding a rotary move.
+[11:21] The hold put back to the filed law (a face's flow never carries it past the port's pressure with THAT face's flow taken out): predicted: the rotary twin's held samples within 2 times today's 49 in 43 cycles; the shipped twins' torque within 0.5 % of the stricter hold's; the four-field build still under 2.
+[11:25] RESULT of the filed hold inside the joint solve: never binds on the rotary twin (0; predicted within 2 times 49: WRONG), and is unstable: ref-16 lifted 121 kPa, rotary-4 with walls and intake.model 1 makes 92 g/s. Two faces on one port exchange gas with no pipe between them to answer. The bound at the port's own pressure goes back. Predicted: rotary-3 and rotary-4 with walls and intake.model 1 then keep their books within 5 %, lifted, the manifold under 60 kPa.
+[11:26] RESULT: WRONG again: with the bound at the port's own pressure rotary-3 and rotary-4 with walls and intake.model 1 still make 76 and 91 g/s, the plenum at 0.2 to 0.4 kPa. So the hold is not the cause. Next: the valve's 8 kPa floor on the intake: under it a face draws gas at 8 kPa from a runner that has less. Predicted, the joint solve's floor at 1 kPa, booked the same: those two keep their books within 5 %; the shipped twins unchanged to 0.5 %.
+[11:29] RESULT: right. The floor at 1 kPa closes the books on rotary-3, rotary-4 and on both shipped twins lifted at 2000 to 7500 rpm; today's code makes gas there on the shipped twins too (0.31 g/s in, 1.3 to 4.7 at the valves from 3500 or 5500 rpm up). Final form from here; every figure on the page is of it.
+[11:45] 60 s left alone at idle: predicted: today rotary-4 dies inside 60 s and rotary-3 swings; with the joint solve all five run the 60 s, the two twins as today, ref-16 still hunting.

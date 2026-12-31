@@ -243,3 +243,135 @@ four-field corner (layout 16, `valve.model` 1, ...) is on the joint path through
 **For P:** `archetypes/data/bake-maps.json` holds tables for `rotary-twin-13` and `rotary-twin-na-side-port`. Both are
 on the joint path, so their values re-bake, not only their keys. No piston build changes path: a piston engine has
 one port per cylinder, so `np < lay.n` is false and the solve does not run.
+
+## 9. THE JOINT SOLVE, WRITTEN AND MEASURED (31 Dec, 10:48 to 12:00 UTC, on the owner's word in N1's session)
+
+`docs/handoffs/patches/n1-shared-port.patch`, sha256 `15410c8ff0b3158d146bf1f931c27d01e022dedb6617b31c8edd8acc134cdf1a`,
+over the branch at 40a341b6 (`sim` 4426ef63, 1d41b0ad's). With it: `sim` a9719a8f, `tests` fe893288, the tree fd4a8871. **NOT
+LANDED: the owner sees the table first, and it goes in a `sim` window, with P's re-bake of the two rotary archetypes.**
+
+**In short:**
+- The gas made at the port is gone (26.3 to 1.16 on the four-field build).
+- **The two rotaries a person meets keep their torque (within 0.6 %), which already sits on the real engines'.** Lifted at
+  speed they made gas too, up to 15 times what the throttle passed: that is gone as well.
+- **Left alone at idle for 60 s, two of the five rotaries stop today; none does with it.**
+- The three bare reference rotaries move by -36 to +39 % in torque. They run the simple intake, which makes gas of its
+  own on any engine, the V8 included: a separate fault, not mended here.
+
+### The law
+
+A port has one pressure: the arriving wave's `b`, and the wave its faces' summed flow Q makes, `rest + z G(Q) Q` (G the simple
+wave's gain, on the sum the pipe is given). Each face passes what its valve lets through at that pressure. Every face's
+flow falls as the pressure rises, so `Q - sum(q(Q))` rises with Q and has one root, between 0 and the sum at rest: a secant
+from the last sample's, kept in its bracket. The half-shift's 0.5 is right algebra; its fault is being applied once,
+to flows guessed alone. The switch is section 8's, as named.
+
+Two things go with it, both only on a shared port:
+- **The intake's floor is 1 kPa, not 8.** The valve's solve never lets the runner's pressure read under 8 kPa. Over a
+  runner that has less, a face draws gas at 8 kPa that the runner does not hold. The passes keep their 8 kPa on every
+  other engine.
+- **A face's flow is held at what brings it to the port's pressure within the sample,** stricter than `holdTo`'s bound, which
+  leans on the pipe's answer to one face alone. It is not counted in `valveHeld` (G agrees), which stays 0 on rotaries.
+
+### The two shipped rotaries beside the real ones
+
+Held at full pedal 8 s, warm, the mean of the next 1 s; one run a cell; on today's tables, not re-baked. The real
+figures and where each was read: `n1-rotary-sources.md`.
+
+| build | rpm | today | with the patch | the real engine |
+|---|---|---|---|---|
+| `rotary-twin-13` | 5000 | 296.9 N m | 296.7 | 13B-REW: 294 N m at 5000 |
+| | 6500 | 182.4 kW | 183.0 | 178 to 195 kW at 6500, by market |
+| `rotary-twin-na-side-port` | 5500 | 221.1 N m | 221.0 | RENESIS, lower tune: 211 N m at 5500 |
+| | 7500 | 223.8 N m | 223.1 | 216 N m at 7500 |
+| | 8500 | 199.6 kW | 199.4 | 250 hp (some 186 kW) at 8500 |
+
+Over all ten speeds held the most either moves is 0.6 %, and its level 0.4 dB.
+
+**Lifted from full pedal, the gas in, g/s** (the mean of 2 s, 9 s after the lift):
+
+| build | rpm | through the throttle | in at the valves, today | with the patch |
+|---|---|---|---|---|
+| `rotary-twin-13` | 2000; 3500 | 0.31 | 0.31; 0.30 | 0.29; 0.33 |
+| | 5500; 7500 | 0.31 | **1.25; 3.78** | 0.30; 0.30 |
+| `rotary-twin-na-side-port` | 2000; 3500 | 0.31 | 0.29; **1.52** | 0.29; 0.27 |
+| | 5500; 7500 | 0.31 | **2.74; 4.65** | 0.32; 0.33 |
+
+### Idle, 60 s left alone (the lead's 11:23, for H2)
+
+| build | today | with the patch |
+|---|---|---|
+| `rotary-twin-13` | 920 to 1057 rpm | 916 to 1058 |
+| `rotary-twin-na-side-port` | 907 to 1057 | 906 to 1057 |
+| `ref-16-rotary-2` | 58 to 2317, **stops after 52.1 s** | 848 to 2164, runs |
+| `rotary-3` | 319 to 1468, sd 95 | 1111 to 1212, sd 26 |
+| `rotary-4` | 68 to 1998, **stops after 10.5 s** | 858 to 1622, sd 128, runs |
+
+So the shared port fed that swing. `ref-16` still hunts by some 1300 rpm, and `rotary-4` by some 760: H2's to read on this tree. One
+run a cell.
+
+### The three bare reference rotaries
+
+Default fields, and chambers of 2880 cc, over four times a real one's: only torque a litre (one chamber a rotor) can
+stand beside an engine, and loosely.
+
+| build | rpm | today | with the patch | a litre | loosely beside |
+|---|---|---|---|---|---|
+| `ref-16-rotary-2` | 2500; 4000; 5500 | 863; 906; 1042 N m | 1003; 860; 1255 | | |
+| | 7500 | 1231 | 1168 | 214 to 203 | RENESIS 165 at 7500 |
+| | 8500 | 1425 | **919 (-36 %)** | 247 to 159 | |
+| `rotary-3` | 3000; 5000 | 1429; 1570 | 1725; **2186 (+39 %)** | 182 to 253 at 5000 | (the 20B is turbocharged) |
+| `rotary-4` | 3000; 5000 | 2155; 2058 | 2467; **2827 (+37 %)** | 179 to 245 at 5000 | R26B 232 at 6500, a race engine |
+
+- **At 5000 rpm two of them now make more a litre than a race engine. I do not call that right.**
+- From 6500 rpm `rotary-3` and `rotary-4` are past their limiter, today and with the patch, so neither can be read at the R26B's
+  own speeds.
+
+**N3's lift row is not cured on them, and the simple intake is why.** The pedal up at 1100 rpm:
+
+| build | today | with the patch | with the patch, walls and `intake.model` 1 |
+|---|---|---|---|
+| `ref-16-rotary-2` | 950 N m, 180 kPa | 465, 101 | -31, 41 |
+| `rotary-3` | -128, 19 | **402, 87: worse** | -113, 21 |
+| `rotary-4` | -208, 8 | **412, 90: worse** | -142, 22 |
+
+- With the patch 0.21 g/s comes in by the throttle of `ref-16` and 81 goes in at its valves. **The plain `v8` does it with no
+  shared port: 9.8 and 34.8.**
+- With `engine.wallHeat` 1 and `intake.model` 1 the books close within 4 % on the four of them (`v8`: 13.6 and 13.7). With the walls alone they do
+  not. So it is the simple intake (`intake.model` 0, the reference's). I have not traced which of its lines.
+- Sections 6 and 7 were wrong to give the whole of N3's rise to the port.
+
+### The checks
+
+- **The census** (`[.simhash]` with the parts, 305 files): exactly the nine that hold a rotary move, section 8's list. The other 296 are the
+  same to the bit.
+- **The null:** `tee-tests "[null]"`, 10 of 10.
+- **The suites, without the nightlies:** intake (5 cases), valvetrain (46), core (126) and its idle's (18) green. Exhaust: 49 of
+  50, the one red being the case restated below; its `[valve]` cases green after. **The whole default tier has not been run.**
+- **The cost** (processor time, 20 s at full load, three runs, a busy machine): `rotary-twin-13` +10 to +15 %, `rotary-4` +30 to +55 %
+  between two sets, other engines none; no instruction count was made. 5.6 to 8.6 evaluations a solve; none ran out in any run.
+
+**The cases:**
+- `tests/sim/core/SharedPortTest.cpp`, four, all red on today's `sim`: the four-field build cranked (26.3, for under 2); an unblown rotary's manifold
+  after a lift (177 kPa, for under 111); a shipped rotary lifted at speed (2.74 g/s, for 0.31); and the switch, red
+  there only because the counters it reads do not exist.
+- `ValveTest.cpp`, G's case on the hold's cycles, restated with G's agreement: from the rotary twin, where the hold no longer
+  acts, to the twin-turbo six at 3500 rpm (9 samples in 8 cycles; 8 in 8 at 3400 and 3600). G's first choice, the
+  V8's top point, read 0 held, on the plain V8 and on the flat-plane 4.5.
+
+### Predictions against results (`data/n1-shared-port/predictions.txt`, each written before its run)
+
+- **Right:** the four-field build under 2; the reference's rotary to the bit; no manifold over the ambient; the cost's
+  range; the 1 kPa floor closing the books; all five idles running.
+- **Wrong:** the torque near the factor-0 figures (499 N m for 642; 943 for 1165); the lift's fall to 70 to 140 N m on the
+  bare builds; the bare builds "0 to 15 % up"; the walls alone closing the books; and twice the hold as the cause.
+
+**The road there, so nobody walks it again.** The first form kept the 8 kPa floor and passed every case I had. Its lift had
+been read at 1100 rpm only. At speed it made four to over forty times the gas today's code does, on the shipped rotaries.
+G's case, red for another reason, led there.
+
+**Not done:** P's re-bake; the default tier; the fuzz's corner 133 whole (its four fields only); anyone's ears; a second hand.
+
+**For the lead:** (1) a reader; (2) whether the three bare builds take `intake.model` 1 (content: they would sound different);
+(3) who takes the simple intake's made gas, off the reference's path; (4) the 8 kPa floor on every other engine: a
+piston engine lifted at speed may do the same, not measured.
