@@ -96,6 +96,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie1-gear-says-v2.patch` `f42e5efc`, over section 51's | **GO WITH** D's mend of reverse, as before; my MEDIUM is held: the wait taken out is red now, 6 checks |
 | `ie3-layout-2.patch` `16f344da` and `ie3-layout-cases.patch` `a0ed108d`, over section 54's | **GO** both: the interface's 498 by day green; the cycle for a listed engine alone, `sides` kept and `collectorTo` kept, red each (section 54's two MEDIUMs) |
 | X-097, a click at a lift | Heard, if at all, as a crack of the overrun, not a fault (section 57) |
+| `ie1-truck-hands.patch` `d234373e` | **GO on the flat and downhill; a climb wants a mend** (MEDIUM: rolling back, no gear goes in), before it lands if it can be had, else named with it (section 58) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1693,7 +1694,36 @@ Probe: `docs/handoffs/probes/verg-dyno-script.cpp.txt`.
 - **The lift is not smooth anyway:** four or five more moments, 4 to 7 dB over their surroundings between 2 and 5 kHz, come in the next 0.3 s on either `sim`.
 - **It reads as a turbo's own noise:** one dull crack, strongest from 500 Hz to 2 kHz, where a gate opens. It would read as a fault if it came again and again at one pedal. *So: the cure need not hold a window.* G's pressure in the pipes is said to take it down on the way (N3's trial).
 
-## 58. Not shown
+## 58. The eighteen-speed's clutch worked for the driver
+
+**`ie1-truck-hands` `d234373e`: GO on the flat and downhill. MEDIUM: on a climb it can lose every gear for good.** Better than today everywhere, where E alone gives none. MEASURED, 31 Dec 15:59 UTC, Linux, over `44004648` and `ie1-gear-says-v2`, through the application's panel and simulator. As filed: the shell's and the documents' 44 of 44 by day; the interface's green. The whole tier, the nightlies and the application's tree are IE-1's figures.
+
+**Driven rough:** five trucks, 60 s each, by a random hand: *sane*, E over 1450 rpm and Q under 1000, the pedal on and off; *wild*, E, Q, N, the splitter, the range and key 3 every 0.15 to 2 s at any speed.
+
+| | grinds, sane | grinds, wild | neutral, sane | stalls |
+|---|---|---|---|---|
+| flat | 0 on four; 1 on `truck-15l-six`, coming to a stand | 1 to 3 a run | 7 to 18 % | 0 |
+| 5 % down | 0 on all five | 1 (three runs) | 5 to 13 % | 0 |
+| **5 % up** | 0, 1, 1, **9, 11** | 3, 7 | 4 to 28 %; **68 and 76 %** | 0 |
+| flat, a sound block of 33 ms (40 s) | 0 on four, 1 | 0 to 2 | 8 to 23 % | 0 |
+
+So nothing grinds in ordinary driving on the flat or downhill. What grinds there is a gear asked for within some 0.9 km/h of a stand, or two presses at once; it is a word of 0.1 to 0.9 s and over.
+
+**MEDIUM: rolling back.** `car.speed` is told without its sign (READ, `engine.fm:2776`, `fabsf`), so a truck that rolls BACKWARD is taken for one that rolls forward, and the lever is pushed at a speed that never comes.
+- `truck-15l-six`, 5 % up, started in neutral with no brake, then E, W held and E again: no gear in 9 s, 22.6 km/h backward and still gaining. 2 % the same.
+- Met by driving, too: a shift takes 0.6 to 2 s in neutral, which a loaded truck in its low gears does not have on 5 %. `truck-15l-six-bobtail` and `diesel-mechanical-classic` lost their way so and stood in neutral for most of the minute, at up to 52 km/h.
+- What is said is no help: "Left Shift, or match revs". **The brake to a stand, then E, cures it** (tried, 4 of 4).
+- *A cure in this file,* if I judge right: a push refused though the speeds met means the road runs the other way: brake to a stand, then as from one; or at least say "Brake first". The clean one is a signed speed from the simulator, D's.
+- Only with the road's Grade set (0 by default), so MEDIUM and not HIGH.
+
+| My break | Fails, by day |
+|---|---|
+| the dogs met at 12 rad/s; a gear that over-revs taken; the clutch held as the road drags the engine under its idle; the ratios 2 % off | the trucks' two cases, each |
+| no look ahead of the lag; a refused push left grinding; the match never given up; the throttle back at once; the driver's own clutch key ignored; the lever not told again of a gear not to be had | none, each: LOW (the day's cases, not the nightlies) |
+
+The first run of the shell's cases had `shell.app.cases.8` red: my last break was still in the program. Built again from the clean tree: 44 of 44. A real sound card, a wheel and a hand: not run. Probe: `docs/handoffs/probes/verg-truck-hands.cpp.txt`.
+
+## 59. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
