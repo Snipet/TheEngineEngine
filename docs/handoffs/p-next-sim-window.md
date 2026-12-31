@@ -376,6 +376,11 @@ stroke, 1.7 to 3.6 without) and the top load's 5786 a small real move (2.9 to 3.
 5786/2.28 and the hot vee's 6500 are not yet nudged. N4's whole bake: `wip-n4-gate-stroke-bake-NOT-FILED.patch`
 (sha256 92b949b0…), not filed.
 
+N4 at 22:26: `n4-four-spring-45.patch` (sha256 9ab458f8…) sets the turbo four's wastegate spring to 45 kPa from 60. It lands
+with `n4-gate-stroke`, never apart, and both go before P's bake. The four's cells in the WIP bake are of the spring at 60
+and are set aside. The flat-plane's and vee's nudges are being run again with the rod (the first moved a figure those
+builds do not use).
+
 ## Three files' state (the lead, 07:23)
 
 1. C's `c-lobe-mean-v2` (4ba5ff74): tests only, over 1d41b0ad. The control at `EngineTest.cpp:642` is read as the mean
