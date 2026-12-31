@@ -79,6 +79,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-feed-second-house.patch` (`1a062b1e…`), over N2's five | **GO** (section 81); with it section 80's one line is done |
 | `h2-starter-back-v2.patch` (`1fc8ac2c…`), over 1d41b0ad | **GO** (section 82) |
 | `h2-starter-back-cases.patch` (`5aa3ce4b…`), over it | **GO** (section 83) |
+| `m3-valve-waits.patch` (`c742e921…`, for e2efc1ff), over the application's round | **GO** (section 84) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2134,3 +2135,30 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **Of my own:** the key told as never on, `:757`; the stall's clock waiting its half second on every ECU, `:741` (the kei); the stall seen after 1 s, `:741`.
 - **NO TEST FAILS** for two, both LOW and nothing to do: the stall seen after 0.2 s for 0.08; and the other `tickStarter` call, the two-stroke's, told always or never on (no two-stroke gets the help).
 - Run: `core` `[engine][idle]` without its nightlies, `sound` `[starter]`; lint ok (756). **Not run by me:** the whole tier (H2: 1103 of 1105, the keys' pair).
+
+## 84. `m3-valve-waits` (`c742e921…`): the window's valve scripts, each wait able to fail: GO
+
+*31 December, 06:36 to 08:10 UTC. Over 1d41b0ad and the round's 24 (tree a3506815); scripts and `docs/testing.md`, no program line. The application built with its window, run under Xvfb, one run a row. The first form, e2efc1ff, was red on IE-C's machine at 17.60 s; I read it and did not run it.*
+
+- **As filed: all four scripts green:** `valve-edits` 67 checks, `first-launch` 11, `first-stage` cold 9, `two-stage-cams` 28.
+- **The lead's question, can each mended wait fail: YES.** I took away the edit or the key and every "sent" and "held" check of it, so that only what the ENGINE shows could answer. Each is red at the line meant for it:
+
+| Taken away | Red at |
+|---|---|
+| `valve-edits`: the limiter | 40, 41 (6,739 rpm, no phase) |
+| the first start; the first floor | 32, 36; 36, 37 |
+| range 0; back to 60 | 45, 49 (10 degrees); 53 |
+| stages off; on again | 58; 61 |
+| range 3 | 97 (9.6 degrees) |
+| on Economy: stages off; range 0 | 119; 120 |
+| back on Full: stages on; range 60 | 138; 142 |
+| `first-launch`: the range at 0 (put in); the limiter; the floor; stages off | 25; 21, 22; 19, 20; 21 |
+| `first-stage`: the range at 0; the limiter | 24; 20, 21 |
+| `two-stage-cams`: each of the four floors | 19; 36; 46; 62 |
+
+- **LOW, two edits only "sent" answers for: the stage's change at 300 and at 350 rad/s.** Without either the scripts are green: the file's own 324.6 changes on the same floors. `two-stage-cams` and the pages' own cases hold the field elsewhere; a line for whoever next opens the script, not for this patch.
+- **M3's question, does another `expect` read a thing that moves: none that I found.** Each stands after a wait for the same thing, or at the held speed, or at rest.
+- **On a stale cam map (both keys broken): green.** MEASURED, M3's word holds.
+- **On the turbo window's cam map** (my own bake, A/R 0.45, laid in today's `first.json`): green. READ: at the held speed that map asks 5 degrees where today's asks 10, and the script wants over 3.5: less room, enough.
+
+**Not run:** the round's 25th, the whole tier on it, macOS, Windows; more than one run a row (IE-C: `valve-edits` three of three).
