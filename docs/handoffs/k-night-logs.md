@@ -120,3 +120,4 @@ B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's en
   - xvfb-run.sh runs the command under `stdbuf -oL -eL`, names the signal, and with TEE_CORE_DIR and gdb prints each thread's stack, all before the exit status line.
   - build.yml's two window steps point `kernel.core_pattern` at `$RUNNER_TEMP/cores`.
   - bootstrap-cloud.sh installs gdb.
+- v2, by the lead's 14:12:58 word that the directory be uploaded: `patches/k-window-crash-output-v2.patch` (sha256 ed6e3543e9888236856e630b56e7c41df83945cc22e3e3c5603b547d365d4d7a, patch-id 7bc3fc92d4ce7e1eae67a435cd3a36ac89ecc4d6, over ebad0742). It adds one step to v1: "Keep a window test's core (Linux)" keeps `$RUNNER_TEMP/cores/` as the artifact `cores-<platform>-<tier>[-<part>]` for 3 days. A job with no core uploads nothing. It is for after the round, not for B. v1 is superseded.
