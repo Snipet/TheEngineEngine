@@ -1946,7 +1946,7 @@ Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the s
 
 ## 64. The 2.0 diesel at 110 kW, by its sound
 
-**`n4-diesel-110-kw` `4e7e2013`: GO by its sound. It still sounds like itself, and no step and no tone comes in where the torque starts to fall.** MEASURED, 1 Jan, Linux, over `1d41b0ad` with the turbo window's 17, `n4-gate-stroke` and `n4-four-spring-45` (`sim` f58b3404); heat warm at the start and free; one run each unless said; no ear. LU, K-weighted, as shipped. The tables are not baked for this tree.
+**`n4-diesel-110-kw` `4e7e2013`: GO by its sound. It still sounds like itself, and no step and no tone comes in where the torque starts to fall.** MEASURED, 31 Dec, Linux, over `1d41b0ad` with the turbo window's 17, `n4-gate-stroke` and `n4-four-spring-45` (`sim` f58b3404); heat warm at the start and free; one run each unless said; no ear. LU, K-weighted, as shipped. The tables are not baked for this tree.
 
 **Floored and held, today's then the new**
 
@@ -1961,7 +1961,7 @@ Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the s
 - **The whistle:** lower, as N4 says, and 3 dB softer in the bay at 3500. From the seat it stands 12 to 13 LU under all the rest both ways, in the bay 6 to 10.
 - **What does change a little:** drawn up, today's whistle climbs with the last revs (2655 Hz at 3300, 3018 at 3900). The new one all but stands still there (2637, 2734). *My judgement:* a listener who knows the car might miss that last climb in the bay; from the seat hardly.
 - **Where the torque falls, 3280 rpm:** drawn through at 150 rpm a second, the largest change in 50 ms between 3000 and 3600 is 0.14 LU from the seat, 0.24 at the tailpipe and 0.31 in the bay; today's are 0.17, 0.28 and 0.32. **No line in the spectrum that was not there, but the whistle at its new pitch.**
-- **Through the gears to 4000:** the same within 0.6 LU second by second from the seat; each shift no sharper than today's but for 4 % in the bay and 15 % at the tailpipe (its sharpest corner, one run). It reaches the fourth shift 0.9 s later.
+- **Through the gears to 4000:** the same within 0.7 LU second by second from the seat; each shift no sharper than today's but for 4 % in the bay and 15 % at the tailpipe (its sharpest corner, one run). It reaches the fourth shift 0.9 s later.
 
 **LOW, a thing found on the way, under the change's own range.** Floored for 6 s at 1200 and drawn up, the seat at 1400 to 1600 comes out one of two ways: as today's, or 1 to 3 LU quieter and smoother (the uneven 2.5th order, as strong as the firing in today's, is gone). Moved by a hundred-thousandth of the bore: today's 9 of 9 the same loud way; **the new one 3 of 9 the quiet way**, the shipped figures among them. Held at 1300 to 1600 the two builds agree within 0.4 LU. Not traced; the quieter way is the nicer. N4 may know it as the loop's.
 
