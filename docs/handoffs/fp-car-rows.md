@@ -132,7 +132,7 @@ MEASURED, Linux, the 158 again, 60 s each:
 out of sight. It mends VER-E's (7): after the press and an undo the button came back 83 px up. And the next patch needs it: its line comes with the predicted curve, a moment after the page is shown. IE-1's rule stands: with a hand on a row the row stands. `ui/app/AppFrame.cpp` (keepPage), `FieldInspector`'s `Stand::atTop`.
 Case `build.page.stands.top`; five breaks red; the other page cases as they were.
 
-**2. `patches/fp-car-clutch.patch`, sha256 d9159ce7dc809b0addc5f965e9b6afd240a48a6f1a79de103bfd6b58964fda8a, after it.** Under the button and in the hover: **"On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker."** By the build's own figures and no list: its predicted torque over the
+**2. `patches/fp-car-clutch-v2.patch`, sha256 0b6525048daccd4a2b377c445ea857071def3736631ab3c9716bb14f001c92e5, after it** (in place of d9159ce7: VER-E's condition, below). Under the button and in the hover: **"On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker."** By the build's own figures and no list: its predicted torque over the
 upper half of its speeds, on the average over 1.1 times what the reference's clutch passes (`PlayedCar::clutch`, asked of the simulator).
 MEASURED on all 220 files, the same five on both forms of D's law, all rotaries:
 
@@ -145,7 +145,22 @@ MEASURED on all 220 files, the same five on both forms of D's law, all rotaries:
 | `parts/engines/rotary-twin-13` | 1.20 | 0.83 | 7.67, 6.67 |
 | the next, `parts/engines/tractor-15-inline-six` | 1.00 | none | 3.65, 3.82 |
 
-No figure stands in the sentence: it would be a tenth on one of them and two thirds on another. On a truck with such an engine it stands in place of the truck's sentence (there: 16.17 to 14.84 s, `rotary-4`). Cases: by day in `build.car.press`, nightly by real curves and drives in `build.carnightly.press`; seven breaks red.
+**A clutch the build states itself** (`car.clutchTorque`; no shipped build of the reference's car does). VER-E: with 150 N m on `rotary-4` the first form said "quicker" of a car that took 48.39 s for 5.87. The press keeps what is the build's own, so the pressed car has that clutch. Where it slips by the same measure the page
+says, in place of the other sentence: **"This build's own clutch slips on this engine, and the vehicle model keeps it."**; where it holds, nothing. MEASURED, 0 to 100 before and after the press:
+
+| build, its own clutch | what the engine asks | said | |
+|---|---|---|---|
+| `rotary-4`, 150 N m | 2060 | slips | 5.87, 48.39 s |
+| `rotary-4`, 1000; 1750 | 2060 | slips | 5.87, 3.72; 5.87, 3.52 |
+| `rotary-4`, 2400 | 2060 | nothing | 5.87, 3.63 |
+| `default`, 300 | 431 | slips | 4.09, 17.29 |
+| `v8`, 300 | 615 | slips | 9.36, not in 60 s |
+| `v8`, 560; 700 | 615 | nothing | 9.36, 9.75; 9.36, 9.39 |
+
+It makes no claim of speed, for either may come. And VER-E's two LOWs: the word is of the engine in view (it stood some 0.8 s over another engine loaded; now it is judged on a curve and a car of the build as it is, and meanwhile stands for the same engine alone, so that no line comes and goes as the mass is dragged); and a
+point the limiter cut is not counted, by a case.
+
+No figure stands in the sentence: it would be a tenth on one of them and two thirds on another. On a truck with such an engine it stands in place of the truck's sentence (there: 16.17 to 14.84 s, `rotary-4`). Cases: by day in `build.car.press`, nightly by real curves and drives in `build.carnightly.press`; seven breaks red, and six of v2's. On v2 (Linux, 31 Dec): `ui.` and `docs.` by day 504 of 504, the nightly press green, lint clean; the whole tier was run on the first form.
 The fullest hover is 470 characters of 480. VER-E's (8), the two comments, are put right here.
 
 **The whole tier and `asan`** of all of it (`1d41b0ad`, IE-C's 31 with `d-clutch-closing`, v5, the two; 31 Dec, Linux): the tier passed 1142, failed 1, skipped 0 of 1143; `asan` passed 503, failed 0 of 503. The red: `host.sim.bakes`, five cases at `EngineTest.cpp:1621`, the shipped V12's keys, which P's keys bake, the round's last, puts right. Not run again.

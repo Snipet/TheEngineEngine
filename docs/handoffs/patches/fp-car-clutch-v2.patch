@@ -1,4 +1,4 @@
-From a2512476110d34b5d9967fd0c2915272422453ad Mon Sep 17 00:00:00 2001
+From 9a8a1c874517e5c380467139dbccc3f7e7ea4afb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 07:21:14 +0000
 Subject: [PATCH] ui: CAR says where the reference's clutch slips and the
@@ -10,20 +10,24 @@ after USE THE VEHICLE MODEL is the quicker by a tenth to two thirds. The hover a
 a line under the button say so, by the build's own figures (its predicted torque
 against what that clutch passes), as they say a truck's quicker shifts.
 
+A clutch the build states itself (car.clutchTorque) is kept by the press: where it
+slips on the engine that is said in its place, and nothing where it holds. The
+word is of the engine in view, and does not come and go as another field is moved.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- tests/ui/build/CarRowsTests.cpp | 69 ++++++++++++++++++++++++++++++++-
- ui/app/PlayedCar.h              |  1 +
- ui/app/host/PlayedCar.cpp       |  1 +
- ui/kit/inspect/Outline.h        |  2 +-
- ui/views/car/CarRows.cpp        |  9 +++++
- ui/views/car/CarRows.h          |  7 ++++
- ui/views/car/CarWorkspace.cpp   | 13 +++++--
- 7 files changed, 95 insertions(+), 7 deletions(-)
+ tests/ui/build/CarRowsTests.cpp | 106 +++++++++++++++++++++++++++++++-
+ ui/app/PlayedCar.h              |   1 +
+ ui/app/host/PlayedCar.cpp       |   1 +
+ ui/kit/inspect/Outline.h        |   2 +-
+ ui/views/car/CarRows.cpp        |   9 +++
+ ui/views/car/CarRows.h          |  12 ++++
+ ui/views/car/CarWorkspace.cpp   |  44 +++++++++++--
+ 7 files changed, 168 insertions(+), 7 deletions(-)
 
 diff --git a/tests/ui/build/CarRowsTests.cpp b/tests/ui/build/CarRowsTests.cpp
-index b9ec1ad..3d4263e 100644
+index b9ec1ad..9e63f1b 100644
 --- a/tests/ui/build/CarRowsTests.cpp
 +++ b/tests/ui/build/CarRowsTests.cpp
 @@ -12,9 +12,13 @@
@@ -40,7 +44,7 @@ index b9ec1ad..3d4263e 100644
  
  namespace
  {
-@@ -297,6 +301,39 @@ namespace
+@@ -297,6 +301,76 @@ namespace
          for (const char* const said : { "(3.3), its limit;", " at their limit. A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %." })   // (a value; the ratios)
              CHECK_MSG(hover().find(said) != std::string::npos && hover().size() <= 480, hover());
          CHECK_MSG(rig.frame->inspectorGui(0).find("\"A truck shifts quicker with it") != std::string::npos, "the page does not say how the truck differs");
@@ -52,6 +56,8 @@ index b9ec1ad..3d4263e 100644
 +        struct Given final : tee::ui::DynoSource
 +        {
 +            tee::ui::DynoTrace curve, none;
++            bool now = true;
++            bool predictedCurrent() const override { return now; }
 +            void tick(float) override {}
 +            const tee::ui::DynoTrace& predicted() const override { return curve; }
 +            const tee::ui::DynoTrace& before() const override { return none; }
@@ -66,6 +72,13 @@ index b9ec1ad..3d4263e 100644
 +                given.curve = {};
 +                for (int i = 1; share > 0.0 && i <= 10; ++i)   // (its lower half far over: a pull is made in the upper)
 +                    given.curve.speed.push_back(60.0 * i), given.curve.torque.push_back((i <= 5 ? 3.0 : share) * clutch);
++                if (share > 0.0)   // (and a point the limiter cut, no measure of the engine: it pulls the average to the other side)
++                {
++                    given.curve.speed.push_back(650.0);
++                    given.curve.torque.push_back(share > 1.1 ? 0.0 : 9.0 * clutch);
++                    given.curve.limited.assign(11, 0);
++                    given.curve.limited.back() = 1;
++                }
 +                tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, rig.servicesOf(*rig.build), &given);
 +                funkgui::HeadlessHost host(frame, 0, 1.0f);
 +                frame.show(frame.find("car"));
@@ -77,10 +90,38 @@ index b9ec1ad..3d4263e 100644
 +                CHECK_MSG((kind > 0.0 && share < 1.1) == (gui.find("A truck shifts quicker") != std::string::npos), where + ": the truck's shifts");
 +            }
 +        set(rig, "car.kind", 0.0);
++        {
++            // (the curve of 1.2 is given still) A clutch the build states itself is the pressed car's too: nothing is promised of it
++            // (VER-E: 150 N m on rotary-4, 5.87 s, pressed 48.39). While a next curve is awaited the word stands for the same engine,
++            // and for no other.
++            tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, rig.servicesOf(*rig.build), &given);
++            funkgui::HeadlessHost host(frame, 0, 1.0f);
++            frame.show(frame.find("car"));
++            const auto said = [&] {
++                host.tick(5);
++                return frame.inspectorGui(0).find("the reference's clutch slips") != std::string::npos;
++            };
++            CHECK(said());
++            set(rig, "car.clutchTorque", 150.0);
++            CHECK_MSG(!said(), "said over the build's own clutch");
++            const auto gui = [&] { return frame.inspectorGui(0); };
++            CHECK_MSG(gui().find("\"This build's own clutch slips on this engine,") != std::string::npos && gui().find("quicker") == std::string::npos, "the build's own clutch slips, and it is not said");
++            set(rig, "car.clutchTorque", 3.0 * clutch);   // (one that holds: nothing to say)
++            CHECK_MSG(!said() && gui().find("own clutch slips") == std::string::npos, "said of a clutch that holds");
++            set(rig, "car.clutchTorque", 0.0);
++            CHECK(said());
++            given.now = false;
++            set(rig, "car.mass", rig.doc->get(rig.doc->find("car.mass")) + 50.0);
++            CHECK_MSG(said(), "the line goes as another field moves");
++            set(rig, "engine.displacement", rig.doc->get(rig.doc->find("engine.displacement")) * 0.9);
++            CHECK_MSG(!said(), "said of the engine before");
++            given.now = true;
++            CHECK(said());
++        }
          // Before the simulator has answered for the build as it is, the press writes nothing, and the page says so.
          std::vector<std::string> notes;
          std::string error;
-@@ -416,7 +453,7 @@ namespace
+@@ -416,7 +490,7 @@ namespace
      BUILD_TEST(carPressAll, "build.carnightly.press")
      {
          int builds = 0, notOffered = 0, limits = 0;
@@ -89,7 +130,7 @@ index b9ec1ad..3d4263e 100644
          for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
          {
              std::vector<std::string> notes;
-@@ -436,11 +473,16 @@ namespace
+@@ -436,11 +510,16 @@ namespace
                  limits += std::any_of(writes.begin(), writes.end(), [](const car::Write& w) { return w.held; }) ? 1 : 0;
                  longest = std::max(longest, says.size());
                  CHECK_MSG(says.find(" more") == std::string::npos, e.path().stem().string() + ": " + says);
@@ -107,7 +148,7 @@ index b9ec1ad..3d4263e 100644
          CHECK_MSG(builds >= 159, std::to_string(builds));
          for (const char* const name : { "v8", "default", "diesel-marine-v12", "large-diesel", "combo/turbo-six", "combo/small-four", "engines/ref-04-inline-3", "engines/w16" })
          {
-@@ -455,6 +497,29 @@ namespace
+@@ -455,6 +534,29 @@ namespace
              std::printf("  %s: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
              CHECK_MSG(before > 0.0 && after > 0.0 && std::fabs(after / before - 1.0) < 0.1, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
          }
@@ -175,27 +216,27 @@ index 16c613e..c18f6a7 100644
          // Words in lines of at most 46 characters, broken at spaces.
          std::vector<std::string> lines(const std::string& text);
 diff --git a/ui/views/car/CarRows.cpp b/ui/views/car/CarRows.cpp
-index 00cc06b..c2838fd 100644
+index 00cc06b..7a8270a 100644
 --- a/ui/views/car/CarRows.cpp
 +++ b/ui/views/car/CarRows.cpp
 @@ -153,6 +153,15 @@ namespace tee::ui::car
          return {};
      }
  
-+    bool clutchSlips(const PlayedCar& reference, const DynoTrace& predicted)
++    double pullTorque(const DynoTrace& predicted)
 +    {
 +        double sum = 0.0;
 +        int n = 0;
 +        for (std::size_t i = 0; i < std::min(predicted.speed.size(), predicted.torque.size()); ++i)
 +            if (!predicted.limitedAt(i) && predicted.speed[i] > 0.5 * predicted.speed.back())
 +                sum += predicted.torque[i], ++n;
-+        return reference.clutch > 0.0 && n > 0 && sum / n > 1.1 * reference.clutch;
++        return n > 0 ? sum / n : 0.0;
 +    }
      bool isTruck(const FieldDoc& doc) { return whole(doc, "car.kind") == kTruck; }
  
      std::vector<Write> vehicleFrom(const FieldDoc& doc, const PlayedCar& reference)
 diff --git a/ui/views/car/CarRows.h b/ui/views/car/CarRows.h
-index e38d6df..7408438 100644
+index e38d6df..ef8e82b 100644
 --- a/ui/views/car/CarRows.h
 +++ b/ui/views/car/CarRows.h
 @@ -6,6 +6,7 @@
@@ -206,7 +247,7 @@ index e38d6df..7408438 100644
  #include "kit/bind/Fields.h"
  #include "kit/bind/Units.h"
  
-@@ -45,6 +46,12 @@ namespace tee::ui::car
+@@ -45,6 +46,17 @@ namespace tee::ui::car
      // the median 0.94 times to 100 km/h, four from 0.85 to 0.89): the vehicle model's paddle shift takes 0.21 s, the reference's truck's 0.53.
      inline constexpr const char* kTruckDiffers = "A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %.";
      bool isTruck(const FieldDoc& doc);
@@ -215,12 +256,17 @@ index e38d6df..7408438 100644
 +    // own figures, not of its kind of engine: the predicted torque over the upper half of its speeds, on the average a tenth or more
 +    // over what the clutch passes. MEASURED on all 220 files: five so, which slip for 0.83 to 1.00 of the pull; the next, 0.33.
 +    inline constexpr const char* kClutchDiffers = "On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker.";
-+    bool clutchSlips(const PlayedCar& reference, const DynoTrace& predicted);
++    // A clutch the build states itself (car.clutchTorque) is kept by the press: where it is the one that slips, that is said in its place.
++    inline constexpr const char* kOwnClutch = "This build's own clutch slips on this engine, and the vehicle model keeps it.";
++    // The predicted torque that a clutch has to hold: its average over the upper half of the engine's speeds; 0: no curve.
++    double pullTorque(const DynoTrace& predicted);
++    inline bool slipsUnder(double pull, double clutch) { return clutch > 0.0 && pull > 1.1 * clutch; }
++    inline bool clutchSlips(const PlayedCar& reference, const DynoTrace& predicted) { return slipsUnder(pullTorque(predicted), reference.clutch); }
      // What those writes would change, for the button's hover: each field by its label, the value it gets and, in brackets, the one it
      // has; the ratios together. In at most `most` characters: whole, or its last fields counted.
      std::string changesSaid(const FieldDoc& doc, const std::vector<Write>& writes, const Units& units, std::size_t most);
 diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
-index 5c827d5..fcd5d4e 100644
+index 5c827d5..0beca94 100644
 --- a/ui/views/car/CarWorkspace.cpp
 +++ b/ui/views/car/CarWorkspace.cpp
 @@ -231,7 +231,7 @@ namespace tee::ui
@@ -243,7 +289,7 @@ index 5c827d5..fcd5d4e 100644
                      head.push_back(outline::result("", line));
              return head;
          }
-@@ -268,7 +268,12 @@ namespace tee::ui
+@@ -268,7 +268,41 @@ namespace tee::ui
                  return "Nothing yet: the engine is still being made ready.";
              const std::string said = car::changesSaid(ctx_.doc, writes, ctx_.units, 372);
              return (said.empty() ? "Sets the model alone: the build's own settings are kept." : "Sets, over (what is there): " + said) +
@@ -253,10 +299,48 @@ index 5c827d5..fcd5d4e 100644
 +        // How the pressed car is not quite the reference's, "" where it is (of the two reasons the greater).
 +        std::string pressDiffers(const PlayedCar& car) const
 +        {
-+            return car::clutchSlips(car, ctx_.dyno.predicted()) ? car::kClutchDiffers : car::isTruck(ctx_.doc) ? car::kTruckDiffers : "";
++            const double pull = pullNow(car);
++            const int f = ctx_.doc.find("car.clutchTorque");
++            if (const double own = f < 0 ? 0.0 : ctx_.doc.get(f); own > 0.0)
++            {
++                if (car::slipsUnder(pull, own))
++                    return car::kOwnClutch;
++            }
++            else if (car::slipsUnder(pull, car.clutch))
++                return car::kClutchDiffers;
++            return car::isTruck(ctx_.doc) ? car::kTruckDiffers : "";
++        }
++        // What this engine asks of a clutch (car::pullTorque), by a curve of the build as it is. While the next is awaited the last
++        // stands for the same engine, so that no line comes and goes as another field is dragged; of an engine no longer there: 0.
++        double pullNow(const PlayedCar& car) const
++        {
++            if (engineSeen_ != ctx_.doc.revision())
++            {
++                engineSeen_ = ctx_.doc.revision();
++                DrawKey k;
++                for (int f = 0; f < ctx_.doc.count(); ++f)
++                    if (const FieldInfo& info = ctx_.doc.info(f); !info.table() && info.path.rfind("engine.", 0) == 0)
++                        k.mix(ctx_.doc.get(f));
++                engine_ = k.h;
++            }
++            if (car.current && ctx_.dyno.predictedCurrent())
++            {
++                pullOf_ = engine_;
++                pull_ = car::pullTorque(ctx_.dyno.predicted());
++            }
++            return pullOf_ == engine_ ? pull_ : 0.0;
          }
          bool inspectorAction(const std::string& id) override
          {
+@@ -1392,6 +1426,8 @@ namespace tee::ui
+         }
+ 
+         Rect sideBox_{}, tyreBox_{}, lineBox_{}, gearBox_{};
++        mutable std::uint64_t engineSeen_ = 0, engine_ = 0, pullOf_ = 0;   // (pullNow: the revision, the engine's values, whose pull it is)
++        mutable double pull_ = 0.0;
+         std::uint64_t refusedAt_ = 0;   // (the document's revision) the button was pressed and wrote nothing: the head says why, while it is so
+     };
+ 
 -- 
 2.43.0
 
