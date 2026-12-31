@@ -1,0 +1,86 @@
+content: the calibration baked on "the tables' faults" window: the chain mended, the cams' lobes, the coolant, the exhaust's walls and the idle's cold start
+
+The 28 baked archetypes and first.json, baked again by cams.py in the app's order on the window's tree: the branch's
+head (code b8aa4a4's), then these 28 patches by plain `git am`, 35 commits, every sum read from its file:
+ 1 n1-click-against-control cf07fbec   2 s1-cam-events b80186d3              3 s1-cam-maps-smoothed b02bee01
+ 4 c-cam-both-lobes bffe3159           5 p-cams-spark-again c712867c         6 c-spark-no-table bdc38969
+ 7 p-cams-still-knocking 67cd8844      8 heat-coolant 755552d3               9 heat-diesel-noise 6cb1631d
+10 v-compression-brake-out 2353d772   11 h2-idle-law 86e949b1               12 d-neutral-paddle 6e1060fe
+13 h2-continuous-lift 1cd44211        14 h2-idle-cases ca175be2             15 h2-idle-let-go 538acf6c
+16 h2-idle-let-go-held 5f09fd12       17 d-car-speed 6210875e               18 heat-slow-states 45c99905
+19 heat-exhaust-walls 549c3913        20 g-junction-step 3af20f0a           21 g-rebuild-glide 5a3935a4
+22 g-rebuild-pack e5238d99            23 g-three-pass-packed 6676e6ae       24 g-rebuild-seeds 2c8964b0
+25 h2-idle-nights 1dad8e6e            26 h2-idle-cold-start 701f00ce        27 g-tail-one-moment 8249916b
+28 n1-click-day-night a3aefb07
+The trees: sim c28f1300, tests cb235855, host 68a26e1a, tools b953fe4a; content f5b5c6ac before this bake, 003a5a15
+after it. The cam at rest is not in it (ruled).
+
+The bake (the chain: spark; the cam on it; the spark again from no table): generate with the idle gate (31 of 31
+idle within their bands, warm and cold), cams.py at 4 jobs in 1109 s (the formula kept nowhere), generate with the
+gate again (31 of 31). 59 files: the 28 archetypes, their 28 tunes, first.json and bake-maps.json, and
+docs/manual/builds.md takes the continuous lift's note from h2-continuous-lift 1cd44211 (the generator's own output,
+after G's lines, never over them). bake-maps.json sha256 bbedb024b04d10cd878979574436c173642c0ba6839c09afc460249aa2f2624c.
+
+ITS CELLS ARE THE TWENTY'S: every knockLimit (28 of 28), camIn (14 of 14) and stillKnocking cell (4 of 4) equals the
+bake of the window's first twenty (bake-maps.json 2a16ad2e). What the eight patches the twenty had not did to the bake, by
+measure (the chain run on each tree and compared cell by cell): h2-idle-cases and h2-idle-let-go alone moved cells;
+h2-idle-let-go-held gives them back to the twenty's; g-rebuild-seeds, h2-idle-nights, g-tail-one-moment and
+n1-click-day-night touch tests alone; h2-idle-cold-start moves no cell (its every form tonight chained: E7, F9, F11,
+F13, F14, the filed tree c28f1300 being F14's to the byte). Only the keys moved: knockLimitKey and camInKey hash the
+program's sources, and stillKnocking.key is a copy of the knock table's key (equal to knockLimitKey on all 4).
+
+CELLS THAT MOVE UNDER A NUDGE OF THE START: the default engine's own (noise.rs is written by no bake: every bake is
+the default engine's single draw), not any patch's (docs/handoffs/p-bake-steady.md 3v, 3w; docs/handoffs/heat-seeds.md).
+Seven copies of all 31 on the twenty's tree: the rod (the rotaries' displacement) nudged by +1e-5, -1e-5 and +3e-6, and
+the coolant's hold alone moved by -0.2, -0.05, +0.05 and +0.2 K (a scratch host, never filed). Listed: a knock cell
+whose eight readings (the bake and its seven copies) span more than 1 deg, and a cam row whose full-load advance takes
+more than one value; cells compared by place (each copy's load axis is its own top). The cells not listed did not
+move under these seven nudges. A later move inside these says nothing of the patch it lands with.
+knock tables with such a cell: 18 of 28; cam maps with such a row: 14 of 14
+  air-cooled-flat-six-36, knock: 3314 rpm (0.65 atm 0.0-1.3, 0.77 atm 0.0-2.3, 0.88 atm 1.3-3.0)
+  boxer-four-turbo-unequal, cam: 1000 rpm 10-15; 1814 rpm 10-30; 3443 rpm 25-30; 4257 rpm 20-25; 5071 rpm 15-20; 5886 rpm 12-20; 6700 rpm 15-25
+  economy-four-15, knock: 1000 rpm (1.01 atm 11.8-13.1); 3271 rpm (0.66 atm 2.3-3.4, 0.78 atm 3.7-4.9, 0.90 atm 4.5-6.1, 1.01 atm 5.0-6.9)
+  economy-four-15, cam: 1000 rpm 20-25; 1757 rpm 25-30; 3271 rpm 30-35; 4029 rpm 30-35
+  flat-plane-v8-39-twin-turbo, knock: 1000 rpm (1.09 atm 0.0-2.7, 1.39 atm 0.0-2.7, 1.68 atm 0.0-2.7, 1.98 atm 0.0-2.7, 2.28 atm 0.0-2.7); 2914 rpm (1.68 atm 5.1-6.6, 1.98 atm 10.6-17.1, 2.28 atm 11.5-17.3); 3871 rpm (1.68 atm 0.0-2.6); 4829 rpm (1.98 atm 4.2-5.4, 2.28 atm 8.4-9.7); 5786 rpm (1.98 atm 2.4-4.9, 2.28 atm 6.8-8.3)
+  flat-plane-v8-39-twin-turbo, cam: 1000 rpm 15-20; 1957 rpm 30-35; 2914 rpm 30-35; 3871 rpm 30-35; 4829 rpm 20-30; 5786 rpm 20-30; 6743 rpm 20-25; 7700 rpm 20-25
+  flat-plane-v8-45, cam: 2100 rpm 45-50; 4300 rpm 45-50; 5400 rpm 45-50; 6500 rpm 45-50; 8700 rpm 35-40
+  four-cam-v8-50, knock: 2771 rpm (0.88 atm 0.7-2.7)
+  four-cam-v8-50, cam: 4543 rpm 25-30
+  rotary-twin-13, knock: 1957 rpm (1.29 atm 4.2-5.6, 1.51 atm 9.0-12.6, 1.73 atm 9.0-12.6); 2914 rpm (1.51 atm 1.0-4.3); 3871 rpm (0.20 atm 0.0-3.5, 0.42 atm 0.0-3.5, 0.64 atm 0.0-3.5, 0.85 atm 0.0-3.5, 1.07 atm 0.0-3.5, 1.29 atm 0.0-3.5, 1.51 atm 0.0-3.5); 4829 rpm (0.20 atm 0.0-5.1, 0.42 atm 0.0-5.1, 0.64 atm 0.0-5.1, 0.85 atm 0.0-5.1, 1.07 atm 0.0-5.1, 1.29 atm 0.0-5.1, 1.51 atm 0.0-5.6, 1.73 atm 0.0-5.6); 5786 rpm (1.51 atm 0.0-2.6)
+  rotary-twin-na-side-port, knock: 1000 rpm (0.99 atm 0.0-3.3)
+  straight-six-32-high-rev, knock: 2914 rpm (0.88 atm 0.0-3.0); 3871 rpm (0.88 atm 5.2-6.5, 0.99 atm 4.9-5.9)
+  straight-six-32-high-rev, cam: 5786 rpm 30-35; 6743 rpm 20-30
+  straight-six-twin-turbo-30, knock: 1000 rpm (0.96 atm 26.7-27.8); 2629 rpm (0.96 atm 0.0-4.0, 1.22 atm 1.9-4.1); 3443 rpm (0.71 atm 0.0-2.1, 0.96 atm 0.0-5.2, 1.22 atm 0.1-3.1, 1.47 atm 3.7-5.5); 5071 rpm (1.22 atm 0.0-1.0, 1.47 atm 0.0-2.0, 1.73 atm 0.0-3.0); 6700 rpm (0.96 atm 0.0-1.2, 1.22 atm 0.0-2.0, 1.47 atm 0.0-2.7)
+  straight-six-twin-turbo-30, cam: 2629 rpm 50-55; 3443 rpm 30-40; 4257 rpm 20-25; 5071 rpm 15-20
+  supercharged-v8-62, knock: 1700 rpm (1.01 atm 0.0-1.6, 1.21 atm 0.0-2.7); 2400 rpm (0.80 atm 0.0-1.4, 1.01 atm 0.0-2.6, 1.21 atm 1.1-2.8); 3100 rpm (0.80 atm 0.0-2.0, 1.01 atm 0.2-2.9, 1.21 atm 1.1-2.8)
+  three-cylinder-10-turbo, knock: 2486 rpm (1.48 atm 7.0-8.5)
+  three-cylinder-10-turbo, cam: 2486 rpm 45-50; 3229 rpm 40-50; 3971 rpm 30-40; 4714 rpm 30-35; 5457 rpm 30-35; 6200 rpm 30-35
+  turbo-four-20-gdi, knock: 1000 rpm (0.78 atm 11.4-13.7); 1786 rpm (1.06 atm 0.0-3.2, 1.35 atm 4.6-6.2); 2571 rpm (1.06 atm 1.2-3.8, 1.35 atm 4.0-5.5, 1.64 atm 5.6-7.1, 1.93 atm 10.1-11.8); 3357 rpm (1.64 atm 2.7-4.5, 1.93 atm 7.2-8.9); 4143 rpm (0.20 atm 0.0-2.7, 0.49 atm 0.0-2.7, 0.78 atm 0.0-2.7, 1.06 atm 0.0-2.7, 1.35 atm 0.0-2.7, 1.64 atm 0.0-3.2, 1.93 atm 6.3-8.0); 4929 rpm (1.93 atm 2.0-4.1); 5714 rpm (1.93 atm 0.0-3.2); 6500 rpm (1.93 atm 1.7-4.3, 2.22 atm 6.0-7.4)
+  turbo-four-20-gdi, cam: 2571 rpm 50-60; 2772 rpm 45-55; 3131 rpm 5-15; 3357 rpm 5-15; 4143 rpm 5-10; 4929 rpm 0-10; 5714 rpm 0-10; 6500 rpm 0-5
+  twin-cam-roadster-18, knock: 1814 rpm (0.90 atm 0.0-1.6); 2629 rpm (0.90 atm 0.0-2.2)
+  twin-turbo-hot-vee-v8-40, knock: 1786 rpm (1.05 atm 3.4-4.5); 2571 rpm (1.62 atm 8.9-10.0, 1.90 atm 13.5-15.4, 2.19 atm 16.8-18.4); 4143 rpm (1.90 atm 8.0-9.3); 4929 rpm (1.90 atm 7.2-8.8, 2.19 atm 10.9-11.9); 5714 rpm (1.90 atm 4.7-5.8); 6500 rpm (1.90 atm 3.0-4.0)
+  twin-turbo-hot-vee-v8-40, cam: 1786 rpm 30-35; 2571 rpm 30-35; 4143 rpm 25-30; 4929 rpm 20-30; 5714 rpm 20-25; 6500 rpm 20-25
+  two-stage-cam-20, knock: 2100 rpm (0.20 atm 0.0-2.8, 0.31 atm 0.0-2.8, 0.43 atm 0.0-2.8, 0.54 atm 0.0-2.8, 0.65 atm 0.0-2.8, 0.76 atm 0.0-2.8, 0.88 atm 0.0-2.8, 0.99 atm 0.0-2.7)
+  v10-52, cam: 2057 rpm 15-20; 3114 rpm 15-20
+  v12-65, knock: 2086 rpm (0.88 atm 6.6-8.3, 1.00 atm 4.4-5.7); 4257 rpm (0.43 atm 1.7-2.8, 0.54 atm 3.0-4.8, 0.65 atm 3.1-4.8, 0.77 atm 3.0-6.3, 0.88 atm 5.0-6.4, 1.00 atm 3.1-7.2)
+  v12-65, cam: 6429 rpm 40-50; 7514 rpm 35-40
+  v6-35-na, knock: 3314 rpm (0.65 atm 1.4-2.7, 0.77 atm 2.9-5.7, 0.88 atm 4.0-6.0, 0.99 atm 4.5-5.7)
+  v6-35-na, cam: 3314 rpm 35-40; 4086 rpm 30-35; 4857 rpm 30-35; 5629 rpm 30-35; 6400 rpm 30-35
+  v6-35-twin-turbo-pickup, knock: 3014 rpm (0.46 atm 0.0-1.2, 0.71 atm 0.0-3.2, 0.97 atm 0.0-3.0, 1.22 atm 3.5-5.4)
+  v6-35-twin-turbo-pickup, cam: 2343 rpm 45-50; 3014 rpm 40-50; 3686 rpm 35-45
+  vr6-28, knock: 3229 rpm (0.99 atm 0.0-3.0)
+
+THREE OF THEM ARE NAMED FOR WHAT THEY ARE (VER-F, ver-f.md 63; p-bake-steady.md 3w). The bake holds a knock-limited or
+boost-hunting cell 8 s at most (two windows of 1 s), approaching every point from below in speed:
+- the turbo four's low-speed full-load cells (1786 rpm): read at 8 s, where the boost is still creeping for some 200 s
+  (243 N m at 10 s, 381 after 200 to 220);
+- the flat-plane 3.9 twin turbo at 2310 rpm: on the branch approached from below, the one without surge (425 N m
+  against 442 in surge from above); the 2914 rpm row above it moves under a nudge of the start here;
+- the hot vee at 2571 rpm: read inside deep surge (the flow reversed two fifths of the time).
+
+TIER on this tree: TIERLINE
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+
+[soak]
