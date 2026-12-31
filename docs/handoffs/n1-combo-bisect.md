@@ -135,7 +135,7 @@ change. Medians of seven (`data/n1-flatplane-23/tables.txt`):
 - **The window's tables make the half second after the shift BRIGHTER**: +1.8 dB in 4-16 kHz absolute, each table
   about 1 dB. The shift stands out less against it (the cam rows carry most of that: +7.7 against +4.8).
 - **Not a click at the shift:** its largest step is the smallest with the window's tables (0.095).
-- ~~ONE THING STILL OPEN~~ **READ (31 Dec 06:5x): it is the rev limiter, on every column.** 0.44 to 0.50 s before the
+- ~~ONE THING STILL OPEN~~ **READ (31 Dec 06:53): it is the rev limiter, on every column.** 0.44 to 0.50 s before the
   change (about 8.2 s), the largest sample step is about 0.2, some 8 times the local median, with either of the
   window's tables. With `main`'s tables on either code it was about 0.14, 5 to 6 times. I said it was something just
   ahead of the shift, sharper with the window's tables. Read with the probe's PRE lines (`data/n1-flatplane-23/pre-limiter.txt`,
@@ -154,5 +154,5 @@ change. Medians of seven (`data/n1-flatplane-23/tables.txt`):
     yet shown to be heard.
 
 Clips, given to the owner in N1's session, not committed: e (window code, `main`'s tables), f (`main`'s knock), g
-(`main`'s cam), beside d (window) and a (2ad8e81). Each is 1.5 s, the change at 0.5 s; the clip's first 0.1 s is the limiter (above). To make them again: as above, with TEE_CONTENT_DIR at 1d41b0ad's content overlaid with
+(`main`'s cam), beside d (window) and a (2ad8e81). Each is 1.5 s, the change at 0.5 s; the clip's first half second is on the limiter (above). To make them again: as above, with TEE_CONTENT_DIR at 1d41b0ad's content overlaid with
 `probes/p-variants-3.9/<variant>/`.
