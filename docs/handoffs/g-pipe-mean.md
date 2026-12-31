@@ -264,3 +264,12 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
 - This is a limit of the steepening's model, which the mend reaches by making the waves as strong as they are. It is not a fault of the mean as such.
 - A file of this mend therefore needs the steepening to carry true-height waves at a high mean: its law beyond 0.7 bar, or a shock that conserves what it carries. That is a model change of its own, with its own sources and cases.
 - I have not written it, and I will not file the mend over a broken brake, nor loosen the brake's case.
+
+**The lead's test of my guess (12:16Z): the mean frozen at its fired value as the brake comes on** (scratch: `shape()` leaves every pipe's mean as it stands).
+
+| the mend, the mean frozen | brake 1 s | 2 s | 6 s | 12 s |
+|---|---|---|---|---|
+| shaft | 0.177 | 0.041 | 0.006 | 0.003 |
+| pTurb (Pa over) | -26,039 | -28,354 | -28,596 | -34,115 |
+
+**Worse, not held: my guess of a loop is REFUTED.** A higher z held through the brake's release pulses is the worst case. That fits the steepening's finding above: it is the waves' height in the steepening, not the mean's motion. The cure is in the steepening's law, not in the mean's smoothing.
