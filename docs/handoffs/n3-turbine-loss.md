@@ -216,6 +216,43 @@ So the ram's tuning is worth 0 to 3 % of filling here, by where the speed falls 
 
 **The predictions (written 11:10, before the runs):** I1, 6.8 dB too weak at 3000 and 5.2 at 6000: right (6.5, 6.1). I2, torque +1 to +4 % at 6000, within 2 at 3000: right but for 2.2 on 1d41b0ad. I3, the intake's voice up by only 1 to 3 dB in the seat: WRONG, 0 to 8. I4, unblown nothing moves: right within 0.8 %.
 
+## 9. The compressor's passage is right; two other things on the air's way out are not (MEASURED, 31 Dec, 11:23 to 11:26 UTC)
+
+**The compressor's loss, a wave from the charge side out to the inlet, dB** (`first.json` floored, 12 s, then 1 s read). Worked out as KTH's rig would find it, with echo-free pipes of the compressor's own bores (43 mm out, 45 in), from the map's slope and the duct's inertia:
+
+| | 100 Hz | 133 | 200 | 300 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| 1d41b0ad, 3000 rpm (0.105 kg/s, ratio 2.2) | 4.1 | 4.4 | 5.3 | 6.8 | 8.3 | 13.1 | 18.7 |
+| 1d41b0ad, 6000 (0.178, 1.9) | 8.4 | 8.5 | 9.0 | 9.8 | 10.8 | 14.6 | 19.8 |
+| the stack, 3000 / 6000 | 4.0 / 8.1 | 4.3 / 8.2 | 5.2 / 8.7 | 6.8 / 9.6 | 8.3 / 10.6 | 13.1 / 14.5 | 18.7 / 19.8 |
+| **KTH, three car compressors at work** | 5 to 11 | 5 to 11 | 5 to 11 | 5 to 11 | 5 to 11 | 8 to 25 | 13 to 27 |
+
+- **Inside, but for 3000 rpm under some 170 Hz, up to 1 dB low.** With pipes of 50 and 60 mm it is 0.5 to 2.5 dB more. The intake's trial of section 8 changes it by under 1 dB. The real one's peaks near 1 kHz are not in the model.
+- **The run itself agrees:** the pressure behind the wheel over the flow through it, read at the firing tone, is 1.5e5 + 3.1e5 i Pa s/kg where the map and the duct say 1.1e5 + 3.0e5 i (3000), and 6.5e5 + 6.3e5 i for 6.4e5 + 6.1e5 i (6000). At the higher orders at 3000 it scatters more.
+- **KTH's source:** SAE 2011-01-1525, fig. 10, upstream; three turbochargers (KKK K24, Garrett GT1752, GT1749V), cold rig, loudspeakers, 0.04 to 0.19 kg/s; read whole, the curves by eye. One working point stands at 10 to 15.
+- **How little gets that far.** The moving flow at the firing tone, as a share of the mean, 1d41b0ad at 3000 / 6000: the valves 96 / 105 %, the throttle 35 / 36, the intercooler's duct 12 / 21, the compressor 7.3 / 1.7. With the intake's trial 9.6 / 2.3.
+
+**So it is not the compressor. What puts too much air in the ear are two other things (READ, and their size measured):**
+
+1. **The same pulsing is played twice.** On a turbo engine the intake's voice is still the air box rung by the THROTTLE's flow (`intake.fm`, `plenum1`), turned down 9 dB by the listener because "a turbo's compressor stands between" (`listen.fm:696`). That stood for the compressor before there was one.
+   With `boost.model` 1 the machine plays the real pulsing out of its own inlet beside it. `engine.fm:1758` says of such an engine that there is "no air box between".
+2. **The real one goes out past no air box.** `boost/sound.fm` says so of itself: "the boost path reads no box", with two 1 kHz stages in its place, "judgement". An unblown engine's box of the same file (90 Hz, Q 2.2) takes 12 dB at 200 Hz and 25 at 400, and adds 5 at 100.
+
+**What each would do in the seat, the three airs over the exhaust, dB(A), 3000 / 5000 / 6000.** WORKED OUT from section 8's takes, source by source, not run in the simulator; the box is the default's law laid on the inlet's take, its rush with it:
+
+| | as it is | without the second copy | and the inlet through a box |
+|---|---|---|---|
+| 1d41b0ad | +7.7 / +9.8 / +8.2 | +7.0 / +8.5 / +4.8 | +5.9 / +5.1 / +1.1 |
+| the stack | +3.4 / +5.5 / +7.6 | +2.5 / +4.2 / +4.1 | +0.2 / +0.5 / -0.1 |
+| the stack, the exhaust's trial | +0.6 / -0.1 / +2.4 | -0.4 / -1.5 / -1.0 | -3.7 / -5.5 / -5.7 |
+| **the stack, both trials** | +5.9 / +6.0 / +3.2 | +5.3 / +3.6 / +0.9 | **-0.4 / -3.4 / -5.0** |
+
+- **So the intake's half can go in with the engine still in front, if the inlet's box goes with it.** The box is the larger of the two.
+- What is left then is mostly the whistle, -50 to -51 dB(A) in every cell, whose level is F's judgement ("nobody here has heard them").
+- **Not known:** what box a real turbo four carries (volume, neck); the default's is made from the engine's size. One reading a cell, one engine, floored, one ear; nobody has listened.
+
+**The predictions (written before the runs):** C1, 5 to 8 dB at 100 to 200 Hz: half right, 4 to 5 at 3000 and 8 to 9 at 6000. C2, 10 dB at 400 Hz, 18 to 20 at 1.5 kHz, no peaks: right. C3, not the compressor: right; that the pulsing is played twice I had not foreseen.
+
 ## Sources
 - Tiikoja's thesis with SAE 2011-01-1525: https://digikogu.taltech.ee/en/Download/f817b3ba-f185-4a4d-aeff-f059e315c995
 - Kabral et al.: https://www.euroturbo.eu/paper/ETC2017-363.pdf
