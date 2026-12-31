@@ -13,7 +13,24 @@ ones. The tool is `probes/n1-combo-bisect/`; the grid is `data/n1-combo-bisect-1
 The flat-plane's shift 1-2 window prints over at both ends (3.12 / 2.30, then 3.55 / 2.33), so I follow its shift 2-3.
 Whether the nightly holds shift 1-2 as known is passed to X.
 
-## The commits that move a row's excess over bound by more than a tenth (the lead's threshold, written before the count)
+## WITHDRAWN AS A NAMING (31 Dec 06:30; the lead's ruling of 06:23)
+
+**No patch is named from this grid.** Every cell is ONE PLAYED DRAW (copy 0, no seed). VER-S's medians over 40 draws
+show that draw to be a coin on these rows:
+- the small four valve+fuel+ecu: median 2.58 to 2.25, NOT grown, where the played draw went 1.82 to 3.57;
+- the V8 tour custom+fuel+ecu: median 2.38 to 2.45, NOT grown, where the played draw went 2.83 to 4.83;
+- the flat-plane as built's 2-3: median 1.39 to 2.26, GROWN, so it is real. VER-S traces it by median.
+A row is bisected by its median over 20 draws or more, and only once it is shown to have grown.
+
+What the played grid can still say is the SHAPE:
+- **Jumping about, coin-like:** rows 2 to 5 (the small four, the V8 tour, the dual-turbo V8, the mild six
+  custom+boost+car).
+- **One step that stays, worth a median:** rows 6 to 8 (the mild six's three pull triples, at c6c43146 by their
+  bound, then at 82d6b6de) and rows 9 to 12 (one step at 82d6b6de).
+
+The table below is kept as the data it is: played draws.
+
+### (data: played draws) The commits that move a row's played excess over bound by more than a tenth
 
 | commit (author) | what it says | rows moved over 0.1 (the change in excess/bound) |
 |---|---|---|
@@ -29,7 +46,7 @@ Whether the nightly holds shift 1-2 as known is passed to X.
 | 92f1df3a (D) | a dry clutch holds its engine | flat-plane -0.26 (excess) |
 | 1d41b0ad (P) | the calibration baked | **flat-plane +0.87** (excess 1.38 to 3.17) |
 
-**Where each red row was last made red:**
+**Where each red row's played draw was last made red (not a naming):**
 - 82d6b6de: the small four, the mild six's custom+boost+car, its three pull triples and the four thin rows;
 - 79a6e3fa: the V8 tour and the dual-turbo V8;
 - the bake 1d41b0ad: the flat-plane as built.
