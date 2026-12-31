@@ -1,5 +1,15 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**MY ENGINE VIEW's 2 dB: FOUND, BY VER-E; CONFIRMED (17:02 UTC by `date -u`).** It is my run's idle, read 1 s after the
+starter let go, while the engine was still coming down.
+- The litre six at the Engine view, −50, warm: the idle at 3 to 4 s is −66.6 / −70.2 (older / newer). At 12 to 13 s
+  it is **−71.9 / −77.8**, VER-E's −71.5 / −77.6 within 0.4.
+- The sounds agree with VER-E's in absolute level at both listeners.
+- So every row I read with an idle at 3 s (all of this page's) is off by the idle's fall. The protocol's 10 s of idle
+  is right.
+- Prediction (17:02:30): the idle falls 4 to 6 / 6 to 8 dB, to within 1 dB of VER-E's: **right** (5.3 / 7.6; 0.4).
+
+
 **AT −50, BY ENERGY (16:46 UTC by `date -u`, the lead's 16:42 ruling).**
 - **The reading:** −50 forced in the listener (a PROBE define in scratch), the source whole, both channels' energy, the
   three fit trucks. Straight: the whole over the tenth is 20.0 dB for all three sounds.
