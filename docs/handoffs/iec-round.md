@@ -2,7 +2,7 @@
 
 *Last changed 08:10 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**The trial: all 32 of the table, 33 commits, nothing refused, tree `35b0a499` (`sim` 45684c2d). Not built.** Built and run whole: the 24 without 2, 3 and 27 to 32 (tree `a3506815`), `ctest --preset dev` 1120 of 1120. The 31 without 3: built, no warning, lint ok; the interface by day 502 of 502 and eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them; the window's four valve scripts 4 of 4.
+**The trial: all 32 of the table, 33 commits, nothing refused, tree `35b0a499` (`sim` 45684c2d). Not built.** Built and run whole: the 24 without 2, 3 and 27 to 32 (tree `a3506815`), `ctest --preset dev` 1120 of 1120. The 31 without 3: built, no warning, lint ok; the interface by day 502 of 502 and eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them. The window's four valve scripts 4 of 4 over 1, 4 to 27 and 32.
 
 **ON THE STACK, by the lead's word: all but 3; 31 files, 32 commits, tree `00156230`** (08:10 UTC).
 
