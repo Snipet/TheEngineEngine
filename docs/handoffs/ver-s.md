@@ -1374,3 +1374,79 @@ It is the one program of ours a person is asked to run that writes to a device, 
 - With two G29s, one already in its own mode, the probe takes that one for the wheel that "came back" (READ).
 - On Windows SDL pads form (a) to the device's length itself (READ), so (a) and (b) are one trial there, sent twice when it does not take. The page says it may be so; it is so.
 - **From what I know, not measured:** a G29 turns by itself from stop to stop when it is plugged in, and may do so when it comes back in its own mode. The notice should say to keep hands off the wheel.
+
+## N1's `n1-shared-port-4` (b02f548f), the joint solve only over an emptied plenum: GO, one check to put back (31 December, 20:56 UTC)
+
+Read as a new file, on the round's tree; Linux. In `sim` it is one condition and one constant. The difference READ; the rest MEASURED here.
+
+| | Today | -3 | -4 |
+|---|---|---|---|
+| Lifted twins, 2000 to 8500 rpm: g/s in at the valves, for 0.31 through the throttle | up to 6.55 | 0.27 to 0.37 | 0.29 to 0.36 |
+| The same with converged valves or from a part pedal | up to 4.77 | 0.27 to 0.36 | 0.29 to 0.37 |
+| Twins' idle, 60 s, rpm | 914 to 1057; 905 to 1056 | | the same |
+| Bare `rotary-4`, `intake.model` 1 and walls, without H2's law: stops after (six pedal nudges) | 59 to 101 s, mean 81 | 30 to 82 s, mean 45 | 62 to 107 s, mean 84 |
+
+- **It no longer harms the idle:** -3 did, by half the time to a stop. The bare engine still stops in every run, as today, so H2's law is wanted as N1 says.
+- **Full load is today's,** to 0.6 N m but for the side-port at 7500 rpm: 222.3 for 222.9 (0.3 %).
+- **The coming and going (N1's first question): no fault found.** The solve switches up to 1154 times in the 6 s after a lift (counted by 64 samples; there may be more). READ: nothing is stale across a switch. The sharpest corner of the sound over its window's rms, eight lifts: 7.5 to 20.3, today 5.0 to 26.7. At 7500 rpm on `rotary-twin-13` it is 7.5 for 5.0, the one row clearly over today's; well inside the range of the others.
+- **The lifts a fifth over (the second question):** harmless in my judgement. Today's are up to twenty times.
+- **The census:** of 305 files the four with a shipped rotary move, no other.
+- **The cases bite.** Condition out: three red, as N1 says. The constant at 20 kPa: the pocket red. The solve cut to two steps, or the condition at 2 kPa (on the first sum, same values): the two lifts red.
+
+**To put back: nothing checks any more that the solve never runs out of steps.** `nPortOut == 0` stands only in the cranked corner's case, marked `[!mayfail]`, and there the solve is no longer used: 0 solves in it (-3: 585824). With the solve cut to two steps that line stays green. `nPortSolve > 0` and `nPortOut == 0` belong in the lifted twin's case. It is 0 in all my runs.
+
+**LOW:** `kPipeFloor` was put between the orifice table's comment and the table (`duct.fm:680`), so the comment now describes the wrong thing. The two-stroke's cylinder keeps a bare 8000 (`cylinder2.fm:434`), where the comment says "one figure for all who take it".
+
+## X's `x-known-ceiling-v4` (28f3d068): the judge's code read, GO for the code; one figure to restate (31 December, 20:56 UTC)
+
+The file is held for v5, which moves cases; the difference from v3 in the judge's code READ whole.
+
+- **My three mends are in:** the watch is said on a NEAR row, the gap test reads the first five copies, and a case holds every copy's offset.
+- **The watch's red ceiling (2.416): "under 1 in 100 false reds" is too good.** From X's 40 raw copies I get X's figures: 0.98 % with nothing moved; 35, 70 and 88 % at 1.19, 1.3 and 1.5 times. But that takes the 40 copies for the whole truth, and they are one draw. Allowing for that by drawing the 40 again (1500 times): **7.7 % on average, and over 26 % in one draw of ten.** So a red there is to be read as "look", not as proof. Either say so in the record, or file the watch from more copies.
+- **LOW:** `report()` tells a watch's red from its printed words (`line.find(" ROSE ...")`). A changed word would turn the red into a line of text; `filedWord` already gives the answer. The hand-made case holds the start of the line, not that it fails.
+- **Its day cases here,** beside other work: `[fast-1]` all passed, 74 s. `[fast-2]` all passed, 15 cases, 646 s (a first run was cut off by my own limit at 590 s). As X says, too long for the day; v5 mends that.
+
+## B's `b-g29-probe-v2` (7964f176): GO WITH one mend before the owner is given it (31 December, 21:07 UTC)
+
+The writing code and the program around it READ whole; the real program, its port replaced by a pretended wheel in a scratch copy, driven on a terminal here (Linux). No wheel and no Windows here.
+
+**All five of my findings on v1 are mended.** MEASURED on the terminal:
+
+| At the question | What it does |
+|---|---|
+| Ctrl-C | ends at once by the signal, nothing written |
+| `switch`, or the end of input | nothing written, exit 3 |
+| `SWITCH` | the two reports, once each; the notice is on the terminal also when the print goes to a file |
+| no answer | nothing written, said at 60.0 s |
+
+B's 12 cases green, twice.
+
+**To mend first: the second report is sent even when the first has failed.** MEASURED: with the first write returning -1, the second follows, and the wheel is said to have taken the switch. The first report is the one the notice's undo rests on ("That is what the first report asks the wheel to do"). So a failed first write could leave the wheel in its own mode without the promised undo. Send nothing more after a failed write, and say so; a case with a stand-in whose first write fails.
+
+**Should go with it: after no answer the program does not end.** MEASURED: it prints "the run ends with 3" at 61 s and then stays until Enter is pressed (at 90 s here). The thread still reading the keyboard holds the input's lock, and the C library's exit waits for that lock (seen in the debugger). It sends nothing, so it is a nuisance and no danger. A read that waits with a limit, or leaving by `std::_Exit` after a flush, would cure it. Windows not looked at.
+
+**LOW (READ):** with two G29s the reading after the switch takes the first one listed, which may not be the one that came back.
+
+**`n1-shared-port-4` at its new sum 2f02c89f: the GO carries (31 December, 21:32 UTC).** The difference READ: my check stands in the lifted twin's case, the orifice table has its comment back, and two more places read the one constant. MEASURED: all 305 hashes as on b02f548f; the five cases as before; with the solve cut to two steps `nPortOut == 0` is now red in a case that must pass.
+
+## HEAT's `heat-switch-keeps` (a320bb6f), a model switch keeps the engine: GO for the code; its cases need another build (31 December, 22:02 UTC)
+
+Linux. `sim` and the cases READ whole. **It does not lay on form A as pushed:** one hunk of `SameEngineTest.cpp` changes a case that only HEAT's newer form A has. I laid the rest over B's tree with form A v2, `heat-predict-start` and `heat-one-road-v2` (two rules numbered 14 in `scripts/lint.sh` had to be put side by side). So that hunk is READ, not run, and my tree is not HEAT's.
+
+**The three claims, MEASURED:**
+
+- **Nothing flipped, nothing moved:** 305 of 305 shipped files the same to the bit.
+- **A flip makes no engine:** ten switches on eight builds (`default`, a motorcycle, six archetypes: turbo, blown, diesel, rotary among them), 0 made. Both ways on the six; on the other two both ways for `intake`, `exhaust` and `boost`, the rest one way.
+- **The engine left is the one opened so.** At half the redline, full load, after 4 s: torque within 0.6 %, level within 0.3 dB, but for the turbo diesel. **The diesel is no fault:** 3.4 to 9 % low at 4 s, and today's remake is low by the same; after 30 s both are within 0.3 %.
+
+**"Found by trying" (HEAT's own doubt): I looked for what a flip forgets.** Every number of the engine that stands still on one opened so was compared with the flipped one, and with today's remake. Left over are only momentary values, counters, and the fields of the model not in use. My check sees a planted fault: the valves' set-up taken out shows the wrong valve areas.
+
+**Flurries:** 40 random flips some milliseconds apart, at idle, on the pedal and while cranking; 72 runs on six builds. None lost, none left waiting, no silence, no fault, no engine that did not run after.
+
+**To mend in the cases: by day no case changes the pipes.** `exhaust.model` and `boost.model` each ask for the builder's pipes, and the roadster has both at 1, so flipping either one alone changes no pipes (its "flipped 158.65, opened so 158.60" for the exhaust is the engine it was before). The night has `default`, where both are 0, for the tick, but not for the pull. Add `default` or a motorcycle to the day's pull and to a day's tick case.
+
+**Four lines of `remodel` are held by no case:** taken out one at a time, `exh.clear()`, `pipes()`, `breathing()` and `readSpec()` leave the four day cases green (`valves()` and `takeModel()` out: red). For the first the old pipes' state stays behind (seen in the fields), yet on four builds I found no change of torque over 0.4 % and on `default` no tick; for the other three nothing that lasts. They may stay as a safeguard, but the page should not count them as cased.
+
+**LOW: the night's bound of 1.5 is near what chance gives.** With `exh.clear()` out, the one red of the night was not the pipes but `engine.wallHeat` flipped back on `default`, 1.68: a hair's change of the idle did it. HEAT's own table has `wallHeat` at 1.6 and `intake` at 1.5 at the most. As filed the night's two cases are green here.
+
+**The four old cases:** they judge what they did. `boost.kind` makes the engine again, each asks that it was made (`nMade`), and the bounds are the old ones; green here: `[geometry]` by day 21 cases, the listener's case. **One thing is no longer asked by any case:** that the crank keeps its speed on the dyno when a model is flipped, which is what these asked of `valve.model`. My torque rows on the dyno show no harm.

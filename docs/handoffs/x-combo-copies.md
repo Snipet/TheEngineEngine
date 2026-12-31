@@ -4,7 +4,86 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
-## THE FILE AFTER THE ROUND, v4: x-known-ceiling with the timing nudge, VER-S's three mends and the lead's watch (31 Dec, its tier read at 20:12:58)
+## THE FILE AFTER THE ROUND, v5: the heavy day cases to the night, the same laws by day over fake copies (31 Dec, from 20:23)
+
+`docs/handoffs/patches/x-known-ceiling-v5.patch`, sha256
+8684e1449ae8faf26ecac328ffd699a6082a02204ae9e19c272a30a5dc135afa: twelve commits over 0421bca0 (main's 0429792f outside
+docs). Its tip is b2be9399.
+
+**Its proof:**
+- The whole tier on its tip: 1122 of 1122, 1363 s, ending 21:53:33. In it, combo.fast-1, -2 and -3 took 97, 110 and
+  50 s on four lanes.
+- The six night forms over real runs: 6 of 6, 287 s on four lanes (ctest -R "over real runs").
+- lint ok (783 sources). libc++: 20 of 20 sources clean.
+- The ctest names carry the prefix "combo." (as K's lists must).
+
+v4 (28f3d068) is HELD and superseded (the lead, 20:23:52, on IE-C's measure). Its HeldTest cases put the day's
+`combo.fast-2` and `fast-3` at 4.3 and 9.4 times their seconds at 132fb456 on IE-C's machine, near the 900 s timeout
+on CI. My v4 page called them 356 and 402 s "on a shared machine; each has a limit of 900 s": that was the place to
+stop and say it. v5 is v4 and one commit, e1ff305a.
+
+**How:** a day case of the judge's wiring needs the judge to run, not the engine. In a `FakeCopies` scope the short
+tour is a build that does not load (a run of no samples, some milliseconds), and every copy's verdict is made by the
+copy hook: the short tour's one window, `start`, against the hand-made bound 0.02, with its click, as a real short
+tour gives it against tinyBounds. The judge's own stages, confirming draws, second line, held rows and gap test then
+run as they do by night. Each case's body is one function, played by day over fake copies and by night over real
+runs (", over real runs"). The guard's reference part stays on real runs (ownReference requires them): 5 copies and 3
+by time.
+
+| case (HeldTest.cpp) | what it holds | v4 by day (s, here) | v5 by day (s) | its night form |
+|---|---|---|---|---|
+| a red is confirmed by 40 fresh draws pooled to 80 ... | a red is confirmed against the steady reference, else NEAR | 285 | 0.7 | ", over real runs" |
+| a held row is judged by its own listed interval ... | held, red when it grew, confirmed, back under | 234 | 0.5 | the same |
+| a held row's red is its own check ... | no older record holds a held red; a faulty confirming draw is red | 185 | 0.3 | the same |
+| a watch's event over its red ceiling at 40 draws ... | the watch's confirming draws, and only then | 211 | 0.4 | the same |
+| every copy the judge plays is built under its own shift offset | the nudge's scope at every place a copy is played | 88 | 8.4 | the same |
+| the gap test reads the first five copies ... | the gap test of five on a forty row | 48 | 0.1 | the same |
+| a row takes its copies when copy 0 is over kCopyGate ... | the gate | 8 | 5.7 (real runs, kept by day) | none |
+| a filed record's row plays its 40 copies at once, over fake copies (new) | the forty rule by day | (nightly only) | 0.1 | BoundRulesTest's |
+
+**The day groups**, on this container, each alone and one after the other:
+
+| group | B's tree (0421bca0) | v5 | ratio |
+|---|---|---|---|
+| fast-1 | 78.4 s | 84.0 s | 1.07 |
+| fast-2 | 83.3 s | 86.9 s | 1.04 |
+| fast-3 | 53.2 s | 44.7 s | 0.84 |
+
+**The mutations are the measure.** Each turns a DAY case red in v5: 13 of 13.
+1. A NEAR event counted as failed: FiledWordTest.
+2. The gap test on every copy: the gap case.
+3. The confirming draws' nudge scope out: the guard.
+4. The by-time scope out: the guard (its reference part, real).
+5. The watch's red never given: FiledWordTest.
+6. No confirming for a watch: the watch case.
+7. The gate at 0.90: the gate case.
+8. A watch's ceiling compared on a red row: FiledWordTest.
+9. The forty rule dropped: the new forty case over fake copies.
+10. A red's confirming never NEAR: the confirm case.
+11. A held row's confirming always red: the held case.
+12. A held row's growth read loosely: the held case.
+13. A held row's red as a click: the held-red case.
+
+Numbers 2, 6 and 9 first ran nothing: their names hold commas, which Catch reads as separators. They were run again
+with the commas escaped.
+
+**X-097's watch, filed from 200 copies** (the lead, 20:57, on VER-S's read): the record is itself a draw. Resampling
+the 200 for the record and for the night's 40 and 80, no N gives 1.19 x under 1 in 100. By that law the ceiling is
+1.24 x the 200's median (1.966), 2.438: false reds 0.5 to 0.7 %, and red on 23, 58 and 93 % of nights for a click
+grown 1.19, 1.3 and 1.5 x (x-timing-nudge.md).
+
+**The other filed rows' ceilings**, one line each, as the lead asked:
+- X-092's three (3.33, 3.47 and 3.49 over medians 2.68, 2.43 and 2.37) were set on 23 Dec as the 99.5th percentile of
+  a median of five over their 40 copies: the record taken as the truth too. They are gates on a failing row, now met by
+  a median of 40, which makes them looser, not falsely red.
+- X-096 is bimodal, judged by its share of 15 copies over the bound; its ceiling is not read.
+
+**report()** fails the night on a watch's red by its word (`filedLines`), not by the line's text (VER-S, 20:57).
+
+**Its nightly entries new over main** (a full parse of every combo .cpp; sent to K first, just before a clock read of 21:03:51): nine. They are v4's
+three, and the six night forms above.
+
+## (HELD, superseded by v5) THE FILE AFTER THE ROUND, v4: x-known-ceiling with the timing nudge, VER-S's three mends and the lead's watch (31 Dec, its tier read at 20:12:58)
 
 `docs/handoffs/patches/x-known-ceiling-v4.patch`, sha256
 28f3d068a637ada5df544d5b62ec5f3bf726fb9a52d31111e5512645317c923e: ten commits over B with both of x-combo-lock's

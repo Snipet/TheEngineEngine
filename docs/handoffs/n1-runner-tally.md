@@ -586,8 +586,8 @@ with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): t
 
 ## 13. `n1-shared-port-4`: only over an emptied plenum (31 Dec, 18:50 to 20:06; the lead's ruling of 18:47)
 
-**`patches/n1-shared-port-4.patch`, sha256 `b02f548fe9dc658819341e381fd3eee93f699caaeff7d4aec8ed085aa241f22d`,** (20:18; first filed as 5384cbd2, 63c0e338: the same engine to the bit on all 305 files) in the place of `-3` (172216f1, commit 9be35568, its file removed).
-Base `sim` 4426ef63; with it `sim` 955b31af, `tests` 33bfaa28, tree 0a4081ee.
+**`patches/n1-shared-port-4.patch`, sha256 `2f02c89fa3a4ec9f54abdf9e33bdedc7982e05bed1805f90ad4023d5c5d0cf65`,** (21:05; filed before as 5384cbd2, 63c0e338, and b02f548f, 464e5996: the same engine to the bit on all 305 files) in the place of `-3` (172216f1, commit 9be35568, its file removed).
+Base `sim` 4426ef63; with it `sim` cc5d0008, `tests` bfe834f4, tree 2442a1ff.
 
 **One condition more than `-3`:** the joint solve acts with `intake.model` 1 AND LESS THAN 8 kPa IN THE PLENUM. The step's floor says that no runner has less than 8 kPa; over a plenum that has less it draws gas that is not there.
 That was the fault; everywhere else there was none to cure, and there the half-shift stays, to the bit.
@@ -634,7 +634,9 @@ and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to
 - **The census:** the two rotary cars and their two engine parts move, 301 of 305 to the bit. The null green.
 - **Economy's rate** (20:44): torque 299.4 and 221.1 N m, today's to the digit; 60 s of idle on both cars today's to the digit; lifts at 2000, 5500 and 7500 rpm 0.28 to 0.35 g/s for 0.31; no solve ran out.
 - **On the sum as filed** (b02f548f, tree 0a4081ee): built without a warning, its five cases as they should be; **the nights going since 20:45**, under the old judge as `-2`'s were.
-- **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file. VER-S: to come.
+- **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file.
+- **VER-S: GO on b02f548f with one check to put back** (20:57): that no solve runs out of steps stood only in the marked corner, where this form makes none. I had dropped it, building this file from a copy older than VER-S's first ask. Back in the lifted twin's case; with the solve cut to two steps it is red.
+  Two LOWs mended with it: the floor's constant out of the orifice table's comment; the two-stroke's step and the exhaust's reading take it too. VER-S's own: 1154 switches in 6 s after a lift, nothing stale; bare `rotary-4` without H2's law stops after 81 s today, 45 on `-3`, 84 here.
 
 **THE ORDER** (with or after H2's rotary file) is kept.
 Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).
@@ -653,3 +655,15 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
   the plenum and the speed after each flip are those of the engine made again, and at load the speed stays within 50 rpm of what is held, for 275 when the engine is made again. `data/n1-shared-port/heat-switch-keeps.txt`.
 - **LOW, no change asked:** the charge's heating (`heatRise`) stays where it was last followed, so on 0 to 1 it climbs over half a second, and on 1 to 0 the air is some 20 to 35 K colder at once and the plenum's pressure steps with it, a tenth at the most. It falls in the fade's quiet, and is today's too.
 - **Not run:** in gear; by ear; with H2's law.
+
+### 13.2 The comparison that rules: H2's re-centred law with and without `-4` (H2, 22:06)
+
+- **Idle: the same.** `rotary-3`, `rotary-4` and `ref-16`, four switch pairs, 253, 273 and 300 K, bench and drive: every row the same to the rpm but one (`rotary-4` with both switches, 615 to 877 for 608 to 878). With the air conditioner and two blips 288 runs, 0 stop; the key let go at the catch, 0 of 576.
+- **The count at idle (13.1): green** over the new law.
+- **In first gear**, a pull and 4 s of overrun: the top speeds the same to 0.1 km/h, all six idle after it. The plenum's least on the overrun 1.9 to 5.0 kPa with this file on `rotary-3` and `rotary-4` (19 Pa without). **`ref-16` read 19 to 21 Pa on both:** looked into here.
+  It is a moment's: lifted from 9100 rpm in first with the walls on, under 1 kPa for 1 % of the 4 s, in the first half second; with them off, never. The books close over the overrun: 29.43 g in at the valves for 29.08 (walls on), 26.07 for 27.77.
+  On the dyno, lifted at 3500, 6500 and 8000 rpm: 0.62 to 0.67 g/s for 0.63 (today 1.44 to 88). `rotary-3` and `rotary-4` at 7000 and 8500: 0.51 to 0.78. `data/n1-shared-port/lifts-more.txt`.
+- **Read:** G: GO (21:07) and VER-S: GO (21:32) on the sum as it stands, 2f02c89f.
+- **KNOWN (the lead, 22:11):** `ref-16` with both switches, lifted from some 9100 rpm in first: the plenum falls to 20 Pa for a moment in the first half second, with this file and without. The books close over the overrun; nothing is held for it.
+- **THE ORDER, ruled (22:11):** H2's rotary file (with the air conditioner's), `n1-shared-port-4`, `n1-shared-port-idle-count`; with P's bake; the owner's table before anything lands. The whole tier with both files, and H2's new night entry, are N1's to run once H2's file is filed.
+- **Left:** the nights; the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).

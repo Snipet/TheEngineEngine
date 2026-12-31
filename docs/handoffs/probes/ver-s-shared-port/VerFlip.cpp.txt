@@ -1,0 +1,73 @@
+// VER-S: every switch flipped on a running engine: the fields that stand still on an engine opened so and are otherwise on the flipped one
+#include "Engine.h"
+#include "FieldDiff.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+#include <catch2/catch_test_macros.hpp>
+using tee::test::core::Bench; using namespace tee::test::core;
+namespace {
+std::string env(const char* n, const char* d) { const char* v = std::getenv(n); return v ? v : d; }
+const char* kSw[] = {"voices.model","car.model","fuel.model","ecu.model","engine.wallHeat","valve.model","intake.model","exhaust.model","boost.model","sound.model"};
+std::vector<unsigned char> snap(Bench& b) { const auto* p = static_cast<const unsigned char*>(b.player().instance().data()); return {p, p + b.player().schema().size()}; }
+void hold(Bench& b, double part, float thr) { std::string e; for (const tee::HeldValue& h : tee::warmEngine()) b.player().instance().write(b.player().schema(), h.path, h.value, e); b.start(2.0); b.ctl().mode = 2; b.ctl().dynoSpeed = float(part * b.field("ecu.redRpm") * 0.10471976); b.ctl().throttle = thr; b.play(4.0); }
+double pull(Bench& b) { double t = 0; int n = 0; b.play(2.0, [&] { t += b.tel("engine.dynoTorque"); ++n; }); return t / n; }
+double level(Bench& b) { double e = 0; long n = 0; b.play(2.0, [&] { for (float x : b.left()) { e += double(x) * x; ++n; } }); return 10 * std::log10(e / n + 1e-30); }
+}
+TEST_CASE("ver flip", "[.vf]")
+{
+    const std::string build = env("VF_BUILD", "default"); const double part = std::atof(env("VF_PART", "0.5").c_str()); const float thr = float(std::atof(env("VF_THR", "1").c_str())); std::string e;
+    const double wait = std::atof(env("VF_WAIT", "4").c_str()); const std::string only = env("VF_ONLY", "");
+    for (const char* sw : kSw)
+    {
+        if (!only.empty() && only.find(sw) == std::string::npos) continue;
+        const std::string p = std::string("spec.") + sw; double native; { Bench n(build); native = n.field(p); }
+        const bool back = std::getenv("VF_BACK") != nullptr; const double to = back ? native : (native != 0 ? 0.0 : 1.0), from = back ? (native != 0 ? 0.0 : 1.0) : native;
+        Bench f(build, {{sw, from}}); hold(f, part, thr);
+        const double made = f.field("nMade");
+        REQUIRE(f.player().setSpec(sw, to, e)); f.play(wait); const double tf = pull(f), lf = level(f), mf = f.field("nMade") - made; const auto fs = snap(f);   // (before another Bench: they share one player)
+        Bench o(build, {{sw, to}}); hold(o, part, thr); o.play(wait); const double to1 = pull(o), lo = level(o);
+        const auto a1 = snap(o); o.play(0.7331); const auto a2 = snap(o); o.play(0.4117); const auto a3 = snap(o);
+        Bench o2(build, {{sw, to}}); hold(o2, part, thr); o2.play(1.317); const auto c1 = snap(o2); const auto& root = o2.player().schema().fields();
+        std::vector<Diff> d12, d13, dc, df;
+        walk(root, 0, "", a1.data(), a2.data(), d12); walk(root, 0, "", a1.data(), a3.data(), d13); walk(root, 0, "", a1.data(), c1.data(), dc); walk(root, 0, "", a1.data(), fs.data(), df);
+        std::set<std::string> moves; for (auto* v : {&d12, &d13, &dc}) for (auto& x : *v) moves.insert(x.path);
+        const InUse u = readInUse([&](const std::string& q) { return o.field(q); });
+        std::map<std::string, std::pair<int, std::string>> kinds; int still = 0;
+        for (auto& x : df) { if (moves.count(x.path) || inertKind(x.path, u, true)) continue; ++still; std::string k; for (std::size_t i = 0; i < x.path.size(); ++i) { k += x.path[i]; if (x.path[i] == '[') { while (x.path[i] != ']') ++i; k += ']'; } } auto& q = kinds[k]; if (q.first++ == 0) { char s[96]; std::snprintf(s, sizeof s, "%.6g not %.6g", x.b, x.a); q.second = s; } }
+        std::printf("VF %s w%-3.0f %-38s %-16s to %.0f made %.0f | N m %.2f, opened %.2f (%+.2f %%) | dB %.2f, %.2f (%+.2f) | %d still fields otherwise\n", env("VF_TAG","").c_str(), wait, build.c_str(), sw, to, mf, tf, to1, 100 * (tf / to1 - 1), lf, lo, lf - lo, still);
+        int inert = 0, moved = 0; for (auto& x : df) { if (moves.count(x.path)) ++moved; else if (inertKind(x.path, u, true)) ++inert; }
+        std::printf("VFD apart %zu: moving %d, inert %d; opened against itself later %zu, %zu, another %zu\n", df.size(), moved, inert, d12.size(), d13.size(), dc.size());
+        for (auto& [k, v] : kinds) std::printf("VFF   %s %s: %s x%d: %s\n", build.c_str(), sw, k.c_str(), v.first, v.second.c_str());
+    }
+}
+#include <random>
+TEST_CASE("ver flurry", "[.vf]")
+{
+    const std::string build = env("VF_BUILD", "default"); std::string e; std::mt19937 g(unsigned(std::atoi(env("VF_SEED", "1").c_str())));
+    int lost = 0, stuck = 0, dead = 0, faults = 0, quiet = 0, madeAny = 0; double loud = 0; std::string which;
+    for (int run = 0; run < 12; ++run)
+    {
+        Bench b(build); const bool cranking = run % 3 == 2;
+        if (cranking) { b.ctl().ignition = tee::EnginePlayer::kIgnitionStart; b.play(0.15); } else { b.start(2.0); if (run % 3 == 1) b.ctl().throttle = 0.4f; }
+        const double made = b.field("nMade"), f0 = b.field("faults"); std::map<std::string, double> want; std::vector<float> l(64), r(64);
+        for (const char* s : kSw) want[s] = b.field(std::string("spec.") + s);
+        double peak = 0;
+        for (int i = 0; i < 40; ++i)
+        {
+            const char* s = kSw[g() % 10]; want[s] = want[s] != 0 ? 0.0 : 1.0; REQUIRE(b.player().setSpec(s, want[s], e));
+            for (unsigned k = g() % 14; k-- > 0;) { b.player().process(l.data(), r.data(), 64); for (float x : l) peak = std::max(peak, std::fabs(double(x))); }
+        }
+        b.play(0.3); double after = 0; b.play(0.5, [&] { for (float x : b.left()) after = std::max(after, std::fabs(double(x))); });
+        for (auto& [s, v] : want) if (b.field("spec." + s) != v) { ++lost; which += s + " "; }
+        stuck += b.field("cutWant") != 0 || b.field("flipped") != 0 || b.field("cutG") < 1.0; madeAny += b.field("nMade") != made; faults += b.field("faults") != f0; quiet += after < 1e-5; loud = std::max(loud, peak);
+        b.ctl().ignition = cranking ? tee::EnginePlayer::kIgnitionStart : b.ctl().ignition; b.play(2.0); dead += b.tel("engine.state") != 2.0;
+    }
+    std::printf("VFR %s %-38s 12 runs of 40 flips: asked and not taken %d (%s), left waiting %d, silent after %d, engines made %d, faults %d, not running after %d, peak %.3f\n", env("VF_TAG", "").c_str(), build.c_str(), lost, which.c_str(), stuck, quiet, madeAny, faults, dead, loud);
+}

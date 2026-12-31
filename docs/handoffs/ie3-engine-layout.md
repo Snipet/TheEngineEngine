@@ -98,7 +98,12 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 ### v5: over the air conditioner's file
 
-`h2-air-conditioner-v2` (`df753b30`) hides the air conditioner on a motorcycle and a two-stroke, in the page and three cases of mine, so v4 does not apply over it. v5 is v4 with every added and removed line the same (compared); only the lines around them are H2's new ones. Order: `h2-starter-back-v2`, `h2-starter-back-cases`, `h2-two-stroke-start`, `h2-redline-at-rest-v2`, `h2-air-conditioner-v2`, `h2-opened-live`, v5. On that stack the interface's default tier 504 of 504, lint 0. The picks that stop an engine are not counted again with the air conditioner's file in.
+`h2-air-conditioner-v2` (`df753b30`) hides the air conditioner on a motorcycle and a two-stroke, in the page and three cases of mine, so v4 does not apply over it. v5 is v4 with every added and removed line the same (compared); only the lines around them are H2's new ones. Order: `h2-starter-back-v2`, `h2-starter-back-cases`, `h2-two-stroke-start`, `h2-redline-at-rest-v2`, `h2-air-conditioner-v2`, `h2-opened-live`, v5. On that stack the interface's default tier 504 of 504, lint 0. VER-G: v5's added and removed lines are v4's, 1469 of 1469.
+
+- **Its night: 30 of 30** (31 Dec, 20:34 to 20:53 UTC, the machine left alone); `ui.build.bake.pictures` alone before it, 330 s, and 368 s among the thirty.
+- **The night before it was spoiled, and stands as it was:** 29 of 30 (to 20:05 UTC). `ui.build.bake.pictures` was cut at its cap of 1500 s, moving still: its last words "baking spark map again 7 of 72". My other tree was building and running tests on the same four cores. **A card:** a case of 330 s with a cap of 1500 is cut at four and a half times slower; its other guard, 120 s with nothing moved, did not trip. The cap or the case wants a look before a slow runner meets it.
+- **Picks that stop an idling engine, with the air conditioner's file in:** 0 of 90 on `default`, `rwd-v8-coupe`, `awd-turbo-six` and `large-diesel` (its key held until it runs), with the air conditioner off and with it on; the list's dial 0 of 48 each. It is off by default and no shipped build turns it on; on, its clutch was closed after each of the 90. The lowest idle after a pick: 832 and 786 rpm (the truck), 836 and 949 with it off. To count once more over H2's `h2-recover-means` and `h2-opened-parts` and HEAT's duck.
+- **The base is 92a17e73,** the branch's tip of 19:31 UTC. VER-G's was `b523561e`: 498 cases there, 504 here, and `ui.build` red there on tables stale to H2's `sim`. `86160655`, between the two, has the bake cases write the keys themselves; `host.sim.bakes` is where it shows now.
 
 ### v4: "By hand, from ..." only where it is so
 
@@ -200,6 +205,28 @@ No case passes only in a window taller than the application opens in. `build.out
 **Ruled (lead, 31 Dec):** the duck is HEAT's, for openings and picks alike: silent 0.4 s, up 0.3. The bound: not louder than that engine's own largest step from one second to the next, left alone for 30 s.
 
 **The openings and picks over 1.36 under that duck** (times the louder idle's thump, and when after the change): the V6 at 90 degrees, 1.43 to 1.52 at 0.64 s; the four-rotor in two of three, 1.47 and 1.59 at 1.2 s; `boost/turbo-four` opened, 1.50 to 1.57 at 0.8 s. Each is after the sound is back or while it rises. That they are the new engine settling is judgement: nothing was changed to test it.
+
+### A pick over a playing engine, through the host with HEAT's duck (31 Dec, 21:33 to 22:00 UTC)
+
+Laid in this order: `heat-same-engine-v2`, `heat-predict-start`, `heat-one-road-v2`, H2's six as v5 lays them (the air conditioner's in its place), `heat-open-duck` `07fb1036`, `ie3-layout-5`. The first one's `scripts/lint.sh` did not go on over the tip's rules 14 and 15: the tip's was kept.
+
+**Asked:** each other choice picked at three moments of the idle: does it stop, is it silent in between. Then, at the first moment and for tick and thump, HEAT's bounds: the first 100 ms within 1.25 of an idle; the 2 s after no louder than that engine's own start by the key (nor than 1.5, or 1.2 times its own idle's swing).
+
+| Build | Picks | Stop | Not silent between | Switch over 1.25 (most) | The 2 s over the bound (nearest, 1 is the bound) |
+|---|---|---|---|---|---|
+| default, `rwd-v8-coupe`, `awd-turbo-six` | 90 each | 0 | 0 | 0 of 60 each (0.73) | 0 of 60 each (0.38) |
+| `large-diesel` | 90 | 0 | 0 | 0 of 60 (0.56) | 0 of 60 (0.79) |
+| `v10` | 90 | 0 | 0 | 0 of 60 (0.47) | 0 of 60 (0.75) |
+| `first` | 90 | 0 | 0 | 0 of 60 (0.54) | **1 of 60** |
+| `bike-superbike` | 90 | 0 | 0 | 0 of 60 (0.72) | **1 of 60** |
+| `v6-35-na` | 90 | **3** | 0 | 0 of 58 (0.56) | 0 of 58 (0.77) |
+| `v6-35-na`, the duck taken out | 90 | 3 | 90 | **58 of 58** (6.62) | 0 of 58 (0.92) |
+
+The four asked for are the first two rows: none stops, none over. **The first three told the same figures to the last digit: they count as one engine, not three.** The last row is the control: the probe hears the thump the duck takes away.
+
+- **The three stops are not the pick's.** Each is `v6-35-na` made a four-rotor. Picked at rest and started by the key it stops too, 0.6 s after, 4 of 4. (`first` and the default made a four-rotor run, 4 of 4 each.)
+- **`first` made a four-rotor, tick:** one tick 0.8 to 1.0 s after the pick, 9.0 and 7.0 times its idle in two of four moments, none in the other two; its start by the key 2.2 to 2.7. The duck is over by then. That it is a misfire caught late is judgement.
+- **`bike-superbike` made an ordinary inline four, thump:** 1.3 to 3.0 times its idle over four moments, as the sound comes back (0.4 to 0.6 s); its start by the key 2.0. Two of four over.
 
 ### The probe
 

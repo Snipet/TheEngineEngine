@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -101,6 +101,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
 | `d-truck-sounds-v4.patch` `2ddec866` (`sim` c32df4bc) | By its sound: **GO, all five views** (section 60, its end) |
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
+| `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
+| `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1832,7 +1834,75 @@ Each within 3.6 dB(A) of the newer listener's but the V8 truck's grind, 5.8 over
 
 Probe: `docs/handoffs/probes/verg-truck-air.cpp.txt`.
 
-## 61. Not shown
+## 61. A model switch flipped as the engine runs
+
+**`heat-switch-keeps` `a320bb6f`, by its sound: (a), the engine's own answer. It may land as a Known. MEDIUM, to follow: from Reference to Lab valves a V12 all but stops, where today it does not.** The sound alone; the code read only for the cause. MEASURED, 31 Dec 20:56 UTC, Linux, over 9c851746 (`sim` 7a8cdeed), warm, idling, each flip at six moments, each way, beside engines that idle by themselves on either model; no ear.
+
+**The first 100 ms: no click.** The sharpest corner, and the loudest 20 ms in dB(A), against the most either idle makes by itself; in the last column when it comes:
+
+| Flip | corner, 0 to 0.1 s | dB(A), 0 to 0.1 s | then |
+|---|---|---|---|
+| economy four, `ecu`, 0 to 1 | 0.84 to 0.87 four times, 1.34, 1.94 | +5.6 at the most | at 85 and 99 ms, the first firings of the dip; not at the flip |
+| economy four, `ecu`, 1 to 0 | 0.58 to 0.99 | +1.3 | up to 8.3 and +13.7 in the flare, 0.1 to 0.4 s |
+| V12, `valve`, 0 to 1; 1 to 0 | 0.66 to 1.05; 0.44 to 0.50 | -0.8; +2.1 | 7.5 and +14.6 at 0.4 to 2 s; 2.3 and +6.7 at 0.1 to 0.4 |
+| rotary, `valve`, 0 to 1; 1 to 0 | 0.08 to 0.25; 0.63 to 0.98 | -3.7; +0.1 | +3.8; +6.4 |
+| for contrast: `fuel`, the four and the V12, each way | 0.63 to 0.91 | +0.2 | 1.07 and +0.2 at the most |
+| **today**, the same `ecu`, `fuel` and `valve` flips | up to 6.4 | up to **+12.6** | |
+
+So the thump of today is gone, and what is heard later goes with the revs:
+
+| revs in the 2 s after | the file | today |
+|---|---|---|
+| economy four, `ecu`, 0 to 1; 1 to 0 | 614 to 866; 729 to **1411** | 628 to 889; 657 to 1416 |
+| V12, `valve`, 0 to 1; 1 to 0 | **134** to 1210; 820 to 1094 | 731 to 1052; 796 to 1302 |
+| rotary, `valve`, 0 to 1; 1 to 0 | 738 to 894; 564 to 895 | 664 to 1073; 676 to 1019 |
+| big block, `valve`, 0 to 1; 1 to 0 | **285** to 878; 604 to 780 | not run |
+
+- **MEDIUM: the V12's stumble.** From 900 to 134 to 166 rpm at every one of the six moments, and a bark 14.6 dB(A) over its idle as it catches. It never stopped for good. A person who flips the valves to compare hears an engine nearly die. *The cause, traced:* the V12 idles at 28 kPa of manifold on the Reference's cams and at 64 on Lab's. The file keeps the 28, the cylinders take almost nothing (volumetric efficiency 0.08) until the plenum has filled, some 0.8 s; `configure()` today comes back near 50.
+- **A cure, half tried** (scratch, `remodel()`): at a flip of `valve`, the plenum brought up to 0.6 of the outside's pressure if it stands under it. The big block then dips to 535 for 285, and its bark is +1.4 for +9.4; the V12 dips to 443, but its bark stays (+13.0). So it is the right place and not yet the whole of it.
+- **One corner IS tied to the flip:** `ecu` on the twin-turbo V8, 20.5 ms after it at every moment but one, as the fade ends: 1.1 to 1.45 of the idles' own most, 0.9 to 1.4 dB(A) under them. *Judgement:* not heard. LOW.
+
+Not run: in gear, on the dyno (HEAT's figures), the other six switches, two flips at once. Probe: `docs/handoffs/probes/verg-model-flip.cpp.txt`.
+
+## 62. An engine opened over a running one, and a change of quality
+
+**`heat-open-duck` `07fb1036`, by its sound: GO, both.** The sound alone. MEASURED, 31 Dec 21:24 UTC, Linux, through the host, on HEAT's stack over 9c851746 in HEAT's order (form A without its line in `scripts/lint.sh`, which does not apply there; `sim` 5740e62e, `host` ef0d1da5), warm, idling, each at two moments, with the patch and without; as the builds open, from the tailpipe; no ear. The loudest 20 ms in dB(A).
+
+**An opening: a gap, then the new engine at its idle.**
+
+| | without: over the old idle as it stops | after, over the new idle's own most | with: over the old idle | after |
+|---|---|---|---|---|
+| `first` to the V16 | +23.3 | +6.5 | under it | +0.5 |
+| the V6 to the V16 | +20.9 | +5.2 | under it | +0.3 |
+| the V16 to the V12 | +15.7 | +7.2 | under it | +0.5 |
+| the V16 to `first` | under it | +12.3 | under it | +2.4 |
+| the V16 to the economy four | under it | +14.8 | under it | +2.2 |
+| the V16 to itself | under it | none | under it | none |
+
+- **Silent** from 20 to 420 ms, 12 of 12, down with no corner over the old idle's own; within 1 dB of the new idle by 0.7 to 1 s, but for `first`, some 3 over it for these five seconds either way.
+- *My judgement:* **not a fault.** The engine is another one afterwards, and a breath between the two is what a person expects. What follows is neither a start nor a thump: the new engine is simply there.
+
+**A change of quality: 0.7 s of silence, then the same engine catching.**
+
+| over its idle's own most, after the silence | without | with | its own start by the key |
+|---|---|---|---|
+| `first`, both ways | +9.5, +11.0 | +2.2, +1.0 | +11.1 |
+| the V6, both ways | +19.8, +21.2 | +7.7, +8.4 | +21.2 |
+| **the V16, both ways** | +22.7, +27.7 | **+18.2, +24.1** | +26.9 |
+
+- `first` and the V6 catch inside the silence and come up out of it settling, 5 to 6 dB over the idle at 1 s, gone by 1.5.
+- **The V16 is heard to start.** It is taken as running at 0.61 s and then fires unevenly: one to four single bangs between 0.82 and 1.5 s, at 18 to 24 dB(A) over its idle, the largest at the full height of its start by the key (peak 0.86). It is that engine's own cough at every start, not a thump of the change: by the key it does the same. A longer silence would hide most of it (1.5 s; not asked: too long a hole for the others).
+- *My judgement:* the hole itself is heard, as it is the same engine that goes and comes back; after a press of QUALITY it reads as the change being made, not as a fault.
+
+**By the lead's bounds** (21:27 UTC): the first 100 ms within 1.25 of an idle; the 2 s after no louder than the build's own start by the key. **Held, 36 of 36:** fifteen pairs (quiet over loud and loud over quiet, two two-strokes, a diesel, a truck, a rotary, the V12) and three layouts picked on the V8 (inline four, flat-plane, V12), each at two moments.
+
+- The first 100 ms after the step: a corner of at most 0.66 of the idle's own; the first 100 ms as it comes up again, 0.21. Going down, nothing over 5 kHz stands over the old idle: **the duck's edges are not heard.**
+- The 2 s after: at most 1.5 dB(A) over the new idle's own most, but for `first` (+2.4) and the four (+2.2) after the V16; never over the start by the key (the 250 cc two-stroke twin, whose start is as quiet as its idle, meets it to 0.0).
+- **A second opening asked at 10, 200, 500 and 650 ms:** one silence where the first is not over; asked in the rise, what is heard of the engine between goes down from the level it has with no click (corner 0.51 of its idle at the most): a short swell of the V12, 3 dB under its idle, and quiet again. The V6 after that comes 2 to 5 dB(A) over its idle and settles, 17 under its start.
+
+LOW, for the V16 alone and its own: its uneven firing after a start. Not run: a drag of an angle, a live device. Probe: `docs/handoffs/probes/verg-open-duck.cpp.txt`.
+
+## 63. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

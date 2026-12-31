@@ -66,3 +66,5 @@ next, before the runs, the intake alone: SharedPortTest's 3 cases green; free id
 2026-12-31T20:18:16Z result: the 305 hashes the same as -4's first filing: right. The pocket's case: at a pedal of 0.1 there was no pocket on either (WRONG), at 0.07 378 to 385 mg with the condition, 220 to 614 without.
 2026-12-31T20:19:24Z -4's count over a minute of warm idle, before the runs: 0 on the two cars on every pair, with H2's law or without; 0 on the three bare ones with the law (old form); on today's law not 0 for rotary-4 (its hunt empties the plenum).
 2026-12-31T20:30:51Z result: right in every row.
+2026-12-31T22:07:45Z H2's overrun in gear: ref-16's plenum 19 to 21 Pa with -4 too. Before the runs, ref-16 lifted on the dyno at 3500, 6500 and 8000, walls off and on: the books close at each (under 1.3) and the 21 Pa is a moment's least.
+2026-12-31T22:11:00Z result: right on both.

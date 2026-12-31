@@ -1,4 +1,4 @@
-# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v2.patch`)
+# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v3.patch`)
 
 *31 Dec 2026, 14:15 UTC by `date -u` (14:15:45); the lead's four things taken at 14:16 (`date -u` 14:16:39). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
@@ -175,7 +175,7 @@ b9e7fa17. A plain `git am` applies it with no `-3`, and it applies plain on f237
     entries among them); its other `shell.` entries passed 43, failed 0, skipped 0 of 43.
 - **Not run:** on Windows, or on a wheel. That is the owner's run (above).
 
-## v2: the word typed, Ctrl-C, the notice in the window (31 Dec, 20:32 UTC by `date -u` 20:32:47): FILED
+## v2: the word typed, Ctrl-C, the notice in the window (31 Dec, 20:32 UTC by `date -u` 20:32:47): REPLACED by v3 below (VER-S: GO with one mend first)
 
 This replaces v1. VER-S read v1 NOT AS FILED. The lead's word to land comes only after VER-S's GO on this form, and
 the owner runs nothing until then.
@@ -271,3 +271,40 @@ A run with no terminal and no wheel ends 0: there is no G29 in compatibility mod
 
   So `--switch` is how we learn whether Windows lets us do what Logitech's software and macOS do. The physical switch
   only chooses PS3 or PS4; neither is the G29's own mode.
+
+## v3: VER-S's mend and its two others (31 Dec, 22:25 UTC by `date -u` 22:25:59): FILED
+
+This replaces v2. VER-S gave v2 a GO with one mend before the owner is given it. That mend and VER-S's two other
+points are made here. The owner still runs nothing until VER-S's word on v3 and the lead's after it.
+
+The file is `patches/b-g29-probe-v3.patch` (sha256 5bb4eb37), one commit, 5bc2dcde (tree e7720c14), over the branch
+at b9e7fa17. It applies plain on ddf6d3a8 too. It touches B's paths only.
+
+- **The mend: after a failed write nothing more is sent.** VER-S measured that in v2 the first write could return -1
+  and the second would follow, and the probe would then say "it took". The undo rests on the first report, so that
+  could leave the wheel in its own mode without the promised undo. Now any write that returns 0 or less stops the
+  probe. Nothing more is sent, nothing is waited for, and it says which: "the wheel is as it was" when the first
+  failed, "the first report was sent, the second not" when the second failed. The run is refused (3).
+- **With no answer, the program ends.** VER-S measured that in v2 the run said "ends with 3" at 61 s, then stayed until
+  Enter was pressed: the detached read held stdin's lock, and `exit()` waited for it. Now, when that read still
+  waits, the probe flushes its streams and ends with `std::_Exit(code)` (nothing else is left to clean up by then).
+- **With two G29s, road 2 reads the one that came back** (VER-S's LOW), not the first listed.
+- **Cases:** 15 `[wheel][probe]`, green twice. They are v2's 12 and three new ones:
+  - FAILED: a stand-in whose first write fails sends only that one, and whose second fails says so;
+  - NO ANSWER: a child's stdin and stderr are a pseudo-terminal, and it runs the real `probeInput` with the console's
+    own asker given 1 s, over a stand-in G29. Nothing is typed: it must end by itself with 3, nothing written
+    (POSIX);
+  - two G29s: the one read is the one that came back.
+- **Breaks**, each red at its own case:
+  - the second sent after a failed first;
+  - no `_Exit` while the read waits ("did not end with no answer", killed after 30 s: VER-S's finding reproduced);
+  - road 2 reading the first G29 listed.
+- **A note for the build:** glibc's `<fcntl.h>` declares the Linux call `tee(2)`, whose name is our namespace's. The
+  case file renames it while that header is read.
+- **The tier on 5bc2dcde**, every tree from empty, 21:30 to 22:25 UTC:
+  - lint ok (781 sources);
+  - the `dev` tree with no warning of ours: passed 1137, failed 0, skipped 0 of 1137;
+  - the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
+    entries passed 43, failed 0, skipped 0 of 43.
+- **Not run** on Windows or on a wheel. Windows' console read was not looked at by VER-S. There the same `_Exit` ends
+  a run whose read still waits.

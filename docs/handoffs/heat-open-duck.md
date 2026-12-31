@@ -259,3 +259,11 @@ sha256 `a320bb6fead1402bdd8f5e7f0bcba4fddc0be36e722363affd65cc8abd9681e2`, tree 
 - **CORRECTED: `valve` is not over on the V12 alone** (that was of the case's three builds). `valve` 1.02; 2.41; 3.7; 8 of 32: the V12, the big block, the rotary, the twin-turbo six. `ecu` 1.13; 2.49; 4.3; 11 of 32: the economy four the most. Held at half the redline on the dyno both are under 1.2 on eight builds, and in gear under 1.1 on five: what is heard is an idle answering another cam or another tune, up to 1.5 s after the flip. It is not the flip, and it is not cured here.
 - `engine.cycle` as before: another engine.
 
+## 15. FILED: `patches/heat-open-duck.patch` (31 Dec, 21:17 UTC)
+
+sha256 `07fb10365d616ef36c4ab126d0d57149ab08a2ca4aa00eea3beb20a76f8fae31`, tree ac77662a, one commit, `host/` and one test file; no byte of `sim/`. Readers: C, as `host`'s owner; VER-G by ear (an opening over the V16, a change of quality both ways).
+
+**It stands on, by sum and in this order:** B's 9c851746; form A (`heat-same-engine-v2` d43d7721, on B's tree with its rule the lint's sixteenth, its figures' case and X's `line`: the refile is to come); `heat-predict-start` 9ca729a7; `heat-one-road-v2` 7c598e52 with its case in `FaultStopTest` (the refile too); H2's `h2-starter-back-v2` 1fc8ac2c, `h2-starter-back-cases` 5aa3ce4b, `h2-two-stroke-start` b2b005b6, `h2-redline-at-rest-v2` a87221ba, `h2-opened-live` b44c210b. It does not need the switches' file, nor that file it.
+- **The whole default tier on that tree: 1129 passed, 1 failed, 0 skipped of 1130.** The one is `host.sim.bakes`: five of its cases, all at `EngineTest.cpp:1621`, `knockLimitCurrent`, the stale keys the bake clears. Lint ok. **Its nightly case was run by itself, over the 126 whole engines and archetypes, green; the nights are not run:** they are in the night over the whole stack.
+- Over those 126: the switch itself at the most 0.52 of an idle; the 2 s after it, over their bound, 0.85 at the most (`two-stroke-utility`); four stand on the floor (1.5, or 1.2 times their own idle's swing); one, `engines/rotary-4`, stops by itself and is passed over and counted.
+- **What a person hears as a stopgap:** an angle, or a rotary's or a two-stroke's sizes, dragged is one silence. The glide takes the angles out of it.
