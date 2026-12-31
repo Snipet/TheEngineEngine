@@ -2318,3 +2318,13 @@ primaries not steepening, or no floor, the untouched idle has none over 1.15 of 
 Read (07:41Z): the outsized pulses are NOT the steepening's: without it 4 of 68 over 1.15 (up to 1.32); without the
 floor 5 (1.37); against 2 (1.22) on 1d41b0ad. My prediction MISSED. Nor the cylinders' work (IMEP 0.95 to 1.04),
 the flow noise (5, 1.33) or the mechanical voices (2, 1.22). Page g-typed-primaries.md section 1c.
+
+Prediction (07:42Z), before the core bench probe runs (the lead's 07:42): first.json with the listener's stated sizes,
+2 s of pulses (the left ear's troughs, as before) after 4 s of idle, three ways:
+- free: as the listener's, 1 to 3 over 1.15 of the median, the largest about 1.2;
+- the speed held fixed at the idle's own (the dyno): the tail's pulses even, NONE over 1.10 of the median, the
+  largest under 1.08 (within the cylinders' own 0.95 to 1.04 and a little);
+- the held speed wandering by +-15 rpm (30 rpm, the idle's own) at 0.5 Hz: the outsized ones back, 1 or more
+  over 1.15;
+- held fixed with the turbine's part cut out: even, as held fixed.
+If held fixed still gives pulses over 1.15, the unevenness has another maker.
