@@ -3605,131 +3605,239 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
     }
 }
 
-// An Economy player keeps its blocks while the bake works beside it (the lead's, 19:38 and 21:54): the 48 kHz engine
-// played as a device plays it (blocks of 512, each due 10.67 ms after the last), judged against itself in the same run:
-// first alone for 20 s (the control), then beside a service let go mid-compile (its compile going on alone) and a new
-// service's bake taking that compile and running to its end. The compile and the bake run below it (ThreadPriority.h).
-// THE MARGIN, stated before the measure: beside may come late at most 2 blocks more than alone's late rate over as
-// many blocks, and its 99.9th-centile block within 2 ms of alone's. The figures are printed whatever the verdict. The
-// economy four at 0.3 throttle; the bake small.
-TEST_CASE("an Economy player keeps its blocks beside a compile let go and a bake taking it",
-          "[engine][sim][bake][nightly]")
+// An Economy player beside the bake, MEASURED, NOT JUDGED (the lead's, 19:38 and 21:54; the mend of 31 Dec, his 08:39
+// and 10:34): the 48 kHz engine played as a device plays it (blocks of 512, each due 10.67 ms after the last), ALONE AND
+// BESIDE BY TURNS, so that whatever else the machine runs falls on both alike: alone 20 s, beside a service let go
+// mid-compile (its compile going on alone) and a new service's bake taking that compile to its end, alone 20 s, beside a
+// second bake of its own (a second edit; nothing holds the full-rate program between the services, so it compiles its
+// own), alone 20 s. Each stretch is cut into windows of
+// 937 blocks (10 s); a window's figure is its 99.9th-centile block (of 937: its worst), each side's the middle of its
+// windows'. The compile and the bake run below the player (ThreadPriority.h). The economy four at 0.3 throttle; the
+// bake small.
+// WHY NOTHING OF TIME IS ASSERTED. Before, beside's 99.9th was checked within 2 ms of one 20 s alone: on 4 cores with
+// three entries beside it the round's night read 6.31 for 5.44 allowed with no block late (N4's, 31 Dec), and alone's
+// own 99.9th moved by 2.4 ms between runs with nothing beside. Measured on the round's tree, each run beside three
+// entries on 4 cores (C, 31 Dec, docs/handoffs/c-economy-timing.md): this schedule with NOTHING beside, 20 runs: beside
+// less alone -1.83 to +1.47 ms (median -0.29); with the bake at the player's own priority (the break,
+// CalibrationBakeOptions::lowered false), 10 runs: -1.37 to +4.67; as shipped, 20 runs: -0.55 to +3.30. The null and the
+// break overlap: under load the comparison cannot tell a lowered bake from none. And the late blocks' count (beside at
+// most alone's rate and 2 more) was red in 1 of the 20 runs with nothing beside (5 late). A check that cannot tell is
+// not made to look as if it could: this entry runs BY ITSELF (host.sim.economy.measure, RUN_SERIAL) and PRINTS its
+// figures; the bound comes, if it can, from the same sets run quietly and these nightly figures (a card after the
+// round), as a file of its own. Asserted: what cannot be a coin: both bakes applied; one compile when the first bake is
+// in (the second service took the compile the first let go mid-way) and two at the run's end (the second bake compiled
+// its own: nothing holds the full-rate program between the services; VER3 counted it, where v1 counted only to the first). The windows' counts are the schedule's own
+// (a paced loop gives them whatever the machine does), required only so that a figure is printed from something.
+namespace
+{
+    struct TurnsFigures
+    {
+        std::size_t aloneBlocks = 0, besideBlocks = 0, aloneLate = 0, besideLate = 0;
+        std::vector<double> alone, beside;   // each window's 99.9th, ms
+        double aloneMid = 0.0, besideMid = 0.0, seconds = 0.0;
+        int compilesFirst = 0, compiles = 0;   // full-rate compiles after the first bake, and over the whole run
+        bool applied = true;
+    };
+
+    // The schedule above. work: the compile and the bakes in the beside stretches (false: those stretches as long as
+    // `idleBeside` windows each, nothing in them); lowered: the bake and its compile below the player (false: the break)
+    TurnsFigures playByTurns(bool work, bool lowered, int idleBeside)
+    {
+        TurnsFigures out;
+        std::string error;
+        const auto full = compiled(simDir(), {}, error);
+        REQUIRE(full != nullptr);
+        const auto economy = simAtInnerRate(full, 48000.0, error);
+        REQUIRE(economy != nullptr);
+        std::vector<std::string> warnings;
+        Build build(economy->fields());
+        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                               BuildPart::Whole, warnings, error));
+        const auto t0 = std::chrono::steady_clock::now();
+
+        SimHost host;
+        LoadOptions lo;
+        lo.sampleRate = 48000.0;
+        lo.maxBlock = 512;
+        REQUIRE(host.attach(economy, lo, error));
+        host.prepare(48000.0, 512);
+        SimControls c;
+        c.ignition = 2;
+        host.setControls(c);
+        // each block's work in ms, and the stretch it was played in (-1: starting; even: alone; odd: beside)
+        std::atomic<int> stretch{-1};
+        std::mutex blocksMutex;
+        std::vector<std::pair<int, double>> played;
+        std::atomic<bool> playing{true};
+        std::thread device([&] {
+            std::vector<float> l(512), r(512);
+            const auto period = std::chrono::nanoseconds(10'666'667);
+            auto due = std::chrono::steady_clock::now();
+            while (playing.load())
+            {
+                const auto from = std::chrono::steady_clock::now();
+                host.process(l.data(), r.data(), 512);
+                const double ms =
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+                {
+                    const std::lock_guard<std::mutex> lock(blocksMutex);
+                    played.emplace_back(stretch.load(), ms);
+                }
+                due += period;
+                std::this_thread::sleep_until(due);
+            }
+        });
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        c.ignition = 1;
+        c.throttle = 0.3f;
+        host.setControls(c);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+
+        CalibrationBakeOptions options;
+        options.spark.speeds = 3;
+        options.spark.predict.points = 3;
+        options.cam.predict.points = options.cam.predict.coarse = 3;
+        options.debounceSeconds = 0.0;
+        options.lowered = lowered;
+        const auto alone = [&](int s) {
+            stretch = s;
+            std::this_thread::sleep_for(std::chrono::seconds(20));
+        };
+        const int compilesBefore = FullRateProgram::compilesStarted();
+        alone(0);
+        stretch = 1;   // beside: a compile let go and a bake taking it
+        if (work)
+        {
+            Build edited(economy->fields());
+            REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
+            REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));
+            {
+                auto dropped = std::make_unique<CalibrationBakeService>(economy, options);
+                REQUIRE(dropped->consider(edited) != KnockBakeState::Current);
+                REQUIRE(untilByProgress(*dropped, [&] { return dropped->status().preparing; }));
+            }   // let go mid-compile
+            CalibrationBakeService bakes(economy, options);
+            REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+            bool applied = false;
+            CHECK(untilByProgress(bakes, [&] {
+                REQUIRE(bakes.state() != KnockBakeState::Failed);
+                applied = bakes.takeAndApply(edited, error);
+                return applied;
+            }));
+            out.applied = out.applied && applied;
+            out.compilesFirst = FullRateProgram::compilesStarted() - compilesBefore;
+        }
+        else
+            std::this_thread::sleep_for(std::chrono::seconds(10 * idleBeside));
+        alone(2);
+        stretch = 3;   // beside: a second bake of its own
+        if (work)
+        {
+            Build edited(economy->fields());
+            REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
+            REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.2));
+            CalibrationBakeService bakes(economy, options);
+            REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+            bool applied = false;
+            CHECK(untilByProgress(bakes, [&] {
+                REQUIRE(bakes.state() != KnockBakeState::Failed);
+                applied = bakes.takeAndApply(edited, error);
+                return applied;
+            }));
+            out.applied = out.applied && applied;
+        }
+        else
+            std::this_thread::sleep_for(std::chrono::seconds(10 * idleBeside));
+        alone(4);
+        out.compiles = FullRateProgram::compilesStarted() - compilesBefore;   // over the whole run, both bakes
+        playing = false;
+        device.join();
+        out.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+
+        // the windows: each stretch's blocks in runs of 937, a last run of under half that left out
+        constexpr std::size_t kWindow = 937;
+        for (int s = 0; s <= 4; ++s)
+        {
+            std::vector<double> ms;
+            for (const auto& [at, t] : played)
+                if (at == s)
+                    ms.push_back(t);
+            std::size_t& blocks = s % 2 == 0 ? out.aloneBlocks : out.besideBlocks;
+            std::size_t& late = s % 2 == 0 ? out.aloneLate : out.besideLate;
+            blocks += ms.size();
+            for (const double t : ms)
+                late += t > 10.666667 ? 1 : 0;
+            for (std::size_t from = 0; from + kWindow / 2 <= ms.size(); from += kWindow)
+            {
+                std::vector<double> w(ms.begin() + static_cast<std::ptrdiff_t>(from),
+                                      ms.begin() + static_cast<std::ptrdiff_t>(std::min(ms.size(), from + kWindow)));
+                std::sort(w.begin(), w.end());
+                const double p999 =
+                    w[std::min(w.size() - 1, static_cast<std::size_t>(0.999 * static_cast<double>(w.size())))];
+                (s % 2 == 0 ? out.alone : out.beside).push_back(p999);
+            }
+        }
+        const auto middle = [](std::vector<double> v) {
+            if (v.empty())
+                return 0.0;
+            std::sort(v.begin(), v.end());
+            const std::size_t n = v.size();
+            return n % 2 == 1 ? v[n / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
+        };
+        out.aloneMid = middle(out.alone);
+        out.besideMid = middle(out.beside);
+        return out;
+    }
+
+    std::string describe(const TurnsFigures& f)
+    {
+        std::ostringstream o;
+        o << "alone: " << f.aloneBlocks << " blocks, " << f.aloneLate << " late, its windows' 99.9th";
+        for (const double v : f.alone)
+            o << " " << v;
+        o << " (middle " << f.aloneMid << " ms); beside: " << f.besideBlocks << " blocks, " << f.besideLate
+          << " late, its windows' 99.9th";
+        for (const double v : f.beside)
+            o << " " << v;
+        o << " (middle " << f.besideMid << " ms); beside less alone " << f.besideMid - f.aloneMid << " ms (of 10.67); "
+          << f.seconds << " s";
+        return o.str();
+    }
+} // namespace
+
+TEST_CASE("an Economy player beside a compile let go and a bake taking it, measured by turns",
+          "[engine][sim][bake][nightly][economy-measure]")
 {
     if (!haveSim())
         SKIP("sim/engine.fm is not there yet");
     std::string error;
     const auto full = compiled(simDir(), {}, error);
     REQUIRE(full != nullptr);
-    const auto economy = simAtInnerRate(full, 48000.0, error);
-    if (economy == nullptr)
+    if (simAtInnerRate(full, 48000.0, error) == nullptr)
         SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
-    std::vector<std::string> warnings;
-    Build build(economy->fields());
-    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
-                           BuildPart::Whole, warnings, error));
+    const TurnsFigures f = playByTurns(true, true, 0);
+    WARN(describe(f));
+    REQUIRE(f.applied);
+    CHECK(f.compilesFirst == 1);   // the second service took the compile the first let go mid-way (not one each)
+    CHECK(f.compiles == 2);        // and the second bake, 20 s later, compiled its own: nothing holds the program between
+    REQUIRE(f.alone.size() >= 5);
+    REQUIRE(f.beside.size() >= 2);
+}
 
-    SimHost host;
-    LoadOptions lo;
-    lo.sampleRate = 48000.0;
-    lo.maxBlock = 512;
-    REQUIRE(host.attach(economy, lo, error));
-    host.prepare(48000.0, 512);
-    SimControls c;
-    c.ignition = 2;
-    host.setControls(c);
-    // each block's work in ms, and the phase it was played in (0: starting, 1: alone, 2: beside)
-    std::atomic<int> phase{0};
-    std::mutex blocksMutex;
-    std::vector<std::pair<int, double>> played;
-    std::atomic<bool> playing{true};
-    std::thread device([&] {
-        std::vector<float> l(512), r(512);
-        const auto period = std::chrono::nanoseconds(10'666'667);
-        auto due = std::chrono::steady_clock::now();
-        while (playing.load())
-        {
-            const auto from = std::chrono::steady_clock::now();
-            host.process(l.data(), r.data(), 512);
-            const double ms =
-                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
-            {
-                const std::lock_guard<std::mutex> lock(blocksMutex);
-                played.emplace_back(phase.load(), ms);
-            }
-            due += period;
-            std::this_thread::sleep_until(due);
-        }
-    });
-    std::this_thread::sleep_for(std::chrono::seconds(2));
-    c.ignition = 1;
-    c.throttle = 0.3f;
-    host.setControls(c);
-    std::this_thread::sleep_for(std::chrono::seconds(2));
-    phase = 1;   // the control: alone
-    std::this_thread::sleep_for(std::chrono::seconds(20));
-    phase = 2;   // beside
+// The bound's measure (not a check; run by hand, C's page): the schedule above with nothing beside, its beside stretches
+// as long as the work's (TEE_TIMING_IDLE_BESIDE windows each, by default 6); prints the same line
+TEST_CASE("an Economy player by turns with nothing beside it (the timing bound's measure)", "[.][timing-calibration]")
+{
+    const char* n = std::getenv("TEE_TIMING_IDLE_BESIDE");
+    const TurnsFigures f = playByTurns(false, true, n != nullptr ? std::atoi(n) : 6);
+    WARN(describe(f));
+}
 
-    CalibrationBakeOptions options;
-    options.spark.speeds = 3;
-    options.spark.predict.points = 3;
-    options.cam.predict.points = options.cam.predict.coarse = 3;
-    options.debounceSeconds = 0.0;
-    Build edited(economy->fields());
-    REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
-    REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.1));
-    const int compilesBefore = FullRateProgram::compilesStarted();
-    bool applied = false;
-    {
-        auto dropped = std::make_unique<CalibrationBakeService>(economy, options);
-        REQUIRE(dropped->consider(edited) != KnockBakeState::Current);
-        REQUIRE(untilByProgress(*dropped, [&] { return dropped->status().preparing; }));
-    }   // let go mid-compile
-    {
-        CalibrationBakeService bakes(economy, options);
-        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
-        CHECK(untilByProgress(bakes, [&] {
-            REQUIRE(bakes.state() != KnockBakeState::Failed);
-            applied = bakes.takeAndApply(edited, error);
-            return applied;
-        }));
-    }
-    playing = false;
-    device.join();
-    REQUIRE(applied);
-    CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);   // the second service took the first's compile
-
-    struct Figures
-    {
-        std::size_t blocks = 0, late = 0;
-        double worst = 0.0, p999 = 0.0;
-    };
-    const auto figuresOf = [&](int which) {
-        std::vector<double> ms;
-        for (const auto& [p, t] : played)
-            if (p == which)
-                ms.push_back(t);
-        Figures f;
-        f.blocks = ms.size();
-        for (const double t : ms)
-            f.late += t > 10.666667 ? 1 : 0;
-        if (!ms.empty())
-        {
-            std::sort(ms.begin(), ms.end());
-            f.worst = ms.back();
-            f.p999 = ms[std::min(ms.size() - 1, static_cast<std::size_t>(0.999 * static_cast<double>(ms.size())))];
-        }
-        return f;
-    };
-    const Figures alone = figuresOf(1), beside = figuresOf(2);
-    WARN("alone: " << alone.blocks << " blocks, " << alone.late << " late, worst " << alone.worst << " ms, 99.9th "
-                   << alone.p999 << " ms; beside the compile and bake: " << beside.blocks << " blocks, " << beside.late
-                   << " late, worst " << beside.worst << " ms, 99.9th " << beside.p999 << " ms (of 10.67)");
-    REQUIRE(alone.blocks > 1000);
-    REQUIRE(beside.blocks > 1000);
-    const double lateAllowed = static_cast<double>(alone.late) * static_cast<double>(beside.blocks)
-                               / static_cast<double>(alone.blocks) + 2.0;
-    CHECK(static_cast<double>(beside.late) <= lateAllowed);
-    CHECK(beside.p999 <= alone.p999 + 2.0);
+// The break (by hand, C's page): the same with the bake and its compile at the player's own priority; prints the same line
+TEST_CASE("an Economy player by turns beside a bake at its own priority (the timing case's break)", "[.][timing-break]")
+{
+    const TurnsFigures f = playByTurns(true, false, 0);
+    WARN(describe(f));
 }
 
 // The quit within a compile (the lead's, 19:38): the application closes its window and its audio device in run() and
