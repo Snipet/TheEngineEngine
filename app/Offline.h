@@ -12,6 +12,7 @@
 
 #include <funkgui/panel/Panel.h>
 
+#include <cstdint>
 #include <functional>
 #include <future>
 #include <memory>
@@ -20,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace tee { struct LoadNote; }
+namespace tee { struct LoadNote; class Sim; }
 
 namespace tee::input
 {
@@ -110,6 +111,15 @@ namespace tee::app
         // The bakes are made below our audio and frame (CalibrationBakeOptions::lowered): true where an audio device
         // plays, false where there is none (tee-headless, --no-audio). A test's read. Empty function: no frame.
         std::function<bool()> bakeLowered;
+        // The dyno is working on a curve (or preparing the program it makes them with: ECONOMY's full-rate one): a test's
+        // read beside dynoPredicted. Empty function: no frame.
+        std::function<bool()> dynoBusy;
+        // dynoPredicted is the whole (refined) curve of the build as it is now, not its coarse first. Empty: no frame.
+        std::function<bool()> dynoCurrent;
+        // The program the dyno's curves are made on (its full-rate one); null until made. A test's read. Empty: no frame.
+        std::function<std::shared_ptr<Sim>()> dynoProgram;
+        // The dyno's revision (DynoSource::revision): it moves when its curve is made again. A test's read. Empty: no frame.
+        std::function<std::uint64_t()> dynoRevision;
         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
         std::function<std::vector<std::string>()> workspaces;
         std::function<void(int)> showWorkspace;

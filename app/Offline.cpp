@@ -34,6 +34,7 @@
  #include "kit/bind/host/LoadWords.h"
  #include "views/drive/Dash.h"          // DRIVE's dash style, a line of the interface's settings text
  #include "tee/Build.h"
+#include "tee/FullRateProgram.h"
  #include "tee/assistant/Session.h"
  #if defined(TEE_HAS_CHAT_VIEW)
   #include "ChatView.h"                 // card A's key chat panel, mounted by the frame (U1's place)
@@ -59,6 +60,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #ifndef TEE_VERSION
@@ -193,8 +195,7 @@ namespace tee::app
                       bake(sim, dyno, std::move(bakes), std::move(scenarios), lowered),
                       car(pictures ? ui::ServiceCar::Answers::waited : ui::ServiceCar::Answers::late), file(sim.build()),
                       library(shipped, Presets::userDirectory()),
-                      garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
-                             Presets::userDirectory()),
+                      garage(file, [this, &sim] { return garageProgram(sim); }, std::move(shipped), Presets::userDirectory()),
                       assistant({file, library, [&sim]() -> SimHost* { return sim.ready() ? &sim.host() : nullptr; },
                                  [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); },
                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
@@ -223,6 +224,23 @@ namespace tee::app
                 ui::Units units;
                 ui::SimScope scope;
                 LateDyno dyno;                    // U1's ServiceDyno, made when the engine's compile is in
+                // GARAGE's cards are a measure of each build too, so they are made on the playing program's full-rate
+                // program, the one the dyno and the bake ask for (C's tee::FullRateProgram: one compile at ECONOMY, none
+                // at FULL). Asked anew when another program plays, before the last is let go, so a QUALITY change finds
+                // the same program and GARAGE keeps its curves. GarageLibrary asks only once GARAGE has been shown.
+                std::shared_ptr<Sim> garagePlaying;
+                std::shared_ptr<tee::FullRateProgram> garageFull;
+                std::shared_ptr<Sim> garageProgram(player::SimAdapter& sim)
+                {
+                    if (!sim.ready())
+                        return nullptr;
+                    if (std::shared_ptr<Sim> now = sim.host().sim(); now != nullptr && (now != garagePlaying || !garageFull))
+                    {
+                        garageFull = tee::FullRateProgram::of(now);
+                        garagePlaying = std::move(now);
+                    }
+                    return garageFull && garageFull->ready() ? garageFull->program() : nullptr;
+                }
                 LateBake bake;                    // U1's ServiceBake (TUNE's spark map), likewise
                 ui::ServiceCar car;               // the car the simulator plays, for CAR's gearing chart
                 files::BuildFile file;
@@ -441,6 +459,24 @@ namespace tee::app
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = frame.get();
             }
+            // the dyno's curve is wanted while the frame's ribbon shows it, or a workspace that reads it is shown: DYNO,
+            // GARAGE (its card of the current build is DYNO's curve), CAR (its top speed) and AIR (its predicted peak)
+            // (the lead's ruling (a), 24 Dec: the open ribbon is a need; folded, nothing is paid until one of those is
+            // opened; VER-S, 31 Dec: CAR and AIR read it too). Asked by the dyno as it ticks, on the UI thread.
+            // (a reader in a window of its own counts as shown: VER-S, 31 Dec: CAR's page detached, DRIVE in the main
+            // window, the ribbon folded, would keep the old program's curve after sim/ is compiled anew)
+            kept->dyno.wantWhen([k = kept.get(), window = shown.window] {
+                if (k->asker == nullptr)
+                    return true;
+                static constexpr std::string_view kReaders[] = { "dyno", "garage", "car", "air" };
+                const std::string_view shownId = k->asker->current().id();
+                if (!k->asker->ribbonFolded())
+                    return true;
+                for (const std::string_view r : kReaders)
+                    if (shownId == r || (window && window->detached && window->detached(std::string(r))))
+                        return true;
+                return false;
+            });
             shown.panelGoing = [kept] {
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = nullptr;
@@ -478,7 +514,12 @@ namespace tee::app
             }
            #endif
             shown.dynoPredicted = [kept]() -> const ui::DynoTrace& { return kept->dyno.predicted(); };
+            shown.dynoBusy = [kept] { return kept->dyno.busy(); };
+            shown.dynoCurrent = [kept] { return kept->dyno.predictedCurrent(); };
+            shown.dynoProgram = [kept] { return kept->dyno.program(); };
+            shown.dynoRevision = [kept] { return kept->dyno.revision(); };
             shown.waitForDyno = [kept](double seconds, std::string& error) {
+                kept->dyno.askNow();   // a wait for the curve is a need, whatever is shown (tee-headless's --dyno-wait)
                 const bool got = waitForCurve(kept->dyno, seconds);
                 error = kept->dyno.error();
                 return got;

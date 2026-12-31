@@ -10,6 +10,8 @@
 // UI thread only. Compiled into the executables that have the frame (TEE_HAS_UI_FRAME).
 #pragma once
 
+#include "tee/FullRateProgram.h"
+
 #if defined(TEE_HAS_UI_FRAME)
 
 #include "app/Workspace.h"
@@ -84,6 +86,16 @@ namespace tee::app
         std::string runError() const override { return inner_ ? inner_->runError() : std::string(); }
         // U1's ServiceDyno once made (the bake yields to its predictor); null until the engine's compile is in.
         const ui::ServiceDyno* service() const noexcept { return service_; }
+        // Whether its curve is wanted now, asked at each tick (the application's: the frame's ribbon open, or a
+        // workspace that reads the curve shown: DYNO, GARAGE, CAR or AIR). While it is not, the full-rate program is not
+        // asked for: at ECONOMY a person who folds the ribbon and opens none of those pays no compile and no memory for
+        // it (the lead's ruling (a), 24 Dec). None: wanted (a run with no frame).
+        void wantWhen(std::function<bool()> wanted) { wanted_ = std::move(wanted); }
+        // Its curve wanted now, whatever the rule says: the program is asked at the next tick (a wait for the curve:
+        // tee-headless's --dyno-wait, waitForCurve). Once asked it is held, as any asked program is.
+        void askNow() noexcept { askNow_ = true; }
+        // The program its curves are made on (the full-rate one); null until made. A test's read.
+        const std::shared_ptr<Sim>& program() const noexcept { return on_; }
 
     private:
         player::SimAdapter& player_;
@@ -92,6 +104,16 @@ namespace tee::app
         const ui::ServiceDyno* service_ = nullptr;
         ui::DynoTrace none_;
         std::uint64_t made_ = 0;
+        // A measure of a build is a function of the build, not of its history (the lead's ruling of 24 Dec, M's find):
+        // the dyno makes its curves on the playing program's FULL-RATE program (C's tee::FullRateProgram: at FULL the
+        // program itself; at ECONOMY one compile, shared with the bake and GARAGE), and is made again only when that
+        // program changes (a compile of sim/ played anew). A QUALITY change finds the same program: nothing is made
+        // again and the card keeps its curve and its runs.
+        std::shared_ptr<Sim> playing_;                   // the program last seen playing
+        std::shared_ptr<tee::FullRateProgram> full_;     // its full-rate program, asked for once wanted
+        std::shared_ptr<Sim> on_;                        // the program inner_ was made on
+        std::function<bool()> wanted_;
+        bool askNow_ = false;
     };
 
     // TUNE's spark map (card C's knock-limit bake through U1's ServiceBake): made once there is a program (the engine's

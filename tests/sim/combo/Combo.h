@@ -142,6 +142,7 @@ namespace combo
         // Over the copies (judgeCopies; X, 23 Dec): each event's excess, the median over the copies that measured it,
         // and how many copies were taken (1: the nominal draw alone, the map empty)
         std::map<std::string, double> medianExcess;
+        std::map<std::string, double> watchPooled;   // a watch's event over its red ceiling at 40: the median of the 80 pooled (in excess)
         std::map<std::string, std::vector<double>> copiesExcess;   // each event's figure in each copy, dT 0 first
         int copiesTaken = 1;
         // Rows the third stage could not decide at 40 copies (the median's interval holds the bound): NEAR, said and
@@ -151,8 +152,32 @@ namespace combo
             std::string event;
             double median = 0.0, low = 0.0, high = 0.0;   // of the bound: the median over the copies and its interval
             int copies = 0;
+            std::string note;   // a red the steady reference did not confirm (x-known-ceiling): its figures
         };
         std::vector<Near> nearRows;
+        // The list mode's figures (TEE_COMBO_LIST, x-known-ceiling): each candidate event's median over kListCopies
+        // copies, in excess and of its bound drawn from kSteadyFamilies x the reference's copies, with that bound's width
+        struct Listed
+        {
+            std::string event;
+            double low40 = 0.0, median40 = 0.0, high40 = 0.0;   // the 14th, median and 27th of the first 40 copies' excess
+            double medianAll = 0.0;                             // the median of all its copies' excess
+            double ratio40 = 0.0, ratioAll = 0.0;               // those medians of the steady bound
+            double bound = 0.0, width = 0.02;                   // the steady bound at the event; the event's width
+            int copies = 0, referenceCopies = 0;
+            std::string basis = "event";   // how its bound was drawn: "event", "any event", "time", "whole run"
+        };
+        std::vector<Listed> listRows;
+        // Each held row tonight (x-known-ceiling): its 14th, median and 27th of 40 in excess, against the listed 27th;
+        // its word ("held", "red", "red, not confirmed", "back under 0.90 of its bound") and the figures that made it
+        struct HeldRead
+        {
+            std::string id, event;
+            double low = 0.0, median = 0.0, high = 0.0, listedHigh = 0.0, ofBound = -1.0;
+            int copies = 0;
+            std::string word;
+        };
+        std::vector<HeldRead> heldRows;
         // the second line (kCopyKind 2): each third-stage event's figure on kOffLineEngines engines off the line (seeded
         // at load), of its bound: printed, never red
         std::map<std::string, std::vector<double>> offLine;
@@ -220,6 +245,12 @@ namespace combo
         // the script its copies played (the lead's ruling, 29 Nov 00:01: a case is judged only against a reference of
         // its own script; report() checks it against scenarioScript())
         std::string script;
+        // the copies it was drawn from, and the same reference drawn again at kSteadyFamilies x those copies, the bound's
+        // own scatter halved (x-known-ceiling: a red is confirmed against it before it counts). Lazy and kept as any
+        // reference is; empty in the default tier and for a reference made by hand without one
+        int copiesDrawn = 0;
+        int byTimeCopies = 0;   // how many copies its by-time bound is played from (a nightly reference's first ones)
+        std::function<const ReferenceBound&()> steady;
     };
     // A window's bound from its reference copies (the lead's ruling, 29 Nov 00:39): twice the lowest, raised to the
     // highest copy where that is higher, so the reference passes its own bound by construction; -1 where none
@@ -274,9 +305,33 @@ namespace combo
     // make(dT, times): the switched run's scenario at the nudge dT (K, added to the scenario's own air)
     // force: take the copies whatever the nominal draw reads (a row with a filed record); bimodal: the events a "bimodal"
     // record names for this row, judged by the share of 15 copies over the bound and not by the median's interval
+    // A held row-event (Held.h, x-known-ceiling: the held list, below)
+    struct HeldRow
+    {
+        const char* id;     // "H-1"
+        const char* card;   // its card (Cards.h): "turbo-six-mild / pull"
+        const char* combo;
+        const char* build;
+        const char* scenario;
+        const char* event;
+        double low, median, high;   // the listed night's 14th, median and 27th of its first 40 copies' excess
+        double ratio;               // that night's median of kListBy copies, of its steady bound
+        int copies;                 // the list night's copies (kListCopies)
+    };
+    // `held`: the row's held rows (Held.h, x-known-ceiling): each taken to kHeldCopies copies and judged by its own
+    // listed interval; in the list mode always listed
+    // `forty`: the events a filed record judged over copies names for the row (filedEventsFor): the row then always plays
+    // its 40 copies, never stopping at 5 or 15, so a record's figures (medians of 40) only ever meet a median of 40
+    // (VER-S, 31 Dec 15:09: at +0.096 s X-097's row stopped at 15 would be ROSE on a median of 15)
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* archetype, bool expectRunning,
                         const ReferenceBound& reference, bool force = false,
-                        const std::vector<std::string>& bimodal = {});
+                        const std::vector<std::string>& bimodal = {}, const std::vector<HeldRow>& held = {},
+                        const std::vector<std::pair<std::string, double>>& forty = {});
+    // The events a filed record judged over 40 copies or more names for a row (its row plays to 40: judgeCopies)
+    // with each its red ceiling if the record is a watch (0 otherwise): a watch's event over its ceiling at 40 is confirmed
+    // by kConfirmCopies fresh draws pooled to 80 (Verdict::watchPooled)
+    std::vector<std::pair<std::string, double>> filedEventsFor(const std::string& comboName, const std::string& build,
+                                                               const std::string& scenario);
     // The events a "bimodal" record names for a row
     std::vector<std::string> bimodalEventsFor(const std::string& comboName, const std::string& build,
                                               const std::string& scenario);
@@ -284,6 +339,64 @@ namespace combo
     // (a click on a quarter of draws is a click), and its record stale at kBimodalStale or fewer
     inline constexpr int kBimodalRed = 4;
     inline constexpr int kBimodalStale = 1;
+    // ---- x-known-ceiling (the lead's rulings, 31 Dec 08:54, 08:56, 08:59, 09:21): a row over its bound is a finding ----
+    // The held list (Held.h, made by make-held.py from a list-mode night, never typed): each event whose median over the
+    // list night's kListBy copies stood at kListFrom of its steady bound or over, held by name with its listed night's
+    // 14th, median and 27th of its first 40 copies, in excess, under a card by its cause (Cards.h: one card a build and
+    // scenario). A held event takes kHeldCopies copies every night and is red only when tonight's 14th of 40 is over the
+    // listed 27th: held by its own interval, no ceiling (the interval is the growth's watch too; it moves only by the
+    // lead's word, as a refreshed list's reviewed difference). Under kHeldBackUnder of its bound it says so. Every red,
+    // held or not, is confirmed before it counts: kConfirmCopies fresh draws pooled with the night's 40 to 80, the 31st
+    // of 80 read against the reference drawn at kSteadyFamilies x its copies (a held one against its listed 27th);
+    // unconfirmed it is NEAR, with both readings.
+    inline constexpr double kListFrom = 0.97;
+    inline constexpr int kListBy = 80;   // the list night's median of 80 (0.9 to 1.3 % a change of `sim` at 0.02; of 40: 1.8 to 3.2)
+    inline constexpr double kHeldBackUnder = 0.90;
+    inline constexpr int kHeldCopies = 40;
+    inline constexpr int kConfirmCopies = 40;
+    inline constexpr int kSteadyFamilies = 4;
+    inline constexpr int kListCopies = 80;
+    // the list mode's candidates: every row takes 5 copies, and an event any of whose 5 is over this of its bound goes
+    // to kListCopies (a row truly at 0.97 or over is left off 0.0007 % of the time, at worst 0.016 %; by copy 0 alone at
+    // 0.70: 5.3 %, at worst 27.5 %: X's measure of 31 Dec on v4's night)
+    inline constexpr double kListCandidate = 0.60;
+    // the list mode's stops (the lead's ruling, 31 Dec 10:15: a cut is judged by the night's line): a candidate goes on
+    // from 15 copies where their median is over kListStop15, from 40 where theirs is over kListStop40. With both the
+    // night's chance of a red stays 0.9 to 1.5 % at width 0.02 (X's model); the candidates' runs fall to a third
+    inline constexpr double kListStop15 = 0.60;
+    inline constexpr double kListStop40 = 0.85;
+    bool listMode();   // TEE_COMBO_LIST=1: a list-mode night (make-held.py reads its LIST lines)
+    void setListMode(bool on);   // (a case's)
+    // The held list's rows for a row
+    std::vector<HeldRow> heldFor(const std::string& comboName, const std::string& build, const std::string& scenario);
+    // The cards the held list names (Cards.h): a card's cause and its owner; nullptr where none is written
+    struct Card
+    {
+        const char* id;      // "turbo-six-mild / pull": a build and a scenario
+        const char* cause;   // what makes its rows stand over their bound, or how it is to be found
+        const char* owner;
+    };
+    const Card* cardFor(const char* id);
+    // What is wrong with a held list (empty: nothing): a row held twice, a card with no cause or owner in Cards.h, an
+    // interval not low <= median <= high, a ratio under kListFrom, fewer than kListCopies copies. The second form reads
+    // Held.h's own
+    std::vector<std::string> heldListFaults(std::span<const HeldRow> held);
+    // An event's bound in the steady reference over its bound in the night's (x-known-ceiling): by name where both name
+    // it ("event"); else by the worst event's ("any event", or a name either lacks); else by the whole run's ("time",
+    // "whole run": the by-time bound is the copies' runs played again, so it is read through the whole run's, an
+    // approximation said where it is used). -1 where neither has one (VER-S, 31 Dec 11:12: such events were not listed)
+    double steadyBoundFactor(const ReferenceBound& night, const ReferenceBound& steady, const std::string& event,
+                             const std::string& basis);
+    std::vector<std::string> heldListFaults();
+    // The seed family a copy is drawn in (0: the night's own): a steady reference draws its extra copies at the same
+    // temperatures in families 1 to kSteadyFamilies - 1, and the list mode its copies past 40 in family 1, so neither
+    // leaves the span of +-0.2 K (over +-0.4 K the large diesel's pull cut fell 1.31 to 1.11)
+    struct SeedFamilyScope
+    {
+        int was;
+        explicit SeedFamilyScope(int family);
+        ~SeedFamilyScope();
+    };
     // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
     // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
     // error and the printed reference line
@@ -297,6 +410,26 @@ namespace combo
     // copy 0 (dT 0, the default tier's single draw) is the program's own stream. A row's copy k and its reference's copy
     // k share a seed (HEAT's point 3: A against B on one draw).
     unsigned copySeed(double dT);
+    // THE TIMING NUDGE (x-timing-nudge.md, the lead's word of 31 Dec 14:56): a copy's upshifts after the pull-away moved
+    // by its own offset, so a row's copies pool over shift timings as well as over draws (a pull row's verdict hung on
+    // where one timing fell: 9 of 28 NEAR row-events, probes/x-phase-near). A function of the copy alone (k = lround(dT /
+    // kNudgeStep) and the seed family), so a row's copy k and its reference's copy k move alike, and the night stays
+    // the same on every machine. Copy 0 (dT 0, family 0: the default tier's single draw) is never moved. The night's
+    // copies 1 to 4 (kBoundNudges) stand at -A, +A, -A/2, +A/2; every other copy at A (2 frac(m g) - 1), g the golden
+    // ratio's fraction and m = k + 1000 x family. kShiftNudge 0 turns it off.
+    inline constexpr double kShiftNudge = 0.15;   // s: the span (x-timing-nudge.md, "The span")
+    double shiftNudgeFor(double dT);
+    // The offset the nudge's scope now gives every upshift after the pull-away (0 outside a scope): what a copy's
+    // make(dT, ...) is built under (NudgeTest holds that each place a copy is played sets it)
+    double shiftNudgeNow();
+    // Every scenario built inside the scope (scenario(), referenceScenario()) has its upshifts after the pull-away
+    // moved by shiftNudgeFor(dT) beside the caller's own shiftPhase: set around each copy's make(dT, ...)
+    struct ShiftNudgeScope
+    {
+        double was;
+        explicit ShiftNudgeScope(double dT);
+        ~ShiftNudgeScope();
+    };
     // The third stage's interval of a sorted set of an event's figures, by the count the row has: the 14th and 27th of
     // 40, else the 4th and 12th of 15 ({-1, -1} under 15). Read by the count, never by the stage the event is in: an
     // earlier event may have taken the row to 40 (VER-S, 30 Dec 23:56).
@@ -342,8 +475,10 @@ namespace combo
     ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops);
     // A reference of a case's OWN script (the lead's ruling, 29 Nov 00:01): `copy` plays that script at a nudge with
     // every switch off; kept in the store under `name` like any reference, its script named `script`
+    // nightCopies, byTimeCopies: the night's copies and how many of them its by-time bound is played from (0: as every
+    // other reference, kOtherReferenceCopies and kByTimeCopies)
     const ReferenceBound& ownReference(const std::string& name, const Archetype* archetype, const ReferenceCopy& copy,
-                                       const std::string& script);
+                                       const std::string& script, int nightCopies = 0, std::size_t byTimeCopies = 0);
     // Every switch off on a scenario at its time cursor (a reference's)
     void everySwitchOff(tee::test::Scenario& scenario);
     // The generator's (an archetype of content/builds/combo, every switch off as built)
@@ -374,9 +509,22 @@ namespace combo
     // per-event figure (the night keeps only the rows that took copies), a card (docs/handoffs/x-combo-copies.md).
     inline constexpr double kMedianFactor = 1.76;
     inline constexpr std::size_t kByTimeCopies = 9;
+    // The flip timeline's references (x-known-ceiling v3, the lead's ruling, 31 Dec 12:53): drawn at this many copies
+    // and their by-time bound (a flip is judged by time) played from all of them. Measured on the window's sim: the
+    // by-time bound's 95th spread 8.0 to 11.5 % at 9 copies, 3.9 to 5.2 % at 40, 3.1 to 3.8 % at 80; a process holding
+    // 40 peaks at 782 MB, 80 at 1.35 GB (four at once on a 7 GB Mac: 3.1 and 5.4 GB). The whole run's factor gave no help
+    inline constexpr int kFlipByTimeCopies = 40;
     // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
     // over it the row takes copies to 15, then 40, and only the median's interval makes it red
     inline constexpr double kNearLow = 0.85;
+    // THE GATE: a row takes its copies when its unmoved copy 0's worst event is over kCopyGate of its bound (or it has a
+    // click, a dc fault, or a record). On the phase probe's 17 row-events at their bound (+-0.15 s, 425 plays):
+    //   0.80: 4.5 % of plays miss their copies (one night in 22)
+    //   0.75: 1.6 % (one in 60), at 203 more rows of 5 copies a night (812 runs, some 2.3 core-hours: the window night)
+    //   0.70: none of 425, at 553 more rows (2212 runs, some 6 core-hours), only with the night in three parts
+    // THE VALUE IS SET AT THE PUSH by K's reckoning of the night's parts (each under 233 min: the lead, 31 Dec 19:29);
+    // the file keeps 0.80 until then
+    inline constexpr double kCopyGate = 0.80;
     // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
     double lowestExcess(const std::vector<double>& excess);
     // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
@@ -448,8 +596,9 @@ namespace combo
     // A switch's measured excess at one row's event, filed with its figures from copies (the lead's ruling, 23 Dec 16:12;
     // the form of IE-C's filed rows in Listen.h). Of one of two kinds: "fault" (judged: its page) or "sound", the
     // model's own sharp event (judged: who judged it so, and on what measure). Held while the row's median over its five
-    // copies is at or under the ceiling; RED when it rises over it; RED AS STALE when that median falls under the
-    // record's floor and under the all-off bound, so a record closes when its mend lands and cannot outlive it. (Not
+    // copies is at or under the ceiling; RED when it rises over it; STALE, SAID (not red: the lead's ruling, 31 Dec
+    // 14:44) when that median falls under the record's floor and under the all-off bound, so a record is taken out when
+    // its mend lands and cannot outlive it. Its row always plays 40 copies (filedEventsFor). (Not
     // "under 0.90 of the bound": the mild six's cut, median 2.43 over 40 copies against about 2.7, has a median of five
     // under 0.90 of it on about half the nights; the floor and the ceiling are each passed on 0.5 % of nights.) A row with a
     // record always takes its copies. Filed.h holds them; a record is not filed without copies.
@@ -474,7 +623,12 @@ namespace combo
         // over kCountFactor of its reference's, or at or under a quarter of it: held while so, red as stale once it comes
         // back between; median, ceiling and floor unused)
         const char* check = "click";
+        // "watch" (the lead's rulings, 31 Dec 16:09 and 18:48): a note and a watch, not a gate. It holds no click: a row its
+        // copies judge red is red by its own judging. Its ceiling is a RED ceiling, set no looser than the round's record
+        // and with under 1 in 100 false reds for a change that moved nothing: a row its copies pass is RED when its median
+        // over 40 is over it AND the 80 pooled with kConfirmCopies fresh draws are too. Else said every night.
     };
+
     // The count check (the lead's ruling, 24 Dec 23:59 and 09:28): an event's count of windows on the nominal copy over
     // kCountFactor x its reference's median count and at least kCountMore more is red unless a "count" record holds it;
     // from kCountWarn x a warning; a count at or under a quarter of a reference's of at least 4 a warning (a fact about the
@@ -526,6 +680,41 @@ namespace combo
     // Reports a verdict through Catch: each failure that is not known fails the test (FAIL_CHECK), a known one is a
     // WARN naming its finding. Returns how many failures were known.
     int report(const Verdict& v, const std::string& comboName, const std::string& build, const std::string& scenario);
+    // What a filed record does for a row at one event (report() acts on it; the lead's ruling, 31 Dec 16:09):
+    //   - Holds: the row's click is held (its median over copies at or under the ceiling; and always in a tier
+    //     without copies).
+    //   - Rose: the row's click with a median over the ceiling: red.
+    //   - Watch: the record's ceiling is UNDER the row's bound (X-097 under the timing nudge: 2.203 under 2.302), so it
+    //     is a note and a watch, not a gate. It holds nothing: a row its copies judge red is red by its own judging,
+    //     and said. A ceiling under the bound is never compared.
+    //   - Said: the row does not fail at the event; the record's line is printed every night: its median, how many of
+    //     its copies are over the bound, and the unmoved copy 0.
+    //   - Stale: the row does not fail at the event and its median is under the floor and the bound: said, not red.
+    enum class FiledWord
+    {
+        None,
+        Holds,
+        Rose,
+        Watch,
+        Said,
+        Stale,
+    };
+    FiledWord filedWord(const Verdict& v, const std::string& comboName, const std::string& build, const std::string& scenario,
+                        const std::string& event, bool rowFails);
+    // The lines a row's filed records say on a night (report() prints them): for each filed event the row does not fail
+    // by a click, NEAR or not, its median, its copies over the bound and copy 0, held and said, or stale and said
+    // (VER-S, 31 Dec 18:48: X-097's row is NEAR, and its watch line was not printed on the night it was made for)
+    std::vector<std::string> filedSaid(const Verdict& v, const std::string& comboName, const std::string& build,
+                                       const std::string& scenario);
+    // the same lines, each with its word (report() fails the night on a Rose by the word, never by the line's text:
+    // VER-S, 31 Dec 20:57)
+    struct FiledLine
+    {
+        FiledWord word;
+        std::string line;
+    };
+    std::vector<FiledLine> filedLines(const Verdict& v, const std::string& comboName, const std::string& build,
+                                      const std::string& scenario);
 
     // ---- fuzzing (FuzzTest.cpp, tools/tee-fuzz) ----
 
