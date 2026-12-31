@@ -257,7 +257,10 @@ The first such log (run 46155625398, 73924cf3):
   nothing (31 Dec: `valve.inPhase < 0.5` after "range 0" was read where the cam map asks for no phase at all; `valve.stage
   == 1` after "pedal down" was read with the stage still in from the floor before). Read the other state just before the
   edit, at the same speed. And read a figure that depends on the speed with the speed HELD, not as the engine passes: a rev
-  limiter set by the script holds a floored engine (tests/shell/scripts/valve-edits.txt).
+  limiter set by the script holds a floored engine (tests/shell/scripts/valve-edits.txt). "Sent" alone proves the way to the
+  host, not that the engine heard: hold it where the edited figure and the file's own give different answers.
+- **What undoes a check comes at a later time than the check.** Lines of one time act in one frame, before the frame's checks
+  are read: a `set` at the check's own time has the engine on its way when it is read, and only on a late frame.
 
 ## A script runs whole, or its run fails (M3, 22 Dec)
 
