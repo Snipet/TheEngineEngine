@@ -73,6 +73,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-idle-cold-start.patch` (`768b081d…`) | no verdict; superseded. **I looked no further than 140 s of idle; after 300 s and more the window's tree does lose cranks (N3)** (section 71) |
 | `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
 | `h2-idle-cold-start.patch` (`701f00ce…`), over the window's 23 and `h2-idle-nights` `1dad8e6e…` | **GO** (section 77) |
+| N4's three together over the window's 23: `n4-surge-margin` `2991773a…`, `n4-diesel-peak` `0743e562…`, `n4-vanes-loop-2` `78d6a151…` | **GO** for the three (section 78) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1911,3 +1912,54 @@ The one-litre turbo three starts, but on today's code dies at 22 s; the 23 and a
 3. From section 76: an engine alike and within a tenth of the size inherits the memory; a bench load thrown on and off within 1.4 s of the catch sets the winding off; the economy four with the race cam and the air conditioner lopes more.
 
 **Not run:** a two-stroke, a rotary or a diesel by hand; the reference's ECU, whose fault on `ref-01-twin-360` the lead has with H2 and N3 (it is on `main` too, and this patch does not reach that ECU: READ); the application's window.
+
+## 78. N4's three for the diesels, over the window's 23: GO
+
+*30 December, 23:08 to 31 December, 01:22 UTC. `n4-surge-margin` 2991773a, `n4-diesel-peak` 0743e562, `n4-vanes-loop-2` 78d6a151, plain `git am` in that order over the 23 (`sim` 42261eba): `sim` c5be97f7, as N4 says. Not run over `h2-idle-cold-start`. The loop's lines are the draft's of section 72.
+The engine a person opens fresh, warm written once, heat free, one run each.*
+
+- **Build** without a warning, lint ok. **The whole default tier: 1098 of 1100**, `host.sim.bakes` and `ui.build`: the pair any `sim/` edit fails until P bakes. **21 nightlies pass**: the diesel ones, the boost's, the large diesel's and the 2.0's in `combo`.
+- **It reaches the diesels alone:** of 167 shipped builds' first starts, hashed, three differ from the 23's: the 2.0, the pickup, the tractor.
+
+**The owner's rows by a second hand.** Full pedal 80 s, the last 20: N m, kPa, share of the time the air runs back.
+
+| | the 23 | the three | N4, the three |
+|---|---|---|---|
+| 2.0 at 1500 | 204, 59, 42 % | 224, 75, 33 % | 231, 79, 35 % |
+| 1750 | 242, 84, 36 % | **309, 131, 7 %** | 311, 132, 8 % |
+| 1800 | 247, 87, 36 % | **320, 140, none** | 320, 140, none |
+| 2000 | 307, 134, 14 % | 320, 140, none | 320, 140, none |
+| pickup 1300 | 854, 87, 38 % | 892, 95, 36 % | 909, 99, 38 % |
+| tractor 900 | 2402, 164, 12 % | 2406, 193, 5 % | 2407, 198, 5 % |
+| tractor 1900 | 2381, 228, none | 2416, 205, none | 2416, 207, none |
+
+**Floored from a tenth pedal at a held speed** (0.5 s readings; the bar 16 % and 3 s): peak over the settled boost, and seconds from first reaching it until within 5 % for good.
+
+| | the 23 | the three |
+|---|---|---|
+| 2.0 at 1800 | surges at 91 kPa | none, at once |
+| 2200 | +5 %, at once | none, at once |
+| 2600 | +4 %, at once | +6 %, 1.5 |
+| 3000 | +14 %, 0.9 | +11 %, 1.5 |
+| 3600 | +9 %, 3.9 | +9 %, 1.0 |
+| pickup 2200 | +8 %, 2.0 | +1 %, 2.5 (N4's finer reading: 3.7, over the bar, and said) |
+| tractor 1500 | +7 %, 2.5 | +1 %, at once |
+
+**My breaks** (the vanes' four cases, the brakes' cases with their nightlies, the diesel default cases). Section 72's five stand.
+
+| Break | What fails |
+|---|---|
+| The loop's gain doubled | `GateTest:322`, `:323`, `:351`; `BrakeTest:275`, `:286` |
+| The gain halved | **NO TEST FAILS** |
+| The integral doubled | **NO TEST FAILS** |
+| The torque peak taken as the rated speed | **NO TEST FAILS** |
+| The integral not let under 0 | **NO TEST FAILS** |
+| The integral gathering against the vanes' stops | **NO TEST FAILS** |
+| The integral running while an engine brake owns the vanes | **NO TEST FAILS** |
+
+- **Does the integral doubled, or the peak as rated, hold the patch? No: LOW, a card.** With either the loop still does its work, by the cases' own printed figures: the 2.0 holds 140 kPa within 2.1, its peak at 3000 is 11.0 and 9.8 % (11.9 as filed), the pickup's dip 6.5 and 6.4 % (7.9), the truck within 3 kPa. The case that would catch them would hold a number, not a behaviour.
+- **LOW, a card:** the last two lose a guard, not a number: the stops' and the brake's rule (`vgt-windup.md`, D2). Both rules are older than this patch, which keeps them; I did not measure the harm, nor whether a case on the 23 held them.
+- **LOW, known to N4 and the lead:** on shorter manifolds the loop breaks the bar (N4: 22 % over for 7 s, the 2.0 at 3000). This GO is for the pipes as shipped.
+- **By design, and said:** the tractor at 1900 settles at 205 kPa for 228, on 1 % more torque.
+
+**Not run:** the three over `h2-idle-cold-start` or N2's five; the vehicles off the line; other moments than the one a person opens.
