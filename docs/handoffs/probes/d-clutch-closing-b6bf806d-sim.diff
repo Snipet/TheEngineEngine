@@ -1,0 +1,83 @@
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index 7d8d56be..96be8395 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -193,6 +193,9 @@ module Vehicle
+     float cycTq;        // the torque times the angle turned, summed over the cycle under way
+     float cycAng;       // the angle turned in it
+     float tqCycle;      // the last whole cycle's mean torque
++    bool closing;       // a closing under way: from an opening (a shift, the pedal, the robot) until the slip is under 3 rad/s
++    float closeT;       // its seconds fully applied and still slipping
++    float sinceSync;    // seconds since the last closing synchronised (the capacity brought up to the full over 0.25 s)
+     float tqLast;       // its last 16-sample mean
+     float launchSet;    // launch control's speed (rad/s) when it is on, else 0
+     float wLaunch;      // the engine speed a launch holds: launchSet, or 60 % of the redline
+@@ -257,6 +260,9 @@ module Vehicle
+         tClutch = 0.0f;
+         slipC = 0.0f;
+         forgetTorque();
++        closing = false;
++        closeT = 0.0f;
++        sinceSync = 0.0f;
+         fAbsorb = 0.0f;
+         engage = 1.0f;
+         brakeIn = 0.0f;
+@@ -331,9 +337,22 @@ module Vehicle
+         cycAng = 0.0f;
+     }
+ 
++    // A closing is on the estimate's capacity, as it was before the torque seen: the capacity is to hold the engine
++    // once the clutch is shut (top gear floored), not to close a shift harder and in half the time (v2 did, at every
++    // floored upshift of every car on this model: the flat-plane V8's 2-3 in 0.184 s for 0.372, at 684 N m for 464;
++    // card D, the lead's ruling, 31 Dec 06:28). Once synchronised the capacity is brought up to the full over 0.25 s
++    // (stepped, the clutch's torque rose at up to 669 N m per ms at the lock, for 114 on the estimate). A closing still
++    // slipping 0.6 s after the clutch is fully applied (0.8 s from a paddle shift's opening) is brought up to the full
++    // over 0.5 s, or an engine past its estimate never locks (the rotary's clutch slipped for good on the estimate). A
++    // hand-set clutch is its capacity throughout.
+     float dryCap()
+     {
+-        return spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
++        if (spec.clutchTorque > 0.0f)
++            return clutchCap;
++        const float full = 1.35f * fmaxf(peakTq, tqSeen);   // (never under clutchCap, 1.35 times the estimate)
++        if (!closing)
++            return clutchCap + fminf(sinceSync / 0.25f, 1.0f) * (full - clutchCap);
++        return clutchCap + fminf(fmaxf((closeT - 0.6f) / 0.5f, 0.0f), 1.0f) * (full - clutchCap);
+     }
+ 
+     void configure(float jEngine, float peak, float idle, float red, float gear)
+@@ -624,6 +643,34 @@ module Vehicle
+         const float upC = 1.0f - fminf(fmaxf(clutch, 0.0f), 1.0f);
+         const float xc = fminf(fmaxf((upC - 0.32f) / 0.43f, 0.0f), 1.0f);
+         engage += (xc * xc * (3.0f - 2.0f * xc) - engage) * kPedal;
++        // the closing (dryCap): from an opening until shut and synchronised. Its seconds are those the clutch has been
++        // fully applied and still slipping (standing in gear with the robot open, or the pedal down, counts none); in
++        // neutral nothing is closing (the slip there is the crank's own speed), so the next gear's closes afresh
++        const bool applied = !box.shifting && box.robot >= 0.999f && engage >= 0.999f;
++        if (box.gear == 0 && !box.shifting)
++            closing = false;
++        else if (!applied)
++        {
++            if (!closing)
++                closeT = 0.0f;
++            closing = true;
++        }
++        if (closing)
++        {
++            if (applied)
++            {
++                closeT += d16;
++                if (fabsf(slipC) < 3.0f)
++                {
++                    closing = false;
++                    // (the ramp from where the guard had brought it: one shut on the estimate starts on the estimate;
++                    // the capacity does not fall at the lock)
++                    sinceSync = 0.25f * fminf(fmaxf((closeT - 0.6f) / 0.5f, 0.0f), 1.0f);
++                }
++            }
++        }
++        else
++            sinceSync += d16;
+         const float b = fminf(fmaxf(brake, 0.0f), 1.0f);
+         brakeIn += (b * sqrtf(b) - brakeIn) * kPedal;
+         handIn += (fminf(fmaxf(handbrake, 0.0f), 1.0f) - handIn) * kPedal;
