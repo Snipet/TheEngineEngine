@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 11:57 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 12:04 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **ON THE STACK, by the lead's word: the whole table, 42 files, 43 commits, tree `53513c66`**; A 37 files, `359279b3`. D's tests-only `d-clutch-closing-lows` d074bc44 is laid for good behind `d-clutch-closing-v3` at VER-E's GO (from the lead, 11:44). **A's `sim` is d872f13f**, as before it, and P bakes on it. `k-soak-two-parts-v5` 9cb5f607 has the lead's word in v4's place, and VER3's GO (from the lead, 11:48). K's `k-night-logs-v3` 1a0c2658 is laid for good after it at VER3's GO (11:56; v2 and one line). What is built and running its tier is `a8827276`: the table without D's file and K's last, and with the split's v3.
 
@@ -38,6 +38,7 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 - `64d34d21` (A with D's second form): built, no warning; `n4-marks-off`'s two cases with their neighbours green.
 
 - `a8827276` (the 40 of 11:11, `sim` d872f13f): built, no warning, lint ok (777); the car's and the clutch's entries by day and by night 9 of 9, `ui.build.carnightly` among them; **the default tier 1121 of 1122** (ended 11:52 UTC, 1968 s): the one red is `host.sim.bakes`, stale until P's keys are in.
+- `1859f44e` (A with D's tests and C's timing case in its first form, before P's keys): built plain and asan, no warning; asan 503 of 503 (ended 12:03 UTC, 351 s). Not the final one: that runs on A's last tree.
 
 **The clutch is not heard on the bench: shown on A's `sim`, d872f13f (31 Dec, ended 11:23 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, against `sim` 4426ef63: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for `d-clutch-closing`; for any other change of `sim/` it is.
 
