@@ -30,6 +30,17 @@ What the played grid can still say is the SHAPE:
 
 The table below is kept as the data it is: played draws.
 
+### The rows by their MEDIANS (VER-S, 40 seeded draws after the first block, 31 Dec 06:58 to 07:05)
+
+Before the window, then on it:
+- **Row 4** (intake+fuel+ecu, dual, pull): the cut's median is 2.68, then 2.85. The 10th to 90th percentiles are 2.02 to 3.32, then 2.00 to 3.55. **Not grown**; its bound fell.
+- **Row 5:** not grown (the lift 2.62 to 2.56, the limiter 2.99 to 3.04).
+- **Row 6** (wallHeat+boost+fuel, mild six, pull): every event within about 0.15, the largest move the 2-3 (2.23 to 2.38). **Not grown.**
+- **Rows 7 and 8:** VER-S is drawing them.
+- **The flat-plane:** it is P's bake, and by the median the CAM map: the new cam with the old knock table gives 1.95, the old cam with the new knock table 1.47, both new 2.26. D's clutch hold has no share in it.
+
+So by the lead's rule (bisect only a row whose median has grown), none of rows 4 to 6 is bisected.
+
 ### (data: played draws) The commits that move a row's played excess over bound by more than a tenth
 
 | commit (author) | what it says | rows moved over 0.1 (the change in excess/bound) |
@@ -106,6 +117,38 @@ clutch; after it; and the window with its bake. Medians of the seven:
   tee-tests-combo built at 1d41b0ad, at the points' own sim/ and content/ (TEE_SIM_DIR, TEE_CONTENT_DIR), EAR_DT
   "0 -0.07 -0.05 -0.03 0.03 0.05 0.07". Each clip is 1.5 s, the change at 0.5 s. The measures are in
   `data/n1-flatplane-23/measures.txt`.
+
+### (B) the third column: D's closing law (31 Dec 07:06; D's message stamped 07:09)
+
+D's law, `probes/d-clutch-closing-b6bf806d-sim.diff`, applied over 1d41b0ad's sim (D checked that this gives
+b6bf806d's sim exactly), with 1d41b0ad's content (the window's tables). The same seven nudges. Data:
+`data/n1-flatplane-23/measures-d-law.txt`.
+
+**Predicted (07:04):** the shift goes back to 0.021 s and the peak shaft torque to about 5050 N m (column b), and the
+bake's part stays. **Both right.** Medians of seven:
+
+| point | the shift | the shaft's most torque | step at the closing | rms 20 ms at the closing |
+|---|---|---|---|---|
+| 79a6e3fa (before D's clutch) | 0.021 s | 5056 N m | 0.107 | 0.1000 |
+| 1d41b0ad (the window, baked) | 0.011 s | 5832 | 0.090 | 0.1043 |
+| **D's law over 1d41b0ad** | **0.021 s** | **5059** | 0.090 | 0.1018 |
+
+The treble, re-read for all columns by one script (`probes/n1-combo-bisect/ear-band.py`; `data/n1-flatplane-23/band-all.txt`).
+Its windows are its own: the loudest 40 ms from the change to +0.1 s, and the mean of the half second after, each over
+the 0.4 s before. So read its columns against each other, not against the table above:
+
+| point | the shift over the 0.4 s before | the half second after over it |
+|---|---|---|
+| 2ad8e81 | +7.0 dB | +2.5 dB |
+| 79a6e3fa | +6.8 | +2.9 |
+| 92f1df3a | +6.5 | +2.5 |
+| 1d41b0ad | +5.5 | +3.8 |
+| window code, `main`'s tables | +6.5 | +2.5 |
+| **D's law** | **+5.2** | **+3.5** |
+
+**Read:** D's law takes back what D's clutch did to the shift: its length and its torque are column b's to the
+digit. It keeps what the bake did: the shift stands out less, and the half second after is about 1 dB brighter. Spark
+through the shift is unchanged: live retard about 1.9 deg, advance about 21 deg.
 
 ### (B) continued: the same code, only the tables differ (31 Dec 06:5xZ; the lead's 06:38)
 

@@ -1116,6 +1116,10 @@ Third worst / worst, all green:
 | 13 | 1.312 / 1.324 | 1.372 / 1.495 |
 | the train | 0.999 / 1.048 | 1.141 / 1.155 |
 
+**False reds (S1's question, the lead's ruling of 07:01, 31 Dec): no single healthy draw is at or over its row's bound, 0 of
+40 on every row** (the tip's 20 and the law's 20 above). The worst draw stands at most 0.89 of its bound (row 8: 1.469
+against 1.644); rows 4 and 5 at 0.79, every other 0.69 to 0.77. So the rows keep the third worst.
+
 **The breaks in this form**, third worst at a least of a quarter / an eighth / a sixteenth of 0.25 s, the rate
 unbounded:
 

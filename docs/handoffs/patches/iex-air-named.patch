@@ -1,0 +1,240 @@
+From 0dd6d568d5dbdcfc15bc1dda6e0c6f0a3354ecac Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:41:39 +0000
+Subject: [PATCH] ui/views/air: an operating point on the map never loses its
+ name; every place on the map tried
+
+AIR's map names the two compressors' operating points "1" and "2" beside them: placeName tried eight places round a point
+and left the name out where a word stood in each. In a throttle's blip rotary-twin-13's first point passes between CHOKE and
+the axis's 0.15, all eight taken: one frame in 1290 with no "1", which comes back on the next: a flicker, and the nightly
+ui.build.overprint.near.pictures red.
+
+Where all eight are taken a point that is on the map now takes the place with the most room on three rings round it, 13, 16
+and 19 px off (the check allows 20), where its digit need clear the words' ink, not their lines' whole boxes, by a px. The
+eight are tried first and as they were, so a name that had a place has the same one: of the three nightly drives' figures
+(moves, frames, the furthest name) only that one frame's changes. A point past the map's edge, sliding under the column of
+numbers, keeps the old rule: with the rings there the name came and went more often than before (60 times for 22).
+
+ui.build.overprint.named (new, default tier, 1.5 s): the first point at every second px of the map of the narrowest card
+whose map is 200 px high, the second at the corner and beside it, 18020 places: each has both names, within 20 px, and one
+past the eight covers no word. Before the mend 134 of them had a name missing.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 84 +++++++++++++++++++++++++++++++
+ ui/views/air/AirWorkspace.cpp     | 61 ++++++++++++++++------
+ 2 files changed, 129 insertions(+), 16 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index 87a61838..f7cfc3c6 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -5,6 +5,7 @@
+ //   ui.build.overprint.air       the operating points' names on the compressor's map
+ //   ui.build.overprint.small     every word of AIR in a window of its own, from its smallest (640 x 440) up
+ //   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
++//   ui.build.overprint.named     that each has a name wherever its point is on the map
+ //   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
+ //   ui.build.overprint.steady    and that they keep their places while the points slide past each other
+ //
+@@ -592,6 +593,89 @@ namespace
+         return 0;
+     }
+ 
++    // Both names are there wherever the first point is on the map, the second beside it or far off, on the narrowest card whose map
++    // is 200 px high: by CHOKE, by the lines' numbers and by the axis's the eight places next to a point can all be taken. (A
++    // rotary's blip had one such frame in 1290, and the nightly drive was red on it.)
++    BUILD_TEST(testOverprintNamed, "build.overprint.named")
++    {
++        if (!load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json"))
++            return 0;
++        Stage stage(rig, tee::ui::makeAirWorkspace);
++        tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
++        funkgui::HeadlessHost host(window, 0, 1.0f);
++        host.resize(640, 700);
++        host.tick(2);
++        // the two points' middles and their names' middles, when both names are drawn after them
++        struct Seen
++        {
++            bool points = false, names = false;
++            float x[2]{}, y[2]{}, away = 0.0f;
++        };
++        const auto look = [&](double flow, double ratio, double flow2, double ratio2) {
++            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", flow }, std::pair{ "boost.ratio[0]", ratio }, std::pair{ "boost.flow[1]", flow2 }, std::pair{ "boost.ratio[1]", ratio2 } })
++                stage.engine.set(name, v);
++            host.tick(1);
++            const auto& prims = TEE_DRAW(host).prims;
++            const auto text = [&](std::size_t k) { return k < prims.size() && static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
++            const auto dot = [&](std::size_t k) {
++                const float w = prims[k].x1 - prims[k].x0;
++                return !text(k) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f;
++            };
++            Seen s;
++            for (std::size_t k = 0; k + 1 < prims.size() && !s.points; ++k)
++                if (dot(k) && dot(k + 1))
++                {
++                    s.points = true;
++                    s.names = text(k + 2) && text(k + 3);
++                    for (std::size_t n = 0; n < 2; ++n)
++                    {
++                        const funkgui::Prim& d = prims[k + n];
++                        s.x[n] = 0.5f * (d.x0 + d.x1);
++                        s.y[n] = 0.5f * (d.y0 + d.y1);
++                        if (s.names)
++                        {
++                            const funkgui::Prim& t = prims[k + 3 - n];
++                            s.away = std::max(s.away, std::hypot(0.5f * (t.x0 + t.x1) - s.x[n], 0.5f * (t.y0 + t.y1) - s.y[n]));
++                        }
++                    }
++                }
++            return s;
++        };
++        // the map's scale, off the page itself: the second point at its corner, the first at a known place
++        const Seen scale = look(0.1, 2.0, 0.0, 1.0);
++        CHECK(scale.points);
++        const double px = 0.1 / static_cast<double>(scale.x[0] - scale.x[1]), py = 1.0 / static_cast<double>(scale.y[1] - scale.y[0]);
++        constexpr int kWide = 160, kHigh = 230, kStep = 2;   // the plot, px
++        int asked = 0, seen = 0, nameless = 0, further = 0;
++        float worst = 0.0f;
++        std::string first, where;
++        for (const auto& [dx, dy] : { std::pair{ 1000, 0 }, std::pair{ 7, 7 } })   // (1000: the second point is at the corner)
++            for (int y = 0; y <= kHigh; y += kStep)
++                for (int x = 0; x <= kWide; x += kStep)
++                {
++                    const bool far = dx == 1000;
++                    if (!far && (x + dx > kWide || y + dy > kHigh))   // (past the map's edge a name may go)
++                        continue;
++                    ++asked;
++                    const Seen s = look(x * px, 1.0 + y * py, far ? 0.0 : (x + dx) * px, far ? 1.0 : 1.0 + (y + dy) * py);
++                    seen += s.points;
++                    worst = std::max(worst, s.away);
++                    if (s.away > 17.6f)   // (further than any of the eight: over no word there either)
++                    {
++                        ++further;
++                        CHECK_MSG(mostOver(inkOf(TEE_DRAW(host)), where) <= 0.0f, "at " + std::to_string(x) + ", " + std::to_string(y) + ": " + where);
++                    }
++                    if (!s.names && ++nameless == 1)
++                        first = std::to_string(x) + " px along and " + std::to_string(y) + " px up" + (far ? "" : ", the second beside it");
++                }
++        std::printf("  %d places, %d nameless, %d with a name past the eight, %.2f px off at the most\n", seen, nameless, further, static_cast<double>(worst));
++        CHECK_MSG(seen == asked, std::to_string(seen) + " places seen of " + std::to_string(asked));
++        CHECK(further > 0);
++        CHECK_MSG(nameless == 0, std::to_string(nameless) + " places of the point with a name left out, first " + first);
++        CHECK_MSG(worst <= 20.0f, "a name " + std::to_string(worst) + " px from its point");
++        return 0;
++    }
++
+     // The running simulator into the page: each name within 20 px of its point, always there while its point is on the map, and
+     // seldom moved. (A name once driven far out stayed there, 125 px off, on the page's own map: VER-F.)
+     struct Drive
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 9d525aa9..da0adcdc 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -114,46 +114,74 @@ namespace tee::ui
+         // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to
+         // the right of the point, or the first of the eight places round it that is inside `card` and clear of every word and of
+         // both points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
+-        // jumped to and fro). None: the point is off the card, or no place near it is free; a name further off would be nobody's.
++        // jumped to and fro). Where all eight are taken, as between CHOKE and a number of the axis under it, a point on the map,
++        // `plot`, keeps its name still: at the place with the most room on the rings round it, the last 19 px off, where it need
++        // only clear the words' ink, `ink`. None: the point is off the card; or it is past the map's edge, sliding under the
++        // column of numbers, and none of the eight is free (on the rings its name came and went there); or no place at all is
++        // free, on a card too low for its words. A name further off would be nobody's.
+         constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
+-        std::optional<Point> placeName(int self, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2], int& held)
++        constexpr float kNameRings[] = { 13.0f, 16.0f, 19.0f };   // from the point to the digit's middle, px
++        constexpr int kNamesRound = 24, kNamePlaces = 8 + kNamesRound * static_cast<int>(std::size(kNameRings));
++        std::optional<Point> placeName(int self, float w, const Rect& card, const Rect& plot, const std::vector<Rect>& words,
++                                       const std::vector<Rect>& ink, const Point (&points)[2], int& held)
+         {
+             const Point& at = points[self];
+-            const auto over = [&](const Point& q, const Rect& r, float gap) {
+-                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
++            // the ground between a name at q and r, px (under 0: one is over the other)
++            const auto apart = [&](const Point& q, const Rect& r) {
++                return std::max({ q.x - r.right(), r.x - q.x - w, q.y + kDigitTop - r.bottom(), r.y - q.y - kDigitTop - kDigitH });
+             };
+-            const auto free = [&](const Point& q) {
+-                return q.x > card.x + 2.0f && q.y > card.y + 2.0f && q.x + w < card.right() - 2.0f && q.y + kDigitTop + kDigitH < card.bottom() - 2.0f
+-                    && std::none_of(words.begin(), words.end(), [&](const Rect& r) { return over(q, r, 1.0f); })
+-                    && std::none_of(std::begin(points), std::end(points), [&](const Point& o) {
+-                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
+-                       });
++            // the room a name has at q past what it must have: more than 0 where it may stand
++            const auto room = [&](const Point& q, const std::vector<Rect>& of) {
++                float least = std::min({ q.x - card.x, q.y - card.y, card.right() - q.x - w, card.bottom() - q.y - kDigitTop - kDigitH }) - 2.0f;
++                for (const Rect& r : of)
++                    least = std::min(least, apart(q, r) - 1.0f);
++                for (const Point& o : points)
++                    least = std::min(least, apart(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }));
++                return least;
+             };
+             const auto place = [&](int k) {
++                if (k >= 8)
++                {
++                    const float far = kNameRings[(k - 8) / kNamesRound];
++                    const double a = kTwoPi * ((k - 8) % kNamesRound) / kNamesRound;
++                    return Point{ at.x + far * static_cast<float>(std::cos(a)) - 0.5f * w,
++                                  at.y + far * static_cast<float>(std::sin(a)) - kDigitTop - 0.5f * kDigitH };
++                }
+                 const float l = at.x - 8.0f - w, mid = at.x - 0.5f * w, r = at.x + 8.0f;
+                 const float up = at.y - 8.0f - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + 8.0f - kDigitTop;
+                 const Point round[8] = { { r, level }, { l, level }, { mid, up }, { mid, down }, { r, up }, { l, up }, { r, down }, { l, down } };
+                 return round[k];
+             };
++            const bool onMap = at.x > plot.x - 0.5f && at.x < plot.right() + 0.5f && at.y > plot.y - 0.5f && at.y < plot.bottom() + 0.5f;
++            const auto free = [&](int k) { return k < 8 ? room(place(k), words) > 0.0f : onMap && room(place(k), ink) > 0.0f; };
+             if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
+             {
+                 held = -1;
+                 return std::nullopt;
+             }
+-            if (held >= 0 && free(place(held)))
++            if (held >= 0 && free(held))
+                 return place(held);
+             // At first: the first place that is free, so to the right wherever it can be. One driven from its place goes over its
+             // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
+             // beside its point would be driven to and fro.
+             const int aside = 2 + self;
+             for (int k = held >= 0 ? -1 : 0; k < 8; ++k)
+-                if (const int at8 = k < 0 ? aside : k; free(place(at8)))
++                if (const int at8 = k < 0 ? aside : k; free(at8))
+                 {
+                     held = at8;
+                     return place(at8);
+                 }
+             held = -1;
+-            return std::nullopt;
++            float most = 0.0f;
++            for (int k = 8; onMap && k < kNamePlaces; ++k)
++                if (const float has = room(place(k), ink); has > most)
++                {
++                    most = has;
++                    held = k;
++                }
++            if (held < 0)
++                return std::nullopt;
++            return place(held);
+         }
+         std::vector<Point> sBend(Point a, Point b, int n = 14)
+         {
+@@ -1547,10 +1575,11 @@ namespace tee::ui
+                 // in it (the two often work at one place)
+                 const Point at[2] = { { X(f1), Y(r1) }, { X(f2), Y(r2) } };
+                 const float w = c.textWidth("1", look::kNumberS);
+-                const std::optional<Point> one = placeName(0, w, mapR_, taken, at, nameAt_[0]);
++                const std::optional<Point> one = placeName(0, w, mapR_, plot, taken, inked, at, nameAt_[0]);
+                 if (one)
+-                    taken.push_back({ one->x, one->y + kDigitTop, w, kDigitH });
+-                const std::optional<Point> two = placeName(1, w, mapR_, taken, at, nameAt_[1]);
++                    for (std::vector<Rect>* words : { &taken, &inked })
++                        words->push_back({ one->x, one->y + kDigitTop, w, kDigitH });
++                const std::optional<Point> two = placeName(1, w, mapR_, plot, taken, inked, at, nameAt_[1]);
+                 if (two)
+                     c.text("2", two->x, two->y, look::kNumberS, p.value);
+                 if (one)
+-- 
+2.43.0
+

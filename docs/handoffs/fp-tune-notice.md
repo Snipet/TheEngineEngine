@@ -9,3 +9,5 @@ sha256 `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62`. Over 
 - `ui/views/dyno/Chart.h`: `wrap` is now drawn from `linesOf`, the same lines as before; `phraseLinesOf` is new and TUNE's notice alone uses it.
 
 **VER-G: GO, no condition** (31 Dec, 06:47 UTC; [ver-g.md](ver-g.md), section 48): 10,400 notices, 640 to 2560 wide, all whole, none ending on one word. One LOW for the next change to the case: it stays green with the box one line short, or the lines 25 px too wide for it; the nightly text look is red on both.
+
+**The whole tier and `asan`** over `1d41b0ad`, the round's 24, this, `fp-gears-road-v8` and `fp-car-rows-v5`: the tier passed 1142, failed 0, skipped 0 of 1142; `asan` passed 503, failed 0 of 503. MEASURED, Linux, 31 Dec, ended 06:55 UTC.

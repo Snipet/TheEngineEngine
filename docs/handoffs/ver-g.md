@@ -85,6 +85,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law-v2.patch` `89dc251f` with its rows `44dadf0c`, in place of the two above | **GO**, both (section 43) |
 | `g-stated-lengths-v3.patch` `20cc99f6`; now `g-stated-lengths-v4.patch` `b4527add` | **GO**, each (section 47) |
 | `fp-tune-notice.patch` `27469fce` | **GO** (section 48) |
+| `fp-gears-road-v8.patch` `58d1d0a8` (tests only) | **GO** (section 49) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1422,7 +1423,24 @@ Probe: `docs/handoffs/probes/verg-stated-lengths.cpp.txt`.
 
 Probe: `docs/handoffs/probes/verg-tune-notice.cpp.txt`.
 
-## 49. Not shown
+## 49. The reference's car judged on the road
+
+**`fp-gears-road-v8` `58d1d0a8` (tests only): GO.** MEASURED, 31 Dec 07:04 UTC, Linux, over `fp-tune-notice` on the round. READ: `v8` was driven and not judged, and is judged now by the same 5 % as the other five; nothing is loosened.
+
+As filed, green in 325 s, chart against road: the truck -2.8 %, the economy four +2.3, the flat-plane V8 +1.6, the big block +1.9, the naked twin +3.6, **`v8` 320.5 km/h for 319.0, +0.5**.
+
+| Break, `v8` alone | Read |
+|---|---|
+| the car's speed in single precision again, as before D's mend | 275.4 driven, +16.4 %, red |
+| every gear drawn one too low | -9.8 %, red |
+| the drag a fifth less; no rolling | +6.5 %; +5.2 %, red |
+| the drag a tenth less | +3.8 %, green: under the bound |
+| the top gear alone drawn as the fifth | **+1.3 %, green** |
+
+- **The last is not a hole in the suite:** the case drives in the gear the chart names, so it follows a chart with a wrong top gear. `build.gears.kinds`, by day, and `build.gearsnightly.shipped` are both red on it ("gear 6 drawn 2.81, played 2.30"). It was so for the other five before this patch.
+- **LOW, words:** `playing()`, higher in the file, still says no road case holds the reference's drag and rolling "until this car's speed is mended (below)". One does now.
+
+## 50. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

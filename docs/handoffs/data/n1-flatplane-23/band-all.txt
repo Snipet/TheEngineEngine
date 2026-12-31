@@ -1,0 +1,6 @@
+p00-2ad8e81: n 7 | shift loudest 40 ms over the 0.4 s before +7.0 dB | half second after over before +2.5 dB | half second after, abs -30.8 dB
+p22-79a6e3fa: n 7 | shift loudest 40 ms over the 0.4 s before +6.8 dB | half second after over before +2.9 dB | half second after, abs -30.5 dB
+p23-92f1df3a: n 7 | shift loudest 40 ms over the 0.4 s before +6.5 dB | half second after over before +2.5 dB | half second after, abs -30.6 dB
+p24-1d41b0ad: n 7 | shift loudest 40 ms over the 0.4 s before +5.5 dB | half second after over before +3.8 dB | half second after, abs -30.4 dB
+v-both-main: n 7 | shift loudest 40 ms over the 0.4 s before +6.5 dB | half second after over before +2.5 dB | half second after, abs -30.6 dB
+p25-dlaw: n 7 | shift loudest 40 ms over the 0.4 s before +5.2 dB | half second after over before +3.5 dB | half second after, abs -30.4 dB

@@ -1,4 +1,4 @@
-From 0fffc1094cd40689c04e2a9b09bf4599a72ea0d9 Mon Sep 17 00:00:00 2001
+From 66aa06db67362cd1603b86194b926dcbdbd8124f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 06:34:48 +0000
 Subject: [PATCH] tests/shell: the window's valve scripts read the phase where
@@ -23,8 +23,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
  tests/shell/scripts/first-launch.txt      | 10 +++-
  tests/shell/scripts/first-stage.txt       | 10 +++-
  tests/shell/scripts/two-stage-cams.txt.in |  6 +-
- tests/shell/scripts/valve-edits.txt       | 67 +++++++++++++++++------
- 5 files changed, 74 insertions(+), 24 deletions(-)
+ tests/shell/scripts/valve-edits.txt       | 70 +++++++++++++++++------
+ 5 files changed, 77 insertions(+), 24 deletions(-)
 
 diff --git a/docs/testing.md b/docs/testing.md
 index 3cb7b1ad..834ebd42 100644
@@ -151,7 +151,7 @@ index b7b904e6..17fd1e39 100644
  15.6 await valve.stage == 1 within 6
  17.5 print
 diff --git a/tests/shell/scripts/valve-edits.txt b/tests/shell/scripts/valve-edits.txt
-index a55f3fdb..c9c2cd5d 100644
+index a55f3fdb..21c0ccc9 100644
 --- a/tests/shell/scripts/valve-edits.txt
 +++ b/tests/shell/scripts/valve-edits.txt
 @@ -8,7 +8,21 @@
@@ -207,13 +207,16 @@ index a55f3fdb..c9c2cd5d 100644
  9.50  print
  # -- while running: two-stage cams off and on again, the revs held
  9.60  set valve.stages 0
-@@ -55,39 +75,48 @@
+@@ -55,39 +75,51 @@
  14.80 print
  15.40 key return up
  15.40 await engine.state != 2 within 4
 +# (the range to 3 degrees: less than is asked at the held speed, so the engine shows whether it has it)
-+17.60 expect valve.stage == 0
-+17.60 expect valve.inPhase < 0.5
++# (parked first, and waited for from the stop: as the engine dies, under 600 rpm, the map asks up to 60 degrees, the phase
++# goes to some 35 and is parked half a second after the crank stands)
++17.60 await engine.state == 0 within 6
++17.60 await valve.stage == 0 within 4
++17.60 await valve.inPhase < 0.5 within 6
  17.60 set valve.stageSpeed 350
 -17.60 set valve.inPhaseRange 40
 +17.60 set valve.inPhaseRange 3
@@ -266,7 +269,7 @@ index a55f3fdb..c9c2cd5d 100644
  27.10 key w up
  # -- and back to Full: the edits kept (none as the file has it), then an edit
  27.50 quality full
-@@ -102,9 +131,13 @@
+@@ -102,9 +134,13 @@
  27.60 set valve.inPhaseRange 60
  27.60 await sent valve.stages == 1 within 1
  27.60 await sent valve.inPhaseRange == 60 within 1

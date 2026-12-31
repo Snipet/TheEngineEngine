@@ -1,0 +1,132 @@
+From 07d9db58e79eec42514bc29c1985f96fd80492d3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:30:03 +0000
+Subject: [PATCH] content: the turbo four's turbine at A/R 0.47, the owner's
+ choice
+
+One figure, over n4-turbo-builds' 0.50, on the turbo four and on first.json, which is that engine. The tables are baked
+after, and first.json's held figures follow it: n4-first-held-figures-47 for n4-first-held-figures.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/generate.py               | 7 ++++---
+ content/builds/archetypes/turbo-four-20-gdi.json    | 4 ++--
+ content/builds/first.json                           | 4 ++--
+ content/builds/parts/engines/turbo-four-20-gdi.json | 2 +-
+ content/builds/parts/turbos/turbo-four-20-gdi.json  | 2 +-
+ docs/manual/builds.md                               | 2 +-
+ 6 files changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index c8284319..06dec8bd 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -407,9 +407,10 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+      # eSelf-Study 920243, pp. 21 and 53). The efficiency 0.75: a small radial turbine's at full
+      # load (Baines and Dubitsky, Concepts NREC 2016, p. 5: the kind's, not this engine's own); the 22.3 mm gate N2's
+      # match (twin-scroll-feed.md);
+-     # the A/R 0.50 CHOSEN of 0.40, 0.45 and 0.50 by the pull (n4.md section 32): no maker's figure found
++     # the A/R 0.47 CHOSEN of 0.40 to 0.50 by the pull and held at 1500 to 2000 rpm (n4.md sections 40, 45): no
++     # maker's figure found
+      boost=dict(kind="Turbo", target=1.2, spring=0.6, scrolls="Single scroll",
+-                own=dict(turbAR=0.50, turbEta=0.75, gateDiameter=0.0223)), direct=True, grade="Premium (91)",
++                own=dict(turbAR=0.47, turbEta=0.75, gateDiameter=0.0223)), direct=True, grade="Premium (91)",
+      # the IS20's wheels with table L (the lead, 04:11; N2's measurement against a written prediction, 6410dbf7): the
+      # compressor 42.5 / 54.0 mm, the turbine about 50 mm; the compressor's A/R left matched (none found); basis rebuilders and a
+      # blog, about +-1 mm, no maker's figure (docs/measurements/validation/2026-11-24-2314-ea888-gen3-sources.md)
+@@ -427,7 +428,7 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+            "judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the "
+            "turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about "
+            "50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R "
+-           "0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.",
++           "0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.",
+      balance2=True)
+ arch(slug="v6-35-na", intake=dict(runnerLength=0.50, runnerLength2=0.30, runnerSwitch=4000 * RPM), name="3.5 L V6", geo="ref-09-v6-60", layout="V6", bore=94.0, stroke=83.0, rod=152.0,
+      cr=10.8, valves=4, dIn=35.0, dEx=29.0, cam=(240, 208, 10.2, 110, 236, 204, 9.4, 112), train="Finger",
+diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
+index 940e32eb..94fac0fe 100644
+--- a/content/builds/archetypes/turbo-four-20-gdi.json
++++ b/content/builds/archetypes/turbo-four-20-gdi.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four, direct injection",
+-  "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -96,7 +96,7 @@
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
+-      "turbAR": 0.5,
++      "turbAR": 0.47,
+       "turbEta": 0.75,
+       "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+diff --git a/content/builds/first.json b/content/builds/first.json
+index 9d0c0d8e..765d2e94 100644
+--- a/content/builds/first.json
++++ b/content/builds/first.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four",
+-  "notes": "Try first: turn the key, then floor it on the dyno and watch the turbo spool and the wastegate open in AIR, and the four pulses run down the exhaust in EXHAUST.\nThen drive: in first, hold the brake, press the launch button, floor the pedal and let go for a launch-control start (traction control holds the wheelspin), and listen to the direct injection's tick and the turbo's whistle as the dual clutch shifts.\n\nThe 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "Try first: turn the key, then floor it on the dyno and watch the turbo spool and the wastegate open in AIR, and the four pulses run down the exhaust in EXHAUST.\nThen drive: in first, hold the brake, press the launch button, floor the pedal and let go for a launch-control start (traction control holds the wheelspin), and listen to the direct injection's tick and the turbo's whistle as the dual clutch shifts.\n\nThe 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -96,7 +96,7 @@
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
+-      "turbAR": 0.5,
++      "turbAR": 0.47,
+       "turbEta": 0.75,
+       "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+diff --git a/content/builds/parts/engines/turbo-four-20-gdi.json b/content/builds/parts/engines/turbo-four-20-gdi.json
+index f459d52e..1bfdec62 100644
+--- a/content/builds/parts/engines/turbo-four-20-gdi.json
++++ b/content/builds/parts/engines/turbo-four-20-gdi.json
+@@ -97,7 +97,7 @@
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
+-      "turbAR": 0.5,
++      "turbAR": 0.47,
+       "turbEta": 0.75,
+       "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+diff --git a/content/builds/parts/turbos/turbo-four-20-gdi.json b/content/builds/parts/turbos/turbo-four-20-gdi.json
+index 723e612d..4bad8fd9 100644
+--- a/content/builds/parts/turbos/turbo-four-20-gdi.json
++++ b/content/builds/parts/turbos/turbo-four-20-gdi.json
+@@ -18,7 +18,7 @@
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
+-      "turbAR": 0.5,
++      "turbAR": 0.47,
+       "turbEta": 0.75,
+       "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+diff --git a/docs/manual/builds.md b/docs/manual/builds.md
+index 036fd026..e4eb6672 100644
+--- a/docs/manual/builds.md
++++ b/docs/manual/builds.md
+@@ -78,7 +78,7 @@ Thirty archetypes in `content/builds/archetypes/`, each a whole build (engine, c
+ 
+ **1.5 L economy four** (`economy-four-15.json`). A 1.5 L naturally aspirated four of a compact car: 75 x 84.7 mm (1497 cc), 11:1, an intake cam phaser (engines of the kind: 80 to 96 kW at 6000 to 6600 rpm, 140 to 155 N m at 4300; makers' figures). Through a CVT.
+ 
+-**2.0 L turbo four, direct injection** (`turbo-four-20-gdi.json`). The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.
++**2.0 L turbo four, direct injection** (`turbo-four-20-gdi.json`). The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.
+ 
+ **3.5 L V6** (`v6-35-na.json`). A 60-degree 3.5 L V6 of a family car: 94 x 83 mm (3456 cc), 10.8:1, four valves and phased cams (engines of the kind: 195 to 224 kW at 6200 to 6600 rpm, 340 to 360 N m at 4700; makers' figures). Front drive, six-speed automatic.
+ 
+-- 
+2.43.0
+
