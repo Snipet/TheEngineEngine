@@ -125,3 +125,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (31 Dec 23:20, stamp corrected from 23:22) Lead 23:19: H2 plan ruled: starter v3 (05293e93) + opened-parts (21b after wall, 81b181aa) this window; AC refile, rotary idle, N1's two next window. P: opened-parts may land without HEAT's v2 (stepIs self-contained in engine.fm, read from WIP). N1 correction: -4 keys only; loaded cell moves -> H2's rotary law first.
 (31 Dec 23:20, stamp corrected from 23:24) VER-G: layout-6 GO measured at 20a (9ed65767, ui 506/506); joins on IE-3's night green (9/30 at 23:09).
 (31 Dec 23:29) ui.build stale-keys test on wA: keys matching 38.2 s; content/builds at 193b31fe (stale keys) 159.8 s, user 5m23. IE-C's 191.6 s growth = live bake for stale keys.
+(31 Dec 23:35) d-truck-sounds-words fdbd7a77 laid at 5a plain (4eb22308); whole order to a4aa026b tree 9f26fb6e (with layout-6, signed-speed). Chain on IE-C's 22 (94fc8413) running from 23:30.
