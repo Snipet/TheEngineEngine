@@ -125,14 +125,12 @@ namespace tee::ui::chart
     // The decimals a tick step needs.
     inline int decimalsFor(double step) { return step >= 1.0 ? 0 : step >= 0.1 ? 1 : 2; }
 
-    // Text cut into lines at spaces to fit `w`, drawn from y down `lineH` apart, at most `maxLines` (what is left over is
-    // not drawn). Returns the lines drawn.
-    inline int wrap(funkgui::Canvas& c, const std::string& text, float x, float y, float w, const funkgui::TextStyle& style,
-                    funkgui::Col ink, float lineH, int maxLines = 4)
+    // Text cut into lines at spaces to fit `w`, at most `maxLines` (what is left over is not in them).
+    inline std::vector<std::string> linesOf(const funkgui::Canvas& c, const std::string& text, float w, const funkgui::TextStyle& style, int maxLines = 4)
     {
-        int lines = 0;
+        std::vector<std::string> lines;
         std::size_t at = 0;
-        while (at < text.size() && lines < maxLines)
+        while (at < text.size() && static_cast<int>(lines.size()) < maxLines)
         {
             std::size_t end = text.size();
             while (end > at && c.textWidth(text.substr(at, end - at).c_str(), style) > w)
@@ -142,12 +140,38 @@ namespace tee::ui::chart
                     break;
                 end = sp;
             }
-            c.text(text.substr(at, end - at).c_str(), x, y + lineH * static_cast<float>(lines), style, ink);
-            ++lines;
+            lines.push_back(text.substr(at, end - at));
             at = end;
             while (at < text.size() && text[at] == ' ')
                 ++at;
         }
+        return lines;
+    }
+
+    // Those lines drawn from y down `lineH` apart. Returns how many.
+    inline int wrap(funkgui::Canvas& c, const std::string& text, float x, float y, float w, const funkgui::TextStyle& style,
+                    funkgui::Col ink, float lineH, int maxLines = 4)
+    {
+        const std::vector<std::string> lines = linesOf(c, text, w, style, maxLines);
+        for (std::size_t i = 0; i < lines.size(); ++i)
+            c.text(lines[i].c_str(), x, y + lineH * static_cast<float>(i), style, ink);
+        return static_cast<int>(lines.size());
+    }
+
+    // Those lines, but none breaks the text's last phrase (from its last bracket, full stop or comma) where that fits a line of
+    // its own: it goes down whole, never its last word alone.
+    inline std::vector<std::string> phraseLinesOf(const funkgui::Canvas& c, const std::string& text, float w, const funkgui::TextStyle& style, int maxLines = 4)
+    {
+        std::vector<std::string> lines = linesOf(c, text, w, style, maxLines);
+        std::size_t last = 0;
+        for (const char* const mark : { " (", ". ", ", " })
+            if (const std::size_t at = text.rfind(mark); at != std::string::npos)
+                last = std::max(last, mark[0] == ' ' ? at : at + 1);
+        const std::string phrase = text.substr(std::min(text.size(), last + 1));
+        if (last == 0 || lines.size() < 2 || lines.back().size() >= phrase.size() || c.textWidth(phrase.c_str(), style) > w)
+            return lines;
+        lines = linesOf(c, text.substr(0, last), w, style, maxLines);
+        lines.push_back(phrase);
         return lines;
     }
 

@@ -48,11 +48,15 @@ namespace tee::app
     // Runs it. 0: done, and every check of the script held. 1: a check failed, or a file could not be written. 2: the
     // options or the script could not be read, or the program did not compile (without --keep-going).
     int runOffline(const Options&);
+    // The options tee-headless (runOffline) makes its panel with: `o` with no audio device (noAudio), so its bakes are
+    // not lowered (CalibrationBakeOptions::lowered). A function so that a case can hold it.
+    Options offlinePanelOptions(const Options& o);
 
     // The status line while the engine's machine code is being made: "compiling the engine: 3 s".
     std::string compilingLine(double seconds);
     // The words of an engine its faults stopped, for a line of any room: the host's own, the same without the last fault's
-    // reason, and the shortest; each ends with "press start".
+    // reason, and the shortest; each ends with "press start". Of one with no instance to run (a build with checks:
+    // SimAdapter::why's other words) START, an edit and another build start nothing: each ends "restart the application".
     std::vector<std::string> stopForms(const std::string& reason);
 
     // The versions, a line each: the application, FMinus and FunkGui.
@@ -103,6 +107,9 @@ namespace tee::app
         std::function<bool(double, std::string& error)> waitForDyno;
         // DYNO's predicted curve as it stands (a test's reading: GARAGE's card of the current build is this curve)
         std::function<const ui::DynoTrace&()> dynoPredicted;
+        // The bakes are made below our audio and frame (CalibrationBakeOptions::lowered): true where an audio device
+        // plays, false where there is none (tee-headless, --no-audio). A test's read. Empty function: no frame.
+        std::function<bool()> bakeLowered;
         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
         std::function<std::vector<std::string>()> workspaces;
         std::function<void(int)> showWorkspace;

@@ -1,140 +1,248 @@
 # L: one intake voice (`l-one-intake-voice`, 31 Dec 2026)
 
 **The card (the lead, 11:25 UTC, from the owner's report "when I use a turbo, the engine sound is much quieter and
-overpowered by an air sound").** N3 (`n3-turbine-loss.md` section 9) found the same pulsing played twice on a turbo
-engine. The intake's voice is still the stand-in from before the boost machine, turned down 9 dB "because a compressor
-stands between" (`listen.fm:696`). Meanwhile `boost.model` 1 plays the real pulsing out of the compressor's inlet
-beside it.
+overpowered by an air sound").** N3 (`n3-turbine-loss.md` sections 9 and 10) found the same pulsing played twice on a
+turbo engine, and adding in phase. The intake's voice is still the stand-in from before the boost machine, turned
+down 9 dB "because a compressor stands between" (`listen.fm:696`). Meanwhile `boost.model` 1 plays the real pulsing
+out of the compressor's inlet beside it.
 
-**The patch:** `docs/handoffs/patches/l-one-intake-voice.patch`.
-- Commit 0a7d66c3 on c9ff8962 (the branch's head at 11:30).
-- sha256 `5a907f49d14fde1ac97f782492af77327289143c4121c70c43dd4378fab50e7e`; patch-id d45c3355.
-- Resulting `sim` tree 653ba746.
-- **It lands in the turbo window after N3's run confirms the figures.** VER-G reads it; N4 reads the boost's side.
+**The rulings:**
+- 11:28: the stand-in's mouth goes; the throttle's hiss stays; the gate is mine; model 0 is untouched.
+- 11:29, form (ii): the compressor's pulsing at the intake's mouth, under the INTAKE dial, heard once.
+- 11:39: through the box an unblown mouth has.
+- 12:22: the gate does not land alone.
+
+The 11:29 and 11:39 rulings reached this session only at 12:23, after v1 had been filed.
+
+**THE FIGURES BELOW ARE ON `sim` 4426ef63. They are made again (the census, the levels, the tier) on the turbo
+window's stack when it is assembled, over G's files** (the lead, 13:05). The head's `sim` has since moved to d872f13f,
+by `sim/vehicle/vehicle.fm` alone; v2 applies there.
+
+## THE FILE TO LAND: `docs/handoffs/patches/l-one-intake-voice-v2.patch`
+
+- **It replaces `l-one-intake-voice.patch` (v1, the gate alone, 5a907f49), which does not land.**
+- Commit e64d8766 on c9ff8962 (the branch's head, `sim` 4426ef63).
+- sha256 `405554e053229a60e2e5d0dc245ad8a7ad8f7052e6488c4b0d4277fd1e0ffade`; patch-id 1a0d6d54.
+- Resulting `sim` tree 4870e28c.
+- **One file.** Its `sim/boost/machine.fm` hunk is N4's `n4-inlet-pulse.patch` (sha256 b975b915) as N4 gave it:
+  `outPulse` = `snd.inLp2`, the sums untouched.
+- **Readers:** N4 reads the boost's side, N1 the box's hunk (the routing through it in `listen.fm`), VER-G the whole.
+- **It lands in the turbo window.** N3's run is in (section 10).
 
 ## What each copy is (read, 11:26 to 11:31)
 
 - **The stand-in** (`sound/extras.fm:243-252`):
-  - `mouth` is the rate of change of the **throttle's** flow through the extras' air box, a box "between the throttle
-    and the snorkel" (with `intake.model` 1, `Intake::sound` in its place).
-  - `in` is that plus the throttle's hiss (0.9 · q · drop² · noise).
-  - Places plays `mouth` at the intake's mouth (`LS_INTAKE`, `sIn` with the 0.35, `listen.fm:915`) and `in − mouth`
-    in the bay.
-- **The real one** (`boost/sound.fm` `inlet`, `machine.fm:1248` `outInlet`):
-  - the rate of change of the **compressor's** inlet flow (`machine.fm:1373`: the air through the compressors' own
-    inlets), through two 1 kHz one-poles and no box, with the rush and the whistle;
-  - it comes in `boost.turbo` and is played in the open bay (`LS_BAYOPEN`, `sTb`).
-- **Which goes: the stand-in's `mouth`, and only it** (N4 agrees, 11:28; the lead ruled, 11:28).
-  - In the machine's model the throttle stands **after** the compressor for every kind: it draws from the volume after
-    the cooler (`machine.fm:888`, `pressure()` and `draw()`). So no snorkel opens behind it, and the throttle's
-    pulsing reaches the air only through the compressor.
-  - Taking the box's sound out moves no torque: with a machine feeding, `intake.fm:394` does not let the box's
-    pressure act (N4).
-- **The throttle's hiss stays,** in the bay. It is real on a boosted engine (a part-throttle hiss in the charge pipe)
-  and ~0 at full pedal.
+  - `mouth` is the rate of change of the **throttle's** flow through a box "between the throttle and the snorkel": the
+    extras' Biquad low-pass (90 Hz, Q 2.2), or with `intake.model` 1 card E's `AirBox`, whose `f0` is from its stated
+    or default geometry and whose Q is 2.2.
+  - `in` is that plus the throttle's hiss.
+  - Places played `mouth` at the intake's mouth (`LS_INTAKE`, with the 0.35 on a turbo, `listen.fm:915`).
+- **The real one:** N4's `outPulse` is the rate of change of the **compressor's** inlet flow (`machine.fm:1373`:
+  `mInlet / rho`), through two 1 kHz one-poles. It was played in the open bay inside `boost.turbo` (`sTb`), with the
+  rush, the whistle, the valve and the bang.
+- **Where the machine's throttle stands, for each `boost.kind`:** after the compressor for every kind, turbos and
+  superchargers alike. It draws from the volume after the cooler (`machine.fm:888`, `pressure()`, `draw()`), and a
+  supercharger's bypass opens with the vacuum after the throttle (`machine.fm:1493`). So the stand-in's box, between
+  a throttle and a snorkel, is not on the machine's way for any kind.
 
-## The mend
+## The mend (v2)
 
-- **The gate.** `Listen::block` has a new last argument: 1 where `spec.boost.model != 0 && boost.mach.active != 0 &&
-  boost.mach.kind != 0` (engine.fm: only my call's arguments).
-  - It is **not** `boost.mach.active` (= `intk.fedByMachine`) alone: `machine.fm:434` sets that on `kind != 0 ||
-    nShot > 0`, so an unblown engine with nitrous on the machine would lose its only intake voice.
-- **The glide.** Places multiplies the mouth by a gain that glides to 0 there over 10 ms (`kGlide`), and is 1 exactly
-  elsewhere (`x × 1.0f` is exact). A switch of `boost.model` makes no click.
-- **Places only.** Model 0's 0.35 stays as the reference has it (the lead's ruling).
-- **Superchargers on the machine are in, named apart**, by the same rule (the lead, 11:28): the model puts their
-  throttle after the blower too.
-  - In life a Roots or a screw blower usually has its throttle BEFORE it, with the box and snorkel before that. That
-    is the machine's arrangement, not the listener's, and a card for N4 if the owner wants the blower's own way.
+- **The gate.** `Listen::block` has two new last arguments (engine.fm: only my call's arguments):
+  - `inletOn` = `spec.boost.model != 0 && boost.mach.active != 0 && boost.mach.kind != 0`;
+  - the box's `f0`: `intk.box.f0` with `intake.model` 1 (0, no box, for trumpets open to the air), 90 Hz otherwise.
+  - The gate is **not** `active` alone: `machine.fm:434` sets it on a nitrous shot, so an unblown engine with nitrous
+    on the machine would lose its intake.
+- **The mouth.** Where the gate is on, `LS_INTAKE` plays `outPulse` through a Biquad low-pass of Q 2.2 at that `f0`,
+  at the intake's strength without a turbo's 0.35 (`sInB`), under the INTAKE dial.
+  - Both boxes are a linear second-order low-pass on the flow, and the pulsing is the flow's rate of change, so the
+    box after the derivative is the same box.
+  - The stand-in crosses to it over 10 ms (`kGlide`): no click at a switch of `boost.model`.
+- **Heard once.** The bay's turbo is `turbo − (share at the mouth) × outPulse`: the whistle, the rush, the valve and
+  the bang stay on `sTb` in the bay. The throttle's hiss stays in the bay.
+- **To the bit where the gate is off.** The share is exactly 0 there, and both lines take their old form by a
+  branch, so no `+ 0` touches a sample.
+- **Model 0** keeps the reference's 0.35, as the reference has it.
 
-**For a time a turbo's intake has no air box at all.**
-- The real pulsing goes out past none, and N3 says the box is the larger half of the excess air. The box is N1's,
-  with the intake's half.
-- The pulsing is heard from the open bay, not the intake's mouth. The placement moves with N1's box, later (the lead).
-- N4 noted two things that end only with that move:
-  - the listener's INTAKE dial does nothing on a boosted engine (`intakeK` is in `sIn` alone);
-  - the machine's inlet is played 3.2 dB hotter than an unblown mouth on the same 0.02 · dQ/dt scale (`sTb` 1.259
-    against `sIn` 0.875).
+## N3's warnings, said and NOT mended here (the box's own: N1's, with the intake's half)
 
-## The census (11:35 to 11:52, `[.simhash]`, the patched tree against the head's)
+1. **The default box is short, and it rings at 90 Hz.**
+   - It takes 6 to 8 dB less than a measured 7.7 litre car-type filter box (Veerababu 2023: a transmission loss, both
+     in 30 mm tubes).
+   - It rings at 90 Hz: N3 found it adds 5 dB on a four's tone near 3000 rpm, and lifts the air by 7 at a light load.
+     It is measured below: the turbo four at pedal 0.3 and 2500 rpm (83 Hz firing) comes **+5.9 LU** in the seat.
+2. **The whistle passes no box.**
+3. **Donaldson for the US DOT (1974)** is another quantity, and **our box has not been compared with it.** That is
+   the level in the open with and without a cleaner on a running turbocharged Cummins: open inlet 95 dB(A), 17
+   production cleaners 74 to 88, 7 to 21 dB(A) less, the middle 19.5.
 
-- **305 builds with the parts:** 17 move, exactly the 17 that play Places on a machine with a compressor. The other
-  288 are identical to the byte. No engine's speed moves.
-- **The 17:** the 14 boosted archetypes, `first.json` (the turbo four), and two combo findings (`x004-six-launch`,
-  `x024-tiny-engine-huge-inducer`).
-- **Boosted builds on the machine that play the reference listener (model 0), so they keep both copies** (the cure's
-  reach):
-  - **in content/builds, 16:** `boost/roots-v8`, `boost/turbo-four`, `boost/twin-turbo-v8`,
-    `combo/findings/x021-diesel-boost-vehicle`, `x022-supercharger-itb-small-charge`, `x026-redline`,
+## The census (`[.simhash]` with the parts, 305 builds, v2's tree against the head's)
+
+- **17 move**, exactly those that play Places on a machine with a compressor: the 14 boosted archetypes, `first.json`
+  (the turbo four), `combo/findings/x004-six-launch` and `x024-tiny-engine-huge-inducer`. These are the same 17 as v1.
+- **The other 288 are identical to the byte:** the reference's boost, blowers without the machine, unblown builds and
+  model 0. **No engine's speed moves.**
+
+**Boosted on the machine but heard by the reference listener (model 0), so they keep both copies:**
+- **16 whole builds:**
+  - `boost/roots-v8`, `boost/turbo-four`, `boost/twin-turbo-v8`;
+  - `combo/findings/` `x021-diesel-boost-vehicle`, `x022-supercharger-itb-small-charge`, `x026-redline`,
     `x026-seed298-leak-back`, `x026-single-big-blower`, `x026-single-small-pipe`, `x026-tiny-engine-supercharger`,
-    `x036-random103`, `x039-single-blower-blowoff`, and `combo/pack/` `large-diesel-all`, `turbo-six-all`,
-    `turbo-six-boost`, `turbo-v8-dual-all`;
-  - **parts:** the 15 `parts/engines/` and `parts/turbos/` files of the boosted archetypes, and
-    `parts/superchargers/supercharged-v8-62`, when they are loaded alone.
-- 12 builds are boosted on the reference's boost: untouched.
+    `x036-random103`, `x039-single-blower-blowoff`;
+  - `combo/pack/` `large-diesel-all`, `turbo-six-all`, `turbo-six-boost`, `turbo-v8-dual-all`.
+- **Parts:** the boosted archetypes' 31 `parts/` files, loaded alone.
+- **Which a person picks from the library: the `boost/` three only.** `combo/` is the test suite's fixtures and is
+  never listed (`app/GarageLibrary.h:54`, `files::BuildLibrary::kFixtureFolders`).
+- **For the lead's ruling later: a gate at listener model 0.** A build with `boost.model` other than 0 is no reference
+  build (the reference has no machine), so a model-0 gate that acts only where the machine plays its inlet leaves every
+  reference build to the bit; the null holds it.
+  - **What it would take:** model 0 has no mouth's place of its own. Its intake is one signal, `in` (mouth and hiss),
+    through each view's intake gain `gIn` (with the 0.35 on a turbo), and the machine's inlet rides in `turbo`
+    through `gTb`.
+  - So the same two moves inside model 0's mix: `in` with the mouth replaced by the boxed `outPulse`, at `gIn`
+    without the 0.35, and `gTb` on `turbo` less it. Some ten lines in `listen.fm`'s model-0 sample.
+  - **What the three would sound like against today: NOT MEASURED.** By the Places figures, I'd expect the same
+    kind: the second copy gone, the inlet under the INTAKE dial, a 63 Hz octave fuller at part load and the 250 Hz
+    octave down. The views' gains are not Places' paths, so the sizes would differ.
+  - `boost/roots-v8` would change little: its inlet is smooth (N4).
+- **For the lead's ruling:** for those three to be heard once, their files would ask for Places (`sound.model` 1).
+  That is a content change, and it changes their whole listener, not only the intake. The other choice is nothing:
+  the reference's listener stays untouched by rule.
 
-## What moves, the 16 builds (first.json being the turbo four), LU (K-weighted), before and the change
+## What moves: the 16 builds, in the driver's seat (LU, K-weighted): today, and v1 / v2 against today
 
-Warm. Idle (bench, 8 to 14 s); the gain's point (dyno, 45 % of the redline, pedal 0.3); floored from 25 to 98 % of
-the redline in 10 s (dyno); floored on the rev limiter (bench). One run each, true levels, `out/xvoice/` (not
-committed).
+Warm, true levels, one run each (`out/xvoice/`, not committed):
+- idle: bench, 8 to 14 s;
+- pedal 0.3 on the dyno at 2500 rpm (17 to 20 s) and at 4000 rpm (23 to 26 s);
+- floored from 25 to 98 % of the redline in 10 s;
+- floored on the rev limiter.
 
-| build | Driver: mid / pull / rev limiter | Engine bay: mid / pull / rev limiter | Tailpipe (all four) |
-|---|---|---|---|
-| turbo four (first.json) | −33.3 −1.0 / −30.1 **−3.9** / −34.2 **−3.9** | −26.5 +0.2 / −24.9 −0.4 / −25.5 −1.0 | ±0.1 |
-| boxer four | −26.7 −0.7 / −25.6 −2.2 / −33.3 −3.2 | −27.5 −3.5 / −24.4 −0.4 / −25.3 −0.5 | 0.0 |
-| diesel 2.0 | −35.6 −3.0 / −32.6 −3.0 / −29.7 −3.5 | −25.3 +0.4 / −22.4 −0.1 / −21.1 −0.3 | −0.2 at idle |
-| kei | −37.7 −1.3 / −33.0 −2.0 / −31.4 −3.9 | −31.5 −0.2 / −27.5 −2.8 / −25.6 −1.9 | ±0.1 |
-| three | −37.0 +1.6 / −32.2 −2.1 / −32.0 −3.8 | −31.3 +1.8 / −25.3 −1.4 / −23.9 −1.2 | 0.0 |
-| rotary (turbo) | −38.2 +0.1 / −32.0 −2.5 / −33.8 **−4.7** | −26.8 0.0 / −23.7 +0.2 / −24.4 −0.1 | 0.0 |
-| pickup diesel | −33.4 −1.8 / −29.4 −0.3 / −28.6 −4.5 | −25.1 −0.1 / −22.1 0.0 / −20.3 −1.0 | −0.1 |
-| straight six | −27.8 0.0 / −30.3 −0.3 / −33.6 −2.3 | −32.8 −1.1 / −26.4 −0.3 / −24.0 −1.7 | 0.0 |
-| hot vee | −30.2 −0.1 / −30.7 −0.2 / −31.6 −2.8 | −33.7 +0.7 / −26.6 −0.5 / −21.6 −3.6 | 0.0 |
-| pickup V6 | −23.8 −0.1 / −27.9 −0.1 / −36.0 −0.1 | −31.3 +0.7 / −26.0 −0.1 / −26.2 −0.1 | 0.0 |
-| flat-plane 3.9 | −15.2 0.0 / −17.9 −0.1 / −20.8 0.0 | −15.2 0.0 / −17.4 −0.1 / −19.1 −0.2 | 0.0 |
-| rally five | −17.1 0.0 / −17.8 0.0 / −17.5 0.0 | −21.4 0.0 / −21.8 0.0 / −17.6 0.0 | 0.0 |
-| tractor | −26.4 −0.1 / −23.9 +0.1 / −30.1 +0.4 | −26.3 −0.1 / −22.8 −0.1 / −22.0 −0.4 | −0.2 at idle |
-| combo x004 | −20.0 0.0 / −20.8 −0.1 / −20.4 +0.3 | −24.1 +0.1 / −22.3 −0.2 / −17.6 −2.1 | 0.0 |
-| combo x024 | −65.8 +0.9 / −49.5 **−6.8** / −56.4 −1.6 | −43.0 −0.2 / −36.6 −2.3 / −33.3 −0.1 | −0.2 |
-| **supercharged V8, apart** | −23.3 0.0 / −22.3 +0.1 / −17.3 0.0 | −26.4 +0.1 / −22.4 −0.9 / −17.2 −1.9 | 0.0 |
+The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or 4000 rpm is past it.
 
-- **Idle** moves −1.2 to 0.0 everywhere: the diesel 2.0 −0.8 in the seat, the tractor −1.2 in the bay.
-- **The Tailpipe camera hardly moves** (within 0.2): the intake's mouth is far from it.
-- **The supercharger** is the blower's voice: in the seat it does not move (its whine is the case's, `cased`). In the
-  bay it falls 0.9 on the pull and 1.9 on the rev limiter.
-- **Some readings rise** (the three's mid +1.6 and +1.8, the hot vee's and the pickup V6's bay mid +0.7). Taking a
-  source out can lift the rest through the loudness stage: it hears less and turns down less. That is read, not
-  traced.
-- **These are levels of the whole sound**, not the air over the exhaust that N3's table reads. N3's run is the one
-  that tells whether the air now sits under the engine.
+| build | p0.3 at 2500 | p0.3 at 4000 | floored pull | rev limiter |
+|---|---|---|---|---|
+| turbo four (first.json) | −33.0: +2.5 / **+5.9** | −30.5: +0.1 / −2.4 | −30.0: −3.9 / −3.0 | −34.2: −3.8 / −4.9 |
+| boxer four | −26.0: −0.7 / −0.8 | −31.2: −0.7 / +2.4 | −25.6: −2.2 / **−8.3** | −33.2: −3.1 / −4.0 |
+| diesel 2.0 | −32.0: −5.7 / −0.8 | −29.2: −4.0 / −6.6 | −32.6: −3.0 / −1.4 | −29.7: −3.4 / −6.9 |
+| kei | −33.5: +0.3 / +1.7 | −41.0: −3.5 / +5.2 | −33.0: −1.9 / −0.5 | −31.5: −3.9 / **−10.0** |
+| three | −33.4: +0.9 / +3.5 | −37.7: +2.0 / +2.0 | −32.2: −2.0 / +0.3 | −32.0: −3.7 / −9.5 |
+| rotary (turbo) | −34.4: −0.5 / −3.7 | −39.0: −0.1 / −3.3 | −31.8: −2.4 / −3.1 | −33.9: −4.8 / −6.8 |
+| pickup diesel | −32.6: −1.1 / −1.7 | −29.3: −1.9 / −2.4 | −29.4: −0.2 / +0.4 | −28.6: −4.5 / −5.0 |
+| straight six | −25.6: −0.2 / −0.8 | −30.1: +0.1 / −4.1 | −30.2: −0.2 / −0.4 | −33.6: −2.2 / −2.5 |
+| hot vee | −29.1: 0.0 / +0.1 | −34.7: +0.2 / −0.7 | −30.5: −0.2 / −0.4 | −31.7: −2.7 / −2.7 |
+| pickup V6 | −24.0: −0.1 / −0.3 | −28.9: +0.1 / −2.0 | −27.9: 0.0 / −0.3 | −35.8: −0.1 / +0.2 |
+| tractor | −30.8: +1.5 / +3.0 | −30.8: +1.5 / +3.0 | −23.8: +0.1 / +0.1 | −30.1: +0.4 / −2.3 |
+| flat-plane 3.9 | −15.6: +0.1 / +0.1 | −17.2: +0.1 / +0.2 | −17.9: −0.1 / −0.1 | −20.8: 0.0 / −0.1 |
+| rally five | −16.1: 0.0 / +0.1 | −17.8: 0.0 / +0.3 | −17.8: 0.0 / −0.1 | −17.7: 0.0 / 0.0 |
+| combo x004 | −20.9: 0.0 / +0.1 | −23.2: −0.1 / −0.1 | −20.7: −0.1 / −0.1 | −20.5: +0.5 / +0.4 |
+| combo x024 | −56.9: −1.1 / −8.6 | −64.2: −2.2 / −3.3 | −49.5: −6.7 / −10.7 | −56.3: −1.6 / −1.7 |
+| **supercharged V8, apart** | −23.1: 0.0 / −0.1 | −23.3: 0.0 / 0.0 | −22.1: +0.1 / +0.1 | −17.2: 0.0 / 0.0 |
+
+- **Idle:** in the seat the diesel 2.0 moves −0.8 (v1) and −2.2 (v2); everything else is within 0.1.
+- **The engine bay** (v2 against today): from −6.0 (the kei's rev limiter) to +5.6 (the turbo four at 0.3 and 2500).
+  The hot vee's rev limiter is −3.9. The supercharger moves −1.0 on the pull and −1.8 on the rev limiter.
+- **The Tailpipe camera** stays within 0.4, except the diesel 2.0's idle at −3.0 (v2).
+- **The loud builds hardly move** (the flat-plane 3.9, the rally five, x004): their exhaust leads by far.
+- **These are levels of the whole sound**, not the air over the exhaust that N3's section 10 reads. N3's split is the
+  one that says whether the air now sits under the engine. On the turbo four at 0.3 and 4000 rpm the whole sound
+  falls 2.4 LU in the seat, where N3 worked out the air going from +4.2 to −1.0 against the exhaust.
+
+**The supercharged V8, as asked** (the lead's 11:29 (4)):
+- In the seat it does not move under v1 or v2.
+- Its 200 to 400 Hz band in the seat is the same, within 0.1 dB, at 0.3 at 2500 and 4000 and on the pull. It falls
+  1.2 dB on the rev limiter (−29.1 → −30.3).
+- **The INTAKE dial does nothing on it under v2 either** (below).
+- **Why, by N4's reading (13:06; read, not traced):** the positive-displacement path draws a smooth inlet.
+  - `mInlet` carries the blower, as `pd.mDel − pd.mLeak`, but `mDel` is the inlet's density × displacement × the
+    rotor's speed: a mean flow, with no pocket in it. Only the leak back through the clearances sees the charge
+    pressure move, and it is a small share. So `outPulse` is near nought, and my 0.0 dB is the model's true answer,
+    not a fault of the wiring.
+  - That is half right as physics: a Roots or a screw shuts the engine's own pulsing off from the inlet.
+  - What is missing is the blower's own suck: its pockets open to the inlet some times a turn. The model plays the
+    pockets only as the case's whine (`outCase`).
+  - **So on that build the INTAKE dial has nothing to turn after v2.** A centrifugal blower and every turbo go by the
+    compressor's own duct, and do pulse.
+  - N4's card 23 takes it, with the blower's throttle before it: one job, both are the blower's inlet. Nothing for
+    this window.
+  - **So the INTAKE dial is NOT given back on a supercharger on the machine.** A Roots's inlet pulses hard in life;
+    it is N4's card, and this file is not held by it.
+
+**The turbo four at pedal 0.3, by octave, in the seat** (13:06 to 13:07 UTC by `date -u`, the lead's ask; one run, reached from idle to
+2000 rpm, then 2500, then 3000, each held 8 s, the last 3 s read; dB unweighted, the change against today):
+
+| | LU: today, v1, v2 | 31.5 | 63 | 125 | 250 | 500 | 1 k | 2 k and up |
+|---|---|---|---|---|---|---|---|---|
+| 2000 rpm (67 Hz firing) | −30.9, +0.8, **+2.5** | +1.1 / +3.1 | +1.1 / +3.1 | −0.6 / −1.2 | −1.0 / −0.3 | +0.6 / +0.6 | 0.0 / −0.3 | 0.0 / −0.3 |
+| 2500 rpm (83 Hz) | −32.6, +1.3, **+2.3** | +1.4 / +2.6 | +1.7 / +3.2 | +1.1 / +1.8 | −0.3 / **−4.1** | −0.6 / −2.2 | 0.0 / −0.1 | 0.0 |
+| 3000 rpm (100 Hz) | −30.6, +0.9, **−2.8** | +0.7 / −1.4 | +1.1 / −2.4 | +1.0 / −2.5 | −0.2 / **−6.9** | −0.6 / −0.9 | 0.0 / −0.1 | 0.0 |
+
+- **The rise is in the 31.5 to 125 Hz octaves**: +3.1 to +3.2 dB in the 63 Hz octave at 2000 and 2500. The box takes
+  the 250 Hz octave down 4 to 7 dB. Above 1 kHz nothing moves.
+- **SAID PLAINLY: the +5.9 LU of the table above does not reproduce.** The same point, 2500 rpm at 0.3, reached
+  through 2000 instead of from idle, reads +2.3 under v2. Today's level is the same both ways (−33.0 and −32.6); v2's
+  is not (−27.1 and −30.3). One reading each; the turbo's state on the way in moves it, and that is not traced. **VER-G
+  should hear both ways in.**
+- At 3000 rpm the whole falls 2.8 LU: the box's ring is below the firing there, and the 250 octave goes −6.9.
+
+**The INTAKE dial's reach, in the seat, dial at its most over its least (dB): today / v1 / v2:**
+
+| | p0.3 at 2500 | p0.3 at 4000 | pull | rev limiter |
+|---|---|---|---|---|
+| turbo four | −4.0 / 0.0 / **+2.6** | 0.0 / 0.0 / **+8.9** | +5.0 / 0.0 / +4.3 | +5.5 / 0.0 / +0.2 |
+| supercharged V8 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 | +0.1 / 0.0 / 0.0 |
+
+- **v1 took the dial away entirely; v2 gives it back on the turbo**, most at the part load where a person drives.
+- Today's −4.0 at 2500 rpm (louder dial, quieter sound) is read as the stand-in and the bay's copy partly cancelling;
+  it is not traced.
 
 ## The cases (each red under its break)
 
-- **`EngineTest.cpp`, "one intake voice: where a boost machine's compressor plays its inlet, the stand-in's mouth is
-  not played"** (`[listen][engine][sim]`, 9 s with the next one). The listener's own gate, read in the whole engine:
-  - 0 on the turbo four and on the supercharged V8 on the machine;
-  - 1 to the bit on the same four on the reference's boost, on an unblown V8 with nitrous on the machine (its machine
-    active: the trap is real), and on an unblown V8.
-  - **Breaks:** the gate ignored, red on the two machine rows. The gate on `active` alone, red on the nitrous row.
-- **`ListenerTest.cpp`, "one intake voice: the stand-in's mouth goes out over 10 ms, without a click"** (`[listen]`).
-  A 300 Hz tone as the intake's mouth, switched off mid-run.
-  - The largest sample step in the 50 ms after the switch is 1.49e-5, the tone's own 1.49e-5. After it the mouth is
-    442 dB down.
-  - **Breaks:** the glide removed, 2.01e-5, red at 1.05 times. The gate ignored, 0.0 dB, red.
-- **The listener's default cases:** 39 of 39 pass, 1,096,573 assertions.
-- **The whole default tier** (`ctest -LE nightly -j4`, 11:54 to 12:20 UTC): **1103 of 1105.**
-  - The two reds are the bake keys' pair, stale on every patch under `sim/`: `host.sim.bakes`, and `ui.build`
-    (`ui.build.bake.cells`: the tables wait to bake).
-  - Prediction for the window's bake: every key moves, no value moves (sound only).
+- **`EngineTest.cpp`: "one intake voice: where a boost machine's compressor plays its inlet, the stand-in's mouth is
+  not played"** (`[listen][engine][sim]`). In the whole engine:
+  - the gate is 0 on the turbo four and on the supercharged V8 on the machine, each with its pulsing through its own
+    box (`listen.pulseF0` = `intk.box.f0`, 90.0 Hz);
+  - it is 1 to the bit on the same four on the reference's boost, on an unblown V8 with nitrous on the machine (its
+    machine active), and on an unblown V8.
+  - **Breaks:** the gate ignored, red on the two machine rows; the gate on `active` alone, red on the nitrous row.
+- **`ListenerTest.cpp`: "the stand-in's mouth goes out over 10 ms, without a click"** (`[listen]`).
+  - The largest step after the switch is 1.49e-5, the tone's own 1.49e-5.
+  - **Break:** the glide removed, 2.01e-5, red at 1.05 times.
+- **`ListenerTest.cpp`: "the compressor's pulsing heard once, at the mouth, through the box, under the INTAKE dial"**
+  (`[listen]`). A 200 Hz tone that is all pulsing:
+  - gate off: in the bay 7.93e-5, at the mouth 0;
+  - gate on: in the bay **0**, at the mouth 3.83e-5;
+  - the dial's reach on it is 16.9 dB, which is (0.25 + 1.5) / 0.25;
+  - the box takes 25.5 dB off a 400 Hz pulsing.
+  - **Breaks:** the pulsing left in the bay's sum, red (7.93e-5 in the bay); the box bypassed, red (0.0 dB).
+- **The whole default tier at v2** (`ctest -LE nightly -j4` on e64d8766, 12:47 to 13:08 UTC): **1104 of 1106**, the
+  listener's cases among the passes. The two reds are the bake keys' pair, as at v1: `host.sim.bakes` and `ui.build`.
 
-## Predictions (written 11:34 UTC, before any run), against the results
+## Predictions, against the results
 
+**v1 (written 11:34 UTC):**
 - V1 (the engine case's five rows, the nitrous trap real): **right.**
 - V2 (the switch's step within 5 %; the mouth over 80 dB down): **right.**
-- V3, the breaks red: **right.** "The glide removed: about 30 times the tone's step": **wrong.** It is 1.35 times: the
-  scene's paths smooth the cut. The bound still bites.
-- V4 (the census: the machine's boosted builds on Places move, nothing else): **right**, 17 of 305.
-- V5: **wrong both ways.**
-  - "The turbos fall 0 to 1 dB in the seat floored": the pull falls up to 3.9 (the turbo four), and the rev limiter up
-    to 4.7 (the turbo rotary).
-  - "The supercharger 0.5 to 2 in the seat": it does not move in the seat, and falls 0.9 to 1.9 in the bay.
+- V3, the breaks red: **right.** "The glide removed: about 30 times the step": **wrong** (1.35 times).
+- V4, 17 of 305 move: **right.**
+- V5: **wrong both ways.** The turbos fell up to 3.9 / 4.7 in the seat (I said 0 to 1). The supercharger did not
+  move in the seat (I said 0.5 to 2).
+
+**v2 (written 12:26 UTC):**
+- W1 (heard once; the dial's 16.9; the box 24 to 28 dB at 400 Hz): **right** (25.5).
+- W2 (`pulseF0` = the intake's own box, near 90 Hz): **right** (90.0).
+- W3 (the breaks red): **right.**
+- W4 (the same 17 of 305): **right.**
+- W5:
+  - "v2 within −1 to +2 dB of v1 floored": **wrong.** The boxer's pull is −8.3 against v1's −2.2, and the kei's rev
+    limiter −10.0 against −3.9.
+  - "The turbo four 1 to 4 under today at 0.3 and 4000": **right** (−2.4).
+- W6, the dial on the turbo four:
+  - "today 0.5 to 2": **wrong** (−4.0 to +5.5);
+  - "v1 under 0.3": **right**;
+  - "v2 2 to 6": **partly wrong** (0.2 to 8.9).
+  - And the supercharger's dial does nothing under v2, which I had not foreseen.
+
+**The octaves (written 13:06 UTC, by `date -u`):**
+- "The rise in the 63 and 125 Hz octaves": **right** in place.
+- "8 to 14 dB up there": **wrong**, +1.8 to +3.2.
+- "2000 and 3000 rise +2 to +5 LU": **right at 2000** (+2.5), **wrong at 3000** (−2.8).
+- And the +5.9 did not reproduce, which I had not foreseen.

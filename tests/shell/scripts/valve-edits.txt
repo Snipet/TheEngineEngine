@@ -8,31 +8,63 @@
 # Each check of what follows an action waits for it from the action, with a bound (app/Script.h, docs/testing.md): a
 # check read at a fixed time after the action flaked on slow machines (11 to 17 Dec). The bounds are several times the
 # slowest wait measured on a loaded container (docs/handoffs/flk-window-edits.md).
-# -- before the first start: two-stage cams on, the stage change at 300 rad/s (2,865 rpm)
+#
+# A CHECK MUST BE ABLE TO FAIL: what an edit is to bring about is first read as NOT so, at the same speed, or the engine may
+# have it without the edit (31 Dec: the intake phase was awaited over 1 and under 0.5 with the engine floored at 6,700 rpm,
+# where first.json's newly baked cam map asks for none: the one could not hold, the other could not fail). So the rev
+# limiter is set to 440 rad/s (4,202 rpm): floored in neutral the engine is HELD at 4,000 to 4,400 rpm, over the stage's
+# change, where the map asks some 10 degrees of the phaser (and the formula, while a bake has the map set aside, 6);
+# the phase is read there, held, and not as the engine passes on its way up. (Nothing is said of it at idle: there the
+# map asks for none and the formula for some, and which of the two is in is the bake's affair.)
+# So with the stage's speed: the file's own is 324.6 rad/s (3,100 rpm), and a floor past every speed changes the stage
+# whatever was sent. The engine is held first where only the edited speed gives the answer: at 370 rad/s (3,390 to 3,580
+# rpm) with the change moved UP to 400, stage A; at 290 (2,660 to 2,880 rpm) with it moved DOWN to 250, stage B.
+# -- before the first start: two-stage cams off and on (the file has them on), the stage change at 400 rad/s (3,820 rpm),
+# the limiter under it
+0.10  set ecu.limiter.speed 370
+0.10  await sent ecu.limiter.speed == 370 within 1
+0.10  set valve.stages 0
+0.10  await param valve.stages == 0 within 1
+0.10  await sent valve.stages == 0 within 1
 0.10  set valve.stages 1
-0.10  set valve.stageSpeed 300
+0.10  set valve.stageSpeed 400
 0.10  await param valve.stages == 1 within 1
 0.10  await sent valve.stages == 1 within 1
-0.10  await sent valve.stageSpeed == 300 within 1
+0.10  await sent valve.stageSpeed == 400 within 1
 0.60  key return down
 0.90  key return up
 0.90  await engine.state == 2 within 6
 3.50  print
 3.50  expect valve.stage == 0
 4.00  key w down
-4.00  await rpm > 3500 within 6
-4.00  await valve.stage == 1 within 3
-4.00  await valve.inPhase > 1 within 4
+4.00  await rpm > 3300 within 6
+# held under the edited change and over the file's
+5.40  print
+5.40  expect rpm > 3200
+5.40  expect rpm < 3750
+5.40  expect valve.stage == 0
+# (a later time than the checks: lines of one time act in one frame, before its checks are read)
+5.50  set ecu.limiter.speed 440
+5.50  await sent ecu.limiter.speed == 440 within 1
+5.50  await rpm > 4000 within 6
+5.50  await valve.stage == 1 within 3
+# held there: the phaser off its stop, before its range is touched
 6.50  print
-# -- while running: the phaser's range to 0 (parked) and back
+6.50  expect rpm > 3800
+6.50  expect rpm < 4600
+6.50  expect valve.inPhase > 3.5
+# -- while running: the phaser's range to 0 (parked) and back, the speed held
 6.60  set valve.inPhaseRange 0
 6.60  await param valve.inPhaseRange == 0 within 1
 6.60  await sent valve.inPhaseRange == 0 within 1
 6.60  await valve.inPhase < 0.5 within 4
 8.00  print
+8.00  expect rpm > 3800
+8.00  expect rpm < 4600
+8.00  expect valve.inPhase < 0.5
 8.10  set valve.inPhaseRange 60
 8.10  await sent valve.inPhaseRange == 60 within 1
-8.10  await valve.inPhase > 1 within 4
+8.10  await valve.inPhase > 3.5 within 4
 9.50  print
 # -- while running: two-stage cams off and on again, the revs held
 9.60  set valve.stages 0
@@ -55,39 +87,61 @@
 14.80 print
 15.40 key return up
 15.40 await engine.state != 2 within 4
-17.60 set valve.stageSpeed 350
-17.60 set valve.inPhaseRange 40
-17.60 await sent valve.stageSpeed == 350 within 1
-17.60 await sent valve.inPhaseRange == 40 within 1
+# (the range to 3 degrees: less than is asked at the held speed, so the engine shows whether it has it)
+# (parked first, and waited for from the stop: as the engine dies, under 600 rpm, the map asks up to 60 degrees, the phase
+# goes to some 35 and is parked half a second after the crank stands)
+17.60 await engine.state == 0 within 30
+17.60 await valve.stage == 0 within 4
+17.60 await valve.inPhase < 0.5 within 10
+17.60 set ecu.limiter.speed 290
+17.60 set valve.stageSpeed 250
+17.60 set valve.inPhaseRange 3
+17.60 await sent ecu.limiter.speed == 290 within 1
+17.60 await sent valve.stageSpeed == 250 within 1
+17.60 await sent valve.inPhaseRange == 3 within 1
 18.10 key return down
 18.40 key return up
 18.40 await engine.state == 2 within 6
+21.00 expect valve.stage == 0
 21.10 key w down
-21.10 await rpm > 3800 within 6
+21.10 await rpm > 2600 within 6
 21.10 await valve.stage == 1 within 3
-21.10 await valve.inPhase > 1 within 4
+# held over the edited change, and under the file's and the one before
+22.50 print
+22.50 expect rpm > 2500
+22.50 expect rpm < 3050
+22.50 expect valve.stage == 1
+22.60 set ecu.limiter.speed 440
+22.60 await sent ecu.limiter.speed == 440 within 1
+22.60 await rpm > 4000 within 6
 23.50 print
+23.50 expect rpm > 3800
+23.50 expect rpm < 4600
+23.50 expect valve.inPhase > 1
+23.50 expect valve.inPhase < 3.5
 23.60 key w up
 # -- a QUALITY change (the program compiled again and swapped in): the edits kept (stages as the file has it; the
-# speed and the range not), then edits
+# speed, the range and the limiter not), then edits: at the speed the stage came in and the phaser moved at above, neither
 24.00 quality economy
 24.00 await quality == 1 within 120
 24.00 await engine.state == 2 within 6
 24.00 expect param valve.stages == 1
-24.00 expect param valve.stageSpeed == 350
-24.00 expect param valve.inPhaseRange == 40
-24.00 await sent valve.stageSpeed == 350 within 1
-24.00 await sent valve.inPhaseRange == 40 within 1
+24.00 expect param valve.stageSpeed == 250
+24.00 expect param valve.inPhaseRange == 3
+24.00 await sent valve.stageSpeed == 250 within 1
+24.00 await sent valve.inPhaseRange == 3 within 1
 24.00 print
 24.10 set valve.stages 0
 24.10 set valve.inPhaseRange 0
 24.10 await sent valve.stages == 0 within 1
 24.10 await sent valve.inPhaseRange == 0 within 1
 24.60 key w down
-24.60 await rpm > 3800 within 6
-24.60 expect valve.stage == 0
-24.60 await valve.inPhase < 0.5 within 4
+24.60 await rpm > 4000 within 6
 27.00 print
+27.00 expect rpm > 3800
+27.00 expect rpm < 4600
+27.00 expect valve.stage == 0
+27.00 expect valve.inPhase < 0.5
 27.10 key w up
 # -- and back to Full: the edits kept (none as the file has it), then an edit
 27.50 quality full
@@ -102,9 +156,13 @@
 27.60 set valve.inPhaseRange 60
 27.60 await sent valve.stages == 1 within 1
 27.60 await sent valve.inPhaseRange == 60 within 1
+28.00 expect valve.stage == 0
 28.10 key w down
-28.10 await valve.stage == 1 within 6
-28.10 await valve.inPhase > 1 within 6
+28.10 await rpm > 4000 within 6
+28.10 await valve.stage == 1 within 3
 30.50 print
+30.50 expect rpm > 3800
+30.50 expect rpm < 4600
+30.50 expect valve.inPhase > 3.5
 30.60 key w up
 31.50 end

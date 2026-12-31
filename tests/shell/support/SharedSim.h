@@ -8,6 +8,7 @@
 #pragma once
 
 #include "player/SimAdapter.h"
+#include "tee/FullRateProgram.h"
 #include "tee/Sim.h"
 
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
@@ -50,7 +51,11 @@ namespace tee::test
     {
     public:
         using Catch::EventListenerBase::EventListenerBase;
-        void testRunEnded(const Catch::TestRunStats&) override { sharedSimSlot().reset(); }
+        void testRunEnded(const Catch::TestRunStats&) override
+        {
+            sharedSimSlot().reset();
+            FullRateProgram::finishAll();   // a full-rate compile still running: joined before main returns
+        }
     };
 }
 

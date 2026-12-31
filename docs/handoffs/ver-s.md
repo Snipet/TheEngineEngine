@@ -1066,3 +1066,74 @@ X's rows of the window night (sim 4426ef63) carry each row's width; nearly every
 | 80 | 1.4 % | 2.1 % |
 
 These replace the middle two lines of the table above. X has offered to re-draw the bound at 9, 20 and 40 copies; that measure replaces my assumed scatter.
+
+## X's `x-known-ceiling` v2 (9be9e5de): GO WITH the flips' by-time bound drawn from 40 copies (31 December, 13:04 UTC)
+
+Linux, on the round's tree, my own probe laid in. The difference from the first filing READ whole.
+
+- **The two faults are mended.** MEASURED with the probe that found them: a held row at three times its interval, on X-043's own row, now fails its case under a check of its own, `held`; a `guard` and a `finite` fault in the third confirming draw are each said. X's two new cases are green here.
+- **The flips are listed.** MEASURED: `flip exhaust.model` on the turbo six is listed at 1.08 of its bound over 80 copies, basis `time`; `make-held.py`'s reader takes the new line.
+- **The condition.** X measured the by-time bound's spread (81 copies, drawn again at each count) and found that the whole run's factor gives it no help. With X's spread in place of my assumption, nights red with nothing moved (16,000 nights a figure, `night-by-time.py`):
+
+| By-time copies | X's scatter for the other rows | Widened |
+|---|---|---|
+| 9, as filed | 3.0 % | 3.1 % |
+| 20 | 1.8 % | 1.9 % |
+| 40 | 1.6 % | 1.7 % |
+| 80 | 1.5 % | 1.6 % |
+
+These replace every earlier figure of mine for the flips. 9 misses the lead's line of 2; 20 is under it by about the model's own error; 40 is clear, and 80 buys almost nothing more. The spread is one normal width for each count, fitted to X's median and 95th over four flips of one build: the V8's was not measured.
+
+Not run by me: v2's whole tier (X: 1092 of 1092), a night, macOS, Windows.
+
+**The V8 too (13:22 UTC).** X measured its by-time spread at 81 copies: wider than the turbo six's (95th 9.9 to 11.9 % at 9 copies, 3.9 to 6.0 at 40). With each build's own spread, X's scatter / widened for the other rows: 9 copies 3.6 / 3.6 %, 20: 1.8 / 1.9 %, 40: 1.5 / 1.6 %, 80: 1.4 / 1.5 %. **40 serves both.** Its cost by X's measure: 782 MB a process, some 2 minutes a flip reference.
+
+## B's `b-full-rate-cards` v2, the work in progress (313447dd): GO, once its tier has run (31 December, 13:22 UTC)
+
+Linux, on the base of B's first filing, not A's final tree. MEASURED unless marked.
+
+**The fault is cured.** `first`, headless, the ribbon folded before the first frame, my probe of the first reading:
+
+| Shown | FULL | ECONOMY |
+|---|---|---|
+| CAR | 0.7 s | 8.8 s |
+| AIR | 1.1 s | 10.7 s |
+| DYNO | 1.0 s | 10.2 s |
+| GARAGE | 0.7 s | 9.7 s |
+| DRIVE | none in 25 s | none in 25 s, as the rule wants |
+
+- **The census** (READ, my own search of `app/` and `ui/`): every reader of the dyno's curve is one of B's five. None is left out.
+- **The cases.** Seven by day and five nightly: green. With CAR and AIR taken out of the rule again, their two cases are red and the other five green.
+- **Both LOWs are taken up** (READ): the card's revision is held across the switch, and the words say the curve is not asked for yet.
+- **LOW, READ, not played:** the rule asks what the main window shows. A CAR or AIR page in a window of its own, the ribbon folded and DRIVE in the main window, is not a need: if `sim/` is edited and compiled anew then, its curve stays the old program's until a reader is shown in the main window. Only someone editing the simulator meets it. Asking for each detached page as well would close it.
+
+Not run: the whole tier, on A's final tree or here; a window; macOS; Windows.
+
+## N1's `n1-shared-port-2` (535fb2d8): GO as code; not to land before the bare rotaries' idle is mended and P has baked (31 December, 13:41 UTC)
+
+Linux, over the round's tree (`sim` 4426ef63), my own probe (`probes/ver-s-shared-port/`). The patch READ whole. MEASURED unless marked.
+
+**Nothing else moves.** All 305 shipped files hashed on both simulators: the two rotary archetypes and their two engine parts differ, the other 301 are the same to the bit. The null: 10 of 10.
+
+**The made gas is gone, the torque stays.** Full pedal, then lifted for 11 s, today / with it:
+
+| Build | rpm | Torque, N m | In at the valves once lifted, g/s (the throttle passes 0.31) |
+|---|---|---|---|
+| `rotary-twin-13` | 3500 | 309.1 / 310.2 | 0.30 / 0.33 |
+| | 5500 | 280.8 / 281.6 | 1.22 / 0.30 |
+| | 7500 | 248.8 / 249.1 | 4.19 / 0.30 |
+| `rotary-twin-na-side-port` | 3500 | 214.0 / 214.6 | 1.63 / 0.27 |
+| | 5500 | 220.9 / 220.9 | 3.04 / 0.32 |
+| | 8500 | 224.5 / 224.5 | 6.55 / 0.37 |
+
+The most the torque moves at full pedal is 0.4 %, over 2000 to 8500 rpm (the turbo twin at 8500 is past its limiter, and the same). It agrees with N1's 0.6 %. At 15 % pedal, and with the converged exhaust valves, the same picture.
+
+**Idle and blips.** 60 s alone: 914 to 1057 rpm / 916 to 1058, and 905 to 1056 / 906 to 1055. Eight blips of 0.25 to 0.95 s: neither stalls, the least speed within 15 rpm of today's.
+
+**The solve.** 5.2 to 8.9 evaluations each, none ran out. The flow it finds is taken by the step every time: 0 misses in a counter I put in a scratch copy, so no face is solved a second time against another pressure.
+
+**The cases.** N1's three: green, and all three red on today's `sim`. G's restated one: 8 samples in 8 cycles, green.
+
+**What holds it back, as N1 says:** MEASURED, on builds a person can make: `rotary-4` given `intake.model` 1 and the walls idles today (354 to 1396 rpm) and with it has stopped before my minute begins; `rotary-3` the same way swings 433 to 1247 rpm for today's 766 to 929. So H2's idle first, on this tree, then P's bake for the two twins.
+
+Not run: the default tier (N1: 1102 of 1104, the two red the stale tables), ECONOMY's rate, the nightlies, the cost, anyone's ears.

@@ -133,6 +133,16 @@ set_tests_properties(shell.headless.ref shell.headless.sim shell.headless.drive 
 set_tests_properties(shell.headless.sim shell.headless.drive shell.headless.ref PROPERTIES LABELS "shell;nightly")
 
 # The garage's Library as the shell implements it (app/GarageLibrary.h): an executable of its own, where the frame is.
+# A picture of CAR is of the build as it is (headless/CarPicture.cpp): three runs of tee-headless and the chart in their pictures.
+if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL)
+  add_executable(tee-car-picture "${CMAKE_CURRENT_SOURCE_DIR}/headless/CarPicture.cpp")
+  tee_target_defaults(tee-car-picture)
+  add_dependencies(tee-car-picture tee-headless)
+  add_test(NAME shell.headless.car COMMAND tee-car-picture "$<TARGET_FILE:tee-headless>" "${PROJECT_SOURCE_DIR}/sim" "${_out}/car"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  set_tests_properties(shell.headless.car PROPERTIES TIMEOUT 600 LABELS shell)
+endif()
+
 if(TARGET tee_ui_build AND TARGET tee_ui_test_funkgui AND NOT TEE_PLACEHOLDER_PANEL)
   add_executable(tee-shell-frame-tests "${CMAKE_CURRENT_SOURCE_DIR}/frame/GarageLibraryTest.cpp"
                                        "${CMAKE_CURRENT_SOURCE_DIR}/frame/LoadWordsTest.cpp"
@@ -155,7 +165,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/DynoFailTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/FaultStopTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/QualityBakeTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeLoweredTest.cpp")
   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
   tee_app_gui(tee-shell-app-tests)
@@ -201,8 +212,18 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
         ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
     endforeach()
   endfunction()
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
-                      "shell;app" 5)
+  # 8 shards (K, 24 Dec, on the round after the application's): the 23 cases sum to 199.5 s here; at 5 the last
+  # shard, where the fault-stop cases lie together, took 76.4 s alone and 78.6 s beside the others; at 8 the slowest is
+  # 49.3 s by the cases' own times (6 and 7 leave it at 67.3)
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[quality]~[nightly]~[pilot]" ""
+                      "shell;app" 8)
+  # (what a bake begun by a new program says, across QUALITY changes: QualityBakeTest's by-day cases, each in a shard of
+  # its own: side by side at the cases' list's end they made its last shard 138 s, VER-S, 24 Dec; split by K's word into
+  # cases of some 40 s or less. Their sim/ copies are folders of their own, so they run side by side. The roadster's
+  # case, which needs a bake that outlasts the QUALITY's compile, is [nightly]: shell.app.cases.nightly takes it)
+  # ((i) and (ii) cases of their own, (ii) and (iv) nightly: the lead and K, 30 Dec, on the default run's time; two by
+  # day, a shard each)
+  tee_shell_app_entry(shell.app.quality "[quality]~[nightly]~[pilot]" "-quality" "shell;app" 2)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)

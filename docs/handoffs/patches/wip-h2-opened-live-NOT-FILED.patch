@@ -1,0 +1,209 @@
+From daf7a065c29022dceb8afbebb61d82652d9a7bb2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 13:00:58 +0000
+Subject: [PATCH] engine: another engine opened over a running one comes in as
+ one that idles
+
+Opened over a V6 idling at 700 rpm, the small singles and two-strokes, which
+idle at 1200 rpm and over, stopped in most openings: the new engine took over
+the last one's crank with nothing in its cylinders, and the ECU had called it
+running for seconds, so the starter's half second of help was long over.
+
+An engine is another by its count of cylinders, its cycle, its fuel or a
+tenth of its size. As it is made, under the simulator's own fade, it comes in
+at its own idle's speed at the least where nothing holds the crank, and as
+one that has just caught. In gear, on the dyno, at speed, cranking or
+stopped, and for the same engine edited, nothing changes.
+
+Cases: three small engines over the idling V6; what is another engine and
+what is not; in gear the crank keeps its speed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/engine.fm                     |  16 ++++
+ tests/sim/core/OpenedLiveTest.cpp | 137 ++++++++++++++++++++++++++++++
+ 2 files changed, 153 insertions(+)
+ create mode 100644 tests/sim/core/OpenedLiveTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 26dc220b..5ce98f1f 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2254,6 +2254,18 @@ module Engine
+         }
+     }
+ 
++    // Another engine opened over a running one (not the same one edited) comes in as one that idles: it took over the last one's
++    // crank, 700 rpm of a V6's, with nothing in its cylinders, and small ones, which idle at 1200 and over, stopped (IE-3's sight).
++    // So at its own idle's speed where nothing holds the crank, and as one that has just caught: the starter may help it (ecu.fm)
++    void comesIn()
++    {
++        if (ecu.state != 2)
++            return;
++        ecu.ran = 0.0f;
++        if (ecu.heldBy(set.drive, car.gear, set.clutch) == IDLE_FREE)
++            crank.omega = fmaxf(crank.omega, ecu.idleRpm * 0.10471976f);
++    }
++
+     // n of the engine's own samples, added into left and right
+     void renderAt(float* left, float* right, int n)
+     {
+@@ -2273,7 +2285,11 @@ module Engine
+                 cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
+                 if ((cutWant & 1) != 0)
+                 {
++                    const int nWas = lay.n, cycleWas = cycleUse, fuelWas = fuelUse;
++                    const float vWas = vTotal;
+                     configure();
++                    if (lay.n != nWas || cycleUse != cycleWas || fuelUse != fuelWas || fabsf(vTotal - vWas) > 0.1f * vWas)
++                        comesIn();
+                     nMade += 1;
+                 }
+                 vUse = vw;
+diff --git a/tests/sim/core/OpenedLiveTest.cpp b/tests/sim/core/OpenedLiveTest.cpp
+new file mode 100644
+index 00000000..66488bb4
+--- /dev/null
++++ b/tests/sim/core/OpenedLiveTest.cpp
+@@ -0,0 +1,137 @@
++// tests/sim/core/OpenedLiveTest.cpp: another engine opened over a running one comes in as one that idles (Engine::comesIn). It took
++// over the last one's crank with nothing in its cylinders: opened over a V6 at 700 rpm, the small singles and two-strokes, which
++// idle at 1200 rpm and over, stopped in most openings (IE-3's sight, 31 Dec; docs/handoffs/h2.md 23)
++#include "Engine.h"
++#include "tee/Warm.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <filesystem>
++#include <string>
++
++using tee::test::core::Bench;
++
++namespace
++{
++constexpr const char* kV6 = "archetypes/v6-35-na";      // (idles at 700 rpm)
++
++void warmed(Bench& b)
++{
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++}
++
++void open(Bench& b, const std::string& build)
++{
++    tee::EngineBuild next;
++    std::string error, warnings;
++    const auto file = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (build + ".json");
++    REQUIRE(tee::loadBuild(b.player(), file, next, error, warnings));
++    INFO(warnings);
++    tee::applyBuild(b.player(), next);
++}
++
++constexpr double kBlockS = double(Bench::kBlock) / Bench::kRate;
++}
++
++TEST_CASE("a small engine opened over an idling V6 idles on", "[core][engine][idle]")
++{
++    for (const char* build : {"engines/bike-single", "engines/two-stroke-mx125", "engines/ref-00-single"})
++        for (const double later : {0.0, 0.03, 0.07})
++        {
++            INFO(build << ", opened " << later << " s on");
++            Bench b(kV6);
++            warmed(b);
++            b.ctl().mode = 0;
++            b.start(3.0 + later);
++            open(b, build);
++            double least = 1.0e9;
++            b.play(4.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++            std::printf("%s opened over the idling V6: least %.0f rpm, then %.0f\n", build, least, b.field("ecu.rpmAvg"));
++            CHECK(b.field("ecu.rpmAvg") > 900.0);
++        }
++}
++
++// Not where the car holds the crank, nor for the same engine made again
++TEST_CASE("an engine opened live jumps to no speed that something holds, and an edited one is not another", "[core][engine][idle]")
++{
++    struct Made
++    {
++        double step = 0.0, ran = 0.0;       // the crank's step over the block it is made in, rpm; the time since its catch after it
++    };
++    // the default engine (a V8, 700 rpm at its idle) in a mode, a field written, and what the crank does as it is made again
++    const auto made = [](bool rolling, const char* field, double value) {
++        INFO(field << (rolling ? ", rolling in first gear" : ", on the bench"));
++        Bench b("default");
++        warmed(b);
++        std::string error;
++        b.ctl().mode = rolling ? 1 : 0;
++        b.start(3.0);
++        if (rolling)
++        {
++            b.ctl().clutch = 1.0f;
++            b.play(0.3);
++            b.ctl().lever = 1;
++            b.play(0.5);
++            b.ctl().throttle = 0.12f;
++            for (float c = 1.0f; c > 0.0f; c -= 0.02f)
++            {
++                b.ctl().clutch = c;
++                b.play(0.04);
++            }
++            b.ctl().clutch = 0.0f;
++            b.ctl().throttle = 0.0f;
++            b.play(4.0);
++            REQUIRE(b.tel("car.gear") == 1.0);
++        }
++        REQUIRE(b.tel("engine.state") == 2.0);
++        REQUIRE(b.field("crank.rpm") < 1000.0);
++        REQUIRE(b.player().setSpec(field, value, error));
++        Made m;
++        const double count = b.field("nMade");
++        double was = b.field("crank.rpm");
++        for (int i = 0; i < 1000 && b.field("nMade") == count; ++i)
++        {
++            was = b.field("crank.rpm");
++            b.play(kBlockS);
++        }
++        REQUIRE(b.field("nMade") > count);
++        m.step = b.field("crank.rpm") - was;
++        m.ran = b.field("ecu.ran");
++        std::printf("the default engine, %s put to %g, %s: the crank steps %.0f rpm, %.2f s since its catch\n", field, value,
++                    rolling ? "rolling in first gear" : "on the bench", m.step, m.ran);
++        return m;
++    };
++    const Made free = made(false, "engine.layout", 0.0);        // (a single: it idles at 1200)
++    CHECK(free.step > 300.0);
++    CHECK(free.ran < 0.1);
++    const Made inGear = made(true, "engine.layout", 0.0);
++    CHECK(std::fabs(inGear.step) < 100.0);
++    CHECK(inGear.ran < 0.1);
++    const Made again = made(false, "boost.kind", 1.0);          // (the same engine given a turbo)
++    CHECK(std::fabs(again.step) < 100.0);
++    CHECK(again.ran > 2.0);
++    // another engine by its cylinders alone, by its fuel, by its size and by its cycle
++    CHECK(made(false, "engine.layout", 5.0).ran < 0.1);         // (an inline four of its displacement)
++    CHECK(made(false, "fuel.kind", 1.0).ran < 0.1);
++    for (const auto& [over, field] : {std::pair<const char*, const char*>{"engines/ref-00-single", ""}, {"", "engine.cycle"}})
++    {
++        INFO("over the 373 cc single: " << over << field);
++        Bench b("engines/bike-single");
++        warmed(b);
++        b.ctl().mode = 0;
++        b.start(3.0);
++        const double count = b.field("nMade");
++        std::string error;
++        if (*over != 0)
++            open(b, over);
++        else
++            REQUIRE(b.player().setSpec(field, 1.0, error));
++        for (int i = 0; i < 1000 && b.field("nMade") == count; ++i)
++            b.play(kBlockS);
++        REQUIRE(b.field("nMade") > count);
++        CHECK(b.field("ecu.ran") < 0.1);
++    }
++}
+-- 
+2.43.0
+

@@ -1,4 +1,4 @@
-From f742c0a5d980f9ab6dca7a2ebb8e81a3bc446228 Mon Sep 17 00:00:00 2001
+From 13260fa13eab44694bac5973051a7ac998d868bc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 11:11:46 +0000
 Subject: [PATCH] engine: a rotary's shared ports are solved with their faces
@@ -18,8 +18,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
  sim/engine.fm                     | 139 +++++++++++++++++++++++++++++-
  sim/exhaust/duct.fm               |  18 ++++
  tests/sim/core/SharedPortTest.cpp |  85 ++++++++++++++++++
- tests/sim/exhaust/ValveTest.cpp   |  30 ++++---
- 5 files changed, 294 insertions(+), 19 deletions(-)
+ tests/sim/exhaust/ValveTest.cpp   |  32 +++----
+ 5 files changed, 295 insertions(+), 20 deletions(-)
  create mode 100644 tests/sim/core/SharedPortTest.cpp
 
 diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
@@ -403,7 +403,7 @@ index 00000000..472137a2
 +    CHECK(solves("v8", {{"intake.model", 1}}) == 0.0);
 +}
 diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
-index bdae823c..94a294a0 100644
+index bdae823c..9f730a08 100644
 --- a/tests/sim/exhaust/ValveTest.cpp
 +++ b/tests/sim/exhaust/ValveTest.cpp
 @@ -395,16 +395,18 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
@@ -421,7 +421,7 @@ index bdae823c..94a294a0 100644
 +// samples held, nor than the exhaust events in that second (each cylinder's once in 720 degrees: 6 a revolution) and one
 +// more per cylinder for the window's edges. And they are at least half the samples held: a stated bound, measured, not
 +// derived (31 Dec: 8 samples in 8 cycles, of 441 events; 7 in 7 at 4350 rpm and 13 in 12 at 4550. The first filing's
-+// counter: 1, 2 and 4 cycles there).
++// counter: 1, 2 and 4 cycles there, red at all three).
 +// The case stood on the rotary twin (43 samples in 40 cycles, 21 Dec). A rotary's faces are now solved together with
 +// their port (Engine::sharedPort), which bounds their flows itself, and valveHeld stays 0 there: those holds belonged to
 +// the half-shifted wave
@@ -452,7 +452,8 @@ index bdae823c..94a294a0 100644
 +    const double events = 12.0 * revs / 2.0;
 +    std::printf("the V12 at %.0f rpm, one second: held %.0f samples in %.0f cycles; %.1f exhaust events\n",
                  tel("engine.speed") * 30.0 / 3.14159265358979, held, cycles, events);
-     CHECK(held > 0.0);
+-    CHECK(held > 0.0);
++    CHECK(held >= 4.0);         // (enough of them for the half below to judge)
      CHECK(cycles <= held);
 -    CHECK(cycles <= events + 6.0);
 -    CHECK(cycles >= 0.25 * held);
