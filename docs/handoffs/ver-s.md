@@ -1259,3 +1259,9 @@ It replaces `-2` (withdrawn): the joint solve on the shared INTAKE ports alone. 
 **What still binds from `-2`:** the bake by P. And the order: MEASURED, without H2's law `rotary-4` with `intake.model` 1 and the walls still stops within a minute (it idles today, 354 to 1396 rpm); `rotary-3` runs, 665 to 1031.
 
 Not run by me: H2's law over it, ECONOMY's rate, the tier, the nights.
+
+**`iec-windows-look-v2` (a2ff2fe5): GO WITH one more hole closed (31 December, 18:04 UTC).** READ whole; its twelve cases green; my six holes each red or NOT READ, by name, none a pass. The flags borrowed for `RacingWheelWin.cpp` are right: its target links what `SdlInput.cpp`'s has, and SDL (READ); `WIN32_LEAN_AND_MEAN` is the application's targets' alone, not the shell's.
+
+**The hole, mine to have seen the first time.** MEASURED: a source with an unguarded `#include <unistd.h>` and `::getpid()` is a pass, exit 0. MinGW ships headers that Microsoft does not: `unistd.h`, `dirent.h`, `sys/time.h`, `strings.h`, `pthread.h`, `getopt.h`, `libgen.h`, `sys/param.h`, `semaphore.h`, `sched.h`, `sys/file.h`. This is the commonest fault of its kind. None stands in our tree today: all sixteen places are behind a platform's branch, or in a source that is Linux's own (READ). **The mend:** a source or header of ours that enters one of these, as the preprocessor goes for Windows, is red. Their own headers may enter them.
+
+**The judgement asked for: pass the four over by name, each with its reason,** so that exit 0 means "everything Windows builds was read". `RacingWheelMac.cpp` and `WheelDump.cpp` are the Mac's, `RacingWheelNone.cpp` is for a system that is none of the three, `PlaceholderMain.cpp` is for a build with no `ui/`. A name in that list that is no longer in the tree should be said, so the list cannot rot.
