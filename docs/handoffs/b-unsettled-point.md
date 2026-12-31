@@ -107,14 +107,25 @@ flags). U5's session did not read this. It has been idle since 17 Dec and discon
 lead does not wake it. VER-F reads the code and this page instead, with those 40 entries and their goldens standing
 for the owner's guard.
 
-**The pictures**, made-up curves from the test, not an engine (`docs/handoffs/pictures/b-unsettled/`), 1100 x 700 at
-density 2:
-- `rest.png`: the compare, three rings (This at 2,500 and 5,500 rpm, That at 4,000);
-- `cursor-1.png`: "This: not settled: still rising";
-- `cursor-2.png`, `cursor-3.png`: the other two phrases.
+**The pictures**, made-up curves from the test, not an engine. A reader makes them from the case; the repository
+carries none. On a tree with N4's file and this commit, in an app build tree (`TEE_BUILD_APP=ON`, the
+`tee-shell-app-tests` target):
 
-The real ones come on N4's tree once P's bake has the turbo four's unsettled point, in the turbo window, before the
-owner is shown anything.
+    tier-app/bin/tee-shell-app-tests "[.pictures]"
+
+The hidden case "app: GARAGE's compare, pictures of its unsettled points (made-up curves, not an engine)" writes them
+under the source tree's `out/shell/garage-unsettled/` (`TEE_SOURCE_DIR`), 1100 x 700 at density 2, rasterised by
+FunkGui's software rasteriser:
+- `rest.png`: the compare, three rings (This at 2,500 and 5,500 rpm, That at 4,000);
+- `cursor-1.png` to `cursor-3.png`: the cursor at each of the three phrases. The case names each file and its words
+  in its output.
+
+**A mistake, mended:** commit b9538d7e carried those four pictures into `docs/handoffs/pictures/b-unsettled/`. Pictures
+are never committed. The next commit took them out; they stay in the branch's history (some 0.5 MB), which is never
+rewritten.
+
+The real pictures come on N4's tree once P's bake has the turbo four's unsettled point, in the turbo window, before
+the owner is shown anything.
 
 **The tier**, so far:
 - The first run, 22:47, was lost to a full disk (a Bus error at the link). My own stale build trees were cleared:
@@ -126,4 +137,6 @@ owner is shown anything.
     file raises the knock bake's version, so the shipped tables read stale until P's bake. That is why it lands with
     P's bake, never alone.
   - The window step passed 21 of 21; the app shell 43 of 43. Free space after it: 32 GB.
-- The clean tier waits for P's bake file under it, to be named by the lead.
+- There is no P's bake file yet (the lead, 23:43): the turbo window's bake is not made. So this tier stands as it is,
+  with that one red named as N4's and the bake's, as every file over N4's is tiered today. The clean tier is run when
+  P's bake exists, by whoever lays the turbo window's application half.
