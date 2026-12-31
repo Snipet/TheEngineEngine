@@ -3093,6 +3093,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 09:22 UTC (the lead, by `date -u`). THE OWNER HAS ANSWERED: "Accept and split" (their words, at about 09:20
+UTC, to the question "Accept the replacement click test's cost and run the long run as two jobs?"). So X's judge v4
+lands AT 40 COPIES, as VER-S gave its GO, and the long run goes in two jobs (K's split). `main` still at b8aa4a4a;
+nothing pushed but documents.**
+
+- **WHAT IT COVERS AND WHAT IT DOES NOT.** It covers v4's cost (the long run from some 216 to some 396 machine minutes
+  on the slowest runner class) and the split's `.github` change, in B. It covers no other open question. The middle
+  way (9a4693bb) and the cap (758a9611) have VER-S's verdicts and stay held and unlaid.
+- **B's TAIL, in order:** v4 35986ce1; its lock d7cf66eb; `x-known-ceiling` (being written; VER-S reads and runs the
+  lead's line itself); K's guard v2 6d8598e5 (VER3 GO; v1 cb39920c void: it also keeps ctest's own exit over a
+  skip's); K's split, to be refiled over the guard's v2 with VER3's two LOWs (c9b19f3b and 61507afd are not the sums
+  that land). K pushes B on the lead's word; `main` moves on B's soak's green alone.
+- **THE TWO STEPS STAND.** A (closed by P's keys, no soak asked) after today's scheduled night has fired on the old
+  head; B when X's file has its word AND a local night of B's final tree is green in two shards by hands that made
+  none of it. If B is ready before A has gone, it is one push.
+- **SINCE 09:01, for the next reader.** K's guard: its step's own shell run in seven cases. H2's cam stage, form 3:
+  the tip-in from a held light pedal within 3 % of today's or over at every point but one (the small lobe at 3030, 1
+  s: 3.5 % under on C's rows), and two hands on a miss at a 0.3 pedal: RULED: one column more on the two stage rows at
+  the 0.3 pedal's own load (the lead turns its own "no second column"); the loop through the boost that column could
+  have made was looked for and is not there (held 30 s on the slope: the load's swing as today's). The turbo window:
+  VER-F: the code GO; `EngineTest:1019` is the PREDICTOR's (its "settled" is counted in cycles, so at 6000 rpm a
+  climbing boost passes): N4 sizes it over the boosted builds before a mend in `host/`. Two faults a person can meet,
+  for the next `sim` window, with H2: a stopped engine's redline is stale after a tune is opened over it or the
+  limiter moved by hand (IE-C measured it in the application: 29 of 31 tunes); the kart two-stroke can stand dead with
+  the key on (HEAT; one hand).
+
 **31 Dec, 09:01 UTC (the lead, by `date -u`). `main` STAYS AT b8aa4a4a. THE WINDOW's RED LONG RUN IS READ AND TWO
 MACHINES AGREE ON IT; THE APPLICATION's ROUND IS CUT IN TWO PARTS (A, B); B, AND WITH IT `main`, WAITS FOR THE OWNER's
 WORD ON THE NEW CLICK JUDGE's COST. Nothing was re-run on GitHub; nothing is pushed to `sim/`, `tests/`, `host/`,

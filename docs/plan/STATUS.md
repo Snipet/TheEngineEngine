@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**31 Dec 09:22 UTC: THE OWNER: "Accept and split".** The new click judge (X's v4, at 40 copies) lands with its cost
+accepted (the long run from some 216 to some 396 machine minutes on the slowest runner class), run as two jobs. `main`
+is still at b8aa4a4a and moves when part B's long run is green: B waits now for the held-rows file and for a local
+night of its final tree; part A (the application's round) goes first, after today's scheduled night has fired on the
+old head.
+
 **31 Dec 09:01 UTC: `main` STILL AT b8aa4a4a: THE WINDOW's RED IS READ, THE APPLICATION's ROUND IS IN TWO PARTS, AND
 `main` WAITS FOR THE OWNER's WORD ON THE NEW CLICK JUDGE's COST.** CORRECTING THE PARAGRAPH BENEATH: the soak on
 1d41b0ad was 233 passed, 14 Skipped, 23 failed of 270 (not "passed 247"; and the green soak of 30 Dec skipped the same

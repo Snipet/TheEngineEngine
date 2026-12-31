@@ -10,3 +10,71 @@
 - after an A that never ran: a third to two thirds of the builds apart by the hash; none by more in torque or level than the same engine's own two moments, but for a handful;
 - after an A that ran: nearly all apart by the hash (the crank stands elsewhere, the pipes and the turbo hold A's gas); by ear and torque the same as above, with some turbo builds more: a turbo near its threshold may settle on another side;
 - the VR6's 4 N m found again, and it no larger than its two moments.
+
+## 2. What a person meets (31 Dec, 09:12 UTC): almost nothing in torque or sound; one engine that will not start, for another reason
+
+**All 305 builds, ten runs each.** 298 run and pull; the seven others are findings and the utility two-stroke, which by this script do not. The size of the difference from the fresh open, over 298 builds and four earlier ones:
+
+| | the same engine at another moment (the scale) | after a build never started | after a build that ran 3 s and stood 3 |
+|---|---|---|---|
+| torque at half the redline, floored: middle; 90 %; 99 % | 0.07; 0.22; 0.45 % | **0.06; 0.20; 0.42 %** | 0.10; 0.27; 1.27 % |
+| level floored, dB(A) | 0.07; 0.20; 0.39 | **0.05; 0.29; 0.55** | 0.10; 0.32; 0.54 |
+| level at idle, dB(A) | 0.05; 0.19; 1.18 | **0.07; 0.57; 0.95** | 0.20; 0.63; 1.79 |
+| idle, rpm | 6; 21; 159 | 2; 16; 48 | 9; 48; 454 |
+
+- **After a build that never ran: 253 of 305 are apart to the bit after at least one of the four, and by no more than the engine is from itself.** 52 are the fresh open's own bits after all four; 103 more come out one and the same whichever build was before, only not the fresh open's. The largest torque 1.4 % (a finding, X-024); nothing over 0.6 dB floored but `exhausts/dual-x-resonated-valved`, +1.0.
+- **After a build that ran: 302 of 305 apart** (heat, gas and the crank's stand are the last engine's). A middle of 0.1 %; the most is twins and thumpers after the diesel, up to +2.4 %, some 9 s after the start.
+- The largest idle figures are engines that hunt by themselves: `cams/hot-street`, `cams/race`, the four-rotor. Their own two moments are as far apart.
+- **The predictions:** a third to two thirds apart after one never run: MISSED, more (212 to 229 a build before, 253 in all). By size no more than its own moments: met. Nearly all apart after one that ran: met. The VR6 was not singled out by either measure: met.
+
+**Two things met on the way, neither of them this slip:**
+1. **THE KART TWO-STROKE CAN BE LEFT DEAD WITH THE KEY ON.** One early firing kicks it past 550 rpm for an instant (28 ms after the key), the ECU takes that for running and drops the starter; it stands at 0 rpm "running", and a second turn of the key does not crank it: only off and on again. It happened after three of the four builds, and to a kart opened FRESH on its second start too. `sim/ecu/ecu.fm:341`: running is one look at the speed. *For the idle's owner.*
+2. **A stopped engine's redline is stale** on 29 tunes (`parts/tunes/`, on the default V8's dials): opened fresh the dash would say 6500 until the key is turned, whatever limiter the tune states (the V12's 8900). Running, it is right at once. Read from `ecu.redRpm`; the dash itself not looked at. My own probe tripped on it: its first table held those 29 at other speeds, and is thrown away.
+
+## 3. The cure, a proposal: no line of the simulator
+
+The slip is state no `configure()` puts back, in a dozen units: finding each line is long, and each is a chance to move a fresh hash. **Two places decide the road instead:**
+
+- **The bake and TUNE's curve (`host/src/Predict.cpp:142` on):** it writes the build, then starts the program up. Let it start the program up on its defaults and THEN write the build, the application's own order. **It is then the app's engine by construction, all 44 of G's too.** It wants the bake that form A wants anyway: so with form A or never.
+- **The application, a build opened over a stopped engine:** a new instance, as a device's change already makes. Then "opened after" IS "opened fresh". Its price: the last engine's heat goes, and that is what a person would expect of another engine. Over a RUNNING engine nothing changes.
+
+Not tried yet, either. The first is mine if the lead says so (`host/`, a few lines); the second is the application's.
+
+## 4. CORRECTED (31 Dec, 09:21 UTC): the application comes in by BOTH roads itself
+
+I wrote, and it was passed on, that the application always writes a build over the default, and that the bake had measured "an engine the app never plays". **By reading, that is not so.** `SimHost::prepare` makes a new instance and starts it up on the build in place (`makeLive`, `host/src/SimHost.cpp:328` to `:346`), and it is called whenever the audio device starts. So:
+
+| | the road |
+|---|---|
+| **the build the application is launched with** (`loadEngine` writes it, then the device starts) | started up ON the build: the predictor's old road |
+| the same after the device or its rate is changed, after a fault's restart, after a quality change | the same |
+| a build opened from the library while the sound is on | written over: the census's road, "fresh open" on these pages |
+
+**So today a person has two engines of one build,** by whether it was there at the launch or opened after: on 111 of 305 other cylinders (measured as the host's case of heat-same-engine has it: `first` -0.42 % against -2.28). **Form A makes the cylinders one on every road.** What is left between the roads is section 2's: no more than an engine's own scatter.
+
+**One road for all needs one more place:** `makeLive` starting up on the defaults and then laying the Spec in, as `startAtBuild` now does for the predictor. *Asked of the lead; not written.*
+
+## 5. The predictor's road: written, tried (31 Dec, 09:21 UTC)
+
+`startAtBuild()` (`host/src/Predict.cpp`, `tee/Predict.h`), the predictor's own start: the defaults, `init`, then the build and every section's rev. By the lead's word of 09:13.
+- **305 of 305 shipped builds: started at and opened over give the same sound to the bit,** 3.5 s, idling and floored. G's 44 among them.
+- The case (`tests/host/StartAtBuildTest.cpp`, 24 s): seven builds, one of each kind; with the old order five are red.
+- **FILED (31 Dec, 09:44 UTC): `patches/heat-predict-start.patch`,** sha256 `9ca729a74745a359fa331c036239381fed2b063d442e319bff26dc9809951f11`, over form A (applies over d43d7721 and over my refile's commits). Reader: VER-S.
+- **The whole default tier, on form A as it will be refiled and this (tree c637e73d): 1104 passed, 2 failed, 0 skipped of 1106:** `ui.build` and `host.sim.bakes`, stale keys and nothing else (`EngineTest.cpp:642` happens to pass here: C's coin, not a cure).
+- **What the bake then reads: its scatter.** The knock table of seven archetypes, one bake each, degrees:
+
+| | today to form A: cells moved of 64; the most | form A to this | today to this |
+|---|---|---|---|
+| turbo four | 35; 3.43 | 35; 2.91 | 29; 3.33 |
+| twin-turbo six | 31; 1.03 | 31; 1.64 | 31; 2.56 |
+| V12 | 17; 1.20 | 17; 3.80 | 17; 3.39 |
+| economy four | 18; 0.77 | 18; 0.39 | 18; 0.79 |
+| three | 32; 0.40 | 32; 0.31 | 32; 0.43 |
+| high-revving six | 8; 0.31 | 8; 0.51 | 8; 0.49 |
+| flat-plane 4.5, an eight | 0 | 0 | 0 |
+
+  None of these seven is among G's 44: with the noise paired the two roads are one engine there, and unpaired they stand at other moments of it. The same knock-limited cells move whatever is changed, and by as much; the turbo four's by nothing at all is 3.8 (VER-S). So no cell of these is moved by the change of road that can be told. The cam maps not run, nor the other 24 archetypes.
+
+## 6. The application's one road: written, its tier running
+
+`SimHost::makeLive`, and the swap of a quality change: up on the defaults, then the Spec laid in. By the lead's word of 09:23. `tests/host/OneRoadTest.cpp`: eight builds, launched with, after a device change and opened from the library: **0 samples apart; five of the eight apart with the host as it was.** Through `SimHost`, which is what the application runs; the application's own launch not run yet.
