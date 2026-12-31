@@ -1283,4 +1283,4 @@ B's first mend stopped on macOS at `ReferenceCacheTest.cpp:171`. Linux, clang 18
 
 ## `iec-windows-look-v3` (fd14c51e): GO (31 December, 18:24 UTC)
 
-The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. Every use in our tree is in a branch or a source for the other systems (READ).
+The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. None stands in our tree today in a way that matters: the Windows build step was green on it (the lead's word on run 53013481408).
