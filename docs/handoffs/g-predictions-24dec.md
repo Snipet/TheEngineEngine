@@ -2789,3 +2789,13 @@ Read (20:11Z), n1-shared-port-4 (5384cbd2): the rotary twin's case 49 samples in
 pristine's to the digit: HELD (SCRATCH_SIM, which reaches this case: checked against the swap at 17:54). X-051 by the
 folder's swap (checked, put back to the off tree and checked): GREEN, 405 assertions. -4's two exhaust-side lines are
 the stepAreas call re-wrapped for the intake's area, its exhaust arguments the same; duct.fm's hunk is -3's flowAt.
+
+Prediction (20:30Z), N4's n4-gate-stroke (fda2beba: the wastegate wide open 45 kPa over its spring, for 30; it applies
+clean to 1d41b0ad and to my off form) read beside g-pipe-mean, on four trees: pristine, pristine + the stroke, my off
+form, the off form + the stroke:
+  (a) the turbo four (archetypes/turbo-four-20-gdi) floored on the dyno at 1733 rpm, held 26 s, the last 10 s: the gate
+      shut at that point (N2: 0.000, 41.4 kPa), so the stroke moves nothing there: torque and boost the same to 0.5 %
+      with and without it, on each form; the off form against pristine as the mend makes it;
+  (b) X-051 (the valve floor's row): red on the off form with and without the stroke, its floors within half and
+      twice of the off form's (55 / 209 / 4944 / 11979 / 2392 / 1805); green on pristine + the stroke (a gate's span
+      does not reach the valve's face at the outside's mean).
