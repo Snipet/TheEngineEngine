@@ -1310,3 +1310,24 @@ Seven commits over B with both mends; only `tests/sim/combo` changes. The code s
 - The page says each nudged row prints its worst timing and its share of copies over 1. The patch prints that for filed rows alone (READ).
 
 Not run by me: the tier, a night, the list mode under the nudge.
+
+## IE-C's `iec-mac-look` (2690755f): NOT as filed; it reads Linux's branches, not the Mac's (31 December, 18:58 UTC)
+
+The difference over `iec-windows-look-v4` READ whole. Its 22 cases green, my six holes red or NOT READ by name, the warnings the workflow's. It names the Mac's own fault. But the Windows look tells clang it is on Windows, and this one stays a Linux compile with LLVM's library.
+
+**MEASURED, each a pass, exit 0** (`probes/ver-s-windows-look/mac.py`):
+
+| The source has | On the Mac |
+|---|---|
+| a function only the `__linux__` branch uses | unused: B's first red over again |
+| a fault in the `__APPLE__` branch | red |
+| `<sys/prctl.h>` or `<sys/epoll.h>`, unguarded | no such header |
+| x86's `<immintrin.h>`, unguarded | the runner is arm64 |
+| `pthread_setname_np` with two arguments | Apple's takes one |
+
+**Most of it can be mended, MEASURED.** With Linux's names taken away and the thread library stated (`-U__linux__ -U__linux -Ulinux -U__gnu_linux__ -D_LIBCPP_HAS_THREAD_API_PTHREAD`) the function in the first row is named. All 486 sources of the dev tree, read so: 485 clean. The one red is `RacingWheelLinux.cpp`, Linux's own, to be passed over by name. So I have read our tree that way, and nothing of the kind stands in it.
+
+- **Also to mend:** a list of headers the Mac has not, entered from a file of ours, red, as `NOT_MICROSOFTS` is. The x86 ones with them.
+- **What cannot be read here must be said:** an `__APPLE__` branch. Thirteen of our files have one. A changed source with such a branch should be named, "read but for its Apple branch"; and the head should say so, and that this is x86 and the runner arm64.
+
+**The judgement asked for: the third class is honest,** "cannot be read here (Apple's SDK)", named each time, exit 0 under `--all`, not 0 when the push changes one. With one thing more: it must not be 0 either when the push changes a header one of them includes. The list stays a list by name, each with its reason; anything else without flags is NOT READ as now. Apple's `.mm` files belong in the same class.
