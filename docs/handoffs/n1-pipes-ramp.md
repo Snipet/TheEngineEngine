@@ -1004,9 +1004,10 @@ filing: what makes it, whether a drag is silent, and what a ramp of the bore its
 EXHAUST's COPY OF THE BORE GOES STALE when only a listed engine's bore over stroke is typed and its volume is not.**
 The exhaust builder's copy (`exh.b.eng.bore`) stays the old bore, so the four port ducts keep 0.46 of it
 (slots.fm:932 and 1072). By the bore's cube-root law that is some 29 % of area at x0.6 (worked out, not read). Out and
-back leaves nothing. **The lead has given it to S1** (31 Dec 04:31), as a small patch of its own after S1's two; VER-G reads it. It is
-off my cards. The reason as I read the code went to S1 at 04:32: a ratio alone calls neither the pipes' ramps nor
-sizesInPlace, so Engine::pipes() and the Exhaust's boreNow are never told.
+back leaves nothing. **STRUCK (S1, 31 Dec 04:59, measured):** the running exhaust always has the new bore. On the newer exhaust a ratio
+typed alone lands a fresh start's to the bit (x0.6 and x1.4). `control16` calls Engine::pipes() every 16 samples,
+right after exh.heatUp (engine.fm:1880). I missed that caller, and my 04:32 reading was wrong. What stays old is only
+the builder's idle copy while the OLDER exhaust runs, and nothing plays it. No patch.
 
 ### 14.17 The older exhaust's ladder (31 Dec 00:2xZ). NOT FILED: for VER-G's band
 
