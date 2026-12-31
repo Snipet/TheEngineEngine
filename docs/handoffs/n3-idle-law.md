@@ -381,9 +381,9 @@ VER-F's figure is 44 of 51, up to 0.27 s and up to 7 goes. 43 of the 51 have sta
 **5. A healthy start.** 86 builds on this ECU, warm: the starter comes back on 3 first starts on the bench and 4 driving, and on 10 restarts in each; nearly always once, for 2 to 45 ms, never above 551 rpm.
 Two stand out: `x007-heavy-piston`, up to 4 goes and 225 ms, and `x025-two-stroke-rotary-silent`, 495 ms. The sound of a first start on the bench is the same bytes on 83 of 86.
 READ: each return is a new engagement in the starter's sound, with its solenoid and its strike. I have not listened, nor split its share from the engine's.
-**Struck, 31 Dec, 04:35: my recordings do not hold that strike** (section 13); they say nothing of how a return sounds.
+**Struck, 31 Dec, 04:34: my recordings do not hold that strike** (section 13); they say nothing of how a return sounds.
 
-## 13. The starter's second form, `h2-starter-back-v2.patch` (1fc8ac2c) (31 Dec, 03:56 to 04:40 UTC)
+## 13. The starter's second form, `h2-starter-back-v2.patch` (1fc8ac2c) (31 Dec, 03:56 to 04:34 UTC)
 MEASURED on `sim` 76751c98, H2's own hash, over 4426ef63. The same scripts, builds and stops as section 12; START let go at the catch.
 
 **It does what it says. I agree with it, on what I ran.** Alive:
