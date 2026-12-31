@@ -2306,3 +2306,11 @@ a shift of a few samples (not 0). The write moves the engine's next pulse in tim
 difference of two near-alike pulses saturates near the pulse's size: IE-X's "three changes at one
 height". If instead no shift brings it under 0.4, the difference is a sound of its own, and the floor is
 back in question.
+
+Read (07:27Z), by IE-X's measure (its message, 07:27): NOT A SHIFT IN TIME. My prediction MISSED.
+- The idle against itself 1, 4 and 16 samples later reads only 0.034, 0.096 and 0.234.
+- The typed run's next pulse is really 1.30 times the ordinary, 18 samples later, smooth.
+- The engine left alone makes such pulses by itself: 5 of 66 in 2 s over 1.15 of the median depth.
+So the meter reads "outsized less ordinary". Next, mine: what makes the outsized pulse in the untouched
+idle. Prediction (07:27Z), before it runs: the outsized pulses are the steepening primaries' (with the
+primaries not steepening, or no floor, the untouched idle has none over 1.15 of the median in 2 s).
