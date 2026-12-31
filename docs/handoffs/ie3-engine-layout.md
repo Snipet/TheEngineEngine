@@ -41,7 +41,7 @@
 - **A new count joins up by itself** on a build that states no wiring: the V6 made a V8 has four headers into each of its two collectors, the pipes, the H and the mufflers as they were (seen on EXHAUST).
 - **MISSED BY MY PREDICTION: two things a build can state come out wrong,** and the choice must hand them back to the layout in the same press (tried, both cured):
   - `primaryTo`, `collectorTo` (one shipped build, `straight-six-twin-turbo-30`): made a V8, its cylinders 1 to 3 go to one turbine and the rest across the banks to the other.
-  - `sides` (32 of the 104 shipped builds): a dual V6 made an inline four keeps a second pipe with nothing in it (its tail 57 dB down).
+  - `sides` (32 of the 104 shipped builds): a dual V6 made an inline four keeps a second pipe with nothing in it (its tail 59 dB under the other).
   - The lengths, bores, converters, mufflers and tails stay the person's.
 - **Six engines to six layouts** (the V6, the twin-turbo six and V8, the diesel pickup, the big block, the turbo boxer; to 1, 4, V6, V8, V12, W16): 36 of 36 start, idle, rev, none refused.
 - **Picked on the running V6**, each of the 28 at three moments: never stalls (the lowest 722 rpm), none refused, settled at its own idle.
@@ -57,7 +57,7 @@
 
 - **Pistons to a rotary: offered.** The V6 as two and three rotors starts, idles, revs, with 1.3 L and with its own 3.46 L kept. **By the same rule as the pistons,** each chamber takes the old cylinder's volume (two rotors of 576 cc: 1.15 L); that size itself I have not run.
 - **WRONG: back to pistons needs no bore and stroke.** `rotary-twin-13` made an inline four runs on the size dials alone, and with 86 x 86 written. The choice should write them all the same, so that the rows say something.
-- **Two-strokes: not offered.** Their count is `engine.tsCylinders`, 1 to 4; four cylinders written into the layout of `two-stroke-road-twin` change nothing that runs. On a two-stroke the page shows its own count, 1 to 4, and no shape.
+- **Two-strokes: not offered.** Their count is `engine.tsCylinders`, 1 to 4; with an inline four written into its layout `two-stroke-road-twin` still runs as a two-cylinder two-stroke (ENGINE's drawing; the line under the name says "Inline 4"), and its idle falls from 1874 to 1488 rpm, for the list still sets what is left over. On a two-stroke the page shows its own count, 1 to 4, and no shape.
 
 ### 4. The sound
 
