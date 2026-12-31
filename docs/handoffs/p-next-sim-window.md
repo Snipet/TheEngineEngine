@@ -368,3 +368,22 @@ grid. C to weigh it with the version.
 The criterion is P's reading of the ruling: |main - window| within the spread of eight. A nudge list of seven is a lower
 bound on a cell's scatter, so a cell with spread 0 counts every move as outside. C may set a floor (one grid step for
 the cam, 0.5 deg for the knock) so that a cell whose seven nudges happened to agree is not read as having no error.
+
+## Three files' state (the lead, 07:23)
+
+1. C's `c-lobe-mean-v2` (4ba5ff74): tests only, over 1d41b0ad. The control at `EngineTest.cpp:642` is read as the mean
+   over nine speeds, bound 0.5 %; the phaser check over the same nine at 0.77 %. VER-S: GO. It lands with or before
+   HEAT's same engine, which it gated.
+2. H2's `h2-cam-stage` (b30a652b): the ECU reads the cam map's row of the lobe in use inside the stage's band, and sends
+   the phase 0.1 s before the lobe changes on the way up. It goes over 1d41b0ad + the starter's two + `s1-cam-rest`
+   (`sim` cb9e6505), and V's third form goes on over it. VER3 reads it with C's host half
+   (`tests/host/CamStageTest.cpp`, to be filed when its tier is in); one push carries both.
+   **For the bake:** C measured that `first.json`'s cam table bakes the same to the bit, and its KNOCK table moves in
+   19 of 64 cells, at most 0.88 deg (at 6500 rpm, load 1.93). C's trace: the bake's ramps pass through the stage's
+   band on the way to the points above it, and arrive a hair otherwise. Expect those cells. In the two-stage chain
+   they fall in stage 1, named to `h2-cam-stage`, and each is judged by the tie rule: a move inside its scatter keeps
+   the shipped value.
+3. The tie-break: P's counts and the floor on a cell's error are with C, who writes the rule after the stage's band.
+
+Tonight's rows by VER-S's median of 40: of the first eight of the twelve, ONE grew, the flat-plane 3.9 by the window's
+cam map.
