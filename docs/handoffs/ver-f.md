@@ -1983,6 +1983,8 @@ The engine a person opens fresh, warm written once, heat free, one run each.*
 - **The clause,** measured on my copy: `(drive == 0 || gear == 0 || clutch > 0.75f) &&` before `ran < STARTER_BACK`. The two cases pass; on six builds the neutral starts are as filed and the dropped clutches end as the window's.
 - **My breaks:** the half second at 0.15 is caught (`OwnIdleTest:699`), so is the help at a stand (`:822`). **NO TEST of the two programs FAILS** with the half second never ending, the help over 550 rpm, on the Maps ECU, or without own geometry (the last is the null tests' to catch; not run). LOW.
 - LOW, READ: with the starter dial off, a flicked key can still get the starter.
+- **H2's second form (8eb5461a, `sim` 74984ee2), 02:41 UTC:** my clause in, as `heldBy(...) == IDLE_FREE`; on six builds it reads as my copy to the figure. Its new case catches the half second never ending (`:704`), the help over 550 (`:703`), on the Maps ECU (`:707`) and in gear (`:706`). No verdict on it until it is filed.
+- **Who still dies on the first form:** on the bench `rotary-4` (4 of 8), `two-stroke-kart` (7 of 8), `two-stroke-mx125` (1), `v16-45` and `w16` (2 each, flicked, START held 0.3 s only). The starter helped none of these: they stop for reasons of their own.
 
 ## 80. N2's five: the turbine as a stage, and each scroll its own gas: GO WITH
 
@@ -2009,7 +2011,7 @@ The engine a person opens fresh, warm written once, heat free, one run each.*
 | V6 1750 | 2 of 4 | 3 of 4 |
 | V6 1850 | **4 of 4** | 2 of 4 |
 | V6 1950 | 1 of 4 | 0 of 4 |
-| V6 2000 | **1 of 4** | 2 of 4 |
+| V6 2000 | **1 of 4** | 3 of 4 |
 | V6 2050 | **3 of 3** | 3 of 3 |
 
 - **So "from 1673 today to 2000 then" is a throw of the dice:** come down to from above, the V6 flutters today anywhere from 1500 to 2050 rpm on some starts. VER-E finds the same by chance (its page).
@@ -2026,6 +2028,25 @@ The engine a person opens fresh, warm written once, heat free, one run each.*
   N2's shape without the extra speed does not flutter; today's shape with it does. The flutter follows the shaft, not the law. The gate is shut at these points and has no part.
 - **What the flutter is:** the compressor's flow reversing in step with the firing pulses, once established (section 63), while its mean flow stands at 1.5 to 2.1 times the surge line. JUDGEMENT: a real one that far right of its line would not. The fault is in the compressor and its charge path, it is on `main`, and the owner of it is not this series. Mending the law would only hide it again on the kei.
 - **The six:** as shipped here, held at 1800 from above, no flutter on either tree. N4's 28 % is on their shorter pipes and another housing; I did not run those.
+
+### HEAT's question: three engines 6 to 8 dB louder (02:43 UTC)
+
+**HEAT is right: today is too quiet, and nothing is counted twice when fed.** Held floored at 2500 rpm, turbo 1; the mass and temperatures are means over 2 s.
+
+| | turbo four: today, fed | vee | six | V6 (one scroll) |
+|---|---|---|---|---|
+| gas through, kg/s | 0.103, 0.108 | 0.084, 0.060 | 0.073, 0.076 | 0.079, 0.079 |
+| of it from the second house | none, none | none, none | none, none | none, none |
+| the houses, K | 1109 and **272**; 1078 | 1152 and **264**; 1055 | 1080 and **266**; 1045 | 1167; 1172 |
+| leaving the wheel, by the energy, K | 1012; 984 | 1030; 1010 | 988; 959 | 1083; 1088 |
+| volume to the pipe, m³/s | **0.173; 0.257** | 0.155; 0.163 | **0.128; 0.198** | 0.219; 0.219 |
+
+- **Where it goes wrong today (READ, `downpipe()`):** the mass and the energy are right: each house's own flow at its own temperature, less the wheel's work, and the empty house gives nothing. Only the VOLUME handed to the pipe is reckoned at the mean of the two houses, 690 K on the four for gas that leaves at 1012: two thirds of it.
+- **With the series** a house nobody feeds is out of the mean, so the volume is at the fed house's temperature. Mass and energy are each counted once.
+- **The turbine takes its heat out on both trees:** 84 to 122 K today, 45 to 94 fed.
+- **The single-scroll builds** go by the same lines as before with one house; the V6 stands within 1 %. What moves in them is the law's.
+- **One older fault beside it, on both trees, every turbo build. LOW to MEDIUM, a card:** the volume is reckoned at the temperature BEFORE the wheel, not after it. So a healthy engine's pipe gets 4 to 10 % too much: 1167 for 1083 K on the V6. The flow's noise goes by a high power of the speed, so by my reckoning some 1 to 3 dB too loud (JUDGEMENT, not rendered). It is no part of this series; a mend moves the sound and the tables of every turbo build.
+- The vee as shipped passes less gas with the series at 2500 (517 N m for 676): its nozzle was sized with half of it blocked. N4's smaller turbo answers that.
 
 ### One fault to mend, LOW, one line
 
