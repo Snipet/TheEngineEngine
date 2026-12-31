@@ -1,5 +1,22 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**WITHDRAWN (16:21 UTC by `date -u`): THESE ROWS ARE SQUEEZED. Take D's v3 rows (D, 16:17), read at `sound.level` −24.**
+- My readings were at the trucks' own level. Wherever a sound stands over the idle, the listener's compressor turns it
+  down, at every view, not only at Engine.
+- Checked on the litre six at level −24 against full level:
+  - the purge's cabin row 0.83 → **0.33 (−8.0 dB)**;
+  - the grind's cabin row 1.62 → 1.15 (−2.9);
+  - the grind's Exhaust row 0.56 → 0.93 (+4.4);
+  - the purge's Exhaust row 1.24 → 1.45 (+1.4: D's figure exactly).
+- D's level −24 keeps both listeners out of the squeeze at every view, and so it is the right reading. What stands of
+  this page:
+  - the method (each sound against its truck's own idle, at the output);
+  - the tractor and the bobtail findings, which want reading again at level −24;
+  - the warning that a case must read out of the squeeze.
+- Prediction (16:20:43, before the check): the purge's cabin falls 6 to 12 dB, **right** (−8.0); the grind's cabin
+  2 to 4, **right** (−2.9); both under 2 at Exhaust, **wrong** (the grind +4.4).
+
+
 **For D's `d-truck-sounds` v3.** The lead ruled (16:09 UTC):
 - each sound's row is set against the truck's own idle, at the output;
 - three rows, one per sound;
