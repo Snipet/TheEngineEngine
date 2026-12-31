@@ -3093,6 +3093,43 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 12:27 UTC (the lead, by `date -u`). THE ROUND's TREES ARE FINAL AND THE GATE's NIGHT HAS ITS WORD. `main`
+still at b8aa4a4a; in TheEngineEngine nothing pushed but documents. FMinus: #34 and #35 MERGED (11:45 to 11:46),
+`main` e0633e9e, tree d476aad7, the tree its verifier built.**
+
+- **THE TREES (IE-C's page `iec-round.md`; S1 and N4 reached the same hash by their own hands).** A: 39 files, 40
+  commits over 1d41b0ad, tree eb08c432: `sim` d872f13f (D's `d-clutch-closing-v3` 0e4e66fa, VER-E GO; the 252 bench
+  sounds the same to the bit), D's lows d074bc44, `fp-car-clutch-v3`, `n4-marks-off` 7dd79824, C's
+  `c-economy-measure-v2` 53d74822 (VER3 GO: the timing case now an entry of its own that asserts nothing of time), P's
+  keys last (`p-round-a-keys` 74821997: every cell equal to 1d41b0ad's bake, 58 files' key fields). NOT in A:
+  `iex-air-named-2` (VER-G's word not in), C's threads file. A AND B: 44 files, 45 commits, tree ebad0742: B's tail:
+  X's judge v4, the lock, K's guard v2, `k-soak-two-parts-v5` 9cb5f607 (C's entry in part 2; 277: 139 and 138),
+  `k-night-logs-v3` 1a0c2658. IE-C's tier and asan on A since 12:20 (its report about 13:00); the four shards (G 1, N3
+  2, N4 3, S1 4) started at the lead's word of 12:26, each after reading 277 on its own build.
+- **RULED TODAY ON THE ROUND.** (1) ECONOMY: A goes as it is (the bake after an edit at the full rate on ONE lowered
+  thread: C's split on 4 cores: 80 s for 18.4 before; 2.1 times from the rate, 1.9 from the thread); the first file
+  after the round is C's threads file: the options' own workers, lowered (42 s; the player whole on 4 and 2 cores),
+  with the case that a whole bake is the same to the bit on one thread and on several. OPEN BEFORE A's PUSH: on 2
+  cores the round as is had ONE late block in three runs; C runs ten each of it and of "before". The owner is told
+  each step. (2) `k-soak-gather` (a job named `linux-x64-soak` over the parts) WITHDRAWN: VER3: as filed it would have
+  stopped every scheduled night (a skipped job is listed by its name); its v2 (a computed name) stays out: untried on
+  a real runner. (3) THE SCHEDULED NIGHT OF 31 DEC (run 52954725345) failed in `platforms` in 45 s: `gh` refused a log
+  holding colour codes at `main`'s `build.yml:211`; the image the same as 30 Dec's, the cause unknown; no night runs
+  until `main` has `k-night-logs`. (4) the held three parts (`k-soak-three-parts`) wait for the owner's word, asked.
+- **THE OWNER's REPORTS, WHERE THEY STAND.** TURBO's SOUND: the cause found (N3, read by the lead and by G):
+  `sim/exhaust/duct.fm` reckons every pipe at the outside's pressure: before a turbine the wave is born some 8 dB
+  weak; and the air: the inlet's pulsing played twice and past no air box. The turbo window now holds, beyond N4's 17:
+  G's `g-steepening-high` (the mend drove the steepening outside its fit: the diesels' vane brake collapsed),
+  `g-pipe-mean` over it, the derived pipes for a boosted engine's flow, L's `l-one-intake-voice` v2 (one voice, at the
+  intake's mouth through the box, under the INTAKE dial), N4's predictor mend; the sizes tried again by a threshold on
+  N4's page. TRUCKS: IE-1's `ie1-gear-says` 617daba7 filed (words at a refused gear and start; the owner's pictures
+  first); auto-clutch for the eighteen-speed begun; D: a box that works its own clutch starts in gear (the reference's
+  car too, as a written departure), the grind heard at model 0, `d-reverse-stays` (reverse fell out at 5 km/h on every
+  box but a manual by the lever: on `main` today). CLUTCH LIGHT: form B built (FP), on D's `d-clutch-state-tel-v3`;
+  VER-E reads. LAYOUT: IE-3's page built, not filed; HEAT's `heat-open-duck` and H2's `h2-opened-live` before it.
+  ROTARIES: `rotary-4` cannot idle on `main`; N1's `n1-shared-port` filed and NOT landable (three bare builds' torque
+  -36 to +39 %); H2 has the idle's law.
+
 **31 Dec, 10:49 UTC (the lead, by `date -u`). THE OWNER: "Go with your recommendations" (about 10:46 UTC, to the whole
 open list of the lead's last message). `main` still at b8aa4a4a; in TheEngineEngine nothing pushed but documents; in
 FMinus one commit pushed to pull request 34's branch, as that answer allows.**

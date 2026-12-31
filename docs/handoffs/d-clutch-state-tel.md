@@ -3,12 +3,13 @@
 **FOR THE NEXT `sim` WINDOW**, by the lead's rulings of 10:18 and 10:56. Card FP draws the owner's clutch-slip light on
 it; card IE-1's words at a refused gear read it.
 
-**The patch (REFILED, 31 Dec, on VER-E's finding):** `docs/handoffs/patches/d-clutch-state-tel-v2.patch`, sha256
-e05d7a33b56aaeeec0ca272f6c5e54d2648e33f906c987f218a08774301a43ef, commit 93d80708.
+**The patch (THIRD FILING, 31 Dec 12:21 UTC: the second's `sim` to the byte, with the every-build cases the lead asked for):**
+`docs/handoffs/patches/d-clutch-state-tel-v3.patch`, sha256
+62ffc926e00ba2f4586e750910b2eb9fcdab6e808fcca7c8bdba91304cb614d3, commit 082bb069.
 - It goes over `d-clutch-closing-v3` (0e4e66fa) and its LOWs (d074bc44), sim d872f13f, tests ae16e98b.
-- It gives sim 169cc911, tests 5893dfe8. No content. One test file more (`ClutchWordTest.cpp`), no ctest entry: its five
-  cases are in `vehicle.clutch`.
-- **It replaces the first filing** (94b86441, dd8fa01b), whose "slipping" was wrong; the fields, their numbers and their
+- It gives sim 169cc911, tests dd378680. No content. One test file more (`ClutchWordTest.cpp`), no ctest entry: five
+  cases in `vehicle.clutch`, two in `vehicle.clutch.nightly`.
+- **It replaces the second** (e05d7a33, 93d80708, the same `sim`) **and the first** (94b86441, dd8fa01b), whose "slipping" was wrong; the fields, their numbers and their
   meaning to a frame are the same.
 
 ## What was wrong in the first filing (VER-E's finding and cure)
@@ -54,6 +55,22 @@ e05d7a33b56aaeeec0ca272f6c5e54d2648e33f906c987f218a08774301a43ef, commit 93d8070
 | the superbike, two gears down at speed | the slipper gave way 1.86 s; slipping 0.00 | the slipper not told apart | slipping is not 0 |
 | second at 85 % of the redline, down asked: the dual clutch, a manual, the reference's car, a bike | 2 for 0.05 to 0.9 s, 0 after 1.1 | the reason not held | 0 where 2 is due |
 | the 15 L truck, a gear asked with the clutch up; reverse at speed | 1, then 0 once in; 3 | the eighteen-speed's reason out | 0 where 1 is due |
+
+## Every build, by night (MEASURED, 31 Dec 12:16 UTC): the lead's condition
+
+The default car, the plain V8, the four-rotor, every archetype and every car, floored from rest, up at 95 % of the
+redline to fifth, 9 s; the default engine of each. The case names who may say slipping in an upshift, so a change either
+way is red.
+
+| | climbs | say slipping in an upshift |
+|---|---|---|
+| the vehicle model | 29 | the four-cam V8 (0.91 s, spinning its tyres), rotary-twin-13 (2.73), rotary-4 (0.65) |
+| the reference's car | 37 | rotary-twin-13 (3.59), the side-port rotary (5.99), rotary-4 (5.48) |
+
+- The converters' boxes climb too, and never say it; the eighteen-speeds do not shift by the paddles and are not in it.
+- **Not held by a case:** what a pull-away from rest says. On my 12 s sweep three on the reference's car said slipping
+  there before their first upshift: the two rotaries (0.85 and 0.50 s) and the plain V8 (0.73 s).
+- The two cases take 105 and 106 s, run two at a time.
 
 ## Nothing in the simulator reads them (MEASURED on the first filing, 11:36 UTC; the refile changes only what is said)
 

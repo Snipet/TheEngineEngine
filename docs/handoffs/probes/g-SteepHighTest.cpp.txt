@@ -1,0 +1,182 @@
+// tests/sim/exhaust/SteepHighTest.cpp: the steepening at a high mean (g-steepening-high, before g-pipe-mean). A known
+// pulse through one long pipe at 100, 250 and 400 kPa: its mass and its energy out against in, against the equal-area
+// solution (Whitham, Linear and Nonlinear Waves, 1974: section 2.8, shock fitting by equal areas; section 6.11, weak
+// shocks in simple waves, (6.111) to (6.114)). Each sample written runs on its own characteristic at the simple
+// wave's c + u, a0 (6 (1 + pi)^(1/7) - 5) for gamma 1.4 (pi the wave over the pipe's mean pressure, absolute); where
+// they cross, the multivalued part is cut by a shock that takes off lobes of equal area, so the mass (the wave's
+// integral) is kept and the energy (its square's) loses what the shock dissipates.
+#include "Rig.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstdlib>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+using namespace tee;
+
+namespace
+{
+    // The exact simple wave's c + u over a0 (gamma 1.4)
+    double speedOf(double pi) { return 6.0 * std::pow(std::max(1.0 + pi, 1.0e-6), 1.0 / 7.0) - 5.0; }
+
+    struct Fitted
+    {
+        double mass, energy, peak;
+        int shock;
+    };
+
+    // The equal-area solution at the far end of a pipe of delay d0 (samples): the pulse given as p(xi) on a fine grid
+    // of step h (samples) from 0, each point arriving at T = xi + d0 / speed(p / pm); the fold (where T runs back)
+    // replaced by a jump at the time Ts whose loop takes no mass (Whitham's (2.45) in the time at one station)
+    Fitted equalArea(const std::vector<double>& p, double h, double d0, double pm)
+    {
+        const int n = static_cast<int>(p.size());
+        std::vector<double> t(n);
+        for (int i = 0; i < n; ++i)
+            t[i] = i * h + d0 / speedOf(p[i] / pm);
+        auto along = [&](double a, double b, int power) {
+            // the integral of p^power dT along the curve from parameter a to b (indices, fractional)
+            double s = 0.0;
+            const int ia = static_cast<int>(std::floor(a)), ib = static_cast<int>(std::floor(b));
+            auto at = [&](double u, const std::vector<double>& v) {
+                const int k = std::min(static_cast<int>(std::floor(u)), n - 2);
+                return v[k] + (v[k + 1] - v[k]) * (u - k);
+            };
+            for (int k = ia; k <= ib && k < n - 1; ++k)
+            {
+                const double u0 = std::max(a, double(k)), u1 = std::min(b, double(k + 1));
+                if (u1 <= u0)
+                    continue;
+                const double p0 = at(u0, p), p1 = at(u1, p), t0 = at(u0, t), t1 = at(u1, t);
+                s += power == 1 ? 0.5 * (p0 + p1) * (t1 - t0) : (p0 * p0 + p0 * p1 + p1 * p1) / 3.0 * (t1 - t0);
+            }
+            return s;
+        };
+        Fitted f{along(0, n - 1, 1), along(0, n - 1, 2), 0.0, 0};
+        int first = -1, last = -1;
+        for (int i = 0; i + 1 < n; ++i)
+            if (t[i + 1] < t[i])
+            {
+                if (first < 0)
+                    first = i;
+                last = i + 1;
+            }
+        if (first < 0)
+        {
+            for (double v : p)
+                f.peak = std::fabs(v) > std::fabs(f.peak) ? v : f.peak;
+            return f;
+        }
+        f.shock = 1;
+        const double tMax = *std::max_element(t.begin(), t.begin() + first + 1);
+        const double tMin = *std::min_element(t.begin() + last, t.end());
+        // the first and the last crossing of Ts (fractional indices)
+        auto roots = [&](double ts, double& a, double& b) {
+            a = b = -1.0;
+            for (int i = 0; i + 1 < n; ++i)
+                if ((t[i] - ts) * (t[i + 1] - ts) <= 0.0 && t[i + 1] != t[i])
+                {
+                    const double u = i + (ts - t[i]) / (t[i + 1] - t[i]);
+                    if (a < 0.0)
+                        a = u;
+                    b = u;
+                }
+        };
+        double lo = tMin, hi = tMax, a = 0, b = 0;
+        roots(0.5 * (lo + hi), a, b);
+        const auto g = [&](double ts) { double ra, rb; roots(ts, ra, rb); return along(ra, rb, 1); };
+        const double gLo = g(lo + 1e-9 * (hi - lo)), gHi = g(hi - 1e-9 * (hi - lo));
+        for (int it = 0; it < 200; ++it)
+        {
+            const double mid = 0.5 * (lo + hi), gm = g(mid);
+            if ((gm > 0.0) == (gLo > 0.0))
+                lo = mid;
+            else
+                hi = mid;
+        }
+        (void)gHi;
+        roots(0.5 * (lo + hi), a, b);
+        f.mass -= along(a, b, 1);
+        f.energy -= along(a, b, 2);
+        for (int i = 0; i < n; ++i)
+            if (i < a || i > b)
+                f.peak = std::fabs(p[i]) > std::fabs(f.peak) ? p[i] : f.peak;
+        return f;
+    }
+
+    struct Through
+    {
+        double massIn, massOut, massLin, energyIn, energyOut, energyLin, peakOut, floor, writes;
+        Fitted ref;
+    };
+
+    // A half-sine of 2 ms, its peak pi of the mean pm, through 2 m of gas at 900 K
+    Through through(test::exhaust::Rig& rig, float pm, double pi)
+    {
+        std::string error;
+        auto* run = test::exhaust::program().function<void(void*, float, float, float, int, float*, float*, int)>("XTest::steepRun", error);
+        INFO(error);
+        REQUIRE(run != nullptr);
+        const double rate = rig.get("rate");
+        const float len = 2.0f, tp = 900.0f;
+        const double c = std::sqrt(1.4 * 287.0 * tp), d0 = len * rate / c;
+        const double width = 0.002 * rate, t0 = 16.0 + 2.0 * d0;   // (a lead-in at the mean: a shock may run ahead of the pulse's own front)
+        const int n = static_cast<int>(t0 + width + 4.0 * d0 + 256.0);
+        const auto shape = [&](double u) { return u >= t0 && u <= t0 + width ? pi * pm * std::sin(3.14159265358979 * (u - t0) / width) : 0.0; };
+        std::vector<float> in(n), out(n), lin(n);
+        for (int i = 0; i < n; ++i)
+            in[i] = static_cast<float>(shape(i));
+        run(rig.instance(), pm, len, tp, 1, in.data(), out.data(), n);
+        if (const char* dump = std::getenv("G_DUMP"); dump != nullptr && std::fabs(pi - std::atof(dump)) < 1e-6 && pm < 200000.0f)
+        {
+            FILE* fo = std::fopen("/tmp/claude-0/s/355514377662/scratchpad/duct/steep-dump.txt", "w");
+            std::fprintf(fo, "%g %g %g\n", rate, d0, pm);
+            for (int i = 0; i < n; ++i)
+                std::fprintf(fo, "%g %g\n", in[i], out[i]);
+            std::fclose(fo);
+        }
+        Through r{};
+        r.floor = rig.get("sFl");
+        r.writes = rig.get("sW");
+        run(rig.instance(), pm, len, tp, 0, in.data(), lin.data(), n);
+        for (int i = 0; i < n; ++i)
+        {
+            r.massIn += in[i];
+            r.massOut += out[i];
+            r.massLin += lin[i];
+            r.energyIn += double(in[i]) * in[i];
+            r.energyOut += double(out[i]) * out[i];
+            r.energyLin += double(lin[i]) * lin[i];
+            r.peakOut = std::fabs(out[i]) > std::fabs(r.peakOut) ? out[i] : r.peakOut;
+        }
+        const int k = 64;
+        std::vector<double> fine(static_cast<size_t>(n) * k);
+        for (size_t i = 0; i < fine.size(); ++i)
+            fine[i] = shape(double(i) / k);
+        r.ref = equalArea(fine, 1.0 / k, d0, pm);
+        return r;
+    }
+}
+
+// The bounds, stated before the case was first run: the mass out within 1 % of in at every mean and height (the
+// equal-area rule keeps it); the energy out within 3 % of the equal-area solution's
+TEST_CASE("a true-height pulse through a long pipe at a high mean keeps its mass, and its energy as a shock keeps it", "[exhaust][steep-high]")
+{
+    test::exhaust::Rig rig(5);
+    for (const float pm : {101325.0f, 250000.0f, 400000.0f})
+        for (const double pi : {0.1, 0.3, 0.8, 1.5, -0.5})
+        {
+            const Through r = through(rig, pm, pi);
+            std::printf("P %6.0f pi %+.1f: mass out/in %.4f (linear %.4f); energy out/in %.4f, the equal-area's %.4f (shock %d), "
+                        "out over it %.4f; peak out %.3f of P, the equal-area's %.3f; ref mass/in %.4f; floor %.0f of %.0f\n",
+                        pm, pi, r.massOut / r.massIn, r.massLin / r.massIn, r.energyOut / r.energyIn, r.ref.energy / r.energyIn, r.ref.shock,
+                        r.energyOut / r.ref.energy, r.peakOut / pm, r.ref.peak / pm, r.ref.mass / r.massIn, r.floor, r.writes);
+            INFO("P " << pm << " pi " << pi);
+            CHECK(std::fabs(r.massOut / r.massIn - 1.0) < 0.01);
+            CHECK(std::fabs(r.energyOut / r.ref.energy - 1.0) < 0.03);
+        }
+}

@@ -83,6 +83,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-stage-speed.patch` (`639be684…`), over it | **GO** (section 85) |
 | The turbo window's landing edition, N4's fourteen files (`n4.md` section 40), over 1d41b0ad; run on A/R 0.45 with the vee at 0.80 | **GO WITH** three conditions; the first is met on N4's 0.47 (section 86, its end) |
 | `n4-marks-off.patch` (`7dd79824…`), over 1d41b0ad or the turbo window | **GO** (section 87) |
+| N4's three for the turbo window: `n4-vee-one-scroll` `c4e52cc4…`, `n4-over-boost-gate` `b205ca1e…`, `n4-twin-scroll-case` `c1cd0c64…`, on the owner's edition | **GO** for the three; the window's third condition still open (section 88) |
+| `n4-inlet-pulse.patch` (`b975b915…`), over 1d41b0ad or the turbo window | **GO** (section 89) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2261,3 +2263,40 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **They speak now, each break red:** the vanes' limit gone, `LayoutTest:180`, on both trees; the limit 15 % loose, `:180`; the limit always in, `:179`; a governed engine's redline not held to its high idle, `RedlineTest:145`.
 - **LOW:** the new comment's "without it 3.23 for its 1.5" is today's; on the turbo window it is **1.92**. Still over the 1.5, with much less room, and the comment is then stale.
 - **Not run:** the twenty runs (N4's; I have four of the redline's and five of the vanes', all alike), H6 and H7, whose marks and code are untouched, macOS, Windows.
+
+## 88. N4's three for the turbo window, and the whole tier on the owner's edition: GO for the three
+
+*31 December, 10:42 to 12:25 UTC. `n4-vee-one-scroll` c4e52cc4, `n4-over-boost-gate` b205ca1e, `n4-twin-scroll-case` c1cd0c64, plain over the 14 with the four at 0.47, the vee at 0.80 and the three at 0.41 (615c8e38): `sim` 5cba88a8, `content` 2c648b96, `tests` b569a697. Every line read. Then my own bake.*
+
+**The edition:** no warning, lint ok (757); 31 of 31 idle before and after the bake. **The whole default tier: 1103 of 1104,** red G's stated lengths alone (`EngineTest:867`, `:934`). So section 86's conditions 1 and 2 are met on the baked tree: the back pressure's case and the over-boost cut's green, the second unmarked. Nightlies: boost, the boost calibration's, nine diesel: green.
+
+**The vee said as a single scroll: the engine is the same.** On my baked file, twin asked against single, floored at 2500 and at 5500 rpm for 12 s and at idle for 8: torque, boost, shaft and the turbo's state equal in every printed figure and in 3 s of trace a block of 64 samples. The sound's files I did not compare; N4 did.
+
+| Break | What fails |
+|---|---|
+| The flat-plane's scrolls on one collector, both banks; one bank | `ScrollTest:142`, each |
+| The vee asked for twin scrolls again | `ScrollTest:142` |
+| No build asks for them any more | `ScrollTest:144` |
+| The over-boost cut never cutting | `GateTest:130`, `:131` |
+| **The flat-plane's cylinders paired wrongly, both scrolls fed** | **NO TEST FAILS** |
+| **The cut after 2.9 s for 1 s** | **NO TEST FAILS** (230 kPa, 374 N m for 213 and 336) |
+| **The cut once in never let go** | **NO TEST FAILS** (57 kPa and -48 N m: the engine dead at full pedal) |
+
+- The case guards ONE build today, the flat-plane, the last that asks for twin scrolls. It finds its builds, so the next is held too.
+- **LOW, a card:** the cut that never lets go. One line would hold it: that with the cut the engine still pulls (torque over 0). Older than this patch. The pairing and the second's delay: LOW, nothing to do.
+
+**CONDITION 3 STANDS, AND A SECOND NIGHTLY CASE IS RED WITH IT ON THIS EDITION: `EngineTest:731`,** the predicted points against the settled steps, the four at 5184 rpm: 330.1 N m predicted, 319.2 held (+3.4 %, for 3 % of the peak). Red on 0.47 baked and unbaked; green on 0.45, on N2's five and on 1d41b0ad. `EngineTest:1019` with it: +3.1 % (293.0 for 284.2). Both are the predicted curve over the held one on the same engine near its top. JUDGEMENT: the one cause of section 86's end, the predictor settled before the boost is; I have not traced this second point. **N4's mend of the predictor is to turn both green, neither bound moved.**
+
+**Not run:** the census; the sound, and no one has listened; the stack on the next `sim` window's patches; macOS, Windows.
+
+## 89. `n4-inlet-pulse` (`b975b915…`): the inlet's pulsing handed out apart: GO
+
+*31 December, 12:26 to 12:34 UTC. Four lines in `sim/boost/machine.fm`, all read, with `sound.fm` and what calls them. Plain over 1d41b0ad (`sim` fcc0fedd) and over the turbo window's 17 (`sim` f9a0f75d).*
+
+- **It changes no sound: 166 builds hashed, none moves, on either tree** (the turbo window's on my baked content). The hash can see it: the inlet's pulsing made 1 % louder in `sound.fm` moves 30.
+- **What it hands out is the pulsing alone (READ):** `snd.inLp2`, the inlet's flow by its rate of change through the two low-passes, taken before the rush and the recirculating valve's hiss are added to `inlet`; the whistle is added after, in `outInlet`; the open valve's and the purge's hiss are `vent`, the bang its own. It is set and cleared wherever `outInlet` is, all three places.
+- **LOW, for L's reader:** it is the FLOW through the filter, whatever moves it. A recirculating valve that opens, and a compressor that surges, change that flow, and their thump is in it, as it is in `outInlet` today. The noise of the valve is not.
+- **No case holds it:** nothing reads the field yet. L's file over it should bring one (that `outInlet` with the rush and the whistle at nothing is the pulse).
+- `n4.md` section 49 says by a ruling of 12:23 that it does not land in this window but waits for N1's box; my GO is for the file, whenever it lands.
+
+**Not run:** the whole tier (lint ok, 757); `l-one-intake-voice` over it, VER-G's.

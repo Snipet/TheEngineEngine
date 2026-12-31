@@ -155,9 +155,19 @@ tests/shell/support/SharedSim.h's one (B's GO on both). Earlier: 40fb587d (commi
 The lead's ruling of 09:13 and form of 09:28, on N3's measures (`n3-economy.md`): a table is a function of the build,
 not of the quality it is played at.
 
-**For the owner:** choosing Economy no longer bakes anything. The first bake after an edit while on Economy starts 5 to
-8 s later than on Full, while the bake prepares the engine's full-rate program, and the application takes about 65 MB
-more while that bake runs. Both were measured on this container only, not on a slower machine.
+**For the owner:** choosing Economy no longer bakes anything. EVERY bake after an edit while on Economy (not only the
+first) starts 5 to 9 s later than on Full, while the bake prepares the engine's full-rate program, and the application
+keeps some 80 MB more from its first bake on. Both were measured on this container only, not on a slower machine.
+
+*Corrected 31 Dec (C, the lead's 12:49), measured: one Economy service, two edits one after the other on the economy four,
+4 cores, VmRSS. The full-rate program is NOT held between bakes: the service lets it go when idle (`Bake.cpp`: "idle: the
+full-rate program a bake measured on is let go"), so each bake after an idle compiles it again: one compile each, its
+"preparing" ending 8.9 s into both bakes (tables at 79.6 and 78.9 s). The memory does not come back when it is let go:
+133 MB before the first bake, 213 at its end and 213 idle after it (2 s and 10 s), 215 at the second bake's peak, 187
+when the whole service went: the allocator keeps the pages, so "freed when idle" is true of the program and not seen in
+the process. B read 289 MB against 225 in the application. The words "65 MB more while that bake runs" said a cost that
+ends with the bake; it does not. Ruled for the threads file (the first after the round): the program kept a while after
+a bake (some two minutes), so that a person who edits again does not wait for the compile again.*
 
 ## What it does
 
@@ -232,7 +242,8 @@ the process itself ends when the compile does (10.5 s here).
 | A 48 kHz player paced as a device, beside a let-go compile and a second bake | nightly | 9489 blocks, worst 8.33 ms of 10.67, none late, one compile | (none) |
 | A quit within a compile (Linux) | nightly | the process ends 10.5 s after its case, exit 0 | (none) |
 
-Not held by a case: the full-rate program freed when idle (VER's 4b), and the one-worker rule at Economy (4c, held
+Not held by a case: the full-rate program freed when idle (VER's 4b; each bake after an idle compiles it again, and the
+pages are not given back: the correction above), and the one-worker rule at Economy (4c, held
 only by the nightly case's three points being the full-rate service's to the bit).
 
 ## VER's interim (the lead's 21:54)

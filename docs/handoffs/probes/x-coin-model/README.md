@@ -18,10 +18,14 @@ Written by X. VER-S asked for the rows to write its own model; these are X's inp
   - `ruled.py`: the ruled design;
   - `halfref.py`: the bootstrap of the kept references (it reads files on X's machine, hence the text file above).
 
+- `v4-window-night-rows.txt` (added 31 Dec, after 12:26:39): the same lines of v4's night on the window's tree
+  (b4e2f4f6, sim 4426ef63; 141 of 141 green, 08:52:05 to 12:19:35; the log's sha256 begins with the figure in the
+  commit), and its `X0 |` lines: each row's copy-0 figure at each event, `<event>=<copy 0 of its bound>@<its width>;`.
+  The width is the judge's own (widthAt): every row near its bound there has 0.02. This night and N4's half night
+  share `sim` and seeds and read the same: they are one draw.
+
 ## Not in these rows
 
-- **Each row's width.** The old night's log does not print the window counts, so X's model gives width 0.02 and 0.065
-  as its two ends. The window night (v4 on the window's tree, running) prints each event's copy-0 figure and its
-  width, as `X0 |` lines. They are added here when it ends.
+- **Each row's width on the old night.** Its log does not print the window counts; the window night's do (above).
 - **Rows that took no copies that night:** a row with every window under 0.80 of its bound at copy 0 printed no
   `copies` line.
