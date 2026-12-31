@@ -58,6 +58,19 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**31 Dec 19:45 UTC: `main` IS AT 0429792f (fast-forwarded from b8aa4a4a at 19:44, not forced): THE APPLICATION's ROUND
+HAS LANDED.** Its two steps and two one-file mends: A (a806ea1a), B (9c851746, with the new click judge, the night in
+two parts, the guard on skipped entries), then one attribute for Windows (fd8c6827) and one header for the Mac's
+library (0429792f). Green on 0429792f: Linux 1122 of 1122 with the window's 21, Windows 1111 of 1111, macOS 1121 of
+1121, asan; the long run green on B in both parts (139 and 138 entries) and standing for 0429792f because every
+program and library of the three commits is the same to the byte (65 of 65, twice). Two compile faults reached CI in
+one evening, each on a platform nobody could build here; both can now be seen before a push (a look as Windows sees it
+and as libc++ sees it: `iec-windows-look-v4`, `iec-mac-look-v3`), and that look is part of every round's report. KNOWN
+ON `main` WITH ITS FILE WAITING: the graphics library's crash at a change of the window's size (D-12), the
+`QualityBakeTest` race, torque reading nan after a recovered fault, the mild six's click at the lift. NEXT: the push
+after the round (IE-C's list in the queue's FREEZE STATE), then the next `sim` window, then the turbo window. WITH THE
+OWNER: whether the long run becomes three parts (recommended; `k-soak-three-parts-v5` is ready and laid nowhere).
+
 **31 Dec 17:58 UTC: `main` STILL AT b8aa4a4a: THE ROUND's TWO STEPS ARE ON THE BRANCH; THE SECOND IS RED ON WINDOWS BY
 ONE UNUSED FUNCTION AND WAITS FOR A ONE-LINE MEND.** STEP ONE (A, a806ea1a, 13:04): green on macOS, Windows and asan;
 Linux red by one window entry dead by a signal: FOUND the same afternoon (M3): an old fault in bgfx as FunkGui pins it

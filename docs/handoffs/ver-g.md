@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); D's truck sounds v4 when filed (its difference from the scratch form), HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -99,7 +99,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie1-truck-hands.patch` `d234373e` | **GO on the flat and downhill; a climb wants a mend** (MEDIUM: rolling back, no gear goes in), before it lands if it can be had, else named with it (section 58) |
 | `s1-wall-carry.patch` `8ec59715` | By its sound: the ticks are gone and nothing new is heard (section 59); no verdict on the rest |
 | `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
-| The truck's sounds, v4 as a scratch form (`sim` 7a10c594), not filed | By its sound: **yes at all five views** (section 60, its end) |
+| `d-truck-sounds-v4.patch` `2ddec866` (`sim` c32df4bc) | By its sound: **GO, all five views** (section 60, its end) |
+| `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1581,6 +1582,20 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 | `sides`, or `collectorTo`, not handed back | none: MEDIUM 2 |
 | the cycle of a listed engine not written; the place along the crank not written; a shape's nearest count the smaller; the help silent of the headers; the refusal always "two fire together"; the page's key blind to the choice | none, each: LOW |
 
+**The folded form, `ie3-layout-3` `026ea181`: GO WITH one line.** MEASURED, 31 Dec, Linux, on `b523561e`: the interface's 498 by day green; READ against v2: `EngineSidebar.cpp` alone, and the cases. Looked at by me at 1100 x 700, folded and open.
+
+- **The line over the fold:** the 31 on the 3.5 V6 and on the 15 litre truck, read off the picture at 1100 x 700: 62 of 62 drawn whole, all 31 different, over no other word.
+- **MEDIUM: "By hand, from V8 crossplane" over an inline three.** A crank by hand is said, folded too, on all five shipped builds; but *from what* is the list's dial, which four of them leave at something else: `triple-tplane` (Inline 3), `v4-65` (V4) and `v6-90-common` (V6) say V8 crossplane, `bike-v4-bigbang` (V4) says Crossplane I4. It stood in the open form too and I missed it; over the fold it is the first thing read. *Cure:* "from ..." only where the dial's layout has the shape and the count that run; else "By hand" alone.
+- **The fold's state:** opened by the mouse, it stays open over a pick, undo and redo; folded by hand, it stays folded over undo and redo. A pick is undone to the byte.
+- **At 1100 x 700, opened,** the counts are reached with a quarter notch of the wheel, LAYOUT's heading pinned over them; the fourth pressed by the mouse gave the V8. The line "V6, 60 deg" has then gone above; the lit buttons say the same.
+- **Worse folded than open? One small thing (LOW):** a search does not reach the rows. "inline" and "V8" find nothing, "layout" only the dial under BY HAND. The rows were no better found before, but they were in sight.
+
+**`ie3-layout-4` `1700fc4d`, 19:11 UTC: GO; the MEDIUM is cured.** READ against v3: a flag, the line and one case. MEASURED on `b523561e`: the interface's 498 by day green; the case holds all five by their words: `ref-14-v10-72` "By hand, from V10", the other four "By hand".
+
+**`ie3-layout-5` `2d357fcb`, 19:49 UTC: the GO stands.** The added and removed lines are `-4`'s, 1469 of 1469 in the same order; only the lines around them are H2's. MEASURED over H2's six (`h2-air-conditioner-v2` `df753b30` among them) on `b523561e`: the interface's day tier 497 of 498. The red is `ui.build`, by `BakeTablesTests.cpp:90, 156, 157`: the baked tables are stale to H2's `sim`. The same three lines are red without `-5`; the window's bake is their cure. IE-3 had `ui.build` green.
+
+My own breaks were run on neither; IE-3's are IE-3's. The nightly is IE-3's.
+
 Probe: `docs/handoffs/probes/verg-layout-choice.cpp.txt`.
 
 ## 55. One intake voice on a turbo
@@ -1813,6 +1828,7 @@ Each within 3.6 dB(A) of the newer listener's but the V8 truck's grind, 5.8 over
 - The mechanical's valves and purge over the bay are 5 to 6 under the newer's and still 30 and 36 over its idle: nothing is missed.
 - **No click as they end at the wheel:** at the grind's end the sharpest step is under those of the grind itself; the floor rings out to nothing before the next sound.
 - The engine without them is v3's to the bit at every view, 20 of 20.
+- **As filed, `d-truck-sounds-v4` `2ddec866`, 18:55 UTC: GO by its sound.** `sim` c32df4bc, D's sum: one guard and two comments past the scratch form (READ). MEASURED: the same to the bit, both channels, 40 of 40 (four trucks, five views, as shipped and at the low level).
 
 Probe: `docs/handoffs/probes/verg-truck-air.cpp.txt`.
 

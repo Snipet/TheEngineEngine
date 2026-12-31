@@ -95,13 +95,41 @@ shift to (`probes/x-phase-near/span.txt`, `span.py`; 4000 nights a cell, w = 0.0
 The arithmetic is v4's, unchanged: 5 copies, then 15, then 40; red when the interval's low end (the 4th of 15, the
 14th of 40) is over 1 + width. What changes is what the copies are: draws over timings AND temperatures together. So:
 
-- A row over at most timings is red at any window, where today it is red only at the windows whose timing is over.
+- A row over at most timings is red at any window *once it takes its copies*, where today it is red only at the
+  windows whose timing is over. Copy 0 is unmoved, and it still opens the gate: a row takes copies only when copy 0
+  is over 0.80 of a bound, or has a click or a dc fault, or the row is bimodal, held or filed. On a window whose shift lands where copy 0 is quiet, the row
+  takes no copies and is green. VER-S (31 Dec 18:48) counted this in the phase probe: of the 17 row-events pooled at
+  0.95 or over within the span, 103 of 765 single plays are at or under 0.80 (13 %). A held or filed row always takes
+  its copies.
 - A row over at one timing in four or five (X-097's case: 24 to 30 % of D's timings) pools under its bound, and is
   green at every window, where today it is red at some and green at others. The probe's seven such rows pool at 0.57
   to 0.74 of their bound over all 9 timings.
-- **That second case is a real click that pooling does not show.** The second line carries it, printed and never
-  red: each nudged row prints its worst timing's figure and the share of its copies over 1. A record is not needed to
-  keep it out of red; it is needed to keep it in view: the card for its source stays open on its owner's page.
+- **The gate is copy 0's, and it is unmoved** (VER-S, 18:48; the lead's question: what it leaves, and whether 0.80 can
+  come down). A row takes copies when copy 0's worst event is over 0.80 of its bound (or it has a click, a dc fault,
+  or a record). On the phase probe's 17 row-events pooled at 0.95 or over within +-0.15 s (425 plays), the share of
+  plays the gate would let pass with no copies:
+
+  | gate | by the event at its bound | by the row's worst event (as the judge reads it) | rows more a night (window night) | runs more |
+  |---|---|---|---|---|
+  | 0.80 (today) | 12.2 % | 4.5 % | 0 | 0 |
+  | 0.75 | 6.8 % | 1.6 % | 203 (120 pull or launch) | 812 |
+  | 0.70 | 3.1 % | 0 of 425 | 553 (317) | 2212 |
+
+  So a row at its bound is judged without copies about one night in twenty-two (VER-S's 13 %, one in eight, reads by
+  the event alone). At about 10 s a run, 0.75 costs some 2.3 core-hours a night and 0.70 some 6. Both counts are 4
+  runs a row (to 5 copies); rows that then go to 15 or 40 cost more. RULED (the lead, 19:28, revised at
+  19:29 after K's reckoning): THE VALUE IS SET AT THE PUSH, by K's final reckoning, not now. With 0.75 the night's two
+  parts come to some 228 min each on the middling runner, within 5 of the 233 at which a part must be split, before
+  the filed rows' 40 copies are counted. `kCopyGate` in Combo.h is one number in one place with the three figures
+  beside it, and the file keeps 0.80. It lands at 0.75 if every part then stays under 233 min (in two parts, or three
+  if the owner says yes), and at 0.70 only in three parts and only if it fits. Case: copy 0 just over kCopyGate takes
+  the row's copies, and just under does not (HeldTest); a gate of 0.90 makes the case red.
+- **That second case is a real click that pooling does not show.** Only a filed row says it: its record's line
+  prints, every night, NEAR or not, its median, how many of its copies are over the bound, and copy 0 (`filedSaid`;
+  X-097 as a watch). A row with no record prints only its copies' figures (the `copies |` lines) and any NEAR line,
+  with no worst timing named. So a record is not needed to keep such a click out of red; it is needed to keep it in
+  view, and the card for its source stays open on its owner's page. (The draft said every nudged row prints its worst
+  timing's figure and its share over 1: the file does that for filed rows alone. VER-S, 18:48.)
 
 ## What a record's ceiling then means
 
@@ -115,7 +143,7 @@ nudge as without it, and its reference too:
 |---|---|---|---|
 | X-092 | boost+exhaust+voices, boost+sound+voices, boost+exhaust+sound / turbo-six-mild / tour / cut | 2.68 / 3.33 / 1.68; 2.43 / 3.47 / 1.62; 2.37 / 3.49 / 1.62 | the same: a tour, not moved |
 | X-096 | as built / pickup-diesel-67-inline-six / tour / cut | 5.00 / 6.17 / 1.02 | the same: a tour, not moved |
-| X-097 | boost+fuel+car / turbo-six-mild / pull / lift | 2.920 / 3.382 / 1.21 | 2.030 / 2.203 / 1.19: the median of 40 nudged copies, 0.882 of the nudged bound 2.302; 17 of 40 over; its 14th of 40 0.662: green by its copies, held and said |
+| X-097 | boost+fuel+car / turbo-six-mild / pull / lift | 2.920 / 3.382 / 1.21 | 2.030 / 2.416 (a watch's red ceiling) / 1.19: the median of 40 nudged copies, 0.882 of the nudged bound 2.302; 17 of 40 over; its 14th of 40 0.662: green by its copies, held and said |
 
 - The records without copies (X-094, X-095: kind "sound", median 0) hold by event and are not measured.
 - The 170 records of `Known.h`, X-055 among them, hold by event; the held list is made again by the list mode, run
@@ -131,9 +159,24 @@ nudge as without it, and its reference too:
   reference's lift bound is 2.302, 7 % under the unnudged 2.477. The median of the 40 nudged copies is 2.030 in excess,
   0.882 of that bound; 17 of 40 are over, and the 14th of 40 is 0.662. So the row is green by its copies. Copy 0 is
   unmoved and reads 4.43, as at the gate. The record is set right with these figures: the median is the median over
-  timings and temperatures, the ceiling is that median with a median of 40's 8.5 % (2.203), and the floor is the
+  timings and temperatures, the ceiling a red one at 1.19 x that median (2.416; first 2.203, by 8.5 %, before the
+  lead's ruling of 18:48), and the floor is the
   lowest median of five neighbouring timings in D's sweep (1.19). It is held and said each night. If `g-pipe-mean`
   lands and the row falls under 1.19 and its bound, it is stale, and said.
+- **What a watch lets through, measured by VER-S (18:48), and the red ceiling that closes it:** X-097's lift raised
+  1.5 times read NEAR and green (median 1.32 of the bound, its 14th of 40 0.993): a watch that cannot go red is a note.
+  RULED (the lead, 18:48:57): the watch keeps a red ceiling no looser than the round's record. X-097's is 1.19 x its
+  median over 40, 2.416 (`"watch"` in Filed.h). The row is RED when its median over 40 is over it AND the 80 pooled
+  with 40 fresh draws are too (judgeCopies' `watchPooled`; the same confirming as x-known-ceiling's).
+  - The law, by resampling the 40 measured nudged copies, 3 x 50,000: a false red 0.91 to 0.98 % of the times nothing
+    moved (under 1 in 100, with a thin margin). The 40 alone would give 6.5 %, and 2.203 (my 8.5 %) 29 %.
+  - Its power, every copy scaled: a click grown 1.19, 1.3 and 1.5 x is red on 34, 70 and 88 % of nights.
+  - **What that makes it (the lead, 19:28):** at 1.19 x the watch sees one night in three. It is a watch for a click that
+    GROWS, not a tripwire: a growth of a fifth will be found within some three nights, not on the first.
+  - The false-red figure is an estimate of a re-drawn night by resampling, not a measured night.
+  - Cases: FiledWordTest (over at 40 and confirmed: ROSE; over at 40 and not confirmed: said, "not by the 80 pooled";
+    under: said) and HeldTest (a watch over its ceiling draws its 40 fresh copies, and only then). Mutations: the red
+    never given, and no confirming: each case red.
 - **The prediction (15:47:14) missed twice:** the bound was within 3 % (it is 7.1 % under), and the median was 0.55 to
   0.85 of it (it is 0.882). The excess (1.36 to 2.11) and "not red" were hit.
 
@@ -163,7 +206,7 @@ check's change and X-097's text. The commits, over v3's 240e0081:
     to a false red, closed. Its case is nightly: 5 copies without a record, 40 with.
   - The floor's stale check prints "STALE ... said, not red: take the record out", with no FAIL_CHECK. The count's
     and the bimodal records' stale checks are unchanged: they are red as before, and the ruling named the floor's.
-  - X-097 set right: N4 as owner, N3's trace named, the figures over timings and temperatures (2.030 / 2.203), and
+  - X-097 set right: N4 as owner, N3's trace named, the figures over timings and temperatures (2.030; a watch, its red ceiling 2.416), and
     the floor from medians of five neighbouring timings (1.19): VER-S's second road, closed.
 
 Its whole tier first, then the sum to VER-S. The first nudged night is to be printed in full on the page by a hand

@@ -224,3 +224,28 @@ Between them the engine is heard, half a second behind the hand. `default` and `
 
 **The kart, on H2's FILED file (b44c210b), and the small two-strokes: the floor is needed, and 1.5 is too low.** The nightly case over 83 engines and archetypes: the switch at 0.4 s under 1.25 on 82; three small two-strokes start by the key as softly as they idle (1.14 to 1.22). Twelve moments each: the 2 s after, the most: `mx125` 1.19, the kart 1.35, `two-stroke-utility` 1.77 (three of twelve over 1.5), whose own idle changes by 1.57 from one second to the next. **A floor of 2 of an idle covers them;** every other engine stands on its own start.
 - **`engines/rotary-4` dies after 9 of 12 openings, and stops by itself with no opening at all:** N1's finding, the rotaries' idle, H2's card. The case has to pass over an engine that does not run on after its own start, and say so.
+
+## 13. The switches' file, the duck's list, the glide (31 Dec, 19:34 UTC; none filed yet)
+
+**The switches (section 11 as code):** `Engine::remodel`, 23 lines in `intake/intake.fm` (N1's four points in), 43 in `listen/listen.fm` (L's six in: the fade-in is the listener's own 10 ms, the fade-out beside it, gated by `sounded`; `l-one-intake-voice-v2` applies over it). Without `mechanicsSetup`, which stepped the crank: `fuel`, `wallHeat` and `boost` fell from 2.7 at the most to 1.1.
+- Idling, three builds, eleven switches both ways: 0.4 to 1.4 of an idle, `valve` 2.3 on the V12 alone (its idle answers the other cam; held on the dyno 1.2 at the most, in gear 1.0). Four in one step 1.5; one flipped back within the fade leaves nothing waiting.
+- The engine left pulls within 0.25 % of one built so, ten switches. **307 of 307 builds the same to the bit with none flipped.**
+- Breaks: every flip made a remake again 171 checks red; the listener's fade-out taken away 3 red (a tick of 7.0).
+- `car.model` flipped at 100 km/h sets the car at rest, today as before: not this file's.
+
+**The duck's list, by the code and walked** (`OpenDuckTest.cpp`: every field of the document moved on a running engine, 452 on each of four): ducked are `layout`, `custom`, `cycle`, `boost.kind`, `fuel.kind`; with custom on `cylinders`, `rotors`, `bank`, `fireRev`, `pin`, `bankAngle`; on a two-stroke `tsCylinders`, `tsFiring`; on a rotary or a two-stroke `displacement`, `bore`, `stroke`, `rodLength`, `place`, `pistonMass`, `rodMass`, `rodRecip`, `flywheelInertia`. **11 make another engine on the V6, 5 on the Default, 20 on the rotary, 22 on the kart.** Kept: the ten model switches. None other, and none ducked for nothing. Breaks: one forgotten, one too many, each 1 red.
+- **STOPGAPS, named in the code:** the nine sizes on a rotary or a two-stroke, and both angles until the glide lands. A drag is one silence, from its first step to 0.4 s after its last: **the engine is not heard under the hand.**
+
+**The glide** (`Engine::anglesInPlace`, over both): a pin or a bank's angle dragged on a running four-stroke. Nine drags on five engines, four seconds there, 0.3 s back, three times to and fro: **no tick or thump over 1.14 of an idle, no engine made;** the firing angles after to the bit those of one built so, the pull within 0.11 %.
+- **The two called "not cured" in 12 are cured. They crossed the turn:** a cylinder whose pin stands under its bank is at 0; a hair the other way it is at 359.9 and fires on the other revolution (`LayoutGeom::derive`). That is another engine, one remake, ducked as a pick; the rest of the drag is silent.
+- **A fault of the first draft:** an angle stepped backwards further than the crank turns in a sample was taken for the next cycle's: the V8 stalled in 8 of 10 drags. Backwards it goes half as fast as the crank at the most: 0 of 10, as today.
+- Remade still, and ducked: 10 degrees or more in one write (the undo of a long drag is one), two cylinders brought to fire together, headers grouped by the firing order.
+- **For ENGINE's page (IE-3):** a V8 at 90 dragged below it fires its cylinders in pairs 4 to 15 degrees apart, for `fireRev` is not moved with it.
+
+**Two old cases changed their meaning with the switches' file (19:34 UTC), by the law and not to fit:** `SameEngineTest.cpp`, "a model switched and switched back", and `tests/sim/listen/EngineTest.cpp`, "a model switched or a layout written", counted one engine MADE at each flip, because that was what a flip did and what they were there to judge. A flip makes none now. Both ask it still of what does (`boost.kind` there and back; a pin of 15 degrees), under the same bounds, and of a flip that it makes none.
+
+**A Known:** `valve.model` on the V12 at idle, 2.3 of an idle by a thump: its speed answers the other cam. It waits on the idle (H2), not on the flip.
+
+**The turn crossed under the hand (19:48 UTC; the lead's question of 19:40, for IE-3's rule): SMALL, AND IN.** The glide compares where each cylinder fires in the cycle's two turns, and no field: an angle carried across the turn with that cylinder's `fireRev` moved in the same step is a small step like any other. The V8's bank from 90 to 75 and the V-twin's by 30, dragged so: tick 0.96 and 0.92, thump 1.02 and 0.88 of an idle, no engine made, no silence.
+- Its two writes may come a block apart: the engine waits its 0.15 s before it makes another. The host is asked for the duck at the first write and told no at the second; a block that falls between them (a few microseconds of ten milliseconds) is a silence for nothing, once in a long while.
+- Some 60 lines, most in `Build`. The angle alone across the turn, as today's page writes it, is another engine and ducked, as it was. Both ways cased.

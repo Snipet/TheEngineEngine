@@ -544,7 +544,7 @@ H2's new cases are red on this patch in every `intake.model` 1 row (`rotary-3`, 
 - **What that allows:** a bare rotary with much overlap idling roughly is the right KIND of thing. It says nothing of 0.47 against 0.59, so neither the misfire's 0.62 nor the exhaust's half can be judged by it.
 - **So the road left is 11.1's:** the intake alone, if H2's rows are green on it.
 
-## 12. `n1-shared-port-3`: the intake alone (filed 31 Dec, 17:42; its runs below are going)
+## 12. (superseded by 13) `n1-shared-port-3`: the intake alone (filed 31 Dec, 17:42; its runs below are going)
 
 **`patches/n1-shared-port-3.patch`, sha256 `172216f1d99702b283279ad29dc98f4a4bdb106516b183da0a4866cf1e0f6ca6`** (18:04; first filed as 2d90b42a, f1f79c3d: `sim` the same, one check more in a test). It takes the place of `-2` (535fb2d8, commit 8a922993), whose file is removed.
 Base `sim` 4426ef63; with it `sim` 94b2cc6f, `tests` b8f0ed79, tree e1517da0. It applies clean on the branch (`sim` d872f13f), where nothing was run.
@@ -583,3 +583,46 @@ with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): t
   Measured here, valve and spark pinned: at 700 and 900 rpm it is as sound as today's (burned share 0.429 for 0.407 at 700, all of it burns). But the pair has pockets where charges die: at 600 rpm on a wide valve on both (35 % of them, 32 % today),
   and with this file one more at 1100 on a small valve (7 %; today none). So today's hunts already; with this file the swing has one more pocket to fall into. Read from held points: the swing itself was not traced.
 - **Not run by anyone:** in gear; the whole tier with both files.
+
+## 13. `n1-shared-port-4`: only over an emptied plenum (31 Dec, 18:50 to 20:06; the lead's ruling of 18:47)
+
+**`patches/n1-shared-port-4.patch`, sha256 `5384cbd2671e845fd4a2307fb06e7e1ad8ba6cab9211064425d941c7826e23bc`,** in the place of `-3` (172216f1, commit 9be35568, its file removed).
+Base `sim` 4426ef63; with it `sim` 25723dd9, `tests` cc373c69, tree 8f58725d.
+
+**One condition more than `-3`:** the joint solve acts with `intake.model` 1 AND LESS THAN 8 kPa IN THE PLENUM. The step's floor says that no runner has less than 8 kPa; over a plenum that has less it draws gas that is not there.
+That was the fault; everywhere else there was none to cure, and there the half-shift stays, to the bit.
+
+### Why `rotary-4` hunted wider: MY HALF'S OWN FAULT, not today's made visible
+
+The lead's four figures, burned share at 700 rpm, valve 0.35: walls off 0.497 today, 0.504 with `-3`; walls on 0.407, 0.429. **So it is not the burned share at idle,** and not the walls' heat moving it.
+
+- **What dies, and where:** near 1000 to 1300 rpm on a small valve, the plenum near 14 kPa (up to 40 % of the charges at 0.25 and 1200 rpm; today none). **The faces on one port rob each other:** 234 to 608 mg of gas a charge, where today's hold an even 408 to 412;
+  up to 265 mg is pushed back by one face as the next takes it. The starved ones, filled up with burned gas (a share of 0.6 to 0.8), do not burn.
+- **It is the solve itself:** not its floor (at 8 kPa the same), not the hold, not the step (the same at 48 kHz inside), not the store of pushed-back gas (one a port halves it).
+- **(b) of the ruling is REFUTED:** with all burning stopped for 0.3 s at 20 points, today's tree burns evenly again at every one; `-3` falls back. Nor is today's idle held up by gas it makes (+0.1 % in 30 s).
+- **Whether a real four-rotor's faces rob each other so, I do not know.** So this is no proof that the half-shift is right there; it is today's, and nobody has shown it wrong.
+
+### How the condition was found
+
+| the joint solve acts | lifts on all five rotaries | free idle under H2's law, both switches, 16 starts, 253 to 300 K: width in rpm, median; worst |
+|---|---|---|
+| never (today) | up to 63.7 g/s for 0.63 | 328; 448 |
+| always (`-3`) | closed | 224; 945 |
+| the port under 8, 3, 1.5 kPa with its faces' guessed flow | closed at each | 268; 783. 276; 652. 256; 589 |
+| the port at rest under 3 kPa | the 13 at 7500: 1.14 for 0.31 | (300 K alone: 613 at the worst) |
+| **the plenum under 8 kPa (`-4`)** | **closed** | **327; 422** |
+
+A trigger at the port fires at idle too: the runner's own waves take the port under 3 kPa for 13 % of the time. The plenum came no lower than 19 kPa there (13.6 with `-3`).
+
+### What it does
+
+- **Lifts,** g/s in at the valves for the throttle's: the two twins at 2000 to 7500 rpm 0.30 to 0.38 for 0.31 (today up to 4.65; `-3` 0.29 to 0.33); the three bare ones on `intake.model` 1 at 5000, walls off and on, 0.58 to 0.71 for 0.63 (today up to 63.7).
+  At the worst a fifth over, where `-3` had a tenth: at the plenum's edge the two methods take turns.
+- **Full load:** today's within 0.4 % on all five, so `rotary-4`'s 1551 N m stays (`-3`: 1709).
+- **A throttle a runner:** untouched, to the bit; its books close today. **`-3` BROKE THEM** (0.27 g/s in for 1.04 at 7500 rpm), which nobody had seen.
+- **No tick as it comes and goes:** the sharpest corner in the 6 s after a lift, over its window's rms, 7.0 to 20.3 on nine lifts, today 7.2 to 23.6.
+- **It never fires at idle:** some 0.17 s at the very start, then not again (300 K, four starts of 60 s). H2's rows on `rotary-3` and `ref-16` are H2's to run.
+
+**The cases** (`SharedPortTest.cpp`): the cranked corner as in `-3`, marked `[!mayfail]`; the lifted twin; the lifted `rotary-4`, and never on the reference's intake, a throttle a runner or a V8; and `rotary-4` held at 700 rpm never solved. The last two are red on `-3`; today's has no such counters and fails the lifts.
+**Runs:** `-3`'s nights were stopped at 234 of 270, its code being gone. The default tier, the census, Economy's rate: going since 20:06, then the nights. **THE ORDER** (with or after H2's rotary file) is kept.
+Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).
