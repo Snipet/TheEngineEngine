@@ -814,7 +814,7 @@ TEST_CASE("a random walk of rebuilds stays the build its values say", "[exhaust]
 // (network.fm, XNet::clear); one that states none is laid out as the reference and keeps the reference's timing, history
 // and all (model 1 at its defaults is model 0 to the bit, EngineTest.cpp). Each stated length here, short, on a build that uses it, is heard the same to the bit loaded three ways:
 // initialised over it; written after the default, as the application opens it; and written over the same build with that
-// pipe long, initialised. Paired as the core case pairs its routes: both noise streams written before the key and again in
+// pipe long, initialised (for the muffler's and the tail's, over the single as well). Paired as the core case pairs its routes: both noise streams written before the key and again in
 // its first block, with the cylinders' biases. And the length is heard: the sound differs from the build at its own length
 namespace
 {
@@ -881,6 +881,7 @@ TEST_CASE("every stated exhaust length is heard the same loaded alone and loaded
         const char* file;
         std::vector<std::pair<const char*, double>> with;
         int floored = 20;
+        const char* after = nullptr;                      // the build before it, if not the same one with the pipe long
     };
     // (the five a build leaves implied at 0, and the five with a length of their own; on the turbo four, with an external
     // gate for its pipe and a resonator for its two (the packed bottle's is resLen), and on the hot vee for the crossover's.
@@ -896,6 +897,10 @@ TEST_CASE("every stated exhaust length is heard the same loaded alone and loaded
         {"exhaust.linkLen", 0.15, 1.5, "first", {{"exhaust.resonator", 1.0}}},
         {"exhaust.crossLen", 0.1, 0.9, "archetypes/twin-turbo-hot-vee-v8-40", {}},
         {"exhaust.postLen", 0.15, 1.5, "archetypes/twin-turbo-hot-vee-v8-40", {}},
+        // (the muffler's and the tail's pipes do not steepen; what a stated one changes is the build's other pipes' start,
+        // read after an engine whose primaries are longer than the four's: the single's, VER-G's rows of 31 Dec)
+        {"exhaust.mufLen", 0.2, 0.0, "first", {}, 20, "engines/ref-00-single"},
+        {"exhaust.tailLen", 0.2, 0.0, "first", {}, 20, "engines/ref-00-single"},
     };
     int apart = 0, unheard = 0;
     for (const Length& L : lengths)
@@ -903,16 +908,20 @@ TEST_CASE("every stated exhaust length is heard the same loaded alone and loaded
         EngineBuild own = test::engineBuild(*p, L.file);
         for (const auto& [k, v] : L.with)
             own.values[k] = std::vector<double>(2, v);
-        EngineBuild b = own, longer = own;
+        EngineBuild b = own, longer = L.after != nullptr ? test::engineBuild(*p, L.after) : own;
         b.values[L.key] = std::vector<double>(2, L.shortV);
-        longer.values[L.key] = std::vector<double>(2, L.longV);
+        if (L.after == nullptr)
+            longer.values[L.key] = std::vector<double>(2, L.longV);
         std::uint64_t h[3];
         for (int route = 0; route < 3; ++route)
             h[route] = soundAfterKey(*p, route, b, longer, L.floored);
         const std::uint64_t base = soundAfterKey(*p, 0, own, longer, L.floored);
         const bool same = h[0] == h[1] && h[0] == h[2];
-        std::printf("%s %g on %s: alone %016llx, after the default %016llx, after %g %016llx%s%s\n", L.key, L.shortV, L.file,
-                    (unsigned long long)h[0], (unsigned long long)h[1], L.longV, (unsigned long long)h[2],
+        char longText[32];
+        std::snprintf(longText, sizeof longText, "%g", L.longV);
+        const std::string before = L.after != nullptr ? std::string(L.after) : std::string(longText);
+        std::printf("%s %g on %s: alone %016llx, after the default %016llx, after %s %016llx%s%s\n", L.key, L.shortV, L.file,
+                    (unsigned long long)h[0], (unsigned long long)h[1], before.c_str(), (unsigned long long)h[2],
                     same ? "" : "  APART", base == h[0] ? "  (NOT HEARD: the same as the build's own)" : "");
         apart += same ? 0 : 1;
         unheard += base == h[0] ? 1 : 0;
