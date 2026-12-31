@@ -220,7 +220,23 @@ The old form against the new, high band over the null (dB) in the case's three d
 | in 80 ms | +1.6, +2.3, +0.9 | the same | green |
 | the volume at 20 a second | +2.7, +1.7, +5.5 | +2.2, +1.5, +5.5 | red, 1 check |
 
-So the case never was red for pipes in 10 to 80 ms, before or now. The click's cases have the 10 ms (their comment's 2.76, not run again here).
+**Is it blind to a ramp of 10 ms? No: on the window's `sim` there is nothing there to hear.** The pipes' shortest ramp made shorter (0.25 s as shipped), the high band's three drives, and beside them the click's day case (bound 2.4):
+
+| the pipes' ramp | high band, dB (bound 5) and step (bound 1.5) | | the click, up / back | |
+|---|---|---|---|---|
+| each step | +21.2 x55; +13.8 x18; +8.4 x4.8 | red | 28.96 / 4.55 | red |
+| 1 ms | +14.7 x12.5; +9.0 x7.8; +3.2 x2.1 | red | 13.33 / 1.46 | red |
+| 2 ms | +11.4 x8.0; +6.4 x5.0; +1.3 x1.2 | red | 9.66 / 0.99 | red |
+| 4 ms | +7.6 x4.4; +4.1 x3.1; +1.5 x1.1 | red | 3.23 / 0.99 | red |
+| 6 ms | +4.1 x2.4; +1.6 x2.3; +1.9 x1.1 | red | 1.54 / 0.98 | green |
+| 10 ms | +3.2 x1.5; +2.5 x1.5; +2.0 x1.0 | green | 1.13 / 1.02 | green |
+| 40, 80 ms | +0.9 to +2.9, x1.0 to x1.4 | green | 1.13 / 1.04 at most | green |
+
+(The first drive's step is printed and not held, as the case says.) The high band is the finer ear of the two here: red up to 6 ms, where the click is up to 4. Why 10 ms is harmless: since s1-volume-clock the size itself takes at least 0.1 s to arrive, so what the pipes follow creeps, and a ramp of 10 ms has no jump left to hurry.
+
+**On 1d41b0ad it was otherwise:** there 10 ms clicked (2.47, red) and this case was green (+1.5 dB, x1.24), blind to it; the click's case held that law. So the two cases are kept together, and the click's comment (2.76 at 10 ms) speaks of that older simulator. No card: on the window's `sim` I found no ramp that one of the two hears and both let pass.
+
+*Corrected:* I wrote here first that the click's cases "have the 10 ms". On the window's `sim` they do not, and need not.
 
 The click's day case shares the waste: 19 s to 12, its figures the same.
 
