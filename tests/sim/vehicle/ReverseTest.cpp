@@ -302,3 +302,54 @@ TEST_CASE("reverse: the reference's car, backed up to its redline and out of gea
     d.reverse();
     CHECK(d.gear() == -1);
 }
+
+// tel.car.velocity: car.speed with its way, forwards over nought. A frame that asks for a gear wants to know that a truck is
+// rolling back on a climb (VER-G's finding, 31 Dec)
+TEST_CASE("the speed's way: rolling back is under nought, forwards over it, on every car", "[vehicle][clutch]")
+{
+    double least = 0.0, most = 0.0, apart = 0.0;
+    auto roll = [&](Bench& b, double seconds) {
+        least = most = apart = 0.0;
+        b.play(seconds, [&] {
+            const double v = b.tel("car.velocity");
+            least = std::fmin(least, v);
+            most = std::fmax(most, v);
+            apart = std::fmax(apart, std::fabs(std::fabs(v) - b.tel("car.speed")));
+        });
+        CHECK(apart < 1.0e-6);
+    };
+    // out of gear on a grade of one in ten, the brakes off: a truck and a motorcycle, back; then the grade the other way
+    for (const char* build : {"truck-15l-six-bobtail", "bike-supersport-600"})
+    {
+        INFO(build);
+        Bench b(build, {{"env.grade", 0.1}});
+        b.ctl().mode = tee::EnginePlayer::kModeDrive;
+        b.ctl().clutch = 1.0f;
+        b.start(0.2);
+        CHECK(b.tel("car.velocity") < -0.5);
+        roll(b, 0.2);
+        std::printf("the speed's way: %-22s out of gear, up a grade: down to %.2f m/s;", build, least);
+        CHECK(least < -0.5);
+        CHECK(most <= 0.0);
+        std::string error;
+        REQUIRE(b.player().setSpec("env.grade", -0.3, error));
+        roll(b, 1.5);
+        std::printf(" down one: up to %.2f\n", most);
+        CHECK(most > 0.5);
+    }
+    // the reference's car, which knows no grade: driven back
+    {
+        const Kind& k = kKinds[7];
+        Bench b(k.build, with(k));
+        Driver d(b, k);
+        d.reverse();
+        b.ctl().throttle = 0.5f;
+        roll(b, 0.7);
+        std::printf("the speed's way: %-22s driven back: down to %.2f m/s\n", k.name, least);
+        CHECK(least < -0.5);
+    }
+    // nothing driven: nought
+    Bench b("first");
+    b.start(0.1);
+    CHECK(b.tel("car.velocity") == 0.0);
+}

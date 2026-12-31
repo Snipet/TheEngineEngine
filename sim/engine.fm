@@ -2883,6 +2883,7 @@ module Engine
         tel.ecu.advance = lay.cyc - cyl[0].sparkAt > 0.5f * lay.cyc ? -cyl[0].sparkAt : lay.cyc - cyl[0].sparkAt;
         tel.sound.rate = hostRateSeen;
         tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
+        tel.car.velocity = driven ? car.speedNow() : 0.0f;
         tel.car.gear = driven ? car.gear : 0;
         if (!driven)
         {
