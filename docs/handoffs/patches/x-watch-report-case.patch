@@ -1,0 +1,45 @@
+From 64863132a393349e2be3e3f752180326bff6cbfc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:42:05 +0000
+Subject: [PATCH] tests/sim/combo: report() itself fails the night on a watch
+ grown over its red ceiling (a [!shouldfail] day case; VER-S, 31 Dec 22:37)
+
+With report() printing a watch's red instead of failing on it, every day group stayed green. Two cases: an ungrown
+watch's row passes report() with nothing failed, so the second fails for the watch alone; a grown one, its median
+over 40 and the 80 pooled both over its red ceiling, must fail it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/FiledWordTest.cpp | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/tests/sim/combo/FiledWordTest.cpp b/tests/sim/combo/FiledWordTest.cpp
+index 2ac14aa1..e7652947 100644
+--- a/tests/sim/combo/FiledWordTest.cpp
++++ b/tests/sim/combo/FiledWordTest.cpp
+@@ -117,3 +117,21 @@ TEST_CASE("a watch is said on its row's NEAR night too: its copies over the boun
+     red.failures.push_back({"click", "a click", "lift"});
+     CHECK(filedSaid(red, kRow, "turbo-six-mild", "pull").empty());
+ }
++
++// report() itself fails the night on a watch's red (VER-S, 31 Dec 22:37: with report() made to print it instead, every
++// day group stayed green). Two cases, so that the second fails for the watch alone: an ungrown watch's row passes
++// report() with nothing failed; a grown one (its median over 40 and the 80 pooled both over the red ceiling) must fail it
++TEST_CASE("report() passes a watch's row that has not grown", "[fast][fast-1][combo]")
++{
++    Verdict v = row(2.302, 2.030, 4.43);
++    v.referenceScript = scenarioScript("pull");
++    (void)report(v, kRow, "turbo-six-mild", "pull");
++}
++
++TEST_CASE("report() fails the night on a watch grown over its red ceiling, confirmed", "[fast][fast-1][combo][!shouldfail]")
++{
++    Verdict v = row(2.302, 2.6, 4.43);
++    v.watchPooled["lift"] = 2.55;
++    v.referenceScript = scenarioScript("pull");
++    (void)report(v, kRow, "turbo-six-mild", "pull");
++}
+-- 
+2.43.0
+
