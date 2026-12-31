@@ -152,3 +152,47 @@ The same 16 builds, eleven switches, both ways, over H2's newer draft, the 2 s a
 - **What a person hears:** the engine goes away for 0.7 s and fades back in 0.3 s, at each flip. A comparison by ear of two models has that gap in it.
 - An opening that flips switches on its way stays an opening: 0.4 s.
 - **The cases:** every road of the page with its own length; the eleven switches read out of `sim/engine.fm`, so a twelfth added there is red until `Build::makesAgain` has it; the V8 with `valve.model` flipped both ways under 1.5 of an idle (1.18). **Breaks:** the switches out of it, 17 checks red (thump 3.96); a quality change out of it, 1 red.
+
+## 11. MUST the engine be made again at a flip? NO, for ten of the eleven (31 Dec, 17:02 UTC; a page, no file)
+
+The lead's question of 16:13. **What a flip throws away today:** `holdModel` asks for `configure()`, the same call another layout gets. The crank's angle and speed, the heat, the plenum's pressure and the turbo go on; **every cylinder's gas is set back to the plenum's or the outside's pressure at the coolant's temperature, and every pipe and runner is emptied (`exh.clear()`, `intk.clear()`)**. The thump is the first firings into still pipes.
+
+**What it has to throw away, by switch** (read, then tried):
+
+| switch | needs | kept, by the trial |
+|---|---|---|
+| `voices`, `car` | nothing | all |
+| `fuel`, `ecu` | nothing: read each cycle | all |
+| `engine.wallHeat` | the walls' own set-up | all gas |
+| `valve` | the lab's tables, the events | all gas |
+| `intake` | the throttle, plenum and air box sized again | the runners' waves, the plenum's pressure |
+| `exhaust`, `boost` | the pipes built by the other builder: emptied | the cylinders, the runners |
+| `sound` | the listener from rest: its tail cut | the whole engine |
+| `engine.cycle` | another engine | nothing: still `configure()` |
+
+**Tried in scratch** (72 lines in `sim/engine.fm` alone: at the fade's quiet `applyModels()` and what the table names, for `configure()`; 12 ms back up, 80 where pipes or valves change; the output's own gain at `sound`). **No duck at all.** The 16 builds, idling, both ways, the 2 s after in times of the idle's own second:
+
+| | tick, middle; 90 %: today | without the remake | thump, middle; 90 %: today | without | over 1.5 by a thump, of 32 |
+|---|---|---|---|---|---|
+| nothing flipped | 0.97; 1.11 | | 1.02; 1.13 | | 0 |
+| `car` | 6.6; 11.2 | **0.97; 1.11** | 2.8; 7.0 | **1.02; 1.15** | 26, 0 |
+| `voices` | 6.6; 11.2 | **0.97; 1.11** | 2.8; 7.0 | **1.02; 1.15** | 26, 0 |
+| `exhaust` | 6.6; 11.2 | **0.98; 1.25** | 2.8; 6.4 | **1.02; 1.11** | 26, 0 |
+| `boost` | 5.9; 11.6 | **1.00; 1.15** | 2.9; 7.4 | **1.00; 1.20** | 25, 1 |
+| `intake` | 6.9; 10.1 | **1.01; 1.16** | 2.8; 6.0 | **1.05; 1.19** | 26, 1 |
+| `sound` | 4.7; 10.4 | **0.91; 1.05** | 1.9; 4.1 | **0.97; 1.31** | 17, 0 |
+| `fuel` | 6.5; 10.2 | **0.98; 1.16** | 2.8; 6.0 | **1.06; 1.46** | 27, 3 |
+| `engine.wallHeat` | 6.7; 11.2 | **0.98; 1.18** | 2.8; 6.6 | **1.08; 1.52** | 27, 4 |
+| `valve` | 5.7; 18.3 | 1.21; 2.65 | 2.7; 6.1 | 1.02; 2.41 | 22, 8 |
+| `ecu` | 4.0; 9.6 | 1.18; 3.21 | 2.6; 6.1 | 1.13; 2.49 | 23, 11 |
+| `engine.cycle` | 5.4; 18.3 | the same | 4.1; 7.5 | the same | 19, 19 |
+
+- **Eight are as quiet as no flip, or near it.** What `valve` and `ecu` keep is the engine answering another cam or another tune: its idle moves (the big block falls to 301 rpm and comes back). That is the comparison, not a fault of the switch.
+- **It ends as the same engine.** Flipped at half the redline under full load on the dyno, eight builds, ten switches, 4 s later, against today's remake: torque within 0.46 %, level within 0.22 dB, the top band within 0.28 dB (rotary and diesel; most far less).
+- **Under that load** the flip itself: the most of 80 a thump of 1.8 (`exhaust`, the diesel), 1.3 for the rest.
+
+**What a person would hear:** a dip of some 20 ms (90 ms at `exhaust`, `boost`, `valve`) for the second of nothing, and the same engine on both sides of it.
+
+**What it would take.** One function in `sim/engine.fm` (the integrator's) and its two fields; half of the intake's part belongs in `intake/intake.fm` and the listener's gain in `listen/listen.fm` (their owners'). Some 80 lines and a case for each switch. In the host, `Build::makesAgain` shrinks from eleven to `engine.cycle`. No golden plays a flip that I know of; X's flip rows do, and should fall.
+
+**Not tried:** driven in gear; two switches in one step (a tune and its car); a flip back within the fade; the sum with `h2-opened-live`; the eleven by ear. One reading each. The scratch simulator left out nothing I know of, but the `wallHeat` and `boost` set-ups were found by trying, not by reading every package.
