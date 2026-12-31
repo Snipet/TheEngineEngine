@@ -100,7 +100,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `s1-wall-carry.patch` `8ec59715` | By its sound: the ticks are gone and nothing new is heard (section 59); no verdict on the rest |
 | `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
 | `d-truck-sounds-v4.patch` `2ddec866` (`sim` c32df4bc) | By its sound: **GO, all five views** (section 60, its end) |
-| `ie3-layout-3.patch` `026ea181` (folded; in the place of `ie3-layout-2` and its cases) | **GO WITH** one line: "By hand, from ..." is false on four shipped builds (section 54, its end) |
+| `ie3-layout-4.patch` `1700fc4d` (folded; whole, in the place of `-2`, its cases and `-3`) | **GO** (section 54, its end) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1590,7 +1590,9 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 - **At 1100 x 700, opened,** the counts are reached with a quarter notch of the wheel, LAYOUT's heading pinned over them; the fourth pressed by the mouse gave the V8. The line "V6, 60 deg" has then gone above; the lit buttons say the same.
 - **Worse folded than open? One small thing (LOW):** a search does not reach the rows. "inline" and "V8" find nothing, "layout" only the dial under BY HAND. The rows were no better found before, but they were in sight.
 
-My own breaks were not run on it; IE-3's five are IE-3's. The nightly is IE-3's.
+**`ie3-layout-4` `1700fc4d`, 19:11 UTC: GO; the MEDIUM is cured.** READ against v3: a flag, the line and one case. MEASURED on `b523561e`: the interface's 498 by day green; the case holds all five by their words: `ref-14-v10-72` "By hand, from V10", the other four "By hand".
+
+My own breaks were run on neither; IE-3's are IE-3's. The nightly is IE-3's.
 
 Probe: `docs/handoffs/probes/verg-layout-choice.cpp.txt`.
 
