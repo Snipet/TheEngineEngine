@@ -1,39 +1,68 @@
-# shard 6 of 8 (deal.py from last-v4-021613.log; candidates x 1.50, 25.1 runs a candidate): 38 pieces, 11 references, about 9860 runs, 2.8 h at 4 lanes
-archetype large-diesel with every switch on through every scenario	TEE_COMBO_REFERENCE=large-diesel/launch
-archetype large-diesel with nothing switched on through every scenario	TEE_COMBO_REFERENCE=large-diesel/launch
-archetype turbo-six through the tour with nothing switched on and with every switch on	TEE_COMBO_REFERENCE=turbo-six/tour
-archetype turbo-six with every switch on through every scenario	TEE_COMBO_REFERENCE=turbo-six/tour
-archetype turbo-six with nothing switched on through every scenario	TEE_COMBO_REFERENCE=turbo-six/tour
-archetype v8 with every switch on through every scenario	TEE_COMBO_REFERENCE=v8/launch
-archetype v8 with nothing switched on through every scenario	TEE_COMBO_REFERENCE=v8/launch
-nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16	TEE_COMBO_REFERENCE=turbo-six-mild/pull
-nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16	TEE_COMBO_REFERENCE=turbo-six/tour
-shipped builds on the pull: the kei 660 then the three-cylinder 1.0 then the boxer four then the flat-plane V8	-
-targets: a dog box's upshifts cut and its downshifts blip on the new ECU	-
-targets: full throttle on the engine dyno makes torque: the V8 and the turbo V8	-
-targets: traction control on a wet road from rolling: more speed and the slip near its target	-
-the archetype corpus: every build of content/builds/archetypes through the tour	TEE_COMBO_REFERENCE=big-bore-70-pushrod-v8/tour
-the archetype corpus: every build of content/builds/archetypes through the tour	TEE_COMBO_REFERENCE=kei-660-triple-turbo/tour
+# shard 6 of 8 (deal.py from last-coin-085205.log; candidates x 1.00, 25.1 runs a candidate): 67 pieces, 9 references, about 11106 runs, 3.2 h at 4 lanes
+a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car	-
+archetype turbo-six with nothing switched on through every scenario	TEE_COMBO_REFERENCE=turbo-six/pull
+archetype v8 with every switch on through every scenario	TEE_COMBO_REFERENCE=v8/tour
+archetype v8 with nothing switched on through every scenario	TEE_COMBO_REFERENCE=v8/tour
+fixed X-003: the new combustion and ECU together start the V8 at -20 C	-
+nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 10 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 12 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 14 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 15 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 16 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 2 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 3 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	TEE_COMBO_REFERENCE=turbo-six/pull
+nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 7 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16	TEE_COMBO_REFERENCE=v8/tour
+nightly: every triple of switches on every archetype through the tour and the pull: shard 9 of 16	TEE_COMBO_REFERENCE=v8/tour
+switch 0 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 0 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 1 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 1 with each switch after it	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 1 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 10 alone	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 10 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 2 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 2 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 3 alone	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 3 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 3 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 4 alone	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 4 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 4 with each switch after it	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 4 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 5 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 5 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 6 alone	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 6 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 6 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 7 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 7 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 8 alone	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 8 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 8 with each switch after it	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 8 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+switch 9 alone	TEE_COMBO_REFERENCE=v8/tour
+switch 9 with each switch after it	TEE_COMBO_REFERENCE=turbo-six/pull
+switch 9 with each switch after it	TEE_COMBO_REFERENCE=v8/tour
+targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road	-
+targets: traction control on a wet road holds the driven wheels' slip near its target	-
+the archetype corpus: every build of content/builds/archetypes through the tour	TEE_COMBO_REFERENCE=three-cylinder-10-turbo/tour
 the archetype corpus: every build of content/builds/archetypes through the tour	TEE_COMBO_REFERENCE=twin-cam-roadster-18/tour
+the archetype corpus: every build of content/builds/archetypes through the tour	TEE_COMBO_REFERENCE=v12-65/tour
+the archetype corpus: every build of content/builds/archetypes through the tour	TEE_COMBO_REFERENCE=v6-35-twin-turbo-pickup/tour
+the archetype corpus: v12-65 through the tour	TEE_COMBO_REFERENCE=v12-65/tour
