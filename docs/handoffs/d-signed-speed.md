@@ -1,7 +1,28 @@
-# d-signed-speed: which way the car rolls, said by the simulator (card D, 31 Dec): A PAGE, NO FILE
+# d-signed-speed: which way the car rolls, said by the simulator (card D, 31 Dec)
 
 The lead's card of 16:00. VER-G found that IE-1's hands for the eighteen-speed take a truck rolling BACK on a climb as rolling forward.
-All below is BY READING (the window's stack, d9d4cb0e); nothing is written or run.
+
+**The patch (filed with its tier):** `patches/d-signed-speed.patch`, sha256
+c3b26c839ffd5ac30d330a1b1d2935e6004f03b127a573330d8b425f8b5f5410, commit 9f17d63f. Over `d-window-cases` (81fe9862), after the window's five; `sim`
+4eb22308 to c9aec5a3, tests 8c082e04 to 7c105082. Readers: VER-E; IE-1 and FP for the field.
+
+**What it adds:** `tel.car.velocity`, float, m/s: `car.speed` with its way, forwards over nought, back under it, 0 with nothing driven; at the end of `CarTel`, filled every 16
+samples where `speed` is. `car.speed` stays a magnitude. Nothing in `sim/` reads the field.
+
+**For IE-1's hands:** read `car.velocity`; rolling back is under some -0.1 m/s. A table that does not serve it (the older adapter, an older `sim`) means "not known", not 0.
+No name for it is added in `shell/include/tee/app/Sources.h`: that is the reader's, with the reader's file.
+
+**MEASURED.** Two seconds out of gear on a grade of one in ten: the bobtail -1.68 m/s, turned about +1.68; the 600 supersport -1.57 and +1.57; the reference's car driven back -6.65,
+forwards +6.34; its size equal to `car.speed` at every look. Nothing driven: 0. **The sound is the same to the bit** in 36 runs of 36 (six archetypes, a pull and a launch, three
+switch sets), with the field and without it.
+
+**The case** (by day, in `vehicle.clutch`; that entry 23.0 to 24.3 s here): red on 6 breaks of 6: no sign, turned, filled on the vehicle model alone, never filled, half, not nought when
+nothing is driven.
+
+**The tier:** `ctest -LE nightly -j4`, 20:13:36 to 20:31:57 UTC: **1131 passed, 1 failed, 0 skipped of 1132** (`host.sim.bakes`, the stale tables). Lint exit 0. The contract's snapshot asked
+for no new line.
+
+**Below: the page as it was before the file, by reading.**
 
 ## What stands today
 
