@@ -410,3 +410,25 @@ That one is not the hand-over: the starter carried it, it fired at 0.42 s and fl
 VER-G's reading is the one that counts there.
 
 **Not run by me:** the Maps ECU's builds and the reference layouts (READ: the clause leaves both out), the tests, and other moments than the default one.
+
+## 14. The help for the two-strokes, `h2-two-stroke-start.patch` (b2b005b6) (measured 31 Dec, 12:14 to 12:23 and 14:43 to 15:08 UTC)
+MEASURED on `sim` 5ffb53e4 (H2's own hash), against v2, 76751c98. The scripts of sections 12 and 13; five two-strokes (`two-stroke-kart`, `mx125`, `road-twin`, `triple`, `utility`), 24 stops a row, the default ambient.
+
+**I agree with it, on what I ran: no start died.** Alive, of the stops that came from a running engine:
+
+| | v2 | with this |
+|---|---|---|
+| bench, warm, off 4 s | 80 of 90 | **120 of 120** |
+| bench, the key flicked, 0.2 to 0.7 s | 96 of 97 | **120 of 120** |
+| bench, half warm (253 K file) | 101 of 111 | **120 of 120** |
+| drive, the same three | 360 of 360 | 360 of 360 |
+
+- v2's totals are smaller because a dead engine cannot be stopped again: the kart counts only 3 warm bench stops there, all three dead.
+- v2's dead: the kart 13, the mx125 7, the road twin 1 (a flick). With this, none; every start ends between 1458 and 3382 rpm.
+- **In drive the traces are v2's to the digit** on all five. H2 saw the starter back for 10 to 100 ms on some driving starts that lived; my stops did not meet one.
+- **In first gear, the clutch up at the catch:** the starter stays off on all five, the trace v2's to the digit.
+- **The other engines do not move:** 86 builds' healthy first start and restart: the traces the same on 86 of 86, bench and drive; the bench's sound the same bytes, 172 of 172 recordings.
+- READ: the one change in the law is the flag, `ecu.ownCrank` for `ownGeometry`.
+- Predicted, before the runs: all of this. Nothing missed.
+
+**Not run by me:** the tests, the diesels and the reference layouts (READ: the flag leaves both out), an engine opened live over another (H2's item 23), other two-stroke builds than the five, and how the returning starter sounds.
