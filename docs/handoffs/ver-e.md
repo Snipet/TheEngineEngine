@@ -1997,12 +1997,12 @@ MEASURED at the five views: each sound over that listener's own idle, the older 
 | view | valves, v2 as filed | valves, L's row (0.22, 0.24, 0.20, 0.12, 0.21) |
 |---|---|---|
 | EXHAUST | -7.8 / -5.2 / -5.4 | -5.6 / -2.4 / -1.7 |
-| SIDE | -2.8 / +2.8 / +0.3 | -2.5 / +3.2 / +0.7 |
-| FRONT | +1.2 / +3.1 / +1.6 | +0.7 / +2.6 / +1.2 |
+| REAR | -2.8 / +2.8 / +0.3 | -2.5 / +3.2 / +0.7 |
+| SIDE | +1.2 / +3.1 / +1.6 | +0.7 / +2.6 / +1.2 |
 | BAY | +3.1 / +3.4 / +1.8 | -1.1 / +0.3 / -1.0 |
 | CABIN | **+13.9 / +22.6 / +18.4** | **+12.1 / +20.2 / +14.9** |
 
-- **HIGH: the cabin.** L's row does not mend it. With 0.03 for the cabin in place of 0.21 the valves stand at -3.6 / +5.7 / -1.9 and the purge at -3.8 / +5.5 / -2.0. The grind, by the starter's row, is over there too: +3.4 / +13.7 / +11.3. The numbers are L's to choose.
+- **HIGH: the cabin.** L's first row does not mend it (its later one does: below). With 0.03 for the cabin in place of 0.21 the valves stand at -3.6 / +5.7 / -1.9 and the purge at -3.8 / +5.5 / -2.0. The grind, by the starter's row, is over there too: +3.4 / +13.7 / +11.3. The numbers are L's to choose.
 - **HIGH: the output is a blunt reading.** What follows the mix squeezes it: at BAY twice the gain moves the valves by 0.5 dB, and a row 24 dB lower on the path by 4. A level case at that view on the truck's output would pass almost any gain; the balance by view has to be held on the path, in `ListenerTest`.
 
 What stands:
@@ -2013,3 +2013,21 @@ What stands:
 - **LOW, four that fail no test:** the found pedal not taken (READ: the system switched off with the pedal down and on again with it up would hiss); the service brakes' hiss lost; the spring brakes' setting exhaust lost; the purge and the valves both 6 dB down at their source, since the case reads one listener against the other.
 - **The nights on the stack** (the starter's, these sounds and the reverse over the light): the vehicle's, the bike's, the diesel's and the listener's, **25 of 25 passed**. Four at a time and with other work beside them: `vehicle.clutch.nightly` 524 s, `vehicle.neutral` 280 s, `vehicle.road` 136 s.
 - NOT RUN: the whole default tier on v2. I stopped it when v3 was announced; v3 needs its own.
+
+### L's second rows, and why the grind and the hiss part in the cabin (16:11 UTC)
+
+(The table above first named REAR and SIDE as SIDE and FRONT; corrected here.)
+
+- **L's rows on the source** (EXHAUST, REAR, SIDE, BAY, CABIN; the axle and the right 0.72, 0.47, 0.49, 0.41, 0.34), tried in a copy: the valves in the cabin stand at +2.5 / +11.8 / +4.2 and the purge at +1.9 / +10.9 / +4.1. My 0.17 was too low. The cabin's output is linear there; the squeeze is at BAY. LOW: the V8 truck's +12 is its own, not traced.
+- **The grind with L's first row for the gearbox** stood 18 to 30 dB under the idle in the cabin, 1.5 to 10 under the newer listener.
+- **The gap between the grind and the hiss in the cabin follows the SOUND's SPECTRUM. MEASURED**, one gain for both, at a tenth of v2's:
+
+| older less newer, CABIN, dB | the valves | the grind |
+|---|---|---|
+| as they are | -0.1 / +9.2 / +1.6 | -13.7 / -4.8 / -12.6 |
+| the grind through the valves' high-pass | | **-0.5 / +8.5 / +0.5** |
+| the valves without their high-pass | **-12.6 / -4.1 / -11.9** | |
+| the grind made steady | | -13.8 / -4.6 / -12.4 |
+
+  From the other's place either moves by 0.5 dB or less. The newer listener's cabin takes the floor's sources through a low-pass that passes the grind's lows; the older has none. A rig that measures the path has to send the grind's own noise. L's interim 1.08 for the gearbox in the cabin is what these figures ask (1.07).
+- At EXHAUST the high-pass changes nothing; the place moves the grind by 5 dB. The other views were not cut apart.
