@@ -92,6 +92,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `h2-two-stroke-start.patch` `b2b005b6` | By its sound alone: nothing that would hold it (section 53); no verdict on the rest |
 | `ie3-layout.patch` `81fabfc0` (the rows open) | **GO WITH** one line, the cycle written by every pick, before it lands; one case asked for (MEDIUM), which may follow (section 54) |
 | `l-one-intake-voice-v2.patch` `405554e0` | By its sound: **GO WITH** the exhaust's mend for a turbo in the same push, heard again on that stack; **NO alone** (section 55) |
+| G's form (iv): the pipes' mean pressure mended and the steepening off, for a turbo (scratch, no file yet) | By its sound: **yes, and with L's `l-one-intake-voice-v2`** (section 56); no verdict on the file |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1627,7 +1628,49 @@ A floored pull, today to v2 in its last five eighths (LU), and what is left:
 
 Probe: `docs/handoffs/probes/verg-dyno-script.cpp.txt`.
 
-## 56. Not shown
+## 56. A turbo's exhaust with its mean pressure mended, and the engine over its air
+
+**G's form (iv) by its sound: the engine is heard over its air, the rasp is there, and the V8 is right. With L's one intake voice over it, section 55's hole is closed: the two belong in one push.** MEASURED, 31 Dec 15:03 UTC, Linux, over `1d41b0ad`: today, the law, (iv) (`g-iv-off-scratch`), and (iv) with `l-one-intake-voice-v2`; warm, on the dyno; the exhaust split from the rest by a twin with it silenced; no ear; one run each. LU, K-weighted; bands in dB.
+
+**(a) The builder's twin-turbo six, floored, held at 0.97 of its redline**
+
+| from | | today | (iv) | (iv) with L's |
+|---|---|---|---|---|
+| the seat | whole | -30.2 | -25.5 | -25.9 |
+| | the exhaust over all the rest | **+0.3** | **+10.4** | **+18.0** |
+| the tailpipe | whole | -26.1 | -22.1 | -22.1 |
+| | under 250 Hz | -30.1 | -23.3 | -23.3 |
+| | 2 to 4 kHz; 4 to 8 kHz | -36.0; -40.3 | -37.2; -42.0 | the same |
+| the engine bay | the exhaust over the rest | -13.9 | -7.4 | -7.0 |
+
+- **Heard over its air: yes, from the seat.** Today the two are level there; that is the owner's report.
+- **The rasp is not lost:** it is 1 to 2 dB down, with the same swing at each firing. But the note under it is 7 dB up, so it stands less in front. *My judgement:* a fuller, rounder engine with its edge still on; a person who liked the thin rasp will hear less of it.
+
+**(b) The V8 of `boost/`, as it opens, the same way**
+
+| | today | the law | (iv) |
+|---|---|---|---|
+| whole | -9.4 | -12.3 | -9.7 |
+| under 250 Hz | -24.6 | -23.6 | -19.1 |
+| 2 to 4; 4 to 8 kHz | -17.3; -21.7 | -22.6; -27.3 | -18.8; -23.3 |
+
+- **Right, not harsh.** It is 4 dB brighter than the law and 4.5 dB fuller below as well: the same balance, louder. Against today it is 1.5 dB less bright. The law is the odd one out: it takes 3 LU off the engine at its redline.
+
+**Section 55's five from the seat, floored: the exhaust over all the rest,** through the eighths of the pull to 0.97 of the redline:
+
+| Build | today | (iv) alone | (iv) with L's | the whole with both, today's |
+|---|---|---|---|---|
+| turbo four | -11 to +6 | -4 to +7 | **0 to +15** | -27 to -32; today -28 to -35 |
+| boxer four | -10 to +5 | -5 to +6 | **+5 to +12** | -27 to -33; today -23 to -32 |
+| kei | -9 to +1 | -5 to +2 | **-2 to +9** | -30 to -37; today -31 to -37 |
+| three | -14 to +1 | -5 to +2 | **-4 to +1** | -28 to -33; today -31 to -34 |
+| rotary | -12 to -7 | -6 to -2 | **-1 to +7** | -29 to -35; today -29 to -35 |
+
+- **The turbo four's -36 to -41 over 3200 rpm is now -30 to -32.** L's file alone still has the hole; (iv) alone still has the air in front on these five.
+- What stays: the boxer is 1 to 7 LU quieter than today through the pull, as much of what a person hears there today is air; the kei, held at its redline, falls from -30.7 to -37.0; they are still under an unblown four's (-23 to -33).
+- **To hear again on the window's own stack,** with N4's and N3's files in it. Not run: the 0.3 pedal, the lift, the idle with both.
+
+## 57. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
