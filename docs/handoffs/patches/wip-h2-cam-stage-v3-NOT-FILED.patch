@@ -1,4 +1,4 @@
-From 8e78ec6b839d505777223ae376c041dfc6d4f154 Mon Sep 17 00:00:00 2001
+From ce2615d6ea06598df80a0a428d11ddc8613e2922 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 06:32:31 +0000
 Subject: [PATCH] ecu: between the speeds a two-stage cam changes at, the cams'
@@ -15,31 +15,31 @@ over the one it comes in at, the row of the lobe that is in is read. No
 line across; no change on one stage, outside those rows, or on a map that
 has no row to one side.
 
-The line had one virtue: going up, the phase was half way over when the lobe
-changed. Without it a climb through the change lost 1.1 % in the second round
-it, for the phaser takes 0.2 s. So the phase is sent for 0.1 s ahead, by the
-crank's own speed and its rate: the climb is within 0.6 % of the line's, and
-the fall up to 1.4 % better. The rate is smoothed over 0.15 s, for it carries
-the firings: by the ECU's own, a slow climb asked for either phase by turns.
+Not to land without the rows by load that go with it: on the table baked
+today the first lobe is asked 55 degrees at a fifth of the pedal too, where
+it wants 10, and the line had passed nearer by luck (up to 13 % of the
+torque). On rows by load a climb through the change is within 0.5 % of
+today's, the phaser's 0.2 s and all.
 
 The engine tells the ECU the lobe, the two speeds, and that lobe's closing
 in place of the first's (the bound on an intake that closes too late).
 
 Cases: each lobe its own row on the ECU alone, both cams, the late bound
-too, the change foreseen up and down, once at every rate of climb; the default engine held on each lobe.
+too; through the change at 20 to 2000 rpm a second the phase turns once; the
+default engine held on each lobe, and climbing in sixth at a part pedal.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- sim/ecu/ecu.fm                   |   6 ++
- sim/ecu/ecu1.fm                  |  34 +++++++++-
- sim/ecu/maps.fm                  |  23 +++++++
- sim/engine.fm                    |   5 +-
- sim/valvetrain/lab.fm            |   8 +--
- tests/sim/core/CamStageTest.cpp  |  59 ++++++++++++++++
- tests/sim/ecu/CamRestEcuTest.cpp | 113 +++++++++++++++++++++++++++++++
- tests/sim/ecu/oneline.fm         |   6 +-
- 8 files changed, 245 insertions(+), 9 deletions(-)
+ sim/ecu/ecu.fm                   |  6 ++
+ sim/ecu/ecu1.fm                  | 11 +++-
+ sim/ecu/maps.fm                  | 23 ++++++++
+ sim/engine.fm                    |  5 +-
+ sim/valvetrain/lab.fm            |  8 +--
+ tests/sim/core/CamStageTest.cpp  | 99 ++++++++++++++++++++++++++++++++
+ tests/sim/ecu/CamRestEcuTest.cpp | 91 +++++++++++++++++++++++++++++
+ tests/sim/ecu/oneline.fm         |  6 +-
+ 8 files changed, 240 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/core/CamStageTest.cpp
 
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
@@ -67,24 +67,10 @@ index d1a3e83d..79bbc99a 100644
          // (the bangs light from the blowdown's gas, which meets the unburned fuel, not from a pipe's mean: robust to the
          // exhaust's and the walls' models; gasT, the exhaust's own, is kept for a model that wants it)
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
-index 3a9fd60f..781a09ed 100644
+index 3a9fd60f..960091bd 100644
 --- a/sim/ecu/ecu1.fm
 +++ b/sim/ecu/ecu1.fm
-@@ -52,6 +52,13 @@ enum
- // from a sweep (S1, 30 Dec, docs/handoffs/s1-cam-rest.md): the eight builds worst off with an intake closing at 124 to 132
- // all idle on with 110, 115 or 120; with 105 two V6s stopped as the write went by, with 125 the hot vee did
- const float kShutsLatest = 115.0f;
-+// How long before a two-stage valvetrain's lobes change the cams are sent to the other's phase, s (half their way at 200 degrees
-+// a second); the least the speed must be moving for a change to be foreseen, rpm/s, and what it is let go under; and the time the
-+// speed's rate is smoothed over for it, s: it carries the firings' ripple, and by it a slow climb asked for either phase by turns
-+const float kStageAhead = 0.1f;
-+const float kStageMoves = 50.0f;
-+const float kStageStill = 5.0f;
-+const float kStageRate = 0.15f;
- 
- // What the ECU reads, every 16 samples
- module EcuIn
-@@ -83,6 +90,9 @@ module EcuIn
+@@ -83,6 +83,9 @@ module EcuIn
      float idleBase;     // the layout's idle and redline, rpm (the trims added)
      float redBase;
      float cam;          // the reference's cam dial (0 to 1): a big cam idles higher
@@ -94,50 +80,13 @@ index 3a9fd60f..781a09ed 100644
      float intakeShuts;  // the intake's closing with its phaser parked, degrees after bottom dead centre at the seat (0 unknown)
      float timing;       // spec.ecu.timing: degrees over the map
      float gasT0;        // each bank's exhaust gas temperature where its bangs light, K
-@@ -122,6 +132,9 @@ module Ecu1
-     float loadAvg;      // the manifold over the outside (0 to 1 and past it, boosted), its firings' ripple smoothed out
-     float camIn;
-     float camEx;
-+    int coming;         // the lobe about to come in: 1 the second, -1 the first, 0 no change near
-+    float climb;        // the speed's rate for that, rpm/s
-+    float kClimb;
-     float lift;
-     bool fuelCut;       // every firing's fuel cut
-     bool sparkCut;      // every firing's spark cut
-@@ -140,6 +153,7 @@ module Ecu1
-     {
-         speed.setup(d16);
-         account.setup(d16);
-+        kClimb = 1.0f - expf(-d16 / kStageRate);
-     }
- 
-     void reset()
-@@ -162,6 +176,8 @@ module Ecu1
-         overBoostT = 0.0f;
-         overBoost = false;
-         loadAvg = 0.0f;
-+        coming = 0;
-+        climb = 0.0f;
-     }
- 
-     void control(EcuIn* in, EcuSpec* set, float d16)
-@@ -226,14 +242,26 @@ module Ecu1
+@@ -226,14 +229,16 @@ module Ecu1
          const float shut = fminf(fmaxf((0.03f - pedal) * 50.0f, 0.0f), 1.0f);
          const float low = fminf(fmaxf((1.6f * idle.target - speed.avg) / fmaxf(0.4f * idle.target, 1.0f), 0.0f), 1.0f);
          const float camLoad = loadAvg - shut * low * fmaxf(loadAvg - 0.6f, 0.0f);
 -        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
-+        // The lobe a two-stage valvetrain has in, or the one about to come in: a phaser takes 0.2 s from one lobe's phase to the
-+        // other's, and set off by the change alone the new lobe ran it on the old one's. Set off kStageAhead before it, by the
-+        // crank's own speed, firings' ripple and all, for the lobes change on that; and while the speed goes on that way
-+        climb += (speed.rate - climb) * kClimb;
-+        const float soon = (rpm + kStageAhead * climb) * 0.10471976f;
-+        if (in->stage == 0)
-+            coming = climb > (coming > 0 ? kStageStill : kStageMoves) && (coming > 0 || soon >= in->stageUp) ? 1 : 0;
-+        else
-+            coming = climb < -(coming < 0 ? kStageStill : kStageMoves) && (coming < 0 || soon <= in->stageDown) ? -1 : 0;
-+        const int lobe = coming == 0 ? in->stage : (coming > 0 ? 1 : 0);
-+        const float wIn = maps.laneOf(&m->camIn, wCam, lobe, in->stageUp, in->stageDown);
-+        const float wEx = maps.laneOf(&m->camEx, wCam, lobe, in->stageUp, in->stageDown);
++        const float wIn = maps.laneOf(&m->camIn, wCam, in->stage, in->stageUp, in->stageDown);
++        const float wEx = maps.laneOf(&m->camEx, wCam, in->stage, in->stageUp, in->stageDown);
 +        camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wIn, camLoad);
          // (an intake that closes too late pushes its charge back and idles on a full manifold: at rest it neither idled nor
          // started (V, 30 Dec: one of 360 degrees on the hot vee), with the map's whole advance it dipped deep. A degree of
@@ -230,10 +179,10 @@ index be40c0ff..bb71d1c4 100644
          // measurement only: the schedule does not read it (the lead's ruling, 23:21: a cap on its means lost the turbo
 diff --git a/tests/sim/core/CamStageTest.cpp b/tests/sim/core/CamStageTest.cpp
 new file mode 100644
-index 00000000..803577a9
+index 00000000..3a053e93
 --- /dev/null
 +++ b/tests/sim/core/CamStageTest.cpp
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,99 @@
 +// CamStageTest.cpp: the two-stage cam held between the speeds its lobes change at (sim/ecu/maps.fm, laneOf). The default
 +// engine's map goes from the first lobe's 55 degrees at 2772 rpm to the second's 15 at 3131, and either lobe may be in from
 +// 2800 to 3100: read as a line it asked both of them 41 degrees at 2900 and 30 at 3000 (docs/handoffs/h2.md).
@@ -242,6 +191,7 @@ index 00000000..803577a9
 +
 +#include <catch2/catch_approx.hpp>
 +
++#include <cmath>
 +#include <cstdio>
 +#include <string>
 +
@@ -293,8 +243,47 @@ index 00000000..803577a9
 +    heldAt("first", 2700.0, 2900.0, 0.0, 55.0);
 +    heldAt("first", 3500.0, 3000.0, 1.0, 15.0);
 +}
++
++// Driven in sixth at a part pedal, the engine climbs through the change at some 50 rpm a second, the speed's rate carrying its
++// firings: the phase asked for turns with the lobe and not else (a form that sent for it ahead turned it there and back: VER3)
++TEST_CASE("the default engine climbing in sixth at a part pedal: its cam's phase turns with the lobe", "[core][engine][ecu]")
++{
++    Bench b("first");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.start(2.0);
++    b.ctl().mode = 1;
++    b.play(1.0);
++    b.ctl().throttle = 0.45f;
++    // up through the gears, each at 3400 rpm, and on in sixth until the second lobe is in and past its row
++    double was = 0.0, asked = 0.0;
++    int turns = 0, changes = 0;
++    int stage = 0;
++    b.ctl().shiftUp += 1;
++    for (int gear = 1; gear <= 6; ++gear)
++    {
++        b.play(0.7);
++        for (int i = 0; i < 100000 && b.field("ecu.rpmAvg") < (gear < 6 ? 3400.0 : 3200.0); ++i)
++            b.play(1.0 / 60.0, [&] {
++                asked = b.field("ecu.one.camIn");
++                turns += gear == 6 && std::abs(asked - was) > 15.0 ? 1 : 0;
++                was = asked;
++                const int now = int(b.field("vt.lab.stageWant"));
++                changes += gear == 6 && now != stage ? 1 : 0;
++                stage = now;
++            });
++        if (gear < 6)
++            b.ctl().shiftUp += 1;
++    }
++    std::printf("first in sixth at 0.45 pedal: the lobe changed %d times, the phase asked for turned %d, gear %.0f, %.0f rpm\n", changes,
++                turns, b.tel("car.gear"), b.field("ecu.rpmAvg"));
++    CHECK(stage == 1);
++    CHECK(changes >= 1);
++    CHECK(turns == changes);
++}
 diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
-index 7261719c..a413d270 100644
+index 7261719c..63f22ce9 100644
 --- a/tests/sim/ecu/CamRestEcuTest.cpp
 +++ b/tests/sim/ecu/CamRestEcuTest.cpp
 @@ -6,6 +6,8 @@
@@ -306,7 +295,7 @@ index 7261719c..a413d270 100644
  
  using tee::test::h::Fm;
  
-@@ -64,3 +66,114 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
+@@ -64,3 +66,92 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
      fm.set("in.intakeShuts", 130.0);
      CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));
  }
@@ -336,7 +325,7 @@ index 7261719c..a413d270 100644
 +    fm.set("in.stageDown", 2800.0 * 0.10471976);
 +    const auto asked = [&](double rpm, int stage) {
 +        fm.set("in.stage", stage);
-+        fm.call<void>("OneLine::camSweep", static_cast<float>(rpm), static_cast<float>(rpm), 3.0f, 1.0f);   // (the jump there forgotten)
++        fm.call<void>("OneLine::camSweep", static_cast<float>(rpm), static_cast<float>(rpm), 0.5f, 1.0f);
 +        CHECK(fm.get("ecu.camEx") == Catch::Approx(fm.get("ecu.camIn")));       // the exhaust's map the same way
 +        return fm.get("ecu.camIn");
 +    };
@@ -346,30 +335,10 @@ index 7261719c..a413d270 100644
 +        CHECK(asked(rpm, 0) == Catch::Approx(55.0).margin(1e-3));               // the line across asked 54 to 16 of both
 +        CHECK(asked(rpm, 1) == Catch::Approx(15.0).margin(1e-3));
 +    }
-+    // About to change, the speed moving: the phase is sent for 0.1 s before the lobe is in, up and down; held just short, it is not
-+    const auto sweeps = [&](double from, double to, int stage) {
-+        asked(from, stage);
-+        fm.call<void>("OneLine::camSweep", static_cast<float>(from), static_cast<float>(to),
-+                      static_cast<float>(std::abs(to - from) / 500.0), 1.0f);
-+        return fm.get("ecu.camIn");
-+    };
-+    CHECK(sweeps(2500.0, 3040.0, 0) == Catch::Approx(55.0).margin(1e-3));       // 60 rpm short of 3100 at 500 rpm a second
-+    CHECK(sweeps(2500.0, 3060.0, 0) == Catch::Approx(15.0).margin(1e-3));       // 40 short
-+    CHECK(sweeps(3400.0, 2860.0, 1) == Catch::Approx(15.0).margin(1e-3));
-+    CHECK(sweeps(3400.0, 2840.0, 1) == Catch::Approx(55.0).margin(1e-3));
-+    CHECK(asked(3095.0, 0) == Catch::Approx(55.0).margin(1e-3));
-+    // climbing slowly, the speed's rate rippling with the firings about the least that sets it off (VER3, on the road in sixth):
-+    // it is sent for once
-+    asked(3000.0, 0);
++    // From the slowest climb to a free engine's, and as fast down again, through the change itself, the speed
++    // rippling as the firings make it: the phase asked for turns once, with the lobe (a phase sent for ahead of the lobe, by the
++    // speed's rate, went from one to the other and back: VER3)
 +    fm.set("camRipple", 15.0);
-+    fm.call<void>("OneLine::camSweep", 3000.0f, 3099.0f, 1.9f, 1.0f);           // 52 rpm a second
-+    CHECK(fm.get("camTurns") == 1);
-+    CHECK(fm.get("ecu.camIn") == Catch::Approx(15.0).margin(1e-3));
-+    // and slower than that not at all: a speed held is never quite still
-+    asked(3000.0, 0);
-+    fm.call<void>("OneLine::camSweep", 3000.0f, 3090.0f, 3.0f, 1.0f);           // 30 rpm a second
-+    CHECK(fm.get("camTurns") == 0);
-+    // From the slowest climb to a free engine's, and as fast down again, through the change itself: the phase asked for turns once
 +    for (const double rate : {20.0, 35.0, 50.0, 52.0, 75.0, 150.0, 400.0, 1000.0, 2000.0})
 +    {
 +        INFO(rate << " rpm a second");
@@ -388,8 +357,6 @@ index 7261719c..a413d270 100644
 +        CHECK(through(3000.0, 2815.0, 2790.0, 1) == 1);
 +    }
 +    fm.set("camRipple", 0.0);
-+    // the change come, that phase stays, whichever way the speed then goes
-+    CHECK(sweeps(3095.0, 2950.0, 1) == Catch::Approx(15.0).margin(1e-3));
 +    // Clear of the change the map as it is drawn, whichever lobe is in (cold oil keeps the first in at any speed)
 +    for (const int stage : {0, 1})
 +    {
@@ -411,7 +378,7 @@ index 7261719c..a413d270 100644
 +        fm.set("in.stageDown", 800.0 * 0.10471976);
 +        fm.set("in.intakeShuts", 180.0);
 +        fm.set("in.stage", stage);
-+        fm.call<void>("OneLine::camSweep", 890.0f, 890.0f, 3.0f, 0.0f);
++        fm.call<void>("OneLine::camSweep", 890.0f, 890.0f, 0.5f, 0.0f);
 +        return fm.get("ecu.camIn");
 +    };
 +    CHECK(low(0) == Catch::Approx(55.0).margin(1e-3));
