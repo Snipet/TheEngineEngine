@@ -929,4 +929,4 @@ Linux; 1d41b0ad with `c-after-first-v2`; `sim` 5a3f22bb, tree 5a3308ec. MEASURED
 
 LOW: no case says which engine a fresh build is, but for `first` (C's `AfterFirstTest`): with the pressure term taken out of `spreadSeed` every case stays green. Not run: 96 kHz, macOS, Windows, other builds' bakes.
 
-**The flat-plane's cam row** (the soak's row 1): of P's six changed rows, each set back alone: 7700 rpm back to 25 degrees brings the 2-3's median to 1.58 from 2.26; 5786 back leaves it at 2.47. The other four are being drawn.
+**The flat-plane's cam row** (the soak's row 1): of P's six changed rows, each set back alone: 7700 rpm back to 25 degrees brings the 2-3's median to 1.58 from 2.26; 5786 back leaves it at 2.47. 3871, 2914, 1957 and 1000 back: 2.02, 2.29, 2.06, 2.15.
