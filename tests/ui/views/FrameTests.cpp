@@ -39,7 +39,7 @@ namespace
         bool cold = false;      // FrameServices::coldStart (the settings' ENGINE START)
         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
         std::uint64_t loads = 0;    // FrameServices::loads and loadSaid
-        std::vector<std::string> loadSaid;
+        std::vector<std::string> loadSaid, engineSaid;   // (and engineSaid)
         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
         bool bakeServed = false;
         bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
@@ -103,6 +103,7 @@ namespace
             s.sparkMap = [this] { return spark; };
             s.loads = [this] { return loads; };
             s.loadSaid = [this] { return loadSaid; };
+            s.engineSaid = [this] { return engineSaid; };
             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
             s.windowTicking = [this] { return windowTicking; };
             s.setColdStart = [this](bool c) { cold = c; };
@@ -477,6 +478,19 @@ namespace
                 CHECK(said() && textOf(rig, "Load warning") == "(none)");
                 rig.host->tick(19 * 60);
                 CHECK_MSG(said() && textOf(rig, "Load warning") == "(none)", "nineteen seconds on");
+                // an engine that stopped goes before it (VER-E, 24 Dec), and gives the place back
+                rig.engineSaid = { "the engine stopped: press start" };
+                rig.host->tick(5);
+                const auto stop = [&] {
+                    for (const funkgui::A11yItem& it : rig.host->accessibility())
+                        if (it.visible && it.value == "the engine stopped: press start")
+                            return true;
+                    return false;
+                };
+                CHECK_MSG(stop() && !said(), "the stop, not the load");
+                rig.engineSaid.clear();
+                rig.host->tick(5);
+                CHECK_MSG(said() && !stop(), "the load again");
                 rig.host->tick(2 * 60);
                 CHECK_MSG(!said() && textOf(rig, "Load warning") != "(none)", "twenty-one seconds on");
             }
@@ -800,6 +814,18 @@ namespace
                           || lines() == "Bakes in a moment   restarted: QUALITY changed", lines());
             CHECK_MSG(lines().find("edit") == std::string::npos && rig.frame->waitingOn().find("edit") == std::string::npos,
                       lines() + "; " + rig.frame->waitingOn());
+            // at QUALITY Economy, while the full-rate engine is compiled: a bake begun, no count yet, and its reason (C, 24 Dec)
+            B preparing = made(B::Phase::preparing, "", 0, 0, false, false);
+            rig.bake = preparing;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Preparing to bake", lines());
+            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake)", rig.frame->waitingOn());
+            preparing.restartedBy = "compression";
+            rig.bake = preparing;
+            rig.host->tick(3);
+            CHECK_MSG(lines() == "Preparing to bake / Restarted: compression changed"
+                          || lines() == "Preparing to bake   restarted: compression changed", lines());
+            CHECK_MSG(rig.frame->waitingOn() == "the bake (preparing to bake, restarted: compression changed)", rig.frame->waitingOn());
             why.restartedBy = "Friction: rings and skirts by piston speed";
             rig.bake = why;
             rig.host->tick(3);
@@ -817,12 +843,27 @@ namespace
             rig.bake = why;
             rig.host->tick(3);
             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", lines());
-            rig.host->tick(static_cast<int>(6.5 * 60.0));
+            rig.host->tick(5 * 60);
+            CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: compression changed", "five seconds on: " + lines());
+            rig.host->tick(static_cast<int>(1.5 * 60.0));
             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Old tables in use until baked", lines());
             why.restartedBy = "bore";
             rig.bake = why;
             rig.host->tick(3);
             CHECK_MSG(lines() == "Baking the spark map 72 of 72 / Restarted: bore changed", lines());
+            // the longest stage with no reason and no old tables: in what room there is, never the count without its total
+            // (VER-E, 24 Dec: "Baking the spark map again 22 of")
+            for (const int total : { 64, 128 })
+            {
+                rig.bake = made(B::Phase::baking, "spark map again", total == 64 ? 22 : 100, total, false, false);
+                rig.host->tick(3);
+                const std::string count = total == 64 ? " 22 of 64" : " 100 of 128";
+                CHECK_MSG(lines() == "Baking spark map again" + count || lines() == "Baking the spark map again" + count
+                              || lines() == "Baking" + count, lines());
+                std::printf("  1100: %s\n", lines().c_str());
+            }
+            rig.bake = why;
+            rig.host->tick(3);
             // and wide enough, all on the one line, with the tables under it, as it was
             rig.host->resize(1600, 900);
             rig.host->tick(3);

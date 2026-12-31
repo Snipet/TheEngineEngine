@@ -22,6 +22,7 @@
 #pragma once
 
 #include "app/BakeStatus.h"
+#include "app/PlayedCar.h"
 #include "kit/bind/Fields.h"
 #include "kit/bind/Units.h"
 #include "kit/inspect/Outline.h"
@@ -379,6 +380,10 @@ namespace tee::ui
         // The same bake as fields (BakeStatus.h; card C's bake across edits: the stale tables played meanwhile, the rest
         // before a bake, a restart's field, a stage kept). Served: the words come from it; empty function: from sparkMap.
         std::function<BakeStatus()> bakeStatus;
+        // The car the simulator plays for the build as it stands (PlayedCar.h; ServiceCar in app/host/PlayedCar.h): CAR's
+        // gearing chart and its top speed are drawn from it. Served and unknown (no program yet): the chart says so and
+        // draws no gear. Empty function: not served (a rig with no simulator), and the chart reads the build's fields.
+        std::function<const PlayedCar&()> playedCar;
         // Whether the window ticks now (B's; false while it is minimised or hidden, when neither the bake nor the dyno's
         // prediction is asked for or taken in: the frame's settled answer then says so, AppFrame::waitingOn). Empty:
         // always.
@@ -526,6 +531,10 @@ namespace tee::ui
         // under its fields: what a field does or does not do in this build (U1, 26 Nov: the cam dial a Lab build does not
         // read). None (the default): none.
         virtual std::vector<std::string> sectionNotes(const std::string& /*section*/) const { return {}; }
+        // What stands at the head of the frame's generated page of a section, over its fields: notes, and the workspace's own
+        // buttons (outline::action, answered by inspectorAction). None (the default): none. (CAR: what the reference's car is, and
+        // the way to the vehicle model.)
+        virtual Outline sectionHead(const std::string& /*section*/) const { return {}; }
         // Fields of a section the frame's generated page leaves out in this build: read by nothing, so no row a person
         // could touch to no effect (the lead, 26 Nov: the cam dial a Lab piston build does not read). Paths; none: none.
         // The page says so itself: an `absent` line for each (J2's element: the search answers it), which is what

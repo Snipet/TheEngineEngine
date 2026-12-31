@@ -5,13 +5,16 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace tee::test
@@ -131,10 +134,61 @@ namespace tee::test
         return flush();
     }
 
+    // `files` as a directory under `to`, which no reader ever sees half written, however many processes and threads ask at
+    // once (ctest -j starts several that want the null's reference): each writes a copy of its own, in the first numbered
+    // directory it is the one to make (making one is the system's to do once, whoever asks), then gives it, whole, by one
+    // rename, the name its content has. Another's that came first stands: it is the same. Where the rename is
+    // refused and no other's stands (Windows, while a scanner holds a file of it open), the copy is used by its own name.
+    // (Written in place, as it was, one read another's file cut short: "syntax error" in 5 of 80 runs, eight at a time.)
+    inline std::filesystem::path stagedWhole(const std::filesystem::path& to, const std::map<std::string, std::string>& files)
+    {
+        namespace fs = std::filesystem;
+        std::uint64_t key = 14695981039346656037ull;
+        const auto take = [&key](const std::string& text) {
+            for (const char c : text)
+                key = (key ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+            key = (key ^ 0xffu) * 1099511628211ull;
+        };
+        for (const auto& [name, text] : files)
+        {
+            take(name);
+            take(text);
+        }
+        const fs::path whole = to / std::to_string(key);
+        std::error_code none;
+        if (fs::exists(whole, none))
+            return whole;
+        fs::create_directories(to);
+        fs::path own;
+        std::error_code taken;
+        for (int n = 0; own.empty() && n < 10000; ++n)
+            if (const fs::path one = to / (std::to_string(key) + "-" + std::to_string(n)); fs::create_directory(one, taken))
+                own = one;
+        if (own.empty())
+            throw std::runtime_error("could not make a directory of its own in " + to.string() + ": " + taken.message());
+        for (const auto& [name, text] : files)
+        {
+            std::ofstream f(own / name, std::ios::binary | std::ios::trunc);
+            f << text;
+            f.close();
+            if (!f)
+                throw std::runtime_error("could not write " + (own / name).string());
+        }
+        std::error_code refused;
+        fs::rename(own, whole, refused);
+        if (!refused)
+            return whole;
+        if (!fs::exists(whole, none))
+            return own;
+        fs::remove_all(own, none);
+        return whole;
+    }
+
     inline std::filesystem::path refMendedDirectory()
     {
         static std::once_flag once;
         static std::string error;
+        static std::filesystem::path made;
         std::call_once(once, [] {
             namespace fs = std::filesystem;
             const fs::path from = TEE_SOURCE_SIM_DIR, to = TEE_REF_MENDED_DIR;
@@ -165,16 +219,11 @@ namespace tee::test
                     return;
                 }
             }
-            fs::create_directories(to);
-            for (const auto& [name, text] : files)
-            {
-                std::ofstream f(to / name, std::ios::binary | std::ios::trunc);
-                f << text;
-            }
+            made = stagedWhole(to, files);
         });
         INFO("the null's reference (sim/ref with its stated departures, tests/sim/*.patch): " << error);
         REQUIRE(error.empty());
-        return TEE_REF_MENDED_DIR;
+        return made;
     }
 
     inline std::unique_ptr<RefPlayer> refPlayerMended(double rate = 48000.0)

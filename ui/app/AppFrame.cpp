@@ -212,6 +212,10 @@ namespace tee::ui
             while (!line.empty() && !fits(line))
             {
                 std::size_t cut = line.rfind("   ");
+                if (cut == std::string::npos)   // (the bake's doing: a shorter form of it, its count never without the total)
+                    if (const std::vector<std::string> forms = bakeDoingForms(bakeStatus()); !forms.empty() && line == forms.front())
+                        if (const auto form = std::find_if(forms.begin(), forms.end(), fits); form != forms.end())
+                            return *form;
                 if (cut == std::string::npos)
                     cut = line.rfind(' ');
                 line = cut == std::string::npos ? std::string() : line.substr(0, line.find_last_not_of(' ', cut) + 1);
@@ -886,6 +890,8 @@ namespace tee::ui
                     Outline entries;
                     if (k == 0)
                     {
+                        const Outline head = ws.sectionHead(sec);
+                        entries.insert(entries.end(), head.begin(), head.end());
                         for (const std::string& note : notes)
                             for (const std::string& line : outline::lines(note))
                                 entries.push_back(outline::note(line));
@@ -1156,6 +1162,9 @@ namespace tee::ui
         if (const RowsPage* rows = inspectorRows())
         {
             k.list = rows->rows().stand();
+            // At its very top with no hand on it (the frame's pointer: the list is not told when it leaves; what is typed in has the
+            // focus), it stands at its top again: what comes in above its rows is seen.
+            k.list->atTop = rows->rows().scroll() <= 0.0f && !rows->rows().contentRect().contains(pointer_) && k.list->focus < 0 && !k.list->searching;
             k.focused = rows->focus() >= 0;
             k.keys = panes_->hasKeys(rows);
         }

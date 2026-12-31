@@ -29,6 +29,8 @@
 
 namespace tee
 {
+    class FullRateProgram;
+
     struct CamBakeOptions
     {
         double step = 10.0;           // degrees of advance between cells, from 0 to spec.valve.inPhaseRange
@@ -230,8 +232,8 @@ namespace tee
     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
     // so the table's speeds (redlineSpeed, redlineTrim, ecu.limiter.speed); the fuel's kind, grade and model, and its
     // octane number when not 0; the boost section and the valve section, whole; the boost, lambda, cam and spark maps with
-    // their Auto switches; the exhaust's and the intake's models; and the program itself (Sim::sourceHash) and
-    // kKnockBakeVersion. Not the air's temperature (baked at the cell's 300 K)
+    // their Auto switches; the exhaust's and the intake's models; and the program itself (Sim::bakeHash: its sources and
+    // defines, the engine's rate left out, so a quality change keeps every table current) and kKnockBakeVersion. Not the air's temperature (baked at the cell's 300 K)
     // nor ecu.timing (the person's offset, on top). A 31-bit number, as spec.ecu.maps.knockLimitKey holds it.
     std::int64_t knockLimitKey(const Build& build, const Sim& sim);
     // The same without the cam maps (ecu.maps.camIn, camInAuto, camEx, camExAuto): what the intake cam's bake key
@@ -239,7 +241,7 @@ namespace tee
     // does not make the cam stale in turn: spark, cam, spark, and it ends. Hidden fields (the heatSettle counters)
     // are in neither.
     std::int64_t knockLimitBaseKey(const Build& build, const Sim& sim);
-    // Both without the program (Sim::sourceHash): the verified reuse's keys (CalibrationBakeService), never "current"
+    // Both without the program (Sim::bakeHash): the verified reuse's keys (CalibrationBakeService), never "current"
     std::int64_t knockLimitFieldsKey(const Build& build);
     std::int64_t knockLimitBaseFieldsKey(const Build& build);
     // Whether the build's bake is in use and current: knockLimitAuto off and its key this build's (false when the
@@ -286,6 +288,11 @@ namespace tee
         KnockBakeOptions spark;
         CamBakeOptions cam;
         bool bakeCam = true;           // the intake cam too (where the program and the build have a phaser to bake)
+        // Below our own audio and frame (ThreadPriority.h): the bake's coordinator, the predictor's workers it starts
+        // and its full-rate compile. The application's policy, not the bake's nature (the lead's ruling, 30 Dec): a
+        // bake made where there is neither, an offline tool's or a case that tests what a bake computes, has nothing
+        // of ours to yield to and is not lowered (false). Default true, so that the application never forgets it.
+        bool lowered = true;
         // The wait for the edits to rest before a bake starts (the owner's choice 27 Nov, docs/plan/bake-across-edits.md
         // option 2): the larger of debounceSeconds and debounceShare of the expected bake (its points at this machine's
         // measured seconds a point), at most debounceMostSeconds; each edit starts it again. With no measurement yet (no
@@ -386,6 +393,9 @@ namespace tee
         // Stages of this bake taken without a measure: from the cache by their key, or current already ("spark map")
         std::vector<std::string> kept;
         int bakesStarted = 0;           // bakes this service has started (a wait that ended in a bake)
+        // Compiling the engine's program at its full rate, before a bake asked at Economy (seconds; the state Baking
+        // with no stage yet): "Preparing to bake"
+        bool preparing = false;
         double secondsPerPoint = 0.0;   // the rate the waits are reckoned from (0: none measured yet)
     };
 
@@ -490,6 +500,12 @@ namespace tee
         int camPointsOf(const Build& b) const;
         bool haveLast_ = false;
         bool lastChecked_ = false;
+        bool preparing_ = false;        // BakeStatus::preparing
+        // The full-rate program a bake at Economy measures on (the bake's thread only; FullRateProgram.h): asked when a
+        // job first wants it, waited for in steps it leaves at once on cancel_ (an edit, or this service's end: the
+        // compile goes on alone and the next asker takes it), let go when the service is idle (VER, 24 Dec: a
+        // service dropped while it prepared held its dropper for the rest of the compile)
+        std::shared_ptr<FullRateProgram> fullRate_;
         BakedFields last_;
         bool ready_ = false;
         CalibrationBakeResult done_;
@@ -500,6 +516,7 @@ namespace tee
     class KnockBakeService : public CalibrationBakeService
     {
     public:
-        explicit KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options = {}, double debounceSeconds = 1.5);
+        explicit KnockBakeService(std::shared_ptr<Sim> sim, KnockBakeOptions options = {}, double debounceSeconds = 1.5,
+                                  bool lowered = true);
     };
 } // namespace tee

@@ -93,6 +93,7 @@ TEST_CASE("H6: half burned 6 to 12 degrees after the top at the best torque", "[
     // Expected to fail: the cylinder (core/cylinder.fm, the reference's single zone with little wall loss) has its best
     // torque with half the charge burned about at the top, as a single zone does (tests/sim/combustion/trace.fm showed
     // the same); engines show 6 to 12 degrees after it. The cylinder's heat loss is card D's.
+    // KNOWN FINDING, its figure on 31 Dec 2026: 5.78 degrees, for over 6. Another figure here is news.
     const Sweep w = sparkSweep();
     CHECK(w.half[w.best] > 6.0);
     CHECK(w.half[w.best] < 12.0);
@@ -134,6 +135,7 @@ TEST_CASE("H7: the exhaust temperature peaks at lambda 1.0 to 1.05", "[combustio
     // cylinder's gas has air's properties whatever burned in it, so the gas is hottest there too (measured: 0.90).
     // Engines' exhaust is hottest a little lean of stoichiometric: the burned gas's own composition, which the
     // cylinder does not keep, moves it.
+    // KNOWN FINDING, its figure on 31 Dec 2026: the hottest at lambda 0.90, for 0.975 to 1.075. Another figure here is news.
     Sim s = bench(RACE, 0.35, false);
     double bestE = 0.0, bestEl = 0.0;
     for (double l = 0.85; l <= 1.151; l += 0.025)
