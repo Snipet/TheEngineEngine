@@ -317,3 +317,54 @@ the limiter (about 7900 rpm) down, so 7700 and 5786 come first.
 For the card: a pick that leans to the map last played (the cell the previous bake had), or to the smoother map, would
 not have moved these rows. The rule for C to weigh: where cells tie in torque inside their error, keep the previous
 bake's cell. The cost is a map that keeps an older choice. The gain is that no shipped sound moves on a coin.
+
+## THE TIE-BREAK, RULED (the lead, 07:05): a baked cell moves only for a gain outside its own scatter
+
+The rule: where the new best and the shipped value tie within the cell's error, THE SHIPPED VALUE STAYS. A bake must not
+change how a shipped engine sounds for no torque. C writes it with the bake's version; P's values bake in the next `sim`
+window applies it. The window's tables stay as pushed tonight, and the flat-plane's brighter shift is named to the owner
+as what it is.
+
+Measured on the window's bake against `main`'s (b8aa4a4) values, cell by cell (probes/p-window-ties-against-main.txt).
+A cell's scatter is the spread of its eight readings: the bake and its seven nudges, made on the twenty's tree, whose
+cells are the window's. A move is a TIE when |main - window| <= that spread.
+
+**(a) The ties, by table:**
+
+| table | cells moved against `main` | ties (would return to `main`'s) | moved outside their scatter |
+|---|---|---|---|
+| camIn | 78 | **56** | 22 |
+| knockLimit | 332 | **97** | 235 |
+
+By build, the cam (ties / moved): flat-plane 3.9 TT 10/12, flat-plane 4.5 6/6, three-cylinder 10/10, v6-35-na 6/6,
+straight-six-twin-turbo 4/4, v6 pickup 4/4, boxer 4/6, the turbo four 6/14, economy four 2/4, V10 2/2, V12 2/2,
+straight-six high-rev 0/8.
+
+The ones the lead named:
+- **The flat-plane 3.9 TT:** its rows 1957 to 7700 return to `main`'s. The 1000 rpm row, 10 to 20, is outside its
+  spread of 5.
+- **The 4.5:** all six (45 to 50) return.
+- **`first.json`'s top rows** (6.0 to 0 at 5714 and 6500): ties, so they return to 6.0. Its middle rows (33.4 to 15 at
+  3131, 29.7 to 15 at 3357) are outside their spread of 10.
+
+The knock's 235 outside are mostly the spark chain's mend: `main`'s 0 where the second stage read only what the first
+table left. They must stay, because the mend is a gain the bake measured. The knock's 97 ties are spread over the builds,
+chiefly the rotary twin 25/25, the supercharged V8 14/14 and the flat-six 11/12.
+
+**(b) What the values bake would give back:** those 56 cam cells and 97 knock cells to `main`'s values, as `main` ships
+them. Where the values bake's own engine has moved (C's gate, FP's, HEAT's same cylinders), a tie is judged against that
+bake's own nudges, not tonight's. So the cells are counted again then.
+
+**(c) What it costs in torque:** by construction nothing outside a cell's own scatter. The one measured case,
+`first.json` at 5714 and 6500 floored, puts the window's 0 against `main`'s 6.0 at -0.8 % and +0.4 %: inside a cell's
+error both ways.
+
+**(d) Beside it, the 5 deg grid:** the cam bake picks among measured advances on a 5 deg grid. So a fresh choice
+lands on 0, 5, 10 and so on, and a shipped off-grid value (33.4, 29.7, 19.0) can never be re-chosen exactly. With the
+rule, a tie keeps the shipped off-grid value. For a move outside the scatter, the proposal is to smooth the chosen best
+across neighbouring rows (the half-step points already measured), so that a person's phase trace does not jump on the
+grid. C to weigh it with the version.
+
+The criterion is P's reading of the ruling: |main - window| within the spread of eight. A nudge list of seven is a lower
+bound on a cell's scatter, so a cell with spread 0 counts every move as outside. C may set a floor (one grid step for
+the cam, 0.5 deg for the knock) so that a cell whose seven nudges happened to agree is not read as having no error.
