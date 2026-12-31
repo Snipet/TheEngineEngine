@@ -241,3 +241,7 @@ Between them the engine is heard, half a second behind the hand. `default` and `
 - **A fault of the first draft:** an angle stepped backwards further than the crank turns in a sample was taken for the next cycle's: the V8 stalled in 8 of 10 drags. Backwards it goes half as fast as the crank at the most: 0 of 10, as today.
 - Remade still, and ducked: 10 degrees or more in one write (the undo of a long drag is one), two cylinders brought to fire together, headers grouped by the firing order.
 - **For ENGINE's page (IE-3):** a V8 at 90 dragged below it fires its cylinders in pairs 4 to 15 degrees apart, for `fireRev` is not moved with it.
+
+**Two old cases changed their meaning with the switches' file (19:34 UTC), by the law and not to fit:** `SameEngineTest.cpp`, "a model switched and switched back", and `tests/sim/listen/EngineTest.cpp`, "a model switched or a layout written", counted one engine MADE at each flip, because that was what a flip did and what they were there to judge. A flip makes none now. Both ask it still of what does (`boost.kind` there and back; a pin of 15 degrees), under the same bounds, and of a flip that it makes none.
+
+**A Known:** `valve.model` on the V12 at idle, 2.3 of an idle by a thump: its speed answers the other cam. It waits on the idle (H2), not on the flip.
