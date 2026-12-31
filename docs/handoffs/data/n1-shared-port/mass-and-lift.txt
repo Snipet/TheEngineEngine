@@ -1,0 +1,74 @@
+=== base, mass
+MASS 0 default                                faces 6 ports 2: most gas 26.28 of its swept volume's; plenum most 2189 kPa
+MASS 1 default                                faces 6 ports 2: most gas 1.48 of its swept volume's; plenum most 109 kPa
+MASS 2 archetypes/rotary-twin-13              faces 6 ports 2: most gas 1.13 of its swept volume's; plenum most 99 kPa
+MASS 3 archetypes/rotary-twin-na-side-port    faces 6 ports 2: most gas 1.13 of its swept volume's; plenum most 98 kPa
+MASS 4 engines/ref-16-rotary-2                faces 6 ports 2: most gas 1.65 of its swept volume's; plenum most 130 kPa
+MASS 5 engines/rotary-3                       faces 9 ports 3: most gas 1.29 of its swept volume's; plenum most 99 kPa
+MASS 6 engines/rotary-4                       faces 12 ports 4: most gas 1.42 of its swept volume's; plenum most 141 kPa
+=== base, lift
+LIFT engines/ref-16-rotary-2                full 462 N m, plenum 101.4 kPa; lifted: 923 (174.9) 941 (178.3) 948 (177.1) 932 (176.7); at 11 s 950 (179.8)
+   books, g/s: through the throttle -21.83, in at the intake valves 152.13, out at the exhaust valves 151.77; bypass 0.173, plate 0.0000, 984 rpm
+LIFT engines/rotary-3                       full 639 N m, plenum 101.0 kPa; lifted: 353 (80.0) 345 (79.7) 331 (78.2) 315 (76.7); at 11 s -128 (19.1)
+   books, g/s: through the throttle 10.17, in at the intake valves 16.49, out at the exhaust valves 16.52; bypass 0.192, plate 0.0000, 1097 rpm
+LIFT engines/rotary-4                       full 906 N m, plenum 101.2 kPa; lifted: -201 (9.0) -209 (8.0) -209 (8.0) -209 (8.0); at 11 s -208 (8.0)
+   books, g/s: through the throttle 7.95, in at the intake valves 8.24, out at the exhaust valves 8.26; bypass 0.147, plate 0.0000, 1100 rpm
+LIFT archetypes/rotary-twin-na-side-port    full 151 N m, plenum 100.3 kPa; lifted: -24 (14.5) -24 (14.2) -24 (14.2) -24 (14.1); at 11 s -24 (14.3)
+   books, g/s: through the throttle 1.48, in at the intake valves 1.48, out at the exhaust valves 1.34; bypass 0.051, plate 0.0000, 1095 rpm
+LIFT archetypes/rotary-twin-13              full 146 N m, plenum 105.6 kPa; lifted: -23 (17.1) -23 (17.0) -23 (17.0) -23 (17.0); at 11 s -23 (16.8)
+   books, g/s: through the throttle 1.26, in at the intake valves 1.29, out at the exhaust valves 1.15; bypass 0.043, plate 0.0000, 1096 rpm
+LIFT v8                                     full 522 N m, plenum 101.3 kPa; lifted: 321 (89.6) 316 (89.4) 312 (89.1) 308 (88.9); at 11 s 244 (84.4)
+   books, g/s: through the throttle 9.80, in at the intake valves 34.82, out at the exhaust valves 34.84; bypass 0.160, plate 0.0000, 1092 rpm
+=== f0, mass
+MASS 0 default                                faces 6 ports 2: most gas 1.97 of its swept volume's; plenum most 187 kPa
+MASS 1 default                                faces 6 ports 2: most gas 1.38 of its swept volume's; plenum most 115 kPa
+MASS 2 archetypes/rotary-twin-13              faces 6 ports 2: most gas 1.13 of its swept volume's; plenum most 99 kPa
+MASS 3 archetypes/rotary-twin-na-side-port    faces 6 ports 2: most gas 1.13 of its swept volume's; plenum most 98 kPa
+MASS 4 engines/ref-16-rotary-2                faces 6 ports 2: most gas 1.34 of its swept volume's; plenum most 113 kPa
+MASS 5 engines/rotary-3                       faces 9 ports 3: most gas 1.51 of its swept volume's; plenum most 115 kPa
+MASS 6 engines/rotary-4                       faces 12 ports 4: most gas 1.64 of its swept volume's; plenum most 114 kPa
+=== f0, lift
+LIFT engines/ref-16-rotary-2                full 643 N m, plenum 100.9 kPa; lifted: 90 (48.2) 88 (48.1) 85 (48.1) 84 (48.1); at 11 s 82 (47.9)
+   books, g/s: through the throttle 6.97, in at the intake valves 33.22, out at the exhaust valves 33.25; bypass 0.131, plate 0.0000, 1082 rpm
+LIFT engines/rotary-3                       full 854 N m, plenum 100.5 kPa; lifted: -31 (33.8) -38 (33.3) -43 (33.5) -45 (33.3); at 11 s -50 (33.4)
+   books, g/s: through the throttle 5.66, in at the intake valves 35.19, out at the exhaust valves 35.56; bypass 0.101, plate 0.0000, 1100 rpm
+LIFT engines/rotary-4                       full 1162 N m, plenum 100.1 kPa; lifted: 34 (47.6) 26 (47.2) 20 (47.1) 15 (47.0); at 11 s 5 (46.5)
+   books, g/s: through the throttle 5.84, in at the intake valves 56.11, out at the exhaust valves 56.11; bypass 0.104, plate 0.0000, 1098 rpm
+LIFT archetypes/rotary-twin-na-side-port    full 151 N m, plenum 100.3 kPa; lifted: -24 (14.5) -24 (14.2) -24 (14.2) -24 (14.1); at 11 s -24 (14.3)
+   books, g/s: through the throttle 1.48, in at the intake valves 1.48, out at the exhaust valves 1.34; bypass 0.051, plate 0.0000, 1095 rpm
+LIFT archetypes/rotary-twin-13              full 172 N m, plenum 107.6 kPa; lifted: -23 (19.7) -23 (19.6) -23 (19.5) -23 (19.5); at 11 s -23 (19.5)
+   books, g/s: through the throttle 1.26, in at the intake valves 1.27, out at the exhaust valves 0.96; bypass 0.043, plate 0.0000, 1105 rpm
+LIFT v8                                     full 522 N m, plenum 101.3 kPa; lifted: 321 (89.6) 316 (89.4) 312 (89.1) 308 (88.9); at 11 s 244 (84.4)
+   books, g/s: through the throttle 9.80, in at the intake valves 34.82, out at the exhaust valves 34.84; bypass 0.160, plate 0.0000, 1092 rpm
+=== joint, mass
+MASS 0 default                                faces 6 ports 2: most gas 1.16 of its swept volume's; plenum most 106 kPa
+   solves 1171648, evaluations 6.38 a solve, ran out 0
+MASS 1 default                                faces 6 ports 2: most gas 1.48 of its swept volume's; plenum most 109 kPa
+MASS 2 archetypes/rotary-twin-13              faces 6 ports 2: most gas 1.13 of its swept volume's; plenum most 99 kPa
+   solves 1171648, evaluations 6.08 a solve, ran out 0
+MASS 3 archetypes/rotary-twin-na-side-port    faces 6 ports 2: most gas 1.13 of its swept volume's; plenum most 98 kPa
+   solves 1171648, evaluations 6.26 a solve, ran out 0
+MASS 4 engines/ref-16-rotary-2                faces 6 ports 2: most gas 1.68 of its swept volume's; plenum most 139 kPa
+   solves 1171648, evaluations 7.85 a solve, ran out 0
+MASS 5 engines/rotary-3                       faces 9 ports 3: most gas 1.73 of its swept volume's; plenum most 174 kPa
+   solves 1757472, evaluations 7.94 a solve, ran out 0
+MASS 6 engines/rotary-4                       faces 12 ports 4: most gas 1.99 of its swept volume's; plenum most 193 kPa
+   solves 2343296, evaluations 7.91 a solve, ran out 0
+=== joint, lift
+LIFT engines/ref-16-rotary-2                full 499 N m, plenum 101.2 kPa; lifted: 463 (101.4) 458 (100.3) 459 (101.1) 460 (100.5); at 11 s 465 (101.1)
+   books, g/s: through the throttle 0.21, in at the intake valves 81.45, out at the exhaust valves 81.56; bypass 0.144, plate 0.0000, 1114 rpm
+   solves 7880896, evaluations 7.42 a solve, ran out 0
+LIFT engines/rotary-3                       full 651 N m, plenum 100.8 kPa; lifted: 413 (87.4) 403 (86.9) 403 (87.3) 399 (86.9); at 11 s 402 (86.9)
+   books, g/s: through the throttle 2.20, in at the intake valves 129.01, out at the exhaust valves 128.62; bypass 0.047, plate 0.0000, 1077 rpm
+   solves 11821344, evaluations 7.52 a solve, ran out 0
+LIFT engines/rotary-4                       full 943 N m, plenum 101.1 kPa; lifted: 424 (89.6) 418 (89.5) 413 (89.5) 412 (89.3); at 11 s 412 (89.5)
+   books, g/s: through the throttle 3.06, in at the intake valves 140.70, out at the exhaust valves 140.87; bypass 0.090, plate 0.0000, 1101 rpm
+   solves 15761792, evaluations 7.48 a solve, ran out 0
+LIFT archetypes/rotary-twin-na-side-port    full 151 N m, plenum 100.3 kPa; lifted: -24 (12.7) -24 (12.6) -24 (12.7) -24 (12.7); at 11 s -24 (12.7)
+   books, g/s: through the throttle 1.47, in at the intake valves 1.48, out at the exhaust valves 1.39; bypass 0.051, plate 0.0000, 1095 rpm
+   solves 7880896, evaluations 6.60 a solve, ran out 0
+LIFT archetypes/rotary-twin-13              full 148 N m, plenum 106.2 kPa; lifted: -22 (18.3) -22 (18.2) -22 (18.4) -22 (18.3); at 11 s -22 (18.3)
+   books, g/s: through the throttle 1.26, in at the intake valves 1.34, out at the exhaust valves 1.18; bypass 0.042, plate 0.0000, 1095 rpm
+   solves 7880896, evaluations 6.23 a solve, ran out 0
+LIFT v8                                     full 522 N m, plenum 101.3 kPa; lifted: 321 (89.6) 316 (89.4) 312 (89.1) 308 (88.9); at 11 s 244 (84.4)
+   books, g/s: through the throttle 9.80, in at the intake valves 34.82, out at the exhaust valves 34.84; bypass 0.160, plate 0.0000, 1092 rpm

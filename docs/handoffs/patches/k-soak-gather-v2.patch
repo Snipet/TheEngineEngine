@@ -1,0 +1,190 @@
+From 5d048512267cccef7e18253a616185b6a0ca5b49 Mon Sep 17 00:00:00 2001
+From: TEE K <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 11:46:03 +0000
+Subject: [PATCH] ci: the long run's parts gathered into one job named
+ linux-x64-soak (k-soak-gather)
+
+A scheduled night runs main's copy of build.yml, and main's copy reads a
+run's long run by a job named exactly linux-x64-soak. It does not see
+the parts (-1, -2), so until main moves it would soak B's tip again in
+one job under its 300 minutes (VER3's finding; the lead, 31 Dec: write it).
+
+- soak-gather, named linux-x64-soak: it needs the parts' matrix and runs
+  when a soak in parts was asked (platforms' new output parts > 0), and
+  not when the run was cancelled. It reads its own run's jobs (--jq of
+  names and words) and ends green only when every part ended green; a
+  part red, cancelled, timed out or missing makes it red. A minute of a
+  runner.
+- This copy's own reading of the night reads the parts, never the
+  gathering job: with parts present it takes them alone. The parts'
+  check and the night's decision by count are unchanged; it is not a
+  part.
+
+Run here, main's own copy (origin/main b8aa4a4a) and this copy, cut
+from the YAML, over stand-in job lists of one pushed run:
+- parts done, the gathering job green or red: both copies read it as
+  had and skip;
+- parts running, the gathering job listed waiting: both skip, open;
+- parts done, the gathering job still queued: main's copy skips (open);
+  this copy reads the parts, had;
+- a part cancelled, the gathering job red: main's copy reads had (it
+  excludes only a cancelled job named linux-x64-soak); this copy, not
+  had: the night runs;
+- parts running and the gathering job NOT listed: main's copy finds no
+  long run and soaks the tip again. Whether GitHub lists a job whose
+  needs are not met is not known here: B's own run will show it.
+The gathering step's own text over a stand-in gh: both parts green, 0;
+one red, cancelled or timed out, 1; one missing, 1.
+scripts/test-night-reading.sh gains cases 4 to 6 for this copy: had,
+open, and a cancelled part not had.
+
+v2 (VER3's HIGH on v1): a skipped job is listed under its name, so v1's
+gathering job, skipped on every push without a long run, read
+"linux-x64-soak completed skipped": both copies took that as had, and no
+night would ever have soaked. Now:
+- its name is linux-x64-soak only when a long run in parts was asked
+  and the parts' matrix was not cancelled, else soak-gather (GitHub's
+  table of contexts allows needs in jobs.<job_id>.name);
+- this copy leaves out a skipped job of that name.
+- Main's own copy on an ordinary push: with soak-gather skipped, the
+  night runs; with v1's name, "skipped: the tip has the trees".
+- Two cases more in scripts/test-night-reading.sh: an ordinary push with
+  the gathering job skipped, even under the name linux-x64-soak: the
+  night runs; both parts ended and the gathering job still open: had, by
+  the parts (VER3's low: it is red when "the parts alone" is taken out).
+- VER3's reading of seven past runs: a job with needs is created when
+  its need ends, never at the run's start. So while the parts run, main's
+  copy is EXPECTED not to see the gathering job and to soak the tip
+  again: the gathering job covers a night after the parts have ended,
+  not one beside them. A's run is read to confirm it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml   | 46 ++++++++++++++++++++++++++++++++++-
+ scripts/test-night-reading.sh | 19 ++++++++++++---
+ 2 files changed, 61 insertions(+), 4 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 1a90566b5..1701e801e 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -121,6 +121,7 @@ jobs:
+     outputs:
+       matrix: ${{ steps.platforms.outputs.matrix }}
+       asan: ${{ steps.platforms.outputs.asan }}
++      parts: ${{ steps.platforms.outputs.parts }}
+       sha: ${{ steps.platforms.outputs.sha }}
+     steps:
+       # jobs: the build's at once; tests: the tests' (the Mac has 3 cores)
+@@ -192,7 +193,12 @@ jobs:
+               # -2, k-soak-two-parts) reads as one line: open while either part is; ended only when both have ended,
+               # cancelled if either was, green only if both were; with one part of the two missing it is neither
+               # open nor ended ("partial"), so it never counts as had
+-              joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$"))] | select(length > 0)
++              # (a run in parts also has the gathering job, named linux-x64-soak alone, for an older copy of this file
++              # to read: k-soak-gather. This copy reads the parts alone when there are parts, so it is never a part)
++              # (a skipped job of that name is left out: it is no long run)
++              joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$")) | select(.conclusion != "skipped")]
++                | (map(select(.name | test("-[0-9]+$")))) as $p | (if ($p | length) > 0 then $p else . end)
++                | select(length > 0)
+                 | (map(select(.name | test("-[0-9]+$"))) | length) as $parts
+                 | (map(select(.status != "completed")) | .[0].status // null) as $open
+                 | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 2 then "partial null"
+@@ -286,6 +292,8 @@ jobs:
+           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+           # the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it
+           echo "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"
++          # the gathering job (soak-gather, below) goes with a long run in parts, and only with it
++          echo "parts=$(jq -r '[.[] | select(.part)] | length' <<< "$matrix")" >> "$GITHUB_OUTPUT"
+ 
+   build:
+     name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
+@@ -1127,6 +1135,42 @@ jobs:
+   #   Its own compiler cache (asan-ccache-...), since nothing the plain build compiled is reused under -fsanitize.
+   #   Its concurrency group is the fast jobs' kind, with its own name: a newer push replaces it while it waits.
+   #   A gate like the fast three: a red asan job makes the push red.
++  # The long run's parts gathered into one job named linux-x64-soak, the name an older copy of this file looks for:
++  # main's copy reads a run's soak by that name alone, and a scheduled night runs main's copy. With it, main's copy
++  # reads a parted run as had once its parts have ended (green or red; nobody runs a red one again), and does not
++  # soak the same commit again in one job (VER3's finding; the lead, 31 Dec: k-soak-gather). It ends as the parts
++  # ended: green only when every part was green; a part cancelled or missing: red. A minute of a runner. This file's
++  # own reading of the night reads the parts, never this job.
++  # Its name is linux-x64-soak only when a long run in parts was asked and the parts' matrix was not cancelled; else
++  # soak-gather. A skipped job is listed by its name (VER3, 31 Dec): named linux-x64-soak on an ordinary push it would
++  # read as had to both copies, and no night would ever soak. (`needs` is allowed in a job's name: GitHub's table of
++  # contexts, jobs.<job_id>.name: github, needs, strategy, matrix, vars, inputs.)
++  soak-gather:
++    name: ${{ needs.platforms.outputs.parts != '' && needs.platforms.outputs.parts != '0' && needs.build.result != 'cancelled' && 'linux-x64-soak' || 'soak-gather' }}
++    needs: [platforms, build]
++    if: ${{ always() && !cancelled() && needs.platforms.outputs.parts != '' && needs.platforms.outputs.parts != '0' }}
++    runs-on: ubuntu-24.04
++    timeout-minutes: 5
++    permissions:
++      actions: read
++    steps:
++      - name: The long run's parts, as they ended
++        env:
++          GH_TOKEN: ${{ github.token }}
++          REPO: ${{ github.repository }}
++          RUN: ${{ github.run_id }}
++          WANT: ${{ needs.platforms.outputs.parts }}
++        run: |
++          # each part's name and conclusion (--jq of names and words: nothing raw is printed)
++          got=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" \
++            --jq '.jobs[] | select(.name | test("^linux-x64-soak-[0-9]+$")) | "\(.name) \(.conclusion)"')
++          echo "$got"
++          n=$(grep -c . <<< "$got" || true)
++          [ "$n" -eq "$WANT" ] || { echo "::error::the long run's parts: $n of $WANT found"; exit 1; }
++          bad=$(grep -v ' success$' <<< "$got" || true)
++          [ -z "$bad" ] || { echo "::error::the long run's parts did not all pass: $(tr '\n' ';' <<< "$bad")"; exit 1; }
++          echo "the long run's $WANT parts all passed"
++
+   asan:
+     name: linux-x64-asan
+     needs: platforms
+diff --git a/scripts/test-night-reading.sh b/scripts/test-night-reading.sh
+index 7c9922854..5ecd24181 100755
+--- a/scripts/test-night-reading.sh
++++ b/scripts/test-night-reading.sh
+@@ -9,7 +9,7 @@
+ #
+ #   scripts/test-night-reading.sh [build.yml]      (from the tree's top; the file read is .github/workflows/build.yml)
+ #
+-# Three cases, each its exit, a line it must print, and ok or WRONG; the script exits 1 when any reads wrongly.
++# Eight cases (4 to 8 from k-soak-gather), each its exit, a line it must print, and ok or WRONG; the script exits 1 when any reads wrongly.
+ # scripts/lint.sh runs it, so the fast tier's Linux job runs it every push (k-night-logs v2, VER3's low).
+ #   1. the log read by curl: the night reads 6c784f52 as had, the tip has its trees, and it skips: exit 0;
+ #   2. curl fails: the step fails (a night is never chosen on a list that could not be read);
+@@ -46,8 +46,8 @@ case "\$path" in
+     echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2; exit 1 ;;
+   */commits/claude/awesome-gates-ntdb58|*/commits/6c784f52|*/commits/$full) out='{"sha":"$full","commit":{"tree":{"sha":"root1"}}}' ;;
+   *"/actions/runs?branch="*) out='{"workflow_runs":[{"id":1001,"created_at":"2026-12-31T10:00:00Z"}]}' ;;
+-  */actions/runs/1001/jobs) out='{"jobs":[{"id":11,"name":"linux-x64","status":"completed","conclusion":"success","head_sha":"$full"}]}' ;;
+-  *"/actions/runs?event=schedule"*) out='{"workflow_runs":[{"id":2002,"created_at":"2026-12-29T11:20:11Z"}]}' ;;
++  */actions/runs/1001/jobs) out=\${JOBS_1001:-'{"jobs":[{"id":11,"name":"linux-x64","status":"completed","conclusion":"success","head_sha":"$full"}]}'} ;;
++  *"/actions/runs?event=schedule"*) [ -n "\${NO_NIGHTS:-}" ] && out='{"workflow_runs":[]}' || out='{"workflow_runs":[{"id":2002,"created_at":"2026-12-29T11:20:11Z"}]}' ;;
+   */actions/runs/2002/jobs) out='{"jobs":[{"id":21,"name":"platforms","status":"completed","conclusion":"success","head_sha":"main"},{"id":22,"name":"linux-x64-soak","status":"completed","conclusion":"failure","head_sha":"main"}]}' ;;
+   */git/trees/root1) out='{"tree":[{"type":"tree","path":"sim","sha":"s1"},{"type":"tree","path":"content","sha":"s2"},{"type":"tree","path":"host","sha":"s3"},{"type":"tree","path":"tools","sha":"s4"},{"type":"tree","path":"app","sha":"s5"},{"type":"tree","path":"shell","sha":"s6"},{"type":"tree","path":"scripts","sha":"s7"},{"type":"tree","path":"assistant","sha":"s8"},{"type":"tree","path":"tests","sha":"s9"},{"type":"tree","path":"ui","sha":"s10"}]}' ;;
+   *) echo "stand-in gh: no answer for \$path" >&2; exit 1 ;;
+@@ -79,4 +79,17 @@ run "1. the log by curl" 0 "the tip 6c784f52 has the trees of 6c784f52" "$work/s
+ run "2. curl fails" 1 "curl: (22)" "$work/step.sh" FAIL_CURL=1
+ sed -E 's|log=\$\(curl -fsSL[^\\]*\\|log=$(gh api "repos/$REPO/actions/jobs/$pid/logs") #|; /^ *"\$\{GITHUB_API_URL/d' "$work/step.sh" > "$work/old.sh"
+ run "3. the log asked of gh (the line before k-night-logs)" 1 "terminal escape sequences" "$work/old.sh"
++# a pushed run's long run in parts, with the gathering job named linux-x64-soak alone (k-soak-gather): this copy reads
++# the parts, never that job (no past night here: the branch's own run 1001 alone)
++jobs() { python3 -c 'import json,sys; print(json.dumps({"jobs": [{"name": n, "status": st, "conclusion": None if c == "null" else c, "head_sha": sys.argv[1]} for n, st, c in (x.split(":") for x in sys.argv[2:])]}))' "$full" "$@"; }
++run "4. two parts green and the gathering job green: had" 0 "the tip 6c784f52 has the trees of 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:completed:success linux-x64-soak-2:completed:success linux-x64-soak:completed:success)"
++run "5. two parts running, no gathering job listed yet: open" 0 "a long run is running or waiting" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:in_progress:null linux-x64-soak-2:in_progress:null)"
++run "6. a part cancelled, the gathering job red: not had, the night runs" 0 "the nightly long run: 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:completed:cancelled linux-x64-soak-2:completed:success linux-x64-soak:completed:failure)"
++run "7. an ordinary push: the gathering job skipped, even under the name linux-x64-soak: no long run, the night runs" 0 "the nightly long run: 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64:completed:success linux-x64-soak:completed:skipped)"
++run "8. both parts ended, the gathering job still open: had, by the parts" 0 "the tip 6c784f52 has the trees of 6c784f52" "$work/step.sh" NO_NIGHTS=1 \
++  JOBS_1001="$(jobs linux-x64-soak-1:completed:success linux-x64-soak-2:completed:success linux-x64-soak:in_progress:null)"
+ [ "$fails" -eq 0 ] || { echo "test-night-reading: $fails case(s) read wrongly" >&2; exit 1; }
+-- 
+2.43.0
+
