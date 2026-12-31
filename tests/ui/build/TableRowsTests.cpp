@@ -38,6 +38,7 @@ namespace
                 f.showInspectorPage(p);
                 if (f.inspectorRows() == nullptr)
                     continue;
+                f.inspectorRows()->rows().fold("BY HAND", false);   // (ENGINE's four crank tables stand under it: a heading that starts folded)
                 const std::vector<tee::ui::RowsPage::Table> tables = f.inspectorRows()->tables();
                 for (const tee::ui::RowsPage::Table& t : tables)
                 {

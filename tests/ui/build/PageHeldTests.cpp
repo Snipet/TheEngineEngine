@@ -118,6 +118,7 @@ namespace
             }
             tee::ui::AppFrame& f = *rig.frame;
             f.show(f.find("engine"));
+            f.inspectorRows()->rows().fold("BY HAND", false);   // (the crank's own rows)
             rig.host->tick(20);
             CHECK_MSG(f.openInspectorValue(path) == tee::ui::AppFrame::Opened::typing, std::string(path) + " did not open");
             PRESS_KEYS(*rig.host, "escape");

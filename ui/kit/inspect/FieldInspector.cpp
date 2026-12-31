@@ -179,8 +179,8 @@ namespace tee::ui
     void FieldInspector::fold(const std::string& heading, bool folded)
     {
         std::erase(folded_, heading);
-        if (folded)
-            folded_.push_back(heading);
+        std::erase(opened_, heading);
+        (folded ? folded_ : opened_).push_back(heading);
         layout();
     }
 
@@ -420,7 +420,8 @@ namespace tee::ui
             {
                 case OutlineEntry::Kind::heading:
                 {
-                    folded = std::find(folded_.begin(), folded_.end(), e.text) != folded_.end() && filter_.buffer.empty();
+                    const auto in = [&](const std::vector<std::string>& of) { return std::find(of.begin(), of.end(), e.text) != of.end(); };
+                    folded = (in(folded_) || (e.folded && !in(opened_))) && filter_.buffer.empty();
                     r.kind = Row::Kind::heading;
                     r.folded = folded;
                     const float h = compact ? 26.0f : 30.0f;
@@ -636,6 +637,7 @@ namespace tee::ui
         s.filter = filter_;
         s.changedOnly = changedOnly_;
         s.folded = folded_;
+        s.opened = opened_;
         s.focus = focusedField();
         s.action = focusedAction();
         s.pointer = pointer_;
@@ -662,6 +664,7 @@ namespace tee::ui
         filter_ = was.filter;
         changedOnly_ = was.changedOnly;
         folded_ = was.folded;
+        opened_ = was.opened;
         rebuild();
         const auto rowOf = [&](int field) {
             const auto it = std::find_if(rows_.begin(), rows_.end(), [&](const Row& r) { return field >= 0 && r.field == field; });

@@ -5,9 +5,9 @@
 //                  and stroke or by the dials, a rotary, a two-stroke): the sidebar's rows, none else
 //   hiddenReason   for a field of the engine that is not shown, the one line why ("" : it is shown): what a search for
 //                  it answers
-//   toCustom ...   the four actions, each one edit (one undo step), each with the words that say beforehand exactly
-//                  what it will write: MY OWN ENGINE (toCustom), FROM THE LAYOUT LIST (toPreset), SIZE BY
-//                  DISPLACEMENT INSTEAD (sizeByDisplacement), SET BORE AND STROKE INSTEAD (sizeByBoreStroke)
+//   the layout     a shape, its counts, its cranks, as rows of buttons (EngineChoice.h): one press, one edit
+//   toCustom ...   the other actions, each one edit (one undo step): SET THIS CRANK HERE (toCustom), SIZE BY DISPLACEMENT
+//                  INSTEAD (sizeByDisplacement), SET BORE AND STROKE INSTEAD (sizeByBoreStroke)
 //
 // Nothing here writes on its own: an action writes only when called. The assistant's tools (card A) may call the
 // actions or mirror them, so that a switch made there meets the same engine.
@@ -32,14 +32,10 @@ namespace tee::ui::engine
     // ---- the actions ---------------------------------------------------------------------------------------------------
     // Each returns false, writing nothing, when it does not apply (and `why` says why); else writes inside one gesture.
 
-    // MY OWN ENGINE: from the layout dial's preset, a custom engine of the same cylinders, banks, crank pins and firing,
+    // SET THIS CRANK HERE (under BY HAND, a listed layout's): from the layout dial's preset, a custom engine of the same cylinders, banks, crank pins and firing,
     // the same bore and stroke, the same redline (the preset's table's), four-stroke.
     bool toCustom(FieldDoc& doc, std::string* why = nullptr);
     std::string toCustomWords(const FieldDoc& doc);   // "Starts from this Inline 4: 4 cylinders, ..."
-    // FROM THE LAYOUT LIST: the layout dial's engine again, at the custom engine's displacement and bore over stroke;
-    // the custom fields kept in the build, unread.
-    bool toPreset(FieldDoc& doc, std::string* why = nullptr);
-    std::string toPresetWords(const FieldDoc& doc);
     // A custom piston engine sized by its bore and stroke, sized by the dials instead (the same engine), and back.
     bool sizeByDisplacement(FieldDoc& doc, std::string* why = nullptr);
     bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
@@ -56,11 +52,12 @@ namespace tee::ui::engine
         cylinder,
     };
     pages::Page sidebar(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
+    // The crank's own rows stand under BY HAND, a heading that starts folded (the list's search finds them there).
     // The same as a .gui text.
     std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
     // What the page shows changes with this (the frame makes the page again when it moves: Workspace::inspectorKey).
     std::uint64_t sidebarKey(const FieldDoc& doc);
-    // An action of the page by its id (toCustom, toPreset, sizeByDisplacement, sizeByBoreStroke): false, writing
+    // An action of the page by its id (the layout's rows, toCustom, sizeByDisplacement, sizeByBoreStroke): false, writing
     // nothing, for an id it does not know or an action that does not apply. Its gesture nests in the frame's (one Build
     // undo step either way).
     bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why = nullptr);

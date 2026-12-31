@@ -69,7 +69,7 @@ namespace
         set("engine.cylinders", 6.0);
         // One's own engine: its cylinders with their four arrays, in order.
         const std::vector<std::string> whole = pageOf(rig, "engine", "");
-        const auto at = std::find(whole.begin(), whole.end(), "CYLINDERS");
+        const auto at = std::find(whole.begin(), whole.end(), "BY HAND");
         const auto next = std::find(whole.begin(), whole.end(), "SIZE");
         CHECK_MSG(at < next && next != whole.end(), words(whole));
         if (at < next)

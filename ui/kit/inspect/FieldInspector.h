@@ -88,7 +88,7 @@ namespace tee::ui
 
         void setFilter(std::string text);
         void setChangedOnly(bool on);
-        void fold(const std::string& heading, bool folded);
+        void fold(const std::string& heading, bool folded);   // (a heading may start folded: OutlineEntry::folded)
         const std::string& filter() const noexcept { return filter_.buffer; }
         bool changedOnly() const noexcept { return changedOnly_; }
 
@@ -105,7 +105,7 @@ namespace tee::ui
         {
             funkgui::text::LineEdit filter;                 // the search, its caret too
             bool changedOnly = false;
-            std::vector<std::string> folded;
+            std::vector<std::string> folded, opened;
             int focus = -1;                                 // the focused field, -1: none
             std::string action;                             // or the focused action's id
             funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
@@ -268,6 +268,7 @@ namespace tee::ui
         Outline outline_, filtered_;
         std::vector<int> searchable_;
         std::vector<std::string> folded_;
+        std::vector<std::string> opened_;    // the headings opened that start folded (OutlineEntry::folded)
         std::vector<Row> rows_;
         std::string cardTitle_, cardMore_;
         bool card_ = false;

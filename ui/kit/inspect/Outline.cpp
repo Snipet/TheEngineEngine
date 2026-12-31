@@ -171,7 +171,12 @@ namespace tee::ui
             }
         }
 
-        OutlineEntry heading(const std::string& title) { return entry(Kind::heading, read(title, kMaxSectionTitle)); }
+        OutlineEntry heading(const std::string& title, bool folded)
+        {
+            OutlineEntry e = entry(Kind::heading, read(title, kMaxSectionTitle));
+            e.folded = folded;
+            return e;
+        }
         OutlineEntry note(const std::string& line) { return entry(Kind::note, read(line, kMaxGuiText)); }
 
         OutlineEntry field(int f)

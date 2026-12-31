@@ -1688,6 +1688,66 @@
         return 0;
     }
 
+    // A HEADING THAT STARTS FOLDED (IE-3, 31 Dec: ENGINE's BY HAND; OutlineEntry::folded): its rows are away until a press opens it, as
+    // any fold's; a search finds them all the same, and leaves it folded; opened, it is so on the page that takes this one's place, and
+    // folds again. Another heading is not touched. Fails under: the flag not read in layout(); fold() without `opened_`; a
+    // heading folded by hand folded in the search too; a stand without `opened`.
+    TEST(testInspectStartsFolded, "inspect.startsfolded")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const int level = rig.f("boost.level"), compression = rig.f("engine.compression");
+        namespace o = tee::ui::outline;
+        const std::string group = tee::ui::outlineOf(rig.doc, { level }).front().text;   // (named as the search names it)
+        const auto outline = [&](bool folded) { return o::page({ o::heading("FIRST"), o::field(compression), o::heading(group, folded), o::field(level) }); };
+        const auto laid = [&](const tee::ui::FieldInspector& of, int field) {
+            return std::any_of(of.rows().begin(), of.rows().end(), [&](const auto& r) { return r.field == field; });
+        };
+        const auto pressLater = [&] {
+            for (std::size_t i = 0; i < col.rows().size(); ++i)
+                if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::heading && col.rows()[i].entry > 0)
+                {
+                    const funkgui::Rect at = col.rowRect(static_cast<int>(i));
+                    rig.host.click(at.x + 60.0f, at.centreY());
+                    rig.host.tick(2);
+                    return;
+                }
+            CHECK_MSG(false, "no second heading");
+        };
+        col.setOutline(outline(false));
+        rig.host.tick(2);
+        CHECK_MSG(laid(col, level), "a heading of no word starts folded");
+        col.setOutline(outline(true));
+        rig.host.tick(2);
+        CHECK_MSG(!laid(col, level) && laid(col, compression) && col.rows().back().folded, "it does not start folded");
+        // the search: its row, a value a press types into; then folded as it was
+        col.setFilter("level");
+        rig.host.tick(2);
+        const funkgui::Rect b = rig.valueBox("boost.level");
+        CHECK_MSG(laid(col, level) && b.w > 0.0f, "the search does not find a folded row");
+        rig.host.click(b.centreX(), b.centreY());
+        CHECK(col.typing());
+        PRESS_KEYS(rig.host, "escape");
+        col.setFilter({});
+        rig.host.tick(2);
+        CHECK_MSG(!laid(col, level), "a search left it open");
+        // opened by a press; the page made again keeps it; folded by another
+        pressLater();
+        CHECK_MSG(laid(col, level), "a press does not open it");
+        const tee::ui::FieldInspector::Stand stand = col.stand();
+        InspectRig other(tee::ui::FieldInspector::Style::rows);
+        other.col->setOutline(outline(true));
+        CHECK(!laid(*other.col, level));
+        other.col->standAs(stand);
+        CHECK_MSG(laid(*other.col, level), "the page made again folded it");
+        pressLater();
+        CHECK_MSG(!laid(col, level), "a press does not fold it again");
+        col.setFilter("level");
+        rig.host.tick(2);
+        CHECK_MSG(laid(col, level), "the search does not find a row folded by hand");
+        return 0;
+    }
+
     // The list's own help in the accessibility tree (J2, 10 Dec, the lead's ruling on U5's 2fb9da60): Board gives an
     // item's hover help to its first node where that node has none; the rows' first node is the list, and the rows'
     // help() answers for the row hovered or focused, so the list read one row's sentence and changed as the pointer

@@ -212,16 +212,15 @@ namespace
 namespace
 {
     // Each selection's inspector page (the sidebar, docs/handoffs/u2-engine-sidebar.md) opens with no note, names only
-    // the fields the engine reads and keeps their order; nothing selected is the whole engine: the two kinds as two
-    // buttons, the size as results.
+    // the fields the engine reads and keeps their order; nothing selected is the whole engine: what
+    // runs by its name, the size as results.
     VIEW_TEST(testEngineInspector, "engine.inspector")
     {
         StageRig rig(tee::ui::makeEngineWorkspace, 1100, 700, 1.0f);
         auto& sel = rig.demo.selection;
         {
             const std::string whole = rig.ws->inspectorPage();
-            CHECK(whole.find("action \"toPreset\" \"FROM THE LAYOUT LIST\"") != std::string::npos);
-            CHECK(whole.find("action \"toCustom\" \"MY OWN ENGINE\"") != std::string::npos);
+            CHECK_MSG(whole.find("result \"Runs\" \"V8, 5.73 L\"") != std::string::npos, whole);
             CHECK_MSG(whole.find("result \"Displacement\" \"5.73 L . 5733 cc\"") != std::string::npos, whole);
         }
         const auto open = [&](const char* path, const char* picture) {
@@ -698,7 +697,7 @@ namespace
         base.engine.set(en::kTelLayoutReason, 3.0);
         ctx.live.reset();
         host.tick(1);
-        CHECK(ws->inspectorPage().find("BANK IS OUTSIDE THE BANKS") != std::string::npos);
+        CHECK(ws->inspectorPage().find("BANK IS OUTSIDE") != std::string::npos);
         // what runs as a two-stroke (D's configure): the cycle with a custom layout of pistons; without custom the
         // cycle is ignored; a custom rotary runs as itself
         doc.set(doc.find("engine.cycle"), 1.0);

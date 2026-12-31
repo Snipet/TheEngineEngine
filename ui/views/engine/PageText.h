@@ -28,6 +28,7 @@ namespace tee::ui::pages
         std::vector<std::string> warnings;   // amber lines in words under the section's fields (the build's oddities)
         Outline before;                      // entries before its fields (results, actions, words: J2's, 29 Nov)
         Outline after;                       // and after them
+        bool folded = false;                 // its heading starts folded (OutlineEntry::folded)
         std::vector<std::string> tables;     // arrays shown as one row of cells each (`array <path>`), after the fields
     };
 
@@ -102,7 +103,7 @@ namespace tee::ui::pages
             if (!shownOf(doc, s, seen, shown))
                 continue;
             any = true;
-            out.push_back(outline::heading(s.title));
+            out.push_back(outline::heading(s.title, s.folded));
             add(out, s.before);
             for (const auto& [f, label] : shown.fields)
                 out.push_back(outline::field(f));

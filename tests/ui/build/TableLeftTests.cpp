@@ -77,6 +77,7 @@ namespace
                 else
                     rig.doc->set(rig.doc->find("engine.custom"), 1.0);
                 f.show(f.find("engine"));
+                f.inspectorRows()->rows().fold("BY HAND", false);   // (the crank's own rows)
                 rig.host->tick(30);
                 const int field = rig.doc->find(path);
                 const auto opened = f.openInspectorValue(path);

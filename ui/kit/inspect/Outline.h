@@ -28,6 +28,8 @@ namespace tee::ui
         std::string value;           // a result's value; an action's id; an absent field's path
         std::string help;            // an action's hover help
         bool lit = false;            // an action in force
+        bool folded = false;         // a heading that starts folded, until a person opens it. The list's alone: a page's .gui
+                                     // text has no word for it, and reads back open
     };
     using Outline = std::vector<OutlineEntry>;
 
@@ -46,7 +48,7 @@ namespace tee::ui
     // Outline these are put into, in order, then page() of it.
     namespace outline
     {
-        OutlineEntry heading(const std::string& title);          // 24 characters at most; "" is no heading (page())
+        OutlineEntry heading(const std::string& title, bool folded = false);   // 24 characters at most; "" is no heading (page())
         OutlineEntry note(const std::string& line);              // one line, 48 characters at most
         OutlineEntry field(int f);
         OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path

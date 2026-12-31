@@ -48,6 +48,7 @@ namespace
         std::string error;
         CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/twin-cam-roadster-18.json", tee::BuildPart::Whole, notes, error), error);
         rig.frame->show(rig.frame->find("engine"));
+        rowsOf(rig).fold("BY HAND", false);   // (the crank's own rows)
         rig.host->tick(10);
     }
     // The field's row wheeled to a height of the view (0 its top, 1 its foot), as a trackpad does beside the value boxes; its
@@ -151,7 +152,7 @@ namespace
                     // And the list is the one the person made: a search, CHANGED or a fold is not undone by a notch.
                     const auto& rows = rowsOf(rig);
                     CHECK_MSG(rows.changedOnly() == (setup == "CHANGED") && rows.filter() == (setup == "a search" ? "e" : "")
-                                  && std::any_of(rows.rows().begin(), rows.rows().end(), [](const auto& r) { return r.folded; }) == (setup == "a fold"),
+                                  && rows.rows().front().folded == (setup == "a fold"),
                               at + ": the list forgot " + setup);
                     was = values(rig);
                     notch(rig, v, -1.0f);
@@ -292,6 +293,7 @@ namespace
 
         // (a button of the page's keeps the keyboard's focus as well)
         open(rig);
+        rowsOf(rig).fold("LAYOUT", false);   // (the page's buttons stand under it)
         const auto& outline = rowsOf(rig).outline();
         const auto button = std::find_if(outline.begin(), outline.end(), [](const auto& e) { return e.kind == tee::ui::OutlineEntry::Kind::action; });
         CHECK(button != outline.end());
@@ -564,7 +566,7 @@ namespace
         struct Way { const char* what; std::function<void()> act, back; };
         const std::vector<Way> ways{
             { "a search typed", [&] { PRESS_KEYS(*rig.host, "cmd+f"); PRESS_KEYS(*rig.host, "s"); }, [&] { rowsOf(rig).setFilter(""); } },
-            { "a fold", [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), true); }, [&] { rowsOf(rig).fold(rowsOf(rig).sections().front(), false); } },
+            { "a fold", [&] { rowsOf(rig).fold("BY HAND", true); }, [&] { rowsOf(rig).fold("BY HAND", false); } },
             { "the focus brought into view", [&] { PRESS_KEYS(*rig.host, "down"); }, [&] {} },
         };
         for (const Way& way : ways)
@@ -900,8 +902,8 @@ namespace
             open(rig);
             rig.frame->mountChat(std::make_unique<Chat>());
             const bool anew = what == "another workspace";
-            // (the list made anew stands at its top, where Bore is out of sight: the layout's row there)
-            const char* const path = anew ? "engine.layout" : "engine.bore";
+            // (the list made anew stands at its top, where Bore is out of sight: the cycle's row there)
+            const char* const path = anew ? "engine.cycle" : "engine.bore";
             const int field = rig.doc->find(path);
             CHECK(!stand(rig, field, anew ? 0.4f : 0.5f).isEmpty());
             const funkgui::Rect view = rowsOf(rig).viewRect();
