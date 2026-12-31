@@ -458,7 +458,7 @@ Loudness, LU (K-weighted), as in section 12:
 | the driver's seat | -30.0 | 0.45: -27.3; 0.50: -27.1 |
 | four at the gain's own point, its own camera | -33.4 | 0.45: -27.8; 0.50: -27.5 |
 
-- **The four: 0.45 and 0.50 cannot be told apart by their levels:** 0.2 LU at the most floored, 0.3 dB in any octave from 500 Hz up. The choice is the torque's alone. (In the driver's seat at the mid load 0.45 is 0.9 LU the louder.)
+- **The four: 0.45 and 0.50 cannot be told apart by their levels:** 0.2 LU at the most floored, 0.5 dB in any octave from 500 Hz up. The choice is the torque's alone. (In the driver's seat at the mid load 0.45 is 0.9 LU the louder.)
 - **The flat-plane gains the torque and hardly the noise:** 1 LU floored, not the 6 to 8 dB of the other three. The change a person may hear is at idle: 8 dB more between 700 Hz and 3 kHz, from the tailpipe.
 - **The output's limiter:** in its pull at the tailpipe never, before or after (0.70 is where it works). ON THE ENGINE'S REV LIMITER, pedal down, always: today 5.7 dB at the deepest, fed 8.1. So there it is squashed, and a little more than today. In the driver's seat today's pull touches it once (12 % of the pull, 3.5 dB), fed never: one reading, not looked into.
 - **Among the 31, floored:** seventh loudest today, sixth fed: past the unblown rotary (-14.2), behind the V12, the high-revving six, the flat-plane 4.5, the big-bore V8, the two-stage 2.0.
