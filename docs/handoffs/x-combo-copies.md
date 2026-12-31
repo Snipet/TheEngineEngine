@@ -4,6 +4,20 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## v4 IN THE ROUND (the lead's ruling, 31 Dec 06:44): ITS READER's CONDITIONS
+
+- **VER-S: GO (06:03)**, on its condition, in its words and the lead's: **v4 is a judge of LEVEL, not of growth.** A
+  row that grows but stays under its bound passes (the flat-plane as built at its 2-3: +63 % by VER-S's medians, from
+  0.58 to 0.97 of v4's bound, a NEAR at most).
+  - **Not to be quoted as "the window changed nothing".**
+- **"141 of 141" is no more than this:** v4 on the OLD simulator (`sim` 45adf5c7), with **164 rows held as known
+  findings WITHOUT A CEILING.** A `Known.h` record holds a row whatever its figure (X-036's "0.0057 to 0.0069" is
+  text only). The ceiling is a card after the round, `x-known-ceiling`, filed with the growth's watch.
+- **The conditions to ride the round:**
+  - (1) VER-S's count of the tree's judge over 1 in 100 (mine: 5.0 %);
+  - (2) the whole night of v4 on the round's assembled tree before the push;
+  - (3) its cost fits the long run. The times entry by entry are in `x-v4-night-times.md`, for K.
+
 ## THE WINDOW's 52, READ (31 Dec, from 06:02): the excess before and on the window
 
 **(b) THE TREE's JUDGE's COIN, counted (06:33:58, prediction first; the lead's threshold before any count: more than 1
