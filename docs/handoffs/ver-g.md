@@ -83,7 +83,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n1-pipes-ramp-law.patch` `bccb5976` (0.65 a second, least 0.25 s), in place of `40d9d7c8` | **GO** (section 43) |
 | `n1-pipes-ramp-law-rows.patch` `a879db33` (tests only) | **GO**; its day case is at the 30 s limit (section 43) |
 | `n1-pipes-ramp-law-v2.patch` `89dc251f` with its rows `44dadf0c`, in place of the two above | **GO**, both (section 43) |
-| `g-stated-lengths-v3.patch` `20cc99f6` | **GO** (section 47) |
+| `g-stated-lengths-v3.patch` `20cc99f6`; now `g-stated-lengths-v4.patch` `b4527add` | **GO**, each (section 47) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1390,6 +1390,8 @@ Probe: `docs/handoffs/probes/verg-starter-back.cpp.txt`.
 - **LOW:** the clause that asks `mufLen` and `tailLen` is held by nothing: taken out, the case is green. `first` with either stated, loaded after `engines/ref-00-single`, would hold it (apart without the mend, the same with it).
 - **LOW:** 40 samples in place of 4 is green too: the case holds "not the last engine's", not the figure.
 - **LOW, words:** "no shipped build states one of those lengths": `combo/findings/x038-boost-tiny-tailpipe` states `tailLen`, on the reference's exhaust, which the mend does not reach. Its hash does not move.
+
+**`g-stated-lengths-v4` `b4527add`: GO.** 31 Dec 06:30 UTC. READ: v3 with a second commit, tests only; `sim` `ad54db94` in both. It adds the two rows of the first LOW. MEASURED: 194 of 194, 21 s; with the clause taken out both rows are red, with the tails' part alone taken out the tail's row alone. That LOW is closed.
 
 Probe: `docs/handoffs/probes/verg-stated-lengths.cpp.txt`.
 

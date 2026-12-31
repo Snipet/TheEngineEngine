@@ -1,0 +1,65 @@
+# 31 Dec 06:28Z: the tables' window's combo reds, bisected. tee-tests-combo built at 1d41b0ad; the hidden BOUNDPROOF case (the nightly's own judge) at each point's own sim/ and content/ (TEE_SIM_DIR, TEE_CONTENT_DIR). Each cell: excess/bound=ratio (the flat-plane at its shift 2-3 window).
+# rows:
+#  1	corpus flat-plane-v8-39-twin-turbo pull
+#  2	small-four pull valve.model+fuel.model+ecu.model
+#  3	v8 tour engine.custom+fuel.model+ecu.model
+#  4	turbo-v8-dual pull intake.model+fuel.model+ecu.model
+#  5	turbo-six-mild tour engine.custom+boost.model+car.model
+#  6	turbo-six-mild pull engine.wallHeat+boost.model+fuel.model
+#  7	turbo-six-mild pull boost.model+exhaust.model+fuel.model
+#  8	turbo-six-mild pull boost.model+fuel.model+voices.model
+#  9	turbo-six-mild tour valve.model+boost.model+voices.model
+# 10	turbo-six-mild tour boost.model+exhaust.model+ecu.model
+# 11	turbo-six-mild pull engine.wallHeat+fuel.model+car.model
+# 12	turbo-six-mild pull valve.model+intake.model+boost.model
+# points (author session last):
+# p00-2ad8e81 ci: the nightly's skip counts the scheduled nights' own long runs session_01LFAGgPuDhrgAnggttDA8nH
+# p01-df5fde86 cylinder: each valve event comes once a cycle, however its angle moves session_01LFAGgRFLCqUWR2wQGFuR6o
+# p02-1baca04f ecu: the cams' maps go by the averaged speed and load, the valvetrain' session_01LFAGgRFLCqUWR2wQGFuR6o
+# p03-48142768 cams.py: the spark baked again from no table: the cam's output carried session_01LFAGgSHzU6yna9jNWSn93D
+# p04-0ba9fd9a cams.py, generate.py: the bake's still-knocking cells carried into the session_01LFAGgSHzU6yna9jNWSn93D
+# p05-1332a0d4 heat: the coolant takes the engine's own heat, held by a radiator of i session_01LFAGgSLu6F6S88BzyErb2B
+# p06-5656130f content: the camshaft that never lets its engine start leaves the ship session_01LFAGgRSd7Qa5fMp4QsN58J
+# p07-db1088b0 idle: the valve's integral empties at a stand, does not latch, and an  session_01LFAGgPeYuNm1DBm6zZhAPk
+# p08-88b915d9 vehicle: a manual's paddle into neutral takes the dogs out at once: th session_01LFAGgTFpHiA9YGryQgFytL
+# p09-afd1d8dc builds: the continuous lift's least lift is 0.29 mm, and it idles session_01LFAGgPeYuNm1DBm6zZhAPk
+# p10-74fe221f idle: held under its idle by the dyno, the valve opens to an idle's ai session_01LFAGgPeYuNm1DBm6zZhAPk
+# p11-de71186e idle: the hand for an engine held under its idle is given as the dyno  session_01LFAGgPeYuNm1DBm6zZhAPk
+# p12-c6c43146 vehicle: the reference's car's speed and its wheels' are doubles, and  session_01LFAGgTFpHiA9YGryQgFytL
+# p13-ab2d2670 Three slow states in double: the nitrous bottle, the intercooler's cor session_01LFAGgSLu6F6S88BzyErb2B
+# p14-82d6b6de The exhaust pipes' walls in double, both exhausts session_01LFAGgSLu6F6S88BzyErb2B
+# p15-9e0f23d8 exhaust: a size gliding moves what a junction and the open end see a s session_01LFAGgSkq1paVPmFHkoNNei
+# p16-fe482c8b exhaust: a size's move landed leaves nothing of the move behind session_01LFAGgSkq1paVPmFHkoNNei
+# p17-12af4616 exhaust: a rebuild while a size glides leaves nothing of the moves beh session_01LFAGgSkq1paVPmFHkoNNei
+# p18-1a1ccaa9 exhaust: a muffler typed to a three-pass is the one built from the sta session_01LFAGgSkq1paVPmFHkoNNei
+# p19-9a23e953 exhaust: a main pipe scatters only as a muffler's inlet; a build is th session_01LFAGgSkq1paVPmFHkoNNei
+# p20-c2e5a34c exhaust: the resonator's link and the pipe after a crossover put right session_01LFAGgSkq1paVPmFHkoNNei
+# p21-7df9873c exhaust: a three-pass's two chambers are packed by the chambered's own session_01LFAGgSkq1paVPmFHkoNNei
+# p22-79a6e3fa idle: an engine cranks on no less than the valve it last idled on, and session_01LFAGgPeYuNm1DBm6zZhAPk
+# p23-92f1df3a vehicle: a dry clutch holds the engine it is fitted to: 1.35 times the session_01LFAGgTFpHiA9YGryQgFytL
+# p24-1d41b0ad content: the calibration baked on "the tables' faults" window: the cha session_01LFAGgSHzU6yna9jNWSn93D
+p00-2ad8e81 1.49/2.44=0.61 2.19/2.48=0.88 2.83/3.30=0.86 3.81/3.88=0.98 2.60/2.89=0.90 2.32/2.53=0.92 2.32/2.53=0.92 2.32/2.53=0.92 2.21/2.78=0.79 1.89/3.00=0.63 2.01/2.77=0.73 2.78/2.86=0.97
+p01-df5fde86 1.99/2.44=0.82 2.19/2.48=0.88 2.83/3.30=0.86 3.81/3.88=0.98 2.60/2.89=0.90 2.32/2.53=0.92 2.32/2.53=0.92 2.32/2.53=0.92 2.21/2.78=0.79 1.89/3.00=0.63 2.01/2.77=0.73 2.78/2.86=0.97
+p02-1baca04f 1.46/2.44=0.60 2.19/2.48=0.88 2.83/3.30=0.86 3.81/3.88=0.98 2.60/2.89=0.90 2.32/2.53=0.92 2.32/2.53=0.92 2.32/2.53=0.92 2.21/2.78=0.79 1.89/3.00=0.63 2.01/2.77=0.73 2.78/2.86=0.97
+p03-48142768 1.46/2.44=0.60 2.19/2.48=0.88 2.83/3.30=0.86 3.81/3.88=0.98 2.60/2.89=0.90 2.32/2.53=0.92 2.32/2.53=0.92 2.32/2.53=0.92 2.21/2.78=0.79 1.89/3.00=0.63 2.01/2.77=0.73 2.78/2.86=0.97
+p04-0ba9fd9a 1.46/2.44=0.60 2.19/2.48=0.88 2.83/3.30=0.86 3.81/3.88=0.98 2.60/2.89=0.90 2.32/2.53=0.92 2.32/2.53=0.92 2.32/2.53=0.92 2.21/2.78=0.79 1.89/3.00=0.63 2.01/2.77=0.73 2.78/2.86=0.97
+p05-1332a0d4 2.21/2.44=0.91 2.71/2.65=1.02 2.97/4.82=0.62 2.60/2.58=1.01 2.60/2.89=0.90 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p06-5656130f 2.21/2.44=0.91 2.71/2.65=1.02 2.97/4.82=0.62 2.60/2.58=1.01 2.60/2.89=0.90 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p07-db1088b0 2.21/2.44=0.91 3.79/2.65=1.43 3.71/4.82=0.77 2.60/2.58=1.01 3.07/4.80=0.64 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p08-88b915d9 2.21/2.44=0.91 3.79/2.65=1.43 3.71/4.82=0.77 2.60/2.58=1.01 3.07/4.80=0.64 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p09-afd1d8dc 2.21/2.44=0.91 3.79/2.65=1.43 3.71/4.82=0.77 2.60/2.58=1.01 3.07/4.80=0.64 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p10-74fe221f 2.21/2.44=0.91 3.79/2.65=1.43 3.71/4.82=0.77 2.60/2.58=1.01 3.07/4.80=0.64 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p11-de71186e 2.21/2.44=0.91 3.79/2.65=1.43 3.71/4.82=0.77 2.60/2.58=1.01 3.07/4.80=0.64 2.37/2.53=0.94 2.37/2.53=0.94 2.36/2.53=0.93 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.78/2.86=0.97
+p12-c6c43146 2.30/2.60=0.88 2.52/2.36=1.07 3.71/4.82=0.77 3.52/4.92=0.72 3.07/4.80=0.64 2.47/2.09=1.18 2.47/2.09=1.18 2.47/2.09=1.18 2.21/2.78=0.79 1.89/3.00=0.63 2.06/2.77=0.74 2.61/2.67=0.98
+p13-ab2d2670 1.54/2.60=0.59 2.52/2.36=1.07 3.71/4.82=0.77 3.52/4.92=0.72 2.22/2.89=0.77 2.40/2.09=1.15 2.40/2.09=1.15 2.41/2.09=1.15 2.22/2.78=0.80 1.82/2.72=0.67 2.06/2.77=0.74 2.45/2.71=0.90
+p14-82d6b6de 1.46/2.06=0.71 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p15-9e0f23d8 1.46/2.06=0.71 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p16-fe482c8b 1.46/2.06=0.71 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p17-12af4616 1.46/2.06=0.71 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p18-1a1ccaa9 1.46/2.06=0.71 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p19-9a23e953 1.92/2.06=0.93 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p20-c2e5a34c 1.92/2.06=0.93 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p21-7df9873c 1.92/2.06=0.93 3.57/2.52=1.42 2.61/3.44=0.76 2.23/2.77=0.81 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p22-79a6e3fa 1.92/2.06=0.93 3.57/2.52=1.42 4.83/3.44=1.40 3.65/2.77=1.32 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.77/2.65=1.05 2.86/2.63=1.09
+p23-92f1df3a 1.38/2.06=0.67 3.57/2.52=1.42 4.83/3.44=1.40 3.65/2.77=1.32 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.82/2.65=1.06 2.86/2.63=1.09
+p24-1d41b0ad 3.17/2.06=1.54 3.57/2.52=1.42 4.83/3.44=1.40 3.65/2.77=1.32 3.69/2.86=1.29 3.35/2.63=1.27 3.35/2.63=1.27 3.34/2.63=1.27 3.09/3.05=1.01 3.23/3.05=1.06 2.82/2.65=1.06 2.86/2.63=1.09

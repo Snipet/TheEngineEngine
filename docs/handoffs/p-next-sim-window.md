@@ -258,3 +258,13 @@ Coming:
 - S1's dials that ease, over HEAT's.
 
 The H2 and C mend is a cam-map read, so the chain's stage 1 must say whether a cam cell moves by it.
+
+G's lengths, v4 in v3's place (the lead, 06:25): `g-stated-lengths-v4` (b4527add), two commits: v3's, then one
+tests-only commit. P checked over 1d41b0ad by plain `git am`:
+
+| form | sim | tests |
+|---|---|---|
+| v3 | ad54db94 | 7808cdcd |
+| v4 | ad54db94 | 321ff84c |
+
+Over 1d41b0ad plus N1's v2, v4 gives sim 88a49907, v3's to the hash. Its place is unchanged, behind N1's ramp law.
