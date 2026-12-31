@@ -633,7 +633,12 @@ and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to
 - **The default tier** (20:06 to 20:38): 1102 of 1104, no warning. The two red are the stale tables (`host.sim.bakes` 5, `ui.build` 3), and wait for P's bake.
 - **The census:** the two rotary cars and their two engine parts move, 301 of 305 to the bit. The null green.
 - **Economy's rate** (20:44): torque 299.4 and 221.1 N m, today's to the digit; 60 s of idle on both cars today's to the digit; lifts at 2000, 5500 and 7500 rpm 0.28 to 0.35 g/s for 0.31; no solve ran out.
-- **On the sum as filed** (b02f548f, tree 0a4081ee): built without a warning, its five cases as they should be; **the nights going since 20:45**, under the old judge as `-2`'s were.
+- **On the sum as filed** (b02f548f, tree 0a4081ee): built without a warning, its five cases as they should be.
+- **The nights** on it, 20:45 to 22:50, under the old judge as `-2`'s were: **247 of 270 green (14 of them skipped: switches that do not exist yet), 23 red, none of them this patch's.** Stopped by its two hours' limit with one entry left, which was run after it by itself.
+  - The same 21 combination entries as in section 10, **the same 53 failed rows** (53 expected), all on piston engines: the old judge's reds, 53 of 53 green under v4.
+  - `ui.frame.text.over.1.pictures` (the V6 pickup, mended in the round) and `ui.build.reverse` (P's bake).
+  - `ui.build.overprint.near.pictures`, red in `-2`'s night, was green here. It judges a point on `rotary-twin-13`'s own map, and that engine moves with this patch; its mend is in the round all the same.
+  - **Of 2746 combination and fuzz rows 73 moved from `-2`'s night, all still ok:** the two rotary cars' tours (3) and 70 fuzz seeds. By their fields each of the 70 is on `intake.model` 1 and is a rotary by its rotors or its layout. `data/n1-shared-port/nightly-rows-moved.txt`.
 - **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file.
 - **VER-S: GO on b02f548f with one check to put back** (20:57): that no solve runs out of steps stood only in the marked corner, where this form makes none. I had dropped it, building this file from a copy older than VER-S's first ask. Back in the lifted twin's case; with the solve cut to two steps it is red.
   Two LOWs mended with it: the floor's constant out of the orifice table's comment; the two-stroke's step and the exhaust's reading take it too. VER-S's own: 1154 switches in 6 s after a lift, nothing stale; bare `rotary-4` without H2's law stops after 81 s today, 45 on `-3`, 84 here.
@@ -666,4 +671,4 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
 - **Read:** G: GO (21:07) and VER-S: GO (21:32) on the sum as it stands, 2f02c89f.
 - **KNOWN (the lead, 22:11):** `ref-16` with both switches, lifted from some 9100 rpm in first: the plenum falls to 20 Pa for a moment in the first half second, with this file and without. The books close over the overrun; nothing is held for it.
 - **THE ORDER, ruled (22:11):** H2's rotary file (with the air conditioner's), `n1-shared-port-4`, `n1-shared-port-idle-count`; with P's bake; the owner's table before anything lands. The whole tier with both files, and H2's new night entry, are N1's to run once H2's file is filed.
-- **Left:** the nights; the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).
+- **Left:** the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).
