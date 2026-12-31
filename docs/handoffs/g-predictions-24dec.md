@@ -2575,3 +2575,13 @@ braking moves the mean between a write and its read, and was replaced before rea
   to 3 % and the other adds 22 %; and the steepening off holds it (0.886). What is common to both steepening laws and
   not to a linear line is the TIMING: a release pulse's high part arrives earlier than its own front's delay, at the
   collector and the turbine. That is my next guess, not shown.
+
+Prediction (14:34Z), 5d, the fallbacks made to keep mass. The remaining "none found" (replayed, probes/g-steep-law-replay2:
+the fold lies on a long expansion segment of the kept curve, 343 to 79 kPa over 13.6 samples, and the pending path
+stays above it, so there is no crossing to find) and "pending too long": the pending samples still dropped, but the
+mass they carried (the chain's R at the sample kept, less the kept curve's) kept as a debt on that sample and paid
+out by the reader from its arrival, an eighth of what is left each sample. Then:
+  (a) SteepHighTest the same to 4 digits (it has no fallback);
+  (b) a new row of the scratch counters: the debt's sum over the brake's first 2 s as a share of the six primaries'
+      mass written there (sum of |wave - mean|): under 0.5 %;
+  (c) diesel.brakes: within 10 kPa and 15 kW of 5b's 137 / 209 (the fallbacks are not the brake's cause, 5c): still red.
