@@ -202,3 +202,28 @@ Traced on `default` after `first`: 4135 fields differ just before the key, nearl
 **So no gas, heat, pipe or speed of the last engine reaches the next one.** By design as I read it, and the reference does the same (`noise` is not made again by its `configure()`). If the lead wants a build to be the same engine each time it is loaded, seeding the generator from the build in `configure()` while stopped would do it: a choice, and it moves every hash that loads twice. **For the dials' case:** put `noise` and the offsets back in the test, or compare the pipes' areas.
 
 **It is not one mend with the bore's:** the two share the easing, not the cause.
+
+## After the window: the day case's cost, and the plenum's line (31 Dec)
+
+`patches/s1-high-band-day.patch`, sha256 `e04a84b5`, tests only, over s1-volume-clock 9bc5a69d.
+
+**The high band's day case: 62 s to 17 alone, 17.4 s with four entries at once.** Most of it was not listening. Each of its six runs compiled `sim/` for a player of its own. The kept player, reset, is a fresh one to the bit (EngineTest holds that), so the runs share one compile. `first`'s null was played twice and is played once. And it says 5 s but heard 10, its blocks counted at 256 samples and played at 512: the day now hears 5; the night keeps its 10, its bounds having been read on them.
+
+The old form against the new, high band over the null (dB) in the case's three drives, on six simulators:
+
+| simulator | old | new | verdict, both |
+|---|---|---|---|
+| the window's | +2.6, +1.9, +0.8 | the same | green |
+| the pipes stepped | +21.2, +13.8, +8.4 | the same | red, 5 checks |
+| the pipes in 10 ms | +3.2, +2.5, +2.0 | the same | green |
+| in 40 ms | +2.9, +2.6, +0.9 | the same | green |
+| in 80 ms | +1.6, +2.3, +0.9 | the same | green |
+| the volume at 20 a second | +2.7, +1.7, +5.5 | +2.2, +1.5, +5.5 | red, 1 check |
+
+So the case never was red for pipes in 10 to 80 ms, before or now. The click's cases have the 10 ms (their comment's 2.76, not run again here).
+
+The click's day case shares the waste: 19 s to 12, its figures the same.
+
+**The plenum's line** (`intk.mPlenum` taken again as the size moves; N1's, 266e96c8; VER3's LOW 1). Taken out, the manifold's least over the way moves by at most 0.011 of an atmosphere: no harm, as said. It stays, since taking it out is a change of `sim/` that buys nothing, and a case now holds it: `a plenum growing with its engine keeps the pressure it stands at` (day, 10 s, most of it the compile). A tenth of a second after the write the manifold stands at 0.990 to 0.995 of the same engine's left alone; without the line, at 0.968 to 0.981. The bound, 0.985, was set on 8 moments and held on 12 others. Red with the line out.
+
+**Runs:** every "geometry in place" entry, day and night, 47 of 47; lint ok. No whole tier: one test file.
