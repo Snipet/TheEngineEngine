@@ -69,6 +69,7 @@
 | `fp-cam-refused-v3.patch` (its `ui/`) | `e48cdd0d…` | **GO**, two LOWs (section 43); in place of v2 |
 | `d-clutch-hold.patch` | `ad473481…` | the law **GO** on the tables' window; **the file is to be refiled**: it does not apply after `h2-idle-cold-start` (section 46) |
 | `d-clutch-hold-v2.patch` | `b7f4e33a…` | **GO** (section 46, its end); in place of `ad473481…` |
+| THE TABLES' WINDOW: the 32 and `p-window-bake.patch` | `64934b8e…` | **GO** (section 48) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1528,3 +1529,15 @@ Not run: 6000 rpm, the other seven builds, "Try first" by itself, Economy, other
 - **On the six today's is the worse,** but by my hand in one lift of three, where N4 has three of three.
 - **On the V6 it is NOT "today and not after".** Dragged down at full pedal, as on a hill in a high gear, both flutter at 1500 and at 1673, the same share within 4 points. Compared at one speed they are alike: nothing gained, nothing lost.
 - Not run: the kei, other speeds of the six, a way down slower than 3 s, a real hill in the car.
+
+## 48. The tables' window's last gate (verdict 02:30 UTC, 31 Dec)
+
+**GO for P's commit 19818670, by its patch `p-window-bake` `64934b8ece0e31ebe5e4881389ed5a963ad38120270941c366405930ca4a58d5` over the 32 of `p-window-push-order.txt`.**
+
+- **Assembled here** from `b8aa4a4` by plain `git am`, every sum checked, 39 commits and the bake. Every tree is the lead's: `sim` 4426ef63, `content` d18d2a50 (f5b5c6ac before the bake), `tests` b22709b0, `host` 68a26e1a, `tools` b953fe4a, `.github` d9cded27; the bake's patch-id 2c6a4872f8686a66. My commit's id is another (5d96b731), its trees the same.
+- **Built from nothing,** Linux: 0 warnings, lint ok (756).
+- **THE WHOLE DEFAULT TIER, alone, `ctest --preset dev`: 1,104 of 1,104, each once, no other name; 1,280 s.** By name: **`host.sim.bakes` PASSED (75.3 s), `ui.build` PASSED (15.8 s)**, `vehicle.clutch` and `ui.frames.checked` passed. The tree clean and the same commit after. By night 270 entries listed; none run by me.
+- **The five cases of `host.sim.bakes` owed since section 30 are seen green,** the program run by itself: 26 of 26 cases, 4,164 assertions; among them the edits that keep, set aside, undo and rest.
+- **The commit's words, checked against the files by a script:** the 32 names, their order and sums; 59 files (28 archetypes, their 28 tunes, `first.json`, `bake-maps.json`, `builds.md`); `bake-maps.json` 6966549a; against the bake of the twenty (`eb0cdd04…`) only the three kinds of key differ in any build, no cell; `stillKnocking.key` equals `knockLimitKey` on all 4; 18 knock tables and 14 cam maps listed as it counts them. "Cells that move under a nudge of the start"; no "coin", no "toss"; `[soak]` alone on the last line. READ and not measured again: the nudged copies' ranges, and what each patch did to the cells.
+- Not run: the long run, macOS, Windows, `asan`, the application's window.
+- **If H2's `3edabab1` joins, this GO is not for that tree:** the tier runs again.
