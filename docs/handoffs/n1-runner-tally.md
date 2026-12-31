@@ -476,3 +476,33 @@ G's `ValveTest.cpp` case now stands on the unblown V12 at 4450 rpm, on G's word 
 cycles (7 in 7 at 4350, 13 in 12 at 4550). **Red on the first filing's counter, run:** 1 cycle at 4450. At 4350 and 4550 that counter reads 2 and 4, which
 the old bound of a quarter would let pass, so the bound is a half: run again
 under it, the first counter is red at all three. At least 4 samples must be held for it to judge (G's ask; G: GO on the hunk).
+
+## 11. The bare rotaries' idle on `intake.model` 1: the misfire's edge (31 Dec, H2's question of 16:35)
+
+**H2 asked** whether the second form makes `rotary-4` swing at idle, or whether it is the engine's own. **The patch brings it about, on that switch alone, and it is not a fault found in the solve:**
+the port solved with its faces leaves 0.09 to 0.15 more burned gas in the charge at the same air (700 to 1100 rpm), and that stands on the edge where the simulator's charges stop burning
+(`Combustion`'s dilution toll: half burns at 0.62 for a rotary, a width of 0.035). As the builds ship (`intake.model` 0) nothing of this is read.
+
+`rotary-4`, `intake.model` 1, valve and spark pinned, one run a row; the share is of the charge at intake closing:
+
+| held by the dyno | air, valve; throttle | burned share, today | with the patch | of the charge burns, today | with the patch |
+|---|---|---|---|---|---|
+| 700 rpm, valve 0.4 | 19.7 g/s | 0.467 | 0.589 | 0.99 | 0.70 (sd 0.11) |
+| 700, 0.6 | 29.3 | 0.413 | 0.547 | 1.00 | 0.89 |
+| 900, 0.4 | 19.7 | 0.456 | 0.582 (sd 0.10) | 0.99 | 0.65; **22 % of the charges hardly burn** |
+| 900, 0.6 | 29.3 | 0.390 | 0.537 | 1.00 | 0.80; 8 % hardly burn |
+
+- **Not gas made or lost:** air in at the valves is the throttle's within 3 % at every speed, on both. **Not the step:** 48 kHz inside reads the same within 0.006.
+- **It does not want more valve for its torque:** at 700 rpm and 0.4 it makes 27 N m, today's 3. It wants 0.6 only to keep off the edge.
+- **Let go from 700 rpm at a pinned valve**, 20 s: at 0.3 to 0.5 it stops (today's lives, 0.4 to 0.7); at 0.55 it swings 561 to 1506.
+- **Two things swing it, by a switch each:** *the misfires:* with the toll out of reach it stands at 991 to 1087 at 0.5, where it stopped (at 0.4 it still swings, 148 to 1658: not explained).
+  *The overrun's fuel cut:* at 0.6 and over the pinned valve carries it past idle + 700, where the cut comes in (33 to 60 % of the time). So H2's swings at 0.60 and 0.70 are partly the cut's.
+  With the cut held off, 1.0 stands at 1763 to 1801; 0.6 still swings, 1023 to 1338.
+- **`rotary-3`** the same, less: 0.555 for 0.412 at 700 and 0.4; free at 0.4 it swings 635 to 1116, at 0.5 it is steady.
+
+**Not known:** whether a real four-rotor with such ports holds 0.55 to 0.6 at 700 rpm. No measured figure is in hand. One thing in the model bears on it: gas a face pushes back into
+the port waits for THAT face, where a real port gives it to the next face to open. That and the toll's 0.62 want a source before either is touched; neither is touched here.
+
+**So:** `rotary-3` and `rotary-4` stay on `intake.model` 0, as section 10 has it, and the patch does not wait on this for what ships.
+**Predictions:** wrong on five (that today's makes gas at idle; that torque rises with speed; that a wide valve is steadier; that with the cut off 0.7 stands still; that with the toll away 0.4 and 0.6 do); right on the burned share, the step and the cut. `data/n1-shared-port/idle-by-firing.txt`, `predictions.txt`; `probes/n1-shared-port/turns*`.
+**Seen beside it, not new:** `rotary-4` on `intake.model` 0 held at 700 rpm with the valve pinned at 0.4 makes 2869 N m: the original's intake making gas (section 10).
