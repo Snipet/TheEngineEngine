@@ -1355,3 +1355,5 @@ Tests only. Over the tree with both mends; Linux. The patch and the bake's debou
 
 - A file with a fault in its `__APPLE__` branch is named, and then the last line counts it among the read: "1 read, 0 with something found, ... 0 NOT READ". The last line should say how many were read but for their Apple branch.
 - A file no build tree has is called both "read but for its __APPLE__ branch" and "NOT READ". It was not read: the first line should go.
+
+**`iec-mac-look-v3` (a584252c): GO.** The difference READ: the last line says how many were read but for their Apple branch, and a file with no flags is NOT READ alone. MEASURED: my case prints both rightly; its 32 cases green; my earlier cases as on v2. One LOW: a changed header with such a branch is counted there too, so the number may stand for headers beside sources.
