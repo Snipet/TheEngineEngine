@@ -1,0 +1,18 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// S1's recipe: first.json, exhaust.bypass 1, the bench, 480 blocks, no seed; reset, applyBuild; START 1 s; 34 s written whole. VG_SETS "k=v", VG_WARM
+TEST_CASE("vg t", "[.vgt]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    tee::EngineBuild eb; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/first.json", eb, e, w, false)); eb.values["exhaust.bypass"] = std::vector<double>(2, 1.0);
+    { std::istringstream z(std::getenv("VG_SETS") ? std::getenv("VG_SETS") : ""); std::string q; while (z >> q) { const auto i = q.find('='); eb.values[q.substr(0, i)] = { std::atof(q.c_str() + i + 1) }; } }
+    p->reset(48000.0); tee::applyBuild(*p, eb); if (std::getenv("VG_WARM")) for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+    auto& c = p->controls(); c.mode = 0; c.throttle = 0; float l[480], r[480]; std::FILE* a = std::fopen(std::getenv("VG_OUT"), "wb"); REQUIRE(a);
+    for (int k = 0; k < 3400; ++k) { c.ignition = k < 100 ? 2 : 1; p->process(l, r, 480); std::fwrite(l, 4, 480, a); std::fwrite(r, 4, 480, a); } std::fclose(a);
+}
