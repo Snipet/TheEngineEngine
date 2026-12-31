@@ -95,13 +95,21 @@ shift to (`probes/x-phase-near/span.txt`, `span.py`; 4000 nights a cell, w = 0.0
 The arithmetic is v4's, unchanged: 5 copies, then 15, then 40; red when the interval's low end (the 4th of 15, the
 14th of 40) is over 1 + width. What changes is what the copies are: draws over timings AND temperatures together. So:
 
-- A row over at most timings is red at any window, where today it is red only at the windows whose timing is over.
+- A row over at most timings is red at any window *once it takes its copies*, where today it is red only at the
+  windows whose timing is over. Copy 0 is unmoved, and it still opens the gate: a row takes copies only when copy 0
+  is over 0.80 of a bound, or has a click or a dc fault, or the row is bimodal, held or filed. On a window whose shift lands where copy 0 is quiet, the row
+  takes no copies and is green. VER-S (31 Dec 18:48) counted this in the phase probe: of the 17 row-events pooled at
+  0.95 or over within the span, 103 of 765 single plays are at or under 0.80 (13 %). A held or filed row always takes
+  its copies.
 - A row over at one timing in four or five (X-097's case: 24 to 30 % of D's timings) pools under its bound, and is
   green at every window, where today it is red at some and green at others. The probe's seven such rows pool at 0.57
   to 0.74 of their bound over all 9 timings.
-- **That second case is a real click that pooling does not show.** The second line carries it, printed and never
-  red: each nudged row prints its worst timing's figure and the share of its copies over 1. A record is not needed to
-  keep it out of red; it is needed to keep it in view: the card for its source stays open on its owner's page.
+- **That second case is a real click that pooling does not show.** Only a filed row says it: its record's line
+  prints, every night, NEAR or not, its median, how many of its copies are over the bound, and copy 0 (`filedSaid`;
+  X-097 as a watch). A row with no record prints only its copies' figures (the `copies |` lines) and any NEAR line,
+  with no worst timing named. So a record is not needed to keep such a click out of red; it is needed to keep it in
+  view, and the card for its source stays open on its owner's page. (The draft said every nudged row prints its worst
+  timing's figure and its share over 1: the file does that for filed rows alone. VER-S, 18:48.)
 
 ## What a record's ceiling then means
 
@@ -134,6 +142,10 @@ nudge as without it, and its reference too:
   timings and temperatures, the ceiling is that median with a median of 40's 8.5 % (2.203), and the floor is the
   lowest median of five neighbouring timings in D's sweep (1.19). It is held and said each night. If `g-pipe-mean`
   lands and the row falls under 1.19 and its bound, it is stale, and said.
+- **What a watch lets through, measured by VER-S (18:48):** X-097's lift raised 1.5 times reads NEAR and green
+  (median 1.32 of the bound, its 14th of 40 0.993). As ruled, a watch is red only by the row's own judging. Such a
+  rise is said every night (the NEAR line, and the record's line with its copies over the bound and copy 0), but it
+  is not red until the row's 14th of 40 clears the bound by its width.
 - **The prediction (15:47:14) missed twice:** the bound was within 3 % (it is 7.1 % under), and the median was 0.55 to
   0.85 of it (it is 0.882). The excess (1.36 to 2.11) and "not red" were hit.
 
