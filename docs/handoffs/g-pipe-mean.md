@@ -2,6 +2,8 @@
 
 **The card (the lead, 11:08),** from N3 (`n3-turbine-loss.md` section 7). Every pipe's impedance and density are reckoned at the outside pressure (`duct.fm`, `Duct::set`: `z = 1.4 outside() / (c a)`, `rho = 1.35 outside() / c^2`). Before a turbine the gas stands at 228 to 283 kPa, so the wave a mass pulse makes is born too weak. Ruled: a file of mine for the turbo window. The order: the gate's shard 1 first when B's tree comes, then this, then the hiss.
 
+> **PROVISIONAL (12:20Z, the lead's condition (4) for `g-steepening-high`):** the turbine's loss in sections 3, 6 and 7 (12.9 and 7.7 on 1d41b0ad's turbine; 9.0 and 7.0 on N4's stack) and the torque (320 N m) were measured on a wave whose shock floor in `Duct::write` binds 10 to 19 % of the primaries' samples (3 to 5 % on 1d41b0ad). The steepening's x is never at its clamps there (at most 0.01 %). Until `g-steepening-high`'s case (1) shows that the floor keeps what the wave carries, these figures are provisional. The count is in `g-steepening-high.md` section 0.
+
 ## 0. What the code does, and what a whole mend needs (11:14Z; READ, nothing run)
 
 **N3 is right.**

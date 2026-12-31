@@ -2439,3 +2439,18 @@ bind on the primaries (under 0.5 % of samples) and the floor binds under 10 %; o
 primary at both speeds (1 to 10 % of its samples), the floor 20 % or more, more at 6000 than at 3000. If so, the four's
 figures (12.9 and 7.7; 9.0 and 7.0 on the stack; the torque 320) were made on a clipped wave and are provisional.
 Downstream of the turbine (side 0's pipes) nothing binds on either.
+
+Read (12:20Z), the count (scratch probe [.gclamp], wtTW: the whole mend plus four counters in Duct::write; the base a copy
+of 1d41b0ad's sim/ with the same counters, by TEE_CORE_SIM; first.json floored, 8 s settled, 1 s = 96,256 writes per duct;
+the raw output in probes/g-clamp-first-mend.txt and g-clamp-first-1d41b0ad.txt):
+  1d41b0ad: x never at either clamp on any duct; the floor binding on the four primaries 3.3 to 4.6 % at 3000 and
+    2.8 to 3.6 % at 6000; the collector d[32] 2.4 and 1.3 %; the downpipe d[48] 0.3 and 0.5 %.
+  the mend: x at +1 0.00 % at 3000 and at most 0.01 % (two primaries) at 6000, never at -0.6; the floor on the primaries
+    10.0 to 13.5 % at 3000 and 15.9 to 18.9 % at 6000; d[32] 8.0 and 10.2 %; d[48] 1.4 and 5.3 %.
+  Against the prediction: 1d41b0ad held (clamps under 0.5 %, floor under 10 %). The mend: the +1 clamp on every primary
+  at 1 to 10 %: MISSED (it all but never binds: the wave on the four is high but inside x's fit range; the brake's 7,184
+  is the brake's own). The floor 20 % or more: MISSED (10 to 19 %). More at 6000 than at 3000: held. Nothing downstream:
+  MISSED (the downpipe's floor 1.4 and 5.3 %).
+  So: the four's figures were not made on a clipped x, but on a wave whose shock floor binds 3 to 5 times as often
+  as today's; whether that floor keeps what the wave carries is the file's case (1); until it says so the figures
+  (12.9 and 7.7; 9.0 and 7.0; the torque 320) are provisional.
