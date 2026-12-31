@@ -140,7 +140,7 @@ No refile for it, by VER-E's word.
 - So my engine is floored with its exhaust and turbos still warm from the climb. I expect that is the 3 to 4 %; I
   have not measured it.
 
-## A TRIAL, NOT A FILE: the hold kept, the closing left as it was (the lead's 06:11; MEASURED, 31 Dec, 06:16 to 06:30 UTC)
+## A TRIAL, NOT A FILE: the hold kept, the closing left as it was (the lead's 06:11; MEASURED, 31 Dec, 06:12 to 06:15 UTC)
 
 **Why:** at a floored upshift v2 closes in about half the time, at up to 1.5 times the torque (the flat-plane's 2-3:
 0.372 to 0.184 s, 464 to 684 N m). The tables' window's long run is red at the 2-3 shift, and N1 is bisecting it.
