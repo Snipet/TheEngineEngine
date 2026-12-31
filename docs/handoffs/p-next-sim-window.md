@@ -520,3 +520,70 @@ The tables go stale with any of 1, 2, 3, 4 and 6 (`host.sim.bakes`). These are v
 on the engine's dyno, where the car is not stepped. So P expects keys only from them, and the chain measures it. The
 idle gate's rows are in the car (neutral, clutch engaged), so the gate's readout runs on the final `sim` as for D's
 clutch.
+
+## The window over the round's push (the lead, 22:48): every file in its place, with the `sim` after each
+
+P laid it by trial over ce7e9cf2 (K's head, `sim` d872f13f, `content/builds` a346d5fa) at 22:50 UTC in scratch, every
+sum read from `docs/handoffs/patches/`. Each file went on by plain `git am` but one. It is laid over ce7e9cf2's head as
+it stands once the push is green and `main` has moved. **This window is the keys window: no file in it is to move a
+baked cell.** P's keys commit closes it, after stage 1 of the chain.
+
+| # | file | sum | lies | `sim` after |
+|---|---|---|---|---|
+| **D** | | | | |
+| 1 | `d-clutch-state-tel-v4` | b9163b47 | plain | 2fd31a1f |
+| 2 | `d-starter-own-clutch` | 71ea0a19 | plain | 3acc1067 |
+| 3 | `d-truck-sounds-v4` | 2ddec866 | plain; only with 5 | c32df4bc |
+| 4 | `d-reverse-stays` | cb741302 | plain | 4eb22308 |
+| 5 | `d-window-cases` | 70d8deae | plain, tests only | 4eb22308 |
+| **H2's starter** | | | | |
+| 6 | `h2-starter-back-v3` (OWED; v2 1fc8ac2c by three-way) | — | refused plain at `sim/ecu/ecu.fm:361` | 05293e93 if v3 is the merge |
+| 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind 6 | 4f71e0e4 |
+| 8 | `h2-two-stroke-start` | b2b005b6 | plain behind 7 | f5e14f6d |
+| **the page's six, and S1's clock** | | | | |
+| 9 | `s1-valves-in-place` | 437a2d2a | plain | daa25015 |
+| 10 | `s1-cam-rest` | 6d2278b0 | plain | f4bf8a73 |
+| 11 | `v-cam-write` | 39d81c16 | plain | 7d972b10 |
+| 12 | `n1-pipes-ramp-law-v2`, then its rows 44dadf0c | 89dc251f | plain | 8df55945 |
+| 13 | `g-stated-lengths-v4` | b4527add | plain | ce215d5b |
+| 14 | `c-lobe-mean-v2` | 4ba5ff74 | plain, tests only | ce215d5b |
+| 15 | `s1-volume-clock` | 9bc5a69d | plain | f74170cc |
+| **H2's three** | | | | |
+| 16 | `h2-redline-at-rest-v2` | a87221ba | plain | ba235aa9 |
+| 17 | `h2-opened-live` | b44c210b | plain; needs 16 | c00497cc |
+| 18 | `h2-recover-means` | 814bce59 | plain | 9ed65767 |
+| **FP's light** | | | | |
+| 19 | `fp-clutch-light-v2` | c571a4d1 | plain, no `sim` | 9ed65767 |
+| 20 | `fp-clutch-light-warm-v2` | 1147e98e | plain, no `sim` | 9ed65767 |
+| **S1's wall** | | | | |
+| 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
+| 22 | P's keys commit, after stage 1 | | `content/builds` only | 0f9dbafd |
+
+- `s1-wall-carry` goes last. It lies plain there, and it touches the pipe's wall (`sim/exhaust/duct.fm`) and the other
+  sound files, which no bake stage reads. P expects keys only from it. Stage 1 measures it at one door because it is
+  last. VER3 and G have given their GO.
+- If VER-E's GO for `d-signed-speed` (c3b26c83) is in when the window is laid, it goes as 21a, before `s1-wall-carry`.
+  Laid last, it lies plain at `sim` a4aa026b. Otherwise it is the next window's first. P has found no GO for it on VER-E's
+  page.
+- IE-C's map stops at `sim` 3735edcd with 16 of its 18 on (without 9 to 15). This table's 6 to 8 and 16 to 21 are the
+  same files. The hashes differ only by 9 to 15.
+
+**(a) `h2-cam-stage`: v3 does not change the ruling.** v3 is a3c85deb. H2's own page files it as "NOT TO LAND ALONE: in
+one push with C's rows by load and C's host case". So it waits for the values bake as written, with
+`h2-cam-stage-cases` (47ba051d, a test alone) behind it. It needs `s1-cam-rest` under it (item 10 here).
+
+**(b) Not this window, each with why:**
+- **The values bake's push:** C's `c-idle-gate-v5` (not filed; v4 is the last on the branch) and FP's `fp-cam-refused-v3`.
+  Then HEAT's form A (`heat-same-engine-v2`, which moves baked cells), and on it `heat-predict-start` (9ca729a7) and
+  `heat-one-road-v2` (7c598e52, refiled). Then `heat-cooling-field` (1d00a3c6, over one-road; "lands with a bake",
+  every key) and the duck's v2 (not filed; `heat-open-duck` 07fb1036 is v1). Then S1's dials, N1's rows with X's line,
+  `h2-cam-stage-v3` with its cases and C's rows (`kCamBakeVersion` 8), and P's values bake in stages.
+- **`h2-air-conditioner-v2`** (df753b30) only with H2's rotary file (`h2-rotary-idle`, not filed): without it the
+  rotaries do not hold their idle. Behind them come `n1-shared-port-4` (2f02c89f), whose rows are red until they are
+  green or ruled, and `ie3-layout-5` (2d357fcb, refused without the air conditioner's). All four go to the window after.
+- **Not filed, so not this window:** `h2-opened-parts` (only a WIP on the branch; it is to carry `stepIs`, which HEAT's
+  `heat-switch-keeps` v2 and the glide ask for), `ie3-bank-drag` v2 (v1 only on the branch), and `ie1-gear-says` v3
+  over the truck hands (v2 only).
+
+**(c) The night:** if the owner gives no third soak part, K and P cut to what fits. P's cut, in order of what leaves
+first: H2's three (16 to 18), then FP's light, then S1's wall. D's five, the starter's three and the page's six stay.
