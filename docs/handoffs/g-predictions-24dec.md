@@ -2152,3 +2152,32 @@ its kin) apart in the first block, and no wall temperature (HEAT's walls are set
 the same on both routes). The carrier is in Duct (sim/exhaust/duct.fm, mine): a state that
 clear() empties but a resize with a new length leaves, so a route that sized the pipes for the
 default's lengths first keeps a trace.
+
+Read (04:08Z), wtTW on 1d41b0ad, first.json given primLen [0.5 x4] (scratch). The field case red
+on 333 fields, not one of them the builder's pipes: boost.mach 325, ecu.one 3, listen 3, ex.stPh
+1. These are fields that hold still 2.5 s on. The torque case red (231.033...). With the file as
+shipped both are green (511 of 511). So my prediction's "the field case lists mInF" MISSED: the
+field case cannot see it, because the pipes' state moves on both runs.
+A scratch probe ([.groutes], scratch only, never filed): route 0's whole state taken from route
+1's for chosen fields, right after the load and before the first block, then the torque case's
+run (noise and biases paired; biases 0.01 k). Torque at 1500 floored, 5 to 6 s:
+  nothing taken: 234.813624605 against 235.221095471;
+  exh.b.net.d (every duct field): equal, 235.221095471;
+  mInF; fd's kin (rF ageF dPrevF; fd itself is no field); both: apart, as nothing;
+  halving the names: dNom ALONE makes them equal.
+So my carrier MISSED as named: it is not mInF but the delay itself. Duct::clear() times the
+steepening line (fd, rF, ageF, dPrevF) from dNom, and the builder clears BEFORE it sizes
+(slots.fm build, settleIt 0 on the engine's configure, as the reference does). dNom is then the
+last engine's: 4 samples after an init, the default V8's after it. It lives in sim/exhaust:
+mine, not HEAT's walls. HEAT's 04:00 narrowing (settle after pipes) agrees.
+Trial mend (wtTW): Duct::clear times the line for 4 samples, a new pipe's delay, always. First
+with primLen: 235.221095471 on both routes, route 1 unmoved; the core [models] cases 511 of 511.
+
+Prediction for the census (04:08Z, before it is read), [.simhash] with parts, sim at 1d41b0ad against
+sim with the mend, the same binary, on the shipped content: the census plays every build through
+the shared player (reset(rate), then the build), so each start was timed for the default V8's
+delays and now for 4 samples. I predict it MOVES builds: every build of exhaust model 1 whose
+steepening pipes' delays differ from 4 samples, which is near all of them, so 200 or more of
+306. Model 0 builds move too (the reference's pipes clear the same way in Exhaust::clear before
+refPipes). The risk I name before running it: the reference (sim/ref, never edited) clears by its
+own dNom, so a null that plays sim and sim/ref through a player with history may go red.
