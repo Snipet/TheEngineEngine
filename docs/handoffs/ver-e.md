@@ -2038,7 +2038,7 @@ MEASURED: five views, both listeners, the three trucks and the tractor; each sou
 
 - **`sound.level` -24 is not enough.** From a tenth to 1 the worst truck reads, older / newer: the grind 19.1 / 19.8, the valves 17.8 / 17.7, the purge 15.5 / 15.2. Twice the gain moves the older listener's purge by 0.4 to 4.7 dB at EXHAUST, REAR and SIDE and by -0.2 to 1.7 at ENGINE: a 2.5 dB band lets it pass.
 - **-24 with the source at a tenth is straight:** 19.7 to 20.0 from a hundredth to a tenth, at every view, for every sound, at both listeners. A case has to read there.
-- **The gains on the source that match the newer listener, read there** (the mean of the three trucks; in brackets half the spread between them):
+- (SUPERSEDED by the warm table below: these were read cold, the channels averaged in dB.) **The gains on the source that match the newer listener, read there** (the mean of the three trucks; in brackets half the spread between them):
 
 | | EXHAUST | REAR | SIDE | ENGINE | CABIN |
 |---|---|---|---|---|---|
@@ -2048,3 +2048,18 @@ MEASURED: five views, both listeners, the three trucks and the tractor; each sou
 
 - The valves and the purge ask one row within 1 dB: they are one noise. The litre six alone asks 1.27, 0.26 and 0.26 in the cabin.
 - One row cannot hold 2.5 dB against the newer listener at REAR and in the CABIN: the V8 truck stands 5 to 9 dB from the other two there.
+
+### The rows by the one protocol (17:01 UTC)
+
+The lead's ruling: warm, 10 s of idle, 48 kHz, drive mode with the gear out, both channels' energy, `spec.sound.level` at -50 written into the instance. MEASURED; read again at -24 with the source at a tenth, the two agree within 0.3 dB in the mean.
+
+| gain asked (half the three trucks' spread, dB) | EXHAUST | REAR | SIDE | ENGINE | CABIN |
+|---|---|---|---|---|---|
+| grind | 0.80 (2.1) | 0.66 (3.4) | 0.92 (3.0) | 1.07 (0.4) | 0.74 (5.1) |
+| valves | 1.54 (2.1) | 0.78 (3.4) | 0.94 (3.0) | 0.79 (0.3) | 0.14 (4.5) |
+| purge | 1.68 (2.1) | 0.80 (3.4) | 1.01 (3.0) | 0.77 (0.3) | 0.14 (4.4) |
+
+- **Warm or cold matters:** the litre six's grind in the cabin asks 1.27 cold and 0.83 warm. The application starts warm.
+- **The cabin's grind no quieter than the newer listener on any of the three** asks about 1.24, by the mechanical truck; the litre six is then 3.5 dB over and the V8 10.
+- **L's figures at ENGINE parted from mine by 2 dB by the idle:** the sounds agree within 0.5 dB at both listeners; L's idle was read one second after the starter let go.
+- **`sound.level` as a parameter is clamped at -24;** -50 has to be written into the instance.
