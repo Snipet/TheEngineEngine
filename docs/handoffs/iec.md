@@ -148,7 +148,8 @@ The nearest: VALVES' thump, the roadster, the intake lobe's top, 4960 samples on
 | The idle's speed | 0.05 | 0.05 | 0.08 |
 | Heard after, at the soonest (held at 96) | 182 | 182 | 181 |
 
-The nearest: the roadster, the muffler's length out, typed, the first write's thump, 5600 samples on: 0.43 of the idle's own for a bound of 0.5. On the simulator of 23 Dec the same row read 0.41 at the most, over all 75 starts. **Eight moments of 75: the cycle's worst may lie between them.**
+The nearest: the roadster, the muffler's length out, typed, the first write's thump, 5600 samples on: 0.43 of the idle's own for a bound of 0.5. On the simulator of 23 Dec the same row read 0.41 at the most, over all 75 starts. Eight moments of 75, so **that one row was played at all 75 on the roadster** (a scratch edit, not kept): green against its bound, and **ONE MOMENT OVER THE ROOM**: 1760 samples on, 0.4523 of the idle's own for a bound of 0.5, 0.9045 of it. Next 5600 (0.43), 1840 and 1680 (0.42). The others under the room.
+**The case's own moment for it is no longer the worst:** it plays 2160, chosen on the simulator of 23 Dec (0.41 there), which reads 0.26 now. For EXHAUST's owner (IE-X): 1760 in 2160's place, and the row filed over the room (`bounds.filed`) or its bound looked at. The other rows at the cycle's other 67 moments: not played.
 **Not measured: which patch moved ENGINE's figures** (its tick from 0.71 to 0.24; its thump from 0.65 to 0.75 and the first write's from 0.66 to 0.73, on `first.json`, the compression dragged and the bore written at once). A card for N1 and S1, by the lead.
 **`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
 
