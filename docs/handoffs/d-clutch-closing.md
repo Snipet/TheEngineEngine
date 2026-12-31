@@ -315,12 +315,15 @@ against 02f8f852, content of 1d41b0ad, kind 1:
 | the lift's excess | without the file | with it |
 |---|---|---|
 | over 2.41 | 34 of 144 | 43 of 144 |
+| over 2.4772 (the night's bound for the row) | 31 | 39 |
 | over 2.97 | 17 | 21 |
 | median; mean; the largest | 1.61; 1.89; 3.75 | 1.82; 2.01; 4.49 |
 
   The timings are not independent draws (the figure runs in waves some tens of ms long, with the boost's swing at the lift), so 43 for
   34 is not shown to be a difference, nor shown not to be. At the script's own timing the two trees stand on different parts of the wave.
-- **Why 40 copies do not see it:** a copy is a nudge in temperature, which hardly moves when the shift locks. 30 of 40 is the figure of one
+- **Each timing's figures:** `probes/d-lift-timings.txt`. "Without the file" is 1d41b0ad's `sim`, never pushed to `main`: **`main` (b8aa4a4a), which
+  the owner plays, is NOT measured yet.** So the click is older than the file, not shown to be in what the owner hears.
+- **Why 40 copies do not see it (by reading):** a copy is a nudge in temperature, which hardly moves when the shift locks. 30 of 40 is the figure of one
   timing, not of the build.
 - **What the step is:** one pressure front, 0 to 0.8 in two samples, some 40 ms after the throttle begins to shut; there in both trees.
   With `fuel.model` off it is there too (3.08 without the file, 3.14 with it, over 24 timings). Its source I have NOT traced: boost, exhaust or
