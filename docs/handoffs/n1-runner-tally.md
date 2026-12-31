@@ -576,4 +576,10 @@ with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): t
 - **Going since 18:04:** Economy's rate, then the nights. 
 - **H2, on this `sim` put over its own stack** (18:05; `intake.model` 1, 253, 288 and 300 K, 25 s, one run each): `rotary-3`, `rotary-4`, `ref-16` and the two rotary cars, on the bench, in neutral, the air conditioner on, two blips: 75 runs, none stops.
   Idle: `rotary-3` 648 to 770, `rotary-4` 629 to 798 (700 asked), `ref-16` 833 to 1001 (900), the cars 784 to 814 (800). Its cases green on both intakes.
-- **Not run by anyone:** `engine.wallHeat` with `intake.model` 1 under H2's law (without the law `rotary-4` stops there: VER-S); in gear; the whole tier with both files.
+- **Economy's rate** (18:05): torque 300.7 N m (`rotary-twin-13`, 5000) and 221.0 (the side-port, 5500), today 299.4 and 221.1. Lifted at 2000, 5500 and 7500 the two take in 0.22 to 0.32 g/s for 0.31
+  (today up to 4.71). 60 s of idle, both, within 3 rpm of today's at each end. No solve ran out.
+- **`intake.model` 1 WITH THE WALLS, H2's law** (H2, 18:47; four airs, bench and drive, 60 s; with the key let go at the catch): 0 of 48 and 0 of 144 stop. `rotary-3` 666 to 745 (656 to 745 without this file), `ref-16` 889 to 912 (831 to 971).
+  **`rotary-4` HUNTS WIDER: 277 to 1316 rpm, for 506 to 924 without this file.** No shipped build has that pair.
+  Measured here, valve and spark pinned: at 700 and 900 rpm it is as sound as today's (burned share 0.429 for 0.407 at 700, all of it burns). But the pair has pockets where charges die: at 600 rpm on a wide valve on both (35 % of them, 32 % today),
+  and with this file one more at 1100 on a small valve (7 %; today none). So today's hunts already; with this file the swing has one more pocket to fall into. Read from held points: the swing itself was not traced.
+- **Not run by anyone:** in gear; the whole tier with both files.
