@@ -11,6 +11,8 @@ Scratch builds, NOT content. The tree: as in `../n4-matches/README.md`: b8aa4a4,
 | `m.v6.short` | `primLen` 0.185 x 6, `colLen` 0.06 x 2 |
 | `m.five.short` | `primLen` 0.22 x 5, `colLen` 0.06 |
 | `m.three.s10` | `primLen` 0.10 x 3, `colLen` 0.06 |
+| `m.three.z70` | the same with `boost.size` 0.70: the owner's second variant (section 43) |
+| `m.three.ar41` | its pipes left; `turbAR` 0.41: the window's (section 43) |
 | `m.rotary.short` | `primLen` 0.17 x 2, `colLen` 0.06 x 2 |
 | `m.kei.short` | `primLen` 0.14 x 3, `colLen` 0.06: NOT proposed, it adds a flutter |
 | `m.kei.own`, `m.boxer.own` | nothing: their pipes are left |
