@@ -37,7 +37,7 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 - `8619332e` (39 files, `d-clutch-closing-v2` and `fp-car-clutch-v2` under the CAR page): built, no warning, lint ok; the interface by day 504 of 504, by night 40 of 41: `ui.build.carnightly` red at `CarRowsTests.cpp:558`, a case of `fp-car-clutch-v2` alone, which is off (its sentence was false of two rotaries).
 - `64d34d21` (A with D's second form): built, no warning; `n4-marks-off`'s two cases with their neighbours green.
 
-- `a8827276` (the 40, `sim` d872f13f): built, no warning, lint ok (777); the car's and the clutch's entries by day and by night 9 of 9, `ui.build.carnightly` among them.
+- `a8827276` (the 40 of 11:11, `sim` d872f13f): built, no warning, lint ok (777); the car's and the clutch's entries by day and by night 9 of 9, `ui.build.carnightly` among them; **the default tier 1121 of 1122** (ended 11:52 UTC, 1968 s): the one red is `host.sim.bakes`, stale until P's keys are in.
 
 **The clutch is not heard on the bench: shown on A's `sim`, d872f13f (31 Dec, ended 11:23 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, against `sim` 4426ef63: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for `d-clutch-closing`; for any other change of `sim/` it is.
 
