@@ -352,6 +352,9 @@ namespace tee::test
         load.maxBlock = std::max(timeline_.block, 16);
         load.worker = false;
         load.log = log_;
+        if (timeline_.warm) load.hold = warmEngine();
+        if (seed_ != 0) load.initial.push_back({"noise.rs", static_cast<double>(seed_)});
+        if (seedLater_ != 0) load.afterFirst.push_back({"noise.rs", static_cast<double>(seedLater_)});
         if (!host.attach(run.sim_, load, errors))
         {
             run.error_ = errors;

@@ -53,7 +53,11 @@ namespace
         const Switch& w = s[i];
         Times tm;
         const tee::test::Run r = flipRun(w, build, 0.0, tm);
-        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+        // over copies as every row is (the lead's ruling, 22:57: a single draw at 2.65 of 2.54 is nothing); the run kept
+        // for its stall check is the nominal draw's
+        Verdict v = judgeCopies([&w, build](double dT, Times& t) { return flipTimeline(&w, false, build, dT, t); },
+                                archetype(build), true, flipReference(build), anyFiled("flip " + w.path, build, "flip"),
+                                bimodalEventsFor("flip " + w.path, build, "flip"));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip " + w.path, build, "flip");
     }
@@ -70,7 +74,7 @@ namespace
         if (w != nullptr || all)
             tm.flips = {5.0, 6.5, 8.0, 9.5};
         tee::test::Scenario sc(buildPath(build));
-        sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+        sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
         sc.at(tm.start).ignition(tee::Start);
         sc.at(tm.started).ignition(tee::On);
         sc.at(3.0).shiftUp();
@@ -117,7 +121,7 @@ namespace
             t0 = Times{};
             t0.idleFrom = -1.0;
             tee::test::Scenario sc(buildPath("v8"));
-            sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+            sc.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
             if (!stepped)
                 everySwitchOff(sc);
             sc.at(t0.start).ignition(tee::Start);
@@ -288,7 +292,9 @@ namespace
     {
         Times tm;
         const tee::test::Run r = flipTimeline(nullptr, true, build, 0.0, tm).run(tm.end);
-        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+        Verdict v = judgeCopies([build](double dT, Times& t) { return flipTimeline(nullptr, true, build, dT, t); },
+                                archetype(build), true, flipReference(build), anyFiled("flip all at once", build, "flip"),
+                                bimodalEventsFor("flip all at once", build, "flip"));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip all at once", build, "flip");
     }

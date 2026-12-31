@@ -247,7 +247,7 @@ namespace
 // four by night. The helper sizes on the full capacity (fullCap()), not the closing's: so this case tells the helper
 // from the estimate alone by itself, the guard taken out or not (on the refile it passed only because the guard came
 // in, VER-E's read).
-TEST_CASE("clutch: the launch helper sizes its clutch on the same law: on drag slicks the roadster's passes more than 1.35 times the estimate", "[vehicle][clutch]")
+TEST_CASE("clutch: the launch helper sizes its clutch on the same law: on drag slicks the roadster's passes more than 1.35 times the estimate", "[vehicle][clutch][nightly]")
 {
     for (int k = 0; k < 2; ++k)
         helperLaunch(k);
@@ -513,7 +513,7 @@ namespace
     }
 }
 
-TEST_CASE("clutch: a closing is on the estimate's capacity: the six's floored 1-2, 2-3 and 3-4 are as before until shut, and it holds in top", "[vehicle][clutch]")
+TEST_CASE("clutch: a closing is on the estimate's capacity: the six's floored 1-2, 2-3 and 3-4 are as before until shut, and it holds in top", "[vehicle][clutch][nightly]")
 {
     closingAsBefore("archetypes/straight-six-twin-turbo-30");
 }
@@ -527,7 +527,7 @@ TEST_CASE("clutch: a closing is on the estimate's capacity: the flat-plane V8 an
 // The guard: a closing not synchronised by 0.8 s is brought up to the full capacity over 0.5 s, or an engine past its
 // estimate never locks (the rotary's clutch slipped for good on the estimate: 307 N m against its 210). On the rotary
 // every floored upshift is shut within 2.0 s, and one at least passes 0.8 s (red with the guard out: never shut).
-TEST_CASE("clutch: a closing not synchronised by 0.8 s is brought up: the rotary's floored upshifts are shut", "[vehicle][clutch]")
+TEST_CASE("clutch: a closing not synchronised by 0.8 s is brought up: the rotary's floored upshifts are shut", "[vehicle][clutch][nightly]")
 {
     const Pull p = floored("archetypes/rotary-twin-13");
     REQUIRE(p.ups.size() == 3);
@@ -611,7 +611,7 @@ namespace
     }
 }
 
-TEST_CASE("clutch: a pull-away after a stop is on the estimate's capacity, standing in first or by neutral", "[vehicle][clutch]")
+TEST_CASE("clutch: a pull-away after a stop is on the estimate's capacity, standing in first or by neutral", "[vehicle][clutch][nightly]")
 {
     pullAway(false);
     pullAway(true);
@@ -670,7 +670,7 @@ namespace
     }
 }
 
-TEST_CASE("clutch: a shift begins its closing afresh: the rotary and the two-stage up every 0.8 to 1.4 s, each closing on the estimate", "[vehicle][clutch]")
+TEST_CASE("clutch: a shift begins its closing afresh: the rotary and the two-stage up every 0.8 to 1.4 s, each closing on the estimate", "[vehicle][clutch][nightly]")
 {
     quickChain("archetypes/rotary-twin-13", 4);
     quickChain("archetypes/two-stage-cam-20", 4);
@@ -709,7 +709,7 @@ namespace
     }
 }
 
-TEST_CASE("clutch: the launch helper on the full capacity: the rotary on drag slicks, traction control on, to 100 km/h as before v2", "[vehicle][clutch]")
+TEST_CASE("clutch: the launch helper on the full capacity: the rotary on drag slicks, traction control on, to 100 km/h as before v2", "[vehicle][clutch][nightly]")
 {
     const double t = slicksLaunch100("archetypes/rotary-twin-13");
     std::printf("clutch: the rotary on drag slicks with the helper: 0 to 100 km/h in %.2f s (7.44 before v2)\n", t);
@@ -839,7 +839,7 @@ TEST_CASE("clutch: by the pedal and the lever, a closing is on the estimate, and
 // 1-2, shut within the guard: 0.125 s after the shut the ramp is half way (0.35 to 0.65), and it is up by 0.30 s (over
 // 0.98). Red on the guard at 0.8 s, on the guard's rise over 0.25 s, on the ramp over 0.1 s, and on the first filing's
 // fall at the lock (the ramp started again from the estimate)
-TEST_CASE("clutch: the guard's and the lock's times: up from 0.6 s applied over 0.5 s, then over 0.25 s from the shut, never falling", "[vehicle][clutch]")
+TEST_CASE("clutch: the guard's and the lock's times: up from 0.6 s applied over 0.5 s, then over 0.25 s from the shut, never falling", "[vehicle][clutch][nightly]")
 {
     {
         Bench b("archetypes/rotary-twin-13");
@@ -929,4 +929,190 @@ TEST_CASE("clutch: the guard's and the lock's times: up from 0.6 s applied over 
         CHECK(at125 < 0.65);
         CHECK(at30 > 0.98);
     }
+}
+
+// ---- The closing's laws by day, each in a few seconds of driving (the long cases above are the night's: the day's entry
+// is under 90 s on every platform, docs/plan/01-rules.md section 3; K's read of 31 Dec: 150 s on Linux with all of them)
+
+// The six's floored 1-2, shut within the guard: until shut the clutch is on the estimate's capacity, to 0.5 N m (red on
+// the torque seen through a closing); then brought up to the full over 0.25 s (half way at 0.125 s, up by 0.30)
+TEST_CASE("clutch: by day, the six's floored 1-2 is on the estimate until shut, then brought up over 0.25 s", "[vehicle][clutch]")
+{
+    Bench b("archetypes/straight-six-twin-turbo-30");
+    b.ctl().mode = tee::EnginePlayer::kModeDrive;
+    b.start(1.0);
+    const double red = b.tel("engine.redline");
+    double press = -1.0, off = 0.0;
+    bool open = true;
+    long reads = 0;
+    b.ctl().shiftUp += 1;
+    b.ctl().throttle = 1.0f;
+    const std::vector<Step> s = traced(b, 2.5, [&](double t) {
+        // (the box's two clutches together, over how far they are applied: through the shift one hands over to the other)
+        const double c = b.field("car.m1.box.robot") * b.field("car.m1.engage");
+        const bool applied = b.field("car.m1.box.shifting") < 0.5 && c >= 0.999;
+        if (press > 0.0 && t > press + 0.02 && open)
+        {
+            open = !(applied && std::fabs(b.field("car.m1.slipC")) < 3.0);
+            if (open && c > 0.05)
+            {
+                off = std::fmax(off, std::fabs((b.field("car.m1.capA") + b.field("car.m1.capB")) / c - b.field("car.m1.clutchCap")));
+                ++reads;
+            }
+        }
+        if (press < 0.0 && t > 1.0 && b.tel("engine.speed") > 0.95 * red)
+        {
+            b.ctl().shiftUp += 1;
+            press = t;
+        }
+    });
+    REQUIRE(press > 0.0);
+    double shut = -1.0, at125 = -1.0, at30 = -1.0, gap = 0.0;
+    for (const Step& x : s)
+    {
+        if (x.t < press + 0.02)
+            continue;
+        gap = std::fmax(gap, x.full - x.est);
+        if (shut < 0.0 && x.applied && std::fabs(x.slip) < 3.0)
+            shut = x.t;
+        if (shut > 0.0 && at125 < 0.0 && x.t - shut >= 0.125)
+            at125 = fraction(x);
+        if (shut > 0.0 && at30 < 0.0 && x.t - shut >= 0.30)
+            at30 = fraction(x);
+    }
+    std::printf("clutch: by day, the six's 1-2: off the estimate by %.2f N m at the most over %ld reads to the shut at %.3f s (pressed at %.2f; the full %.0f over it); of the way up 0.125 s later %.3f, 0.30 s %.3f\n",
+                off, reads, shut - press, press, gap, at125, at30);
+    REQUIRE(shut > 0.0);
+    REQUIRE(reads > 100);
+    REQUIRE(gap > 20.0);
+    CHECK(off < 0.5);
+    CHECK(at125 > 0.35);
+    CHECK(at125 < 0.65);
+    CHECK(at30 > 0.98);
+}
+
+// The rotary, past its estimate: its floored 1-2 slips on the estimate until 0.6 s applied, then the guard brings it up
+// (half way at 0.85 s); 2-3 pressed 0.95 s applied, second not yet shut, begins on the estimate again (red on the guard's
+// seconds carried over); held in third it is shut, and the capacity does not fall at the lock
+TEST_CASE("clutch: by day, the rotary's guard comes in at 0.6 s, a gear change starts it afresh, and the lock does not drop it", "[vehicle][clutch]")
+{
+    Bench b("archetypes/rotary-twin-13");
+    b.ctl().mode = tee::EnginePlayer::kModeDrive;
+    b.start(1.0);
+    const double red = b.tel("engine.redline");
+    double press = -1.0, applied = -1.0, again = -1.0, slipThen = 0.0;
+    b.ctl().shiftUp += 1;
+    b.ctl().throttle = 1.0f;
+    const std::vector<Step> s = traced(b, 6.9, [&](double t) {
+        if (press < 0.0 && t > 1.0 && b.tel("engine.speed") > 0.95 * red)
+        {
+            b.ctl().shiftUp += 1;
+            press = t;
+        }
+        if (press > 0.0 && applied < 0.0 && t > press + 0.02 && b.field("car.m1.box.shifting") < 0.5 && b.field("car.m1.box.robot") * b.field("car.m1.engage") >= 0.999)
+            applied = t;
+        if (applied > 0.0 && again < 0.0 && t > applied + 0.95)
+        {
+            b.ctl().shiftUp += 1;
+            again = t;
+            slipThen = std::fabs(b.field("car.m1.slipC"));
+        }
+    });
+    REQUIRE(again > 0.0);
+    REQUIRE(slipThen > 3.0);        // (second not yet shut: the guard's seconds were there to be carried)
+    double at55 = -1.0, at85 = -1.0, off = 0.0, shut = -1.0, fall = 0.0;
+    long reads = 0;
+    for (std::size_t i = 1; i < s.size(); ++i)
+    {
+        const Step& x = s[i];
+        if (at55 < 0.0 && x.t >= applied + 0.55)
+            at55 = fraction(x);
+        if (at85 < 0.0 && x.t >= applied + 0.85)
+            at85 = fraction(x);
+        if (x.t < again + 0.06)
+            continue;
+        if (x.t < again + 0.3 && x.carrying)
+        {
+            off = std::fmax(off, std::fabs(x.eff - x.est));
+            ++reads;
+        }
+        if (shut < 0.0 && x.t > again + 0.3 && x.applied && std::fabs(x.slip) < 3.0)
+            shut = x.t;
+        if (x.applied && s[i - 1].applied && (shut < 0.0 || x.t < shut + 0.1))
+            fall = std::fmax(fall, s[i - 1].eff - x.eff);
+    }
+    std::printf("clutch: by day, the rotary: of the way up 0.55 s applied %.3f, 0.85 s %.3f; 2-3 pressed still slipping %.0f rad/s: off the estimate by %.2f N m at the most over %ld reads; shut %.2f s after (pressed at %.2f), its largest step down %.2f N m\n",
+                at55, at85, slipThen, off, reads, shut - again, again, fall);
+    REQUIRE(reads > 100);
+    CHECK(at55 < 0.02);
+    CHECK(at85 > 0.35);
+    CHECK(at85 < 0.65);
+    CHECK(off < 0.5);
+    CHECK(shut > again + 0.9);      // (a guarded closing: the case reads the fall at its lock)
+    CHECK(fall < 2.0);
+}
+
+// The six standing in first with the clutch open, 1.2 s, then floored; its torque seen written to 1.3 times the
+// estimate, as if it had been driven: until the clutch is whole its capacity is the estimate's (red on the stand
+// counted in the closing's seconds)
+TEST_CASE("clutch: by day, a stand in first does not count: the six pulls away on the estimate", "[vehicle][clutch]")
+{
+    Bench b("archetypes/straight-six-twin-turbo-30");
+    b.ctl().mode = tee::EnginePlayer::kModeDrive;
+    b.start(1.0);
+    b.ctl().shiftUp += 1;
+    const std::vector<Step> s = traced(b, 2.2, [&](double t) {
+        b.write("car.m1.tqSeen", 1.3 * b.field("car.m1.peakTq"));
+        b.ctl().throttle = t > 1.2 ? 1.0f : 0.0f;
+    });
+    double off = 0.0, gap = 0.0;
+    long reads = 0;
+    for (const Step& x : s)
+    {
+        if (x.t < 1.2)
+            continue;
+        if (x.applied)
+            break;
+        if (x.carrying)
+        {
+            off = std::fmax(off, std::fabs(x.eff - x.est));
+            gap = std::fmax(gap, x.full - x.est);
+            ++reads;
+        }
+    }
+    std::printf("clutch: by day, the six from a stand in first: off the estimate by %.2f N m at the most over %ld reads (the full %.0f over it)\n", off, reads, gap);
+    REQUIRE(reads > 100);
+    REQUIRE(gap > 20.0);
+    CHECK(off < 0.5);
+}
+
+// The rotary on drag slicks with the helper: in second, still launching, its clutch passes more than the estimate's 210 N m
+// (red with the helper on the closing's capacity: it holds at 210, never shuts, and hangs at the limiter up the gears)
+TEST_CASE("clutch: by day, the launch helper is on the full capacity: the rotary on drag slicks, in second", "[vehicle][clutch]")
+{
+    Bench b("archetypes/rotary-twin-13", {{"ecu.model", 1.0}, {"ecu.traction.on", 1.0}, {"car.tyre", 6.0}, {"env.temperature", 300.0}});
+    b.ctl().mode = tee::EnginePlayer::kModeDrive;
+    b.start(1.0);
+    const double red = b.tel("engine.redline");
+    b.ctl().shiftUp += 1;
+    double t = 0.0, lastUp = 0.0, most = 0.0;
+    int launching = 0;
+    b.play(3.7, [&] {
+        t += 512.0 / 48000.0;
+        b.ctl().throttle = t > 0.5 ? 1.0f : 0.0f;
+        if (t > 0.5 && b.tel("engine.speed") > 0.95 * red && t - lastUp > 0.6)
+        {
+            b.ctl().shiftUp += 1;
+            lastUp = t;
+        }
+        if (b.tel("car.gear") > 1.5 && b.field("car.m1.launching") > 0.5)
+        {
+            ++launching;
+            most = std::fmax(most, b.field("car.m1.capA"));
+        }
+    });
+    const double est = b.field("car.m1.clutchCap");
+    std::printf("clutch: by day, the rotary on drag slicks, launching in second: the helper's clutch at most %.0f N m, the estimate's %.0f (%d blocks)\n", most, est, launching);
+    REQUIRE(launching > 30);
+    CHECK(most > 1.2 * est);
 }
