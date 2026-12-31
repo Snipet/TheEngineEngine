@@ -1,10 +1,13 @@
 # A first launch as a person's (warm: the application's engine starts at its working temperatures, LoadOptions::initial
 # through D's d17d6808, which keeps a warm start in a build's own air), on the first build: the oil warm at the first
 # block and still once idling, and the owner's report: the cam stage changing across its speed (scripts/first-stage.txt
-# has the same without the oil, run cold by shell.window.stage.cold). shell.window.first runs this.
+# has the same without the oil, run cold by shell.window.stage.cold). shell.window.first runs this. The limiter at 440
+# rad/s holds the floored engine where first.json's cam map asks for the phaser (valve-edits.txt says why).
 0.05  expect engine.oilTemperature > 360
 0.10  set valve.stages 1
 0.10  set valve.stageSpeed 300
+0.10  set ecu.limiter.speed 440
+0.10  await sent ecu.limiter.speed == 440 within 1
 0.10  await sent valve.stages == 1 within 1
 0.10  await sent valve.stageSpeed == 300 within 1
 0.40  key return down
@@ -14,9 +17,10 @@
 3.00  expect valve.stage == 0
 3.00  print
 3.10  key w down
-3.10  await rpm > 3500 within 6
+3.10  await rpm > 4000 within 6
 3.10  await valve.stage == 1 within 3
-3.10  await valve.inPhase > 1 within 4
 5.50  print
+5.50  expect rpm < 4600
+5.50  expect valve.inPhase > 1
 5.60  key w up
 6.00  end

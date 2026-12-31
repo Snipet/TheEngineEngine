@@ -2,9 +2,12 @@
 # pressure, the phasers are commanded from cold: N1's 83f34ce5). On the first build (a Lab valvetrain), two-stage
 # cams on with the change at 300 rad/s (2,865 rpm), started, idled (stage A), floored in neutral (stage B), the intake
 # phaser off its stop. The owner's report (a stage change that went quiet) must not come back: shell.window.first
-# runs this in the default run (warm), shell.window.stage.cold with --cold.
+# runs this in the default run (warm), shell.window.stage.cold with --cold. The limiter at 440 rad/s holds the floored
+# engine where first.json's cam map asks for the phaser (valve-edits.txt says why).
 0.10  set valve.stages 1
 0.10  set valve.stageSpeed 300
+0.10  set ecu.limiter.speed 440
+0.10  await sent ecu.limiter.speed == 440 within 1
 0.10  await sent valve.stages == 1 within 1
 0.10  await sent valve.stageSpeed == 300 within 1
 0.40  key return down
@@ -13,9 +16,10 @@
 3.00  expect valve.stage == 0
 3.00  print
 3.10  key w down
-3.10  await rpm > 3500 within 6
+3.10  await rpm > 4000 within 6
 3.10  await valve.stage == 1 within 3
-3.10  await valve.inPhase > 1 within 4
 5.50  print
+5.50  expect rpm < 4600
+5.50  expect valve.inPhase > 1
 5.60  key w up
 6.00  end
