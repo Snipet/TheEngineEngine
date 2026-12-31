@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 08:10 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 08:16 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **The trial: all 32 of the table, 33 commits, nothing refused, tree `35b0a499` (`sim` 45684c2d). Not built.** Built and run whole: the 24 without 2, 3 and 27 to 32 (tree `a3506815`), `ctest --preset dev` 1120 of 1120. The 31 without 3: built, no warning, lint ok; the interface by day 502 of 502 and eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them. The window's four valve scripts 4 of 4 over 1, 4 to 27 and 32.
 
@@ -8,6 +8,9 @@
 
 **3, D's:** waits for VER-E. With it on, `host.sim.bakes` and `ui.build` are red until P's keys (D's own tier: 1102 of 1104).
 **Not filed yet, and their places:** X's `x-combo-lock` behind the judge; K's guard for the combos' skips last but one, written over the judge; P's keys bake last, because 3 changes `sim/`. Then the final tier, asan and the whole night, on that tree.
+
+**The clutch is not heard on the bench: shown (31 Dec, ended 08:16 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, on `sim` 4426ef63 and with 3's `vehicle.fm`: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for 3 alone; for any other change of `sim/` it is.
+**The whole default tier on the 30** (all but 3 and 32, tree `14384999`): `ctest --preset dev` 1121 of 1121, ended 08:12 UTC.
 
 | | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
 |---|---|---|---|
