@@ -1244,3 +1244,18 @@ The first two are the everyday case: the `dev` build tree has no app, so a chang
 **5. Its head** says Microsoft's headers, the flags, the link and the run. It should also say: a source or a header's includer that the build tree does not have.
 
 **The mend I would ask for:** treat `.inc` as a header; a changed header none of whose includers was read is NOT READ; a tracked source outside the build tree that names a changed header is NOT READ, by name; `--all` names every tracked source it has no flags for; a "Linux only" source is named, and passes only when that is its one error. A case for each.
+
+## N1's `n1-shared-port-3` (2d90b42a): GO as code, WITH one line moved; it lands with or after H2's rotary file (31 December, 18:03 UTC)
+
+It replaces `-2` (withdrawn): the joint solve on the shared INTAKE ports alone. Read as a new file, whole; Linux, over `sim` 4426ef63, my own probe. MEASURED unless marked.
+
+1. **The exhaust is today's.** No line of the exhaust's solve or its half-shift is changed (READ). All 305 shipped files hashed: the two rotary archetypes and their two engine parts move, by their intakes; the other 301 are the same to the bit. The null: 10 of 10. G's rotary case stands as it was: 46 samples held in 40 cycles.
+2. **The place N1 asked me to look at hardest is sound.** The half-shift does not touch the solved flow (READ: its intake guess is 0 and not called); a counter in a scratch copy found 0 flows that missed the hand-over, in 23 rows.
+3. **`-2`'s cures are kept.** Lifted at speed the twins take in 0.27 to 0.37 g/s for the throttle's 0.31 (up to 6.55 before). Torque at full pedal, 2000 to 8500 rpm: within 0.5 % of today's. Idle and eight blips: as today. The bare `rotary-4` on `intake.model` 1, lifted at 5000 rpm: 0.65 for 0.63.
+4. **The case that may fail:** the mark is on that case alone; it prints 24.72 for its bound of 2, and the run exits 0.
+
+**WITH: the check that no solve ran out (`nPortOut` 0) now stands only in the case that may fail,** so it guards nothing. It should stand in one that must pass: the lifted twin's, or the switch's. In my runs it was 0 throughout.
+
+**What still binds from `-2`:** the bake by P. And the order: MEASURED, without H2's law `rotary-4` with `intake.model` 1 and the walls still stops within a minute (it idles today, 354 to 1396 rpm); `rotary-3` runs, 665 to 1031.
+
+Not run by me: H2's law over it, ECONOMY's rate, the tier, the nights.
