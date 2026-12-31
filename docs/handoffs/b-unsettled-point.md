@@ -74,7 +74,7 @@ On the tree with N4's file: the turbo four's card in GARAGE beside its compare, 
 the cursor there reading "not settled: still rising". Then the same build at the point given up falling. They are
 made with `tee-headless --screenshot` at 1100 wide, as the other GARAGE pictures are.
 
-## Written (31 Dec, 23:46 UTC): one commit, over N4's file; not yet filed
+## Written (31 Dec, 23:42 UTC by `date -u` 23:42:46): one commit, over N4's file; not yet filed
 
 The lead's rulings of 22:28 and 22:47:
 - "still rising" alone, not naming torque;
