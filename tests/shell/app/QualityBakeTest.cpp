@@ -27,12 +27,14 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 using namespace tee;
@@ -55,7 +57,9 @@ namespace
         app::Shown shown;
         std::unique_ptr<funkgui::HeadlessHost> host;
 
-        Rig()
+        // `folded`: the frame's ribbon folded before its first frame, DYNO and GARAGE not shown: the DYNO card asks for
+        // no full-rate program, so a bake at ECONOMY prepares its own ("Preparing to bake")
+        explicit Rig(bool folded = false)
         {
             options.engine = "sim";
             options.sim = TEE_SOURCE_SIM_DIR;
@@ -67,6 +71,11 @@ namespace
             shown = app::makePanel(options, engine, *controls, false);
             REQUIRE(shown.problem.empty());
             REQUIRE(shown.document != nullptr);
+            if (folded)
+            {
+                REQUIRE(frame() != nullptr);
+                frame()->foldRibbon(true);
+            }
             host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
             host->tick(2);
         }
@@ -267,13 +276,21 @@ TEST_CASE("app (nightly): an edit at ECONOMY never names the simulator", "[app][
     REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
     REQUIRE(rig.settled());
 
-    // (ii) an edit at ECONOMY: its bake (the full-rate program prepared first) never names the simulator
+    // (ii) an edit at ECONOMY: its bake never names the simulator. The ribbon open, the DYNO card holds the full-rate
+    // program (taken at FULL: C's twin), so the bake finds it ready and says no "Preparing to bake" (the lead, 30 Dec;
+    // the tables it makes are the folded road's, to the bit: the nightly case below)
     sawSimulator = false;
+    bool sawPreparing = false;
+    const auto editOpen = [&](const std::string& w) {
+        edit(w);
+        sawPreparing = sawPreparing || w.rfind("Preparing", 0) == 0;
+    };
     REQUIRE(b.set("spec.engine.compression", was + 0.5));
-    REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, edit));
-    REQUIRE(rig.settled(edit));
+    REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, editOpen));
+    REQUIRE(rig.settled(editOpen));
     CHECK(sawEdit);
     CHECK_FALSE(sawSimulator);
+    CHECK_FALSE(sawPreparing);
 }
 
 TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator changed in every phase", "[app][bake][quality]")
@@ -362,7 +379,9 @@ TEST_CASE("app: a program compiled anew from a changed sim/ says the simulator c
 TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never names the simulator",
           "[app][bake][quality][nightly]")
 {
-    Rig rig;
+    // the ribbon folded: the DYNO card holds no full-rate program, so the edit's bake below prepares one, and the switch
+    // comes while it does (with the card's program held, the mild six's spark map is baked before the switch ends)
+    Rig rig(true);
     REQUIRE(rig.frame() != nullptr);
     REQUIRE(rig.shown.bakeWords);
     std::vector<std::string> warnings;
@@ -404,7 +423,26 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never 
     REQUIRE(rig.byProgress([&] { return rig.shown.bakeWords().rfind("Preparing", 0) == 0; }, edit));
     rig.engine.sim->requestQuality(0);
     REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0, edit) >= 0.0);
-    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0, edit) >= 0.0);
+    // THE HOLD, by the case's own hand (the lead, 31 Dec: IE-1 saw the premise missed 11 of 12 times, the mild six's
+    // bake over before the switch's compile): an edit at once and every half second until the switch has ended. Each
+    // starts the old service's bake again and its debounce is 1.5 s at least, so that bake is still under way when the
+    // switch ends, whatever the machine, and the new program has the last edit's bake to do
+    int edits = 0;
+    auto lastEdit = Clock::now() - std::chrono::seconds(1);
+    REQUIRE(rig.until(
+                [&] {
+                    if (!rig.engine.sim->qualitySwitching())
+                        return true;
+                    if (Clock::now() - lastEdit >= std::chrono::milliseconds(500))
+                    {
+                        REQUIRE(b.set("spec.engine.compression", was + (++edits % 2 == 1 ? 0.4 : 0.3)));
+                        lastEdit = Clock::now();
+                    }
+                    return false;
+                },
+                300.0, edit) >= 0.0);
+    INFO("edits made while the switch ran: " << edits);
+    REQUIRE(edits >= 1);
     // THE PREMISE: the edit's bake still under way when the switch ends (the old service's words, before the new one is
     // made). Without it the new program has nothing to bake and the step proves nothing: it says so, not that the rule held
     INFO("the words as the switch ended: " << rig.shown.bakeWords());
@@ -425,7 +463,8 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never 
 TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried unchanged: an edit's and the simulator's",
           "[app][bake][quality][nightly]")
 {
-    Rig rig;
+    // the ribbon folded, as (iv): the new program's bake prepares its own full-rate program, the word this case reads
+    Rig rig(true);
     REQUIRE(rig.frame() != nullptr);
     REQUIRE(rig.shown.bakeWords);
     std::vector<std::string> warnings;
@@ -438,9 +477,13 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
     Build& b = rig.shown.document->build();
     rig.host->resize(1100, 760);
     rig.host->tick(2);
+    const double was = b.get("spec.engine.compression");
     // the words of the new program's own bake alone: a bake at ECONOMY prepares the full-rate program first ("Preparing
     // to bake"), which a bake at FULL never says, so a frame of the old service's words cannot pass for it
-    const auto switchToEconomyReading = [&](std::string& preparing) {
+    // `hold`: the case's own hand keeps the old bake under way until the switch has ended (as (iv)'s: an edit at once
+    // and every half second, each starting that bake again, its debounce 1.5 s at least); for (vi) alone, whose own
+    // edit's reason is what it checks. (v) cannot take it: an edit would replace the simulator's reason it checks
+    const auto switchToEconomyReading = [&](std::string& preparing, bool hold) {
         bool prepared = false;
         const auto across = [&](const std::string& w) {
             if (w.rfind("Preparing", 0) != 0)
@@ -451,10 +494,29 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
         };
         rig.engine.sim->requestQuality(1);
         REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0, across) >= 0.0);
-        REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0, across) >= 0.0);
+        int edits = 0;
+        auto lastEdit = Clock::now() - std::chrono::seconds(1);
+        REQUIRE(rig.until(
+                    [&] {
+                        if (!rig.engine.sim->qualitySwitching())
+                            return true;
+                        if (hold && Clock::now() - lastEdit >= std::chrono::milliseconds(500))
+                        {
+                            REQUIRE(b.set("spec.engine.compression", was + (++edits % 2 == 1 ? 0.4 : 0.3)));
+                            lastEdit = Clock::now();
+                        }
+                        return false;
+                    },
+                    300.0, across) >= 0.0);
+        INFO("edits made while the switch ran: " << edits);
+        REQUIRE((!hold || edits >= 1));
         // THE PREMISE: the old bake still under way when the switch ends (the old service's words, before the new one is
         // made). A machine whose compile outlasts the bake leaves the new program nothing to bake: the step then says
-        // its premise failed, not that the rule held (K, 30 Dec: red once at the wait below, no "Preparing" in 60 s)
+        // its premise failed, not that the rule held (K, 30 Dec: red once at the wait below, no "Preparing" in 60 s).
+        // Held, (vi), it is met by construction. Unheld, (v), it holds BY MARGIN ONLY: the roadster's bake, a minute
+        // and more, against a switch of some 6 s. If (v) ever says FAILED here, look first at the switch's length and
+        // the bake's words as it ended (the INFO above and below): a switch that outlasted the bake (a slow compile, a
+        // loaded runner) is this premise missed, not the rule broken; the rule's own check is the CHECK after it
         INFO("the words as the switch ended: " << rig.shown.bakeWords());
         REQUIRE_FALSE(rig.shown.bakeWords().empty());
         // the new program's first words are what the rule is about: its preparing, then two seconds more; no step
@@ -469,7 +531,6 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
         REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
         rig.tick();   // the new service made: the next step starts on it
     };
-    const double was = b.get("spec.engine.compression");
 
     // (v) a changed sim/, its bake under way (the words name the simulator), then QUALITY: the reason is carried to the
     // new program
@@ -481,7 +542,7 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
         REQUIRE(rig.engine.sim->host().reload(next, errors));
         REQUIRE(rig.byProgress([&] { return has(rig.shown.bakeWords(), kSimulator); }));
         std::string preparing;
-        switchToEconomyReading(preparing);
+        switchToEconomyReading(preparing, false);   // by margin (above)
         INFO("the new program's preparing words: " << preparing);
         CHECK(has(preparing, kSimulator));
     }
@@ -514,9 +575,125 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
             UNSCOPED_INFO("after the edit: " << w);
         REQUIRE(restarted);
         std::string preparing;
-        switchToEconomyReading(preparing);
+        switchToEconomyReading(preparing, true);    // held by the case's own hand (above)
         INFO("the new program's preparing words: " << preparing);
         CHECK(has(preparing, "restarted: compression changed"));
         CHECK_FALSE(has(preparing, "simulator"));
     }
+}
+
+namespace
+{
+    // The mild six at ECONOMY, an edit, and its bake to the end, on a rig whose ribbon is `folded` or open: the build's
+    // tables after it (every value of spec.ecu.maps, by path), and whether the bake said "Preparing to bake"
+    std::vector<std::pair<std::string, double>> editsTables(bool folded, bool& sawPreparing)
+    {
+        Rig rig(folded);
+        REQUIRE(rig.frame() != nullptr);
+        std::vector<std::string> warnings;
+        std::string error;
+        const std::filesystem::path six =
+            std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
+        REQUIRE(rig.shown.document->open(six, BuildPart::Whole, warnings, error));
+        INFO(error);
+        Build& b = rig.shown.document->build();
+        REQUIRE(rig.settled());
+        rig.engine.sim->requestQuality(1);
+        REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
+        REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
+        REQUIRE(rig.settled());
+        sawPreparing = false;
+        const auto watch = [&](const std::string& w) { sawPreparing = sawPreparing || w.rfind("Preparing", 0) == 0; };
+        REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + 0.5));
+        REQUIRE(rig.byProgress([&] { return !rig.shown.bakeWords().empty(); }, watch));
+        REQUIRE(rig.settled(watch));
+        // every value of every ECU map, whole (a table's cells, axes and key; paths from the main module: spec.ecu.maps.)
+        std::vector<std::pair<std::string, double>> tables;
+        const std::vector<FieldInfo>& all = b.fields().all();
+        for (std::size_t i = 0; i < all.size(); ++i)
+            if (all[i].path.rfind("spec.ecu.maps.", 0) == 0)
+                for (const double v : b.values(static_cast<int>(i)))
+                    tables.emplace_back(all[i].path, v);
+        return tables;
+    }
+}
+
+// The new truth of the card's full-rate program (the lead, 30 Dec): with the ribbon open at ECONOMY the bake finds its
+// program ready and says no "Preparing"; folded, it prepares one. The tables are the same either road, to the bit (one
+// program, by either road). Two applications and two bakes: nightly; (ii) above holds the words by day.
+TEST_CASE("app (nightly): at ECONOMY an edit's bake with the ribbon open makes the folded road's tables, to the bit",
+          "[app][bake][quality][nightly]")
+{
+    bool openPrepared = true, foldedPrepared = false;
+    const auto open = editsTables(false, openPrepared);
+    const auto folded = editsTables(true, foldedPrepared);
+    CHECK_FALSE(openPrepared);
+    CHECK(foldedPrepared);   // the other road taken: the premise
+    REQUIRE(open.size() == folded.size());
+    REQUIRE_FALSE(open.empty());
+    std::size_t differ = 0;
+    std::string first;
+    for (std::size_t i = 0; i < open.size(); ++i)
+    {
+        REQUIRE(open[i].first == folded[i].first);
+        if (std::memcmp(&open[i].second, &folded[i].second, sizeof(double)) != 0)
+        {
+            if (differ++ == 0)
+                first = open[i].first + ": " + std::to_string(open[i].second) + " against " + std::to_string(folded[i].second);
+        }
+    }
+    INFO(differ << " of " << open.size() << " differ; the first: " << first);
+    CHECK(differ == 0);
+}
+
+// The ribbon open, where most people will change QUALITY during a bake (VER-S, 30 Dec): the bake at ECONOMY prepares
+// nothing, so "Preparing" cannot tell the new service from the old. The words are read only once the switch is over
+// and two frames have passed (LateBake makes the new service on its first tick after the switch). The roadster, whose
+// bake outlasts the switch: an edit, "Baking", QUALITY; the new program's words never name the simulator.
+TEST_CASE("app (nightly): with the ribbon open an edit's bake across a QUALITY change never names the simulator",
+          "[app][bake][quality][nightly]")
+{
+    Rig rig;
+    REQUIRE(rig.frame() != nullptr);
+    REQUIRE(rig.shown.bakeWords);
+    std::vector<std::string> warnings;
+    std::string error;
+    const std::filesystem::path roadster =
+        std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "twin-cam-roadster-18.json";
+    REQUIRE(rig.shown.document->open(roadster, BuildPart::Whole, warnings, error));
+    INFO(error);
+    REQUIRE(rig.settled());
+    Build& b = rig.shown.document->build();
+    rig.host->resize(1100, 760);
+    rig.host->tick(2);
+    // at ECONOMY, settled: the card's program is the full-rate one, held
+    rig.engine.sim->requestQuality(1);
+    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
+    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
+    REQUIRE(rig.settled());
+    // the edit, its bake under way, then FULL
+    REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + 0.3));
+    REQUIRE(rig.byProgress([&] { return rig.shown.bakeWords().rfind("Baking", 0) == 0; }));
+    rig.engine.sim->requestQuality(0);
+    REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0) >= 0.0);
+    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
+    // THE PREMISE: the bake still under way as the switch ended
+    INFO("the words as the switch ended: " << rig.shown.bakeWords());
+    REQUIRE_FALSE(rig.shown.bakeWords().empty());
+    rig.tick();
+    rig.tick();   // the new service made, and ticked once
+    bool sawSimulator = false, sawWords = false;
+    std::string first;
+    const auto watch = [&](const std::string& w) {
+        if (w.empty())
+            return;
+        sawWords = true;
+        if (first.empty())
+            first = w;
+        sawSimulator = sawSimulator || has(w, "simulator") || has(rig.frame()->waitingOn(), "simulator");
+    };
+    rig.until([] { return false; }, 5.0, watch);
+    INFO("the new program's first words: " << first);
+    CHECK(sawWords);
+    CHECK_FALSE(sawSimulator);
 }

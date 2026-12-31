@@ -15,6 +15,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <string>
 #include <vector>
@@ -364,6 +365,24 @@ TEST_CASE("the judge names a fault in a copy but the first", "[fast][fast-1][com
         named = named || f.detail.find("[in copy 3 of") != std::string::npos;
     setCopyHook(nullptr);
     CHECK(named);
+}
+
+// A filed record's row plays its 40 copies at once (VER-S, 31 Dec 15:09): its record's figures are medians of 40, and
+// a row stopped at 15 met them with a median of 15 (X-097 at +0.096 s: ROSE on 3.508 over 3.382). Without the record
+// the same quiet row stops at its five
+TEST_CASE("a filed record's row always plays 40 copies; the same row without one stops at five", "[nightly][combo]")
+{
+    const NightlyFor nightly;
+    const auto play = [](const std::vector<std::pair<std::string, double>>& forty) {
+        return judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, noBounds(), true, {},
+                           {}, forty);
+    };
+    CHECK(play({}).copiesTaken == 5);
+    CHECK(play({{"start", 0.0}}).copiesTaken == 40);
+    // and the night's rows name their records' events (X-097's row: boost.model+fuel.model+car.model / turbo-six-mild)
+    CHECK(filedEventsFor("boost.model+fuel.model+car.model", "turbo-six-mild", "pull") ==
+          std::vector<std::pair<std::string, double>>{{"lift", 2.438}});   // a watch: its red ceiling
+    CHECK(filedEventsFor("boost.model+fuel.model", "turbo-six-mild", "pull").empty());
 }
 
 TEST_CASE("the judge takes an event over its bound through its third stage to red", "[nightly][combo]")   // 15 copies: the night (its rule by day: stageOf's case)

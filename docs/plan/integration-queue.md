@@ -3093,6 +3093,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 22:41 UTC (the lead, by `date -u`). THE PUSH AFTER THE ROUND IS ON THE BRANCH:
+ce7e9cf273143abd5e425bff726bfcef047c4f58 (K, 22:39:10, not forced); RUN 53049823445, every job started, the long run
+in two parts. `main` stays at 0429792f until it is green.**
+
+- **AS PUSHED, read by the lead at 22:40:** over `main` 0429792f: 22 commits outside `docs/` and K's soak commit; 39
+  files, none under `sim/` or `content/`; one "[soak]" line and no "[soak-all]" in what the push brought; 0429792f its
+  ancestor. K: the tree outside `docs/` is IE-C's 090d0336 to the byte. THE TEN, in order, each with its reader's
+  word: `b-quality-hold` 9be72439 (VER-S); `iex-air-named-2` b4c6b462; `c-economy-threads-v3` 49a011d8 (VER3);
+  `b-full-rate-cards-v2` 7cf83cd5 (VER-S); `b-full-rate-shards` 8158130b (VER-S); `x-known-ceiling-v5` 8684e144
+  (VER-S: GO with a whole night before it lands: this soak is that night); `m3-bgfx-render-area` 60839a83 (VER3);
+  `iec-windows-look-v4` 18204c87, `iec-mac-look-v3` a584252c (VER-S); `k-night-lists-two` 6be9d2aa (VER3: 289 names,
+  144 and 145).
+- **BEFORE IT (IE-C, on 54919a92, which differs in `tests/shell/CMakeLists.txt` and `tests/night-parts/` alone):**
+  built, no warning; lint ok; the day's tier 1127 of 1127; asan 503 of 503; the window's 30 of 30; the four new shards
+  green; the four lists: nothing grew, nothing of the night over two thirds of its timeout; both looks clean (Windows
+  68 read, the Mac's 69 with 2 but for their Apple branch; they cannot say the makers' headers, the link, the
+  running). NOT RUN BEFORE: the whole night on this tree; Windows and macOS themselves.
+- **THE RUN at 22:40:** platforms success; linux-x64, windows-x64, macos-arm64, linux-x64-asan, linux-x64-soak-1 and
+  -2 all in progress from 22:39:21 to :23. K reckons 222 min a part on the middling class (248.7 on the slowest; the
+  job's limit 350). The scheduled night (03:23 UTC) skips while this soak runs. `main` MOVES TO ce7e9cf2 by the lead
+  when the three platforms, asan and both parts are green. A RED: nothing is run again; with `m3-bgfx-render-area` in
+  this tree the bgfx crash should not come, so the owner's one re-run no longer has a case: a window entry dead by a
+  signal is now a new fault.
+- **THE OWNER, still asked:** whether the long run becomes three parts: `k-soak-three-parts-v8` 8e58f94d is ready
+  (VER3 GO) and is needed by the next `sim` window (D's clutch night entries do not fit two parts).
+
 **31 Dec, 22:18 UTC (the lead, by `date -u`). `main`'s OWN RUN 53027703701 ON 0429792f IS GREEN IN ALL FIVE JOBS
 (attempt 2). `main` stays at 0429792f.**
 

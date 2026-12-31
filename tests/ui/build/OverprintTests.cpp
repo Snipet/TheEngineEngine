@@ -610,6 +610,7 @@ namespace
         {
             bool points = false, names = false;
             float x[2]{}, y[2]{}, away = 0.0f;
+            bool strays = false;   // a name past the eight is nearer the other point
         };
         const auto look = [&](double flow, double ratio, double flow2, double ratio2) {
             for (const auto& [name, v] : { std::pair{ "boost.flow[0]", flow }, std::pair{ "boost.ratio[0]", ratio }, std::pair{ "boost.flow[1]", flow2 }, std::pair{ "boost.ratio[1]", ratio2 } })
@@ -638,6 +639,12 @@ namespace
                             s.away = std::max(s.away, std::hypot(0.5f * (t.x0 + t.x1) - s.x[n], 0.5f * (t.y0 + t.y1) - s.y[n]));
                         }
                     }
+                    for (std::size_t n = 0; n < 2 && s.names; ++n)
+                    {
+                        const funkgui::Prim& t = prims[k + 3 - n];
+                        const float x = 0.5f * (t.x0 + t.x1), y = 0.5f * (t.y0 + t.y1), own = std::hypot(x - s.x[n], y - s.y[n]);
+                        s.strays = s.strays || (own > 17.6f && std::hypot(x - s.x[1 - n], y - s.y[1 - n]) < own);
+                    }
                 }
             return s;
         };
@@ -646,7 +653,7 @@ namespace
         CHECK(scale.points);
         const double px = 0.1 / static_cast<double>(scale.x[0] - scale.x[1]), py = 1.0 / static_cast<double>(scale.y[1] - scale.y[0]);
         constexpr int kWide = 160, kHigh = 230, kStep = 2;   // the plot, px
-        int asked = 0, seen = 0, nameless = 0, further = 0;
+        int asked = 0, seen = 0, nameless = 0, further = 0, strayed = 0;
         float worst = 0.0f;
         std::string first, where;
         for (const auto& [dx, dy] : { std::pair{ 1000, 0 }, std::pair{ 7, 7 } })   // (1000: the second point is at the corner)
@@ -663,14 +670,19 @@ namespace
                     if (s.away > 17.6f)   // (further than any of the eight: over no word there either)
                     {
                         ++further;
+                        strayed += s.strays;
                         CHECK_MSG(mostOver(inkOf(TEE_DRAW(host)), where) <= 0.0f, "at " + std::to_string(x) + ", " + std::to_string(y) + ": " + where);
                     }
                     if (!s.names && ++nameless == 1)
                         first = std::to_string(x) + " px along and " + std::to_string(y) + " px up" + (far ? "" : ", the second beside it");
                 }
-        std::printf("  %d places, %d nameless, %d with a name past the eight, %.2f px off at the most\n", seen, nameless, further, static_cast<double>(worst));
+        std::printf("  %d places, %d nameless, %d with a name past the eight, %d of them nearer the other point, %.2f px off at the most\n", seen, nameless, further, strayed, static_cast<double>(worst));
         CHECK_MSG(seen == asked, std::to_string(seen) + " places seen of " + std::to_string(asked));
         CHECK(further > 0);
+        // (134 places need one; a name that kept it once in the open again had 1376)
+        CHECK_MSG(further <= 200, std::to_string(further) + " places with a name past the eight: is it kept there where a nearer one is free?");
+        // (13 have no free place nearer their own point; 55 without asking for one)
+        CHECK_MSG(strayed <= 20, std::to_string(strayed) + " names past the eight are nearer the other point");
         CHECK_MSG(nameless == 0, std::to_string(nameless) + " places of the point with a name left out, first " + first);
         CHECK_MSG(worst <= 20.0f, "a name " + std::to_string(worst) + " px from its point");
         return 0;

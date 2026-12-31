@@ -24,26 +24,54 @@ namespace tee::app
 
     void LateDyno::tick(float dt)
     {
-        if (!inner_ && player_.ready() && player_.host().sim())
-        {
-            auto made = std::make_unique<ui::ServiceDyno>(player_.host().sim(), player_.build(), plan_);
-            service_ = made.get();
-            inner_ = std::move(made);
-            made_ = 1000;                         // a revision past the ones said before
-        }
+        if (player_.ready())
+            if (std::shared_ptr<Sim> now = player_.host().sim(); now != nullptr)
+            {
+                // the full-rate program of what plays, once the curve is wanted; asked anew when another plays, before
+                // the last is let go (a QUALITY change then finds the same object: FullRateProgram.h)
+                const bool wanted = askNow_ || !wanted_ || wanted_();
+                askNow_ = false;   // (asked once, a program playing: held from now on, or already held)
+                if (wanted && (now != playing_ || !full_))
+                {
+                    full_ = tee::FullRateProgram::of(now);
+                    playing_ = std::move(now);
+                }
+                if (full_ && full_->ready())
+                    if (std::shared_ptr<Sim> program = full_->program(); program != nullptr && program != on_)
+                    {
+                        auto made = std::make_unique<ui::ServiceDyno>(program, player_.build(), plan_);
+                        service_ = made.get();
+                        inner_ = std::move(made);    // (a run of the old program, if any, goes with it)
+                        on_ = std::move(program);
+                        made_ += 1000;               // a revision past the ones said before
+                    }
+            }
         if (inner_)
             inner_->tick(dt);
     }
 
     const ui::DynoTrace& LateDyno::predicted() const { return inner_ ? inner_->predicted() : none_; }
     const ui::DynoTrace& LateDyno::before() const { return inner_ ? inner_->before() : none_; }
-    bool LateDyno::busy() const { return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty(); }
+    bool LateDyno::busy() const
+    {
+        if (full_ && !full_->ready())
+            return true;   // the full-rate program being compiled (ECONOMY): a curve is coming
+        return inner_ ? inner_->busy() : !player_.ready() && player_.compileError().empty();
+    }
     bool LateDyno::predictedCurrent() const { return inner_ && inner_->predictedCurrent(); }
     double LateDyno::progress() const { return inner_ ? inner_->progress() : 0.0; }
     std::string LateDyno::error() const
     {
+        if (full_ && !full_->ready() && !inner_)
+            return "Preparing the curve: the engine at its full rate, a few seconds";
+        if (full_ && full_->ready() && full_->program() == nullptr)
+            return full_->error();
         if (inner_)
             return inner_->error();
+        // the engine ready, the curve not asked for yet: nothing shown reads it (VER-S, 31 Dec: it said "being
+        // compiled"). FP's words to settle, as the preparing's above
+        if (player_.ready() && !full_)
+            return "No curve yet: it is made once the ribbon, DYNO, GARAGE, CAR or AIR is open";
         return player_.compileError().empty() ? std::string("the engine is being compiled") : player_.compileError();
     }
     std::uint64_t LateDyno::revision() const { return inner_ ? made_ + inner_->revision() : 1; }

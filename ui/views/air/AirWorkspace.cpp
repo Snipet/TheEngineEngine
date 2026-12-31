@@ -159,7 +159,8 @@ namespace tee::ui
                 held = -1;
                 return std::nullopt;
             }
-            if (held >= 0 && free(held))
+            const int had = held;
+            if (held >= 0 && held < 8 && free(held))
                 return place(held);
             // At first: the first place that is free, so to the right wherever it can be. One driven from its place goes over its
             // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
@@ -171,11 +172,22 @@ namespace tee::ui
                     held = at8;
                     return place(at8);
                 }
+            // A place on the rings is kept only while the eight stay taken: a name slid into the open comes back to its point's side.
+            // One nearer its own point than the other's comes before any that is not.
+            const auto own = [&](int k) {
+                const Point q = place(k), &o = points[1 - self];
+                const float x = q.x + 0.5f * w, y = q.y + kDigitTop + 0.5f * kDigitH;
+                return std::hypot(x - at.x, y - at.y) < std::hypot(x - o.x, y - o.y);
+            };
+            if (had >= 8 && free(had) && own(had))
+                return place(had);
             held = -1;
             float most = 0.0f;
+            bool mine = false;
             for (int k = 8; onMap && k < kNamePlaces; ++k)
-                if (const float has = room(place(k), ink); has > most)
+                if (const float has = room(place(k), ink); has > 0.0f && (own(k) > mine || (own(k) == mine && has > most)))
                 {
+                    mine = own(k);
                     most = has;
                     held = k;
                 }

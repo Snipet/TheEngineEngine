@@ -1450,3 +1450,34 @@ Linux. `sim` and the cases READ whole. **It does not lay on form A as pushed:** 
 **LOW: the night's bound of 1.5 is near what chance gives.** With `exh.clear()` out, the one red of the night was not the pipes but `engine.wallHeat` flipped back on `default`, 1.68: a hair's change of the idle did it. HEAT's own table has `wallHeat` at 1.6 and `intake` at 1.5 at the most. As filed the night's two cases are green here.
 
 **The four old cases:** they judge what they did. `boost.kind` makes the engine again, each asks that it was made (`nMade`), and the bounds are the old ones; green here: `[geometry]` by day 21 cases, the listener's case. **One thing is no longer asked by any case:** that the crank keeps its speed on the dyno when a model is flipped, which is what these asked of `valve.model`. My torque rows on the dyno show no harm.
+
+## X's `x-known-ceiling-v5` (8684e144): GO WITH its nine night entries put in the night's lists, and a whole night on it (31 December, 22:22 UTC)
+
+Linux, over B's tree with both mends. The difference from v4 READ whole.
+
+- **The watch, filed from 200 copies: right.** From the 200 raw copies I get X's median (1.966) and 82 over the bound. The ceiling 2.438 gives, by my own draw, 0.3 % false reds with the 200 taken as exact and **0.9 % on average with the 200 themselves a draw** (over 2.3 % in one draw of ten); a click grown 1.19, 1.3 and 1.5 times is red on 25, 65 and 96 % of nights. X says 0.5 to 0.7 %, and 23, 58 and 93 %. Under 1 in 100 as asked, on average.
+- **The day cases are quick again, MEASURED here alone:** `[fast-1]` 77 s, `[fast-2]` 95 s (v4: 646 s beside other work), `[fast-3]` 43 s; all green. The six night forms over real runs: 6 passed, 905 s one after another, the longest 230 s (a first run was cut off by my own limit at 560 s).
+- **The fake copies are sound (READ):** the judge's own stages run on them, and only the engine's run and its verdict are made by hand. The night plays the same bodies over real runs.
+- **Breaks of mine:** the by-time copies' nudge out: red by day. A watch no longer found among the clicks' records: red by day.
+- **LOW: the last step to a red is held by no day case.** With `report()` made to print a watch's red instead of failing on it, all three day groups stay green. A case marked `[!shouldfail]` that calls `report()` on a grown watch would hold it.
+- **For the push:** nine night entries (the six "over real runs", the forty case, the list mode's, the flips' by-time) are in neither `tests/night-parts` list. MEASURED: `scripts/night-parts.py check` names all nine, and the soak runs that check first. `build.yml` has the rule: a new night entry is dealt to a list in the patch that brings it.
+
+## B's `b-full-rate-shards` (8158130b): GO, with its two names put in the night's lists (31 December, 22:22 UTC)
+
+One number, from 1 shard to 2 (READ); laid on v2, the build lists `shell.app.fullrate.nightly.1` and `.2` (MEASURED). Each shard has folders of its own, so they may run side by side (READ). The times are B's; I ran neither shard. **For the push:** neither name is in a `tests/night-parts` list, and the night's check names both (MEASURED). (It also names nine `shell.window` entries here, from neither file: they exist where Xvfb is installed, as on this machine. Whether the soak's runner has them I have not looked at.)
+
+## B's `b-g29-probe-v3` (5bb4eb37): safe to run; ONE mend more, or the owner's trial may tell them the wrong thing (31 December, 22:41 UTC)
+
+The difference from v2 READ whole; the real program with a pretended wheel driven on a terminal here (Linux). No wheel and no Windows here.
+
+**My three are mended, MEASURED:** the first write failing, the second is not sent and the run ends with 3; no answer, and half a word without Enter, end by themselves at 61 s with 3, nothing written; the wheel that came back is the one read (B's case). Ctrl-C, another word and the end of input as before. B's 15 cases green, twice.
+
+**New, from the way v3 treats a failed SECOND write.** The second report makes the wheel leave the computer. So its write may well come back as failed because it worked: that is my judgement of the hazard; whether Windows and a real G29 do so I do not know. MEASURED with a pretended wheel that takes the switch, returns -1 and is back a second later: v3 says "NOTHING MORE SENT: the first report was sent, the second not", lists no device, finds "no G29 to read", and ends. The wheel had switched. **The mend:** after a failed second write send nothing more, as now, but wait for the wheel as after a good one, say "the write reported a failure; the wheel came back / did not come back", and read it if it did. It writes nothing, so it adds no risk. A case with a stand-in that takes the switch and returns -1.
+
+**LOW:** "the wheel is as it was" after a failed first write is more than is known: a write can fail by its time limit and still arrive. "Should be as it was" would do.
+
+## X's `x-watch-report-case` (661f719c), over v5: GO (31 December, 22:45 UTC)
+
+Two test cases, nothing else; READ whole. They hold the step my LOW on v5 named. MEASURED, Linux, over B's tree with v5: `[fast-1]` 33 passed and 1 failed as expected of 34, at `report()`'s own line and nowhere else. With `report()` made to print the red instead, the group goes red.
+
+**Can its `[!shouldfail]` case pass for the wrong reason? (the lead's question; 31 December, 22:46 UTC)** Today it does not, MEASURED: its one failure is `Report.cpp:387`, and with that line printing instead of failing nothing else in the case fails. **But the line is not pinned.** Any other failure would satisfy it: with a false check planted beside the printed red, and with the row's script left out, it still "fails as expected". The other new case guards most of that: the same row not grown must pass `report()`, so a failure both share shows there. What is left is a failure that a grown median alone brings. **LOW, one case more closes it:** the median at 2.6 and the pooled 80 at 2.3 (not confirmed) must pass `report()` too; it does, tried here. Then the two rows differ in the pooled figure alone. The GO stands without it.

@@ -17,6 +17,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -3609,8 +3610,7 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
 // and 10:34): the 48 kHz engine played as a device plays it (blocks of 512, each due 10.67 ms after the last), ALONE AND
 // BESIDE BY TURNS, so that whatever else the machine runs falls on both alike: alone 20 s, beside a service let go
 // mid-compile (its compile going on alone) and a new service's bake taking that compile to its end, alone 20 s, beside a
-// second bake of its own (a second edit; nothing holds the full-rate program between the services, so it compiles its
-// own), alone 20 s. Each stretch is cut into windows of
+// second edit's bake on the same service (the program kept: no compile), alone 20 s. Each stretch is cut into windows of
 // 937 blocks (10 s); a window's figure is its 99.9th-centile block (of 937: its worst), each side's the middle of its
 // windows'. The compile and the bake run below the player (ThreadPriority.h). The economy four at 0.3 throttle; the
 // bake small.
@@ -3625,8 +3625,9 @@ TEST_CASE("a bake asked at Economy measures at the full rate: the full-rate serv
 // not made to look as if it could: this entry runs BY ITSELF (host.sim.economy.measure, RUN_SERIAL) and PRINTS its
 // figures; the bound comes, if it can, from the same sets run quietly and these nightly figures (a card after the
 // round), as a file of its own. Asserted: what cannot be a coin: both bakes applied; one compile when the first bake is
-// in (the second service took the compile the first let go mid-way) and two at the run's end (the second bake compiled
-// its own: nothing holds the full-rate program between the services; VER3 counted it, where v1 counted only to the first). The windows' counts are the schedule's own
+// in (the second service took the compile the first let go mid-way) and still one at the run's end (the second edit's
+// bake, on the same service as the application's, inside the full-rate program's keep: keepFullRateSeconds). Each late
+// block is printed with its time and where it fell (alone, in the compile, a bake), so that one can be placed. The windows' counts are the schedule's own
 // (a paced loop gives them whatever the machine does), required only so that a figure is printed from something.
 namespace
 {
@@ -3637,6 +3638,16 @@ namespace
         double aloneMid = 0.0, besideMid = 0.0, seconds = 0.0;
         int compilesFirst = 0, compiles = 0;   // full-rate compiles after the first bake, and over the whole run
         bool applied = true;
+        // each late block (s from the run's start, its stretch, ms), and the compile's window (from the first service's
+        // "preparing" to the second's first word without it; -1 where none), so that a late block can be placed
+        struct Late
+        {
+            double at = 0.0;
+            int stretch = 0;
+            double ms = 0.0;
+        };
+        std::vector<Late> late;
+        double compileFrom = -1.0, compileTo = -1.0;
     };
 
     // The schedule above. work: the compile and the bakes in the beside stretches (false: those stretches as long as
@@ -3654,6 +3665,10 @@ namespace
         REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
                                BuildPart::Whole, warnings, error));
         const auto t0 = std::chrono::steady_clock::now();
+        const auto secondsAt = [t0](std::chrono::steady_clock::time_point p) {
+            return std::chrono::duration<double>(p - t0).count();
+        };
+        const auto sinceStart = [&] { return secondsAt(std::chrono::steady_clock::now()); };
 
         SimHost host;
         LoadOptions lo;
@@ -3682,6 +3697,8 @@ namespace
                 {
                     const std::lock_guard<std::mutex> lock(blocksMutex);
                     played.emplace_back(stretch.load(), ms);
+                    if (ms > 10.666667 && stretch.load() >= 0)
+                        out.late.push_back({secondsAt(from), stretch.load(), ms});
                 }
                 due += period;
                 std::this_thread::sleep_until(due);
@@ -3704,6 +3721,7 @@ namespace
             std::this_thread::sleep_for(std::chrono::seconds(20));
         };
         const int compilesBefore = FullRateProgram::compilesStarted();
+        std::unique_ptr<CalibrationBakeService> bakes;   // the second service: both edits' bakes
         alone(0);
         stretch = 1;   // beside: a compile let go and a bake taking it
         if (work)
@@ -3715,13 +3733,17 @@ namespace
                 auto dropped = std::make_unique<CalibrationBakeService>(economy, options);
                 REQUIRE(dropped->consider(edited) != KnockBakeState::Current);
                 REQUIRE(untilByProgress(*dropped, [&] { return dropped->status().preparing; }));
+                out.compileFrom = sinceStart();
             }   // let go mid-compile
-            CalibrationBakeService bakes(economy, options);
-            REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+            bakes = std::make_unique<CalibrationBakeService>(economy, options);
+            REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
             bool applied = false;
-            CHECK(untilByProgress(bakes, [&] {
-                REQUIRE(bakes.state() != KnockBakeState::Failed);
-                applied = bakes.takeAndApply(edited, error);
+            CHECK(untilByProgress(*bakes, [&] {
+                REQUIRE(bakes->state() != KnockBakeState::Failed);
+                const bool preparing = bakes->status().preparing;
+                if (!preparing && out.compileTo < 0.0)
+                    out.compileTo = sinceStart();
+                applied = bakes->takeAndApply(edited, error);
                 return applied;
             }));
             out.applied = out.applied && applied;
@@ -3730,18 +3752,17 @@ namespace
         else
             std::this_thread::sleep_for(std::chrono::seconds(10 * idleBeside));
         alone(2);
-        stretch = 3;   // beside: a second bake of its own
+        stretch = 3;   // beside: a second edit's bake on the same service (as the application's), inside its keep
         if (work)
         {
             Build edited(economy->fields());
             REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
             REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + 0.2));
-            CalibrationBakeService bakes(economy, options);
-            REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+            REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
             bool applied = false;
-            CHECK(untilByProgress(bakes, [&] {
-                REQUIRE(bakes.state() != KnockBakeState::Failed);
-                applied = bakes.takeAndApply(edited, error);
+            CHECK(untilByProgress(*bakes, [&] {
+                REQUIRE(bakes->state() != KnockBakeState::Failed);
+                applied = bakes->takeAndApply(edited, error);
                 return applied;
             }));
             out.applied = out.applied && applied;
@@ -3800,7 +3821,13 @@ namespace
         for (const double v : f.beside)
             o << " " << v;
         o << " (middle " << f.besideMid << " ms); beside less alone " << f.besideMid - f.aloneMid << " ms (of 10.67); "
-          << f.seconds << " s";
+          << f.seconds << " s; the compile " << f.compileFrom << " to " << f.compileTo << " s";
+        for (const TurnsFigures::Late& l : f.late)
+            o << "; LATE at " << l.at << " s, " << l.ms << " ms, "
+              << (l.stretch % 2 == 0 ? "alone"
+                  : f.compileFrom >= 0.0 && l.at >= f.compileFrom && (f.compileTo < 0.0 || l.at <= f.compileTo)
+                      ? "beside, in the compile"
+                      : l.stretch == 1 ? "beside, the first bake" : "beside, the second bake");
         return o.str();
     }
 } // namespace
@@ -3817,11 +3844,144 @@ TEST_CASE("an Economy player beside a compile let go and a bake taking it, measu
         SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
     const TurnsFigures f = playByTurns(true, true, 0);
     WARN(describe(f));
+    // and as a CI warning line, which the soak's summary gathers from every platform (ctest keeps a passing entry's
+    // output in LastTest.log alone): the only figure of the player beside the bake off Linux (the lead's, 31 Dec)
+    {
+#if defined(_WIN32)
+        const char* platform = "Windows";
+#elif defined(__APPLE__)
+        const char* platform = "macOS";
+#else
+        const char* platform = "Linux";
+#endif
+        std::string line = describe(f);
+        std::replace(line.begin(), line.end(), '\n', ' ');
+        std::printf("::warning::the Economy player beside the bake (%s, %d usable cores, %d bake workers): %s\n",
+                    platform, usableCores(), std::clamp(usableCores() - 1, 1, 6), line.c_str());
+        std::fflush(stdout);
+    }
     REQUIRE(f.applied);
     CHECK(f.compilesFirst == 1);   // the second service took the compile the first let go mid-way (not one each)
-    CHECK(f.compiles == 2);        // and the second bake, 20 s later, compiled its own: nothing holds the program between
+    CHECK(f.compiles == 1);        // and its second bake, 20 s later, inside the program's keep, compiled nothing
     REQUIRE(f.alone.size() >= 5);
     REQUIRE(f.beside.size() >= 2);
+}
+
+namespace
+{
+    // A small Economy bake of the economy four (compression + `more`) through a service with `options`: the tables it
+    // applies, by path
+    std::map<std::string, std::vector<double>> economyTables(const std::shared_ptr<Sim>& economy,
+                                                             const CalibrationBakeOptions& options, double more)
+    {
+        std::string error;
+        std::vector<std::string> warnings;
+        Build edited(economy->fields());
+        REQUIRE(edited.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                                BuildPart::Whole, warnings, error));
+        REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + more));
+        CalibrationBakeService bakes(economy, options);
+        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+        bool applied = false;
+        REQUIRE(untilByProgress(bakes, [&] {
+            REQUIRE(bakes.state() != KnockBakeState::Failed);
+            applied = bakes.takeAndApply(edited, error);
+            return applied;
+        }));
+        std::map<std::string, std::vector<double>> tables;
+        for (const char* path : {"ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey"})
+            tables[path] = edited.values(edited.fieldOf(path));
+        return tables;
+    }
+
+    CalibrationBakeOptions smallEconomyBake()
+    {
+        CalibrationBakeOptions options;
+        options.spark.speeds = 3;
+        options.spark.predict.points = 3;
+        options.cam.predict.points = options.cam.predict.coarse = 3;
+        options.debounceSeconds = 0.0;
+        return options;
+    }
+} // namespace
+
+// An Economy bake runs on the options' own workers (the cores this process may use less one), lowered, where the round
+// ran it on one (C's split, 31 Dec: 42 s against 80 on 4 cores, the player whole beside either). The workers decide only
+// how many of the fixed shares run at once, so the tables are the same to the bit whatever their number: one worker
+// against three, every table and key. (Both on one full-rate program, held here, so one compile.)
+TEST_CASE("an Economy bake's tables are the same to the bit on one worker and on several", "[engine][sim][bake][nightly]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto full = compiled(simDir(), {}, error);
+    REQUIRE(full != nullptr);
+    const auto economy = simAtInnerRate(full, 48000.0, error);
+    if (economy == nullptr)
+        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
+    const auto held = FullRateProgram::of(economy);   // one compile for both services
+    REQUIRE(held->waitFor(std::chrono::seconds(300)));
+    CalibrationBakeOptions one = smallEconomyBake(), three = smallEconomyBake();
+    one.spark.predict.threads = one.cam.predict.threads = 1;
+    three.spark.predict.threads = three.cam.predict.threads = 3;
+    const auto a = economyTables(economy, one, 0.1);
+    const auto b = economyTables(economy, three, 0.1);
+    for (const auto& [path, values] : a)
+    {
+        CAPTURE(path);
+        CHECK(b.at(path) == values);
+    }
+}
+
+// The full-rate program kept a while after an Economy bake (CalibrationBakeOptions::keepFullRateSeconds; the lead's 12:49,
+// C's measure: each bake after an idle compiled it again, 7 to 9 s): a second edit's bake inside the keep compiles
+// nothing, one after it compiles once. The keep made 3 s here. The first bake's workers are counted: it runs on the
+// options' own (the cores this process may use less one), not on the round's one.
+TEST_CASE("an Economy service keeps its full-rate program a while after a bake, and lets it go after", "[engine][sim][bake][nightly]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto full = compiled(simDir(), {}, error);
+    REQUIRE(full != nullptr);
+    const auto economy = simAtInnerRate(full, 48000.0, error);
+    if (economy == nullptr)
+        SKIP("the program does not take TEE_ENGINE_RATE_48000: " << error);
+    CalibrationBakeOptions options = smallEconomyBake();
+    options.keepFullRateSeconds = 3.0;
+    std::vector<std::string> warnings;
+    Build base(economy->fields());
+    REQUIRE(base.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                          BuildPart::Whole, warnings, error));
+    CalibrationBakeService bakes(economy, options);
+    const auto bake = [&](double more) {
+        Build edited(economy->fields());
+        REQUIRE(edited.load(base.save(), BuildPart::Whole, warnings, error));
+        REQUIRE(edited.set("engine.compression", edited.get("engine.compression") + more));
+        const int before = FullRateProgram::compilesStarted();
+        REQUIRE(bakes.consider(edited) != KnockBakeState::Current);
+        bool applied = false;
+        REQUIRE(untilByProgress(bakes, [&] {
+            REQUIRE(bakes.state() != KnockBakeState::Failed);
+            applied = bakes.takeAndApply(edited, error);
+            return applied;
+        }));
+        return FullRateProgram::compilesStarted() - before;
+    };
+    // the first compiles, and runs on the options' own workers: each curve's pool lowers the workers past its first
+    // (Predict.cpp), so one worker (the round's line) starts none and this holds the gain (VER3's LOW 2, 31 Dec)
+    const int workersBefore = backgroundCount(Background::Worker).asked;
+    CHECK(bake(0.1) == 1);
+    const int workersStarted = backgroundCount(Background::Worker).asked - workersBefore;
+    const int workers = std::clamp(usableCores() - 1, 1, 6);   // the options' default (Predict.h)
+    CAPTURE(usableCores(), workers, workersStarted);
+    if (workers > 1)
+        CHECK(workersStarted > 0);   // three workers on four cores: red with the round's one-worker line
+    else
+        CHECK(workersStarted == 0);   // one on two cores (the lead's 14:44: the player before the bake's seconds)
+    CHECK(bake(0.2) == 0);   // at once after: inside the keep
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+    CHECK(bake(0.3) == 1);   // after the keep: let go, compiled again
 }
 
 // The bound's measure (not a check; run by hand, C's page): the schedule above with nothing beside, its beside stretches

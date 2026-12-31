@@ -309,6 +309,7 @@ namespace combo
 
     namespace
     {
+        double gShiftNudgeNow = 0.0;   // ShiftNudgeScope's: added to every upshift after the pull-away
         tee::test::Scenario scenarioOn(Kind kind, const std::string& build, std::uint32_t mask, Times& times,
                                        double shiftPhase, bool reference);
     }
@@ -353,7 +354,7 @@ namespace combo
             // shiftPhase moves the upshifts after the pull-away (3 s) by a few ms: where a shift cut ends among the
             // firings sets its bang's size, so a case reads the worst over a firing interval
             const bool moved = st.what == "press" && st.name == "shiftUp" && st.t > 3.0;
-            sc.at(moved ? st.t + shiftPhase : st.t);
+            sc.at(moved ? st.t + shiftPhase + gShiftNudgeNow : st.t);
             if (st.what == "ctl")
                 sc.control(st.name, st.value);
             else if (st.what == "spec")
@@ -772,6 +773,78 @@ namespace combo
         return gNightlyCase;
     }
 
+    namespace
+    {
+        // how many copies the reference being drawn takes in a [nightly] case: kReferenceCopies for the 12 combination
+        // references (an archetype through the tour or the pull), kOtherReferenceCopies for every other (the lead's
+        // ruling, 23 Dec 22:57: the fallback, for the night's length)
+        int gReferenceCopiesNow = kOtherReferenceCopies;
+        struct ReferenceCopiesScope
+        {
+            int was;
+            explicit ReferenceCopiesScope(int n) : was(gReferenceCopiesNow) { gReferenceCopiesNow = n; }
+            ~ReferenceCopiesScope() { gReferenceCopiesNow = was; }
+        };
+        // how many seed families the reference being drawn takes (1: the night's own; kSteadyFamilies: the steady
+        // reference, x-known-ceiling), and the family a copy is drawn in now (copySeed)
+        int gReferenceFamiliesNow = 1;
+        struct ReferenceFamiliesScope
+        {
+            int was;
+            explicit ReferenceFamiliesScope(int n) : was(gReferenceFamiliesNow) { gReferenceFamiliesNow = n; }
+            ~ReferenceFamiliesScope() { gReferenceFamiliesNow = was; }
+        };
+        int gSeedFamily = 0;
+        // how many of a nightly reference's copies its by-time bound is played from (kByTimeCopies; the flip references
+        // kFlipByTimeCopies: x-known-ceiling v3), each held whole in memory while the process lives
+        std::size_t gByTimeCopiesNow = kByTimeCopies;
+        struct ByTimeCopiesScope
+        {
+            std::size_t was;
+            explicit ByTimeCopiesScope(std::size_t n) : was(gByTimeCopiesNow) { gByTimeCopiesNow = n; }
+            ~ByTimeCopiesScope() { gByTimeCopiesNow = was; }
+        };
+    } // namespace
+
+    double shiftNudgeFor(double dT)
+    {
+        const long k = std::lround(dT / kNudgeStep);
+        if (kShiftNudge == 0.0 || (k == 0 && gSeedFamily == 0))
+            return 0.0;
+        if (gSeedFamily == 0)
+            switch (k)
+            {
+            case -14: return -kShiftNudge;
+            case -6: return kShiftNudge;
+            case 6: return -0.5 * kShiftNudge;
+            case 14: return 0.5 * kShiftNudge;
+            default: break;
+            }
+        const double m = static_cast<double>(k + 1000L * gSeedFamily);
+        const double u = m * 0.6180339887498949 - std::floor(m * 0.6180339887498949);
+        return kShiftNudge * (2.0 * u - 1.0);
+    }
+    double shiftNudgeNow()
+    {
+        return gShiftNudgeNow;
+    }
+    ShiftNudgeScope::ShiftNudgeScope(double dT) : was(gShiftNudgeNow)
+    {
+        gShiftNudgeNow = shiftNudgeFor(dT);
+    }
+    ShiftNudgeScope::~ShiftNudgeScope()
+    {
+        gShiftNudgeNow = was;
+    }
+    SeedFamilyScope::SeedFamilyScope(int family) : was(gSeedFamily)
+    {
+        gSeedFamily = family;
+    }
+    SeedFamilyScope::~SeedFamilyScope()
+    {
+        gSeedFamily = was;
+    }
+
     // ---- the reference copies kept across processes (the lead's ruling, 27 Nov 03:44) ----
     // CI runs each Catch case as its own process, and each judged its references afresh: the five copies behind every
     // nightly bound were played again in every entry (360 reference sets in one soak for 57 distinct). A set is kept in
@@ -895,6 +968,10 @@ namespace combo
             h = refcache::mix(h, &d, sizeof d);
         const int c = copies ? 1 : 0;
         h = refcache::mix(h, &c, sizeof c);
+        if (copies)   // (the timing nudge: no reference drawn without it is read with it)
+            h = refcache::mix(h, &kShiftNudge, sizeof kShiftNudge);
+        if (gReferenceFamiliesNow > 1)   // (a steady reference: the night's own keys unchanged, so their stores still read)
+            h = refcache::mix(h, &gReferenceFamiliesNow, sizeof gReferenceFamiliesNow);
         char name[32];
         std::snprintf(name, sizeof name, "%016llx", static_cast<unsigned long long>(h));
         return name;
@@ -1168,10 +1245,12 @@ namespace combo
                                          const ReferenceCopy& copy, const std::string& what, const std::string& script)
     {
         // (the default tier's single draw and the nightly's copies kept apart)
-        static std::map<std::tuple<std::string, int, bool>, ReferenceBound>* cache =
-            new std::map<std::tuple<std::string, int, bool>, ReferenceBound>();
+        // (and a steady reference apart from the night's own: its families in the key)
+        static std::map<std::tuple<std::string, int, bool, int, int, std::size_t>, ReferenceBound>* cache =
+            new std::map<std::tuple<std::string, int, bool, int, int, std::size_t>, ReferenceBound>();
         const bool copies = nightlyCase();
-        const auto key = std::make_tuple(name, static_cast<int>(kind), copies);
+        const auto key = std::make_tuple(name, static_cast<int>(kind), copies, gReferenceFamiliesNow, gReferenceCopiesNow,
+                                         gByTimeCopiesNow);
         if (auto it = cache->find(key); it != cache->end())
             return it->second;
         ReferenceBound ref;
@@ -1225,15 +1304,25 @@ namespace combo
             }
         }
         const std::vector<double> nudges = referenceNudges(copies);
-        for (double dT : nudges)
+        // the night's own copies, then (a steady reference) the same temperatures again in each further seed family,
+        // dT 0 left out of those (it is unseeded: its copy would be family 0's again)
+        std::vector<std::pair<double, int>> draws;
+        for (int fam = 0; fam < (copies ? gReferenceFamiliesNow : 1); ++fam)
+            for (double dT : nudges)
+                if (fam == 0 || dT != 0.0)
+                    draws.emplace_back(dT, fam);
+        ref.copiesDrawn = static_cast<int>(draws.size());
+        for (const auto& [dT, fam] : draws)
         {
             if (fromFile)
                 break;
+            const SeedFamilyScope family(fam);
             Times tm;
+            const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
             const tee::test::Run r = copy(dT, tm).run(tm.end);
             requireReferenceRuns(r, tm, what);
             const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-            if (dT == 0.0)   // the step's bound stays the single draw's (the ruling is the excess's)
+            if (dT == 0.0 && fam == 0)   // the step's bound stays the single draw's (the ruling is the excess's)
                 ref.step = std::max(r.left().during(from, to).largestStep(), r.right().during(from, to).largestStep());
             excess.push_back(stepExcess(r, from, to));
             events.push_back(worstByEvent(r, tm, arch, ref.step));
@@ -1264,6 +1353,19 @@ namespace combo
         for (auto& [e, xs] : ref.perWindow)
             std::sort(xs.begin(), xs.end());
         ref.script = script;
+        // the steady reference (x-known-ceiling): the same copies in kSteadyFamilies seed families, asked only when a red
+        // is to be confirmed or a list-mode night lists; kept and keyed apart (referenceKey holds its families)
+        if (copies && gReferenceFamiliesNow == 1)
+        {
+            const int n = gReferenceCopiesNow;
+            const std::size_t nt = gByTimeCopiesNow;
+            ref.steady = [name, kind, arch, copy, what, script, n, nt]() -> const ReferenceBound& {
+                const ReferenceCopiesScope c(n);
+                const ByTimeCopiesScope t(nt);
+                const ReferenceFamiliesScope f(kSteadyFamilies);
+                return referenceBound(name, kind, arch, copy, what, script);
+            };
+        }
         ref.whole = lowestExcess(excess);
         for (double x : excess)
             ref.wholeHigh = std::max(ref.wholeHigh, x);
@@ -1298,14 +1400,17 @@ namespace combo
         // kByTimeCopies only, each a whole run held in memory; the median of those)
         auto timed = std::make_shared<std::vector<TimedCopy>>();
         auto played = std::make_shared<bool>(false);
-        ref.byTime = [timed, played, copy, nudges, what, copies](double a, double b) {
+        const std::size_t byTimeN = gByTimeCopiesNow;
+        ref.byTimeCopies = copies ? static_cast<int>(std::min(byTimeN, nudges.size())) : static_cast<int>(nudges.size());
+        ref.byTime = [timed, played, copy, nudges, what, copies, byTimeN](double a, double b) {
             if (!*played)
             {
                 *played = true;
-                for (std::size_t i = 0; i < nudges.size() && (!copies || i < kByTimeCopies); ++i)
+                for (std::size_t i = 0; i < nudges.size() && (!copies || i < byTimeN); ++i)
                 {
                     const double dT = nudges[i];
                     Times tm;
+                    const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
                     tee::test::Run r = copy(dT, tm).run(tm.end);
                     requireReferenceRuns(r, tm, what + " (by time)");
                     timed->push_back(timedCopy(std::move(r), tm));
@@ -1327,9 +1432,9 @@ namespace combo
             // the bounds as copyBound() gives them, max(2 x lowest, highest copy); "(raised)" where the highest set it
             std::vector<double> sorted = wholeAll;
             std::sort(sorted.begin(), sorted.end());
-            std::printf("reference | %-13s | %-6s | excess over its %zu copies (seeds k = -%d to %d)%s: lowest %.2f, median %.2f, highest %.2f",
+            std::printf("reference | %-13s | %-6s | excess over its %zu copies (seeds k = -%d to %d%s)%s: lowest %.2f, median %.2f, highest %.2f",
                         what.c_str(), script.empty() ? kindName(kind) : script.c_str(), excess.size(), static_cast<int>(nudges.size() / 2), static_cast<int>(nudges.size() / 2),
-                        fromFile ? " (kept)" : "", sorted.empty() ? -1.0 : sorted.front(), medianOf(sorted), sorted.empty() ? -1.0 : sorted.back());
+                        gReferenceFamiliesNow > 1 ? ", in each of its seed families: the steady reference" : "", fromFile ? " (kept)" : "", sorted.empty() ? -1.0 : sorted.front(), medianOf(sorted), sorted.empty() ? -1.0 : sorted.back());
             // "(from N copies)" where a bound was drawn from fewer than all of them: a copy with none measured (-1) has
             // no say (lowestExcess(), worstByEvent()), so the lead's ruling of 29 Nov 04:00 asks the line to show it
             const auto fromFewer = [&](std::size_t n) {
@@ -1356,20 +1461,6 @@ namespace combo
         }
         return (*cache)[key] = ref;
     }
-
-    namespace
-    {
-        // how many copies the reference being drawn takes in a [nightly] case: kReferenceCopies for the 12 combination
-        // references (an archetype through the tour or the pull), kOtherReferenceCopies for every other (the lead's
-        // ruling, 23 Dec 22:57: the fallback, for the night's length)
-        int gReferenceCopiesNow = kOtherReferenceCopies;
-        struct ReferenceCopiesScope
-        {
-            int was;
-            explicit ReferenceCopiesScope(int n) : was(gReferenceCopiesNow) { gReferenceCopiesNow = n; }
-            ~ReferenceCopiesScope() { gReferenceCopiesNow = was; }
-        };
-    } // namespace
 
     std::pair<double, double> copyInterval(const std::vector<double>& sorted)
     {
@@ -1471,6 +1562,10 @@ namespace combo
     unsigned copySeed(double dT)
     {
         const long k = std::lround(dT / kNudgeStep);
+        // a family past the night's own at the same temperature (x-known-ceiling): 7919 apart, under 2^31 for every k
+        // a reference or the list mode takes (|k| <= 40: 1 + 1000003 x 1040 + 7919 x 3 < 1.05e9)
+        if (gSeedFamily > 0)
+            return static_cast<unsigned>(1 + 1000003L * (k + 1000) + 7919L * gSeedFamily);
         return k == 0 ? 0u : static_cast<unsigned>(1 + 1000003L * (k + 1000));
     }
 
@@ -1518,9 +1613,11 @@ namespace combo
     }
 
     const ReferenceBound& ownReference(const std::string& name, const Archetype* a, const ReferenceCopy& copy,
-                                       const std::string& script)
+                                       const std::string& script, int nightCopies, std::size_t byTimeCopies)
     {
         // (the Kind is a key's part only: the script is the copy's; the name tells the sets apart)
+        const ReferenceCopiesScope c(nightCopies > 0 ? nightCopies : gReferenceCopiesNow);
+        const ByTimeCopiesScope t(byTimeCopies > 0 ? byTimeCopies : gByTimeCopiesNow);
         return referenceBound(name, Kind::Tour, a, copy, name, script);
     }
 
@@ -1682,7 +1779,8 @@ namespace combo
     }
 
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* a, bool expectRunning, const ReferenceBound& reference,
-                        bool force, const std::vector<std::string>& bimodal)
+                        bool force, const std::vector<std::string>& bimodal, const std::vector<HeldRow>& held,
+                        const std::vector<std::pair<std::string, double>>& forty)
     {
         Times tm;
         const tee::test::Run r0 = make(0.0, tm).run(tm.end);
@@ -1695,8 +1793,10 @@ namespace combo
         for (const Failure& f : v0.failures)
             near = near || isClick(f) || f.check == "dc";
         for (const Verdict::Window& w : v0.windows)
-            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > 0.80 * w.bound);
-        near = near || force || !bimodal.empty();
+            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > kCopyGate * w.bound);
+        // (x-known-ceiling: a held row always takes its copies; in the list mode every row takes 5, its candidates read
+        // from them)
+        near = near || force || !bimodal.empty() || !held.empty() || !forty.empty() || listMode();
         if (!nightlyCase() || !near)
             return v0;
         std::vector<Verdict> copies{v0};
@@ -1705,6 +1805,7 @@ namespace combo
             if (dT == 0.0)
                 continue;
             Times t;
+            const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
             const tee::test::Run r = make(dT, t).run(t.end);
             copies.push_back(judge(r, t, a, expectRunning, reference));
             if (copyHook())
@@ -1761,10 +1862,11 @@ namespace combo
         // the third stage (the lead's ruling, 23 Dec 22:57): an event's figure in a copy is its worst window's excess over
         // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15, then to 40, and is red or passed when the median's interval (order statistics 4 and 12 of 15,
         // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red
-        const auto ratiosAt = [&](const std::string& event) {
+        const auto ratiosAt = [&](const std::string& event, std::size_t first = 0) {   // (0: every copy)
             std::vector<double> r;
-            for (const Verdict& c : copies)
+            for (std::size_t i = 0; i < copies.size() && (first == 0 || i < first); ++i)
             {
+                const Verdict& c = copies[i];
                 double best = 0.0;
                 for (const Verdict::Window& w : c.windows)
                     if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
@@ -1777,18 +1879,110 @@ namespace combo
         const auto playTo = [&](std::size_t want) {
             for (std::size_t j = copies.size() - 5; copies.size() < want; ++j)
             {
-                // +-0.005, +-0.015, ... K: none on kBoundNudges, all within +-0.2 K
-                const double dT = (j % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(j / 2));
+                // +-0.005, +-0.015, ... K: none on kBoundNudges, all within +-0.2 K; past the 40th (the list mode's 80) the
+                // same temperatures again in seed family 1 (x-known-ceiling), so no copy leaves that span
+                const std::size_t jj = j % 35;
+                const double dT = (jj % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(jj / 2));
+                const SeedFamilyScope family(static_cast<int>(j / 35));
                 Times t;
+                const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
                 const tee::test::Run r = make(dT, t).run(t.end);
                 copies.push_back(judge(r, t, a, expectRunning, reference));
+                // (once each: VER-S's low of 31 Dec 06:03, the hook and the clip's check were pasted twice)
                 if (copyHook())
                     copyHook()(copies.size() - 1, copies.back());
                 clipFault(copies.back());
-            if (copyHook())
-                copyHook()(copies.size() - 1, copies.back());
-            clipFault(copies.back());
             }
+        };
+        // a filed record's row plays its 40 at once (VER-S's note: its figures are medians of 40)
+        if (!forty.empty())
+            playTo(40);
+        const auto heldAt = [&](const std::string& event) -> const HeldRow* {
+            for (const HeldRow& h : held)
+                if (event == h.event)
+                    return &h;
+            return nullptr;
+        };
+        // the bound's own width at the row's N (the lead's ruling, 24 Dec 00:13): a re-draw of the reference moves it
+        // about 2 % where N is the reference's own count, 5 % at 20, 6.5 % at 95 and over (measured by resampling and
+        // by 500 copies, docs/handoffs/x-combo-copies.md); red only when the interval clears the bound by that width
+        const auto widthAt = [&](const std::string& event) {
+            double width = 0.02;
+            if (const auto wc = v0.windowCount.find(event); wc != v0.windowCount.end() && wc->second.second > 0 &&
+                wc->second.first > wc->second.second)
+            {
+                const double t = std::log(static_cast<double>(wc->second.first) / static_cast<double>(wc->second.second)) /
+                                 std::log(95.0 / 2.0);
+                width = 0.02 + 0.045 * std::min(1.0, std::max(0.0, t));
+            }
+            return width;
+        };
+        // an event's bound in the steady reference over its bound in the night's (x-known-ceiling): the factor its
+        // figures are divided by to be read against the steady one (-1: not to be had: a reference made by hand without
+        // one, or an event the steady reference did not name). By name, as the per-event bound is drawn; a row whose
+        // windows outnumber its reference's is bounded by the pooled windows (the expected worst of N), and is read by the
+        // same factor (an approximation: said)
+        const auto steadyFactor = [&](const std::string& event, const ReferenceBound** steadyOut) {
+            if (!reference.steady)
+                return -1.0;
+            const ReferenceBound& st = reference.steady();
+            *steadyOut = &st;
+            std::string basis = "event";
+            for (const Verdict::Window& w : v0.windows)
+                if (w.event == event)
+                {
+                    basis = w.basis;
+                    break;
+                }
+            return steadyBoundFactor(reference, st, event, basis);
+        };
+        const auto basisAt = [&](const std::string& event) {
+            for (const Verdict::Window& w : v0.windows)
+                if (w.event == event)
+                    return w.basis.empty() ? std::string("event") : w.basis;
+            return std::string("event");
+        };
+        // an event's figure in each of the first `n` of `from` (all where n is 0), sorted: its worst window's excess
+        // (byExcess) or that over the window's bound
+        const auto figuresAt = [](const std::vector<Verdict>& from, const std::string& event, bool byExcess, std::size_t n) {
+            std::vector<double> r;
+            for (std::size_t i = 0; i < from.size() && (n == 0 || i < n); ++i)
+            {
+                double best = 0.0;
+                for (const Verdict::Window& w : from[i].windows)
+                    if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
+                        best = std::max(best, byExcess ? w.excess : w.excess / w.bound);
+                r.push_back(best);
+            }
+            std::sort(r.begin(), r.end());
+            return r;
+        };
+        // kConfirmCopies fresh draws of the row (x-known-ceiling: the confirming), at the temperatures of its copies 5 to
+        // 39 and on in seed families 2 and 3 (none of the night's own seeds), played once a row and kept apart from
+        // `copies`, so no stage above reads them
+        std::vector<Verdict> fresh;
+        const auto playFresh = [&]() {
+            for (std::size_t j = 0; fresh.size() < static_cast<std::size_t>(kConfirmCopies); ++j)
+            {
+                const std::size_t jj = j % 35;
+                const double dT = (jj % 2 == 0 ? 1.0 : -1.0) * (0.005 + 0.01 * static_cast<double>(jj / 2));
+                const SeedFamilyScope family(2 + static_cast<int>(j / 35));
+                Times t;
+                const ShiftNudgeScope nudge(dT);   // (the copy's own shift timing: x-timing-nudge.md)
+                const tee::test::Run r = make(dT, t).run(t.end);
+                fresh.push_back(judge(r, t, a, expectRunning, reference));
+                if (copyHook())
+                    copyHook()(100 + fresh.size() - 1, fresh.back());   // (a hook sees a fresh copy as 100 and on)
+                clipFault(fresh.back());
+            }
+        };
+        // the 80 pooled: the row's first 40 and the fresh 40, sorted
+        const auto pooledAt = [&](const std::string& event, bool byExcess) {
+            std::vector<double> p = figuresAt(copies, event, byExcess, 40);
+            const std::vector<double> f = figuresAt(fresh, event, byExcess, 0);
+            p.insert(p.end(), f.begin(), f.end());
+            std::sort(p.begin(), p.end());
+            return p;
         };
         // the gap test on the first five copies, every event the run has (a warning only: the lead's ruling, 13:36)
         std::vector<std::string> gapWarn;
@@ -1798,7 +1992,8 @@ namespace combo
             {
                 if (!seen.insert(w0.event).second || isBimodal(w0.event))
                     continue;
-                const std::vector<double> r = ratiosAt(w0.event);
+                // (the FIRST five: a filed record's row has its 40 by now, and the test is of five: VER-S, 31 Dec 18:48)
+                std::vector<double> r = ratiosAt(w0.event, 5);
                 const double m = r[r.size() / 2];
                 int low = 0, high = 0;
                 for (double x : r)
@@ -1846,9 +2041,51 @@ namespace combo
             }
             v.offLine[event] = off;
         };
+        // the held rows (x-known-ceiling): each to kHeldCopies copies, red when tonight's 14th of 40 is over the listed
+        // night's 27th (in excess: the bound's own draw is out of it), confirmed when the 31st of the 80 pooled with
+        // kConfirmCopies fresh draws is over it too; else held, or back under kHeldBackUnder of its bound
+        for (const HeldRow& h : held)
+        {
+            playTo(static_cast<std::size_t>(kHeldCopies));
+            const std::vector<double> xs = figuresAt(copies, h.event, true, 40), rs = figuresAt(copies, h.event, false, 40);
+            Verdict::HeldRead hr;
+            hr.id = h.id;
+            hr.event = h.event;
+            hr.low = xs[13];
+            hr.median = 0.5 * (xs[19] + xs[20]);
+            hr.high = xs[26];
+            hr.listedHigh = h.high;
+            hr.ofBound = 0.5 * (rs[19] + rs[20]);
+            hr.copies = static_cast<int>(xs.size());
+            char b[320];
+            if (hr.low > h.high)
+            {
+                playFresh();
+                const std::vector<double> p = pooledAt(h.event, true);
+                std::snprintf(b, sizeof b, "held %s: its 14th of 40 %.3f over the listed night's 27th %.3f (its listed median "
+                              "%.3f); the 31st of 80 pooled with %d fresh draws %.3f", h.id, hr.low, h.high, h.median,
+                              kConfirmCopies, p[30]);
+                if (p[30] > h.high)
+                {
+                    hr.word = "red";
+                    // a check of its own: no older record (Known, Filed, the shift cut's ruling) holds it (VER-S, 31 Dec
+                    // 11:12: as a "click" X-043 took a held row grown to three times its interval as known)
+                    v.failures.push_back({"held", std::string(b) + ": confirmed: it grew", h.event});
+                }
+                else
+                {
+                    hr.word = "red, not confirmed";
+                    Verdict::Near nr{h.event, hr.ofBound, rs[13], rs[26], hr.copies, std::string(b) + ": not confirmed"};
+                    v.nearRows.push_back(nr);
+                }
+            }
+            else
+                hr.word = hr.ofBound < kHeldBackUnder ? "back under 0.90 of its bound" : "held";
+            v.heldRows.push_back(hr);
+        }
         for (Failure f : clicks)
         {
-            if (isBimodal(f.event))
+            if (isBimodal(f.event) || heldAt(f.event) != nullptr)
                 continue;
             std::vector<double> r = ratiosAt(f.event);
             const double m5 = r[r.size() / 2];
@@ -1862,17 +2099,7 @@ namespace combo
                             f.check.c_str(), f.event.c_str(), k, static_cast<int>(copies.size()), m5);
                 continue;
             }
-            // the bound's own width at the row's N (the lead's ruling, 24 Dec 00:13): a re-draw of the reference moves it
-            // about 2 % where N is the reference's own count, 5 % at 20, 6.5 % at 95 and over (measured by resampling and
-            // by 500 copies, docs/handoffs/x-combo-copies.md); red only when the interval clears the bound by that width
-            double width = 0.02;
-            if (const auto wc = v0.windowCount.find(f.event); wc != v0.windowCount.end() && wc->second.second > 0 &&
-                wc->second.first > wc->second.second)
-            {
-                const double t = std::log(static_cast<double>(wc->second.first) / static_cast<double>(wc->second.second)) /
-                                 std::log(95.0 / 2.0);
-                width = 0.02 + 0.045 * std::min(1.0, std::max(0.0, t));
-            }
+            const double width = widthAt(f.event);
             playTo(15);
             r = ratiosAt(f.event);
             // (by the count the row HAS: an earlier event may have taken it to 40 already, and the 4th and 12th of 40
@@ -1888,8 +2115,36 @@ namespace combo
             const Stage stage = stageOf(r, width);
             if (stage == Stage::Red)
             {
-                std::snprintf(note, sizeof note, " [over its bound over %zu copies: their median %.2f of it, its interval %.2f to %.2f]",
-                              r.size(), med, lo, hi);
+                // confirmed before it counts (x-known-ceiling): the row to 40, kConfirmCopies fresh draws pooled with them
+                // to 80, read against the steady reference (the bound's own scatter halved): red when the 31st of the 80
+                // clears it by the width, else NEAR with both readings
+                const ReferenceBound* st = nullptr;
+                const double s = steadyFactor(f.event, &st);
+                if (s > 0.0)
+                {
+                    playTo(40);
+                    playFresh();
+                    std::vector<double> p = pooledAt(f.event, false);
+                    for (double& x : p)
+                        x /= s;
+                    char conf[200];
+                    std::snprintf(conf, sizeof conf, "the 80 pooled with %d fresh draws, against its steady reference (%d "
+                                  "copies, by its %s bound): median %.2f of it, its 31st and 50th %.2f to %.2f", kConfirmCopies,
+                                  st->copiesDrawn, basisAt(f.event) == "event" ? "own" : basisAt(f.event).c_str(),
+                                  0.5 * (p[39] + p[40]), p[30], p[49]);
+                    if (!(p[30] > 1.0 + width))
+                    {
+                        Verdict::Near nr{f.event, med, lo, hi, static_cast<int>(r.size()), std::string()};
+                        nr.note = std::string("red against its reference, not confirmed: ") + conf;
+                        v.nearRows.push_back(nr);
+                        continue;
+                    }
+                    std::snprintf(note, sizeof note, " [over its bound over %zu copies: their median %.2f of it, its interval "
+                                  "%.2f to %.2f; confirmed: %s]", r.size(), med, lo, hi, conf);
+                }
+                else
+                    std::snprintf(note, sizeof note, " [over its bound over %zu copies: their median %.2f of it, its interval "
+                                  "%.2f to %.2f; no steady reference to confirm it]", r.size(), med, lo, hi);
                 f.detail += note;
                 v.failures.push_back(f);
             }
@@ -1897,7 +2152,79 @@ namespace combo
                 std::printf("copies: %s at %s: under its bound over %zu copies, not a failure (their median %.2f of it, its "
                             "interval %.2f to %.2f)\n", f.check.c_str(), f.event.c_str(), r.size(), med, lo, hi);
             else
-                v.nearRows.push_back({f.event, med, lo, hi, static_cast<int>(r.size())});
+                v.nearRows.push_back({f.event, med, lo, hi, static_cast<int>(r.size()), std::string()});
+        }
+        // the list mode (x-known-ceiling): every row has taken 5 copies; an event any of whose 5 is over kListCandidate of
+        // its bound, or held, is a candidate, taken to kListCopies copies whatever its copy 0 (no stop at 15) and read
+        // against the steady reference. make-held.py writes the held list from these lines; it is never typed. Past the
+        // stages above, so no verdict above reads more than 40 copies
+        if (listMode())
+        {
+            std::vector<std::string> cand;
+            for (std::size_t i = 0; i < copies.size() && i < 5; ++i)
+                for (const Verdict::Window& w : copies[i].windows)
+                    if (w.bound > 0.0 && w.excess >= 0.0 && w.excess > kListCandidate * w.bound &&
+                        std::find(cand.begin(), cand.end(), w.event) == cand.end())
+                        cand.push_back(w.event);
+            for (const HeldRow& h : held)
+                if (std::find(cand.begin(), cand.end(), h.event) == cand.end())
+                    cand.push_back(h.event);
+            for (const std::string& e : cand)
+            {
+                // to 15; on to 40 where their median is over kListStop15; on to kListCopies where the 40's is over
+                // kListStop40 (a held row always to kListCopies). A row stopped short is listed with the copies it has
+                playTo(15);
+                const auto midAt = [&](std::size_t n) {
+                    const std::vector<double> r = figuresAt(copies, e, false, n);
+                    return 0.5 * (r[(r.size() - 1) / 2] + r[r.size() / 2]);
+                };
+                const bool isHeldHere = heldAt(e) != nullptr;
+                if (isHeldHere || midAt(15) > kListStop15)
+                {
+                    playTo(40);
+                    if (isHeldHere || midAt(40) > kListStop40)
+                        playTo(static_cast<std::size_t>(kListCopies));
+                }
+                const ReferenceBound* st = nullptr;
+                const double s = steadyFactor(e, &st);
+                if (s <= 0.0)
+                {
+                    std::printf("copies: %s: no steady reference to list it against\n", e.c_str());
+                    continue;
+                }
+                const std::vector<double> x40 = figuresAt(copies, e, true, 40), xAll = figuresAt(copies, e, true, 0),
+                                          r40 = figuresAt(copies, e, false, 40), rAll = figuresAt(copies, e, false, 0);
+                if (x40.size() < 40)   // (stopped at 15: no interval of 40 to write; listed with what it has)
+                {
+                    const auto m15 = [](const std::vector<double>& x) { return 0.5 * (x[(x.size() - 1) / 2] + x[x.size() / 2]); };
+                    Verdict::Listed l;
+                    l.event = e;
+                    l.low40 = l.median40 = l.high40 = l.medianAll = m15(xAll);
+                    l.ratio40 = l.ratioAll = m15(rAll) / s;
+                    l.bound = l.ratioAll > 0.0 ? l.medianAll / l.ratioAll : -1.0;
+                    l.width = widthAt(e);
+                    l.copies = static_cast<int>(xAll.size());
+                    l.referenceCopies = st->copiesDrawn;
+                    l.basis = basisAt(e);
+                    v.listRows.push_back(l);
+                    continue;
+                }
+                const auto mid = [](const std::vector<double>& x) { return 0.5 * (x[(x.size() - 1) / 2] + x[x.size() / 2]); };
+                Verdict::Listed l;
+                l.event = e;
+                l.low40 = x40[13];
+                l.median40 = mid(x40);
+                l.high40 = x40[26];
+                l.medianAll = mid(xAll);
+                l.ratio40 = mid(r40) / s;
+                l.ratioAll = mid(rAll) / s;
+                l.bound = l.ratioAll > 0.0 ? l.medianAll / l.ratioAll : -1.0;
+                l.width = widthAt(e);
+                l.copies = static_cast<int>(copies.size());
+                l.referenceCopies = st->copiesDrawn;
+                l.basis = basisAt(e);
+                v.listRows.push_back(l);
+            }
         }
         double dcs5[16];
         for (int i = 0; i < n; ++i)
@@ -1925,6 +2252,19 @@ namespace combo
         v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
         for (const Failure& f : faultsInCopies(copies))   // a fault in any copy is red, named with its copy (VER-S, 30 Dec)
             v.failures.push_back(f);
+        // and in any confirming draw (VER-S, 31 Dec 11:12: they were read by no one; the lead's ruling of 30 Dec 23:57:
+        // any copy)
+        if (!fresh.empty())
+        {
+            std::vector<Verdict> withNominal{v0};
+            withNominal.insert(withNominal.end(), fresh.begin(), fresh.end());
+            for (Failure f : faultsInCopies(withNominal))
+            {
+                // (named by the hook's own number, 100 and on: VER-S, 31 Dec 13:05: "copy k of n" counts copy 0 too)
+                f.detail += " (a confirming draw: its copy k is the hook's fresh copy 99 + k)";
+                v.failures.push_back(f);
+            }
+        }
         // and in any engine off the line, not finite or the guard (the simulator's faults on any engine); a PEAK there is
         // that other engine's loudness, a figure: said, never red (the lead's rulings, 31 Dec 00:53 and 01:01)
         {
@@ -1959,6 +2299,16 @@ namespace combo
             const std::size_t m = xs.size();
             v.medianExcess[e] = m % 2 != 0 ? xs[m / 2] : 0.5 * (xs[m / 2 - 1] + xs[m / 2]);
         }
+        // a watch's red ceiling (Filed's "watch"): its event's median over the 40 over it is confirmed by kConfirmCopies
+        // fresh draws, and the 80 pooled are kept for report() to read: RED only if they too are over it
+        for (const auto& [e, ceiling] : forty)
+            if (ceiling > 0.0 && v.medianExcess.count(e) && v.medianExcess[e] > ceiling)
+            {
+                playFresh();
+                const std::vector<double> p = pooledAt(e, true);
+                if (!p.empty())
+                    v.watchPooled[e] = 0.5 * (p[(p.size() - 1) / 2] + p[p.size() / 2]);
+            }
         return v;
     }
 
@@ -2333,6 +2683,8 @@ namespace combo
     {
 #include "Known.h"
 #include "Filed.h"
+#include "Held.h"
+#include "Cards.h"
 
         bool matches(const char* pattern, const std::string& s)
         {
@@ -2392,10 +2744,22 @@ namespace combo
                           const char* check)
     {
         for (const Filed& f : kFiled)
-            if (f.id != nullptr && std::string(f.check) == check && filedCombo(f.combo, c) && build == f.build &&
-                scenario == f.scenario && event == f.event)
-                return &f;
+            if (f.id != nullptr &&
+                (std::string(f.check) == check || (std::string(check) == "click" && std::string(f.check) == "watch")) &&
+                filedCombo(f.combo, c) && build == f.build && scenario == f.scenario && event == f.event)
+                return &f;   // (a watch is a click's record: found with them)
         return nullptr;
+    }
+
+    std::vector<std::pair<std::string, double>> filedEventsFor(const std::string& c, const std::string& build,
+                                                               const std::string& scenario)
+    {
+        std::vector<std::pair<std::string, double>> out;
+        for (const Filed& f : kFiled)
+            if (f.id != nullptr && f.copies >= 40 && std::string(f.check) != "bimodal" && std::string(f.check) != "count" &&
+                filedCombo(f.combo, c) && build == f.build && scenario == f.scenario)
+                out.emplace_back(f.event, std::string(f.check) == "watch" ? f.ceiling : 0.0);
+        return out;
     }
 
     std::vector<std::string> bimodalEventsFor(const std::string& c, const std::string& build, const std::string& scenario)
@@ -2406,6 +2770,109 @@ namespace combo
                 scenario == f.scenario)
                 out.push_back(f.event);
         return out;
+    }
+
+    std::vector<HeldRow> heldFor(const std::string& c, const std::string& build, const std::string& scenario)
+    {
+        // (a held row is one row exactly: the list is made row by row, never by family)
+        std::vector<HeldRow> out;
+        for (const HeldRow& h : kHeld)
+            if (h.id != nullptr && c == h.combo && build == h.build && scenario == h.scenario)
+                out.push_back(h);
+        return out;
+    }
+
+    const Card* cardFor(const char* id)
+    {
+        if (id == nullptr)
+            return nullptr;
+        for (const Card& k : kCards)
+            if (k.id != nullptr && std::string(k.id) == id)
+                return &k;
+        return nullptr;
+    }
+
+    namespace
+    {
+        bool& listModeFlag()
+        {
+            static bool on = [] {
+                const char* e = std::getenv("TEE_COMBO_LIST");
+                return e != nullptr && std::strcmp(e, "1") == 0;
+            }();
+            return on;
+        }
+    } // namespace
+
+    bool listMode()
+    {
+        return listModeFlag();
+    }
+
+    void setListMode(bool on)
+    {
+        listModeFlag() = on;
+    }
+
+    std::vector<std::string> heldListFaults(std::span<const HeldRow> held)
+    {
+        std::vector<std::string> out;
+        std::set<std::string> seen;
+        for (const HeldRow& h : held)
+        {
+            if (h.id == nullptr)
+                continue;
+            const std::string row = std::string(h.combo) + " / " + h.build + " / " + h.scenario + " / " + h.event;
+            if (!seen.insert(row).second)
+                out.push_back(row + ": held twice");
+            const Card* k = cardFor(h.card);
+            if (k == nullptr || k->cause == nullptr || *k->cause == '\0' || k->owner == nullptr || *k->owner == '\0')
+                out.push_back(row + ": its card \"" + (h.card != nullptr ? h.card : "") + "\" has no cause and owner in Cards.h");
+            if (!(h.low > 0.0) || !(h.low <= h.median) || !(h.median <= h.high))
+                out.push_back(row + ": its interval is not low <= median <= high");
+            if (!(h.ratio >= kListFrom))
+                out.push_back(row + ": its median of its steady bound is under kListFrom");
+            if (h.copies < kListCopies)
+                out.push_back(row + ": drawn from fewer than kListCopies copies");
+        }
+        return out;
+    }
+
+    double steadyBoundFactor(const ReferenceBound& night, const ReferenceBound& steady, const std::string& event,
+                             const std::string& basis)
+    {
+        const auto bound = [](const ReferenceBound& r, const std::string& e) {
+            const auto lo = r.byName.find(e), hi = r.byNameHigh.find(e);
+            return lo != r.byName.end() && hi != r.byNameHigh.end() ? copyBound(lo->second, hi->second) : -1.0;
+        };
+        const auto worst = [&](const ReferenceBound& r) {
+            double w = -1.0;
+            for (const auto& [e, x] : r.byName)
+                w = std::max(w, bound(r, e));
+            return w;
+        };
+        double a = -1.0, b = -1.0;
+        if (basis == "event" || basis.empty())
+        {
+            a = bound(night, event);
+            b = bound(steady, event);
+        }
+        if (!(a > 0.0 && b > 0.0) && (basis == "any event" || basis == "event" || basis.empty()))
+        {
+            a = worst(night);
+            b = worst(steady);
+        }
+        if (!(a > 0.0 && b > 0.0))   // "time", "whole run", or nothing above: the whole run's bound
+        {
+            a = copyBound(night.whole, night.wholeHigh);
+            b = copyBound(steady.whole, steady.wholeHigh);
+        }
+        return a > 0.0 && b > 0.0 ? b / a : -1.0;
+    }
+
+    std::vector<std::string> heldListFaults()
+    {
+        return heldListFaults(std::span<const HeldRow>(kHeld));
     }
 
     bool anyFiled(const std::string& c, const std::string& build, const std::string& scenario)
@@ -2429,6 +2896,8 @@ namespace combo
 
     bool knownHolds(const Known& k, const Failure& f)
     {
+        if (f.check == "held")   // a held row grown over its own interval: no record holds it, not even a "*" (x-known-ceiling)
+            return false;
         if (!(k.event == nullptr || f.event == k.event))
             return false;
         // a record that names a SHIFT event holds a click there under either click name (the lead's ruling, 29 Nov

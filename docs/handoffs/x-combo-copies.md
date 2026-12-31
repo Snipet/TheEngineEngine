@@ -4,6 +4,20 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## x-watch-report-case: report() itself fails on a grown watch (31 Dec, the lead's word of 22:38:46)
+
+VER-S's low note on v5: with `report()` made to print a watch's red instead of failing on it, all three day groups
+stayed green, because the cases read `filedWord` and `filedLines`' word, not `report()`'s FAIL_CHECK. A small file of
+its own over v5, for the next push (v5 is not opened again): `docs/handoffs/patches/x-watch-report-case.patch` (sha256 661f719c4a96b104fa9b6f41b450bce88b1be39e5bc581b542a7f929e6c024eb), one
+commit over v5's tip b2be9399. It holds two fast-1 cases in FiledWordTest.cpp:
+- "report() passes a watch's row that has not grown": an ungrown watch's row, nothing failed;
+- "report() fails the night on a watch grown over its red ceiling, confirmed" (`[!shouldfail]`): it fails at the
+  ROSE line, Report.cpp:387.
+
+The first makes the second fail for the watch alone. Mutation: with `report()` printing the red, the second case is
+red. fast-1: 34 cases, 33 passed and 1 failed as expected, 86 s here. lint ok. libc++ clean. Tests only, and
+milliseconds.
+
 ## THE FILE AFTER THE ROUND, v5: the heavy day cases to the night, the same laws by day over fake copies (31 Dec, from 20:23)
 
 `docs/handoffs/patches/x-known-ceiling-v5.patch`, sha256

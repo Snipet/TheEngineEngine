@@ -1,0 +1,371 @@
+From 96427ab9d5056e592292ada761e6422f44b9c735 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:47:15 +0000
+Subject: [PATCH] engine: what a step of the Spec is to the engine, in one
+ place; another's cams taken from the list come in as another engine
+
+A cam set opened over an idling engine of the same count, cycle, fuel and
+size counted as an edit and got no help: a race cam over a carburetted small
+block's stopped it 8 times of 8, a tractor's cams over a lift-throttled set
+5 of 8 (VER3). A race cam dilutes its idle so that it fires only on a manifold
+nearly full, and the idle's small valve takes seven turns to fill it.
+
+Engine::stepIs answers once a call, before the Spec is read, what the host
+wrote since the last: nothing; a flip, model switches alone; an edit; or an
+opening, another engine: by its count, its cycle, its fuel, a tenth of its
+size, or another's cams. Those are two or more of the lifts, the durations and
+centrelines at the seat, the cam's dial, the valve model and its lift
+throttle moved at once, or one of the degrees by more than 60; one moved less
+is a hand's edit. It asks what was asked for, not whether configure ran, so
+that a file which keeps the engine through a flip can ask it too (HEAT's).
+
+An opening comes in as before at the remake, and where nothing is remade at
+once. The crank is held until its torque carries it: two turns at the least,
+as it was, eight at the most, two more where the sizes or cams glide in.
+
+Cases: every answer, with switches in the same step; VER3's three pairs and
+one more; an engine that carries itself is let go after two turns (VER3's LOW
+on the first form).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/core/layouts.fm               |  10 ++-
+ sim/engine.fm                     | 116 ++++++++++++++++++++++++++++--
+ tests/sim/core/OpenedLiveTest.cpp |  91 ++++++++++++++++++++++-
+ 3 files changed, 207 insertions(+), 10 deletions(-)
+
+diff --git a/sim/core/layouts.fm b/sim/core/layouts.fm
+index a0c85921..de8e1c82 100644
+--- a/sim/core/layouts.fm
++++ b/sim/core/layouts.fm
+@@ -46,10 +46,16 @@ module Layout
+     float inertia;      // kg m^2 (the crank, flywheel and all), before the dial
+     float bike;         // 1 a motorcycle's short pipes and small muffler, 0 a car's
+ 
++    // How many cylinders the table's layout has
++    int countOf(int which)
++    {
++        const int ns[17] = {1, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 6, 8, 8, 10, 12, 6};
++        return ns[which < 0 ? 0 : (which > 16 ? 16 : which)];
++    }
++
+     void load(int which)
+     {
+         const int k = which < 0 ? 0 : (which > 16 ? 16 : which);
+-        const int ns[17] = {1, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 6, 8, 8, 10, 12, 6};
+         // the firing angle of each cylinder (cylinder 1 first), 12 a layout
+         const float fa[204] = {
+             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+@@ -101,7 +107,7 @@ module Layout
+         // (a superbike's crank is light; a thumper's and a big twin's flywheels are heavy)
+         const float in[17] = {0.055f, 0.05f, 0.05f, 0.13f, 0.08f, 0.12f, 0.13f, 0.05f, 0.14f, 0.16f, 0.16f, 0.14f, 0.24f, 0.17f, 0.19f, 0.22f, 0.12f};
+         const float bi[17] = {1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+-        n = ns[k];
++        n = countOf(k);
+         ports = n;
+         // (the tables hold 12 a layout, the most the seventeen layouts have; the arrays MAX_CYL)
+         for (int i = 0; i < 12; ++i)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index c5d4bff0..6682b26d 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -175,6 +175,18 @@ enum
+ // pointers too, and rests on this: every part's buffers are allocated in its setup and only freed in releaseAll. A part
+ // that allocates later must not be in here, or recover would put back a pointer that is stale. (What is in the buffers is
+ // not copied: configure's clears empty them)
++// Another engine's crank as it comes in (Engine::comesIn), rad: held two turns, while its cylinders fill, and on while its torque does
++// not yet carry it, eight at the most (judgement: a race cam's manifold takes seven to fill, and it does not fire before)
++const float COMES_IN_FILLS = 12.566371f;
++const float COMES_IN_MOST = 50.265482f;
++const float OPENED_FOR = 0.5f;          // s: a remake this soon after an opening is its own (a size rests 0.15 s, then the fade)
++
++// What the host's last step made of the engine (Engine::stepIs)
++const int STEP_NONE = 0;
++const int STEP_FLIP = 1;        // model switches, and nothing else the engine's making reads: the same engine reckoned otherwise
++const int STEP_EDIT = 2;        // the same engine, something of it moved
++const int STEP_OPENING = 3;     // another engine: by its count, its cycle, its fuel, a tenth of its size, or another's cams
++
+ module Kept
+ {
+     Cylinder cyl[MAX_CYL];
+@@ -390,7 +402,19 @@ module Engine
+     // what the panel shows (its displays read these whether a key sounds or not)
+     float showRpm;      // the crank's speed, rpm
+     float showRed;      // the redline, rpm
+-    float comingIn;     // the crank's turning left at the speed it came in at, rad (comesIn)
++    float comingIn;     // the crank's turning left, at most, at the speed it came in at, rad (comesIn)
++    // stepIs: what the last step left of what it reads, and its answer
++    int stepCount;
++    int stepCycle;
++    int stepFuel;
++    float stepSize;     // litres
++    float stepCam[8];
++    float stepRest;     // the rest of what configure reads, as one number
++    int stepModel[11];  // each model switch as last asked for (holdModel puts the field back until the fade)
++    int step;           // its answer for this call (holdModel and all that follow in readSpec may ask it)
++    int stepLast;       // the last one but STEP_NONE
++    float opened;       // s left in which a remake is that opening's (0: none)
++    int openedNow;      // 1: an opening not yet come in
+     float showGear;     // driven: -1 R, 0 N, 1 to 6; -2 played from the keys
+     float showKmh;      // driven: the car's speed, km/h
+     float showThr;      // the throttle plate, 0 to 1
+@@ -2053,7 +2077,8 @@ module Engine
+         }
+         if (comingIn > 0.0f)
+         {
+-            comingIn = ecu.state == 2 && ecu.heldBy(set.drive, car.gear, set.clutch) == IDLE_FREE ? comingIn - was * dt : 0.0f;
++            comingIn = ecu.state == 2 && ecu.heldBy(set.drive, car.gear, set.clutch) == IDLE_FREE && (tqBrake <= 0.0f || comingIn > COMES_IN_MOST - COMES_IN_FILLS)
++                           ? comingIn - was * dt : 0.0f;
+             crank.omega = was;
+         }
+     }
+@@ -2264,7 +2289,8 @@ module Engine
+     // crank, 700 rpm of a V6's, with nothing in its cylinders, and small ones, which idle at 1200 and over, stopped (IE-3's sight);
+     // and its idle valve, or the hand that caught its fall, so big ones ran up to twice their idle or all but stopped (HEAT). So
+     // where nothing holds the crank it turns at its own idle's speed (a pedal down, or coasting far over it: that at the least)
+-    // for the two turns that fill its cylinders, on the valve an idle starts from, and as one that has just caught: the starter may help it (ecu.fm)
++    // until its cylinders have filled and carry it, on the valve an idle starts from, and as one that has just caught: the starter may
++    // help it (ecu.fm)
+     void comesIn()
+     {
+         if (ecu.state != 2)
+@@ -2275,7 +2301,7 @@ module Engine
+         ecu.standing(idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline, fuelUse);
+         const float own = ecu.idleRpm * 0.10471976f;
+         crank.omega = ecu.pedal < 0.02f && crank.omega < 2.5f * own ? own : fmaxf(crank.omega, own);
+-        comingIn = 12.566371f;
++        comingIn = COMES_IN_MOST;
+         ecu.idlesAnew(crank.omega * 9.5492966f);
+     }
+ 
+@@ -2298,16 +2324,24 @@ module Engine
+                 cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
+                 if ((cutWant & 1) != 0)
+                 {
+-                    const int nWas = lay.n, cycleWas = cycleUse, fuelWas = fuelUse;
+-                    const float vWas = vTotal;
+                     configure();
+-                    if (lay.n != nWas || cycleUse != cycleWas || fuelUse != fuelWas || fabsf(vTotal - vWas) > 0.1f * vWas)
++                    if (opened > 0.0f)
+                         comesIn();
++                    openedNow = 0;
+                     nMade += 1;
+                 }
+                 vUse = vw;
+                 cutWant = 0;
+             }
++            // (what the opening moved is taken with no remake, or before it: other cams, sizes that glide in place)
++            if (openedNow != 0 && cutWant == 0)
++            {
++                comesIn();
++                if (comingIn > 0.0f)
++                    comingIn += COMES_IN_FILLS;     // (they glide there over a turn or two, on the last engine's torque)
++                openedNow = 0;
++            }
++            opened = fmaxf(opened - (float)m * dt, 0.0f);
+             const int v = vUse;
+             listen.block(v, set.intake, set.mech, set.distance, set.room, set.level, aspUse, exTrim, gainNorm, exh.nDuals,
+                          lay.bike, lay.tailD, &spec.sound, &tel.sound, car.speedNow(), set.drive != 0 ? 1 : 0, vTotal, lay.n,
+@@ -2466,9 +2500,77 @@ module Engine
+     }
+ 
+     // The Spec into the Dials: each section whose rev moved, units converted back to the reference's dials'
++    // Model switch k's field as the host asks for it: 1 when it has just moved. While a flip waits for the fade the field reads
++    // the old model again (holdModel), which is no step back
++    int modelMoved(int k, int now)
++    {
++        if (cutWant == 0)
++            stepModel[k] = modelUse[k];
++        const int asks = now != modelUse[k] ? now : stepModel[k];
++        const int moves = asks != stepModel[k] ? 1 : 0;
++        stepModel[k] = asks;
++        return moves;
++    }
++
++    // WHAT THIS STEP IS, one answer for all who ask: called once a call, before anything of the Spec is read (readSpec), so a step is
++    // all that the host wrote since the last call. It asks what was asked for, not what the engine did about it. Another's cams: two
++    // or more of the fields that make the idle's breathing (the lifts, the durations and places at the seat, the cam's dial, what
++    // works them) moved at once, or one by more than 60 degrees. One moved less is a hand's edit: a street cam's duration to a race
++    // cam's stops nothing
++    int stepIs()
++    {
++        const EngineSpec* e = &spec.engine;
++        const int cycle = e->custom && e->rotors == 0 ? (modelMoved(10, e->cycle) != 0 ? e->cycle : stepModel[10]) : 0;
++        const int count = !e->custom ? lay.countOf(e->layout) : (e->rotors > 0 ? e->rotors : (cycle != 0 ? e->tsCylinders : e->cylinders));
++        const float litres = e->custom && e->rotors == 0 && e->bore > 0.0f && e->stroke > 0.0f
++                                 ? 785.39816f * e->bore * e->bore * e->stroke * (float)count : e->displacement * 1000.0f;
++        const int fuel = spec.fuel.kind;
++        float cam[8];
++        cam[0] = spec.valve.inDurSeat;
++        cam[1] = spec.valve.inCentre;
++        cam[2] = spec.valve.exDurSeat;
++        cam[3] = spec.valve.exCentre;
++        cam[4] = spec.valve.inLift;
++        cam[5] = spec.valve.exLift;
++        cam[6] = spec.valve.cam;
++        cam[7] = (float)spec.valve.liftThrottle;
++        const float rest = geometry() + 3.7f * (float)e->layout + (e->custom ? 71.0f : 0.0f) + 0.77f * e->compression + 1.3f * e->boreStroke
++                           + 5.3f * (float)spec.boost.kind + 0.91f * spec.boost.level + 1.7f * spec.boost.size + 2.1f * spec.exhaust.headers
++                           + 2.3f * spec.exhaust.pipe + 2.9f * spec.exhaust.crossover + 3.1f * spec.exhaust.muffler;
++        int cams = modelMoved(0, spec.valve.model);
++        int flips = cams + modelMoved(1, spec.intake.model) + modelMoved(2, spec.boost.model) + modelMoved(3, spec.exhaust.model)
++                    + modelMoved(4, spec.fuel.model) + modelMoved(5, spec.ecu.model) + modelMoved(6, spec.car.model)
++                    + modelMoved(7, spec.voices.model) + modelMoved(8, e->wallHeat) + modelMoved(9, spec.sound.model);
++        int edits = rest != stepRest || litres != stepSize ? 1 : 0;
++        for (int i = 0; i < 8; ++i)
++        {
++            const float by = fabsf(cam[i] - stepCam[i]);
++            cams += by == 0.0f ? 0 : (i < 4 && by > 60.0f ? 2 : 1);
++            edits += by != 0.0f ? 1 : 0;
++            stepCam[i] = cam[i];
++        }
++        const bool another = count != stepCount || cycle != stepCycle || fuel != stepFuel || fabsf(litres - stepSize) > 0.1f * stepSize || cams > 1;
++        stepCount = count;
++        stepCycle = cycle;
++        stepFuel = fuel;
++        stepSize = litres;
++        stepRest = rest;
++        if (fresh != 0)
++            return STEP_NONE;           // (the first call: nothing before it to have moved)
++        return another ? STEP_OPENING : (edits != 0 ? STEP_EDIT : (flips != 0 ? STEP_FLIP : STEP_NONE));
++    }
++
+     void readSpec()
+     {
+         Dials* s = &set;
++        step = stepIs();
++        if (step != STEP_NONE)
++            stepLast = step;
++        if (step == STEP_OPENING && ecu.state == 2)
++        {
++            openedNow = 1;
++            opened = OPENED_FOR;
++        }
+         if (moved(0, spec.engine.rev))
+         {
+             geoSig = geometry();
+diff --git a/tests/sim/core/OpenedLiveTest.cpp b/tests/sim/core/OpenedLiveTest.cpp
+index c0a0e041..0d210a63 100644
+--- a/tests/sim/core/OpenedLiveTest.cpp
++++ b/tests/sim/core/OpenedLiveTest.cpp
+@@ -8,7 +8,9 @@
+ #include <cmath>
+ #include <cstdio>
+ #include <filesystem>
++#include <initializer_list>
+ #include <string>
++#include <utility>
+ 
+ using tee::test::core::Bench;
+ 
+@@ -72,7 +74,9 @@ TEST_CASE("a big engine opened over an idling V8 stands at its idle at once", "[
+         REQUIRE(b.field("nMade") > count);
+         b.play(0.02);       // (its own idle under the Maps ECU, not its layout's: the flat-plane V8's stands 300 rpm over that)
+         CHECK(std::fabs(b.field("crank.rpm") - b.field("ecu.idleRpm")) < 30.0);
+-        double least = 1.0e9, most = 0.0, t = 0.0, last = 0.0;
++        b.play(0.23);       // (held two turns at its idle, no more, an engine that carries itself then)
++        CHECK(b.field("comingIn") == 0.0);
++        double least = 1.0e9, most = 0.0, t = 0.25, last = 0.0;
+         b.play(3.0, [&] {
+             const double off = b.field("ecu.rpmAvg") - b.field("ecu.idleRpm");
+             least = std::min(least, off);
+@@ -126,6 +130,49 @@ TEST_CASE("an engine opened at speed, the pedal down or coasting, keeps the cran
+     }
+ }
+ 
++// The same engine given another's cams, a part from the list: it breathes as another at its idle and gets the same help. The race
++// cam's needs seven turns before its manifold is full enough to fire (VER3's pairs)
++TEST_CASE("another's cams taken from the list over an idling engine leave it running", "[core][engine][opened]")
++{
++    struct Pair
++    {
++        const char *over, *next;
++        int mode;
++    };
++    for (const Pair& p : {Pair{"parts/cams/small-block-57-carb", "cams/race", 0}, {"parts/cams/twin-turbo-hot-vee-v8-40", "cams/hot-street", 0},
++                          {"cams/early-intake-closing", "cams/race", 1}, {"cams/continuous-lift", "parts/cars/tractor", 1}})
++        for (const double later : {0.0, 0.026})
++        {
++            INFO(p.next << " over " << p.over << ", " << later << " s on");
++            Bench b(p.over);
++            std::string error;
++            REQUIRE(b.player().setSpec("env.temperature", 288.15, error));
++            b.ctl().mode = p.mode;
++            b.start(4.0 + later);
++            open(b, p.next);
++            double least = 1.0e9;
++            b.play(4.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++            std::printf("%s over %s: least %.0f rpm, then %.0f\n", p.next, p.over, least, b.field("ecu.rpmAvg"));
++            CHECK(b.field("ecu.rpmAvg") > 200.0);
++        }
++    // (one field moved is a hand's edit and gets no fresh catch; two are a part, and so is one moved out of all hand's measure)
++    Bench b("cams/hot-street");
++    std::string error;
++    b.start(2.0);
++    REQUIRE(b.player().setSpec("valve.inDurSeat", 300.0, error));
++    b.play(0.05);
++    CHECK(b.field("ecu.ran") > 1.0);
++    CHECK(b.field("comingIn") == 0.0);
++    REQUIRE(b.player().setSpec("valve.inDurSeat", 280.0, error));
++    REQUIRE(b.player().setSpec("valve.inCentre", 108.0, error));
++    b.play(0.05);
++    CHECK(b.field("ecu.ran") < 0.1);
++    b.play(1.5);
++    REQUIRE(b.player().setSpec("valve.inDurSeat", 350.0, error));
++    b.play(0.05);
++    CHECK(b.field("ecu.ran") < 0.1);
++}
++
+ // Not where the car holds the crank, nor for the same engine made again
+ TEST_CASE("an engine opened live jumps to no speed that something holds, and an edited one is not another", "[core][engine][opened]")
+ {
+@@ -210,3 +257,45 @@ TEST_CASE("an engine opened live jumps to no speed that something holds, and an
+         CHECK(b.field("ecu.ran") < 0.1);
+     }
+ }
++
++// One answer for all who ask what the host's last step made of the engine (Engine::stepIs): the switches' own file asks it too
++TEST_CASE("a step of the Spec is a flip, an edit or an opening", "[core][engine][opened]")
++{
++    constexpr double kFlip = 1.0, kEdit = 2.0, kOpening = 3.0;
++    Bench b("archetypes/twin-cam-roadster-18");
++    b.start(2.0);
++    const auto is = [&](std::initializer_list<std::pair<const char*, double>> moves) {
++        std::string error;
++        b.write("stepLast", 0.0);
++        for (const auto& [field, value] : moves)
++        {
++            INFO(field);
++            REQUIRE(b.player().setSpec(field, value, error));
++        }
++        b.play(0.5);        // (past the fade and the remake: a flip held and then made is one step, not three)
++        return b.field("stepLast");
++    };
++    const auto now = [&](const char* field) { return b.field(std::string("spec.") + field); };
++    CHECK(is({}) == 0.0);
++    // the switches, alone and three at once, there and back
++    CHECK(is({{"intake.model", 0.0}}) == kFlip);
++    CHECK(is({{"intake.model", 1.0}}) == kFlip);
++    CHECK(is({{"valve.model", 0.0}}) == kFlip);
++    CHECK(is({{"valve.model", 1.0}, {"exhaust.model", 0.0}, {"sound.model", 0.0}}) == kFlip);
++    CHECK(is({{"exhaust.model", 1.0}}) == kFlip);
++    // a hand's edits, with a switch too
++    CHECK(is({{"engine.compression", 9.0}}) == kEdit);
++    CHECK(is({{"engine.bore", now("engine.bore") * 1.03}}) == kEdit);
++    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") + 20.0}}) == kEdit);
++    CHECK(is({{"boost.kind", 1.0}}) == kEdit);
++    CHECK(is({{"engine.compression", 10.0}, {"fuel.model", 0.0}}) == kEdit);
++    // another engine: its count, its size, its fuel, its cams, its cycle; with a switch in the same step too
++    CHECK(is({{"engine.bore", now("engine.bore") * 1.1}}) == kOpening);
++    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") - 8.0}, {"valve.inCentre", now("valve.inCentre") + 4.0}}) == kOpening);
++    CHECK(is({{"valve.exDurSeat", now("valve.exDurSeat") + 70.0}}) == kOpening);
++    CHECK(is({{"engine.stroke", now("engine.stroke") * 0.8}, {"intake.model", 0.0}, {"ecu.model", 0.0}}) == kOpening);
++    CHECK(is({{"fuel.kind", 1.0}}) == kOpening);
++    CHECK(is({{"engine.cylinders", 3.0}}) == kOpening);
++    CHECK(is({{"engine.cycle", 1.0}}) == kOpening);
++    CHECK(is({}) == 0.0);
++}
+-- 
+2.43.0
+

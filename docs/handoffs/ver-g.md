@@ -103,6 +103,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
+| `ie3-bank-drag.patch` `75d89375`, after `ie3-layout-5` | **GO WITH** the old number typed back after a drag, before it lands (MEDIUM, this file's own: a V8 is refused); a pin's cell in its table carries nothing (MEDIUM, may follow) (section 63) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1902,7 +1903,46 @@ Not run: in gear, on the dyno (HEAT's figures), the other six switches, two flip
 
 LOW, for the V16 alone and its own: its uneven firing after a start. Not run: a drag of an angle, a live device. Probe: `docs/handoffs/probes/verg-open-duck.cpp.txt`.
 
-## 63. Not shown
+## 63. `ie3-bank-drag.patch` `75d89375`: a bank or a pin dragged
+
+*31 Dec, on the tip `a586c63c` with H2's six and `ie3-layout-5`; Linux, one machine. The sound: on HEAT's stack with `heat-open-duck`, the fields written as the patch writes them; there `first`-opened, heat warm at the start and free. The code of the kit is VER-F's to read.*
+
+**The rule is right, everywhere a row is dragged. MEASURED:** the 18 layouts with banks, the first and last bank and the first and last pin, dragged with a pointer through the page to 11 places on both sides of the turn, the simulator's own `lay.fire` read back at each, beside a crank whose pins are fixed.
+
+| | |
+|---|---|
+| Places read | 784: **none** off the real crank's by 0.01 deg |
+| Refused | 8 more, each where two cylinders do meet |
+| V8 crossplane, 5 deg either way | 85, 90 and 95 apart, as a real one |
+| V-twin of 45, 5 deg | 320 and 400, or 310 and 410, by the bank and the way |
+| A V8's pin, 5 deg | 85, 90 and 95 |
+| One undo; one redo; back to where it began, nothing written | 72, 72 and 72 of 72 |
+| Amber, there under 20 deg and nowhere else | 784 of 784 |
+
+The interface's day tier here: 505 of 505. The application's own and the documents' tests: 66 of 66 (run twice; the first run's verdict line was cut off before it was read).
+
+**MEDIUM, to be met before it lands: the old number typed back.** A drag takes the revolution over; a number typed brings none back. So: drag the bank of a V8 from 45 to 30, type 45. **Before this file that was the V8 again; now the crank is refused** and the listed engine runs. MEASURED: 20 of 80 such drags end refused (V6, crossplane V8, V10, the flats, W12, W16) and 4 more as another engine (each V-twin; the uneven V4, firing 90 apart and then 450 of nothing). Undo does bring it back. My judgement: a number typed over a row should carry as a drag does, and only a default, a file and the assistant state it. A number typed without a drag gains as well: 40 typed for 45 fires two 5 deg apart today. It is against the ruling of 19:40, so the lead's.
+
+**MEDIUM, may follow: the pins' own table.** On the page CRANK PIN a cell is dragged up and down too, and nothing goes along. MEASURED, V8: pin 1 or pin 6 dragged up by 11 deg: CYLINDERS 1 AND 6 FIRE 11 DEG APART, where the same pin's row gives 79, 90 and 101. As today, not worse; but the page says a pin dragged carries. (READ: a controller's step in that table goes the same road.)
+
+**LOW: the words come when the hand lets go.** While the button is held neither "Fires" nor the amber shows; the FIRING drawing on the stage does follow. Let go, both are there, the amber in full, the "Fires" line half under the list's top edge at 1280 by 900.
+
+**The sound, for HEAT more than for this file. MEASURED:** the V8 of `ref-12` idling at 705 rpm, its bank taken from 45 to 30 and back, 1.5 deg each 0.1 s:
+
+| | Silent | The loudest tenth over the idle's | Speed after |
+|---|---|---|---|
+| With the revolution carried | 2.32 s, once | +1.2 dB | 305 to 1370 |
+| The angle alone | 2.33 s, once | +0.9 dB | 183 to 1477 |
+| The other way, no turn crossed | 2.30 s, once | +1.4 dB | 286 to 1384 |
+| One step alone | 0.44 s | +0.2 dB | 458 to 1234 |
+
+So it is one silence, but **not at the turn: at every step, whichever way, for as long as the hand moves.** This file neither makes nor mends it; the glide would. (Raw level, no weighting; no ear.)
+
+**Broken on purpose, seven, mine:** four red. Three fail no test, LOW each, cases only: the amber at 10 deg and not 20; the amber blind where the last to fire and the first are the pair; the card's `setOnMoved` not wired.
+
+Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the sound was void (the array's index is a separate argument: nothing had been written) and was run again.
+
+## 64. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

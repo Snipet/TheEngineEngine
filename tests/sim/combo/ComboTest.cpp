@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <sstream>
@@ -66,8 +67,22 @@ namespace
         return std::max(r.left().during(from, to).largestStep(), r.right().during(from, to).largestStep());
     }
 
+    // the list mode's cut by reference (x-known-ceiling: no reference drawn by two machines): with
+    // TEE_COMBO_REFERENCE="<build>/<scenario>" a process plays only the rows judged against that reference (play's
+    // and the corpus's); unset (every night), every row
+    bool referenceWanted(const std::string& build, const std::string& scenario)
+    {
+        static const std::string only = [] {
+            const char* e = std::getenv("TEE_COMBO_REFERENCE");
+            return std::string(e != nullptr ? e : "");
+        }();
+        return only.empty() || only == build + "/" + scenario;
+    }
+
     void play(std::uint32_t mask, const std::string& build, Kind kind)
     {
+        if (!referenceWanted(build, kindName(kind)))
+            return;
         if (mask == 0)
         {
             Times tm;
@@ -88,7 +103,8 @@ namespace
                 return sc;
             },
             archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)),
-            bimodalEventsFor(comboName(mask), build, kindName(kind)));
+            bimodalEventsFor(comboName(mask), build, kindName(kind)), heldFor(comboName(mask), build, kindName(kind)),
+            filedEventsFor(comboName(mask), build, kindName(kind)));
         report(v, comboName(mask), build, kindName(kind));
     }
 
@@ -213,16 +229,32 @@ PAIRS_CASE(14)
 namespace
 {
     constexpr std::size_t kTripleShards = 16;
+    // a finer cut of one shard (x-known-ceiling: the list mode's entries run 6 to 10 hours on one lane): with
+    // TEE_COMBO_SPLIT="p/n" a process plays only the rows whose place in its shard is p mod n, so n processes share
+    // the shard; unset (every night), every row. A malformed value fails the case
+    std::pair<std::size_t, std::size_t> tripleSplit()
+    {
+        const char* e = std::getenv("TEE_COMBO_SPLIT");
+        if (e == nullptr || *e == '\0')
+            return {0, 1};
+        std::size_t p = 0, n = 0;
+        char extra = 0;
+        const int got = std::sscanf(e, "%zu/%zu%c", &p, &n, &extra);
+        if (got != 2 || n == 0 || p >= n)
+            FAIL("TEE_COMBO_SPLIT=\"" << e << "\": not \"p/n\" with p < n");
+        return {p, n};
+    }
     void triples(std::size_t shard)
     {
         const auto all = subsetsOfSize(3);
         REQUIRE(all.size() >= kTripleShards);
+        const auto [part, parts] = tripleSplit();
+        std::size_t place = 0;
         for (std::size_t i = shard; i < all.size(); i += kTripleShards)
             for (const Archetype& a : archetypes())
-            {
-                play(all[i], a.name, Kind::Tour);
-                play(all[i], a.name, Kind::Pull);
-            }
+                for (Kind k : {Kind::Tour, Kind::Pull})
+                    if (place++ % parts == part)
+                        play(all[i], a.name, k);
     }
 } // namespace
 
@@ -351,6 +383,8 @@ namespace
     // (every switch off).
     void corpusBuild(const std::filesystem::path& f, Kind kind = Kind::Tour)
     {
+        if (!referenceWanted(f.stem().string(), kindName(kind)))
+            return;
         const Archetype generic{"corpus", 36.6, 209.4, false};
         // its reference, every switch off, per event (X-068), kept across the job's processes as the generator's are: a
         // corpus build with every switch off is its own key, the build's file named in it and its bytes in the content
@@ -366,7 +400,9 @@ namespace
                 return sc;
             },
             &generic, true, ref, anyFiled("as built", f.stem().string(), kindName(kind)),
-            bimodalEventsFor("as built", f.stem().string(), kindName(kind)));
+            bimodalEventsFor("as built", f.stem().string(), kindName(kind)),
+            heldFor("as built", f.stem().string(), kindName(kind)),
+            filedEventsFor("as built", f.stem().string(), kindName(kind)));
         report(v, "as built", f.stem().string(), kindName(kind));
     }
 

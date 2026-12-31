@@ -8,6 +8,9 @@
 #include "tee/Warm.h"
 
 #include <algorithm>
+#if defined(__linux__)
+#include <sched.h>
+#endif
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -895,8 +898,7 @@ namespace tee
         {
             if (o.threads > 0)
                 return std::min(o.threads, 16);
-            const int cores = static_cast<int>(std::thread::hardware_concurrency());
-            return std::clamp(cores - 1, 1, 6);
+            return std::clamp(usableCores() - 1, 1, 6);
         }
 
         // The speeds of a curve: the options' range, else the program's own idle and redline.
@@ -1370,5 +1372,20 @@ namespace tee
                 values.push_back(quantity == PeakOf::torque ? p.torque : p.power);
             }
         return peakPlace(speeds, values, share, bridge);
+    }
+    int usableCores() noexcept
+    {
+#if defined(__linux__)
+        cpu_set_t set;
+        CPU_ZERO(&set);
+        if (sched_getaffinity(0, sizeof set, &set) == 0)
+        {
+            const int n = CPU_COUNT(&set);
+            if (n > 0)
+                return n;
+        }
+#endif
+        const int n = static_cast<int>(std::thread::hardware_concurrency());
+        return n > 0 ? n : 1;
     }
 } // namespace tee
