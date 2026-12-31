@@ -1208,11 +1208,11 @@ Linux, over `heat-one-road-v2` on the round's tree. Code and a sample of the fil
 
 Not run by me: the whole tier (HEAT: 1103 of 1106), the interface's pages, a night, anyone's ears.
 
-## X's `x-combo-lock-win` (29f430e1): GO (31 December, 17:29 UTC)
+## X's `x-combo-lock-win` (e9f488f1): GO (31 December, 17:35 UTC)
 
 B (9c851746) stopped on Windows: `Combo.cpp(982,21): unused function 'bootId'`.
 
-- **What it is:** not the one attribute the lead described. It puts `#if !defined(_WIN32)` round the function, with a note: 4 lines added, none changed. Every use of it is in a branch for the other systems, so it is sound (READ).
+- **What it is:** `[[maybe_unused]]` before `std::string bootId()`, one line changed, none added, nothing else. It replaces 29f430e1, which put an `#if` round the function; I had read that one too, GO at 17:29, and X has withdrawn it. The compile below was run on both, with the same result.
 - **Compiled for Windows here (MEASURED):** clang 18 for a Windows target with the MinGW headers, the workflow's warnings, all errors, no code made. On B as it is: the one same error at the same place, and no other, in the 16 files of `tests/sim/combo` and `host/test`. With the mend: 16 of 16 clean. Of the C++ sources B changes over `main`, 87 are clean; `app/Main.cpp` (it wants SDL) and `tests/shell/headless/CarPicture.cpp` could not be compiled here.
 - **The nine sources changed since the last run green on Windows** (a806ea1a) are all among the clean.
 - **`"wx"`** is never reached on Windows (READ): the key hangs on `/proc/self/exe`, so there it is empty, no set is kept and no lock is asked for; the lock's own case skips.
