@@ -25,8 +25,10 @@ laid. v4 is v3's seven commits and three more:
 - The whole tier on v4's tip: 1122 of 1122, 1570 s, ending 20:12:58.
 - The forty case (nightly) green. lint ok (783 sources). Its 20 combo, host/test and tee-fuzz sources clean under
   libc++.
-- Every new case has a mutation that turns it red: the watch line on NEAR; the gap of five; the confirming draws' and
-  the by-time scope; the watch's red; its confirming; the gate.
+- Mutations, each turning its case red: the watch line on NEAR; the gap of five; the confirming draws' and the
+  by-time scope; the watch's red; its confirming; the gate; and from v3, the watch's ceiling compared and the forty
+  rule dropped. Not every new case has one: NudgeTest's two (the offsets' spread, and a scoped copy playing as by
+  hand) have none of their own; the copy guard covers the scope.
 - Its nightly entries new over B: three ("a filed record's row always plays 40 copies; the same row without one stops
   at five", "the list mode takes a candidate to 80 copies in two seed families and lists it against its steady
   reference", "the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9"). K's v7 parts hold
