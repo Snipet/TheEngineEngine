@@ -1358,7 +1358,7 @@ Tests only. Over the tree with both mends; Linux. The patch and the bake's debou
 
 **`iec-mac-look-v3` (a584252c): GO.** The difference READ: the last line says how many were read but for their Apple branch, and a file with no flags is NOT READ alone. MEASURED: my case prints both rightly; its 32 cases green; my earlier cases as on v2. One LOW: a changed header with such a branch is counted there too, so the number may stand for headers beside sources.
 
-## B's `b-g29-probe` (fbca60c6), the wheel's probe: NOT as filed; Ctrl-C does not stop the send (31 December, 19:43 UTC)
+## B's `b-g29-probe` (fbca60c6), the wheel's probe: NOT as filed; Ctrl-C does not stop the send (31 December, 19:41 UTC)
 
 It is the one program of ours a person is asked to run that writes to a device, so I read every line of it that writes. Linux; the patch READ whole; no wheel and no Windows here.
 
@@ -1372,5 +1372,5 @@ It is the one program of ours a person is asked to run that writes to a device, 
 **LOW:**
 
 - With two G29s, one already in its own mode, the probe takes that one for the wheel that "came back" (READ).
-- On Windows SDL pads form (a) to the device's length itself (READ), so (a) and (b) are one trial there. The page says it may be so.
+- On Windows SDL pads form (a) to the device's length itself (READ), so (a) and (b) are one trial there, sent twice when it does not take. The page says it may be so; it is so.
 - **From what I know, not measured:** a G29 turns by itself from stop to stop when it is plugged in, and may do so when it comes back in its own mode. The notice should say to keep hands off the wheel.
