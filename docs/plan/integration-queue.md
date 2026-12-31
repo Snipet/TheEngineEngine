@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 22:18 UTC (the lead, by `date -u`). `main`'s OWN RUN 53027703701 ON 0429792f IS GREEN IN ALL FIVE JOBS
+(attempt 2). `main` stays at 0429792f.**
+
+- **READ BY THE LEAD at 22:18:** completed, success, attempt 2: platforms (19:45:32); linux-x64-asan (19:57:04);
+  linux-x64 (20:59:21); windows-x64 (21:14:49); macos-arm64 (job 164235320447, 21:15:46 to 22:17:48, the one start
+  again recorded above: a job GitHub had cancelled unacquired with no step run). Its artefacts:
+  `TheEngineEngine-macos-arm64`, `TheEngineEngine-windows-x64`, `TheEngineEngine-linux-x64`. Nothing else was run
+  again; nothing was cancelled; the owner's one re-run for the bgfx crash is unused.
+- **THE PUSH AFTER THE ROUND, AS IT STANDS (IE-C, by trial over 0429792f, ten files, all plain; `sim` and `content`
+  unmoved):** `b-quality-hold` 9be72439 (VER-S GO, the race made by hand); `iex-air-named-2` b4c6b462;
+  `c-economy-threads-v3` 49a011d8; `b-full-rate-cards-v2` 7cf83cd5; `b-full-rate-shards` 8158130b (one argument; VER-S
+  reading); `x-known-ceiling-v5` 8684e144 (the heavy day cases to the night: v4 would have put `combo.fast-2` at some
+  1330 s on CI against a timeout of 900: IE-C's list of what grew caught it; the watch on X-097 with a red ceiling set
+  by law, 1.24 times its median over 200 copies; VER-S reading); `m3-bgfx-render-area` 60839a83 (VER3 GO);
+  `iec-windows-look-v4` 18204c87 and `iec-mac-look-v3` a584252c (VER-S GO); LAST `k-night-lists-two` 6be9d2aa (the
+  cases' night entry in two shards; the two-part lists over the tree's own 289 names: 222 min a part on the middling
+  class at the gate's 0.80, under the line of 233; 248.7 on the slowest: said; VER3 reading) OR, on the owner's yes
+  alone, its twin `k-soak-three-parts-v8` 8e58f94d in its place (170 to 173 min a part at 0.75): never both. One
+  "[soak]" line; no `[soak-all]` this time. RULES ADDED TONIGHT: with every deal a list of the night's entries over
+  two thirds of their own timeout on the soak's runner; a reading handed on carries its straightness line; a watch has
+  a red ceiling set by a law that counts the record as a draw.
+
 **31 Dec, 21:16 UTC (the lead, by `date -u`). `main`'s OWN RUN 53027703701 (0429792f): LINUX, WINDOWS AND asan GREEN;
 ITS macOS JOB WAS CANCELLED UNACQUIRED WITH NO STEP RUN AND IS STARTED AGAIN, ONCE, BY THE STANDING EXCEPTION. `main`
 stays at 0429792f.**
