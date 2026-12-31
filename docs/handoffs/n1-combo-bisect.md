@@ -99,3 +99,39 @@ clutch; after it; and the window with its bake. Medians of the seven:
   lead's alternative: a shorter, harder shift, and the engine's running around it changed by the bake.
 - A listener's word is still wanted. The clips are in `data/n1-flatplane-23/` (a to d, dT 0, 1.5 s each, the change
   at 0.5 s); the measures are in `measures.txt` there.
+
+### (B) continued: the same code, only the tables differ (31 Dec 06:5xZ; the lead's 06:38)
+
+**P's answer on the middle points:** a combo run uses a table as it stands, and no bake service runs. So the grid's
+middle ran `main`'s tables in force beside each commit's sim. "The bake moved it last" means **the window's tables came
+into force there**. VER-S's medians agree: the flat-plane's 2-3 grows with the tables, not the code.
+
+The setup: P's one-build variants (`probes/p-variants-3.9/`) over 1d41b0ad's content, all on 1d41b0ad's sim; seven
+nudges each; the probe now also reads `ecu.knockRetard`, `ecu.advance` and `ecu.knockTable` through +-0.5 s of the
+change. Medians of seven (`data/n1-flatplane-23/tables.txt`):
+
+| set | knock retard | advance | step at the shift | treble over the 0.4 s before | treble, half second after (abs.) |
+|---|---|---|---|---|---|
+| 2ad8e81 (old code, `main`'s tables) | 7.0 deg | 20.3 | 0.118 | +7.4 dB | 1.8 dB |
+| window code, `main`'s tables (both-main) | 6.9 | 20.9 | 0.118 | +8.0 | 2.3 |
+| window code, `main`'s knock (knock-main) | 6.8 | 20.4 | 0.103 | +4.8 | 3.6 |
+| window code, `main`'s cam (cam-main) | 2.4 | 20.7 | 0.104 | +7.7 | 3.2 |
+| 1d41b0ad (window code, window tables) | 1.9 | 21.1 | 0.095 | +4.8 | 4.1 |
+
+**What it says:**
+- **The total spark through the shift is the same** (advance some 20 to 21 deg in every set). My prediction ("the
+  window's retard several degrees, `main`'s 0") was WRONG the other way round. With `main`'s all-0 knock table the
+  live knock retard is about 7 deg, the knock controller reacting. With the window's table it is about 2 deg: the
+  table now gives the retard ahead of time. So the window does not run later spark at the shift; it takes its retard
+  from the table instead of the controller.
+- **The code alone sounds like 2ad8e81** (both-main against 2ad8e81: a similar step, treble and half second).
+- **The window's tables make the half second after the shift BRIGHTER**: +1.8 dB in 4-16 kHz absolute, each table
+  about 1 dB. The shift stands out less against it (the cam rows carry most of that: +7.7 against +4.8).
+- **Not a click at the shift:** its largest step is the smallest with the window's tables (0.095).
+- **ONE THING STILL OPEN:** 0.44 to 0.50 s BEFORE the change (about 8.2 s), the largest sample step is about 0.2,
+  some 8 times the local median, with either of the window's tables. With `main`'s tables on either code it is about
+  0.14, 5 to 6 times. Something just ahead of the shift (the ECU's cut or the limiter, not yet read) is sharper with
+  the window's tables. That is the place to listen first.
+
+Clips: e (window code, `main`'s tables), f (`main`'s knock), g (`main`'s cam), beside d (window) and a (2ad8e81).
+Each is 1.5 s, the change at 0.5 s; the spot still open is at the very start of each clip.
