@@ -138,6 +138,21 @@ Each window is read A-weighted and in octaves from 31.5 Hz to 8 kHz, dB. **The y
 
 First lay it against HEAT's same-engine form A, when HEAT files. My probe of the routes is `docs/handoffs/probes/g-routes.cpp.txt`, given to HEAT. On form A I run it and count how many of the 42 remain. What remains is the exhaust's own and mine to mend over form A, as its own patch, with the case's routes widened to every model-1 build. Not before.
 
+## 6b. The 42 by exhaust model, and the VR6's carrier (31 Dec, 06:30)
+
+**Measured (scratch probe on the census's route, `exh.model` read 0.05 s after the load): 41 of the 42 run exhaust model 0. Only `combo/findings/x029-rotary-tiny-primary` runs model 1.**
+- Model 0's pipes are the reference's. They time their lines by their own old delay, and `sim/ref` does the same, so `ref.null` holds them to it: v1's trial in `Duct::clear` broke all ten ref.null entries. So their exhaust part is the reference's load order, not mendable in `sim/exhaust` without a ruling.
+- My section 4 said straight-pipes was "partly mine". That was read before I knew its model, and its first trace named builder state. Both are now in question, to be read again.
+
+**The VR6 (model 0), outside the exhaust.** Route 0 takes route 1's whole state right after the load (my copy probe), torque at 1500 rpm floored:
+- with everything copied the routes are equal;
+- with the exhaust alone, 515.54 against 516.67 N m;
+- **taking any one of these twelve away parts them again:** `bore`, `customUse`, `cyl`, `dyno`, `ecu`, `fric`, `jFly`, `lay`, `mm`, `redBase`, `shapeUsed`, `smSwept`;
+- the twelve with the exhaust are not enough either; only the whole state is;
+- the derived values printed (bore, smSwept, customUse, shapeUsed, redBase, jFly) are equal on both routes from the first block on.
+
+So the first block reads state the last engine left in several units before it is derived again: more than one carrier, set by route 0's order (the default V8, then the VR6 written over it). Which line reads which: not yet traced. **Named as far as this:** the engine's own state in `sim/engine.fm` and its units (cylinders, ECU, friction, dyno, mechanics, layout), not `sim/exhaust`.
+
 ## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
 
 **Why v1 could not land.** "Model 1 at its defaults is model 0 in the engine" is ruled on route 1 (renderRoute1). It wants the builder, laid out as the reference, to carry the reference's history: "built at every configure, so its pipes carry the reference's history" (`exhaust/EngineTest.cpp`). Model 0's pipes time their lines by their own old delay. Any builder line timed otherwise parts the two:
