@@ -4,7 +4,39 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
-## THE FILE AFTER THE ROUND: x-known-ceiling v3 with the timing nudge (31 Dec, its tier read at 18:31:59)
+## THE FILE AFTER THE ROUND, v4: x-known-ceiling with the timing nudge, VER-S's three mends and the lead's watch (31 Dec, its tier read at 20:12:58)
+
+`docs/handoffs/patches/x-known-ceiling-v4.patch`, sha256
+28f3d068a637ada5df544d5b62ec5f3bf726fb9a52d31111e5512645317c923e: ten commits over B with both of x-combo-lock's
+mends (base 0421bca0, the same tree outside docs as K's 0429792f). **v3 (d1d689b9) is SUPERSEDED** and is not to be
+laid. v4 is v3's seven commits and three more:
+
+- 91818723, VER-S's three (18:48):
+  - the watch said on its NEAR row (`filedSaid`);
+  - the gap test of the first five copies;
+  - every copy's offset held by a case (`shiftNudgeNow`).
+- 6f696979, the lead's fourth (18:48): X-097 a `"watch"` with a RED ceiling of 2.416 (1.19 x its median over 40). It
+  is red when the 40 and the 80 pooled with 40 fresh draws are both over it. False reds 0.91 to 0.98 % by resampling;
+  a click grown 1.19, 1.3 and 1.5 x is red on 34, 70 and 88 % of nights.
+- f8ff8b35, the copy gate as one number, `kCopyGate`, its three figures beside it. It is 0.80 in the file; the push
+  sets it by K's reckoning (the lead, 19:29).
+
+**Its proof:**
+- The whole tier on v4's tip: 1122 of 1122, 1570 s, ending 20:12:58.
+- The forty case (nightly) green. lint ok (783 sources). Its 20 combo, host/test and tee-fuzz sources clean under
+  libc++.
+- Mutations, each turning its case red: the watch line on NEAR; the gap of five; the confirming draws' and the
+  by-time scope; the watch's red; its confirming; the gate; and from v3, the watch's ceiling compared and the forty
+  rule dropped. Not every new case has one: NudgeTest's two (the offsets' spread, and a scoped copy playing as by
+  hand) have none of their own; the copy guard covers the scope.
+- Its nightly entries new over B: three ("a filed record's row always plays 40 copies; the same row without one stops
+  at five", "the list mode takes a candidate to 80 copies in two seed families and lists it against its steady
+  reference", "the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9"). K's v7 parts hold
+  281.
+- It changes the night's rows, so its push carries a "[soak]" line and a whole night before it lands, in the order K
+  and the lead set.
+
+## (SUPERSEDED by v4) THE FILE AFTER THE ROUND: x-known-ceiling v3 with the timing nudge (31 Dec, its tier read at 18:31:59)
 
 `docs/handoffs/patches/x-known-ceiling-v3.patch`, sha256
 d1d689b991c2341486f54f58f5c6b9bc644dd491e5a02c27911a038992dc0e12: seven commits over B (9c851746) with both of
