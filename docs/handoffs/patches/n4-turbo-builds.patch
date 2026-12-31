@@ -1,0 +1,817 @@
+From 39f1599feffc08277f08b1768283a1557824387e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 04:25:14 +0000
+Subject: [PATCH] content: the turbo petrols' pipes as short as their makers',
+ and the four twin-scroll builds' turbines fed whole
+
+Through generate.py. Seven builds state the way from the valve to the turbine (HEAT's and VER-E's lengths, 0.10 to
+0.22 m and a 0.06 m neck, for 0.72 to 0.84): the hot vee, the twin-turbo six, the turbo four, the V6, the five, the
+one-litre three and the rotary. The boxer, the flat-plane 3.9, the kei and the diesels keep theirs. The turbo four, and
+first.json which is that engine, one scroll at A/R 0.50 with a 22.3 mm gate; the six two single scrolls at A/R 0.45; the
+flat-plane 3.9 its two pairs a bank on a scroll each. The A/Rs are chosen, not a source's (n4.md section 32).
+
+The hot vee's turbo size stays 1.0 here: one of two patches after this one sets it. The knock and cam tables are the old
+ones: the values bake comes after.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ .../flat-plane-v8-39-twin-turbo.json          | 19 +++++-
+ content/builds/archetypes/generate.py         | 58 ++++++++++++++++---
+ .../archetypes/inline-five-turbo-rally.json   | 14 ++++-
+ content/builds/archetypes/rotary-twin-13.json | 10 +++-
+ .../straight-six-twin-turbo-30.json           | 18 +++++-
+ .../archetypes/three-cylinder-10-turbo.json   | 12 +++-
+ .../builds/archetypes/turbo-four-20-gdi.json  | 18 +++++-
+ .../archetypes/twin-turbo-hot-vee-v8-40.json  | 18 +++++-
+ .../archetypes/v6-35-twin-turbo-pickup.json   | 16 ++++-
+ content/builds/first.json                     | 18 +++++-
+ .../engines/flat-plane-v8-39-twin-turbo.json  | 19 +++++-
+ .../engines/inline-five-turbo-rally.json      | 12 +++-
+ .../builds/parts/engines/rotary-twin-13.json  |  8 +++
+ .../engines/straight-six-twin-turbo-30.json   | 16 ++++-
+ .../engines/three-cylinder-10-turbo.json      | 10 +++-
+ .../parts/engines/turbo-four-20-gdi.json      | 16 ++++-
+ .../engines/twin-turbo-hot-vee-v8-40.json     | 16 ++++-
+ .../engines/v6-35-twin-turbo-pickup.json      | 14 ++++-
+ .../turbos/flat-plane-v8-39-twin-turbo.json   |  1 +
+ .../turbos/straight-six-twin-turbo-30.json    |  6 +-
+ .../parts/turbos/turbo-four-20-gdi.json       |  7 ++-
+ docs/manual/builds.md                         |  2 +-
+ 22 files changed, 289 insertions(+), 39 deletions(-)
+
+diff --git a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
+index 0799cd7b..f5df3bf2 100644
+--- a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
+@@ -102,6 +102,7 @@
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
++      "turbEta": 0.75,
+       "icFlow": 0.646,
+       "chargeVolume": 0.0078
+     },
+@@ -116,7 +117,23 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primaryTo": [
++        0,
++        1,
++        1,
++        0,
++        2,
++        3,
++        3,
++        2
++      ],
++      "collectorTo": [
++        0,
++        0,
++        1,
++        1
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index 3f9e0210..c8284319 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -157,7 +157,10 @@ def arch(**k):
+ arch(slug="straight-six-twin-turbo-30", runner=0.3, name="3.0 L straight six, twin turbo", geo="ref-10-inline-6",
+      layout="Inline 6", bore=84.0, stroke=89.6, rod=144.35, cr=10.2, valves=4, dIn=31.4, dEx=28.0,
+      cam=(252, 220, 9.7, 105, 252, 220, 9.7, 105), train="Finger", phase=(70, 55), redline=7000, idle=650,
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.0, spring=0.7, scrolls="Twin scroll"),
++     # two single-scroll turbos, as BMW's S55 has them; the A/R 0.45 CHOSEN of 0.40, 0.45 and the model's own by how it
++     # pulls and that it adds no flutter (n4.md section 32), the efficiency 0.75 the turbo four's source
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.0, spring=0.7, scrolls="Single scroll",
++                own=dict(turbAR=0.45, turbEta=0.75)),
+      exhaust={"primaryTo": [0, 0, 0, 1, 1, 1], "sides": 2, "collectorTo": [0, 1]},
+      direct=True, grade="Premium (91)", car="sports-sedan", timing="Chain",
+      notes="A modern 3 L twin-turbo straight six with direct injection: 84 x 89.6 mm (2979 cc), 10.2:1, four valves, "
+@@ -400,9 +403,15 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+      camOwn={"ex": "1mm", "exB": "1mm"},  # the exhaust lobes' 180 and 215 deg are at 1 mm (SSP 922903): the seat by rule
+      stages=dict(inDurSeatB=240, inDur1mmB=208, inLiftB=0.0107, inCentreB=110,
+                  exDurSeatB=247, exDur1mmB=215, exLiftB=0.010, exCentreB=115.5, stageSpeed=round(3100 * RPM, 1)),
+-     boost=dict(kind="Turbo", target=1.2, spring=0.6, scrolls="Twin scroll"), direct=True, grade="Premium (91)",
++     # one scroll: the engine it is after has a mono-scroll turbo, its twin inlet joined just short of the wheel (Audi
++     # eSelf-Study 920243, pp. 21 and 53). The efficiency 0.75: a small radial turbine's at full
++     # load (Baines and Dubitsky, Concepts NREC 2016, p. 5: the kind's, not this engine's own); the 22.3 mm gate N2's
++     # match (twin-scroll-feed.md);
++     # the A/R 0.50 CHOSEN of 0.40, 0.45 and 0.50 by the pull (n4.md section 32): no maker's figure found
++     boost=dict(kind="Turbo", target=1.2, spring=0.6, scrolls="Single scroll",
++                own=dict(turbAR=0.50, turbEta=0.75, gateDiameter=0.0223)), direct=True, grade="Premium (91)",
+      # the IS20's wheels with table L (the lead, 04:11; N2's measurement against a written prediction, 6410dbf7): the
+-     # compressor 42.5 / 54.0 mm, the turbine about 50 mm; the A/Rs left matched (none found); basis rebuilders and a
++     # compressor 42.5 / 54.0 mm, the turbine about 50 mm; the compressor's A/R left matched (none found); basis rebuilders and a
+      # blog, about +-1 mm, no maker's figure (docs/measurements/validation/2026-11-24-2314-ea888-gen3-sources.md)
+      is20=dict(compInducer=0.0425, compExducer=0.054, turbWheel=0.050),
+      boostTaper=[(1500, 120), (4500, 120), (5300, 105), (6000, 85), (6500, 75), (7000, 70)],
+@@ -417,7 +426,8 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+            "not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is "
+            "judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the "
+            "turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about "
+-           "50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch.",
++           "50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R "
++           "0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.",
+      balance2=True)
+ arch(slug="v6-35-na", intake=dict(runnerLength=0.50, runnerLength2=0.30, runnerSwitch=4000 * RPM), name="3.5 L V6", geo="ref-09-v6-60", layout="V6", bore=94.0, stroke=83.0, rod=152.0,
+      cr=10.8, valves=4, dIn=35.0, dEx=29.0, cam=(240, 208, 10.2, 110, 236, 204, 9.4, 112), train="Finger",
+@@ -530,7 +540,13 @@ arch(slug="pushrod-v6-38", runner=0.45, name="3.8 L pushrod V6", geo="v6-90-spli
+ arch(slug="flat-plane-v8-39-twin-turbo", runner=0.25, name="Flat-plane 3.9 L V8, twin turbo", geo="ref-13-v8-flat",
+      layout="V8 flat-plane", bore=86.5, stroke=83.0, rod=148.0, cr=9.4, valves=4, dIn=33.0, dEx=28.0,
+      cam=(252, 220, 10.5, 108, 248, 216, 10.0, 112), train="Finger", phase=(40, 40), redline=8000, idle=900,
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.3, spring=0.7, scrolls="Twin scroll"),
++     # each bank's two pairs that fire 360 degrees apart (1 and 4, 2 and 3) on a scroll each, so both scrolls are fed:
++     # by its firing order, CHOSEN (its class has twin scrolls; which cylinders feed each is not published). Its housing the
++     # model's own, the efficiency 0.75 the turbo four's source. Its long primaries are left: long by its maker's word
++     # (n4.md section 32)
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.3, spring=0.7, scrolls="Twin scroll",
++                own=dict(turbEta=0.75)),
++     exhaust={"primaryTo": [0, 1, 1, 0, 2, 3, 3, 2], "collectorTo": [0, 0, 1, 1]},
+      direct=True, grade="Premium (91)", car="mid-engine", timing="Chain",
+      notes="A 3.9 L flat-plane V8 with a turbo a bank: 86.5 x 83 mm (3902 cc), 9.4:1, direct injection (engines of "
+            "the kind: 450 to 530 kW at 7500 to 8000 rpm, 760 to 800 N m at 3000 to 5750; makers' figures). In a "
+@@ -808,7 +824,7 @@ def build(a):
+     if "boost" in a:
+         k = a["boost"]
+         bo["kind"] = k["kind"]
+-        bo["size"] = 1.0
++        bo["size"] = k.get("size", 1.0)
+         bo["level"] = round(min(max((k["target"] - (0.35 if k["kind"] != "Supercharger" else 0.25))
+                                     / (1.05 if k["kind"] != "Supercharger" else 0.75), 0.0), 1.0), 3)
+         if "layout" in k:
+@@ -838,6 +854,7 @@ def build(a):
+             if a.get("is20") and CAM_RULE:
+                 # a turbo's own wheels (table L's content): metres, the A/Rs matched
+                 bo.update(a["is20"])
++            bo.update(k.get("own", {}))
+         # the intercooler sized for the engine's air and the charge pipes for its size (N2, 19:55: the defaults, 0.25
+         # kg/s and 5 L, suit 2 to 3 L); the pipes twice the swept volume, 1 to 20 L
+         # (from the engine's own hardware, never its power row: the air it swallows at its limiter, VE 0.9, at its
+@@ -854,6 +871,10 @@ def build(a):
+     x = {"model": "Builder", "sides": 2 if n >= 6 and a["layout"] not in ("Inline 6",) else 1, "converter": [1, 1], "mufKind": [2, 2]}
+     if a["slug"] in EXHAUST_CLASS:
+         x["headers"] = HEADER[EXHAUST_CLASS[a["slug"]]][0]
++    if a["slug"] in TURBO_PIPES:
++        prim, ports, cols = TURBO_PIPES[a["slug"]]
++        x["primLen"] = [prim] * ports
++        x["colLen"] = [TURBO_NECK] * cols
+     x.update(a.get("exhaust", {}))
+ 
+     diesel = a.get("diesel", False)
+@@ -954,7 +975,11 @@ def build(a):
+             "car": car, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": vo, "sound": snd}
+     switches_on(spec, a["slug"])
+     notes = a["notes"]
+-    if a["slug"] in EXHAUST_CLASS:
++    if a["slug"] in TURBO_PIPES:
++        notes += (" Its exhaust: %s, %.3g m from each valve or port to where the ports meet and %.2f m on to the turbine: the port, "
++                  "the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT."
++                  % (HEADER["log"][1], TURBO_PIPES[a["slug"]][0], TURBO_NECK))
++    elif a["slug"] in EXHAUST_CLASS:
+         hc = EXHAUST_CLASS[a["slug"]]
+         notes += (" Its exhaust: %s, the primaries %.2f times the layout's length: the class the real engine carries "
+                   "(recalled), its length JUDGEMENT." % (HEADER[hc][1], math.exp(0.9808293 * (HEADER[hc][0] - 0.5))))
+@@ -1042,6 +1067,20 @@ EXHAUST_CLASS = {
+     "straight-six-32-high-rev": "tuned",
+ }
+ 
++# The way from the valves to the turbine on the log manifolds that a layout's pipes make three to five times too long
++# (0.72 to 0.84 m; HEAT's and VER-E's, agreed: heat-headers.md sections 5 to 9, ver-e.md): slug: (a port's own pipe, m,
++# from the valve: the port, the way out of the head and the mean run along the row, one bore spacing for four in a row,
++# two thirds for three, 1.2 for five; how many ports; how many collectors), then the housing's neck. JUDGEMENT from the
++# bore spacings; the one-litre three's manifold is cast inside its head. NOT here, their pipes left: the boxer (its long
++# way is a real part), the flat-plane 3.9 (long by its maker's word), the kei (shorter ones add a flutter passing 2500
++# rpm: n4.md section 32) and the three diesels (their vanes' loop is not yet read on them: n4.md section 33)
++TURBO_PIPES = {
++    "twin-turbo-hot-vee-v8-40": (0.20, 8, 2), "straight-six-twin-turbo-30": (0.17, 6, 2),
++    "turbo-four-20-gdi": (0.14, 4, 1), "v6-35-twin-turbo-pickup": (0.185, 6, 2),
++    "inline-five-turbo-rally": (0.22, 5, 1), "three-cylinder-10-turbo": (0.10, 3, 1), "rotary-twin-13": (0.17, 2, 2),
++}
++TURBO_NECK = 0.06
++
+ 
+ # Baked intake cam maps (cams.py, N1's tee-dyno --bake-cam --save): applied only while BAKED_CAMS is on, which waits
+ # (cleared by the lead, 23:19: N1's 2b04859c gives
+@@ -1256,7 +1295,10 @@ def loose_parts(archs):
+                   {"format": "tee-build", "version": 1, "name": a["name"] + ": " + bo["kind"].lower(),
+                    "notes": "The forced induction of the archetype \"%s\" alone (%s, %.2f bar); loaded as a part it "
+                             "replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes "
+-                            "on." % (a["name"], bo["kind"].lower(), bo["target"] / BAR),
++                            "on%s." % (a["name"], bo["kind"].lower(), bo["target"] / BAR,
++                                       "" if not {"turbAR", "gateDiameter"} & set(bo) else
++                                       ", but for the ones it states (its turbine's A/R%s), chosen for this engine"
++                                       % (" and its gate" if "gateDiameter" in bo else "")),
+                    "spec": {"boost": bo}})
+     for slug, name, notes, dials, builder in EXHAUSTS:
+         x = dict(dials)
+diff --git a/content/builds/archetypes/inline-five-turbo-rally.json b/content/builds/archetypes/inline-five-turbo-rally.json
+index f10f0268..1bf318df 100644
+--- a/content/builds/archetypes/inline-five-turbo-rally.json
++++ b/content/builds/archetypes/inline-five-turbo-rally.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Inline five turbo rally",
+-  "notes": "A 2.2 L 20-valve straight five, 81 x 86.4 mm (2226 cc), 9.3:1 (the 3B kind: 162 kW at 5700 rpm, 309 N m road trim; audiworld.com), here in rally trim: 1.3 bar, anti-lag, a spark-cut limiter, race fuel; rally engines of the kind made some 220 to 260 kW. Sequential gearbox, all-wheel drive. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 18 deg a side, the bucket class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
++  "notes": "A 2.2 L 20-valve straight five, 81 x 86.4 mm (2226 cc), 9.3:1 (the 3B kind: 162 kW at 5700 rpm, 309 N m road trim; audiworld.com), here in rally trim: 1.3 bar, anti-lag, a spark-cut limiter, race fuel; rally engines of the kind made some 220 to 260 kW. Sequential gearbox, all-wheel drive. Its exhaust: a cast or short log manifold, 0.22 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 18 deg a side, the bucket class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 5",
+@@ -100,7 +100,17 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.22,
++        0.22,
++        0.22,
++        0.22,
++        0.22
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/rotary-twin-13.json b/content/builds/archetypes/rotary-twin-13.json
+index 626e79ef..9c497fe4 100644
+--- a/content/builds/archetypes/rotary-twin-13.json
++++ b/content/builds/archetypes/rotary-twin-13.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Rotary twin",
+-  "notes": "A twin-rotor Wankel, 2 x 654 cc, 9.0:1, with two sequential turbos (the 13B-REW kind: 206 to 280 PS, the latter at 6500 rpm, some 294 N m at 5000; Wikipedia, makers' figures, firm to 10 %). Its second turbo joins at 4500 rpm (an enthusiast's measurement and a forum's quote of Mazda's workshop manual; no Mazda figure read). In a light rear-drive coupe. Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
++  "notes": "A twin-rotor Wankel, 2 x 654 cc, 9.0:1, with two sequential turbos (the 13B-REW kind: 206 to 280 PS, the latter at 6500 rpm, some 294 N m at 5000; Wikipedia, makers' figures, firm to 10 %). Its second turbo joins at 4500 rpm (an enthusiast's measurement and a forum's quote of Mazda's workshop manual; no Mazda figure read). In a light rear-drive coupe. Its exhaust: a cast or short log manifold, 0.17 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Rotary",
+@@ -76,6 +76,14 @@
+       "mufKind": [
+         2,
+         2
++      ],
++      "primLen": [
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
+       ]
+     },
+     "fuel": {
+diff --git a/content/builds/archetypes/straight-six-twin-turbo-30.json b/content/builds/archetypes/straight-six-twin-turbo-30.json
+index 518b0cd0..a3303a5b 100644
+--- a/content/builds/archetypes/straight-six-twin-turbo-30.json
++++ b/content/builds/archetypes/straight-six-twin-turbo-30.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "3.0 L straight six, twin turbo",
+-  "notes": "A modern 3 L twin-turbo straight six with direct injection: 84 x 89.6 mm (2979 cc), 10.2:1, four valves, both cams phased, two twin-scroll turbos each fed by three cylinders at about 1 bar (cylinders 1-3 and 4-6 each into its own collector and turbo, a dual exhaust). Production engines of this kind make 250 to 340 kW and 450 to 600 N m (makers' figures). In a rear-drive sports sedan with a seven-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A modern 3 L twin-turbo straight six with direct injection: 84 x 89.6 mm (2979 cc), 10.2:1, four valves, both cams phased, two twin-scroll turbos each fed by three cylinders at about 1 bar (cylinders 1-3 and 4-6 each into its own collector and turbo, a dual exhaust). Production engines of this kind make 250 to 340 kW and 450 to 600 N m (makers' figures). In a rear-drive sports sedan with a seven-speed dual clutch. Its exhaust: a cast or short log manifold, 0.17 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 6",
+@@ -89,8 +89,10 @@
+       "target": 100000.0,
+       "gateSpring": 70000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
++      "turbAR": 0.45,
++      "turbEta": 0.75,
+       "icFlow": 0.375,
+       "chargeVolume": 0.006
+     },
+@@ -106,6 +108,18 @@
+         2
+       ],
+       "headers": 0.0,
++      "primLen": [
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ],
+       "primaryTo": [
+         0,
+         0,
+diff --git a/content/builds/archetypes/three-cylinder-10-turbo.json b/content/builds/archetypes/three-cylinder-10-turbo.json
+index 6fd5dbfe..86364e66 100644
+--- a/content/builds/archetypes/three-cylinder-10-turbo.json
++++ b/content/builds/archetypes/three-cylinder-10-turbo.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "1.0 L three-cylinder turbo",
+-  "notes": "A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small hatch, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small hatch, six-speed manual. Its exhaust: a cast or short log manifold, 0.1 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 3",
+@@ -91,7 +91,15 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.1,
++        0.1,
++        0.1
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
+index a17f43ce..940e32eb 100644
+--- a/content/builds/archetypes/turbo-four-20-gdi.json
++++ b/content/builds/archetypes/turbo-four-20-gdi.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four, direct injection",
+-  "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -91,11 +91,14 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.5,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     },
+@@ -110,7 +113,16 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.14,
++        0.14,
++        0.14,
++        0.14
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+index d83ef260..1a02229e 100644
+--- a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Twin-turbo 4.0 L hot-vee V8",
+-  "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "V8 crossplane",
+@@ -114,7 +114,21 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/v6-35-twin-turbo-pickup.json b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
+index 0595e55d..c528c5b4 100644
+--- a/content/builds/archetypes/v6-35-twin-turbo-pickup.json
++++ b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "3.5 L twin-turbo V6 pickup",
+-  "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, 0.185 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "V6",
+@@ -105,7 +105,19 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/first.json b/content/builds/first.json
+index 88c2fb78..9d0c0d8e 100644
+--- a/content/builds/first.json
++++ b/content/builds/first.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four",
+-  "notes": "Try first: turn the key, then floor it on the dyno and watch the turbo spool and the wastegate open in AIR, and the four pulses run down the exhaust in EXHAUST.\nThen drive: in first, hold the brake, press the launch button, floor the pedal and let go for a launch-control start (traction control holds the wheelspin), and listen to the direct injection's tick and the turbo's whistle as the dual clutch shifts.\n\nThe 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "Try first: turn the key, then floor it on the dyno and watch the turbo spool and the wastegate open in AIR, and the four pulses run down the exhaust in EXHAUST.\nThen drive: in first, hold the brake, press the launch button, floor the pedal and let go for a launch-control start (traction control holds the wheelspin), and listen to the direct injection's tick and the turbo's whistle as the dual clutch shifts.\n\nThe 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -91,11 +91,14 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.5,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     },
+@@ -110,7 +113,16 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.14,
++        0.14,
++        0.14,
++        0.14
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
+index 50e531d2..47480405 100644
+--- a/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
+@@ -103,6 +103,7 @@
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
++      "turbEta": 0.75,
+       "icFlow": 0.646,
+       "chargeVolume": 0.0078
+     },
+@@ -117,7 +118,23 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primaryTo": [
++        0,
++        1,
++        1,
++        0,
++        2,
++        3,
++        3,
++        2
++      ],
++      "collectorTo": [
++        0,
++        0,
++        1,
++        1
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/inline-five-turbo-rally.json b/content/builds/parts/engines/inline-five-turbo-rally.json
+index 27fd1e94..35ee8e1b 100644
+--- a/content/builds/parts/engines/inline-five-turbo-rally.json
++++ b/content/builds/parts/engines/inline-five-turbo-rally.json
+@@ -101,7 +101,17 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.22,
++        0.22,
++        0.22,
++        0.22,
++        0.22
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/rotary-twin-13.json b/content/builds/parts/engines/rotary-twin-13.json
+index 08761be7..6a74d43d 100644
+--- a/content/builds/parts/engines/rotary-twin-13.json
++++ b/content/builds/parts/engines/rotary-twin-13.json
+@@ -77,6 +77,14 @@
+       "mufKind": [
+         2,
+         2
++      ],
++      "primLen": [
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
+       ]
+     },
+     "fuel": {
+diff --git a/content/builds/parts/engines/straight-six-twin-turbo-30.json b/content/builds/parts/engines/straight-six-twin-turbo-30.json
+index 2867609c..548c5943 100644
+--- a/content/builds/parts/engines/straight-six-twin-turbo-30.json
++++ b/content/builds/parts/engines/straight-six-twin-turbo-30.json
+@@ -90,8 +90,10 @@
+       "target": 100000.0,
+       "gateSpring": 70000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
++      "turbAR": 0.45,
++      "turbEta": 0.75,
+       "icFlow": 0.375,
+       "chargeVolume": 0.006
+     },
+@@ -107,6 +109,18 @@
+         2
+       ],
+       "headers": 0.0,
++      "primLen": [
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ],
+       "primaryTo": [
+         0,
+         0,
+diff --git a/content/builds/parts/engines/three-cylinder-10-turbo.json b/content/builds/parts/engines/three-cylinder-10-turbo.json
+index 5ff049b0..b70b9603 100644
+--- a/content/builds/parts/engines/three-cylinder-10-turbo.json
++++ b/content/builds/parts/engines/three-cylinder-10-turbo.json
+@@ -92,7 +92,15 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.1,
++        0.1,
++        0.1
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/turbo-four-20-gdi.json b/content/builds/parts/engines/turbo-four-20-gdi.json
+index be16aec2..f459d52e 100644
+--- a/content/builds/parts/engines/turbo-four-20-gdi.json
++++ b/content/builds/parts/engines/turbo-four-20-gdi.json
+@@ -92,11 +92,14 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.5,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     },
+@@ -111,7 +114,16 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.14,
++        0.14,
++        0.14,
++        0.14
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+index 0f5f99be..1e6d5a19 100644
+--- a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+@@ -115,7 +115,21 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/v6-35-twin-turbo-pickup.json b/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
+index e9d77fa5..5c8bebba 100644
+--- a/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
++++ b/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
+@@ -106,7 +106,19 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
+index 6dc20845..b28314a7 100644
+--- a/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
+@@ -16,6 +16,7 @@
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
++      "turbEta": 0.75,
+       "icFlow": 0.646,
+       "chargeVolume": 0.0078
+     }
+diff --git a/content/builds/parts/turbos/straight-six-twin-turbo-30.json b/content/builds/parts/turbos/straight-six-twin-turbo-30.json
+index 19d8102b..2be7693a 100644
+--- a/content/builds/parts/turbos/straight-six-twin-turbo-30.json
++++ b/content/builds/parts/turbos/straight-six-twin-turbo-30.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "3.0 L straight six, twin turbo: twin turbos",
+-  "notes": "The forced induction of the archetype \"3.0 L straight six, twin turbo\" alone (twin turbos, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"3.0 L straight six, twin turbo\" alone (twin turbos, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -14,8 +14,10 @@
+       "target": 100000.0,
+       "gateSpring": 70000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
++      "turbAR": 0.45,
++      "turbEta": 0.75,
+       "icFlow": 0.375,
+       "chargeVolume": 0.006
+     }
+diff --git a/content/builds/parts/turbos/turbo-four-20-gdi.json b/content/builds/parts/turbos/turbo-four-20-gdi.json
+index f4de58e9..723e612d 100644
+--- a/content/builds/parts/turbos/turbo-four-20-gdi.json
++++ b/content/builds/parts/turbos/turbo-four-20-gdi.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four, direct injection: turbo",
+-  "notes": "The forced induction of the archetype \"2.0 L turbo four, direct injection\" alone (turbo, 1.20 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"2.0 L turbo four, direct injection\" alone (turbo, 1.20 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R and its gate), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -13,11 +13,14 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.5,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     }
+diff --git a/docs/manual/builds.md b/docs/manual/builds.md
+index 8ededaab..036fd026 100644
+--- a/docs/manual/builds.md
++++ b/docs/manual/builds.md
+@@ -78,7 +78,7 @@ Thirty archetypes in `content/builds/archetypes/`, each a whole build (engine, c
+ 
+ **1.5 L economy four** (`economy-four-15.json`). A 1.5 L naturally aspirated four of a compact car: 75 x 84.7 mm (1497 cc), 11:1, an intake cam phaser (engines of the kind: 80 to 96 kW at 6000 to 6600 rpm, 140 to 155 N m at 4300; makers' figures). Through a CVT.
+ 
+-**2.0 L turbo four, direct injection** (`turbo-four-20-gdi.json`). The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch.
++**2.0 L turbo four, direct injection** (`turbo-four-20-gdi.json`). The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.50 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.
+ 
+ **3.5 L V6** (`v6-35-na.json`). A 60-degree 3.5 L V6 of a family car: 94 x 83 mm (3456 cc), 10.8:1, four valves and phased cams (engines of the kind: 195 to 224 kW at 6200 to 6600 rpm, 340 to 360 N m at 4700; makers' figures). Front drive, six-speed automatic.
+ 
+-- 
+2.43.0
+
