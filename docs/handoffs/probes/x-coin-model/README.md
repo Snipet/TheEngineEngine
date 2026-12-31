@@ -1,0 +1,27 @@
+# The night's coin: X's model, and its rows (for VER-S, 31 Dec)
+
+Written by X. VER-S asked for the rows to write its own model; these are X's inputs and scripts as they were run.
+
+## The files
+
+- `v4-old-night-rows.txt`: every `copies`, `combo`, `BIMODAL`, `NEAR` and `reference` line of v4's old-simulator
+  night (F, sim 45adf5c7, 141 entries, 02:16:13 to 05:05:47). The log's sha256 begins a6f2663537931fb7.
+  - A `copies` line is one row-event: `copies | <combo> | <build> | <scenario> | <event> | bound <b> | <each copy's
+    figure>`, the copies in the judge's order (copy 0 first).
+  - A row "ok (known findings only)" in its `combo` line is held by Known; X's model leaves its row-events out, and
+    the one `BIMODAL` row-event too.
+- `bound-scatter-80.txt`: b/b0 for an 80-copy reference re-drawn, by bootstrap (23,800 draws). X's "widened" reading
+  is 1 + 1.65 (x - 1), set to Combo.cpp's measured re-draw of 1.6 % at the median. VER-S's t4 is its own.
+- The scripts, run from X's scratch directory (paths inside them are relative to it):
+  - `mech.py`: the rows and the bound readings;
+  - `mech2.py`: the same with the judge's entry to copies (copy 0 over 0.80, any of 5 over the bound);
+  - `ruled.py`: the ruled design;
+  - `halfref.py`: the bootstrap of the kept references (it reads files on X's machine, hence the text file above).
+
+## Not in these rows
+
+- **Each row's width.** The old night's log does not print the window counts, so X's model gives width 0.02 and 0.065
+  as its two ends. The window night (v4 on the window's tree, running) prints each event's copy-0 figure and its
+  width, as `X0 |` lines. They are added here when it ends.
+- **Rows that took no copies that night:** a row with every window under 0.80 of its bound at copy 0 printed no
+  `copies` line.
