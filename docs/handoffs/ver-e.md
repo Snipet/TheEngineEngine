@@ -84,8 +84,9 @@
 | `fp-clutch-light-warm-v2.patch` | `1147e98e…` (first `24a07732…`) | **GO**, tests alone (section 57, its end) |
 | `d-clutch-case-day-v2.patch` | `0e470220…` | **GO** for B (section 58) |
 | `d-starter-own-clutch.patch` | `71ea0a19…` | **GO** (section 58); next window |
-| `d-truck-sounds.patch` | `cd7b6285…` | GO taken back: `ListenerTest.cpp:532` red; v2 to come (section 58) |
-| `d-reverse-stays.patch` | `cb741302…` | **GO** on its difference (section 58); a new sum to come |
+| `d-truck-sounds.patch` | `cd7b6285…` | GO taken back: `ListenerTest.cpp:532` red (section 58) |
+| `d-truck-sounds-v2.patch` | `6b8419b6…` | **NO-GO**: the cabin's level; v3 to come (section 59) |
+| `d-reverse-stays.patch` | `cb741302…` | **GO** on its difference, the same sum over v2 (sections 58, 59) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1986,3 +1987,29 @@ Floored from rest, up at 95 % of the redline, 20 s, warm engines, 38 builds on e
 - **The reverse:** seven breaks red. My own drive on nine boxes: floored backwards for 8 s, a forward gear asked while it runs back at up to 89 km/h, floored, stopped, off, started: nothing stalls, nothing passes the limiter, nothing is not finite.
 - **THE TWO STATED DEPARTURES FROM `sim/ref`, each taken out alone as its page says: TRIED.** The null's six new rows stay the same to the bit either way; only the record's own lines go red.
 - **LOWs:** the reference's car refusing reverse past its redline is held by no case; `ref-starter-paddles.patch` names `RefCarTest.cpp` for the record, which is in `NullTest.cpp`; the sounds' case passes at three times the gain and with the right channel silent, and nobody has listened to the level.
+
+## 59. `d-truck-sounds-v2`: no go, waiting for v3 (written 15:56 UTC, 31 Dec)
+
+**`6b8419b65d0aa26f68931558399bcba66bc6c1d690c096388b7a5a641f91d6be`, `sim` e753694c. NO-GO as filed. L found it and is right: the older listener's gain by view was set at the EXHAUST view alone. Both my readings of these sounds were at that view too, and missed it.**
+
+MEASURED at the five views: each sound over that listener's own idle, the older less the newer, dB, the mean of the channels; the 15 litre six / the diesel V8 / the mechanical one.
+
+| view | valves, v2 as filed | valves, L's row (0.22, 0.24, 0.20, 0.12, 0.21) |
+|---|---|---|
+| EXHAUST | -7.8 / -5.2 / -5.4 | -5.6 / -2.4 / -1.7 |
+| SIDE | -2.8 / +2.8 / +0.3 | -2.5 / +3.2 / +0.7 |
+| FRONT | +1.2 / +3.1 / +1.6 | +0.7 / +2.6 / +1.2 |
+| BAY | +3.1 / +3.4 / +1.8 | -1.1 / +0.3 / -1.0 |
+| CABIN | **+13.9 / +22.6 / +18.4** | **+12.1 / +20.2 / +14.9** |
+
+- **HIGH: the cabin.** L's row does not mend it. With 0.03 for the cabin in place of 0.21 the valves stand at -3.6 / +5.7 / -1.9 and the purge at -3.8 / +5.5 / -2.0. The grind, by the starter's row, is over there too: +3.4 / +13.7 / +11.3. The numbers are L's to choose.
+- **HIGH: the output is a blunt reading.** What follows the mix squeezes it: at BAY twice the gain moves the valves by 0.5 dB, and a row 24 dB lower on the path by 4. A level case at that view on the truck's output would pass almost any gain; the balance by view has to be held on the path, in `ListenerTest`.
+
+What stands:
+
+- Applies plain. `d-reverse-stays` (`cb741302…`, the same sum) goes over it, its difference byte for byte the one I passed.
+- `[trucksounds]` with its night case green, `[reverse]` green. The release at the first START is gone at both listeners.
+- **Fifteen breaks, eleven red:** the gain at two and three times and at half; the left, the right channel out; the purge, the valves lost; the parking brake remembered as set, as off; the engine's line out; the pedal taken as full.
+- **LOW, four that fail no test:** the found pedal not taken (READ: the system switched off with the pedal down and on again with it up would hiss); the service brakes' hiss lost; the spring brakes' setting exhaust lost; the purge and the valves both 6 dB down at their source, since the case reads one listener against the other.
+- **The nights on the stack** (the starter's, these sounds and the reverse over the light): the vehicle's, the bike's, the diesel's and the listener's, **25 of 25 passed**. Four at a time and with other work beside them: `vehicle.clutch.nightly` 524 s, `vehicle.neutral` 280 s, `vehicle.road` 136 s.
+- NOT RUN: the whole default tier on v2. I stopped it when v3 was announced; v3 needs its own.
