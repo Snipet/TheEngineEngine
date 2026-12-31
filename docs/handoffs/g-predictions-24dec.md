@@ -2784,3 +2784,8 @@ checked; 17:54 to 18:02):
 Prediction (20:07Z), n1-shared-port-4 (5384cbd2, replaces -3): by reading, duct.fm's hunk is -3's, the exhaust's lines
 untouched; the joint solve now acts only under 8 kPa in the plenum. So the rotary twin's case at its power point
 reads pristine's 49 samples in 43 cycles to the digit (N1's own prediction, taken as mine).
+
+Read (20:11Z), n1-shared-port-4 (5384cbd2): the rotary twin's case 49 samples in 43 cycles of 254.6 at 7702 rpm,
+pristine's to the digit: HELD (SCRATCH_SIM, which reaches this case: checked against the swap at 17:54). X-051 by the
+folder's swap (checked, put back to the off tree and checked): GREEN, 405 assertions. -4's two exhaust-side lines are
+the stepAreas call re-wrapped for the intake's area, its exhaust arguments the same; duct.fm's hunk is -3's flowAt.
