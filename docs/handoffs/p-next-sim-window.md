@@ -221,3 +221,37 @@ It adds VER-F's three breaks as a case each, plus `sim/README.md`'s two calls; n
 the window's sim gives key 234370424; on a copy of that sim with a line added to README.md, the same 234370424. So the
 `sim` TREE's hash moves (76751c98 to 12768cf3) and the tables' keys do not. A docs-only edit under `sim/` needs no chain.
 The tree hash and the key are two different things, and the window's checks name both.
+
+## V's third form (06:20), and the window's list as it stands
+
+`v-cam-write` is now 39d81c16, pushed as 14f337f7. 9f57e7d4 and 9fd58f18 are VOID. V's order, checked by P too over
+1d41b0ad by plain `git am` (scratch), each sum read:
+
+| file | sum | sim after |
+|---|---|---|
+| s1-valves-in-place | 437a2d2a | 646224b6 |
+| s1-cam-rest | 6d2278b0 | fc48fec7 |
+| v-cam-write | 39d81c16 | 5d2fd1eb |
+| n1-pipes-ramp-law-v2 | 89dc251f | de18b470 |
+| n1-pipes-ramp-law-rows | 44dadf0c | de18b470 |
+| s1-volume-clock | e8b2df4f (not final) | c950ee00 |
+
+V's own measures on it:
+- the tier 1106 of 1108 (the bake's pair);
+- its nightly green (607 s);
+- 166 hashes equal over S1's two;
+- no table is asked sooner than 21 ms after the last.
+
+VER3 reads it.
+
+The window's list as it stands, with what is new since 05:44:
+- the starter, `h2-starter-back-v2`, and behind it `h2-starter-back-cases` (5aa3ce4b);
+- S1's two, V's third form, N1's ramp law and its rows, and `s1-volume-clock`;
+- G's `g-stated-lengths-v3` (20cc99f6), behind N1's ramp law;
+- C's gate v5, FP's `fp-cam-refused-v3`, HEAT's same engine, N1's rows and X's line, then P's values bake.
+
+Coming:
+- H2's and C's mend of the ECU's cam map across the lobe's change (the row of the lobe in use; two builds reached);
+- S1's dials that ease, over HEAT's.
+
+The H2 and C mend is a cam-map read, so the chain's stage 1 must say whether a cam cell moves by it.
