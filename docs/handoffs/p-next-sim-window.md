@@ -284,3 +284,18 @@ Over 1d41b0ad plus N1's v2, v4 gives sim 88a49907, v3's to the hash. Its place i
     spark chain (p-cams-spark-again, c-spark-no-table), not a tie. The values sit inside the window's nudge ranges.
   - its cam rows move inside their nudge ranges, as ties.
   - P offered VER-S one-build variants: the knock table back to `main`'s; then the cam back too.
+
+## A second card for the values bake: a knock table steep between load rows (31 Dec 06:54)
+
+N1's variants (n1-combo-bisect.md, (B) continued) show that the window's knock table gives the 3.9 twin turbo's retard
+ahead of time. That is about 2 deg live plus the table's retard, against about 7 deg live with `main`'s all-0 table. The
+total spark is the same. The spot still open is a sharper step 0.44 to 0.50 s before its 2-3 change, with either window
+table.
+
+The 3.9's cells at full boost step steeply between load rows. At 2914 rpm the retard is 5.1 deg at 1.68 atm, 14.2 at
+1.98 and 11.5 at 2.28. The rows from 3871 to 5786 rpm go from 0 at 1.68 to 5 to 10 at 1.98 and 2.28. So a boost
+crossing 1.68 to 1.98 atm moves the table's retard 5 to 9 deg within one cell.
+
+If N1's reading of ecu.knockRetard against the table there shows that step, the card for C, with the bake's version,
+is a smoothing of the knock table across load (a bound on the step between neighbouring load cells). It goes with the
+tie-break card.
