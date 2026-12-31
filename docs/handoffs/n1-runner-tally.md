@@ -664,6 +664,9 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
 
 ### 13.2 The comparison that rules: H2's re-centred law with and without `-4` (H2, 22:06)
 
+**TO BE DONE AGAIN (the lead, 23:18):** H2's law has changed since (one rotor keeps the old law; the valve opened ahead of a blip's end is out) and is not filed. What follows was on the form before. On the final form: H2's rows with and without `-4`, the count's case,
+the whole tier with both files, H2's night entry. Planned for the window after the next, with the air conditioner's, P's bake and the owner's table.
+
 - **Idle: the same.** `rotary-3`, `rotary-4` and `ref-16`, four switch pairs, 253, 273 and 300 K, bench and drive: every row the same to the rpm but one (`rotary-4` with both switches, 615 to 877 for 608 to 878). With the air conditioner and two blips 288 runs, 0 stop; the key let go at the catch, 0 of 576.
 - **The count at idle (13.1): green** over the new law.
 - **In first gear**, a pull and 4 s of overrun: the top speeds the same to 0.1 km/h, all six idle after it. The plenum's least on the overrun 1.9 to 5.0 kPa with this file on `rotary-3` and `rotary-4` (19 Pa without). **`ref-16` read 19 to 21 Pa on both:** looked into here.

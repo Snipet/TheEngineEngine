@@ -1,4 +1,4 @@
-From 96427ab9d5056e592292ada761e6422f44b9c735 Mon Sep 17 00:00:00 2001
+From 58e15b06fb9678deba606d04f818a030708a9378 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:47:15 +0000
 Subject: [PATCH] engine: what a step of the Spec is to the engine, in one
@@ -19,6 +19,9 @@ throttle moved at once, or one of the degrees by more than 60; one moved less
 is a hand's edit. It asks what was asked for, not whether configure ran, so
 that a file which keeps the engine through a flip can ask it too (HEAT's).
 
+(Mended with it: an engine that comes in under the reference's ECU left its
+speed in the Maps ECU's own store too.)
+
 An opening comes in as before at the remake, and where nothing is remade at
 once. The crank is held until its torque carries it: two turns at the least,
 as it was, eight at the most, two more where the sizes or cams glide in.
@@ -30,10 +33,12 @@ on the first form).
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- sim/core/layouts.fm               |  10 ++-
- sim/engine.fm                     | 116 ++++++++++++++++++++++++++++--
- tests/sim/core/OpenedLiveTest.cpp |  91 ++++++++++++++++++++++-
- 3 files changed, 207 insertions(+), 10 deletions(-)
+ sim/core/layouts.fm                    |  10 ++-
+ sim/ecu/ecu.fm                         |   2 +
+ sim/engine.fm                          | 120 +++++++++++++++++++++++--
+ tests/sim/core/GeometryInPlaceTest.cpp |   4 +
+ tests/sim/core/OpenedLiveTest.cpp      | 116 +++++++++++++++++++++++-
+ 5 files changed, 242 insertions(+), 10 deletions(-)
 
 diff --git a/sim/core/layouts.fm b/sim/core/layouts.fm
 index a0c85921..de8e1c82 100644
@@ -66,8 +71,21 @@ index a0c85921..de8e1c82 100644
          ports = n;
          // (the tables hold 12 a layout, the most the seventeen layouts have; the arrays MAX_CYL)
          for (int i = 0; i < 12; ++i)
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 304b01a9..29618949 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -217,6 +217,8 @@ module Ecu
+         rpmLast = rpm;
+         rpmRate = 0.0f;
+         idleInt = 0.15f;
++        if (!model1())
++            return;
+         one.speed.avg = rpm;
+         one.speed.last = rpm;
+         one.speed.rate = 0.0f;
 diff --git a/sim/engine.fm b/sim/engine.fm
-index c5d4bff0..6682b26d 100644
+index c5d4bff0..f2c2464f 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -175,6 +175,18 @@ enum
@@ -167,10 +185,10 @@ index c5d4bff0..6682b26d 100644
              const int v = vUse;
              listen.block(v, set.intake, set.mech, set.distance, set.room, set.level, aspUse, exTrim, gainNorm, exh.nDuals,
                           lay.bike, lay.tailD, &spec.sound, &tel.sound, car.speedNow(), set.drive != 0 ? 1 : 0, vTotal, lay.n,
-@@ -2466,9 +2500,77 @@ module Engine
+@@ -2465,10 +2499,82 @@ module Engine
+         return true;
      }
  
-     // The Spec into the Dials: each section whose rev moved, units converted back to the reference's dials'
 +    // Model switch k's field as the host asks for it: 1 when it has just moved. While a flip waits for the fade the field reads
 +    // the old model again (holdModel), which is no step back
 +    int modelMoved(int k, int now)
@@ -192,7 +210,9 @@ index c5d4bff0..6682b26d 100644
 +    {
 +        const EngineSpec* e = &spec.engine;
 +        const int cycle = e->custom && e->rotors == 0 ? (modelMoved(10, e->cycle) != 0 ? e->cycle : stepModel[10]) : 0;
-+        const int count = !e->custom ? lay.countOf(e->layout) : (e->rotors > 0 ? e->rotors : (cycle != 0 ? e->tsCylinders : e->cylinders));
++        // (rotors told apart from cylinders: a four made a four-rotor is another engine, HEAT)
++        const int rotors = e->custom ? e->rotors : (e->layout > 15 ? 2 : 0);
++        const int count = rotors > 0 ? 100 + rotors : (!e->custom ? lay.countOf(e->layout) : (cycle != 0 ? e->tsCylinders : e->cylinders));
 +        const float litres = e->custom && e->rotors == 0 && e->bore > 0.0f && e->stroke > 0.0f
 +                                 ? 785.39816f * e->bore * e->bore * e->stroke * (float)count : e->displacement * 1000.0f;
 +        const int fuel = spec.fuel.kind;
@@ -205,6 +225,8 @@ index c5d4bff0..6682b26d 100644
 +        cam[5] = spec.valve.exLift;
 +        cam[6] = spec.valve.cam;
 +        cam[7] = (float)spec.valve.liftThrottle;
++        // (what else configure reads; not every field: a switch moved with the builder's pipe lengths, the runners' or a map is a flip,
++        // for whoever keeps the engine through one builds those again)
 +        const float rest = geometry() + 3.7f * (float)e->layout + (e->custom ? 71.0f : 0.0f) + 0.77f * e->compression + 1.3f * e->boreStroke
 +                           + 5.3f * (float)spec.boost.kind + 0.91f * spec.boost.level + 1.7f * spec.boost.size + 2.1f * spec.exhaust.headers
 +                           + 2.3f * spec.exhaust.pipe + 2.9f * spec.exhaust.crossover + 3.1f * spec.exhaust.muffler;
@@ -231,6 +253,7 @@ index c5d4bff0..6682b26d 100644
 +        return another ? STEP_OPENING : (edits != 0 ? STEP_EDIT : (flips != 0 ? STEP_FLIP : STEP_NONE));
 +    }
 +
+     // The Spec into the Dials: each section whose rev moved, units converted back to the reference's dials'
      void readSpec()
      {
          Dials* s = &set;
@@ -245,8 +268,23 @@ index c5d4bff0..6682b26d 100644
          if (moved(0, spec.engine.rev))
          {
              geoSig = geometry();
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index e021804f..3c97b6e5 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -98,6 +98,10 @@ const char* differsByDesign(const std::string& p)
+     // configure, the start's records)
+     if (starts("spec.") && has(".rev"))
+         return "the Spec's revision counts (one write more in place)";
++    if (starts("stepLast"))
++        return "what the host's last step was: this write, and none";
++    if (starts("cyl[") && has(".xBurn"))
++        return "the burn under way at the moment of the snapshot";
+     if (starts("revSeen") || starts("modelRev"))
+         return "the Spec's revision counts as last seen";
+     if (has(".nFloor") || has("nHeldE") || has("nCycHeldE") || has("dpHeldE") || starts("tel.exhaust.valveHeld")
 diff --git a/tests/sim/core/OpenedLiveTest.cpp b/tests/sim/core/OpenedLiveTest.cpp
-index c0a0e041..0d210a63 100644
+index c0a0e041..7c7be320 100644
 --- a/tests/sim/core/OpenedLiveTest.cpp
 +++ b/tests/sim/core/OpenedLiveTest.cpp
 @@ -8,7 +8,9 @@
@@ -320,7 +358,7 @@ index c0a0e041..0d210a63 100644
  // Not where the car holds the crank, nor for the same engine made again
  TEST_CASE("an engine opened live jumps to no speed that something holds, and an edited one is not another", "[core][engine][opened]")
  {
-@@ -210,3 +257,45 @@ TEST_CASE("an engine opened live jumps to no speed that something holds, and an
+@@ -210,3 +257,70 @@ TEST_CASE("an engine opened live jumps to no speed that something holds, and an
          CHECK(b.field("ecu.ran") < 0.1);
      }
  }
@@ -365,6 +403,31 @@ index c0a0e041..0d210a63 100644
 +    CHECK(is({{"engine.cylinders", 3.0}}) == kOpening);
 +    CHECK(is({{"engine.cycle", 1.0}}) == kOpening);
 +    CHECK(is({}) == 0.0);
++    // rotors are not cylinders: a four made four rotors, a six the list's two
++    CHECK(is({{"engine.cycle", 0.0}, {"engine.cylinders", 4.0}}) == kOpening);
++    CHECK(is({{"engine.rotors", 4.0}}) == kOpening);
++    CHECK(is({{"engine.rotors", 0.0}, {"engine.custom", 0.0}, {"engine.layout", 9.0}}) == kOpening);
++    CHECK(is({{"engine.layout", 16.0}}) == kOpening);
++}
++
++// (HEAT's, a pick on ENGINE's page: on the first form of stepIs 4 of 12 stopped)
++TEST_CASE("a four made a four-rotor while it idles runs on", "[core][engine][opened]")
++{
++    for (const double later : {0.0, 0.017, 0.034})
++    {
++        INFO(later << " s on");
++        Bench b("first");
++        warmed(b);
++        b.ctl().mode = 0;
++        b.start(2.0 + later);
++        std::string error;
++        for (const auto& [field, value] : {std::pair<const char*, double>{"engine.custom", 1.0}, {"engine.rotors", 4.0}, {"engine.layout", 16.0}})
++            REQUIRE(b.player().setSpec(field, value, error));
++        double least = 1.0e9;
++        b.play(3.0, [&] { least = std::min(least, b.field("ecu.rpmAvg")); });
++        std::printf("first made a four-rotor: least %.0f rpm, then %.0f\n", least, b.field("ecu.rpmAvg"));
++        CHECK(least > 550.0);
++    }
 +}
 -- 
 2.43.0

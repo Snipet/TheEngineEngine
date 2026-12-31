@@ -202,3 +202,44 @@ Traced on `default` after `first`: 4135 fields differ just before the key, nearl
 **So no gas, heat, pipe or speed of the last engine reaches the next one.** By design as I read it, and the reference does the same (`noise` is not made again by its `configure()`). If the lead wants a build to be the same engine each time it is loaded, seeding the generator from the build in `configure()` while stopped would do it: a choice, and it moves every hash that loads twice. **For the dials' case:** put `noise` and the offsets back in the test, or compare the pipes' areas.
 
 **It is not one mend with the bore's:** the two share the easing, not the cause.
+
+## After the window: the day case's cost, and the plenum's line (31 Dec)
+
+`patches/s1-high-band-day.patch`, sha256 `e04a84b5`, tests only, over s1-volume-clock 9bc5a69d.
+
+**The high band's day case: 62 s to 17 alone, 17.4 s with four entries at once.** Most of it was not listening. Each of its six runs compiled `sim/` for a player of its own. The kept player, reset, is a fresh one to the bit (EngineTest holds that), so the runs share one compile. `first`'s null was played twice and is played once. And it says 5 s but heard 10, its blocks counted at 256 samples and played at 512: the day now hears 5; the night keeps its 10, its bounds having been read on them.
+
+The old form against the new, high band over the null (dB) in the case's three drives, on six simulators:
+
+| simulator | old | new | verdict, both |
+|---|---|---|---|
+| the window's | +2.6, +1.9, +0.8 | the same | green |
+| the pipes stepped | +21.2, +13.8, +8.4 | the same | red, 5 checks |
+| the pipes in 10 ms | +3.2, +2.5, +2.0 | the same | green |
+| in 40 ms | +2.9, +2.6, +0.9 | the same | green |
+| in 80 ms | +1.6, +2.3, +0.9 | the same | green |
+| the volume at 20 a second | +2.7, +1.7, +5.5 | +2.2, +1.5, +5.5 | red, 1 check |
+
+**Is it blind to a ramp of 10 ms? No: on the window's `sim` there is nothing there to hear.** The pipes' shortest ramp made shorter (0.25 s as shipped), the high band's three drives, and beside them the click's day case (bound 2.4):
+
+| the pipes' ramp | high band, dB (bound 5) and step (bound 1.5) | | the click, up / back | |
+|---|---|---|---|---|
+| each step | +21.2 x55; +13.8 x18; +8.4 x4.8 | red | 28.96 / 4.55 | red |
+| 1 ms | +14.7 x12.5; +9.0 x7.8; +3.2 x2.1 | red | 13.33 / 1.46 | red |
+| 2 ms | +11.4 x8.0; +6.4 x5.0; +1.3 x1.2 | red | 9.66 / 0.99 | red |
+| 4 ms | +7.6 x4.4; +4.1 x3.1; +1.5 x1.1 | red | 3.23 / 0.99 | red |
+| 6 ms | +4.1 x2.4; +1.6 x2.3; +1.9 x1.1 | red | 1.54 / 0.98 | green |
+| 10 ms | +3.2 x1.5; +2.5 x1.5; +2.0 x1.0 | green | 1.13 / 1.02 | green |
+| 40, 80 ms | +0.9 to +2.9, x1.0 to x1.4 | green | 1.13 / 1.04 at most | green |
+
+(The first drive's step is printed and not held, as the case says.) The high band is the finer ear of the two here: red up to 6 ms, where the click is up to 4. Why 10 ms is harmless: since s1-volume-clock the size itself takes at least 0.1 s to arrive, so what the pipes follow creeps, and a ramp of 10 ms has no jump left to hurry.
+
+**On 1d41b0ad it was otherwise:** there 10 ms clicked (2.47, red) and this case was green (+1.5 dB, x1.24), blind to it; the click's case held that law. So the two cases are kept together, and the click's comment (2.76 at 10 ms) speaks of that older simulator. No card: on the window's `sim` I found no ramp that one of the two hears and both let pass.
+
+*Corrected:* I wrote here first that the click's cases "have the 10 ms". On the window's `sim` they do not, and need not.
+
+The click's day case shares the waste: 19 s to 12, its figures the same.
+
+**The plenum's line** (`intk.mPlenum` taken again as the size moves; N1's, 266e96c8; VER3's LOW 1). Taken out, the manifold's least over the way moves by at most 0.011 of an atmosphere: no harm, as said. It stays, since taking it out is a change of `sim/` that buys nothing, and a case now holds it: `a plenum growing with its engine keeps the pressure it stands at` (day, 10 s, most of it the compile). A tenth of a second after the write the manifold stands at 0.990 to 0.995 of the same engine's left alone; without the line, at 0.968 to 0.981. The bound, 0.985, was set on 8 moments and held on 12 others. Red with the line out.
+
+**Runs:** every "geometry in place" entry, day and night, 47 of 47; lint ok. No whole tier: one test file.

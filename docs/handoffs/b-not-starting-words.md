@@ -12,14 +12,24 @@ the two are never both said.
 | what happened | what the window says | where it points | whose |
 |---|---|---|---|
 | START tapped or let go, the engine turned up to `crankMax`, and it did not start | **The engine did not start** / **Hold START until it runs** | hold START | IE-1 (`StartSays::notCaught`) |
-| START held on past `crankMax`, the engine turning the whole time, and it never fires | **the engine is not starting: it turns but never fires: ENGINE shows the fuel and the spark** * | the ENGINE page * | B |
+| START held on past `crankMax`, the engine turning well, but no air in its cylinders (`engine.trappedMass` near nothing) | **the engine is not starting: it turns but gets no air: the throttle, or the valves' lift** | the throttle and VALVES | B |
+| a diesel held on past `crankMax`, turning, cold (`engine.coolant`, `engine.oilTemperature`) | **the engine is not starting: too cold for a diesel: hold START longer** | hold START | B |
+| START held on past `crankMax`, turning, with air, and it never fires (`engine.imep` nil), none of the above | **the engine is not starting: it turns but does not fire** | nowhere (nothing can say why today) | B |
 | START pressed and the engine does not turn | **the engine is not starting: the starter does not turn it: a lighter build, or the starter's dial** | the build, or the starter | B |
 | a gear in, the clutch up, START held | **No start with a gear in** / **Hold Left Shift, or N** | the clutch or neutral | IE-1 |
 | the engine stopped by its own faults | the stop's reason, then **press start** or **restart the application** | START, or a restart | already in the application |
 
-\* A placeholder. What the simulator can tell of *why* it never fired is H2's or D's to say: the fuel, the spark, the
-air trapped. If it can tell nothing, the line ends "...it turns but never fires", and points nowhere it cannot back
-up.
+**H2's answer (23:18 UTC)**, on what a frame can read of *why*:
+- The simulator has no empty tank, no dead pump and no failed coil. So "no fuel" or "no spark" is never the cause,
+  and the earlier pointer ("ENGINE shows the fuel and the spark") is gone: it would send you to look for something
+  that cannot be there.
+- Three groups can be backed up today: it hardly turns; it turns and gets no air; it is a cold diesel.
+- Anything else is said as "it turns but does not fire", and nothing further. Too rich against too lean, burned gas
+  crowding out the charge, and the spark's timing cannot be told apart before the first firing.
+- A card of H2's, not built: one field with the last charge's reason. It would one day turn "does not fire" into a
+  reason.
+- H2's own count: of 166 builds, given a tap of START, only four extreme builds and a large diesel at -40 °C did not
+  start.
 
 ## Where each is shown, and in what form (the lead, 22:49)
 
@@ -29,23 +39,27 @@ They are two places, in two voices:
   runs".
 - **Mine** are in the status line's place, under the frame's title (`FrameServices::engineSaid`). There the engine's
   stops are said already ("...: press start"), as one line without a capital, the parts joined by colons. "the
-  engine is not starting: it turns but never fires: ENGINE shows the fuel and the spark".
+  engine is not starting: it turns but gets no air: the throttle, or the valves' lift".
 
 Only one of the two is ever said, by the split above. But a person who meets both on two different days sees two
 voices for one kind of thing. So here are mine in IE-1's form, for you to pick:
 
 | situation | as one status line (as the stops are said now) | as IE-1's two lines (beside GEAR) |
 |---|---|---|
-| held past `crankMax`, turns, never fires | the engine is not starting: it turns but never fires: ENGINE shows the fuel and the spark | **The engine turns but does not fire** / **ENGINE shows the fuel and the spark** |
+| held past `crankMax`, turns, no air | the engine is not starting: it turns but gets no air: the throttle, or the valves' lift | **The engine turns but gets no air** / **Look at the throttle and the valves' lift** |
+| a cold diesel, held past `crankMax` | the engine is not starting: too cold for a diesel: hold START longer | **Too cold for a diesel** / **Hold START longer** |
+| held past `crankMax`, turns, never fires | the engine is not starting: it turns but does not fire | **The engine turns but does not fire** (one line: nothing can say why) |
 | the starter does not turn it | the engine is not starting: the starter does not turn it: a lighter build, or the starter's dial | **The starter cannot turn the engine** / **Try a lighter build, or the starter's dial** |
 
 If you pick IE-1's form, mine are shown in IE-1's box, beside GEAR. The status line keeps the engine's stops
-alone. The second line's pointer to ENGINE stays a placeholder either way, until H2 answers.
+alone.
 
 ## When there is less room
 
 Each line has shorter forms for a narrow window. The longest that fits whole is shown:
-- "the engine is not starting: it turns but never fires", then "the engine is not starting";
+- "the engine is not starting: it turns but gets no air", then "the engine is not starting";
+- "the engine is not starting: too cold for a diesel", then "the engine is not starting";
+- "the engine is not starting: it turns but does not fire", then "the engine is not starting";
 - "the engine is not starting: the starter does not turn it", then "the engine is not starting".
 
 ## Not yet said by anyone
