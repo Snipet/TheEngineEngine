@@ -88,7 +88,7 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 | File (`patches/`) | What |
 |---|---|
 | `ie3-layout.patch` `81fabfc0` | the page, the kit's flag, the cases. Made on `b523561e` |
-| `ie3-layout-folded.diff` `4e815897` | over it: the rows under LAYOUT, a heading that starts folded. For the owner's choice: its cases are not made |
+| `ie3-layout-folded.diff` `caf87a3d` | over it: the rows under LAYOUT, a heading that starts folded. For the owner's choice: its cases are not made. The heading says LAYOUT alone (its words are what its fold goes by); the line over it says what is chosen, with the angle or the crank where the name lacks it ("V6, 60 deg, 3.46 L"), and "By hand, from ..." stands under that, out of the fold (seen on five builds) |
 | `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
 **Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
