@@ -89,6 +89,41 @@ back
 printf 'int alone() { return 1; }\n' > alone.cpp
 try "a new source, not yet git's, that no build tree has is no pass" 2 "NOT READ: alone.cpp" HEAD
 back
+if "$here/windows-look.py" --build build --libcxx --all 2>&1 | grep -q 'NOT READ: no libc++'; then
+  echo "test-windows-look: --libcxx not checked: no libc++ here"
+else
+  # the fault of run 53013481408: a file's time printed, which LLVM's library counts in __int128
+  printf '#include <filesystem>\n#include <iostream>\nint lock()\n{\n    std::cout << std::filesystem::file_time_type::clock::now().time_since_epoch().count();\n    return 0;\n}\n' > lock.cpp
+  try "a file's time printed is red with LLVM's library" 1 "lock.cpp:5:15: error: use of overloaded operator '<<' is ambiguous" --libcxx HEAD
+  try "and is no fault on Windows" 0 "1 read, 0 with something found" HEAD
+  printf '#include <unistd.h>\nint lock() { return ::getpid(); }\n' > lock.cpp
+  try "a POSIX header is none on the Mac" 0 "1 read, 0 with something found, 0 passed over, 0 NOT READ" --libcxx HEAD
+  printf 'namespace { int boot() { return 7; } }\nint lock()\n{\n#if defined(__linux__)\n    return boot();\n#else\n    return 0;\n#endif\n}\n' > lock.cpp
+  try "a function only Linux uses is named" 1 "lock.cpp:1:17: warning: unused function 'boot'" --libcxx HEAD
+  printf '#include <sys/prctl.h>\nint lock() { return 0; }\n' > lock.cpp
+  try "a header the Mac has not is named" 1 "lock.cpp: error: <sys/prctl.h>: a header Linux has" --libcxx HEAD
+  printf '#if defined(__linux__)\n#include <sys/prctl.h>\n#endif\nint lock() { return 0; }\n' > lock.cpp
+  try "behind its guard it is a pass" 0 "1 read, 0 with something found" --libcxx HEAD
+  printf '#include <immintrin.h>\nint lock() { return 0; }\n' > lock.cpp
+  try "x86's own header is named" 1 "lock.cpp: error: <immintrin.h>" --libcxx HEAD
+  printf '#if defined(__x86_64__) || defined(_M_X64)\n#include <immintrin.h>\n#endif\nint lock() { return 0; }\n' > lock.cpp
+  try "behind x86's name it is a pass" 0 "1 read, 0 with something found" --libcxx HEAD
+  printf 'int lock()\n{\n#if defined(__APPLE__)\n    return nosuch;\n#else\n    return 0;\n#endif\n}\n' > lock.cpp
+  try "a branch only the Mac takes is said, not read" 0 "lock.cpp: read but for its __APPLE__ branch" --libcxx HEAD
+  try "and the last line says so" 0 "1 read (1 but for their __APPLE__ branch), 0 with something found" --libcxx HEAD
+  cp lock.cpp alone.cpp
+  try "of a source no build tree has it is not said" 2 "1 read (1 but" --libcxx HEAD
+  back
+  printf '#include "h.h"\nint m;\n' > w.mm
+  try "Apple's own language cannot be read, and changed it is no pass" 2 "NOT READ: w.mm: cannot be read here (Apple's SDK)" --libcxx HEAD
+  try "and is not Windows's" 0 "w.mm: macOS's own" HEAD
+  git rm -q -r away && git add w.mm && git commit -qm "with w.mm"
+  try "with --all it is named, and is no fault" 0 "w.mm: cannot be read here (Apple's SDK): Apple's own language" --libcxx --all
+  printf '#pragma once\ninline int twice(int x) { return x + x; }\n' > h.h
+  try "a changed header it includes is no pass" 2 "NOT READ: w.mm: it includes h.h, and cannot be read here" --libcxx HEAD
+  git reset -q --hard HEAD~1
+fi
+back
 mkdir scripts && cp "$here/windows-look.py" scripts/
 try "a source the script names that has left the tree is said" 0 "app/WheelDump.cpp: named in this script and no longer in the tree" HEAD
 exit $rc
