@@ -4,6 +4,39 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## x-combo-lock's Windows mend: the attribute form; 29f430e1 WITHDRAWN (31 Dec, from the lead's word read at 17:17:19)
+
+B (9c851746, run 52998804837) was red on Windows at the compile:
+`tests\sim\combo\Combo.cpp(982,21): error: unused function 'bootId' [-Werror,-Wunused-function]` (K, 17:16). The
+function came with `x-combo-lock`. Both its readers are in the `#else` of the lock's `#if defined(_WIN32)`, so on
+Windows nothing calls it.
+
+- **29f430e1 is WITHDRAWN** and is not laid: an `#if !defined(_WIN32)` round the function, four lines more. It
+  crossed the lead's word of 17:17.
+- **The mend as ruled:** `docs/handoffs/patches/x-combo-lock-win.patch`, sha256
+  e9f488f1cde8d214087a0c12deaf4e3e41c69f036e482fb851f05dee96e8b2d8, commit d8ace130 over 9c851746. It is one line:
+  `[[maybe_unused]]` before `std::string bootId()` on line 982. The file stays 2704 lines, and nothing else in the
+  tree changes. The reason is that the soak on 9c851746 stands for the mended commit if Linux's programs come out
+  the same bytes: IE-C proves that with two clean builds of the base, then the mend.
+- **X's own check of the bytes (not the proof):** Combo.cpp compiled from 9c851746 and from the mend with the
+  build's flags gives the same machine code (`objdump -d`), and the same .text, .rodata and .data. The objects differ
+  in their debug information, but that comparison does not count, because the base copy was compiled from another
+  path.
+- **Its kin, looked for** in every file B changes under `tests/sim/combo/` and `host/test/` (`git diff origin/main
+  9c851746`): each `#if`, `_WIN32`, POSIX header and call (`unistd.h`, `signal.h`, `sys/wait.h`, `::kill`,
+  `::getpid`, `::fork`, `pid_t`, `errno` names), and `fopen` modes. None other found.
+  - Combo.cpp's `<signal.h>` and `<unistd.h>` are under `#if !defined(_WIN32)`, and `pid_t`, `::kill` and
+    `::getpid` are each in an `#else`. `errno`, `EEXIST` and `ESRCH` come from `<cerrno>`, outside any `#if`. The
+    lock's `lock` parameter is `(void)`-ed on Windows.
+  - ReferenceCacheTest.cpp's lock case is whole inside its `#else` (SKIP on Windows), with `<sys/wait.h>` and
+    `<unistd.h>` guarded. Its other includes are used or unused alike on both platforms, and no warning names an
+    unused include.
+  - `std::fopen(lock, "wx")` compiles everywhere. On Windows it is never reached: no set is kept there (processKey
+    reads `/proc/self/exe`, so the key is empty, and the lock is taken only for a non-empty key). Were it reached and
+    "x" refused, fopen fails with EINVAL, not EEXIST, so the set is played and nothing is waited for.
+  - host/test/Scenario.cpp's three lines (the warm hold and the two seeds) have no platform branch.
+  - IE-C's check with a Windows-set clang (MinGW headers) over every source B changes found no other error.
+
 ## x-known-ceiling v2: REFILED, ITS TIER GREEN; ONE CONDITION OPEN ON THE FLIPS (31 Dec, after 12:49:05)
 
 Written by X.
