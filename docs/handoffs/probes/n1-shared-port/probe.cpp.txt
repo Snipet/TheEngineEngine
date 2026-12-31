@@ -1,0 +1,100 @@
+
+// N1 SCRATCH: the rotary's shared ports, read on any sim/ tree (TEE_CORE_SIM); N1SH_WHAT, N1SH_ONLY pick the part and the build
+TEST_CASE("n1 shared ports", "[.n1shared]")
+{
+    using tee::EnginePlayer;
+    const double k = 9.5492966;
+    const std::string what = std::getenv("N1SH_WHAT") ? std::getenv("N1SH_WHAT") : "";
+    const char* only = std::getenv("N1SH_ONLY");
+    const auto skip = [&](const std::string& n) { return only != nullptr && n.find(only) == std::string::npos; };
+    const auto opt = [&](Bench& b, const char* f) { double v = -1; std::string e; return b.player().read(f, v, e) ? v : -1.0; };
+    const auto counts = [&](Bench& b) {
+        const double s = opt(b, "nPortSolve");
+        if (s > 0) std::printf("   solves %.0f, evaluations %.2f a solve, ran out %.0f\n", s, opt(b, "nPortEval") / s, opt(b, "nPortOut"));
+    };
+    if (what.find("lift") != std::string::npos)
+        for (const char* build : {"engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4", "archetypes/rotary-twin-na-side-port", "archetypes/rotary-twin-13", "v8"})
+        {
+            if (skip(build)) continue;
+            std::map<std::string, double> more;
+            if (std::getenv("N1SH_WALLS")) more["engine.wallHeat"] = 1;
+            if (const char* sw = std::getenv("N1SH_SET")) { std::istringstream in(sw); std::string f; double v; while (in >> f >> v) more[f] = v; }
+            Bench b(build, more);
+            b.start();
+            b.warm();
+            b.ctl().mode = 2;
+            b.ctl().throttle = 1.0f;
+            b.ctl().dynoSpeed = float((std::getenv("N1SH_RPM") ? std::atof(std::getenv("N1SH_RPM")) : 1100.0) / k);
+            const auto mean = [&](double s, const char* f, double& pl) { double t = 0, n = 0; pl = 0; b.play(s, [&] { t += b.tel(f); pl += b.field("intk.pPlenum"); ++n; }); pl /= n; return t / n; };
+            b.play(4.5);
+            double pl = 0;
+            const double full = mean(0.5, "engine.dynoTorque", pl);
+            std::printf("LIFT %-38s full %.0f N m, plenum %.1f kPa; lifted:", build, full, pl / 1000);
+            b.ctl().throttle = 0.0f;
+            b.play(1.0);
+            for (int i = 0; i < 4; ++i) { const double t = mean(0.5, "engine.dynoTorque", pl); std::printf(" %.0f (%.1f)", t, pl / 1000); }
+            b.play(8.0);
+            const double at0 = b.field("airThrottle"), av0 = b.field("airValves"), ge0 = b.field("gasExhaust");
+            const double d0[5] = {opt(b, "dgPush"), opt(b, "dgDraw"), opt(b, "dgCross"), opt(b, "dgPushE"), opt(b, "dgDrawE")};
+            const double t = mean(2.0, "engine.dynoTorque", pl);
+            std::printf("; at 11 s %.0f (%.1f)\n", t, pl / 1000);
+            std::printf("   books, g/s: through the throttle %.2f, in at the intake valves %.2f, out at the exhaust valves %.2f; bypass %.3f, plate %.4f, %.0f rpm\n",
+                        (b.field("airThrottle") - at0) * 500, (b.field("airValves") - av0) * 500, -(b.field("gasExhaust") - ge0) * 500, b.field("ecu.bypass"), b.field("ecu.throttle"), b.tel("engine.speed") * k);
+            if (d0[0] >= 0)
+                std::printf("   intake: pushed back %.1f g/s, drawn %.1f g/s, crossing between faces %.1f l/s; exhaust: let out %.1f, drawn back %.1f g/s\n", (opt(b, "dgPush") - d0[0]) * 500, (opt(b, "dgDraw") - d0[1]) * 500,
+                            (opt(b, "dgCross") - d0[2]) * 500, (opt(b, "dgPushE") - d0[3]) * 500, (opt(b, "dgDrawE") - d0[4]) * 500);
+            counts(b);
+        }
+    if (what.find("held") != std::string::npos)
+        for (const auto& [build, speeds] : std::vector<std::pair<std::string, std::vector<double>>>{
+                 {"archetypes/rotary-twin-13", {2000, 3500, 5000, 6500, 7500}}, {"archetypes/rotary-twin-na-side-port", {2500, 4000, 5500, 7500, 8500}},
+                 {"engines/ref-16-rotary-2", {2500, 4000, 5500, 7500, 8500}}, {"engines/rotary-3", {2000, 3000, 5000, 6500, 8000}}, {"engines/rotary-4", {3000, 5000, 6500, 8000, 9000}}})
+        {
+            if (skip(build)) continue;
+            for (double rpm : speeds)
+            {
+                Bench b(build);
+                b.start();
+                b.warm();
+                b.ctl().mode = 2;
+                b.ctl().throttle = 1.0f;
+                b.ctl().dynoSpeed = float(rpm / k);
+                b.play(8.0);
+                double t = 0, w = 0, pl = 0, bo = 0, n = 0, rms = 0;
+                b.play(1.0, [&] { t += b.tel("engine.dynoTorque"); w += b.tel("engine.speed"); pl += b.field("intk.pPlenum"); bo += b.tel("boost.pressure");
+                                  for (float x : b.left()) rms += double(x) * x / b.left().size(); ++n; });
+                std::printf("HELD %-38s %5.0f rpm (%5.0f): %7.1f N m, %6.1f kW, plenum %.1f kPa, boost %.0f kPa, level %.1f dB, swept %.0f cc x %.0f\n", build.c_str(), rpm, w / n * k, t / n,
+                            t / n * w / n / 1000, pl / n / 1000, bo / n / 1000, 10 * std::log10(rms / n + 1e-20), b.field("cyl[0].vd") * 1e6, b.field("lay.n"));
+                counts(b);
+            }
+        }
+    if (what.find("idle") != std::string::npos)
+        for (const char* build : {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4"})
+        {
+            if (skip(build)) continue;
+            Bench b(build);
+            b.start(4.0);
+            double s = 0, s2 = 0, lo = 1e9, hi = 0, n = 0, died = -1, at = 0, pl = 0;
+            b.play(25.0, [&] { const double v = b.tel("engine.speed") * k; s += v; s2 += v * v; lo = std::fmin(lo, v); hi = std::fmax(hi, v); pl += b.field("intk.pPlenum"); ++n; at += 512.0 / 48000;
+                               if (died < 0 && b.field("ecu.state") < 2.0) died = at; });
+            std::printf("IDLE %-38s mean %.0f rpm, sd %.1f, %.0f to %.0f, plenum %.1f kPa, %s", build, s / n, std::sqrt(std::fmax(s2 / n - s / n * s / n, 0)), lo, hi, pl / n / 1000, died < 0 ? "runs\n" : "DIED ");
+            if (died >= 0) std::printf("at %.1f s\n", died);
+        }
+    if (what.find("mass") != std::string::npos)
+        for (int j = 0; j < 7; ++j)
+        {
+            const std::vector<std::pair<std::string, std::map<std::string, double>>> bs{
+                {"default", {{"engine.layout", 16}, {"valve.model", 1}, {"valve.exKind", 1}, {"valve.freeExClose", 0}}}, {"default", {{"engine.layout", 16}}},
+                {"archetypes/rotary-twin-13", {}}, {"archetypes/rotary-twin-na-side-port", {}}, {"engines/ref-16-rotary-2", {}}, {"engines/rotary-3", {}}, {"engines/rotary-4", {}}};
+            const auto& [build, set] = bs[std::size_t(j)];
+            Bench b(build, set);
+            b.ctl().ignition = EnginePlayer::kIgnitionStart;
+            double most = 0, pMost = 0;
+            b.play(0.05);
+            const int n = int(b.field("lay.n"));
+            b.play(3.0, [&] { for (int c = 0; c < n; ++c) { const std::string f = "cyl[" + std::to_string(c) + "]."; const double cap = b.field(f + "vd") * 101325.0 / (287.0 * b.field("heat.tAmb"));
+                                  most = std::fmax(most, b.field(f + "m") / cap); } pMost = std::fmax(pMost, b.field("intk.pPlenum")); });
+            std::printf("MASS %d %-38s faces %d ports %.0f: most gas %.2f of its swept volume's; plenum most %.0f kPa\n", j, build.c_str(), n, b.field("lay.ports"), most, pMost / 1000);
+            counts(b);
+        }
+}

@@ -1,14 +1,14 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 11:52 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 12:04 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**ON THE STACK, by the lead's word: the whole table, 42 files, 43 commits, tree `ffcb5a5b`**; A 37 files, `359279b3`. D's tests-only `d-clutch-closing-lows` d074bc44 is laid for good behind `d-clutch-closing-v3` at VER-E's GO (from the lead, 11:44). **A's `sim` is d872f13f**, as before it, and P bakes on it. `k-soak-two-parts-v5` 9cb5f607 has the lead's word in v4's place, and VER3's GO (from the lead, 11:48). K's `k-night-logs-v2` 9eeece2f is laid for good after it at VER3's GO (11:51). What is built and running its tier is `a8827276`: the table without D's file and K's last, and with the split's v3.
+**ON THE STACK, by the lead's word: the whole table, 42 files, 43 commits, tree `53513c66`**; A 37 files, `359279b3`. D's tests-only `d-clutch-closing-lows` d074bc44 is laid for good behind `d-clutch-closing-v3` at VER-E's GO (from the lead, 11:44). **A's `sim` is d872f13f**, as before it, and P bakes on it. `k-soak-two-parts-v5` 9cb5f607 has the lead's word in v4's place, and VER3's GO (from the lead, 11:48). K's `k-night-logs-v3` 1a0c2658 is laid for good after it at VER3's GO (11:56; v2 and one line). What is built and running its tier is `a8827276`: the table without D's file and K's last, and with the split's v3.
 
-**TRIED, waiting for a word, plain:** at A's end C's timing case, still by its first form (its v2 is not filed; words only): **43 files, 44 commits, tree `bee377cc`**. On that tree, run at 11:52: K's night-reading test exit 0; lint exit 0 with that test in it (it wants `jq`); the split's check green, the night's 277 entries each in one part, 139 and 138.
+**TRIED, waiting for a word, plain:** at A's end C's timing case, still by its first form (its v2 is not filed; words only): **43 files, 44 commits, tree `293f9fc8`**. On that tree, run at 11:57: K's night-reading test exit 0; lint exit 0 with that test in it (it wants `jq`); the split's check green, the night's 277 entries each in one part, 139 and 138.
 
 **v5 and C's file go together:** v5's part 2 names `host.sim.economy.measure`, which C's file brings. Without C's file the check ends 1 and B's soak stops there.
 
-**The first forms of `c-economy-measure` and `k-night-logs` do not land** (VER3: a LOW each). **`k-soak-gather` is off** (VER3: NO GO; withdrawn by the lead, 11:51): on an ordinary push its job is skipped, GitHub lists it by its name all the same, and every tip would read as already soaked: no scheduled night would run again.
+**The first forms of `c-economy-measure` and `k-night-logs` do not land** (VER3: a LOW each). **`k-soak-gather` is off** (VER3: NO GO; withdrawn by the lead, 11:51, its v2 too): on an ordinary push its job is skipped, GitHub lists it by its name all the same, and every tip would read as already soaked: no scheduled night would run again.
 
 **P's cells are in** (the lead, 11:48): no cell moves; the keys alone, 58 files; its tier runs, then its commit.
 
@@ -17,12 +17,12 @@
 | | Files | Tree now |
 |---|---|---|
 | **A**; the day's jobs, no soak asked | the table to `n4-marks-off`; the riders that have their word (D's has); then C's mend of its timing case; P's keys last | `359279b3` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs-v2` (`.github`, its test and its fixture; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `ffcb5a5b` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs-v3` (`.github`, its test and its fixture; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `53513c66` |
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
-**The bake at ECONOMY** (the lead, 11:06 UTC): a bake after an edit takes 55 to 59 s there where it took 10 to 11. The owner had the figure at 10:32 and answered the whole list with "Go with your recommendations"; the lead reads that as the choice handed back, makes it when C's column is in (about 11:30), and TELLS THE OWNER, with its figures, BEFORE the push. The full rate stays; how many threads the bake may have is the question. If it brings a file of C's, that goes beneath P's keys, and C says whether the keys move.
-**A awaits further:** C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; P's keys on its `sim` (until then `host.sim.bakes` is red); its last tier and asan here. (The day's scheduled night has fired on the old head, 11:16 UTC, and ended at once in its `platforms` job, playing nothing: that wait is met.). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G). And C's small `host` file on the bake's threads, if VER3's word comes before B's tree is named.
+**The bake at ECONOMY** (the lead, 12:04 UTC): A goes as it is, the bake after an edit there on one lowered thread, 55 to 59 s where it took 10 to 11; the full rate stays. C's file on the bake's threads is the first after the round. The owner is told, with the figures, before the push (the lead).
+**A awaits two files:** C's `c-economy-measure-v2` (its Economy timing case), with VER3's word; P's keys on its `sim` (until then `host.sim.bakes` is red); its last tier and asan here. (The day's scheduled night has fired on the old head, 11:16 UTC, and ended at once in its `platforms` job, playing nothing: that wait is met.). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G).
 **B's last tree cannot be named before P's keys:** they change `content/builds`, which every car and engine of the night is read from. The gate's night starts on the tree that has them.
 **B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
 
@@ -38,6 +38,7 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 - `64d34d21` (A with D's second form): built, no warning; `n4-marks-off`'s two cases with their neighbours green.
 
 - `a8827276` (the 40 of 11:11, `sim` d872f13f): built, no warning, lint ok (777); the car's and the clutch's entries by day and by night 9 of 9, `ui.build.carnightly` among them; **the default tier 1121 of 1122** (ended 11:52 UTC, 1968 s): the one red is `host.sim.bakes`, stale until P's keys are in.
+- `1859f44e` (A with D's tests and C's timing case in its first form, before P's keys): built plain and asan, no warning; asan 503 of 503 (ended 12:03 UTC, 351 s). Not the final one: that runs on A's last tree.
 
 **The clutch is not heard on the bench: shown on A's `sim`, d872f13f (31 Dec, ended 11:23 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, against `sim` 4426ef63: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for `d-clutch-closing`; for any other change of `sim/` it is.
 
@@ -84,4 +85,4 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 39 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
 | 40 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
 | 41 | k-soak-two-parts-v5.patch | `9cb5f6072c0b1e21f8fe94197b9acd310c668eb40618d7cc21f8ab58decc37a7` | `037b8b4a7ec03852b6aa254b22f29f5b653c1d8b` |
-| 42 | k-night-logs-v2.patch | `9eeece2fa4024cfc427d8496baabcbb69c202f4536f9a309a9857cfe1a596f1e` | `e6c05eddab3eec21d9ec2824aa04a0186086e43d` |
+| 42 | k-night-logs-v3.patch | `1a0c26581f6286b8315a9e068fe71c69f0719f2c4ad9f8c710ba109d3aa721d8` | `f43fbad7e0fcf24f4ffd113bef996d5e754f6463` |

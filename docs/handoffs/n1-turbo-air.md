@@ -5,6 +5,12 @@ Asked by the lead at 09:51 UTC: measure it before anyone mends it, and write the
 
 ## In short
 
+**THE CAUSE IS FOUND (N3, 31 Dec, `n3-turbine-loss.md` sections 6 to 8), and it is neither the air nor the turbine:** the exhaust's
+pipes are reckoned at the outside's pressure also before the turbine, where the gas is over twice as dense, so the
+pulse is born 5 to 6 dB too weak. N3 confirms the 14 dB below by another road. G writes the mend; this page's table is
+to be read again on it.
+
+
 - **The air voices are not loud. The engine got quiet.** In the driver's seat, floored, the turbo's air voices on
   first.json are each −48 to −50 dB(A). That is some 10 dB under the same engine's own intake without its turbo
   (−38.8). What changed is the exhaust: its firing tone (the 125 Hz band) falls 14 dB under full load and 8 dB at
@@ -105,8 +111,8 @@ The exhaust alone, dB(A); and the whole mix.
 - **The turbine as a silencer, overall:** the US Army Corps of Engineers' criteria (UFC 3-450-02, its engine-exhaust
   section) count an engine's turbocharger as about 6 dB off its unmuffled exhaust. That is a design convention, not a
   measurement. I saw only a search engine's extract of the page.
-- **The turbine's measured transmission loss:** Peat et al. (J. Sound Vib., 2005; SAE 2010-01-1424) measured it on a
-  passenger car's turbine, both ways, across operating points. Ruppert et al. (SAE 2019-01-1488) put the low
+- **The turbine's measured transmission loss:** Rämmal and Åbom (SAE 2010-01-1424; N3's
+  correction: I had it as Peat's) measured it on a passenger car's turbine, both ways, across operating points. Ruppert et al. (SAE 2019-01-1488) put the low
   frequencies' loss on impedance changes that grow with the mass flow and the pressure ratio. **I saw only their
   abstracts, and no figures.** So the direction of our full-load result (more loss at more flow) has a source of the
   kind; its size, 14 dB at the firing tone, has none yet.
@@ -183,7 +189,7 @@ Three clips went to the owner in N1's session as files, not committed. All are "
 
 1. **The figure to settle is the turbine's cut of the firing tone at full load: 12 to 14 dB** (the 125 Hz band,
    first.json, main and stack). Against it there is only the convention's 6 dB overall. Before anyone moves a level,
-   the measured turbine transmission loss at the firing orders (Peat et al.'s SAE 2010-01-1424 figures) should be
+   the measured turbine transmission loss at the firing orders (Rämmal and Åbom's, SAE 2010-01-1424) should be
    read whole. If it is materially under 12 dB at full load, the housing's passage of the pulses is the law to mend,
    by the difference.
    - Whose file: N4's boost, `sim/boost/machine.fm` `housing()`, with G's exhaust where the pulses meet it.

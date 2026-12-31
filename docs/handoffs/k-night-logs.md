@@ -83,3 +83,31 @@ The order, checked on a fresh tree from the guard: v5 (47bfaae3), k-night-logs v
 Two rows remain in main's copy. A cancelled part reads as had, since main's copy excludes only a cancelled job of that exact name; nobody cancels a soak, so it is said and left. While the parts run, main's copy skips only if GitHub already lists the gathering job, whose needs are not yet met. I do not know whether it does; B's own run will show it, and I read its jobs list while the parts run.
 
 The gathering step's own text over a stand-in gh: both parts green, 0; one red, cancelled or timed out, 1; one missing, 1.
+
+## v3 of the night's fix, v2 of the gathering job (31 Dec, about 11:55 UTC; VER3's NO GO on the gathering job's v1)
+
+| File | sha256 | patch-id | Replaces |
+|---|---|---|---|
+| k-night-logs-v3.patch | `1a0c26581f6286b8315a9e068fe71c69f0719f2c4ad9f8c710ba109d3aa721d8` | `f43fbad7e0fcf24f4ffd113bef996d5e754f6463` | v2 (9eeece2f) |
+| k-soak-gather-v2.patch | `92b939538186dff06f6bd1e0faa9aac8387e4a83ca9699c0648c1b3d666b4629` | `730c3c80fe42ef494afa48208a3e88f6f7ca59bf` | v1 (b33d9c26), which must not land |
+| k-soak-three-parts-v3.patch (HELD) | `e0579e908dfc12ecbd5ede42bb134b9a5f1d4e556941bda619eac3b85fdb1ad7` | `62be96c254c0a907cfceaebca278d3daa9bc84a3` | v2 (dea6ac23) |
+
+The order, on a fresh tree from the guard: the split's v5 (47bfaae3), k-night-logs v3 (10614e3b), k-soak-gather v2 (c7f533e3); then, held, x-known-ceiling (d9f16567) and the three parts' v3 (fdf9e383). Lint is ok on the last.
+
+- **The fault in the gathering job's v1 (VER3's HIGH):** a skipped job is listed under its name. Skipped on every push without a long run, v1's job read "linux-x64-soak completed skipped", and both copies took that as had: no night would ever have soaked. Main's own copy over such a list: "skipped: the tip has the trees".
+- **v2:** its name is `linux-x64-soak` only when a long run in parts was asked and the parts' matrix was not cancelled; else `soak-gather`. GitHub's table of contexts allows `needs` in `jobs.<job_id>.name` (github, needs, strategy, matrix, vars, inputs). Main's own copy on an ordinary push with `soak-gather` skipped: the night runs. The new copy also leaves out a skipped job of that name.
+- **Two cases more** in the night's test: an ordinary push, the gathering job skipped even under the name `linux-x64-soak`: the night runs; both parts ended, the gathering job still open: had, by the parts. The second is VER3's low: with "the parts alone" taken out of the reading, it reads WRONG.
+- **k-night-logs v3:** the test removes its scratch folder on exit (VER3's low on v2).
+- **The row "parts running, the gathering job not listed" is now EXPECTED, not unknown:** in seven past runs VER3 read, a job with `needs` has its created time at the end of its need, never at the run's start. So while the parts run, main's copy is expected not to see the gathering job, and a night that fires then would soak the tip again in one job. The gathering job covers a night after the parts have ended, not one beside them. A's run is read to confirm it.
+
+## k-soak-gather: NOT LANDED (the lead's ruling, 31 Dec 11:51 and 11:55)
+
+Neither v1 (b33d9c26) nor v2 (92b93953) lands, in B or after it. Both files and these sections stay as written, for the record.
+
+- **Why (the lead):** the gathering job could only cover the hours after a parted run has ended and before main moves: a window that closes for good the day main moves, and that the gh refusal shuts today in any case.
+- **Against that:** v2's cure, a job name computed from `needs`, has never run on a real runner of ours. It sits in the path of every push, and a workflow GitHub will not take means no run at all, on the very push whose soak is to move main.
+- **Its worst, uncovered:** one wasted soak: a night that soaks B's tip in one job on main's copy.
+
+B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's entry), and k-night-logs (v2, or v3 if VER3 has read its difference before B's tree is named). The held three parts are refiled over v5 and the night-logs that land, without the gather.
+
+**Kept for after the round, one small file:** the new copy's reading leaves out a job listed as `skipped`, as well as a `cancelled` one, with the case "an ordinary push whose soak job is skipped: the night runs" (lifted from k-soak-gather v2). Today neither copy can meet a skipped job named `linux-x64-soak` without the gathering job: a soak job exists only in the build matrix, and when the matrix is skipped GitHub lists it under its unexpanded name ("${{ matrix.platform }}…", as on the nights of 30 and 31 Dec). So the line is a guard for the future, and it can wait.
