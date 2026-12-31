@@ -1,0 +1,33 @@
+// goes into tests/ui/build/OverprintTests.cpp, before the running simulator's case; wants <tuple>
+    BUILD_TEST(vgAir, "build.vg.air")
+    {
+        for (const auto& [W, H, wide, high] : { std::tuple{ 640, 700, 160, 230 }, std::tuple{ 900, 700, 160, 230 } }) {
+        if (!load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json")) return 0;
+        Stage stage(rig, tee::ui::makeAirWorkspace); tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx)); funkgui::HeadlessHost host(window, 0, 1.0f); host.resize(W, H); host.tick(2);
+        struct Seen { bool points = false, one = false, two = false; float x[2]{}, y[2]{}, nx[2]{}, ny[2]{}; };
+        const auto look = [&](double f, double r, double f2, double r2) {
+            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", f }, std::pair{ "boost.ratio[0]", r }, std::pair{ "boost.flow[1]", f2 }, std::pair{ "boost.ratio[1]", r2 } }) stage.engine.set(name, v);
+            host.tick(1); const auto& prims = TEE_DRAW(host).prims;
+            const auto text = [&](std::size_t k) { return k < prims.size() && static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
+            const auto dot = [&](std::size_t k) { const float w = prims[k].x1 - prims[k].x0; return !text(k) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f; };
+            Seen s;
+            for (std::size_t k = 0; k + 1 < prims.size() && !s.points; ++k) if (dot(k) && dot(k + 1)) { s.points = true; for (std::size_t n = 0; n < 2; ++n) { s.x[n] = 0.5f * (prims[k + n].x0 + prims[k + n].x1); s.y[n] = 0.5f * (prims[k + n].y0 + prims[k + n].y1); } if (text(k + 2) && text(k + 3)) { s.one = s.two = true; for (std::size_t n = 0; n < 2; ++n) { const auto& t = prims[k + 3 - n]; s.nx[n] = 0.5f * (t.x0 + t.x1); s.ny[n] = 0.5f * (t.y0 + t.y1); } } }
+            return s; };
+        const Seen sc = look(0.1, 2.0, 0.0, 1.0); const double px = 0.1 / double(sc.x[0] - sc.x[1]), py = 1.0 / double(sc.y[1] - sc.y[0]);
+        int n = 0, none = 0, ring = 0, wrong[2] = {}, both = 0, wrongRing = 0, over = 0; float worst = 0; std::string first, where; std::vector<std::pair<int, int>> tight;
+        for (int y = 0; y <= high; y += 5) for (int x = 0; x <= wide; x += 5) for (const int dx : { -26, -18, -12, -6, 0, 6, 12, 18, 26, 999 }) for (const int dy : { -26, -18, -12, -6, 0, 6, 12, 18, 26 })
+        {
+            if (dx == 999 ? dy != 0 : (x + dx < 0 || x + dx > wide || y + dy < 0 || y + dy > high)) continue;
+            look(9.0, 9.0, 9.0, 9.0);   // (off the card: a name chosen anew)
+            const Seen s = look(x * px, 1 + y * py, dx == 999 ? 0.0 : (x + dx) * px, dx == 999 ? 1.0 : 1 + (y + dy) * py); if (!s.points) continue; ++n; if (!s.one) { ++none; continue; }
+            bool w[2], far = false; for (int q = 0; q < 2; ++q) { const float own = std::hypot(s.nx[q] - s.x[q], s.ny[q] - s.y[q]), other = std::hypot(s.nx[q] - s.x[1 - q], s.ny[q] - s.y[1 - q]); w[q] = other + 0.5f < own; far |= own > 17.6f; worst = std::max(worst, own); wrong[q] += w[q]; if (w[q] && own > 17.6f) { ++wrongRing; if (first.empty()) first = std::to_string(x) + "," + std::to_string(y) + " second at +" + std::to_string(dx) + "," + std::to_string(dy) + ": name " + std::to_string(q + 1) + " " + std::to_string(own) + " from its own, " + std::to_string(other) + " from the other"; } }
+            both += w[0] && w[1]; ring += far; if (far && dx == 999) tight.push_back({ x, y }); if (mostOver(inkOf(TEE_DRAW(host)), where) > 0.0f) ++over;
+        }
+        std::printf("A %dx%d: %d places, a name missing %d, past 17.6 px %d (worst %.1f), nearer the other point: 1 %d, 2 %d, both %d, past 17.6 and nearer the other %d; a word over a word %d; %s\n", W, H, n, none, ring, double(worst), wrong[0], wrong[1], both, wrongRing, over, first.c_str());
+        // from each tight place the first point slid away into the open, 2 px a frame: how far its name stands once there
+        int stay = 0, runs = 0; float most = 0;
+        for (const auto& [x, y] : tight) { look(9.0, 9.0, 9.0, 9.0); Seen s = look(x * px, 1 + y * py, 0.0, 1.0); for (int k = 1; k <= 40; ++k) { const double t = k / 40.0; s = look((x + (90 - x) * t) * px, 1 + (y + (150 - y) * t) * py, 0.0, 1.0); } if (!s.one) continue; ++runs; const float d = std::hypot(s.nx[0] - s.x[0], s.ny[0] - s.y[0]); stay += d > 17.6f; most = std::max(most, d); }
+        std::printf("B %dx%d: %d slides out of a tight place: %d end with the name still past 17.6 px, the most %.1f\n", W, H, runs, stay, double(most)); }
+        return 0;
+    }
+

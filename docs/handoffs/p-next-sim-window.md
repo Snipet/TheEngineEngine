@@ -387,3 +387,94 @@ the cam, 0.5 deg for the knock) so that a cell whose seven nudges happened to ag
 
 Tonight's rows by VER-S's median of 40: of the first eight of the twelve, ONE grew, the flat-plane 3.9 by the window's
 cam map.
+
+## The window's head as it stands (the lead, 07:31)
+
+**GO:**
+
+| file | GO from |
+|---|---|
+| `h2-starter-back-v2` 1fc8ac2c | N3, VER-F, VER-G |
+| `h2-starter-back-cases` 5aa3ce4b | VER-F |
+| `s1-valves-in-place` 437a2d2a | VER3 |
+| `s1-cam-rest` 6d2278b0 | VER3 |
+| `v-cam-write` 39d81c16 | VER3, nothing owed |
+| `n1-pipes-ramp-law-v2` 89dc251f | VER-G |
+| `g-stated-lengths-v4` b4527add | VER-G |
+| `c-lobe-mean-v2` 4ba5ff74 | VER-S |
+
+VER3's measures on `v-cam-write`, over 1d41b0ad + 437a2d2a + 6d2278b0 (`sim` 5d2fd1eb):
+- the tier alone 1107 of 1109 (the keys' pair);
+- its nightly green;
+- the census cold and warm identical to the byte;
+- a second-stage field written alone 0 blocks over;
+- 12 of 12 breaks.
+
+**PENDING:**
+- `s1-volume-clock`: its final sum, with the bore's night case;
+- HEAT's same engine: VER-S reading; HEAT refiles over the stack;
+- `s1-dials-at-rest` c9d7b34b, behind HEAT's: VER3 reading;
+- C's gate v5 and FP's cam refused.
+
+**`h2-cam-stage` (b30a652b) DOES NOT LAND ON THE WINDOW'S HEAD.** VER3 found two faults: it chatters on a slow climb
+through the change (H2 mends it with a let-go under the setting-off), and it costs at part pedal (up to 2.8 % slower
+0 to 60 km/h at a quarter pedal; the small lobe's row of 55 deg is not that lobe's best there). Ruled: it lands only
+with the rows made right by the bake, with each lobe's row at the band's edge set to that lobe's own best by load
+(C's, with a bake's version). **SO IT JOINS P'S VALUES BAKE'S PUSH:** the bake that makes those rows is the same push
+that brings the ECU to read them. In the values bake's chain this is its own stage, after C's gate and FP's, so that
+each moved cell is laid at one door:
+1. C's gate and FP's;
+2. HEAT's same cylinders;
+3. `h2-cam-stage` with C's rows by lobe.
+
+## The cell is found (VER-S, 07:33): the flat-plane 3.9 TT's cam row at 7700 rpm
+
+On the flat-plane 3.9 twin turbo's 2-3 on the pull, VER-S's medians of 40 draws on 1d41b0ad, for a bound of 2.06:
+
+| cam map | excess |
+|---|---|
+| as shipped (the window's) | 2.26 |
+| the 7700 rpm row only back to `main`'s 25 deg (cam-row-7700) | **1.58** |
+| the 5786 rpm row only back (cam-row-5786) | 2.47, no help |
+| without the bake | 1.52 |
+
+So one cam cell carries the row's growth: 7700 rpm full load, 25 deg on `main` and 20 on the window. It is on the nudge
+list as a tie (20 to 25), so the tie rule returns it to 25, and the values bake's rule is the cure. The 7700 row is
+where the 2-3 starts from the limiter, at about 7900 rpm.
+
+VER-S on the bake's scatter: the turbo four's knock table with the rod nudged by 1e-5 moves 19 to 33 of its 64 cells,
+single cells by up to 3.8 deg, on either simulator. That is wider than P's seven nudges read for some cells. It is
+evidence for C's floor on a cell's error, and for more than seven nudges where a table is that loose.
+
+## The lead's rulings at 07:32: the cell, HEAT's same engine, and C's stage rows
+
+1. **The 7700 rpm cell is not set back by hand in the round.** A baked table stays what the bake gives. The values
+   bake's tie rule returns it, with the other 55 cam ties.
+2. **HEAT's `heat-same-engine-v2` (d43d7721): VER-S GO, with three things before it lands:**
+   - rule 14 reading `host/`, and X's `Scenario::seed` writing `line` (HEAT has both for its refile over the stack);
+   - P's values bake, the chain whole;
+   - the nightlies on it (HEAT's 270 are running).
+
+   VER-S baked the turbo four eight times: each simulator, with four rod lengths a hundred-thousandth apart.
+   - **The patch moves** 20 to 29 of 64 knock cells, the most 1.8 to 3.8 deg.
+   - **The nudge alone, on one simulator, moves** 19 to 33, the most 1.0 to 3.8.
+   - **The mean of four, old to new:** +0.09 deg.
+
+   So HEAT's 3.4 deg is the bake's own scatter. The patch puts the tables on the cylinders a person opens and moves them
+   by no more than any re-bake does. FOR THE CHAIN'S WORDS (stage 2, HEAT's same cylinders): every moved cell is named
+   with that measure beside it. Under the tie rule most such cells keep the shipped value.
+3. **C's plan for the cam's stage rows, ruled:**
+   - the two stage rows are measured inside the band, on their own lobe, at full and part loads;
+   - one load column more, at about 0.85 atm;
+   - every other row is bit for bit as today;
+   - `kCamBakeVersion` 8.
+
+   It joins P's values bake's push with H2's `h2-cam-stage` rule.
+
+THE VALUES BAKE'S PUSH, as ruled so far:
+1. C's gate v5;
+2. FP's `fp-cam-refused-v3`;
+3. HEAT's same engine and S1's dials;
+4. N1's rows and X's line;
+5. H2's `h2-cam-stage` with C's stage rows (`kCamBakeVersion` 8) and the tie rule (C's);
+6. P's values bake, the chain in stages, every moved cell named with its stage and, where it is a tie, kept.

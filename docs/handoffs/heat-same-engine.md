@@ -16,9 +16,13 @@
 | three | -2.28 +0.67 | +0.31 -0.42 |
 | flat-plane 4.5, an eight | -2.28 +0.67 | the same |
 
-**Its size: up to 3.4 degrees in one cell (the turbo four), its mean +0.32. BUT NOT ALL OF THAT IS THE FINDING'S:** a bake of the turbo four with its rod longer by 1 in 100,000, the same cylinders, moves 27 cells by up to 2.6 degrees. One bake each: I cannot part the two. What is sure is which engine is right, and that no eight among the archetypes moves (three other eights do: `engines/inline-8`, `engines/ref-12-v8-cross`, finding X-001).
+**Its size: NONE THAT CAN BE SEEN OVER THE BAKE's OWN SCATTER** (VER-S, 07:33 UTC: the turbo four, four rods 1 in 100,000 apart on each simulator). The patch moves 20 to 29 cells, 3.8 degrees at the most; the rod alone 19 to 33, 3.8 at the most; the mean of the four, old to new, +0.09. My 3.4 was one bake each: scatter. What is sure is which engine is right, and that no eight among the archetypes moves (three other eights do: `engines/inline-8`, `engines/ref-12-v8-cross`, finding X-001).
 
 **What a person would meet:** no sound changes until the bake lands; then a build's knock table is of its own engine.
+
+## VER-S's VERDICT on d43d7721 (31 Dec, 07:33 UTC): GO WITH
+
+Its own probes give every figure here again. **Before it lands:** the lint's rule reading everywhere and `line` in X's `Scenario::seed`; P's values bake; the nightlies. **Its LOW, closed for the refile:** with the pressure left out of `spreadSeed()` every case stayed green, for both routes agreed on the wrong engine. A seventh core case now holds the figures themselves (`default`, `first`, `default` in thin air: what 1d41b0ad draws, to 1e-8): red with the pressure out and with the two seeds changed about, and no other case is.
 
 ## THE NIGHT, before it is ordered (the lead's third)
 

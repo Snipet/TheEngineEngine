@@ -1741,3 +1741,48 @@ Read on the page itself, the V6 pickup's TUNE, 31 frames at the five sizes:
 - **Breaks in the check itself:** only the notice's first line known: red; its lines' left edge not asked: red. LOW, no test fails: the colour, "not a number", "drawn right after the last" each taken out by itself, and a clear box taken for the notice's (its pairs are then not hidden and stay finds). Each is held up by the others.
 
 **Not run:** the whole tier on the refiled pair; macOS, Windows; with `fp-tune-notice` on it (IE-1 did).
+
+## 54. The turbo four at A/R 0.47, a second hand on N4's section 45 (written 07:33 UTC, 31 Dec; no patch, no verdict)
+
+**Every cell asked for agrees within 3 %. NO CELL OF 0.47 IS MORE THAN 5 % UNDER TODAY's, settled or in the pull; the worst is 3000 rpm, 4 %. The back pressure's bound holds: 1.68 for 1.70.** MEASURED, Linux, Full quality, my own probes; N4's figures known to me before; one run a cell.
+
+The tree: `1d41b0ad`, N4's order of section 40 with `n4-turbo-builds-2` 615c8e38, `n4-four-housing-47` 46f2a0f9 and the vee at 0.80, plain (`sim` 5cba88a8, `content` 887a7f2b). The bake made here by `cams.py`: N4's cells to the digit.
+
+**The ratio at 6500, bound 1.70:** the case itself, run by me: **1.68** (295 over 175 kPa), on the filed tables and on its own bake; the other cases of `[boost]` by day green with it. 0.45 in the same case: 1.71, red, as VER-F and N4 have it. By my probe with the heat pressed: today 1.650, 0.50 1.616, **0.47 1.656**, 0.45 1.684 (N4, pressed: 1.685).
+
+**Settled,** floored from a shut pedal, N m (N4's); no air back anywhere:
+
+| rpm | today | 0.47 | |
+|---|---|---|---|
+| 1500 | 225 (228) | 222 (224) | -1 % |
+| 1700 | 265 (265) | 286 (284) | +8 |
+| **1750** | 295 (291) | 332 (325) | +13 |
+| 1775 | 386 (329) | 378 (377) | -2 |
+| **1800** | 387 (387) | 379 (380) | -2 |
+| **1850** | 388 (388) | 381 (381) | -2 |
+| 1900; 2000; 2500 | 389; 391; 390 | 382; 385; 389 (382; 385; 389) | -2; -2; 0 |
+| **3000** | 350 | **337** | **-4** |
+| 3250 | 355 | 345 | -3 |
+| 3500; 4000; 5000; 6000 | 357; 363; 334; 288 | 349; 356; 328; 284 | -2 each, 6000 -1 |
+
+- **Today's at 1775 is on its edge:** 341 at 20 s, 386 at 35 s, N4's 329 read earlier. Not a disagreement about 0.47.
+- N4's "within 2.2 % outside the dip" is 2.8 % at 3250 here.
+
+**The course at 1800, the walls left to warm by themselves, both starts side by side,** N m (N4's from the cruise):
+
+| | | 3 s | 10 | 20 | 60 | 180 |
+|---|---|---|---|---|---|---|
+| from a cruise, 80 N m for 60 s | today | 264 (263) | 288 (289) | 301 (303) | 387 (387) | 387 |
+| | 0.50 | 263 (263) | 283 (283) | 287 (286) | 295 (294) | 300 |
+| | **0.47** | **279 (279)** | **340 (339)** | **375 (371)** | **380 (380)** | 379 |
+| from a shut pedal, 8 s | today | 223 | 251 | 256 | 278 | 385 |
+| | 0.50 | 227 | 262 | 266 | 277 | 299 |
+| | **0.47** | **232** | **291** | **308** | **353** | 378 |
+
+So 0.47 is ahead of today's from either start for the first half minute at the least; from the shut pedal for more than a minute. The two hands' earlier difference was the start and nothing else.
+
+**The pull in sixth from 1500** (the clutch as shipped), N m at 2000, 2500, 3000, 3500, 4000 and seconds to 4000: today 271, 389, 365, 353, 360, 36.7; 0.50 286, 390, 369, 344, 352, 36.7; **0.47 308 (309), 389 (389), 355, 345, 353, 36.3.** Passing 3000: 3 % under today's.
+
+**The 3000 on 0.47 is better held (337) than 0.45's 324 and 0.50's 328, and worse in the pull (355 for 0.50's 369). That is its cam map and not its housing:** its baked cells stand at 50 degrees at 2772 rpm and 0 at 3131, where 0.50's stand at 60 and 10 and 0.45's at 60 and 5. So at 3000 it asks 18 degrees held, nearer what the big lobe wants, and less in the pull than the small lobe wants. It bears out N4's finding (section 42: the map's line across the lobe's change), and corrects the weight of my section 52: the length makes the dip possible, that line makes it 7 %. **Until H2's and C's mend is in, the figure at 3000 hangs on which 5-degree cells a bake picks.**
+
+**Not run:** the whole tier with 0.47; 3000 come to from below; other seeds; Economy; the sound.
