@@ -14,6 +14,7 @@ Sections 1 to 5 are sources only; section 6 is the simulator measured. No mend i
   N1's blown engine also makes twice the torque, so its turbine is given more to pass on, and must be taking more than the 14.
 - **What this does not settle:** one pair of 14 litre truck diesels is thin evidence for a two litre four; pipes tuned for one engine and not the other move such a figure by several dB.
   The straight test, in the simulator, is section 6: **1d41b0ad's turbine loses 13.6 to 17.2 dB, N4's stack 12.6 to 14.8.**
+  **And section 7 has the largest cause: pipes under pressure are reckoned at the outside's, so a turbo engine's pulse is born 5 to 6 dB too weak.**
 
 ## 2. Transmission loss, measured on running turbines
 
@@ -120,6 +121,60 @@ The rigs of section 2 also count the flow's own speed; that would take up to 1 d
 
 **The predictions (written 10:59, before any run):** 1. 1d41b0ad 14 to 18 at 3000, 12 to 16 at 6000: right. 2. The stack 3 to 6 dB less, 9 to 13: the figures right, but at 6000 it is only 1 less. 3. The gate open 2 to 5 less: wrong, 4 to 10.
 4. No gain above 1 kHz, the hiss made after: right; that the loss climbs with frequency: only above 2 kHz.
+
+## 7. Why the blown engine's pulse arrives no stronger: the pipes are reckoned at the outside pressure (MEASURED, 31 Dec, 11:04 to 11:07 UTC)
+
+**In one line: it is the model, not physics.** `duct.fm:363` gives every pipe the impedance of gas at the OUTSIDE pressure, `z = 1.4 outside() / (c A)`. Before a turbine the gas stands at 228 to 283 kPa and is 2.2 to 2.8 times as dense.
+A pulse of mass m makes a wave of c m / A in a pipe at any mean pressure. The model gives the pipe the pulse's VOLUME, which is smaller in a dense pipe, times a z that does not know the pipe is dense: so the wave is too weak by the ratio of the pressures, 6 to 7 dB.
+Read off the running engine: the density in the collector's z is 0.33 kg/m3 where P / RT there is 0.71.
+
+**One cylinder's outflow, the same way of reading as section 6** (cylinder 1, floored; "unblown" is the same file with `boost.kind` Natural):
+
+| 1d41b0ad | unblown 3000 | blown 3000 | unblown 6000 | blown 6000 |
+|---|---|---|---|---|
+| torque, N m | 161 | 346 | 163 | 287 |
+| cylinder at the valve's opening, kPa | 783 | 1791 | 879 | 1496 |
+| the manifold's mean, kPa | 116 | 228 | 136 | 279 |
+| their ratio | 6.8 | **7.8** | 6.5 | 5.4 |
+| let out before bottom dead centre, mg | 254 | 561 | 164 | 279 |
+| let out after it, mg | 222 | 495 | 362 | 617 |
+| the blowdown's share | 53 % | 53 % | 31 % | 31 % |
+
+- **The high manifold does not swallow the blowdown here.** The cylinder's pressure rises as much as the manifold's; the valve is choked at its opening on both, and the shares are the same. The stack reads alike.
+- **The housing sends back nearly all of what arrives at the firing tone** (0 to -0.2 dB): a nearly closed end. Valencia's pulses came back at 0.53 to 0.98 of their height, KTH's twin scroll at over 0.3 below 150 Hz: the model is at the top of these. This does not weaken the arriving wave.
+
+**Followed in the firing band, blown over unblown, dB:**
+
+| | 1d41b0ad 3000 | the stack 3000 | 1d41b0ad 6000 | the stack 6000 |
+|---|---|---|---|---|
+| mass let through the valve | +6.9 | +6.6 | +3.7 | +4.3 |
+| the wave made in its primary, pressure | **+1.8** | **+1.3** | **-1.4** | **-1.4** |
+| the wave at the turbine, pressure | +0.3 | +4.5 | -3.5 | -1.8 |
+| the same as power | +0.6 | +4.7 | -3.4 | -1.7 |
+
+So 5 to 6 dB are gone in the primary's first sample, before any pipe, volume or turbine has had its turn.
+
+**The trial, in scratch copies only; not a proposal.** The primaries, the collector and what lies between are given their impedance at their own mean pressure (`pTurb`), and the valve's stiffening the same; nothing else, on both engines alike:
+
+| | 1d41b0ad 3000 | the stack 3000 | 1d41b0ad 6000 | the stack 6000 |
+|---|---|---|---|---|
+| the wave made in the primary, blown over unblown | **+7.0** (was +1.8) | **+6.5** (+1.3) | **+4.9** (-1.4) | **+4.6** (-1.4) |
+| **the turbine's loss** (sources: 6 to 13) | **13.0** (was 16.5) | **9.4** (12.8) | **8.3** (13.6) | **8.3** (12.6) |
+| **the tone at the tail, turbo against none** | **-9.4** (was -14.3) | **-5.1** (-9.2) | **-7.6** (-14.2) | **-10.4** (-14.8) |
+| torque, blown, N m | 346 (346) | 323 (335) | 295 (287) | 281 (283) |
+
+- **The wave then follows the mass, and the turbine's loss falls to the middle of the measured range by itself.** Two independent checks, neither tuned.
+- **It gives the tail back 4 to 7 dB of tone.** It moves other numbers too: 12 N m off the stack's four at 3000. The unblown engine changes by 1 to 3 dB as well, for its own manifold stands at 116 to 136 kPa.
+- **What the trial leaves as it is:** the losses at the joints and the walls' loss upstream, still at the outside's density; and every pipe AFTER the turbine, where the same line is wrong by less (the downpipe stands at 118 to 156 kPa: 1 to 4 dB). Whether the intake's runners under boost have the same fault I have not looked.
+- One reading a cell, one engine, floored. The sound was not listened to; other builds, idle and the lift not run.
+
+**The yardstick, plainly.**
+- **The unblown `first.json` is not a real unblown engine.** It is the turbo engine with the turbo taken off: 1984 cc, 9.6 to 1, the turbo engine's cams, mixture (1.13 of the chemical, for 1.2 blown) and exhaust. It makes 161 N m, 81 a litre, where a real unblown two litre with its own compression and cams makes some 90 to 100 (my general knowledge, no source sought).
+  A low compression leaves more pressure at the valve's opening, so if anything it is a loud yardstick.
+- **The real 2 dB is one pair,** two unmuffled 14 litre diesels of 1974 at a load the book does not state. I would hold no mend to it. The turbine's own range of 6 to 13 dB is the firmer one, and the law c m / A needs no source.
+
+**The predictions (written 11:04, before the runs):** U1, the cylinder's pressure and the mass twice: right at 3000 (2.3 and 2.2), 1.7 at 6000; the blowdown's share smaller: WRONG, the same. U2, the wave too weak by the pressures' ratio, some 7 dB: right in cause, 5 to 6 in size.
+U3, half of the blowdown swallowed by the manifold: WRONG, none is.
 
 ## Sources
 - Tiikoja's thesis with SAE 2011-01-1525: https://digikogu.taltech.ee/en/Download/f817b3ba-f185-4a4d-aeff-f059e315c995
