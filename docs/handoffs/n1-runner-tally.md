@@ -655,3 +655,13 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
   the plenum and the speed after each flip are those of the engine made again, and at load the speed stays within 50 rpm of what is held, for 275 when the engine is made again. `data/n1-shared-port/heat-switch-keeps.txt`.
 - **LOW, no change asked:** the charge's heating (`heatRise`) stays where it was last followed, so on 0 to 1 it climbs over half a second, and on 1 to 0 the air is some 20 to 35 K colder at once and the plenum's pressure steps with it, a tenth at the most. It falls in the fade's quiet, and is today's too.
 - **Not run:** in gear; by ear; with H2's law.
+
+### 13.2 The comparison that rules: H2's re-centred law with and without `-4` (H2, 22:06)
+
+- **Idle: the same.** `rotary-3`, `rotary-4` and `ref-16`, four switch pairs, 253, 273 and 300 K, bench and drive: every row the same to the rpm but one (`rotary-4` with both switches, 615 to 877 for 608 to 878). With the air conditioner and two blips 288 runs, 0 stop; the key let go at the catch, 0 of 576.
+- **The count at idle (13.1): green** over the new law.
+- **In first gear**, a pull and 4 s of overrun: the top speeds the same to 0.1 km/h, all six idle after it. The plenum's least on the overrun 1.9 to 5.0 kPa with this file on `rotary-3` and `rotary-4` (19 Pa without). **`ref-16` read 19 to 21 Pa on both:** looked into here.
+  It is a moment's: lifted from 9100 rpm in first with the walls on, under 1 kPa for 1 % of the 4 s, in the first half second; with them off, never. The books close over the overrun: 29.43 g in at the valves for 29.08 (walls on), 26.07 for 27.77.
+  On the dyno, lifted at 3500, 6500 and 8000 rpm: 0.62 to 0.67 g/s for 0.63 (today 1.44 to 88). `rotary-3` and `rotary-4` at 7000 and 8500: 0.51 to 0.78. `data/n1-shared-port/lifts-more.txt`.
+- **Read:** G: GO (21:07) and VER-S: GO (21:32) on the sum as it stands, 2f02c89f.
+- **Left:** the nights; the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).
