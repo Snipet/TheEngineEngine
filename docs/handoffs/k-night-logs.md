@@ -84,7 +84,7 @@ Two rows remain in main's copy. A cancelled part reads as had, since main's copy
 
 The gathering step's own text over a stand-in gh: both parts green, 0; one red, cancelled or timed out, 1; one missing, 1.
 
-## v3 of the night's fix, v2 of the gathering job (31 Dec, about 12:05 UTC; VER3's NO GO on the gathering job's v1)
+## v3 of the night's fix, v2 of the gathering job (31 Dec, about 11:55 UTC; VER3's NO GO on the gathering job's v1)
 
 | File | sha256 | patch-id | Replaces |
 |---|---|---|---|
