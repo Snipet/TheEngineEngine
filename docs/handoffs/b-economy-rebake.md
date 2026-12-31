@@ -708,3 +708,24 @@ The lead's order of 31 Dec 14:38 and its (vi) of 16:47. It lands first in the pu
 - **The count on that build**, (iv) by name, 17:37 to 18:52 UTC:
   - quiet: passed 20 of 20, 35 to 45 s;
   - beside four busy loops: passed 20 of 20, 71 to 115 s.
+
+## `b-full-rate-shards.patch`: the full-rate cards' nightly entry in two shards (31 Dec, 21:24 UTC): FILED
+
+The lead's ruling of 20:39, on K's rule for night entries. The file is `patches/b-full-rate-shards.patch` (sha256
+8158130b), one commit, 8b4db027 (tree 4067a1cb), over `b-full-rate-cards-v2`'s own commit 60811294. A plain
+`git am` applies it with no `-3`. It lands straight after that file, which stays as VER-S read it.
+
+- **What it does.** One line of `tests/shell/CMakeLists.txt`: `shell.app.fullrate.nightly`'s shard count goes from 1
+  to 2 (and a comment). The night's names become `shell.app.fullrate.nightly.1` and `shell.app.fullrate.nightly.2`
+  (K has them). Each has its own settings folder (`-fullrate-nightly-1`, `-2`).
+- **Why.** The whole entry is 319.8 s here, alone, on 4 cores. That is past two thirds of its 600 s on the soak's
+  runner (K's factor). It is six cases; I said seven once, which was my miscount.
+- **K's `shell.app.cases.nightly` split** (the same change, laid by K) is 13 lines below. The hunks do not meet.
+- **The tier on 8b4db027**, every tree from empty, 20:40 to 21:18 UTC:
+  - lint ok (777 sources);
+  - the `dev` tree with no warning of ours: passed 1126, failed 0, skipped 0 of 1126;
+  - the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
+    entries passed 47, failed 0, skipped 0 of 47.
+- **Then each shard alone**, nothing beside it:
+  - `.1` passed in 118.93 s (the DYNO card across launches, the DYNO switch kept to the bit, GARAGE across launches);
+  - `.2` passed in 196.97 s (GARAGE across a switch and a reload, the first need's walk, the folded pages at ECONOMY).
