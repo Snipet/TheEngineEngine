@@ -21,7 +21,7 @@ Checked: at 1d41b0ad it reproduces K's soak to the digit on all twelve rows; at 
 
 1. A scratch worktree at the window's head; build `tee-tests-combo` there (`cmake --build build-dev --target tee-tests-combo`).
    That is `BIN`. Nothing in the scratch tree is pushed.
-2. The points: `B=<scratch>/bis`; for each commit, `mkdir -p $B/pNN-<sha> && git archive <sha> sim content | tar -x -C $B/pNN-<sha>`.
+2. The points: `B=<scratch>/bis`; for each commit, `mkdir -p $B/pNN-<sha> && git archive <sha> sim content | tar -x -C $B/pNN-<sha>`. List the point names, one a line, in `$B/points.txt` (parse.py reads it).
 3. The grid: `B=... BIN=... ./one.sh <point> <row>` for each point and each row of `rows.txt` (four in parallel is
    safe), then `B=... python3 parse.py`.
 4. Read only medians: a played draw names nothing (the lead's 06:23). A row is bisected by its median over 20 or more
