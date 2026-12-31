@@ -2294,3 +2294,15 @@ new cross, and Duct::read's reader (rF, ageF, the dPrevF - 0.5 floor) bunches th
 turbine's face. The cliff is whether the pulse's front was written before or after the glide began. Cuts I
 expect to end it: the primaries not steepening (steep 0) ends both rows; the glide taken out (the size at
 once) moves or ends them; the turbine's housing is the place the step is heard, not its cause.
+
+Read (07:16Z): the floor's binds per primary are the same with the typed write as without it (d0 1455, d1 1937,
+d2 2340, d3 1908 over the run): my "the floor binds under the glide" MISSED as a mechanism. The cuts
+change the whole engine, so they may move the hill: withdrawn as a finding (page section 1b). 1d41b0ad
+over the whole cycle (75 starts, every 80): bore out 0.69 and length out 0.60 at 1040 alone, every other
+start under 0.5.
+Prediction (07:16Z), before the shift test runs (the typed run against the alone shifted -48 to +48 samples,
+over the first 20 ms, the thump of the difference): at 1040 the unshifted 0.69 and 0.60 fall under 0.2 at
+a shift of a few samples (not 0). The write moves the engine's next pulse in time, and the measure's
+difference of two near-alike pulses saturates near the pulse's size: IE-X's "three changes at one
+height". If instead no shift brings it under 0.4, the difference is a sound of its own, and the floor is
+back in question.
