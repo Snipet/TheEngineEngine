@@ -1633,3 +1633,74 @@ Findings, all LOW, none in the way:
 3. **MEASURED in section 50, the same here by reading.** A finished copy damaged later stays so until `ref-mended` is deleted; a killed run or a full disk leaves a directory of up to some 340 KB.
 
 Not run: macOS, Windows, `asan`, the nightly cases.
+
+## 52. The petrols HELD at full pedal, a second hand on N4's sections 40 and 41 (written 06:20 UTC, 31 Dec; no patch, no verdict)
+
+**In short.**
+
+- **N4's held rows are right: every cell I read agrees within 3 %, but one** (the boxer at 2750, settled: 352 for N4's 337).
+- **TO BE NAMED TO THE OWNER, more than 5 % under today's, settled: the turbo four (0.50 at 1750 to 1850 and 3000; 0.45 at 3000 only), AND THE TWIN-TURBO SIX at 1775 to 1825 rpm: 15, 12 and 7 % under.** Section 41 says no other engine is over 3 %; its table goes from 1750 to 2000 and steps over the six's hole.
+- **The second figure is not 20 seconds' driving.** The walls are pressed to their settled heat. In 20 real seconds the window's four and six are level or STRONGER at every speed read below 3000, but by 2 to 3 % (the four's 0.50 at 1500, its 0.45 at 2000); the holes open only after a minute or more.
+- **The dip at 3000 is the short pipes', alone.** The lead's guess is right.
+- **For the four, 0.45 before 0.50:** my hand gives the same reason as N4's.
+
+MEASURED, Linux, Full quality, my own probe (`EnginePlayer`, the dyno holding the speed, warm start, a shut pedal, then floored). N4's figures were known to me before. Today: `1d41b0ad`. The window: N4's files by plain `git am`, every sum checked, `sim` 5cba88a8, content a90efbc3 and a65b4475. "3 s": 2.75 to 3.25 s after the pedal. "Settled": the exhaust's, intake's and boost's heat pressed from 3 s on, read 31 to 39 s after the pedal. "20 s, real": nothing pressed. One run a cell.
+
+**The bakes.** The four at 0.50 and 0.45 baked here by `cams.py` on 5cba88a8 with today's host. 0.50's cells are N4's `m.four.s50` to the digit; my 0.45's, baked before N4's file came, are `m.four.s45`'s to the digit. The knock cells of today, 0.50 and 0.45 are NOT the same cells: the load axis differs, and near 3000 rpm the cam map's cells do by 5 degrees. The filed `n4-turbo-builds` carries today's cells, on purpose. The other nine: N4's files with their own tables.
+
+### 1. The turbo four: N m after 3 s, settled (N4's); then 20 s real
+
+| rpm | today | 0.50 | 0.45 | 20 s real: today, 0.50, 0.45 |
+|---|---|---|---|---|
+| 1500 | 204, 225 (203, 227) | 198, 216 (195, 217) | 203, 227 (199, 229) | 215, 210, 220 |
+| 1700 | 216, 265 (216, 265) | 218, 257 (217, 258) | 225, 342 (224, 327) | 240, 244, 278 |
+| 1750 | 218, 295 (217, 287) | 222, 272 (220, 270) | 227, 375 (227, 374) | 247, 254, 315 |
+| 1800 | 224, 387 (223, 387) | 227, **301** (227, 300) | 236, 377 (236, 377) | **257, 265, 377** |
+| 1850 | 227, 388 (226, 387) | 234, **350** (233, 337) | 244, 378 (243, 378) | 271, 287, 378 |
+| 1900 | 232, 389 (231, 388) | 242, 385 (241, 385) | 253, 378 (251, 378) | 290, 319, 377 |
+| 2000 | 240, 391 (240, 391) | 260, 388 (259, 388) | 275, 379 (273, 379) | 390, 387, 379 |
+| **3000** | 284, 350 (285, 351) | 274, **328** (267, 328) | 323, **324** (317, 325) | 347, 326, 323 |
+| 3250 | 352, 355 | 347, 344 | 347, 345 | 353, 343, 343 |
+| 4000 | 362, 363 (364, 362) | 359, 357 (358, 357) | 359, 356 (359, 356) | 361, 356, 355 |
+
+- 0.45 at 1700 and 0.50 at 1850 still climb: read at 19 to 21 s, as N4 did, they are 330 and 341, within 1 %. Today's 3 s at 3000 is with N4's second of shut pedal; after my eight it is 296.
+- **No air back** on any of the three at any of these.
+- **How long the hole takes to open, walls free, 1800 rpm** (20 s; 80 to 90 s; 200 to 210 s): today 257, 296, 386; 0.50 265, 284, 300; 0.45 377, 377, 377. At 1850: today 271, 388, 388; 0.50 287, 320, 343. So 0.50 is the stronger for the first part of a minute, and the weaker in a long climb at one speed.
+
+### 2. The dip at 3000: what each part does alone (settled, today's own tables, N m; boost 120 kPa in every row)
+
+| the four at 3000 | N m | volumetric efficiency | spark, degrees |
+|---|---|---|---|
+| today's code and build | 350 | 0.906 | 2.0 |
+| the window's code (the feed), today's build | **360** | 0.926 | 2.1 |
+| the window's code, the new housing 0.50, today's long pipes | 352 | 0.910 | 2.0 |
+| **today's code, the short pipes alone** | **325** | 0.845 | 1.4 |
+| **the window's code, the short pipes, today's housing** | **333** | 0.860 | 2.0 |
+| all three | 326 | 0.848 | 1.8 |
+| all three, on its own bake | 328 | 0.852 | 1.9 |
+
+- **The pipes take 7 to 8 % on either code; the feed gives 3 %; the housing moves 2 %, up on today's code (358), down on the window's.** The boost is met in every row, so it is not the turbo's want. Spark: within 0.6 degree, knock takes 1. The bake gives 0.4 %. What is lost is air: the engine fills 6 % less at the same boost.
+- **Pressure before the turbine does not explain it:** 213 to 225 kPa on the window's code with long pipes and with short. (Today's code reads some 155 there, 225 with the feed: not the same gauge's meaning while half the housing gets no gas; I compare within one code only.)
+- **By length,** the primary, the second pipe at 0.06, 0.50: 0.14 m 326; 0.20 333; 0.30 344; 0.40 349; 0.50 357; 0.60 361. It climbs all the way: a pulse's timing given up. At 2800 every row is 383 to 390; at 3250 the pipes still take 4 %.
+- **No mend proposed.** A longer pipe buys it back and costs low down, settled at 1900: 387 at 0.20, 337 at 0.40; and the real one is short (section 45). It is the price of the right length.
+
+### 3. The other nine: my cells, settled, N m (N4's); air back in the first turbo
+
+| engine | rpm: today; window |
+|---|---|
+| hot vee, 0.80 then 0.75 | 1750: 420, 42 % (419); 480, 31 % (480); 530, 30 % (531). 2000: 530, 36 % (521); 602, 34 % (601); 652, 38 % (650). 2500: 680, 36 % (678); 708, 14 % (708); 719, none (719). 6000: 657 (657); 651 (651); 637 (637) |
+| **six at 0.45** | 1700: 429; 433. 1750: 474 (467); 457 (457), -4 %. **1775: 562; 475, -15 %. 1800: 562; 492, -12 %. 1825: 563; 522, -7 %.** 1850: 564; 550, -2 %. 1900: 566; 576. 2000: 568 (568); 579 (579). 2250: 573 (573); 584 (585). 6000: 444 (444); 474 (474) |
+| flat-plane | 2250: 414 (412); 556 (555). 2500: 577, 37 % (571, 35); 741, 35 % (731, 34). 3500: 741 (740); 802 (802) |
+| V6 | 1750: 424 (425); 500 (500). 2000: 481 (481); 627 (627). 4000: 604 (603); 611 (611) |
+| five | 2500: 234 (234); 335 (333). 2750: 272 (271); 433 (432). 3500: 428 (427); 419 (419). 6000: 397 (397); 390 (390) |
+| three | 2000: 113, 13 % (112, 9); 129, 27 % (129, 23). **2250: 124, none (123); 153, 33 % (154, 32).** 2500: 149 (147); 178 (178). 6000: 152 (153); 153 (154) |
+| rotary | 1750: 205 (205); 282 (281). 2000: 303 (302); 306 (306). 3000: 306 (306); 314 (315). **The first turbo: no air back,** as N4 says |
+| boxer | **2750: 257 (257); 352 (337).** 3000: 341 (332); 391 (391). 3500: 403 (403); 395 (394) |
+| kei | 2000: 59, 7 % (59, 6); 60, 7 % (60, 6). 2250: 62, 9 % (62, 8); 63, 11 % (63, 10). 3000: 76 (76); 87 (85). 4000: 94 (94); 93 (93) |
+
+- **After 3 s** every one of them agrees too, once entered as N4 enters. After eight seconds of shut pedal instead of one the cells still spooling read up to 7 % higher; eight of those run again N4's way are within 2.5 %. The flat-plane at 3500 after 3 s: 621 for today's 653, 5 % under, as N4 has it.
+- **The six's hole is the four's again:** today's climbs to its full 100 kPa from 1775 rpm if it is held for minutes, the window's from some 1875. In 20 real seconds the window's is the stronger: 1800: 415; 446. After 80 to 90 s they are level (472; 475); after some 200 s today's is 562 and the window's 487. On the SHIPPED housing the hole is deeper, 1800: 440 (-22 %), and still 12 % at 1900. Section 47 had the row (562; 493) and did not name it: my own miss.
+- **The three at 2250:** the new air back is there, 33 %. In 20 real seconds too, 32 %.
+- The boxer at 2750 still climbs when read: 346 at 20 s.
+
+**Not run:** 0.40; the kei's and the three's pulls again; other seeds and moments of the pedal; the six from above; Economy; the sound; whether a person holds one speed at full pedal for a minute (a long hill in a high gear is the case).
