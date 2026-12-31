@@ -98,10 +98,12 @@ module BikeBox
     int upshifts;
     int quickshifts;
     int blips;
+    ShiftWhy why;       // why the last shift was refused, for a frame to say
 
     void reset()
     {
         gear = 0;
+        why.reset();
         shifting = false;
         to = 0;
         t = 0.0f;
@@ -124,6 +126,7 @@ module BikeBox
     void control(float d16, int upCount, int downCount, float pedal, float w, float wOut, float idleW, float redW,
                  bool quick, bool autoBlip, float engage)
     {
+        why.tick(d16);
         if (!seen)
         {
             seen = true;
@@ -171,6 +174,8 @@ module BikeBox
         }
         if (!shifting)
         {
+            if (ups + downs > 0)
+                why.reset();
             if (ups > 0)
             {
                 if (gear == 0)
@@ -201,6 +206,8 @@ module BikeBox
                     if (!byClutch)
                         blips += 1;
                 }
+                else if (gear > 1)
+                    why.note(VEH_WHY_OVERREV);
             }
         }
         robot = gear != 0 ? launch : 1.0f;
@@ -335,9 +342,11 @@ module Bike
     float throttleK;    // the wheelie control's share of the throttle
     float capWheelie;   // the clutch's capacity it allows (N m at the crank; large: none)
     bool holding;
+    bool eased;         // the rider holds the clutch under what is asked: for the front's angle, or the rear's grip
     float tsh;          // the chain's torque, last sample
     float tClutch;
     float slipC;
+    ClutchWord word;    // the clutch in a word, for the telemetry
     float backMax;      // the most back torque since the telemetry was last written
     float slipMax;
     bool slipping;
@@ -379,9 +388,11 @@ module Bike
         throttleK = 1.0f;
         capWheelie = 1.0e9f;
         holding = false;
+        eased = false;
         tsh = 0.0f;
         tClutch = 0.0f;
         slipC = 0.0f;
+        word.reset();
         backMax = 0.0f;
         slipMax = 0.0f;
         slipping = false;
@@ -547,6 +558,7 @@ module Bike
     {
         const float target = bs.wheelieAngle * 0.017453293f;
         holding = false;
+        eased = false;
         throttleK = fminf(throttleK + d16 / 0.4f, 1.0f);
         capWheelie = 1.0e9f;
         if (bs.wheelieControl == 1)
@@ -578,7 +590,8 @@ module Bike
             // and no more than the rear tyre grips (a rider feathering the clutch keeps it hooked up)
             const float fGrip = 0.97f * rear.d;
             capWheelie = fminf(fLim, fGrip) * radius / (gA * eff);
-            holding = capWheelie < clutchCap * engage * box.robot && fLim < fGrip;
+            eased = capWheelie < clutchCap * engage * box.robot;
+            holding = eased && fLim < fGrip;
         }
     }
 
@@ -651,6 +664,10 @@ module Bike
         vPrev = v;
         aLag += (aNow - aLag) * (1.0f - expf(-d16 / 0.03f));
         loads(d16);
+        // (the slipper giving way backwards has its own flag, and a rider who holds the front down, or the rear hooked
+        // up, by the clutch slips it on purpose)
+        const float through = box.gear == 0 && !box.shifting ? 0.0f : engage * box.robot;
+        word.look(d16, through, through >= 0.998f && !box.shifting && !eased, bs.slipper ? fmaxf(slipC, 0.0f) : slipC);
         telemetry(absOn, locked);
     }
 
@@ -719,6 +736,8 @@ module Bike
             flags |= VEH_FLAG_LIMIT;
         tel.flags = flags;
         tel.clutchSlip = slipC;
+        tel.clutchState = word.state;
+        tel.shiftWhy = box.why.why;
         tel.shaftTorque = tsh;
         tel.wheelPower = tsh * (float)wr;
         tel.pitch = mass * aLag * hCg / wb;

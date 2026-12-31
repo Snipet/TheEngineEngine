@@ -35,6 +35,107 @@ enum
     VEH_EIGHTEEN = 5,   // card D2's Roadranger (roadranger.fm): range, splitter, unsynchronised main box
 };
 
+// What a frame can say of the clutch and of a refused shift: read by nothing in the simulator (it only looks on).
+enum
+{
+    VEH_CLUTCH_OPEN = 0,    // nothing goes through it: neutral, the pedal down, the robot open; a converter's box, always
+    VEH_CLUTCH_CLOSING = 1, // being applied (a shift, a pull-away, the pedal coming up), or applied and not yet shut
+    VEH_CLUTCH_SHUT = 2,
+    VEH_CLUTCH_SLIPPING = 3, // applied in full, and still slipping after a while
+
+    VEH_WHY_NONE = 0,
+    VEH_WHY_DOGS = 1,       // the gear's speed and the engine's too far apart: the clutch down, or the revs matched
+    VEH_WHY_OVERREV = 2,    // a downshift that would take the engine past its redline
+    VEH_WHY_REVERSE = 3     // reverse, while the car moves
+};
+
+// The clutch in a word, every 16 samples. A shift is applied at some 0.21 s; the short ones are shut by 0.46, and many
+// a floored one takes a second, its slip running down all the while: that is a closing. So it is "slipping" only once,
+// applied in full, it has slipped over 5 rad/s for 0.3 s on end and lost less than 5 % of it over them, or has not shut
+// in 2.25 s, whatever its slip does (the everyday cars' longest closing is some 1.5 s, the high-rev six's 2.04; a V12
+// past its clutch slips on for 2.6 s and more, losing just over 5 % each 0.3 s); then until it is under 3. (By the 0.3 s alone 23
+// of 38 builds slipped at every floored upshift. VER-E's findings and cures, 31 Dec)
+module ClutchWord
+{
+    int state;
+    float t;
+    float from;             // the slip as the 0.3 s began
+    float on;               // seconds applied in full and not shut
+
+    void reset()
+    {
+        state = VEH_CLUTCH_OPEN;
+        t = 0.0f;
+        from = 0.0f;
+        on = 0.0f;
+    }
+
+    // through: how far it is applied, the pedal's and the robot's together (0 in neutral); applied: in full, with no
+    // shift under way; slip: the crank's speed less the gearbox's input's, rad/s
+    void look(float d16, float through, bool applied, float slip)
+    {
+        const float s = fabsf(slip);
+        if (through < 0.02f)
+            reset();
+        else if (!applied)
+        {
+            state = VEH_CLUTCH_CLOSING;
+            t = 0.0f;
+            on = 0.0f;
+        }
+        else if (s < 3.0f)
+        {
+            state = VEH_CLUTCH_SHUT;
+            t = 0.0f;
+            on = 0.0f;
+        }
+        else if (state != VEH_CLUTCH_SLIPPING)
+        {
+            on += d16;
+            if (t == 0.0f)
+                from = s;
+            t = s > 5.0f ? t + d16 : 0.0f;
+            if (state == VEH_CLUTCH_OPEN)
+                state = VEH_CLUTCH_CLOSING;
+            if (t >= 0.3f)
+            {
+                if (s > 0.95f * from)
+                    state = VEH_CLUTCH_SLIPPING;
+                t = 0.0f;
+            }
+            if (on >= 2.25f)
+                state = VEH_CLUTCH_SLIPPING;
+        }
+    }
+};
+
+// Why a shift was refused. A paddle's refusal is over in 16 samples, so the reason is held for a second, or until a
+// gear is taken.
+module ShiftWhy
+{
+    int why;
+    float left;
+
+    void reset()
+    {
+        why = VEH_WHY_NONE;
+        left = 0.0f;
+    }
+
+    void note(int reason)
+    {
+        why = reason;
+        left = 1.0f;
+    }
+
+    void tick(float d16)
+    {
+        left -= d16;
+        if (left <= 0.0f)
+            reset();
+    }
+};
+
 module VehSpec
 {
     int model [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Vehicle model")]]
@@ -172,4 +273,9 @@ module VehTel
     float t1000 [[ui::label("1000 ft")]] [[ui::quantity("time")]];
     float t1320 [[ui::label("1/4 mile")]] [[ui::quantity("time")]];
     float v1320 [[ui::label("Trap speed")]] [[ui::quantity("speed")]];
+    int clutchState [[ui::label("Clutch")]] [[ui::choices("Open", "Closing", "Shut", "Slipping")]]
+        [[ui::help("Slipping: applied in full, over 5 rad/s for 0.3 s and not coming down. A converter's gearbox is always open")]];
+    int shiftWhy [[ui::label("Why a shift was refused")]]
+        [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
+        [[ui::help("Held for a second, or until a gear is taken")]];
 };

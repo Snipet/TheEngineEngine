@@ -92,6 +92,7 @@ module Vehicle
     VehEnv env;
     VehTel tel;
     VehGearbox box;
+    ClutchWord word;    // the clutch in a word, for the telemetry
     VehConverter conv;
     VehDiff centre;
     VehDiff front;
@@ -260,6 +261,7 @@ module Vehicle
         tsh = 0.0f;
         tClutch = 0.0f;
         slipC = 0.0f;
+        word.reset();
         forgetTorque();
         closing = false;
         closeT = 0.0f;
@@ -796,6 +798,9 @@ module Vehicle
             warmDone = true;
             seedTyres(true);
         }
+        // (a launch the helper holds to the tyres slips by design: closing, not slipping)
+        const float through = fluid || (box.gear == 0 && !box.shifting) ? 0.0f : engage * box.robot;
+        word.look(d16, through, through >= 0.998f && !box.shifting && !launching, slipC);
         telemetry(absOn, locked);
     }
 
@@ -930,6 +935,8 @@ module Vehicle
             flags |= VEH_FLAG_BLIP;
         tel.flags = flags;
         tel.clutchSlip = slipC;
+        tel.clutchState = word.state;
+        tel.shiftWhy = box.why.why;
         tel.shaftTorque = tsh;
         tel.wheelPower = power;
         tel.pitch = mass * aLag * spec.cgHeight / fmaxf(spec.wheelbase, 0.5f);
@@ -1307,6 +1314,13 @@ module Vehicle
         else
             box.gear = rr.gear;
         box.refused = rr.grinding > 0.0f;
+        box.why.tick(d16);
+        if (box.gear != 0 || lever == 0)
+            box.why.reset();
+        else if (lever == -1 && fabsf(v) * 3.6f >= 5.0f)
+            box.why.note(VEH_WHY_REVERSE);
+        else if (lever == -1 || box.refused)
+            box.why.note(VEH_WHY_DOGS);
         box.shifting = false;
         box.robot = 1.0f;
         box.aFrom = 1.0f;

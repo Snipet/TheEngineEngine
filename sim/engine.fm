@@ -2775,6 +2775,12 @@ module Engine
         tel.sound.rate = hostRateSeen;
         tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
         tel.car.gear = driven ? car.gear : 0;
+        if (!driven)
+        {
+            tel.car.clutchSlip = 0.0f;
+            tel.car.clutchState = VEH_CLUTCH_OPEN;
+            tel.car.shiftWhy = VEH_WHY_NONE;
+        }
         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
         tel.sound.peak = peak;

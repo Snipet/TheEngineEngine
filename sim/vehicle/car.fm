@@ -77,6 +77,8 @@ module Car
     float twist;        // the driveline's wind-up, rad at the wheels
     bool open;          // its play open
     float slip;         // the clutch's slip now (the crank's speed less the gearbox's), rad/s
+    ClutchWord word;    // the clutch in a word, and why a shift was refused, for the telemetry (model 0's)
+    ShiftWhy why;
     // the road's sound
     int rs;
     OnePole rdHp;
@@ -163,6 +165,8 @@ module Car
         open = false;
         clunk = 0.0f;
         slip = 0.0f;
+        word.reset();
+        why.reset();
         engage = 1.0f;
         robot = 1.0f;
         brakeT = 0.0f;
@@ -440,6 +444,8 @@ module Car
             ct->wheelTemp[i] = s->wheelTemp[i];
         }
         ct->clutchSlip = s->clutchSlip;
+        ct->clutchState = s->clutchState;
+        ct->shiftWhy = s->shiftWhy;
         ct->shaftTorque = s->shaftTorque;
         ct->wheelPower = s->wheelPower;
         ct->pitch = s->pitch;
@@ -483,6 +489,8 @@ module Car
             ct->wheelTemp[i] = s->wheelTemp[i];
         }
         ct->clutchSlip = s->clutchSlip;
+        ct->clutchState = s->clutchState;
+        ct->shiftWhy = s->shiftWhy;
         ct->shaftTorque = s->shaftTorque;
         ct->wheelPower = s->wheelPower;
         ct->pitch = s->pitch;
@@ -754,6 +762,7 @@ module Car
         followLever(drive, lever);
         configure(jEngine, peak, gearTorque, kg, redGear, bike, drive == 2 ? 1 : 0);
         pedals(clutch, brake, kPedal);
+        why.tick(d16);
         // the paddles shift in turn while the shifter stands in neutral: the right one up, the left one down, through
         // R, N, 1 to 6, a truck's to 18 (into reverse only at a crawl, and never down into a gear the speed would take
         // past the redline); with a truck's shifter in a gear they split between its three
@@ -769,10 +778,19 @@ module Car
                 to = gear < hi ? gear + 1 : hi;
             else if ((down & 32) != 0)
                 to = gear > lo ? gear - 1 : lo;
+            if (to != gear)
+                why.reset();
             if (to == -1 && kmh() > 5.0f)
+            {
+                if (gear == 0)
+                    why.note(VEH_WHY_REVERSE);
                 to = 0;
+            }
             if (to > 0 && to < gear && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+            {
+                why.note(VEH_WHY_OVERREV);
                 to = gear;
+            }
             if (to != gear)
             {
                 shiftTo = to;
@@ -814,6 +832,11 @@ module Car
                 shiftCut = false;
             }
         }
+        const float through = gear == 0 && shiftT < 0.0f ? 0.0f : engage * robot;
+        word.look(d16, through, through >= 0.998f && shiftT < 0.0f, slip);
+        ct->clutchSlip = slip;
+        ct->clutchState = word.state;
+        ct->shiftWhy = why.why;
         return ped;
     }
 

@@ -294,3 +294,44 @@ TEST_CASE("gearbox.eighteen: the eighteen-speed goes in from rest on the clutch,
     CHECK(rig.get("car.rr.env") > 0.05);         // (its sound's envelope: grindOut() rings)
     CHECK(rig.get("finite") == 1.0);
 }
+
+// The clutch's word itself (vspec.fm's ClutchWord), a slip given it every 16 samples: from what slip, how level and for
+// how long it is said, whatever the cars of the day do (ClutchWordTest.cpp plays those). Card D
+TEST_CASE("clutch word: over 5 rad/s and level it is slipping at 0.3 s, running down at 2.25 s, under 5 not before that", "[vehicle][word]")
+{
+    Rig rig;
+    auto* look = rig.function<void(void*, float, float, bool, float)>("ClutchWord::look");
+    auto* reset = rig.function<void(void*)>("ClutchWord::reset");
+    void* word = rig.at("car.word");
+    const float d16 = 16.0f / 96000.0f;
+    // the seconds until it says slipping (nought: not in 3 s), from `slip`, `kept` of it left each 0.3 s
+    auto said = [&](double slip, double kept) {
+        reset(word);
+        for (double t = 0.0; t < 3.0; t += d16)
+        {
+            look(word, d16, 1.0f, true, float(slip * std::pow(kept, t / 0.3)));
+            if (rig.get("car.word.state") == 3.0)
+                return t + d16;
+        }
+        return 0.0;
+    };
+    for (double slip : {6.0, 20.0, 45.0, 400.0, -20.0})
+    {
+        INFO(slip << " rad/s, level");
+        CHECK(said(slip, 1.0) == Catch::Approx(0.3).margin(0.002));
+    }
+    CHECK(said(4.0, 1.0) == Catch::Approx(2.25).margin(0.002));
+    CHECK(said(400.0, 0.96) == Catch::Approx(0.3).margin(0.002));
+    CHECK(said(400.0, 0.90) == Catch::Approx(2.25).margin(0.002));      // (still 180 rad/s)
+    CHECK(said(400.0, 0.40) == 0.0);                                    // (shut in 1.6 s)
+    // once said, it is until the slip is under 3; and a pedal or a shift ends it at once
+    REQUIRE(said(20.0, 1.0) > 0.0);
+    look(word, d16, 1.0f, true, 3.5f);
+    CHECK(rig.get("car.word.state") == 3.0);
+    look(word, d16, 1.0f, true, 2.5f);
+    CHECK(rig.get("car.word.state") == 2.0);
+    look(word, d16, 0.5f, false, 200.0f);
+    CHECK(rig.get("car.word.state") == 1.0);
+    look(word, d16, 0.0f, false, 200.0f);
+    CHECK(rig.get("car.word.state") == 0.0);
+}

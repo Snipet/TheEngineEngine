@@ -297,6 +297,13 @@ module CarTel
     float sprocketSpeed [[ui::label("Front sprocket")]] [[ui::quantity("rotation")]]
         [[ui::help("The gearbox's output: the chain's teeth pass at this times the front sprocket's teeth over 2 pi")]];
     // ---- end of card B2's block ----
+    // card D's, every 16 samples, with every car (car.model 0 and 1) and the motorcycle; clutchSlip above is then filled
+    // with car.model 0 too (rad/s at the engine, positive with the engine the faster)
+    int clutchState [[ui::label("Clutch")]] [[ui::choices("Open", "Closing", "Shut", "Slipping")]]
+        [[ui::help("Slipping: applied in full, over 5 rad/s for 0.3 s and not coming down. A converter's gearbox is always open")]];
+    int shiftWhy [[ui::label("Why a shift was refused")]]
+        [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
+        [[ui::help("Held for a second, or until a gear is taken")]];
 };
 
 module SoundTel
