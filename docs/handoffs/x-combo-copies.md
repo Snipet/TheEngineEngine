@@ -6,6 +6,17 @@ given where it missed.
 
 ## THE FILE AFTER THE ROUND, v5: the heavy day cases to the night, the same laws by day over fake copies (31 Dec, from 20:23)
 
+`docs/handoffs/patches/x-known-ceiling-v5.patch`, sha256
+8684e1449ae8faf26ecac328ffd699a6082a02204ae9e19c272a30a5dc135afa: twelve commits over 0421bca0 (main's 0429792f outside
+docs). Its tip is b2be9399.
+
+**Its proof:**
+- The whole tier on its tip: 1122 of 1122, 1363 s, ending 21:53:33. In it, combo.fast-1, -2 and -3 took 97, 110 and
+  50 s on four lanes.
+- The six night forms over real runs: 6 of 6, 287 s on four lanes (ctest -R "over real runs").
+- lint ok (783 sources). libc++: 20 of 20 sources clean.
+- The ctest names carry the prefix "combo." (as K's lists must).
+
 v4 (28f3d068) is HELD and superseded (the lead, 20:23:52, on IE-C's measure). Its HeldTest cases put the day's
 `combo.fast-2` and `fast-3` at 4.3 and 9.4 times their seconds at 132fb456 on IE-C's machine, near the 900 s timeout
 on CI. My v4 page called them 356 and 402 s "on a shared machine; each has a limit of 900 s": that was the place to
