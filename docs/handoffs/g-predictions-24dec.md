@@ -2541,3 +2541,20 @@ not running: Bench::start cranks 1 s, and neither fires in 1 s.
   And sim/ref, by reading: the same floor, sim/ref/pipes.fm:476, df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)),
   cap - 4), its comment at 91 to 93 the same ("none may arrive sooner than half a sample after the one before"). The
   floor is the original's.
+
+Withdrawn (14:29Z), my line in the 14:05 read that x036's law is "held off" by the key because it is model 0 with a
+turbo: WRONG. Its boost model 1 implies the builder (exhaust.fm:14, `implied`), so the key is ON for it, as for
+x004, x021 and turbo-six-boost (the hash table, g-steepening-high section 5). It never fires, so nothing of an engine
+is moved by it; but the line was wrong.
+
+Prediction (14:29Z), g-steepening-high 5c: the energy the six primaries pass (the [.gbrake] fixture, truck-15l-six with
+the vane turbo on the builder, stage 3 at 2000 rpm). Scratch counters in Duct: the forward wave's energy written,
+sum of (in - mean)^2, against read at the far end, sum of (out - mean)^2, before the wall and the gain; summed over
+the six; over 1 s fired (the last second before the brake) and over the brake's first second. Two runs: the law (the
+crossing exact, 5b) and today's floor (the cut switched off, the same tree, the pipe-mean mend in both).
+  (a) fired, the law: out/in 0.97 to 1.00 (the cuts' dissipation small at full fire);
+  (b) fired, the floor: out/in under the law's, by 2 % or more (it packs and loses);
+  (c) the brake's first second, the law: out/in 0.80 to 0.92: the cuts take 8 to 20 % of the release pulses' energy;
+  (d) the brake's first second, the floor: under the law's (it binds four writes in five there, 8b of g-pipe-mean).
+If (c) holds, the law dissipates in the brake what the case does not test; if (c) reads near 1, the energy is not
+lost in the primaries' lines and the brake's fault is elsewhere (what the turbine gets from the collectors).

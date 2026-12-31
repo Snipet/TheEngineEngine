@@ -148,6 +148,23 @@ The old law (`G_LAW=1`) reads as it did: 0.8952 at +0.3.
 - With the 5 Hz mean the brake is about the same (shaft 0.72 at 12 s, against 0.70). So the tracker is not the cause.
 - **My reading, not shown:** with the release pulses' ringing the pending path folds more than once, and the crossing falls on a backward segment, which the search does not test.
 
+### 5b. The "none found" fallbacks, found and mended; the brake WORSE (14:28Z)
+
+- **The cause, by a replay** (`probes/g-steep-law-replay.py.txt`). The stream was written to the first primary until its first "none found", 0.2 s after the key came on, while it was firing, not braking.
+- Inside a segment I interpolated R linearly, which takes p as the segment's average. A short fold (here a single sample run back by 0.11) overlaps only the end of a long forward segment, and there the average's error, about 50, is larger than the loop. So the sign change is lost.
+- With p linear in A, R is quadratic within a segment. With R exact the replay finds the crossing: 34 cuts and no fallback, where the linear R gave 33 cuts and 1.
+- **Mended in scratch:** `rSeg`, R exact within a segment; the crossing halved to (24 steps); the crossing point's R exact.
+- **The case:** unchanged to the digit, GREEN.
+- **The brake's first 2 s:** 62,768 cuts, 638 fallbacks (607 "none found", 31 pending too long), where it was 8,923.
+- **The brake: WORSE.** `diesel.brakes` matched wheel 137 kPa / 209 kW, where the linear R gave 179 / 266. The small wheel settles at 223 kW and 147 kPa.
+- `[.gbrake]`: shaft 0.637 at 1 s, 0.574 at 2, 0.626 at 6, 0.388 at 12; `pTurb` 50 kPa over at 12 s.
+- **So the fallbacks were not what broke the brake.** If anything their floor-like fronts held it up.
+- The cut law itself passes the case: single pulses keep their mass, and their energy is the equal-area solution's.
+- On the brake's primaries the floor would bind on 17 % of the writes, and a cut comes every 18 writes. Each cut takes out a lobe's energy, which is the shock's dissipation.
+- The steepening off altogether holds the brake (8b of `g-pipe-mean.md`: shaft 0.886 at 12 s).
+- **My reading, not shown:** the cuts on the release pulses' sample-scale ringing take out more energy than a real pipe's shocks would. The case's smooth half-sine has no ringing and does not test that.
+- The next reading is the energy the six primaries carry to the collector, in against out, with and without the cut, over the brake's first second.
+
 ## 6. Next
 
 1. The "none found" fallback: find where the crossing is in those events, by a dump, and search every pending segment against the kept curve, not the forward ones alone. Then the brake again, unloosened.
