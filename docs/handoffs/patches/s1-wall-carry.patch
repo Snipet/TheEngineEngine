@@ -1,6 +1,6 @@
-From b79fab5fb09f3ac8e176f30fb0387f3aa0116839 Mon Sep 17 00:00:00 2001
+From 2ceced68731366918b7f2f9865a66d9f3a5a12c4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 31 Dec 2026 14:17:48 +0000
+Date: Thu, 31 Dec 2026 17:23:57 +0000
 Subject: [PATCH] exhaust: a pipe's wall remade as its gas drifts carries the
  wave on (no tick at the idle)
 
@@ -12,7 +12,8 @@ pipe's last waves out. Only under the builder and
 intake.model's runners (wallWhole 2): the reference's pipes are the same to the bit. The two cases that hold
 the builder laid out as the reference to the reference's exhaust leave the shelves standing (wallWhole 1), a
 difference named beside those they already turn off, and stay identical to the bit; a case
-of its own holds the builder as it ships to the reference: to the bit until the first remake, close after.
+of its own holds the builder as it ships to the reference: to the bit until the first remake, close after. Another holds which pipes
+carry (VER3).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
@@ -22,11 +23,11 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  sim/exhaust/exhaust.fm               |   2 +-
  sim/exhaust/slots.fm                 |   2 +-
  sim/intake/intake.fm                 |   2 +-
- tests/sim/exhaust/EngineTest.cpp     |   9 ++-
- tests/sim/exhaust/ExhaustTest.cpp    |  79 +++++++++++++++++++
+ tests/sim/exhaust/EngineTest.cpp     |  50 +++++++++++-
+ tests/sim/exhaust/ExhaustTest.cpp    |  82 ++++++++++++++++++++
  tests/sim/exhaust/WallRemakeTest.cpp | 110 +++++++++++++++++++++++++++
  tests/sim/exhaust/harness.fm         |  50 ++++++++++++
- 9 files changed, 288 insertions(+), 9 deletions(-)
+ 9 files changed, 332 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/exhaust/WallRemakeTest.cpp
 
 diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
@@ -197,7 +198,7 @@ index 59f0ed94..129707a0 100644
              run[i].extra(0.0f, 1.0f, rate);
              if (itbs == 1)
 diff --git a/tests/sim/exhaust/EngineTest.cpp b/tests/sim/exhaust/EngineTest.cpp
-index f797ca55..1e089175 100644
+index f797ca55..a20b8d38 100644
 --- a/tests/sim/exhaust/EngineTest.cpp
 +++ b/tests/sim/exhaust/EngineTest.cpp
 @@ -38,13 +38,16 @@ namespace
@@ -236,8 +237,56 @@ index f797ca55..1e089175 100644
          const double dl = test::nullDepth(a.left, m.left);
          const double dr = test::nullDepth(a.right, m.right);
          worst = std::min(worst, std::min(dl, dr));
+@@ -121,6 +126,47 @@ static void engineIdentity(bool full)
+                 worst > 1.0e8 || std::isinf(worst) ? "none: identical to the bit" : (std::to_string(worst) + " dB").c_str());
+ }
+ 
++// Whose walls' shelves are carried over each design (Duct::wallWhole 2: Duct::carry): the builder's pipes and, under
++// intake.model 1, the runners; under the models 0 the reference's stand (0), or they would leave the reference
++TEST_CASE("the walls are carried in the builder's pipes and the intake model's runners, and in no reference's",
++          "[exhaust][engine][part-2]")
++{
++    EnginePlayer& p = player();
++    const auto read = [&](const std::string& path) {
++        std::string error;
++        double v = -1.0;
++        const bool ok = p.instance().read(p.schema(), path, v, error);
++        INFO(path << ": " << error);
++        REQUIRE(ok);
++        return v;
++    };
++    std::vector<float> l(512), r(512);
++    for (int model : {0, 1})
++    {
++        EngineBuild b = test::engineBuild(p, "v8");
++        b.values["exhaust.model"] = {static_cast<double>(model)};
++        b.values["intake.model"] = {static_cast<double>(model)};
++        p.reset(48000.0);
++        applyBuild(p, b);
++        for (int k = 0; k < 20; ++k)
++            p.process(l.data(), r.data(), 512);
++        INFO("exhaust.model and intake.model " << model);
++        REQUIRE(read("intk.model") == model);
++        for (int i = 0; i < 8; ++i)
++            CHECK(read("intk.run[" + std::to_string(i) + "].wallWhole") == 2.0 * model);
++        int used = 0;
++        for (int i = 0; model == 1 && i < 84; ++i)   // (XN_DUCTS)
++            if (read("exh.b.net.dUse[" + std::to_string(i) + "]") != 0.0)
++            {
++                ++used;
++                CHECK(read("exh.b.net.d[" + std::to_string(i) + "].wallWhole") == 2.0);
++            }
++        CHECK((used > 8) == (model == 1));
++        for (int i = 0; model == 0 && i < 8; ++i)
++            CHECK(read("exh.prim[" + std::to_string(i) + "].wallWhole") == 0.0);
++    }
++}
++
+ namespace
+ {
+     // A random description of the exhaust: tables, sides and every slot's kind (spec.exhaust's paths)
 diff --git a/tests/sim/exhaust/ExhaustTest.cpp b/tests/sim/exhaust/ExhaustTest.cpp
-index 379d05de..408ff2aa 100644
+index 379d05de..9fcf958b 100644
 --- a/tests/sim/exhaust/ExhaustTest.cpp
 +++ b/tests/sim/exhaust/ExhaustTest.cpp
 @@ -38,6 +38,10 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
@@ -251,7 +300,7 @@ index 379d05de..408ff2aa 100644
              rig.dials(dialSets[ds][0], dialSets[ds][1], dialSets[ds][2], dialSets[ds][3]);
              rig.configure();
              std::vector<float> q = pulses(rig, 3000.0, 1.0, 0.15, 0.01);
-@@ -62,6 +66,81 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
+@@ -62,6 +66,84 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
      }
  }
  
@@ -262,6 +311,9 @@ index 379d05de..408ff2aa 100644
 +// reference's, a twentieth allowed (G's measure and factor). Every bound was written down before it first ran; one
 +// failed and is gone, the largest single difference under 2 % of the loudest (layouts 3 and 4 read 5.2 and 2.5 %): it
 +// read the reference's own tick as the builder's
++// Not the cure's whole guard: the sharpest corner of the run is the exhaust pulse's own, so a carry three times too strong
++// stays under the 1.05. WallRemakeTest.cpp's "a pipe's wall made again as its gas drifts does not step the wave in it"
++// (one pipe alone, a slow wave) is the case that is red on it
 +TEST_CASE("the shipped builder at its defaults is the reference's exhaust until a wall is designed again, and close after",
 +          "[exhaust][reference][wall]")
 +{
