@@ -103,7 +103,27 @@ So section 1b's doubt was right: **the cuts move the hill; they do not end it.**
 
 **For IE-X's meter:** the idle's own spread, as shipped on 1d41b0ad, free, 2 s, is 1 of 68 over 1.15, the largest 1.415 of the median, the least 0.917. With the housing out, 0 over 1.10, the largest 1.048. So "the idle's own pulses are uneven and that is right" holds only if the housing's unevenness is right, which is the question above.
 
-## 2. Next, before any mend
+## 1e. On N4's turbo stack the idle is even: the maker is the twin scroll fed by one collector (07:50Z)
+
+**The lead's ask (07:46):** the same probe on N2's five. The tree is N4's turbo stack, `n4.md` section 40: 1d41b0ad, then the diesels' three, N2's four, `n2-scroll-feed-apply-on-n4`, `n4-feed-second-house` and `n4-one-collector-case`, by plain `git am`. **Its `sim` is 5cba88a8, N4's sum, matched.** With `n4-turbo-builds-2` the content is 4fedbeb9 (the four at A/R 0.50). The stack touches no host code, so the 1d41b0ad probe binary runs its `sim`.
+
+| first.json's idle, 2 s, [.gheld] | free: over 1.10, over 1.15, the largest | the dyno wandering +-15 rpm | the crank pinned each block |
+|---|---|---|---|
+| 1d41b0ad, as the file states it | 3, **2, 1.399** | 5, 2, 1.450 | 2, 2, 1.230 |
+| the stack's code, **the build as shipped**, the listener's sizes | **0, 0, 1.052** | 4, 0, 1.118 | 0, 0, 1.044 |
+| the same, as the file states it | 0, 0, 1.046 | 2, 0, 1.128 | 0, 0, 1.046 |
+| the stack's code, **the stack's own first.json**, the listener's sizes | **0, 0, 1.066** | 4, 0, 1.106 | 0, 0, 1.045 |
+| the same, as the file states it | 0, 0, 1.061 | 8, 0, 1.129 | 0, 0, 1.040 |
+
+**What it shows:** on the stack's code first.json's idle pulses are even, within the cylinders' own spread, with either content and either set of sizes. That is the same as with the housings cut out on 1d41b0ad (section 1d). It is so even for the build as shipped, because N2's `n2-scroll-feed` (93c841c6) runs a twin-scroll housing fed by one collector as one scroll in code: "the second scroll is never fed and averaged under the outside air", HEAT's section 11 fault. So the outsized pulses of section 1c are that fault, and **its mend is already written: the turbo window.** My prediction that the shipped build stays uneven on the stack's code missed, for that reason.
+
+**What it means for the card:**
+- **Nothing to mend in `sim/exhaust`.** The typed primaries' and collectors' rows were a fault-made outsized pulse tipped onto the next firing.
+- **The turbo window also evens the idle of the engine a person drives first.** For the owner's choice.
+- **For IE-X's meter:** on 1d41b0ad the idle's own pulses are uneven because of a fault (2 of 68 over 1.15, up to 1.40); on the stack they are not (none over 1.10, up to 1.05 to 1.07).
+- *Not run:* the typed rows themselves on the stack, by the listener at every start. That is the meter's own check, IE-X's.
+
+## 2. Next, before any mend (as written at 06:55; superseded by 1e: nothing to mend in sim/exhaust)
 - **Shown, not read:** where the floor binds. I'll count in each primary, sample by sample, with and without the write, over the 20 ms.
 - **Heard?** The row's level against the idle's own, by band, at 1040.
 - **A mend's shape, to be measured, not filed:** the floor (and the mean) told of a size move as it happens, e.g. the arrivals already written retimed by the same ratio, so the line stays consistent. Thresholds, as the lead set them: both rows under 0.5 of the idle's own at every start, scanned every 8 samples over the whole cycle; no shipped build's fresh-open sound moved.

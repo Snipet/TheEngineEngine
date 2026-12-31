@@ -2346,3 +2346,12 @@ content 4fedbeb9 with n4-turbo-builds-2): first.json's idle, 2 s of pulses, as [
   under 1.08: near the cylinders' own, as with the housings cut out.
 Each read twice: with the listener's sizes stated over it, and as the file states it.
 If the stack's own four is still uneven, the unevenness is the housing's and not HEAT's mean of two houses.
+
+Read (07:50Z), N4's turbo stack (sim 5cba88a8, by its sums; content 4fedbeb9), first.json's idle, [.gheld]:
+- the build as shipped on the stack's code: EVEN. Free, none over 1.10, the largest 1.052 (the listener's sizes;
+  1.046 as the file states); wandering, none over 1.15 (1.118). MY PREDICTION ("still uneven, one scroll fed")
+  MISSED, because N2's n2-scroll-feed (93c841c6) runs a twin scroll fed by one collector as one scroll IN CODE:
+  the shipped four is no longer one-fed-of-two on the stack, whatever its file says.
+- the stack's own first.json: EVEN, the largest 1.066 free, 1.106 wandering. HELD.
+- 1d41b0ad, the same probe: uneven, 2 of 68 over 1.15, the largest 1.399 (as the file states it).
+An empty G_BARE counted as set in my first loop, so its two columns were one run twice; re-run with it unset.
