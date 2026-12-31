@@ -194,22 +194,30 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   (`renderArea.setIntersect(renderView->m_clippedRect, framebufferRect)`; bgfx commit `aa736d56`, 2 Aug 2026, three
   days after the pin). **Shown:** a Vulkan layer that compares the two sizes at every pass
   (`docs/handoffs/m3-fullscreen-crash.md`), under a script of 200 F11 presses a run: a mismatch on this repository's
-  a806ea1a and on 1d41b0ad's CI binary, each followed at once by the crash; no run without a mismatch fell; over 20
-  runs, 8 with a mismatch and 7 crashed; a core gives llvmpipe's thread clearing row 800 of an 800-row image, the
-  scene 1920 x 1080, the main thread in `RendererContextVK::flip`. **Where it bit:** CI run 52969687987 (a806ea1a),
+  a806ea1a and on 1d41b0ad's CI binary, in the first five runs each followed at once by the crash; no run without a
+  mismatch fell; over 20 runs, 8 with a mismatch and 7 crashed (one run met it twice and lived); a second hand (VER3,
+  its own script, 20 runs a side) had a pass larger than its image in 4 runs, 3 of which died, and none with the
+  workaround below; a core gives llvmpipe's thread clearing row 800 of an 800-row image, the scene 1920 x 1080, the
+  main thread in `RendererContextVK::flip`. **Where it bit:** CI run 52969687987 (a806ea1a),
   `shell.window.fullscreen`, once: the first death by a signal in 60 runs; the entry alone never fell in 550 local
   runs. That the runner's crash is this one is very probable and not proven (no core was kept there). **The other
   renderers at the pin (read, not run):** neither holds the area. Direct3D 11: it is a viewport and a scissor there,
   cut at the target: no road to this fault was seen. Metal: the unheld area goes into `setScissorRect`, which Metal
-  wants inside its target; bgfx sizes the layer itself to what was asked, so the fault would need a picture of the old
-  size handed out late, and whether that happens was not settled; upstream's master holds the area on Metal too.
-  **Workaround here, FILED AND NOT YET LANDED** (`docs/handoffs/patches/m3-bgfx-render-area.patch`): upstream's own
-  lines laid over `renderer_vk.cpp` in the build tree, the clone left clean:
-  `shell/cmake/patches/bgfx-render-area.patch` and one marked block in `shell/cmake/TeeGpu.cmake`; the configure stops
-  on another bgfx file than the pinned one. Under the layer, with it: 0 of 32 runs crashed and no pass was larger than
-  its image, the race still met in 7 of the last 16. To take it out: delete the patch file and the block. **Asked of
-  FunkGui's owner:** a pin of bgfx at or past `aa736d56`, or those lines carried with the pin, for Vulkan and for
-  Metal.
+  wants inside its target; bgfx sizes the layer itself to what was asked, and FunkGui reads the window's size, lays
+  out and calls bgfx on the main thread, where SDL also sets the layer's size at the size event: by the order in the
+  source no frame carries one size's scissor on the other's picture. The one link reading cannot tell: whether
+  `nextDrawable` can still hand out a picture of the old size just after the size is set (Apple's page does not say),
+  nor what Metal does with such a scissor with validation off. Upstream's master holds the area on Metal too (another
+  commit, `e75ab293`), but to the size that was asked for and not to the picture's own, so in that one doubtful case
+  it would change nothing: no road found on the Mac, one small doubt, no report of it known. **Workaround here, FILED
+  AND NOT YET LANDED** (`docs/handoffs/patches/m3-bgfx-render-area.patch`): upstream's own lines laid over
+  `renderer_vk.cpp` in the build tree, the clone left clean: `shell/cmake/patches/bgfx-render-area.patch` and one
+  marked block in `shell/cmake/TeeGpu.cmake`; the configure stops on another bgfx file than the pinned one. Under the
+  layer, with it: 0 of 32 runs crashed and no pass was larger than its image, the race still met in 7 of the last 16;
+  read by VER3 (GO with three small findings, a second form to come); the application tree's 1142 day entries have
+  each passed with it. To take it out: delete the patch file and the block. **Asked of FunkGui's owner:** for Vulkan,
+  a pin of bgfx at or past `aa736d56`, or those lines carried with the pin. Metal only by the way: `e75ab293` is a
+  different commit and not asked for by itself; a pin past both is the simplest.
 
 ## M: missing pieces that made us keep or write code of our own
 

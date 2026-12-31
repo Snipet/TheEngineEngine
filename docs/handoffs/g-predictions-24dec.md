@@ -2763,3 +2763,11 @@ sim/ swapped and checked, 15:47 to 15:55, the off tree put back and checked; fil
   as handed (and in part by the after-turbine means). N3's form has a gain too and reads 0: N3 hands the primary's
   pMul, (outside + pTurb) / outside, mine the port's mean exh.portMean; whether they differ in value under the lift
   is not read.
+
+Prediction (17:44Z), N1's n1-shared-port-3 (sha256 2d90b42a) read for the exhaust: by reading, the exhaust's side of the
+valve is to the bit in code (cylinder.fm's ppE line, engine.fm's qE0 / eShare / bE half-shift, exh.prim's near and z,
+vE: none touched; Valve::flowAt is the intakes' alone, ex 0). But the joint solve acts under intake.model 1 on a shared
+port, and archetypes/rotary-twin-13 has intake.model 1, so its exhaust's figures may move though the code does not.
+On 1d41b0ad's sim with -3's sim/ applied (SCRATCH_SIM):
+  (a) my ValveTest case "the exhaust hold's cycles are its exhaust events: the rotary twin at its power point": GREEN;
+  (b) X-051 (ValveTest.cpp:476): GREEN, as on pristine (no exhaust change for it to catch).

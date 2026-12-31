@@ -77,3 +77,28 @@ the next build. **Not run:** Windows, macOS; the default tier (without TEE_BUILD
 `flip`: enough to clear the bake and to say "the drawing". The sizes came from the driver's memory and registers; `bt full` and `info locals` would
 give nothing there, for Ubuntu's driver has no debug names. What helped at once: `x/i $pc`, `info registers` and the mappings about the
 bad address, which show a write just past the end of a mapped image, without the process's environment.
+
+### The application tree's whole tier, and Metal read again (31 Dec, 17:46 UTC; the lead's two)
+
+**The tier,** the application's tree (release, as CI configures it) with the patch, nightly left out: 1142 entries: **1137 passed, 5 failed**:
+#131 to #135, the cases of tee-dyno, tee-render and tee-validate, "not found": CI's settings for this tree build no tools
+(`TEE_BUILD_TOOLS=OFF`). With the three tools built in the same tree the five passed, 5 of 5. So each of the 1142 has passed with the
+patch, not all in one run. The nine of the window's night: 9 of 9, before.
+
+**Metal: can a frame's scissor be larger than its picture?** By the order in the source: **no**; one link cannot be told by reading.
+- The layer's size has two writers, both on the main thread: SDL's Metal view, at the window's pixel-size event and before any other watcher
+  (`SDL_cocoametalview.m`, `SDL_MetalViewEventWatch`), and bgfx, at a reset (`renderer_mtl.cpp` 4541).
+- FunkGui reads the window's size at a frame's start (`HostWindow.cpp` 760), lays the frame out for it and calls bgfx on the same thread;
+  `submit` applies the new size first (5182) and only then asks for the picture (`nextDrawable`, 4641). I found nothing between that lets the window
+  change. On X11 the fault comes because another process, the X server, changes the window meanwhile.
+- Not to be told: whether `nextDrawable`, just after the size is set, can still hand out a picture of the old size. Apple's page on
+  `drawableSize` does not say.
+
+**If it did:** Apple's rule is that the scissor lies wholly inside the target. With Metal's validation on it aborts. With it off, as in an application
+started by a person, Apple does not say what happens; one report elsewhere (OpenJDK, JDK-8369348) had the abort with validation only.
+
+**Upstream's Metal lines would not help here, and I would not take them.** They are another commit, `e75ab293` (2 Aug 2026), and they hold the area
+to the size bgfx was ASKED for, not to the picture's own. In the one doubtful case those two differ, and in every other the area already fits.
+
+Sources: [OpenJDK JDK-8369348](https://bugs.openjdk.org/browse/JDK-8369348),
+[Apple, setScissorRects](https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setscissorrects(_:).md).

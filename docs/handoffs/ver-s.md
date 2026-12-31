@@ -1219,3 +1219,28 @@ B (9c851746) stopped on Windows: `Combo.cpp(982,21): unused function 'bootId'`.
 - Linux: builds, and the lock's cases are green with it.
 
 **What this compile cannot see:** Microsoft's own library headers and its newer clang. A header used and not included, READ over both folders: only what `main` has already, and one `std::abs` in `BoundRulesTest.cpp` with neither `<cmath>` nor `<cstdlib>` named; I expect it to compile, and do not know it.
+
+## IE-C's `iec-windows-look` (3b02108a): NOT as filed; four ways it passes what it did not read (31 December, 17:43 UTC)
+
+Two scripts, for after the round; READ whole, and run here. Its six cases are green, it names B's own fault, and over `main` it reads 306 sources clean on the mended tree. What it reads, it reads well. The lead's five questions:
+
+**1. "Not read" can be a pass.** MEASURED, each in a small tree of its own (`probes/ver-s-windows-look/holes.py`), all exit 0:
+
+| Changed | It says |
+|---|---|
+| a header whose only includer is not in the build tree | 0 sources read, 0 not read |
+| a header with one includer in the build tree and one out of it | 1 read, 0 not read |
+| a `.inc` that breaks the source including it | 0 read, 0 not read |
+| nothing: `--all`, with a source not in the build tree | 0 not read |
+
+The first two are the everyday case: the `dev` build tree has no app, so a changed header of `app/`, or one of `host/` that the app includes, is passed over in silence. We have ten or so `.inc` files that sources include. In a tree with the app, `--all` read 472 and did not name 12 tracked sources it has no flags for, `shell/input/g29/RacingWheelWin.cpp` among them: the one source only Windows builds.
+
+**2. The two left out by name** are right, and leave out only those. But a source that says `#error "Linux only` is counted and not named, whatever other error it has: a new one would pass as "1 that Windows does not build".
+
+**3. The flags.** The warnings are the workflow's: `/W4 -Wshadow -Wpedantic`, all printed and all red. It lacks `WIN32_LEAN_AND_MEAN` (the app's targets), `_MSC_VER` and Microsoft's extensions (`-fms-compatibility`, `-fms-extensions`), and `_MT`. No source of ours asks for `_MSC_VER` (READ), so what is lost is small. `/bigobj` and `/utf-8` do not matter to a read.
+
+**4. My two:** without the app in the build tree it says `app/Main.cpp` is NOT READ, exit 2: right. With it, both are read, clean.
+
+**5. Its head** says Microsoft's headers, the flags, the link and the run. It should also say: a source or a header's includer that the build tree does not have.
+
+**The mend I would ask for:** treat `.inc` as a header; a changed header none of whose includers was read is NOT READ; a tracked source outside the build tree that names a changed header is NOT READ, by name; `--all` names every tracked source it has no flags for; a "Linux only" source is named, and passes only when that is its one error. A case for each.

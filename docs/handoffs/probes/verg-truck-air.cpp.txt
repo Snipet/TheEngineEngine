@@ -1,0 +1,32 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// VG_OFF=1: the parking brake off from the load, START at 1 s, 7 s written whole.
+// A truck's three sounds (docs/handoffs/ver-g.md, section 60). VG_JOBS lines: build name model view level; warm, 2 s start, 10 s idle, then written: 1 s idle, the lever to 1 for 0.6 s (clutch up), 1.4 s, the
+// parking brake off, 2 s, the purge, 2.5 s; then driving off by nothing: ends. level -50: written into the instance; 0: as the build has it. Its twin: the sim with listen.extra's sources dropped.
+TEST_CASE("vg a", "[.vga]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[400];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string b, name; int model = 0, view = 0; double level = 0; if (!(in >> b >> name >> model >> view >> level)) continue;
+        tee::EngineBuild eb; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, w, false));
+        eb.values["sound.model"] = { double(model) }; eb.values[model ? "sound.camera" : "sound.view"] = { double(view) };
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        auto& c = p->controls(); c = {}; c.mode = 1; c.handbrake = std::getenv("VG_OFF") ? 0.0f : 1.0f; float l[480], r[480]; std::FILE* a = std::fopen((std::string(std::getenv("VG_OUT")) + name + ".raw").c_str(), "wb"); REQUIRE(a); double shift = 0;
+        for (int k = 0; k < (std::getenv("VG_OFF") ? 700 : 2100); ++k)
+        {
+            if (std::getenv("VG_OFF")) c.ignition = k < 100 ? 1 : k < 300 ? 2 : 1; else if (k == 0) c.ignition = 2; if (k == 200 && !std::getenv("VG_OFF")) c.ignition = 1; if (k == 1000 && level < 0) REQUIRE(p->instance().write(p->schema(), "spec.sound.level", level, w));
+            if (k == 1300) c.lever = 1; if (k == 1360) c.lever = 0; if (k == 1500) c.handbrake = 0;
+            if (k == 1700) { REQUIRE(p->instance().write(p->schema(), "air.loaded", 1, w)); REQUIRE(p->instance().write(p->schema(), "air.p", 829990, w)); }
+            p->process(l, r, 480); if (k == 1330) p->instance().read(p->schema(), "tel.car.shift", shift, w); if (k >= 1200 || std::getenv("VG_OFF")) { std::fwrite(l, 4, 480, a); std::fwrite(r, 4, 480, a); }
+        }
+        double om = 0; p->instance().read(p->schema(), "crank.omega", om, w); std::printf("J %s refused %.0f, idles %.0f rpm\n", name.c_str(), shift, om * 9.5493); std::fclose(a);
+    }
+}

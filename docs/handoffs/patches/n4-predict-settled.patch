@@ -1,4 +1,4 @@
-From b5d0c659127852893e9a3a662596462be091421e Mon Sep 17 00:00:00 2001
+From a924077d67d008d6b2a4ca761b5acd5cb5ab3e78 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 17:03:36 +0000
 Subject: [PATCH] host: a predicted point is not settled while a turbo's boost
@@ -6,23 +6,49 @@ Subject: [PATCH] host: a predicted point is not settled while a turbo's boost
 
 Every test of settled was a cycle's, 1 % a cycle on the boost: 50 % a second at 6000 rpm. Settled now asks a turbo's mean boost
 of the last half second to stand within 0.3 % of the charge's absolute pressure of the half second before; a drifting
-one is held as long as a knock-limited point. PredictPoint::boostDrift says the way of one that did not settle, and the
-dyno's trace carries it (kRising, kFalling).
+one is held as long as a knock-limited point. PredictPoint::boostDrift says which way one that did not settle was going,
+and the dyno's trace carries it (kRising, kFalling). The bakes read these points: kKnockBakeVersion 8, kCamBakeVersion 9.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
 ---
- host/include/tee/Predict.h           | 13 +++++++++
- host/src/Predict.cpp                 | 43 ++++++++++++++++++++++++++--
- tests/host/EngineTest.cpp            | 43 ++++++++++++++++++++++++++--
+ host/include/tee/Bake.h              |  7 ++--
+ host/include/tee/Predict.h           | 13 ++++++++
+ host/src/Predict.cpp                 | 49 ++++++++++++++++++++++++++--
+ tests/host/EngineTest.cpp            | 43 ++++++++++++++++++++++--
  tests/ui/build/DynoUnsteadyTests.cpp | 11 +++++++
  tools/tee-dyno/main.cpp              |  4 ++-
  ui/app/Workspace.h                   |  4 ++-
  ui/app/host/HostSources.cpp          |  4 ++-
- 7 files changed, 114 insertions(+), 8 deletions(-)
+ 8 files changed, 125 insertions(+), 10 deletions(-)
 
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index 719b51f1..c1789228 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -113,7 +113,9 @@ namespace tee
+     // mean of its last cycles, the floor its own standard error; the smoothing capped at 1 % of a row's best. 4: a point
+     // read as an upward sweep reaches it, a latched state let down first (tel.engine.hysteresis, latched; C's predictor).
+     // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does)
+-    constexpr int kCamBakeVersion = 5;
++    // 9: the predictor's settled boost (N4, 31 Dec 2026): a turbo's point waits for its boost to stand (6 to 8: files not
++    // landed when this was written)
++    constexpr int kCamBakeVersion = 9;
+     std::int64_t intakeCamKey(const Build& build, const Sim& sim);
+     // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
+     // another program, a candidate to be checked, never current by itself)
+@@ -224,7 +226,8 @@ namespace tee
+     //      band: tel.engine.latched let down, rises ramped; card N1's find)
+     //   7  every point measured with no table, whatever table the build carries: the calibration's spark map again
+     //      had baked on the first stage's table and written 0 wherever it covered (P and VER, 24 Dec)
+-    inline constexpr int kKnockBakeVersion = 7;
++    //   8  the predictor's settled boost: a turbo's point waits for its boost to stand (N4, 31 Dec 2026)
++    inline constexpr int kKnockBakeVersion = 8;
+ 
+     // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
+     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
 diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
-index 576e6790..16057cf4 100644
+index 576e6790..c5d3384e 100644
 --- a/host/include/tee/Predict.h
 +++ b/host/include/tee/Predict.h
 @@ -110,6 +110,14 @@ namespace tee
@@ -44,16 +70,16 @@ index 576e6790..16057cf4 100644
          // the two windows (N m), and the boost's swing over them (Pa, the most less the least; 0 without boost). 0 on a
          // point that settled by its cycles.
          double torqueMin = 0.0, torqueMax = 0.0, boostSpread = 0.0;
-+        // On a turbo's point that did not settle: which way its boost still went when it was given up, by the mean of its
-+        // last second against the second before: 1 rising (the engine makes more there than said), -1 falling (less), 0 on
-+        // every other point. The way only, never how far: of 27 such points 3 % or more from a 90 s hold, 26 were on their
-+        // way to it (N4, 31 Dec 2026)
++        // On a turbo's point that did not settle: which way the engine was still going when the point was given up, by its
++        // last second's mean boost against the second's before, not what kept it from settling: 1 rising (the engine makes
++        // more there than said), -1 falling (less), 0 on every other point. The way only, never how far: of 27 such points
++        // 3 % or more from a 90 s hold, 26 were on their way to it (N4, 31 Dec 2026)
 +        int boostDrift = 0;
          double retardMean = 0.0;      // the mean retard over those windows (else the retard at the point's end)
          bool boostHunting = false;    // its boost hunted: the mean over windows (PredictOptions::boostHuntSeconds)
          // The rev limiter (tel.engine.flags' FLAG_LIMITER; a diesel's governor) acted in a counted cycle: the torque is
 diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
-index 5a388d6e..e00011b9 100644
+index 5a388d6e..7303afbd 100644
 --- a/host/src/Predict.cpp
 +++ b/host/src/Predict.cpp
 @@ -69,6 +69,8 @@ namespace tee
@@ -81,11 +107,13 @@ index 5a388d6e..e00011b9 100644
                          if (steady && heatSettle_ && !resettled)
                          {
                              // the exhaust settled again, now that the flow is this speed's (the first settle, a cycle
-@@ -583,6 +588,17 @@ namespace tee
+@@ -583,6 +588,19 @@ namespace tee
                      for (std::size_t i = counted.size() - n; i < counted.size(); ++i)
                          all += counted[i];
                      p.torque = all / static_cast<double>(n);
-+                    const std::size_t second = std::max<std::size_t>(3, static_cast<std::size_t>(std::lround(speed / kFourPi)));
++                    // (seconds, not standing()'s halves, and said of a boost that stands too: of 27 such points 3 % or
++                    // more from a 90 s hold the sign was right on 26, 7 of them with a boost that stood)
++                    const std::size_t second = cyclesIn(1.0, speed);
 +                    if (hasShaft_ && boosts.size() >= 2 * second)
 +                    {
 +                        double last = 0.0, before = 0.0;
@@ -99,18 +127,22 @@ index 5a388d6e..e00011b9 100644
                  }
                  // the limiter acted in a counted cycle: the torque is the cut's, no measure of the engine's
                  p.limited = std::find(limitedCycles.begin(), limitedCycles.end(), 1) != limitedCycles.end();
-@@ -713,6 +729,27 @@ namespace tee
+@@ -713,6 +731,31 @@ namespace tee
              }
  
          private:
++            static std::size_t cyclesIn(double seconds, double speed)   // three at least
++            {
++                return static_cast<std::size_t>(std::max(3L, std::lround(seconds * speed / kFourPi)));
++            }
++
 +            // Whether the boost has stopped drifting: the mean of its last boostSettleSeconds against the mean of as long
 +            // before, within boostSettleShare of the charge's absolute pressure (three cycles each at least)
 +            bool standing(const std::vector<double>& boosts, double speed) const
 +            {
 +                if (options_.boostSettleSeconds <= 0.0)
 +                    return true;
-+                const std::size_t w =
-+                    static_cast<std::size_t>(std::max(3L, std::lround(options_.boostSettleSeconds * speed / kFourPi)));
++                const std::size_t w = cyclesIn(options_.boostSettleSeconds, speed);
 +                if (boosts.size() < 2 * w)
 +                    return false;
 +                double last = 0.0, before = 0.0;
@@ -127,7 +159,7 @@ index 5a388d6e..e00011b9 100644
              // A settled point's torque: the mean of its settled cycles, with its standard error. The settled cycles are
              // the counted ones since counting last began (the speed's settling, or the heat's resettle), less the
              // leading ones while the rest's first and second halves differ by more than the tolerance (the stop's own
-@@ -869,7 +906,7 @@ namespace tee
+@@ -869,7 +912,7 @@ namespace tee
              bool hasHysteresis_ = false;
              Schema::Handle hysteresisH_, latchedH_;
              std::vector<std::pair<const FieldInfo*, std::size_t>> extra_;   // PredictOptions::fields
@@ -136,7 +168,7 @@ index 5a388d6e..e00011b9 100644
              Schema::Handle boostH_;
              std::vector<std::pair<Schema::Handle, std::size_t>> settles_;   // each heatSettle and its section's rev
              Schema::Handle state_, absorberH_;
-@@ -1139,7 +1176,7 @@ namespace tee
+@@ -1139,7 +1182,7 @@ namespace tee
          std::uint64_t h = build.hash();
          for (const double v : {static_cast<double>(o.coarse), static_cast<double>(o.points), o.from, o.to, o.pedal,
                                 o.tolerance, static_cast<double>(o.minCycles), static_cast<double>(o.maxCycles),
