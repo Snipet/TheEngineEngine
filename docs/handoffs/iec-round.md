@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 17:20 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 17:33 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -11,7 +11,7 @@
 
 - **`main` moves on B's long run alone.** B asks it; none of B's eight messages holds the line that asks (looked for: none), so K's push must.
 - **The red:** `tests/sim/combo/Combo.cpp(982,21): unused function 'bootId'`, an error under `-Werror`: row 41's function is used on POSIX alone. Linux (1122 of 1122, the window's 21 of 21) and asan are green, macOS had no runner, both parts of the long run still play (the lead, 17:17 UTC).
-- **The mend:** one attribute on that one line, by X, its sum awaited. If Linux's programs come out the same bytes with it and without it, the long run playing on `9c851746` stands for the mend; if not, it is asked again. The comparison runs here.
+- **The mend:** X's `x-combo-lock-win` e9f488f1, one attribute on that one line, plain over `9c851746`; the combination's day groups and lint green on it (X, 17:29 UTC). If Linux's programs come out the same bytes with it and without it, the long run playing on `9c851746` stands for the mend; if not, it is asked again. The comparison runs here since 17:21 UTC: the base, the mend, the base again, each from clean.
 - **B lies plain on the branch's head** with A in it, and the result outside `docs/` is `70868cfd` (tried 15:42 UTC).
 
 ## B's eight files
@@ -42,7 +42,7 @@ B changes, over A, 28 files: `tests/sim/combo`, `tests/sim/vehicle/ClutchHoldTes
 - **The whole night on `132fb456` or `70868cfd`.** Of its 277, N3 played the two that rows 42 and 46 touch, and the window's nine ran here on `70868cfd`; the rest stand by the gate's run on `ebad0742`. B's long run on CI is the first whole night on the last tree.
 - **The tier and asan on `70868cfd` itself**, for the reason above.
 - **The sanitizer over anything but the interface's entries** (that is what the preset holds), and macOS on B: CI's alone.
-- **THE WINDOWS BUILD, AND IT BIT.** Nobody built B for Windows before the push, and this page said only that it was CI's alone. A part of it can be seen here: clang with the MinGW headers, set to Windows, warnings only, names the same error in a minute. Run after the fact on every C++ source B changes, and all of `tests/sim/combo` (CI stopped before most of them): no other error, no other warning. Microsoft's own headers, the link and the tests' running it cannot show.
+- **THE WINDOWS BUILD, AND IT BIT.** Nobody built B for Windows before the push, and this page said only that it was CI's alone. A part of it can be seen here: clang with the MinGW headers, set to Windows, warnings only, names the same error in a minute. Run after the fact on every C++ source B changes, and all of `tests/sim/combo` (CI stopped before most of them): no other error, no other warning; VER-S found the same by its own hand. Over all 485 sources of the tree with the mend: none. Microsoft's own headers, the link and the tests' running it cannot show.
 - **A whole listening check:** not called, since the bench's sounds are the same to the bit (below).
 
 ## Open
@@ -67,6 +67,7 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
+6. IE-C's `iec-windows-look` 3b02108a: FILED, to be read. `scripts/windows-look.py`, our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC).
 
 ## What has run, Linux, by tree
 
