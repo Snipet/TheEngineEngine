@@ -81,39 +81,53 @@ Each of the 28 for five seconds at idle and five at full throttle, held at 4775 
 
 `engine.custom`, `layout` (the nearest of the 17), `cylinders`, `rotors`, `bankAngle`, `bank`, `pin`, `fireRev`, `place`; the bore, stroke and `displacement` by the size rule; `exhaust.sides`, `primaryTo` and `collectorTo` back to the layout's. One gesture, one step.
 
-## Built, not filed (11:51, 31 Dec UTC)
+## Built, filed to be read (12:42, 31 Dec UTC)
 
-The owner's three answers are in: rows; each cylinder kept; counts with no crank not shown. The page is built on `b523561e`, in the author's tree only. **It is not ready: the search below is a fault of it, and a pick on a running engine still thumps.**
+The owner's three answers are in: rows; each cylinder kept; counts with no crank not shown. **It lands after HEAT's duck and on the lead's word, not before.** One choice is open with the owner: the rows always open, or folded under a heading ([the pictures](https://claude.ai/artifact/5Uh8aq9Q1ByHm12MQTkrtv), private to them).
 
-**Measured:** the interface's default tier 497 of 497, lint 0. 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 16 breaks red; the one of a rotary turned back to pistons stayed green until its case was made to try it. No golden went red. Two nightly picture cases fail with and without the change, in the same words (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`).
+| File (`patches/`) | What |
+|---|---|
+| `ie3-layout.patch` `81fabfc0` | the page, the kit's flag, the cases. Made on `b523561e` |
+| `ie3-layout-folded.diff` `4e815897` | over it: the rows under LAYOUT, a heading that starts folded. For the owner's choice: its cases are not made |
+| `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
-### The search: a fault of the page
+**Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
 
-With BY HAND closed, on the 3.5 V6: "cylinders", "bank", "pin" and "layout" answer with words ("Not shown here: Set by the layout chosen at the top of this page. To set it yourself: press BY HAND."), "pin" with one for each pin. Before the change the first three found their rows (READ, from the page as it was; "layout" too). With BY HAND open they find them. "s" finds its rows either way.
+### The kit's flag
 
-**The cure asked for:** a heading that starts folded, in `ui/kit/inspect` (a flag on the outline's heading). The kit's own folds open for a search. BY HAND would then be such a heading and not a button; most of the test changes below that only press BY HAND may then go.
+`OutlineEntry::folded`: a heading that starts folded until a person opens it. BY HAND is one, the only one. Off by default, and no golden of another page moved. Its case is `inspect.startsfolded`. As with any fold: a search finds what is under it, the page made again keeps it open, another workspace and back folds it again. A page's `.gui` text has no word for it and reads back open.
 
-PageStands' letter: of 15 letters tried, 11 brought a value under the pointer before (s did, m did not), 9 after (m does, s does not). That is where the rows happen to fall, not what is found.
+"cylinders", "layout", "bank angle" and "pin" find their rows with BY HAND folded (`build.engine.choice.hand`). For a time they did not: BY HAND was first a button that took its rows off the page.
 
-### A row a case
+### Values in sight when the window opens (1280 x 800, ENGINE's list at its top)
+
+| Build | Before | Rows open | Rows folded |
+|---|---|---|---|
+| `first.json`, the launch build; `v6-35-na` | 2 numbers (rotors, cylinders), 2 menus | **0**, 1 menu | 2 (bore, stroke), 1 menu |
+| `boost/turbo-four` | 2, 1 menu | 1 | 2 |
+| `rotary-3` | 2, 1 menu | 1 | 2 |
+| `two-stroke-road-twin` | 1, 2 menus | 1, 2 menus | the same |
+
+### A row a case, for VER-G
+
+No case passes only in a window taller than the application opens in. `build.outline.room` and `build.rows.launch` are untouched.
 
 | Case | Held | Changed | Its meaning now |
 |---|---|---|---|
-| `build.engine.topreset` | back to the list: displacement and custom fields kept, one step | deleted | the action is gone; a person presses Undo. `build.engine.choice`: every pick undone in one step, the file the same to the byte |
-| `build.engine.listed` | "One of the 17 listed layouts", the figure from the field | deleted | the words are gone. `build.engine.choice` holds the name on the line and the lit buttons; `build.engine.choice.files` holds "By hand, from ..." for one that is no choice |
-| `build.engine.tocustom`, `.untouched` | the list's 17 made one's own; opening writes nothing | words; the call to the deleted action's words | the same |
-| `build.engine.replaced` | an earlier own engine is said before it is replaced | the way back to the list set by hand | the same for SET THIS CRANK HERE. **The same words beside the rows are held by no case yet** |
-| `build.engine.press` | one press, one step; refused the second time | looks for the crank said absent, not the lit button | the same |
-| `build.outline.engine` | every section and field of the page | the new sections; a refused engine and BY HAND open added | the same |
-| `build.outline.room` | a two-stroke's 69 fields have rows | 67 | the two are `engine.layout` and `engine.rotors`, under BY HAND |
-| `build.outline.holds` | an own engine's four arrays in order | BY HAND pressed; its section's name | the same, BY HAND open |
-| `build.page.held.wheel`, `build.row.remade` | a notch on Cylinders and others is one step | BY HAND pressed | the same, BY HAND open |
-| `build.page.stands.*` (all) | the wheel writes to no row the hand did not go to | BY HAND pressed first | the same, BY HAND open |
-| `.stands.again`, `.keys` | the same after another page or workspace | window 1100 high, 800 before | **less: not at the default 1280 x 800** |
-| `.stands.other`, the units | the same | window 1000 high | **less, as above**; its other three at 800 |
-| `.stands.roll`, `.longroll`, `.rows` | the same in one list | THE ENGINE folded; in `.rows` also s to m, and BY HAND folded, not the first section | at 800, on a list a person has only after folding |
-| `build.rows`, `build.rows.launch` | a click on the first number types it at launch | window 1100 high (700 and 800 before) | **less: at 1280 x 800 no number is in sight at launch, one must scroll** |
-| `engine.inspector`, `engine.refused` | the page's words | the line that names the engine; the refusal's line wraps elsewhere | the same |
+| `build.engine.topreset` | back to the list: displacement and custom fields kept, one step | deleted | the action is gone; a person presses Undo. `build.engine.choice`: each pick is undone in one step, the file the same to the byte |
+| `build.engine.listed` | "One of the 17 listed layouts", the figure from the field | deleted | the words are gone. `build.engine.choice` holds the line's name and the lit buttons, for a listed build too; `build.engine.choice.files` holds "By hand, from ..." for one that is no choice |
+| `build.engine.tocustom`, `.untouched` | the list's 17 made one's own; opening writes nothing | the button's name; the call to the deleted action's words | the same |
+| `build.engine.replaced` | an earlier own engine is said before it is replaced | the list set by hand, its button gone | the same for SET THIS CRANK HERE; the rows' own words are held by `build.engine.choice.hand` (new) |
+| `build.engine.press` | one press, one step; refused the second time | the button gone from the page afterwards, where it was lit | the same |
+| `build.outline.engine` | every section and field of the page | the new sections; a refused engine added | the same |
+| `build.outline.holds` | an own engine's four arrays in order | the section's name, CYLINDERS to BY HAND | the same |
+| `build.outline.tables` | each table's row opens its own page | BY HAND opened | the same: 26 rows pressed, 15 pages, before and after |
+| `build.page.held.wheel`, `build.row.remade` | a notch on Cylinders and others is one step | BY HAND opened | the same |
+| `build.page.stands.*` (all) | the wheel writes to no row the hand did not go to | BY HAND opened | the same |
+| `.stands.keys`, `.roll`, `.rows`, `.other`'s units | the same, with values at the list's top | another build, `two-stroke-road-twin`: three values in sight there. `.rows` tries that page's fields | the same rule, on a two-stroke's page |
+| `.stands.again`, `.longroll` | the same, for the list's first value | Cycle, where Layout was | the same |
+| `build.rows` | a click on the first number types it, 1100 x 700 | the list wheeled down to it first | **a little less: none is in sight there before a scroll.** `build.rows.launch` still holds it at launch with no scroll, on the case's own default build |
+| `engine.inspector`, `engine.refused` | the page's words | the line that names the engine; the refusal names it too, and wraps elsewhere | the same |
 
 ### A pick on a running engine
 
@@ -128,8 +142,18 @@ PageStands' letter: of 15 letters tried, 11 brought a value under the pointer be
 
 **No duck tried meets 1.0.** But neither does an engine left alone: a settled one's second against its next is over 1.0 in 73 of 93, up to 1.36 (tick) and 1.31 (thump). Over 1.36 with 0.4 s silent: 5 of 93; with 0.6 s: 2. That second line was drawn after the figures were seen, so it is a proposal and not a bound met. The three openings of `two-stroke-mx125` are left out of the table: it stopped in two of them.
 
+**Ruled (lead, 31 Dec):** the duck is HEAT's, for openings and picks alike: silent 0.4 s, up 0.3. The bound: not louder than that engine's own largest step from one second to the next, left alone for 30 s.
+
+**The openings and picks over 1.36 under that duck** (times the louder idle's thump, and when after the change): the V6 at 90 degrees, 1.43 to 1.52 at 0.64 s; the four-rotor in two of three, 1.47 and 1.59 at 1.2 s; `boost/turbo-four` opened, 1.50 to 1.57 at 0.8 s. Each is after the sound is back or while it rises. That they are the new engine settling is judgement: nothing was changed to test it.
+
+### The probe
+
+Apply `ie3-layout.patch`, then `ie3-duck-probe.patch`; build `tee-ui-build-tests`; its first lines say how to run it. It writes 123 recordings (some 240 MB); in four parts on four cores it took under two minutes, its build among them, and `ie3-duck-probe.py` prints the table above from them. The change is at sample 48,128 of each. It drives the engine player: the host's own road is not in it.
+
 Whose file (READ): the host's, `host/src/SimHost.cpp` and `.h`, which already fades a reload and a restart in process(). The simulator's own fade is 6 ms down and 80 up.
 
-### The tables of a 60 degree V6 made a 90 (READ)
+### The tables of a 60 degree V6 made a 90, for C
 
-`unfitBy` in `host/src/Bake.cpp` looks at the count and the listed layout, not at the banks, pins or firing. So it keeps the old tables between any two choices that share both: the V6 60 and 90, the inline twin 360 and 180, the V-twin 45 and 60, the V4 even and uneven. The mend is there: those four arrays among what it compares.
+**READ:** `unfitBy` in `host/src/Bake.cpp` compares the count and the listed layout, not the banks, pins or firing. So it keeps the old tables between any two choices that share both: the V6 60 and 90, the inline twin 360 and 180, the V-twin 45 and 60, the V4 even and uneven. The mend is there: `engine.bankAngle`, `bank`, `pin` and `fireRev` among what it compares.
+
+**Measured, `v6-35-na` picked to 90 degrees:** its own knock table baked, beside the 60's that is kept. The largest difference is at 2,540 rpm near full load: the kept one takes out 2.2 to 2.3 degrees more than the 90 needs (3.31 for 1.00, 4.92 for 2.70), and 1.5 more at a lighter load there. Elsewhere they are within 0.25. The baked cam is the same. On the dyno at six speeds the torque differs by 1.1 Nm at most, of 309. **So on this build a person reads a little too much retard near 2,500 rpm for the half minute of the bake, and I would not expect it to be heard.** The other three pairs are not measured; the twins and the V4 change their firing, so theirs may be larger.

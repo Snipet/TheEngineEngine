@@ -1,0 +1,24 @@
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -694,12 +694,18 @@ namespace tee::ui::engine
+             e.title = "THE ENGINE";
+             if (!runs.name.empty())
+                 e.before.push_back(outline::result("Runs", runs.name + (std::isfinite(runs.litres) ? ", " + litres(runs.litres) : std::string())));
+-            if (now.offered && now.known)
+-                pages::add(e.before, layoutRows(doc, now));
++            const bool rows = now.offered && now.known;
++            pages::Section y;
++            y.title = "LAYOUT";
++            y.folded = true;
++            if (rows)
++                pages::add(y.before, layoutRows(doc, now));
+             else if (s.two)
+                 pages::add(e.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how they fire."));
+             e.paths = only({ "engine.cycle", "engine.tsCylinders", "engine.tsFiring" });
+             secs.push_back(e);
++            if (rows)
++                secs.push_back(y);
+             {
+                 pages::Section c;
+                 c.title = has(doc, "engine.custom") ? "BY HAND" : "LAYOUT";
