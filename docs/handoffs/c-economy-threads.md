@@ -18,7 +18,7 @@ The economy four, one edit (compression +0.1), the application's options (defaul
 |---|---|---|
 | The round as is (full rate, 1 thread, lowered) | 79.9 / 80.1 / 79.9; 0 late; 1.92-2.09 ms | 77.4 / 79.4 / 79.5; 1 late in one run (14.96 ms); 5.04-5.37 |
 | Full rate, 2 threads, lowered | 60.0 / 59.6 / 59.2; 0 late; 1.78-1.91 | |
-| **Full rate, the options' own workers, lowered (this file)** | **42.0 / 42.2 / 42.1; 0 late; 2.11-2.19** | 49.3 / 52.6 / 52.2; 0 late; 5.36-5.42, BUT ON THREE WORKERS (the count before `usableCores`, below). As filed, two cores give ONE worker: VER3's 67 s first edit, 59 s second, 0 late; three forced, 45 and 40 s, 0 late, worst block 7.3 ms |
+| **Full rate, the options' own workers, lowered (this file)** | **42.0 / 42.2 / 42.1; 0 late; 2.11-2.19** | 49.3 / 52.6 / 52.2; 0 late; 5.36-5.42, BUT ON THREE WORKERS (the count before `usableCores`, below). As filed, two cores give ONE worker, as the round: some 60 to 67 s (VER3's 67 s first edit, 59 s second), 0 late, the worst block 4.2 ms. Three there were weighed and not taken (the lead's ruling, 31 Dec 14:44): 45 and 40 s, 0 late, but the worst block 7.3 ms; on a two-core machine the sound comes before the bake's seconds |
 | 48 kHz, 1 thread, lowered | 37.3 / 37.3 / 37.4; 0 late | 36.4 / 37.1 / 37.2; 0 late |
 | Full rate, 1 thread, not lowered | 80.1 / 79.9 / 80.0; 0 late | 78.1 / 79.8 / 79.7; 0 late |
 | "Before" (48 kHz, workers, not lowered) | 18.4 / 18.3 / 18.2; 0 late | 22.4 / 22.8 / 22.9; 0 late |
