@@ -8,7 +8,7 @@ void openingBuild() noexcept;   // before a whole build's fields are written; an
 ```
 
 - **When:** just BEFORE the fields of a build that becomes the engine are written: a file opened whole, a pick on ENGINE's page that makes another engine. Not for a dial, a part, an undo, a slider.
-- **What is heard:** the old engine goes down over 20 ms, silence for 0.4 s, up over 0.3 s in a raised cosine. IE-3's figures; they move here if measure says so, and no caller's line then changes.
+- **What is heard:** the old engine goes down over 20 ms, silence for 0.4 s (0.7 proposed: section 5), up over 0.3 s in a raised cosine. The build's fields wait until it is silent. IE-3's figures; they move here if measure says so, and no caller's line then changes.
 - **Only while the engine runs.** On a stopped or cranking engine it does nothing: a launch, and an opening over a stopped engine, stay the same to the bit.
 - **A second call while ducked** starts the 0.4 s again from where the level stands; it never jumps up. A person picking fast through a list hears silence, then the last pick.
 - **Never armed by itself:** the host cannot tell an opened build from a dial by the commands. Without the call, a build's fields are heard as today.
@@ -41,3 +41,22 @@ The opening's largest step in level is to be no more than the same engine's own 
 Then no caller can forget it, a scratch build (no host) never makes it, a part or a dial never does, and FP's and the application's files need no line for this. **ENGINE's picks are the one road left** (they write fields within the same document): IE-3's line.
 
 `Build` is C's: asked of the lead. The table of section 2 is then only who CALLS `Build`.
+
+## 5. Written, in proof, and measured (31 Dec, 12:39 UTC)
+
+In `Build` as ruled (`nextDocument`, `undo`, `redo`) and `SimHost::process`; `tests/host/OpenDuckTest.cpp`: every road ducked, no edit and no part ever, the engine beneath to the bit, nothing changed on an engine that stands or cranks: green.
+
+**56 builds opened over `first` idling:** the sharpest corner of the 2 s after, over 1 sample (a tick) and 1 ms (a thump), in times of the louder idle's own second. One opening each.
+
+| | tick: middle; 90 %; most | thump: middle; 90 %; most | over 1.5: tick; thump |
+|---|---|---|---|
+| today | 5.8; ; 474 | 3.9; ; 30 | |
+| silent 0.4 s | 1.08; 2.27; 7.5 | 1.23; 2.33; 4.3 | 14; 15 |
+| **silent 0.7 s** | **0.95; 1.32; 7.5** | **1.04; 1.69; 3.9** | **5; 8** |
+
+- **First tried, the new build came while the old one was still falling:** a tick in the first 10 ms. The fields wait now.
+- **By the lead's bound** (no more than the engine's own largest step from one second to the next, 1.05 to 1.45 for most): at 0.7 s 9 ticks and 24 thumps of 56 are over it, most by a tenth or two. **NOT MET as worded, and no duck will meet it:** what is left is the new engine running up and coming down to its idle (700 rpm taken over, 1000 to 1600 a second later), which goes on for 1 to 4 s. Not ducked, the corners over 1.5 are done within 0.55 s on three builds in four, 1.0 s on nine in ten.
+- **The seven that stand out at 0.7 s, and what they are:** `default`, `engines/w16`, `v16-45`, `v4-90`: the run up. The V12 (down to 435 rpm), the big block (256), the supercharged V8 (302): they all but die, and catch, 1 to 2.5 s after the opening. **Both are H2's card (`h2-opened-live`), not a noise to hide.**
+- A single and two twins (`engines/ref-00`, `-01`, `-02`) die outright: H2's too.
+
+**Proposed:** 0.7 s, read again over H2's file, then settled. The bound then: over it only what the case names.
