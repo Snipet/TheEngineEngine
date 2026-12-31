@@ -1,0 +1,43 @@
+base 0 ALONE archetypes/rotary-twin-13              60 s: 916 to 1059 rpm, mean 987, sd 37.0, runs
+base 0 ALONE parts/engines/rotary-twin-13           60 s: 1046 to 1182 rpm, mean 1117, sd 38.1, runs
+base 5000 HELD archetypes/rotary-twin-13               5000 rpm ( 5000):   299.4 N m,  156.8 kW, plenum 144.7 kPa, boost 46 kPa, level -33.4 dB, swept 654 cc x 6
+base 5000 HELD parts/engines/rotary-twin-13            5000 rpm ( 5000):   275.1 N m,  144.1 kW, plenum 143.9 kPa, boost 44 kPa, level -27.5 dB, swept 654 cc x 6
+base 5500 HELD archetypes/rotary-twin-na-side-port     5500 rpm ( 5499):   221.1 N m,  127.3 kW, plenum 95.0 kPa, boost 0 kPa, level -17.5 dB, swept 654 cc x 6
+base 2000 LIFT archetypes/rotary-twin-13              full 222 N m, plenum 127.3 kPa; lifted: -28 (8.8) -28 (7.7) -28 (7.4) -28 (7.2); at 11 s -28 (7.2)
+base 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.13; bypass 0.000, plate 0.0000, 2002 rpm
+base 5500 LIFT archetypes/rotary-twin-13              full 279 N m, plenum 143.8 kPa; lifted: -34 (0.2) -34 (0.1) -34 (0.1) -34 (0.1); at 11 s -35 (0.1)
+base 5500    books, g/s: through the throttle 0.31, in at the intake valves 1.31, out at the exhaust valves 1.19; bypass 0.000, plate 0.0000, 5501 rpm
+base 7500 LIFT archetypes/rotary-twin-13              full 248 N m, plenum 141.3 kPa; lifted: -34 (0.1) -34 (0.1) -34 (0.1) -34 (0.1); at 11 s -33 (0.1)
+base 7500    books, g/s: through the throttle 0.31, in at the intake valves 3.88, out at the exhaust valves 3.85; bypass 0.000, plate 0.0000, 7501 rpm
+base 2000 LIFT archetypes/rotary-twin-na-side-port    full 191 N m, plenum 99.3 kPa; lifted: -30 (8.0) -30 (6.7) -30 (5.6) -30 (4.1); at 11 s -30 (0.3)
+base 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.28, out at the exhaust valves 0.29; bypass 0.000, plate 0.0000, 2000 rpm
+base 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -38 (0.1) -38 (0.1) -38 (0.1) -38 (0.1); at 11 s -38 (0.1)
+base 5500    books, g/s: through the throttle 0.31, in at the intake valves 2.75, out at the exhaust valves 2.61; bypass 0.000, plate 0.0000, 5499 rpm
+base 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 91.8 kPa; lifted: -44 (0.1) -44 (0.1) -44 (0.1) -44 (0.1); at 11 s -45 (0.1)
+base 7500    books, g/s: through the throttle 0.31, in at the intake valves 4.71, out at the exhaust valves 4.59; bypass 0.000, plate 0.0000, 7500 rpm
+joint 0 ALONE archetypes/rotary-twin-13              60 s: 916 to 1058 rpm, mean 987, sd 37.0, runs
+joint 0 ALONE parts/engines/rotary-twin-13           60 s: 1044 to 1181 rpm, mean 1116, sd 37.8, runs
+joint 5000 HELD archetypes/rotary-twin-13               5000 rpm ( 5000):   300.7 N m,  157.5 kW, plenum 144.8 kPa, boost 45 kPa, level -33.4 dB, swept 654 cc x 6
+joint 5000    solves 2209792, evaluations 5.26 a solve, ran out 0
+joint 5000 HELD parts/engines/rotary-twin-13            5000 rpm ( 5000):   274.7 N m,  143.8 kW, plenum 143.9 kPa, boost 45 kPa, level -27.5 dB, swept 654 cc x 6
+joint 5000    solves 2209792, evaluations 5.25 a solve, ran out 0
+joint 5500 HELD archetypes/rotary-twin-na-side-port     5500 rpm ( 5499):   221.4 N m,  127.5 kW, plenum 95.0 kPa, boost 0 kPa, level -17.3 dB, swept 654 cc x 6
+joint 5500    solves 2209792, evaluations 5.51 a solve, ran out 0
+joint 2000 LIFT archetypes/rotary-twin-13              full 222 N m, plenum 127.7 kPa; lifted: -29 (8.8) -29 (8.6) -29 (8.4) -29 (8.6); at 11 s -29 (8.5)
+joint 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.11; bypass 0.000, plate 0.0000, 2002 rpm
+joint 2000    solves 3940352, evaluations 6.59 a solve, ran out 0
+joint 5500 LIFT archetypes/rotary-twin-13              full 278 N m, plenum 143.7 kPa; lifted: -34 (13.1) -34 (13.0) -34 (13.0) -34 (12.9); at 11 s -35 (12.7)
+joint 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.22, out at the exhaust valves 0.14; bypass 0.000, plate 0.0000, 5500 rpm
+joint 5500    solves 3940352, evaluations 6.97 a solve, ran out 0
+joint 7500 LIFT archetypes/rotary-twin-13              full 248 N m, plenum 141.7 kPa; lifted: -36 (8.2) -36 (7.2) -36 (6.8) -36 (6.5); at 11 s -36 (6.8)
+joint 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 7500 rpm
+joint 7500    solves 3940352, evaluations 7.62 a solve, ran out 0
+joint 2000 LIFT archetypes/rotary-twin-na-side-port    full 190 N m, plenum 99.3 kPa; lifted: -31 (8.7) -31 (8.6) -31 (8.3) -31 (8.5); at 11 s -31 (8.4)
+joint 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 2001 rpm
+joint 2000    solves 3940352, evaluations 6.83 a solve, ran out 0
+joint 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -40 (10.7) -40 (10.6) -40 (10.6) -40 (10.6); at 11 s -40 (10.8)
+joint 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.21; bypass 0.000, plate 0.0000, 5499 rpm
+joint 5500    solves 3940352, evaluations 8.21 a solve, ran out 0
+joint 7500 LIFT archetypes/rotary-twin-na-side-port    full 223 N m, plenum 92.1 kPa; lifted: -45 (15.4) -45 (15.2) -45 (15.1) -45 (15.1); at 11 s -45 (14.9)
+joint 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.25; bypass 0.000, plate 0.0000, 7500 rpm
+joint 7500    solves 3940352, evaluations 7.83 a solve, ran out 0

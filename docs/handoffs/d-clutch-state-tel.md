@@ -26,8 +26,10 @@ b9163b473aa96bd91026fbf3df43b29161542f74217670128665220811063b21, commit da943d9
 | 9 %, or 2.25 s | and the two-stage four (1.00 s) | the same |
 
   No loss tells the V12 from an everyday closing (7 and 9 % take in two everyday cars and give the V12 nothing), so
-  the time does. **The light is short on that V12:** in twelve seconds of floored climbing its clutch is closing for some
-  eight and said to slip for 0.4. It would say more on a longer pull in one gear.
+  the time does. **Cold, the light is short on that V12:** 0.39 s
+  in my twenty, from a cold engine. Warm, as the application starts one, VER-E MEASURED 4.90 s in twenty (0.15, 1.26 and 3.49
+  after the shifts into third, fourth and fifth). My sweeps all start cold; a warm night sweep is the stricter half of both
+  lists, and goes in a tests-only file on top of this window's.
 - **A rider who slips the clutch for the rear tyre's grip is not slipping.** The third left out only the front's angle; the
   superbike, uphill in first with the wheelie control on the clutch, was called slipping for 1.16 s. Found by the case for VER-E's LOW.
 - **The night lists** are who MUST, who MAY (the four-cam V8, the high-rev six, the flat six: on the line) and nobody else.
@@ -37,7 +39,7 @@ b9163b473aa96bd91026fbf3df43b29161542f74217670128665220811063b21, commit da943d9
 - **VER-E's breaks, each now red on a case** (MEASURED, a copy of the sim each): the slip's sign, on either car; the helper's
   launch (the two-stage four says it 2.46 s); the rider's clutch (1.16 s); the reason by a manual's lever; the word left
   when nothing is driven; the 2.25 s taken out. The 5 rad/s has a case of the word itself (`GearboxTest.cpp`: levels of 6,
-  20 and 45 are said at 0.3 s); I did not run its break. The automatic's and the reference's car's "reverse" are held by
+  20 and 45 are said at 0.3 s); VER-E ran its break: red. VER-E's word on this filing: GO (13:22). The automatic's and the reference's car's "reverse" are held by
   `d-reverse-stays`, last in this window.
 
 ## What was wrong in the first filing (VER-E's finding and cure)
@@ -104,9 +106,11 @@ way is red.
 - Eight builds driven for 8 s through their gears and down again, both channels hashed sample by sample, with and
   without the patch: **8 of 8 the same to the bit.** The default engine, the rotary, the two-stage cam, the six on the
   reference's car, the pickup, the superbike, the 15 L truck, the combo's large diesel.
-- The shipped builds' census (free, not driven), on the fourth: RUNNING, after the tier.
+- The shipped builds' census (free, not driven, both channels hashed), on the fourth against sim d872f13f: MEASURED, 13:33 UTC:
+  **305 of 305 the same to the bit.**
 
 ## The tier
 
-No tier line exists for the first three: the first's log stops where the disk filled; the third's run was stopped at 12:33
-for this filing. The fourth's is RUNNING, from 13:05 UTC. Lint exit 0. The line follows here.
+`ctest -LE nightly -j4`, nothing else on the machine, 13:05:22 to 13:23:55 UTC: **1103 passed, 2 failed, 0 skipped of 1105.** The two
+are the stale tables every tier over this base has: `host.sim.bakes` and `ui.build`. `vehicle.clutch` 152 s in it (128 s alone),
+limit 900. No line exists for the first three filings. Lint exit 0.
