@@ -69,7 +69,7 @@ d-clutch-hold.md's. This page says only what differs and what is new. More follo
   | `vehicle.clutch.nightly` | by its ctest entry, alone, after the tier | 51.35 s | 900 |
   | the neutral entry (the timeout's) | the assembled order with 87f5d890 (00:20); not run again on v2 | 229.38 s | 1500 |
 
-## What it moves for a person, three builds in their own boxes, with and without (MEASURED, 31 Dec, 01:25 to 01:35 UTC)
+## What it moves for a person, three builds in their own boxes, with and without (MEASURED, 31 Dec, 01:24 to 01:28 UTC)
 
 **The trees:** the assembled order without v2 (sim c28f1300) and with it (4426ef63), the same content (f5b5c6ac, not
 P's bake). Each build is opened as the application opens it, the default engine, heat free, one run each.
