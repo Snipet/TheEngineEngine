@@ -1,4 +1,4 @@
-# A nudge of timing among a row's copies (X's card, a DRAFT: coded on a local tree; X-097's figure under it pending)
+# A nudge of timing among a row's copies (X's card: the span ruled; coded on a local tree; in the file after the round)
 
 Written by X, 31 Dec, from after 14:57:04 by `date -u` (the read of the lead's word of 14:56:49). It goes with `x-known-ceiling` v3 in the
 push after the round if it is ready and read; if not, v3 goes alone and this follows before the next `sim` window.
@@ -115,7 +115,7 @@ nudge as without it, and its reference too:
 |---|---|---|---|
 | X-092 | boost+exhaust+voices, boost+sound+voices, boost+exhaust+sound / turbo-six-mild / tour / cut | 2.68 / 3.33 / 1.68; 2.43 / 3.47 / 1.62; 2.37 / 3.49 / 1.62 | the same: a tour, not moved |
 | X-096 | as built / pickup-diesel-67-inline-six / tour / cut | 5.00 / 6.17 / 1.02 | the same: a tour, not moved |
-| X-097 | boost+fuel+car / turbo-six-mild / pull / lift | 2.920 / 3.382 / 1.21 | pending |
+| X-097 | boost+fuel+car / turbo-six-mild / pull / lift | 2.920 / 3.382 / 1.21 | 2.030 / 2.203 / 1.19: the median of 40 nudged copies, 0.882 of the nudged bound 2.302; 17 of 40 over; its 14th of 40 0.662: green by its copies, held and said |
 
 - The records without copies (X-094, X-095: kind "sound", median 0) hold by event and are not measured.
 - The 170 records of `Known.h`, X-055 among them, hold by event; the held list is made again by the list mode, run
@@ -127,8 +127,15 @@ nudge as without it, and its reference too:
   - The floor is taken from the lowest median of five neighbouring timings, not from single draws: 3 of D's 140 such
     medians are under 1.21, against 18 of 144 single draws. Under the nudge the pooled median replaces it, so a quiet
     timing can no longer make a record stale. In either case staleness is said, not red.
-- X-097 under the nudge most likely pools between its floor and its bound: held, and said. If it pools under its
-  floor (1.21) and the bound, it is stale, and comes out (said, not red: the after-round file's mend).
+- **X-097 under the nudge** (`probes/x-known-x097/nudged-0.15.txt`; on d872f13f, 15:47 to 15:55): the nudged
+  reference's lift bound is 2.302, 7 % under the unnudged 2.477. The median of the 40 nudged copies is 2.030 in excess,
+  0.882 of that bound; 17 of 40 are over, and the 14th of 40 is 0.662. So the row is green by its copies. Copy 0 is
+  unmoved and reads 4.43, as at the gate. The record is set right with these figures: the median is the median over
+  timings and temperatures, the ceiling is that median with a median of 40's 8.5 % (2.203), and the floor is the
+  lowest median of five neighbouring timings in D's sweep (1.19). It is held and said each night. If `g-pipe-mean`
+  lands and the row falls under 1.19 and its bound, it is stale, and said.
+- **The prediction (15:47:14) missed twice:** the bound was within 3 % (it is 7.1 % under), and the median was 0.55 to
+  0.85 of it (it is 0.882). The excess (1.36 to 2.11) and "not red" were hit.
 
 ## Its cost in runs a night
 
@@ -142,3 +149,23 @@ nudge as without it, and its reference too:
 - **References: drawn anew once** per change of the key, as now; the nudge adds no reference copies.
 - **The list mode:** the same runs (about 140k before its stops); its stops are crossed as above.
 - **The records' measure (once, now):** 5 rows x 40 copies, and their references.
+
+## The file after the round (X's tree, local, not pushed)
+
+At the lead's ruling of 15:50:04, the push after the round carries `x-known-ceiling` v3 with the nudge, the stale
+check's change and X-097's text. The commits, over v3's 240e0081:
+
+- **6eea2c34, the nudge:** `kShiftNudge` (0.15 s), `shiftNudgeFor`, `ShiftNudgeScope` at the five places a copy is
+  played, the kept store's key holding A, and `NudgeTest.cpp` (two fast-1 cases).
+- **2b579532, X-097 as filed** (6f93cb68's record, unchanged).
+- **21bd6104, the rest:**
+  - A filed record's row plays its 40 copies at once (`filedEventsFor`, judgeCopies' `forty`): VER-S's first road
+    to a false red, closed. Its case is nightly: 5 copies without a record, 40 with.
+  - The floor's stale check prints "STALE ... said, not red: take the record out", with no FAIL_CHECK. The count's
+    and the bimodal records' stale checks are unchanged: they are red as before, and the ruling named the floor's.
+  - X-097 set right: N4 as owner, N3's trace named, the figures over timings and temperatures (2.030 / 2.203), and
+    the floor from medians of five neighbouring timings (1.19): VER-S's second road, closed.
+
+Its whole tier first, then the sum to VER-S. The first nudged night is to be printed in full on the page by a hand
+not X's when the push after the round is assembled: the stage counts of the 20 flat rows, and steadiness under the
+probe's 75 ms step.
