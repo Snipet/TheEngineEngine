@@ -10,3 +10,32 @@
 - after an A that never ran: a third to two thirds of the builds apart by the hash; none by more in torque or level than the same engine's own two moments, but for a handful;
 - after an A that ran: nearly all apart by the hash (the crank stands elsewhere, the pipes and the turbo hold A's gas); by ear and torque the same as above, with some turbo builds more: a turbo near its threshold may settle on another side;
 - the VR6's 4 N m found again, and it no larger than its two moments.
+
+## 2. What a person meets (31 Dec, 09:12 UTC): almost nothing in torque or sound; one engine that will not start, for another reason
+
+**All 305 builds, ten runs each.** 298 run and pull; the seven others are findings and the utility two-stroke, which by this script do not. The size of the difference from the fresh open, over 298 builds and four earlier ones:
+
+| | the same engine at another moment (the scale) | after a build never started | after a build that ran 3 s and stood 3 |
+|---|---|---|---|
+| torque at half the redline, floored: middle; 90 %; 99 % | 0.07; 0.22; 0.45 % | **0.06; 0.20; 0.42 %** | 0.10; 0.27; 1.27 % |
+| level floored, dB(A) | 0.07; 0.20; 0.39 | **0.05; 0.29; 0.55** | 0.10; 0.32; 0.54 |
+| level at idle, dB(A) | 0.05; 0.19; 1.18 | **0.07; 0.57; 0.95** | 0.20; 0.63; 1.79 |
+| idle, rpm | 6; 21; 159 | 2; 16; 48 | 9; 48; 454 |
+
+- **After a build that never ran: 253 of 305 are apart to the bit after at least one of the four, and by no more than the engine is from itself.** 155 come out the same whichever build was open before: apart from the fresh open and from nothing else. The largest torque 1.4 %; nothing over half a dB floored but `exhausts/dual-x-resonated-valved`, +1.0.
+- **After a build that ran: 302 of 305 apart** (heat, gas and the crank's stand are the last engine's). A middle of 0.1 %; the most is twins and thumpers after the diesel, up to +2.4 %, some 9 s after the start.
+- The largest idle figures are engines that hunt by themselves: `cams/hot-street`, `cams/race`, the four-rotor. Their own two moments are as far apart.
+- **The predictions:** a third to two thirds apart after one never run: MISSED, more (212 to 229 a build before, 253 in all). By size no more than its own moments: met. Nearly all apart after one that ran: met. The VR6 was not singled out by either measure: met.
+
+**Two things met on the way, neither of them this slip:**
+1. **THE KART TWO-STROKE CAN BE LEFT DEAD WITH THE KEY ON.** One early firing kicks it past 550 rpm for an instant (28 ms after the key), the ECU takes that for running and drops the starter; it stands at 0 rpm "running", and a second turn of the key does not crank it: only off and on again. It happened after three of the four builds, and to a kart opened FRESH on its second start too. `sim/ecu/ecu.fm:341`: running is one look at the speed. *For the idle's owner.*
+2. **A stopped engine's redline is stale** on 29 tunes (`parts/tunes/`, on the default V8's dials): opened fresh the dash would say 6500 until the key is turned, whatever limiter the tune states (the V12's 8900). Running, it is right at once. Read from `ecu.redRpm`; the dash itself not looked at. My own probe tripped on it: its first table held those 29 at other speeds, and is thrown away.
+
+## 3. The cure, a proposal: no line of the simulator
+
+The slip is state no `configure()` puts back, in a dozen units: finding each line is long, and each is a chance to move a fresh hash. **Two places decide the road instead:**
+
+- **The bake and TUNE's curve (`host/src/Predict.cpp:142` on):** it writes the build, then starts the program up. Let it start the program up on its defaults and THEN write the build, the application's own order. **It is then the app's engine by construction, all 44 of G's too.** It wants the bake that form A wants anyway: so with form A or never.
+- **The application, a build opened over a stopped engine:** a new instance, as a device's change already makes. Then "opened after" IS "opened fresh". Its price: the last engine's heat goes, and that is what a person would expect of another engine. Over a RUNNING engine nothing changes.
+
+Not tried yet, either. The first is mine if the lead says so (`host/`, a few lines); the second is the application's.
