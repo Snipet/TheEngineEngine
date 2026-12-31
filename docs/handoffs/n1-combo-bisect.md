@@ -135,12 +135,24 @@ change. Medians of seven (`data/n1-flatplane-23/tables.txt`):
 - **The window's tables make the half second after the shift BRIGHTER**: +1.8 dB in 4-16 kHz absolute, each table
   about 1 dB. The shift stands out less against it (the cam rows carry most of that: +7.7 against +4.8).
 - **Not a click at the shift:** its largest step is the smallest with the window's tables (0.095).
-- **ONE THING STILL OPEN:** 0.44 to 0.50 s BEFORE the change (about 8.2 s), the largest sample step is about 0.2,
-  some 8 times the local median, with either of the window's tables. With `main`'s tables on either code it is about
-  0.14, 5 to 6 times. Something just ahead of the shift (the ECU's cut or the limiter, not yet read) is sharper with
-  the window's tables. That is the place to listen first.
+- ~~ONE THING STILL OPEN~~ **READ (31 Dec 06:5x): it is the rev limiter, on every column.** 0.44 to 0.50 s before the
+  change (about 8.2 s), the largest sample step is about 0.2, some 8 times the local median, with either of the
+  window's tables. With `main`'s tables on either code it was about 0.14, 5 to 6 times. I said it was something just
+  ahead of the shift, sharper with the window's tables. Read with the probe's PRE lines (`data/n1-flatplane-23/pre-limiter.txt`,
+  five columns at dT 0, -0.05 and +0.05):
+  - On every column the engine is at full throttle and on its limiter for the half second before the 2-3. Speed is
+    822 to 839 rad/s against a redline of 837.76. engine.flags goes 0 to 3 (limiter and fuel cut) about every 10 ms,
+    and ecu.flags goes 1024 to 1027. The largest step falls on one of those edges, 3 to 7 ms from it, every time.
+  - The step at the edge, at the three nudges: 2ad8e81 0.218 / 0.205 / 0.146; 1d41b0ad 0.177 / 0.173 / 0.198; window
+    code with `main`'s both tables 0.174 / 0.161 / 0.189; `main`'s cam 0.179 / 0.262 / 0.210; `main`'s knock 0.221 /
+    0.169 / 0.212. The ranges overlap on every column, so three draws show no difference by table or by code. The
+    "0.2 against 0.14" I gave above is withdrawn as a coin: the step is the limiter's edge, and which edge lands
+    largest is a draw.
+  - My prediction was wrong: I said a jump in spark advance, with no limiter. It is the limiter. One table difference
+    can be seen in passing: with `main`'s cam table (2ad8e81, both-main, knock-main) ecu.advance jumps from about 20 to
+    25 degrees for one 10 ms row at the cut's edge. With the window's cam table it holds at about 20.5. This is not
+    yet shown to be heard.
 
 Clips, given to the owner in N1's session, not committed: e (window code, `main`'s tables), f (`main`'s knock), g
-(`main`'s cam), beside d (window) and a (2ad8e81). Each is 1.5 s, the change at 0.5 s; the spot still open is at the
-very start of each clip. To make them again: as above, with TEE_CONTENT_DIR at 1d41b0ad's content overlaid with
+(`main`'s cam), beside d (window) and a (2ad8e81). Each is 1.5 s, the change at 0.5 s; the clip's first 0.1 s is the limiter (above). To make them again: as above, with TEE_CONTENT_DIR at 1d41b0ad's content overlaid with
 `probes/p-variants-3.9/<variant>/`.

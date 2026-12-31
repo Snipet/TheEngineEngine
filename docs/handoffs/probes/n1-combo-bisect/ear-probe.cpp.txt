@@ -1,7 +1,6 @@
 
 // N1 SCRATCH (not filed): a corpus build through a scenario at copies dT, its audio around one gear change written out
 // and the change measured. EAR_STEM, EAR_KIND (pull), EAR_DT ("0 -0.07 -0.03 0.03 0.07"), EAR_FROM / EAR_TO (the gear,
-// 2 to 3), EAR_OUT (prefix: <prefix>_<dT>.raw, float32 stereo interleaved, 48 kHz, 0.5 s before the change to 1.0 s after)
 TEST_CASE("n1 ear: one gear change, its audio and its measures", "[.n1ear]")
 {
     const auto env = [](const char* k, const char* d) { const char* v = std::getenv(k); return std::string(v ? v : d); };
@@ -68,6 +67,33 @@ TEST_CASE("n1 ear: one gear change, its audio and its measures", "[.n1ear]")
                     dT, tChange, tClosed, tClosed > 0.0 ? tClosed - tChange : -1.0, slipMost, tq.min(), tq.max(), et.min(), et.max(),
                     ws.min(), ws.max(), rms(tChange - 0.3, tChange), rms(tChange - 0.01, tChange + 0.01), rms(tc - 0.01, tc + 0.01),
                     step(tChange - 0.02, tChange + 0.02), step(tc - 0.02, tc + 0.02), step(tChange - 0.3, tChange - 0.02));
+        {
+            const tee::test::Series kr = r.tel("ecu.knockRetard").during(tChange - 0.5, tChange + 0.5);
+            const tee::test::Series kt = r.tel("ecu.knockTable").during(tChange - 0.5, tChange + 0.5);
+            const tee::test::Series adv = r.tel("ecu.advance").during(tChange - 0.5, tChange + 0.5);
+            std::printf("SPARK | dT %+.2f | knock table in force %.0f to %.0f | knock retard %.2f to %.2f, mean %.2f deg | advance %.1f to %.1f, mean %.1f deg\n",
+                        dT, kt.min(), kt.max(), kr.min(), kr.max(), kr.mean(), adv.min(), adv.max(), adv.mean());
+        }
+        {
+            // PRE: the largest step 0.55 to 0.30 s before the change, and what the engine does round it
+            double m = 0.0, tStep = -1.0;
+            for (std::size_t i = at(tChange - 0.55) + 1; i < at(tChange - 0.30) && i < lv.size(); ++i)
+            {
+                const double d = std::fmax(std::fabs(double(lv[i]) - lv[i - 1]), std::fabs(double(rv[i]) - rv[i - 1]));
+                if (d > m) { m = d; tStep = double(i) / rate; }
+            }
+            const auto show = [&](const char* name) {
+                const tee::test::Series x = r.tel(name);
+                std::printf("PRE | dT %+.2f | %s:", dT, name);
+                for (std::size_t i = 0; i < x.size(); ++i)
+                    if (x.times()[i] >= tStep - 0.02 && x.times()[i] <= tStep + 0.02)
+                        std::printf(" %.4f=%.3f", x.times()[i] - tStep, x.values()[i]);
+                std::printf("\n");
+            };
+            std::printf("PRE | dT %+.2f | step most %.4f at %.4f s (%.3f s before the change)\n", dT, m, tStep, tChange - tStep);
+            for (const char* n : {"engine.flags", "ecu.flags", "engine.speed", "engine.throttle", "ecu.advance", "ecu.knockRetard", "engine.torque"})
+                show(n);
+        }
         std::FILE* out = std::fopen((env("EAR_OUT", "/tmp/ear") + "_" + std::to_string(dT) + ".raw").c_str(), "wb");
         for (std::size_t i = at(tChange - 0.5); i < at(tChange + 1.0) && i < lv.size(); ++i)
         {
