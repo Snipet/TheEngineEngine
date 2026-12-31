@@ -1494,10 +1494,14 @@ namespace tee::ui
                                                 "this table for the build (its state is over the map)."
                                               : "FORMULA IN USE: the ECU makes this map itself; the table is kept, not read. "
                                                 "Bake copies the formula in.";
-                const float w = b.w - 54.0f, lines = c.textWidth(words.c_str(), look::kBody) > w - 20.0f ? 2.0f : 1.0f;
-                const Rect note{ b.x + 54.0f, b.bottom() - 12.0f - 15.0f * lines, w, 12.0f + 15.0f * lines };
+                const float w = b.w - 54.0f;
+                // (as many lines as its words need: at 1360 wide two of them left out the last word)
+                const std::vector<std::string> lines = chart::phraseLinesOf(c, words, w - 20.0f, look::kBody);
+                const float h = 12.0f + 15.0f * static_cast<float>(lines.size());
+                const Rect note{ b.x + 54.0f, b.bottom() - h, w, h };
                 c.rrect(note.x, note.y, note.w, note.h, 4.0f, p.raised, 1.5f, p.selected);
-                chart::wrap(c, words, note.x + 10.0f, note.y + 6.0f, w - 20.0f, look::kBody, p.value, 15.0f, 2);
+                for (std::size_t i = 0; i < lines.size(); ++i)
+                    c.text(lines[i].c_str(), note.x + 10.0f, note.y + 6.0f + 15.0f * static_cast<float>(i), look::kBody, p.value);
             }
         }
         std::uint64_t overKey() const
