@@ -39,6 +39,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-warnings.patch` | **On the branch: `79ef44e`,** 11:55, 30 Dec; made on the branch (`fa5d852`), and applies on the tip of 03:35, 24 Dec; stands alone; **before** `n2-scroll-feed-ui`, which goes over it with `git am -3`; for VER-E | `445292733dee870d5608f4af3256ce3f47d5a6b08c29e791873d852c1287e447` |
 | `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | **On the branch: `6d145a5`,** 11:55, 30 Dec; made on `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
 | `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | **On the branch: `7a6ffef`,** 11:55, 30 Dec; made on `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
+| `iex-air-named.patch` | the branch (`1d41b0ad`); stands alone, no golden moved; for the round after the soak of 31 Dec | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
@@ -561,6 +562,24 @@ Found by VER-F; mine by the lead's word, for this cure alone. `resolveAir()` rea
 - **Tests:** `ui.air.custom`, `ui.air.custom.stage` (the lines counted at the head, at both stages). Taken out one at a time in `AirModel.cpp`, each failing in `AirCustomTests.cpp`: the count at 240 (:127, :177), a refused
   geometry at 240 (:137 on), rotors at 241, the name at 242 (:130), the litres at 244 (:129), a rotary's bore at 236 and the cylinder's own at 303 (:128), a two-stroke at 237 (:143).
 - **Goldens:** no `air`, `exhaust` or `frame` one moves (the demo has no `engine.custom`). The nightly cases that open AIR: `shell.workspace.air`, `ui.stages.help.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`.
+
+## AIR: a point on the map keeps its name (`iex-air-named.patch`)
+
+The soak's red of 31 Dec: `ui.build.overprint.near.pictures`, `rotary-twin-13`, frame 1210 (IE-C's finding). In a blip the first point passes between CHOKE and
+the axis's 0.15; the eight places round it were all taken and its "1" was left out for that frame. A name that goes for a frame is a flicker, so the page is mended and the case keeps its "never".
+
+- **The page:** the eight places are tried first, as they were. Where all are taken, a point on the map takes the place with the most room on three rings round it (13, 16 and 19 px; the case allows 20), clear of the words' ink. A point past the map's edge keeps the old rule: with the rings there its name came and went more often than before (60 times for 22).
+- **What a person sees change:** that frame. Of the nightly's three drives, 1290 frames each, nothing else differs in its figures: the names' moves, the frames with both names.
+- **How rare it was:** over 128 cards drawn by the overprint cases (23 of them with a map 200 px high or more), some point of the map lost its name on 127. On a card too low for its words one still can.
+- **The test:** `ui.build.overprint.named`, new, in `ui.build.overprint` (default tier, 1.6 s): 18,020 places of the point on the narrowest card with a map 200 px high; every one has both names, and a name past the eight is over no word.
+
+| Broken | Fails |
+|---|---|
+| no rings (the page as it was) | `.named`, `OverprintTests.cpp:674`: 134 places with a name missing; and `:673` |
+| the rings blind to the words | `.named`, `:666` |
+| the rings used past the map's edge too | `.near.pictures`, the moves over their bound: 113 for 100 |
+
+**State:** no warning, lint ok (756), dangling check clean, the whole default tier **1104 of 1104**; nightly, only `ui.build.overprint.near.pictures`, passed.
 
 ## What a colour says, and the case that holds it
 
