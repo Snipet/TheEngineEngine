@@ -1,28 +1,26 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 11:38 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 11:45 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**ON THE STACK, by the lead's word: the whole table, 40 files, 41 commits, tree `a8827276`** (11:11 UTC). `d-clutch-closing-v3` 0e4e66fa is laid for good at VER-E's GO (11:11): **A's `sim` is d872f13f**, and P bakes on it. D's tests-only `d-clutch-closing-lows` d074bc44 goes right behind it at VER-E's word on it: then 41 files, A `359279b3`, the whole `e9ded8e1`; `sim` the same.
+**ON THE STACK, by the lead's word: the whole table, 41 files, 42 commits, tree `c7cb9d0a`**; A 37 files, `359279b3`. D's tests-only `d-clutch-closing-lows` d074bc44 is laid for good behind `d-clutch-closing-v3` at VER-E's GO (from the lead, 11:44). **A's `sim` is d872f13f**, as before it, and P bakes on it. `k-soak-two-parts-v5` 9cb5f607 has the lead's word in v4's place, with VER3's on the difference still to come. What is built and running its tier is `a8827276`: the table without D's file and with the split's v3.
 
-**The table below names `k-soak-two-parts-v5`** 9cb5f607 in v3's place (K's last deal of the lists, 11:37): the same 40 files then give `b69b8566`. What is built and running its tier is `a8827276`, with v3; the two differ in the split's files alone (`build.yml`, `docs/testing.md`, `tests/night-parts/`).
+**TRIED, waiting for a word, plain:** C's timing case at A's end: A 38 files, `1859f44e`. K's `k-night-logs` last of B: with both, **43 files, 44 commits, `b611ca39`**. Both by their first forms; the second forms will move the trees. The split's check is green with C's file: the night's 277 entries each in one part, 139 and 138; the gate's four shard lists are the same 277.
 
-**TRIED, waiting for a word, plain:** C's `c-economy-measure` f1df661a at A's end (VER3 reads): A 37 files, tree `91b91693`. K's `k-night-logs` 98c942a3 last of B (VER3 reads): its own test passes here. With both, and v5: **42 files, 43 commits, tree `2f248ec5`**. There the split's check is green: the night's 277 entries each in one part, 139 and 138; the gate's four shard lists are the same 277.
+**v5 and C's file go together:** v5's part 2 names `host.sim.economy.measure`, which C's file brings. Without C's file the check ends 1 and B's soak stops there.
 
 **VER3's words (from the lead, 11:36):** `c-economy-measure` GO with 2 LOW, refiled as v2 with its comment true; `k-night-logs` GO with 1 LOW, refiled as v2 with a test that can fail and runs by day. Neither first form lands. B gains `k-soak-gather` after `k-night-logs`: a job named `linux-x64-soak` that needs both parts, so `main`'s old copy reads a parted run as had. B's tree is named after these and P's keys.
-
-**v5 and C's file go together:** v5's part 2 names `host.sim.economy.measure`, which C's file brings. Without C's file the check ends 1 and B's soak stops there; then it is v4.
 
 **TWO PUSHES (the lead; the owner accepted the long run's cost and its two jobs on 31 Dec).** If B is ready before A has gone, it is one. `main` moves on B's soak alone.
 
 | | Files | Tree now |
 |---|---|---|
-| **A**; the day's jobs, no soak asked | the table to `n4-marks-off`; the riders that have their word; then C's mend of its timing case; P's keys last | `31879515` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs` v2 and `k-soak-gather` (the first: `.github`, its test and its fixture; VER3 reads; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `b69b8566` |
+| **A**; the day's jobs, no soak asked | the table to `n4-marks-off`; the riders that have their word (D's has); then C's mend of its timing case; P's keys last | `359279b3` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs` v2 and `k-soak-gather` (the first: `.github`, its test and its fixture; VER3 reads; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `c7cb9d0a` |
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
 **The bake at ECONOMY** (the lead, 11:06 UTC): a bake after an edit takes 55 to 59 s there where it took 10 to 11. The owner had the figure at 10:32 and answered the whole list with "Go with your recommendations"; the lead reads that as the choice handed back, makes it when C's column is in (about 11:30), and TELLS THE OWNER, with its figures, BEFORE the push. The full rate stays; how many threads the bake may have is the question. If it brings a file of C's, that goes beneath P's keys, and C says whether the keys move.
-**A awaits further:** C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; P's keys on its `sim` (until then `host.sim.bakes` is red); its last tier and asan here. (The day's scheduled night has fired on the old head, 11:16 UTC, and ended at once in its `platforms` job, playing nothing: that wait is met.). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G), D's tests-only file for VER-E's LOWs.
+**A awaits further:** C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; P's keys on its `sim` (until then `host.sim.bakes` is red); its last tier and asan here. (The day's scheduled night has fired on the old head, 11:16 UTC, and ended at once in its `platforms` job, playing nothing: that wait is met.). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G). And C's small `host` file on the bake's threads, if VER3's word comes before B's tree is named.
 **B's last tree cannot be named before P's keys:** they change `content/builds`, which every car and engine of the night is read from. The gate's night starts on the tree that has them.
 **B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
 
@@ -46,40 +44,41 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 1 | heat-ref-staged.patch | `c38c359a6d80e2662b96ce3bef8f707cb0fe970dac547db6c7d2088c267d524e` | `51d33097177f2abd1a96875d11f80d6e8ae78632` |
 | 2 | heat-ref-staged-2.patch | `d12b03959f8c315aab89eb771a3f9350e64c8d48a079a0378b8d458cc4b4f090` | `7d83c29b59b7ba872248fac920c18e07f27bc5be` |
 | 3 | d-clutch-closing-v3.patch | `0e4e66fae0253d1cd844f39abdbb6daa20dc51231387b12bb9e11f53212258c2` | `7f6854ee8ceb0e6b0cd4037ad5724ded4ecf9b05` |
-| 4 | c-economy-keys-classes-v2.patch | `37a1ee07a6667e959f67ffa9545f8d21dbd46ab9ef7ea58d2940276f2853dabc` | `bf81707050976879b1bfddca0696d9ac8c380281`, `c402df9b9fa84ef7e7b444c7b8d1312437f73fbd` |
-| 5 | c-prepare-lock-v2.patch | `7548ad53cbc835d8b092a40d1ce415f759f84e1b3a6cf89a067d854553819bc8` | `c06ec073df6647ad45102761e2ebb2153ac66a3e` |
-| 6 | c-after-first-v2.patch | `81c6453958a35f350464544caf754b57be355a8a3875572bbe66c908aafee840` | `f03815e1e9f54d75506b346b9f5342f9ad1c4d18` |
-| 7 | k-tsan-preset.patch | `b761b0517cd3a02e4ad00113e59fa0b67ad8332d66eaacce1674d11a82097665` | `ce74d1384c6672375f077d8784ffaa458edfb703` |
-| 8 | a-fault-stop-cases-v3.patch | `f0349605e2e08d188ba683883712b769d84d04af6cbe3e94761f92c7313d78d9` | `3b8776949a983920687984bcbd769e38109e3fa2` |
-| 9 | a-fault-stop-unread-v3.patch | `be5c6be73308659f67c69b0ed7f7c5bc60e919164aace13bd14265d74db48969` | `b9b3f7ec3d7fccf654475bb5abc1c5489848ecf1` |
-| 10 | fp-followup.patch | `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f` | `8da6233133db4290a4730a8e9720776cbca7900f` |
-| 11 | fp-true-stop-v2.patch | `2587d3b90c5e8f557e53700262452e59c720aee1e13bfce7bc77d1b26e5d5c8e` | `7e1e729381d208e4e7e10e2a11e564bf6f6e58a2` |
-| 12 | fp-own-keys.patch | `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a` | `ece3e084fda7fe6ecc8aeb2fc8e1e7f59bd2103a` |
-| 13 | k-app-cases-shards.patch | `7e4fa9d670fa10f104051f9ad337bc213d5d06aad984abbbdc0d35e81e85482b` | `4b2561f5fab7a627d78fa777debf5d7955d53360` |
-| 14 | fp-preparing.patch | `701e2e26152e0f0fd5072315e55592e78ae24d18304e56bb2a92f4a8012c7645` | `11d6e9e9d9250699bb99adf0e4b0bc4264f673bf` |
-| 15 | fp-text-past-v2.patch | `26a90c00d04e302bf2891c66f5b077639b0538751ccd93b20b90a947fa5ea692` | `2cf431448243c8011a3ed2e6e8d3d5f8ed9292f3` |
-| 16 | fp-gears-chart.patch | `5b0226e4984992321744590884a30ccd2176e830ef9cc1e28393463a6b0e7d9c` | `9bb12a3498a238856ae69affec16f1c0ff37423c` |
-| 17 | fp-gears-road.patch | `554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610` | `f3498288d9588aa475478ef13c214d38d8db38c8` |
-| 18 | fp-gears-async-v2.patch | `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4` | `f688dbc97807fb42d7cd9a1c13203157f63c9816` |
-| 19 | b-simulator-changed-v2.patch | `b68f920cda41508ea971307253e35b87a6a1e43450bf9c50777dd4dc0f1bc633` | `25115d35717b7ce818d54567532148bc63cc77a1` |
-| 20 | b-headless-not-lowered-v3.patch | `8bd3e6a08ca1df864775ba1de0f299e197234638e67e83099a808542cd4a6417` | `e3ffd4bcb466bd1e775c7c660e11ec1b8356d6e2` |
-| 21 | b-bake-waits-by-progress-v2.patch | `a723d38b9e8ebb646edcf6e54059cecfcf51996a03591e711a0874c25c760a1c` | `83a15086cb7b0329d5ad41b638e54d3e365ce897` |
-| 22 | ie1-held-by-day.patch | `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca` | `99fb439c8b177eb59280422b358ccf73b50702f0` |
-| 23 | iec-listen-idles.patch | `50c99ff5ca94d51a57eff09b95ff55184f719ff828a1217176d9967e3c558182` | `3c8a6f153d9959d1196a22b4a2fdc7b9fc62cc29` |
-| 24 | iec-listen-due.patch | `d1c01eef70686bc1237656444d0b99fd55a587dbc7ceda8273d52c9b0f32aa9c` | `62216f0735704e7af57319ec93a8d599e57cdd68` |
-| 25 | iec-second-event.patch | `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` | `e8d5a0c2dbe85f40c11b4f4124ea3bb51de1616c` |
-| 26 | iec-second-event-2.patch | `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967` | `a25a1b4bed5b3f37b82eb20660b5dcb0edac55fa` |
-| 27 | ie1-notice-by-box.patch | `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4` | `6523920bbb49d9a304981d7b6e5d7d3b65080a38` |
-| 28 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
-| 29 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
-| 30 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
-| 31 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
-| 32 | m3-stage-speed.patch | `639be684fbd403dec6d35ebcee2ccf74adc43a7c605a7ad17857b4830fcb4704` | `a090ce1927e70e05a0e35fa138af066354110226` |
-| 33 | fp-car-rows-v5.patch | `b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14` | `7dfa4865a60beee8d3ddcca5b8260475b8b1e7a4` |
-| 34 | fp-page-top.patch | `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22` | `c5c32354a8321803a46356468440bf3abcfdbced` |
-| 35 | fp-car-clutch-v3.patch | `ccb3b2357afd20e3f4aff11681d677debf9138de961519e9c64fef6c4bfcfafd` | `e3b2fa6a39cabb94d85669c7cc287b2efd558ab9` |
-| 36 | n4-marks-off.patch | `7dd798249e1ab1274604bbd036324b81eb6290c1d1b1b581df42f14cb3fcbe17` | `3a1cdce032661a5e8b2d50b5d89319fee2e6d099` |
-| 37 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 38 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
-| 39 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
-| 40 | k-soak-two-parts-v5.patch | `9cb5f6072c0b1e21f8fe94197b9acd310c668eb40618d7cc21f8ab58decc37a7` | `037b8b4a7ec03852b6aa254b22f29f5b653c1d8b` |
+| 4 | d-clutch-closing-lows.patch | `d074bc44e9f82192ecf0b602cfb1490b8f564b1817ff545d3efedb0757c1af74` | `d0b380486f86a8fd9d23c9b383da5168efcf20cd` |
+| 5 | c-economy-keys-classes-v2.patch | `37a1ee07a6667e959f67ffa9545f8d21dbd46ab9ef7ea58d2940276f2853dabc` | `bf81707050976879b1bfddca0696d9ac8c380281`, `c402df9b9fa84ef7e7b444c7b8d1312437f73fbd` |
+| 6 | c-prepare-lock-v2.patch | `7548ad53cbc835d8b092a40d1ce415f759f84e1b3a6cf89a067d854553819bc8` | `c06ec073df6647ad45102761e2ebb2153ac66a3e` |
+| 7 | c-after-first-v2.patch | `81c6453958a35f350464544caf754b57be355a8a3875572bbe66c908aafee840` | `f03815e1e9f54d75506b346b9f5342f9ad1c4d18` |
+| 8 | k-tsan-preset.patch | `b761b0517cd3a02e4ad00113e59fa0b67ad8332d66eaacce1674d11a82097665` | `ce74d1384c6672375f077d8784ffaa458edfb703` |
+| 9 | a-fault-stop-cases-v3.patch | `f0349605e2e08d188ba683883712b769d84d04af6cbe3e94761f92c7313d78d9` | `3b8776949a983920687984bcbd769e38109e3fa2` |
+| 10 | a-fault-stop-unread-v3.patch | `be5c6be73308659f67c69b0ed7f7c5bc60e919164aace13bd14265d74db48969` | `b9b3f7ec3d7fccf654475bb5abc1c5489848ecf1` |
+| 11 | fp-followup.patch | `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f` | `8da6233133db4290a4730a8e9720776cbca7900f` |
+| 12 | fp-true-stop-v2.patch | `2587d3b90c5e8f557e53700262452e59c720aee1e13bfce7bc77d1b26e5d5c8e` | `7e1e729381d208e4e7e10e2a11e564bf6f6e58a2` |
+| 13 | fp-own-keys.patch | `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a` | `ece3e084fda7fe6ecc8aeb2fc8e1e7f59bd2103a` |
+| 14 | k-app-cases-shards.patch | `7e4fa9d670fa10f104051f9ad337bc213d5d06aad984abbbdc0d35e81e85482b` | `4b2561f5fab7a627d78fa777debf5d7955d53360` |
+| 15 | fp-preparing.patch | `701e2e26152e0f0fd5072315e55592e78ae24d18304e56bb2a92f4a8012c7645` | `11d6e9e9d9250699bb99adf0e4b0bc4264f673bf` |
+| 16 | fp-text-past-v2.patch | `26a90c00d04e302bf2891c66f5b077639b0538751ccd93b20b90a947fa5ea692` | `2cf431448243c8011a3ed2e6e8d3d5f8ed9292f3` |
+| 17 | fp-gears-chart.patch | `5b0226e4984992321744590884a30ccd2176e830ef9cc1e28393463a6b0e7d9c` | `9bb12a3498a238856ae69affec16f1c0ff37423c` |
+| 18 | fp-gears-road.patch | `554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610` | `f3498288d9588aa475478ef13c214d38d8db38c8` |
+| 19 | fp-gears-async-v2.patch | `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4` | `f688dbc97807fb42d7cd9a1c13203157f63c9816` |
+| 20 | b-simulator-changed-v2.patch | `b68f920cda41508ea971307253e35b87a6a1e43450bf9c50777dd4dc0f1bc633` | `25115d35717b7ce818d54567532148bc63cc77a1` |
+| 21 | b-headless-not-lowered-v3.patch | `8bd3e6a08ca1df864775ba1de0f299e197234638e67e83099a808542cd4a6417` | `e3ffd4bcb466bd1e775c7c660e11ec1b8356d6e2` |
+| 22 | b-bake-waits-by-progress-v2.patch | `a723d38b9e8ebb646edcf6e54059cecfcf51996a03591e711a0874c25c760a1c` | `83a15086cb7b0329d5ad41b638e54d3e365ce897` |
+| 23 | ie1-held-by-day.patch | `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca` | `99fb439c8b177eb59280422b358ccf73b50702f0` |
+| 24 | iec-listen-idles.patch | `50c99ff5ca94d51a57eff09b95ff55184f719ff828a1217176d9967e3c558182` | `3c8a6f153d9959d1196a22b4a2fdc7b9fc62cc29` |
+| 25 | iec-listen-due.patch | `d1c01eef70686bc1237656444d0b99fd55a587dbc7ceda8273d52c9b0f32aa9c` | `62216f0735704e7af57319ec93a8d599e57cdd68` |
+| 26 | iec-second-event.patch | `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` | `e8d5a0c2dbe85f40c11b4f4124ea3bb51de1616c` |
+| 27 | iec-second-event-2.patch | `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967` | `a25a1b4bed5b3f37b82eb20660b5dcb0edac55fa` |
+| 28 | ie1-notice-by-box.patch | `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4` | `6523920bbb49d9a304981d7b6e5d7d3b65080a38` |
+| 29 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
+| 30 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
+| 31 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
+| 32 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
+| 33 | m3-stage-speed.patch | `639be684fbd403dec6d35ebcee2ccf74adc43a7c605a7ad17857b4830fcb4704` | `a090ce1927e70e05a0e35fa138af066354110226` |
+| 34 | fp-car-rows-v5.patch | `b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14` | `7dfa4865a60beee8d3ddcca5b8260475b8b1e7a4` |
+| 35 | fp-page-top.patch | `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22` | `c5c32354a8321803a46356468440bf3abcfdbced` |
+| 36 | fp-car-clutch-v3.patch | `ccb3b2357afd20e3f4aff11681d677debf9138de961519e9c64fef6c4bfcfafd` | `e3b2fa6a39cabb94d85669c7cc287b2efd558ab9` |
+| 37 | n4-marks-off.patch | `7dd798249e1ab1274604bbd036324b81eb6290c1d1b1b581df42f14cb3fcbe17` | `3a1cdce032661a5e8b2d50b5d89319fee2e6d099` |
+| 38 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
+| 39 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 40 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
+| 41 | k-soak-two-parts-v5.patch | `9cb5f6072c0b1e21f8fe94197b9acd310c668eb40618d7cc21f8ab58decc37a7` | `037b8b4a7ec03852b6aa254b22f29f5b653c1d8b` |
