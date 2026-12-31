@@ -1,6 +1,8 @@
 # The push after the application's round (IE-C)
 
-*Last changed 22:35 UTC, 31 Dec 2026. Base: `0429792f`, which is `main`. Made ready here; pushed on the lead's word, with "[soak]" (X's judge changes the night's rows; none of the messages holds the line, so the push must bring it).*
+*PUSHED by K on the lead's word, 22:39 UTC, 31 Dec 2026: `ce7e9cf2`, run 53049823445; outside `docs/` it is `090d0336` to the byte. `main` moves on its long run. First on the list after it: X's `x-watch-report-case` 661f719c (VER-S: GO; two day cases), plain over it by trial; what else that push carries is the lead's to name.*
+
+*As it was made ready: base: `0429792f`, which is `main`. Made ready here; pushed on the lead's word, with "[soak]" (X's judge changes the night's rows; none of the messages holds the line, so the push must bring it).*
 
 **THE TREE TO PUSH: `090d0336` over `0429792f`: ten files, 22 commits, all plain by `git am` in this order.** On the branch's head it is the same outside `docs/` (tried 22:35 UTC). `sim` and `content` do not move.
 
