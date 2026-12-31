@@ -2430,3 +2430,12 @@ Read (12:16Z), the lead's test of my guess (the mean frozen at its fired value a
 is WORSE, not held: shaft 0.177 at 1 s, 0.003 at 12 s; pTurb below the outside's. MY GUESS (a loop of the mean through
 the pipes' own z) IS REFUTED. With the steepening off the brake holds (0.886); counted, the steepening's clamps and
 floor are what the mend's waves reach (the floor 80 % of the brake's first 2 s, for 6 %).
+
+Prediction (12:19Z), WRITTEN BEFORE THE COUNT (the lead's condition (4) for g-steepening-high): first.json floored at 3000
+and 6000, settled 8 s, one second counted, the steepening's x at its +1 and -0.6 clamps and the shock floor binding, per
+builder duct, on the whole mend and on 1d41b0ad. Today's law was fitted to 0.7 bar; with the mend a release pulse writes a
+wave about 2.5 times the height it did (z at 2.4 to 2.9 times), so I predict: on 1d41b0ad the clamps never or almost never
+bind on the primaries (under 0.5 % of samples) and the floor binds under 10 %; on the mend the +1 clamp binds on every
+primary at both speeds (1 to 10 % of its samples), the floor 20 % or more, more at 6000 than at 3000. If so, the four's
+figures (12.9 and 7.7; 9.0 and 7.0 on the stack; the torque 320) were made on a clipped wave and are provisional.
+Downstream of the turbine (side 0's pipes) nothing binds on either.
