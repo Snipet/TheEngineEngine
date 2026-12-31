@@ -1,13 +1,13 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 07:10 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 07:22 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**The trial: 30 files, 31 commits, nothing refused, tree `4498163f65a3995865b7943f712a538337d4880c`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
+**The trial: 31 files, 32 commits, nothing refused, tree `0015623003e1e6dc39baf4c96deda2726e940bf3`. Built: no warning, lint ok.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
 
-**ON THE STACK, by the lead's word:** 1 and 3 to 26, tree `52b2890f` (26, X's judge, 07:03: built, no warning, lint ok, its eleven entries by day 11 of 11). The others wait for their readers.
+**ON THE STACK, by the lead's word: 1 to 29, tree `470a18ff`** (07:22 UTC).
 
-**Where the others stand (07:10 UTC):** 2 and 27 with VER-E; 28 and 29 have VER-G's GO and go on behind 27; 30 as refiled, green here, with VER-F.
-**Not filed yet, and their places:** `d-clutch-closing` (D) after 2; IE-X's mend of AIR's nameless frame after 30; K's guard for the combos' skips after that, written over 26; P's keys bake last, because D's file changes `sim/`.
+**Where the others stand (07:22 UTC):** 30 with VER-F, green here; 31 with VER-G.
+**Not filed yet, and their places:** `d-clutch-closing` (D) after 2; K's guard for the combos' skips after 31, written over 26; P's keys bake last, because D's file changes `sim/`.
 
 | | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
 |---|---|---|---|
@@ -41,3 +41,4 @@
 | 28 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
 | 29 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
 | 30 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
+| 31 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
