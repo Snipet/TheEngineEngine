@@ -1374,3 +1374,34 @@ It is the one program of ours a person is asked to run that writes to a device, 
 - With two G29s, one already in its own mode, the probe takes that one for the wheel that "came back" (READ).
 - On Windows SDL pads form (a) to the device's length itself (READ), so (a) and (b) are one trial there, sent twice when it does not take. The page says it may be so; it is so.
 - **From what I know, not measured:** a G29 turns by itself from stop to stop when it is plugged in, and may do so when it comes back in its own mode. The notice should say to keep hands off the wheel.
+
+## N1's `n1-shared-port-4` (b02f548f), the joint solve only over an emptied plenum: GO, one check to put back (31 December, 20:56 UTC)
+
+Read as a new file, on the round's tree; Linux. In `sim` it is one condition and one constant. The difference READ; the rest MEASURED here.
+
+| | Today | -3 | -4 |
+|---|---|---|---|
+| Lifted twins, 2000 to 8500 rpm: g/s in at the valves, for 0.31 through the throttle | up to 6.55 | 0.27 to 0.37 | 0.29 to 0.36 |
+| The same with converged valves or from a part pedal | up to 4.77 | 0.27 to 0.36 | 0.29 to 0.37 |
+| Twins' idle, 60 s, rpm | 914 to 1057; 905 to 1056 | | the same |
+| Bare `rotary-4`, `intake.model` 1 and walls, without H2's law: stops after (six pedal nudges) | 59 to 101 s, mean 81 | 30 to 82 s, mean 45 | 62 to 107 s, mean 84 |
+
+- **It no longer harms the idle:** -3 did, by half the time to a stop. The bare engine still stops in every run, as today, so H2's law is wanted as N1 says.
+- **Full load is today's,** to 0.6 N m but for the side-port at 7500 rpm: 222.3 for 222.9 (0.3 %).
+- **The coming and going (N1's first question): no fault found.** The solve switches up to 1154 times in the 6 s after a lift (counted by 64 samples; there may be more). READ: nothing is stale across a switch. The sharpest corner of the sound over its window's rms, eight lifts: 7.5 to 20.3, today 5.0 to 26.7. At 7500 rpm on `rotary-twin-13` it is 7.5 for 5.0, the one row clearly over today's; well inside the range of the others.
+- **The lifts a fifth over (the second question):** harmless in my judgement. Today's are up to twenty times.
+- **The census:** of 305 files the four with a shipped rotary move, no other.
+- **The cases bite.** Condition out: three red, as N1 says. The constant at 20 kPa: the pocket red. The solve cut to two steps, or the condition at 2 kPa (on the first sum, same values): the two lifts red.
+
+**To put back: nothing checks any more that the solve never runs out of steps.** `nPortOut == 0` stands only in the cranked corner's case, marked `[!mayfail]`, and there the solve is no longer used: 0 solves in it (-3: 585824). With the solve cut to two steps that line stays green. `nPortSolve > 0` and `nPortOut == 0` belong in the lifted twin's case. It is 0 in all my runs.
+
+**LOW:** `kPipeFloor` was put between the orifice table's comment and the table (`duct.fm:680`), so the comment now describes the wrong thing. The two-stroke's cylinder keeps a bare 8000 (`cylinder2.fm:434`), where the comment says "one figure for all who take it".
+
+## X's `x-known-ceiling-v4` (28f3d068): the judge's code read, GO for the code; one figure to restate (31 December, 20:56 UTC)
+
+The file is held for v5, which moves cases; the difference from v3 in the judge's code READ whole.
+
+- **My three mends are in:** the watch is said on a NEAR row, the gap test reads the first five copies, and a case holds every copy's offset.
+- **The watch's red ceiling (2.416): "under 1 in 100 false reds" is too good.** From X's 40 raw copies I get X's figures: 0.98 % with nothing moved; 35, 70 and 88 % at 1.19, 1.3 and 1.5 times. But that takes the 40 copies for the whole truth, and they are one draw. Allowing for that by drawing the 40 again (1500 times): **7.7 % on average, and over 26 % in one draw of ten.** So a red there is to be read as "look", not as proof. Either say so in the record, or file the watch from more copies.
+- **LOW:** `report()` tells a watch's red from its printed words (`line.find(" ROSE ...")`). A changed word would turn the red into a line of text; `filedWord` already gives the answer. The hand-made case holds the start of the line, not that it fails.
+- **Its day cases here,** beside other work: `[fast-1]` all passed, 74 s. `[fast-2]` all passed, 15 cases, 646 s (a first run was cut off by my own limit at 590 s). As X says, too long for the day; v5 mends that.

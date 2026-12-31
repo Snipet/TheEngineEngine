@@ -369,6 +369,13 @@ The criterion is P's reading of the ruling: |main - window| within the spread of
 bound on a cell's scatter, so a cell with spread 0 counts every move as outside. C may set a floor (one grid step for
 the cam, 0.5 deg for the knock) so that a cell whose seven nudges happened to agree is not read as having no error.
 
+N4's measure on the rotary (31 Dec 20:52, `n4-gate-stroke`) shows the other side: one bake printed 7.2 deg at
+5786/1.49 between zeros, and five nudged bakes of the same tree gave 0.0. A lone cell between zeros is therefore nudged
+before it ships; a single bake does not stand for its cell. On the same bake, 2914/1.49 is a tie (1.5 to 3.6 with the
+stroke, 1.7 to 3.6 without) and the top load's 5786 a small real move (2.9 to 3.1 against 2.6 to 2.7). The flat-plane's
+5786/2.28 and the hot vee's 6500 are not yet nudged. N4's whole bake: `wip-n4-gate-stroke-bake-NOT-FILED.patch`
+(sha256 92b949b0…), not filed.
+
 ## Three files' state (the lead, 07:23)
 
 1. C's `c-lobe-mean-v2` (4ba5ff74): tests only, over 1d41b0ad. The control at `EngineTest.cpp:642` is read as the mean

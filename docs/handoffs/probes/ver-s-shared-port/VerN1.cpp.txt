@@ -39,3 +39,32 @@ TEST_CASE("vn row", "[.vn]")
         }
     }
 }
+#include <vector>
+#include <algorithm>
+TEST_CASE("vn tick", "[.vn]")
+{
+    const std::string build = env("VN_BUILD", "archetypes/rotary-twin-13"), tag = env("VN_TAG", "?");
+    std::stringstream ss(env("VN_RPM", "5500"));
+    for (std::string s; std::getline(ss, s, ',');) {
+        Bench b(build, sets()); b.start(); b.warm(); b.ctl().mode = 2; b.ctl().throttle = 1.0f; b.ctl().dynoSpeed = float(std::atof(s.c_str()) / 9.5492966); b.play(3.0); b.ctl().throttle = 0.0f;
+        std::vector<float> l(64), r(64), x; long turns = 0; double was = fld(b, "nPortSolve"); bool on = false; double solved = 0; const int n = 6 * 48000 / 64;
+        for (int i = 0; i < n; ++i) { b.player().process(l.data(), r.data(), 64); x.insert(x.end(), l.begin(), l.end()); const double now = fld(b, "nPortSolve"); const bool o = now > was; turns += o != on; on = o; solved += now - was; was = now; }
+        double worst = 0; double at = 0; const int w = 2400;
+        for (std::size_t i = 2; i + 1 < x.size(); ++i) { static double rms = 1; if (i % 1200 == 2) { double e = 0; const std::size_t a = i > w ? i - w : 0, z = std::min(x.size() - 1, i + w); for (std::size_t k = std::max<std::size_t>(a, 2); k < z; ++k) { const double d = x[k + 1] - 2.0 * x[k] + x[k - 1]; e += d * d; } rms = std::sqrt(e / (z - a)); } const double d = std::fabs(x[i + 1] - 2.0 * x[i] + x[i - 1]) / std::max(rms, 1e-9); if (d > worst) { worst = d; at = i / 48000.0; } }
+        std::printf("VK %s %s %s rpm: lifted 6 s: solve on and off %ld times (by 64 samples), %.0f solves, ran out %.0f; the sharpest corner %.1f times its window's rms at %.2f s; plenum %.1f kPa\n", tag.c_str(), build.c_str(), s.c_str(), turns, solved, fld(b, "nPortOut"), worst, at, b.field("intk.pPlenum") / 1e3);
+    }
+}
+TEST_CASE("vn corner", "[.vn]")
+{
+    Bench b("default", {{"engine.layout", 16}, {"intake.model", 1}, {"valve.model", 1}, {"valve.exKind", 1}, {"valve.freeExClose", 0}});
+    b.ctl().ignition = EnginePlayer::kIgnitionStart; b.play(3.05);
+    std::printf("VC %s corner: %.0f solves, ran out %.0f, plenum %.1f kPa\n", env("VN_TAG", "?").c_str(), fld(b, "nPortSolve"), fld(b, "nPortOut"), b.field("intk.pPlenum") / 1e3);
+}
+TEST_CASE("vn nudged idle", "[.vn]")
+{
+    const std::string build = env("VN_BUILD", "engines/rotary-4");
+    Bench b(build, sets()); b.start(); b.ctl().throttle = float(0.01 * std::atof(env("VN_K", "0").c_str())); b.play(0.5); b.ctl().throttle = 0.0f; b.play(4.0); double dies = -1;
+    double lo = 1e9, hi = 0, end = 0, below = 0; int n = 0;
+    b.play(120.0, [&] { const double r = b.tel("engine.speed") * 9.5492966; lo = std::fmin(lo, r); hi = std::fmax(hi, r); end = r; ++n; below += r < 400; if (r < 50 && dies < 0) dies = n; });
+    std::printf("VI %s k%s idle 120 s: %.0f to %.0f, last %.0f, stopped at %.0f s, solves %.0f, ran out %.0f\n", env("VN_TAG", "?").c_str(), env("VN_K", "0").c_str(), lo, hi, end, dies < 0 ? -1.0 : 120.0 * dies / n, fld(b, "nPortSolve"), fld(b, "nPortOut"));
+}
