@@ -14,7 +14,7 @@ The turbo window's side is d-clutch-turbo.md.
 - **On the 23 seven builds slip for 2.6 to 4.9 s** in a floored pull in top gear, up to 72 rad/s, five of them
   unblown: the flat-plane V8 4.5, the V12, the two-stage cam, the air-cooled six, and the rotary.
 - **Why:** the capacity is 1.35 × `peakTorque()`, an estimate from the displacement and the boost knob. It lies under
-  the cited real engine's peak on twenty of the archetypes, by up to a third.
+  the cited real engine's peak on twenty-seven of the thirty archetypes, by up to a half (the rotary's 156 against 290 to 315).
 - **The mend I propose is content only:** the generator writes the field the car already reads (`car.clutchTorque`)
   from each archetype's cited peak, never under today's. Nothing under `sim/` moves, and nothing else that reads
   `peakTorque()` moves with it.
@@ -127,10 +127,10 @@ top and third); and the mend.
 | vr6-28 | manual | 213 | 288 | 230-240 | 277 | 1.04 | 320 | 1.16 |  |
 
 
-- **The estimate is under the cited range on twenty archetypes**, by up to a third: the flat-plane 4.5 344 against
+- **The estimate is under the cited range on twenty-seven of the thirty archetypes**, by up to a half: the flat-plane 4.5 344 against
   520 to 560; the rotary 156 against 290 to 315; the V12 496 against 680 to 730.
 - It is over the range on two: the big-block (568 against 510 to 540) and the small-block (438 against 340 to 385).
-  It is within it on the rest.
+  It is within it on one, the pickup diesel.
 - **The mend's margin on the 23:** 1.15 to 1.56 on every manual and dual clutch read, and the six 1.36. The lowest are
   the air-cooled six 1.15, the VR6 1.16, "Try first" and the turbo four 1.18, and the small-block 1.23 (its own today's
   kept, since its engine on the 23 makes 481 against a cited top of 385: the sim's engine over its source).
