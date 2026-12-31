@@ -1,0 +1,139 @@
+From 2e10b80836936ac682d52837f696e418d98e6f2f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 01:30:41 +0000
+Subject: [PATCH] ecu: the starter helps a light engine again for half a second
+ after it lets go
+
+On the reference's ECU the starter lets go for good as the crank passes 550 rpm. A light twin passes that with nothing burnt: the
+first charge it compresses was drawn in before the key and has no fuel, and springing back it throws the crank to 740 rpm. The next
+compression stops it. The reference's twin 360 on its own geometry, stopped warm on the bench, died so at every first press, for its
+crank comes to rest at one place; on a key flicked for 0.2 s a bike's V-twin died 9 times of 12.
+
+For half a second from when it is taken as running, on an engine of its own geometry, the starter helps again under 550 rpm. The
+reference's layouts and the Maps ECU keep what they had.
+
+Tests: the twin started from twelve rests over a cycle; twelve flicked keys on two bikes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/ecu/ecu.fm                 |  9 ++++-
+ tests/sim/core/OwnIdleTest.cpp | 60 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 68 insertions(+), 1 deletion(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 0a09189d..a0630277 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -24,6 +24,7 @@
+ #include "combustion/watch.fm"
+ 
+ // The idle valve's gain on an engine of its own geometry (control0), a share of the valve per 1000 rpm
++const float STARTER_BACK = 0.5f;    // s: judgement, some two turns of a crank and its next firing
+ const float OWN_IDLE_GAIN = 0.125f;
+ // and its integral's near the idle, a second (over 100 rpm off, the reference's 0.5; at the idle too it hunted a one-rotor
+ // slowly, by 100 rpm, over so weak a gain)
+@@ -47,6 +48,7 @@ module Ecu
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float overBoostRef; // the boost machine's over-boost level, Pa over the air (Engine sets it; 0: none)
++    float ran;          // seconds since it was last taken as running (a key flicked while it runs down leaves sinceStart as it was)
+     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
+     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
+     float redRpm;
+@@ -332,6 +334,7 @@ module Ecu
+         const bool crankLow = warm >= 1.0f ? rpm < 120.0f : rpmAvg < 120.0f - 80.0f * (1.0f - warm);
+         fuelCut = limiting || dfco || shiftCut || state == 0 || state == 3 || (state == 1 && crankLow);
+         // the engine's state
++        ran = state == 2 ? fminf(ran + d16, 10.0f) : 0.0f;
+         if (state == 1)
+         {
+             starterOn = 1.0f;
+@@ -345,8 +348,12 @@ module Ecu
+                 starterOn = 0.0f;
+             }
+         }
++        // (it lets go at 550 rpm, and a light twin passes that with nothing burnt: the first charge it compresses was drawn in before
++        // the key and has no fuel, and springing back it throws the crank to 740 rpm; the next compression then stops it. So for
++        // STARTER_BACK after, it helps again under that speed. An engine of its own geometry on this ECU; the reference's layouts
++        // keep the reference's)
+         else
+-            starterOn = 0.0f;
++            starterOn = own && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f ? 1.0f : 0.0f;
+         sinceStart = state == 1 ? 0.0f : fminf(sinceStart + d16, 10.0f);
+         if (state == 2 && keyCount == 0 && drive == 0)
+         {
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 92e067b7..6b0f58b2 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -640,6 +640,66 @@ TEST_CASE("the idle valve's second hand is whole on an eight and a tenth on a bi
+     }
+ }
+ 
++// The starter let go for good at 550 rpm, which a light twin's first compression, unfuelled, gives it by springing back; the next one
++// stopped it: from half the rests over a cycle here it died 0.1 s after "running", and a key flicked for 0.2 s left a bike's V-twin dead
++TEST_CASE("a small twin starts from wherever its crank rests", "[core][engine][idle]")
++{
++    Bench b("engines/ref-01-twin-360");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 0;           // (the bench: driving, in neutral, it starts)
++    b.start(8.0);
++    int dead = 0;
++    for (double rest = 0.0; rest < 720.0; rest += 60.0)
++    {
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++        b.play(4.0);
++        b.write("crank.theta", rest);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        b.play(1.0);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        b.play(2.0);
++        const double rpm = b.field("ecu.rpmAvg");
++        std::printf("ref-01-twin-360 started from rest at %3.0f degrees: %4.0f rpm\n", rest, rpm);
++        dead += rpm < 600.0;
++    }
++    CHECK(dead == 0);
++}
++
++// And from a key flicked while it runs down: it is taken as running at once, so the half second is counted from there
++TEST_CASE("a key flicked for a fifth of a second does not stop a small twin", "[core][engine][idle]")
++{
++    for (const char* build : {"engines/bike-twin-270", "engines/bike-vtwin-45"})
++    {
++        Bench b(build);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = 0;
++        b.start(5.0);
++        int dead = 0;
++        for (int n = 0; n < 12; ++n)
++        {
++            b.play(2.0 + 0.0317 * n);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++            b.play(0.2);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++            b.play(1.0);
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++            b.play(1.5);
++            if (b.field("ecu.rpmAvg") > 500.0)
++                continue;
++            ++dead;
++            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;     // (a second press, for the rows after it)
++            b.play(1.0);
++            b.start(3.0);
++        }
++        std::printf("%s: a key flicked for 0.2 s twelve times: %d dead\n", build, dead);
++        CHECK(dead == 0);
++    }
++}
++
+ // A clutch let up in first bogs an engine just started: the clutch's sag, not a failed start. Helped as one, the kei went to 1565 rpm
+ // over an idle of 850 and stood 200 over it for 6.8 s, put down as it bogged or after (VER-F)
+ TEST_CASE("a clutch let up in first just after a start and put down again does not send the engine up", "[core][engine][idle]")
+-- 
+2.43.0
+
