@@ -1260,6 +1260,8 @@ It replaces `-2` (withdrawn): the joint solve on the shared INTAKE ports alone. 
 
 Not run by me: H2's law over it, ECONOMY's rate, the tier, the nights.
 
+**Refiled as 172216f1: GO as code, the WITH met.** The simulator is the same tree (94b2cc6f); the only difference is that the lifted twin's case, which must pass, now asks for `nPortSolve` over 0 and `nPortOut` 0 as well. MEASURED: green, and red with the solve cut to two steps. The order and P's bake still bind.
+
 **`iec-windows-look-v2` (a2ff2fe5): GO WITH one more hole closed (31 December, 18:04 UTC).** READ whole; its twelve cases green; my six holes each red or NOT READ, by name, none a pass. The flags borrowed for `RacingWheelWin.cpp` are right: its target links what `SdlInput.cpp`'s has, and SDL (READ); `WIN32_LEAN_AND_MEAN` is the application's targets' alone, not the shell's.
 
 **The hole, mine to have seen the first time.** MEASURED: a source with an unguarded `#include <unistd.h>` and `::getpid()` is a pass, exit 0. MinGW ships headers that Microsoft does not: `unistd.h`, `dirent.h`, `sys/time.h`, `strings.h`, `pthread.h`, `getopt.h`, `libgen.h`, `sys/param.h`, `semaphore.h`, `sched.h`, `sys/file.h`. This is the commonest fault of its kind. None stands in our tree today: all sixteen places are behind a platform's branch, or in a source that is Linux's own (READ). **The mend:** a source or header of ours that enters one of these, as the preprocessor goes for Windows, is red. Their own headers may enter them.
