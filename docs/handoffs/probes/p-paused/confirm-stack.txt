@@ -122,3 +122,7 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (31 Dec 23:08) VER-E first word (no finding above LOW; final ~23:50). d-signed-speed at 21a: sim faccf7a1; wall after a4aa026b; D's lay c9aec5a3: all consistent.
 (31 Dec 23:09) ie3-layout-6 a924afc6 laid at 20a plain (9ed65767); wall over it 0f9dbafd tree 310381b6 = IE-3's; with signed-speed a4aa026b tree ad9cfbc8.
 (31 Dec 23:10) Lead 23:08: layout-6 VER-G GO (joins at 20a on its night's green); d-truck-sounds-words at 5a (words only); signed-speed D's answer, VER-E final ~23:50; IE-C tier on the 22.
+(31 Dec 23:20, stamp corrected from 23:22) Lead 23:19: H2 plan ruled: starter v3 (05293e93) + opened-parts (21b after wall, 81b181aa) this window; AC refile, rotary idle, N1's two next window. P: opened-parts may land without HEAT's v2 (stepIs self-contained in engine.fm, read from WIP). N1 correction: -4 keys only; loaded cell moves -> H2's rotary law first.
+(31 Dec 23:20, stamp corrected from 23:24) VER-G: layout-6 GO measured at 20a (9ed65767, ui 506/506); joins on IE-3's night green (9/30 at 23:09).
+(31 Dec 23:29) ui.build stale-keys test on wA: keys matching 38.2 s; content/builds at 193b31fe (stale keys) 159.8 s, user 5m23. IE-C's 191.6 s growth = live bake for stale keys.
+(31 Dec 23:35) d-truck-sounds-words fdbd7a77 laid at 5a plain (4eb22308); whole order to a4aa026b tree 9f26fb6e (with layout-6, signed-speed). Chain on IE-C's 22 (94fc8413) running from 23:30.

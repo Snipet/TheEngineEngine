@@ -536,7 +536,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 3 | `d-truck-sounds-v4` | 2ddec866 | plain; only with 5 | c32df4bc |
 | 4 | `d-reverse-stays` | cb741302 | plain | 4eb22308 |
 | 5 | `d-window-cases` | 70d8deae | plain, tests only | 4eb22308 |
-| 5a | `d-truck-sounds-words` (D, being filed) | — | words only, straight behind 5 | 4eb22308 |
+| 5a | `d-truck-sounds-words` (D, filed 23:33) | fdbd7a77 | plain, one comment | 4eb22308 |
 | **H2's starter** | | | | |
 | 6 | `h2-starter-back-v3` (OWED; v2 1fc8ac2c by three-way) | — | refused plain at `sim/ecu/ecu.fm:361` | 05293e93 if v3 is the merge |
 | 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind 6 | 4f71e0e4 |
@@ -556,9 +556,10 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | **FP's light** | | | | |
 | 19 | `fp-clutch-light-v2` | c571a4d1 | plain, no `sim` | 9ed65767 |
 | 20 | `fp-clutch-light-warm-v2` | 1147e98e | plain, no `sim` | 9ed65767 |
-| 20a | `ie3-layout-6` (IE-3, filed 23:08) | a924afc6 | plain, no `sim` | 9ed65767 |
+| 20a | `ie3-layout-6` (IE-3, filed 23:08; VER-G GO measured 23:20; joins on its night's green) | a924afc6 | plain, no `sim` | 9ed65767 |
 | **S1's wall** | | | | |
 | 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
+| 21b | `h2-opened-parts` with `stepIs` (H2, being filed) | — | plain on the window (H2) | 81b181aa over 0f9dbafd (H2's figure) |
 | 22 | P's keys commit, after stage 1 | | `content/builds` only | 0f9dbafd |
 
 - `s1-wall-carry` goes last. It lies plain there, and it touches the pipe's wall (`sim/exhaust/duct.fm`) and the other
@@ -643,8 +644,12 @@ What would stop them, in order:
    readers' GO on the rotary file (it is not filed), and on the refile if it changes more than context.
 2. **N1's whole tier with both of its files, and H2's new night entry** (N1's section 13.2, "Left"). Both wait for H2's
    file. The count case takes 174 s of one core.
-3. **The bake.** By N1's census, `n1-shared-port-4` moves the two rotary cars and their two engine parts. A rotary table
-   is likely to move with them, which a keys window does not allow. The lead ruled at 22:11 that they come "with P's
+3. **The bake. CORRECTED (N1 through the lead, 23:19): the rotary cars' cells should NOT move by `n1-shared-port-4`.**
+   Its census moves by starts and lifts. At held points `-4` never solves at 56 of 60, and the torque is today's to
+   0.01 N m. The other four are overrun points of the side-port car. **So the bake owes `-4` its KEYS alone, and a
+   loaded cell that moves is looked for in H2's rotary law first.** The text below this item is the earlier reading,
+   kept for the record. Earlier: by N1's census, `n1-shared-port-4` moves the two rotary cars and their two engine
+   parts. A rotary table is likely to move with them, which a keys window does not allow. The lead ruled at 22:11 that they come "with P's
    bake; the owner's table before anything lands". So if they join, stage 1 names each rotary cell that moves to
    `n1-shared-port-4` and `h2-rotary-idle`. Each is judged by the tie rule against its scatter, not shipped as keys. The
    gate's readout on the rotaries is run in the car with the air conditioner off, as the gate asks. Also owed:
@@ -698,3 +703,54 @@ decision, 17:58) has no `sim`, and it must not wait behind a rotary bake.
   construction (`car.fm:567`, `:573`, `:427`, `:475`). VER-E's final word is due about 23:50.
 - IE-C is running the day's tier on this page's 22 (1150 day entries against 1127; built, no warning). It lays the
   joiners by trial afterwards.
+
+## H2's plan, ruled (the lead, 23:19)
+
+- **THIS WINDOW:**
+  - `h2-starter-back-v3`, over D's five, `sim` 05293e93: P's figure. Its tier is running, and P matches it when it is
+    filed.
+  - `h2-opened-parts` with `stepIs`, at **21b, after the wall**: plain on the window, `sim` 81b181aa over 0f9dbafd. With
+    `d-signed-speed` at 21a the hash after 21b differs, and P lays it when it is filed.
+- **THE WINDOW AFTER, together, after 02:30, and nobody waits for them:**
+  - the air conditioner's refile, over this window with `ie3-layout-6` in its place (`sim` 7eb26418);
+  - H2's rotary idle (not filed). Its night found the fuzz's one-rotor swinging more under the new law, so one rotor
+    keeps the old law, and the landing rule is out. The final form's runs are going (`sim` f24c07ec);
+  - N1's two.
+
+**Whether `h2-opened-parts` may land WITHOUT HEAT's `heat-switch-keeps` v2 over it: YES, by the code.** P read the
+branch's WIP (`wip-h2-opened-parts-NOT-FILED.patch`, 18:47; the filed form is to be read again):
+- `Engine::stepIs()` is self-contained in `sim/engine.fm`. It reads only the Spec and its own memory of the last step
+  (`stepModel`, `stepCam`, `stepCount`, `stepCycle`, `stepFuel`, `stepSize`, `stepRest`).
+- It is called once per call at the head of `readSpec()`, and its answer is used there (the opening's help to the
+  crank).
+- Nothing in it reads or needs HEAT's file. HEAT's v2 is a second asker over it (the commit says "so that a file which
+  keeps the engine through a flip can ask it too (HEAT's)"), not something it rests on.
+- With one asker, the answer is the same as with three.
+So it may land here on VER3's word on it alone, on the window's base.
+
+For the bake:
+- A bake configures fresh engines, and `stepIs` answers NONE on the first call. The dyno rigs change speeds, not the
+  Spec, so P expects keys only.
+- Its crank hold ("two turns at the least, eight at the most") acts only on an opening over an idling engine. The
+  gate's cold starts are fresh, so P expects the gate's readout unchanged, and the readout on the final `sim` shows it.
+
+`ie3-layout-6`: **VER-G's GO is now a MEASURED one (23:20, `ver-g.md` 45b11715), with nothing open.**
+- VER-G built it at 20a over 1 to 20 on ce7e9cf2: it goes on plain, `sim` 9ed65767 unmoved, ui's day tier 506 of 506.
+- The older air conditioner switch stays where today's program has it (71 fields against 70 in -5).
+- VER-G walked it by the keys over a V6, a two-stroke, a rotary and a listed V8, folded and open.
+- Not run by VER-G: the nights (IE-3's are 9 of 30 at 23:09, none red), macOS and Windows.
+- It joins on that night's green.
+
+**`ui.build`'s growth on the 22 is the stale keys (P, measured, 23:29).** IE-C asked: on its 22 (tree 94fc8413) the day tier
+was 1149 of 1150 (`host.sim.bakes` alone red), and `ui.build` took 191.6 s against 28.8. P's test was on round A's
+tree with P's keys commit (7086a10b), the same build, `ctest -R '^ui\.build$'`:
+- with the keys matching `sim`: 38.2 s (real 40.7 s, user 36.8 s);
+- with `content/builds` alone set back to the commit before it (193b31fe: the same tables, the keys of 1d41b0ad's
+  `sim`, 58 files), nothing rebuilt: **159.8 s (real 2 min 40 s, user 5 min 23 s)**, and still green.
+So with keys that do not match `sim`, the application's bake service bakes the tables live in `ui.build`, on its
+threads. The growth goes when P's keys commit closes the window. It is not a cost of any of the 22.
+
+`d-truck-sounds-words` FILED (D, 23:33): fdbd7a77, commit 33c87aaf, one comment. P laid it at 23:35 over ce7e9cf2
+after 1 to 5: it goes on plain, `sim` 4eb22308 (`tests` d2cc999c on this base). The rest of the order goes on plain over
+it, with `ie3-layout-6` at 20a and `d-signed-speed` at 21a, ending at `sim` a4aa026b, tree 9f26fb6e. D's tier was 1131
+of 1132 (the keys). It needs no reader beyond VER-E's line closing its LOW.

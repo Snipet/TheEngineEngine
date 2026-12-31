@@ -63,3 +63,12 @@ The other breaks of these laws are on their own pages; the cases moved entry and
 `ctest -LE nightly -j4`, to 19:52:44 UTC: **1131 passed, 1 failed, 0 skipped of 1132.** The one is `host.sim.bakes`, the tables stale to the window's `sim`. Then the eight
 entries each alone, to 20:08:09: all passed. Lint exit 0. (Run on f0515e7f, the same tree as 81fe9862, 629cc9cb: only the commit's words differ. An earlier run, c2c0a602, was green
 too, but two of the day's entries stood at 93 s on Windows by the ratio: cut, and run whole again.)
+
+# d-truck-sounds-words: one comment behind it
+
+**The patch (filed with its tier):** `patches/d-truck-sounds-words.patch`, sha256
+fdbd7a77857cf0b3986e9e620a6669c55e0c385e5df163c918fef4d1d013f3f7, commit 33c87aaf. WORDS ONLY, in `TruckSoundsTest.cpp`, straight behind
+`d-window-cases`; tests 8c082e04 to c772e690; `d-signed-speed` applies over it. How far one truck's reading moves with the moment: "2 to 5 dB(A)", withdrawn by VER-E, becomes what my
+five moments show at the wheel and over the bay: up to 1, and 2.5 on the mechanical over the bay.
+
+Tier, 23:08:45 to 23:27:56 UTC: **1131 passed, 1 failed (`host.sim.bakes`), 0 skipped of 1132**; the trucks' five cases by name: all passed. Lint exit 0.
