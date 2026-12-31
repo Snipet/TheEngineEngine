@@ -69,3 +69,5 @@ A device opened again, a sample rate changed, a quality changed: each makes a ne
 - After the window. Nothing before.
 
 **Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`; the device's and the quality's cases go through `SimHost`, in the host's tests.
+
+**Waiting on this card:** S1's "dials that ease" goes ON TOP of it (`s1-large-size.md`, "The older low item"). When form A is filed, S1 is told its sum, to refile over it (the lead, 31 Dec 01:35).

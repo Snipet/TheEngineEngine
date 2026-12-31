@@ -315,3 +315,9 @@ Which of them hold a number that moves is known only by running them, on the tre
 **The boxer, left as it is, has a slip of the heat's (VER-E's find):** its second bank's primaries are 1.75 times as long in the waves (`hdrBank1`: 0.66 m to the housing on one bank, 0.86 on the other), but `sections()` gives the walls' heat one length and leaves the 1.75 out. The heat sees 0.28 m where the mean of the two banks is 0.38. A simulator's mend, for the header's patch, if the lead wants it; it would cool the boxer's gas a little more.
 
 **RULED (the lead, 31 Dec 00:05): THE THREE DIESELS' LENGTHS DO NOT LAND** until N4 has mended the vanes' loop for them: on these the 2.0 floored at 3000 runs 22 % over its boost for 7.0 s, for a bar of 16 % and 3 s (N4's reading). They keep today's pipes. The turbo window carries the PETROLS' lengths: the vee, the six and the four; then the V6, the five, the three, the kei and the rotary once N4 has read them.
+
+## 10. The petrol side as it stands (the lead, 31 Dec 01:35; `n4.md` section 32, the builds in `data/n4-lengths/`)
+
+- **Lengths land on:** the vee, the six, the four, the V6, the five, the three (0.10 + 0.06), the rotary. **Keep today's pipes:** the boxer, the flat-plane, and now THE KEI (its length adds a flutter passing 2500 rpm in five pulls of five, by N4), and the three diesels.
+- **Chosen with them by N4:** the vee's turbo size 0.80 (0.75 the owner's other choice), the six's A/R 0.45, the four's 0.50.
+- **Mine, once the tables' window has landed, not before:** the census, the goldens by name, the note by bands, and the two sound files made again, all ON N4's BUILDS with those sizes. The files of 30 Dec have the lengths alone: they are not what would land.
