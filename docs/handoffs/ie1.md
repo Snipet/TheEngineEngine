@@ -263,6 +263,7 @@ sha256 `9b97401c19bd011d786e5c5bd3eb09bd477aa77e491db89778460d531e076328`. One t
 - **The mend:** the notice is known by the words it begins with, and every word on its box is its own. A pair is let pass only if it is hidden, lies in the box, and the word above is the notice's and the one under is not.
 - **MEASURED, that pickup, TUNE, on 42 widths from 1100 to 1920,** the buttons pressed at each: the old check red at a dozen or more ("stateisoverthemap).", "overthemap)." and so on), the new at none. So a longer list of phrases would not have done.
 - **Breaks, each red:** the box clear; the box ending above its second line; a number drawn over the notice.
+- **And by the lead's rule of 05:59 (31 Dec), run after filing, each red:** two other words on TUNE, one over the other; the same with one hidden by another opaque box; the notice's own words hidden by another box and its word.
 - **Run, Linux, on the 24 over 1d41b0ad (last tree a3506815):** the whole tree builds, no warning; lint 0; `ui.*` and `docs.*` by day 503 of 503; the six nightly parts 6 of 6; under `asan` that pickup's TUNE and `ui.frame.text.over`, no report. The rest of the tier not: one test file moves.
 
 ## One long drag by day, the rest by night: `ie1-held-by-day.patch`, filed 30 Dec, 15:00 UTC, for VER-E and K, over b8aa4a4 alone; for the next application round
