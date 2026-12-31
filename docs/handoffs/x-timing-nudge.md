@@ -117,11 +117,13 @@ The arithmetic is v4's, unchanged: 5 copies, then 15, then 40; red when the inte
 
   So a row at its bound is judged without copies about one night in twenty-two (VER-S's 13 %, one in eight, reads by
   the event alone). At about 10 s a run, 0.75 costs some 2.3 core-hours a night and 0.70 some 6. Both counts are 4
-  runs a row (to 5 copies); rows that then go to 15 or 40 cost more. RULED (the lead with K to confirm the minutes,
-  19:28): 0.75 NOW, `kCopyGate` in Combo.h, one number in one place with both figures beside it: 1.6 % missed for
-  4.5 %, one night in 60 for one in 22. Over two parts that is some quarter of an hour a part on a four-core runner.
-  0.70 comes when the night is in three parts (the owner's word asked). Case: copy 0 at 0.77 of its bound takes the
-  row's copies, at 0.74 it does not (HeldTest); with the old 0.80 the case is red.
+  runs a row (to 5 copies); rows that then go to 15 or 40 cost more. RULED (the lead, 19:28, revised at
+  19:29 after K's reckoning): THE VALUE IS SET AT THE PUSH, by K's final reckoning, not now. With 0.75 the night's two
+  parts come to some 228 min each on the middling runner, within 5 of the 233 at which a part must be split, before
+  the filed rows' 40 copies are counted. `kCopyGate` in Combo.h is one number in one place with the three figures
+  beside it, and the file keeps 0.80. It lands at 0.75 if every part then stays under 233 min (in two parts, or three
+  if the owner says yes), and at 0.70 only in three parts and only if it fits. Case: copy 0 just over kCopyGate takes
+  the row's copies, and just under does not (HeldTest); a gate of 0.90 makes the case red.
 - **That second case is a real click that pooling does not show.** Only a filed row says it: its record's line
   prints, every night, NEAR or not, its median, how many of its copies are over the bound, and copy 0 (`filedSaid`;
   X-097 as a watch). A row with no record prints only its copies' figures (the `copies |` lines) and any NEAR line,
