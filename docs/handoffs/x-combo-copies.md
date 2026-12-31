@@ -4,6 +4,47 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## v3 IN PROOF, 31 Dec 01:35 (not on the branch until its night is in)
+
+Written by X; times are `date -u` reads. The lead ruled a v3 (00:54 and 01:01) from VER-S's read of the v2.
+
+- **The commit:** 346fdd33 over the same base. Its file's sha256 is fc47e83d481560b43edf9159eee17c6fdbd5431d0b29d735bc1f59e32e2a8a24.
+  It is provisional: the branch's `x-judge-copies.patch` stays the v2 until the night below is in.
+- **The changes over v2:**
+  - **The bimodal share** is a pure function, `bimodalShare` (the first 15 copies). Case: "a bimodal record's share is
+    of the first 15 copies". It is red with the loop's bound of 15 taken out (MEASURED).
+  - **The print's stale count:** a comment beside it says no verdict reads it. No case.
+  - **A fault in an engine off the line:** not finite, the guard and telemetry not finite are red. A PEAK is that
+    engine's loudness, a figure, never red (the lead's correction, 01:01). Held by the `faultsInCopies` case
+    (`peaks` false).
+  - **Cases THROUGH `judgeCopies`** (VER-S, 01:01: with the three rules taken out of the judge itself, every day case
+    had stayed green). A test-only hook, `setCopyHook`, sets a copy's figures or puts a fault into one: no spec makes
+    the simulator fault, because its fields are clamped (a level of 1000 dB plays 0.86 of full scale). Each case is
+    red with its rule taken out of judgeCopies (MEASURED):
+    - "the judge fails copies that are all copy 0": breaks if `copiesAreDraws` is not called;
+    - "the judge names a fault in a copy but the first": breaks if `faultsInCopies` is not called;
+    - "the judge takes an event over its bound through its third stage to red": breaks if the stage is not reached;
+    - "the judge reads an event after the copies have grown by the count they have": VER-S's trap ("start" straddles
+      1, so the row goes to 40; "the rest" has 12 copies at 0.8 and 28 at 1.1). It breaks with the old read at the
+      4th and 12th.
+  - **The cost:** the combo fast cases take 262 s now, against about 60, because these cases play real copies.
+- **A FINDING, for the cards:** the host's guard clamps a sample beyond full scale to 1.0, and the judge's peak check is
+  "> 1.0" without reading `HostStats::clippedBlocks`. So through SimHost a "peak" is never seen; only not finite,
+  beyond 16 (the guard) or the engine's guard is.
+- **VER-S's smaller points, not in v3 (a card):**
+  - a copy that does not run, start or keep running ("run", "start", "stall") is unsaid, and its missing windows count
+    as 0 of the bound;
+  - `copiesAreDraws` would call a forced row with no period in any window "not draws".
+- **The proof running** (detached, from 01:35): the default tier, then the night of every combo nightly entry. The
+  prediction, 01:35:16:
+  - the tier green, 20 to 35 min;
+  - red unheld 0;
+  - no row red by a copy's fault;
+  - the three held reds still held;
+  - NEAR 25 to 40;
+  - X-096 held;
+  - 3 to 4 h.
+
 ## REFILED (v2), 31 Dec 00:5x: VER-S's fault mended, and the two silences
 
 Written by X after a `date -u` read of 00:52:44. VER-S's read of c7ffd203 (30 Dec 23:56) was NOT GO: the judge passed
