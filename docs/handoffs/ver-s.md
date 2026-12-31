@@ -1066,3 +1066,22 @@ X's rows of the window night (sim 4426ef63) carry each row's width; nearly every
 | 80 | 1.4 % | 2.1 % |
 
 These replace the middle two lines of the table above. X has offered to re-draw the bound at 9, 20 and 40 copies; that measure replaces my assumed scatter.
+
+## X's `x-known-ceiling` v2 (9be9e5de): GO WITH the flips' by-time bound drawn from 40 copies (31 December, 13:04 UTC)
+
+Linux, on the round's tree, my own probe laid in. The difference from the first filing READ whole.
+
+- **The two faults are mended.** MEASURED with the probe that found them: a held row at three times its interval, on X-043's own row, now fails its case under a check of its own, `held`; a `guard` and a `finite` fault in the third confirming draw are each said. X's two new cases are green here.
+- **The flips are listed.** MEASURED: `flip exhaust.model` on the turbo six is listed at 1.08 of its bound over 80 copies, basis `time`; `make-held.py`'s reader takes the new line.
+- **The condition.** X measured the by-time bound's spread (81 copies, drawn again at each count) and found that the whole run's factor gives it no help. With X's spread in place of my assumption, nights red with nothing moved (16,000 nights a figure, `night-by-time.py`):
+
+| By-time copies | X's scatter for the other rows | Widened |
+|---|---|---|
+| 9, as filed | 3.0 % | 3.1 % |
+| 20 | 1.8 % | 1.9 % |
+| 40 | 1.6 % | 1.7 % |
+| 80 | 1.5 % | 1.6 % |
+
+These replace every earlier figure of mine for the flips. 9 misses the lead's line of 2; 20 is under it by about the model's own error; 40 is clear, and 80 buys almost nothing more. The spread is one normal width for each count, fitted to X's median and 95th over four flips of one build: the V8's was not measured.
+
+Not run by me: v2's whole tier (X: 1092 of 1092), a night, macOS, Windows.
