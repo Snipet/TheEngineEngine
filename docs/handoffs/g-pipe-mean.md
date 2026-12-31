@@ -33,16 +33,16 @@
 ## 1. The builder's half, in scratch on 1d41b0ad (11:16Z; MEASURED, Linux; not filed)
 
 **The change:**
-- \`Duct\` gains \`pMean\` (Pa absolute; 0, the outside's), and \`set()\` takes z and rho at it.
-- In \`XBuild::shape()\` (every 16 samples), where a housing stands in the exhaust:
-  - the primaries, the steps, the collectors and the log chambers take outside + \`pTurb\` (the collectors' mean, already smoothed over 0.2 s);
-  - each turbo side's main pipe to its resonator's link takes outside + \`pConv[s]\`;
-  - the muffler's pipes, the bypass and the inlet tube take outside + \`pMuf[s]\`;
+- `Duct` gains `pMean` (Pa absolute; 0, the outside's), and `set()` takes z and rho at it.
+- In `XBuild::shape()` (every 16 samples), where a housing stands in the exhaust:
+  - the primaries, the steps, the collectors and the log chambers take outside + `pTurb` (the collectors' mean, already smoothed over 0.2 s);
+  - each turbo side's main pipe to its resonator's link takes outside + `pConv[s]`;
+  - the muffler's pipes, the bypass and the inlet tube take outside + `pMuf[s]`;
   - the tail and the tips stay at the outside's.
 - An engine with no housing sets 0 everywhere.
-- **The valve's gain (\`gkOf\`) is not mended in this half.**
+- **The valve's gain (`gkOf`) is not mended in this half.**
 
-**first.json floored on the dyno, warm, 8 s; the output's left ear by octave (dB), the probe of \`g-turbo-hiss.md\`:**
+**first.json floored on the dyno, warm, 8 s; the output's left ear by octave (dB), the probe of `g-turbo-hiss.md`:**
 
 | | 125 Hz | 250 | 500 | 1 k | 2 k | 4 k | torque |
 |---|---|---|---|---|---|---|---|
