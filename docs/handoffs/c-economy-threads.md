@@ -2,6 +2,9 @@
 
 *The first file after the application's round, over A's tree `eb08c432`. The lead's rulings of 12:18, 12:44 and 12:49 UTC.*
 
+**v2 (VER3's three LOW, the lead's 14:44), the file to apply:** `docs/handoffs/patches/c-economy-threads-v2.patch`, sha256 `663be597c271d7bbf82273b3bd2142c91becaa4e8a10234227b0f53400b255d0`; commit `fed1b561` over `eb08c432`; patch-id `ecf45671feb76bb5aa11a2983f438e35f6dabc8b`. 6 files, +257/-26. Against v1, two files, +18/-5: the keep case counts the lowered workers of its first bake (`backgroundCount(Worker)`: 39 started on 4 cores, 133 s; 0 under taskset to 2, 278 s; broken by hand with the round's one-worker line back, red at `EngineTest.cpp:3963`, 0 > 0); the words of `Bake.cpp:2205` and of the commit say what two cores do (one worker, three weighed and not taken). Tier alone: passed 1123, failed 0, skipped 0 of 1123. Lint ok. No tsan or asan.
+
+The v1 file, kept for its sums:
 **File:** `docs/handoffs/patches/c-economy-threads.patch`, sha256 `29c420cb809b1af0328443cede44d7363c27fde6f571cfd568ab0f0bbf26b0ba`; commit `7d9eb3fa` over `eb08c432` (A's final tree, rebuilt from IE-C's rows 1-39); patch-id `2d3ba1cfe5902e9d187f9a6833068b19cdc468e9`. 6 files, +244/-26.
 
 **Tier on the patched tree, alone:** passed 1123, failed 0, skipped 0 of 1123. Lint ok (776 sources). No tsan or asan run on this file.

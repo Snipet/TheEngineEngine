@@ -1,4 +1,4 @@
-From d6dd99399588f68e2efc608f7637d18c3356f24a Mon Sep 17 00:00:00 2001
+From 5a550b2511bd702f5b6ffb59476bf2b04bb0f483 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 13:00:58 +0000
 Subject: [PATCH] engine: another engine opened over a running one comes in as
