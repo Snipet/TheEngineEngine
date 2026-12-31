@@ -248,6 +248,7 @@ namespace combo
         // own scatter halved (x-known-ceiling: a red is confirmed against it before it counts). Lazy and kept as any
         // reference is; empty in the default tier and for a reference made by hand without one
         int copiesDrawn = 0;
+        int byTimeCopies = 0;   // how many copies its by-time bound is played from (a nightly reference's first ones)
         std::function<const ReferenceBound&()> steady;
     };
     // A window's bound from its reference copies (the lead's ruling, 29 Nov 00:39): twice the lowest, raised to the
@@ -444,8 +445,10 @@ namespace combo
     ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops);
     // A reference of a case's OWN script (the lead's ruling, 29 Nov 00:01): `copy` plays that script at a nudge with
     // every switch off; kept in the store under `name` like any reference, its script named `script`
+    // nightCopies, byTimeCopies: the night's copies and how many of them its by-time bound is played from (0: as every
+    // other reference, kOtherReferenceCopies and kByTimeCopies)
     const ReferenceBound& ownReference(const std::string& name, const Archetype* archetype, const ReferenceCopy& copy,
-                                       const std::string& script);
+                                       const std::string& script, int nightCopies = 0, std::size_t byTimeCopies = 0);
     // Every switch off on a scenario at its time cursor (a reference's)
     void everySwitchOff(tee::test::Scenario& scenario);
     // The generator's (an archetype of content/builds/combo, every switch off as built)
@@ -476,6 +479,11 @@ namespace combo
     // per-event figure (the night keeps only the rows that took copies), a card (docs/handoffs/x-combo-copies.md).
     inline constexpr double kMedianFactor = 1.76;
     inline constexpr std::size_t kByTimeCopies = 9;
+    // The flip timeline's references (x-known-ceiling v3, the lead's ruling, 31 Dec 12:53): drawn at this many copies
+    // and their by-time bound (a flip is judged by time) played from all of them. Measured on the window's sim: the
+    // by-time bound's 95th spread 8.0 to 11.5 % at 9 copies, 3.9 to 5.2 % at 40, 3.1 to 3.8 % at 80; a process holding
+    // 40 peaks at 782 MB, 80 at 1.35 GB (four at once on a 7 GB Mac: 3.1 and 5.4 GB). The whole run's factor gave no help
+    inline constexpr int kFlipByTimeCopies = 40;
     // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
     // over it the row takes copies to 15, then 40, and only the median's interval makes it red
     inline constexpr double kNearLow = 0.85;

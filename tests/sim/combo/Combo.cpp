@@ -794,6 +794,15 @@ namespace combo
             ~ReferenceFamiliesScope() { gReferenceFamiliesNow = was; }
         };
         int gSeedFamily = 0;
+        // how many of a nightly reference's copies its by-time bound is played from (kByTimeCopies; the flip references
+        // kFlipByTimeCopies: x-known-ceiling v3), each held whole in memory while the process lives
+        std::size_t gByTimeCopiesNow = kByTimeCopies;
+        struct ByTimeCopiesScope
+        {
+            std::size_t was;
+            explicit ByTimeCopiesScope(std::size_t n) : was(gByTimeCopiesNow) { gByTimeCopiesNow = n; }
+            ~ByTimeCopiesScope() { gByTimeCopiesNow = was; }
+        };
     } // namespace
 
     SeedFamilyScope::SeedFamilyScope(int family) : was(gSeedFamily)
@@ -1204,10 +1213,11 @@ namespace combo
     {
         // (the default tier's single draw and the nightly's copies kept apart)
         // (and a steady reference apart from the night's own: its families in the key)
-        static std::map<std::tuple<std::string, int, bool, int>, ReferenceBound>* cache =
-            new std::map<std::tuple<std::string, int, bool, int>, ReferenceBound>();
+        static std::map<std::tuple<std::string, int, bool, int, int, std::size_t>, ReferenceBound>* cache =
+            new std::map<std::tuple<std::string, int, bool, int, int, std::size_t>, ReferenceBound>();
         const bool copies = nightlyCase();
-        const auto key = std::make_tuple(name, static_cast<int>(kind), copies, gReferenceFamiliesNow);
+        const auto key = std::make_tuple(name, static_cast<int>(kind), copies, gReferenceFamiliesNow, gReferenceCopiesNow,
+                                         gByTimeCopiesNow);
         if (auto it = cache->find(key); it != cache->end())
             return it->second;
         ReferenceBound ref;
@@ -1314,8 +1324,10 @@ namespace combo
         if (copies && gReferenceFamiliesNow == 1)
         {
             const int n = gReferenceCopiesNow;
-            ref.steady = [name, kind, arch, copy, what, script, n]() -> const ReferenceBound& {
+            const std::size_t nt = gByTimeCopiesNow;
+            ref.steady = [name, kind, arch, copy, what, script, n, nt]() -> const ReferenceBound& {
                 const ReferenceCopiesScope c(n);
+                const ByTimeCopiesScope t(nt);
                 const ReferenceFamiliesScope f(kSteadyFamilies);
                 return referenceBound(name, kind, arch, copy, what, script);
             };
@@ -1354,11 +1366,13 @@ namespace combo
         // kByTimeCopies only, each a whole run held in memory; the median of those)
         auto timed = std::make_shared<std::vector<TimedCopy>>();
         auto played = std::make_shared<bool>(false);
-        ref.byTime = [timed, played, copy, nudges, what, copies](double a, double b) {
+        const std::size_t byTimeN = gByTimeCopiesNow;
+        ref.byTimeCopies = copies ? static_cast<int>(std::min(byTimeN, nudges.size())) : static_cast<int>(nudges.size());
+        ref.byTime = [timed, played, copy, nudges, what, copies, byTimeN](double a, double b) {
             if (!*played)
             {
                 *played = true;
-                for (std::size_t i = 0; i < nudges.size() && (!copies || i < kByTimeCopies); ++i)
+                for (std::size_t i = 0; i < nudges.size() && (!copies || i < byTimeN); ++i)
                 {
                     const double dT = nudges[i];
                     Times tm;
@@ -1564,9 +1578,11 @@ namespace combo
     }
 
     const ReferenceBound& ownReference(const std::string& name, const Archetype* a, const ReferenceCopy& copy,
-                                       const std::string& script)
+                                       const std::string& script, int nightCopies, std::size_t byTimeCopies)
     {
         // (the Kind is a key's part only: the script is the copy's; the name tells the sets apart)
+        const ReferenceCopiesScope c(nightCopies > 0 ? nightCopies : gReferenceCopiesNow);
+        const ByTimeCopiesScope t(byTimeCopies > 0 ? byTimeCopies : gByTimeCopiesNow);
         return referenceBound(name, Kind::Tour, a, copy, name, script);
     }
 
@@ -2200,7 +2216,8 @@ namespace combo
             withNominal.insert(withNominal.end(), fresh.begin(), fresh.end());
             for (Failure f : faultsInCopies(withNominal))
             {
-                f.detail += " (a confirming draw: copy 1 of those is the first fresh one)";
+                // (named by the hook's own number, 100 and on: VER-S, 31 Dec 13:05: "copy k of n" counts copy 0 too)
+                f.detail += " (a confirming draw: its copy k is the hook's fresh copy 99 + k)";
                 v.failures.push_back(f);
             }
         }

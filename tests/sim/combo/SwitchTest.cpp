@@ -42,7 +42,7 @@ namespace
                                 everySwitchOff(sc);
                                 return sc;
                             },
-                            "flip");
+                            "flip", kFlipByTimeCopies, static_cast<std::size_t>(kFlipByTimeCopies));
     }
 
     void flipCase(std::size_t i, const char* build)
@@ -339,4 +339,22 @@ TEST_CASE("the flip case's spread: every window's excess at each copy", "[.flipp
                         w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str(),
                         w.raised ? "raised" : "-");
     }
+}
+
+// x-known-ceiling v3 (the lead's ruling, 31 Dec 12:53): a flip is judged by time, and its reference's by-time bound is
+// played from kFlipByTimeCopies of its copies, not the 9 of every other reference (at 9 the bound's 95th spread was 8 to
+// 11.5 %, and three of the turbo six's flips stood at 0.90 to 0.92 of one low draw of it). Red if the flip references
+// fall back to 9, or draw fewer copies than their by-time bound needs.
+TEST_CASE("the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9", "[nightly][combo]")
+{
+    struct NightlyFor
+    {
+        bool was = nightlyCase();
+        NightlyFor() { setNightlyCase(true); }
+        ~NightlyFor() { setNightlyCase(was); }
+    } nightly;
+    const ReferenceBound& r = flipReference("turbo-six");
+    CHECK(r.byTimeCopies == kFlipByTimeCopies);
+    CHECK(r.copiesDrawn >= kFlipByTimeCopies);
+    CHECK(kFlipByTimeCopies > static_cast<int>(kByTimeCopies));
 }
