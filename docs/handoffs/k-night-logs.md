@@ -128,3 +128,4 @@ B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's en
   - The program is read from the core (AT_EXECFN), not the script.
   - `ulimit -c` is lifted only with TEE_CORE_DIR.
   - `scripts/test-xvfb-run.sh` is lint #15. It fails on the old wrapper (3 cases), without `bt 60`, and with the command taken as the program.
+- v4, on the lead's 15:04:51 ruling (VER3's note on the core pattern): `patches/k-window-crash-output-v4.patch` (sha256 045c0a1ad094a2288ab1c6789efc08a5da943d58f7916893ceb20331b108e5fb, patch-id 7ae05fa4a460fd401017368b740d8b2d3638d30b; over ebad0742; on 132fb456 tree 70868cfd). It is v3, and each window step sets `kernel.core_pattern` back to what it found once its tests end. It replaces v1 to v3.
