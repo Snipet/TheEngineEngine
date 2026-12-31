@@ -366,3 +366,39 @@ The vee at 0.75 and the six on its shipped housing: as their second versions wit
 It goes for every build with a twin scroll on one collector. *Not run:* the other cameras, the car's cabin, Economy.
 
 **The recipe in the application's window (section 7), on these builds:** the files are N4's, `docs/handoffs/data/n4-lengths/m.*.json`, but **the application as it stands cannot play "then": N2's five are not in it.** Opened today they play the pipes and the turbo's size on a turbine still half fed. So for this the sound files are the only true ones. Opening N4's files in the window: not tried.
+
+## 12. Louder, not squashed: the peaks, the cameras, the other archetypes (31 Dec, by 03:07 UTC)
+
+**Asked by the lead (02:40).** The dyno, warm start, heat free: idle; the gain's own point (45 % of the redline, throttle 0.3); floored from 25 to 98 % of the redline in 10 s; then on the engine's limiter, pedal down, no load. Loudness in LU (K-weighted, both channels); the limiter's depth from `tel.sound.limiter`. One run each; both trees as in section 11.
+
+**(1) THE OUTPUT'S LIMITER NEVER ACTS on the three, today or fed,** in any of ten places: seven cameras in the field, and the tailpipe, the rear and the driver's seat in the tunnel. It works from 0.70 of full scale. The highest peak of all: the vee fed, behind the car in the tunnel, 0.61 (today 0.42). So the owner hears louder engines, not squashed ones.
+
+**(2) The cameras,** floored, LU, today to fed; the highest peak fed, over the pull and the limiter:
+
+| camera | vee | six | four |
+|---|---|---|---|
+| Tailpipe (the default) | -26.3 to -20.6; 0.36 | -28.8 to -23.0; 0.30 | -28.3 to -24.0; 0.18 |
+| Rear | -24.8 to -18.7; 0.42 | -26.7 to -21.0; 0.30 | -27.9 to -23.1; 0.20 |
+| Side | -24.9 to -19.9; 0.42 | -26.3 to -21.2; 0.34 | -26.4 to -24.0; 0.20 |
+| Engine bay | -26.7 to -23.9; 0.24 | -26.6 to -24.9; 0.20 | -24.8 to -23.7; 0.18 |
+| **Driver** | **-30.5 to -26.4; 0.23** | **-30.0 to -25.1; 0.21** | **-30.0 to -27.1; 0.14** |
+| Trackside | -27.1 to -22.3; 0.30 | -29.2 to -23.7; 0.25 | -28.9 to -25.5; 0.14 |
+| Chase | -26.0 to -19.8; 0.37 | -28.3 to -22.1; 0.26 | -29.5 to -24.1; 0.17 |
+| Tunnel: tailpipe | -23.5 to -17.9; 0.50 | -25.8 to -20.1; 0.38 | -25.5 to -21.4; 0.26 |
+| Tunnel: rear | -22.3 to -16.3; 0.61 | -24.0 to -18.5; 0.41 | -24.7 to -20.8; 0.27 |
+| Tunnel: driver | -30.0 to -25.9; 0.24 | -29.4 to -24.7; 0.20 | -29.5 to -26.7; 0.13 |
+
+**In the driver's seat the step is smaller: 3 to 5 LU.** Outside, 2 to 6; in the bay 1 to 3. At idle 3 to 6 everywhere.
+
+**(3) The fixed gain and the 31.** Its one gain (+3.7 dB) was matched on `first.json`, "Try first", at that mid load (`places-sound.md`, section 2), and `first.json` IS the turbo four. **At that very point it now stands 5.8 LU louder fed: -33.4 to -27.6.** So the build that set the gain is one that is too quiet today. (Whether its scroll was starved already on 27 November is not checked.) Nothing is proposed: the gain is the owner's.
+
+**Fed, none of the three is among the loud ones.** Floored, the default camera, LU:
+
+| | |
+|---|---|
+| the limiter at work in the pull (6 of 31) | V12 -10.6, high-revving six -11.3, flat-plane 4.5 -11.6, big-bore V8 -11.7, two-stage 2.0 -12.9, the unblown rotary -14.2 |
+| louder than any of the three fed | flat-plane 3.9 -14.9 (fed -13.9), V10 -15.9, five -17.5 (short pipes -16.2), big block -18.2, four-cam -18.3, supercharged V8 -18.4, V6 -19.6, small block -19.9, air-cooled six -20.2 |
+| **the three fed among the rest** | pushrod V6 -20.6, **VEE -20.6**, VR6 -22.8, **SIX -23.0**, pickup V6 -23.6 (short pipes -22.8), **FOUR -24.0**, tractor -24.5, boxer -24.7, pickup diesel -24.8, economy four -25.2, hot hatch -25.3, roadster -25.4 |
+| the quiet end | *vee today -26.3, four today -28.3, six today -28.8*, 2.0 diesel -29.6, three -29.8 (short pipes -28.7), rotary -31.0 (-30.4), kei -33.6 |
+
+**What this shows besides, not of this window:** the output's limiter works 50 to 100 % of the pull on those six unblown engines, up to 14 dB deep, and on ten of 31 on their rev limiter. There the owner does hear a squashed engine, today. Known in kind (`listen.md`: "still 10 to 16 dB deep on the free rev for the loudest few"); the count is new. The span from the V12 to the kei is 23 LU.
