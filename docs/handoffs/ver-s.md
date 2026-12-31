@@ -945,3 +945,7 @@ MEASURED, Linux, 1d41b0ad's simulator: a 2 ms click planted in the sound at the 
 A click never passes; at 15 copies one of 1.5 times the bound is only NEAR on about one night in five (X's scaled rows said 2.5 %). If the cap is taken, NEARs have to be read each night. One build, one shift, one shape of click.
 
 **A middle way** (07:54 UTC): on to 40 only when undecided at 15 and the median of the 15 is over the bound. MEASURED on the same draws, 40,000 resamples, red at 1.31 / 1.51 / 1.88 of the bound: the cap at 15 37 / 83 / 99.8 %, the middle way 82 / 99.8 / 100 %, v4 83 / 99.9 / 100 %. No click: never red, never NEAR. False reds as v4's. Its price is NEARs on rows under their bound (a row at 0.90: 58 % for v4's 13 %). It is the one to take if the night does not fit at 40.
+
+## `x-combo-lock` (d7cf66eb): GO (31 December, 08:34 UTC)
+
+Over v4, plain `git am`, on the round's tree. MEASURED, Linux, live and not only by its case: a folder that cannot be written: one warning, the case green in 15 s, no wait; the holder killed (`kill -9`) in the middle of its draw: the next run clears its lock and is done in 16 s; four runs at once behind a dead holder's lock: all green, one set kept, no lock left. Its own case green. READ: two waiters may both clear a dead lock and both draw, and one may then take the other's lock away: the same set, drawn twice, never a wrong figure. Not run: macOS, Windows (no set is kept there).
