@@ -144,3 +144,22 @@ The cam maps are not tried yet. For P's values bake this means:
   C's gate and FP's, then HEAT's same engine. Each moved cell is named with the stage that moved it.
 - the seven copies' list of cells that move under a nudge of the start was made on the engine the bake used before.
   It is made again on the one engine (seven copies more, some 2 h of the machine) before the bake's words quote it.
+
+## The tables' window's soak was red (the lead, 05:50): `main` stays at b8aa4a4a; a new gate before any "now"
+
+Run 52887013483, job 163729602450, on 1d41b0ad: 247 of 270. The reds:
+- 21 combo entries on N1's click judge;
+- two ui picture entries;
+- `shell.window.edits`.
+
+The application's round is not called until the reds are read. It then carries their mends and asks for its own soak.
+`main` moves on that soak's green.
+
+**THE GATE FROM NOW (the lead's rule):** a `sim` window is not pushed until a session that is not its author has run the
+WHOLE NIGHT (the 270, the application's night entries with them) on its assembled tree. This comes before the "now".
+
+`shell.window.edits` and first.json's cam at 6700 rpm floored: the shipped map asks 0 deg at the 6500 rpm row, where
+b8aa4a4's asked 6.0. The bake's printout (probes/p-first-cam-6700.txt, re-run on 4426ef63) gives the full-load torque at
+6500 rpm as 281.6, 280.4 and 280.6 N m at 0, 5 and 10 deg: a tie inside the cell's scatter, falling only from 20 deg.
+The map's 0 is a measured choice inside a tie. Whether the test or a tie-break moves is C's and IE-C's to say. A
+tie-break is a bake-version change, so it would come in the values-bake window.
