@@ -3093,6 +3093,43 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 10:49 UTC (the lead, by `date -u`). THE OWNER: "Go with your recommendations" (about 10:46 UTC, to the whole
+open list of the lead's last message). `main` still at b8aa4a4a; in TheEngineEngine nothing pushed but documents; in
+FMinus one commit pushed to pull request 34's branch, as that answer allows.**
+
+- **WHAT IT SETTLES, item by item as the list stood.** (1) The eighteen-speed trucks: AUTO-CLUTCH covers that box,
+  with words at a refused gear when it is off (IE-1, the grant widened to `shell/input/Driver`, H2 reading; after the
+  round). (2) The clutch-slip light: form B, the lost revs hatched on the rev bar (the only recommendation made was
+  FP's, passed on as such: taken as their choice and said so to them), built on D's value in the next `sim` window.
+  (3) ENGINE's layout: counts with no crank NOT shown. (4) "The others" of 09:49 did mean every open question the lead
+  had recommended on: the air conditioner sized to the engine (H2's law through two real compressors), a nightly
+  thread check after B, the reference model's 90 engines' cooling with the original behind a switch. (5) FMinus #34:
+  the fix pushed (below). (6) THE PRICE AT ECONOMY: they were told the round's own figure (a bake after an edit 55 to
+  59 s for 10 to 11; 64 MB) before answering; the lead takes the choice as given back to it and makes it on C's and
+  B's tables, not before: the full rate stays; the bake's threads are as many as keep the player whole. NOT settled,
+  for the list carried no recommendation: the wheel's print on Windows; level trims for the eight loudest; N1's rotary
+  port.
+- **FMinus.** `claude/deep-programs` 209426b..99573ae: `tests/unit/NestingTest.cpp`: `doubled()` under `#if
+  FMINUS_HAS_JSON` (two lines; nothing under `src/`, `include/` or `tools/fminus/`). The FMinus verifier builds
+  `build-release-off`, `build-release-nojson` and `dev` on it and tries 35 over `main` with 34 merged; the lead merges
+  34 then 35 on its word, by the owner's permission of 30 Dec.
+- **FOUND SINCE 10:13, each with its session.** The trucks reproduced in the application (M3): five eighteen-speeds;
+  nothing on the screen says why; on four of them the grind is not even heard (D, a `sim` window). A gear asked before
+  START leaves every car dead until N, `first.json` too (D: a box that works its own clutch opens it for the starter;
+  IE-1: words for a manual). On Windows nothing of a G29 is read until the owner's `--probe-input` print (M3's
+  `m3-wheel.md`; B has the card). ENGINE's layout picked on a running engine thumps at up to 7.3 times the idle's
+  (today's list 5.9): it lands ducked or with the engine stopped first (IE-3). The hot vee says "Single scroll" (N4:
+  the engine the same to the bit); the over-boost cut's case at 13 mm; the five `[!mayfail]` cases read by two hands:
+  the window turns one.
+- **THE ROUND.** D's THIRD form of the clutch file is awaited (VER-E, after its GO: with traction control on a rotary
+  on slicks never shut its clutch on the second form: 13.99 s to 100 for 7.58; one line in `Vehicle::launch()`); P's
+  keys and IE-C's proof of the 252 sounds start on its sum. C's timing case goes into A as an entry of its own, run by
+  itself, that prints and asserts nothing of time (its sets under load could not tell a lowered bake from none). B
+  GOES FIRST WITHOUT `x-known-ceiling` IF ITS GATE IS GREEN: the whole night of B's final tree, locally, in four
+  shards (G, N3, N4, S1; K's `k-gate-b-night.md`): X's list mode is some 140,000 runs and comes after the round, cut
+  to eight shards of two to three hours. K's split is at v4 (79528799: VER3 GO; each part's ceiling 350, a warning
+  past 224 minutes of tests).
+
 **31 Dec, 10:13 UTC (the lead, by `date -u`). THE OWNER: "Rows, keep cylinder" (about 10:13 UTC, to "For the engine
 layout: shape then count in rows at the top, keeping each cylinder's size?"). And where their four reports of 09:5x
 stand. `main` still at b8aa4a4a; nothing pushed but documents.**

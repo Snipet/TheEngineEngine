@@ -1,0 +1,35 @@
+# N1 scratch: the turbo report's table; each solo less the cabin's boom (solo 11), which rides every solo take
+import sys, os, numpy as np
+sys.path.insert(0, os.path.dirname(__file__)); import an
+O = os.path.dirname(__file__) + '/out/'
+COL = [(0, 'ALL'), (1, 'exh'), (2, 'intake'), (4, 'rush'), (5, 'whistle'), (6, 'bov'), (7, 'bang'), (9, 'gate'), (3, 'mech'), (8, 'voices'), (11, 'boom')]
+CAM = {0: 'Tailpipe', 3: 'Engine bay', 4: 'Driver'}
+cache = {}
+def lv(tag, c, s, w, band=False):
+    p = f'{O}{tag}-c{c}-s{s}.wav'
+    if not os.path.exists(p): return None
+    if p not in cache: cache[p] = an.read(p)
+    x, r = cache[p]; a, b = an.W[w]; L = an.levels(x, r, a, b); return L
+def net(L, B):
+    if L is None: return None
+    if B is None: return L
+    d = 10 ** (L / 10) - 10 ** (B / 10)
+    return 10 * np.log10(d) if d > 10 ** (L / 10) * 0.2 else float('-inf')   # under 1 dB over the boom: not read
+def fmt(v): return '   -  ' if v is None else ('  <bm ' if v == float('-inf') else (' none ' if v < -200 else f'{v:6.1f}'))
+for tag in sys.argv[1:]:
+    print(f'### {tag}: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo\'s own over the exhaust')
+    print('| place | state | ' + ' | '.join(n for _, n in COL) + ' | sum | air over exh |')
+    print('|' + '---|' * (len(COL) + 4))
+    for c in (0, 3, 4):
+        for w in an.W:
+            raw = {s: lv(tag, c, s, w) for s, _ in COL}
+            if raw[0] is None: continue
+            B = raw[11][0] if raw[11] else None
+            v = {s: (raw[s][0] if s in (0, 11) else net(raw[s][0], B)) if raw[s] else None for s, _ in COL}
+            parts = [v[s] for s, _ in COL if s and v[s] is not None and v[s] > -200]
+            sm = 10 * np.log10(sum(10 ** (p / 10) for p in parts))
+            air = [s for s in (2, 4, 5, 6, 7, 9) if v.get(s) is not None and v[s] > -200]
+            top = max(air, key=lambda s: v[s]) if air else None
+            ov = f'{dict(COL)[top]} {v[top] - v[1]:+.1f}' if top is not None and v[1] not in (None, float('-inf')) else '-'
+            print(f'| {CAM[c]} | {w} | ' + ' | '.join(fmt(v[s]) for s, _ in COL) + f' | {sm:6.1f} | {ov} |')
+    print()

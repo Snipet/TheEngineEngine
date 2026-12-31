@@ -74,10 +74,10 @@
 | `heat-ref-staged.patch` | `c38c359a…` | **GO** (section 51); three LOWs |
 | `heat-ref-staged-2.patch` | `d12b0395…` (first `1577f776…`) | **GO** (section 53) |
 | `ie1-notice-by-box.patch` | `f83f6f1a…` (first `9b97401c…`) | **GO** (section 53) |
-| `d-clutch-closing.patch` | `4f703d30…` | **GO** (section 55); a MEDIUM for the lead to rule; needs the tables' keys |
+| `d-clutch-closing.patch` | `4f703d30…` | first filing: GO, replaced; v2 `32d32ae3…`: a MEDIUM on the launch helper, ruled in; the third is to come (section 55) |
 | `fp-page-top.patch` | `14f33644…` | **GO** (section 56) |
 | `fp-car-clutch.patch` | `d9159ce7…` | replaced by v2 |
-| `fp-car-clutch-v2.patch` | `0b652504…` | **GO** (section 56, its end) |
+| `fp-car-clutch-v3.patch` | `ccb3b235…` (first `d9159ce7…`, v2 `0b652504…`, not to be used) | **GO** (section 56, its end) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1827,6 +1827,22 @@ Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the
 
 **Not run:** D's table of 43, the large diesel's combo rows and the shaft's 5,059 N m (D's and N1's hands); the rest of the nights; the sound; macOS, Windows; the round's 24 with it.
 
+### `d-clutch-closing-v2` `32d32ae3dc70e55312870da21adcf5a1467bfc019d15a4faa4f06e0558908935` (31 Dec, 10:05 UTC; the MEDIUM of 10:14): to be replaced by a third filing
+
+- **Finding 1 is mended:** a shift, or the gear changing, puts the guard's seconds to nought. The rotary at 0.3 to 1.4 s apart and the two-stage at 0.5 to 1.1: every closing begins at 1.00 of the estimate; the last gear always locks, in 1.9 to 2.5 s. The 12 paddle shifts, the pedal's to second and the V8's downshift: again the same to the bit as before v2. Its case is red on 4f703d30.
+- **The whole default tier:** 1,102 of 1,104 (the stale keys), 1,351 s; `vehicle.*` by night 7 of 7.
+- **MEDIUM, MEASURED, after my GO, and I had missed it on the first filing too: the launch helper is on the estimate as well.** `Vehicle::launch()` takes its clutch from `dryCap()`, and a launch is one long closing; before v2 the helper had 1.35 times the torque seen. `rotary-twin-13` with traction control on, 0 to 100 km/h, up at the redline:
+
+| | before v2 | v2, 4f703d30 | 32d32ae3 | with the cure |
+|---|---|---|---|---|
+| drag slicks (tyre 6) | 7.58 s | 6.97 | **13.99, the clutch never shut** | 6.97 |
+| tyre 7 | 7.32 | not run | **14.09** | 7.30 |
+| road tyre | 10.88 | 6.44 (4f703d30 6.82) | 9.15 | not run |
+
+  The six, the V8s, the roadster, the hot hatch, the kei, the two-stage: within 0.1 s of before v2, or quicker. Traction control is off by default and no shipped build turns it on. **Cure, tried:** the helper's `most` is the full capacity, a hand-set clutch its own; every `[clutch]` case by day green, the paddle shifts still to the bit, the chain still at 1.00. The lead has ruled it in.
+- **Tapping up and down** every 0.5 to 1.5 s for 20 s on the rotary: shut 0 to 21 % of the time, as fast as before v2 within 3 % at the worst; held after it, locked in 1.7 to 2.0 s.
+- LOW, no test fails: "or the gear changing" taken out.
+
 ## 56. FP's two after `fp-car-rows-v5`: `fp-page-top` and `fp-car-clutch` (verdict 09:36 UTC, 31 Dec)
 
 **`fp-page-top` `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22`: GO. `fp-car-clutch` `d9159ce7dc809b0addc5f965e9b6afd240a48a6f1a79de103bfd6b58964fda8a`: GO WITH ONE CONDITION (finding 1): the sentence is false where the build states its own clutch.** They mend my LOWs (7) and (8) of section 37.
@@ -1855,3 +1871,20 @@ Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the
 - **My breaks,** red in `build.car.press`: the limiter's points counted; whose curve it is not asked; the curve not asked whether it is current; any field taken for the engine's; the engine's values read once; the own clutch measured by the reference's figure; "quicker" said over an own clutch that holds.
 - **Run:** 0 warnings, lint ok (776); with D's 4f703d30 under it `ui.` and `docs.` by day 504 of 504 and `ui.build.carnightly` green; `ui.` under `asan` 503 of 503, without D's. The whole tier not run again: files under `ui/views/car` and one case differ from the tree that had 1,122 of 1,122.
 - LOW, READ: a change of the boost or the fuel is not "another engine" to it, so the old word stands until the new curve, about a second. An own clutch that holds where the reference's slips is quicker after the press and nothing says so (FP's own row: 5.87 to 3.63 s).
+
+### `fp-car-clutch-v3` (read 10:43 UTC, 31 Dec): GO
+
+**`ccb3b2357afd20e3f4aff11681d677debf9138de961519e9c64fef6c4bfcfafd`, in place of v2; it wants D's `d-clutch-closing-v2` or later under it.** The difference from v2 is the sentence and the nightly block that holds it: "The reference's clutch slips on this engine; the vehicle model's takes hold in 1 to 2 s."
+
+**TRUE OF ALL FIVE, by my own measure** (as cars, a gear up at the redline and held, seconds until the slip is under 10 rad/s; to second, third, fourth; on D's 32d32ae3):
+
+| | the reference's | pressed |
+|---|---|---|
+| `rotary-4` | 1.9, 2.4, 4.9 | 1.0, 1.1, 1.1 |
+| `rotary-3` | 2.0, 2.4, 4.8 | 1.1, 1.1, 1.2 |
+| `ref-16-rotary-2` | 2.0, 2.1, 4.3 | 1.1, 1.1, 1.2 |
+| `rotary-twin-na-side-port` | 4.5, 5.6, 9.2 | 1.4, 1.6, 1.6 |
+| `rotary-twin-13` | 2.5, 5.2, 8.1 | 1.3, 1.4, 1.4 |
+
+- **LOW, MEASURED: as a TRUCK it says the lesser thing.** In a truck's low gears the reference's clutch does not slip on the three large rotaries, once a shift is over (it stands at the limiter, slip 0, up to thirteenth); the press makes them quicker by the quicker shifts, 16.1 to 14.8 s, which is the truck's sentence, and that one is not said then. On the two small rotaries it slips from about thirteenth on, and both would be true.
+- **Run on D's 32d32ae3:** 0 warnings, lint ok (776); `ui.` and `docs.` by day 504 of 504; `ui.build.carnightly` green, `w16` 3.31 and 3.31. The own clutch, whose curve it is and the limiter are v2's lines, with v2's breaks.

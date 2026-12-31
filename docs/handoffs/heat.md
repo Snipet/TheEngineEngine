@@ -584,3 +584,49 @@ NOT among them, so mended by leg 8: all 31 archetypes, `first`, the two trucks, 
 - floored: the torque up 0 to 1.5 %, the level within 0.2 dB, no octave by more than 0.5;
 - idle just after the pull: the largest step: today's coolant is still over 400 K, its fast idle and friction the same (both are done by 363 K), so under 0.3 dB;
 - the Default: not to be told from itself by ear in any of the three.
+
+### 14a. Measured (31 Dec, 10:52 UTC): THE DEFAULT's SOUND DOES NOT MOVE by more than its own scatter
+
+A scratch simulator, form A's with the corrected cooling on for every engine (one line), against the same without it. The library's builds on the reference's walls are **89 now** (the compression brake's cam has left). Warm start, as the application starts. One run each, and one more of today's at another moment for the scale. The left channel at each build's own camera.
+
+| | corrected less today | today at another moment, less today |
+|---|---|---|
+| idle, warm, dB(A): middle; 90 %; | 0.02; 0.11 | 0.02; 0.11 |
+| floored at 0.85 of the redline, after 40 s | 0.04; 0.14; most 0.21 | 0.02; 0.08; most 0.18 |
+| idle, 30 s after that | 0.04; 0.19 | 0.02; 0.09 |
+| the octave that moves most: middle, idle; floored; after | 0.35; 0.49; 0.43 | 0.33; 0.48; 0.30 |
+| torque after 40 s | **+0.8 % in the middle, -0.2 to +7.0** | 0.0; -0.3 to +0.3 |
+| the coolant: idle; floored; after, middle, K | 372; **369 (all of them 365 to 373)** | 364; **420 (363 to 420)**; 364 |
+
+- **THE DEFAULT:** idle 0.0 dB(A), no octave over 0.4; floored 0.0, one octave -1.6 dB (at 31 Hz, some 30 dB under the loudest); idle after -0.1. 700 rpm in each. 387.4 to 390.8 N m (+0.9 %). Its own other moment is as far off, but for that one octave (0.3).
+- **The V8 and the V10:** 0.1 dB(A) or less in all three; +0.8 % each.
+- **Torque, the largest: the bikes. The triple +7.0 %, the 600 +6.3, the superbike +6.2, five more +6.0 to +6.4:** all stood at the false 420 K.
+- **Sound, the largest:** `engines/two-stroke-road-twin` +1.4 dB(A) idling after the pull (its own scatter 0.0). `cams/hot-street`, `cams/race`, the three- and four-rotor wander as far by themselves; the rotors stop at idle in the script, today and corrected.
+
+**FROM COLD IT IS ANOTHER WARM-UP, AND THERE THE SOUND DOES MOVE.** 300 K, idling, to 353 K:
+
+| | today | corrected | the idle on the way, 60 s after the start |
+|---|---|---|---|
+| Default | 221 s | 416 s | 750 to 816 rpm |
+| roots V8 | 221 | 398 | 789 to 805 |
+| superbike | 148 | 341 | 1318 to 1455 |
+| V8 (`v8.json`) | 166 | **799** | 1306 to 1540 |
+| V10 | 186 | **815** | 1231 to 1460 |
+
+The fast idle lasts as long as the engine is cold, so it is up to 230 rpm higher for minutes. **The application starts engines warm unless a person asks for cold:** who never does, never meets this. (The large diesel does not start from cold in this script, either way.)
+- **The fan:** the electric fan comes on now, some 3 to 4 % of the time at a long warm idle of the Default, the roots V8 and the superbike, off at 373 K; today never, for the coolant never passes 364. Whether it is heard under these builds' voices: not run.
+
+**The prediction:** the torque's middle met, its top MISSED (the bikes); the level met; no octave over 0.5: MISSED at the edge (the middle 0.49, their own scatter as large); the Default not to be told by ear: met by the figures, warm.
+
+### 14b. The proposal (nothing written in `sim/`)
+
+1. **The switch: `engine.cooling`, "Cooling", "Reference" or "Physical",** on ENGINE beside "Wall heat", whose words it uses ("Cylinder heat", its group). Its help: "Reference: the original's coolant, which climbs to 147 C under a long full pedal. Physical: the coolant takes the engine's own heat and a radiator of its power holds it." With Woschni's walls the cooling is physical whatever it says, as today: greyed there, and said.
+2. **THE SPEC's DEFAULT STAYS "Reference"; the 89 files say "Physical".** So:
+   - at Reference the engine is today's to the bit: one integer in one gate (`engine.fm:1666`). The census is to show it;
+   - **a build a person has saved stays as it was:** its file does not have the field, so it keeps the original until they switch it. A new build starts from `default.json`, corrected;
+   - the null's cases compare with `sim/ref` through these same files: one line in their loader sets the field back. `sim/ref/` and the goldens untouched.
+3. **Which tests open one of the 89 by name** is not counted: 74 test files name a build of these folders or could. A case that holds the reference model goes to "Reference", its figures untouched; one that asks what a person meets keeps the file as it is and is named with what moves. That list comes with the file, and no golden is made again without the lead's word.
+4. **Tables:** none of the 89 has one. A new field moves the program's hash, so every table's key goes stale: it wants to ride a window with P's bake.
+5. **The label:** the owner said "keep the familiar sound and correct the label". Warm, that is what this does: the gauge and the long pull are put right, the sound stays.
+
+**FOR THE OWNER BEFORE IT IS WRITTEN: ONE POINT.** From cold, a slower warm-up and a longer fast idle, on the V8 and V10 some 13 minutes for 3. It is what the 31 archetypes do already. *My recommendation: take it, as part of "corrected".*

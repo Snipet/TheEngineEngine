@@ -167,6 +167,8 @@ point the limiter cut is not counted, by a case.
 No figure stands in the sentence: it would be a tenth on one of them and two thirds on another. On a truck with such an engine it stands in place of the truck's sentence (there: 16.17 to 14.84 s, `rotary-4`). Cases: by day in `build.car.press`, nightly by real curves and drives in `build.carnightly.press`; seven breaks red, and six of v2's. On v2 (Linux, 31 Dec): `ui.` and `docs.` by day 504 of 504, the nightly press green, lint clean; the whole tier was run on the first form.
 The fullest hover is 470 characters of 480. VER-E's (8), the two comments, are put right here.
 
+**On `d-clutch-closing-v2`, with v5, `fp-page-top` and `fp-car-clutch-v3`** (31 Dec, Linux, ended 10:47 UTC): the tier passed 1142, failed 1, skipped 0 of 1143; `asan` passed 503, failed 0 of 503. The same red: `host.sim.bakes`, five cases at `EngineTest.cpp:1621`, the shipped keys.
+
 **The whole tier and `asan`** of all of it (`1d41b0ad`, IE-C's 31 with `d-clutch-closing`, v5, the two; 31 Dec, Linux): the tier passed 1142, failed 1, skipped 0 of 1143; `asan` passed 503, failed 0 of 503. The red: `host.sim.bakes`, five cases at `EngineTest.cpp:1621`, the shipped V12's keys, which P's keys bake, the round's last, puts right. Not run again.
 
 ## The cases
