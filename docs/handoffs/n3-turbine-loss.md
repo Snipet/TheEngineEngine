@@ -216,7 +216,7 @@ So the ram's tuning is worth 0 to 3 % of filling here, by where the speed falls 
 
 **The predictions (written 11:10, before the runs):** I1, 6.8 dB too weak at 3000 and 5.2 at 6000: right (6.5, 6.1). I2, torque +1 to +4 % at 6000, within 2 at 3000: right but for 2.2 on 1d41b0ad. I3, the intake's voice up by only 1 to 3 dB in the seat: WRONG, 0 to 8. I4, unblown nothing moves: right within 0.8 %.
 
-## 9. The compressor's passage is right; two other things on the air's way out are not (MEASURED, 31 Dec, 11:23 to 11:26 UTC)
+## 9. The compressor's passage is right; two other things on the air's way out are not (MEASURED, 31 Dec, 11:23 to 11:25 UTC)
 
 **The compressor's loss, a wave from the charge side out to the inlet, dB** (`first.json` floored, 12 s, then 1 s read). Worked out as KTH's rig would find it, with echo-free pipes of the compressor's own bores (43 mm out, 45 in), from the map's slope and the duct's inertia:
 
