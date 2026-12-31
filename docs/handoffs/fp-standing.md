@@ -5,6 +5,8 @@ Not the run that counts: C refiles the keys, then B's.
 
 **ACCEPTED BY THE OWNER (31 Dec), to land on the lead's word:** `fp-car-rows-v5` b2488aa1 over those (`fp-car-rows.md`): tier 1113 of 1113, `asan` 499 of 499 over the round's head. The order: `c-economy-keys-classes-v2` 37a1ee07, fp-preparing, fp-text-past-v2, fp-gears-chart, fp-gears-road, fp-gears-async-v2, fp-car-rows-v5: all plain. When D's `d-clutch-hold` lands: the 159 again. **`fp-cam-refused-v3` e48cdd0d** is filed over C's gate v4 (`fp-cam-refused.md`), tier 1124 of 1125, the red the shipped tables' until the window's bake; `asan` 502 of 502; A: GO; VER-E to read. **31 Dec: filed over the round: `fp-tune-notice` 27469fce (`fp-tune-notice.md`), `fp-gears-road-v8` 58d1d0a8 (tests).** The 159 measured again on the tables' window (`fp-car-rows.md`); tier 1142 of 1142, `asan` 503 of 503 over the round. **After v5, filed 31 Dec: `fp-page-top` 14f33644, then `fp-car-clutch-v3` ccb3b235**, measured on D's `d-clutch-closing`; tier 1142 of 1143 (the red: the shipped keys, until P's keys bake), `asan` 503 of 503.
 
+**The clutch-slip indicator: form B is chosen (31 Dec, `fp-clutch-light.md`); it waits for D's `tel.car.clutchState`.** v5, fp-page-top and fp-car-clutch-v3 are in the round. When D's third `d-clutch-closing` is on the branch: the W16's press, the two large rotaries and the sentence's five are read again on it.
+
 **Owed:** that run's line; the run that counts when C's and B's are in; the cam words' v3 when C files the gate's third form (`wip-fp-cam-refused-v3-NOT-FILED.patch`); "waits" off `v8` in `build.gearsnightly.road` when `d-car-speed` lands. P's drive with `heat-coolant`: done and sent, 30 Dec.
 
 ---
