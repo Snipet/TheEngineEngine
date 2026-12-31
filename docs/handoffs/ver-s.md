@@ -1428,3 +1428,25 @@ B's 12 cases green, twice.
 **LOW (READ):** with two G29s the reading after the switch takes the first one listed, which may not be the one that came back.
 
 **`n1-shared-port-4` at its new sum 2f02c89f: the GO carries (31 December, 21:32 UTC).** The difference READ: my check stands in the lifted twin's case, the orifice table has its comment back, and two more places read the one constant. MEASURED: all 305 hashes as on b02f548f; the five cases as before; with the solve cut to two steps `nPortOut == 0` is now red in a case that must pass.
+
+## HEAT's `heat-switch-keeps` (a320bb6f), a model switch keeps the engine: GO for the code; its cases need another build (31 December, 22:02 UTC)
+
+Linux. `sim` and the cases READ whole. **It does not lay on form A as pushed:** one hunk of `SameEngineTest.cpp` changes a case that only HEAT's newer form A has. I laid the rest over B's tree with form A v2, `heat-predict-start` and `heat-one-road-v2` (two rules numbered 14 in `scripts/lint.sh` had to be put side by side). So that hunk is READ, not run, and my tree is not HEAT's.
+
+**The three claims, MEASURED:**
+
+- **Nothing flipped, nothing moved:** 305 of 305 shipped files the same to the bit.
+- **A flip makes no engine:** ten switches on eight builds (`default`, a motorcycle, six archetypes: turbo, blown, diesel, rotary among them), 0 made. Both ways on the six; on the other two both ways for `intake`, `exhaust` and `boost`, the rest one way.
+- **The engine left is the one opened so.** At half the redline, full load, after 4 s: torque within 0.6 %, level within 0.3 dB, but for the turbo diesel. **The diesel is no fault:** 3.4 to 9 % low at 4 s, and today's remake is low by the same; after 30 s both are within 0.3 %.
+
+**"Found by trying" (HEAT's own doubt): I looked for what a flip forgets.** Every number of the engine that stands still on one opened so was compared with the flipped one, and with today's remake. Left over are only momentary values, counters, and the fields of the model not in use. My check sees a planted fault: the valves' set-up taken out shows the wrong valve areas.
+
+**Flurries:** 40 random flips some milliseconds apart, at idle, on the pedal and while cranking; 72 runs on six builds. None lost, none left waiting, no silence, no fault, no engine that did not run after.
+
+**To mend in the cases: by day no case changes the pipes.** `exhaust.model` and `boost.model` each ask for the builder's pipes, and the roadster has both at 1, so flipping either one alone changes no pipes (its "flipped 158.65, opened so 158.60" for the exhaust is the engine it was before). The night has `default`, where both are 0, for the tick, but not for the pull. Add `default` or a motorcycle to the day's pull and to a day's tick case.
+
+**Four lines of `remodel` are held by no case:** taken out one at a time, `exh.clear()`, `pipes()`, `breathing()` and `readSpec()` leave the four day cases green (`valves()` and `takeModel()` out: red). For the first the old pipes' state stays behind (seen in the fields), yet on four builds I found no change of torque over 0.4 % and on `default` no tick; for the other three nothing that lasts. They may stay as a safeguard, but the page should not count them as cased.
+
+**LOW: the night's bound of 1.5 is near what chance gives.** With `exh.clear()` out, the one red of the night was not the pipes but `engine.wallHeat` flipped back on `default`, 1.68: a hair's change of the idle did it. HEAT's own table has `wallHeat` at 1.6 and `intake` at 1.5 at the most. As filed the night's two cases are green here.
+
+**The four old cases:** they judge what they did. `boost.kind` makes the engine again, each asks that it was made (`nMade`), and the bounds are the old ones; green here: `[geometry]` by day 21 cases, the listener's case. **One thing is no longer asked by any case:** that the crank keeps its speed on the dyno when a model is flipped, which is what these asked of `valve.model`. My torque rows on the dyno show no harm.
