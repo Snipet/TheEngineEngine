@@ -112,3 +112,19 @@ A per-sample probe of my own (`[.gloss]`, scratch; N3's is not filed). `first.js
 - The pipe before the turbine has z 2.45e5 at 3000 and 2.86e5 at 6000 on the mend, for 1.05e5 and 1.0e5 today: its gas at 236 and 290 kPa absolute (`pTurb` 136 and 189 kPa over).
 - The downpipe's z rises 18 % and 38 %: its side's mean.
 - **This becomes the case** "the turbine's loss at the firing tone inside 6 to 13 dB on the four", red with the line put back (1d41b0ad's 16.9).
+
+## 4. The first two cases (11:28Z; scratch, `tests/sim/exhaust/PipeMeanTest.cpp`, `[exhaust][pipe-mean]`)
+
+The harness gains `XTest::pulseWave` (the probe pipe at a mean, sized, at rest; the lone valve solved into it once from a blowdown at 6 bar and 1300 K through 10 mm^2, the pipe's gas at 900 K) and two readers.
+
+1. **"a pipe at 250 kPa makes the wave a mass pulse makes, c m over A, as a pipe at the outside's does".** The wave against c m / A times the valve's own finite-wave gain, m the volume let through at the pipe's own density.
+   - On the mend: equal to 1 part in 10^4 at the outside's (3987.1 Pa) and at 250 kPa (4039.8 Pa). rho is the pipe's own: 0.3783 and 0.9333 kg/m^3.
+   - **Red with the line put back** (z and rho at the outside's): at 250 kPa the wave is 1646.3 Pa for its due 4062.0, i.e. 0.405 of it = 101325 / 250000.
+2. **"the valve's finite-wave gain is taken at the pipe's mean as its impedance is".** The gain against 1 + (gamma + 1) / (4 gamma) z q / p_m.
+   - On the mend: 1.01632 at the outside's, 1.00676 at 250 kPa, each as wanted.
+   - The same case also runs the gain taken at the outside's with the pipe at 250 kPa (the two changed apart): 1.01669, its excess 2.47 times. The case holds that it sees the difference.
+   - **Red with `gkOf` put back at the outside's.**
+
+Both are green on the mend: 38 of 38 assertions.
+
+*Still owed:* the drift case (z moved with waves in flight: nothing stored left over, no click); the engine case (the turbine's loss at the tone inside 6 to 13 dB on the four); the housing's two sides; the stack; figure (4); each moved build's reason; the tier.
