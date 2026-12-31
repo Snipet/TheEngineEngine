@@ -2704,3 +2704,21 @@ lift excess is above 2.4772), built on the gate tree (ebad0742, build-release):
       boost.model on, so the key is on for it): 0 to 4 of 72 over, largest under 3.0 (N3's trial of the pipes' own
       pressure 0 of 72, largest 2.48; all steepening off on d872f13f 7 of 72). The switches-off build (the reference's
       turbo) does not move, so the bound 2.4772 stands; I check it once without N3NOREF.
+
+Read (15:33Z), N3's 72 (built on ebad0742's build-release, 15:18; each SIM run alone, 4 at once; the files
+probes/g-x097-72-<form>.txt, columns as N3's):
+  | sim | over | nominal copies over | median | largest |
+  | d872f13f | 14 of 72 | 4 of 24 | 1.46 | 4.76 |
+  | 1d41b0ad pristine (4426ef63) | 11 of 72 | 4 of 24 | 1.43 | 4.22 |
+  | the mend, today's floor | 7 of 72 | 1 of 24 | 1.72 | 3.16 |
+  | the mend, the law | 9 of 72 | 3 of 24 | 1.84 | 3.23 |
+  | the mend, off (the file's form) | 11 of 72 | 4 of 24 | 1.62 | 3.05 |
+  (a) N3's digits on d872f13f, play by play: HELD (diff empty); pristine gives N3's 4426ef63 figures too.
+  (b) the off form 0 to 4 of 72, largest under 3.0: MISSED: 11 of 72, largest 3.05.
+  The bound on the off form, read once without N3NOREF (u87.3, the reference's 80 copies): lift 2.48, the same as
+  the 2.4772 used: the switches-off build does not move.
+  So my mend does NOT cure X-097: its three forms give 7, 9 and 11 of 72 against pristine's 11. That is within chance
+  of pristine and of each other (N3's caution); the largest falls from 4.22 to 3.05 to 3.23, still over. N3's trial
+  of the pipes' own pressure (the pipes before the turbine only, by the collectors' mean, with the valve's gain) gives
+  0 of 72, largest 2.48. Mine sets the pipes after the turbine at their side's mean too; whether that part is the
+  difference is not measured.
