@@ -6,7 +6,7 @@
 
 **FINDING: the bake has measured an engine the app never plays, on 111 of the 305 shipped builds, 23 of the 31 archetypes among them.** So has TUNE's predicted curve: both go through `predictCurve`.
 - **How:** the predictor writes the build and starts the engine up on it (`Predict.cpp:142` on); the application writes the build over the default. With the cylinders' differences drawn from wherever the stream stood, the two drew other numbers.
-- **Seen:** the predictor's own opening steps beside the application's, every cylinder's bias read after both. Today the same on 194 of 305 (176 of the 179 eights, and 18 others, the diesels' big sixes among them; why those I did not trace), other on 111. Of the archetypes the 8 eights are the same and the 23 others are not. **With form A the same on 305 of 305.**
+- **Seen:** the predictor's own opening steps beside the application's, every cylinder's bias read after both. Today the same on 194 of 305 (176 of the 179 eights, and 18 others, the diesels' big sixes among them; why those I did not trace), other on 111. Of the archetypes the 8 eights are the same and the 23 others are not. **With form A the same on 305 of 305: the CYLINDERS, that is.** Between the two ways in, 44 builds still differ a little in the rest of their state (G's routes, below; the largest known 4.3 N m, the VR6): there the bake is still not on quite the engine the app plays.
 
 | | the app's cylinders 1 and 2 | the bake's until now |
 |---|---|---|
@@ -75,7 +75,7 @@ Mechanical: each patch's added lines were put through the rule; it flags every r
 
 ### G's two routes: form A closes NONE of the 44, and could not
 
-The two ways to a build (written after the default; started up on itself), paired as G pairs them: **44 of 305 apart on 1d41b0ad, 44 with form A, the same 44,** by my own probe and by G's `[.groutehash]`, one list. The pairing writes the cylinders' differences and the noise by hand in both routes, so what is left is by its making not the cylinders'. All of it is G's to mend over this, the VR6's part outside the exhaust still nobody's.
+The two ways to a build (written after the default; started up on itself), paired as G pairs them: **44 of 305 apart on 1d41b0ad, 44 with form A, the same 44,** by my own probe and by G's `[.groutehash]`, one list. The pairing writes the cylinders' differences and the noise by hand in both routes, so what is left is by its making not the cylinders'. G has traced them since (`g-stated-lengths.md`, 6b): 41 of its 42 run exhaust model 0, whose order is the reference's and stays; what else parts them is state the first block reads from the build before (the VR6: twelve units' state each matter). **That is HEAT's next card, after this patch:** which line reads what, who meets it, and whether `configure()` can derive it first with no fresh hash moved.
 
 Unpaired, as the two routes come: the cylinders differ on 111 of 305 today and **on none with form A;** the sound still differs on the same 122, for start-up on itself draws a different number of times and stands at another place in the stream: the same engine, another moment.
 
