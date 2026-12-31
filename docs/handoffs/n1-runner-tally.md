@@ -625,7 +625,7 @@ A trigger at the port fires at idle too: the runner's own waves take the port un
 
 **The 8 kPa, by what law** (the lead, 20:06): it is the floor's own number and no choice of mine. It is now ONE constant, `kPipeFloor` (`duct.fm`), read by the valves' passes, the step, a throttle a runner's outside and reading, and the condition:
 the floor cannot move without the place where it is false moving with it. Its values are the old ones, so nothing moves by it.
-**What a shut throttle at speed really has** (the lifts above, 2000 to 7500 rpm, at 11 s): with this file 5.6 to 7.5 kPa in the plenum; today 0.0 to 0.2 over 3500 rpm, for the floor drew on it. So the solve is at work where the fault was, and holds the plenum at the condition's edge.
+**What a shut throttle at speed really has** (the lifts above, 2000 to 7500 rpm, at 11 s): with this file 5.6 to 7.5 kPa in the plenum; today 0.0 to 0.1 at 5000 rpm and over, for the floor drew on it. So the solve is at work where the fault was, and holds the plenum at the condition's edge.
 
 **The cases** (`SharedPortTest.cpp`, five): the cranked corner, marked `[!mayfail]`; the lifted twin; the lifted `rotary-4`, and never on the reference's intake, a throttle a runner or a V8; `rotary-4` held at 700 rpm never solved;
 and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to 385 mg. **With the condition out the last three are red** (the pocket's 220 to 614 mg).
