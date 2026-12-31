@@ -1085,3 +1085,26 @@ Linux, on the round's tree, my own probe laid in. The difference from the first 
 These replace every earlier figure of mine for the flips. 9 misses the lead's line of 2; 20 is under it by about the model's own error; 40 is clear, and 80 buys almost nothing more. The spread is one normal width for each count, fitted to X's median and 95th over four flips of one build: the V8's was not measured.
 
 Not run by me: v2's whole tier (X: 1092 of 1092), a night, macOS, Windows.
+
+**The V8 too (13:22 UTC).** X measured its by-time spread at 81 copies: wider than the turbo six's (95th 9.9 to 11.9 % at 9 copies, 3.9 to 6.0 at 40). With each build's own spread, X's scatter / widened for the other rows: 9 copies 3.6 / 3.6 %, 20: 1.8 / 1.9 %, 40: 1.5 / 1.6 %, 80: 1.4 / 1.5 %. **40 serves both.** Its cost by X's measure: 782 MB a process, some 2 minutes a flip reference.
+
+## B's `b-full-rate-cards` v2, the work in progress (313447dd): GO, once its tier has run (31 December, 13:22 UTC)
+
+Linux, on the base of B's first filing, not A's final tree. MEASURED unless marked.
+
+**The fault is cured.** `first`, headless, the ribbon folded before the first frame, my probe of the first reading:
+
+| Shown | FULL | ECONOMY |
+|---|---|---|
+| CAR | 0.7 s | 8.8 s |
+| AIR | 1.1 s | 10.7 s |
+| DYNO | 1.0 s | 10.2 s |
+| GARAGE | 0.7 s | 9.7 s |
+| DRIVE | none in 25 s | none in 25 s, as the rule wants |
+
+- **The census** (READ, my own search of `app/` and `ui/`): every reader of the dyno's curve is one of B's five. None is left out.
+- **The cases.** Seven by day and five nightly: green. With CAR and AIR taken out of the rule again, their two cases are red and the other five green.
+- **Both LOWs are taken up** (READ): the card's revision is held across the switch, and the words say the curve is not asked for yet.
+- **LOW, READ, not played:** the rule asks what the main window shows. A CAR or AIR page in a window of its own, the ribbon folded and DRIVE in the main window, is not a need: if `sim/` is edited and compiled anew then, its curve stays the old program's until a reader is shown in the main window. Only someone editing the simulator meets it. Asking for each detached page as well would close it.
+
+Not run: the whole tier, on A's final tree or here; a window; macOS; Windows.
