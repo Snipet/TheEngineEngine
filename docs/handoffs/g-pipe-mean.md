@@ -2,6 +2,8 @@
 
 **The card (the lead, 11:08),** from N3 (`n3-turbine-loss.md` section 7). Every pipe's impedance and density are reckoned at the outside pressure (`duct.fm`, `Duct::set`: `z = 1.4 outside() / (c a)`, `rho = 1.35 outside() / c^2`). Before a turbine the gas stands at 228 to 283 kPa, so the wave a mass pulse makes is born too weak. Ruled: a file of mine for the turbo window. The order: the gate's shard 1 first when B's tree comes, then this, then the hiss.
 
+> **PROVISIONAL (12:20Z, the lead's condition (4) for `g-steepening-high`):** the turbine's loss in sections 3, 6 and 7 (12.9 and 7.7 on 1d41b0ad's turbine; 9.0 and 7.0 on N4's stack) and the torque (320 N m) were measured on a wave whose shock floor in `Duct::write` binds 10 to 19 % of the primaries' samples (3 to 5 % on 1d41b0ad). The steepening's x is never at its clamps there (at most 0.01 %). Until `g-steepening-high`'s case (1) shows that the floor keeps what the wave carries, these figures are provisional. The count is in `g-steepening-high.md` section 0.
+
 ## 0. What the code does, and what a whole mend needs (11:14Z; READ, nothing run)
 
 **N3 is right.**
@@ -193,3 +195,83 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
 - **The hiss shrinks a little** (2 kHz +5.2 dB over the unblown for +7.8). The firing band and its next octave come up 3 to 8 dB.
 - **The torque falls 4.5 % at 3000 on the four** (N3's trial: 323). N4 tries the owner's sizes again on it.
 - **Why N3's trial moved the stack's four (335 to 323) and mine on 1d41b0ad did not (353 to 354), the lead's question:** the tree, not the form. On the stack my mend moves it as N3's does (320). On 1d41b0ad the twin scroll fed by one collector still drives the downpipe by the mean of its two houses (HEAT's fault), so a stronger wave into the housing is half thrown away there, and the back pressure the cylinders feel hardly moves. `gkOf` and the smoothing do not make the difference: they are the same on both trees.
+
+## 8. The default tier, and a fault it found in this mend (12:10Z; MEASURED; no prediction written for the tier: said)
+
+**The tier:** a clean tree (1d41b0ad, the five `sim` files, `PipeMeanTest.cpp` and the harness's helper): **1100 passed, 4 failed, 0 skipped of 1104** (build 330 s, tests 21 min).
+- `host.sim.bakes` (`knockLimitCurrent` only) and `ui.build` (bake state): the tables' `sim` key, every `sim` step's until its bake.
+- **`calibration.boost.rest`** (`GateTest.cpp:81`, the back pressure against boost on a matched turbo; Watson and Janota's 1.0 to 1.5, bound 1.7). The turbo four's exhaust port over its intake port:
+
+  | rpm | 1d41b0ad | the mend |
+  |---|---|---|
+  | 3500 | 1.14 (252 / 221 kPa) | 1.18 (262 / 222) |
+  | 5000 | 1.39 (293 / 211) | 1.44 (307 / 213) |
+  | 6500 | **1.65** (299 / 181) | **1.76** (315 / 180) |
+
+  The ports' mean pressure rises 10 to 16 kPa, which a wave born stronger into the same turbine should do. Whether the bound or the four's housing (N4's sizes) answers it is for the window's sizes. This is also N4's "1.68 for 1.70" on the stack.
+- **`diesel.brakes`** (`BrakeTest.cpp:247`, 262, 263): the variable-vane brake on High at 2000 rpm:
+
+  | | 1d41b0ad | the mend |
+  |---|---|---|
+  | the manifold, matched wheel | 270 kPa | **130** (the case wants 250 or more) |
+  | the settled power | 365 kW | **196** |
+  | the small wheel's shaft | 1.050 of its limit | 0.981 (the case wants the cut reached) |
+
+  **THIS IS A FAULT OF THE MEND'S, NOT PHYSICS AS FOUND:** a truer impedance before a shut-vane turbine should not halve the manifold's pressure. By cuts in scratch (the matched wheel's manifold, kW):
+
+  | | manifold | kW |
+  |---|---|---|
+  | the whole mend | 130 | 196 |
+  | V1: without the lent line (the valve's gain at the outside's) | 117 | 178 |
+  | V2: without the builder's means | 270 | 365 |
+  | V3: the means in z, rho at the outside's | 130 | 194 |
+  | V4: the means after the turbine only | 269 | 364 |
+  | **V5: the means before the turbine only** | **127** | **191** |
+
+  **So it is the pipes before the turbine at their mean, through z.** It is not rho, not the pipes after the turbine, not the valve's gain. Why: not traced. My guess, not shown: `pTurb`, the collectors' mean, feeds the z of the very pipes whose waves make it, so with the vanes shut there may be a second, lower state the loop settles in. The next reading is whether the brake's engagement from an already high `pTurb` lands at 270.
+
+**So the file is not ready.** The diesel brake's fault is to be found and mended first. I will not loosen the brake's case.
+
+### 8b. The brake's collapse, second by second (12:12Z; scratch probe `[.gbrake]`, the case's fixture: truck-15l-six, a variable-vane turbo on the builder, brake stage 3, 2000 rpm)
+
+| | fired, floored | brake 1 s | 2 s | 6 s | 12 s |
+|---|---|---|---|---|---|
+| 1d41b0ad: shaft (of its limit) | 0.940 | 0.926 | 0.913 | 0.876 | 0.870 |
+| 1d41b0ad: pTurb (Pa over the outside) | 287,787 | 324,899 | 324,755 | 291,084 | 285,841 |
+| 1d41b0ad: the boost (engine.manifold, Pa abs) | 304,156 | 290,982 | 293,944 | 273,254 | 268,120 |
+| **the mend: shaft** | 0.942 | **0.402** | 0.527 | 0.359 | 0.355 |
+| **the mend: pTurb** | 286,257 | **55,289** | 101,909 | 47,837 | 35,885 |
+| the mend: the boost | 301,584 | 125,093 | 148,347 | 117,584 | 118,918 |
+| the mend: the primary's z | 3.02e5 | 1.30e5 | 1.71e5 | 1.27e5 | 1.17e5 |
+
+- **Fired, the two trees agree** (shaft 0.94, `pTurb` 286 to 288 kPa over, boost 302 to 304 kPa).
+- **The collapse is in the brake's first second:** the shaft falls 0.94 to 0.40 and `pTurb` 286 to 55 kPa, where on 1d41b0ad `pTurb` rises to 325. So the turbine's power from the compression releases fails at once when the firing stops. It is not a slow drift of the mean.
+- **Not the vane command:** `heavy.fm`'s `vaneCommand` reads engine speed and the shaft only, no pressure.
+- **What is left:** how the compression release's pulses (cold air from about 30 to 40 bar near top centre) are solved into a pipe whose z was set for the fired gas's mean a moment before. The valve solve, the exhaust hold (`heldFlowE`) and the steepening are each the next to cut. Not done.
+
+**The first cut that answers (12:13Z): the primaries not steepening (`steep` 0, scratch, on the mend).** The brake holds again: shaft 0.622 at 1 s, 0.811 at 2, 0.848 at 3, 0.886 at 12; `pTurb` 293 kPa over at 12 s (1d41b0ad: 0.870 and 286). **So the collapse is where the mend meets the steepening.**
+- `Duct::write`'s steepening takes the arrival's speed from x = steep (p - mean) 101325 / (outside + 2 mean), clamped to -0.6 and +1. It was fitted "within 4 % of exact to 0.7 bar".
+- Under the mend the primaries' waves are born at their true height at a mean of up to 3.9 bar.
+- **My reading, not shown:** a compression release's pulse and the rarefaction behind it now reach the clamps and the shock floor (section 1 of `g-typed-primaries.md`: the floor binds thousands of times at idle already), and the line loses or delays what it carries.
+- *Next, before any file:* the steepening's own terms read at the pipe's mean (its pressure reference is the outside's plus twice its running mean, which should now be the pipe's mean), and the clamps' hits counted with and without the mend.
+
+**Counted (12:15Z; scratch counters in `Duct::write`, summed over the six primaries, the brake's first 2 s = 576,000 pipe-samples):**
+
+| | x at its +1 clamp | x at its -0.6 clamp | the shock floor binding |
+|---|---|---|---|
+| 1d41b0ad | 0 | 0 | 35,529 (6 %) |
+| **the mend** | **7,184** | **4,497** | **462,959 (80 %)** |
+
+**So under the mend the brake's release pulses drive the primaries' steepening outside the range it was fitted on.** The clamps are hit, and the floor (an arrival no more than half a sample before the one before: "a shock's front, as steep as the sampling allows") holds four samples in five. The line then no longer passes the pulse's energy to the turbine, the shaft falls, and the brake loses its air.
+- This is a limit of the steepening's model, which the mend reaches by making the waves as strong as they are. It is not a fault of the mean as such.
+- A file of this mend therefore needs the steepening to carry true-height waves at a high mean: its law beyond 0.7 bar, or a shock that conserves what it carries. That is a model change of its own, with its own sources and cases.
+- I have not written it, and I will not file the mend over a broken brake, nor loosen the brake's case.
+
+**The lead's test of my guess (12:16Z): the mean frozen at its fired value as the brake comes on** (scratch: `shape()` leaves every pipe's mean as it stands).
+
+| the mend, the mean frozen | brake 1 s | 2 s | 6 s | 12 s |
+|---|---|---|---|---|
+| shaft | 0.177 | 0.041 | 0.006 | 0.003 |
+| pTurb (Pa over) | -26,039 | -28,354 | -28,596 | -34,115 |
+
+**Worse, not held: my guess of a loop is REFUTED.** A higher z held through the brake's release pulses is the worst case. That fits the steepening's finding above: it is the waves' height in the steepening, not the mean's motion. The cure is in the steepening's law, not in the mean's smoothing.

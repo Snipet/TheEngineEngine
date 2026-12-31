@@ -2418,3 +2418,78 @@ Read (11:31Z), WITH NO PREDICTION WRITTEN BEFORE THEM (my slip, twice more): (a)
 the peak 0.098 for 0.059: no click from the moving mean. (b) Figure (4), a scratch trial never to be filed (model 0's
 headers at outside + the ports' mean, and the builder's switch off): the Default, the V8, the small block and the V6
 floored at 3000 and 5000: the torque -1.6 to +3.2 %, the A level -0.7 to +1.4 dB, an octave up to +4.5 dB.
+
+Read (12:10Z), the default tier on the mend (clean tree wtPM: 1d41b0ad, the five sim files, the three cases; no prediction
+written for the tier: my slip): 1100 passed, 4 failed, 0 skipped of 1104. host.sim.bakes and ui.build: the tables' sim
+key. calibration.boost.rest (GateTest.cpp:81): the turbo four's exhaust over intake port at 6500, 1.76 for 1.65 on
+1d41b0ad (bound 1.7). diesel.brakes (BrakeTest.cpp:247, 262, 263): the variable-vane brake on High at 2000, manifold
+130 kPa for 270, 196 kW for 365. By cuts: the pipes BEFORE the turbine at their mean, in z, do it (V5 127 kPa; V2, V4
+with them off 270 and 269; V3, rho at the outside's, 130). Not traced.
+
+Read (12:16Z), the lead's test of my guess (the mean frozen at its fired value as the brake comes on, scratch): the brake
+is WORSE, not held: shaft 0.177 at 1 s, 0.003 at 12 s; pTurb below the outside's. MY GUESS (a loop of the mean through
+the pipes' own z) IS REFUTED. With the steepening off the brake holds (0.886); counted, the steepening's clamps and
+floor are what the mend's waves reach (the floor 80 % of the brake's first 2 s, for 6 %).
+
+Prediction (12:19Z), WRITTEN BEFORE THE COUNT (the lead's condition (4) for g-steepening-high): first.json floored at 3000
+and 6000, settled 8 s, one second counted, the steepening's x at its +1 and -0.6 clamps and the shock floor binding, per
+builder duct, on the whole mend and on 1d41b0ad. Today's law was fitted to 0.7 bar; with the mend a release pulse writes a
+wave about 2.5 times the height it did (z at 2.4 to 2.9 times), so I predict: on 1d41b0ad the clamps never or almost never
+bind on the primaries (under 0.5 % of samples) and the floor binds under 10 %; on the mend the +1 clamp binds on every
+primary at both speeds (1 to 10 % of its samples), the floor 20 % or more, more at 6000 than at 3000. If so, the four's
+figures (12.9 and 7.7; 9.0 and 7.0 on the stack; the torque 320) were made on a clipped wave and are provisional.
+Downstream of the turbine (side 0's pipes) nothing binds on either.
+
+Read (12:20Z), the count (scratch probe [.gclamp], wtTW: the whole mend plus four counters in Duct::write; the base a copy
+of 1d41b0ad's sim/ with the same counters, by TEE_CORE_SIM; first.json floored, 8 s settled, 1 s = 96,256 writes per duct;
+the raw output in probes/g-clamp-first-mend.txt and g-clamp-first-1d41b0ad.txt):
+  1d41b0ad: x never at either clamp on any duct; the floor binding on the four primaries 3.3 to 4.6 % at 3000 and
+    2.8 to 3.6 % at 6000; the collector d[32] 2.4 and 1.3 %; the downpipe d[48] 0.3 and 0.5 %.
+  the mend: x at +1 0.00 % at 3000 and at most 0.01 % (two primaries) at 6000, never at -0.6; the floor on the primaries
+    10.0 to 13.5 % at 3000 and 15.9 to 18.9 % at 6000; d[32] 8.0 and 10.2 %; d[48] 1.4 and 5.3 %.
+  Against the prediction: 1d41b0ad held (clamps under 0.5 %, floor under 10 %). The mend: the +1 clamp on every primary
+  at 1 to 10 %: MISSED (it all but never binds: the wave on the four is high but inside x's fit range; the brake's 7,184
+  is the brake's own). The floor 20 % or more: MISSED (10 to 19 %). More at 6000 than at 3000: held. Nothing downstream:
+  MISSED (the downpipe's floor 1.4 and 5.3 %).
+  So: the four's figures were not made on a clipped x, but on a wave whose shock floor binds 3 to 5 times as often
+  as today's; whether that floor keeps what the wave carries is the file's case (1); until it says so the figures
+  (12.9 and 7.7; 9.0 and 7.0; the torque 320) are provisional.
+
+Prediction (12:23Z), WRITTEN BEFORE THE CASE IS BUILT OR RUN (g-steepening-high case (1), the first form). The case: one
+long steepening duct (2 m, gas at 900 K, its wall and its loss off so only the steepening acts), standing at 100, 250
+and 400 kPa (the forward wave's mean preset so outside + 2 m = P); a half-sine pulse of 2 ms written in at its near end,
+its peak a share pi of P: +0.3, +0.8, +1.5 and a rarefaction -0.5; the far end read. Mass is the integral of the wave
+over its mean, energy the integral of its square (one pipe, one z); each against the equal-area solution worked in the
+case itself (Whitham 1974, sections 2.8 and 6.11: each sample on its own characteristic at c + u from the exact simple
+wave, 6 (1 + pi)^(1/7) - 5 for gamma 1.4; where they cross, the shock fitted by equal areas). The two laws I reason from
+the code (Duct::write and read): the floor (no arrival sooner than half a sample after the one before) holds a
+shock's high samples back instead of cutting a lobe, and the reader takes what has arrived between arrivals, so:
+  (a) the mass out against in: within 1 % where the floor does not bind (pi +0.3 at every mean); where it binds
+      (+0.8, +1.5) off by more than 1 %, and I predict GAINED (the held-back samples spread over more time);
+  (b) the energy: over the equal-area solution's (kept where a real shock dissipates) by 2 % or more at +0.8 and +1.5;
+  (c) the x law at +1.5 (x 1.3, clamped at 1): the peak arrives late against the exact c + u (2.0 for 1.56);
+  (d) the -0.5 rarefaction (x -0.43, inside the clamp): mass within 1 %;
+  (e) the same pi at the three means gives the same result to 1 % (the law is in pi), so the case is red at every mean
+      or none for a given pi, NOT red at 400 alone; a blowdown of fixed mass is a smaller pi at a higher mean
+      (its wave in Pa does not depend on the mean: case 1 of g-pipe-mean), so it steepens LESS at 400.
+
+Read (12:29Z), the case (scratch, wtTW: tests/sim/exhaust/SteepHighTest.cpp, [exhaust][steep-high], XTest::steepRun; a
+row at pi +0.1 added after the prediction, said; my case's own first faults mended before reading: the reference's
+lead-in too short for a shock to run ahead of the front, and the floor's count overwritten by the linear run). The
+same to the digit on the mend and on 1d41b0ad's sim (the steepening does not read z), and the same at 100, 250 and 400:
+  pi +0.1: no shock (the equal-area's energy 1.0000): mass out/in 1.0068, energy 1.0072; the floor never binds.
+  pi +0.3: mass 0.895; energy 0.831 of the equal-area's (its own 0.9989: a shock just formed); floor 113 writes.
+  pi +0.8: mass 0.728; energy 0.642 of the equal-area's 0.951.
+  pi +1.5: mass 0.655; energy 0.605 of the equal-area's 0.908; x clamped at 1.
+  pi -0.5: mass 2.563 (the trough's return stretched); energy 3.50 of the equal-area's 0.717; floor 693.
+  Against the prediction: (a) within 1 % at +0.3: MISSED (a shock forms in 2 m at +0.3; mass 0.895); where it binds
+  off by more than 1 %: held, but LOST not gained for a compression (gained for the rarefaction): my sign MISSED.
+  (b) energy over the equal-area's by 2 % or more: MISSED (under it, by 36 to 40 %, for the compressions; over for
+  the rarefaction). (c) not measured as written (the peak's arrival); the peak's height kept, 1.500. (d) the
+  rarefaction within 1 %: MISSED (2.56). (e) the same at the three means: HELD to the digit; red at every mean,
+  not at 400 alone.
+  The cause, by a replica in Python (probes/g-steepsim.py.txt): the floor (no arrival sooner than half a sample after
+  the one before) holds the peak back on a rising front (here 12 samples), and past the peak goes on pulling the delays
+  down half a sample a sample until they meet the natural ones, so the high samples behind the peak are packed at
+  half-sample spacing: their mass is lost. The replica: 0.874 with the floor, 0.988 without it (a reader between
+  arrivals). The floor, not the clamps, is what breaks; and it breaks at any mean wherever it binds.

@@ -1,0 +1,700 @@
+From 93d80708d0b7da0ce11269e15828d4497afa1131 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 11:36:52 +0000
+Subject: [PATCH] vehicle: the clutch in a word for the frame, and why a shift
+ was refused
+
+tel.car.clutchState: open, closing, shut, slipping. Slipping is a clutch applied in full (the shift over, the pedal up,
+the robot whole), over 5 rad/s for 0.3 s on end and not coming down (under 5 % of it lost over them), then until it is
+under 3. A floored shift that takes a second to shut runs its slip down all the while: a closing (VER-E's finding). A converter's box is always open; a motorcycle's slipper giving way
+backwards, a wheelie control holding the clutch and a launch the helper holds to the tyres are not slipping.
+tel.car.shiftWhy: the speeds do not match, it would over-rev, reverse while moving; held for a second (a paddle's
+refusal is over in 16 samples, under the frame's block), or until a gear is taken.
+tel.car.clutchSlip is filled with the reference's car too (car.model 0; it stayed 0), rad/s at the engine, positive
+with the engine the faster; all three read 0 when nothing is driven.
+Read by nothing in the simulator: eight builds driven through their gears sound the same to the bit.
+
+For card FP's light and card IE-1's words. Card D, the lead's rulings of 31 Dec 10:18 and 10:56.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/engine.fm                        |   6 +
+ sim/spec/telemetry.fm                |   7 +
+ sim/vehicle/bike.fm                  |  14 ++
+ sim/vehicle/car.fm                   |  23 +++
+ sim/vehicle/gearbox.fm               |  26 ++++
+ sim/vehicle/vehicle.fm               |  14 ++
+ sim/vehicle/vspec.fm                 |  97 ++++++++++++
+ tests/sim/vehicle/ClutchWordTest.cpp | 211 +++++++++++++++++++++++++++
+ 8 files changed, 398 insertions(+)
+ create mode 100644 tests/sim/vehicle/ClutchWordTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 75a78cb1..d599fce6 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2775,6 +2775,12 @@ module Engine
+         tel.sound.rate = hostRateSeen;
+         tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
+         tel.car.gear = driven ? car.gear : 0;
++        if (!driven)
++        {
++            tel.car.clutchSlip = 0.0f;
++            tel.car.clutchState = VEH_CLUTCH_OPEN;
++            tel.car.shiftWhy = VEH_WHY_NONE;
++        }
+         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
+         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
+         tel.sound.peak = peak;
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index f1ffdc58..23433026 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -297,6 +297,13 @@ module CarTel
+     float sprocketSpeed [[ui::label("Front sprocket")]] [[ui::quantity("rotation")]]
+         [[ui::help("The gearbox's output: the chain's teeth pass at this times the front sprocket's teeth over 2 pi")]];
+     // ---- end of card B2's block ----
++    // card D's, every 16 samples, with every car (car.model 0 and 1) and the motorcycle; clutchSlip above is then filled
++    // with car.model 0 too (rad/s at the engine, positive with the engine the faster)
++    int clutchState [[ui::label("Clutch")]] [[ui::choices("Open", "Closing", "Shut", "Slipping")]]
++        [[ui::help("Slipping: applied in full, over 5 rad/s for 0.3 s and not coming down. A converter's gearbox is always open")]];
++    int shiftWhy [[ui::label("Why a shift was refused")]]
++        [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
++        [[ui::help("Held for a second, or until a gear is taken")]];
+ };
+ 
+ module SoundTel
+diff --git a/sim/vehicle/bike.fm b/sim/vehicle/bike.fm
+index 74216bab..21ba71c0 100644
+--- a/sim/vehicle/bike.fm
++++ b/sim/vehicle/bike.fm
+@@ -98,10 +98,12 @@ module BikeBox
+     int upshifts;
+     int quickshifts;
+     int blips;
++    ShiftWhy why;       // why the last shift was refused, for a frame to say
+ 
+     void reset()
+     {
+         gear = 0;
++        why.reset();
+         shifting = false;
+         to = 0;
+         t = 0.0f;
+@@ -124,6 +126,7 @@ module BikeBox
+     void control(float d16, int upCount, int downCount, float pedal, float w, float wOut, float idleW, float redW,
+                  bool quick, bool autoBlip, float engage)
+     {
++        why.tick(d16);
+         if (!seen)
+         {
+             seen = true;
+@@ -171,6 +174,8 @@ module BikeBox
+         }
+         if (!shifting)
+         {
++            if (ups + downs > 0)
++                why.reset();
+             if (ups > 0)
+             {
+                 if (gear == 0)
+@@ -201,6 +206,8 @@ module BikeBox
+                     if (!byClutch)
+                         blips += 1;
+                 }
++                else if (gear > 1)
++                    why.note(VEH_WHY_OVERREV);
+             }
+         }
+         robot = gear != 0 ? launch : 1.0f;
+@@ -338,6 +345,7 @@ module Bike
+     float tsh;          // the chain's torque, last sample
+     float tClutch;
+     float slipC;
++    ClutchWord word;    // the clutch in a word, for the telemetry
+     float backMax;      // the most back torque since the telemetry was last written
+     float slipMax;
+     bool slipping;
+@@ -382,6 +390,7 @@ module Bike
+         tsh = 0.0f;
+         tClutch = 0.0f;
+         slipC = 0.0f;
++        word.reset();
+         backMax = 0.0f;
+         slipMax = 0.0f;
+         slipping = false;
+@@ -651,6 +660,9 @@ module Bike
+         vPrev = v;
+         aLag += (aNow - aLag) * (1.0f - expf(-d16 / 0.03f));
+         loads(d16);
++        // (the slipper giving way backwards has its own flag, and the wheelie control lets the clutch slip on purpose)
++        const float through = box.gear == 0 && !box.shifting ? 0.0f : engage * box.robot;
++        word.look(d16, through, through >= 0.998f && !box.shifting && !holding, bs.slipper ? fmaxf(slipC, 0.0f) : slipC);
+         telemetry(absOn, locked);
+     }
+ 
+@@ -719,6 +731,8 @@ module Bike
+             flags |= VEH_FLAG_LIMIT;
+         tel.flags = flags;
+         tel.clutchSlip = slipC;
++        tel.clutchState = word.state;
++        tel.shiftWhy = box.why.why;
+         tel.shaftTorque = tsh;
+         tel.wheelPower = tsh * (float)wr;
+         tel.pitch = mass * aLag * hCg / wb;
+diff --git a/sim/vehicle/car.fm b/sim/vehicle/car.fm
+index ba60155e..4109f589 100644
+--- a/sim/vehicle/car.fm
++++ b/sim/vehicle/car.fm
+@@ -77,6 +77,8 @@ module Car
+     float twist;        // the driveline's wind-up, rad at the wheels
+     bool open;          // its play open
+     float slip;         // the clutch's slip now (the crank's speed less the gearbox's), rad/s
++    ClutchWord word;    // the clutch in a word, and why a shift was refused, for the telemetry (model 0's)
++    ShiftWhy why;
+     // the road's sound
+     int rs;
+     OnePole rdHp;
+@@ -163,6 +165,8 @@ module Car
+         open = false;
+         clunk = 0.0f;
+         slip = 0.0f;
++        word.reset();
++        why.reset();
+         engage = 1.0f;
+         robot = 1.0f;
+         brakeT = 0.0f;
+@@ -440,6 +444,8 @@ module Car
+             ct->wheelTemp[i] = s->wheelTemp[i];
+         }
+         ct->clutchSlip = s->clutchSlip;
++        ct->clutchState = s->clutchState;
++        ct->shiftWhy = s->shiftWhy;
+         ct->shaftTorque = s->shaftTorque;
+         ct->wheelPower = s->wheelPower;
+         ct->pitch = s->pitch;
+@@ -483,6 +489,8 @@ module Car
+             ct->wheelTemp[i] = s->wheelTemp[i];
+         }
+         ct->clutchSlip = s->clutchSlip;
++        ct->clutchState = s->clutchState;
++        ct->shiftWhy = s->shiftWhy;
+         ct->shaftTorque = s->shaftTorque;
+         ct->wheelPower = s->wheelPower;
+         ct->pitch = s->pitch;
+@@ -754,6 +762,7 @@ module Car
+         followLever(drive, lever);
+         configure(jEngine, peak, gearTorque, kg, redGear, bike, drive == 2 ? 1 : 0);
+         pedals(clutch, brake, kPedal);
++        why.tick(d16);
+         // the paddles shift in turn while the shifter stands in neutral: the right one up, the left one down, through
+         // R, N, 1 to 6, a truck's to 18 (into reverse only at a crawl, and never down into a gear the speed would take
+         // past the redline); with a truck's shifter in a gear they split between its three
+@@ -769,10 +778,19 @@ module Car
+                 to = gear < hi ? gear + 1 : hi;
+             else if ((down & 32) != 0)
+                 to = gear > lo ? gear - 1 : lo;
++            if (to != gear)
++                why.reset();
+             if (to == -1 && kmh() > 5.0f)
++            {
++                if (gear == 0)
++                    why.note(VEH_WHY_REVERSE);
+                 to = 0;
++            }
+             if (to > 0 && to < gear && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++            {
++                why.note(VEH_WHY_OVERREV);
+                 to = gear;
++            }
+             if (to != gear)
+             {
+                 shiftTo = to;
+@@ -814,6 +832,11 @@ module Car
+                 shiftCut = false;
+             }
+         }
++        const float through = gear == 0 && shiftT < 0.0f ? 0.0f : engage * robot;
++        word.look(d16, through, through >= 0.998f && shiftT < 0.0f, slip);
++        ct->clutchSlip = slip;
++        ct->clutchState = word.state;
++        ct->shiftWhy = why.why;
+         return ped;
+     }
+ 
+diff --git a/sim/vehicle/gearbox.fm b/sim/vehicle/gearbox.fm
+index 27a12236..81f31c7c 100644
+--- a/sim/vehicle/gearbox.fm
++++ b/sim/vehicle/gearbox.fm
+@@ -48,6 +48,7 @@ module VehGearbox
+     int gear;           // the gear in: -1 R, 0 N, 1 to n
+     int pend;           // the lever's gear waiting for the clutch or the synchromesh (manual)
+     bool refused;
++    ShiftWhy why;       // why the last one was refused, for a frame to say
+     int lastLever;
+     int lastUp;
+     int lastDown;
+@@ -78,6 +79,7 @@ module VehGearbox
+         gear = 0;
+         pend = 0;
+         refused = false;
++        why.reset();
+         lastLever = 0;
+         paddles = true;
+         shifting = false;
+@@ -126,6 +128,7 @@ module VehGearbox
+         to = g;
+         up = g > gear;
+         t = 0.0f;
++        why.reset();
+         aFrom = 1.0f;
+         aTo = 0.0f;
+         dur = kind == VEH_AUTOMATIC || kind == VEH_CVT ? 2.5f * shiftTime : shiftTime;
+@@ -142,10 +145,19 @@ module VehGearbox
+             k = g + 1 > n ? n : g + 1;
+         else if (downs > 0)
+             k = g - 1 < -1 ? -1 : g - 1;
++        if (k != g)
++            why.reset();
+         if (k == -1 && kmh > 5.0f)
++        {
++            if (g == 0)
++                why.note(VEH_WHY_REVERSE);
+             k = 0;
++        }
+         if (k > 0 && k < g && fabsf(wOut * ratioOf(k)) > 0.97f * redW)
++        {
++            why.note(VEH_WHY_OVERREV);
+             k = g;
++        }
+         return k;
+     }
+ 
+@@ -163,6 +175,7 @@ module VehGearbox
+         lastDown = downCount;
+         sinceShift += d16;
+         refused = false;
++        why.tick(d16);
+         // the automatic clutch for pulling away: it closes with the revs from just over idle (as the reference's paddles)
+         const float x = fminf(fmaxf((w - idleW - 15.7f) / 94.2f, 0.0f), 1.0f);
+         float launch = x * x * (3.0f - 2.0f * x);
+@@ -206,11 +219,20 @@ module VehGearbox
+             {
+                 const float want = ratioOf(pend) * wOut;
+                 if (pend == -1 && kmh > 5.0f)
++                {
+                     refused = true;
++                    why.note(VEH_WHY_REVERSE);
++                }
+                 else if (engage < 0.05f || fabsf(w - want) < 30.0f)
++                {
+                     gear = pend;
++                    why.reset();
++                }
+                 else
++                {
+                     refused = true;
++                    why.note(VEH_WHY_DOGS);
++                }
+             }
+             robot = 1.0f;
+             if (paddles)
+@@ -351,7 +373,11 @@ module VehGearbox
+             if (sel == 0)
+                 k = 0;
+             else if (sel == -1)
++            {
+                 k = kmh < 5.0f ? -1 : 0;
++                if (k == 0)
++                    why.note(VEH_WHY_REVERSE);
++            }
+             else if (gear <= 0)
+                 k = 1;
+             else if (kind == VEH_AUTOMATIC)
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index 04b17f09..87f8a4b2 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -92,6 +92,7 @@ module Vehicle
+     VehEnv env;
+     VehTel tel;
+     VehGearbox box;
++    ClutchWord word;    // the clutch in a word, for the telemetry
+     VehConverter conv;
+     VehDiff centre;
+     VehDiff front;
+@@ -260,6 +261,7 @@ module Vehicle
+         tsh = 0.0f;
+         tClutch = 0.0f;
+         slipC = 0.0f;
++        word.reset();
+         forgetTorque();
+         closing = false;
+         closeT = 0.0f;
+@@ -796,6 +798,9 @@ module Vehicle
+             warmDone = true;
+             seedTyres(true);
+         }
++        // (a launch the helper holds to the tyres slips by design: closing, not slipping)
++        const float through = fluid || (box.gear == 0 && !box.shifting) ? 0.0f : engage * box.robot;
++        word.look(d16, through, through >= 0.998f && !box.shifting && !launching, slipC);
+         telemetry(absOn, locked);
+     }
+ 
+@@ -930,6 +935,8 @@ module Vehicle
+             flags |= VEH_FLAG_BLIP;
+         tel.flags = flags;
+         tel.clutchSlip = slipC;
++        tel.clutchState = word.state;
++        tel.shiftWhy = box.why.why;
+         tel.shaftTorque = tsh;
+         tel.wheelPower = power;
+         tel.pitch = mass * aLag * spec.cgHeight / fmaxf(spec.wheelbase, 0.5f);
+@@ -1307,6 +1314,13 @@ module Vehicle
+         else
+             box.gear = rr.gear;
+         box.refused = rr.grinding > 0.0f;
++        box.why.tick(d16);
++        if (box.gear != 0 || lever == 0)
++            box.why.reset();
++        else if (lever == -1 && fabsf(v) * 3.6f >= 5.0f)
++            box.why.note(VEH_WHY_REVERSE);
++        else if (lever == -1 || box.refused)
++            box.why.note(VEH_WHY_DOGS);
+         box.shifting = false;
+         box.robot = 1.0f;
+         box.aFrom = 1.0f;
+diff --git a/sim/vehicle/vspec.fm b/sim/vehicle/vspec.fm
+index 472edeb6..2011a99e 100644
+--- a/sim/vehicle/vspec.fm
++++ b/sim/vehicle/vspec.fm
+@@ -35,6 +35,98 @@ enum
+     VEH_EIGHTEEN = 5,   // card D2's Roadranger (roadranger.fm): range, splitter, unsynchronised main box
+ };
+ 
++// What a frame can say of the clutch and of a refused shift: read by nothing in the simulator (it only looks on).
++enum
++{
++    VEH_CLUTCH_OPEN = 0,    // nothing goes through it: neutral, the pedal down, the robot open; a converter's box, always
++    VEH_CLUTCH_CLOSING = 1, // being applied (a shift, a pull-away, the pedal coming up), or applied and not yet shut
++    VEH_CLUTCH_SHUT = 2,
++    VEH_CLUTCH_SLIPPING = 3, // applied in full, and still slipping after a while
++
++    VEH_WHY_NONE = 0,
++    VEH_WHY_DOGS = 1,       // the gear's speed and the engine's too far apart: the clutch down, or the revs matched
++    VEH_WHY_OVERREV = 2,    // a downshift that would take the engine past its redline
++    VEH_WHY_REVERSE = 3     // reverse, while the car moves
++};
++
++// The clutch in a word, every 16 samples. A shift is applied at some 0.21 s; the short ones are shut by 0.46, and many
++// a floored one takes a second, its slip running down all the while: that is a closing. So it is "slipping" only once,
++// applied in full, it has slipped over 5 rad/s for 0.3 s on end and lost less than 5 % of it over them; then until it
++// is under 3. (By the 0.3 s alone 23 of 38 builds slipped at every floored upshift: VER-E's finding and cure, 31 Dec)
++module ClutchWord
++{
++    int state;
++    float t;
++    float from;             // the slip as the 0.3 s began
++
++    void reset()
++    {
++        state = VEH_CLUTCH_OPEN;
++        t = 0.0f;
++        from = 0.0f;
++    }
++
++    // through: how far it is applied, the pedal's and the robot's together (0 in neutral); applied: in full, with no
++    // shift under way; slip: the crank's speed less the gearbox's input's, rad/s
++    void look(float d16, float through, bool applied, float slip)
++    {
++        const float s = fabsf(slip);
++        if (through < 0.02f)
++            reset();
++        else if (!applied)
++        {
++            state = VEH_CLUTCH_CLOSING;
++            t = 0.0f;
++        }
++        else if (s < 3.0f)
++        {
++            state = VEH_CLUTCH_SHUT;
++            t = 0.0f;
++        }
++        else if (state != VEH_CLUTCH_SLIPPING)
++        {
++            if (t == 0.0f)
++                from = s;
++            t = s > 5.0f ? t + d16 : 0.0f;
++            if (state == VEH_CLUTCH_OPEN)
++                state = VEH_CLUTCH_CLOSING;
++            if (t >= 0.3f)
++            {
++                if (s > 0.95f * from)
++                    state = VEH_CLUTCH_SLIPPING;
++                t = 0.0f;
++            }
++        }
++    }
++};
++
++// Why a shift was refused. A paddle's refusal is over in 16 samples, so the reason is held for a second, or until a
++// gear is taken.
++module ShiftWhy
++{
++    int why;
++    float left;
++
++    void reset()
++    {
++        why = VEH_WHY_NONE;
++        left = 0.0f;
++    }
++
++    void note(int reason)
++    {
++        why = reason;
++        left = 1.0f;
++    }
++
++    void tick(float d16)
++    {
++        left -= d16;
++        if (left <= 0.0f)
++            reset();
++    }
++};
++
+ module VehSpec
+ {
+     int model [[fminus::range(0, 1)]] [[fminus::default(0)]] [[ui::label("Vehicle model")]]
+@@ -172,4 +264,9 @@ module VehTel
+     float t1000 [[ui::label("1000 ft")]] [[ui::quantity("time")]];
+     float t1320 [[ui::label("1/4 mile")]] [[ui::quantity("time")]];
+     float v1320 [[ui::label("Trap speed")]] [[ui::quantity("speed")]];
++    int clutchState [[ui::label("Clutch")]] [[ui::choices("Open", "Closing", "Shut", "Slipping")]]
++        [[ui::help("Slipping: applied in full, over 5 rad/s for 0.3 s and not coming down. A converter's gearbox is always open")]];
++    int shiftWhy [[ui::label("Why a shift was refused")]]
++        [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
++        [[ui::help("Held for a second, or until a gear is taken")]];
+ };
+diff --git a/tests/sim/vehicle/ClutchWordTest.cpp b/tests/sim/vehicle/ClutchWordTest.cpp
+new file mode 100644
+index 00000000..1705432e
+--- /dev/null
++++ b/tests/sim/vehicle/ClutchWordTest.cpp
+@@ -0,0 +1,211 @@
++// ClutchWordTest.cpp: what a frame can say of the clutch and of a refused shift (tel.car.clutchState, .shiftWhy, and
++// .clutchSlip with every car: vspec.fm's ClutchWord and ShiftWhy). A light on "slipping" must say nothing at an ordinary
++// shift, and must speak when a clutch applied in full goes on slipping; a converter's box and a motorcycle's slipper
++// giving way never read as slipping; a refused shift says the box's own reason, long enough to be read once a block.
++// Card D, the vehicle's owner; the light is card FP's, the words at a refused gear card IE-1's.
++#include "sim/core/Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <map>
++#include <string>
++
++namespace
++{
++    using tee::test::core::Bench;
++    constexpr int kOpen = 0, kClosing = 1, kShut = 2, kSlipping = 3;
++    constexpr int kDogs = 1, kOverRev = 2, kReverse = 3;
++    constexpr double kBlockS = 512.0 / 48000.0;
++
++    int whole(const Bench& b, const char* name) { return int(std::lround(b.tel(name))); }
++
++    // Floored on the paddles from first, up at 95 % of the redline to `top`: the seconds in each state, from 0.1 s after
++    // the first upshift on; and the most slip while it says shut
++    struct Said
++    {
++        double in[4] = {0, 0, 0, 0};
++        double slipShut = 0.0, slipMost = 0.0;
++        int gear = 0;
++    };
++
++    Said climb(Bench& b, int top, double seconds)
++    {
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().lever = 0;
++        b.start(1.0);
++        CHECK(whole(b, "car.clutchState") == kOpen);        // (in neutral)
++        const double red = b.tel("engine.redline");
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 1.0f;
++        Said s;
++        double t = 0.0, lastUp = -1.0;
++        b.play(seconds, [&] {
++            t += kBlockS;
++            const int g = whole(b, "car.gear");
++            if (g >= 1 && g < top && b.tel("engine.speed") > 0.95 * red && t - lastUp > 0.8)
++            {
++                b.ctl().shiftUp += 1;
++                lastUp = t;
++            }
++            const int state = whole(b, "car.clutchState");
++            const double slip = std::fabs(b.tel("car.clutchSlip"));
++            s.slipMost = std::fmax(s.slipMost, slip);
++            if (lastUp > 0.0)
++                s.in[state] += kBlockS;
++            if (state == kShut)
++                s.slipShut = std::fmax(s.slipShut, slip);
++            s.gear = g;
++        });
++        std::printf("clutch word: open %.2f s, closing %.2f, shut %.2f, slipping %.2f; the most slip %.0f rad/s, %.1f while shut; in gear %d\n",
++                    s.in[kOpen], s.in[kClosing], s.in[kShut], s.in[kSlipping], s.slipMost, s.slipShut, s.gear);
++        return s;
++    }
++}
++
++TEST_CASE("clutch word: an ordinary shift is never slipping, on the vehicle model and on the reference's car", "[vehicle][clutch][word]")
++{
++    // (the six's shifts are short; the hot hatch's and the high-rev six's take a second or more floored, their slip
++    // running down all the while, 13 % and 11 % of it in the first 0.3 s: closings. VER-E's finding: by the time alone
++    // 23 of 38 builds were called slipping at every floored upshift)
++    struct Row { const char* build; double model; };
++    for (const Row& r : {Row{"archetypes/straight-six-twin-turbo-30", 1.0}, Row{"archetypes/straight-six-twin-turbo-30", 0.0},
++                         Row{"archetypes/hot-hatch-16-16v", 1.0}, Row{"archetypes/straight-six-32-high-rev", 1.0}})
++    {
++        Bench b(r.build, {{"car.model", r.model}});
++        INFO(r.build << ", car.model " << r.model);
++        const Said s = climb(b, 4, 9.0);
++        CHECK(s.gear >= 3);
++        CHECK(s.slipMost > 50.0);       // (the reference's car said 0 throughout)
++        CHECK(s.in[kSlipping] == 0.0);
++        CHECK(s.in[kClosing] > 0.2);
++        CHECK(s.in[kShut] > 1.0);
++        CHECK(s.slipShut < 6.0);
++    }
++}
++
++TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary, on both cars", "[vehicle][clutch][word]")
++{
++    for (double model : {1.0, 0.0})
++    {
++        Bench b("archetypes/rotary-twin-13", {{"car.model", model}});
++        INFO("car.model " << model);
++        const Said s = climb(b, 4, 9.0);
++        CHECK(s.in[kSlipping] > 0.5);
++    }
++}
++
++TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never slipping", "[vehicle][clutch][word]")
++{
++    {
++        Bench b("archetypes/pickup-diesel-67-inline-six");
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.start(1.0);
++        b.ctl().lever = 1;
++        b.ctl().throttle = 1.0f;
++        double slip = 0.0;
++        bool open = true;
++        b.play(5.0, [&] {
++            slip = std::fmax(slip, std::fabs(b.tel("car.clutchSlip")));
++            open = open && whole(b, "car.clutchState") == kOpen;
++        });
++        CHECK(whole(b, "car.gear") >= 1);
++        CHECK(slip > 20.0);         // (its converter's)
++        CHECK(open);
++    }
++    {
++        // up to speed, then the throttle shut and down two gears at once: the slipper gives way backwards
++        Bench b("bike-superbike");
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.start(1.0);
++        const double red = b.tel("engine.redline");
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 0.7f;
++        double t = 0.0, lastUp = 0.0, back = 0.0, slipping = 0.0;
++        b.play(6.0, [&] {
++            t += kBlockS;
++            if (whole(b, "car.gear") < 4 && b.tel("engine.speed") > 0.7 * red && t - lastUp > 0.5)
++            {
++                b.ctl().shiftUp += 1;
++                lastUp = t;
++            }
++        });
++        b.ctl().throttle = 0.0f;
++        b.ctl().shiftDown += 2;
++        b.play(2.0, [&] {
++            if ((whole(b, "car.bikeFlags") & 8) != 0)
++                back += kBlockS;
++            if (whole(b, "car.clutchState") == kSlipping)
++                slipping += kBlockS;
++        });
++        std::printf("clutch word: the superbike's slipper gave way for %.2f s; slipping said for %.2f\n", back, slipping);
++        CHECK(back > 0.0);
++        CHECK(slipping == 0.0);
++    }
++}
++
++TEST_CASE("clutch word: a refused shift says the box's own reason, for a second", "[vehicle][clutch][word]")
++{
++    // the over-rev: up to some 80 % of the redline in second, down asked: refused, by each kind of box that takes paddles
++    struct Row { const char* build; double model; };
++    for (const Row& r : {Row{"archetypes/straight-six-twin-turbo-30", 1.0}, Row{"archetypes/two-stage-cam-20", 1.0},
++                         Row{"archetypes/straight-six-twin-turbo-30", 0.0}, Row{"bike-superbike", 1.0}})
++    {
++        INFO(r.build << ", car.model " << r.model);
++        Bench b(r.build, {{"car.model", r.model}});
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.start(1.0);
++        const double red = b.tel("engine.redline");
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 1.0f;
++        double t = 0.0, up = -1.0;
++        bool ready = false;
++        b.play(12.0, [&] {
++            t += kBlockS;
++            if (up < 0.0 && b.tel("engine.speed") > 0.9 * red)
++            {
++                b.ctl().shiftUp += 1;
++                up = t;
++            }
++            if (!ready && up > 0.0 && t > up + 1.0 && whole(b, "car.gear") == 2 && b.tel("engine.speed") > 0.85 * red)
++            {
++                ready = true;
++                b.ctl().shiftDown += 1;
++                up = t;     // (asked now)
++            }
++            if (ready && t > up + 0.05 && t < up + 0.9)
++            {
++                CHECK(whole(b, "car.shiftWhy") == kOverRev);
++                CHECK(whole(b, "car.gear") == 2);
++            }
++            if (ready && t > up + 1.1)
++                CHECK(whole(b, "car.shiftWhy") == 0);
++        });
++        REQUIRE(ready);
++    }
++}
++
++TEST_CASE("clutch word: a truck's gear asked with the clutch up says the speeds, and nothing once it is in", "[vehicle][clutch][word]")
++{
++    Bench b("truck-15l-six");
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.start(1.0);
++    b.ctl().lever = 1;
++    b.play(1.5);
++    CHECK(whole(b, "car.gear") == 0);
++    CHECK(whole(b, "car.shiftWhy") == kDogs);
++    b.ctl().clutch = 1.0f;
++    b.play(1.0);
++    CHECK(whole(b, "car.gear") == 3);
++    CHECK(whole(b, "car.shiftWhy") == 0);
++    CHECK(whole(b, "car.clutchState") == kOpen);        // (the pedal down)
++    // reverse, while it rolls: up to some speed first
++    b.ctl().throttle = 0.6f;
++    b.play(6.0, [&] { b.ctl().clutch = float(std::fmax(double(b.ctl().clutch) - kBlockS / 1.5, 0.0)); });
++    REQUIRE(b.tel("car.speed") * 3.6 > 6.0);
++    b.ctl().lever = -1;
++    b.play(0.2);
++    CHECK(whole(b, "car.gear") == 0);
++    CHECK(whole(b, "car.shiftWhy") == kReverse);
++}
+-- 
+2.43.0
+
