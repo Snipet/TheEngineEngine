@@ -1,27 +1,32 @@
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
-index 0a09189..ea3161e 100644
+index 0a09189..8be9662 100644
 --- a/sim/ecu/ecu.fm
 +++ b/sim/ecu/ecu.fm
-@@ -39,6 +39,18 @@ const float OWN_QUICK_FROM = 0.08f;
+@@ -39,6 +39,23 @@ const float OWN_QUICK_FROM = 0.08f;
  // coming; without it a big cam stepped to a small one at the idle killed the big twins
  const float OWN_CATCH_GAIN = 0.6f;
  const float OWN_CATCH_FROM = 0.3f;
 +// A rotary of its own geometry is held by the spark, its valve all but still: its torque falls off under the idle, and the
 +// valve's air, which comes a manifold's filling late, swung three rotors by 1700 rpm and four until they stopped. The spark's
-+// gain, a share of the torque per 1000 rpm, and how far ahead it looks on the speed's rate, s: the middle of what holds both
-+// (2.4 to 3.2, 0.12 to 0.16; under it three rotors swing by 150, over it both do by 60: H2, docs/handoffs/h2.md 22); and the
-+// valve's gain, with no quick hand beside it
-+const float ROTARY_TRIM_GAIN = 2.8f;
-+const float ROTARY_TRIM_LOOK = 0.14f;
++// gain, a share of the torque per 1000 rpm, and how far ahead it looks on the speed's rate, s: inside what holds two, three
++// and four, the runners' waves and the walls' heat on or off (2.8 to 3.6 with 0.18 to 0.2; at 2.4, or at 0.14, four rotors with
++// the walls' heat on stop: H2, docs/handoffs/h2.md 22); and the valve's gain, with no quick hand beside it
++const float ROTARY_TRIM_GAIN = 3.0f;
++const float ROTARY_TRIM_LOOK = 0.19f;
 +const float ROTARY_IDLE_GAIN = 0.03f;
-+// More than 100 rpm under its idle the valve winds so fast (a share a second for each 1000 rpm; the Maps ECU's does as much on a
++// Under its idle the valve winds so fast (a share a second for each 1000 rpm; the Maps ECU's does so on a
 +// sag, idle.fm): with the runners' waves on (intake.model 1) four rotors want twice the valve a start leaves them, and stopped
-+// before it came
-+const float ROTARY_SAG_RATE = 2.0f;
++// before it came; and in cold air with the walls' heat on they sink on the spark's last share before they misfire. From 50 rpm
++// under; in the first 5 s from 100 and half as fast, or it winds up on the dip after a start's flare and idles 250 high for 10 s
++const float ROTARY_SAG_RATE = 4.0f;
++// And falling to its idle from a blip, some 3000 rpm in a second on a manifold the overrun has emptied, it opens its valve by so much
++// this long before it gets there, s: opened under the idle the air came too late, and four rotors in air of 253 K stopped
++const float ROTARY_LANDS_AHEAD = 0.3f;
++const float ROTARY_LANDS_VALVE = 0.15f;
  
  module Ecu
  {
-@@ -110,6 +122,7 @@ module Ecu
+@@ -110,6 +127,7 @@ module Ecu
      float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
      int cylinders;
      int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
@@ -29,16 +34,17 @@ index 0a09189..ea3161e 100644
      float fireGap;      // and the longest gap between two of its firings, crank degrees
      float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
      float vSlip;        // the vehicle's values (vehicle()), and whether it has given them
-@@ -265,7 +278,7 @@ module Ecu
+@@ -265,7 +283,8 @@ module Ecu
              // (0.15: the reference's before a first start)
              // (as the Maps ECU's: what waited while the dyno held the speed is given as it lets go)
              const int held = state == 0 ? IDLE_FREE : heldBy(drive, gear, clutch);
 -            const float gain = fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE;
-+            const float gain = rotary && ie > 0.1f ? ROTARY_SAG_RATE : (fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE);
++            const bool early = sinceStart < 5.0f;
++            const float gain = rotary && ie > (early ? 0.1f : 0.05f) ? (early ? 0.5f : 1.0f) * ROTARY_SAG_RATE : (fabsf(ie) > 0.1f ? 0.5f : OWN_IDLE_RATE);
              if (held == IDLE_DYNO)
                  idleHeld = idleWaits(gain, idleHeld, idleInt, ie, d16);
              else
-@@ -280,17 +293,18 @@ module Ecu
+@@ -280,17 +299,20 @@ module Ecu
          }
          else if (rpmAvg < idleRpm + 500.0f)
              idleInt = fminf(fmaxf(idleInt + 0.5f * ie * d16, 0.0f), 1.0f);
@@ -52,6 +58,8 @@ index 0a09189..ea3161e 100644
 +            bypass += (rotary ? 0.0f : OWN_QUICK_GAIN * quick) * fmaxf(iep - OWN_QUICK_FROM, 0.0f)
                        + OWN_CATCH_GAIN * fmaxf(iep - OWN_CATCH_FROM * idleRpm * 0.001f, 0.0f);
          }
++        if (rotary && rpmAvg > idleRpm + 150.0f && rpmAvg - idleRpm < -ROTARY_LANDS_AHEAD * rpmRate)
++            bypass = fmaxf(bypass, idleInt + ROTARY_LANDS_VALVE);
          bypass = fminf(fmaxf(bypass, 0.0f), 1.0f);
          // and the spark, which acts at once: more torque when the speed sags, less when it runs up
 -        trim = rpmAvg < idleRpm + 450.0f ? fminf(fmaxf(1.0f + 1.6f * (idleRpm - rpmAvg - 0.08f * rpmRate) * 0.001f, 0.55f), 1.35f) : 1.0f;
@@ -60,7 +68,7 @@ index 0a09189..ea3161e 100644
          // driven, it is an ECU's idle spark: with the throttle shut it takes the torque down as far as idling needs, without
          // the step back to full at idle + 450 (an engine whose cam and boost give more than its friction there, the
          // throttle shut, would run up into the overrun cut and out again, over and over); with the throttle open it only
-@@ -300,8 +314,7 @@ module Ecu
+@@ -300,8 +322,7 @@ module Ecu
          // its blips
          if (drive != 0 || (own && pedal < 0.02f && keyCount == 0))
          {
