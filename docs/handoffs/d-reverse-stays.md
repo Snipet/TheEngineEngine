@@ -40,4 +40,7 @@ It gives sim 110eb221, tests b280dd5b, and a line of `docs/controls.md`.
 
 ## The tier
 
-RUNNING as this is written: the line follows here, and the file counts as filed with it. Lint exit 0.
+`ctest -LE nightly -j4`, 15:41:12 to 16:01:15 UTC, over the round's tree with `d-clutch-case-day-v2`, the light's v4, the starter and
+`d-truck-sounds-v2` under it: **1128 passed, 1 failed, 0 skipped of 1129**; the one is `host.sim.bakes`, stale to a changed `sim`. `vehicle.clutch.nightly` green, 465 s
+alone. `vehicle.clutch` 227 s in the tier, over the rule's 90: `d-window-cases` cuts it. The truck sounds' third form will stand under this file in place
+of the second; the two touch no line in common, and it is tried again when that is filed. Lint exit 0.
