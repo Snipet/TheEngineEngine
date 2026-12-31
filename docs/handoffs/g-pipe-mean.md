@@ -338,3 +338,17 @@ TEE_CORE_SIM=$PWD/sim          G_SOUND_BUILDS=boost/twin-turbo-v8 G_SOUND_DIR=$P
 - The files to hear: `*-p100-red.f32`. Each is 1 s of the left channel, raw 32-bit float, mono, 48 kHz, after 4 s settled on the dyno at 0.97 of the redline.
 - The probe writes all four rows of each build; the other three are the 0.3 and 2500 rows.
 - These are the trees my levels were read on, except today's: my reading used 1d41b0ad's sim with scratch counters (no change of sound), and VER-G's uses the pristine 1d41b0ad.
+
+### 9b. Condition (1): the 34 nightlies, against pristine (15:17Z; the reads in `g-predictions-24dec.md`)
+
+On the off tree: 27 passed, 4 failed, 3 skipped of 34. The same four, and the brake's nightly, run on pristine 1d41b0ad, on the mend with today's floor, and on the mend with the law:
+- **combo.switch 10 and 6** (the reference's turbo six, off the key): red on pristine too. OLD. Told to X.
+- **X-051, no valve chatter** (`ValveTest.cpp:476`, the valve solve's floor, to be 0): pristine 0; red on all three of the mend's forms. **THE MEAN'S OWN, owed before the file lands.** The bound does not move.
+- **combo.targets, the new turbo's click at the 2-3 shift:** red on off alone (3.03 of 2.35). Pristine 2.01 of 2.35, the floor 2.27 of 2.76, the law 2.59 of 2.77. Not yet called the form's: to be played over the shift's timings on pristine and on off (the lead, 15:16).
+
+**For the brake's card, not this file: the brake falls with speed past 2000 rpm, and it is OLD.**
+- Pristine 1d41b0ad: 289 / 361 / 326 kW at 1500 / 2000 / 2400.
+- The off form: 462 kW at 2000, 438 at 2400.
+- The source's shape (`BrakeTest.cpp:49`, Jacobs on the ISX15 and DD15, makers' brochures): a compression brake GAINS with speed, its rating ~450 kW at 2100 rpm, and the published curves give 250 to 300 kW at 1500.
+- So the rise from 1500 to 2000 is in the source's shape. The fall from 2000 to 2400 is not; it is on 1d41b0ad already.
+- 25 Nov's figures on the diesel package were 288 / 359 / 331, the same shape. The vane command holding the shaft under its limit at 2400 (0.713 of it then) is my guess at why, not shown.
