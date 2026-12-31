@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 19:35 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Closed 19:46 UTC, 31 Dec: **THE ROUND IS OVER: `main` is at `0429792f`** (the lead, 19:44 UTC): run 53017223613 green in all five jobs, and the long run on `9c851746` green in both parts, standing for it by the same bytes. The push after it: [iec-next-push.md](iec-next-push.md).* *Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -63,22 +63,6 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 - **Over 60 s:** the engine's cases 215.6; the idle's 152.5; `listen.sim` 107.0; `exhaust.engine-2` 103.9; `host.sim.bakes` 95.3; a bore dragged out and brought back 90.3; `host.sim.cases` 86.1; `exhaust.harness` 83.8; `diesel.governor-injection` 83.7; `combo.fast-2` 71.0; `combo.fast-1` 65.5; a larger bore at idle 63.7.
 
 **The wrapper's cost (row 47).** The five entries that had moved most, on one build, without it, with, with, without, back to back (15:39 to 15:48 UTC), the means of two in seconds: `gpu` 13.2 to 12.7 (-4.4 %); `edits` 67.5 to 66.0 (-2.1 %); `twostage` 45.6 to 44.7 (-2.0 %); `resize` 7.6 to 8.0 (+6.3 %); `drop.dirty` 11.8 to 11.5 (-2.1 %). Together 145.7 to 143.0 s (-1.9 %). Two of each only: a few tenths of a second mean nothing here.
-
-## After the round
-
-The next push, in the lead's order (18:53 UTC), tried over `0429792f`: **eight files, 14 commits, all plain, tree `c1c36ed6`**; `sim` and `content` do not move. Built, no warning; lint ok (784 sources); 1127 entries by day; no tier yet: the round is not over. **The Windows check:** 68 sources read, nothing found, none unread. **The Mac's:** 69 read, nothing found, none unread, two read but for their `__APPLE__` branch (`app/Offline.cpp`, `tests/host/EngineTest.cpp`); by the second form of 19:18 UTC, which reads our other branch: the first reading, of 18:58, had read Linux's branches, and said less than it seemed to.
-
-1. B's `b-quality-hold` 9be72439 (tests only: a race in the QUALITY bake's cases). VER-S: GO, the race made by hand and the mend green under it.
-2. IE-X's `iex-air-named-2` b4c6b462: VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble.
-3. C's `c-economy-threads-v3` 49a011d8: the bake at ECONOMY.
-4. B's `b-full-rate-cards-v2` 7cf83cd5.
-5. X's `x-known-ceiling-v3` d1d689b9: a v4 is to come.
-6. M3's `m3-bgfx-render-area` 60839a83 (VER3: GO): the full-screen crash.
-7. IE-C's `iec-windows-look-v4` 18204c87 (VER-S: GO), then `iec-mac-look-v3` a584252c, which needs it before it (VER-S: GO on v2 with its last line put right, which v3 does; 2690755f is void: it read Linux's branches).
-
-**Behind them, not plain:** `ie1-truck-hands` (seven files; IE-1 re-stacks it) and `k-soak-three-parts-v3` (`build.yml:189`, `scripts/test-night-reading.sh:9`; only at the owner's yes). HEAT's `heat-one-road-v2` 7c598e52, over form A and `heat-predict-start`: the bench's 252 sounds are read on it first.
-
-**The two parts' lists lack four of its night's 281 entries**, and the split's check would stop the long run on them: `shell.app.fullrate.nightly` (B's); and three of X's: "a filed record's row always plays 40 copies; the same row without one stops at five", "the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9", "the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference". For K's next deal.
 
 ## What has run, Linux, by tree
 
