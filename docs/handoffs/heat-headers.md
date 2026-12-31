@@ -464,3 +464,20 @@ Loudness, LU (K-weighted), as in section 12:
 - **Among the 31, floored:** seventh loudest today, sixth fed: past the unblown rotary (-14.2), behind the V12, the high-revving six, the flat-plane 4.5, the big-bore V8, the two-stage 2.0.
 - **NOT TO BE MIXED UP: the flat-plane 4.5 is another build,** unblown: -11.6 LU floored, the limiter at work through the whole pull, 14.4 dB at the deepest. Nothing here touches it.
 - *Not run:* the other cameras, the tunnel, Economy; the census of the whole stack.
+
+### What the flat-plane's idle is (the lead's question, 31 Dec, 06:05 UTC)
+
+**It is not the feeding. It is the pairs: which cylinders' pipes join.** Taken apart at idle, the tailpipe, three moments of the engine each, less today's at the same moment, dB by octave:
+
+| | 31 | 63 | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k |
+|---|---|---|---|---|---|---|---|---|---|
+| **today's simulator, the pairs alone** | +0.5 | +2.9 | -0.4 | -0.3 | +3.1 | **+7.3** | **+7.9** | +6.2 | +4.2 |
+| N4's simulator, today's build (the feeding alone) | +0.9 | +2.5 | +1.0 | -1.2 | -2.1 | +1.1 | +3.3 | +2.5 | +1.2 |
+| with the pairs | +0.5 | +2.5 | -0.5 | -0.3 | +3.5 | +7.6 | +7.8 | +6.0 | +3.9 |
+| all of it (the efficiency too) | +0.4 | +2.5 | -0.4 | -0.1 | +3.6 | +7.7 | +7.9 | +6.1 | +3.9 |
+
+The three moments agree within 1 dB. The efficiency adds nothing at idle.
+- **What changes:** each bank's four pipes met in one collector; with the pairs 1 and 4, 2 and 3 meet first, and each pair has a scroll. *By reasoning, not measured:* a pulse then meets one other pipe at its first joint, not three, and keeps more of its sharp edge to the tail.
+- **How much of it is heard:** those octaves lie 26 to 31 dB under the 125 Hz one at today's idle. The whole is +1.5 dB(A): a little crisper, hardly louder.
+- **Does a real one idle so? NO SOURCE FOUND, either way.** The one measurement found of joining in pairs against four at once is Honda's (Oouchi, Aguro, Hisanaga, *Honda R&D Technical Review* 17-2, October 2005, pp. 84 to 89, read whole): there four at once is the LOUDER, by some 8 dB above 4 kHz, the two alike from 1 to 2.5 kHz. But that is under load, beside the manifold, the noise of its thin walls; not the tailpipe, not idle. It neither supports this nor refutes it.
+- And the pairs are themselves a choice (`n4.md`, section 40: which cylinders feed which scroll is not published). **So this idle rests on a chosen figure: the owner's ear is the judge.**
