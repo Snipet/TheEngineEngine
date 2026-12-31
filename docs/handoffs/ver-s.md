@@ -1160,6 +1160,6 @@ Linux, over `heat-same-engine-v2` on the round's tree. Both READ whole; MEASURED
 
 The case is written: "vor swap" in `probes/ver-s-one-road/VerOR.cpp.txt`, to be made one with a `CHECK(apart == 0)`.
 
-**Together, or not at all (READ):** a curve's key holds the build and the options, not the host's code. Landed apart from form A, whose change of `sim` makes every key new, old curves could be shown for the new road's. HEAT's order already says so.
+**Together, or not at all (READ):** a baked table is kept across launches under a key of the build and the simulator, not of the host's code (`Bake.h`). `heat-predict-start` changes only the host, so landed apart from form A, whose change of `sim` makes every key new, the old road's tables would go on being served as current. HEAT's order already says "with form A or never". Curves are kept in memory only.
 
 Not run by me: the whole tier and the nights (HEAT: 1104 of 1106, the two red stale keys; form A's own 25), the refiled form A, which is not filed yet, macOS, Windows.
