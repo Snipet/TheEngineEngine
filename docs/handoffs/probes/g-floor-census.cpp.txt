@@ -1,5 +1,6 @@
 // SCRATCH (G, 31 Dec) [.gcensus], in tests/sim/core/EngineExplore.cpp of a scratch tree; run with TEE_CORE_SIM on 1d41b0ad sim + counters
-TEST_CASE("TEST_CASE("scratch g floor census", "[.gcensus]")
+// SCRATCH (G, 31 Dec): the census of where the steepening's floor binds (unblown and model 0), PROBE_LIST, PROBE_SHARD of 4
+TEST_CASE("scratch g floor census", "[.gcensus]")
 {
     std::ifstream in(std::getenv("PROBE_LIST"));
     const int shard = std::atoi(std::getenv("PROBE_SHARD"));
