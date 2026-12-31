@@ -1,34 +1,95 @@
-# How the next `sim` window's files lie over `ce7e9cf2` (IE-C)
+# The next `sim` window laid by trial over `ce7e9cf2` (IE-C)
 
-*22:48 UTC, 31 Dec 2026, asked by the lead at 22:46. A trial: nothing here is laid for a push; P's page ([p-next-sim-window.md](p-next-sim-window.md)) lays the window. The files are those the lead named final today, in P's order: the vehicle's, H2's, HEAT's, the pages'.*
+*Rewritten 31 Dec 2026, 23:28 UTC; the map of 22:48 (18 files) is in this file's history. A trial: nothing here is laid for a push. The order and the files are P's page's ([p-next-sim-window.md](p-next-sim-window.md)).*
 
-**One refile is owed: `h2-starter-back-v2` over D's `d-starter-own-clutch`** (context alone). With it 16 of the 18 lie plain in this order; the other two wait for files that are not in the list.
+P's 22 files lie by plain `git am` in the page's order, but for `h2-starter-back-v2`, which lies by a three-way merge until its `-v3` is filed. Tree `94fc8413`, `sim` `0f9dbafd`, each of P's `sim` hashes met on the way. With `ie3-layout-6` (a924afc6) at P's 20a, before the wall: tree `310381b6`, IE-3's own; `sim` the same.
 
-| | File | sha256 | How it lies | `sim` after |
-|---|---|---|---|---|
-| 1 | `d-clutch-state-tel-v4` | b9163b47 | plain | `2fd31a1f` |
-| 2 | `d-starter-own-clutch` | 71ea0a19 | plain; needs the one before it | `3acc1067` |
-| 3 | `d-truck-sounds-v4` | 2ddec866 | plain | `c32df4bc` |
-| 4 | `d-reverse-stays` | cb741302 | plain; needs `d-starter-own-clutch` | `4eb22308` |
-| 5 | `d-window-cases` | 70d8deae | plain; needs the four before it | `4eb22308` |
-| 6 | `h2-starter-back-v2` | 1fc8ac2c | **REFUSED** against `d-starter-own-clutch`: `sim/ecu/ecu.fm:361`, the lines round it alone (either way round). By a three-way merge it lies, with the same lines added and taken out | (merged) |
-| 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind the merged one, refused without it |  |
-| 8 | `h2-two-stroke-start` | b2b005b6 | plain behind the merged two, refused without them |  |
-| 9 | `h2-redline-at-rest-v2` | a87221ba | plain |  |
-| 10 | `h2-opened-live` | b44c210b | plain; needs the one before it |  |
-| 11 | `h2-recover-means` | 814bce59 | plain |  |
-| 12 | `heat-predict-start` | 9ca729a7 | plain. Filed "over form A", which is not here |  |
-| 13 | `heat-cooling-field` | 1d00a3c6 | plain. Filed "over `heat-one-road-v2`", which is not here |  |
-| 14 | `fp-clutch-light-v2` | c571a4d1 | plain; its word comes from `d-clutch-state-tel-v4` |  |
-| 15 | `fp-clutch-light-warm-v2` | 1147e98e | plain; needs the one before it |  |
-| 16 | `s1-wall-carry` | 11dead43 | plain (its place guessed: last) | `3735edcd` |
-| 17 | `h2-cam-stage-cases` | 47ba051d | **REFUSED**: `CamRestEcuTest.cpp` is not there. Plain behind `s1-cam-rest` 6d2278b0 and `h2-cam-stage-v3` a3c85deb | not on |
-| 18 | `ie3-layout-5` | 2d357fcb | **REFUSED**: `EnginePagesTests.cpp:58`, `EngineSidebar.cpp:227`. Plain behind `h2-air-conditioner-v2` df753b30, over H2's six | not on |
+## Measured on the 22 (tree `94fc8413`)
 
-D's five give `sim` as P's page names it, to the hash.
+- Build exit 0, no warning. Lint ok, 796 sources.
+- Day tier: 1149 of 1150 in 1792 s. The one red is `host.sim.bakes`, for want of P's keys.
+- Night: 322 entries, 289 before; 33 new, none gone. **Not run.**
+- Not run: asan. The looks run on the tree with `ie3-layout-6`.
+- Disk: 12.4 GB free at 23:19:55 (during the run), 27.4 GB at its end.
 
-**That a file lies plain says only that git laid it.** Two of HEAT's are filed over files that are not here.
+### What grew (against `54919a92`'s tier here; the median entry 1.05)
 
-## Measured on the 16
+| Entry | s before | s now | Why |
+|---|---|---|---|
+| `ui.build` | 28.8 | 191.6 | **The missing keys.** Its case `ui.build.bake.stale` says "baked here in 158 s" and took 157.6 s of the entry; without it the entry is 34.0 s. With P's keys the bake should be read, not made |
+| `exhaust.engine-1` | 40.1 | 73.9 | A new case of G's stated lengths, "every stated exhaust length is heard the same loaded alone and loaded after another build": 30.0 s. The rest is 43.9 s |
+| valvetrain.integrated-5 |  | 56.5 | new |
+| valvetrain.integrated-4 |  | 56.2 | new |
+| core: engines opened live, one process |  | 32.0 | new |
+| vehicle.clutch.reverse |  | 27.8 | new |
+| vehicle.clutch.word |  | 27.2 | new |
+| ref.null: a car switched off in gear and started again, on the paddles and by the shifter |  | 22.9 | new |
+| ui.build.car.slip |  | 20.1 | new |
 
-Tree `be9ad530`, `sim` 3735edcd, H2's starter by the merge: build, lint, the day's tier, what grew against `54919a92`'s, the night's names. Running.
+That the keys bring `ui.build` back is judged from its log, not yet timed with the keys in.
+
+### The night's 33 new entries, for K's deal (names as ctest prints them; no weights yet)
+
+```
+core: geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster
+core: geometry in place: a larger bore at idle steps no more than its null, at twenty moments
+core: geometry in place: a size written with any field of a build, the even ones
+core: geometry in place: a size written with any field of a build, the odd ones
+core: geometry in place: any moment: first's bore typed to 170 mm
+core: geometry in place: any moment: first's bore typed to 170 mm on the older exhaust
+core: geometry in place: any moment: first's bore typed to 250 mm
+core: geometry in place: any moment: first's bore typed to 250 mm on the older exhaust
+core: geometry in place: any moment: first's stroke typed to 250 mm
+core: geometry in place: any moment: the default V8 typed to 20 litres
+core: geometry in place: any moment: the hot vee's bore typed to 250 mm
+core: geometry in place: any moment: the small four typed to 20 litres
+core: geometry in place: each size a build states stays as stated while its bore moves
+exhaust.an idling engine does not tick as its exhaust's gas drifts
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 1 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 10 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 11 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 12 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 13 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 2 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 3 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 4 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 5 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 6 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 7 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 8 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, row 9 of 13
+exhaust.nightly: a bore moved on a warm engine is not heard as a tick, the train (+70 % by the wheel)
+exhaust.nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older exhaust's
+vehicle.clutch.reverse.nightly
+vehicle.clutch.trucks.nightly
+vehicle.clutch.word.nightly
+vehicle.clutch.word.reference.nightly
+```
+
+## The commits, in order
+
+```
+4ee04f45 vehicle: the clutch in a word for the frame, and why a shift was refused
+1206c47b vehicle: a box that works its own clutch starts with a gear in, and the frame is told when the starter is held off
+6e9f2d45 listen: a truck's own sounds are heard by the older listener too, and its brakes are taken as they stand
+780fa130 vehicle: reverse stays in until another gear is asked for, on every box
+d5f5d9e0 tests: vehicle: the clutch's entries cut to seconds by day and to under ten minutes by night; the word on warm engines
+dd6572df ecu: the starter helps a light engine again for half a second after it lets go
+bc4b6ad9 tests: the starter's help: three breaks no case held, and the README's call
+e32b133d ecu: the starter's help after the catch reaches a two-stroke too
+ec1d699b valvetrain: a size on its way in the running engine refills the valves' areas; the cams and their tables are built where it lands
+73567c99 ecu: with the pedal up near the idle the cams' maps are read at no more than a throttled engine's load
+ff1557f0 valvetrain: a cam written far in one step no longer stops an idling engine
+385a9fa2 engine: the pipes' ramps bounded in rate, not time; an intake size set back to 0 is the derived one again
+dc728212 tests: exhaust: the law's rows on the application's engine and four of its moments, held by the third worst of twenty; the way back's rate; the train; each row's own break
+90d6d505 exhaust: a build that states a pipe's length starts its steepening lines for a new pipe's 4 samples
+26148a7f tests: exhaust: a stated muffler or tail length loaded after the single is heard as loaded alone
+2521c3e9 tests: the second lobe's case reads nine speeds about 4500 rpm and bounds each check's mean by its own spread
+43b8c8ae engine: a size typed on a running engine grows by its rate, its throttle and plenum with it
+d7e272c5 ecu: a stopped engine's redline and idle are what its limiter and dials say
+3aa7ef19 engine: another engine opened over a running one comes in as one that idles
+4ad2499f engine: after a fault none of the engine's own means and totals stays not a number
+bc8f4790 ui: the rev bar shows a slipping clutch: the revs it loses, hatched, with the words
+6b39a130 tests: ui: the slipping clutch on the rev bar with a warm engine, with the V8 and the V12
+aae29908 exhaust: a pipe's wall remade as its gas drifts carries the wave on (no tick at the idle)
+```

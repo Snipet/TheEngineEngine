@@ -3093,6 +3093,37 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 23:26 UTC (the lead, by `date -u`). THE PUSH AFTER THE ROUND (ce7e9cf2, run 53049823445) IS RED ON macOS:
+ONE ENTRY, ONE ASSERTION, A WALL CLOCK. NOTHING IS RUN AGAIN. `main` STAYS AT 0429792f.**
+
+- **READ BY THE LEAD in the job's log (macos-arm64, job 164269226473, 22:39:23 to 23:17:10):** both builds green;
+  Test: "99% tests passed, 1 tests failed out of 1125": `host.sim.bakes` (120.21 s), the case "the bake's keys do not
+  hold the engine's rate: a quality change bakes nothing" (`tests/host/EngineTest.cpp:3312`), one assertion of 1759 at
+  `EngineTest.cpp:3405`: `CHECK( seconds < 0.1 )` with 0.1139: the wall time of dropping a `CalibrationBakeService`
+  while it prepares. No signal, no crash, not a window entry. The check is on `main` (line 3404, the same bound) and
+  passed on `main`'s macOS twice today. Under it this push changed `host/src/Bake.cpp`'s worker loop
+  (`c-economy-threads-v3`, commit dc1b799d: the idle keep and the Economy bake's workers).
+- **THE REST OF THE RUN at 23:25:** platforms, linux-x64-asan (503 of 503), linux-x64 (1127 of 1127; the window's 21
+  of 21, `shell.window.fullscreen` 14.19 s with the bgfx file in) green; Windows and macOS both BUILT (the seven files
+  never compiled there before); windows-x64 in Test; soak-1 and soak-2 running.
+- **RULED:** nothing is run again (not the bgfx crash: no exception covers it); nobody cancels the run: Windows and
+  both soak parts still say what the push was for; `main` does not move on this run. C finds the cause by measure (the
+  drop's wall time, 200 drops, on 0429792f and on ce7e9cf2, idle and loaded) and mends either `Bake.cpp` (if the drop
+  is slower by the file) or the case (if a tenth of a second of wall clock on a shared runner was always one bad
+  moment from red: then the clock gives way to the fact it stands for: the destructor returned before the compile
+  ended); raising the bound without a measure is not accepted. VER3 reads the mend; IE-C lays it by trial. A mend of
+  tests alone: IE-C proves the release tree the same by sha256 and this run's soak stands for the mended head; a mend
+  under `host/src/`: the soak runs again.
+- **ALSO TONIGHT, for the window after this push (P's page `p-next-sim-window.md`, 282e67ce):** 22 files by trial over
+  ce7e9cf2, every `sim` hash matched by IE-C to 0f9dbafd; joiners in P's places: `ie3-layout-6` a924afc6 at 20a (the
+  owner's folded LAYOUT page, taken off the air conditioner's file; VER-G GO, measured), `d-truck-sounds-words` at 5a,
+  `d-signed-speed` at 21a on VER-E's final word, H2's `h2-starter-back-v3` and `h2-opened-parts` (with the one
+  function `stepIs`) at 21b; the air conditioner's refile, the rotary idle file (its one-rotor finding) and N1's two
+  go to the window after. VER3's verdicts now have a page (`docs/handoffs/ver3.md`). RULES ADDED: free bytes read
+  before and after every long run, under 2 GB at the end is void (two runs were lost to full disks tonight); a typed
+  number over a row carries the revolution as a drag does (the lead's 19:40 ruling changed on VER-G's find); a sound
+  over the bound after an opening is excused only by a computed control.
+
 **31 Dec, 22:41 UTC (the lead, by `date -u`). THE PUSH AFTER THE ROUND IS ON THE BRANCH:
 ce7e9cf273143abd5e425bff726bfcef047c4f58 (K, 22:39:10, not forced); RUN 53049823445, every job started, the long run
 in two parts. `main` stays at 0429792f until it is green.**
