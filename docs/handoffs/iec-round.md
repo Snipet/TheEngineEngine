@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 18:14 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 18:25 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -70,7 +70,7 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
-6. IE-C's `iec-windows-look-v3` fd14c51e (the first two forms are void): FILED, VER-S reads the difference. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC). On the tree with the first mend: 488 sources read, nothing found, seven that Windows does not build passed over by name.
+6. IE-C's `iec-windows-look-v4` 18204c87: READY, VER-S's GO on v3 (18:24 UTC), and one limit more in its head as VER-S asked; the earlier forms are void. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC). On the tree with the first mend: 488 sources read, nothing found, seven that Windows does not build passed over by name.
 
 ## What has run, Linux, by tree
 
