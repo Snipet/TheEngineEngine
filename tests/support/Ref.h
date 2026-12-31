@@ -5,14 +5,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <memory>
 #include <mutex>
-#include <random>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -137,8 +135,9 @@ namespace tee::test
     }
 
     // `files` as a directory under `to`, which no reader ever sees half written, however many processes and threads ask at
-    // once (ctest -j starts several that want the null's reference): each writes a copy of its own, then gives it, whole,
-    // by one rename, the name its content has. Another's that came first stands: it is the same. Where the rename is
+    // once (ctest -j starts several that want the null's reference): each writes a copy of its own, in the first numbered
+    // directory it is the one to make (making one is the system's to do once, whoever asks), then gives it, whole, by one
+    // rename, the name its content has. Another's that came first stands: it is the same. Where the rename is
     // refused and no other's stands (Windows, while a scanner holds a file of it open), the copy is used by its own name.
     // (Written in place, as it was, one read another's file cut short: "syntax error" in 5 of 80 runs, eight at a time.)
     inline std::filesystem::path stagedWhole(const std::filesystem::path& to, const std::map<std::string, std::string>& files)
@@ -159,11 +158,14 @@ namespace tee::test
         std::error_code none;
         if (fs::exists(whole, none))
             return whole;
-        static std::atomic<unsigned> count{0};
-        std::random_device random;
-        const fs::path own = to / (std::to_string(key) + "-" + std::to_string(random()) + "-" + std::to_string(random()) + "-" +
-                                   std::to_string(count.fetch_add(1)));
-        fs::create_directories(own);
+        fs::create_directories(to);
+        fs::path own;
+        std::error_code taken;
+        for (int n = 0; own.empty() && n < 10000; ++n)
+            if (const fs::path one = to / (std::to_string(key) + "-" + std::to_string(n)); fs::create_directory(one, taken))
+                own = one;
+        if (own.empty())
+            throw std::runtime_error("could not make a directory of its own in " + to.string() + ": " + taken.message());
         for (const auto& [name, text] : files)
         {
             std::ofstream f(own / name, std::ios::binary | std::ios::trunc);
