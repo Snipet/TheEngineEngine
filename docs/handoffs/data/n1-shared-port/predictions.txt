@@ -19,3 +19,6 @@
 [12:31] the whole default tier on 852d0395: predicted: red only the shipped tables' staleness (host.sim.bakes and ui.build's like), as every sim change before a bake.
 [13:41] Economy (48 kHz inside), the two twins: predicted: torque within 1 % of today's at the same rate, the lift's books within 0.05 g/s of the throttle's, no solve running out, idle as today.
 [13:44] RESULT, Economy: torque within 0.5 %, right; no solve ran out, right; the lift's books within 0.03 g/s at five of six points and 0.09 at one (0.22 for 0.31, the side-port or the turbo twin at 5500): WRONG there for my 0.05.
+
+2026-12-31T14:49:03Z before the runs on today's sim (4426ef63): the 21 combo entries print the same rows to the digit, same 53 failed (no shared port on a piston build);
+the two text entries: text.over red the same; overprint.near on rotary-twin-13: not known, it may be this patch's.

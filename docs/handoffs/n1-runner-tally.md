@@ -450,7 +450,14 @@ It wants the idle first (H2), on this tree.
   7500 the two take in 0.22 to 0.32 g/s for 0.31 through the throttle, where today they take 0.28 to 4.71. `rotary-twin-13` idles as today over 60 s;
   the side-port's idle was not run there. No solve ran out.
 - **Read by a second hand:** VER-S, GO as code (13:41, `ver-s.md`, a probe of its own); G, GO on the `ValveTest.cpp` hunk.
-- **Not run:** the fuzz; the nightlies are running (31 Dec, from 12:59). P's bake not made. Nobody has listened. The cost is section 9's, on the two twins.
+- **The nightlies** (`ctest -L nightly -j4`, 12:58 to 14:48 UTC, tree 8db1d844): 246 of 270 green, 24 red. **None of the red is this patch's:**
+  - **21 combination entries** (the 16 shards of the triples, and five more), 53 failed rows, all on piston engines. Run again on today's `sim`
+    (4426ef63, bound over the tree's in a mount of its own; 14:52 to 15:27): the same 21 red, and all 2002 rows the same to the last printed digit, the
+    53 with them (`data/n1-shared-port/nightly-combo-rows.txt`). They are main's as it stands today; no cause is looked for here.
+  - **`ui.build.overprint.near.pictures`** (`rotary-twin-13`, one frame with a point on the map and no name) and **`ui.frame.text.over.1.pictures`**
+    (the pickup's V6): the same words on today's `sim`. These programs do not read `TEE_SIM_DIR`: a first run by it was the patch again, and was thrown away.
+  - **`ui.build.reverse`**: three checks, all in `BakeTablesTests.cpp`, of tables waiting for a bake, as in `ui.build`. It waits for P's. Not run on today's `sim`.
+- **Not run:** the fuzz outside the nightlies. P's bake not made. Nobody has listened. The cost is section 9's, on the two twins.
 
 **The cases:** the lift on `ref-16` is taken out of `SharedPortTest.cpp` (it is not cured, and is the original's); the three left are all red on today's `sim`
 (24.7 for under 2; 2.74 g/s for 0.31; the switch by its missing counters). 
