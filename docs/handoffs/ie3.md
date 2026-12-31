@@ -3,9 +3,9 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (23 Dec, 10:41 UTC)
+## State (31 Dec, 10:10 UTC)
 
-**All of it but the window test and the listening case's lower bound is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
+**All of it but the listening case's lower bound is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -29,13 +29,13 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | `ie3-listen-moments.patch` (tests only) | The case on three moments of the idle's beat, its bound drawn from many (VER-G's find) | **ON THE BRANCH**, `77f6068e` (01:31 on 23 Dec, during the hold, on the lead's word). VER-G: GO |
 | `ie3-listen-first-write.patch` (tests only) | One bump at one write, which the idle's beat hid (IE-X's find) | **ON THE BRANCH**, `3f2895cd` (10:39 on 23 Dec, on the lead's word). VER-G: GO |
 | `ie3-listen-bound.patch` (tests only; **on IE-C's `iec-listen-header`, with N1's pipes, `n1-pipes-smooth-v2` and its `-2s`**) | The case's bound for a tick brought down to VALVES', and 6.3 s listened to | Refiled on the shared listener, sha256 `785fa044386ffe9063b023c0ebe5db017c6ec0a0fcd202c9368a08c2c128e0d0`. Twelve of 22 hands red without N1's pipes, green with them |
-| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on M3's and VER-G's reads, sha256 `ff69e13c57f707b4d5601558f1301ebcb4ab5a5a7edd6d71396a63c0086a8fe0`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
+| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | **ON THE BRANCH**, `4503d610` and the count `2fad4ebf` (12:31 on 23 Dec, on the lead's word). VER-G, VER-F: GO; M3 read it |
 | `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | **ON THE BRANCH**, `da63d7b7` (23:48 on 22 Dec, on the lead's word). The default tier 986 of 986 (Linux); CI's macOS and Windows are to say. Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
 | `ie3-golden-words.patch` (tests only; **after `ie3-held-edge`**) | The kit's goldens say their words too: one header for both | **ON THE BRANCH**, `8663917c` (10:39 on 23 Dec, on the lead's word). VER-G: GO |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**What is left:** the application batch, `ie3-window-edit` with the count and `[soak]`; `ie3-listen-bound`, over IE-C's header and N1's pipes. Both have their GOs.
+**What is left:** `ie3-listen-bound`, with N1's pipes (VER-G: GO). **A proposal for the owner:** [ie3-engine-layout.md](ie3-engine-layout.md), one choice for the layout and the count.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
