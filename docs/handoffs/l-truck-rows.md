@@ -1,5 +1,28 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**READ AT −24 WITH THE SOURCE AT A TENTH (the lead's 16:34 ruling, VER-E's straight reading): VER-E's rows checked,
+16:41 UTC by `date -u`.**
+- **Every earlier figure on this page is SQUEEZED:** read at full level, or at −24 with the source at full strength.
+  None of them stands as a row.
+- **The reading:** VER-E's rows coded by view and place in a scratch tree (grind 0.81 / 0.64 / 0.72 / 0.96 / 1.27;
+  valves and purge 1.67 / 0.80 / 0.80 / 0.72 / 0.17), with the three sources at a tenth at the engine for both
+  listeners, +20. 160 renders.
+- **Older less newer, each over its own idle, the fit trucks' mean (their spread), Exhaust / Rear / Side / Engine /
+  Cabin:**
+  - grind +0.3 (4.7) / +0.3 (5.9) / −0.4 (5.8) / **+1.9** (3.3) / +3.7 (8.2)
+  - valves +1.2 (4.9) / +0.5 (6.1) / +0.2 (5.9) / **+2.0** (3.6) / +0.5 (8.9)
+  - purge +0.2 (4.6) / +0.4 (5.9) / −0.4 (5.9) / **+2.2** (3.6) / +0.5 (8.8)
+  - The V8 truck is over at every view.
+- **AGREED but for two figures:**
+  - the Engine rows read some 2 dB high (grind about 0.77, valves and purge about 0.57);
+  - the cabin grind at 1.27 leaves the litre six +0.8 over (its own about 1.16).
+- **The tractor, at the same reading:**
+  - its three sounds at model 0 agree with the litre six's absolute within 0.4 dB at four views (+2.0 to +2.5 at
+    Exhaust);
+  - **its cabin idle at model 0 is 20.2 dB under the litre six's, where model 1 has the two within 1.6**;
+  - at the other four views both listeners have its idle 13 to 29 dB under alike.
+
+
 **WITHDRAWN (16:21 UTC by `date -u`): THESE ROWS ARE SQUEEZED. Take D's v3 rows (D, 16:17), read at `sound.level` −24.**
 - My readings were at the trucks' own level. Wherever a sound stands over the idle, the listener's compressor turns it
   down, at every view, not only at Engine.
