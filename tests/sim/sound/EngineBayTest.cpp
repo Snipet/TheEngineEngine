@@ -187,6 +187,28 @@ TEST_CASE("starter: the solenoid's knock and the pinion's strike at the key; a r
     CHECK(rms(off, off.size() - 9600) < rms(off, 0, 9600) * 1e-2);
 }
 
+// The ECU helps a light engine again after its catch: the same engagement, and no new key
+TEST_CASE("starter: on again after the catch it does not strike anew, and by the key it does", "[sound][starter]")
+{
+    // the strike's ring at 2.6 kHz in the 20 ms after it comes on again, 50 ms after it let go
+    const auto again = [](int helps) {
+        Rig rig;
+        rig.set("crankHz", 3.33);
+        rig.set("starterOn", 1.0);
+        rig.run(0.5, Starter);
+        rig.set("starterOn", 0.0);
+        rig.run(0.05, Starter);
+        rig.set("starterHelps", helps);
+        rig.set("starterOn", 1.0);
+        const auto on = rig.run(0.02, Starter);
+        rig.run(0.3, Starter);
+        const auto steady = rig.run(0.02, Starter);
+        return line(on, 2600.0) / line(steady, 2600.0);
+    };
+    CHECK(again(0) > 3.0);
+    CHECK(again(1) < 1.5);
+}
+
 TEST_CASE("clicks: no voice steps when it starts or stops", "[sound][clicks]")
 {
     // each voice's largest step between samples as it comes in and goes out, against its largest in the steady state

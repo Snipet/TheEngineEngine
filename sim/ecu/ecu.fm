@@ -24,6 +24,7 @@
 #include "combustion/watch.fm"
 
 // The idle valve's gain on an engine of its own geometry (control0), a share of the valve per 1000 rpm
+const float STARTER_BACK = 0.5f;    // s: judgement, some two turns of a crank and its next firing
 const float OWN_IDLE_GAIN = 0.125f;
 // and its integral's near the idle, a second (over 100 rpm off, the reference's 0.5; at the idle too it hunted a one-rotor
 // slowly, by 100 rpm, over so weak a gain)
@@ -47,6 +48,7 @@ module Ecu
     float pAmb;
     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float overBoostRef; // the boost machine's over-boost level, Pa over the air (Engine sets it; 0: none)
+    float ran;          // seconds since it was last taken as running (a key flicked while it runs down leaves sinceStart as it was)
     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
     float redRpm;
@@ -333,6 +335,7 @@ module Ecu
         const bool crankLow = warm >= 1.0f ? rpm < 120.0f : rpmAvg < 120.0f - 80.0f * (1.0f - warm);
         fuelCut = limiting || dfco || shiftCut || state == 0 || state == 3 || (state == 1 && crankLow);
         // the engine's state
+        ran = state == 2 ? fminf(ran + d16, 10.0f) : 0.0f;
         if (state == 1)
         {
             starterOn = 1.0f;
@@ -346,8 +349,12 @@ module Ecu
                 starterOn = 0.0f;
             }
         }
+        // (it lets go at 550 rpm, and a light twin passes that with nothing burnt: the first charge it compresses was drawn in before
+        // the key and has no fuel, and springing back it throws the crank to 740 rpm; the next compression then stops it. So for
+        // STARTER_BACK after, it helps again under that speed. Not in gear with the clutch up, where it
+        // would drive the car (VER-F). An engine of its own geometry on this ECU; the reference's layouts keep the reference's)
         else
-            starterOn = 0.0f;
+            starterOn = own && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
         sinceStart = state == 1 ? 0.0f : fminf(sinceStart + d16, 10.0f);
         if (state == 2 && keyCount == 0 && drive == 0)
         {
@@ -362,7 +369,8 @@ module Ecu
             if (state == 1 && gear != 0 && clutch <= 0.75f && ownClutch == 0)
                 state = 0;
             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
-            stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;
+            // (not while the starter helps: half warm, driving, it took the engine for stalled 0.08 s into the help, N3)
+            stallT = state == 2 && starterOn == 0.0f && rpm < stallRpm ? stallT + d16 : 0.0f;
             offHold = state == 2 && keyCount > 0 && offArmed ? offHold + d16 : 0.0f;
             if (stallT > 0.08f || offHold >= 1.0f)
             {

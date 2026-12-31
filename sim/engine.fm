@@ -1975,7 +1975,7 @@ module Engine
         omMax = fmaxf(omMax, crank.omega);
         ex.tick(intk.qThr, 0.0f, crank.omega * 0.15915494f, 0.0f, 0, 0.0f, car.lashStrike());
         boost.sound(crank.omega * 0.15915494f, two.mdot, set.bov);
-        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn);
+        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn, ecu.state == 1);
     }
 
     // The Scope for a two-stroke: cylinder 1's cycle of 360 degrees; the exhaust and transfer ports' open shares in
@@ -2232,7 +2232,7 @@ module Engine
         const float drop = fminf(fmaxf(1.0f - intk.pPlenum / intk.pBox, 0.0f), 1.0f);
         ex.tick(intk.qThr, drop, crank.omega * 0.15915494f, dps, spec.intake.model, intk.sound, car.lashStrike());
         boost.sound(crank.omega * 0.15915494f, exh.mdot, set.bov);
-        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn);
+        ex.tickStarter(crank.omega * 0.15915494f, ecu.starterOn, ecu.state == 1);
     }
 
     // n of the host's samples, added into left and right: the engine's own when the host runs at its rate (96 kHz),
@@ -2299,7 +2299,7 @@ module Engine
                         voicesInputs(16.0f * dt, 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f);
                     primeTick = primeTick == 15 ? 0 : primeTick + 1;
                     ex.tick(0.0f, 0.0f, 0.0f, 0.0f, spec.intake.model, 0.0f, 0.0f);
-                    ex.tickStarter(0.0f, 0.0f);
+                    ex.tickStarter(0.0f, 0.0f, false);
                     listen.mix(i, 0.0f, 0.0f, ex.intake, 0.0f, ex.mech, ex.block, 0.0f, ex.starter, ex.comb, 0.0f, 0.0f,
                                set.drive, 0.0f, cutG, ex.vo.gearbox, ex.vo.axle, ex.vo.front, ex.vo.head, ex.vo.tank,
                                ex.vo.gateOut, ex.vo.all, ex.mouth, ex.vo.chain, ex.vo.clutch);

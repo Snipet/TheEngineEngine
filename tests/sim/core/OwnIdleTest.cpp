@@ -640,6 +640,112 @@ TEST_CASE("the idle valve's second hand is whole on an eight and a tenth on a bi
     }
 }
 
+// The starter let go for good at 550 rpm, which a light twin's first compression, unfuelled, gives it by springing back; the next one
+// stopped it: from half the rests over a cycle here it died 0.1 s after "running", and a key flicked for 0.2 s left a bike's V-twin dead
+TEST_CASE("a small twin starts from wherever its crank rests", "[core][engine][idle]")
+{
+    Bench b("engines/ref-01-twin-360");
+    std::string error;
+    for (const tee::HeldValue& h : tee::warmEngine())
+        b.player().instance().write(b.player().schema(), h.path, h.value, error);
+    b.ctl().mode = 0;           // (the bench: driving, in neutral, it starts)
+    b.start(8.0);
+    int dead = 0;
+    for (double rest = 0.0; rest < 720.0; rest += 60.0)
+    {
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+        b.play(4.0);
+        b.write("crank.theta", rest);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        b.play(1.0);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        b.play(2.0);
+        const double rpm = b.field("ecu.rpmAvg");
+        std::printf("ref-01-twin-360 started from rest at %3.0f degrees: %4.0f rpm\n", rest, rpm);
+        dead += rpm < 600.0;
+    }
+    CHECK(dead == 0);
+}
+
+// It helps only there: under 550 rpm, for the half second, on the reference's ECU, with nothing holding the engine
+TEST_CASE("the starter helps again only a light start on its own", "[core][engine][idle]")
+{
+    enum { Bay, First, Neutral };                       // the bench; driving, first gear; driving, neutral
+    // the share of a time `from` to `to` s after it is taken as running that the starter is on, the crank held at `rpm` (0: left alone)
+    const auto helps = [](const char* build, double rpm, double from, double to, int way, bool starter = true) {
+        Bench b(build);
+        std::string error;
+        REQUIRE(b.player().setSpec("ecu.starter", starter ? 1.0 : 0.0, error));
+        for (const tee::HeldValue& h : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), h.path, h.value, error);
+        b.ctl().mode = way != Bay ? 1 : 0;
+        b.ctl().clutch = way == First ? 1.0f : 0.0f;
+        b.ctl().lever = way == First ? 1 : 0;
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
+            b.play(double(Bench::kBlock) / Bench::kRate);
+        REQUIRE(b.tel("engine.state") == 2.0);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        b.ctl().clutch = 0.0f;
+        int on = 0, n = 0;
+        for (double t = 0.0; t < to; t += double(Bench::kBlock) / Bench::kRate)
+        {
+            if (rpm > 0.0)
+                b.write("crank.omega", rpm * 3.14159265358979 / 30.0);
+            b.play(double(Bench::kBlock) / Bench::kRate);
+            if (t < from)
+                continue;
+            on += b.field("ecu.starterOn") != 0.0;
+            ++n;
+        }
+        CHECK(b.tel("car.gear") == (way == First ? 1.0 : 0.0));
+        return double(on) / n;
+    };
+    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay) > 0.6);          // (0.82: the crank springs over 550 between two writes)
+    CHECK(helps("engines/ref-01-twin-360", 200.0, 0.1, 0.4, Neutral) > 0.6);        // (under its stall speed: its clock waits, or half warm it was taken
+                                                                                    // for stalled 0.08 s into the help, N3)
+    CHECK(helps("engines/ref-01-twin-360", 900.0, 0.1, 0.4, Bay) == 0.0);
+    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.6, 0.9, Bay) == 0.0);
+    for (const char* build : {"engines/ref-12-v8-cross", "engines/inline-8"})
+        CHECK(helps(build, 0.0, 0.0, 0.5, First) == 0.0);            // (first gear, the clutch dropped at the catch: it drove the car, VER-F)
+    CHECK(helps("archetypes/kei-660-triple-turbo", 350.0, 0.1, 0.4, Bay) == 0.0); // (the Maps ECU)
+    CHECK(helps("v8", 350.0, 0.1, 0.4, Bay) == 0.0);                              // (a reference layout)
+    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, false) == 0.0); // (the starter's dial off)
+}
+
+// And from a key flicked while it runs down: it is taken as running at once, so the half second is counted from there
+TEST_CASE("a key flicked for a fifth of a second does not stop a small twin", "[core][engine][idle]")
+{
+    for (const char* build : {"engines/bike-twin-270", "engines/bike-vtwin-45"})
+    {
+        Bench b(build);
+        std::string error;
+        for (const tee::HeldValue& h : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), h.path, h.value, error);
+        b.ctl().mode = 0;
+        b.start(5.0);
+        int dead = 0;
+        for (int n = 0; n < 12; ++n)
+        {
+            b.play(2.0 + 0.0317 * n);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+            b.play(0.2);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+            b.play(1.0);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+            b.play(1.5);
+            if (b.field("ecu.rpmAvg") > 500.0)
+                continue;
+            ++dead;
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;     // (a second press, for the rows after it)
+            b.play(1.0);
+            b.start(3.0);
+        }
+        std::printf("%s: a key flicked for 0.2 s twelve times: %d dead\n", build, dead);
+        CHECK(dead == 0);
+    }
+}
+
 // A clutch let up in first bogs an engine just started: the clutch's sag, not a failed start. Helped as one, the kei went to 1565 rpm
 // over an idle of 850 and stood 200 over it for 6.8 s, put down as it bogged or after (VER-F)
 TEST_CASE("a clutch let up in first just after a start and put down again does not send the engine up", "[core][engine][idle]")
