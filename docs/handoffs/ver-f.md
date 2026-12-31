@@ -88,6 +88,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-predict-settled.patch` (`40c09cd3…`, for e98fd8ca), over the turbo window's 17, with a bake of its own | **GO** (section 90); with it the turbo window's three conditions are met |
 | `n4-gate-stroke.patch` (`fda2beba…`), over the turbo window's 17 and `n4-predict-settled` | **GO WITH** the four's spring beside it, `n4-four-spring-45`, not yet filed (section 91) |
 | `n4-three-breaks.patch` (`412c2335…`), tests only, over it | **GO** (section 92) |
+| `ie3-bank-drag.patch` (`75d89375…`), the kit's part and the law of `stands.roll`, after `ie3-layout-5` | **GO WITH** the table's pins carried, or the page's words narrowed to say they are not (section 93) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2361,3 +2362,37 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 | The cut let go at 60 % of its level, or at 98, for 85 | **NO TEST FAILS:** LOW, the boost falls through all three within a block of the reading |
 
 - **LOW:** the pairs' bound is 240 degrees and a straight six's threes fire exactly 240 apart: a build that ships so stands on the bound to the last digit. None does today.
+
+## 93. `ie3-bank-drag` (`75d89375…`): a bank's angle moved carries its cylinders' revolutions: GO WITH one thing
+
+*31 December, 21:40 to 22:42 UTC. On main `0429792f` with H2's six and `ie3-layout-5` under it; it lies plain. Every line read. Built whole, 0 warnings; lint 0; `ui`'s day tier 505 of 505. Not run: its 30 nightlies (IE-3's: 30 of 30), the page by eye (VER-G's).*
+
+**The one thing. MEDIUM, MEASURED: a pin moved in the page's TABLE carries nothing.** IE-3's page says "a bank's angle or a pin moved (dragged, wheeled, stepped by the keys or a controller)". The whole page has the pins in a table (`MapEdit`), which writes by itself and not through the inspector's new call. V8 crossplane, pin 1 from 45:
+
+| Pin 1 moved | Its revolution | It fires at | Least gap |
+|---|---|---|---|
+| In the table, dragged to 52.2 | 0, not carried | 352.8 (should be 712.8) | **7.2** |
+| In the table, a controller's step to 48.6 | 0, not carried | 356.4 | **3.6** |
+| As a row on one cylinder's page, dragged to 105, and wheeled to 48.6 | 1, carried | 660.0; 716.4 | right |
+
+It is no worse than before the patch, and the new amber line would speak. So: the table told too, or the words narrowed and it stands a Known. The lead's.
+
+**What was asked**
+
+- **(1) Who hears it, and the other pages.** Two inspectors are listened to: every page of rows, and the part card's list. Both hand it to the workspace shown; the engine's alone does anything. The eight pages of two builds, their visible values wheeled, dragged, and dragged out and home, before and after: document, steps of undo, redo, to the bit the same (16 hashes of 16; the banks and pins left out).
+- **(2) The law of `stands.roll`.** Read: every field compared exactly, the companions' values too, asked of the document as it was. For any field but an angle it is as strict as it was. Both ways, by my hand: a bank's move also writing a place: `PageStandsTests:705`; any other field's doing it: `:705`, `:151`, `:161`, `:724`; the revolution not carried: `:705`; carried to the wrong value: `:705`. It asks the product's own function what should go along; that function is held by `BankDragTests:102`.
+- **(3) Undo and redo.** Both banks, 21 ways of the hand each: always one undo to the saved bytes and the same step, redo right, no empty step left.
+- **(4) Faster than the frames.** 40 moves with no frame between, one jump, nine times there and back, twelve notches with and without frames: the same revolutions for the same angle, each time.
+- **The rule itself:** 42,000 random moves over every layout with revolutions set by hand between: 8,503 carried, 0 wrong, worst 0.0001 degrees.
+
+| Break | What fails |
+|---|---|
+| Rows not listened to | `BankDragTests:149`, `:167`, `:180`; `PageStandsTests:705` |
+| A value typed carries too | `BankDragTests:195`; `InspectTests:1736` |
+| Told of a move that moved nothing | `InspectTests:1723` |
+| A drag written round the call | `BankDragTests:180` |
+| The turn crossed once at most | `BankDragTests:102`, `:107`, `:113` and four more |
+| Pins carry nothing | `BankDragTests:102` alone: the function; no case moves a pin through a page |
+| The part card's list not listened to | **NO TEST FAILS:** LOW |
+
+*Two of my first breaks showed nothing and were my own fault: one wrote a revolution there and back over eight notches, the other sat on a value no roll starts from. Made again, both are red (above).*
