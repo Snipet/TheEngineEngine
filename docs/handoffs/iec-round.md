@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 11:06 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 11:07 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **`d-clutch-closing-v2` 32d32ae3 IS OFF AGAIN (the lead, 10:14 UTC):** VER-E found that the launch helper takes its clutch from the estimate too, and D files a third form. **Both trees below are trials until it is laid, `sim` d8d468db is not final, and no keys are baked on it.** Everything else of the table has its word: 40 files with D's, 41 commits.
 
@@ -13,8 +13,8 @@
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
-**A is not pushed before THE OWNER has seen one thing it does** (the lead, 10:43 UTC): at Economy, a bake after an edit takes some five times as long (N4: 55 to 59 s for 10 to 11) and the full-rate program stays in memory (some 64 MB). B's figures and C's split of them go to the owner. The gate's night for B is not held by it.
-**A awaits further:** C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; D's third form with VER-E's word; P's keys on its `sim` (until then `host.sim.bakes` is red); the bench's sounds hashed again on it; its last tier and asan here; the day's scheduled night begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G), D's tests-only file for VER-E's LOWs.
+**The bake at ECONOMY** (the lead, 11:06 UTC): a bake after an edit takes 55 to 59 s there where it took 10 to 11. The owner had the figure at 10:32 and answered the whole list with "Go with your recommendations"; the lead reads that as the choice handed back, makes it when C's column is in (about 11:30), and TELLS THE OWNER, with its figures, BEFORE the push. The full rate stays; how many threads the bake may have is the question. If it brings a file of C's, that goes beneath P's keys, and C says whether the keys move.
+**A awaits further:** C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; D's third form with VER-E's word; P's keys on its `sim` (until then `host.sim.bakes` is red); the bench's sounds hashed again on it; its last tier and asan here; the day's scheduled night begun on the old head (not yet at 11:04; between 09:26 and 11:53 UTC on the last twelve nights). **Riders,** each only if its reader's word comes before that tier: IE-X's `iex-air-named-2` b4c6b462 (VER-G), D's tests-only file for VER-E's LOWs.
 **B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
 
 **What has run, Linux, by tree**
