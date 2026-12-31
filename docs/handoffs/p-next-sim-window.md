@@ -163,3 +163,26 @@ b8aa4a4's asked 6.0. The bake's printout (probes/p-first-cam-6700.txt, re-run on
 6500 rpm as 281.6, 280.4 and 280.6 N m at 0, 5 and 10 deg: a tie inside the cell's scatter, falling only from 20 deg.
 The map's 0 is a measured choice inside a tie. Whether the test or a tie-break moves is C's and IE-C's to say. A
 tie-break is a bake-version change, so it would come in the values-bake window. C (05:57) confirmed the 0: on its stepped dyno, floored, second lobe, 6 deg against 0 gives +0.5 % at 6000 and 6500 rpm and -1.8 % at 6700, within the spread. The map holds; the script is stale, and M3 mends it.
+
+## For the values bake: a card for C to rule with the bake's version (the lead, 05:57)
+
+**THE TIE-BREAK:** where cells tie inside their error, the cam bake picks one of them, and the map can jump on the 5 deg
+grid between rows that tie. A person may see that jump in the phase's trace. The question for C: should the pick lean
+toward the larger advance, or toward the row before? Ruled with the bake's version, in the values-bake window; not now.
+
+first.json, full load: the window's map against `main`'s, as the torque the window's engine makes at each. Read from the
+window's own cam printout (probes/p-first-cam-6700.txt, interpolated between measured advances):
+
+| rpm | main's map (deg) | torque there (N m) | the window's map (deg) | torque there (N m) | new against old |
+|---|---|---|---|---|---|
+| 2772 | 50 | 382.0 | 55 | 381.7 | -0.1 % |
+| 3131 | 33.4 | 345.9 | 15 | 353.4 | +2.2 % |
+| 3357 | 29.7 | 344.9 | 15 | 353.1 | +2.4 % |
+| 4143 | 19.0 | 359.6 | 10 | 361.6 | +0.6 % |
+| 4929 | 8.4 | 334.8 | 5 | 335.0 | +0.1 % |
+| 5714 | 6.0 | 304.1 | 0 | 301.8 | -0.8 % |
+| 6500 | 6.0 | 280.4 | 0 | 281.6 | +0.4 % |
+
+So the middle's big move (33.4 to 15 at 3131, 29.7 to 15 at 3357) is worth some 2 % of torque on the window's engine. The
+bake moves the second lobe with the first, and less advance is better there. At 5714 the map's 0 is 0.8 % under 5 deg
+(304.2 N m), a little more than a cell's error: that is the smoothing's choice, and the tie-break card covers it too.
