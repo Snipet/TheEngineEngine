@@ -1,0 +1,39 @@
+From ca31f14668ca017ca8276c1dfc0442a6aff44dc0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 17:17:36 +0000
+Subject: [PATCH] tests/sim/combo: bootId only where it is read: POSIX (the
+ Windows build stopped on an unused function)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/Combo.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index c313cba0..a48cc8dc 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -977,8 +977,11 @@ namespace combo
+             std::filesystem::remove(tmp, ec);
+     }
+ 
++#if !defined(_WIN32)
+     namespace
+     {
++        // (POSIX only: its two readers are the #else of the lock's _WIN32 branches, and clang-cl's -Wunused-function stopped
++        // the Windows build on an unused one: K, 31 Dec 17:16, run 52998804837)
+         std::string bootId()   // empty: not Linux, or unread
+         {
+             std::ifstream in("/proc/sys/kernel/random/boot_id");
+@@ -987,6 +990,7 @@ namespace combo
+             return id;
+         }
+     } // namespace
++#endif
+ 
+     bool referenceLockHolderGone(const std::filesystem::path& lock)
+     {
+-- 
+2.43.0
+
