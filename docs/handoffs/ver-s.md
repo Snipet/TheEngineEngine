@@ -949,3 +949,28 @@ A click never passes; at 15 copies one of 1.5 times the bound is only NEAR on ab
 ## `x-combo-lock` (d7cf66eb): GO (31 December, 08:34 UTC)
 
 Over v4, plain `git am`, on the round's tree. MEASURED, Linux, live and not only by its case: a folder that cannot be written: one warning, the case green in 15 s, no wait; the holder killed (`kill -9`) in the middle of its draw: the next run clears its lock and is done in 16 s; four runs at once behind a dead holder's lock: all green, one set kept, no lock left. Its own case green. READ: two waiters may both clear a dead lock and both draw, and one may then take the other's lock away: the same set, drawn twice, never a wrong figure. Not run: macOS, Windows (no set is kept there).
+
+## How a red should be confirmed, and a listed row held (31 December, 08:56 UTC)
+
+The lead's two questions for X's next file. MEASURED by resampling (20,000) the draws of four real rows (v8, flat-plane 2-3, small four and mild six 3-2) and my planted clicks; the bound's scatter is X's figure. One simulator, one shape of click.
+
+**Confirming a red:** redraw the row as well as the reference. False red of an unheld row, %, over the four rows:
+
+| True median, of the bound | v4 | Reference at four times | The same, and 40 fresh row draws pooled to 80 |
+|---|---|---|---|
+| 0.95 | 0.2 to 0.6 | 0 to 0.3 | 0 to 0.05 |
+| 1.00 | 1.9 to 3.9 | 0.2 to 1.3 | 0.1 to 0.4 |
+| 1.03 | 3.3 to 14.8 | 1.8 to 5.7 | 0.6 to 5.1 |
+
+The catch of a click does not change (83 % at 1.3 of the bound, 99.3 % at 1.5). A row truly over its bound is the list's to hold, so list from a median of 0.97 up.
+
+**Holding a listed row:** a ceiling a third over its median hides clicks. A held row at 1.05, the click on top, red, %:
+
+| Click, of the bound | Ceiling x 1.33 | x 1.20 | x 1.10 | Tonight's 14th of 40 over the listed night's 27th |
+|---|---|---|---|---|
+| none | 0 | 0 | 0 to 0.8 | 0.1 to 0.2 |
+| 1.3 | 0.5 to 10 | 17 to 49 | 75 to 84 | 64 to 89 |
+| 1.5 | 21 to 43 | 65 to 83 | 96 to 98 | 90 to 99 |
+| 1.9 | 87 to 92 | 99 | 100 | 100 |
+
+Advice: the listed interval is the ceiling, and it moves only by a word.

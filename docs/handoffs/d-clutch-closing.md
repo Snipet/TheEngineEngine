@@ -172,6 +172,14 @@ No prediction was written before this table. One content (1d41b0ad's), the defau
   - When first is asked, a fresh closing begins with its seconds at 0, on the estimate.
   - So F14's rows do not move: measured, above.
 
+## FP's launch, on this patch (FP's measure, Linux, 08:49 UTC; passed on as FP gave it)
+
+- `engines/w16` pressed, floored from rest to 100 km/h (paddles, all wheels, Semi-slick): **3.31 s**, against 3.64 on v2.
+  The reference's car is 3.31. FP's nightly case (the pressed car within a tenth of the reference's) is green again.
+- The rotaries: rotary-4 3.88 s (3.65 on v2), rotary-3 3.87, ref-16-rotary-2 3.62.
+- Over FP's 158 builds, pressed against the reference's car: 142 of 146 within a tenth. The only two quicker are rotaries,
+  where the reference's own clutch slips. FP did not compare v2 and this patch build by build.
+
 ## Still owed
 
 - The lock-up's capacity (`lockCap`) on the same law: over the turbo window's stack, later.
