@@ -185,10 +185,10 @@ namespace
 
     // Each sound's loudest tenth over the idle's in dB(A) by the older listener, on each truck and at each view: a pin, 2.5 dB
     // each side, which holds the gains and the sources (twice or half either is red). Its distance from the newer listener's
-    // is held on the three trucks' mean, as the gains were set, and loosely on each at this one moment: one truck's moves by 2
-    // to 5 dB(A) with the moment, for its idle does (VER-E, 31 Dec; the mechanical's governor hunts, every 0.6 s some 10 dB(A) over its quiet). In dB(A): a truck's idle
-    // is mostly under 100 Hz, which an ear hardly hears, and by plain energy a sound 18 dB(A) too loud passed. The plain
-    // figures are printed beside, and hold nothing
+    // is held on the three trucks' mean, as the gains were set, and loosely on each at this one moment: one truck's moves with
+    // the moment, for its idle does: by up to 1 dB(A), and over the bay by 2.5 on the mechanical, whose governor hunts, every
+    // 0.6 s some 10 dB(A) over its quiet. In dB(A): a truck's idle is mostly under 100 Hz, which an ear hardly hears, and by
+    // plain energy a sound 18 dB(A) too loud passed. The plain figures are printed beside, and hold nothing
     struct Truck
     {
         const char* build;
@@ -242,7 +242,7 @@ namespace
                 mean[a] += (over[0][a] - over[1][a]) / 3.0;
             }
         }
-        // (on 31 Dec within 0.8, the cabin's grind 1.2 over by the lead's ruling; the mean moves 1.5 at most with the moment)
+        // (on 31 Dec within 0.8, the cabin's grind 1.2 over by the lead's ruling; the mean moves less than 1 with the moment)
         for (int a = 0; a < 3; ++a)
         {
             std::printf("truck sounds: %-7s %-6s the older less the newer, the three trucks' mean: %+.1f dB(A)\n", kViews[v], kSounds[a], mean[a]);
