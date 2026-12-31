@@ -277,5 +277,30 @@ Over the settled idle, mean: F13 63 driving and 66 on the bench; the 23 62 and 6
 ### 10f. The reference's ECU at 253 K: `default.json` and `v8.json`
 A first start, a stall and a restart, a stop of 3 s and a restart, 60 s each, bench (the key off after the stall) and driving; one run each. **None dead.**
 - **The filed patch and the 23 are the same** in all four, to every printed figure (0.2 s means). So are H2's law alone and today's code.
-- **The 23 is not the same as today's code,** and it is not H2's law: the difference comes in with `heat-exhaust-walls` and the two under it (`d-car-speed`,
-  `heat-slow-states`), which I did not split. Greatest in any 0.2 s: 9 to 19 rpm driving; 360 to 377 on the bench, in a start; the settled speeds are within 9 rpm.
+- **The 23 is not the same as today's code, and it is `heat-exhaust-walls` alone:** `d-car-speed` over today's code, and `heat-slow-states` over it, change
+  nothing; with the walls' patch over them the 23's figures come out exactly. It is so warm (293 K) too, both modes. HEAT found the same apart
+  (`heat-float-steps.md`, last section): it is by design, and the null test's reference takes the same change.
+
+**What parts first** (bench, 253 K, from START, every 20 ms): the pipes' walls, by 1e-6 K at 0.06 s; then the pipes' gas, by 1.5e-5 K at 0.3 s; then the
+cylinder, the port's gas and the manifold together, at the first burns (0.42 to 0.52 s); then the speed; then the idle valve. By the last restart the walls are 0 to 3.5 K
+apart on the Default and 0.1 to 5.4 on the V8, the most at the last pipe. HEAT read the headers' only: 0.1 to 0.8 K.
+
+**Is it more than another moment of today's engine?** Today's code against itself, `noise.rs` written after the first block, six moments on the bench. The greatest
+gap in any 0.2 s mean, rpm: the first start; the restart after the stall; the last restart.
+
+| bench | today against itself | the 23 against today |
+|---|---|---|
+| Default, 253 K | 11 to 16; 100 to 432; 297 to 364 | 12; 82; **377** |
+| Default, 293 K warm | 24 to 30; 255 to 420; 26 to 265 | 28; 222; 31 |
+| V8, 253 K | 2 to 4; 112 to 395; 28 to 360 | 4; 100; 360 |
+| V8, 293 K warm | 6 to 7; 56 to 474; 81 to 245 | 6; 274; 136 |
+
+**No more than chance:** 11 of 12 cells are no greater than six moments give; the twelfth, 377 for 364, is 13 rpm over. Driving, three moments: the Default 8 to 36 for the 23's 9 to 22; the V8 6 to 9 cold for 7 to 9, 19 to 506 warm for 22 to 91.
+The settled idles are within 0.9 rpm, but for the next line.
+
+**Seen on the way, today's code:** `v8.json` warm, driving: one of four moments settles at 1743 rpm for 1257 after the restart from the stall, its valve's integral at 0.91. It is the reference's ECU, whose restart latch is kept on purpose (H2's 13b).
+
+### 10g. A night's case that is missing
+No case holds the reference's ECU through a cold RESTART. What it would be: `default.json` and `v8.json` with 253 K air in the file, opened fresh, bench and driving; 60 s of idle; stalled, 3 s
+(on the bench the key off, or START does nothing); START; 60 s; key off 3 s; START; 60 s. **It asks:** the engine runs at the end of each 60 s, and the mean of the last 10 s stands within 25 rpm of a stated
+idle for that temperature. Not the flare, nor when it falls: these part by 400 rpm between two moments of one engine. Driven warm it would need room for the V8's latch; cold I met none in 17 runs of today's V8.
