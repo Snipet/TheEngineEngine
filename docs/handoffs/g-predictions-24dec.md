@@ -2656,3 +2656,22 @@ Read (14:46Z), (iv) the steepening off under the key:
       off, +2.4 whole and +4.2 above 2 kHz (the law takes 5.6 dB above 2 kHz from today's there), at 0.3 at the redline
       -1.9 above 2 kHz. The same signs as against today, smaller: MISSED.
   (c) the turbo nightlies: running (34 tests).
+
+Read (14:55Z), (iv) (c), the 34 turbo nightlies on the off tree (14:43:18 to 14:54:45, 11.5 min, --parallel 3, nothing
+else running): 27 passed, 4 failed, 3 skipped of 34 (the skips: combo.switch 11, 12, 13, "the program has 11
+switches"). The four:
+  combo.switch 10 (flip voices.model / turbo-six): click, excess 2.66 of 2.46;
+  combo.switch 6 (flip fuel.model / turbo-six): click, excess 2.52 of 2.46;
+  combo.targets, the new turbo (boost.model / turbo-six / boost-extras, ecu.model 0): click at the 2-3 shift, excess 3.03
+      of 2.35;
+  exhaust X-051 (ValveTest.cpp:476, no valve chatter on the shipped boosted builds): the valve solve's floor reached
+      (c.floored, to be 0) on turbo-four-20-gdi pull 55, straight-six-twin-turbo-30 pull 209, inline-five-turbo-rally
+      pull 4944, flat-plane-v8-39-twin-turbo pull 11979, twin-turbo-hot-vee-v8-40 pull 2392 and lug 1805.
+  My (c), "the same reds as the mend on today's floor and none new": NOT YET READ: the mend's own run is below.
+Prediction (14:55Z), those four, and the brake's nightly at 1500 / 2000 / 2400 rpm, on three trees (the scratch tree's sim/
+swapped, each in turn, the off tree put back after):
+  pristine 1d41b0ad: the two switch rows red as here (combo/turbo-six: the reference's exhaust and turbo, off the key,
+      the same to the bit); combo.targets and X-051 GREEN; the brake rising with speed from 1500 to 2000 and falling or
+      flat to 2400 (25 Nov's 288 / 359 / 331 on the package: the fall at 2400 is old, the brake giving its shaft room);
+  the mend on today's floor: X-051 red (the mend's true-height waves into the valve solve), combo.targets red;
+  the law: X-051 red, combo.targets red.

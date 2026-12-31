@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** L's `l-one-intake-voice-v2`; D's `d-truck-sounds` v2 and HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); D's `d-truck-sounds` v2 and HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -91,6 +91,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iex-air-named-2.patch` `b4c6b462` | **GO**; one LOW (section 52) |
 | `h2-two-stroke-start.patch` `b2b005b6` | By its sound alone: nothing that would hold it (section 53); no verdict on the rest |
 | `ie3-layout.patch` `81fabfc0` (the rows open) | **GO WITH** one line, the cycle written by every pick, before it lands; one case asked for (MEDIUM), which may follow (section 54) |
+| `l-one-intake-voice-v2.patch` `405554e0` | By its sound: **GO WITH** the exhaust's mend for a turbo in the same push, heard again on that stack; **NO alone** (section 55) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1547,6 +1548,7 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 - **From the tailpipe** nothing of it: the engine is 27 to 57 dB over it.
 - *My judgement:* on the kart, from the bay, the first go is so short that the help IS the cranking: a tick, a gap of a twentieth of a second, a short whirr, the engine; 150 ms in all. Where the help is 6 to 33 ms it is a flutter at most.
 - **Not met:** the mx125's 150 to 160 ms on the bench, in none of its 75 second starts there by my sequence; nor the kart's in drive (75). No second start stood dead.
+- **The mx125's first start in drive, with the file and without** (the lead's ask, 14:47 UTC): the same start, 1000 rpm at 507 ms both, the level and the peak the same to the last figure. The 25 ms of starter at 334 ms: from the tailpipe 24 dB under the sound of that moment; from the engine bay and the seat it fills a hole in the cranking (-62.5 and -77.6 dB(A), 14 and 28 dB under the start's average). *My judgement:* a last touch of the cranking at most. (I first gave H2 the camera behind the car as the seat; put right the same hour.)
 
 ## 54. ENGINE's layout as one choice
 
@@ -1573,7 +1575,59 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 
 Probe: `docs/handoffs/probes/verg-layout-choice.cpp.txt`.
 
-## 55. Not shown
+## 55. One intake voice on a turbo
+
+**`l-one-intake-voice-v2` `405554e0`, by its sound: NO alone; GO WITH the mend that brings a turbo's exhaust up (the turbo window's), in the same push, and heard again on that stack.** The two rows the lead asked for are fine; the floored engine from the seat is not. MEASURED, 31 Dec 14:56 UTC, Linux, over `c9ff8962` (`sim` 4426ef63), warm, true levels, one run each; no ear. LU, K-weighted. The whole tier is L's figure; the cases and their breaks I have not run.
+
+**1. The turbo four at pedal 0.3 and 2500 rpm: the engine's note, not a drone** (*my judgement*). From the seat, by the way in:
+
+| reached | today | v2 | |
+|---|---|---|---|
+| from idle, after 10 s | -32.5 | -30.3 | +2.2 |
+| from 2000 | -32.1 | -30.5 | +1.6 |
+| from 3500 | -31.9 | -30.6 | +1.3 |
+| after 40 s there | -31.3 | -30.9 | +0.4 |
+
+- **The +5.9 does not come back in any of the four.** The gap closes because today's level climbs by 1.2 as the point is held; v2's stays within 0.6.
+- It is the firing tone, 83 Hz, up 1.1 to 3 dB, and its double, 167 Hz, down some 4. The note is purer: the double is 15 dB under it, where today it is 7.5 and on two unblown fours 10 and 11.5.
+- **It is still 4 to 5 LU under those unblown fours** at the same pedal and speed (-26.0 and -25.5).
+- Drawn slowly from 1500 to 4500 at 0.3: -31.2 at 1600, -27.4 at 2200, -34.3 at 2800, -27.4 at 3600. A broad rise of 4 LU, no narrow peak; today's own line moves by 6.5. **The box's ring need not be mended in this window for this row.**
+
+**2. The supercharged V8:** the same from the seat, within 0.7 LU over a floored pull.
+
+**3. HIGH: floored, from the seat, the upper half of the revs goes quiet.** The turbo four:
+
+| rpm | today | v2 | today's two intakes | v2's intake | all the rest |
+|---|---|---|---|---|---|
+| 2400 | -39.0 | -30.1 | -33.8 | -34.1 | -36.8 |
+| 3000 | -30.7 | -28.0 | -29.3 | -33.3 | -33.3 |
+| 3400 | -27.0 | **-35.5** | -28.7 | -35.9 | -35.5 |
+| 4000 | -27.5 | **-37.5** | -30.2 | -40.7 | -34.7 |
+| 5000 | -29.1 | **-41.9** | -29.7 | -44.6 | -39.5 |
+| 5600 | -29.0 | **-40.6** | -28.2 | -47.2 | -39.9 |
+
+A floored pull, today to v2 in its last five eighths (LU), and what is left:
+
+| Build | the fall | v2 there |
+|---|---|---|
+| turbo four | 4 to 12 | -36 to -41 |
+| boxer four | 7 to 12 | -37 to -39 |
+| kei | 0 to 9 (louder below) | -33 to -40 |
+| three | 3 to 5 (louder below) | -34 to -38 |
+| rotary | 1 to 5 | -32 to -40 |
+| the six other turbo cars | within 2 | as today |
+| two unblown fours | | -22 to -33 |
+
+- **Why:** today's air is what a person hears there, 5 to 11 LU over the exhaust: the owner's "overpowered by an air sound". v2 takes it away, rightly, and nothing stands behind it: the exhaust is some 10 LU under an unblown four's. That is the other half of the same report, "the engine sound is much quieter", **and alone the patch makes it worse.** N3 has measured that 5 to 6 dB of that exhaust are lost to a fault of the model.
+- **L's table does not show it:** a pull's average is carried by its loud low half (-3.0 there, -2.6 here).
+- **From the other places there is no such hole:** the tailpipe within 1 LU, behind and chasing within 3, the engine bay 2 at the top.
+- The mouth is not the box's ring's matter here but its slope: above 3000 rpm the 90 Hz box takes the firing tone away, 12 dB an octave. If the seat is still thin on the stack, that is the next thing to look at, not the ring.
+
+**To be heard on the assembled stack:** the four, the boxer, the kei, the three and the rotary, floored, by eighths of the pull, from the seat, beside the two unblown fours.
+
+Probe: `docs/handoffs/probes/verg-dyno-script.cpp.txt`.
+
+## 56. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

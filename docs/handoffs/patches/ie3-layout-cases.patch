@@ -1,0 +1,76 @@
+diff --git a/tests/ui/build/EngineChoiceTests.cpp b/tests/ui/build/EngineChoiceTests.cpp
+--- a/tests/ui/build/EngineChoiceTests.cpp
++++ b/tests/ui/build/EngineChoiceTests.cpp
+@@ -5,6 +5,7 @@
+ //   ui.build.engine.choice.files    every shipped build with a crank of its own read as its choice, but the six set by hand;
+ //                                   the choice that runs pressed again writes nothing
+ //   ui.build.engine.choice.running  picked on an engine that runs: it runs on, as the one named
++//   ui.build.engine.choice.says     each cylinder's place along the crank, the count a shape takes, what the buttons and a refusal say
+ //   ui.build.engine.choice.hand     BY HAND through the frame: opened, nothing written; a crank that cannot run names the one
+ //                                   that does, on the line and in the rows
+ #include "build/BuildKit.h"
+@@ -19,6 +20,7 @@
+ #include <cmath>
+ #include <set>
+ #include <string>
++#include <tuple>
+ #include <vector>
+ 
+ namespace
+@@ -199,6 +201,56 @@
+         return 0;
+     }
+ 
++    // What no case held (VER-G's breaks of 31 Dec). Fails under: the place along the crank not written; a shape's nearest count the
++    // smaller of two as near; the buttons' help silent of the cylinder or of the headers; the refusal's words lost.
++    BUILD_TEST(engineChoiceSaysTest, "build.engine.choice.says")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        const auto at = [&](const std::string& path, int k) { return doc.get(doc.find(path + "[" + std::to_string(k) + "]")); };
++        if (!load(rig, "archetypes/v6-35-na.json"))
++            return 0;
++        // each cylinder stands along the crank where the choice has it, and nothing of a longer engine is left behind
++        for (const en::Choice& c : en::choices())
++        {
++            CHECK(en::choose(doc, c));
++            for (int k = 0; k < en::kMaxCyl; ++k)
++            {
++                const double wants = k < c.count ? c.place[static_cast<std::size_t>(k)] : 0.0;
++                CHECK_MSG(std::fabs(at("engine.place", k) - wants) < 1e-6, idOf(c) + ": cylinder " + std::to_string(k + 1) + " stands at " + std::to_string(at("engine.place", k)));
++            }
++        }
++        // a shape pressed takes the count there is, else the nearest, the larger of two as near
++        for (const auto& [from, count, to, wants] : { std::tuple{ en::Shape::row, 5, en::Shape::vee, 6 }, { en::Shape::row, 3, en::Shape::flat, 4 },
++                                                      { en::Shape::row, 6, en::Shape::vee, 6 }, { en::Shape::vee, 16, en::Shape::row, 8 } })
++        {
++            CHECK(en::choose(doc, *en::kindsOf(from, count).front()));
++            CHECK(en::chooseById(doc, "shape." + std::to_string(static_cast<int>(to))));
++            const en::Chosen now = en::chosenOf(doc);
++            CHECK_MSG(now.shape == to && now.count == wants, std::string(en::shapeName(from)) + " " + std::to_string(count) + " to " + en::shapeName(to) + ": " + std::to_string(now.count));
++        }
++        // every button of the rows says what a press does beside another layout
++        int buttons = 0;
++        for (const tee::ui::OutlineEntry& e : pageOf(rig))
++            if (e.kind == tee::ui::OutlineEntry::Kind::action && (e.value.starts_with("shape.") || e.value.starts_with("count.") || e.value.starts_with("kind.")))
++            {
++                ++buttons;
++                CHECK_MSG(e.help.find("Each cylinder keeps its size") != std::string::npos && e.help.find("headers go back to the layout's") != std::string::npos, e.value + ": " + e.help);
++            }
++        CHECK_MSG(buttons >= 12, std::to_string(buttons) + " buttons");
++        // why a crank set by hand does not run, and what does
++        const auto says = [&] {
++            std::string all;
++            for (const tee::ui::OutlineEntry& e : pageOf(rig))
++                if (e.kind == tee::ui::OutlineEntry::Kind::result && e.text.empty())
++                    all += e.value + " ";
++            return all;
++        };
++        CHECK(en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front()));
++        doc.set(doc.find("engine.cylinders"), 8.0);
++        CHECK_MSG(says().find("The 8 cylinders set here cannot run: two of them fire together. The V6 runs.") != std::string::npos, says());
++        return 0;
++    }
++
+     BUILD_TEST(engineChoiceFilesTest, "build.engine.choice.files")
+     {
+         const std::set<std::string> hand{ "bike-v4-bigbang.json", "ref-14-v10-72.json", "triple-tplane.json", "v4-65.json", "v6-90-common.json" };

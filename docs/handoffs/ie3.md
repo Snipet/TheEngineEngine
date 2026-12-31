@@ -9,7 +9,7 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
-| `ie3-layout.patch` | ENGINE's layout as rows, BY HAND folded, the kit's flag: [its page](ie3-engine-layout.md) | **FILED TO BE READ** (VER-G), `81fabfc0`; lands after HEAT's duck, on the lead's word |
+| `ie3-layout-2.patch` | ENGINE's layout as rows, BY HAND folded, the kit's flag: [its page](ie3-engine-layout.md) | **v2 FILED** (`16f344da`: VER-G's GO on the first, with its two mediums in); lands after `h2-opened-live` and HEAT's duck, on the lead's word |
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
 | `ie3-engine-overprints.patch` | No text over text: VER-G's T1, T6, T7, T8, T12, below | **ON THE BRANCH**, `8b0b37a8` (21:13, on the lead's word) |
 | `ie3-text-split.patch` | The overprints' case split: a quick one for each day, the whole sweep nightly (the lead's word, 18:41) | **ON THE BRANCH**, `918df76b` (21:13, on the lead's word) |
