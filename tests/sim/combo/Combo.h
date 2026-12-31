@@ -14,6 +14,7 @@
 
 #include "tee/test/Scenario.h"
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -408,6 +409,25 @@ namespace combo
                        const std::vector<std::map<std::string, double>>& events);
     std::uint64_t referenceTreeHash(const std::filesystem::path& dir);
     std::filesystem::path referenceDirectory();   // where the sets are kept (empty: none)
+    // The lock one process holds while it draws a set the others wait for (card 5, the lead's ruling of 31 Dec 07:44).
+    // The lock is a file made exclusively, holding its maker's pid and this machine's boot; its holder touches it after
+    // each copy it draws. Held: this process made it. Kept: another kept the set while this one waited (keptNow, asked
+    // before each wait). Unkept: no lock can be made there (an unwritable folder, or none): the set is drawn and not
+    // kept, with one ::warning:: a process, never a wait. A waiter clears a lock at once when its holder is gone, and
+    // one untouched for `stale` (a holder that cannot be told, or a pid used again) as a dead process's.
+    enum class ReferenceLock
+    {
+        Held,
+        Kept,
+        Unkept
+    };
+    ReferenceLock takeReferenceLock(const std::filesystem::path& lock, const std::function<bool()>& keptNow,
+                                    std::chrono::seconds stale = std::chrono::minutes(15),
+                                    std::chrono::milliseconds poll = std::chrono::milliseconds(2000));
+    // the process a lock names is gone: another machine's or boot's, or no such pid here (false: it lives, or the
+    // lock names none it can tell, as one being written, or on Windows)
+    bool referenceLockHolderGone(const std::filesystem::path& lock);
+    void touchReferenceLock(const std::filesystem::path& lock);   // the holder's mark that it still draws
     // The bang rule's baseline (cuts that send fuel to the pipe, the new ECU's): the largest step of three reference
     // copies with ecu.pops at 0.3, 0.01 K apart in the air (one run of a chaotic engine is no bound: 11.9 to 20.5 measured).
     double referenceStepWithPops(const std::string& build, Kind kind);
