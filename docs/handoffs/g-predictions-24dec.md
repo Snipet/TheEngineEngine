@@ -2213,3 +2213,22 @@ Prediction (04:24Z), before they run: the census on mend B moves only exhaust mo
 than 105, perhaps 40 to 90 (those whose cold or previous timing ran longer than the sized pipe).
 The route probe on mend B: every build the same on both routes but bike-cruiser (apart on base too,
 so not the pipes); the full ref.null green.
+
+Prediction (04:26Z), before the new case runs ("every stated exhaust length is heard the same loaded alone
+and loaded after another build", RebuildKindTest.cpp, wtTW): ten lengths, each short, three routes
+(initialised over it; after the default; after the same build with that pipe long, configured by a
+block), the sound's bits from the key 1.3 s, paired. On 1d41b0ad's sim: apart for the steepening
+pipes' lengths (primLen, colLen, mainLen at least; the post pipe and the crossover's maybe), the same
+for the rest (mufLen, tailLen, resLen, linkLen, gateLen: no steepening there). On mend B: all ten
+the same. Heard: all but gateLen perhaps (first.json may have no external gate).
+
+Reads (04:39Z), on the predictions above:
+- The case on the 1d41b0ad sim: red, primLen, colLen and mainLen apart, the seven others the same.
+  Held, except crossLen and postLen, which I gave as "maybe": the same. On mend B: all ten the
+  same, 162 of 162 (after two corrections to the case: resLen needs the packed bottle; the gate's
+  pipe is heard only floored 1.5 s; and the "after another" route of a block on a running engine
+  tested another thing, apart for every length on both sims).
+- Census on mend B: 54 of 305 move (predicted 40 to 90: held). Speeds -3.6 to +4.4 rad/s.
+- The route probe: 44 of 305 apart on 1d41b0ad, 42 on mend B. My prediction ("equal on all but
+  bike-cruiser") MISSED: a wider slip, partly mine (the application's route takes the exhaust's
+  fade and apply(), a build initialised over itself configures). Not mended: the page's section 4.
