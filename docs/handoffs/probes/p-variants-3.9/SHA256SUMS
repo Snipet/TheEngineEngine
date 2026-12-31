@@ -6,3 +6,15 @@ fb36d12cf92b059f644d238575b6def8afd051c7f22fe470bb4afbdf553853a0  cam-main/parts
 547cc4265aa9f3fc6fc5916fcf77eb18f6c22ff97c885c4ca78f4e90a2b69037  both-main/parts/tunes/flat-plane-v8-39-twin-turbo.json
 b87f7ba5bc32b6ef1cd4d7c7059b9be74235a94952e99abaf628a989aeeaada3  flat-plane-45-cam-rows-45/archetypes/flat-plane-v8-45.json
 74f5c96316f0af64f37b8f0879a82e44722aca1b8f674b62932c21d8d5bea6da  flat-plane-45-cam-rows-45/parts/tunes/flat-plane-v8-45.json
+04e46003dd18bd230cc8c889f26a3c3806ffe659fcac297790dd451044538368  cam-row-1000/archetypes/flat-plane-v8-39-twin-turbo.json
+12d8c7eee1a0e6b42d557900e244af4f1bd0a2d0a112800d6c78be337ab147ac  cam-row-1000/parts/tunes/flat-plane-v8-39-twin-turbo.json
+fa8f89d913e6659937b7ab5f59cfd390158664ba03913ea4f3fe37653bc4e5f8  cam-row-1957/archetypes/flat-plane-v8-39-twin-turbo.json
+e03b82cb86d5a91c421a548d872118c1beed1cdf376fb048d920db08cb7534da  cam-row-1957/parts/tunes/flat-plane-v8-39-twin-turbo.json
+70a8441bb81d24c1363716bfae9020a26fd8c4fa817869d67e627d72370be372  cam-row-2914/archetypes/flat-plane-v8-39-twin-turbo.json
+e5b0b318749e7bc191309c550a1432f174c3e3a68442fd527824c4d47682b10d  cam-row-2914/parts/tunes/flat-plane-v8-39-twin-turbo.json
+c7c288a4301e899d856ea4175fac41a8654fc8c36ab6d18f99a798b818a85b07  cam-row-3871/archetypes/flat-plane-v8-39-twin-turbo.json
+fbdd7ea9402e0ced1d69068c30693369fbb7d5c62b1ce6822bd0f764abd2c264  cam-row-3871/parts/tunes/flat-plane-v8-39-twin-turbo.json
+19e282341ca4e1238e2ec1a5fedc8c204542f371298a0ea29313d4b14d7a9b5c  cam-row-5786/archetypes/flat-plane-v8-39-twin-turbo.json
+3a7fe72471117d7e2687f4c293e821c90a5b6bbb0ad4a8f429e873ad5e1b0944  cam-row-5786/parts/tunes/flat-plane-v8-39-twin-turbo.json
+5ad40b360f71427f0f8dd73ae4aac1c0c5b19c97be9dca9efa150a751eb4a66b  cam-row-7700/archetypes/flat-plane-v8-39-twin-turbo.json
+d5ad09e0d0462058b4b9540dbf07db56dd484becd79466857b51114dfca3711b  cam-row-7700/parts/tunes/flat-plane-v8-39-twin-turbo.json
