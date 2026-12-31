@@ -352,3 +352,4 @@ On the off tree: 27 passed, 4 failed, 3 skipped of 34. The same four, and the br
 - The source's shape (`BrakeTest.cpp:49`, Jacobs on the ISX15 and DD15, makers' brochures): a compression brake GAINS with speed, its rating ~450 kW at 2100 rpm, and the published curves give 250 to 300 kW at 1500.
 - So the rise from 1500 to 2000 is in the source's shape. The fall from 2000 to 2400 is not; it is on 1d41b0ad already.
 - 25 Nov's figures on the diesel package were 288 / 359 / 331, the same shape. The vane command holding the shaft under its limit at 2400 (0.713 of it then) is my guess at why, not shown.
+- **combo.switch 10 and 6, X's word (15:18Z):** under X's judge v4 both rows are green: no record is owed. Copy 0 is mine to the digit (2.66 and 2.52, `probes/x-coin-model/v4-window-night-rows.txt`, lines 7132–7140 and 7793–7800); the five copies' medians are 0.915 and 0.768 of v4's bound (2.4439). The red was the old judge reading copy 0 alone.
