@@ -25,6 +25,8 @@
 
 **The engine a person hears when they open a build fresh does not change: on all 305 shipped builds the same sound to the bit** (4 s, a start and a rev).
 
+**CORRECTED (31 Dec, 09:21 UTC): "never plays" is too strong: the build the application is LAUNCHED with, or has when the audio device is changed, comes in by the bake's road (`heat-routes.md`, 4). It holds for a build opened from the library.** What stood here:
+
 **FINDING: the bake has measured an engine the app never plays, on 111 of the 305 shipped builds, 23 of the 31 archetypes among them.** So has TUNE's predicted curve: both go through `predictCurve`.
 - **How:** the predictor writes the build and starts the engine up on it (`Predict.cpp:142` on); the application writes the build over the default. With the cylinders' differences drawn from wherever the stream stood, the two drew other numbers.
 - **Seen:** the predictor's own opening steps beside the application's, every cylinder's bias read after both. Today the same on 194 of 305 (176 of the 179 eights, and 18 others, the diesels' big sixes among them; why those I did not trace), other on 111. Of the archetypes the 8 eights are the same and the 23 others are not. **With form A the same on 305 of 305: the CYLINDERS, that is.** Between the two ways in, 44 builds still differ a little in the rest of their state (G's routes, below; the largest known 4.3 N m, the VR6): there the bake is still not on quite the engine the app plays.

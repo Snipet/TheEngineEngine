@@ -39,3 +39,24 @@ The slip is state no `configure()` puts back, in a dozen units: finding each lin
 - **The application, a build opened over a stopped engine:** a new instance, as a device's change already makes. Then "opened after" IS "opened fresh". Its price: the last engine's heat goes, and that is what a person would expect of another engine. Over a RUNNING engine nothing changes.
 
 Not tried yet, either. The first is mine if the lead says so (`host/`, a few lines); the second is the application's.
+
+## 4. CORRECTED (31 Dec, 09:21 UTC): the application comes in by BOTH roads itself
+
+I wrote, and it was passed on, that the application always writes a build over the default, and that the bake had measured "an engine the app never plays". **By reading, that is not so.** `SimHost::prepare` makes a new instance and starts it up on the build in place (`makeLive`, `host/src/SimHost.cpp:328` to `:346`), and it is called whenever the audio device starts. So:
+
+| | the road |
+|---|---|
+| **the build the application is launched with** (`loadEngine` writes it, then the device starts) | started up ON the build: the predictor's old road |
+| the same after the device or its rate is changed, after a fault's restart, after a quality change | the same |
+| a build opened from the library while the sound is on | written over: the census's road, "fresh open" on these pages |
+
+**So today a person has two engines of one build,** by whether it was there at the launch or opened after: on 111 of 305 other cylinders (measured as the host's case of heat-same-engine has it: `first` -0.42 % against -2.28). **Form A makes the cylinders one on every road.** What is left between the roads is section 2's: no more than an engine's own scatter.
+
+**One road for all needs one more place:** `makeLive` starting up on the defaults and then laying the Spec in, as `startAtBuild` now does for the predictor. *Asked of the lead; not written.*
+
+## 5. The predictor's road: written, tried (31 Dec, 09:21 UTC)
+
+`startAtBuild()` (`host/src/Predict.cpp`, `tee/Predict.h`), the predictor's own start: the defaults, `init`, then the build and every section's rev. By the lead's word of 09:13.
+- **305 of 305 shipped builds: started at and opened over give the same sound to the bit,** 3.5 s, idling and floored. G's 44 among them.
+- The case (`tests/host/StartAtBuildTest.cpp`, 24 s): seven builds, one of each kind; with the old order five are red.
+- The tier and the bakes: running.
