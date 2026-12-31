@@ -4,6 +4,73 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## K's RECKONING, AND THE CAP WITH THE REFERENCES HALVED (the lead, 31 Dec 08:41; X's measure, 08:46)
+
+Written by X after 08:46:20 by `date -u`.
+
+- **VER-S: x-combo-lock (d7cf66eb) is GO** (08:34 by its message). It checked my case and live runs: an unwritable
+  folder, a holder killed mid-draw, and four waiters behind a dead lock. The double draw: agreed, waste only.
+- **K's reckoning, on the slowest runner class (a 7763), the lead's relay:**
+  - v4 at 40: 396 min (361 to 420); the middle way 374 (342 to 397); the cap 359 (329 to 380).
+  - Tonight's tree's judge: 216. The job's limit is 350, GitHub's 360.
+  - No form fits one job at its middle figure.
+- **The lead's ruling:**
+  - v4 at 40 lands as two jobs (some 200 min each), if the owner accepts the cost; K writes the split as a held file.
+  - The lock rides in any case.
+  - The middle way and the cap stay held, for a no.
+- **For a no, figures only** (no file): the cap with the references halved, 80 copies to 40 and 20 to 10.
+  - **Prediction** (08:45:18): the bound's scatter rises about sqrt 2; false red at width 0.02 of about 0.2 % with
+    the bound held, 1 to 2 % at full references and 2 to 5 % at halved; the catch about the same.
+  - **The saving:** references are 2,720 of v4's night's 9,046 runs. Halved, they save 1,360 (15 %); with the cap,
+    2,535 (28 %).
+  - **In K's minutes, roughly:** v4's 396 against the cap's 359 puts the combos at about 285 min. Halving saves
+    about 43 min: the cap with halved references about 316, the middle way about 331. Neither leaves K's 50 minutes.
+  - **The bound's own scatter,** from the night's 108 kept references (each event's copies bootstrapped),
+    |b/b0 - 1|:
+
+| reference copies | median | 95th |
+|---|---|---|
+| 80 | 0.97 % | 3.81 % |
+| 40 | 1.46 % | 5.16 % |
+| 20 | 1.77 % | 9.48 % |
+| 10 | 2.59 % | 12.69 % |
+
+  - The bootstrap reads narrower than Combo.cpp's measured re-draw at 80 (1.6 % at the median). So each figure
+    below is given as the bootstrap and, in brackets, widened by 1.6 / 0.97.
+  - **The cap at 15:** the night's 457 row-events with 15 or more copies, each scaled to a median of s times its
+    bound, 200 bound draws each. Red:
+
+| s | width | bound held | full references | halved references |
+|---|---|---|---|---|
+| 1.0 (false red) | 0.02 | 0.00 % | 0.13 % (1.10) | 0.46 % (2.71) |
+| 1.0 (false red) | 0.065 | 0.00 % | 0.00 % (0.09) | 0.02 % (0.43) |
+| 1.3 | 0.02 | 93.7 % | 93.5 % (93.1) | 93.2 % (92.5) |
+| 1.5 | 0.02 | 98.0 % | 97.9 % (97.9) | 97.9 % (97.9) |
+
+  - **What it means:**
+    - At the measured scatter, halved references put false red at the strictest width at 2.7 %, over the lead's
+      1 in 100.
+    - Halved references need the width's floor raised to about 0.045: there, 0.95 % false red (0.76 % at 0.05),
+      the scaled catch 89.8 % at 1.3 and 97.4 % at 1.5.
+    - The floor of 0.02 was set to the bound's re-draw at full references. It cannot be kept with half of them.
+  - **The limit:**
+    - These catches scale a row's own spread, which VER-S's planted clicks showed overstates the cap's catch (82.8 %
+      at 1.5 by clicks, against 98 % here).
+    - The planted-click catch with the bound jittered, at full and halved references, at widths 0.02 and 0.045, is
+      asked of VER-S.
+    - The per-window count path of the bound is not modelled.
+  - **MISSES:**
+    - The scatter's size: I predicted 1.6 % rising to 2.3 % at the median; the bootstrap gives 0.97 % rising to
+      1.46 %. The ratio held.
+    - False red with the bound held: I predicted about 0.2 %; it is 0.00 % (this night alone; the 0.18 % was both
+      simulators).
+    - False red with references drawn: I predicted 1 to 2 % at full and 2 to 5 % at halved. It is inside that range
+      only when widened (1.10 %, 2.71 %), and below it by the bootstrap (0.13 %, 0.46 %).
+    - The catch at 1.3: I predicted a few points lower at halved references. It is 0.4 points lower at the same
+      width.
+  - **Card (c),** re-keying the references on sim + content + source and caching them in CI, makes them free on any
+    night whose simulator did not change. Halving matters only on the nights it did.
+
 ## THREE FILES OVER v4: x-combo-lock, x-judge-night-mid, x-judge-night-15 (the lead's rulings, 31 Dec 07:44 and 07:54)
 
 Written by X. The lead's messages were sent at 07:43:40 and 07:54:03 by `date -u`; this page was pushed after 08:29:47.
