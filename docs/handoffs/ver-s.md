@@ -1267,3 +1267,20 @@ Not run by me: H2's law over it, ECONOMY's rate, the tier, the nights.
 **The hole, mine to have seen the first time.** MEASURED: a source with an unguarded `#include <unistd.h>` and `::getpid()` is a pass, exit 0. MinGW ships headers that Microsoft does not: `unistd.h`, `dirent.h`, `sys/time.h`, `strings.h`, `pthread.h`, `getopt.h`, `libgen.h`, `sys/param.h`, `semaphore.h`, `sched.h`, `sys/file.h`. This is the commonest fault of its kind. None stands in our tree today: all sixteen places are behind a platform's branch, or in a source that is Linux's own (READ). **The mend:** a source or header of ours that enters one of these, as the preprocessor goes for Windows, is red. Their own headers may enter them.
 
 **The judgement asked for: pass the four over by name, each with its reason,** so that exit 0 means "everything Windows builds was read". `RacingWheelMac.cpp` and `WheelDump.cpp` are the Mac's, `RacingWheelNone.cpp` is for a system that is none of the three, `PlaceholderMain.cpp` is for a build with no `ui/`. A name in that list that is no longer in the tree should be said, so the list cannot rot.
+
+## IE-C's `iec-file-clock-text` (49ad5923), the Mac's compile error: GO (31 December, 18:24 UTC)
+
+B's first mend stopped on macOS at `ReferenceCacheTest.cpp:171`. Linux, clang 18, over the mended tree; READ whole, MEASURED unless marked.
+
+1. **Nothing new for the other two libraries.** The header's body stands wholly inside `_LIBCPP_VERSION`; outside it is one `<chrono>` the source has already. The object of `ReferenceCacheTest.cpp` is the same to the byte with it and without: as the tree compiles it (`-O2 -g`), and at `-O3` with no debug information. The dependency file names one header more, and that goes into no program.
+2. **The specialization** stands before its first use and names the runner's type, `duration<__int128, nano>`.
+3. **By my own hand, with LLVM's library (`-stdlib=libc++`):** without it the runner's error; with it, clean. For the Windows target the source is still clean.
+4. **No CMake change is wanted:** the folder's glob takes `*.cpp`, and the header comes by its include. `lint.sh`: ok, 778 sources.
+
+**Nothing else of this kind in the dev tree.** All of its sources, 477, compiled with LLVM's library: that one error and no other. The application's sources are not in that tree, so I have not read them; and Apple's own headers and clang are not here.
+
+**The case has never run on a Mac, so I ran it as a Mac would meet it,** with no `/proc`: 24 checks, green three times of three.
+
+## `iec-windows-look-v3` (fd14c51e): GO (31 December, 18:24 UTC)
+
+The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. Every use in our tree is in a branch or a source for the other systems (READ).
