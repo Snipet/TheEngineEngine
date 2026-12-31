@@ -586,8 +586,8 @@ with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): t
 
 ## 13. `n1-shared-port-4`: only over an emptied plenum (31 Dec, 18:50 to 20:06; the lead's ruling of 18:47)
 
-**`patches/n1-shared-port-4.patch`, sha256 `b02f548fe9dc658819341e381fd3eee93f699caaeff7d4aec8ed085aa241f22d`,** (20:18; first filed as 5384cbd2, 63c0e338: the same engine to the bit on all 305 files) in the place of `-3` (172216f1, commit 9be35568, its file removed).
-Base `sim` 4426ef63; with it `sim` 955b31af, `tests` 33bfaa28, tree 0a4081ee.
+**`patches/n1-shared-port-4.patch`, sha256 `2f02c89fa3a4ec9f54abdf9e33bdedc7982e05bed1805f90ad4023d5c5d0cf65`,** (21:05; filed before as 5384cbd2, 63c0e338, and b02f548f, 464e5996: the same engine to the bit on all 305 files) in the place of `-3` (172216f1, commit 9be35568, its file removed).
+Base `sim` 4426ef63; with it `sim` cc5d0008, `tests` bfe834f4, tree 2442a1ff.
 
 **One condition more than `-3`:** the joint solve acts with `intake.model` 1 AND LESS THAN 8 kPa IN THE PLENUM. The step's floor says that no runner has less than 8 kPa; over a plenum that has less it draws gas that is not there.
 That was the fault; everywhere else there was none to cure, and there the half-shift stays, to the bit.
@@ -634,7 +634,9 @@ and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to
 - **The census:** the two rotary cars and their two engine parts move, 301 of 305 to the bit. The null green.
 - **Economy's rate** (20:44): torque 299.4 and 221.1 N m, today's to the digit; 60 s of idle on both cars today's to the digit; lifts at 2000, 5500 and 7500 rpm 0.28 to 0.35 g/s for 0.31; no solve ran out.
 - **On the sum as filed** (b02f548f, tree 0a4081ee): built without a warning, its five cases as they should be; **the nights going since 20:45**, under the old judge as `-2`'s were.
-- **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file. VER-S: to come.
+- **Read: G: GO on b02f548f** (20:19), for `duct.fm` and the exhaust; G's window goes over this file.
+- **VER-S: GO on b02f548f with one check to put back** (20:57): that no solve runs out of steps stood only in the marked corner, where this form makes none. I had dropped it, building this file from a copy older than VER-S's first ask. Back in the lifted twin's case; with the solve cut to two steps it is red.
+  Two LOWs mended with it: the floor's constant out of the orifice table's comment; the two-stroke's step and the exhaust's reading take it too. VER-S's own: 1154 switches in 6 s after a lift, nothing stale; bare `rotary-4` without H2's law stops after 81 s today, 45 on `-3`, 84 here.
 
 **THE ORDER** (with or after H2's rotary file) is kept.
 Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).
