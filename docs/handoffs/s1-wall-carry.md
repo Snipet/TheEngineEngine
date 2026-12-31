@@ -4,6 +4,10 @@ Patch: `patches/s1-wall-carry.patch`, sha256 `c0f5bffd`, over 1d41b0ad; `sim` `7
 
 **In short.** An idling engine ticked at growing gaps as its exhaust's gas settled: 36 ticks in 8 engines x 46 s, 13 to 29e-5 sharp over an idle of 8 to 11e-5. With the patch: none. The reference's pipes are the same to the bit. No build's level, speed or torque shifts beyond its own scatter.
 
+**Its worth** is mostly the bypass row, steady on every seed tried. A listener would hardly have noticed the tick (VER-G, below).
+
+**The bound of the third case** (G's, 1.05) is accepted by the lead, 31 Dec 16:02. Its limit goes into the case's own comment with whatever VER3's reading asks; it is not in c0f5bffd.
+
 "Sharp" is the largest second difference of the left channel, |x[n] - 2x[n-1] + x[n-2]|.
 
 **Read by G, 31 Dec:** GO on the duct and the harness (on 8ec59715: the same `sim/`).
