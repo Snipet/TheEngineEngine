@@ -387,3 +387,42 @@ the cam, 0.5 deg for the knock) so that a cell whose seven nudges happened to ag
 
 Tonight's rows by VER-S's median of 40: of the first eight of the twelve, ONE grew, the flat-plane 3.9 by the window's
 cam map.
+
+## The window's head as it stands (the lead, 07:31)
+
+**GO:**
+
+| file | GO from |
+|---|---|
+| `h2-starter-back-v2` 1fc8ac2c | N3, VER-F, VER-G |
+| `h2-starter-back-cases` 5aa3ce4b | VER-F |
+| `s1-valves-in-place` 437a2d2a | VER3 |
+| `s1-cam-rest` 6d2278b0 | VER3 |
+| `v-cam-write` 39d81c16 | VER3, nothing owed |
+| `n1-pipes-ramp-law-v2` 89dc251f | VER-G |
+| `g-stated-lengths-v4` b4527add | VER-G |
+| `c-lobe-mean-v2` 4ba5ff74 | VER-S |
+
+VER3's measures on `v-cam-write`, over 1d41b0ad + 437a2d2a + 6d2278b0 (`sim` 5d2fd1eb):
+- the tier alone 1107 of 1109 (the keys' pair);
+- its nightly green;
+- the census cold and warm identical to the byte;
+- a second-stage field written alone 0 blocks over;
+- 12 of 12 breaks.
+
+**PENDING:**
+- `s1-volume-clock`: its final sum, with the bore's night case;
+- HEAT's same engine: VER-S reading; HEAT refiles over the stack;
+- `s1-dials-at-rest` c9d7b34b, behind HEAT's: VER3 reading;
+- C's gate v5 and FP's cam refused.
+
+**`h2-cam-stage` (b30a652b) DOES NOT LAND ON THE WINDOW'S HEAD.** VER3 found two faults: it chatters on a slow climb
+through the change (H2 mends it with a let-go under the setting-off), and it costs at part pedal (up to 2.8 % slower
+0 to 60 km/h at a quarter pedal; the small lobe's row of 55 deg is not that lobe's best there). Ruled: it lands only
+with the rows made right by the bake, with each lobe's row at the band's edge set to that lobe's own best by load
+(C's, with a bake's version). **SO IT JOINS P'S VALUES BAKE'S PUSH:** the bake that makes those rows is the same push
+that brings the ECU to read them. In the values bake's chain this is its own stage, after C's gate and FP's, so that
+each moved cell is laid at one door:
+1. C's gate and FP's;
+2. HEAT's same cylinders;
+3. `h2-cam-stage` with C's rows by lobe.
