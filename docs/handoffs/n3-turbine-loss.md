@@ -1,7 +1,7 @@
 # N3: what a turbocharger's turbine takes from the exhaust's firing tone, from measurements (31 Dec)
 
 The lead's question of 10:49 UTC, after N1's page (`n1-turbo-air.md`): the turbo costs `first.json`'s exhaust 14 dB in the 125 Hz band, floored. Is that inside what real turbines do?
-Sources only: nothing of the simulator was run, and no mend is proposed. **Values off a printed curve are my reading by eye, good to about 1 dB.**
+Sections 1 to 5 are sources only; section 6 is the simulator measured. No mend is proposed. **Values off a printed curve are my reading by eye, good to about 1 dB.**
 
 ## 1. In short
 
@@ -13,7 +13,7 @@ Sources only: nothing of the simulator was run, and no mend is proposed. **Value
 - **So 14 dB is not inside.** As a transmission loss it is a little over the top of the range for a fixed housing. As a with-and-without figure it is far over the one pair measured.
   N1's blown engine also makes twice the torque, so its turbine is given more to pass on, and must be taking more than the 14.
 - **What this does not settle:** one pair of 14 litre truck diesels is thin evidence for a two litre four; pipes tuned for one engine and not the other move such a figure by several dB.
-  The straight test is in section 5.
+  The straight test, in the simulator, is section 6: **1d41b0ad's turbine loses 13.6 to 17.2 dB, N4's stack 12.6 to 14.8.**
 
 ## 2. Transmission loss, measured on running turbines
 
@@ -68,6 +68,58 @@ At Mach 0.3 it is 10 and 7; at Mach 0.1, 20 and 17. So the law gives the measure
 1. **The two sorts must not be crossed.** The table of section 2 is to be held against the simulator's own transmission loss: the forward wave just before `first.json`'s turbine and just after it, at the firing frequency, at 3000 and 6000 rpm floored. N1's tailpipe pair is to be held against section 3. I can run the first if asked.
 2. **If the housing itself reads 6 to 13 dB,** the turbine is right, and the rest of the 14 is elsewhere: the pipes after it, or the unblown engine being loud on pipes sized for the turbo. **If it reads well over 13,** the housing passes too little.
 3. **The high bands are the second clue.** The one pair measured loses 5 to 6 dB from 2 to 8 kHz, where ours gains. N1's item 4 (the hiss) and this point the same way.
+
+## 6. The simulator's own loss (MEASURED, 31 Dec, 10:59 to 11:02 UTC)
+
+**What was read.** `first.json` as the application opens it, warm, floored on the engine dyno for 12 s, then 1 s at 96 kHz: the wave arriving at the housing from the collector, against the wave leaving into the downpipe, as power (p^2 / z), in 16 Hz about each firing order.
+The simulator is untouched: its own fields read by path (`exh.b.net`). **1d41b0ad** is `sim` 4426ef63; **the stack** is N4's 17 files and the trial bake (whole tree 8ea01827, `sim` 5cba88a8, `content` 88abab8c). One reading a cell, one engine.
+The rigs of section 2 also count the flow's own speed; that would take up to 1 dB off these.
+
+**Loss at the firing tone, dB (the sources: 6 to 13):**
+
+| | 3000 rpm (100 Hz) | 4000 (133 Hz) | 6000 (200 Hz) |
+|---|---|---|---|
+| 1d41b0ad, the gate where the ECU has it | **16.5** | **17.2** | **13.6** |
+| the stack, the same | **12.8** | **14.8** | **12.6** |
+| 1d41b0ad, its file set to one scroll and nothing else | 9.5 | 14.3 | 11.0 |
+| the gate held wide open: 1d41b0ad, the stack | 6.5, 5.0 | not run | 7.7, 8.8 |
+| the gate held shut: 1d41b0ad, the stack | 21.7, 17.3 | not run | 24.1, 19.9 |
+
+- **1d41b0ad is over the range; the stack is at its top,** in it at 3000 and 6000 and some 2 dB over at 4000. Wide open both agree with the one test of an open gate (7 to 9).
+- **Shut is not a fair row:** the housing runs to 4.2 to 10.4 bar, a pressure ratio of 2.8 to 6.2, which no engine sees.
+- **The cause on 1d41b0ad is the second scroll that no pipe feeds** (HEAT's fault, mended by the stack). `first.json` is a twin scroll there with one collector. The empty housing stands at 83 kPa, under the air outside, beside the fed one at 228;
+  `machine.fm`'s `downpipe()` drives the pipe by the MEAN of the two (READ), so half of every pulse is lost there. With one scroll the loss falls by 7, 3 and 3 dB. That row also changes the boost (155 kPa in the housing for 228 at 3000), so not all of the 7 need be the scroll.
+
+**Above 1 kHz the housing gives no gain.** Loss by third-octaves:
+
+| Hz | 100 | 200 | 400 | 800 | 1000 | 2000 | 4000 | 8000 |
+|---|---|---|---|---|---|---|---|---|
+| 1d41b0ad, 3000 | 16.5 | 14.0 | 16.0 | 15.5 | 15.8 | 16.1 | 17.4 | 20.7 |
+| the stack, 3000 | 12.8 | 13.4 | 13.1 | 13.0 | 7.3 | 14.9 | 16.3 | 20.9 |
+| 1d41b0ad, 6000 | 15.0 | 13.6 | 14.7 | 14.0 | 14.2 | 14.5 | 15.5 | 18.3 |
+| the stack, 6000 | 14.0 | 12.6 | 14.5 | 2.4 | 5.5 | 14.9 | 10.6 | 19.6 |
+
+- **The hiss is made AFTER the turbine.** The stack at 3000 rpm, the 2 kHz octave: the wave leaving the turbine is 10 dB BELOW the unblown engine's at the same place, and at the tail it is 6 dB ABOVE. At 6000: 12 below, 4 above.
+  In the code the makers of such noise after the turbine are the flow's noise at the junctions and the jet at the tail's mouth (READ, `network.fm`); which of them it is I did not split.
+- The real turbine's peak of 20 to 35 dB near 1 kHz is not in the model: its loss is flat to 2 kHz and climbs 4 to 6 dB by 8.
+- The stack's dips (2.4 dB at 800 Hz, 7.3 at 1000) are bands where little arrives; that the nozzle makes harmonics of the large low pulse there is my guess, not shown.
+
+**Where the with-and-without figure comes from.** The same file with `boost.kind` Natural; dB, the firing tone; plus is louder with the turbo:
+
+| | 1d41b0ad 3000 / 4000 / 6000 | the stack 3000 / 4000 / 6000 |
+|---|---|---|
+| the wave that reaches the turbine | +0.5 / -3.1 / -3.4 | +4.7 / +2.3 / -1.7 |
+| the wave that leaves it | -14.6 / -18.7 / -15.8 | -6.8 / -10.7 / -12.9 |
+| at the tail | **-14.2 / -18.2 / -14.3** | **-9.2 / -13.4 / -14.8** |
+
+- **So on the stack a turbine near the top of the range still leaves the tone 9 to 15 dB down at the tail,** where the one real pair is 2 down. Two things besides the turbine: **the pulse that reaches it is hardly stronger than the unblown engine's** though the engine makes about twice the torque,
+  and the pipes after it take 2 to 3 dB more.
+- **For G:** whether a blown engine's pulse in the collector should stand well over the unblown one's is the next question. If the real pair's 2 dB and a loss of 6 to 13 are both true, it must stand some 4 to 11 dB over.
+  I have no source that measured it, and the pair is a truck's.
+- N1's 14 dB (floored, a sweep, the 125 Hz band) is met here by another road: 14 to 18.
+
+**The predictions (written 10:59, before any run):** 1. 1d41b0ad 14 to 18 at 3000, 12 to 16 at 6000: right. 2. The stack 3 to 6 dB less, 9 to 13: the figures right, but at 6000 it is only 1 less. 3. The gate open 2 to 5 less: wrong, 4 to 10.
+4. No gain above 1 kHz, the hiss made after: right; that the loss climbs with frequency: only above 2 kHz.
 
 ## Sources
 - Tiikoja's thesis with SAE 2011-01-1525: https://digikogu.taltech.ee/en/Download/f817b3ba-f185-4a4d-aeff-f059e315c995
