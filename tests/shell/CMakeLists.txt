@@ -8,6 +8,8 @@
 include(Catch)
 file(GLOB _tee_shell_tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
 add_executable(tee-shell-tests ${_tee_shell_tests})
+# the input probe itself (app/InputProbe.cpp, the window program's): WheelProbeTest.cpp's SIGNAL case runs it
+target_sources(tee-shell-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/InputProbe.cpp")
 tee_target_defaults(tee-shell-tests)
 target_include_directories(tee-shell-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(tee-shell-tests PRIVATE tee_app Tee::shell_core Tee::shell_settings Tee::shell_files Tee::shell_ref Tee::shell_sdl Tee::shell_wheel
@@ -629,6 +631,14 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.probe.virtual COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.6
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    # --probe-wheel (input/g29/WheelProbe.h, its cases in WheelProbeTest.cpp over a stand-in): on a machine with no
+    # wheel it reads nothing and writes nothing. Its switch's flag is the owner's alone to type: no entry passes it (a
+    # case searches the tree)
+    add_test(NAME shell.probe.wheel COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-wheel --probe-seconds 0.5
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.probe.wheel PROPERTIES TIMEOUT 60 LABELS "shell;probe"
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;SDL_JOYSTICK_DISABLE_UDEV=1"
+      PASS_REGULAR_EXPRESSION "wheel: nothing is sent to any device.*wheel: no G29 to read.*output reports written: 0.*probe: done")
     set_tests_properties(shell.probe.none PROPERTIES TIMEOUT 60 LABELS "shell;probe"
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;SDL_JOYSTICK_DISABLE_UDEV=1"
       PASS_REGULAR_EXPRESSION "none seen.*summary:.*none seen.*probe: done")

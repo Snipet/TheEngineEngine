@@ -68,6 +68,8 @@ namespace tee::app
                                         // S seconds of the run (its frames drawn meanwhile), then waited for
         double probeInput = -1.0;       // --probe-input [--probe-seconds S]: the game controllers SDL sees, and S
                                         // seconds (60) of their changes (app/InputProbe.h); the window: -1 none
+        bool probeWheel = false;        // --probe-wheel (with --probe-input): a G29's raw reports read through the HID API
+        bool probeSwitch = false;       // --switch (with --probe-wheel): first its switch to its own mode (WheelProbe.h)
         bool cold = false;              // --cold (or the settings' coldStart): the engine starts cold, not at its working
                                         // temperatures (each new instance: at load, a device's prepare, a fault's restart)
         bool reference = false;         // --reference: the window opens no build: the simulator's defaults, every model

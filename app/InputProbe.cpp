@@ -3,16 +3,32 @@
 
 #include "input/g29/G29.h"
 #include "input/g29/G29Input.h"
+#include "input/g29/WheelProbe.h"
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_hidapi.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <memory>
+#include <mutex>
+#include <iostream>
+#include <thread>
 #include <string>
 #include <vector>
+
+#ifdef _WIN32
+#include <io.h>
+#define TEE_ISATTY(f) _isatty(_fileno(f))
+#else
+#include <unistd.h>
+#define TEE_ISATTY(f) isatty(fileno(f))
+#endif
 
 namespace tee::app
 {
@@ -55,6 +71,128 @@ namespace tee::app
             return out.empty() ? std::string("none") : out;
         }
 
+        // The wheel part's HID API (input/g29/WheelProbe.h): SDL's, which on Windows opens the device's own HID handle
+        // (shared: SDL's joystick path, or a game, may read it meanwhile) and writes an output report to it.
+        class SdlHidPort final : public tee::input::g29::HidPort
+        {
+        public:
+            SdlHidPort() : ready_(SDL_hid_init() == 0) {}
+            ~SdlHidPort() override
+            {
+                close();
+                if (ready_)
+                    SDL_hid_exit();
+            }
+            bool ready() const noexcept { return ready_; }
+
+            std::vector<tee::input::g29::HidDevice> list() override
+            {
+                std::vector<tee::input::g29::HidDevice> out;
+                if (!ready_)
+                    return out;
+                SDL_hid_device_info* all = SDL_hid_enumerate(tee::input::g29::kVendor, 0);
+                for (SDL_hid_device_info* d = all; d != nullptr; d = d->next)
+                {
+                    tee::input::g29::HidDevice x;
+                    x.vendor = d->vendor_id;
+                    x.product = d->product_id;
+                    x.version = d->release_number;
+                    x.path = d->path != nullptr ? d->path : "";
+                    for (const wchar_t* c = d->product_string; c != nullptr && *c != 0; ++c)
+                        x.name += (*c >= 32 && *c < 127) ? static_cast<char>(*c) : '?';
+                    out.push_back(std::move(x));
+                }
+                SDL_hid_free_enumeration(all);
+                return out;
+            }
+            bool open(const std::string& path) override
+            {
+                close();
+                device_ = ready_ ? SDL_hid_open_path(path.c_str()) : nullptr;
+                if (device_ != nullptr)
+                    SDL_hid_set_nonblocking(device_, 1);
+                return device_ != nullptr;
+            }
+            int write(const std::uint8_t* bytes, std::size_t n) override
+            {
+                return device_ != nullptr ? SDL_hid_write(device_, bytes, n) : -1;
+            }
+            int read(std::uint8_t* bytes, std::size_t n) override
+            {
+                return device_ != nullptr ? SDL_hid_read(device_, bytes, n) : -1;
+            }
+            int outputReportLength() override
+            {
+                if (device_ == nullptr)
+                    return 0;
+                unsigned char d[4096];
+                const int n = SDL_hid_get_report_descriptor(device_, d, sizeof d);
+                return n > 0 ? tee::input::g29::outputReportLengthOf(d, static_cast<std::size_t>(n)) : 0;
+            }
+            void close() override
+            {
+                if (device_ != nullptr)
+                    SDL_hid_close(device_);
+                device_ = nullptr;
+            }
+            std::string error() override
+            {
+                const char* e = SDL_GetError();
+                return e != nullptr && e[0] != 0 ? e : "(no reason given)";
+            }
+            void sleep(int milliseconds) override { SDL_Delay(static_cast<Uint32>(std::max(milliseconds, 0))); }
+
+        private:
+            bool ready_ = false;
+            SDL_hid_device* device_ = nullptr;
+        };
+
+        // A read of the console still waiting (its time was up): the process must end without exit()'s clean-up,
+        // which waits for the stream that read holds (VER-S, 31 Dec: measured, the run stayed until Enter).
+        std::atomic<bool> consoleReadWaiting{ false };
+    }
+
+    tee::input::g29::ConfirmAnswer askOnConsole(const char* word, int seconds)
+    {
+        {   // (the console's line, read on a thread of its own: its time limit)
+            using tee::input::g29::ConfirmAnswer;
+            if (!TEE_ISATTY(stdin) || !TEE_ISATTY(stderr))
+                return ConfirmAnswer{ ConfirmAnswer::How::notTerminal, {} };
+            std::fprintf(stderr, "type %s and press Enter (anything else sends nothing): ", word);
+            std::fflush(stderr);
+            struct Shared
+            {
+                std::mutex m;
+                std::condition_variable cv;
+                bool done = false, ended = false;
+                std::string line;
+            };
+            auto shared = std::make_shared<Shared>();
+            consoleReadWaiting = true;
+            std::thread([shared] {
+                std::string line;
+                const bool ok = static_cast<bool>(std::getline(std::cin, line));
+                std::lock_guard<std::mutex> lock(shared->m);
+                shared->line = line;
+                shared->ended = !ok;
+                shared->done = true;
+                consoleReadWaiting = false;
+                shared->cv.notify_all();
+            }).detach();
+            std::unique_lock<std::mutex> lock(shared->m);
+            if (!shared->cv.wait_for(lock, std::chrono::seconds(seconds), [&] { return shared->done; }))
+                return ConfirmAnswer{ ConfirmAnswer::How::timedOut, {} };
+            if (shared->ended)
+                return ConfirmAnswer{ ConfirmAnswer::How::endOfInput, {} };
+            std::string text = shared->line;
+            while (!text.empty() && (text.back() == '\r' || text.back() == ' '))
+                text.pop_back();
+            return ConfirmAnswer{ ConfirmAnswer::How::typed, text };
+        }
+    }
+
+    namespace
+    {
         struct Axis
         {
             int rest = 0, low = 0, high = 0, printed = 0;
@@ -159,8 +297,11 @@ namespace tee::app
         }
     }
 
-    int probeInput(double seconds)
+    int probeInput(double seconds, bool wheel, bool sendSwitch, const ProbeHooks* hooks)
     {
+        // Ctrl-C ends the probe at once, as any console program: SDL's own handler would only note it (SDL_quit.c),
+        // and the probe would go on (VER-S, 31 Dec: measured, a send after Ctrl-C). Before SDL_Init.
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
         // events from devices while no window of ours has the focus (there is none)
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
         // SDL's own Logitech wheel driver would send a wheel its commands as it opens it (the spring off, a mode
@@ -181,7 +322,10 @@ namespace tee::app
         std::printf("probe: SDL %d.%d.%d on %s; joystick drivers this SDL was built with are used as the system offers "
                     "them\n",
                     SDL_VERSIONNUM_MAJOR(v), SDL_VERSIONNUM_MINOR(v), SDL_VERSIONNUM_MICRO(v), SDL_GetPlatform());
-        std::printf("probe: this prints to this window only; nothing is sent anywhere and nothing is written\n");
+        std::printf("probe: this prints to this window only; nothing is sent anywhere and nothing is written%s\n",
+                    sendSwitch ? " (but --switch: the wheel part below shows what it would send to a G29, and sends it only if "
+                                 "you type the word it asks for)"
+                               : "");
 
         // A test's stand-in (TEE_PROBE_VIRTUAL=1): SDL's own virtual joystick, described as a wheel, moved by the probe
         // itself below. Never a person's device; the probe says it is one.
@@ -236,6 +380,36 @@ namespace tee::app
                         "app (Logitech G HUB) running, may be what makes the computer see it. It may also be plugged in "
                         "during the next %.0f s: this keeps listening.\n",
                         seconds);
+
+        // --probe-wheel: the G29 through the HID API (input/g29/WheelProbe.h): with --switch, road 1 first; then its raw
+        // input reports read beside the joystick's changes
+        std::unique_ptr<SdlHidPort> hid;
+        std::unique_ptr<tee::input::g29::WheelProbe> wheelProbe;
+        if (wheel)
+        {
+            std::printf("\n");
+            tee::input::g29::HidPort* port = hooks != nullptr ? hooks->port : nullptr;
+            if (port == nullptr)
+            {
+                hid = std::make_unique<SdlHidPort>();
+                if (!hid->ready())
+                    std::printf("wheel: SDL's HID API did not start: %s\n", SDL_GetError());
+                port = hid.get();
+            }
+            tee::input::g29::WheelProbeOptions wo;
+            wo.sendSwitch = sendSwitch;
+            wo.confirm = hooks != nullptr && hooks->confirm ? hooks->confirm : askOnConsole;
+            // the notice in the window too (stderr): the print may go to a file
+            wo.window = hooks != nullptr && hooks->window ? hooks->window : [](const std::string& line) {
+                std::fprintf(stderr, "%s\n", line.c_str());
+                std::fflush(stderr);
+            };
+            wheelProbe = std::make_unique<tee::input::g29::WheelProbe>(*port, wo, [](const std::string& line) {
+                std::printf("%s\n", line.c_str());
+                std::fflush(stdout);
+            });
+            wheelProbe->start();
+        }
 
         std::printf("\nlistening for %.0f s: press each pedal fully and let it go, pull each paddle, move the shifter "
                     "through every gate, turn the wheel to each stop and back, press each button. Changes:\n",
@@ -338,6 +512,8 @@ namespace tee::app
                         break;
                 }
             }
+            if (wheelProbe)
+                wheelProbe->poll(elapsed());
             if (elapsed() - lastNote >= 15.0 && elapsed() + 1.0 < seconds)
             {
                 lastNote = elapsed();
@@ -388,10 +564,29 @@ namespace tee::app
                 std::printf("  %-12s %s\n", tee::input::g29::kBits[b].name, meaning.empty() ? "(free)" : meaning.c_str());
             }
         }
+        bool refused = false;
+        if (wheelProbe)
+        {
+            wheelProbe->finish();
+            refused = wheelProbe->refused();
+            wheelProbe.reset();
+            hid.reset();
+        }
         std::printf("probe: done. Paste everything above into the conversation.\n");
         if (virtualId != 0)
             SDL_DetachVirtualJoystick(virtualId);
         SDL_Quit();
-        return 0;
+        const int code = refused ? 3 : 0;
+        if (refused)
+            std::printf("probe: --switch: nothing more was sent (above); the run ends with 3\n");
+        if (consoleReadWaiting)
+        {
+            // the console's read still waits: end here, the streams flushed, without exit()'s clean-up (it would wait
+            // for that read: for Enter)
+            std::fflush(stdout);
+            std::fflush(stderr);
+            std::_Exit(code);
+        }
+        return code;
     }
 }

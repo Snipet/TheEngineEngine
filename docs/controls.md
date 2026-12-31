@@ -318,6 +318,17 @@ tries each shift light, then lets the throttle light them. Ctrl-C ends it, with 
 controller SDL sees (name, ids, SDL's type, axes, buttons, hats, force feedback) and prints their changes for 60 s
 (`--probe-seconds S`). It prints to the Terminal only and sends nothing anywhere.
 
+A G29's raw reports too: `--probe-input --probe-wheel`. It opens the G29 (any mode) through the HID API and prints
+each input report that differs from the one before, byte for byte, then which bytes moved. It sends nothing. With
+`--switch` as well, and only then, the probe offers to send a G29 in compatibility mode (the switch at PS3) the two
+reports of its switch to its own mode, the ones macOS sends at every plug-in. It shows, in the window even when the
+print goes to a file, what will be sent and to which device, what will happen to the wheel, and how to undo it. It
+sends them only when you type the word it asks for (SWITCH, then Enter) on the terminal. Anything else, no terminal,
+or no answer within 60 s sends nothing, and the run ends with 3. The wheel may turn by itself when it comes back:
+keep hands clear. To undo the switch, unplug the wheel and plug it in again, or move its switch to PS4 and back.
+Ctrl-C ends the probe at once. Nothing is ever sent to another device, or to two G29s at once
+(`docs/handoffs/b-g29-probe.md`).
+
 ## What the engine does with them
 
 The application plays the simulator (`sim/engine.fm`) in the vehicle (the frame's mode is MODE_DRIVE), in neutral:

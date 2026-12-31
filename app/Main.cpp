@@ -297,7 +297,7 @@ namespace
         SDL_SetAppMetadata("TheEngineEngine", TEE_VERSION, "com.snipet.theengineengine");
         // --probe-input: the game controllers SDL sees and their changes (app/InputProbe.h); no window, no engine
         if (o.probeInput >= 0.0)
-            return app::probeInput(o.probeInput);
+            return app::probeInput(o.probeInput, o.probeWheel, o.probeSwitch);
 
         // ---- what was remembered: the bindings, the pedals' times, the audio buffer (shell/settings/Settings.h) ------
         const settings::Loaded remembered = settings::load();
