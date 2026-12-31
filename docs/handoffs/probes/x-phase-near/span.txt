@@ -1,0 +1,41 @@
+row | span | P(red) at centre -0.075 / 0 / +0.075 | copies a night (mean) | pooled median at 0
+boost.model+exhaust.model+sound.model / turbo-six-mild / shift 2-3 | +-0.000 | 0.21 / 0.23 / 0.00 | 22.8 | 1.121
+boost.model+exhaust.model+sound.model / turbo-six-mild / shift 2-3 | +-0.075 | 0.01 / 0.00 / 0.00 | 21.4 | 0.863
+boost.model+exhaust.model+sound.model / turbo-six-mild / shift 2-3 | +-0.150 | 0.00 / 0.00 / 0.00 | 16.5 | 0.682
+boost.model+exhaust.model+sound.model / turbo-six-mild / shift 2-3 | +-0.225 | 0.00 / 0.00 / 0.00 | 12.0 | 0.727
+boost.model+fuel.model+ecu.model / turbo-six-mild / lift | +-0.000 | 0.00 / 0.00 / 0.24 | 19.0 | 0.772
+boost.model+fuel.model+ecu.model / turbo-six-mild / lift | +-0.075 | 0.00 / 0.00 / 0.00 | 13.6 | 0.772
+boost.model+fuel.model+ecu.model / turbo-six-mild / lift | +-0.150 | 0.00 / 0.00 / 0.00 | 9.1 | 0.618
+boost.model+fuel.model+ecu.model / turbo-six-mild / lift | +-0.225 | 0.00 / 0.00 / 0.00 | 6.9 | 0.595
+boost.model+sound.model+voices.model / turbo-six-mild / shift 2-3 | +-0.000 | 0.21 / 0.24 / 0.00 | 22.6 | 1.116
+boost.model+sound.model+voices.model / turbo-six-mild / shift 2-3 | +-0.075 | 0.01 / 0.00 / 0.00 | 21.9 | 0.863
+boost.model+sound.model+voices.model / turbo-six-mild / shift 2-3 | +-0.150 | 0.00 / 0.00 / 0.00 | 16.5 | 0.689
+boost.model+sound.model+voices.model / turbo-six-mild / shift 2-3 | +-0.225 | 0.00 / 0.00 / 0.00 | 12.4 | 0.730
+engine.custom+boost.model+exhaust.model / turbo-six-mild / lift | +-0.000 | 0.00 / 0.25 / 0.00 | 26.8 | 1.106
+engine.custom+boost.model+exhaust.model / turbo-six-mild / lift | +-0.075 | 0.00 / 0.00 / 0.00 | 22.0 | 0.928
+engine.custom+boost.model+exhaust.model / turbo-six-mild / lift | +-0.150 | 0.00 / 0.00 / 0.00 | 13.3 | 0.761
+engine.custom+boost.model+exhaust.model / turbo-six-mild / lift | +-0.225 | 0.00 / 0.00 / 0.00 | 8.1 | 0.651
+engine.custom+boost.model+sound.model / turbo-six-mild / lift | +-0.000 | 0.00 / 0.24 / 0.00 | 29.2 | 1.301
+engine.custom+boost.model+sound.model / turbo-six-mild / lift | +-0.075 | 0.00 / 0.00 / 0.00 | 26.6 | 0.928
+engine.custom+boost.model+sound.model / turbo-six-mild / lift | +-0.150 | 0.00 / 0.00 / 0.00 | 18.5 | 0.818
+engine.custom+boost.model+sound.model / turbo-six-mild / lift | +-0.225 | 0.00 / 0.00 / 0.00 | 10.4 | 0.648
+engine.custom+exhaust.model+ecu.model / small-four / shift 1-2 | +-0.000 | 0.00 / 0.00 / 0.00 | 32.8 | 0.915
+engine.custom+exhaust.model+ecu.model / small-four / shift 1-2 | +-0.075 | 0.00 / 0.00 / 0.01 | 37.6 | 0.963
+engine.custom+exhaust.model+ecu.model / small-four / shift 1-2 | +-0.150 | 0.00 / 0.01 / 0.00 | 38.6 | 1.031
+engine.custom+exhaust.model+ecu.model / small-four / shift 1-2 | +-0.225 | 0.00 / 0.00 / 0.00 | 39.1 | 0.999
+engine.custom+valve.model+boost.model / turbo-six-mild / lift | +-0.000 | 0.00 / 0.00 / 0.00 | 21.8 | 0.940
+engine.custom+valve.model+boost.model / turbo-six-mild / lift | +-0.075 | 0.00 / 0.00 / 0.00 | 17.6 | 0.869
+engine.custom+valve.model+boost.model / turbo-six-mild / lift | +-0.150 | 0.00 / 0.00 / 0.00 | 10.1 | 0.741
+engine.custom+valve.model+boost.model / turbo-six-mild / lift | +-0.225 | 0.00 / 0.00 / 0.00 | 7.3 | 0.646
+engine.wallHeat+boost.model+ecu.model / turbo-six-mild / lift | +-0.000 | 0.00 / 0.00 / 0.23 | 21.8 | 0.963
+engine.wallHeat+boost.model+ecu.model / turbo-six-mild / lift | +-0.075 | 0.00 / 0.00 / 0.00 | 17.9 | 0.897
+engine.wallHeat+boost.model+ecu.model / turbo-six-mild / lift | +-0.150 | 0.00 / 0.00 / 0.00 | 10.5 | 0.675
+engine.wallHeat+boost.model+ecu.model / turbo-six-mild / lift | +-0.225 | 0.00 / 0.00 / 0.00 | 7.1 | 0.635
+as built / flat-plane-v8-39-twin-turbo / shift 2-3 | +-0.000 | 0.24 / 0.00 / 0.00 | 20.6 | 0.832
+as built / flat-plane-v8-39-twin-turbo / shift 2-3 | +-0.075 | 0.02 / 0.00 / 0.00 | 24.8 | 0.927
+as built / flat-plane-v8-39-twin-turbo / shift 2-3 | +-0.150 | 0.00 / 0.00 / 0.00 | 24.5 | 0.925
+as built / flat-plane-v8-39-twin-turbo / shift 2-3 | +-0.225 | 0.00 / 0.00 / 0.00 | 23.2 | 0.860
+X-097 (D's sweep, single draws) | +-0.000 | 0.00 / 1.00 / 0.00 | 11.7 | 1.788
+X-097 (D's sweep, single draws) | +-0.075 | 0.00 / 0.00 / 0.00 | 11.6 | 0.759
+X-097 (D's sweep, single draws) | +-0.150 | 0.00 / 0.00 / 0.00 | 11.8 | 0.795
+X-097 (D's sweep, single draws) | +-0.225 | 0.00 / 0.00 / 0.00 | 13.8 | 0.759
