@@ -74,6 +74,10 @@ played draw a point, the row's own windows (BOUNDPROOF_DT=0), at all 25 points (
   comes earlier, at 6.371 s instead of 6.499.
 An event appearing at one commit is not a coin redrawn. The commit is named as the event's source, not as a fault;
 what the cut is, is D's to read.
+- X's measure (31 Dec, after 06:44): the "cut" is engine.flags bit 2, an **overrun fuel cut**, at 10.678 to 10.870 s
+  after the lift. The old sim has none. X's reading: the pull runs about 3 % faster (2423 to 2499 rpm at the 2-3) and
+  may cross the overrun cut's threshold. This is a reading, not a finding; the threshold is not yet shown.
+- X's correction: the small four's 2.19 "before" was its START event. Its 3-2 read 1.82.
 
 ## (B) The flat-plane V8 as built, the pull, its 2-3: by measure (31 Dec 06:43). I cannot listen: the clips are here for a person to hear
 
