@@ -1331,3 +1331,20 @@ The difference over `iec-windows-look-v4` READ whole. Its 22 cases green, my six
 - **What cannot be read here must be said:** an `__APPLE__` branch. Thirteen of our files have one. A changed source with such a branch should be named, "read but for its Apple branch"; and the head should say so, and that this is x86 and the runner arm64.
 
 **The judgement asked for: the third class is honest,** "cannot be read here (Apple's SDK)", named each time, exit 0 under `--all`, not 0 when the push changes one. With one thing more: it must not be 0 either when the push changes a header one of them includes. The list stays a list by name, each with its reason; anything else without flags is NOT READ as now. Apple's `.mm` files belong in the same class.
+
+## B's `b-quality-hold` (9be72439): GO (31 December, 19:31 UTC)
+
+Tests only. Over the tree with both mends; Linux. The patch and the bake's debounce READ; the rest MEASURED.
+
+1. **The construction holds.** `consider()` sets the bake's start at 1.5 s or more from the edit, each edit sets it again, and the words say "Bakes in a moment" all that while (READ, `Bake.cpp`). With an edit every half second no bake of the old service can end. Two ways round it, neither one to fear: a single frame longer than the debounce and the whole bake together; and a switch over before the first edit, which `REQUIRE(edits >= 1)` says by name.
+2. **The race, made by hand, which B lacked.** In a scratch copy the QUALITY switch waits before it compiles:
+
+| Case | The switch held back | As it was | With the mend |
+|---|---|---|---|
+| (iv) | 60 s | red at its premise, :411, the words empty | green, 135 edits |
+| (vi) | 200 s | red at its premise, :459, the words empty | green, 413 edits |
+
+3. **The rules still bite.** With the mark set for every new program: (iv) red at :436, (vi) red at :560 and :561; no premise red.
+4. **The time.** (iv) 35 s quiet, 141 s beside four busy loops; (vi) 56 s quiet.
+
+**LOW, not this patch's: the entry they stand in has little room.** `shell.app.cases.nightly` is one entry of nine cases: 315 s here on a quiet machine, for a limit of 600. A machine twice as slow reaches it. Two shards would do.
