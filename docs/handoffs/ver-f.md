@@ -77,6 +77,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-starter-back-NOT-FILED.patch` (`3edabab1…`), over the window's assembled head | **GO WITH** one clause (section 79) |
 | N2's five for the twin scroll: `n2-stage-law` `010529dc…`, `n2-scroll-feed` `a5d419af…`, `n2-stage-split-case` `6b9be387…`, `n2-scroll-feed-ui` `701b7a6d…`, `n2-scroll-feed-apply` `b3d36e13…`, over the window's 23 | **GO WITH** one line and N2's own two landing steps (section 80) |
 | `n4-feed-second-house.patch` (`1a062b1e…`), over N2's five | **GO** (section 81); with it section 80's one line is done |
+| `h2-starter-back-v2.patch` (`1fc8ac2c…`), over 1d41b0ad | **GO** (section 82) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2088,3 +2089,38 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 | **The law at 1.15 of its depth** | **NO TEST FAILS.** LOW: the bounds are 0.012 either way, and that is inside them; a figure to its fit is held well enough |
 
 **N2's five and this one: what is left before they land is N2's two steps,** the figure at 1503 rpm measured again and the four's content.
+
+## 82. `h2-starter-back-v2` (`1fc8ac2c…`), as filed: GO
+
+*31 December, 03:56 to 05:44 UTC. On 1d41b0ad, plain `git am`, no hunk moved: `sim` 76751c98. Section 79's clause is in. All of `sim/` read, the tests in most part.*
+
+- **Build** without a warning, lint ok (756 sources). **The whole default tier: 1103 of 1105**, `host.sim.bakes` and `ui.build`: the pair any `sim/` edit fails until P bakes. **The nine nightlies of the idle pass.** My first go at them in one process was cut by my own limit of ten minutes, and Catch2 prints that as a failure; every case then ran to its end in seven processes.
+- **167 first starts, hashed: none moves.** The first form moved one, `x025`, whose starter is off; the dial is asked now.
+- **The 51 builds of `engines/`,** warm, the default moment, START held 1 s, for the flicks 0.3 s; dead, without the patch and with it:
+
+| | bench | driving, neutral |
+|---|---|---|
+| first start, 51 | 1, 1 | 0, 0 |
+| stopped 4 s and started, 204 | 14, **5** | 2, 2 |
+| a key flicked for 0.2 s, 204 | 19, **11** | 10, 9 |
+| first gear, clutch up as it catches, 51 | - | 41, 41; **the starter back on none** |
+
+- **No start that lived without it dies with it,** place for place in the row. The dead left: `rotary-4`, `two-stroke-kart`, `two-stroke-mx125`, `v16-45`, `w16`, and driving `ref-00-single` flicked (3, then 2). The help comes at most twice in a start, 0.33 s in all.
+- **The stall's clock waiting (new here):** READ, it can reach no other ECU, for the starter is on in state 2 only by the help. I did not look for an engine kept from stalling that should have.
+
+| Break | What fails |
+|---|---|
+| The stall's clock not waiting | `OwnIdleTest:705` |
+| The help never ending; the half second at 2 s | `:708` |
+| The half second at 0.3 s | `:704`, `:705` |
+| The starter's dial not asked; own geometry not asked | `:713`; `:712` |
+| The help strikes anew, in `starter.fm` | `EngineBayTest:209` |
+| **The same, by `engine.fm` passing `true` for the key** | **NO TEST FAILS** |
+| **The solenoid falling back after the help too (`struck` not asked)** | **NO TEST FAILS** |
+| **No stall seen for 3 s after a start** | **NO TEST FAILS** |
+
+- Run for these: `core` `[engine][idle]` and `ecu` without their nightlies, `sound` `[starter]`; not the whole tier.
+- **LOW, a card:** those three. The voice's rule is held in its own rig, not where the engine calls it.
+- **LOW:** `sim/README.md:164` and `:421` still give `tickStarter` two arguments; it takes a third, the key.
+
+**Not run:** heat held against free; other moments; half warm (N3 has it, 153 of 154); no one has listened.
