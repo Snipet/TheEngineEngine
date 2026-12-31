@@ -304,3 +304,28 @@ The settled idles are within 0.9 rpm, but for the next line.
 No case holds the reference's ECU through a cold RESTART. What it would be: `default.json` and `v8.json` with 253 K air in the file, opened fresh, bench and driving; 60 s of idle; stalled, 3 s
 (on the bench the key off, or START does nothing); START; 60 s; key off 3 s; START; 60 s. **It asks:** the engine runs at the end of each 60 s, and the mean of the last 10 s stands within 25 rpm of a stated
 idle for that temperature. Not the flare, nor when it falls: these part by 400 rpm between two moments of one engine. Driven warm it would need room for the V8's latch; cold I met none in 17 runs of today's V8.
+
+## 11. A light engine on the reference's ECU, stopped warm and started (31 Dec, 00:09 to 00:41 UTC)
+The lead's row, after H2 found `engines/ref-01-twin-360` worse on the window than on `main`. 293 K, warm, a stop of 4 s, START let go as `ecu.state` reads 2.
+**All that die do so 0.2 s after the catch:** one firing passes 550 rpm, the starter lets go for good, and the next compression stops the crank.
+
+**Counted over many natural stops** (each after another length of idle; up to 72 a cell, one stream; stops from a running engine only), alive:
+
+| | bench: `main` | bench: the filed tree | driving: `main` | driving: the filed tree |
+|---|---|---|---|---|
+| twin-360 | 27 of 48 | **0 of 72** | 1 of 72 | **72 of 72** |
+| V-twin 45 | 70 of 71 | 54 of 68 | 29 of 72 | **72 of 72** |
+| twin 270 | 3 of 38 | **64 of 67** | 18 of 72 | **72 of 72** |
+| single | 4 of 36 | 0 of 72 | 4 of 72 | **72 of 72** |
+| all four | 104 of 193 | 118 of 279 | 52 of 288 | **288 of 288** |
+
+- **On the bench the window is worse on three builds and better on one; driving it is better on all four and lost none.**
+- **The resting angle has a large part, as H2 found.** On the bench the twin-360 lives from 331 to 350 degrees of a turn on `main` and dies from 285 to 338; the filed tree's steady idle always rests it at 253 to 274,
+  and it always dies.
+- **The angle is not all of it.** Taking only stops that rest within 2 degrees of one on the other tree: `main` lives 18 of 49, the filed tree 253 of 289. The twin 270 on the bench at 342 to 355: 2 of 11 and
+  47 of 47. What else the stop leaves behind I have not found.
+- **It is not the valve's stored value:** `idleInt` set at the crank to the other tree's (0.82 on the filed tree, 0.15 on `main`) leaves every row as it was: the filed tree's twin-360 on the bench 1 of 35, `main`'s
+  driving 1 of 36.
+
+**A row of eight moments at one stop length misled me first** (1 for 0 and 1 for 8 on the twin-360): the seeds change the burns, and the crank still rests in the same place. Count such a start over many stops.
+In section 2, "starts on the bench left standing, 6 for 7" is this same row, not split by build there.
