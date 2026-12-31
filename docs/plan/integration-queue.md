@@ -3093,6 +3093,78 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 16:05 UTC (the lead, by `date -u`). B's TREE IS FINAL IN CONTENT: 70868cfd; THE PUSH WAITS ON N3's TWO NIGHT
+ENTRIES AND THE LEAD's WORD. THE GATE's RED IS SETTLED AS AN OLD CLICK; A's CRASH ON LINUX IS AN OPEN FAULT. `main`
+still at b8aa4a4a.**
+
+- **B = ebad0742 + three files, eight commits over A (IE-C's page `iec-round.md`, rows 40 to 47; K's own assembly the
+  same to the byte):** X-097 `x-known-x097` 6f93cb68 (`tests/sim/combo/Filed.h` alone; VER-S GO: one row of 2,361,600
+  names; red at 1.4 times its bound); D's `d-clutch-case-day-v2` 0e470220 (tests only; VER-E GO; D's tier 1122 of
+  1122; the day's `vehicle.clutch` 23 s for 82.7, seven long cases to `vehicle.clutch.nightly` by their tag: 277 and
+  the parts 139 and 138 stand); K's `k-window-crash-output-v4` 045c0a1a (scripts and the workflow; VER3 GO with one
+  low for after the round). MEASURED: IE-C on 132fb456 (B less the wrapper): tier 1122 of 1122, asan 503 of 503; on
+  70868cfd: lint 0, the wrapper's test 8 of 8, the window's 30 of 30 under v4, the wrapper's cost none found (five
+  entries back to back: 145.7 s without, 143.0 with). N3 runs triples 12 of 16 and `vehicle.clutch.nightly` on
+  132fb456 since 15:10: the row must read held by X-097 and every other row its run of today to the digit. The whole
+  night has NOT run on 70868cfd: the gate's four shards ran on ebad0742; CI's soak is the first whole night on the
+  final tree. The "[soak]" line rides K's last commit.
+- **THE GATE's RED (shard 2: boost.model+fuel.model+car.model / turbo-six-mild / pull / the click at the lift) IS OLD,
+  by three hands.** N3's own 24 shift timings by 3 copies: D's file out 11 of 72 plays over, in 14 of 72; D's 144
+  timings: 31 and 39 over 2.4772, and on `main`'s `sim` 32; IE-C's four forms of `sim` side by side: the three forms
+  of D's file one to the last digit, the file out green. D's file moved the 2-3 lock by some 25 ms and the script's
+  one timing across an edge. ITS SOURCE (N3, `n3-shard-2.md`): the wastegate opening as the throttle shuts, on a build
+  with no boost target whose boost hunts floored (59 to 84 kPa every 0.34 to 0.45 s): N4's card 24. VER-G: at most one
+  crack of the overrun; the cure need not hold a window. THE RECORD: median 2.920, ceiling 3.382 in excess (the
+  highest 40-copy median over seven timings with 8.5 %), floor 1.21. VER-S's two cautions (a held row judged on 15
+  copies; the floor at a quiet timing) and X's count (8 of 28 NEAR row-events hang on the shift's timing) make the
+  judge's timing nudge (A = 0.15 s, ruled) and the stale check's print the first of the push after the round: BEFORE
+  the next `sim` window, which can move a shift again.
+- **A's RUN 52969687987 ENDED RED ON LINUX ALONE** (macOS 1121 of 1121, Windows 1111 of 1111, asan green):
+  `shell.window.fullscreen` fell once by a segmentation fault; K: the first death by a signal in 60 runs, the entry 41
+  of 42 before. NOT REPRODUCED: M3 0 of 357 and 1,600 full-screen changes, ASAN silent; VER3 0 of 118 and 1,200
+  changes. By CI's clock it fell near the second F11, not at the close; A changed nothing under `shell/` or `cmake/`.
+  RULED: AN OPEN FAULT, no mend; the run is never run again; K's wrapper rides B so the next fall on the runner prints
+  the fallen thread's stack; if it falls in B's run, B is red and `main` does not move; a card for K: a loop of the
+  window's entries on the runner, asked for by name. The owner is told and may hold `main`. ALSO FROM A's RUN:
+  `vehicle.clutch` at 150, 114 and 253 s by day (missed by VER-E, IE-C and the lead: mended by D's file above; every
+  round's report now lists each entry against its own time before, by the median); the last `shell.app.cases` shard
+  over 60 s on Linux in three runs: a new deal after the round; Windows 66 min 40 s of its 90.
+- **THE LEAD's WORD FOR B IS GIVEN WHEN:** N3's two entries are in as asked, and K's scaling of N3's seconds for
+  `vehicle.clutch.nightly` stays under 600 s on the soak. Then K pushes over the head as it is, never forced. `main`
+  moves on B's green soak alone, fast-forward, by the lead.
+- **RULES SET TODAY.** A file is not called filed before its author's own whole tier has run on it (the truck sounds'
+  first form reddened VER-E's tier; the clutch's day entry). A bound changed after its first run is said and read as a
+  law or a fit (S1's, refused by G, replaced by G's own measure). The hands for the eighteen-speed never make a grind
+  and never leave the truck without a gear it could have (`ie1-truck-hands`: nine findings by VER-F and VER-G, all for
+  its re-stacked form). A night entry over two thirds of its limit is split, not given a higher limit.
+- **THE PUSH AFTER THE ROUND, in order (nothing of it before B's soak is green and `main` has moved):**
+  `iex-air-named-2`; C's `c-economy-threads` v3 (v2 663be597 has VER3's GO; v3 adds the line that prints the player's
+  figure in a soak's summary); `b-full-rate-cards-v2` 7cf83cd5 (VER-S GO); X's `x-known-ceiling` v3 with the nudge and
+  X-097's text; `ie1-truck-hands` re-stacked over A alone (the owner's "I cannot get out of neutral"); K's deal of
+  `shell.app.cases`, its weights and the wrapper's low; B's cure for `QualityBakeTest.cpp:411` (a premise that hangs
+  on a race: being counted). K's three parts wait for the owner.
+- **THE NEXT `sim` WINDOW, as it stands today.** GO'd: the ten of 30 Dec; D's `d-clutch-state-tel-v4`,
+  `d-starter-own-clutch`, `d-reverse-stays` cb741302 (VER-E; the 36 driven runs to the bit: none moves a shift);
+  `fp-clutch-light-v2` with `fp-clutch-light-warm-v2` 1147e98e; `h2-two-stroke-start` b2b005b6 and
+  `h2-cam-stage-cases` 47ba051d (VER3); `heat-predict-start` and `heat-one-road-v2` 7c598e52 (VER-S); `ie3-layout-2`
+  16f344da with its cases (VER-G; the folded form waits for the owner); `ie1-gear-says-v2` f42e5efc (with D's reverse;
+  the owner's pictures); `s1-wall-carry` c0f5bffd (G GO; VER3 reads). NOT YET: D's truck sounds (v3: rows by view from
+  L; a 10 dB gap between path and output for the grind to be found first) and `d-window-cases` (the window does not
+  land without it: the day's clutch entry cut again, the night's split in three); H2's redline v2 (now with the ENGINE
+  page's own copy of the rule), the air conditioner (49 of 178 openings stall today), `h2-opened-live`, the rotaries'
+  idle (cured in scratch; ref-16 cured too, by ruling; the original's preset to the bit); HEAT's duck over H2's (0.4 s
+  at an opening, 0.7 s at a change of quality and at a flipped switch), the cooling; N1's shared port (waits for H2).
+- **THE TURBO WINDOW.** G's census: the shock floor binds on 69 of 70 unblown and model-0 builds and is the original's
+  own (`sim/ref/pipes.fm:476`). The conserving law (`g-steepening-high`) conserves on a clean pulse and not in an
+  engine: NOT in the window, a card. RULED FORM: `g-pipe-mean` with the steepening off under the key (exhaust model 1
+  and a turbine): `diesel.brakes` green unloosened (an upper bound on the manifold lent to G); VER-G: the six's engine
+  heard over its air, the rasp kept; with L's `l-one-intake-voice-v2` in the SAME push (alone L's leaves the seat 10
+  to 13 LU thin). NOT A FILE YET: under the mean X-051 (the valve's floor) is red in every form, and a click at a 2-3
+  shift on the off form; X-097 is cured by N3's trial of the law and not by G's (the valve's gain as handed; the pipes
+  after the turbine). N4: the predictor's mend turns `EngineTest:1019` and `:731` green with no bound moved; the
+  direction test holds (22 of 27): the sign rides N4's file, B draws it, the words say the direction and never how
+  far; a longer limit alone is not taken.
+
 **31 Dec, 14:10 UTC (the lead, by `date -u`). A IS PUSHED AND HAS A RED ON LINUX; THE GATE's NIGHT ON A AND B HAS ONE
 RED OF 277; B IS HELD. `main` still at b8aa4a4a.**
 
