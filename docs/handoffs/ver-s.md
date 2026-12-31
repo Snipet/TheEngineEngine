@@ -1056,3 +1056,13 @@ X's rows of the window night (sim 4426ef63) carry each row's width; nearly every
 **This corrects point 3 above:** I had put its cost at 0.4 % of nights at most, on the old simulator's rows. On this one it is 9 to 10 %. The turbo six's flips share one bound (2.444, from 20 copies): of those no older record covers, `ecu.model` stands at 0.92 of it, `voices.model` 0.91, `sound.model` 0.90. One low draw of that bound can redden them.
 
 **So the lead's line, under 2 in 100, needs the flip timeline's references at 80 copies** as well as the factor. Judgement in it: the factor is taken as no help against the night's own bound, and 20 copies as scattering twice as much as 80. Those three medians are of five copies each. Not measured on the judge.
+
+**X's correction, 12:31 UTC: the flips' bound is drawn from 9 copies, not 20** (READ: `kByTimeCopies` = 9, the only copies the by-time bound plays). So a reference of 80 copies alone changes nothing for the flips: the by-time copies must rise. The model again with v2's factor, taking the scatter to fall as the root of the copies:
+
+| By-time copies | X's scatter | Widened |
+|---|---|---|
+| 9, as now | 5.3 % | 14.5 % |
+| 40 | 1.6 % | 3.8 % |
+| 80 | 1.4 % | 2.1 % |
+
+These replace the middle two lines of the table above. X has offered to re-draw the bound at 9, 20 and 40 copies; that measure replaces my assumed scatter.
