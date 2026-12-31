@@ -134,6 +134,8 @@ Each window is read A-weighted and in octaves from 31.5 Hz to 8 kHz, dB. **The y
 
 ## 6. The wider route slip: ruled (the lead's 04:58)
 
+**Laid against form A (HEAT, 05:39):** `heat-same-engine-v2.patch` 4a961ed2 closes none of the 44 by HEAT's run of the same pairing (44 before, the same 44 after). That is as it must be: the pairing writes the cylinders' biases and the noise in both routes already. So what remains is the exhaust's own (straight-pipes, the cruiser: `exh.*` carries it) and, for the VR6, something outside the exhaust that nobody owns yet. By the ruling, the exhaust's part is mine to mend over form A, as a patch of its own. **Over form A, the case's `noise.rs` lines need `// lint: moment` (HEAT's lint rule 14).** g-stated-lengths-v2 is over 1d41b0ad, without form A, so it does not carry them yet.
+
 First lay it against HEAT's same-engine form A, when HEAT files. My probe of the routes is `docs/handoffs/probes/g-routes.cpp.txt`, given to HEAT. On form A I run it and count how many of the 42 remain. What remains is the exhaust's own and mine to mend over form A, as its own patch, with the case's routes widened to every model-1 build. Not before.
 
 ## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
