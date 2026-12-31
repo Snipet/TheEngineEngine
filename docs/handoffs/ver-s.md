@@ -1137,3 +1137,29 @@ The most the torque moves at full pedal is 0.4 %, over 2000 to 8500 rpm (the tur
 **What holds it back, as N1 says:** MEASURED, on builds a person can make: `rotary-4` given `intake.model` 1 and the walls idles today (354 to 1396 rpm) and with it has stopped before my minute begins; `rotary-3` the same way swings 433 to 1247 rpm for today's 766 to 929. So H2's idle first, on this tree, then P's bake for the two twins.
 
 Not run: the default tier (N1: 1102 of 1104, the two red the stale tables), ECONOMY's rate, the nightlies, the cost, anyone's ears.
+
+## B's `b-full-rate-cards-v2` as filed (7cf83cd5): GO (31 December, 14:25 UTC)
+
+The difference from 313447dd READ whole: a reader in a window of its own now counts as shown (my LOW), with a case; the switch case is split into a day and a nightly one. MEASURED on the first filing's base: the eight day cases and the new nightly one green. The whole tier, over A's final tree, is B's: 1126 of 1126, 21 of 21, 47 of 47.
+
+## HEAT's `heat-predict-start` (9ca729a7) and `heat-one-road` (27a18ce8): GO, the second WITH a case for the quality change (31 December, 14:25 UTC)
+
+Linux, over `heat-same-engine-v2` on the round's tree. Both READ whole; MEASURED unless marked.
+
+- **The two cases:** 0 samples apart on every build. With the host as it was before `heat-one-road`, five of its eight builds are apart, as HEAT says. `heat-predict-start` not broken by me.
+- **The revs.** With no section's rev moved, the case is red; with every section's moved, a case of `SimHostTest` is. Both ways are held.
+- **The heat through a quality change and at a launch,** eight builds, the host before and after: the same, within 0.05 K. The same with a start 15 K cooler, but for one build at the launch (the VR6's `warmS`), where my probe had written a value no engine has.
+
+**WITH: no case holds the quality change's half.** With that line put back as it was, all 30 day cases of `[simhost]` and both nightly ones stay green. The line itself is right, and it matters: 2.3 s from the key, an engine after a change to ECONOMY against the same build opened at ECONOMY:
+
+| Build | With the patch | With the line put back |
+|---|---|---|
+| `engines/vr6` | 0 of 112,640 apart | 112,351 apart |
+| `first` | 0 | 111,493 |
+| `bike-cruiser` | 0 | 108,855 |
+
+The case is written: "vor swap" in `probes/ver-s-one-road/VerOR.cpp.txt`, to be made one with a `CHECK(apart == 0)`.
+
+**Together, or not at all (READ):** a curve's key holds the build and the options, not the host's code. Landed apart from form A, whose change of `sim` makes every key new, old curves could be shown for the new road's. HEAT's order already says so.
+
+Not run by me: the whole tier and the nights (HEAT: 1104 of 1106, the two red stale keys; form A's own 25), the refiled form A, which is not filed yet, macOS, Windows.
