@@ -2355,3 +2355,19 @@ Read (07:50Z), N4's turbo stack (sim 5cba88a8, by its sums; content 4fedbeb9), f
 - the stack's own first.json: EVEN, the largest 1.066 free, 1.106 wandering. HELD.
 - 1d41b0ad, the same probe: uneven, 2 of 68 over 1.15, the largest 1.399 (as the file states it).
 An empty G_BARE counted as set in my first loop, so its two columns were one run twice; re-run with it unset.
+
+## 11:05Z, 31 Dec: the lead's 11:04 card: the turbo's hiss, which maker after the turbine
+
+N3: on the stack at 3000 rpm the 2 kHz octave is 10 dB under the unblown engine's at the turbine's outlet and
+6 dB over it at the tail. The makers after the turbine (network.fm, READ):
+- the flow's noise at a branch: flowK 0.017 x the loss coefficient x 1/2 rho u^2, u = the branch's flow over its
+  area; no cap; pressure ~ u^2, power ~ u^4;
+- the jet at the tail's mouth: jetK 0.005 x un^3 x puff x area, un = (the mean flow / the area) x 0.025, capped at 4
+  (160 m/s); power ~ u^6 to the cap.
+Prediction, before any run (first.json floored on the dyno, warm, at 3000 and 6000; the octaves of the output; each
+maker's part as the energy the output loses with it off; 1d41b0ad first):
+- the jet at the tail makes most of the 2 kHz octave on the turbo (it goes off and the octave falls 6 dB or more);
+  the flow's noise at the joints is the smaller part;
+- with the turbo the jet's part is 10 dB or more over the unblown engine's: the mean flow is about twice, and u^6
+  gives 18 dB for twice the speed;
+- the cap is not reached (un under 4) at 3000; it may be at 6000.
