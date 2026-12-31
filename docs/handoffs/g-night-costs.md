@@ -1,6 +1,6 @@
 # G: the night's two longest in entries of their own, with a TIMEOUT and a COST (`patches/g-night-costs.patch`)
 
-**Status: FILED (31 Dec).** CMake lines alone: `tests/sim/exhaust/CMakeLists.txt`, one commit `b739cecb` over the
+**Status: FILED; K's GO (00:29Z, 31 Dec); in the window's order after `n1-click-day-night`.** CMake lines alone: `tests/sim/exhaust/CMakeLists.txt`, one commit `b739cecb` over the
 window's assembled order. That order is the 23, then `g-rebuild-seeds` 2c8964b0, `h2-idle-nights` 1dad8e6e,
 `h2-idle-cold-start` 701f00ce, `g-tail-one-moment` 8249916b and `n1-click-day-night` a3aefb07; `tests` cb235855
 before it. The patch's sha256 is `6837602cffe45fe753426f74717768315014fa87563716cf44873c8d77057d1d`. No case, source
@@ -59,3 +59,12 @@ and perhaps a mend of H2's for the reference's ECU before this. Neither should t
 `tests/sim/exhaust/CMakeLists.txt`. If P finds this does not go on by plain `git am` at its place, I refile; nobody
 merges by hand. The card is for after the windows, measured before it is proposed. Addresses for next time: K
 `session_01LFAGgPuDhrgAnggttDA8nH`, P `session_01LFAGgSHzU6yna9jNWSn93D`.
+
+## K's GO (passed on by the lead, 00:29Z)
+
+Plain `git am` on the assembled order. K compared every exhaust entry before and after by json-v1: 21 either way. The
+only differences are the TIMEOUT 3600 to 5400 on the whole cycle, the COSTs 2000 and 1500, and the argument after the
+name (the discovery's `--order decl` against `--durations yes`: nothing for an entry of one case). The names equal the
+discovered ones to the byte, and the labels are the same sets. 1103 entries by day and 269 by night, unchanged. A
+renamed case cannot drop out silently: the entry exits 2 and is red. The COSTs stand: the tail bore first, the
+switches second, then the idle rows; K keeps its next round's under 1500.
