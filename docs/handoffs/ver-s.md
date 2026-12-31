@@ -1465,3 +1465,13 @@ Linux, over B's tree with both mends. The difference from v4 READ whole.
 ## B's `b-full-rate-shards` (8158130b): GO, with its two names put in the night's lists (31 December, 22:22 UTC)
 
 One number, from 1 shard to 2 (READ); laid on v2, the build lists `shell.app.fullrate.nightly.1` and `.2` (MEASURED). Each shard has folders of its own, so they may run side by side (READ). The times are B's; I ran neither shard. **For the push:** neither name is in a `tests/night-parts` list, and the night's check names both (MEASURED). (It also names nine `shell.window` entries here, from neither file: they exist where Xvfb is installed, as on this machine. Whether the soak's runner has them I have not looked at.)
+
+## B's `b-g29-probe-v3` (5bb4eb37): safe to run; ONE mend more, or the owner's trial may tell them the wrong thing (31 December, 22:41 UTC)
+
+The difference from v2 READ whole; the real program with a pretended wheel driven on a terminal here (Linux). No wheel and no Windows here.
+
+**My three are mended, MEASURED:** the first write failing, the second is not sent and the run ends with 3; no answer, and half a word without Enter, end by themselves at 61 s with 3, nothing written; the wheel that came back is the one read (B's case). Ctrl-C, another word and the end of input as before. B's 15 cases green, twice.
+
+**New, from the way v3 treats a failed SECOND write.** The second report makes the wheel leave the computer. So its write may well come back as failed because it worked: that is my judgement of the hazard; whether Windows and a real G29 do so I do not know. MEASURED with a pretended wheel that takes the switch, returns -1 and is back a second later: v3 says "NOTHING MORE SENT: the first report was sent, the second not", lists no device, finds "no G29 to read", and ends. The wheel had switched. **The mend:** after a failed second write send nothing more, as now, but wait for the wheel as after a good one, say "the write reported a failure; the wheel came back / did not come back", and read it if it did. It writes nothing, so it adds no risk. A case with a stand-in that takes the switch and returns -1.
+
+**LOW:** "the wheel is as it was" after a failed first write is more than is known: a write can fail by its time limit and still arrive. "Should be as it was" would do.
