@@ -3093,6 +3093,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 21:16 UTC (the lead, by `date -u`). `main`'s OWN RUN 53027703701 (0429792f): LINUX, WINDOWS AND asan GREEN;
+ITS macOS JOB WAS CANCELLED UNACQUIRED WITH NO STEP RUN AND IS STARTED AGAIN, ONCE, BY THE STANDING EXCEPTION. `main`
+stays at 0429792f.**
+
+- **THE RUN, read by the lead at 21:15:** ended 21:14:56, GitHub's conclusion "failure" from the cancelled job alone:
+  platforms success; linux-x64-asan success (19:57:04); linux-x64 success (20:59:21); windows-x64 success (21:14:49);
+  macos-arm64 (job 164196249010): cancelled 20:00:33 after 15 minutes queued, STEPS 0, no runner named; its
+  annotations: "The job was not acquired by Runner of type hosted even after multiple attempts" and GitHub's notice of
+  capacity constraints on macOS arm64 runners. No step of any job failed.
+- **STARTED AGAIN, recorded as the exception asks:** the lead, at 21:15:39, `rerun-failed-jobs` on run 53027703701
+  once the run had ended: attempt 2: macos-arm64 is job 164235320447, in progress from 21:15:46 (a runner this time);
+  the four green jobs are carried over, not run again. This is the exception for a job GitHub cancelled unacquired
+  with no step run (one start an hour under the capacity notice); it is NOT the owner's one re-run for the bgfx crash,
+  which stays unused. If attempt 2's macOS job fails in a step, it is a red and is read, not started a third time; if
+  it is cancelled unacquired again, the next start is not before 22:16.
+- **FOR THE OWNER MEANWHILE:** the same commit's Mac and Windows applications are on the branch's run 53017223613
+  (`TheEngineEngine-macos-arm64`, `TheEngineEngine-windows-x64`), built and tested green there (macOS 1121 of 1121).
+
 **31 Dec, 19:45 UTC (the lead, by `date -u`). `main` IS AT 0429792f959dde5fc110a1e83c74c33202e391d8: fast-forwarded
 from b8aa4a4a at 19:44 (git's line `b8aa4a4a..0429792f`), not forced. THE ROUND IS OVER.**
 
