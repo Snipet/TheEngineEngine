@@ -1366,3 +1366,27 @@ MEASURED, by my own probe as above, one run each; N m at 3 / 5 / 10 s, s to 90 %
 
 - **The vee's seconds overstate its wait:** it has 90 % of its settled TORQUE in 5.0 s, for 18 today.
 - To watch at the bake, HEAT's figure and not mine: the four loses 8 to 12 % at 3000 rpm on the old tables, by knock.
+
+### HEAT's other eight, and the boxer (00:05 UTC, 31 Dec; `heat-headers.md` section 7)
+
+Laid against the table above, which I wrote before I had seen any of HEAT's. **Seven yes, one no.** Geometry alone: nothing of it run by me, and two rules agreeing is no measurement. For the diesels the yes says nothing of their loop.
+
+| build | HEAT's whole, m | my range (middle), m | |
+|---|---|---|---|
+| 2.0 diesel | 0.20 + 0.06 = 0.26 | 0.16 to 0.29 (0.22) | yes |
+| pickup 6.7 | 0.32 + 0.06 = 0.38 | 0.26 to 0.43 (0.34) | yes |
+| tractor 15 | 0.42 + 0.07 = 0.49 | 0.35 to 0.56 (0.45) | yes |
+| V6 pickup | 0.185 + 0.06 = 0.245 | 0.16 to 0.28 (0.21) | yes |
+| inline five | 0.22 + 0.06 = 0.28 | 0.19 to 0.32 (0.25) | yes |
+| kei three | 0.14 + 0.06 = 0.20 | 0.12 to 0.22 (0.17) | yes |
+| rotary | 0.17 + 0.06 = 0.23 | 0.15 to 0.35 (0.25) | yes; mine is a guess of the class, no rule |
+| **three 1.0** | 0.155 + 0.06 = 0.215 | 0.11 to 0.20 (0.15) | **NO: 0.10 + 0.06 = 0.16** |
+
+- **The three:** an engine of this kind has its manifold cast in the head (recalled of both makers' 1.0, no source opened), like the turbo four's. HEAT took the run out from the head's face, and part of the port, off the four and not off the three. By its own rule for the four (0.14 less one spacing of 0.09) the three is 0.05 + 0.053, 0.10. It is over a quarter off my middle for that alone.
+- **HEAT's lean to the long side on every row of cylinders,** by 0.03 to 0.04 m: its port and run out are my upper middle. Of no weight: section 45's runs hardly feel it.
+
+**The boxer: LEAVE IT, yes.**
+- **It is not 0.66 m but 0.66 and 0.86:** the flat four's second bank has 1.75 times the length (`layouts.fm` `hdrBank1`, `slots.fm` `shape()`), so primaries of 0.28 and 0.48 m, spread further by the build's `primSpread` of 0.25; then the 0.38.
+- **Its real manifold is unequal** (published of the EJ257). The turbo of that engine stands high at the back on one side, not low at the front: low at the front is the later FA20's. RECALLED, both; two searches gave no page that says where. The far bank's gas crosses under the engine, the two meet, and one up-pipe climbs to the turbo.
+- **So here the second pipe IS a real part, the up-pipe,** and 0.38 m is a fair length for one. The whole by judgement 0.6 to 1.1 m; no length published that I could find. Today's stands within it. What may be short is the difference between the banks: 0.2 m, where the crossing pipe is more by the look of it. A question for the burble, not for the boost.
+- READ, small: the walls' heat takes one length for all the primaries and leaves the 1.75 out (`sections()`), so the long bank's extra pipe loses no more heat than the short one's.
