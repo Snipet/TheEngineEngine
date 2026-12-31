@@ -176,6 +176,46 @@ So 5 to 6 dB are gone in the primary's first sample, before any pipe, volume or 
 **The predictions (written 11:04, before the runs):** U1, the cylinder's pressure and the mass twice: right at 3000 (2.3 and 2.2), 1.7 at 6000; the blowdown's share smaller: WRONG, the same. U2, the wave too weak by the pressures' ratio, some 7 dB: right in cause, 5 to 6 in size.
 U3, half of the blowdown swallowed by the manifold: WRONG, none is.
 
+## 8. The intake under boost, by the same measure (MEASURED, 31 Dec, 11:09 to 11:21 UTC)
+
+**The same fault, little torque in it, and in the seat it works against the owner's wish.** The runners are set once, at the outside's pressure and 350 m/s (`intake.fm:238`, READ): 1.16 kg/m3 in their z where the charge has 2.35 at 3000 rpm and 2.00 at 6000.
+On the intake it is the VOLUME the piston draws that stays the same under boost, so a true wave grows with the density; the model's does not.
+
+**The wave at the valve** (the pressure there, moving part, over one to sixteen half-orders): 6.5, 7.7, 8.1 and 6.1 dB too weak at 3000, 4000, 5000 and 6000 on 1d41b0ad; the stack within 0.2 of it. By the pressures alone 6.9 and 5.5 were due at 3000 and 6000.
+
+**The trial, scratch only, not a proposal:** the runners at the plenum's own pressure (its mean over 0.1 s), the valve's stiffening the same. Floored, `first.json`:
+
+| | 3000 | 4000 | 5000 | 6000 |
+|---|---|---|---|---|
+| torque, 1d41b0ad / the stack | +2.2 / +0.3 % | +1.5 / +2.1 % | -0.2 / -0.3 % | +2.4 / +2.1 % |
+| air a cycle | +1.9 / -0.2 % | +1.5 / +2.1 % | +0.4 / +0.4 % | +3.2 / +3.2 % |
+| both files' trials at once (this and section 7's), torque | +2.6 / -3.3 % | -0.5 / -0.2 % | +1.0 / -1.5 % | +5.1 / +1.7 % |
+| the unblown engine, torque | -0.1 % | +0.2 % | -0.2 % | -0.8 % |
+
+So the ram's tuning is worth 0 to 3 % of filling here, by where the speed falls on it. The boost is held by its loop: the plenum's mean moves by under 1 kPa.
+
+**In the driver's seat** (N1's solo switch on scratch trees, camera Driver, the cabin's boom taken off, held floored; dB(A) re full scale, one ear). "Inlet" is the engine's pulsing out of the compressor's inlet, N1's source 4:
+
+| | exhaust | intake | inlet | whistle | **the three airs together over the exhaust** |
+|---|---|---|---|---|---|
+| 1d41b0ad, 3000 / 5000 / 6000 | -55.1 / -54.3 / -51.6 | -55.9 / -50.4 / -46.1 | -51.5 / -47.8 / -49.0 | -50.7 / -50.2 / -50.9 | **+7.7 / +9.8 / +8.2** |
+| the exhaust's trial | -48.0 / -45.4 / -43.6 | -54.1 / -50.6 / -46.6 | -50.1 / -48.9 / -50.9 | the same | **+1.4 / +0.4 / -0.6** |
+| the intake's trial | -54.9 / -54.5 / -51.5 | -52.2 / -42.5 / -46.5 | -44.9 / -41.4 / -46.8 | the same | **+11.6 / +15.9 / +8.6** |
+| both | -47.8 / -46.7 / -43.5 | -50.8 / -42.2 / -46.6 | -42.9 / -41.6 / -48.2 | the same | **+6.1 / +8.1 / +0.1** |
+| the stack | -49.4 / -49.7 / -50.4 | -53.5 / -50.0 / -45.4 | -49.1 / -47.1 / -48.1 | -50.7 / -50.4 / -51.0 | **+3.4 / +5.5 / +7.6** |
+| the exhaust's trial | -45.4 / -43.7 / -44.9 | -51.9 / -49.5 / -45.1 | -47.5 / -46.6 / -47.5 | the same | **+0.6 / -0.1 / +2.4** |
+| the intake's trial | -49.5 / -49.6 / -50.8 | -50.3 / -42.2 / -46.0 | -42.1 / -41.0 / -45.8 | the same | **+8.4 / +11.3 / +8.5** |
+| both | -45.5 / -43.6 / -44.9 | -48.7 / -41.3 / -45.5 | -40.6 / -40.4 / -44.9 | the same | **+5.9 / +6.0 / +3.2** |
+
+- **The exhaust's half alone is the owner's cure:** the exhaust comes up 4 to 9 dB(A) in the seat and stands level with the air.
+- **The intake's half alone, or with it, puts the air back on top:** the inlet up 2 to 7 dB(A), the intake up to 8 at 5000. It is right as physics at the valve; what then reaches the ear passes the plenum, the throttle, the charge pipe and the compressor,
+  and I have not measured what those take in the model. A real compressor at work takes 5 to 11 dB of the tones from 100 to 400 Hz on their way back out to the inlet, one working point 10 to 15; standing still, 1 to 2 (three car compressors, KTH, section 2's first paper, fig. 10, by eye). **That loss is the thing to check before the intake's half goes in.**
+- **Not run:** other builds, a light pedal, idle, the lift; nobody has listened.
+
+**For G's file, two more facts.** The intake's share is another module (`intake.fm`), and nothing in the exhaust's half needs it. **And "an unblown engine the same to the bit" leaves a small wrong standing:** the unblown `first.json`'s own manifold is at 116 kPa at 3000 and 136 at 6000, and section 7's trial moved its tone at the tail by up to 2.6 dB.
+
+**The predictions (written 11:10, before the runs):** I1, 6.8 dB too weak at 3000 and 5.2 at 6000: right (6.5, 6.1). I2, torque +1 to +4 % at 6000, within 2 at 3000: right but for 2.2 on 1d41b0ad. I3, the intake's voice up by only 1 to 3 dB in the seat: WRONG, 0 to 8. I4, unblown nothing moves: right within 0.8 %.
+
 ## Sources
 - Tiikoja's thesis with SAE 2011-01-1525: https://digikogu.taltech.ee/en/Download/f817b3ba-f185-4a4d-aeff-f059e315c995
 - Kabral et al.: https://www.euroturbo.eu/paper/ETC2017-363.pdf
