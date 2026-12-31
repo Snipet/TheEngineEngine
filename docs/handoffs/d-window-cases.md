@@ -24,7 +24,9 @@ platform. By night the same entry would have passed its limit on the soak.
 | night: `vehicle.clutch.reverse.nightly` | 176.8 s | 435 s |
 | night: `vehicle.clutch.trucks.nightly` | 203.6 s | 501 s |
 
-The right column is arithmetic, not a runner's reading. Under `-j4` in the tier the day's three took 23.5, 27.9 and 27.0 s.
+The right column is arithmetic, not a runner's reading. The ratio by day, x3.06, is my worst reading of a Windows runner against this
+machine (`d-clutch-case-day.md`). Tonight's slow Windows runner, by the lead's reading, took 67.06 s for `vehicle.clutch` (the entry as it is before this window) where a quick
+runner took 32: x2.1 between runners. That is another base than mine, so the two are not to be multiplied; no runner has yet read these entries. Under `-j4` in the tier the day's three took 23.5, 27.9 and 27.0 s.
 
 Every case is in one entry: no case lost, none twice (`--list-tests`: 25 by day, 27 by night). Three by day where there was one, five by night where there was
 one: **the night has 281 entries** where K was told 280.

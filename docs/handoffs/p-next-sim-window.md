@@ -491,3 +491,20 @@ P's keys commit 7086a10b, `p-round-a-keys.patch` 74821997: `content/builds` alon
 a346d5fa and `sim` d872f13f in the final tree by hash. K pushes the round on the lead's word, after IE-C's final tier and
 asan. C's file on the bake's threads at ECONOMY is NOT in A: it comes first after the round, and nothing of it touches
 the keys.
+
+## D's vehicle files for the window (D, 20:32), in their order
+
+Over the round's tree with `d-clutch-case-day-v2`:
+1. `d-clutch-state-tel-v4` b9163b47: `sim` 2fd31a1f.
+2. `d-starter-own-clutch` 71ea0a19: `sim` 3acc1067.
+3. `d-truck-sounds-v4` 2ddec866: `sim` c32df4bc.
+4. `d-reverse-stays` cb741302: `sim` 4eb22308.
+5. `d-window-cases` 70d8deae: tests only. File 3 never lands without it.
+6. `d-signed-speed` c3b26c83, LAST: `sim` c9aec5a3. It lands only if VER-E's GO is in when the window is laid (the
+   lead, 20:32); otherwise it is the next window's first. It adds one telemetry field and the line that fills it, and
+   nothing in `sim/` reads it.
+
+The tables go stale with any of 1, 2, 3, 4 and 6 (`host.sim.bakes`). These are vehicle files, and the bake's rigs run
+on the engine's dyno, where the car is not stepped. So P expects keys only from them, and the chain measures it. The
+idle gate's rows are in the car (neutral, clutch engaged), so the gate's readout runs on the final `sim` as for D's
+clutch.
