@@ -1,0 +1,31 @@
+as built	flat-plane-v8-39-twin-turbo	limiter
+as built	flat-plane-v8-39-twin-turbo	shift 1-2
+as built	flat-plane-v8-39-twin-turbo	shift 2-3
+boost.model+exhaust.model+fuel.model	turbo-six-mild	shift 3-2
+boost.model+exhaust.model+sound.model	turbo-six-mild	shift 2-3
+boost.model+exhaust.model+sound.model	turbo-six-mild	shift 3-2
+boost.model+fuel.model+ecu.model	turbo-six-mild	lift
+boost.model+fuel.model+ecu.model	turbo-six-mild	shift 3-2
+boost.model+fuel.model+sound.model	turbo-six-mild	shift 3-2
+boost.model+fuel.model+voices.model	turbo-six-mild	shift 3-2
+boost.model+sound.model+voices.model	turbo-six-mild	shift 2-3
+engine.custom+boost.model+ecu.model	small-four	shift 1-2
+engine.custom+boost.model+exhaust.model	turbo-six-mild	lift
+engine.custom+boost.model+sound.model	turbo-six-mild	lift
+engine.custom+exhaust.model+ecu.model	small-four	shift 1-2
+engine.custom+exhaust.model+ecu.model	small-four	shift 2-3
+engine.custom+valve.model+boost.model	turbo-six-mild	lift
+engine.wallHeat+boost.model+ecu.model	turbo-six-mild	lift
+engine.wallHeat+boost.model+ecu.model	turbo-six-mild	shift 3-2
+engine.wallHeat+boost.model+exhaust.model	turbo-six-mild	shift 3-2
+engine.wallHeat+boost.model+fuel.model	turbo-six-mild	shift 3-2
+engine.wallHeat+boost.model+sound.model	turbo-six-mild	shift 3-2
+engine.wallHeat+boost.model+voices.model	turbo-six-mild	shift 3-2
+engine.wallHeat+fuel.model+ecu.model	small-four	shift 1-2
+engine.wallHeat+fuel.model+ecu.model	small-four	shift 3-2
+fuel.model+ecu.model+car.model	small-four	shift 3-2
+fuel.model+ecu.model+voices.model	small-four	shift 1-2
+fuel.model+ecu.model+voices.model	small-four	shift 3-2
+intake.model+fuel.model+ecu.model	small-four	shift 3-2
+intake.model+fuel.model+ecu.model	turbo-six	cut
+valve.model+boost.model+fuel.model	turbo-six-mild	shift 3-2
