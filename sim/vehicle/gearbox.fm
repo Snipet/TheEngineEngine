@@ -138,7 +138,7 @@ module VehGearbox
 
     // The gear the counters ask for from `g`, within lo to hi; into reverse only at a crawl, never down into a gear
     // that would take the engine past its redline
-    int asked(int g, int ups, int downs, float wOut, float redW, float kmh)
+    int asked(int g, int ups, int downs, float wOut, float redW, float ahead)
     {
         int k = g;
         if (ups > 0)
@@ -147,13 +147,14 @@ module VehGearbox
             k = g - 1 < -1 ? -1 : g - 1;
         if (k != g)
             why.reset();
-        if (k == -1 && kmh > 5.0f)
+        // (asked as it goes in only: a gear that is in stays in until another is asked for. On every call, every car fell
+        // out of reverse at 5 km/h. Rolling backwards it goes in, at any speed the engine can take in it)
+        if (k == -1 && g == 0 && ahead > 5.0f)
         {
-            if (g == 0)
-                why.note(VEH_WHY_REVERSE);
+            why.note(VEH_WHY_REVERSE);
             k = 0;
         }
-        if (k > 0 && k < g && fabsf(wOut * ratioOf(k)) > 0.97f * redW)
+        if ((k > 0 && k < g || k == -1 && g == 0) && fabsf(wOut * ratioOf(k)) > 0.97f * redW)
         {
             why.note(VEH_WHY_OVERREV);
             k = g;
@@ -176,6 +177,7 @@ module VehGearbox
         sinceShift += d16;
         refused = false;
         why.tick(d16);
+        const float ahead = wRoad > 0.0f ? kmh : 0.0f;      // forwards: what reverse is refused at
         // the automatic clutch for pulling away: it closes with the revs from just over idle (as the reference's paddles)
         const float x = fminf(fmaxf((w - idleW - 15.7f) / 94.2f, 0.0f), 1.0f);
         float launch = x * x * (3.0f - 2.0f * x);
@@ -218,7 +220,7 @@ module VehGearbox
             if (!paddles && pend != gear)
             {
                 const float want = ratioOf(pend) * wOut;
-                if (pend == -1 && kmh > 5.0f)
+                if (pend == -1 && ahead > 5.0f)
                 {
                     refused = true;
                     why.note(VEH_WHY_REVERSE);
@@ -239,7 +241,7 @@ module VehGearbox
             {
                 if (!shifting)
                 {
-                    const int k = asked(gear, ups, downs, wOut, redW, kmh);
+                    const int k = asked(gear, ups, downs, wOut, redW, ahead);
                     // into neutral: the dogs out at once, as the sequential's (a shift's timeline closed the clutch
                     // from 60 ms while the drive still ran through the gear it left: into first on a standing car, it
                     // pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of 16 manuals standing,
@@ -279,7 +281,7 @@ module VehGearbox
         {
             if (!shifting)
             {
-                const int k = asked(gear, ups, downs, wOut, redW, kmh);
+                const int k = asked(gear, ups, downs, wOut, redW, ahead);
                 if (k != gear)
                 {
                     if (gear == 0 || k == 0 || gear == -1)
@@ -328,7 +330,7 @@ module VehGearbox
         {
             if (!shifting)
             {
-                const int k = asked(gear, ups, downs, wOut, redW, kmh);
+                const int k = asked(gear, ups, downs, wOut, redW, ahead);
                 if (k != gear)
                 {
                     if (gear == 0 || k == 0 || gear == -1 || k == -1)
@@ -374,9 +376,10 @@ module VehGearbox
                 k = 0;
             else if (sel == -1)
             {
-                k = kmh < 5.0f ? -1 : 0;
+                const bool fast = fabsf(wOut * ratioOf(-1)) > 0.97f * redW;     // (rolling backwards)
+                k = gear == -1 || (ahead <= 5.0f && !fast) ? -1 : 0;
                 if (k == 0)
-                    why.note(VEH_WHY_REVERSE);
+                    why.note(ahead > 5.0f ? VEH_WHY_REVERSE : VEH_WHY_OVERREV);
             }
             else if (gear <= 0)
                 k = 1;

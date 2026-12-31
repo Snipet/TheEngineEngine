@@ -780,13 +780,14 @@ module Car
                 to = gear > lo ? gear - 1 : lo;
             if (to != gear)
                 why.reset();
-            if (to == -1 && kmh() > 5.0f)
+            // (as it goes in only, and only moving forwards: the original asks it on every call, and falls out of reverse at
+            // 5 km/h; a stated departure, tests/sim/ref-reverse-paddles.patch)
+            if (to == -1 && gear == 0 && v > 0.0 && kmh() > 5.0f)
             {
-                if (gear == 0)
-                    why.note(VEH_WHY_REVERSE);
+                why.note(VEH_WHY_REVERSE);
                 to = 0;
             }
-            if (to > 0 && to < gear && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+            if ((to > 0 && to < gear || to == -1 && gear == 0) && fabsf((float)wW * ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
             {
                 why.note(VEH_WHY_OVERREV);
                 to = gear;

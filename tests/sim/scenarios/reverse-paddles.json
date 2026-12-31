@@ -1,0 +1,55 @@
+{
+  "format": "tee-engine-scenario/1",
+  "name": "reverse-paddles",
+  "description": "A car on the paddles backed up past the 5 km/h reverse goes in at, then taken out of it.",
+  "seconds": 10,
+  "events": [
+    {
+      "t": 0.0,
+      "spec": {
+        "env.temperature": 300,
+        "car.kind": 0
+      },
+      "ctl": {
+        "mode": 1,
+        "lever": 0,
+        "clutch": 0,
+        "brake": 0,
+        "throttle": 0,
+        "ignition": 1
+      }
+    },
+    {
+      "t": 0.25,
+      "ctl": {
+        "ignition": 2
+      }
+    },
+    {
+      "t": 2.5,
+      "ctl": {
+        "ignition": 1
+      }
+    },
+    {
+      "t": 3.0,
+      "press": "shiftDown"
+    },
+    {
+      "t": 3.5,
+      "ctl": {
+        "throttle": 0.5
+      }
+    },
+    {
+      "t": 8.5,
+      "ctl": {
+        "throttle": 0
+      }
+    },
+    {
+      "t": 9.0,
+      "press": "shiftUp"
+    }
+  ]
+}

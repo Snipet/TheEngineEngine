@@ -82,7 +82,9 @@ Reference, reads no gearbox and is driven as a manual's paddles whatever the fie
 - **Automatic, CVT: the selector.** The box picks its own gears in D; the controls move its selector, R, N, D, held
   whatever the automatic clutch says. E (a paddle up) steps towards D: R to N, N to D. Q (a paddle down) steps towards
   R, and out of D only at a crawl (under 5 km/h): at speed Q does nothing, so a press hoping for a kickdown never drops
-  the car into neutral. N is N at any speed; the reverse key R (the box takes it only at a crawl); 1 to 6 and the
+  the car into neutral. N is N at any speed; the reverse key R (refused while the car moves
+  forwards over 5 km/h; once in, it stays until another gear is asked for; rolling backwards it goes in, up to the
+  speed at which it would take the engine past its redline); 1 to 6 and the
   shifter's forward gates D; its reverse gate R; out of every gate N.
 - **Eighteen-speed: the lever, and your clutch.** The truck's box has no clutch of its own and no synchromesh in its
   main box: the lever reaches it whatever the automatic clutch says, and the clutch pedal is yours (Left Shift, or

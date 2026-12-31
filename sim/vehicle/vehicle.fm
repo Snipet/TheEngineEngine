@@ -1309,15 +1309,18 @@ module Vehicle
     {
         const float wBox = (float)(wo * (double)box.fd);
         rr.control(d16, lever, buttons, clutchPedal, pedal, wLast, wBox);
+        // (the pedal and the crawl are asked as reverse goes in; in, it stays in while the lever holds it there, as any gear
+        // of the box does: asked on every tick, the clutch let up dropped it to neutral, and so did 5 km/h: IE-1's
+        // finding, 31 Dec)
         if (lever == -1)
-            box.gear = fabsf(v) * 3.6f < 5.0f && (clutchPedal > 0.5f || fabsf(wLast) < 1.0f) ? -1 : 0;
+            box.gear = box.gear == -1 || ((float)v * 3.6f < 5.0f && (clutchPedal > 0.5f || fabsf(wLast) < 1.0f)) ? -1 : 0;
         else
             box.gear = rr.gear;
         box.refused = rr.grinding > 0.0f;
         box.why.tick(d16);
         if (box.gear != 0 || lever == 0)
             box.why.reset();
-        else if (lever == -1 && fabsf(v) * 3.6f >= 5.0f)
+        else if (lever == -1 && (float)v * 3.6f >= 5.0f)
             box.why.note(VEH_WHY_REVERSE);
         else if (lever == -1 || box.refused)
             box.why.note(VEH_WHY_DOGS);

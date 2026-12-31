@@ -79,6 +79,37 @@ TEST_CASE("null: a car switched off in gear and started again, on the paddles an
             nullOf(build, scenario, 48000.0, 512);
 }
 
+TEST_CASE("null: a car backed up on the paddles", "[sim][null]")
+{
+    for (const char* build : {"default", "v8"})
+        nullOf(build, "reverse-paddles", 48000.0, 512);
+}
+
+// The record of tests/sim/ref-reverse-paddles.patch: the original falls out of reverse at 5 km/h, the simulator backs up
+TEST_CASE("the record: the original falls out of reverse on the paddles past 5 km/h", "[sim][null][record]")
+{
+    static auto& original = *new std::unique_ptr<RefPlayer>(test::refPlayer(48000.0));
+    Players& p = players(48000.0);
+    EngineScenario s = test::engineScenario("reverse-paddles");
+    s.seconds = 8.0;    // (the throttle still on)
+    EngineBuild b = test::engineBuild(*p.engine, "v8");
+    test::twin(*p.engine, *original, b, s, 512, 0.0);
+    std::string e;
+    double gear = 0.0, kmh = 0.0;
+    REQUIRE(original->shared().read(original->sharedSchema(), "showGear", gear, e));
+    REQUIRE(original->shared().read(original->sharedSchema(), "showKmh", kmh, e));
+    const int at = p.engine->telemetryIndex("car.gear"), speed = p.engine->telemetryIndex("car.speed");
+    REQUIRE(at >= 0);
+    REQUIRE(speed >= 0);
+    const double ours = p.engine->telemetry(std::size_t(at)), oursKmh = p.engine->telemetry(std::size_t(speed)) * 3.6;
+    std::printf("record: reverse-paddles, 4.5 s of throttle: the original in gear %.0f at %.1f km/h, the simulator in %.0f at %.1f\n",
+                gear, kmh, ours, oursKmh);
+    CHECK(gear == 0.0);
+    CHECK(kmh < 8.0);
+    CHECK(ours == -1.0);
+    CHECK(oursKmh > 10.0);
+}
+
 // The record of tests/sim/ref-starter-paddles.patch: where the simulator departs from the original, and that it does
 // nowhere else. Switched off in gear on the paddles, the original stays dead at the key and the simulator starts; by the
 // shifter both keep the switch, and start with the pedal down

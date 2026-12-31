@@ -1,0 +1,24 @@
+# tests/sim/ref-reverse-paddles.patch: a stated departure of the null test's reference from sim/ref (card D, 31 Dec).
+#
+# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
+# paddles take reverse "only at a crawl", and ask that every 16 samples, not only as it goes in: past 5 km/h the car falls
+# out of reverse into neutral. VER-G measured it on the vehicle model's boxes (31 Dec) and the lead ruled the mend for
+# every box: once in, reverse stays until another gear is asked for. It is refused as it goes in, where the car moves
+# forwards over 5 km/h, or backwards faster than the engine can take in it (as any downshift). It differs from the
+# original only where that one falls out of reverse, or refuses it rolling backwards (tests/sim/NullTest.cpp keeps the
+# record). To take it out: the two lines of car.fm's paddles, and this file with its name in Ref.h.
+# The null test's reference is a copy of sim/ref built in the build tree with this patch applied after the others.
+--- a/engine.fm
++++ b/engine.fm
+@@ -1629,9 +1629,9 @@
+                 to = car.gear < hi ? car.gear + 1 : hi;
+             else if ((down & 32) != 0)
+                 to = car.gear > lo ? car.gear - 1 : lo;
+-            if (to == -1 && car.kmh() > 5.0f)
++            if (to == -1 && car.gear == 0 && car.v > 0.0f && car.kmh() > 5.0f)
+                 to = 0;
+-            if (to > 0 && to < car.gear && fabsf((float)car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++            if ((to > 0 && to < car.gear || to == -1 && car.gear == 0) && fabsf((float)car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+                 to = car.gear;
+             if (to != car.gear)
+             {
