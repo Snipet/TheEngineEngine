@@ -181,8 +181,9 @@ if(TARGET tee_ui_build)
     "build.gearsnightly"
     "build.car"
     "build.carnightly")
-  # one case long enough to have an entry of its own, by its whole name; its group leaves it out
-  set(TEE_BUILD_ALONE "build.tune.rows")
+  # cases long enough to have an entry of their own, by their whole names; their groups leave them out
+  # (build.car.slip: some 13 s of flat-out pulls, build.car having come to 60 s of its 90 with it)
+  set(TEE_BUILD_ALONE "build.tune.rows" "build.car.slip")
 
   # Each entry's own arguments are written down as it is made, for ui.build.entries.
   set(_tee_build_entries "${CMAKE_CURRENT_BINARY_DIR}/ui-build-entries.cmake")
