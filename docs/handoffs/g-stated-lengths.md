@@ -84,4 +84,4 @@ The 42: bike-cruiser; five combo findings (x001, x025, x029, two x038); 22 `engi
 
 ## The filing
 
-`patches/g-stated-lengths.patch`, over 1d41b0ad: `sim/exhaust/network.fm` and the case. sha256 and the default tier: below, when read.
+`docs/handoffs/patches/g-stated-lengths.patch`, over 1d41b0ad (commit 335cad4f there): `sim/exhaust/network.fm` and the case. sha256 69a72980244d8825c4d73c4246f5f0475dabb79c4edc64dfb218fc4fe13e66d0; `git apply --check` clean on 1d41b0ad. The default tier: running, its counts to follow here.
