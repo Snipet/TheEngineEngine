@@ -1,4 +1,4 @@
-From faf5186557bcba444c1f3d4100d91b726517f375 Mon Sep 17 00:00:00 2001
+From a59901c2eb0f6c5ffb3cad18f632dbf1442fe8c9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 09:54:03 +0000
 Subject: [PATCH] ecu: a stopped engine's redline and idle are what its limiter
@@ -23,6 +23,10 @@ An engine that cranks or runs asks what it asked before. With no starter
 motor the key sets the crank at the idle shown, so there a Maps build's first
 start comes in at its own idle.
 
+The ENGINE page works the redline out by the same rule (revLimitOf): its
+idle under the Maps ECU is that ECU's own now too. On one shipped diesel it
+said 2650 rpm where the engine is held at 2534.
+
 Cases: a limiter, a governed diesel's rated speed, the redline's dial and the
 idle's, moved on a stopped engine: read before the start and after it; three
 Maps builds' idle before the start, running and after the stop.
@@ -35,7 +39,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
  sim/ecu/idle.fm                      |  4 +-
  sim/engine.fm                        |  7 +++
  tests/sim/core/RedlineAtRestTest.cpp | 82 ++++++++++++++++++++++++++++
- 5 files changed, 124 insertions(+), 11 deletions(-)
+ ui/views/engine/EngineModel.cpp      | 25 +++++++--
+ 6 files changed, 144 insertions(+), 16 deletions(-)
  create mode 100644 tests/sim/core/RedlineAtRestTest.cpp
 
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
@@ -233,6 +238,43 @@ index 00000000..676453e9
 +        CHECK(after == Catch::Approx(ran).margin(5.0));
 +    }
 +}
+diff --git a/ui/views/engine/EngineModel.cpp b/ui/views/engine/EngineModel.cpp
+index 1828a6e5..36834b33 100644
+--- a/ui/views/engine/EngineModel.cpp
++++ b/ui/views/engine/EngineModel.cpp
+@@ -628,12 +628,27 @@ namespace tee::ui::engine
+         const double cold = std::isfinite(coolantK)
+                                 ? (std::isfinite(fuel) && std::lround(fuel) != 0 ? 250.0 : 500.0) * std::clamp((328.0 - coolantK) / 75.0, 0.0, 1.0)
+                                 : 0.0;
+-        const double idleRpm = std::max(idle + (std::isfinite(idleTrim) ? idleTrim : 0.0)
+-                                            + 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65 + cold,
+-                                        350.0);
+-        // ecu.fm redlineFor: under model 1 a stated limiter's speed is the redline
++        double idleRpm = std::max(idle + (std::isfinite(idleTrim) ? idleTrim : 0.0)
++                                      + 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65 + cold,
++                                  350.0);
++        // under model 1 the Maps ECU's own idle, warm or cold (ecu1.fm idleFor)
+         const double model = num(doc, "ecu.model"), limiter = num(doc, "ecu.limiter.speed");
+-        if (std::isfinite(model) && std::lround(model) == 1 && std::isfinite(limiter) && limiter > 0.0)
++        const bool maps = std::isfinite(model) && std::lround(model) == 1;
++        if (maps)
++        {
++            const auto or0 = [](double v) { return std::isfinite(v) ? v : 0.0; };
++            const bool gasoline = !(std::isfinite(fuel) && std::lround(fuel) != 0);
++            const double stated = or0(num(doc, "ecu.idle.speed")) * kRadPerSecToRpm;
++            const double base = stated > 0.0 ? stated
++                                : gasoline   ? idle + or0(idleTrim)
++                                             : std::min(0.28 * (red + or0(num(doc, "engine.redlineTrim"))), 750.0);
++            const double bump = stated > 0.0 || !gasoline ? 0.0 : 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65;
++            const double rise = (gasoline ? 1.0 : 0.5) * or0(num(doc, "ecu.idle.coldRise")) * kRadPerSecToRpm;
++            const double chill = std::isfinite(coolantK) ? std::clamp((328.0 - coolantK) / 75.0, 0.0, 1.0) : 0.0;
++            idleRpm = std::max(base + bump + rise * chill, 350.0);
++        }
++        // ecu.fm redlineFor: under model 1 a stated limiter's speed is the redline
++        if (maps && std::isfinite(limiter) && limiter > 0.0)
+         {
+             r.source = RevSource::limiter;
+             r.base = limiter * kRadPerSecToRpm;
 -- 
 2.43.0
 
