@@ -138,6 +138,25 @@ TEST_CASE("the switches the program has", "[fast][fast-1][combo]")
     std::printf("combo: %zu switches:%s\n", s.size(), list.c_str());
     // car.model (I) and engine.custom (D) were in at 14:15; the others' switches were added as hooks by D
     CHECK(s.size() >= 2);
+    // The switches by name, written down (K, 31 Dec, the lead's ruling): the night's entries are numbered by the
+    // switch they play (PAIRS_CASE and SwitchTest.cpp's FLIP_CASES), and one whose number the program has not got
+    // skips. A switch that left the program would turn its four entries Skipped and the night would read green; a
+    // count alone would pass a swap. So a switch that leaves or arrives is red here until this list is changed in
+    // the same patch, and scripts/soak-skips.txt with it (the skips the night expects).
+    const std::vector<std::string> written = {"boost.model",   "car.model",     "ecu.model",       "engine.custom",
+                                              "engine.wallHeat", "exhaust.model", "fuel.model",      "intake.model",
+                                              "sound.model",   "valve.model",   "voices.model"};
+    std::vector<std::string> have;
+    for (const Switch& x : s)
+        have.push_back(x.path);
+    std::sort(have.begin(), have.end());
+    for (const std::string& w : written)
+        if (!std::binary_search(have.begin(), have.end(), w))
+            FAIL_CHECK("the switch " << w << " is written down but the program has it not");
+    for (const std::string& h : have)
+        if (!std::binary_search(written.begin(), written.end(), h))
+            FAIL_CHECK("the program has the switch " << h << ", which is not written down here");
+    CHECK(have.size() == written.size());
 }
 
 #define ARCHETYPE_CASES(name, tier)                                                                                    \

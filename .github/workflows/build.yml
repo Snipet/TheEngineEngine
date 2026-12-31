@@ -893,7 +893,15 @@ jobs:
             head=$(git rev-parse HEAD)
             echo "### The soak tier at ${head::7} ($(git log -1 --format='%cI %s' | cut -c1-100))" >> "$GITHUB_STEP_SUMMARY"
             echo "soak tier at $head"
-            "$py" scripts/soak-summary.py "$log" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::soak-summary.py did not run"
+            # and the Skipped entries by name against scripts/soak-skips.txt: exit 3 when they differ makes the job red
+            # (ctest counts a Skipped entry among the passed: the lead, 31 Dec); any other failure is a warning
+            src=0; "$py" scripts/soak-summary.py "$log" --skips scripts/soak-skips.txt >> "$GITHUB_STEP_SUMMARY" || src=$?
+            if [ $src -eq 3 ]; then
+              echo "::error::the soak's skips are not the ones written down in scripts/soak-skips.txt (the job's summary names them)"
+              [ "$rc" -ne 0 ] || rc=1
+            elif [ $src -ne 0 ]; then
+              echo "::warning::soak-summary.py did not run"
+            fi
           fi
           exit $rc
 
