@@ -1,4 +1,4 @@
-From 5b683305164bbab90e726dc6d064dd11ef1129da Mon Sep 17 00:00:00 2001
+From 36f28370a7fcee572cdc42889e021c99387d6bcd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 02:16:12 +0000
 Subject: [PATCH] engine: a size typed on a running engine grows by its rate,
@@ -20,12 +20,16 @@ Cases: typed to the field's largest it runs on and does not tick (first.json by 
 roadster nightly); the volume arrives by its rate; a bore over stroke typed alone by its own; a stated plenum keeps its air,
 warm; no cam table built on the way to the largest; five draws by four moments, eight rows, nightly.
 
+One landed case changed: first.json's bore x1.18 in one write held its sharpest step at one moment under 1.5 times the
+null's; healthy simulators read over it in 3 of 80 draws. The bound stays; by night, at twenty moments, at most three may
+pass it, and by day that row is held by its band.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/engine.fm                          | 105 ++++++---
- tests/sim/core/GeometryInPlaceTest.cpp | 309 ++++++++++++++++++++++++-
- 2 files changed, 373 insertions(+), 41 deletions(-)
+ sim/engine.fm                          | 105 +++++---
+ tests/sim/core/GeometryInPlaceTest.cpp | 343 ++++++++++++++++++++++++-
+ 2 files changed, 404 insertions(+), 44 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
 index e6168bfc..0da9dcad 100644
@@ -216,7 +220,7 @@ index e6168bfc..0da9dcad 100644
          // (card N1: a custom four-stroke's shape and masses in the running engine)
          if (shapeInPlaceOk())
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index 5f8c9fac..4a34e768 100644
+index 8a003cd5..b53980c5 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
 @@ -9,11 +9,13 @@
@@ -233,7 +237,61 @@ index 5f8c9fac..4a34e768 100644
  #include <cstdio>
  #include <iomanip>
  #include <map>
-@@ -1290,9 +1292,308 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+@@ -744,12 +746,15 @@ struct Band
+     double frame = 0.0;     // the loudest 10 ms frame of the first difference's energy
+     double step = 0.0;      // the largest sample-to-sample step
+ };
+-Band bandOf(const char* build, const std::string& field, double factor, int writes, double over)
++// (seed, after: another moment of the same engine's idle: its noise's stream, and how long it idles first)
++Band bandOf(const char* build, const std::string& field, double factor, int writes, double over, int seed = 0, double after = 2.0)
+ {
+     Bench b(build, true);
+     b.start(1.5);
+-    b.play(2.0);
+     std::string error;
++    if (seed != 0)
++        REQUIRE(b.player().instance().write(b.player().schema(), "noise.rs", 1.0 + 1000003.0 * seed, error));   // lint: moment
++    b.play(after);
+     const double was = b.field("spec." + field);
+     REQUIRE(was > 0.0);
+     Band out;
+@@ -814,9 +819,34 @@ void quietRamp(const char* build, const std::string& field, double factor, int w
+ }
+ }
+ 
++// The step of one write, heard at twenty moments of the idle (five streams by four places). It is the largest of ten
++// seconds, made by one firing, and at the day's one moment it read 1.06 to 1.50 over patches that did not move it. The
++// bound is the day's, 1.5. The rule: at most three of the twenty over it (the fourth worst under). It rests on 80 draws of
++// four healthy simulators, 3 of them over: at that rate four or more come once in some 169 runs, three or more once in 27
++// (the lead's ruling, 31 Dec). Its blind side: a click that reaches three moments of twenty or fewer passes
++TEST_CASE("geometry in place: a larger bore at idle steps no more than its null, at twenty moments", "[core][geometry][nightly]")
++{
++    std::vector<double> steps;
++    for (int seed = 0; seed < 5; ++seed)
++        for (int m = 0; m < 4; ++m)
++        {
++            const double after = 2.0 + 16.0 * m * double(Bench::kBlock) / Bench::kRate;
++            const Band null = bandOf("first", "engine.bore", 1.18, 0, 0.0, seed, after);
++            const Band drive = bandOf("first", "engine.bore", 1.18, 1, 0.0, seed, after);
++            steps.push_back(drive.step / null.step);
++            CHECK(10.0 * std::log10(drive.frame / null.frame) < 5.0);
++        }
++    std::sort(steps.begin(), steps.end());
++    const auto over = std::count_if(steps.begin(), steps.end(), [](double x) { return x >= 1.5; });
++    std::printf("first's bore x1.18 in one write, the step over the null's at twenty moments: %d over 1.5 (median %.2f, worst %.2f)\n",
++                int(over), steps[10], steps[19]);
++    CHECK(over <= 3);
++}
++
+ TEST_CASE("geometry in place: a larger bore at idle makes nothing over its null in the high band", "[core][geometry]")
+ {
+-    quietRamp("first", "engine.bore", 1.18, 1, 0.0);
++    // (its step at one moment wanders over the bound on a healthy engine, 3 of 80 draws: held nightly, on twenty moments)
++    quietRamp("first", "engine.bore", 1.18, 1, 0.0, "1.26 at the median of twenty moments, 1.50 at the worst; held nightly");
+     quietRamp("first", "engine.bore", 1.18, 18, 0.3);
+     quietRamp(kRoadster, "engine.bore", 1.18, 1, 0.0);
+ }
+@@ -1290,9 +1320,308 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
          }
  }
  
@@ -285,7 +343,7 @@ index 5f8c9fac..4a34e768 100644
 +        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
 +        playedWarm(b, double(Bench::kBlock) / Bench::kRate, nullptr);
 +        if (seed != 0)
-+            REQUIRE(b.player().instance().write(b.player().schema(), "noise.rs", 1.0 + 1000003.0 * seed, error));
++            REQUIRE(b.player().instance().write(b.player().schema(), "noise.rs", 1.0 + 1000003.0 * seed, error));   // lint: moment
 +        playedWarm(b, 1.0 - double(Bench::kBlock) / Bench::kRate, nullptr);
 +        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
 +        playedWarm(b, 3.0 + moment, nullptr);
@@ -544,7 +602,7 @@ index 5f8c9fac..4a34e768 100644
  // lift step's cam, which first.json does not use and a whole build writes over: the blocks that lose it are counted
  TEST_CASE("geometry in place: a size on its way builds no cam table again until it lands", "[core][geometry]")
  {
-@@ -1316,9 +1617,9 @@ TEST_CASE("geometry in place: a size on its way builds no cam table again until
+@@ -1316,9 +1645,9 @@ TEST_CASE("geometry in place: a size on its way builds no cam table again until
          return n;
      };
      CHECK(wholes(0.5) == 0);

@@ -1,0 +1,91 @@
+// S1, 31 Dec: a larger bore's step over the null's at twenty moments of the idle, for TEE_CORE_SIM ([.hb])
+// tests/sim/core/GeometryInPlaceTest.cpp: a custom engine's geometry changed in the running engine (card N1, 22 Dec;
+// docs/handoffs/n1-geometry-in-place.md; session V's drags, docs/handoffs/v-drag-defects.md). Before it, each write of a
+// custom engine's bore, stroke, rod, masses or flywheel remade the engine under the fade at once (engine.fm's geoSig):
+// every cylinder set up again mid-cycle and the pipes cleared, so 60 writes a second stalled it and one write dropped the
+// roadster's idle from 860 to 405 rpm. Now the shape glides at the dials' rate in the running engine, and the sizes that
+// follow it are made once it rests.
+//
+// The remake's guarantee is kept and checked here: a change, once landed, leaves exactly the engine a fresh start of that
+// build gives, field for field, to the bit.
+#include "Engine.h"
+#include "FieldDiff.h"
+#include "tee/Warm.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <cstdio>
+#include <iomanip>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+using tee::test::core::Bench;
+
+namespace { int gSeed = 0; double gAt = 0;
+struct Band
+{
+    double frame = 0.0;     // the loudest 10 ms frame of the first difference's energy
+    double step = 0.0;      // the largest sample-to-sample step
+};
+Band bandOf(const char* build, const std::string& field, double factor, int writes, double over)
+{
+    Bench b(build, true);
+    b.start(1.5); std::string se; if (gSeed) { REQUIRE(b.player().instance().write(b.player().schema(), "noise.rs", 1.0 + 1000003.0 * gSeed, se)); } b.play(gAt);
+    b.play(2.0);
+    std::string error;
+    const double was = b.field("spec." + field);
+    REQUIRE(was > 0.0);
+    Band out;
+    double acc = 0.0;
+    int n = 0;
+    float last = 0.0f;
+    bool primed = false;
+    const auto hear = [&] {
+        for (std::size_t i = 0; i < b.left().size(); ++i)
+        {
+            const float x = 0.5f * (b.left()[i] + b.right()[i]);
+            if (primed)
+            {
+                const double d = double(x - last);
+                acc += d * d;
+                out.step = std::fmax(out.step, std::fabs(d));
+            }
+            primed = true;
+            last = x;
+            if (++n == 480)
+            {
+                out.frame = std::fmax(out.frame, acc);
+                acc = 0.0;
+                n = 0;
+            }
+        }
+    };
+    const int blocks = int(5.0 * 48000.0 / 256.0);
+    const int every = writes > 0 ? std::max(1, int(over * 48000.0 / 256.0) / writes) : 0;
+    int written = 0;
+    for (int k = 0; k < blocks; ++k)
+    {
+        if (writes > 0 && written < writes && k % every == 0)
+        {
+            written += 1;
+            REQUIRE(b.player().setSpec(field, was * (1.0 + (factor - 1.0) * written / writes), error));
+        }
+        b.play(256.0 / 48000.0, hear);
+    }
+    CHECK(b.tel("engine.state") == 2.0);
+    return out;
+}
+}
+TEST_CASE("hb","[.hb]") {
+  std::vector<double> st, dbs; std::vector<double> dr, nu;
+  for (gSeed = 0; gSeed < 5; ++gSeed) for (int m = 0; m < 4; ++m) { gAt = 16.0 * m * 512 / 48000;
+    const Band n = bandOf("first", "engine.bore", 1.18, 0, 0.0), d = bandOf("first", "engine.bore", 1.18, 1, 0.0);
+    st.push_back(d.step / n.step); dbs.push_back(10 * std::log10(d.frame / n.frame)); dr.push_back(d.step * 1e4); nu.push_back(n.step * 1e4); }
+  const double first = st[0]; const auto q = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return v; }; st = q(st); dbs = q(dbs); dr = q(dr); nu = q(nu); int over = 0; for (double x : st) over += x >= 1.5;
+  std::printf("HB as it comes %.2f | ratio median %.2f third worst %.2f worst %.2f over %d of 20 | dB median %.1f worst %.1f | step drive median %.2f worst %.2f null median %.2f\n", first, st[10], st[17], st[19], over, dbs[10], dbs[19], dr[10], dr[19], nu[10]);
+}

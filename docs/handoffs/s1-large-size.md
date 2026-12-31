@@ -2,11 +2,21 @@
 
 ## FILED, 31 Dec: a size typed on a running engine no longer starves it
 
-`patches/s1-volume-clock.patch`, sha256 `e8b2df4f98b7685c8d07dd73bbf920a7aa75c854d70d2de174b50b08db59b985`. **It replaces 8961c401 and 8bdf5305, which must not land** (what a moving size cost: VER3, twice). **Its order,** over the pushed window 1d41b0ad: `h2-starter-back-v2`, **`s1-valves-in-place` 0bea9ee1** (its page: `s1-valves-in-place.md`), `s1-cam-rest` 6d2278b0, `v-cam-write` 9f57e7d4, N1's law 89dc251f and rows 44dadf0c, then this. Plain `git am`. **The tier, the nightlies and the census below are 8961c401's, on the base before; they are running again on this file and order.** The code differs from 8961c401's only in one line, for the lower patch's mend. For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
+`patches/s1-volume-clock.patch`, sha256 `9bc5a69dd5a85bdb86a132757ec7367dfb76e02b46125ccf9da254ffc9930498`. **FINAL. It replaces e8b2df4f, 8961c401 and 8bdf5305,** which must not land. **Its order,** over the pushed window 1d41b0ad: `h2-starter-back-v2`, `s1-valves-in-place` 437a2d2a, `s1-cam-rest` 6d2278b0, `v-cam-write` 39d81c16, N1's law 89dc251f and rows 44dadf0c, then this; plain `git am`; `sim` 62445ed1. **All the checks below are on that tree.** For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
 
-**What changed since 8bdf5305** (read on 8961c401, but the cost with the dial, which is on this file):
+**What changed since 8bdf5305:**
 
-- **The cost** is `s1-valves-in-place`'s to mend, under this. A block of 512 while the size moves: 45 blocks over their time for +30 % and 194 for 250 mm before; **none over now, at most 5.4 ms of 10.67**; at 256 a block at most 3.1 of 5.33. The sound is the same to every printed digit in four scenes, so the table of 160 runs below, made on 8bdf5305, stands; all eight rows ran again on this file, green.
+- **The cost** is `s1-valves-in-place`'s to mend, under this. Four engines typed +30 % and to 250 mm: **none over their time, at most 5.3 ms of 10.67** at 512 a block, 2.6 of 5.33 at 256. Before: 45 blocks over for +30 %, 194 for 250 mm. **Each of 459 fields of a build, alone and beside a bore +30 %, on `first` and a two-stage engine: none over, at most 5.6 ms** (`s1-every-field.md`). The sound was the same to every printed digit in four scenes when that mend went under, so the table of 160 runs below, made on 8bdf5305, stands; its eight rows ran again on this file, green.
+- **A landed case changed, by the lead's ruling.** "A larger bore at idle makes nothing over its null in the high band" read 1.503 of the null's step for a bound of 1.5, on `first` x1.18 in one write. It is one draw of a figure that wanders (five streams by four places, `probes/s1-step-at-twenty-moments.cpp.txt`):
+
+  | The simulator | Median | Third worst | Worst | Over 1.5 |
+  |---|---|---|---|---|
+  | the window 1d41b0ad | 1.26 | 1.47 | 1.54 | 2 of 20 |
+  | + starter, valves, cam at rest | 1.19 | 1.39 | 1.42 | 0 |
+  | + V's (9f57e7d4), N1's law | 1.19 | 1.39 | 1.47 | 0 |
+  | + this | 1.26 | 1.42 | 1.50 | 1 |
+
+  The steps themselves do not grow (worst 4.12 on the window, 3.93 with all, in 1e-4). **The bound stays.** By day that row is held by its band; by night, at twenty moments, **at most three may pass 1.5** (the fourth worst under it). At 3 of 80 a healthy simulator is red once in some 169 runs (three or more: once in 27). The 80 are the same twenty moments on four simulators, so the rate is less sure than its count. This file: 1 of 20. **Its breaks:** the size's ramp out, 20 of 20 over, the median 34 times the null's; the pipes' out too, 20 of 20, 43 times. **Its blind side:** a click at three moments of twenty or fewer passes. One at a quarter of the moments is caught some 85 times in 100, one at two fifths 99 (reckoned).
 - **The day's case "typed to the field's largest"** took VER3 57.5 s. Day: `first` to 250 mm, 9.5 s here. Its three other rows are a nightly case.
 - **The stated plenum's case runs warm:** 0.83 on the cure, bound 1.0, 84 with the cure taken out.
 - **One length for the volume and the bore over the stroke** has its case, on the small four with `engine.boreStroke` x0.6. The length from the volume alone reads 0.11 s for 0.51: red. (x0.55 would ask for less than the 0.5 the engine allows, so it would hold the floor and not the law.)
@@ -42,10 +52,10 @@
 | The default V8, displacement to 20 l | 20 | 1.23 (dead) | **0** | 1.64 | 1.69 | **2.06** |
 
 
-- **The census: 0 of 305 builds move,** on this file against `s1-valves-in-place`: nothing here runs until a size is written.
-- **The tier,** on this file, over the order above without `v-cam-write`: 1105 passed, 2 failed, 0 skipped of 1107. Both fail only for want of the bake: `host.sim.bakes`, `ui.build`.
-- **The nightlies** of geometry, the bores, the ramps, the valves, the open end, the dyno and the long fuzz, on the same tree: 55 of 55, N1's fourteen rows and my eight among them.
-- **Breaks on this file,** each caught by its own case: the rate at 2; the length from the volume alone; the stated plenum let go; the old way of the valves back (50 and 207 blocks for a bound of 2).
+- **The census: 0 of 305 builds move,** against the order without this: nothing here runs until a size is written.
+- **The tier:** 1112 passed, 2 failed, 0 skipped of 1114. Both fail only because the shipped tables' keys are out of date until a bake: `host.sim.bakes`, `ui.build`.
+- **The nightlies** of geometry, the bores, the ramps, the valves, the open end, the dyno and the long fuzz: 58 of 58, N1's fourteen rows, my eight and the every-field two among them.
+- **Breaks** (on 8961c401's code, the same ramp), each caught by its own case: the rate at 2; the length from the volume alone; the stated plenum let go; the old way of the valves back (50 and 207 blocks for a bound of 2).
 - **Breaks on 8bdf5305's code:** a rate of 20 a second: the ticks and the rate's case red. 0.6: the rate's. The throttle and the plenum only once the size has landed: stall, tick and rate red. The stated plenum let go: both its cases red. **One is green:** the plenum's pressure not kept as it grows (`mPlenum` not made again): at this pace a dip no case notices.
 
 **The fault a night found (30 Dec), and what would have found it here.** N1's "no click on the big engines" read 113 times the control's corner on the 7.4 big block, its bore to 93 mm and back twenty times; the law alone reads 1.72. **That build states its plenum, 3.0 l.** My ramp set the plenum to the engine's own size at every step, and the intake put the stated one back in the same step and counted its gas again, at the air's temperature before the charge's heating: 0.1 % more each time on a cold engine (its charge heated by 0.4 K), an eighth on a warm one (36.5 K), 3000 times a second. The cold idle's manifold rose to 0.88 of the air's in one write and to 2.5 in eight; **the warm one's to 99 in one.** (I first wrote "about a tenth" for the cold runs. That was the warm figure, assumed, not read.) Proved by mending that temperature alone, which cured it, too.
