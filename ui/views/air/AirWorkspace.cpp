@@ -114,46 +114,74 @@ namespace tee::ui
         // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to
         // the right of the point, or the first of the eight places round it that is inside `card` and clear of every word and of
         // both points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
-        // jumped to and fro). None: the point is off the card, or no place near it is free; a name further off would be nobody's.
+        // jumped to and fro). Where all eight are taken, as between CHOKE and a number of the axis under it, a point on the map,
+        // `plot`, keeps its name still: at the place with the most room on the rings round it, the last 19 px off, where it need
+        // only clear the words' ink, `ink`. None: the point is off the card; or it is past the map's edge, sliding under the
+        // column of numbers, and none of the eight is free (on the rings its name came and went there); or no place at all is
+        // free, on a card too low for its words. A name further off would be nobody's.
         constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
-        std::optional<Point> placeName(int self, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2], int& held)
+        constexpr float kNameRings[] = { 13.0f, 16.0f, 19.0f };   // from the point to the digit's middle, px
+        constexpr int kNamesRound = 24, kNamePlaces = 8 + kNamesRound * static_cast<int>(std::size(kNameRings));
+        std::optional<Point> placeName(int self, float w, const Rect& card, const Rect& plot, const std::vector<Rect>& words,
+                                       const std::vector<Rect>& ink, const Point (&points)[2], int& held)
         {
             const Point& at = points[self];
-            const auto over = [&](const Point& q, const Rect& r, float gap) {
-                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
+            // the ground between a name at q and r, px (under 0: one is over the other)
+            const auto apart = [&](const Point& q, const Rect& r) {
+                return std::max({ q.x - r.right(), r.x - q.x - w, q.y + kDigitTop - r.bottom(), r.y - q.y - kDigitTop - kDigitH });
             };
-            const auto free = [&](const Point& q) {
-                return q.x > card.x + 2.0f && q.y > card.y + 2.0f && q.x + w < card.right() - 2.0f && q.y + kDigitTop + kDigitH < card.bottom() - 2.0f
-                    && std::none_of(words.begin(), words.end(), [&](const Rect& r) { return over(q, r, 1.0f); })
-                    && std::none_of(std::begin(points), std::end(points), [&](const Point& o) {
-                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
-                       });
+            // the room a name has at q past what it must have: more than 0 where it may stand
+            const auto room = [&](const Point& q, const std::vector<Rect>& of) {
+                float least = std::min({ q.x - card.x, q.y - card.y, card.right() - q.x - w, card.bottom() - q.y - kDigitTop - kDigitH }) - 2.0f;
+                for (const Rect& r : of)
+                    least = std::min(least, apart(q, r) - 1.0f);
+                for (const Point& o : points)
+                    least = std::min(least, apart(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }));
+                return least;
             };
             const auto place = [&](int k) {
+                if (k >= 8)
+                {
+                    const float far = kNameRings[(k - 8) / kNamesRound];
+                    const double a = kTwoPi * ((k - 8) % kNamesRound) / kNamesRound;
+                    return Point{ at.x + far * static_cast<float>(std::cos(a)) - 0.5f * w,
+                                  at.y + far * static_cast<float>(std::sin(a)) - kDigitTop - 0.5f * kDigitH };
+                }
                 const float l = at.x - 8.0f - w, mid = at.x - 0.5f * w, r = at.x + 8.0f;
                 const float up = at.y - 8.0f - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + 8.0f - kDigitTop;
                 const Point round[8] = { { r, level }, { l, level }, { mid, up }, { mid, down }, { r, up }, { l, up }, { r, down }, { l, down } };
                 return round[k];
             };
+            const bool onMap = at.x > plot.x - 0.5f && at.x < plot.right() + 0.5f && at.y > plot.y - 0.5f && at.y < plot.bottom() + 0.5f;
+            const auto free = [&](int k) { return k < 8 ? room(place(k), words) > 0.0f : onMap && room(place(k), ink) > 0.0f; };
             if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
             {
                 held = -1;
                 return std::nullopt;
             }
-            if (held >= 0 && free(place(held)))
+            if (held >= 0 && free(held))
                 return place(held);
             // At first: the first place that is free, so to the right wherever it can be. One driven from its place goes over its
             // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
             // beside its point would be driven to and fro.
             const int aside = 2 + self;
             for (int k = held >= 0 ? -1 : 0; k < 8; ++k)
-                if (const int at8 = k < 0 ? aside : k; free(place(at8)))
+                if (const int at8 = k < 0 ? aside : k; free(at8))
                 {
                     held = at8;
                     return place(at8);
                 }
             held = -1;
-            return std::nullopt;
+            float most = 0.0f;
+            for (int k = 8; onMap && k < kNamePlaces; ++k)
+                if (const float has = room(place(k), ink); has > most)
+                {
+                    most = has;
+                    held = k;
+                }
+            if (held < 0)
+                return std::nullopt;
+            return place(held);
         }
         std::vector<Point> sBend(Point a, Point b, int n = 14)
         {
@@ -1547,10 +1575,11 @@ namespace tee::ui
                 // in it (the two often work at one place)
                 const Point at[2] = { { X(f1), Y(r1) }, { X(f2), Y(r2) } };
                 const float w = c.textWidth("1", look::kNumberS);
-                const std::optional<Point> one = placeName(0, w, mapR_, taken, at, nameAt_[0]);
+                const std::optional<Point> one = placeName(0, w, mapR_, plot, taken, inked, at, nameAt_[0]);
                 if (one)
-                    taken.push_back({ one->x, one->y + kDigitTop, w, kDigitH });
-                const std::optional<Point> two = placeName(1, w, mapR_, taken, at, nameAt_[1]);
+                    for (std::vector<Rect>* words : { &taken, &inked })
+                        words->push_back({ one->x, one->y + kDigitTop, w, kDigitH });
+                const std::optional<Point> two = placeName(1, w, mapR_, plot, taken, inked, at, nameAt_[1]);
                 if (two)
                     c.text("2", two->x, two->y, look::kNumberS, p.value);
                 if (one)
