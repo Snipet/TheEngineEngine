@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 16:20 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 16:21 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -45,7 +45,7 @@ B changes, over A, 28 files: `tests/sim/combo`, `tests/sim/vehicle/ClutchHoldTes
 
 ## Open
 
-- **THE CRASH, with no mend.** `shell.window.fullscreen` fell once with a segmentation fault in A's run on the Linux runner. M3 could not make it fall: 0 of 200 on its own build, 0 of 157 on CI's binary on two cores, 1,600 full-screen changes 0, asan silent (from the lead). The cause is not known. Row 47 is there to say more if it falls again.
+- **THE CRASH, with no mend in the round.** `shell.window.fullscreen` fell once with a segmentation fault in A's run on the Linux runner. M3 has found a fault that falls the same way (16:21 UTC by its message; [m3-fullscreen-crash.md](m3-fullscreen-crash.md)): old, in bgfx, not in a patch of the round, and the CI binary of `1d41b0ad` falls by it too: around a change to or from full screen one frame draws 1920x1080 into a 1280x800 image. That it is the fault CI met is very probable, not proven: no core was kept. Row 47 keeps the stacks if it falls again.
 - **The bake at ECONOMY:** after an edit there it takes 55 to 59 s where it took 10 to 11, on one lowered thread; the full rate stays. The mend is second after the round.
 - **A scheduled night that fires after B's push and before `main` moves** may play B's long run a second time: `main`'s old copy does not see the two parts (`k-soak-gather`, which would have told it, is off by VER3's NO GO).
 
