@@ -171,4 +171,4 @@ The cheap engines' small differences are what N3 named, up to 2.6 dB in a tone a
 | the mend | 12.96 dB | 7.61 dB | green, 18 of 18 |
 | **1d41b0ad's `sim`** (by `SCRATCH_SIM`, the case's own binary) | 16.91 | 13.35 | **red**, 16 of 18 |
 
-**Said plainly:** at 3000 the mend stands 0.04 dB under the sources' top (13). The sources' range is the bound the lead gave; I have not widened it. Run to run, the case repeats to the digit (the noise seeded as the engine's). On another tree (the stack), the margin there decides whether this is a case or a figure. Read next.
+**Said plainly:** at 3000 the mend stands 0.04 dB under the sources' top (13). The sources' range is the bound the lead gave; I have not widened it. Run twice, it gives the same 12.96 and 7.61 to the printed digit. On another tree (the stack), the margin there decides whether this is a case or a figure. Read next.
