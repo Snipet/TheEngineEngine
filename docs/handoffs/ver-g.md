@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** `iex-air-named-2`; `ie3-layout`; H2's `h2-two-stroke-start` by sound; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** `ie3-layout`; H2's `h2-two-stroke-start` by sound; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -88,6 +88,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-gears-road-v8.patch` `58d1d0a8` (tests only) | **GO** (section 49) |
 | `iex-air-named.patch` `bda796a9` | **GO**; three LOWs (section 50) |
 | `ie1-gear-says.patch` `617daba7` | **GO WITH** D's mend of reverse (`sim/vehicle`) before it or beside it; one case asked for (MEDIUM), which may follow (section 51) |
+| `iex-air-named-2.patch` `b4c6b462` | **GO**; one LOW (section 52) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1512,7 +1513,24 @@ It had gone in. With reverse kept once in, both sentences go by themselves. D ha
 
 The breaks were run over the gearbox's, the Controls' and the picture's cases, not the tier. A real wheel, Windows and macOS: not run. Probe: `docs/handoffs/probes/verg-gear-says.cpp.txt`.
 
-## 52. Not shown
+## 52. A name on AIR's rings comes back, and stands by its own point
+
+**`iex-air-named-2` `b4c6b462`: GO.** MEASURED, 31 Dec 13:12 UTC, Linux, plain, over `iex-air-named` and section 51's stack: the interface's 503 by day and `.near.pictures`, green; no golden moved. My probe of section 50 again, 640 x 700, 106,482 places:
+
+| | before either | the first | with the second |
+|---|---|---|---|
+| a name missing | 1190 | 8 | 8 |
+| nearer the other point than its own | 549 | 860 | **639** |
+| on the rings and nearer the other | 0 | 246 | **39** |
+| slides into the open that end past 17.6 px | none on the rings | 7 of 11 | **0 of 11** |
+| a word over a word | 0 | 0 | 0 |
+| **points trembling 1.5 px:** leaps of a name, 329,490 frames | 6451 | 7761 | **10,757** |
+| the same: a name coming or going | 2618 | 1342 | 1350 |
+
+- **LOW: a name leaps oftener where the points tremble** (the price of my own LOW 1): between a ring's place and one of the eight that comes free for a frame. My tremble is a made one, not an engine's. At 900 x 700 there is no difference (6137 for 6114). A cure if anyone minds: back to the eight only once one has been free for some frames.
+- **Breaks:** a ring place kept though nearer the other point; the other point taken for itself: `ui.build.overprint` red, each. A ring place never kept; the first of its own side, not the roomiest: nothing red (LOW, nothing a person would meet in the places tried).
+
+## 53. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
