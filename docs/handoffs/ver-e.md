@@ -1817,7 +1817,7 @@ The crank's speed hashed at every 16 samples from the press until the clutch is 
    - **the seconds never put to nought at all** (the `if (!closing)` line out): after one guarded shift every later one is v2's. The rotary's case asks that the LONGEST passes 0.8 s, and the first alone does. Asking it of each of the three would tell.
    - **the clutch pedal's engagement not asked** (`engage >= 0.999f` out): a foot's shift closes on v2's capacity, 669 N m for 464 on the V8. No case shifts by the pedal.
    - **the capacity falling at the lock after the guard,** D's first mend to the trial: the two-stage that showed it was taken out of the cases.
-   - **the ramp once shut made 3 s,** or 0.05 s; **the guard stepped** instead of 0.5 s, or begun at 0.3 s.
+   - **the ramp once shut made 3 s,** or 0.05 s; **the guard stepped** instead of 0.5 s. (CORRECTED, 08:53 UTC: the guard begun at 0.3 s is green by day and RED by night, `apart < 0`: it is held.)
 3. **LOW, READ:** `sinceSync` and `closeT` are not put back when another engine is loaded in place (`forgetTorque()` is); harmless, the capacity is the estimate until the new engine has shown a torque.
 
 Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the robot not asked; the neutral clause out; a hand-set clutch not asked.
