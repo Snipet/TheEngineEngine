@@ -59,4 +59,22 @@ I wrote, and it was passed on, that the application always writes a build over t
 `startAtBuild()` (`host/src/Predict.cpp`, `tee/Predict.h`), the predictor's own start: the defaults, `init`, then the build and every section's rev. By the lead's word of 09:13.
 - **305 of 305 shipped builds: started at and opened over give the same sound to the bit,** 3.5 s, idling and floored. G's 44 among them.
 - The case (`tests/host/StartAtBuildTest.cpp`, 24 s): seven builds, one of each kind; with the old order five are red.
-- The tier and the bakes: running.
+- **FILED (31 Dec, 09:44 UTC): `patches/heat-predict-start.patch`,** sha256 `9ca729a74745a359fa331c036239381fed2b063d442e319bff26dc9809951f11`, over form A (applies over d43d7721 and over my refile's commits). Reader: VER-S.
+- **The whole default tier, on form A as it will be refiled and this (tree c637e73d): 1104 passed, 2 failed, 0 skipped of 1106:** `ui.build` and `host.sim.bakes`, stale keys and nothing else (`EngineTest.cpp:642` happens to pass here: C's coin, not a cure).
+- **What the bake then reads: its scatter.** The knock table of seven archetypes, one bake each, degrees:
+
+| | today to form A: cells moved of 64; the most | form A to this | today to this |
+|---|---|---|---|
+| turbo four | 35; 3.43 | 35; 2.91 | 29; 3.33 |
+| twin-turbo six | 31; 1.03 | 31; 1.64 | 31; 2.56 |
+| V12 | 17; 1.20 | 17; 3.80 | 17; 3.39 |
+| economy four | 18; 0.77 | 18; 0.39 | 18; 0.79 |
+| three | 32; 0.40 | 32; 0.31 | 32; 0.43 |
+| high-revving six | 8; 0.31 | 8; 0.51 | 8; 0.49 |
+| flat-plane 4.5, an eight | 0 | 0 | 0 |
+
+  None of these seven is among G's 44: with the noise paired the two roads are one engine there, and unpaired they stand at other moments of it. The same knock-limited cells move whatever is changed, and by as much; the turbo four's by nothing at all is 3.8 (VER-S). So no cell of these is moved by the change of road that can be told. The cam maps not run, nor the other 24 archetypes.
+
+## 6. The application's one road: written, its tier running
+
+`SimHost::makeLive`, and the swap of a quality change: up on the defaults, then the Spec laid in. By the lead's word of 09:23. `tests/host/OneRoadTest.cpp`: eight builds, launched with, after a device change and opened from the library: **0 samples apart; five of the eight apart with the host as it was.** Through `SimHost`, which is what the application runs; the application's own launch not run yet.
