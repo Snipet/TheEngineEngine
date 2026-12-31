@@ -1347,7 +1347,31 @@ N1 asked (31 Dec 00:20) whether the older exhaust may go from 0.107 to 0.43 a se
 
 Probe: `docs/handoffs/probes/verg-starter.cpp.txt`.
 
-## 46. Not shown
+## 46. The starter's hand-over as filed, by its sound
+
+**`h2-starter-back-v2` `1fc8ac2c`: nothing heard that would hold it; no MEDIUM.** The sound alone. MEASURED, 31 Dec 05:56 UTC, Linux, over `1d41b0ad` (`sim` `76751c98`), START let go at the catch, the starter split from the engine by a twin with it silenced; no ear. Heard from the engine bay (Places), with the Voices and with the build's own starter, and from the tailpipe as the files open. The figures are the engine bay's with the Voices, the starter's level against its own cranking:
+
+| a restart | the break | the help | its level | its peak |
+|---|---|---|---|---|
+| twin 360, bench | 65 ms | 53 ms | +1.6 dB | 0.97 |
+| the single, bench | **139** | 66 | +3.0 | 0.90 |
+| twin 270, V-twin 45, bench | 84, 46 | 69, 104 | +1.5, +2.4 | 1.10, 1.04 |
+| twin 360, driving, coolant 323 and 325 K | 8, 24 | 162, 138 | +1.6, +2.4 | 1.14, 1.03 |
+| the single, driving, 253 K outside, 317 and 323 K | 51; 66 and 13 | **370**; 7 and 283 | +2.9; up to +3.3 | 0.96; 0.98 |
+| healthy: `bike-i4-600` bench and driving, `bike-i4-crossplane` driving | 22 to 35 | 4 to 24 | up to +1.2 | up to 0.96 |
+| `x007-heavy-piston`, driving, first start; restart | 10 to 30 | 5 goes, 406; 410 | up to +0.1 | up to 1.07 |
+
+- **No strike and no click.** With the Voices the starter's coming back is quieter above 4 kHz than its cranking, and its letting go is as at the first let-go. The reference's starter is cut on and off without an ease and makes a small edge: -80 to -104 dB at a return, as at the key and at the let-go on `main`, some 40 dB under the first firing.
+- **From the tailpipe** nothing of it is heard: the whole starter is at -78 to -84 dB(A) there, over 40 dB under what the engine reaches in the same start.
+- **The healthy starts:** heard as one. A help of 4 to 24 ms after a break of 22 to 35 is a flutter in the whine at most.
+- **`x007-heavy-piston` driving:** one rough crank of some 0.6 s, as breaks of 8 to 30 ms are. The engine dies with the cure and without it.
+- **LOW, the single on the bench, from the engine bay only:** the whine falls 22 dB for 139 ms, with the engine's compression as loud as the cranking in between, and comes back for 66 ms. *My judgement:* a listener hears the cranking hitch, "rr, r", and then the engine fire; not the key turned twice. It is the one place where I would listen first. `main` leaves that engine dead.
+- **To correct section 45:** cold and driving the help is longer than I had read, up to 370 ms, and still over before the first loud firing in that run.
+- `combo/findings/x039-single-blower-blowoff` cranks four times and never starts, on `1d41b0ad` without the cure to the same figures: not H2's.
+
+Probe: `docs/handoffs/probes/verg-starter-back.cpp.txt`.
+
+## 47. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

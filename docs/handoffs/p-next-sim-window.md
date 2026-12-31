@@ -95,3 +95,94 @@ The chain runs in two stages, so that a moved cell can be laid at one door:
 
 When (A) is `main` and (B) is pushed, the trial is run again over the round's head with C's v5 and FP's in their places.
 The refiles owed, if any, are known then.
+
+## The state at 05:44 (the lead): what changed since the trial; nothing to assemble yet
+
+- **The round** (IE-C's) now has 24 files: HEAT's `heat-ref-staged` (c38c359a) has left this window for the round and
+  goes first, then the 23. X's judge v4 is the 25th if VER-S's GO is in.
+- **This window's order**, over the round's head:
+  1. `h2-starter-back-v2` (1fc8ac2c): GO from N3 and VER-F. H2's follow-up of cases (tests, README) lands behind it.
+  2. `s1-valves-in-place`: PENDING its final sum (0bea9ee1's `sim` unchanged; a class case added).
+  3. `s1-cam-rest` (6d2278b0): GO from VER3.
+  4. `v-cam-write`: PENDING a third form. 9f57e7d4 is NO GO (a second-stage cam field written alone ran over real
+     time), and 9fd58f18 does not land either. The third form goes over both of S1's first two.
+  5. `n1-pipes-ramp-law-v2` (89dc251f): GO from VER-G.
+  6. `s1-volume-clock`: PENDING its final sum (e8b2df4f's `sim` unchanged).
+  7. C's `c-idle-gate-v5`; FP's `fp-cam-refused-v3` (e48cdd0d).
+  8. HEAT's `heat-same-engine-v2` (4a961ed2): it changes what a seed means (lint rule 14), so it goes before the values
+     bake, making the bake one of the application's engine. It is gated on C restating its case at `EngineTest.cpp:642`
+     and on VER-S, and HEAT refiles it over this stack with the lint's marks for S1's and V's files.
+  9. Behind it: N1's rows (refiled over HEAT's, with `line`) and X's line for its judge.
+  10. P's values bake, the chain in two stages.
+- **Not in this window:** N4's three diesels (they ride the turbo window, on the owner's yes); G's stated lengths
+  (69a72980 withdrawn; a narrower v2 comes for the turbo window).
+- **When the round's head is known and the PENDING sums are in:** the trial again over that head, and the line by itself.
+
+HEAT's `heat-same-engine-v2` matters to the bake beyond its keys. If a seed then means the application's engine, the
+seven copies' nudges (the "cells that move under a nudge of the start") would have to be made again on that engine.
+That is a question for the values bake, to be measured then.
+
+## HEAT's same-engine (05:48): the values bake must come after it, and its nudges be made again
+
+HEAT's `heat-same-engine-v2` (d43d7721, over 1d41b0ad + c-after-first-v2) lands late: after S1's two, V's cam write and
+N1's ramp law's code, before P's values bake, and only once C has restated `tests/host/EngineTest.cpp:642` and VER-S has
+read both. HEAT refiles it over the trial stack when the final sums are in, and P sends HEAT the stack's base then.
+
+Until now the bake measured other cylinders than the application plays on 111 of 305 builds: 23 of the 31 archetypes,
+all but the 8 eights. The predictor starts up on the build; the application writes the build over the default. With
+this patch they are one engine on all 305. The application's own sound does not change. HEAT's one bake each so far:
+
+| build | knock cells that move | most |
+|---|---|---|
+| turbo four | 35 of 64 | 3.4 deg (up to 2.6 of that size moves under a nudge of the start alone) |
+| V12 | 17 | 1.2 deg |
+| economy four | 18 | 0.8 deg |
+| flat-plane 4.5 | none | |
+
+The cam maps are not tried yet. For P's values bake this means:
+- its moved cells are laid at this door as well as at C's gate, so stage 2 is split: first the values bake on
+  C's gate and FP's, then HEAT's same engine. Each moved cell is named with the stage that moved it.
+- the seven copies' list of cells that move under a nudge of the start was made on the engine the bake used before.
+  It is made again on the one engine (seven copies more, some 2 h of the machine) before the bake's words quote it.
+
+## The tables' window's soak was red (the lead, 05:50): `main` stays at b8aa4a4a; a new gate before any "now"
+
+Run 52887013483, job 163729602450, on 1d41b0ad: 247 of 270. The reds:
+- 21 combo entries on N1's click judge;
+- two ui picture entries;
+- `shell.window.edits`.
+
+The application's round is not called until the reds are read. It then carries their mends and asks for its own soak.
+`main` moves on that soak's green.
+
+**THE GATE FROM NOW (the lead's rule):** a `sim` window is not pushed until a session that is not its author has run the
+WHOLE NIGHT (the 270, the application's night entries with them) on its assembled tree. This comes before the "now".
+
+`shell.window.edits` and first.json's cam at 6700 rpm floored: the shipped map asks 0 deg at the 6500 rpm row, where
+b8aa4a4's asked 6.0. The bake's printout (probes/p-first-cam-6700.txt, re-run on 4426ef63) gives the full-load torque at
+6500 rpm as 281.6, 280.4 and 280.6 N m at 0, 5 and 10 deg: a tie inside the cell's scatter, falling only from 20 deg.
+The map's 0 is a measured choice inside a tie. Whether the test or a tie-break moves is C's and IE-C's to say. A
+tie-break is a bake-version change, so it would come in the values-bake window. C (05:57) confirmed the 0: on its stepped dyno, floored, second lobe, 6 deg against 0 gives +0.5 % at 6000 and 6500 rpm and -1.8 % at 6700, within the spread. The map holds; the script is stale, and M3 mends it.
+
+## For the values bake: a card for C to rule with the bake's version (the lead, 05:57)
+
+**THE TIE-BREAK:** where cells tie inside their error, the cam bake picks one of them, and the map can jump on the 5 deg
+grid between rows that tie. A person may see that jump in the phase's trace. The question for C: should the pick lean
+toward the larger advance, or toward the row before? Ruled with the bake's version, in the values-bake window; not now.
+
+first.json, full load: the window's map against `main`'s, as the torque the window's engine makes at each. Read from the
+window's own cam printout (probes/p-first-cam-6700.txt, interpolated between measured advances):
+
+| rpm | main's map (deg) | torque there (N m) | the window's map (deg) | torque there (N m) | new against old |
+|---|---|---|---|---|---|
+| 2772 | 50 | 382.0 | 55 | 381.7 | -0.1 % |
+| 3131 | 33.4 | 345.9 | 15 | 353.4 | +2.2 % |
+| 3357 | 29.7 | 344.9 | 15 | 353.1 | +2.4 % |
+| 4143 | 19.0 | 359.6 | 10 | 361.6 | +0.6 % |
+| 4929 | 8.4 | 334.8 | 5 | 335.0 | +0.1 % |
+| 5714 | 6.0 | 304.1 | 0 | 301.8 | -0.8 % |
+| 6500 | 6.0 | 280.4 | 0 | 281.6 | +0.4 % |
+
+So the middle's big move (33.4 to 15 at 3131, 29.7 to 15 at 3357) is worth some 2 % of torque on the window's engine. The
+bake moves the second lobe with the first, and less advance is better there. At 5714 the map's 0 is 0.8 % under 5 deg
+(304.2 N m), a little more than a cell's error: that is the smoothing's choice, and the tie-break card covers it too.

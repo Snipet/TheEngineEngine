@@ -1,3 +1,45 @@
+From 24dc5252f0272f4eb2cb0a4770df301afb90e824 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:43:38 +0000
+Subject: [PATCH] sim: a build is the same engine however it was reached
+
+Each cylinder's own difference (its bias, up to 2.5 %, "it never changes") was drawn at every configure from wherever the
+engine's noise stood. A build opened after another had run, a size typed there and back, a device opened again or a
+quality changed each made another engine: a turbo four's torque by up to 4 %.
+
+It is now drawn from a stream of its own, begun again at each configure from the numbers a fresh open of the build always
+drew (Engine::spreadSeed): 305 of 305 shipped builds opened fresh give the same sound to the bit. The engine's noise still
+moves on by as many numbers as before.
+
+For a test, another engine off the line is Engine's `line`, written with noise.rs before the first block; noise.rs alone
+is another moment of the same engine, whenever it is written. scripts/lint.sh, rule 14: a test's "noise.rs" says which.
+
+It wants a values bake.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/include/tee/SimHost.h             |   9 +-
+ scripts/lint-air.allow                 |   4 +
+ scripts/lint-seed.py                   |  41 ++++++
+ scripts/lint.sh                        |  13 ++
+ sim/engine.fm                          |  32 ++++-
+ tests/host/AfterFirstTest.cpp          |   5 +-
+ tests/host/SameEngineTest.cpp          |  84 +++++++++++++
+ tests/sim/combo/DecisionsTest.cpp      |   5 +-
+ tests/sim/core/EngineExplore.cpp       |  10 +-
+ tests/sim/core/EngineTest.cpp          |   8 +-
+ tests/sim/core/FieldDiff.h             |   7 +-
+ tests/sim/core/GeometryInPlaceTest.cpp |   3 +
+ tests/sim/core/SameEngineTest.cpp      | 166 +++++++++++++++++++++++++
+ tests/sim/exhaust/RebuildKindTest.cpp  |   1 +
+ tests/sim/vehicle/ClutchHoldTest.cpp   |   5 +-
+ tests/sim/vehicle/EngineTest.cpp       |   5 +-
+ 16 files changed, 370 insertions(+), 28 deletions(-)
+ create mode 100644 scripts/lint-seed.py
+ create mode 100644 tests/host/SameEngineTest.cpp
+ create mode 100644 tests/sim/core/SameEngineTest.cpp
+
 diff --git a/host/include/tee/SimHost.h b/host/include/tee/SimHost.h
 index 72f8784f..23c88f20 100644
 --- a/host/include/tee/SimHost.h
@@ -650,3 +692,6 @@ index 9ed4ec23..ec7637d3 100644
              const double dt = 512.0 / 48000.0;
              double t = 0.0, first = 0.0, hold = 0.0, into = 0.0, slip = 0.0, synced = -1.0, n = 0.0;
              double load[2] = {0, 0}, tread[2] = {0, 0}, tq[2] = {0, 0};
+-- 
+2.43.0
+
