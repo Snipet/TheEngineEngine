@@ -10,7 +10,7 @@
 #include <map>
 #include <string>
 
-TEST_CASE("reverse: an eighteen-speed backs up with the clutch let up, and past 5 km/h", "[vehicle][clutch][reverse]")
+TEST_CASE("reverse: an eighteen-speed backs up with the clutch let up, and past 5 km/h", "[vehicle][clutch][reverse][nightly]")
 {
     using tee::test::core::Bench;
     Bench b("truck-15l-six-bobtail");
@@ -152,7 +152,30 @@ namespace
     };
 }
 
-TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear still in", "[vehicle][clutch][reverse]")
+// By day, each kind over 2.7 s: past the 5 km/h it goes in at, the gear still in
+TEST_CASE("reverse: every kind of box stays in it past the 5 km/h it goes in at", "[vehicle][clutch][reverse]")
+{
+    for (const Kind& k : kKinds)
+    {
+        INFO(k.name);
+        Bench b(k.build, with(k));
+        Driver d(b, k);
+        d.clutch(true);
+        d.reverse();
+        CHECK(d.gear() == -1);
+        double fastest = 0.0;
+        int out = 0;
+        d.away(2.7, [&] {
+            fastest = std::fmax(fastest, d.kmh());
+            out += d.gear() != -1 ? 1 : 0;
+        });
+        std::printf("reverse: %-17s by day: %.1f km/h in 2.7 s; out of reverse on %d looks\n", k.name, fastest, out);
+        CHECK(out == 0);
+        CHECK(fastest > 6.0);
+    }
+}
+
+TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear still in", "[vehicle][clutch][reverse][nightly]")
 {
     for (const Kind& k : kKinds)
     {
@@ -191,9 +214,9 @@ TEST_CASE("reverse: every kind of box backs up to its gear's speed, the gear sti
     }
 }
 
-TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every kind of box", "[vehicle][clutch][reverse]")
+namespace
 {
-    for (const Kind& k : kKinds)
+    void refusedForwards(const Kind& k)
     {
         INFO(k.name);
         Bench b(k.build, with(k));
@@ -218,13 +241,26 @@ TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every 
     }
 }
 
-TEST_CASE("reverse: refused rolling backwards faster than the engine can take in it", "[vehicle][clutch][reverse]")
+TEST_CASE("reverse: refused while the car moves forwards over 5 km/h: a dual clutch", "[vehicle][clutch][reverse]")
+{
+    for (const Kind& k : kKinds)
+        if (const std::string name = k.name; name == "dual clutch")
+            refusedForwards(k);
+}
+
+TEST_CASE("reverse: refused while the car moves forwards over 5 km/h, for every kind of box", "[vehicle][clutch][reverse][nightly]")
+{
+    for (const Kind& k : kKinds)
+        refusedForwards(k);
+}
+
+TEST_CASE("reverse: refused rolling backwards faster than the engine can take in it", "[vehicle][clutch][reverse][nightly]")
 {
     for (const Kind& k : kKinds)
     {
         const std::string name = k.name;
         if (name != "manual, paddles" && name != "dual clutch" && name != "automatic")
-            continue;       // (the reference's car knows no grade: its line is car.fm's, by reading)
+            continue;       // (the reference's car knows no grade: the case below)
         INFO(k.name);
         std::map<std::string, double> set = with(k);
         set["env.grade"] = 0.3;     // (down it backwards, in neutral)
@@ -239,4 +275,30 @@ TEST_CASE("reverse: refused rolling backwards faster than the engine can take in
         CHECK(d.gear() == 0);
         CHECK(std::lround(b.tel("car.shiftWhy")) == 2);
     }
+}
+
+TEST_CASE("reverse: the reference's car, backed up to its redline and out of gear, refuses reverse until it has slowed", "[vehicle][clutch][reverse][nightly]")
+{
+    Bench b("v8", {{"car.model", 0.0}});
+    const Kind k{"the reference's", "v8", 0.0, -1, false, 25.0};
+    Driver d(b, k);
+    d.reverse();
+    REQUIRE(d.gear() == -1);
+    d.away(12.0, [] {});
+    // (the wheels' speed as the engine sat on its limiter in reverse: over 97 % of the redline)
+    REQUIRE(b.tel("engine.speed") > 0.97 * b.tel("engine.redline"));
+    b.ctl().shiftUp += 1;
+    b.play(0.3);
+    REQUIRE(d.gear() == 0);
+    b.ctl().shiftDown += 1;
+    b.play(0.1);
+    std::printf("reverse: the reference's car, backwards at %.1f km/h in neutral: gear %d; why %.0f\n", d.kmh(), d.gear(), b.tel("car.shiftWhy"));
+    CHECK(d.gear() == 0);
+    CHECK(std::lround(b.tel("car.shiftWhy")) == 2);
+    b.ctl().brake = 0.5f;
+    for (int i = 0; i < 200 && d.kmh() > 60.0; ++i)
+        b.play(0.05);
+    b.ctl().brake = 0.0f;
+    d.reverse();
+    CHECK(d.gear() == -1);
 }

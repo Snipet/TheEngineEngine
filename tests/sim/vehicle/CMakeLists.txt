@@ -25,10 +25,27 @@ add_test(NAME "vehicle.engine.nightly" COMMAND tee-tests-vehicle "[engine][night
 set_tests_properties("vehicle.engine.nightly" PROPERTIES TIMEOUT 3600 LABELS "vehicle;engine;nightly")
 # the dry clutch's cases (ClutchHoldTest.cpp, card D): one process, one kept player (tests/sim/core/Engine.h's Bench): one
 # compile; the roadster's further seeds by night
-add_test(NAME "vehicle.clutch" COMMAND tee-tests-vehicle "[clutch]~[nightly]" --durations yes)
+# (three entries by day, each under 90 s on every platform, docs/plan/01-rules.md section 3: the closing's laws; the
+# clutch's word and the refusals; reverse, the starter in gear and a truck's own sounds)
+add_test(NAME "vehicle.clutch" COMMAND tee-tests-vehicle "[clutch]~[nightly]~[word]~[starter]~[reverse]~[trucksounds]" --durations yes)
 set_tests_properties("vehicle.clutch" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
-add_test(NAME "vehicle.clutch.nightly" COMMAND tee-tests-vehicle "[clutch][nightly]" --durations yes)
+add_test(NAME "vehicle.clutch.word" COMMAND tee-tests-vehicle "[clutch][word]~[nightly]" --durations yes)
+set_tests_properties("vehicle.clutch.word" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
+add_test(NAME "vehicle.clutch.reverse" COMMAND tee-tests-vehicle "[clutch][reverse]~[nightly],[clutch][starter]~[nightly],[clutch][trucksounds]~[nightly]" --durations yes)
+set_tests_properties("vehicle.clutch.reverse" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch")
+# (by night five, each under 600 s on the soak's slowest class (K's ruling, 31 Dec: an entry is cut, its limit not raised): the
+# closing's long drives; the word's sweep over every build on each car; reverse, with two trucks'
+# sounds; the other trucks')
+add_test(NAME "vehicle.clutch.nightly" COMMAND tee-tests-vehicle "[clutch][nightly]~[word]~[starter]~[reverse]~[trucksounds]" --durations yes)
 set_tests_properties("vehicle.clutch.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
+add_test(NAME "vehicle.clutch.word.nightly" COMMAND tee-tests-vehicle "[clutch][word][nightly]~[refcar]" --durations yes)
+set_tests_properties("vehicle.clutch.word.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
+add_test(NAME "vehicle.clutch.word.reference.nightly" COMMAND tee-tests-vehicle "[clutch][word][refcar][nightly]" --durations yes)
+set_tests_properties("vehicle.clutch.word.reference.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
+add_test(NAME "vehicle.clutch.reverse.nightly" COMMAND tee-tests-vehicle "[clutch][reverse][nightly],[clutch][starter][nightly],[clutch][othertrucks][nightly]" --durations yes)
+set_tests_properties("vehicle.clutch.reverse.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
+add_test(NAME "vehicle.clutch.trucks.nightly" COMMAND tee-tests-vehicle "[clutch][trucksounds][nightly]~[othertrucks]" --durations yes)
+set_tests_properties("vehicle.clutch.trucks.nightly" PROPERTIES TIMEOUT 900 LABELS "vehicle;clutch;nightly")
 # the paddle into neutral at a stop and at speed (NeutralTest.cpp's nightly case, card D): its own entry, by its
 # discovered name and labels, for its limit: some 359 s at -j4 on K's machine, 500 to 720 on the slowest runner class
 # (K, 31 Dec): 900 was at two thirds of it

@@ -5,12 +5,15 @@
 // Card D, the vehicle's owner; the light is card FP's, the words at a refused gear card IE-1's.
 #include "sim/core/Engine.h"
 
+#include "tee/Warm.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <initializer_list>
 #include <map>
 #include <string>
 #include <utility>
@@ -69,37 +72,60 @@ namespace
     }
 }
 
-TEST_CASE("clutch word: an ordinary shift is never slipping, on the vehicle model and on the reference's car", "[vehicle][clutch][word]")
+namespace
 {
+    struct Row { const char* build; double model; };
+
     // (the six's shifts are short; the hot hatch's and the high-rev six's take a second or more floored, their slip
     // running down all the while, 13 % and 11 % of it in the first 0.3 s: closings. VER-E's finding: by the time alone
     // 23 of 38 builds were called slipping at every floored upshift)
-    struct Row { const char* build; double model; };
-    for (const Row& r : {Row{"archetypes/straight-six-twin-turbo-30", 1.0}, Row{"archetypes/straight-six-twin-turbo-30", 0.0},
-                         Row{"archetypes/hot-hatch-16-16v", 1.0}, Row{"archetypes/straight-six-32-high-rev", 1.0}})
+    void ordinary(std::initializer_list<Row> rows)
     {
-        Bench b(r.build, {{"car.model", r.model}});
-        INFO(r.build << ", car.model " << r.model);
-        const Said s = climb(b, 4, 9.0);
-        CHECK(s.gear >= 3);
-        CHECK(s.slipMost > 50.0);       // (the reference's car said 0 throughout)
-        CHECK(s.ahead > 50.0);          // (up a gear the crank runs on over the input: the slip is over nought)
-        CHECK(s.in[kSlipping] == 0.0);
-        CHECK(s.in[kClosing] > 0.2);
-        CHECK(s.in[kShut] > 1.0);
-        CHECK(s.slipShut < 6.0);
+        for (const Row& r : rows)
+        {
+            Bench b(r.build, {{"car.model", r.model}});
+            INFO(r.build << ", car.model " << r.model);
+            const Said s = climb(b, 4, 9.0);
+            CHECK(s.gear >= 3);
+            CHECK(s.slipMost > 50.0);       // (the reference's car said 0 throughout)
+            CHECK(s.ahead > 50.0);          // (up a gear the crank runs on over the input: the slip is over nought)
+            CHECK(s.in[kSlipping] == 0.0);
+            CHECK(s.in[kClosing] > 0.2);
+            CHECK(s.in[kShut] > 1.0);
+            CHECK(s.slipShut < 6.0);
+        }
     }
 }
 
-TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary, on both cars", "[vehicle][clutch][word]")
+TEST_CASE("clutch word: an ordinary shift is never slipping, on the vehicle model and on the reference's car", "[vehicle][clutch][word]")
 {
-    for (double model : {1.0, 0.0})
+    ordinary({{"archetypes/straight-six-twin-turbo-30", 0.0}, {"archetypes/hot-hatch-16-16v", 1.0}});
+}
+
+TEST_CASE("clutch word: an ordinary shift is never slipping: the six on the vehicle model and the high-rev six", "[vehicle][clutch][word][nightly]")
+{
+    ordinary({{"archetypes/straight-six-twin-turbo-30", 1.0}, {"archetypes/straight-six-32-high-rev", 1.0}});
+}
+
+namespace
+{
+    void rotarySlips(double model)
     {
         Bench b("archetypes/rotary-twin-13", {{"car.model", model}});
         INFO("car.model " << model);
         const Said s = climb(b, 4, 9.0);
         CHECK(s.in[kSlipping] > 0.5);
     }
+}
+
+TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary on the vehicle model", "[vehicle][clutch][word]")
+{
+    rotarySlips(1.0);
+}
+
+TEST_CASE("clutch word: a clutch applied and still slipping says so: the rotary on the reference's car", "[vehicle][clutch][word][refcar][nightly]")
+{
+    rotarySlips(0.0);
 }
 
 TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never slipping", "[vehicle][clutch][word]")
@@ -112,7 +138,7 @@ TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never s
         b.ctl().throttle = 1.0f;
         double slip = 0.0;
         bool open = true;
-        b.play(5.0, [&] {
+        b.play(3.0, [&] {        // (a clutch would say slipping at 2.25 s)
             slip = std::fmax(slip, std::fabs(b.tel("car.clutchSlip")));
             open = open && whole(b, "car.clutchState") == kOpen;
         });
@@ -151,45 +177,56 @@ TEST_CASE("clutch word: a converter's box and a motorcycle's slipper are never s
     }
 }
 
-TEST_CASE("clutch word: a refused shift says the box's own reason, for a second", "[vehicle][clutch][word]")
+namespace
 {
     // the over-rev: up to some 80 % of the redline in second, down asked: refused, by each kind of box that takes paddles
-    struct Row { const char* build; double model; };
-    for (const Row& r : {Row{"archetypes/straight-six-twin-turbo-30", 1.0}, Row{"archetypes/two-stage-cam-20", 1.0},
-                         Row{"archetypes/straight-six-twin-turbo-30", 0.0}, Row{"bike-superbike", 1.0}})
+    void refused(std::initializer_list<Row> rows)
     {
-        INFO(r.build << ", car.model " << r.model);
-        Bench b(r.build, {{"car.model", r.model}});
-        b.ctl().mode = tee::EnginePlayer::kModeDrive;
-        b.start(1.0);
-        const double red = b.tel("engine.redline");
-        b.ctl().shiftUp += 1;
-        b.ctl().throttle = 1.0f;
-        double t = 0.0, up = -1.0;
-        bool ready = false;
-        b.play(12.0, [&] {
-            t += kBlockS;
-            if (up < 0.0 && b.tel("engine.speed") > 0.9 * red)
-            {
-                b.ctl().shiftUp += 1;
-                up = t;
-            }
-            if (!ready && up > 0.0 && t > up + 1.0 && whole(b, "car.gear") == 2 && b.tel("engine.speed") > 0.85 * red)
-            {
-                ready = true;
-                b.ctl().shiftDown += 1;
-                up = t;     // (asked now)
-            }
-            if (ready && t > up + 0.05 && t < up + 0.9)
-            {
-                CHECK(whole(b, "car.shiftWhy") == kOverRev);
-                CHECK(whole(b, "car.gear") == 2);
-            }
-            if (ready && t > up + 1.1)
-                CHECK(whole(b, "car.shiftWhy") == 0);
-        });
-        REQUIRE(ready);
+        for (const Row& r : rows)
+        {
+            INFO(r.build << ", car.model " << r.model);
+            Bench b(r.build, {{"car.model", r.model}});
+            b.ctl().mode = tee::EnginePlayer::kModeDrive;
+            b.start(1.0);
+            const double red = b.tel("engine.redline");
+            b.ctl().shiftUp += 1;
+            b.ctl().throttle = 1.0f;
+            double t = 0.0, up = -1.0;
+            bool ready = false;
+            b.play(12.0, [&] {
+                t += kBlockS;
+                if (up < 0.0 && b.tel("engine.speed") > 0.9 * red)
+                {
+                    b.ctl().shiftUp += 1;
+                    up = t;
+                }
+                if (!ready && up > 0.0 && t > up + 1.0 && whole(b, "car.gear") == 2 && b.tel("engine.speed") > 0.85 * red)
+                {
+                    ready = true;
+                    b.ctl().shiftDown += 1;
+                    up = t;     // (asked now)
+                }
+                if (ready && t > up + 0.05 && t < up + 0.9)
+                {
+                    CHECK(whole(b, "car.shiftWhy") == kOverRev);
+                    CHECK(whole(b, "car.gear") == 2);
+                }
+                if (ready && t > up + 1.1)
+                    CHECK(whole(b, "car.shiftWhy") == 0);
+            });
+            REQUIRE(ready);
+        }
     }
+}
+
+TEST_CASE("clutch word: a refused shift says the box's own reason, for a second", "[vehicle][clutch][word]")
+{
+    refused({{"archetypes/two-stage-cam-20", 1.0}});
+}
+
+TEST_CASE("clutch word: a refused shift says the box's own reason: the six on both cars and a motorcycle", "[vehicle][clutch][word][nightly]")
+{
+    refused({{"archetypes/straight-six-twin-turbo-30", 1.0}, {"archetypes/straight-six-twin-turbo-30", 0.0}, {"bike-superbike", 1.0}});
 }
 
 TEST_CASE("clutch word: a truck's gear asked with the clutch up says the speeds, and nothing once it is in", "[vehicle][clutch][word]")
@@ -216,7 +253,7 @@ TEST_CASE("clutch word: a truck's gear asked with the clutch up says the speeds,
     CHECK(whole(b, "car.shiftWhy") == kReverse);
 }
 
-TEST_CASE("clutch word: a slip that runs down too slowly to shut is said after 2.25 s: the V12 on the reference's car", "[vehicle][clutch][word]")
+TEST_CASE("clutch word: a slip that runs down too slowly to shut is said after 2.25 s: the V12 on the reference's car", "[vehicle][clutch][word][refcar][nightly]")
 {
     Bench b("archetypes/v12-65", {{"car.model", 0.0}});
     const Said s = climb(b, 5, 15.0);
@@ -290,8 +327,8 @@ TEST_CASE("clutch word: played from the keys there is no clutch to speak of", "[
     }
 }
 
-// Every shipped archetype and car, the default car, the plain V8 and the four-rotor, on both cars: floored from rest,
-// up at 95 % of the redline to fifth, 12 s. Which of them say slipping in an upshift, by name: the clutches that do slip
+// Every shipped archetype and car, the default car, the plain V8 and the four-rotor, on both cars: warm, floored from
+// rest, up at 95 % of the redline to fifth, 12 s. Which of them say slipping in an upshift, by name: the clutches that do slip
 // must (their slip stands level, or runs down for seconds: the rotaries past their estimate, the V12), three that stand
 // on the line may (a bake may turn them: the four-cam V8 while it spins its tyres, the high-rev six, the flat six), and
 // nobody else: a light that flashes at every redline shift says nothing. A change of either is heard.
@@ -322,6 +359,11 @@ namespace
             if (box == 5)
                 continue;       // (an eighteen-speed does not shift by the paddles)
             const bool converter = box == 3 || box == 4;
+            // warm, as the application starts an engine and a person drives it (written once): a cold one gives less, and
+            // slips its clutch the less for it (VER-E, 31 Dec: the V12 says it for 4.9 s in twenty warm, 0.4 cold)
+            std::string error;
+            for (const tee::HeldValue& h : tee::warmEngine())
+                b.player().instance().write(b.player().schema(), h.path, h.value, error);
             b.ctl().mode = tee::EnginePlayer::kModeDrive;
             b.start(1.0);
             const double red = b.tel("engine.redline");
@@ -397,20 +439,21 @@ TEST_CASE("clutch word: over every build on the vehicle model, only the clutches
     CHECK(s.away.empty());
 }
 
-TEST_CASE("clutch word: over every build on the reference's car, only the clutches that slip say so", "[vehicle][clutch][word][nightly]")
+TEST_CASE("clutch word: over every build on the reference's car, only the clutches that slip say so", "[vehicle][clutch][word][refcar][nightly]")
 {
     const Sweep s = sweep(0.0);
     CHECK(s.climbed >= 37);
     judge(s, {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "archetypes/v12-65", "engines/rotary-4"}, kOnTheLine);
-    // (floored from rest two rotaries are past their clutch on this car: applied in full, its slip standing level.
-    // That is a slipping clutch, and it is said (the lead's ruling, 31 Dec). The plain V8's stands on the line, 1.8 s of a slip
-    // that loses about 5 % each 0.3 s, and may say it; every other pull-away is a closing)
+    // (floored from rest, warm, three engines are past their clutch on this car: applied in full, its slip standing level.
+    // That is a slipping clutch, and it is said (the lead's ruling, 31 Dec); every other pull-away is a closing. The
+    // plain V8 slips on for 4.8 s warm; from cold its slip falls just as fast as the
+    // word tells the two apart by, so it said it on one sweep and not on another)
     const std::map<std::string, std::pair<double, double>> past = {
-        {"archetypes/rotary-twin-13", {0.6, 1.1}}, {"archetypes/rotary-twin-na-side-port", {0.3, 0.75}}};
+        {"archetypes/rotary-twin-13", {0.35, 0.85}}, {"archetypes/rotary-twin-na-side-port", {0.5, 1.05}}, {"v8", {3.0, 6.5}}};
     for (const auto& [name, seconds] : s.away)
     {
         INFO(name << ", " << seconds << " s");
-        CHECK((past.count(name) == 1 || name == "v8"));
+        CHECK(past.count(name) == 1);
     }
     for (const auto& [name, band] : past)
     {

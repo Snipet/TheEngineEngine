@@ -6,7 +6,7 @@
 # neutral, and a person on the paddles has no pedal to press. The owner's report (31 Dec: "I cannot get out of neutral")
 # led M3 to it, and the lead ruled the mend for the reference's car as for the vehicle model's (31 Dec 12:02): on the
 # paddles (the shifter in neutral) the switch asks nothing; by the shifter it is the original's. It differs from the
-# original only where the original stays dead (tests/sim/RefCarTest.cpp keeps the record; the null's rows without this
+# original only where the original stays dead (tests/sim/NullTest.cpp keeps the record; the null's rows without this
 # patch are the same). To take it out: Car::ownClutch's line for model 0 and this file with its name in Ref.h.
 # The null test's reference is a copy of sim/ref built in the build tree with this patch applied after the others.
 --- a/engine.fm

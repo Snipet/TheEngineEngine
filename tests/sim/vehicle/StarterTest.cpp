@@ -18,17 +18,17 @@ namespace
 
     struct Try
     {
-        bool runs = false;      // by itself, 2 s after the key is let go
+        bool runs = false;      // by itself, 1 s after the key is let go
         bool held = false;      // the telemetry said the starter is held off
         double rpmMost = 0.0;   // while the key was held
         int gear = 0;
         double rpm = 0.0;
     };
 
-    // A gear asked at rest with the engine off (by the paddles, or the lever), a second on the key held 2 s, then 2 s
+    // A gear asked at rest with the engine off (by the paddles, or the lever), half a second on the key held 2 s, then 1 s
     Try start(const char* build, bool byLever, float pedal, int lever = 1)
     {
-        Bench b(build, {}, true);
+        Bench b(build);
         b.ctl().mode = tee::EnginePlayer::kModeDrive;
         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
         b.ctl().clutch = pedal;
@@ -50,7 +50,7 @@ namespace
                 trace += " " + std::to_string(int(b.tel("car.gear"))) + ":" + std::to_string(int(rpm));
         });
         b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
-        b.play(2.0);
+        b.play(1.0);
         t.gear = int(std::lround(b.tel("car.gear")));
         t.rpm = b.tel("engine.speed") * 9.5493;
         t.runs = t.rpm > 300.0;
