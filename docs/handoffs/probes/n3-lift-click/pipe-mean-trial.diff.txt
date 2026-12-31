@@ -1,0 +1,57 @@
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2131,6 +2131,7 @@
+                 bI += 0.5f * intk.run[pi].z * (iShare[pi] - qI0[c]);
+             }
+             // (the valves' areas: areaExhaust and the valvetrain's; card D2's exhaust brake's back pressure)
++            cy->vE.pMul = exh.b.net.d[pi].pMul;
+             cy->stepAreas(a, dDeg, dt, areaExhaust(c, a), vt.areaIn(cy, c, a), hd.on != 0 ? bE + hd.back : bE, exh.prim[pi].z, tH,
+                           bI, intk.run[pi].z, intk.tAir);
+             if (hd.on != 0)
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -138,6 +138,7 @@
+     // which its impedance, density and viscosity are taken (set); 0, never handed, reads as the reference's
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++    float pMul;
+     float rho;          // the gas's density, kg/m^3 (at the outside pressure)
+     float cWall;        // the wall's design: the sound speed, length, bore and rate it was made for (all four its
+     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
+@@ -360,7 +361,7 @@
+         len = lenIn;
+         c = cIn;
+         y = a * c;
+-        z = 1.4f * outside() / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
++        z = 1.4f * outside() * (pMul > 0.0f ? pMul : 1.0f) / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
+         if (aJ > 0.0f && (a != aJ || zJN > 0))
+         {
+             zJTo = z;
+@@ -707,6 +708,7 @@
+     // builds this part alone), reads as the reference's 101325
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++    float pMul;
+     int conv;           // 1: solved to convergence (flowConv); 0: the three passes (flowPasses). Set by the cylinder
+     float wq;           // the last solve's root (m^3/s; out of the volume positive) and its secant's slope: the next
+     float ws;           // solve's start, when the valve flowed the same way (wOn 1)
+@@ -741,7 +743,7 @@
+     // outside's pressure (Duct::set, item 15 stage 2), gk does not depend on it
+     float gkOf(float z)
+     {
+-        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++        const float gk = 0.59f * z / (1.4f * outside() * (pMul > 0.0f ? pMul : 1.0f));             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+         return gk;
+     }
+ 
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1066,6 +1066,8 @@
+ 
+     void shape()
+     {
++        for (int zz = 0; zz < XD_SIDE; ++zz)
++            net.d[zz].pMul = fmaxf((outside() + pTurb) / outside(), 0.5f);
+         sections();
+         const float hk = expf(0.9808293f * (eng.smHdr - 0.5f));     // headers: 0.61 to 1.63 times
+         const float pk = expf(1.3862944f * (eng.smPipe - 0.5f));    // pipe: half to twice
