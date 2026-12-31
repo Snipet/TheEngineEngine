@@ -1,6 +1,33 @@
 # B: picking ECONOMY re-bakes every shipped table; the words of a bake begun by a new program
 
-## Now (30 Dec, 12:05 UTC): what a person sees differently with (b), the cards at the full rate (not filed)
+## (b) FILED (31 Dec, 10:08 UTC by `date -u`): `patches/b-full-rate-cards.patch`, sha256 5588cbb5
+
+One commit (30c0fff7), on 2ad8e81 by plain `git am` after: C's c-economy-keys-classes-v2 37a1ee07, the six, FP's
+five, b-simulator-changed-v2 b68f920c, b-headless-not-lowered-v3 8bd3e6a0, b-bake-waits-by-progress-v2 a723d38b.
+
+- **The rule:** the DYNO card and GARAGE's cards make their curves on the playing program's full-rate program, the
+  same across a QUALITY change. A program compiled anew from sim/ makes them again. The dyno asks only while its
+  curve is wanted (the ribbon open, or DYNO or GARAGE shown); GARAGE only once shown.
+- **By day** (`shell.app.fullrate`, 2 shards), alone here with the bakes and compile lowered as shipped:
+  - a switch FULL to ECONOMY keeps the cards on the full-rate program and compiles nothing: 19.5 to 20.7 s;
+  - at ECONOMY no program is asked while the card is not wanted: 17.3 s.
+- **Nightly** (`shell.app.fullrate.nightly`):
+  - curves started on ECONOMY against FULL, to the bit (the DYNO card, GARAGE's);
+  - a switch keeps GARAGE's card and a reloaded sim/ makes it again;
+  - the first need's whole walk, its lowered compile waited for by progress: 27.2 s.
+- **Nightly** (`shell.app.cases.nightly`):
+  - the ribbon-open bake's tables equal the folded road's, to the bit;
+  - VER-S's ribbon-open roadster;
+  - (iv) and the folded roadster fold the ribbon.
+- **(ii) stays nightly.** Under (b) it is 23.7 to 23.9 s alone, over K's ~20 s for its return.
+- **Breaks, by day:** the card on the playing program red at :209, :210, :215 and :217; GARAGE on the playing
+  program red at :211; the need ignored red at :367 and :369.
+- **Its tier from empty on 30c0fff7** (09:34 to 10:08): lint ok (761 sources); passed 1100, failed 0, skipped 0 of
+  1100; window: passed 21, failed 0, skipped 0 of 21; app shell: passed 45, failed 0, skipped 0 of 45.
+- **Words not yet settled:** "Preparing the curve: the engine at its full rate, a few seconds", then "no curve yet"
+  for the second wait. They are FP's to give (the lead, 12:07); I put them in when given, in a patch of their own.
+
+## What a person sees differently with (b), the cards at the full rate (30 Dec, 12:05 UTC)
 
 - The DYNO card's curve and GARAGE's cards are the same at every QUALITY, to the bit, and a QUALITY change keeps them.
   Today the card started on ECONOMY differs: torque at point 0 is 233.436208 against 233.547009.
