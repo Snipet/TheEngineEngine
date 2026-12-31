@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); D's truck sounds again at the Cabin, HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** the turbo window's stack by eighths of a pull (section 55); D's truck sounds v4 when filed (its difference from the scratch form), HEAT's `heat-open-duck` when named; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -99,6 +99,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie1-truck-hands.patch` `d234373e` | **GO on the flat and downhill; a climb wants a mend** (MEDIUM: rolling back, no gear goes in), before it lands if it can be had, else named with it (section 58) |
 | `s1-wall-carry.patch` `8ec59715` | By its sound: the ticks are gone and nothing new is heard (section 59); no verdict on the rest |
 | `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
+| The truck's sounds, v4 as a scratch form (`sim` 7a10c594), not filed | By its sound: **yes at all five views** (section 60, its end) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1797,6 +1798,21 @@ Each within 3.6 dB(A) of the newer listener's but the V8 truck's grind, 5.8 over
 - **Nothing masks the engine** outside a purge, one second in minutes.
 - **The first START with the parking brake off:** on d872f13f, by the newer listener, a hiss of -20 to -39 dB(A) as the key turns; with v3 nothing, 16 of 16.
 - The tractor by the older listener is louder still in the Cabin (+24.5 for +8.9); it ships on the newer.
+
+**v4, a scratch form (`d-truck-sounds-v4-scratch` 745a3598, `sim` 7a10c594), 18:22 UTC: yes at all five views.** Twice the source +6.02 dB, 60 of 60. dB(A) over the idle, the older less the newer, V8 truck / mechanical / truck-15l-six:
+
+| | grind | valves | purge |
+|---|---|---|---|
+| Exhaust | +2.7 / -0.6 / -0.9 | +2.7 / -1.1 / -1.1 | +2.1 / -1.5 / -1.6 |
+| Rear | +3.6 / -2.0 / -2.2 | +3.3 / -2.7 / -2.8 | +3.8 / -2.3 / -2.2 |
+| Side | +3.3 / -1.9 / -1.7 | +3.3 / -2.1 / -1.9 | +3.3 / -2.1 / -1.6 |
+| Engine | +1.9 / -3.4 / +1.1 | +1.6 / -6.4 / +1.1 | +1.4 / -5.1 / +0.7 |
+| **Cabin** | +5.0 / -1.6 / -0.1 | +4.1 / -2.6 / -1.1 | +3.8 / -2.7 / -1.4 |
+
+- **The Cabin's grind at 2.00: not too loud on the V8 truck** (*my judgement*). As shipped the whole is 7.9 dB(A) over its idle while the lever is pushed, some 1.3 times as loud by a rough count of loudness; on the mechanical 9.6 and 2.0 times. By the newer listener that truck's was only just heard. Take 2.00.
+- The mechanical's valves and purge over the bay are 5 to 6 under the newer's and still 30 and 36 over its idle: nothing is missed.
+- **No click as they end at the wheel:** at the grind's end the sharpest step is under those of the grind itself; the floor rings out to nothing before the next sound.
+- The engine without them is v3's to the bit at every view, 20 of 20.
 
 Probe: `docs/handoffs/probes/verg-truck-air.cpp.txt`.
 
