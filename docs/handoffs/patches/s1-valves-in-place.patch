@@ -1,4 +1,4 @@
-From 47cb6e5ee66bf11a5ddd63e6a26b18e422ec999d Mon Sep 17 00:00:00 2001
+From 4fe9e05149da1400f5b2f0ce5562c756e5f83baa Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 02:06:20 +0000
 Subject: [PATCH] valvetrain: a size on its way in the running engine refills
@@ -12,19 +12,20 @@ On the way the head's sizes and the areas of the tables in use are made again fr
 size lands all is made whole, as before, so it is the fresh start's to the bit. No block is over real time, and the sound
 is the same. An engine on its second stage stays on it through the move; the whole build took it off.
 
-Case: a mark in a cam table nobody reads, which only a whole build writes over: once a typed size, at the landing.
-
 Only the landing and configure() call for the whole build. The cam dial's glide calls for the events 3000 times a second,
 too, and written beside a size (a build taken in place writes both) brought it back at each step (VER3).
+
+Cases: a mark in a cam table nobody reads, which only a whole build writes over: once a typed size, at the landing; the same
+with the cam dial, another size, a pipe or a lift written beside it, and nightly with every number and switch of a build.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/engine.fm                          | 11 +++++-
- sim/valvetrain/lab.fm                  | 29 +++++++++++++++
- sim/valvetrain/valvetrain.fm           | 28 +++++++++++++-
- tests/sim/core/GeometryInPlaceTest.cpp | 51 ++++++++++++++++++++++++++
- 4 files changed, 116 insertions(+), 3 deletions(-)
+ sim/engine.fm                          |  11 +-
+ sim/valvetrain/lab.fm                  |  29 +++++
+ sim/valvetrain/valvetrain.fm           |  28 ++++-
+ tests/sim/core/GeometryInPlaceTest.cpp | 141 +++++++++++++++++++++++++
+ 4 files changed, 206 insertions(+), 3 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
 index 75a78cb1..68b21b54 100644
@@ -156,10 +157,10 @@ index cecb8c20..15100a96 100644
      // them), and their areas at full lift
      void place()
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index e021804f..83ffb6d3 100644
+index e021804f..d5565b12 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -1288,3 +1288,54 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
+@@ -1288,3 +1288,144 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
              CHECK(apart == 0);
          }
  }
@@ -198,21 +199,111 @@ index e021804f..83ffb6d3 100644
 +        CHECK(n >= 1);          // (at the landing: a fresh start's to the bit)
 +        CHECK(n <= 2);
 +    }
-+    // the cam dial written beside it, as a build taken in place writes both: its glide calls for the events, too, 3000 times
-+    // a second, and each built all of it again (VER3, 31 Dec)
-+    REQUIRE(b.player().setSpec("engine.bore", was, error));
-+    b.play(3.0);
-+    REQUIRE(b.player().setSpec("engine.bore", 1.3 * was, error));
-+    REQUIRE(b.player().setSpec("valve.cam", 0.95, error));
-+    const int both = wholes(3.0);
-+    std::printf("and the cam dial to 0.95 in the same write: in %d\n", both);
-+    CHECK(both >= 1);
-+    CHECK(both <= 2);
 +    // out, and back to the bore it had before it landed: made whole all the same
 +    REQUIRE(b.player().setSpec("engine.bore", 1.3 * was, error));
 +    b.play(0.05);
 +    REQUIRE(b.player().setSpec("engine.bore", 1.2 * was, error));
 +    CHECK(wholes(3.0) >= 1);
++}
++
++namespace
++{
++// One write of a size, first.json's bore +30 %, and with it, in the same moment, `path` to `to` (a build taken in place
++// writes all of them at once): in how many of `seconds`' blocks every cam table was built. Without the bore: what the
++// other write costs by itself
++int wholesBeside(const std::string& path, double to, bool bore, double seconds)
++{
++    Bench b("first");
++    b.start(1.0);
++    b.play(0.2);
++    const char* const mark = "vt.lab.cam[7].rise1";
++    std::string error;
++    int n = 0;
++    b.write(mark, 12345.0);
++    if (bore)
++        REQUIRE(b.player().setSpec("engine.bore", 1.3 * b.field("spec.engine.bore"), error));
++    INFO(path);
++    REQUIRE(b.player().setSpec(path, to, error));
++    b.play(seconds, [&] {
++        if (b.field(mark) != 12345.0)
++        {
++            ++n;
++            b.write(mark, 12345.0);
++        }
++    });
++    return n;
++}
++
++// Every number and switch of a build but the tables, a share of them: 15 % of its range on, or the next choice
++void besideEvery(std::size_t from, std::size_t of)
++{
++    std::vector<tee::EnginePlayer::SpecField> fields;
++    std::vector<double> to;
++    {
++        Bench b("first");
++        fields = b.player().specFields();
++        for (std::size_t k = 0; k < fields.size(); ++k)
++        {
++            const auto& f = fields[k];
++            const double was = b.player().spec(k);
++            const double step = f.node->type.rfind("int", 0) == 0 ? 1.0 : 0.15 * (f.maximum - f.minimum);
++            const bool sw = f.node->type.rfind("bool", 0) == 0;
++            to.push_back(sw ? 1.0 - was : (!f.hasRange ? was : (was + step <= f.maximum ? was + step : was - step)));
++        }
++    }
++    int written = 0, most = 0;
++    for (std::size_t k = from; k < fields.size(); k += of)
++    {
++        const auto& f = fields[k];
++        const bool sw = f.node->type.rfind("bool", 0) == 0;
++        if ((!sw && !f.hasRange) || f.path == "engine.bore")
++            continue;
++        ++written;
++        const int n = wholesBeside(f.path, to[k], true, 0.7);
++        most = std::max(most, n);
++        // (a cam's own write builds its tables, too, some of them again and again on its way: counted by itself)
++        if (n > 2)
++        {
++            const int own = wholesBeside(f.path, to[k], false, 0.7);
++            INFO(f.path << " to " << to[k] << ": beside the bore " << n << ", by itself " << own);
++            CHECK(n <= own + 2);
++        }
++    }
++    std::printf("%d fields each written beside a bore: every cam table built in at most %d blocks\n", written, most);
++    CHECK(written > 200);
++}
++}
++
++// What a build taken in place writes beside a size: the cam dial (its glide calls for the events 3000 times a second,
++// too, and each built all of it again: 36 to 47 blocks; VER3, 31 Dec), another size, a pipe, a lift
++TEST_CASE("geometry in place: a size written with another field builds the cam tables where it lands alone", "[core][geometry]")
++{
++    struct Row
++    {
++        const char* path;
++        double to;
++    };
++    for (const Row& row :
++         {Row{"valve.cam", 0.95}, Row{"engine.stroke", 0.1}, Row{"engine.rodLength", 0.16}, Row{"engine.compression", 11.0},
++          Row{"valve.inLift", 0.0115}, Row{"exhaust.primLen", 0.9}, Row{"intake.runnerLength", 0.45}})
++    {
++        const int n = wholesBeside(row.path, row.to, true, 1.0);
++        const int own = n > 2 ? wholesBeside(row.path, row.to, false, 1.0) : 0;
++        std::printf("a bore and %s: every cam table built in %d blocks\n", row.path, n);
++        INFO(row.path << ", by itself (read where it is over 2 with the bore) " << own);
++        CHECK(n >= 1);
++        CHECK(n <= own + 2);
++    }
++}
++
++TEST_CASE("geometry in place: a size written with any field of a build, the even ones", "[core][geometry][nightly]")
++{
++    besideEvery(0, 2);
++}
++
++TEST_CASE("geometry in place: a size written with any field of a build, the odd ones", "[core][geometry][nightly]")
++{
++    besideEvery(1, 2);
 +}
 -- 
 2.43.0

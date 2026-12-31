@@ -1,8 +1,6 @@
 # A size on its way no longer builds every cam table again (S1, 31 Dec)
 
-`patches/s1-valves-in-place.patch`, sha256 `0bea9ee1bd80f7343efd7b0c9d1929086535e641dd6b7bdd26dd3b556e011cad`. **It replaces b9cdbfdd** (the cam dial's fault, below). **Its place:** by itself over the pushed window 1d41b0ad, or after `h2-starter-back-v2`; then `s1-cam-rest` 6d2278b0, `v-cam-write` 9f57e7d4, `n1-pipes-ramp-law-v2` 89dc251f, its rows 44dadf0c, `s1-volume-clock`. All by plain `git am`. For VER3, before the large size; V (the split below).
-
-**Which checks are on which file:** the cost with the dial, the case and its breaks are on this file. The tier, the nightlies and the census below are b9cdbfdd's, on the base before; **they are running again on this file and base** and will replace them here.
+`patches/s1-valves-in-place.patch`, sha256 `437a2d2abe6ffb0b4570638d3335b8e5d536d02333c82e87dcf511707cd26493`. **FINAL. It replaces b9cdbfdd** (the cam dial's fault, below) and 0bea9ee1 (its case held one pair; the simulator is the same). **Its place:** by itself over the pushed window 1d41b0ad, or after `h2-starter-back-v2`; then `s1-cam-rest` 6d2278b0, `v-cam-write` (V's third form to come), `n1-pipes-ramp-law-v2` 89dc251f, its rows 44dadf0c, `s1-volume-clock`. All by plain `git am`. For VER3, before the large size; V (the split below).
 
 **What it is for:** on `main` today a bore or a stroke typed on a running engine costs far more than real time while it moves. The sound breaks up. VER3 found it on my larger patch; the fault is older than that patch.
 
@@ -60,9 +58,10 @@ A render to a file never had this fault: it takes longer, and is the same.
 
 ## The checks
 
-- **The tier,** on the window's 23, its four tests patches, `s1-cam-rest`, N1's two and this: 1101 passed, 2 failed, 0 skipped of 1103. Both fail only for want of the bake: `host.sim.bakes`, `ui.build`.
-- **The nightlies** of geometry, the bores, the ramps, the valves, the open end, the dyno and the long fuzz, on the same tree: 45 of 45. **N1's rows among them: 14 of 14.**
-- **The census: 0 of 305 builds move** against N1's law.
+- **All on this file, by itself over 1d41b0ad.** The tier: 1104 passed, 2 failed, 0 skipped of 1106. Both fail only because any change of the simulator puts the shipped tables' keys out of date until a bake: `host.sim.bakes`, `ui.build`.
+- **The nightlies** of geometry, the bores, the ramps, the valves, the open end, the dyno and the long fuzz: 32 of 32. N1's rows come with N1's law, which is not under it here; with the law and the patch before this one they were 14 of 14.
+- **The census: 0 of 305 builds move** against 1d41b0ad.
+- **What a build taken in place writes beside a size** (the lead's question). Everything it has: a size with a cam, with a pipe's length, with the lift, two sizes. So the case is the class. By day a bore +30 % with the cam dial, the stroke, the rod, the compression, the lift, a primary's length, a runner's length; nightly with **each of 459 numbers and switches of a build** (not its tables and curves). The cam tables are built in 1 block, in 2 for a dozen fields of the valves: once where the written lobe itself is built, once where the size lands. It cannot be more: neither is asked for again on the way. With the cam dial's fault back: 47, red. CPU time over the same class: `s1-every-field.md`, none over.
 - **The case,** without a clock: "a size on its way builds no cam table again until it lands". A mark is left in a table nothing on the way needs; it may be built again in at most 2 of 281 blocks. It reads 1. **The break** (the old way back): 50 blocks, red.
 - **Two-stage cams and continuous lift** while the size moves, at idle and at 5800 rpm full throttle on the dyno (measured with the large size over it): at most 3.4 ms a block, corners 1.00 to 1.50 of the engine's own. The old way threw a two-stage engine off its high lobe for 9 blocks; this does not.
 - **V's cam travel** (one cam write) with both of mine: at most 5.7 ms a block, none over.
