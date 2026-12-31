@@ -86,6 +86,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `g-stated-lengths-v3.patch` `20cc99f6`; now `g-stated-lengths-v4.patch` `b4527add` | **GO**, each (section 47) |
 | `fp-tune-notice.patch` `27469fce` | **GO** (section 48) |
 | `fp-gears-road-v8.patch` `58d1d0a8` (tests only) | **GO** (section 49) |
+| `iex-air-named.patch` `bda796a9` | **GO**; three LOWs (section 50) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1440,7 +1441,37 @@ As filed, green in 325 s, chart against road: the truck -2.8 %, the economy four
 - **The last is not a hole in the suite:** the case drives in the gear the chart names, so it follows a chart with a wrong top gear. `build.gears.kinds`, by day, and `build.gearsnightly.shipped` are both red on it ("gear 6 drawn 2.81, played 2.30"). It was so for the other five before this patch.
 - **LOW, words:** `playing()`, higher in the file, still says no road case holds the reference's drag and rolling "until this car's speed is mended (below)". One does now.
 
-## 50. Not shown
+## 50. A point on AIR's map keeps its name
+
+**`iex-air-named` `bda796a9`: GO.** MEASURED, 31 Dec 07:29 UTC, Linux, plain over the round's 24, `ie1-notice-by-box` and FP's two; drawn without a screen. READ: `placeName` serves AIR's map alone, no other page.
+
+As filed: `.named` green (18,020 places), the nightly `.near.pictures` green, the interface's 502 of 502 by day, no golden moved.
+
+**Two points close together** (IE-X's case has the second at the corner or 7 px off): the first every 5 px of the map, the second at 81 offsets up to 26 px and at the corner, each name chosen anew; 106,482 places in AIR's own window:
+
+| | 640 x 700, before | after | 900 x 700, before | after |
+|---|---|---|---|---|
+| a name missing | 1190 | **8** | 0 | 0 |
+| a name nearer the other point than its own | 549 | 860 | 32 | 37 |
+| both names swapped so | 3 | 7 | 0 | 0 |
+| a word over a word, the axis's numbers too | 0 | 0 | 0 | 0 |
+
+So the names are over no word. In the narrowest window, with the points within some 26 px, a name is oftener by the wrong point than it was (0.8 % for 0.5): the places where before there was none. At 900 wide next to nothing changes.
+
+- **LOW 1: a name stays far out.** A place on the rings is held like the eight: slid out of a tight place into the open, the name is still 17.6 to 18.8 px off in 7 of 11 runs, and in `.named` 1376 places have it past the eight where some 130 need it. Not holding a ring place (`held < 8` beside `held >= 0`) ends that, 0 of 11 and 126, and all five overprint cases, the bound on the moves among them, stay green.
+- **LOW 2: "never" is nearly.** The 8: the first point some 100 to 150 px along and 5 to 20 up, by CHOKE and the axis, the second beside it.
+- **LOW 3:** a name on the rings may choose the side of the other point; asking there that its own point be the nearer would end most of the 860.
+
+| Break | Fails |
+|---|---|
+| a ring at 24 px | `.named`, `.near.pictures` |
+| one ring only | `.named` |
+| the second blind to the first's name | `.named`, `.air` |
+| a ring place never held | none: LOW 1's cure |
+
+IE-X's own three breaks, not run again. Probe: `docs/handoffs/probes/verg-air-named.cpp.txt`.
+
+## 51. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
