@@ -68,6 +68,7 @@
 | `iec-listen-due.patch` | `d1c01eef…` | **GO** (section 41); it closes section 39's LOW |
 | `fp-cam-refused-v3.patch` (its `ui/`) | `e48cdd0d…` | **GO**, two LOWs (section 43); in place of v2 |
 | `d-clutch-hold.patch` | `ad473481…` | the law **GO** on the tables' window; **the file is to be refiled**: it does not apply after `h2-idle-cold-start` (section 46) |
+| `d-clutch-hold-v2.patch` | `b7f4e33a…` | **GO** (section 46, its end); in place of `ad473481…` |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1436,3 +1437,14 @@ Laid against the table above, which I wrote before I had seen any of HEAT's. **S
 **4. The automatics' lock-up does not slip on this window.** In its own box, floored: the box kicks down, and the lock-up carries 591 N m of its 648 on the V6 pickup (most slip 0.4 rad/s), 703 of 808 on the hot vee (0.0), 1071 of 1463 on the pickup diesel (0.0). The worst I could make is a pedal just short of the kickdown, 0.89, from 100 km/h in seventh: the V6 pickup 634 of 648, **2.5 rad/s for a moment; `main` has 2.8 there.** No work for this window; it wants its line before the turbo window.
 
 - **Run** (`76477d31`, my merge): the `vehicle.` entries of the default tier 41 of 41; `vehicle.clutch.nightly` passed. No whole tier: the last gate's. One run a figure but where three moments are given. Not run: macOS, Windows, other seeds.
+
+### The refile: `d-clutch-hold-v2` (verdict 00:58 UTC, 31 Dec)
+
+**GO for `d-clutch-hold-v2` `b7f4e33a867fd635d1d5913630158c21224c74d16a23b7ba351068f764d1add1`, in the place of `ad473481…`.**
+
+- **Applied** plain over the 23, `g-rebuild-seeds`, `h2-idle-nights`, `h2-idle-cold-start`: `sim` 4426ef63, `tests` 29c0639f, as D says.
+- **READ against my merge (d5a264f6), all of it:** in `sim/` one line stands elsewhere, `forgetTorque()` after H2's three lines of `configure()` and not before; the two write nothing in common, so all of this section's figures are this file's too. In `tests/` one case more, for the LOW above.
+- **The case holds it, MEASURED:** the unblown rotary flat out in first, 350.0 N m; with the field ignored, red (`ClutchHoldTest.cpp:328`). `vehicle.clutch` green, 6 cases.
+- LOW, words: the commit says every break is red by day; my "never fading" is red by night only.
+- **After it, `g-tail-one-moment`, `n1-click-day-night` and `d-neutral-timeout-v2` `1b6b5dc5…`** go on plain: `sim` 4426ef63, `tests` 34d35e34. Of the last I read the entries alone, not the case: the vehicle program's cases, listed by the entries' own arguments, are each in one entry, none lost, none twice.
+- Not run again: the whole tier (the last gate's), the nightlies.
