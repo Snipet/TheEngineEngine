@@ -1,0 +1,264 @@
+From d4b8fc05a3755d6e0abed7ee72d2953c8af342fe Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:17:52 +0000
+Subject: [PATCH] exhaust: a build that states a pipe's length starts its
+ steepening lines for a new pipe's 4 samples
+
+The builder clears its pipes before it sizes them (as the reference does), and
+Duct::clear times each steepening line for the delay the pipe had: the last
+engine's. A line timed longer than its new pipe lets the first pulse out as a
+ramp, so a build stating a pipe's length started differently by what was loaded
+before it (HEAT, heat-headers.md section 13: first.json with a primLen, 233.38
+against 233.22 N m in the core case). For a build that states one of the lengths
+a layout implies (primLen, colLen, mainLen, mufLen, tailLen), XNet::clear now
+times each used pipe's line for 4 samples, as after an init. A build that states
+none is laid out as the reference and keeps the reference's timing, history and
+all: model 1 at its defaults is model 0 to the bit. settle's timing is the same
+helper.
+
+The case: every stated exhaust length, short, on a build that uses it, heard the
+same to the bit initialised over it, written after the default and written over
+the same build with that pipe long; and heard. Red on 1d41b0ad for primLen,
+colLen and mainLen.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/network.fm                |  33 +++++--
+ sim/exhaust/slots.fm                  |  17 ++++
+ tests/sim/exhaust/RebuildKindTest.cpp | 118 ++++++++++++++++++++++++++
+ 3 files changed, 160 insertions(+), 8 deletions(-)
+
+diff --git a/sim/exhaust/network.fm b/sim/exhaust/network.fm
+index 7e93c795..b9b52d4e 100644
+--- a/sim/exhaust/network.fm
++++ b/sim/exhaust/network.fm
+@@ -173,6 +173,7 @@ module XNet
+     Noise* noiseSrc;        // a shared stream to draw from (the engine's, as the reference's exhaust does), when shared
+     int shared;             // is 1; else its own (rs)
+     int drawOrder[XN_BANDS];    // the bands in the order their noise is drawn (the reference's, for its topology)
++    int newLines;           // 1: clear() times the steepening lines for a new pipe's 4 samples (a build that states a length)
+     int popExt;             // 1: the pops' gas comes from popIn (the owner's Pops, which others fire), not from pop[]
+     float popIn[XN_POPS];
+     int popQOn;             // exhaust.bang 1: popQ adds to a collector's source
+@@ -382,7 +383,17 @@ module XNet
+         for (int i = 0; i < XN_DUCTS; ++i)
+         {
+             if (dUse[i] != 0)
++            {
+                 d[i].clear();
++                // (and, for a build that states a pipe's length, its steepening line timed for a new pipe's delay, 4
++                // samples, as after an init: Duct::clear times it for the delay the pipe had, and the builder clears
++                // before it sizes, so that was the last engine's. A line timed longer than its pipe lets the first pulse
++                // out as a ramp, so such a build's start followed what was loaded before it. A build that states none is
++                // laid out as the reference and keeps the reference's timing, history and all: model 1 at its defaults
++                // is model 0 to the bit, exhaust/EngineTest.cpp)
++                if (newLines != 0)
++                    timeLine(i, 4.0f);
++            }
+             nearIn[i] = 0.0f;
+             farIn[i] = 0.0f;
+         }
+@@ -417,17 +428,23 @@ module XNet
+         {
+             if (dUse[i] == 0 || d[i].steep <= 0.0f)
+                 continue;
+-            Duct* p = &d[i];
+-            const float d0 = fminf(fmaxf(p->dNom, 4.0f), (float)(p->cap - 4));
+-            for (int j = 0; j < p->cap; ++j)
+-                p->fd[j] = d0;
+-            const int i0 = (int)d0;
+-            p->rF = (p->w - i0 - 1 + 2 * p->cap) % p->cap;
+-            p->ageF = i0 + 1;
+-            p->dPrevF = d0;
++            timeLine(i, d[i].dNom);
+         }
+     }
+ 
++    // Pipe i's steepening line timed for a delay of dd samples: every arrival at it, the reader where it falls
++    void timeLine(int i, float dd)
++    {
++        Duct* p = &d[i];
++        const float d0 = fminf(fmaxf(dd, 4.0f), (float)(p->cap - 4));
++        for (int j = 0; j < p->cap; ++j)
++            p->fd[j] = d0;
++        const int i0 = (int)d0;
++        p->rF = (p->w - i0 - 1 + 2 * p->cap) % p->cap;
++        p->ageF = i0 + 1;
++        p->dPrevF = d0;
++    }
++
+     // The pipes in use, as a list the sample's loops walk
+     void list()
+     {
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index df5c58c0..b7fe0f8d 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -751,6 +751,7 @@ module XBuild
+         sections();
+         if (atRest != 0)
+             heat.rest(eng.tAmb, warm, eng.mdotSlow, eng.vAir);
++        net.newLines = statesLength();
+         net.clear();
+         tickPass = 0;
+         shape();
+@@ -894,6 +895,22 @@ module XBuild
+         }
+     }
+ 
++    // 1: the description states a pipe's length the layout would otherwise imply (primaries, collectors, mains, mufflers,
++    // tails): the builder is then not laid out as the reference
++    int statesLength()
++    {
++        for (int i = 0; i < MAX_PORTS; ++i)
++            if (sp->primLen[i] > 0.0f)
++                return 1;
++        for (int c = 0; c < MAX_COLLECTORS; ++c)
++            if (sp->colLen[c] > 0.0f)
++                return 1;
++        for (int s = 0; s < MAX_SIDES; ++s)
++            if (sp->mainLen[s] > 0.0f || sp->mufLen[s] > 0.0f || sp->tailLen[s] > 0.0f)
++                return 1;
++        return 0;
++    }
++
+     // ---- the sizes: the reference's pipes(), over the chain as built ----
+ 
+     // Where a muffler's scattering starts taking the highs (Hz): the reference's backFc
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index 20db6575..42a09159 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -7,6 +7,8 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdint>
++#include <cstring>
+ #include <cstdio>
+ #include <filesystem>
+ #include <fstream>
+@@ -803,3 +805,119 @@ TEST_CASE("a random walk of rebuilds stays the build its values say", "[exhaust]
+                 bad, wallOnly);
+     CHECK(bad == 0);
+ }
++
++// HEAT's slip (heat-headers.md section 13, 31 Dec): a build stating a pipe's length ran a hair apart by how it was loaded.
++// The builder clears its pipes before it sizes them (as the reference does), and Duct::clear timed each steepening line for
++// the delay the pipe had: the last engine's. A line timed longer than its new pipe lets the first pulse out as a ramp, so a
++// build's start followed what had been loaded before it (first.json with a primLen of 0.5: 233.38 against 233.22 N m in
++// the core case). For a build that states such a length the builder's clear now times them for a new pipe's 4 samples
++// (network.fm, XNet::clear); one that states none is laid out as the reference and keeps the reference's timing, history
++// and all (model 1 at its defaults is model 0 to the bit, EngineTest.cpp). Each stated length here, short, on a build that uses it, is heard the same to the bit loaded three ways:
++// initialised over it; written after the default, as the application opens it; and written over the same build with that
++// pipe long, initialised. Paired as the core case pairs its routes: both noise streams written before the key and again in
++// its first block, with the cylinders' biases. And the length is heard: the sound differs from the build at its own length
++namespace
++{
++    std::uint64_t soundAfterKey(EnginePlayer& p, int route, const EngineBuild& b, const EngineBuild& longer, int floored = 20)
++    {
++        if (route == 1)
++        {
++            // (the application's: the default, then the build written over it)
++            p.reset(48000.0);
++            applyBuild(p, b);
++        }
++        else
++        {
++            // (initialised over it; or initialised over the long one, its pipes sized for it, and the build written over
++            // that: the flags case's "after another")
++            p.reset();
++            applyBuild(p, route == 0 ? b : longer);
++            p.reset(48000.0, true);
++            if (route == 2)
++                applyBuild(p, b);
++        }
++        std::string error;
++        const auto seeds = [&] {
++            REQUIRE(p.instance().write(p.schema(), "noise.rs", 12345.0, error));   // lint: moment (each route at one moment, paired)
++            REQUIRE(p.instance().write(p.schema(), "ex.noise.rs", 67890.0, error));
++        };
++        seeds();
++        EnginePlayer::Controls& c = p.controls();
++        c.mode = EnginePlayer::kModeBench;
++        c.throttle = 0.0f;
++        std::vector<float> l(480), r(480);
++        std::uint64_t h = 1469598103934665603ull;
++        for (int k = 0; k < 110 + floored; ++k)
++        {
++            c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            c.throttle = k < 110 ? 0.0f : 1.0f;
++            p.process(l.data(), r.data(), 480);
++            if (k == 0)
++            {
++                for (int i = 0; i < 16; ++i)
++                    p.instance().write(p.schema(), "cyl[" + std::to_string(i) + "].bias", 0.003 * (i % 5) - 0.006, error);
++                seeds();
++            }
++            for (std::size_t i = 0; i < l.size(); ++i)
++            {
++                std::uint32_t u[2];
++                std::memcpy(&u[0], &l[i], 4);
++                std::memcpy(&u[1], &r[i], 4);
++                for (const std::uint32_t x : u)
++                    h = (h ^ x) * 1099511628211ull;
++            }
++        }
++        return h;
++    }
++}
++
++TEST_CASE("every stated exhaust length is heard the same loaded alone and loaded after another build", "[exhaust][engine][rebuild][part-1]")
++{
++    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    struct Length
++    {
++        const char* key;
++        double shortV, longV;
++        const char* file;
++        std::vector<std::pair<const char*, double>> with;
++        int floored = 20;
++    };
++    // (the five a build leaves implied at 0, and the five with a length of their own; on the turbo four, with an external
++    // gate for its pipe and a resonator for its two (the packed bottle's is resLen), and on the hot vee for the crossover's.
++    // Floored 0.2 s after the key, 1.5 s for the gate's: shut, its pipe is not heard; at 1.5 s it stands 0.14 open)
++    const std::vector<Length> lengths = {
++        {"exhaust.primLen", 0.3, 1.2, "first", {}},
++        {"exhaust.colLen", 0.1, 1.0, "first", {}},
++        {"exhaust.mainLen", 0.5, 3.0, "first", {}},
++        {"exhaust.mufLen", 0.2, 0.8, "first", {}},
++        {"exhaust.tailLen", 0.2, 1.5, "first", {}},
++        {"exhaust.gateLen", 0.08, 0.9, "first", {{"boost.gate", 1.0}}, 150},
++        {"exhaust.resLen", 0.15, 0.9, "first", {{"exhaust.resonator", 3.0}}},
++        {"exhaust.linkLen", 0.15, 1.5, "first", {{"exhaust.resonator", 1.0}}},
++        {"exhaust.crossLen", 0.1, 0.9, "archetypes/twin-turbo-hot-vee-v8-40", {}},
++        {"exhaust.postLen", 0.15, 1.5, "archetypes/twin-turbo-hot-vee-v8-40", {}},
++    };
++    int apart = 0, unheard = 0;
++    for (const Length& L : lengths)
++    {
++        EngineBuild own = test::engineBuild(*p, L.file);
++        for (const auto& [k, v] : L.with)
++            own.values[k] = std::vector<double>(2, v);
++        EngineBuild b = own, longer = own;
++        b.values[L.key] = std::vector<double>(2, L.shortV);
++        longer.values[L.key] = std::vector<double>(2, L.longV);
++        std::uint64_t h[3];
++        for (int route = 0; route < 3; ++route)
++            h[route] = soundAfterKey(*p, route, b, longer, L.floored);
++        const std::uint64_t base = soundAfterKey(*p, 0, own, longer, L.floored);
++        const bool same = h[0] == h[1] && h[0] == h[2];
++        std::printf("%s %g on %s: alone %016llx, after the default %016llx, after %g %016llx%s%s\n", L.key, L.shortV, L.file,
++                    (unsigned long long)h[0], (unsigned long long)h[1], L.longV, (unsigned long long)h[2],
++                    same ? "" : "  APART", base == h[0] ? "  (NOT HEARD: the same as the build's own)" : "");
++        apart += same ? 0 : 1;
++        unheard += base == h[0] ? 1 : 0;
++    }
++    CHECK(apart == 0);
++    CHECK(unheard == 0);
++    delete p;
++}
+-- 
+2.43.0
+

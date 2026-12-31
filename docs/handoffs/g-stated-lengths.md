@@ -160,7 +160,14 @@ First lay it against HEAT's same-engine form A, when HEAT files. My probe of the
 
 ## The filing
 
-**`docs/handoffs/patches/g-stated-lengths-v2.patch`, over 1d41b0ad** (commit f446e2da there): `sim/exhaust/network.fm`, `sim/exhaust/slots.fm` and the case (`[part-1]`). sha256 3788df1a3cb73ba41f2fae19a965edfda9df87ff56c02f592d3a4c51e074d044. `git apply --check` is clean on 1d41b0ad. Filed 06:01Z.
-- **Its default tier, on a clean tree: 1102 passed, 2 failed, 0 skipped of 1104.** The two reds are the tables' key, which holds the simulator's source hash: `host.sim.bakes` (five `REQUIRE(knockLimitCurrent)` at EngineTest.cpp:1606, nothing else) and `ui.build` (BakeTablesTests.cpp:90, 156 and 157: bake state). Every `sim` step has these until the window's bake. Its census moves 0 of 305.
-- The nightlies were not run.
-- **Withdrawn:** `g-stated-lengths.patch` 69a72980 (v1), at the top of this page.
+**`docs/handoffs/patches/g-stated-lengths-v3.patch`, over 1d41b0ad** (commit d4b8fc05 there), sha256 20cc99f6678798e7af5c7d3c28acd54551d4ec804c722686fdde6f13ce2cf07b, filed 06:06Z.
+- It is v2 (3788df1a, taken at 06:02) with one comment added: the case's `"noise.rs"` line ends `// lint: moment (each route at one moment, paired)`, for HEAT's lint rule 14. `git diff` from v2: one line. Nothing else moves.
+- The figures below were read on v2's commit f446e2da, whose binaries are the same.
+- **Default tier, clean tree: 1102 passed, 2 failed, 0 skipped of 1104.** The two reds are the tables' key, which holds the simulator's source hash: `host.sim.bakes` (five `REQUIRE(knockLimitCurrent)` at EngineTest.cpp:1606, nothing else) and `ui.build` (BakeTablesTests.cpp:90, 156 and 157: bake state). Every `sim` step has them until the window's bake.
+- **The census: 0 of 305 move.**
+- **The exhaust's 17 nightlies:** running; read below when done.
+- **It stacks plainly:**
+  - over N1's `n1-pipes-ramp-law-v2` (89dc251f) on 1d41b0ad: no file in common, and `git am` is clean either way. On that stack, measured: the case 162 of 162; "model 1 at its defaults is model 0" identical to the bit; the core `[models]` cases 511 of 511, with and without a stated primLen.
+  - over `c-after-first-v2` and HEAT's form A (`heat-same-engine-v2`; tree 5a3308ec as the lead names it): `git am -3` is clean, and HEAT's `scripts/lint-seed.py` passes on the case's file there.
+- **Its place, ruled (06:02):** the next `sim` window, behind N1's `n1-pipes-ramp-law-v2`.
+- **Withdrawn:** v1 `g-stated-lengths.patch` 69a72980. **Replaced:** v2 `g-stated-lengths-v2.patch` 3788df1a, by v3's comment.
