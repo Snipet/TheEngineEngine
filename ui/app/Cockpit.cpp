@@ -56,6 +56,7 @@ namespace tee::ui
         target_ = rpm_ ? rpm_() : std::nan("");
         red_ = finiteOr(redline_ ? redline_() : std::nan(""), 7000.0);
         limiting_ = limiter_ && limiter_();
+        lost_ = slip_ ? slip_() : std::nan("");
         // A little inertia, as a needle's (Look: motion eased, never stepped).
         shown_ = funkgui::ease::toward(shown_, static_cast<float>(finiteOr(target_, 0.0)), dt, 0.05f, 0.5f);
     }
@@ -64,7 +65,8 @@ namespace tee::ui
 
     uint64_t RpmBar::drawKey() const
     {
-        return DrawKey{}.mix(static_cast<float>(finiteOr(rpm_ ? rpm_() : 0.0, -1.0))).mix(limiter_ && limiter_() ? 1 : 0).h;
+        return DrawKey{}.mix(static_cast<float>(finiteOr(rpm_ ? rpm_() : 0.0, -1.0))).mix(limiter_ && limiter_() ? 1 : 0)
+            .mix(static_cast<float>(finiteOr(slip_ ? slip_() : std::nan(""), 0.0))).h;
     }
 
     void RpmBar::draw(funkgui::Canvas& c, const funkgui::Theme& th, bool) const
@@ -85,6 +87,18 @@ namespace tee::ui
         const float fx = xOf(shown_);
         if (fx > bar.x + 0.5f)
             c.rrect(bar.x, bar.y + 3.0f, fx - bar.x, bar.h - 6.0f, 2.0f, shown_ >= red_ ? p.hotter : p.value);
+        const bool slips = std::isfinite(heldRpm());
+        if (slips)
+        {
+            // The revs the clutch loses, hatched: from where the gearbox would hold the engine to where it is. (On the
+            // overrun the road's end is the higher one, and the hatching goes on past the needle.)
+            const float hx = xOf(heldRpm()), x0 = std::min(hx, fx), x1 = std::max(hx, fx);
+            c.rrect(x0, bar.y + 1.0f, x1 - x0, bar.h - 2.0f, 2.0f, p.panel);
+            c.rrect(x0, bar.y + 1.0f, x1 - x0, bar.h - 2.0f, 2.0f, p.over(p.warning, 0.28f), 1.25f, p.warning);
+            for (float x = x0 + 4.0f; x < x1 - 3.0f; x += 7.0f)
+                c.segment(x, bar.bottom() - 3.0f, std::min(x + 5.0f, x1 - 1.0f), bar.y + 3.0f, 1.25f, p.warning);
+            c.segment(hx, bar.y - 3.0f, hx, bar.bottom() + 3.0f, look::kNeedle, p.warning);
+        }
         c.segment(fx, bar.y - 3.0f, fx, bar.bottom() + 3.0f, look::kNeedle, shown_ >= red_ ? p.hotter : p.selected);
         // Numerals every step (thousands, or hundreds under a 4000 rpm redline), ticks every half step.
         for (int k = 0; k * sc.step * 0.5 <= top + 1e-9; ++k)
@@ -100,7 +114,6 @@ namespace tee::ui
                 c.text(n.c_str(), x, bar.bottom() + 7.0f, look::kUnit, ink, funkgui::Align::centre);
             }
         }
-        c.text(sc.unit, bar.x, b.y, look::kCaps, p.label);
         // The shift lights, right-aligned over the bar's end: green, green, amber, amber, red.
         const int lit = lightsLit();
         const funkgui::Col inks[5] = { p.ok, p.ok, p.warning, p.warning, p.hotter };
@@ -112,12 +125,30 @@ namespace tee::ui
             else
                 c.disc(cx, cy, 5.0f, look::kClear, 1.25f, p.dim);
         }
-        // LIMITER, or SHIFT, beside them; where the scale's unit leaves no room (a truck's bar in a small window), under the
+        // The scale's unit, and while the clutch slips its words after it, in the longest form that stops short of the lights
+        // (judged at five digits, so that they do not change with the number). A truck's bar in the smallest window has room
+        // for one of the two: the words take the unit's place while the slip lasts, the digits still saying RPM.
+        const auto wide = [&](const char* text) { return c.textWidth(text, look::kCaps); };
+        const float lightsX = bar.right() - 8.0f - 4.0f * 16.0f - 12.0f, afterUnit = bar.x + wide(sc.unit) + 14.0f;
+        const bool unitGoes = slips && afterUnit + wide("CLUTCH") > lightsX;
+        float leftEnd = bar.x + wide(sc.unit);
+        if (!unitGoes)
+            c.text(sc.unit, bar.x, b.y, look::kCaps, p.label);
+        if (slips)
+        {
+            const float x = unitGoes ? bar.x : afterUnit;
+            const std::string said = x + wide("CLUTCH SLIPS 00000 RPM") <= lightsX ? "CLUTCH SLIPS " + look::num(std::fabs(lost_), "%.0f") + " RPM"
+                                   : x + wide("CLUTCH SLIPS") <= lightsX           ? std::string("CLUTCH SLIPS")
+                                                                                   : std::string("CLUTCH");
+            c.text(said.c_str(), x, b.y, look::kCaps, p.warning);
+            leftEnd = x + wide(said.c_str()) + 6.0f;
+        }
+        // LIMITER, or SHIFT, beside them; where the words on the left leave no room (a truck's bar in a small window), under the
         // digits in RPM's place: the scale still says rpm.
         const float wordX = bar.right() - 8.0f - 4.0f * 16.0f - 14.0f;
         const char* const word = limiting_ ? "LIMITER" : lit == 5 ? "SHIFT" : nullptr;
         const bool beside = word != nullptr
-                         && wordX - c.textWidth(word, look::kCaps) >= bar.x + c.textWidth(sc.unit, look::kCaps) + 8.0f;
+                         && wordX - c.textWidth(word, look::kCaps) >= leftEnd + 8.0f;
         if (beside)
             c.text(word, wordX, b.y, look::kCaps, limiting_ ? p.warning : p.hotter, funkgui::Align::right);
         // The digits.
@@ -131,7 +162,8 @@ namespace tee::ui
 
     void RpmBar::accessibility(std::vector<funkgui::A11yItem>& out) const
     {
-        funkgui::A11yItem it = a11yOf(id_, funkgui::A11yRole::progressBar, bounds_, title_, look::num(target_) + " rpm");
+        const std::string slip = std::isfinite(heldRpm()) ? ", the clutch slips " + look::num(std::fabs(lost_), "%.0f") + " rpm" : std::string();
+        funkgui::A11yItem it = a11yOf(id_, funkgui::A11yRole::progressBar, bounds_, title_, look::num(target_) + " rpm" + slip);
         it.v = finiteOr(target_, 0.0);
         it.hi = scaleTop();
         out.push_back(std::move(it));

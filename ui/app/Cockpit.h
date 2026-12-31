@@ -9,6 +9,7 @@
 #include "kit/widgets/Widget.h"
 
 #include <functional>
+#include <limits>
 #include <string>
 
 namespace tee::ui
@@ -16,14 +17,20 @@ namespace tee::ui
     // The engine's speed as a wide bar: numerals every 1000 rpm, the redline zone (red, and its own hatching), five
     // shift lights over the right end (two green, two amber, one red, lit in turn as the redline nears; "SHIFT" at the
     // last), the limiter's word while it holds, the speed in digits at the right. Values in rpm; NaN draws a dash.
+    // While the clutch slips (setSlip), the revs it loses are hatched on the bar, from where the gearbox would hold the
+    // engine to where it is, and CLUTCH SLIPS stands over them; nothing of it is there while the clutch holds.
     class RpmBar final : public Widget
     {
     public:
         RpmBar(uint32_t id, std::function<double()> rpm, std::function<double()> redline, std::function<bool()> limiter);
 
+        // How much faster the engine turns than the gearbox would hold it, rpm (negative on the overrun); NaN: no slip.
+        void setSlip(std::function<double()> slip) { slip_ = std::move(slip); }
+
         double scaleTop() const noexcept;          // the bar's right end, rpm
         int lightsLit() const noexcept;            // 0..5
         float shownRpm() const noexcept { return shown_; }   // where the fill is, rpm
+        double heldRpm() const noexcept { return target_ - lost_; }   // where the gearbox would hold it; NaN: no slip
 
         void draw(funkgui::Canvas& c, const funkgui::Theme& th, bool focusRing) const override;
         bool focusable() const override { return false; }
@@ -37,9 +44,10 @@ namespace tee::ui
         const char* kind() const override { return "rpm"; }
 
     private:
-        std::function<double()> rpm_, redline_;
+        std::function<double()> rpm_, redline_, slip_;
         std::function<bool()> limiter_;
         double target_ = 0.0, red_ = 7000.0;
+        double lost_ = std::numeric_limits<double>::quiet_NaN();
         bool limiting_ = false;
         float shown_ = 0.0f;
     };

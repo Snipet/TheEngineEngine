@@ -627,6 +627,12 @@ namespace tee::ui
         rpm_ = &make<RpmBar>([this] { return ctx_->live.get(telemetry::kSpeed) * kToRpm; },
                              [this] { return ctx_->live.get(telemetry::kRedline) * kToRpm; },
                              [this] { return (static_cast<long>(ctx_->live.get(telemetry::kFlags)) & 1) != 0; });
+        rpm_->setSlip([this] {
+            // The simulator's word for it (tel.car.clutchState): 3 is a clutch applied in full that has slipped for 0.3 s
+            // and is not coming to hold. A pull-away and a shift's closing are 1, a converter is always 0: its clutchSlip is
+            // the converter's.
+            return ctx_->live.get("car.clutchState") == 3.0 ? ctx_->live.get("car.clutchSlip") * kToRpm : std::nan("");
+        });
         const auto add = [this](const char* label, std::function<std::string()> n, std::function<std::string()> u,
                                 funkgui::TextStyle st = look::kNumberM) -> Readout& {
             Readout& r = make<Readout>(label, std::move(n), std::move(u), st);
@@ -666,7 +672,8 @@ namespace tee::ui
         start_->setHelp("Hold to turn the starter; let go once the engine runs.");
         modes_[0]->setHelp("Where the engine runs: BENCH, free with no load; DYNO, held against a dynamometer; DRIVE, in "
                            "the car. Click to change.");
-        rpm_->setHelp("Engine speed in rpm. The hatched zone is past the redline; the shift lights count down to it.");
+        rpm_->setHelp("Engine speed in rpm. The hatched zone is past the redline; the shift lights count down to it. "
+                      "An amber hatched stretch is what a slipping clutch loses.");
         brake_->setHelp("A heavy diesel's brakes: lit while each acts; the segments are the engine brake's stage.");
         static const char* const kReadoutHelp[] = {
             "The gear engaged (N neutral, R reverse).",
