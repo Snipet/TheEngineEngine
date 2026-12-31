@@ -234,6 +234,34 @@ No prediction was written before this table. One content (1d41b0ad's), the defau
 - Over FP's 158 builds, pressed against the reference's car: 142 of 146 within a tenth. The only two quicker are rotaries,
   where the reference's own clutch slips. FP did not compare v2 and this patch build by build.
 
+## VER-E's LOWs, held: a tests-only file after the refile (MEASURED, 31 Dec 10:05 to 10:30 UTC)
+
+**The file:** `docs/handoffs/patches/d-clutch-closing-lows.patch`, sha256
+f2e6984a62b848b46df03d942bcec6b384e2be3f724960eb966307feb249944d, commit 3977b606, over the refile (80292661).
+- Tests only: `tests/sim/vehicle/ClutchHoldTest.cpp`, 214 lines added. The sim stays d8d468db; tests c3094681 go to
+  90c143ce. No entry added: both cases are in `vehicle.clutch`.
+- **The cases:**
+  - **The pedal and the lever:** the rotary as a manual, by the pedal and the lever. A quick 1-2 by the pedal leaves
+    second applied and slipping (286.7 rad/s; the guard 0.30 of the way up). 0.75 s on, the pedal goes down and the
+    lever goes into third. While the pedal comes up in third, the capacity is the estimate's: 0.00 N m off, 574 reads.
+  - **The times:** the rotary's floored 1-2 on the paddles is applied 0.210 s after the press and shut 1.280 s after.
+    It is 0.000 of the way up at 0.55 s applied, 0.501 at 0.85 s, and takes no step down at the lock (0.00 N m). The
+    six's 1-2, shut in 0.215 s, is 0.500 of the way up 0.125 s after the shut and 1.000 at 0.30 s.
+- **Each LOW red on its break, in a copy of the refile's sim:**
+
+  | the break | red on |
+  |---|---|
+  | the pedal not an opening (`applied` without the engagement) | the pedal case: second already shut when the pedal went down (its precondition), then 185.91 N m off |
+  | the lever's half out (`if (box.shifting)` alone) | the pedal case: third 57.32 N m off |
+  | the guard from 0.8 s applied | the times: 0.101 of the way up at 0.85 s |
+  | the guard's rise over 0.25 s | the times: 1.000 at 0.85 s |
+  | the lock's ramp over 0.1 s | the times: 1.000 at 0.125 s after the shut |
+  | the first filing's fall (the ramp started again at the shut) | the times: a step down of 190.30 N m at the lock |
+
+- **The tier,** on 3977b606 alone, 10:09:55 to 10:27:15 UTC: **1102 passed, 2 failed, 0 skipped of 1104** (the stale
+  keys: `host.sim.bakes`, `ui.build`). Lint exit 0, 0 warnings. `vehicle.clutch` 77.09 s alone (64.25 on the refile;
+  limit 900); `vehicle.clutch.nightly` 113.50 s alone (limit 900).
+
 ## Still owed
 
 - The lock-up's capacity (`lockCap`) on the same law: over the turbo window's stack, later.

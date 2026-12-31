@@ -1,0 +1,246 @@
+From 3977b606fafc33d566e218ad5f9bc4c9842afedc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 10:09:36 +0000
+Subject: [PATCH] tests: vehicle: the clutch's closing, its edges held: the
+ pedal, a lever's gear change, the guard's and the lock's times
+
+VER-E's LOWs on d-clutch-closing: no case failed when the pedal was not an opening, when a lever's gear change did not
+put the guard's seconds to nought, when the guard's start (0.6 s applied) or rise (0.5 s) or the lock's ramp (0.25 s)
+were changed, or when the capacity fell at the lock. Two cases in vehicle.clutch, tests only:
+- the rotary by the pedal and the lever: a quick 1-2 by the pedal, second applied and slipping; 0.75 s on, the pedal
+  down, third by the lever: third's closing on the estimate, to 0.5 N m;
+- the rotary's floored 1-2 on the paddles: on the estimate at 0.55 s applied, half way up at 0.85, no step down at the
+  lock; the six's 1-2: half way 0.125 s after the shut, up by 0.30.
+Each red on its break, in a copy of the sim.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/vehicle/ClutchHoldTest.cpp | 214 +++++++++++++++++++++++++++
+ 1 file changed, 214 insertions(+)
+
+diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
+index 6885c6f8..f8568996 100644
+--- a/tests/sim/vehicle/ClutchHoldTest.cpp
++++ b/tests/sim/vehicle/ClutchHoldTest.cpp
+@@ -673,3 +673,217 @@ TEST_CASE("clutch: a shift begins its closing afresh: the rotary and the two-sta
+     quickChain("archetypes/rotary-twin-13", 4);
+     quickChain("archetypes/two-stage-cam-20", 4);
+ }
++
++// The closing's own times and its edges (VER-E's LOWs on d-clutch-closing: no case failed when the pedal was not an
++// opening, when the capacity fell at the lock, when the guard's or the ramp's times were changed, or when a lever's
++// gear change did not put the guard's seconds to nought). Each reads the clutch's capacity as the law has it, capA over
++// the engagement and the robot ("eff"), against the estimate's (clutchCap) and the full (1.35 times the larger of the
++// estimate and the torque seen): its fraction of the way up, 0 on the estimate, 1 on the full.
++namespace
++{
++    struct Step
++    {
++        double t, eff, est, full, slip;
++        bool applied, carrying;
++        int gear;
++    };
++
++    // Plays a script (called before each 16-sample step with the time) and records every step
++    template <typename F>
++    std::vector<Step> traced(Bench& b, double seconds, F script)
++    {
++        std::vector<float> l(16), r(16);
++        std::vector<Step> out;
++        for (long n = 0; n < long(seconds / kStep); ++n)
++        {
++            const double t = double(n) * kStep;
++            script(t);
++            b.player().process(l.data(), r.data(), 16);
++            const double c = b.field("car.m1.box.robot") * b.field("car.m1.engage");
++            Step s;
++            s.t = t;
++            s.carrying = c > 0.05;
++            s.eff = s.carrying ? b.field("car.m1.capA") / c : 0.0;
++            s.est = b.field("car.m1.clutchCap");
++            s.full = 1.35 * std::fmax(b.field("car.m1.peakTq"), b.field("car.m1.tqSeen"));
++            s.slip = b.field("car.m1.slipC");
++            s.applied = b.field("car.m1.box.shifting") < 0.5 && c >= 0.999;
++            s.gear = int(b.field("car.m1.box.gear") + 0.5);
++            out.push_back(s);
++        }
++        return out;
++    }
++
++    double fraction(const Step& s) { return s.full - s.est > 1.0 ? (s.eff - s.est) / (s.full - s.est) : 0.0; }
++}
++
++// The pedal is an opening, and a lever's gear change puts the guard's seconds to nought. The rotary as a manual worked
++// by the pedal and the lever: away in first, floored; near the redline a quick 1-2 by the pedal (down 0.1 s, the lever
++// to 2, up over 0.1 s), so that second's closing is applied and slipping under an engine past its estimate, as a
++// paddle shift's is; 0.75 s after second is applied, still slipping (the guard some 0.3 of the way up), the pedal goes
++// down, the lever into third, and the pedal comes up over 0.3 s. While it is coming up in third (the clutch carrying,
++// not yet applied) its capacity is the estimate's, to 0.5 N m. Red with the pedal not an opening, or without the
++// lever's half of the condition (the guard's seconds carried into third)
++TEST_CASE("clutch: by the pedal and the lever, a closing is on the estimate, and a gear change starts the guard afresh", "[vehicle][clutch]")
++{
++    Bench b("archetypes/rotary-twin-13");
++    b.ctl().mode = tee::EnginePlayer::kModeDrive;
++    b.ctl().lever = 0;
++    b.start(1.0);
++    const double red = b.tel("engine.redline");
++    double up2 = -1.0, applied2 = -1.0, up3 = -1.0, guardFrac = 0.0, slipAt3 = 0.0, most = 0.0, seen = 0.0;
++    long reads = 0;
++    std::vector<float> l(16), r(16);
++    for (long n = 0; n < long(12.0 / kStep); ++n)
++    {
++        const double t = double(n) * kStep;
++        b.ctl().throttle = t > 0.5 ? 1.0f : 0.0f;
++        if (up2 < 0.0)
++        {
++            b.ctl().lever = 1;
++            b.ctl().clutch = t < 0.3 ? 1.0f : float(std::fmax(1.0 - (t - 0.3) / 0.6, 0.0));
++            if (t > 1.0 && b.tel("engine.speed") > 0.9 * red)
++                up2 = t;
++        }
++        else if (up3 < 0.0)
++        {
++            const double u = t - up2;
++            b.ctl().clutch = u < 0.1 ? 1.0f : float(std::fmax(1.0 - (u - 0.1) / 0.1, 0.0));
++            b.ctl().lever = u > 0.05 ? 2 : 1;
++            if (applied2 > 0.0 && t > applied2 + 0.75)
++            {
++                up3 = t;
++                slipAt3 = std::fabs(b.field("car.m1.slipC"));
++            }
++        }
++        else
++        {
++            const double u = t - up3;
++            b.ctl().clutch = u < 0.2 ? 1.0f : float(std::fmax(1.0 - (u - 0.2) / 0.3, 0.0));
++            b.ctl().lever = u > 0.1 ? 3 : 2;
++        }
++        b.player().process(l.data(), r.data(), 16);
++        const double c = b.field("car.m1.box.robot") * b.field("car.m1.engage");
++        const bool applied = b.field("car.m1.box.shifting") < 0.5 && c >= 0.999;
++        const int g = int(b.field("car.m1.box.gear") + 0.5);
++        const double est = b.field("car.m1.clutchCap"), full = 1.35 * std::fmax(b.field("car.m1.peakTq"), b.field("car.m1.tqSeen"));
++        if (up2 > 0.0 && up3 < 0.0 && applied2 < 0.0 && applied && g == 2)
++            applied2 = t;
++        if (applied2 > 0.0 && up3 < 0.0 && applied && c > 0.05)
++            guardFrac = std::fmax(guardFrac, (b.field("car.m1.capA") / c - est) / std::fmax(full - est, 1.0));
++        if (up3 > 0.0 && t - up3 > 0.2 && !applied && c > 0.05 && g == 3)
++        {
++            most = std::fmax(most, std::fabs(b.field("car.m1.capA") / c - est));
++            seen = std::fmax(seen, full - est);
++            ++reads;
++        }
++        if (up3 > 0.0 && t - up3 > 0.6)
++            break;
++    }
++    std::printf("clutch: the rotary by the pedal and the lever: second applied %.3f s after its pedal went down, the guard %.2f of the way up and second still slipping %.1f rad/s when the pedal went down again; third's closing, %ld reads: off the estimate by %.2f N m at the most (the full %.0f N m over it)\n",
++                applied2 - up2, guardFrac, slipAt3, reads, most, seen);
++    REQUIRE(applied2 > 0.0);
++    REQUIRE(guardFrac > 0.15);     // (the guard's seconds were there to be carried:
++    REQUIRE(slipAt3 > 3.0);        // second's closing not yet shut)
++    REQUIRE(seen > 20.0);
++    REQUIRE(reads > 50);
++    CHECK(most < 0.5);
++}
++
++// The guard's times and the lock's: the rotary's floored 1-2 on the paddles (applied and slipping on the estimate): its
++// capacity on the estimate until 0.6 s after the clutch is applied (under 0.02 of the way up at 0.55 s), half way at
++// 0.85 s (0.35 to 0.65), and never falling at the lock (no step down over 2 N m while applied). Then the six's floored
++// 1-2, shut within the guard: 0.125 s after the shut the ramp is half way (0.35 to 0.65), and it is up by 0.30 s (over
++// 0.98). Red on the guard at 0.8 s, on the guard's rise over 0.25 s, on the ramp over 0.1 s, and on the first filing's
++// fall at the lock (the ramp started again from the estimate)
++TEST_CASE("clutch: the guard's and the lock's times: up from 0.6 s applied over 0.5 s, then over 0.25 s from the shut, never falling", "[vehicle][clutch]")
++{
++    {
++        Bench b("archetypes/rotary-twin-13");
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().lever = 0;
++        b.start(1.0);
++        const double red = b.tel("engine.redline");
++        double press = -1.0;
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 1.0f;
++        const std::vector<Step> s = traced(b, 12.0, [&](double t) {
++            if (press < 0.0 && t > 1.0 && b.tel("engine.speed") > 0.95 * red)
++            {
++                b.ctl().shiftUp += 1;
++                press = t;
++            }
++        });
++        REQUIRE(press > 0.0);
++        double appliedAt = -1.0, at55 = -1.0, at85 = -1.0, fall = 0.0, shut = -1.0;
++        for (std::size_t i = 1; i < s.size(); ++i)
++        {
++            if (s[i].t < press + 0.02)
++                continue;
++            if (appliedAt < 0.0 && s[i].applied)
++                appliedAt = s[i].t;
++            if (appliedAt < 0.0)
++                continue;
++            if (shut < 0.0 && s[i].applied && std::fabs(s[i].slip) < 3.0)
++                shut = s[i].t;
++            const double u = s[i].t - appliedAt;
++            if (at55 < 0.0 && u >= 0.55)
++                at55 = fraction(s[i]);
++            if (at85 < 0.0 && u >= 0.85)
++                at85 = fraction(s[i]);
++            if (s[i].applied && s[i - 1].applied && (shut < 0.0 || s[i].t < shut + 0.4))
++                fall = std::fmax(fall, s[i - 1].eff - s[i].eff);
++            if (shut > 0.0 && s[i].t > shut + 0.4)
++                break;
++        }
++        std::printf("clutch: the rotary's floored 1-2: applied %.3f s after the press, shut %.3f s after; of the way up 0.55 s applied %.3f, 0.85 s %.3f; its largest step down while applied %.2f N m\n",
++                    appliedAt - press, shut - press, at55, at85, fall);
++        REQUIRE(appliedAt > 0.0);
++        REQUIRE(shut > appliedAt + 0.9);    // (a guarded closing: the case reads the guard)
++        CHECK(at55 < 0.02);
++        CHECK(at85 > 0.35);
++        CHECK(at85 < 0.65);
++        CHECK(fall < 2.0);
++    }
++    {
++        Bench b("archetypes/straight-six-twin-turbo-30");
++        b.ctl().mode = tee::EnginePlayer::kModeDrive;
++        b.ctl().lever = 0;
++        b.start(1.0);
++        const double red = b.tel("engine.redline");
++        double press = -1.0;
++        b.ctl().shiftUp += 1;
++        b.ctl().throttle = 1.0f;
++        const std::vector<Step> s = traced(b, 6.0, [&](double t) {
++            if (press < 0.0 && t > 1.0 && b.tel("engine.speed") > 0.95 * red)
++            {
++                b.ctl().shiftUp += 1;
++                press = t;
++            }
++        });
++        REQUIRE(press > 0.0);
++        double shut = -1.0, at125 = -1.0, at30 = -1.0, gap = 0.0;
++        for (const Step& x : s)
++        {
++            if (x.t < press + 0.02)
++                continue;
++            if (shut < 0.0 && x.applied && std::fabs(x.slip) < 3.0)
++                shut = x.t;
++            if (shut < 0.0)
++                continue;
++            gap = std::fmax(gap, x.full - x.est);
++            if (at125 < 0.0 && x.t - shut >= 0.125)
++                at125 = fraction(x);
++            if (at30 < 0.0 && x.t - shut >= 0.30)
++                at30 = fraction(x);
++        }
++        std::printf("clutch: the six's floored 1-2: shut %.3f s after the press; of the way up 0.125 s after the shut %.3f, 0.30 s %.3f (the full %.0f N m over the estimate)\n",
++                    shut - press, at125, at30, gap);
++        REQUIRE(shut > 0.0);
++        REQUIRE(shut - press < 0.6);        // (shut within the guard: the case reads the ramp alone)
++        REQUIRE(gap > 20.0);
++        CHECK(at125 > 0.35);
++        CHECK(at125 < 0.65);
++        CHECK(at30 > 0.98);
++    }
++}
+-- 
+2.43.0
+
