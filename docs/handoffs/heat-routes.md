@@ -22,7 +22,7 @@
 | level at idle, dB(A) | 0.05; 0.19; 1.18 | **0.07; 0.57; 0.95** | 0.20; 0.63; 1.79 |
 | idle, rpm | 6; 21; 159 | 2; 16; 48 | 9; 48; 454 |
 
-- **After a build that never ran: 253 of 305 are apart to the bit after at least one of the four, and by no more than the engine is from itself.** 155 come out the same whichever build was open before: apart from the fresh open and from nothing else. The largest torque 1.4 %; nothing over half a dB floored but `exhausts/dual-x-resonated-valved`, +1.0.
+- **After a build that never ran: 253 of 305 are apart to the bit after at least one of the four, and by no more than the engine is from itself.** 52 are the fresh open's own bits after all four; 103 more come out one and the same whichever build was before, only not the fresh open's. The largest torque 1.4 % (a finding, X-024); nothing over 0.6 dB floored but `exhausts/dual-x-resonated-valved`, +1.0.
 - **After a build that ran: 302 of 305 apart** (heat, gas and the crank's stand are the last engine's). A middle of 0.1 %; the most is twins and thumpers after the diesel, up to +2.4 %, some 9 s after the start.
 - The largest idle figures are engines that hunt by themselves: `cams/hot-street`, `cams/race`, the four-rotor. Their own two moments are as far apart.
 - **The predictions:** a third to two thirds apart after one never run: MISSED, more (212 to 229 a build before, 253 in all). By size no more than its own moments: met. Nearly all apart after one that ran: met. The VR6 was not singled out by either measure: met.
