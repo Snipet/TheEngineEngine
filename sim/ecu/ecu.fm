@@ -112,6 +112,7 @@ module Ecu
     int bakeSeen;
     float lastFuel;     // the fuel of the last firing, kg (the injectors' duty)
     int cylinders;
+    int ownCrank;       // 1: an engine on its own geometry, two-stroke or four (spec.engine.custom; Engine sets it): the starter's help
     int ownGeometry;    // 1: a four-stroke on its own geometry (spec.engine.custom; Engine sets it): the idle loop's own gain
     float fireGap;      // and the longest gap between two of its firings, crank degrees
     float blow[2];      // each bank's blowdown gas, K (Combustion writes it at each exhaust valve's opening)
@@ -352,9 +353,10 @@ module Ecu
         // (it lets go at 550 rpm, and a light twin passes that with nothing burnt: the first charge it compresses was drawn in before
         // the key and has no fuel, and springing back it throws the crank to 740 rpm; the next compression then stops it. So for
         // STARTER_BACK after, it helps again under that speed. Not in gear with the clutch up, where it
-        // would drive the car (VER-F). An engine of its own geometry on this ECU; the reference's layouts keep the reference's)
+        // would drive the car (VER-F). An engine of its own geometry on this ECU, a two-stroke too (a kart warm on the bench fired once,
+        // was let go of at 640 rpm and stood dead, "running": HEAT); the reference's layouts keep the reference's)
         else
-            starterOn = own && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
+            starterOn = ownCrank != 0 && fuelUse == 0 && !model1() && state == 2 && ran < STARTER_BACK && rpm < 550.0f && heldBy(drive, gear, clutch) == IDLE_FREE && spec->starter ? 1.0f : 0.0f;
         sinceStart = state == 1 ? 0.0f : fminf(sinceStart + d16, 10.0f);
         if (state == 2 && keyCount == 0 && drive == 0)
         {

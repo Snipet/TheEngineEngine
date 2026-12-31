@@ -428,6 +428,7 @@ module Engine
         two.setup(rate);
         cycleUse = 0;
         ecu.ownGeometry = 0;
+        ecu.ownCrank = 0;
         ecu.fireGap = 0.0f;
         cycleRefused = 0;
         tsSig = 0.0f;
@@ -755,6 +756,7 @@ module Engine
         pipes();
         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
         ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
+        ecu.ownCrank = customUse;
         ecu.fireGap = longestGap();
         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;

@@ -740,7 +740,9 @@ TEST_CASE("a custom engine written from its table configures as its table does (
             // both: what is compared is the configuration, as before)
             b.play(double(Bench::kBlock) / Bench::kRate);
             CHECK(b.field("ecu.ownGeometry") == double(custom));
+            CHECK(b.field("ecu.ownCrank") == double(custom));       // (and the starter's help after the catch, 31 Dec)
             REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownGeometry", 0.0, e));
+            REQUIRE(b.player().instance().write(b.player().schema(), "ecu.ownCrank", 0.0, e));
             b.start();
             if (custom == 0)
             {

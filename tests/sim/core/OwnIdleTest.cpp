@@ -667,15 +667,42 @@ TEST_CASE("a small twin starts from wherever its crank rests", "[core][engine][i
     CHECK(dead == 0);
 }
 
+// A two-stroke too: a kart warm on the bench, stopped and started again, sprang to 640 rpm on a charge that never burnt, was taken as
+// running, and stood dead, 14 times of 16 (HEAT)
+TEST_CASE("a warm kart two-stroke starts a second time", "[core][engine][idle]")
+{
+    Bench b("engines/two-stroke-kart");
+    std::string error;
+    for (const tee::HeldValue& h : tee::warmEngine())
+        b.player().instance().write(b.player().schema(), h.path, h.value, error);
+    b.ctl().mode = 0;
+    b.start(2.4);
+    int dead = 0;
+    for (const double ran : {0.0, 0.3, 0.7, 1.1})
+    {
+        if (dead != 0)
+            break;
+        b.play(ran);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+        b.play(3.0);
+        b.start(1.5);
+        const double rpm = b.field("ecu.rpmAvg");
+        std::printf("two-stroke-kart started again: %4.0f rpm\n", rpm);
+        dead += rpm < 600.0;
+    }
+    CHECK(dead == 0);
+}
+
 // It helps only there: under 550 rpm, for the half second, on the reference's ECU, with nothing holding the engine
 TEST_CASE("the starter helps again only a light start on its own", "[core][engine][idle]")
 {
     enum { Bay, First, Neutral };                       // the bench; driving, first gear; driving, neutral
     // the share of a time `from` to `to` s after it is taken as running that the starter is on, the crank held at `rpm` (0: left alone)
-    const auto helps = [](const char* build, double rpm, double from, double to, int way, bool starter = true) {
+    const auto helps = [](const char* build, double rpm, double from, double to, int way, bool starter = true, bool diesel = false) {
         Bench b(build);
         std::string error;
         REQUIRE(b.player().setSpec("ecu.starter", starter ? 1.0 : 0.0, error));
+        REQUIRE(b.player().setSpec("fuel.kind", diesel ? 1.0 : 0.0, error));
         for (const tee::HeldValue& h : tee::warmEngine())
             b.player().instance().write(b.player().schema(), h.path, h.value, error);
         b.ctl().mode = way != Bay ? 1 : 0;
@@ -709,8 +736,10 @@ TEST_CASE("the starter helps again only a light start on its own", "[core][engin
     for (const char* build : {"engines/ref-12-v8-cross", "engines/inline-8"})
         CHECK(helps(build, 0.0, 0.0, 0.5, First) == 0.0);            // (first gear, the clutch dropped at the catch: it drove the car, VER-F)
     CHECK(helps("archetypes/kei-660-triple-turbo", 350.0, 0.1, 0.4, Bay) == 0.0); // (the Maps ECU)
+    CHECK(helps("engines/two-stroke-road-twin", 350.0, 0.1, 0.4, Bay) > 0.6);
     CHECK(helps("v8", 350.0, 0.1, 0.4, Bay) == 0.0);                              // (a reference layout)
     CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, false) == 0.0); // (the starter's dial off)
+    CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, true, true) == 0.0); // (a diesel)
 }
 
 // The stall's clock waits for the help and no longer: driving, an engine dragged under its stall speed is taken as stopped once the
