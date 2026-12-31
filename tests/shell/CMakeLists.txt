@@ -232,7 +232,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # launches, to the bit; a sim/ reloaded; the first need's whole walk; each page at ECONOMY; the switch's curve) are
   # nightly, an entry of their own beside shell.app.cases.nightly. One sim/ copy, in one case)
   tee_shell_app_entry(shell.app.fullrate "[fullrate]~[nightly]~[pilot]" "-fullrate" "shell;app" 4)
-  tee_shell_app_entry(shell.app.fullrate.nightly "[fullrate][nightly]~[pilot]" "-fullrate-nightly" "shell;app;nightly" 1)
+  # (the nightly forms in two shards, K's rule for night entries, 31 Dec: 319.8 s whole here, past two thirds of the
+  # 600 s limit on the soak's runner; alone here .1 120.7 s, .2 198.1 s)
+  tee_shell_app_entry(shell.app.fullrate.nightly "[fullrate][nightly]~[pilot]" "-fullrate-nightly" "shell;app;nightly" 2)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
   tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
