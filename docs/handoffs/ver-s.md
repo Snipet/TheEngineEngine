@@ -943,3 +943,5 @@ MEASURED, Linux, 1d41b0ad's simulator: a 2 ms click planted in the sound at the 
 | 1.88 | 99.8 % | 0.2 % | 100 % | 0 |
 
 A click never passes; at 15 copies one of 1.5 times the bound is only NEAR on about one night in five (X's scaled rows said 2.5 %). If the cap is taken, NEARs have to be read each night. One build, one shift, one shape of click.
+
+**A middle way** (07:54 UTC): on to 40 only when undecided at 15 and the median of the 15 is over the bound. MEASURED on the same draws, 40,000 resamples, red at 1.31 / 1.51 / 1.88 of the bound: the cap at 15 37 / 83 / 99.8 %, the middle way 82 / 99.8 / 100 %, v4 83 / 99.9 / 100 %. No click: never red, never NEAR. False reds as v4's. Its price is NEARs on rows under their bound (a row at 0.90: 58 % for v4's 13 %). It is the one to take if the night does not fit at 40.
