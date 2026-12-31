@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 12:04 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 12:13 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **ON THE STACK, by the lead's word: the whole table, 42 files, 43 commits, tree `53513c66`**; A 37 files, `359279b3`. D's tests-only `d-clutch-closing-lows` d074bc44 is laid for good behind `d-clutch-closing-v3` at VER-E's GO (from the lead, 11:44). **A's `sim` is d872f13f**, as before it, and P bakes on it. `k-soak-two-parts-v5` 9cb5f607 has the lead's word in v4's place, and VER3's GO (from the lead, 11:48). K's `k-night-logs-v3` 1a0c2658 is laid for good after it at VER3's GO (11:56; v2 and one line). What is built and running its tier is `a8827276`: the table without D's file and K's last, and with the split's v3.
 
@@ -10,7 +10,7 @@
 
 **The first forms of `c-economy-measure` and `k-night-logs` do not land** (VER3: a LOW each). **`k-soak-gather` is off** (VER3: NO GO; withdrawn by the lead, 11:51, its v2 too): on an ordinary push its job is skipped, GitHub lists it by its name all the same, and every tip would read as already soaked: no scheduled night would run again.
 
-**P's cells are in** (the lead, 11:48): no cell moves; the keys alone, 58 files; its tier runs, then its commit.
+**P's keys are filed and tried:** `p-round-a-keys` 74821997, one commit, `content/builds` alone, 58 files, key fields only (`content/builds` a346d5fa, `content` 37afeb00). It goes last in A, over C's entry. By trial, with C's first form: A **39 files, 40 commits, `4dd56979`**; the whole **44 files, 45 commits, `fe1ebaae`**. C's v2 will move both. P's own tier on A's 36 with the keys: 1122 of 1122 (P, from the lead).
 
 **TWO PUSHES (the lead; the owner accepted the long run's cost and its two jobs on 31 Dec).** If B is ready before A has gone, it is one. `main` moves on B's soak alone.
 
