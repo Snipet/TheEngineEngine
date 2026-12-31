@@ -1,39 +1,32 @@
-From ca31f14668ca017ca8276c1dfc0442a6aff44dc0 Mon Sep 17 00:00:00 2001
+From d8ace130ad1a24c5427f05b1c1d3a03f22f70a3a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 31 Dec 2026 17:17:36 +0000
-Subject: [PATCH] tests/sim/combo: bootId only where it is read: POSIX (the
- Windows build stopped on an unused function)
+Date: Thu, 31 Dec 2026 17:18:34 +0000
+Subject: [PATCH] tests/sim/combo: bootId [[maybe_unused]]: the Windows build
+ stopped on it
+
+tests\sim\combo\Combo.cpp(982,21): error: unused function 'bootId' [-Werror,-Wunused-function]
+(run 52998804837, job 164099575157): both its readers are in the #else of the lock's #if defined(_WIN32).
+The line count and every line number are unchanged.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
- tests/sim/combo/Combo.cpp | 4 ++++
- 1 file changed, 4 insertions(+)
+ tests/sim/combo/Combo.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index c313cba0..a48cc8dc 100644
+index c313cba0..b92b268a 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
-@@ -977,8 +977,11 @@ namespace combo
-             std::filesystem::remove(tmp, ec);
-     }
+@@ -979,7 +979,7 @@ namespace combo
  
-+#if !defined(_WIN32)
      namespace
      {
-+        // (POSIX only: its two readers are the #else of the lock's _WIN32 branches, and clang-cl's -Wunused-function stopped
-+        // the Windows build on an unused one: K, 31 Dec 17:16, run 52998804837)
-         std::string bootId()   // empty: not Linux, or unread
+-        std::string bootId()   // empty: not Linux, or unread
++        [[maybe_unused]] std::string bootId()   // empty: not Linux, or unread
          {
              std::ifstream in("/proc/sys/kernel/random/boot_id");
-@@ -987,6 +990,7 @@ namespace combo
-             return id;
-         }
-     } // namespace
-+#endif
- 
-     bool referenceLockHolderGone(const std::filesystem::path& lock)
-     {
+             std::string id;
 -- 
 2.43.0
 
