@@ -646,7 +646,13 @@ twin-scroll housing on one collector, which N2's `n2-scroll-feed` mends. On the 
 
 **State:** no warning, lint ok (756), dangling check clean, the whole default tier on `1d41b0ad` **1104 of 1104** (before one figure in a comment was put right). The other listening cases, whose listener this touches, green.
 
-**Not finished:** the scan of the DRAGGED rows at 75 moments stopped at its time limit with the V8 at 427 of 825 listenings; the roadster and `first.json` are whole. Nothing played is over a bound.
+**On the window's chosen content, with N4's trial bake (tree 183ba04e), 31 Dec, 10:34 UTC:**
+
+- **The new case:** green. The most of the bound: the roadster's muffler 0.91 (the row named), the V8's muffler 0.355 of the idle's own thump, 0.71 of the bound, `first.json`'s muffler 0.213, 0.43.
+- **The dragged rows on the V8:** all eleven at all 75 moments, 825 listenings, none over. The most of a bound: a thump, the runners' length in, 0.75 at 5120; then the runners' bore out, 0.71 at 4480. A sample 0.52, a tick 0.37, the speed 0.07, the first write 0.01.
+- **Within a fifth of a bound, so to be played again on P's own bake:** the roadster's muffler alone.
+- **Not played on this tree:** the 5 s meters of the typed rows at all 75 moments, and the dragged rows of the roadster and `first.json`. Those scans were on `1d41b0ad`, and nothing in them was over 0.69 of a bound but the first write's thumps above.
+- The patch's comment gives 0.205 and 0.332 for `first.json` and the V8, read on the stack before the choices; put right when it lands, from the landed bake.
 
 **A card, not filed:** `patches/wip-iex-meter-nearest-NOT-FILED.patch`: a meter that holds the first write against the nearest stretch of 20 s of the idle, for an engine whose idle is uneven by right.
 On `1d41b0ad` it reads `first.json` 0.128 at the most, the roadster 0.239, the V8 0.283. With bounds of 0.20, 0.30 and 0.40, of 275 added bumps an engine, at 0.002, 0.003 and 0.005 high, it caught every one
