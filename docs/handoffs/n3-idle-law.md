@@ -381,3 +381,32 @@ VER-F's figure is 44 of 51, up to 0.27 s and up to 7 goes. 43 of the 51 have sta
 **5. A healthy start.** 86 builds on this ECU, warm: the starter comes back on 3 first starts on the bench and 4 driving, and on 10 restarts in each; nearly always once, for 2 to 45 ms, never above 551 rpm.
 Two stand out: `x007-heavy-piston`, up to 4 goes and 225 ms, and `x025-two-stroke-rotary-silent`, 495 ms. The sound of a first start on the bench is the same bytes on 83 of 86.
 READ: each return is a new engagement in the starter's sound, with its solenoid and its strike. I have not listened, nor split its share from the engine's.
+**Struck, 31 Dec, 04:35: my recordings do not hold that strike** (section 13); they say nothing of how a return sounds.
+
+## 13. The starter's second form, `h2-starter-back-v2.patch` (1fc8ac2c) (31 Dec, 03:56 to 04:40 UTC)
+MEASURED on `sim` 76751c98, H2's own hash, over 4426ef63. The same scripts, builds and stops as section 12; START let go at the catch.
+
+**It does what it says. I agree with it, on what I ran.** Alive:
+
+| | without | first form | second form |
+|---|---|---|---|
+| half warm, driving, the four small builds | 71 of 154 | 74 of 154 | **153 of 154** |
+| the same, START held 1.5 s | 112 of 112 | 112 of 112 | 112 of 112 |
+| 51 builds, warm, key flicked, driving | 398 of 402 | 397 of 402 | **402 of 402** |
+| the same, bench | 378 of 392 | 393 of 395 | 393 of 395 |
+| 51 builds, warm, off 4 s, driving | 402 of 402 | 402 of 402 | 402 of 402 |
+| the same, bench | 365 of 390 | 388 of 392 | 388 of 392 |
+
+**The seven that die:** the six of section 12 that H2 names and leaves (`two-stroke-kart` 1, `two-stroke-mx125` 3, `rotary-3`, `rotary-4`), and one single, half warm, at 668 degrees.
+That one is not the hand-over: the starter carried it, it fired at 0.42 s and flared to 2654 rpm, then sank through its idle to a stop at some 0.8 s. The same stop dies on the trial of section 12.
+
+**The door in gear is shut.** First gear, the clutch up at the catch, 51 builds: the starter comes back on 0 (45 on the first form). Eight builds with the clutch up at once, held half up, or let up 0.06 s late:
+24 of 24 are the same as without the cure, to the digit.
+
+**Healthy starts, 86 builds:** back on 2 first starts on the bench and 4 driving, on 10 restarts in each, mostly under 50 ms. `x025`, whose starter is off, now gets none. The sound of a first start on the bench is the same bytes on 84 of 86.
+`x007-heavy-piston`, driving, is cranked for longer, 0.41 s in up to 6 goes for 0.21 to 0.23 s in up to 3, and dies all the same, as it does without the cure.
+
+**The strike: I cannot judge it.** On two restarts the first form and this one give the same samples, though only the first strikes anew: the strike is not in what I record. The loud peak I had named after it (0.84) is there without it.
+VER-G's reading is the one that counts there.
+
+**Not run by me:** the Maps ECU's builds and the reference layouts (READ: the clause leaves both out), the tests, and other moments than the default one.
