@@ -86,6 +86,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | N4's three for the turbo window: `n4-vee-one-scroll` `c4e52cc4…`, `n4-over-boost-gate` `b205ca1e…`, `n4-twin-scroll-case` `c1cd0c64…`, on the owner's edition | **GO** for the three; the window's third condition still open (section 88) |
 | `n4-inlet-pulse.patch` (`b975b915…`), over 1d41b0ad or the turbo window | **GO** (section 89) |
 | `n4-predict-settled.patch` (`40c09cd3…`, for e98fd8ca), over the turbo window's 17, with a bake of its own | **GO** (section 90); with it the turbo window's three conditions are met |
+| `n4-gate-stroke.patch` (`fda2beba…`), over the turbo window's 17 and `n4-predict-settled` | **GO WITH** the four's spring beside it, `n4-four-spring-45`, not yet filed (section 91) |
+| `n4-three-breaks.patch` (`412c2335…`), tests only, over it | **GO** (section 92) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2324,3 +2326,38 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - READ: the price is N4's own table, a quarter more engine time over the shipped turbo curves; I did not time it. C reads it as the predictor's owner.
 
 **Not run:** the diesels against a hold (N4: two states and surges stay), macOS, Windows.
+
+## 91. `n4-gate-stroke` (`fda2beba…`): a wastegate wide open 45 kPa over its spring, for 30: GO WITH one thing
+
+*31 December, 20:29 to 22:09 UTC. Over the 17 on the owner's edition and `n4-predict-settled`: plain, `sim` f58b3404. Every line read. Then my own bake with it.*
+
+**The one thing: it lands with the four's spring softened.** At 45 the four stops following its own boost target above some 6,200 rpm: the duty is 0 there and the spring alone holds more than the taper asks. Held 25 s, kPa:
+
+| rpm | asked | 30, today's | 45 | 35 | 40 | **45, the four's spring at 45 for 60** |
+|---|---|---|---|---|---|---|
+| 6000 | 85 | 85 | 85 | - | - | **85** |
+| 6300 | 79 | 79 | 84 | 79 | 81 | **79** |
+| 6500 | 75 | 75 | 85 | 77 | 81 | **75** |
+| 6700 | 73 | 74 | 85 | 78 | 82 | **73** |
+
+- So the four's 5 % of torque at the top was boost nobody asked for. N4 agrees and has the cure in trial (`wip-n4-four-spring-45-NOT-FILED` 9ab458f8, content and a case). Read and run here: the case passes; at 1700, 1900, 2500 and 4000 rpm nothing moves by more than 0.7 N m; back pressure at 6500 1.67. **When it is filed as it stands my GO is for the two together;** the tables want the bake once more.
+- **The kei: THE LEAD'S.** It stands 5 kPa higher at the top (19 to 24); N4: over its target before and more so now, its spring already the least the field takes. The rotary 3 to 4 kPa higher, up to 3.9 % of torque, under its target (N4's word for the target).
+- The six, the five, the V6, the boxer, the flat-plane, the three and the vee: as they were within 0.2 kPa and 0.3 N m, at four speeds each from 0.62 of the limiter up.
+
+**What it is for, it does:** the vee at 0.75 swings by 38 and 39 kPa at 5500 and 5800 rpm on my tables at 30, by 1 at 45; the owner's 0.80 at 6500 by 9, then 1.
+- **The width is not singled out by the case:** 35, 40 and 60 cure the hunt as well (100 breaks the four's back pressure, `GateTest:82`). So 45 rests on its sources. By extracts of a search, as N4's: 9 to 15 psi (a Mustang), 7 to 14 or 15 (a K03), 7 to 12 (a maker's 8 psi spring), 4 to 14 (a guide to BorgWarner's EFR): 34 to 69 kPa. 45 is inside, and no page of any was read.
+
+**The whole default tier on my bake: 1103 of 1104,** G's stated lengths alone; 31 of 31 idle; nightlies: boost, the boost calibration's, nine diesel, the host engine's 19 of 19 (`:1019`: the four +0.1 %, the rotary -0.7).
+
+## 92. `n4-three-breaks` (`412c2335…`): section 88's three unseen breaks: GO
+
+*31 December, 21:11 to 22:09 UTC. Tests only, plain over section 91's tree; every line read. The two cases and their neighbours run, not the whole tier (N4's: 1101 of 1104, the unbaked three).*
+
+| Break | What fails |
+|---|---|
+| The over-boost cut never let go | `GateTest:183`, `:184`, `:187` |
+| It comes after 2.9 s; after 0.5 | `:186`, and `:130`; `:185` |
+| The flat-plane's cylinders paired 1-2 and 3-4; 1-3 and 2-4 | `ScrollTest:188`, each |
+| The cut let go at 60 % of its level, or at 98, for 85 | **NO TEST FAILS:** LOW, the boost falls through all three within a block of the reading |
+
+- **LOW:** the pairs' bound is 240 degrees and a straight six's threes fire exactly 240 apart: a build that ships so stands on the bound to the last digit. None does today.
