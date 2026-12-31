@@ -27,7 +27,23 @@
         // from each tight place the first point slid away into the open, 2 px a frame: how far its name stands once there
         int stay = 0, runs = 0; float most = 0;
         for (const auto& [x, y] : tight) { look(9.0, 9.0, 9.0, 9.0); Seen s = look(x * px, 1 + y * py, 0.0, 1.0); for (int k = 1; k <= 40; ++k) { const double t = k / 40.0; s = look((x + (90 - x) * t) * px, 1 + (y + (150 - y) * t) * py, 0.0, 1.0); } if (!s.one) continue; ++runs; const float d = std::hypot(s.nx[0] - s.x[0], s.ny[0] - s.y[0]); stay += d > 17.6f; most = std::max(most, d); }
-        std::printf("B %dx%d: %d slides out of a tight place: %d end with the name still past 17.6 px, the most %.1f\n", W, H, runs, stay, double(most)); }
+        std::printf("B %dx%d: %d slides out of a tight place: %d end with the name still past 17.6 px, the most %.1f\n", W, H, runs, stay, double(most));
+        // C: the points trembling about every place as a running engine's do: how often a name leaps round its point
+        long leaps = 0, frames = 0; int restless = 0, spots = 0; int blink = 0;
+        for (int y = 0; y <= high; y += 10) for (int x = 0; x <= wide; x += 10) for (const int dx : { -18, -9, 0, 9, 18, 999 }) for (const int dy : { -18, -9, 0, 9, 18 })
+        {
+            if (dx == 999 ? dy != 0 : (x + dx < 0 || x + dx > wide || y + dy < 0 || y + dy > high)) continue;
+            look(9.0, 9.0, 9.0, 9.0); Seen was; int here = 0; ++spots;
+            for (int k = 0; k < 40; ++k)
+            {
+                const double a = 1.5 * std::sin(k * 0.9), b2 = 1.5 * std::sin(k * 1.3 + 1.0);
+                const Seen s = look((x + a) * px, 1 + (y + b2) * py, dx == 999 ? 0.0 : (x + dx + b2) * px, dx == 999 ? 1.0 : 1 + (y + dy + a) * py);
+                if (k > 4 && s.points && was.points) { ++frames; if (s.one != was.one) ++blink; if (s.one && was.one) for (int q = 0; q < 2; ++q) if (std::hypot((s.nx[q] - s.x[q]) - (was.nx[q] - was.x[q]), (s.ny[q] - s.y[q]) - (was.ny[q] - was.y[q])) > 6.0f) { ++leaps; ++here; } }
+                was = s;
+            }
+            restless += here > 8;
+        }
+        std::printf("C %dx%d: %d spots, %ld frames: %ld leaps, %d blinks, %d spots with more than 8 leaps\n", W, H, spots, frames, leaps, blink, restless); }
         return 0;
     }
 

@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 13:04 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 13:13 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **A IS PUSHED: `a806ea1a`, 13:04 UTC, 31 Dec, on the lead's word; outside `docs/` it is `eb08c432` to the byte. Its run: 52969687987.** B's five go on this head.
 
@@ -26,8 +26,14 @@
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
 **The bake at ECONOMY** (the lead, 12:04 UTC): A goes as it is, the bake after an edit there on one lowered thread, 55 to 59 s where it took 10 to 11; the full rate stays. C's file on the bake's threads is the first after the round. The owner is told, with the figures, before the push (the lead).
-IE-X's `iex-air-named-2` b4c6b462 is not in A: VER-G's word had not come when the tree was named. C's ten runs on two cores: no late block in ten (from the lead, 13:03).
+C's ten runs on two cores: no late block in ten (from the lead, 13:03).
 **B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
+
+**AFTER THE ROUND, the next push, in this order as each is ready (the lead, 13:13 UTC):**
+1. IE-X's `iex-air-named-2` b4c6b462: READY, VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble. Plain over B by trial.
+2. C's file on the bake's threads (the bake at ECONOMY): awaited.
+3. B's `b-full-rate-cards` v2: awaited.
+4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 
 **What has run, Linux, by tree**
 - `a3506815` (`heat-ref-staged` and the 23 from `c-economy-keys-classes-v2` to `iec-second-event-2`): the default tier 1120 of 1120.
