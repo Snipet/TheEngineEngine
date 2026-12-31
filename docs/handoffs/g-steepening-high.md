@@ -41,9 +41,68 @@ On the other ducts x never reaches either clamp.
 
 **A note for condition (2).** Today's floor binds on 1d41b0ad too, 3 to 5 % on this blown build. Which unblown builds it binds on is the census still to run.
 
-## 1. Next
+## 1. The source (12:24Z; READ)
 
-1. The source for a finite wave's steepening and a weak shock's decay, read and named.
-2. The case: a known pulse at 100, 250 and 400 kPa, its mass and energy out against in.
-3. The census of where today's floor binds.
-4. The law.
+The source is G. B. Whitham, *Linear and Nonlinear Waves* (Wiley, 1974), read in its own text:
+- **Section 2.8, shock fitting.** A multivalued part of the profile must be replaced by a discontinuity that "cuts off lobes of equal area" (Fig. 2.8). Both curves satisfy conservation, so the integral under each is the same.
+- **(2.45)–(2.47)** give the shock analytically.
+- **A single hump** decays to the triangular wave (2.50)–(2.52). Its shock strength falls like t^-1/2, and only the hump's area A survives.
+- **Section 6.11, weak shocks in simple waves, (6.111)–(6.114).** For weak or moderate shocks, keep the simple wave, c + u = a0 + (gamma+1)/2 u, and fit shocks moving at the mean of the characteristic speeds on the two sides. This is true to first order in the shock strength.
+- **The entropy jump is third order** (the table after (6.107)): a shock dissipates energy while the wave's integral is kept.
+
+From the same simple wave, at gamma 1.4 the exact characteristic speed over a0 is 6 (1 + pi)^(1/7) - 5, with pi the pressure over the pipe's mean, absolute. Today's law, 1 + x - 0.437 x² with x = 0.87 pi, is its fit.
+
+## 2. The case, first form (12:29Z; MEASURED, scratch; the prediction was written at 12:23Z, before it was built)
+
+**The case.** `tests/sim/exhaust/SteepHighTest.cpp`, `[exhaust][steep-high]`, with `XTest::steepRun` in the harness. A copy is in `probes/g-SteepHighTest.cpp.txt` and the output in `probes/g-steep-case-mend.txt`.
+- One duct 2 m long, 40 mm bore, gas at 900 K, its wall and loss off.
+- It stands at 100, 250 and 400 kPa absolute, the forward wave's mean preset there.
+- A half-sine of 2 ms is written in, its peak pi times P.
+- The equal-area solution is worked inside the case. Each point runs on the exact c + u. Where the arrivals fold, the jump is placed where its loop takes no mass, which is (2.45) at one station. The reference's mass is 1.0000 in every row.
+- The bounds were stated before the first run: mass within 1 %, energy within 3 % of the equal-area solution's.
+
+| pi | mass out/in | energy out/in | the equal-area's energy | out over it | floor binds (of 2379 writes) |
+|---|---|---|---|---|---|
+| +0.1 | 1.0068 | 1.0072 | 1.0000 (no shock) | 1.007 | 0 |
+| +0.3 | **0.895** | 0.831 | 0.999 | **0.831** | 113 |
+| +0.8 | **0.728** | 0.610 | 0.951 | **0.642** | 152 |
+| +1.5 | **0.655** | 0.549 | 0.908 | **0.605** | 166 |
+| -0.5 | **2.563** | 2.509 | 0.717 | **3.50** | 693 |
+
+- Every row is the same at 100, 250 and 400 kPa to the printed digit.
+- The mend and 1d41b0ad's sim give the same output, because the steepening does not read z.
+- The case is red at every mean for every pi from +0.3, and for the rarefaction. It is **not red at 400 alone**: the law is in pi, and the mean only sets which pi a pulse has. A blowdown of fixed mass makes the same wave in Pa at any mean (`g-pipe-mean` case 1), so at a higher mean it is a smaller pi.
+
+**The cause** (a replica of `Duct::write` and `read` in Python, `probes/g-steepsim.py.txt`, run on the case's own trace at pi +0.3):
+- The replica gives a mass of 0.874 with the floor, against the duct's 0.895.
+- Without the floor (a reader between arrivals, which must be monotone) it gives 0.988.
+- **The floor is not conservative.** "No arrival sooner than half a sample after the one before" holds the peak back on a rising front (12 samples here). Past the peak it goes on pulling each delay down half a sample a sample, until it meets the rising natural delays. The high samples just behind the peak are packed at half-sample spacing, so their mass and energy are lost.
+- On a rarefaction the same floor stretches the trough's return, so its mass is gained (2.56 times).
+- The clamps are not what breaks: at +0.3 and +0.8, x stays inside them.
+
+**For the engine.** Wherever the floor binds, mass and energy are lost from the wave, at any mean:
+- the floored four: 3–5 % of samples on 1d41b0ad, 10–19 % on the mend (section 0);
+- the brake: 80 %.
+
+This fits the lead's word that "the line stops passing the pulse's energy to the turbine". The four's figures stay provisional (section 0).
+
+## 3. The law this points to (12:29Z; reasoned, NOTHING BUILT)
+
+At one station, the equal-area rule is a self-intersection.
+- Let A_j be sample j's arrival and R_j = ∫ p dA along the samples, the mass arrived along the curve. R_j = Q_j + G(p_j), with Q the mass written and G(p) = ∫ p D'(p) dp, so it is local and known when the sample is written.
+- Lobes of equal area in (A, p) are the same thing as the curve (A, R) crossing itself.
+- The entropy solution's mass arrived by t, M(t), is that curve with its loop cut out. The wave read is M(t) - M(t-1).
+- This keeps the mass by construction, and it dissipates what the shock dissipates.
+
+**Same to the bit (condition 2).** Where every arrival is at least half a sample after the one before, today's floor never binds. There the reader stays exactly today's, between the last two arrivals. Only where a write would bind the floor does the new handling take over.
+
+**Open:**
+- whether this is implementable at the duct's cost;
+- the census of where today's floor binds on unblown engines, which answers whether the switch must follow the mean as `g-pipe-mean`'s does.
+
+## 4. Next
+
+1. ~~The source~~ (section 1).
+2. ~~The case, first form~~ (section 2). It is red on today's law at every mean.
+3. The census of where today's floor binds: unblown builds and model 0.
+4. The law of section 3, built in scratch. The case must go green on it, the brake case green unloosened, and the census the same to the bit where the floor never binds.
