@@ -1,4 +1,4 @@
-From b00756d2388d6c4e78b59db56fde5fc76d40deca Mon Sep 17 00:00:00 2001
+From 38ae5e527b9a738ed368740b7c777ec88e139263 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:57:14 +0000
 Subject: [PATCH] tests/sim/combo: the nightly's combinations judged over
@@ -45,25 +45,32 @@ default engine's and only the draws differ; Scenario::seedAfterFirst(n), three l
 verdict is read on those, as before. Engines off the line (the seed at load) are a second line: five of them for each
 event that reaches the third stage, printed, never red.
 
+VER-S's reading (30 Dec 23:56), mended: the third stage is read by the count of copies the row has (copyInterval,
+stageOf: the 14th and 27th of 40, else the 4th and 12th of 15), never by the stage the event is in, since an earlier
+event may have taken the row to 40 (it passed rows over their bound); a bimodal record's share is of the first 15
+copies; a row whose copies all read as copy 0 to the bit fails (copiesAreDraws); a fault (not finite, a peak, the
+guard, telemetry not finite) in any copy, or in an engine off the line, fails the row, named with its copy
+(faultsInCopies). Fast cases on each from given figures.
+
 The smallest excess caught 19 times in 20: about 1.09 x its bound on a row of the references' spread, about
 1.45 x on a row as wide as the mild six's cut. Proofs and figures: docs/handoffs/x-combo-copies.md.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
- content/scenarios/combo/warm.json  |  24 ++
+ content/scenarios/combo/warm.json  |  24 +
  host/include/tee/test/Scenario.h   |   5 +
  host/test/Scenario.cpp             |   3 +
- tests/sim/combo/BoundRulesTest.cpp |  55 ++-
- tests/sim/combo/Combo.cpp          | 605 +++++++++++++++++++++++++++--
- tests/sim/combo/Combo.h            | 144 +++++++
- tests/sim/combo/ComboTest.cpp      | 139 ++++++-
- tests/sim/combo/Filed.h            |  91 +++++
- tests/sim/combo/Report.cpp         | 208 +++++++++-
+ tests/sim/combo/BoundRulesTest.cpp | 101 ++++-
+ tests/sim/combo/Combo.cpp          | 680 ++++++++++++++++++++++++++++-
+ tests/sim/combo/Combo.h            | 164 +++++++
+ tests/sim/combo/ComboTest.cpp      | 139 +++++-
+ tests/sim/combo/Filed.h            |  91 ++++
+ tests/sim/combo/Report.cpp         | 208 ++++++++-
  tests/sim/combo/SwitchTest.cpp     |  14 +-
  tests/sim/combo/TargetsTest.cpp    |  10 +-
  tools/tee-fuzz/main.cc             |   4 +-
- 12 files changed, 1246 insertions(+), 56 deletions(-)
+ 12 files changed, 1387 insertions(+), 56 deletions(-)
  create mode 100644 content/scenarios/combo/warm.json
  create mode 100644 tests/sim/combo/Filed.h
 
@@ -135,7 +142,7 @@ index cc5bb457..6ab70681 100644
          {
              run.error_ = errors;
 diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
-index 1270afca..b5ef63de 100644
+index 1270afca..247c7af0 100644
 --- a/tests/sim/combo/BoundRulesTest.cpp
 +++ b/tests/sim/combo/BoundRulesTest.cpp
 @@ -15,6 +15,7 @@
@@ -178,7 +185,7 @@ index 1270afca..b5ef63de 100644
      CHECK(single == std::vector<double>{0.0});
      Times times;
      times.end = 9.0;
-@@ -168,10 +174,49 @@ TEST_CASE("a targeted case's reference has the copies every reference has: five
+@@ -168,10 +174,95 @@ TEST_CASE("a targeted case's reference has the copies every reference has: five
              INFO("pops " << pops << ", dT " << dT);
              Times got;
              const tee::test::Scenario s = baselineCopy(off, times, pops)(dT, got);
@@ -228,9 +235,55 @@ index 1270afca..b5ef63de 100644
 +    CHECK(kCopyKind == 2);
 +    CHECK(afterSeed(kNudgeStep) == copySeed(kNudgeStep));
 +    CHECK(loadSeed(kNudgeStep) == 0u);
++}
++
++// The third stage is read by the count the row has (VER-S, 30 Dec 23:56): an event read after an EARLIER event took the
++// row to 40 copies is judged at the 14th and 27th of 40; read at the 4th and 12th (the stage meant for 15) the same
++// figures said "under" for a median of 1.10 (this case is red without the mend)
++TEST_CASE("the third stage's interval is read by the row's count of copies", "[fast][fast-1][combo]")
++{
++    // twelve low copies and 28 over the bound: the median about 1.10; the old read (the 4th and 12th) is 0.83 to 0.91,
++    // "under"; by the count (the 14th and 27th) it is 1.035 to 1.100, red
++    std::vector<double> forty, fifteen;
++    for (int i = 0; i < 12; ++i)
++        forty.push_back(0.80 + 0.01 * i);
++    for (int j = 0; j < 28; ++j)
++        forty.push_back(1.03 + 0.005 * j);
++    for (int i = 0; i < 15; ++i)
++        fifteen.push_back(0.90 + 0.02 * i);
++    CHECK(forty[11] < 1.0);   // the old read's "hi": under 1, so the old code said under and stopped
++    CHECK(copyInterval(forty) == std::pair<double, double>{forty[13], forty[26]});
++    CHECK(copyInterval(fifteen) == std::pair<double, double>{fifteen[3], fifteen[11]});
++    CHECK(stageOf(forty, 0.02) == Stage::Red);          // 1.035 over 1.02: red
++    CHECK(stageOf(forty, 0.065) == Stage::Undecided);   // 1.035 under 1.065: NEAR at 40
++    std::vector<double> low(40);
++    for (int i = 0; i < 40; ++i)
++        low[static_cast<std::size_t>(i)] = 0.50 + 0.005 * i;
++    CHECK(stageOf(low, 0.02) == Stage::Under);
++    CHECK(stageOf(std::vector<double>(5, 2.0), 0.02) == Stage::Undecided);   // under 15: no word
++}
++
++// The copies are draws, and a fault in any of them is red (VER-S, 30 Dec 23:56: both were silent)
++TEST_CASE("copies all copy 0 fail, and a fault in any copy is named", "[fast][fast-1][combo]")
++{
++    Verdict a, b;
++    a.windows.push_back({});
++    a.windows.back().event = "cut";
++    a.windows.back().excess = 1.20;
++    b = a;
++    CHECK_FALSE(copiesAreDraws({a, a, a, a, a}));
++    b.windows.back().excess = 0.50;
++    CHECK(copiesAreDraws({a, a, b, a, a}));
++    Verdict nan = a;
++    nan.failures.push_back({"finite", "a sample is not finite"});
++    Verdict click = a;
++    click.failures.push_back({"click", "a step", "cut"});
++    CHECK(faultsInCopies({a, a, nan, click}).size() == 1);
++    CHECK(faultsInCopies({nan, a}).empty());   // copy 0's own faults are the row's already
++    CHECK(faultsInCopies({a, a, nan}).front().detail.find("copy 3 of 3") != std::string::npos);
  }
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index ecf6fc05..5941c4e9 100644
+index ecf6fc05..cd01315e 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
 @@ -5,6 +5,9 @@
@@ -545,7 +598,7 @@ index ecf6fc05..5941c4e9 100644
              for (const auto& [e, x] : ref.byName)
              {
                  const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
-@@ -1119,11 +1271,41 @@ namespace combo
+@@ -1119,11 +1271,93 @@ namespace combo
          return (*cache)[key] = ref;
      }
  
@@ -562,6 +615,58 @@ index ecf6fc05..5941c4e9 100644
 +            ~ReferenceCopiesScope() { gReferenceCopiesNow = was; }
 +        };
 +    } // namespace
++
++    std::pair<double, double> copyInterval(const std::vector<double>& sorted)
++    {
++        if (sorted.size() >= 40)
++            return {sorted[13], sorted[26]};   // the 14th and 27th of 40, about 95 %
++        if (sorted.size() >= 15)
++            return {sorted[3], sorted[11]};    // the 4th and 12th of 15, about 96 %
++        return {-1.0, -1.0};
++    }
++
++    Stage stageOf(const std::vector<double>& sorted, double width)
++    {
++        const auto [lo, hi] = copyInterval(sorted);
++        if (lo < 0.0)
++            return Stage::Undecided;
++        if (lo > 1.0 + width)
++            return Stage::Red;
++        if (hi < 1.0)
++            return Stage::Under;
++        return Stage::Undecided;
++    }
++
++    bool copiesAreDraws(const std::vector<Verdict>& copies)
++    {
++        if (copies.size() < 2 || copies.front().windows.empty())
++            return true;
++        for (std::size_t i = 1; i < copies.size(); ++i)
++        {
++            const auto& w0 = copies.front().windows;
++            const auto& wi = copies[i].windows;
++            if (w0.size() != wi.size())
++                return true;
++            for (std::size_t j = 0; j < w0.size(); ++j)
++                if (w0[j].excess != wi[j].excess)
++                    return true;
++        }
++        return false;
++    }
++
++    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies)
++    {
++        std::vector<Failure> out;
++        for (std::size_t i = 1; i < copies.size(); ++i)
++            for (const Failure& f : copies[i].failures)
++                if (f.check == "finite" || f.check == "peak" || f.check == "guard" || f.check == "tel-finite")
++                {
++                    char b[48];
++                    std::snprintf(b, sizeof b, " [in copy %zu of %zu]", i + 1, copies.size());
++                    out.push_back({f.check, f.detail + b, f.event});
++                }
++        return out;
++    }
 +
 +    unsigned copySeed(double dT)
 +    {
@@ -588,7 +693,7 @@ index ecf6fc05..5941c4e9 100644
      }
  
      ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops)
-@@ -1133,18 +1315,20 @@ namespace combo
+@@ -1133,18 +1367,20 @@ namespace combo
              tee::test::Scenario s = off();
              if (pops)
                  s.at(0.0).spec("ecu.pops", 0.3);
@@ -611,7 +716,7 @@ index ecf6fc05..5941c4e9 100644
                                    return sc;
                                },
                                build, kindName(kind));
-@@ -1225,7 +1409,7 @@ namespace combo
+@@ -1225,7 +1461,7 @@ namespace combo
          // test off); the scenarios on a timeline of their own, each with a reference of that timeline; "none" where no
          // per-event reference judges the row (the step alone, or no click check)
          static const std::map<std::string, std::string> table = {
@@ -620,7 +725,7 @@ index ecf6fc05..5941c4e9 100644
              {"X-003", "cold"},
              {"flip", "flip"}, {"dyno", "dyno"}, {"short-key", "short-key"}, {"step", "step"},
              {"boost-extras", "boost-extras"}, {"X-001", "X-001"}, {"X-007", "X-007"},
-@@ -1257,7 +1441,7 @@ namespace combo
+@@ -1257,7 +1493,7 @@ namespace combo
          {
              Times tm;
              tee::test::Scenario sc = referenceScenario(kind, build, tm);
@@ -629,7 +734,7 @@ index ecf6fc05..5941c4e9 100644
              const tee::test::Run r = sc.run(tm.end);
              requireReferenceRuns(r, tm, build + " " + kindName(kind) + " (pops)");
              const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-@@ -1314,6 +1498,265 @@ namespace combo
+@@ -1314,6 +1550,288 @@ namespace combo
          return v;
      }
  
@@ -658,6 +763,13 @@ index ecf6fc05..5941c4e9 100644
 +            copies.push_back(judge(r, t, a, expectRunning, reference));
 +        }
 +        const int n = static_cast<int>(copies.size());
++        // copies that are all copy 0 are no copies (VER-S, 30 Dec 23:56: a seed lost reads "1.20 to 1.20" for a true 0.50)
++        if (!copiesAreDraws(copies))
++        {
++            Verdict bad = v0;
++            bad.failures.push_back({"copies", "every copy reads as copy 0 to the bit: the copies are not draws (a seed lost?)"});
++            return bad;
++        }
 +        const auto isBimodal = [&](const std::string& event) {
 +            return std::find(bimodal.begin(), bimodal.end(), event) != bimodal.end();
 +        };
@@ -791,7 +903,7 @@ index ecf6fc05..5941c4e9 100644
 +            if (m5 <= kNearLow)
 +            {
 +                std::printf("copies: %s at %s: over its bound in %d of %d copies, not a failure (their median %.2f of it)\n",
-+                            f.check.c_str(), f.event.c_str(), k, n, m5);
++                            f.check.c_str(), f.event.c_str(), k, static_cast<int>(copies.size()), m5);
 +                continue;
 +            }
 +            // the bound's own width at the row's N (the lead's ruling, 24 Dec 00:13): a re-draw of the reference moves it
@@ -807,24 +919,25 @@ index ecf6fc05..5941c4e9 100644
 +            }
 +            playTo(15);
 +            r = ratiosAt(f.event);
-+            double lo = r[3], hi = r[11];
-+            if (lo <= 1.0 + width && hi >= 1.0)
++            // (by the count the row HAS: an earlier event may have taken it to 40 already, and the 4th and 12th of 40
++            // are its 9 to 29 % quantiles, not an interval: VER-S's finding, 30 Dec 23:56)
++            if (r.size() < 40 && stageOf(r, width) == Stage::Undecided)
 +            {
 +                playTo(40);
 +                r = ratiosAt(f.event);
-+                lo = r[13];
-+                hi = r[26];
 +            }
++            const auto [lo, hi] = copyInterval(r);
 +            const double med = 0.5 * (r[(r.size() - 1) / 2] + r[r.size() / 2]);
 +            offLineAt(f.event);
-+            if (lo > 1.0 + width)
++            const Stage stage = stageOf(r, width);
++            if (stage == Stage::Red)
 +            {
 +                std::snprintf(note, sizeof note, " [over its bound over %zu copies: their median %.2f of it, its interval %.2f to %.2f]",
 +                              r.size(), med, lo, hi);
 +                f.detail += note;
 +                v.failures.push_back(f);
 +            }
-+            else if (hi < 1.0)
++            else if (stage == Stage::Under)
 +                std::printf("copies: %s at %s: under its bound over %zu copies, not a failure (their median %.2f of it, its "
 +                            "interval %.2f to %.2f)\n", f.check.c_str(), f.event.c_str(), r.size(), med, lo, hi);
 +            else
@@ -854,12 +967,27 @@ index ecf6fc05..5941c4e9 100644
 +                std::printf("copies: dc:%s, not a failure (the median is under 0.005)\n", note);
 +        }
 +        v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
++        for (const Failure& f : faultsInCopies(copies))   // a fault in any copy is red, named with its copy (VER-S, 30 Dec)
++            v.failures.push_back(f);
++        // and in any engine off the line: its figures are a second line, never red, but a NaN or a peak is no figure
++        // (the lead asked, 30 Dec 23:57; X's view, open to the lead's ruling)
++        {
++            std::vector<Verdict> off{v0};
++            off.insert(off.end(), offCopies.begin(), offCopies.end());
++            for (Failure f : faultsInCopies(off))
++            {
++                f.detail += " (an engine off the line)";
++                v.failures.push_back(f);
++            }
++        }
 +        v.bimodalWarn = gapWarn;
 +        for (const std::string& e : bimodal)
 +        {
++            // the share is of the first 15 copies, whatever another event took the row to (VER-S, 30 Dec 23:56)
 +            int over = 0, of = 0;
-+            for (const Verdict& c : copies)
++            for (std::size_t i = 0; i < copies.size() && i < 15; ++i)
 +            {
++                const Verdict& c = copies[i];
 +                double best = -1.0;
 +                for (const Verdict::Window& w : c.windows)
 +                    if (w.event == e && w.bound > 0.0 && w.excess >= 0.0)
@@ -895,7 +1023,7 @@ index ecf6fc05..5941c4e9 100644
      namespace
      {
      Verdict judgeWith(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning, double refStep,
-@@ -1433,6 +1876,20 @@ namespace combo
+@@ -1433,6 +1951,20 @@ namespace combo
                  worstLeft[static_cast<std::size_t>(e)] = left;
              }
          }
@@ -916,7 +1044,7 @@ index ecf6fc05..5941c4e9 100644
          for (std::size_t e = 0; e < evs.size(); ++e)
          {
              if (worstR[e] < 0.0f)
-@@ -1492,6 +1949,55 @@ namespace combo
+@@ -1492,6 +2024,55 @@ namespace combo
                  bound = wb.bound;
                  basis = wb.basis;
                  raised = wb.raised;
@@ -972,7 +1100,7 @@ index ecf6fc05..5941c4e9 100644
              }
              v.windows.push_back({evs[e].name, excess, step, at, bound, basis, raised});
              const bool byExcess = bound >= 0.0 && excess >= 0.0;
-@@ -1619,6 +2125,7 @@ namespace combo
+@@ -1619,6 +2200,7 @@ namespace combo
      namespace
      {
  #include "Known.h"
@@ -980,7 +1108,7 @@ index ecf6fc05..5941c4e9 100644
  
          bool matches(const char* pattern, const std::string& s)
          {
-@@ -1650,6 +2157,60 @@ namespace combo
+@@ -1650,6 +2232,60 @@ namespace combo
          }
      } // namespace
  
@@ -1042,10 +1170,18 @@ index ecf6fc05..5941c4e9 100644
      {
          std::vector<const Known*> out;
 diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
-index 39e02a46..373933bf 100644
+index 39e02a46..1d256410 100644
 --- a/tests/sim/combo/Combo.h
 +++ b/tests/sim/combo/Combo.h
-@@ -68,9 +68,13 @@ namespace combo
+@@ -21,6 +21,7 @@
+ #include <span>
+ #include <map>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ namespace combo
+@@ -68,9 +69,13 @@ namespace combo
          Pull,     // start, pull away on the paddles, up through three gears at full throttle, a lift, brake, off
          Launch,   // start, first, the pedal held at 4000 rpm on the brake, released: a launch
          Cold,     // a start at -20 C, idle, off
@@ -1059,7 +1195,7 @@ index 39e02a46..373933bf 100644
      // The scenario on a build with a set of switches on from the start. `times` gets its times.
      // shiftPhase: seconds added to every upshift after the pull-away (a shift cut's phase among the firings)
      tee::test::Scenario scenario(Kind kind, const std::string& build, std::uint32_t mask, Times& times,
-@@ -133,6 +137,31 @@ namespace combo
+@@ -133,6 +138,31 @@ namespace combo
              bool raised = false;
          };
          std::vector<Window> windows;
@@ -1091,7 +1227,7 @@ index 39e02a46..373933bf 100644
          double stepMax = 0.0;       // the largest step over the local level while running
          double dcMax = 0.0;         // the running stretch's mean, as a magnitude
          double idle = 0.0;          // rad/s, mean over the idle stretch
-@@ -175,6 +204,10 @@ namespace combo
+@@ -175,6 +205,10 @@ namespace combo
          double wholeHigh = -1.0;                // the highest whole-run excess over the copies
          std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
          std::map<std::string, double> byNameHigh;   // event -> the highest of the same
@@ -1102,7 +1238,7 @@ index 39e02a46..373933bf 100644
          // the lowest (byTimeHigh: the highest) over the copies of the reference's excess at its worst step in [a, b]
          // (absolute seconds); -1 where no copy runs there. Lazy: the copies are played again the first time a case asks
          // (the kept store holds the by-name figures, not the runs), so it reads the same with the store and without it
-@@ -211,6 +244,41 @@ namespace combo
+@@ -211,6 +245,41 @@ namespace combo
                    const ReferenceBound& reference);
      // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
      using ReferenceCopy = std::function<tee::test::Scenario(double dT, Times& times)>;
@@ -1144,7 +1280,7 @@ index 39e02a46..373933bf 100644
      // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
      // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
      // error and the printed reference line
-@@ -218,6 +286,26 @@ namespace combo
+@@ -218,6 +287,39 @@ namespace combo
                                           const ReferenceCopy& copy, const std::string& what, const std::string& script);
      // The nudges a reference's copies are drawn at: kBoundNudges in a [nightly] case, the 293.15 K copy alone otherwise
      std::vector<double> referenceNudges(bool nightly);
@@ -1154,6 +1290,19 @@ index 39e02a46..373933bf 100644
 +    // copy 0 (dT 0, the default tier's single draw) is the program's own stream. A row's copy k and its reference's copy
 +    // k share a seed (HEAT's point 3: A against B on one draw).
 +    unsigned copySeed(double dT);
++    // The third stage's interval of a sorted set of an event's figures, by the count the row has: the 14th and 27th of
++    // 40, else the 4th and 12th of 15 ({-1, -1} under 15). Read by the count, never by the stage the event is in: an
++    // earlier event may have taken the row to 40 (VER-S, 30 Dec 23:56).
++    std::pair<double, double> copyInterval(const std::vector<double>& sorted);
++    // The third stage's word on one event from its sorted figures (of its bound) and its width, by the count it has:
++    // red when the interval clears 1 + width; under when it is wholly under 1; else undecided (NEAR at 40)
++    enum class Stage { Under, Undecided, Red };
++    Stage stageOf(const std::vector<double>& sorted, double width);
++    // The copies are draws: false when every copy's windows read as copy 0's to the bit (a seed lost: VER-S, 30 Dec)
++    bool copiesAreDraws(const std::vector<Verdict>& copies);
++    // A fault in any copy but the first (not finite, a peak over full scale, the guard, telemetry not finite): each
++    // named with its copy's place (VER-S, 30 Dec: they were silent; a fault is never chance)
++    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies);
 +    // Which kind a copy is (the lead's ruling, 30 Dec 17:24): 2, the played engine at another moment (copySeed written
 +    // after the first block: LoadOptions::afterFirst, C's, so the cylinders' biases are the default's); 3, another
 +    // engine off the line (copySeed written at load: the first block's configure() draws the biases from it,
@@ -1171,7 +1320,7 @@ index 39e02a46..373933bf 100644
      // A targeted case's reference copy (TargetsTest; the lead's ruling, 29 Nov 02:55: one construction for every
      // reference): the case's own timeline with the switches under test off, `off()`, with ecu.pops 0.3 where the case
      // sends fuel to the pipe (`pops`: card H's ruling, 15:26), its air at 293.15 + dT, its times `times`. Played through
-@@ -243,6 +331,17 @@ namespace combo
+@@ -243,6 +345,23 @@ namespace combo
      // The air temperatures' offsets (K, from 293.15) of the nightly bound's reference copies: fixed, so the bound is one
      // number on a given tree and anyone can recompute it (tests/sim/combo/spread.sh with SPREAD_DT set to these)
      inline constexpr double kBoundNudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
@@ -1181,6 +1330,12 @@ index 39e02a46..373933bf 100644
 +    inline constexpr int kReferenceCopies = 80;   // the 12 combination references (an archetype, tour or pull)
 +    inline constexpr int kOtherReferenceCopies = 20;   // every other: 2 x median moves 3.1 % / 9.9 % at the 95th: looser
 +    inline constexpr double kNudgeStep = 0.005;
++    // THE BLIND BAND (VER-S, 30 Dec, measured on the v8's pull row with a 2 ms click planted in every copy, as a share of
++    // full scale): at idle it passes at 0.2 and is RED at 0.3; at full pedal it passes at 0.4 and is RED at 0.5 to 0.6.
++    // VER-S's judgement, not listened: at full pedal a missed click lies 5 to 13 dB under the engine in every band; at
++    // idle one between 0.2 and 0.3 stands 1 to 5 dB over the engine at 500 to 2000 Hz and may be heard. One build, one
++    // row. Whether idle's bound can be drawn tighter without false reds is not known: it wants every healthy row's
++    // per-event figure (the night keeps only the rows that took copies), a card (docs/handoffs/x-combo-copies.md).
 +    inline constexpr double kMedianFactor = 1.76;
 +    inline constexpr std::size_t kByTimeCopies = 9;
 +    // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
@@ -1189,7 +1344,7 @@ index 39e02a46..373933bf 100644
      // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
      double lowestExcess(const std::vector<double>& excess);
      // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
-@@ -292,6 +391,51 @@ namespace combo
+@@ -292,6 +411,51 @@ namespace combo
      double costOfRIfMeasured();
  
      // The known failures: reported, not failed (Known.h holds the list).
