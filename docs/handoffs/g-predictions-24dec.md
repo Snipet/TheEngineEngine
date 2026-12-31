@@ -2245,3 +2245,13 @@ junction and the open end see a sample at a time), since a typed muffler length 
 and that patch changed what its first 20 ms are. The thump itself grows; the idle's own moves little
 (under 5 %). 2160 falls from 0.41 to 0.26 at the same patch (the moment moved, the hill shifted). The
 walls in double (82d6b6de) and the idle's patches move it by under 0.01.
+
+Read (04:57Z): MY PREDICTION MISSED. None of my patches moves the row: 9e0f23d8 to 7df9873c read the same
+to six digits as the tree before them at all three moments (1760, 2160, 960). It moves at two patches
+not mine, and with the content's bake (1760 thump / the idle's own, then 2160 and 960):
+  base 45adf5c7 (51c3ec2c):             0.12 (0.00159146 / 0.0128823); 0.35; 0.38
+  1332a0d4 heat, the coolant's own heat: 0.40 (0.00504422 / 0.0127269); 0.25; 0.19
+  82d6b6de the exhaust walls in double:  0.45 (0.00573716 / 0.0126856); 0.26; 0.24, to 4426ef63
+  content before 1d41b0ad's bake, sim 4426ef63: 0.42 (0.00534867 / 0.0126222); 0.27; 0.23
+The thump grows, x3.6 at 1760 over the window; the idle's own falls 1.5 %. 2160 and 960 fall as 1760
+rises. Full page: g-roadster-thump.md.
