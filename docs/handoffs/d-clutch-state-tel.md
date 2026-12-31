@@ -36,6 +36,8 @@ b9163b473aa96bd91026fbf3df43b29161542f74217670128665220811063b21, commit da943d9
 - **The pull-aways are held:** on the vehicle model none; on the reference's car rotary-twin-13 (0.85 s) and the side-port one
   (0.50 s) must. The plain V8 is on the line and may: it said 0.73 s on my earlier sweep and says nothing now, its slip over 5
   rad/s for 1.8 s.
+- **ALL OF THE COUNTS ON THIS PAGE ARE OF COLD ENGINES. Warm, as the application starts them** (`d-window-cases.md`): the V8 on the reference's car is no longer on
+  the line: it slips some 5 s as it pulls away floored, and says so for 4.8. On main the same: the original's clutch.
 - **VER-E's breaks, each now red on a case** (MEASURED, a copy of the sim each): the slip's sign, on either car; the helper's
   launch (the two-stage four says it 2.46 s); the rider's clutch (1.16 s); the reason by a manual's lever; the word left
   when nothing is driven; the 2.25 s taken out. The 5 rad/s has a case of the word itself (`GearboxTest.cpp`: levels of 6,
