@@ -1,0 +1,97 @@
+# The next simulator window: P's trial assembly (31 Dec, 04:2x UTC)
+
+The lead's ask of 04:22: over 1d41b0ad's code (the tables' window, pushed 02:32), in scratch, nothing pushed, the next
+window's files by plain `git am` in the lead's provisional order, each by its sum, to know the refiles before the head is
+`main`'s. Scratch worktree `nx` (P's scratchpad). Not for tonight's `main`: the application's round goes before it.
+
+## The order tried, and what each did
+
+Every file went on by plain `git am`, in this order, with no hunk refused. **No refile is owed by anyone** for this order.
+
+| # | file (sha256) | author | on? | `sim` after | `tests` after | `content` after | what it touches outside tests |
+|---|---|---|---|---|---|---|---|
+| 0 | the base: 1d41b0ad | | | 4426ef63 | b22709b0 | d18d2a50 | |
+| 1 | heat-ref-staged (c38c359a) | HEAT | on | 4426ef63 | e528f34f | d18d2a50 | none (tests only) |
+| 2 | h2-starter-back-v2 (1fc8ac2c) | H2 | on | 76751c98 | 47417aee | d18d2a50 | sim/ecu/ecu.fm, sim/engine.fm, sim/sound/extras.fm, sim/sound/starter.fm |
+| 3 | s1-valves-in-place (b9cdbfdd) | S1 | on | ee82b977 | 7234e3be | d18d2a50 | sim/engine.fm, sim/valvetrain/lab.fm, sim/valvetrain/valvetrain.fm |
+| 4 | s1-cam-rest (6d2278b0) | S1 | on | a85bf304 | cafc2fd8 | d18d2a50 | sim/ecu/ecu.fm, sim/ecu/ecu1.fm, sim/engine.fm, sim/valvetrain/lab.fm |
+| 5 | v-cam-write (9f57e7d4) | V | on | cb902e77 | e86cd943 | d18d2a50 | sim/engine.fm, sim/valvetrain/lab.fm, lobes.fm, valvetrain.fm |
+| 6 | n1-pipes-ramp-law-v2 (89dc251f) | N1 | on | 144c6ef1 | 03563adf | d18d2a50 | sim/engine.fm, sim/intake/intake.fm |
+| 6b | n1-pipes-ramp-law-rows (44dadf0c) | N1 | on | 144c6ef1 | a6e0f046 | d18d2a50 | none (tests only) |
+| 7 | s1-volume-clock (8961c401) | S1 | on | ec05080b | fda75a74 | d18d2a50 | sim/engine.fm |
+| 8a | n4-surge-margin (2991773a) | N4 | on | bc7f43fd | b7df7417 | d18d2a50 | sim/boost/machine.fm |
+| 8b | n4-diesel-peak (0743e562) | N4 | on | bc7f43fd | b7df7417 | eafa550d | content: diesel-20-common-rail (archetype, engine part, turbo part), archetypes/generate.py |
+| 8c | n4-vanes-loop-2 (78d6a151) | N4 | on | aae0cd2c | df579d1f | eafa550d | sim/boost/machine.fm |
+
+Heads: 14a3c790, b553ff6f, bcbec795, 36218c07, 72f3cc10, dd4bcb50, 91793ac0, **cc6fdd13** (the window without N4's
+three), e362089a, 45acdbb3, **50f3ba4c** (with them).
+
+- **s1-valves-in-place, third and by itself:** it goes on third, after HEAT's and H2's, as the lead asked. It also goes on
+  ALONE on 1d41b0ad (`sim` 1d5548b3). S1's filing over `s1-cam-rest`, V's old 2420dec0 and N1's law needs no refile:
+  under everything it is plain.
+- **N4's three, last:** they go on after the rest, and the window without them is the head cc6fdd13 (`sim` ec05080b).
+  They can land only on the owner's yes, as ruled.
+
+## What the chain must read (the keys hash the sources: every one of these moves them)
+
+The window's `sim` ends at **ec05080b** without N4's three, or **aae0cd2c** with them. The values bake stands on that
+tree, with `content` d18d2a50, or eafa550d with N4's diesel peak. Files that move `sim`, and what the chain is to show:
+
+1. **h2-starter-back-v2:** the help acts on the reference's ECU only. The lines the Maps ECU shares are the stall's clock
+   (`starterOn == 0`) and the starter's voice. Expect no cell to move. The gate's cold start is where any shared line
+   would show, so the gate's readout comes with the chain.
+2. **s1-valves-in-place** and **s1-volume-clock:** a size typed while running. The bake types no size, so expect keys
+   only. To be measured, not taken by reading.
+3. **s1-cam-rest:** keys only by measure on its earlier form b406207f. S1 says the refile's new term acts only on an
+   intake parked later than 115 deg after BDC, and the 14 with a cam map park at 71 to 89. Expect keys only; to measure.
+4. **v-cam-write:** keys only by measure on its earlier form 4033bf31. This refile, at 18 with the flank at 1.5, is new
+   to me. The cam bake writes the cam's advance itself, so this one is the likeliest to move a cam cell; to measure.
+5. **n1-pipes-ramp-law-v2:** N1's earlier law (19da62b5) was keys only by measure. To measure on this form.
+6. **N4's three:** no bake stage reads a diesel (its spark is refused and it has no cam map). But n4-diesel-peak changes
+   the 2.0 diesel's archetype and generate.py, so the generator's twin check and the idle gate on the diesel must be
+   read (31 of 31). n4-surge-margin and n4-vanes-loop-2 touch sim/boost/machine.fm, which the boosted petrol builds
+   also run. So the chain must say whether a boosted cell moves, not take it by reading.
+
+One chain on the final `sim` (with N4's three or without, as the owner says) gives the keys for the window. Then cell by
+cell against bake-maps 6966549a (the window's own, every cell the twenty's) plus the gate's readout, and any cell that
+moves is named with its file.
+
+## Not in this order, and still owed to a window after the tables'
+
+- C's `c-idle-gate-v4` (980bac95): kCamBakeVersion 7 and two Spec fields, so every shipped cam and spark table goes
+  stale: a values bake. With FP's `fp-cam-refused`, ruled for "the window after the tables'". Not in the lead's list of
+  04:22; say whether it joins this window, since it decides whether this bake is keys only or a values bake.
+- P's two from the limited point (lead, 30 Dec 19:46):
+  - tee-dyno's "(fault)" mark to split into "limited" and "valid 0";
+  - for a soft limiter, the bake's top speed a little under the band, so that supercharged-v8-62's 5900 row (and its
+    tune's) is measured, not extrapolated.
+
+## Refiles owed, by author
+
+None for this order: HEAT, H2, S1 (three), V, N1 (two) and N4 (three) all go on plainly as filed.
+
+## The lead's ruling (04:24): a values-bake window, after the application's round
+
+The order of windows is:
+- **(A)** tonight's tables' window goes to `main` when the soak is green;
+- **(B)** then the application's round (IE-C's 23 over 1d41b0ad, the tier 1119 of 1119; no `sim`, no table);
+- **(C)** then this `sim` window, over the round's head.
+
+This window's order:
+1. the eleven above, in their order, N4's three last and only on the owner's yes;
+2. C's `c-idle-gate-v5`: the gate's four with the second lobe skipped, and d41c7aea, over the round's
+   `c-economy-keys-classes-v2` 37a1ee07; it sets `kCamBakeVersion` 7 and `kKnockBakeVersion` 7;
+3. FP's `fp-cam-refused-v3` (e48cdd0d);
+4. P's values bake, with P's two from the limited point.
+
+The chain runs in two stages, so that a moved cell can be laid at one door:
+- **Stage 1**, on the `sim` after the seventh file, on the round's head: against 6966549a cell by cell, expecting keys
+  alone. A cam cell that moves is `v-cam-write`'s, and is named with its reason before anything is laid on it. The
+  starter's v2 is read at the gate's cold start.
+- **Stage 2**, after C's gate and FP's: the values bake. Every moved cell is given with its reason, by the rule for a
+  values bake (no golden made again for a platform, none loosened).
+- If N4's three ride: the generator's twin check and the gate on the diesel, and that no boosted petrol's cell moves by
+  `machine.fm`.
+
+When (A) is `main` and (B) is pushed, the trial is run again over the round's head with C's v5 and FP's in their places.
+The refiles owed, if any, are known then.

@@ -70,6 +70,7 @@
 | `d-clutch-hold.patch` | `ad473481…` | the law **GO** on the tables' window; **the file is to be refiled**: it does not apply after `h2-idle-cold-start` (section 46) |
 | `d-clutch-hold-v2.patch` | `b7f4e33a…` | **GO** (section 46, its end); in place of `ad473481…` |
 | THE TABLES' WINDOW: the 32 and `p-window-bake.patch` | `64934b8e…` | **GO** (section 48) |
+| `heat-ref-whole.patch` | `dd254fdf…` | **GO** (section 50); four lines recommended for Windows |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1563,3 +1564,33 @@ N m today to then, the change, N4's change in brackets:
 - **The clutch, as it is pushed,** the most slip in the pull then: 0.0 rad/s on the five, the flat-plane, the six (595 N m), the V6, the vee at both sizes; 0.1 the boxer; 1.0 the rotary; 2.3 the kei; 2.4 the turbo four. **The three 5.8, over 5 for 0.3 s at 2509 rpm** (4.6 today): its pulse at each firing, which D names. No flare anywhere. So section 47's rows on the six, the four, the V6 and the vee come out the same without the scratch clutch, within 1 %.
 
 Not run: "Try first" by itself, other moments but the kei's, Economy, other seeds, tables baked on this very tree, the sound.
+
+## 50. `heat-ref-whole.patch` (verdict 04:27 UTC, 31 Dec)
+
+**GO as filed: `dd254fdf38cb91bad92f33cf330ab8eaa6b3453e51fef9fd11cf421eb99a5645`, over `1d41b0ad`, plain by `git am`, no hunk moved. Four lines more are recommended for Windows (finding 1).** One file, `tests/support/Ref.h`; only `tee-tests` compiles it, nothing of the application.
+
+- **The fault, my own run, MEASURED on `1d41b0ad`:** `null: quick, a pair of each kind` eight at a time, ten rounds: **14 of 80 red**, each a syntax error in a half-written file.
+- **With the patch: 0 of 80,** the shared directory REMOVED before each round. (Without that only the first round can race: the rest find the finished copy.)
+- **A harder race:** a small program that only calls `refMendedDirectory()` and compares the 16 files, eight at a time from nothing, 200 rounds: **0 of 1,600 red**, one directory left each time.
+- **Not a byte moved:** the 16 files equal those written before the patch, by hash (the list's sum 055ae5a1).
+- **The whole default tier: 1,104 of 1,104,** each once, 1,205 s; 0 warnings; lint ok (756). The build was incremental: the files that include `Ref.h`.
+- **READ:** the staging name is the content's key, a `random_device` number and the steady clock's count: a process's own, and no pid to be used twice. The files are closed and checked before the rename. A process that finds the name taken removes its own and looks again.
+
+My breaks, in the small program, red of 1,600 (no test of the tier drives the race on purpose, so none of these is sure to be seen by one green tier):
+
+| break | red |
+|---|---|
+| written in place again | 1,034 |
+| in place, but skipped if the directory is there | 149 |
+| one staging name for all | 153 |
+| no second look after a refused rename | 123 |
+| no first look | 0: right, the rename and the second look carry it; the first only saves the writing |
+| the rename always refused | 1,600, "could not name" |
+
+Findings:
+
+1. **MEDIUM, JUDGEMENT for Windows, MEASURED here for the logic.** Windows refuses to rename a directory while any handle is open on a file inside it, and a scanner may hold a file just written. Then nobody has the name, and the process goes red with "could not name", though its own copy is whole. Let it play its own instead: `if (fs::exists(made)) fs::remove_all(own, ignored); else made = own;` in place of the removal and the error. Tried: 0 of 1,600 with the rename as it is, 0 of 1,600 with it always refused. I have no Windows here: how often it happens is not known. The other case, another process reading the finished copy, is covered: the rename is refused, the second look finds it.
+2. **LOW, MEASURED.** A finished copy damaged later stays damaged: a file cut by hand in it is read as it is by every run after. Before, each run wrote it afresh. The cure is to delete `ref-mended`.
+3. **LOW, MEASURED.** A full disk is now named ("could not write"), where before the write was not checked; but the part-written directory is left, one a try. A killed process leaves one too, and each change of `sim/ref` or its two patches leaves the last one: some 340 KB each.
+
+Not run: macOS, Windows, `asan`, the nightly cases (they call neither function: K's reading, not mine).
