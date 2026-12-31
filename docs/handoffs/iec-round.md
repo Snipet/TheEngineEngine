@@ -1,0 +1,41 @@
+# The application's round: its files, in their order (IE-C, 31 Dec 2026)
+
+*Written 06:55 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+
+**The trial: 30 files, 31 commits, nothing refused, tree `043cc96645dc14dec759968321a0a11cf5fb6ad6`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
+
+**Known not to land as they are:** 27 (IE-1 is refiling it: a new sum will come) and 30 (M3: `shell.window.edits` red at line 80, 4 runs of 4 here).
+**Not filed yet, and their places:** `d-clutch-closing` (D) after 2; IE-X's mend of AIR's nameless frame after 30; K's guard for the combos' skips after that, written over 26; P's keys bake last, because D's file changes `sim/`.
+
+| | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
+|---|---|---|---|
+| 1 | heat-ref-staged.patch | `c38c359a6d80e2662b96ce3bef8f707cb0fe970dac547db6c7d2088c267d524e` | `51d33097177f2abd1a96875d11f80d6e8ae78632` |
+| 2 | heat-ref-staged-2.patch | `d12b03959f8c315aab89eb771a3f9350e64c8d48a079a0378b8d458cc4b4f090` | `7d83c29b59b7ba872248fac920c18e07f27bc5be` |
+| 3 | c-economy-keys-classes-v2.patch | `37a1ee07a6667e959f67ffa9545f8d21dbd46ab9ef7ea58d2940276f2853dabc` | `bf81707050976879b1bfddca0696d9ac8c380281`, `c402df9b9fa84ef7e7b444c7b8d1312437f73fbd` |
+| 4 | c-prepare-lock-v2.patch | `7548ad53cbc835d8b092a40d1ce415f759f84e1b3a6cf89a067d854553819bc8` | `c06ec073df6647ad45102761e2ebb2153ac66a3e` |
+| 5 | c-after-first-v2.patch | `81c6453958a35f350464544caf754b57be355a8a3875572bbe66c908aafee840` | `f03815e1e9f54d75506b346b9f5342f9ad1c4d18` |
+| 6 | k-tsan-preset.patch | `b761b0517cd3a02e4ad00113e59fa0b67ad8332d66eaacce1674d11a82097665` | `ce74d1384c6672375f077d8784ffaa458edfb703` |
+| 7 | a-fault-stop-cases-v3.patch | `f0349605e2e08d188ba683883712b769d84d04af6cbe3e94761f92c7313d78d9` | `3b8776949a983920687984bcbd769e38109e3fa2` |
+| 8 | a-fault-stop-unread-v3.patch | `be5c6be73308659f67c69b0ed7f7c5bc60e919164aace13bd14265d74db48969` | `b9b3f7ec3d7fccf654475bb5abc1c5489848ecf1` |
+| 9 | fp-followup.patch | `7c615d1c5a65c1d0e45d38798594a85c29f683faec6e93992e602cee11ddac3f` | `8da6233133db4290a4730a8e9720776cbca7900f` |
+| 10 | fp-true-stop-v2.patch | `2587d3b90c5e8f557e53700262452e59c720aee1e13bfce7bc77d1b26e5d5c8e` | `7e1e729381d208e4e7e10e2a11e564bf6f6e58a2` |
+| 11 | fp-own-keys.patch | `827aa858d1f8e13960b18ccf73f7ce0d3eb1d4ec39ef565c28eaf3950faf597a` | `ece3e084fda7fe6ecc8aeb2fc8e1e7f59bd2103a` |
+| 12 | k-app-cases-shards.patch | `7e4fa9d670fa10f104051f9ad337bc213d5d06aad984abbbdc0d35e81e85482b` | `4b2561f5fab7a627d78fa777debf5d7955d53360` |
+| 13 | fp-preparing.patch | `701e2e26152e0f0fd5072315e55592e78ae24d18304e56bb2a92f4a8012c7645` | `11d6e9e9d9250699bb99adf0e4b0bc4264f673bf` |
+| 14 | fp-text-past-v2.patch | `26a90c00d04e302bf2891c66f5b077639b0538751ccd93b20b90a947fa5ea692` | `2cf431448243c8011a3ed2e6e8d3d5f8ed9292f3` |
+| 15 | fp-gears-chart.patch | `5b0226e4984992321744590884a30ccd2176e830ef9cc1e28393463a6b0e7d9c` | `9bb12a3498a238856ae69affec16f1c0ff37423c` |
+| 16 | fp-gears-road.patch | `554dac96a8c75cb312d0aa38411b6bfdc4b893b5438219959163978535681610` | `f3498288d9588aa475478ef13c214d38d8db38c8` |
+| 17 | fp-gears-async-v2.patch | `d375a58a864ea4ca924d0ae7795fdfc023a774a078dba659b3f87544289f6ce4` | `f688dbc97807fb42d7cd9a1c13203157f63c9816` |
+| 18 | b-simulator-changed-v2.patch | `b68f920cda41508ea971307253e35b87a6a1e43450bf9c50777dd4dc0f1bc633` | `25115d35717b7ce818d54567532148bc63cc77a1` |
+| 19 | b-headless-not-lowered-v3.patch | `8bd3e6a08ca1df864775ba1de0f299e197234638e67e83099a808542cd4a6417` | `e3ffd4bcb466bd1e775c7c660e11ec1b8356d6e2` |
+| 20 | b-bake-waits-by-progress-v2.patch | `a723d38b9e8ebb646edcf6e54059cecfcf51996a03591e711a0874c25c760a1c` | `83a15086cb7b0329d5ad41b638e54d3e365ce897` |
+| 21 | ie1-held-by-day.patch | `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca` | `99fb439c8b177eb59280422b358ccf73b50702f0` |
+| 22 | iec-listen-idles.patch | `50c99ff5ca94d51a57eff09b95ff55184f719ff828a1217176d9967e3c558182` | `3c8a6f153d9959d1196a22b4a2fdc7b9fc62cc29` |
+| 23 | iec-listen-due.patch | `d1c01eef70686bc1237656444d0b99fd55a587dbc7ceda8273d52c9b0f32aa9c` | `62216f0735704e7af57319ec93a8d599e57cdd68` |
+| 24 | iec-second-event.patch | `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` | `e8d5a0c2dbe85f40c11b4f4124ea3bb51de1616c` |
+| 25 | iec-second-event-2.patch | `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967` | `a25a1b4bed5b3f37b82eb20660b5dcb0edac55fa` |
+| 26 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
+| 27 | ie1-notice-by-box.patch | `9b97401c19bd011d786e5c5bd3eb09bd477aa77e491db89778460d531e076328` | `6999d2f8d56d7ed15bfdbbf4557de8a14ef432b9` |
+| 28 | fp-tune-notice.patch | `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62` | `3a90245fd66a34b5a7c118dffde26160c12b9f45` |
+| 29 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
+| 30 | m3-valve-waits.patch | `e2efc1ffe9d040b50329b2cc7c90ab2490ea261ce9b6093c3cf42c0596e3f78a` | `cb1e4fb2e8a6516350ce3472f1895fb79c9c3392` |
