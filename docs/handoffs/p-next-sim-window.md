@@ -208,7 +208,7 @@ taken by reading.
 - It mends what a person makes today by typing a pipe's length.
 - N4's turbo stack is red without it (`EngineTest:867, :934`).
 
-Still owed before it is ordered: G's 17 exhaust nightlies on it, and VER-G's read. Nothing is assembled while the
+Still owed before it is ordered: VER-G's read (G's 17 exhaust nightlies on it: 17 of 17, G, 06:22). Nothing is assembled while the
 window's red soak stands (N1's bisect is naming the patch).
 
 ## H2's follow-up behind the starter (06:12), and whether a README under sim/ moves the keys
