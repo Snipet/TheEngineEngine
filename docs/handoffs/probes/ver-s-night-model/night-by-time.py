@@ -48,6 +48,7 @@ def q(a,i): return np.partition(a,i,axis=1)[:,i]
 def med(a):
     a=np.sort(a,axis=1); m=a.shape[1]; return .5*(a[:,(m-1)//2]+a[:,m//2])
 FX=float(sys.argv[4])
+FV=float(sys.argv[5])
 def run(W,mode,listFrom=.97,incl_known=False,hold=True,conf=True,ns='steady',raw=False):
     use0=np.where((incl_known|~kn)&(np.exp(lm)>.70))[0]
     if W is None: W=np.array([WD.get(tuple(R[i][0]),.02) for i in use0])
@@ -63,7 +64,7 @@ def run(W,mode,listFrom=.97,incl_known=False,hold=True,conf=True,ns='steady',raw
         G=len(ks)
         fA=1+(bnd(mode,G)[g[use]]-1)/2; fB=bnd(mode,G)[g[use]]; fC=1+(bnd(mode,G)[g[use]]-1)/2
         if ns=='v2':
-            z=nosteady[use]; e=lambda m: 1+FX*rng.normal(size=G)[g[use]]
+            z=nosteady[use]; e=lambda m: 1+np.array([FV if k[0]=='v8' else FX for k in ks])[g[use]]*rng.normal(size=G)[g[use]]
             fB=np.where(z,e(mode),fB); fA=np.where(z,e(mode),fA); fC=np.where(z,fB,fC)
         A=draw(80); B=draw(40); F=draw(40)
         nsd=nosteady[use] if ns=='open' else np.zeros(N,bool)
