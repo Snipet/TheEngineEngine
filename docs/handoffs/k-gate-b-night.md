@@ -2,6 +2,13 @@
 
 Written 31 Dec 2026 by K, on the lead's ruling of 10:15. K wrote the guard and the split, so K runs none of these shards. The lead names the four hands: N4, S1, G and N3.
 
+## Changed at about 11:35 UTC: C's entry placed, the night 277
+
+- C's `host.sim.economy.measure` (`c-economy-measure`, f1df661a) is now in shard 1, by its real name. The check below must now print **277**.
+- The car page's `ui.build.carnightly` was already in shard 2.
+- Checked on a trial of IE-C's 40 with C's file, the split's v5 and `k-night-logs` (43 commits, built here): its `ctest --preset nightly -N` is 277 names, and the four lists hold them once each.
+- The tree the hands run is still the one the lead sends. Run the check on it first.
+
 ## The tree
 
 - B's tree: IE-C's 39 (`docs/handoffs/iec-round.md`) on 1d41b0ad, with `k-soak-two-parts-v4` in place of v3.
@@ -32,7 +39,7 @@ cat docs/handoffs/probes/gate-b-shard-[1-4].txt | sort > /tmp/shards.txt
 diff /tmp/night.txt /tmp/shards.txt && echo "the four shards are the night: $(wc -l < /tmp/night.txt)"
 ```
 
-It must print `the four shards are the night: 276` and no diff lines.
+It must print `the four shards are the night: 277` and no diff lines.
 
 ## The command for a shard (N is 1 to 4)
 

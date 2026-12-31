@@ -66,3 +66,4 @@ combo.switch 11 with each switch after it
 combo.switch 13 alone
 shell.headless.drive
 ui.stages.help.pictures
+host.sim.economy.measure
