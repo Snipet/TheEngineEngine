@@ -3093,6 +3093,30 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 16:25 UTC (the lead, by `date -u`). B IS PUSHED: 9c851746f381f55eb892d02991d7dfaa3b889aa9 (K, 16:22:41, not
+forced); RUN 52998804837, both soak parts running. THE CRASH OF A's RUN IS FOUND: OLD, IN bgfx. `main` still at
+b8aa4a4a.**
+
+- **B AS PUSHED, read by the lead at 16:24:** eight commits over A (a806ea1a is its ancestor), one "[soak]" line, 27
+  files outside `docs/`: `sim` d872f13f, `host` e59a71e0, `ui` a25034a8, `app` 8d741bea, `content` a815d42d, `tests`
+  77311e8d, `tools` ef0b9322, `shell` acb4df86, `scripts` b47479c8, `.github` 11f9a3d0, `cmake` efce758e; K: outside
+  `docs/` 70868cfd's to the byte, every sum of IE-C's rows 40 to 47. ITS LAST PROOF: N3 on 132fb456 (the same `sim/`,
+  `tests/`, `content/`): triples 12 of 16 passed, the row held by X-097 as printed (median 2.92031 within 3.382), the
+  other 119 rows its run of the morning to the digit; `vehicle.clutch.nightly` 184.6 s; the day's 24.9 s. THE RUN at
+  16:24: platforms success; linux-x64-soak-1 and -2, linux-x64, linux-x64-asan, windows-x64 running; macos-arm64
+  queued. K's reckoning before the push: on CI every part draws its own references (N3: 3995.5 s for 2895.3); each
+  part some 225 min expected, 259 at worst, 289 on the slowest class seen, of 350; the clutch's night entry 336 to 455
+  s of 900. `main` moves on this run's green alone, by the lead, fast-forward.
+- **THE CRASH (M3, `m3-fullscreen-crash.md`; D-12 in `funkgui-0.29-findings.md`):** at a change of the window's size
+  bgfx's Vulkan renderer, as FunkGui pins it (c7684e2; `renderer_vk.cpp` line 9782), begins one frame's render pass
+  with an area of 1920 x 1080 on a swap chain image of 1280 x 800; lavapipe writes past the image. Shown by a Vulkan
+  layer on a806ea1a AND on 1d41b0ad's CI binary (a mismatch, then the crash at once) and by a core; upstream bgfx has
+  the mend. Not A's. RULED: the mend is FunkGui's (asked of its owner); a workaround here, for the push after the
+  round, is M3's card: that one line laid over bgfx's source in our own build, checked by the pinned file's sum, taken
+  out with one file; nobody edits FunkGui. IF A WINDOW ENTRY FALLS IN B's RUN, K's wrapper prints the stacks; the run
+  is red and is not run again without the owner's word, which has been asked (one recorded start again, only where the
+  stack shows this crash). Any commit can meet it until then.
+
 **31 Dec, 16:05 UTC (the lead, by `date -u`). B's TREE IS FINAL IN CONTENT: 70868cfd; THE PUSH WAITS ON N3's TWO NIGHT
 ENTRIES AND THE LEAD's WORD. THE GATE's RED IS SETTLED AS AN OLD CLICK; A's CRASH ON LINUX IS AN OPEN FAULT. `main`
 still at b8aa4a4a.**
