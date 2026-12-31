@@ -1041,3 +1041,18 @@ A click that raises a held row's median by a quarter stays held; one that nearly
 3. MEASURED: an event the steady reference does not name (the flips' "flip", the flat-plane's limiter on the pull) prints "no steady reference to list it against": it is never held, and its red is not confirmed. Today it costs 0.4 % of nights at most, because older records cover the rows nearest their bound. The list should at least name such rows.
 
 **X's five cases for it:** green, unhooked binary. My first run of the third was stopped by my own limit of 250 s (SIGTERM); it needs 255 s alone here. The two judge cases add about 8 minutes to fast-1, whose limit is 900 s: **READ the whole of fast-1's time before it lands.** Not run: the rest of the tier, a night, macOS, Windows.
+
+### At the rows' own widths, on the round's simulator (31 December, 12:32 UTC): the flips need a reference of 80 copies
+
+X's rows of the window night (sim 4426ef63) carry each row's width; nearly every row near its bound is at 0.02. My model again, 12,000 nights a figure (`night-widths.py`):
+
+| Events the steady reference lacks | X's scatter | Widened |
+|---|---|---|
+| As filed: neither listed nor confirmed | 8.6 % | 10.3 % |
+| X's proposed factor (v2), the flips' reference of 20 copies | 2.5 % | 6.8 % |
+| The same, that reference of 80 copies | 1.2 % | 1.8 % |
+| A true steady bound for them | 1.3 % | 1.4 % |
+
+**This corrects point 3 above:** I had put its cost at 0.4 % of nights at most, on the old simulator's rows. On this one it is 9 to 10 %. The turbo six's flips share one bound (2.444, from 20 copies): of those no older record covers, `ecu.model` stands at 0.92 of it, `voices.model` 0.91, `sound.model` 0.90. One low draw of that bound can redden them.
+
+**So the lead's line, under 2 in 100, needs the flip timeline's references at 80 copies** as well as the factor. Judgement in it: the factor is taken as no help against the night's own bound, and 20 copies as scattering twice as much as 80. Those three medians are of five copies each. Not measured on the judge.
