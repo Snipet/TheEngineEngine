@@ -4,6 +4,141 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## THREE FILES OVER v4: x-combo-lock, x-judge-night-mid, x-judge-night-15 (the lead's rulings, 31 Dec 07:44 and 07:54)
+
+Written by X. The lead's messages were sent at 07:43:40 and 07:54:03 by `date -u`; this page was pushed after 08:29:47.
+
+- **The order of choice** (the lead, 07:54), when K's figure is in:
+  1. v4 at 40, if it fits with room;
+  2. else the middle way;
+  3. else the cap, with its NEARs read every night.
+  The owner's split, if given, ends the question.
+- **The lock rides in any case.** The other two are HELD.
+
+### x-combo-lock: card (5), the stale lock. For the round, behind v4. VER-S reads
+
+- **The file:** docs/handoffs/patches/x-combo-lock.patch, sha256 d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c.
+  - Commit abbfb23b; tests only (tests/sim/combo: Combo.cpp, Combo.h, ReferenceCacheTest.cpp).
+  - Over v4 (6c267956) by plain `git am`, alone, and before or with x-judge-night-15.
+- **What it does** (`takeReferenceLock`, `referenceLockHolderGone`, `touchReferenceLock`):
+  - The lock is the same file made with "wx" beside the kept set. It now holds its maker's pid and this machine's boot
+    (/proc/sys/kernel/random/boot_id).
+  - The holder touches the lock after each copy it draws, so "untouched" means "not drawing". A live holder is never
+    cleared for drawing long: an 80-copy reference on a slow runner is not near 15 minutes between two copies.
+  - A waiter clears a lock at once when its holder is gone: no such pid here (`kill(pid, 0)` gives ESRCH), or another
+    boot's. Another boot's lock is one restored from a cache, which is what card (c)'s cache step would bring back.
+  - A lock untouched for 15 minutes is cleared, in place of an hour. That covers a holder that cannot be told: a lock
+    being written, or a pid used again.
+  - Where no lock can be made (`fopen` fails with anything but EEXIST: an unwritable folder, or none), the set is
+    drawn and not kept, with one `::warning::reference store: ...` a process. There is never a wait. This is the loop
+    that ran for ever.
+  - Two waiters that both find a dead holder may both draw. That is the same set, kept once by its rename: waste, never
+    a wrong figure.
+- **Its case** (`the reference lock: ...`, [fast][fast-1][combo], 25 assertions), in four parts:
+  - **A lock left by a killed process:** a forked child exits and is reaped, and its pid is written in the lock. The
+    next run takes the lock in under a second, and the lock then names it.
+  - **Another boot's lock:** its holder is gone, whatever its pid.
+  - **A live holder** (this process) is waited for until its set is kept: three waits, then Kept. Its lock is never
+    taken away.
+  - **The age:** an untouched lock 16 minutes old is cleared; one 14 minutes old is not. A touch starts its age again.
+  - **A folder that takes no lock** (none, or a file in its place) gives Unkept at once. The set is never waited on and
+    no lock is made.
+- **That the case bites** (two mutations, each built and run, the case under a 20 s timeout):
+  - With "the holder is gone" always false, the case does not end (Terminated): the killed holder's lock is waited on.
+  - With the EEXIST test taken out, it does not end either: the unwritable folder's loop is back.
+  - **Its limit:** a mutation shows as a hang, which ctest's timeout reads as a failure, not as a quick red.
+- **Its tier:** **1092 of 1092 green**, 07:50:08 to 08:08:36 at 8 lanes, in F (v4 + the lock), a plain worktree. The case rides in `combo.fast-1`, which passed in 140 s.
+- **Prediction** (07:47:05): builds clean; the case passes; the cache's first case is unchanged; tier 1093 of 1093.
+  - **MISS:** the tier is 1092, not 1093. It counts ctest entries, and a Catch case tagged [fast-1] adds none.
+
+### x-judge-night-mid: the middle way. HELD: second in the order. VER-S reads its code (its GO in principle given)
+
+- **The file:** docs/handoffs/patches/x-judge-night-mid.patch, sha256
+  9a4693bb4a4968e8db4e2ebb217bec0cbdb46532801f1c9543e7247849e46483.
+  - Commit 883a4071.
+  - Over v4 (6c267956) by plain `git am`, alone or after the lock.
+- **The rule:** 15 copies. A row goes on to 40 only where the 15 leave the event undecided AND their median is over the
+  bound (over 1.0 of it).
+  - Undecided at 15 with the median at or under the bound, the row stops there: NEAR.
+  - The NEAR line, and its `::warning::` with no record, print the median's side: "(under its bound, stopped at 15)",
+    "(under its bound)" at 40, or "(over its bound)". A reader can skip the under ones.
+- **Its cases:**
+  - The night's read-by-count case keeps its 40 copies. Its straddling "start" now has 8 of the first 15 at 1.03, so
+    its median is over the bound and the row goes on.
+  - A new night case stops a row at 15: "start" has 8 of 15 at 0.97, its median under. It is NEAR over 15 copies,
+    and "the rest" is red on the same 15.
+- **Its proof** over the lock (14eb07c9, F), predicted 08:09:18:
+  - All three night cases pass (08:09:43 to 08:14:37).
+  - fast-1, fast-2 and fast-3 pass: 24, 10 and 4 cases.
+  - With the median's test taken out, the stop case fails 3 of 3: the row goes to 40. As predicted.
+- **VER-S's measure** (07:54): planted 2 ms clicks, 80 draws a size, 40,000 resamples, the bound held still, width
+  0.02 (the row's own). Red / NEAR / under, %:
+
+| click: the row's median, of its bound | cap at 15 | middle | v4 at 40 | middle goes on to 40 |
+|---|---|---|---|---:|
+| none (0.58) | 0 / 0 / 100 | 0 / 0 / 100 | 0 / 0 / 100 | |
+| 1.31 | 37.2 / 62.8 / 0 | 82.3 / 17.7 / 0 | 82.8 / 17.2 / 0 | 60 % |
+| 1.51 | 82.8 / 17.2 / 0 | 99.8 / 0.2 / 0 | 99.9 / 0.1 / 0 | 17 % |
+| 1.88 | 99.8 / 0.2 / 0 | 100 / 0 / 0 | 100 / 0 / 0 | |
+
+  - Red at width 0.065, for the cap / middle / v4: at 1.31, 29.5 / 72.0 / 72.3; at 1.51, 69.3 / 99.0 / 99.0; at
+    1.88, 99.8 / 100 / 100.
+  - **Its price is in NEARs only.** An unclicked row scaled to a median of 0.90 is NEAR in 57.5 % of draws (v4 12.7);
+    at 0.97, 90.3 % (75.4).
+  - **Its false red is v4's own:** 0.06 % at 0.97; 0.64 % at 1.00 (v4 0.65).
+  - **The cap's catch is weaker than my 97.5 %.** At a median of 1.5, VER-S finds 82.8 %. A real click widens the
+    row's spread (its 10th to 90th: 0.97 to 1.99 of the bound), where my measure scaled the row's own.
+  - VER-S's word: the cap is GO only with every NEAR read each night, and a row NEAR two nights running played to 40
+    by hand or taken as red.
+- **X's count on v4's old-simulator night** (no prediction written; the guess was VER-S's and the lead's):
+  - Of the 47 rows that went to 40, 20 still go under the middle way and 27 stop at 15.
+  - One row (flip / boost.model / turbo-six) is not rebuilt from the log; it is counted as stopping.
+  - What 40 copies had decided on the 27 stopped rows: 22 events under, 11 NEAR, 0 red. Under the middle way the 22
+    become NEARs printed "under".
+  - Runs saved: 675 of the night's 9,046, some 7.5 %. The cap saves 1,175, some 13 %. On the lead's rough 355 min:
+    the middle about 328, the cap about 310.
+  - Each row's width is not in the log. The stage is read at both 0.02 and 0.065, which agree on "undecided at 15"
+    for every event counted.
+
+### x-judge-night-15: the cap at 15 copies. HELD: on only if K's reckoning says v4 at 40 does not fit. VER-S reads now
+
+- **The file:** docs/handoffs/patches/x-judge-night-15.patch, sha256 758a9611bf6744e17a9cb87e5c789753ffb41d12274baa82ff247aa18bca7a93.
+  - Commit bbd6447d.
+  - Over v4 (6c267956) by plain `git am`, alone, or after x-combo-lock. v4's own sum is untouched.
+- **What it does:**
+  - `kMostCopies = 15` (Combo.h): `judgeCopies` takes a row to 15 copies and no further.
+  - Undecided at 15 is NEAR, said and not red, with its 15 copies.
+  - The 40 stage (`playTo(40)`) is taken out, and the comments that named 40 now name the cap (Combo.cpp, Combo.h,
+    Report.cpp).
+  - The figures in its commit: the measure of 07:43, below in "v4's COST". **Its catch there is overstated:** read
+    VER-S's planted clicks under the middle way.
+- **For VER-S's GO again,** what changes:
+  1. **NEAR is said at 15, not 40.** A row the 40 stage would have decided is NEAR.
+  2. **The catch is 97.5 %, not 100 %.** Measured on the 555 row-events with 15 or more copies, each row's own figures
+     scaled to 1.5 x its bound. A missed catch is NEAR, never a pass.
+  3. **False red is 0.18 %, against the 40's 0 %**, on the same row-events with their median set at their bound.
+  4. **The night's case of the read by count, the 40-copy one:**
+     - That case was VER-S's of 31 Dec 01:01: "start" straddling took the row to 40, and "the rest", read after it,
+       was read at the places for 15.
+     - With no row past 15, that hazard cannot come: every event a row judges is read on the same 15.
+     - The rule itself (copyInterval by the count the row has) is kept in the code, and held by day by
+       stageOf's case ("the third stage's interval is read by the row's count of copies", fast).
+     - The night's case is re-made at the cap: "the judge takes no row past its cap: an undecided event is NEAR at 15,
+       and one read after it is judged on the same 15".
+     - In that case "start" straddles (NEAR at 15, never taken on), and "the rest" has 3 copies at 0.8 of its bound
+       and 12 at 1.1 (red on the same 15). It checks copiesTaken == 15.
+     - Red with the cap taken out: the row goes to 40.
+  5. **The other night case** ("... through its third stage to red") now asks for red over 15 copies exactly, and
+     copiesTaken == 15.
+- **The limit of the measure, to be said with it:**
+  - The 97.5 % scales a row's own scatter. A real planted click adds a level, and a level is easier to see over 15
+    than a scaled scatter.
+  - **VER-S's audio break at 15 copies is the truer test.** Asked of VER-S.
+- **Its proof:** over the lock (e60ae074, F), predicted 08:09:18:
+  - Both night cases pass: the cap case 3 assertions, "... to red" 2.
+  - fast-1, fast-2 and fast-3 pass: 24, 10 and 4 cases.
+  - With the 40 stage put back, the cap case fails 3 of 3 (08:29). As predicted.
+
 ## v4's COST ON THE LONG RUN: WHAT IT CAN BEAR (the lead, 07:34 and 07:41)
 
 Written by X. Sent to the lead before 07:43:39 by `date -u` (stamped "07:44" there: a minute late). The lead's rough
