@@ -1592,7 +1592,7 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 
 **`ie3-layout-4` `1700fc4d`, 19:11 UTC: GO; the MEDIUM is cured.** READ against v3: a flag, the line and one case. MEASURED on `b523561e`: the interface's 498 by day green; the case holds all five by their words: `ref-14-v10-72` "By hand, from V10", the other four "By hand".
 
-**`ie3-layout-5` `2d357fcb`, 19:49 UTC: the GO stands.** The added and removed lines are `-4`'s, 1469 of 1469 in the same order; only the lines around them are H2's. MEASURED over H2's six (`h2-air-conditioner-v2` `df753b30` among them) on `b523561e`: the interface's day tier 497 of 498. The red is `ui.build`, by `BakeTablesTests.cpp:90, 156, 157`: the baked tables are stale to H2's `sim`. The same three lines are red without `-5`; the window's bake is their cure. IE-3 had `ui.build` green.
+**`ie3-layout-5` `2d357fcb`, 19:49 UTC: the GO stands.** The added and removed lines are `-4`'s, 1469 of 1469 in the same order; only the lines around them are H2's. MEASURED over H2's six (`h2-air-conditioner-v2` `df753b30` among them) on `b523561e`: the interface's day tier 497 of 498. The red is `ui.build`, by `BakeTablesTests.cpp:90, 156, 157`: the baked tables are stale to H2's `sim`. The same three lines are red without `-5`; the window's bake is their cure. IE-3 had `ui.build` green on a later head: since `86160655` those cases write the tables' keys first (READ), and `host.sim.bakes` alone shows them stale.
 
 My own breaks were run on neither; IE-3's are IE-3's. The nightly is IE-3's.
 
