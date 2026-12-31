@@ -235,21 +235,13 @@ namespace
     // another platform it prints its figures and passes, until a run there has shown them (the lead's ruling, 24 Dec).
     // The bound, set before the first run: 5 %. The chart knows no slip of the tyres (some 2 to 3 % at such a push) nor of a
     // converter, and a speed goes as the cube root of the power, so 5 % of it is some 15 % of power.
-    // v8 is driven and not judged: the reference's car's speed is a float, and from some 240 km/h what a sample adds is under half
-    // its step, so it stays at whatever speed it is put to (docs/handoffs/fp-gears-chart.md). Its mend takes the word away here.
+    // v8 is the reference's car's: until its speed was held in a double (sim/vehicle/car.fm) it stayed at whatever speed it was put to.
     // Fails under: the drag, the rolling or the efficiency left out; the belt held at one end; a gear's ratio wrong by a gear.
     BUILD_TEST(gearsRoad, "build.gearsnightly.road")
     {
-        struct Of
+        for (const char* const name : { "truck-15l-six", "archetypes/economy-four-15", "archetypes/flat-plane-v8-45", "archetypes/big-block-74-pushrod-v8",
+                                        "bike-naked-twin", "v8" })
         {
-            const char* build;
-            const char* waits;   // what it waits for: driven and said, not judged
-        };
-        for (const Of& of : { Of{ "truck-15l-six", nullptr }, Of{ "archetypes/economy-four-15", nullptr }, Of{ "archetypes/flat-plane-v8-45", nullptr },
-                              Of{ "archetypes/big-block-74-pushrod-v8", nullptr }, Of{ "bike-naked-twin", nullptr },
-                              Of{ "v8", "the reference's car's speed held in a double (D's mend of sim/vehicle/car.fm)" } })
-        {
-            const char* const name = of.build;
             Shown s(rig, shipped(name), true);
             CHECK_MSG(s.frame != nullptr, name);
             if (s.frame == nullptr)
@@ -346,11 +338,6 @@ namespace
             }
             std::printf("  %s: the chart %.1f km/h in %d%s, driven %.1f in %.0f after %d s: %+.1f %%\n", name, said * 3.6, topGear + 1, bound ? " at the limiter" : "",
                         now * 3.6, tel("car.gear"), t / 4, 100.0 * (said / now - 1.0));
-            if (of.waits != nullptr)
-            {
-                std::printf("  %s: NOT JUDGED, it waits for %s\n", name, of.waits);
-                continue;
-            }
 #if !defined(__linux__)
             if (now > 5.0)
             {
