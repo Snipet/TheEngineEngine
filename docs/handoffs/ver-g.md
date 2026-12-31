@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** `iex-air-named-2`; `ie3-layout`; H2's `h2-two-stroke-start` by sound; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -87,6 +87,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-tune-notice.patch` `27469fce` | **GO** (section 48) |
 | `fp-gears-road-v8.patch` `58d1d0a8` (tests only) | **GO** (section 49) |
 | `iex-air-named.patch` `bda796a9` | **GO**; three LOWs (section 50) |
+| `ie1-gear-says.patch` `617daba7` | **GO WITH** D's mend of reverse (`sim/vehicle`) before it or beside it; one case asked for (MEDIUM), which may follow (section 51) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1471,7 +1472,47 @@ So the names are over no word. In the narrowest window, with the points within s
 
 IE-X's own three breaks, not run again. Probe: `docs/handoffs/probes/verg-air-named.cpp.txt`.
 
-## 51. Not shown
+## 51. A refused gear and a refused start, said beside GEAR
+
+**`ie1-gear-says` `617daba7`: GO WITH D's mend of reverse, before it or beside it.** MEASURED, 31 Dec, Linux, plain, over the round's 24, `ie1-notice-by-box` and FP's three. As filed: the interface's 503 by day, and the shell's and the documents' cases, none failed; no golden moved. The whole tier is IE-1's figure, not mine; no line of `sim/` or `host/`.
+
+**Ordinary driving forward: nothing said.** Ten builds, five kinds of box and two motorcycles: four gears up under the throttle, braking, four down, to a stop. Nothing once.
+
+**Ordinary reversing: something false (HIGH, its cause on `main`, not the patch's).** The 5 km/h bound is asked again while reverse is in, so the box drops it. With the throttle held:
+
+| Build | Drops out after | Top, km/h | What the patch then says |
+|---|---|---|---|
+| rwd-v8-coupe, by paddle | 0.57 s | 6.0 | nothing |
+| the same, by the shifter's lever | never | 57.8 in 6 s | nothing: right |
+| inline-five-turbo-rally | 0.40 s | 5.1 | nothing |
+| awd-turbo-six | 0.37 s | 5.4 | nothing |
+| diesel-pickup-tuned (automatic) | 1.02 s | 11.2 | "Reverse did not go in. Stop first", up to 9.7 s |
+| truck-15l-six | as the clutch comes up | 0.1 | "Clutch: hold Left Shift", which puts it in and never drives |
+
+It had gone in. With reverse kept once in, both sentences go by themselves. D has the truck's part mended and proposes the rest in the same file (D's word). By the default keys only a manual's Q reaches reverse; the others need a shifter or a key bound to it.
+
+**A start with a gear in.** Nine builds, the clutch automatic and the driver's: wherever the engine was held off, doing either thing the words say started it, 28 of 28; where the box had gone to neutral by itself, nothing was said and it started.
+**A start let go early.** large-diesel at 0.1 and 1 s: said, and holding 5 s runs it. x007-heavy-piston at 0.1 s: it stays off and **nothing is said** (LOW).
+**By a wheel**, the gate 0 to 333 ms before the clutch, three changes: nothing up to 100 ms; past that one flash of 0.02 to 0.20 s in the three.
+
+**The layout,** 1100 to 2000 px by 10, truck and car, "Left Shift" and a longer key's name: never over another word, always by GEAR. The rpm bar falls to 201 to 239 px at 26 of the places, 1200 to 1400 px, where the case's three sizes ask 240: the case's number is not the page's floor (LOW: say so in its comment).
+
+| My break | Fails |
+|---|---|
+| **the 0.2 s wait taken out** | **none: MEDIUM.** By a wheel the words then flash at every change, 3 in 3, with the clutch and the gate together, and the bar jumps each time. Asked for: a gate changed with its clutch says nothing |
+| a dual clutch, or a CVT, told of a clutch | none, each: LOW |
+| "Match the revs" and "Keep the clutch down" given for each other | none, both ways: LOW |
+| a clutch on another key still called Left Shift | none: LOW |
+| the start's words never timing out; "did not start" said at once, or of a crank that never turned | none, each: LOW |
+| the start's clutch bound 0.75 made 0.95; an automatic's reverse said at a crawl too | none, each: LOW |
+| nothing for a screen reader; the drawing's key blind to the second line | none in the shell's two sets; the interface's not run with them: LOW |
+| another gear asked for does not end the start's words | the picture's |
+| an automatic's reverse unsaid | `gearbox:` its own |
+| a truck's lamps kept beside the words | the picture's |
+
+The breaks were run over the gearbox's, the Controls' and the picture's cases, not the tier. A real wheel, Windows and macOS: not run. Probe: `docs/handoffs/probes/verg-gear-says.cpp.txt`.
+
+## 52. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
