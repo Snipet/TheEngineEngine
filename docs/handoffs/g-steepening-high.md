@@ -165,8 +165,26 @@ The old law (`G_LAW=1`) reads as it did: 0.8952 at +0.3.
 - **My reading, not shown:** the cuts on the release pulses' sample-scale ringing take out more energy than a real pipe's shocks would. The case's smooth half-sine has no ringing and does not test that.
 - The next reading is the energy the six primaries carry to the collector, in against out, with and without the cut, over the brake's first second.
 
+### 5c and 5d (14:29 to 14:38Z; their predictions and reads in `g-predictions-24dec.md`)
+
+- **x036:** my line that it is "held off" is withdrawn. Its boost model 1 implies the builder, so the key is on for it.
+- **5c, the primaries' energy in the brake.** It is measured as the variance of the wave written against the wave read, over a common window.
+  - The law: fired 0.994; the brake's first second 0.966.
+  - The floor: fired 0.963; the brake's first second 1.218 (it gains).
+  - So the law's cuts take only 3.4 % in the brake. The brake's fault under the mend is not energy lost in the primaries' lines.
+  - Both steepening laws collapse the brake, and the linear line holds it. **My guess, not shown:** the timing (a release pulse's high part arrives early).
+- **5d, the fallbacks' mass as a debt: FAILED, not kept.**
+  - The debt is 2.76 % of the primaries' |mass| written.
+  - Paying it out keeps the truck from starting.
+  - The scratch law is back at 5b.
+- **The remaining fallbacks are "inverted" loops:** a fold on a long expansion segment, which the straight line between two samples misrepresents.
+- **So the law as built does not keep mass in an engine,** and by the lead's rule it is not filed. 437 fallbacks in 2 s on six primaries, 0.04 % of the writes, each carry a large share of a pulse.
+
 ## 6. Next
 
-1. The "none found" fallback: find where the crossing is in those events, by a dump, and search every pending segment against the kept curve, not the forward ones alone. Then the brake again, unloosened.
+1. The lead's ruling on the form:
+   - (i) the curve between samples resolved: each segment split where its pressure range calls for it, as the case's reference does with 64 points a sample, at a cost;
+   - (ii) a conservative finite-volume line for the forward wave's transport, conservative by construction, at a cost of cells per pipe per sample;
+   - (iii) the timing guess for the brake first, since 5c says the energy is not what is lost.
 2. Then `g-pipe-mean` over it, and the derived pipes' law.
 3. For the owner, the floor where it stays (unblown, model 0, sim/ref's own): what the law would do to the Default's and the V8's sound, as a figure, measured in scratch and never filed. Only once the law is whole.

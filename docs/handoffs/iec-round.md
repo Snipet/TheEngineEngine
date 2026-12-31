@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 14:20 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 15:10 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **A IS PUSHED: `a806ea1a`, 13:04 UTC, 31 Dec, on the lead's word; outside `docs/` it is `eb08c432` to the byte. Its run: 52969687987.** B's five go on this head.
 
@@ -28,11 +28,11 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 **The bake at ECONOMY** (the lead, 12:04 UTC): A goes as it is, the bake after an edit there on one lowered thread, 55 to 59 s where it took 10 to 11; the full rate stays. C's file on the bake's threads is the first after the round. The owner is told, with the figures, before the push (the lead).
 C's ten runs on two cores: no late block in ten (from the lead, 13:03).
 **B IS HELD (the lead, 14:19 UTC).** The gate's night on `ebad0742`: 262 passed, 1 failed, 14 skipped of 277. The red, `combo.nightly` triples 12 of 16, the car row's click at the lift, is an old click by two hands (N3, D): D's file stands and X files the row as X-097. A's run 52969687987: Windows and macOS green; Linux red, `shell.window.fullscreen` fell once with a segmentation fault, cause not known, with M3.
-**B's new tree, laid at the lead's word and not before:** `ebad0742` + X-097's row (VER-S reads) + D's `d-clutch-case-day` (VER-E reads) + perhaps K's `k-window-crash-output` (VER3 reads) + perhaps a mend of the crash. Then the tier, asan and the day's long entries again here.
+**B's new tree, final at the lead's word and not before: `132fb456`** = `ebad0742` + X's `x-known-x097` 6f93cb68 (VER-S: GO) + D's `d-clutch-case-day-v2` 0e470220 (VER-E: GO; D's own tier on it 1122 of 1122); two test files; the night still 277 (K). Unless the crash asks a mend, or K's `k-window-crash-output-v4` 045c0a1a rides (then `70868cfd`; VER3 reads). The tier and asan run on `132fb456` here since 15:03 UTC; N3 plays triples 12 of 16 and the clutch's night on it. Which form of D's file moved the red row: all three alike ([iec-gate-red-forms.md](iec-gate-red-forms.md)).
 
 **AFTER THE ROUND, the next push, in this order as each is ready (the lead, 13:13 UTC):**
 1. IE-X's `iex-air-named-2` b4c6b462: READY, VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble. Plain over B by trial.
-2. C's file on the bake's threads (the bake at ECONOMY): awaited.
+2. C's `c-economy-threads` 29c420cb (the bake at ECONOMY): VER3's GO WITH 3 LOW, 14:45 UTC (its words on two cores; no test holds the worker count; `host.sim.nightly` some 160 s longer, for K's weights). Plain over B's trial tree and row 1.
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 

@@ -18,6 +18,15 @@ The 11:29 and 11:39 rulings reached this session only at 12:23, after v1 had bee
 window's stack when it is assembled, over G's files** (the lead, 13:05). The head's `sim` has since moved to d872f13f,
 by `sim/vehicle/vehicle.fm` alone; v2 applies there.
 
+**THE LEAD's RULING (14:58), after VER-G's NO alone:**
+1. This file lands only in the turbo window, and only over G's `g-pipe-mean`: never before it, never in a push without
+   it.
+2. On the assembled stack (G's file, this one, N4's), the five builds floored (the turbo four, the boxer, the kei, the
+   three, the turbo rotary), by **eighths of the pull**, from the seat: today, with G's alone, with both. No eighth of
+   any of the five may be more than 3 LU under today's unless VER-G hears it as right. **That table goes here once G's
+   file is filed** (not yet at 14:59).
+3. From now on the census gives the **worst eighth** beside the pull's mean.
+
 ## THE FILE TO LAND: `docs/handoffs/patches/l-one-intake-voice-v2.patch`
 
 - **It replaces `l-one-intake-voice.patch` (v1, the gate alone, 5a907f49), which does not land.**
@@ -165,6 +174,50 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
     this window.
   - **So the INTAKE dial is NOT given back on a supercharger on the machine.** A Roots's inlet pulses hard in life;
     it is N4's card, and this file is not held by it.
+
+**The floored pull: its mean and its WORST EIGHTH, v2 against today, on 4426ef63 (v2 alone, without G's file)**
+(eighths of 1.25 s, 25 to 98 % of the redline; LU):
+
+| build | seat: mean / worst eighth | bay | tailpipe |
+|---|---|---|---|
+| turbo four | −3.0 / **−11.9** (6th) | −0.4 / −1.8 | 0.0 / −0.5 |
+| boxer four | −8.3 / **−12.1** (6th) | −1.0 / −3.4 | −0.1 / −0.6 |
+| kei | −0.5 / **−9.8** (8th) | −0.9 / −3.6 | 0.0 / −0.7 |
+| three | +0.3 / −4.1 (8th) | −0.9 / −3.7 | +0.1 / 0.0 |
+| rotary (turbo) | −3.1 / −7.0 (4th) | +0.1 / −1.2 | 0.0 / −0.1 |
+| diesel 2.0 | −1.4 / −6.1 (2nd) | +0.1 / −0.2 | 0.0 / −1.3 |
+| straight six | −0.4 / −3.0 (8th) | −0.1 / −1.0 | 0.0 / 0.0 |
+| hot vee | −0.4 / −1.1 | −0.4 / −1.1 | 0.0 / −0.1 |
+| pickup V6 | −0.3 / −1.0 | −0.1 / −3.1 | 0.0 / 0.0 |
+| pickup diesel | +0.4 / −0.9 | +0.1 / 0.0 | 0.0 / −0.1 |
+| tractor | +0.1 / −0.4 | +0.1 / −0.1 | 0.0 / −0.3 |
+| supercharged V8 | +0.1 / −0.2 | −1.0 / −2.1 | 0.0 / 0.0 |
+| flat-plane 3.9 | −0.1 / −0.6 | −0.1 / −0.4 | 0.0 / 0.0 |
+| rally five | −0.1 / −0.6 | −0.1 / −1.0 | 0.0 / 0.0 |
+| combo x004 | −0.1 / −0.4 | −0.2 / −0.7 | 0.0 / 0.0 |
+| combo x024 | −10.7 / **−19.4** (5th) | −2.7 / −7.9 | −0.4 / −2.7 |
+
+The holes are in the seat, at the top of the pull; at the tailpipe nothing moves past 2.7.
+
+**THE FLOORED PULL BY PARTS, in the seat** (VER-G's ask, 14:58: the pull's mean hides its top; the same renders, 2 s
+parts; rpm at the part: LU today, v1 / v2 against today):
+
+| build | ~2200 | ~3200 | ~4200 | ~5200 | ~6200 |
+|---|---|---|---|---|---|
+| turbo four | −33.2: +0.1 / +3.8 | −28.3: −4.6 / −1.9 | −28.2: −4.2 / **−9.6** | −29.5: −5.0 / **−11.4** | −33.7: −6.8 / −4.8 |
+| boxer four | −24.2: −1.5 / −4.8 | −23.5: −2.2 / **−11.6** | −25.9: −1.9 / **−11.3** | −26.9: −3.1 / **−12.1** | −30.7: −5.2 / −7.8 |
+| kei (2600 to 7300) | −33.7: +0.4 / +2.7 | −35.8: −4.2 / +4.6 | −34.4: −3.0 / −0.2 | −31.6: −2.3 / −4.5 | −31.3: −2.4 / −8.7 |
+| three (2100 to 5900) | −31.6: +0.3 / +1.1 | −33.1: −0.8 / +4.2 | −31.3: −6.0 / −1.0 | −31.8: −3.6 / −4.0 | −33.8: −2.1 / −3.9 |
+| rotary (2600 to 7300) | −30.4: −2.2 / −4.6 | −33.2: −2.9 / −4.5 | −32.9: −5.5 / −5.3 | −32.2: −1.3 / −0.7 | −31.2: −2.0 / −2.1 |
+| diesel 2.0 (1400 to 3800) | −35.2: −1.1 / −1.3 | −33.9: −2.9 / −4.1 | −33.2: −4.8 / +0.6 | −31.2: −3.6 / −0.9 | −30.9: −2.5 / −2.7 |
+
+- The sixes, the vees, the pickups, the tractor, the supercharger, the flat-plane and the five are within 1.5 at every
+  part; the pickup diesel's is +3.3 at 1900.
+- **So VER-G is right: above some 3200 rpm, v2 leaves the turbo four and the boxer some 10 to 12 LU down in the seat**,
+  near −38 to −41 where an unblown four stands at −23 to −33. VER-G's split: the boxed inlet falls 12 dB an octave above
+  the 90 Hz ring, and the rest is thin.
+- **VER-G's verdict (14:58): NO alone; GO WITH the turbo exhaust's mend in the same push, heard again there.** If the
+  seat is still thin on the window's stack, the box's slope comes before its ring.
 
 **The turbo four at pedal 0.3, by octave, in the seat** (13:06 to 13:07 UTC by `date -u`, the lead's ask; one run, reached from idle to
 2000 rpm, then 2500, then 3000, each held 8 s, the last 3 s read; dB unweighted, the change against today):

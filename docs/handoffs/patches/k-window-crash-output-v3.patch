@@ -1,0 +1,258 @@
+From 89ff53f61f426dfee5b00dc847b0ffad645a3ae4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 14:16:23 +0000
+Subject: [PATCH] ci: a window test that dies by a signal keeps its output and
+ prints its stacks
+
+shell.window.fullscreen fell on 31 Dec (run 52969687987, Linux) with a
+segmentation fault. ctest kept only xvfb-run.sh's two lines: none of the
+application's own output, and no core.
+
+- scripts/xvfb-run.sh runs the command under coreutils' stdbuf -oL -eL,
+  so every line it has printed survives a signal. TEE_XVFB_BUFFERED=1
+  runs it as it is.
+- On an exit past 128 it says the signal by name. With TEE_CORE_DIR set
+  (and only then, so that a crash on a session's own machine leaves no
+  core), it lifts ulimit -c. It reads the newest core made since the
+  command started with gdb, against the program the core names
+  (AT_EXECFN), not a script that ran it. It prints the falling thread's
+  stack first (bt 60), then every thread's, at most 400 lines. All of
+  this comes before the exit status line, which stays the last.
+- build.yml's two window steps point kernel.core_pattern at
+  $RUNNER_TEMP/cores and export TEE_CORE_DIR. The stacks go into the
+  test's output, so into ctest's log and the kept LastTest.log. No core
+  is uploaded: a core holds the process's environment.
+- scripts/bootstrap-cloud.sh tries gdb on its own after the packages. A
+  mirror that refuses it never fails the job: it says the crash will be
+  named without stacks.
+- scripts/test-xvfb-run.sh (lint #15): a program of its own, four
+  threads waiting and eight lines to a pipe, then a fault in fall_here.
+  Its cases: a pass as before; all eight lines kept; the signal named;
+  exit status 139 last; no core without TEE_CORE_DIR; the falling
+  thread's whole stack before the first "Thread"; through a script, the
+  program's stacks. It says so and passes where Xvfb, openbox or a
+  compiler is missing.
+
+The test fails on the wrapper as it was: three cases wrong. It also
+fails with bt 60 taken out, and with the command taken as the program.
+shell.window.fullscreen's own script under the new wrapper ends
+"tee-app: ended, exit 0" and "xvfb-run: exit status 0". lint 0.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 10 ++++++
+ scripts/bootstrap-cloud.sh  | 11 ++++++
+ scripts/lint.sh             | 14 ++++++++
+ scripts/test-xvfb-run.sh    | 71 +++++++++++++++++++++++++++++++++++++
+ scripts/xvfb-run.sh         | 33 ++++++++++++++++-
+ 5 files changed, 138 insertions(+), 1 deletion(-)
+ create mode 100755 scripts/test-xvfb-run.sh
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 1a90566b5..243a21610 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -831,6 +831,11 @@ jobs:
+         # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)
+         run: |
+           log="$RUNNER_TEMP/ctest-window.log"
++          # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
++          # (gdb, scripts/bootstrap-cloud.sh) in the test's output, so in ctest's log and its kept LastTest.log
++          export TEE_CORE_DIR="$RUNNER_TEMP/cores"; mkdir -p "$TEE_CORE_DIR"
++          sudo sysctl -q -w kernel.core_pattern="$TEE_CORE_DIR/core.%e.%p" \
++            || echo "the window's tests: core_pattern not set: a test that dies by a signal keeps no core"
+           set +e
+           ctest --test-dir build-app -R '^shell\.(window|probe)\.' -LE '^nightly$' --no-tests=error --output-on-failure \
+             2>&1 | tee "$log"
+@@ -983,6 +988,11 @@ jobs:
+         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
+         run: |
+           log="$RUNNER_TEMP/ctest-window-soak.log"
++          # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
++          # (gdb, scripts/bootstrap-cloud.sh) in the test's output, so in ctest's log and its kept LastTest.log
++          export TEE_CORE_DIR="$RUNNER_TEMP/cores"; mkdir -p "$TEE_CORE_DIR"
++          sudo sysctl -q -w kernel.core_pattern="$TEE_CORE_DIR/core.%e.%p" \
++            || echo "the window's tests: core_pattern not set: a test that dies by a signal keeps no core"
+           set +e
+           ctest --test-dir build-app -R '^shell\.(window|probe)\.' -L '^nightly$' --no-tests=error --output-on-failure \
+             2>&1 | tee "$log"
+diff --git a/scripts/bootstrap-cloud.sh b/scripts/bootstrap-cloud.sh
+index d0d8173c6..ab31bd320 100755
+--- a/scripts/bootstrap-cloud.sh
++++ b/scripts/bootstrap-cloud.sh
+@@ -68,6 +68,17 @@ if [ ${#missing[@]} -gt 0 ]; then
+ else
+   say "apt: every package is installed"
+ fi
++# gdb, a try of its own: scripts/xvfb-run.sh prints a crashed window test's stacks with it. A mirror that refuses it
++# never fails the bootstrap: the crash is then named by its signal, without stacks, and this says so.
++if ! command -v gdb >/dev/null; then
++  as=(); [ "$(id -u)" = 0 ] || as=(sudo)
++  if "${as[@]}" env DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 \
++       apt-get -o DPkg::Lock::Timeout=600 install -y -qq --no-install-recommends gdb; then
++    say "apt: gdb installed (a window test's crash prints its stacks)"
++  else
++    say "apt: gdb could not be installed: a window test's crash is named by its signal, with no stacks"
++  fi
++fi
+ 
+ # ---- 2. CMake --------------------------------------------------------------------------------------------------------
+ cmake_ok() {
+diff --git a/scripts/lint.sh b/scripts/lint.sh
+index 54249b697..6b95cc4ef 100755
+--- a/scripts/lint.sh
++++ b/scripts/lint.sh
+@@ -50,6 +50,9 @@
+ #      scratch directory, compared; 2 s). The files are the truth: a hand edit to one goes into the generator in the
+ #      same commit (a810e825 and 1ece2054 edited the sound guards by hand on 29 Nov, and the generator would have
+ #      undone them until 22 Dec). TEE_LINT_GENERATORS=0 skips it.
++#  14. scripts/test-night-reading.sh: the night's reading of its past nights (TEE_LINT_NIGHT=0 skips it).
++#  15. scripts/test-xvfb-run.sh: a window test that dies by a signal keeps its lines, names its signal and, with a core
++#      and gdb, prints the falling thread's stack first (TEE_LINT_XVFB=0 skips it).
+ #
+ # Our files are the ones git knows (the dependencies are not in the checkout).
+ set -euo pipefail
+@@ -248,6 +251,17 @@ if [ "${TEE_LINT_NIGHT:-1}" != 0 ] && command -v python3 > /dev/null; then
+   fi
+ fi
+ 
++# ---- 15. scripts/xvfb-run.sh's care of a window test that dies by a signal (k-window-crash-output) -------------------
++# scripts/test-xvfb-run.sh: a program of its own that prints and faults; where Xvfb, openbox or a compiler is missing
++# it says so and passes (CI's lint runs before the bootstrap installs Xvfb).
++if [ "${TEE_LINT_XVFB:-1}" != 0 ]; then
++  if ! out=$(scripts/test-xvfb-run.sh 2>&1); then
++    while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$(grep -v ': ok: ' <<< "$out")"
++  elif grep -q 'not checked' <<< "$out"; then
++    echo "lint: note: $(grep -m1 'not checked' <<< "$out")"
++  fi
++fi
++
+ if [ "$fail" -ne 0 ]; then
+   echo "lint: the rules are at the top of scripts/lint.sh"
+   exit 1
+diff --git a/scripts/test-xvfb-run.sh b/scripts/test-xvfb-run.sh
+new file mode 100755
+index 000000000..2e3c0ec50
+--- /dev/null
++++ b/scripts/test-xvfb-run.sh
+@@ -0,0 +1,71 @@
++#!/usr/bin/env bash
++# scripts/test-xvfb-run.sh: scripts/xvfb-run.sh's care of a command that dies by a signal, on a program of its own
++# (four threads waiting beside it, eight lines printed to a pipe, then a fault in a named function): every line kept, the signal named, the exit status
++# line last and 139; with TEE_CORE_DIR and gdb, the falling thread's stack first, down to the function; with
++# TEE_CORE_DIR unset, no core left anywhere. Needs Xvfb, openbox and a C compiler; says so and passes where one is
++# missing (scripts/lint.sh runs it). Exit 1 on any case read wrongly.
++set -uo pipefail
++here=$(cd "$(dirname "$0")" && pwd)
++for tool in Xvfb openbox; do
++  command -v "$tool" >/dev/null || { echo "test-xvfb-run: no $tool here: not checked"; exit 0; }
++done
++cc=${CC:-}; [ -n "$cc" ] || for c in cc clang gcc; do command -v "$c" >/dev/null && { cc=$c; break; }; done
++[ -n "$cc" ] || { echo "test-xvfb-run: no C compiler here: not checked"; exit 0; }
++work=$(mktemp -d "${TMPDIR:-/tmp}/tee-xvfb-test.XXXXXX")
++trap 'rm -rf "$work"' EXIT
++cat > "$work/fall.c" <<'C'
++#include <pthread.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <unistd.h>
++static void fall_here(volatile int *p) { *p = 1; }
++static void *wait_here(void *arg) { (void)arg; sleep(60); return NULL; }
++int main(int argc, char **argv) {
++  pthread_t t[4];   /* threads beside it: gdb's "thread apply all" says the first thread, the falling one, last */
++  for (int i = 0; i < 4; i++) pthread_create(&t[i], NULL, wait_here, NULL);
++  for (int i = 1; i <= 8; i++) printf("fall: line %d\n", i);
++  if (argc > 1) fall_here(NULL);
++  printf("fall: ok\n");
++  return 0;
++}
++C
++"$cc" -g -O0 -pthread -o "$work/fall" "$work/fall.c" || { echo "test-xvfb-run: the program did not compile"; exit 1; }
++fails=0
++check() { if eval "$2"; then echo "test-xvfb-run: ok: $1"; else echo "test-xvfb-run: WRONG: $1"; fails=$((fails + 1)); fi; }
++
++# a pass: as before
++out=$("$here/xvfb-run.sh" "$work/fall" 2>&1 | cat)
++check "a pass keeps its lines and ends on exit status 0" '[ "$(tail -1 <<< "$out")" = "xvfb-run: exit status 0" ] && grep -q "^fall: ok$" <<< "$out"'
++
++# a fall with no core asked for: lines kept, signal named, last line 139, no core made anywhere near
++mkdir -p "$work/cwd"
++out=$(cd "$work/cwd" && "$here/xvfb-run.sh" "$work/fall" x 2>&1 | cat)
++check "a fall keeps all eight lines" '[ "$(grep -c "^fall: line" <<< "$out")" -eq 8 ]'
++check "a fall names its signal" 'grep -q "died by signal 11 (SIGSEGV)" <<< "$out"'
++check "a fall ends on exit status 139" '[ "$(tail -1 <<< "$out")" = "xvfb-run: exit status 139" ]'
++check "no TEE_CORE_DIR: no core left" '[ -z "$(find "$work/cwd" "$work" -maxdepth 1 -name "core*" 2>/dev/null)" ]'
++
++# a fall with TEE_CORE_DIR, where the system's core_pattern lets a core be written there (a CI runner: the window step
++# sets it): the falling thread's stack first
++pattern=$(cat /proc/sys/kernel/core_pattern 2>/dev/null || true)
++if command -v gdb >/dev/null && [ "${pattern:0:1}" != "|" ]; then
++  mkdir -p "$work/cores"
++  out=$(cd "$work/cores" && TEE_CORE_DIR="$work/cores" "$here/xvfb-run.sh" "$work/fall" x 2>&1 | cat)
++  if grep -q "no core of this run" <<< "$out"; then
++    echo "test-xvfb-run: note: no core was written here (core_pattern '$pattern'): the stacks are not checked"
++  else
++    # (gdb names the frame it fell in when it loads a core: the falling thread's whole stack, down to main, must come
++    # before the first "Thread" of every thread's, where the falling one is said last)
++    first=$(sed -n '/^xvfb-run: the stacks/,/^Thread /p' <<< "$out")
++    check "the falling thread's whole stack comes first" 'grep -q "fall_here" <<< "$first" && grep -qE "^#1 .* main " <<< "$first"'
++    check "the stacks come before the exit status line" '[ "$(tail -1 <<< "$out")" = "xvfb-run: exit status 139" ]'
++    # through a script, as hold-wm.sh and run-wake.sh run the application: the stacks read against the program the
++    # core names, not the script
++    printf '#!/usr/bin/env bash\n"$@"\n' > "$work/through.sh"; chmod +x "$work/through.sh"
++    out=$(cd "$work/cores" && TEE_CORE_DIR="$work/cores" "$here/xvfb-run.sh" "$work/through.sh" "$work/fall" x 2>&1 | cat)
++    check "through a script, the stacks are the program's" 'grep -qE "^#0 .* fall_here " <<< "$out" && grep -q "the stacks, from .*($work/fall)" <<< "$out"'
++  fi
++else
++  echo "test-xvfb-run: note: no gdb, or cores go to a program ('$pattern'): the stacks are not checked"
++fi
++[ "$fails" -eq 0 ] || { echo "test-xvfb-run: $fails case(s) read wrongly" >&2; exit 1; }
+diff --git a/scripts/xvfb-run.sh b/scripts/xvfb-run.sh
+index 4c28c2656..401c6b6c2 100755
+--- a/scripts/xvfb-run.sh
++++ b/scripts/xvfb-run.sh
+@@ -50,8 +50,39 @@ if [ -z "${VK_ICD_FILENAMES:-}" ] && [ -z "${VK_DRIVER_FILES:-}" ]; then
+   done
+ fi
+ 
++# The command line-buffered (coreutils' stdbuf, where there is one), so that what it has printed survives its death by
++# a signal: on a pipe its standard output is otherwise fully buffered, and a crash loses every line not yet flushed
++# (shell.window.fullscreen on 31 Dec: a segmentation fault and none of its output kept). TEE_XVFB_BUFFERED=1 runs it
++# as it is. A core it leaves goes where the system's core_pattern says: the CI job points that at TEE_CORE_DIR.
++run=("$@")
++if [ "${TEE_XVFB_BUFFERED:-0}" != 1 ] && command -v stdbuf >/dev/null; then run=(stdbuf -oL -eL "$@"); fi
++# (cores only where they are asked for: on a session's own machine a crash leaves none in the tree)
++[ -z "${TEE_CORE_DIR:-}" ] || ulimit -c unlimited 2>/dev/null || true
++touch -d "@$(( $(date +%s) - 1 ))" "$log/started"   # (a second back: a file system whose clock ticks coarsely)
+ rc=0
+-"$@" || rc=$?
++"${run[@]}" || rc=$?
++# A death by a signal said by name; with a core in TEE_CORE_DIR and gdb, the stacks (the newest core made since it
++# started, read against the program the core names; the falling thread first, then every thread; at most 400 lines).
++# All before the exit status line, which stays the last.
++if [ $rc -gt 128 ]; then
++  sig=$(kill -l $((rc - 128)) 2>/dev/null || echo "?")
++  echo "xvfb-run: $1 died by signal $((rc - 128)) (SIG$sig)"
++  if [ -n "${TEE_CORE_DIR:-}" ]; then
++    core=$(find "$TEE_CORE_DIR" -maxdepth 1 -name 'core*' -newer "$log/started" -printf '%T@ %p\n' 2>/dev/null \
++           | sort -rn | head -1 | cut -d' ' -f2- || true)
++    if [ -z "$core" ]; then echo "xvfb-run: no core of this run in $TEE_CORE_DIR"
++    elif ! command -v gdb >/dev/null; then echo "xvfb-run: a core is kept ($core); no gdb to read it"
++    else
++      # the program as the core names it (a test may run a script that runs the application: the script is not the
++      # binary), else the command; the falling thread first, then every thread
++      exe=$(gdb -batch -nx -q -c "$core" -ex 'info auxv' 2>/dev/null | sed -nE 's/.*AT_EXECFN.*"(.*)"$/\1/p' | head -1)
++      [ -n "$exe" ] && [ -f "$exe" ] || exe=$1
++      echo "xvfb-run: the stacks, from $core ($exe):"
++      gdb -batch -nx -q -ex 'set pagination off' -ex 'bt 60' -ex 'thread apply all bt 40' "$exe" "$core" 2>&1 \
++        | grep -v '^\[New LWP' | head -400 || true
++    fi
++  fi
++fi
+ # The command's exit status, said after it has ended (its windows, its device and its destructors are done): a test
+ # judged by a pattern of its output ends its pattern with this line saying 0, so that a crash at close is red by design
+ # and not only when the crash happens to lose the unflushed tail of the output (tests/shell/CMakeLists.txt).
+-- 
+2.43.0
+
