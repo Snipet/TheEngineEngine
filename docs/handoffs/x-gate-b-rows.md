@@ -24,7 +24,11 @@ Written by X, 31 Dec, after 14:17:14 by `date -u`. The lead asked for it at 12:2
 - **The cause** (D, d-clutch-closing.md): the click is not the clutch closing's. D's file moves when the 2-3 shift locks by
   some 25 ms, and so the phase of the boost's swing at the lift. D's sweep of 144 shift timings: over the bound at 31
   without the file and 39 with it. The source of the step is not yet traced.
-- **The record X-097**, drafted, hanging on N3's second measure:
+- **N3's second measure confirms D** (the lead, 14:19): over at 3 of 24 timings by the median of 3 on 4426ef63 and 5 of
+  24 on d872f13f; the step is in the exhaust's voice alone. The click is old. N3 holds the card for its source.
+- **The record X-097, FILED** (tests only, over v4 and the lock): `docs/handoffs/patches/x-known-x097.patch`, sha256
+  6f93cb6874b2e8c8e84d2fa44262fbb8aa6863be660e8904075797e99bdd65fa, commit 75b4c3f2. The combo day groups pass with
+  it.
   - Its ground: the judge's 40 copies at seven of the sweep's loudest timings on d872f13f, medians 1.10 to 1.26 of the
     bound.
   - Ceiling 3.382 in excess (the highest, 3.117 at +0.096 s, with a median of 40's 8.5 %); median 2.920; floor 1.21.
