@@ -426,3 +426,22 @@ each moved cell is laid at one door:
 1. C's gate and FP's;
 2. HEAT's same cylinders;
 3. `h2-cam-stage` with C's rows by lobe.
+
+## The cell is found (VER-S, 07:33): the flat-plane 3.9 TT's cam row at 7700 rpm
+
+On the flat-plane 3.9 twin turbo's 2-3 on the pull, VER-S's medians of 40 draws on 1d41b0ad, for a bound of 2.06:
+
+| cam map | excess |
+|---|---|
+| as shipped (the window's) | 2.26 |
+| the 7700 rpm row only back to `main`'s 25 deg (cam-row-7700) | **1.58** |
+| the 5786 rpm row only back (cam-row-5786) | 2.47, no help |
+| without the bake | 1.52 |
+
+So one cam cell carries the row's growth: 7700 rpm full load, 25 deg on `main` and 20 on the window. It is on the nudge
+list as a tie (20 to 25), so the tie rule returns it to 25, and the values bake's rule is the cure. The 7700 row is
+where the 2-3 starts from the limiter, at about 7900 rpm.
+
+VER-S on the bake's scatter: the turbo four's knock table with the rod nudged by 1e-5 moves 19 to 33 of its 64 cells,
+single cells by up to 3.8 deg, on either simulator. That is wider than P's seven nudges read for some cells. It is
+evidence for C's floor on a cell's error, and for more than seven nudges where a table is that loose.
