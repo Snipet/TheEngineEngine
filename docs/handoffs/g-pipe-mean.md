@@ -128,3 +128,36 @@ The harness gains `XTest::pulseWave` (the probe pipe at a mean, sized, at rest; 
 Both are green on the mend: 38 of 38 assertions.
 
 *Still owed:* the drift case (z moved with waves in flight: nothing stored left over, no click); the engine case (the turbine's loss at the tone inside 6 to 13 dB on the four); the housing's two sides; the stack; figure (4); each moved build's reason; the tier.
+
+## 5. The drift, the housing's two sides, and figure (4) (11:31Z; MEASURED, scratch; no prediction was written before these: my slip, said)
+
+**(c) The drift: the mean moving as boost builds.** `first.json` warm, idling, then floored on the dyno at 3000 for 3 s (`pTurb` from -0.4 to 137 kPa over the rise). The output's sharpest corner, one sample each side:
+
+| | the rise | the idle before it | its thump (48) | the rise's peak |
+|---|---|---|---|---|
+| 1d41b0ad | 0.0158 | 0.00014 | 0.135 | 0.059 |
+| the mend | **0.0126** | 0.00015 | **0.107** | 0.098 |
+
+The moving mean adds no corner: the rise is sharper on 1d41b0ad than on the mend, and half as sharp on the mend relative to its louder peak. `zJ`'s 16-sample ramp serves an area's step. The mean comes in through `pTurb` (smoothed over 0.2 s) and `shape()` every 16 samples, so it moves too slowly to need it. *To make it a case:* the same rise, its corner held under the 1d41b0ad tree's; not yet written.
+
+**(e) The housing's two sides agree, by READING.** The housing junction (`XNet::prepare` and `solveHouse`) works in Pa over the outside, as the pipes' waves do (`jPx`, `jP`, `pTurb`: "Pa over the air outside"). Each pipe's own `zJ` takes the mend's z there, and the machine reads the downpipe through `downWave` with the downpipe's own z, and hands back `setHouse` / `setDown` in Pa over the outside. Nothing there holds the outside's density.
+
+**(4) What an unblown engine's exhaust would move by if its pipes took their own mean too (a figure, NO CHANGE).** A scratch trial never to be filed: model 0's headers (`prim`, `sec`) at outside + the ports' mean (`pPortMean`), handed to the valves too, and the builder's switch off so its unblown builds take theirs. Floored on the dyno, 6 s, then 1 s:
+
+| unblown, floored | the ports' mean over the outside | torque: as now, at its own mean | A level | the octave that moves most |
+|---|---|---|---|---|
+| **the Default** (model 0), 3000 | 15.5 kPa | 484.0, 486.1 N m (+0.4 %) | -14.09, -14.13 | 250 Hz -0.7 dB |
+| the Default, 5000 | 28.9 kPa | 439.8, 442.7 (+0.7 %) | -11.23, -11.70 | 63 Hz +1.6, 4 k -1.4 |
+| **the V8** (model 0), 3000 | 11.3 kPa | 589.1, 593.2 (+0.7 %) | -13.01, -12.65 | 1 k +0.9 |
+| the V8, 5000 | 22.6 kPa | 486.3, 501.8 (**+3.2 %**) | -11.76, -10.54 | 125 Hz +2.8, 1 k +2.4 |
+| the small block (model 1), 3000 | 34.3 kPa | 460.7, 458.2 (-0.5 %) | -20.68, -21.24 | 63 Hz +3.1 |
+| the small block, 5000 | 55.9 kPa | 370.8, 364.8 (-1.6 %) | -17.23, -17.88 | 63 Hz +4.5 |
+| the V6 3.5 (model 1), 3000 | 14.0 kPa | 354.8, 356.0 (+0.3 %) | -28.03, -27.18 | 500 Hz +1.7 |
+| the V6 3.5, 5000 | 23.3 kPa | 323.5, 324.4 (+0.3 %) | -23.78, -22.38 | 1 k +3.8 |
+
+So the choice the owner makes by keeping unblown engines as they are costs, at full load:
+- the Default under 1 % torque and under 0.5 dB;
+- the V8 up to 3 % torque and 1.2 dB at 5000;
+- the builder's unblown engines up to 1.6 % and 1.4 dB, an octave up to 4.5 dB.
+
+The cheap engines' small differences are what N3 named, up to 2.6 dB in a tone at the tail.
