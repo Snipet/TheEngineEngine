@@ -270,3 +270,12 @@ tee-app: ended, exit 1
 xvfb-run: exit status 1
 
 ```
+
+## A second machine: the whole night on 1d41b0ad, on one session (31 Dec, 05:59 to 08:39 UTC)
+
+Run on the lead's word: a measurement on another machine, not a run on GitHub. A 4-core session, the release preset, then the application's tree, as the soak builds them, with no compiler cache.
+
+- **The count:** the same 23 red by name as the soak's: 233 passed, 14 Skipped (the same 14), 23 failed of 270. The window's nine: 8 of 9, `shell.window.edits` red at the same line 35. The two ui picture entries are red with the same lines; the session opens a window under Xvfb.
+- **The rows:** every one of the 2,002 rows the soak printed is identical here to the digit, excess and bound, row for row. All 53 FAILED rows repeat; none of the 101 within a tenth of their bound turns red; no row is red here that the soak read as ok. The night is deterministic across the two machines.
+- **The cost:** builds 706 s (release configure 23, build 136; application configure 25, build 522); `ctest --preset nightly --parallel 4` 8,641 s; the window's nine 252 s; 2 h 40 min in all. The session runs at 1.354 of the soak's runner over the 53 combo entries, 1.28 over the night.
+- **The rows as data:** `docs/handoffs/data/k-night-1d41b0ad-rows.tsv`, tab-separated, with a header line. It holds all 2,746 combo rows of this night, the entries that passed included, which the soak does not print. Beside each are the soak's verdict, excess and bound where the soak printed the row (2,002), and blank where it did not.

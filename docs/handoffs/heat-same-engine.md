@@ -1,5 +1,26 @@
 # A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; first form filed 31 Dec)
 
+## WHAT A PERSON MEETS TODAY: a switch flipped while the engine runs gives it other cylinders (for the owner; 31 Dec, 08:33 UTC)
+
+**Every model's switch does it, the voices' and the sound's as well as the car's or the fuel's:** the engine is made anew under a short fade, and each making deals the cylinders again. Flipped back, they are others still.
+
+- **(a) What the percentages are:** the heat one cylinder's burn gives, over what it would (`combustion.fm:149`, `:266`, `:370`: a factor on the charge's heat), evenly between -2.5 and +2.5 %, meant to be that cylinder's for good. **How many: 301 of the 305 shipped builds, by the voices' switch and by the sound's alike; the other four are findings that never run.** The most one cylinder moved: 5.0 points of heat. With form A: 0 of 305.
+- **(b) Is it heard? AT IDLE, NO.** Six builds idling, the voices' switch flipped and back, 30 s before against 30 s after, each firing's own pulse at the tailpipe (A-weighted, the mean of some 180 to 250 cycles):
+
+| | the most one pulse moved, dB | the whole level, dB | the same with nothing touched, dB |
+|---|---|---|---|
+| economy four | 0.52 | 0.02 | 0.03 |
+| high-revving six | 0.08 | 0.02 | 0.14 |
+| flat-plane 4.5 | 0.31 | 0.03 | 0.07 |
+| V12 | 0.45 | 0.01 | 0.10 |
+| turbo four | 0.29 | 0.09 | 0.08 |
+| small block | 0.17 | 0.05 | 0.05 |
+
+  A swing in level is reported heard from about -25 dB of modulation, some 1 dB from crest to trough (Viemeister 1979 and later work, by a search's extract; the papers not read). These are half of that at the most.
+- **Under load it can be a figure:** the turbo boxer at 3000 rpm floored made 256 to 266 N m with cylinders dealt so (`heat-seeds.md`). Not run for a switch flipped under load.
+- **(c) The case:** "a model switched and switched back while it runs": three builds, four switches, and it asks that the engine was made anew twice, or it would ask nothing. **24 of 24 red on 1d41b0ad's simulator, green on form A.** Not in d43d7721: it rides the refile.
+- On `main` (b8aa4a4a) the line that deals them is the same, by reading.
+
 ## WHAT THE OWNER'S APP PLAYS (the lead's question; measured 31 Dec, 05:47 UTC)
 
 **The engine a person hears when they open a build fresh does not change: on all 305 shipped builds the same sound to the bit** (4 s, a start and a rev).
@@ -24,10 +45,29 @@
 
 Its own probes give every figure here again. **Before it lands:** the lint's rule reading everywhere and `line` in X's `Scenario::seed`; P's values bake; the nightlies. **Its LOW, closed for the refile:** with the pressure left out of `spreadSeed()` every case stayed green, for both routes agreed on the wrong engine. A seventh core case now holds the figures themselves (`default`, `first`, `default` in thin air: what 1d41b0ad draws, to 1e-8): red with the pressure out and with the two seeds changed about, and no other case is.
 
-## THE NIGHT, before it is ordered (the lead's third)
+## THE NIGHT (31 Dec, 06:19 to 08:16 UTC; written 08:22 UTC): no new kind of red
 
-None run yet. Of the 270 nightly entries, those whose file writes `noise.rs`: **19 cases in five files** (`RebuildKindTest` 4, `GeometryInPlaceTest` 6, `vehicle/EngineTest` 2 and `ClutchHoldTest` 3, `core/EngineTest` 4); of them **four cases ride a seed themselves:** "every part a rebuild switches...", "...no click, on engines off the line", "the coupe's launch, its further seeds", "the launch helper on the roadster, its further seeds". Their engines are the same to the bit (point 3 below).
-**But a seed is not the only way in:** a night case that starts up on its own build, or goes by the predictor, gets the app's cylinders now where it had others. So I run every nightly entry on this tree, not these alone.
+All 270 nightly entries on the filed tree (24dc5252, tree 5a3308ec): **231 passed, 14 skipped, 25 failed.** 1d41b0ad's own long run (`k-soak-1d41b0ad.md`): 233, 14, 23. Laid side by side:
+
+| | |
+|---|---|
+| **combo rows printed; red** | 2003; **54, against 53.** Of the 53, **51 are the same to every printed figure** |
+| apart: all four are the turbo six with one switch flipped on and off as it drives | `fuel.model` 2.52 to 2.38 (green now), `sound.model` 2.20 to 2.49 and `car.model` 2.26 to 2.55 (red now), `voices.model` 2.66 to 2.79; bounds 2.46 to 2.49 |
+| `ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures` | red in both |
+| `ui.build.reverse` | red here only: `BakeTablesTests` 90, 156, 157: the stale tables, the bake's |
+
+**The four flips, run again on both simulators with one test program: K's figures and mine come back to the digit.** They are this patch's doing, and it is right:
+
+**A FAULT A PERSON MEETS, not known before: today EVERY model switch flipped while the engine runs, the sound's and the voices' too, gives it other cylinders;** back again, others still. The turbo six's first three, %:
+
+| | before | the switch on | off again |
+|---|---|---|---|
+| today, `sound.model`, `car.model` or `voices.model` | -2.28 +0.67 -2.19 | +0.26 -1.13 -0.65 | -1.33 +2.44 -2.20 |
+| with form A, each of the four | -2.28 +0.67 -2.19 | the same | the same |
+
+So those rows play another engine than they did, and the judge (one played draw against its bound) tosses them: 2 red become 3, none by more than 13 % over, and that one was red before. Whose coin that is: X's judge v4, ruled on elsewhere.
+
+**The cases that ride a seed** ("every part a rebuild switches...", the clicks off the line, the launch's further seeds, the helper's): green.
 
 ## FILED, SECOND FORM (31 Dec, 05:39 UTC): `patches/heat-same-engine-v2.patch`
 

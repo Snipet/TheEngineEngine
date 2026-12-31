@@ -1,3 +1,5 @@
+s1-dials-ninth-case.patch: S1, 31 Dec, sha256 8cae7544, tests only, right after s1-dials-at-rest c9d7b34b: the turbo's size in its case (VER3's LOW). Page: docs/handoffs/s1-dials-at-rest.md.
+
 s1-dials-at-rest.patch: S1, 31 Dec, sha256 c9d7b34b, for the `sim` window BEHIND heat-same-engine-v2 d43d7721, which it needs: a stopped engine takes the nine dials that ease at once, not 0.3 s into the start (`sim/engine.fm`, one new test file). Tier 1103 passed, 2 failed (the keys; one check HEAT's), 0 skipped of 1105. Moves 6 of 305 builds, exhaust parts. Page: docs/handoffs/s1-dials-at-rest.md.
 
 heat-exhaust-walls.patch: HEAT, 30 Dec, for the tables' window, BEFORE the values bake, over s1-guard-bounds, heat-slow-states and d-car-speed 6210875e, two commits: (1) the exhaust pipes' walls in double, both exhausts (`sim/exhaust/{heat2,exhaust}.fm`, `sim/engine.fm`; a case; the null's reference by `tests/sim/ref-exhaust-walls.patch`, `refexhaust.fm` edited); (2) the Scope's case on ten cycles' mean peak, its bound kept (`ContractTest.cpp`). Page: docs/handoffs/heat-float-steps.md. Not applied.

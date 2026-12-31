@@ -1,0 +1,178 @@
+From 883a407148025872af23b6c82590dd4033c3cd32 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 07:55:16 +0000
+Subject: [PATCH] tests/sim/combo: the night takes a row on to 40 copies only
+ where the 15 leave it undecided with their median over the bound; a NEAR
+ prints its median's side (held: on only if v4 at 40 does not fit with room)
+
+The middle way (the lead's ruling, 31 Dec 07:54, x-judge-night-mid). Undecided at 15 with the median at or under the
+bound, the row stops there: NEAR, printed "under its bound, stopped at 15", told from a NEAR that went to 40.
+VER-S's planted clicks (80 draws a size, 40,000 resamples, width 0.02): red at a median of 1.31 of the bound 82.3 %
+(v4 82.8, the cap at 15 37.2), at 1.51 99.8 % (99.9, 82.8), at 1.88 100 %; none red or NEAR with no click; the false
+red v4's own (0.64 % at 1.00, v4 0.65). Its price is NEARs among rows under their bound (at 0.90: 57.5 % for v4's 12.7).
+On v4's night 20 of the 47 rows that went to 40 still go: some 7.5 % of the night's runs saved (the cap: 13 %).
+The night's case of the read by count keeps its 40 copies (its straddling event's median now over the bound); a new
+night case stops a row at 15 (the median under: NEAR over 15, the event after it red on the same 15; red with the
+median's test taken out, the row going to 40).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/BoundRulesTest.cpp | 41 ++++++++++++++++++++++++++++--
+ tests/sim/combo/Combo.cpp          | 10 ++++++--
+ tests/sim/combo/Combo.h            |  6 +++--
+ tests/sim/combo/Report.cpp         | 14 +++++-----
+ 4 files changed, 59 insertions(+), 12 deletions(-)
+
+diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
+index cfc4dc0e..8ea217f5 100644
+--- a/tests/sim/combo/BoundRulesTest.cpp
++++ b/tests/sim/combo/BoundRulesTest.cpp
+@@ -384,7 +384,8 @@ TEST_CASE("the judge takes an event over its bound through its third stage to re
+     CHECK(v.copiesTaken >= 15);
+ }
+ 
+-// VER-S's fault through the whole judge (31 Dec 01:01): "start" straddles its bound, so the row goes to 40 copies; "the
++// VER-S's fault through the whole judge (31 Dec 01:01): "start" straddles its bound with its median over it (8 of the
++// first 15 at 1.03: x-judge-night-mid takes such a row on), so the row goes to 40 copies; "the
+ // rest", read after it, has its first 12 copies at 0.8 of its bound and the other 28 at 1.1: by the count it has (the
+ // 14th and 27th of 40) it is red; read at the places for 15 (the 4th and 12th) it said "under". The figures are set on
+ // each copy's verdict as it is judged (setCopyHook). Red with the read by count taken out of judgeCopies.
+@@ -397,7 +398,7 @@ TEST_CASE("the judge reads an event after the copies have grown by the count the
+             if (w.bound <= 0.0)
+                 continue;
+             if (w.event == "start")
+-                w.excess = w.bound * (i % 2 == 0 ? 0.97 : 1.03);   // straddles 1 at 15 and at 40: NEAR
++                w.excess = w.bound * (i % 2 == 0 ? 1.03 : 0.97);   // straddles 1 at 15 (median over) and at 40: NEAR
+             else if (w.event == "the rest")
+                 w.excess = w.bound * (i < 12 ? 0.80 : 1.10);
+         }
+@@ -420,6 +421,42 @@ TEST_CASE("the judge reads an event after the copies have grown by the count the
+     CHECK(restRed);
+ }
+ 
++// The middle way through the whole judge (x-judge-night-mid, the lead's ruling 31 Dec 07:54): "start" straddles its
++// bound with its median UNDER it (8 of the first 15 at 0.97, 7 at 1.03): undecided at 15, the row stops there and it
++// is NEAR over 15 copies; "the rest", read after it, has 3 copies at 0.8 and 12 at 1.1, red on the same 15. With the
++// median's test taken out the row goes to 40 (copiesTaken 40, and "the rest" is red over 40): red then.
++TEST_CASE("the judge stops a row at 15 where its undecided median is under the bound: NEAR there, and one read after it judged on the same 15", "[nightly][combo]")   // 15 copies: the night
++{
++    const NightlyFor nightly;
++    setCopyHook([](std::size_t i, Verdict& c) {
++        for (Verdict::Window& w : c.windows)
++        {
++            if (w.bound <= 0.0)
++                continue;
++            if (w.event == "start")
++                w.excess = w.bound * (i % 2 == 0 ? 0.97 : 1.03);   // straddles 1 at 15, its median 0.97: stops
++            else if (w.event == "the rest")
++                w.excess = w.bound * (i < 3 ? 0.80 : 1.10);
++        }
++    });
++    const Verdict v = judgeCopies(
++        [](double dT, Times& t) {
++            tee::test::Scenario sc = scenario(Kind::Tour, "v8", 0u, t);
++            sc.seedAfterFirst(afterSeed(dT));
++            return sc;
++        },
++        archetype("v8"), true, tinyBounds(), true);
++    setCopyHook(nullptr);
++    bool restRed = false, startNear = false;
++    for (const Failure& f : v.failures)
++        restRed = restRed || (f.event == "the rest" && f.detail.find("over its bound over 15 copies") != std::string::npos);
++    for (const Verdict::Near& nr : v.nearRows)
++        startNear = startNear || (nr.event == "start" && nr.copies == 15 && nr.median <= 1.0);
++    CHECK(v.copiesTaken == 15);
++    CHECK(startNear);
++    CHECK(restRed);
++}
++
+ // A clipped block on an engine of the line is a fault (the lead's ruling, 31 Dec 01:36): the host's guard clamps a sample
+ // beyond full scale to 1.0, so the audio never shows it; the judge reads the host's count
+ TEST_CASE("a clipped block is a fault on an engine of the line and a figure off it", "[fast][fast-1][combo]")
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index 366dfb01..b928341e 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -1674,7 +1674,13 @@ namespace combo
+                 v.failures.push_back(f);
+         // the third stage (the lead's ruling, 23 Dec 22:57): an event's figure in a copy is its worst window's excess over
+         // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15, then to 40, and is red or passed when the median's interval (order statistics 4 and 12 of 15,
+-        // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red
++        // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red.
++        // On to 40 only where the 15 leave the event undecided AND their median is over its bound (the lead's ruling,
++        // 31 Dec 07:54, x-judge-night-mid): undecided at 15 with the median at or under it, the row stops there, NEAR,
++        // printed with its median's side. VER-S's planted clicks (80 draws a size, 40,000 resamples): red at a median of
++        // 1.31 of the bound 82.3 % (v4 82.8), at 1.51 99.8 % (99.9), none with no click; the false red v4's own; its price
++        // NEARs among rows under their bound (at 0.90: 57.5 % for v4's 12.7). On v4's night 20 of the 47 rows that went
++        // to 40 still go: some 7.5 % of the night's runs saved.
+         const auto ratiosAt = [&](const std::string& event) {
+             std::vector<double> r;
+             for (const Verdict& c : copies)
+@@ -1791,7 +1797,7 @@ namespace combo
+             r = ratiosAt(f.event);
+             // (by the count the row HAS: an earlier event may have taken it to 40 already, and the 4th and 12th of 40
+             // are its 9 to 29 % quantiles, not an interval: VER-S's finding, 30 Dec 23:56)
+-            if (r.size() < 40 && stageOf(r, width) == Stage::Undecided)
++            if (r.size() < 40 && stageOf(r, width) == Stage::Undecided && 0.5 * (r[(r.size() - 1) / 2] + r[r.size() / 2]) > 1.0)
+             {
+                 playTo(40);
+                 r = ratiosAt(f.event);
+diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
+index d6e1683f..31af3b46 100644
+--- a/tests/sim/combo/Combo.h
++++ b/tests/sim/combo/Combo.h
+@@ -143,7 +143,8 @@ namespace combo
+         std::map<std::string, double> medianExcess;
+         std::map<std::string, std::vector<double>> copiesExcess;   // each event's figure in each copy, dT 0 first
+         int copiesTaken = 1;
+-        // Rows the third stage could not decide at 40 copies (the median's interval holds the bound): NEAR, said and
++        // Rows the third stage could not decide at 40 copies, or at 15 with their median at or under the bound (stopped
++        // there: x-judge-night-mid; the median's side is printed): NEAR, said and
+         // not red; report() prints each and fails the census for one with no filed record (the lead's ruling, 22:57)
+         struct Near
+         {
+@@ -374,7 +375,8 @@ namespace combo
+     inline constexpr double kMedianFactor = 1.76;
+     inline constexpr std::size_t kByTimeCopies = 9;
+     // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
+-    // over it the row takes copies to 15, then 40, and only the median's interval makes it red
++    // over it the row takes copies to 15, then 40 (only where the 15 leave it undecided with their median over the bound:
++    // x-judge-night-mid), and only the median's interval makes it red
+     inline constexpr double kNearLow = 0.85;
+     // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
+     double lowestExcess(const std::vector<double>& excess);
+diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
+index d6864dc7..84b630c2 100644
+--- a/tests/sim/combo/Report.cpp
++++ b/tests/sim/combo/Report.cpp
+@@ -318,18 +318,20 @@ namespace combo
+         for (const Verdict::Near& nr : v.nearRows)
+         {
+             const Filed* fr = filedFor(c, build, scenario, nr.event);
+-            std::printf("NEAR | %s | %s | %s | %s | median %.3f of its bound over %d copies, its interval %.3f to %.3f | %s\n",
+-                        c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median, nr.copies, nr.low, nr.high,
+-                        fr != nullptr ? fr->id : "no record");
++            // the median's side (x-judge-night-mid): a NEAR stopped at 15 under its bound is told from one that went to 40
++            const char* side = nr.median > 1.0 ? "over its bound" : (nr.copies < 40 ? "under its bound, stopped at 15" : "under its bound");
++            std::printf("NEAR | %s | %s | %s | %s | median %.3f of its bound over %d copies (%s), its interval %.3f to %.3f | %s\n",
++                        c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median, nr.copies, side, nr.low,
++                        nr.high, fr != nullptr ? fr->id : "no record");
+             if (fr == nullptr)
+             {
+                 // a warning, not a failure (the lead's ruling, 23 Dec 23:07): a row draws into the band by chance; the
+                 // steward's nightly read lists these, and a row on three of its reads gets its record
+                 char line[512];
+                 std::snprintf(line, sizeof line,
+-                              "NEAR with no record: %s / %s / %s / %s: median %.3f of its bound over %d copies, its interval "
+-                              "%.3f to %.3f", c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median,
+-                              nr.copies, nr.low, nr.high);
++                              "NEAR with no record: %s / %s / %s / %s: median %.3f of its bound over %d copies (%s), its "
++                              "interval %.3f to %.3f", c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median,
++                              nr.copies, side, nr.low, nr.high);
+                 // (the long run's step lifts every ::warning:: line from the log into the job's summary: K, 24 Dec)
+                 std::printf("::warning::%s\n", line);
+             }
+-- 
+2.43.0
+
