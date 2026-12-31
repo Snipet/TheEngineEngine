@@ -1405,3 +1405,24 @@ The file is held for v5, which moves cases; the difference from v3 in the judge'
 - **The watch's red ceiling (2.416): "under 1 in 100 false reds" is too good.** From X's 40 raw copies I get X's figures: 0.98 % with nothing moved; 35, 70 and 88 % at 1.19, 1.3 and 1.5 times. But that takes the 40 copies for the whole truth, and they are one draw. Allowing for that by drawing the 40 again (1500 times): **7.7 % on average, and over 26 % in one draw of ten.** So a red there is to be read as "look", not as proof. Either say so in the record, or file the watch from more copies.
 - **LOW:** `report()` tells a watch's red from its printed words (`line.find(" ROSE ...")`). A changed word would turn the red into a line of text; `filedWord` already gives the answer. The hand-made case holds the start of the line, not that it fails.
 - **Its day cases here,** beside other work: `[fast-1]` all passed, 74 s. `[fast-2]` all passed, 15 cases, 646 s (a first run was cut off by my own limit at 590 s). As X says, too long for the day; v5 mends that.
+
+## B's `b-g29-probe-v2` (7964f176): GO WITH one mend before the owner is given it (31 December, 21:07 UTC)
+
+The writing code and the program around it READ whole; the real program, its port replaced by a pretended wheel in a scratch copy, driven on a terminal here (Linux). No wheel and no Windows here.
+
+**All five of my findings on v1 are mended.** MEASURED on the terminal:
+
+| At the question | What it does |
+|---|---|
+| Ctrl-C | ends at once by the signal, nothing written |
+| `switch`, or the end of input | nothing written, exit 3 |
+| `SWITCH` | the two reports, once each; the notice is on the terminal also when the print goes to a file |
+| no answer | nothing written, said at 60.0 s |
+
+B's 12 cases green, twice.
+
+**To mend first: the second report is sent even when the first has failed.** MEASURED: with the first write returning -1, the second follows, and the wheel is said to have taken the switch. The first report is the one the notice's undo rests on ("That is what the first report asks the wheel to do"). So a failed first write could leave the wheel in its own mode without the promised undo. Send nothing more after a failed write, and say so; a case with a stand-in whose first write fails.
+
+**Should go with it: after no answer the program does not end.** MEASURED: it prints "the run ends with 3" at 61 s and then stays until Enter is pressed (at 90 s here). The thread still reading the keyboard holds the input's lock, and the C library's exit waits for that lock (seen in the debugger). It sends nothing, so it is a nuisance and no danger. A read that waits with a limit, or leaving by `std::_Exit` after a flush, would cure it. Windows not looked at.
+
+**LOW (READ):** with two G29s the reading after the switch takes the first one listed, which may not be the one that came back.
