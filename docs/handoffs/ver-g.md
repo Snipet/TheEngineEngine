@@ -93,6 +93,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout.patch` `81fabfc0` (the rows open) | **GO WITH** one line, the cycle written by every pick, before it lands; one case asked for (MEDIUM), which may follow (section 54) |
 | `l-one-intake-voice-v2.patch` `405554e0` | By its sound: **GO WITH** the exhaust's mend for a turbo in the same push, heard again on that stack; **NO alone** (section 55) |
 | G's form (iv): the pipes' mean pressure mended and the steepening off, for a turbo (scratch, no file yet) | By its sound: **yes, and with L's `l-one-intake-voice-v2`** (section 56); no verdict on the file |
+| `ie1-gear-says-v2.patch` `f42e5efc`, over section 51's | **GO WITH** D's mend of reverse, as before; my MEDIUM is held: the wait taken out is red now, 6 checks |
+| `ie3-layout-2.patch` `16f344da` and `ie3-layout-cases.patch` `a0ed108d`, over section 54's | **GO** both: the interface's 498 by day green; the cycle for a listed engine alone, `sides` kept and `collectorTo` kept, red each (section 54's two MEDIUMs) |
+| X-097, a click at a lift | Heard, if at all, as a crack of the overrun, not a fault (section 57) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1670,7 +1673,27 @@ Probe: `docs/handoffs/probes/verg-dyno-script.cpp.txt`.
 - What stays: the boxer is 1 to 7 LU quieter than today through the pull, as much of what a person hears there today is air; the kei, held at its redline, falls from -30.7 to -37.0; they are still under an unblown four's (-23 to -33).
 - **To hear again on the window's own stack,** with N4's and N3's files in it. Not run: the 0.3 pedal, the lift, the idle with both.
 
-## 57. Not shown
+## 57. The click at a lift (X-097)
+
+**Is it heard?** *My judgement: at most as one crack among the crackle of a turbo coming off the pedal; not as a click of the program's.* MEASURED, 31 Dec 15:05 UTC, Linux: `turbo-six-mild`, `pull.json`, the three switches on, `sim` d872f13f and 4426ef63, with the upshifts as they are and 62, 87, 112 and 487 ms later; no ear. 4 ms windows, the click against the 80 ms each side:
+
+| Upshifts later by | `sim` | the step, at | dB(A) over the median, over the next loudest | 0.5 to 2 kHz, the same |
+|---|---|---|---|---|
+| 0 | d872f13f | **0.56, 10.590 s** | +4.0, +0.8 | +7.4, +2.8 |
+| 0 | 4426ef63 | no click | | |
+| 62 ms | d872f13f | 0.64 | +5.0, +0.1 | +6.7, +1.7 |
+| 62 | 4426ef63 | 0.56 | +4.5, +1.8 | +7.5, +2.9 |
+| 87 | d872f13f | 0.56 | +5.6, +2.1 | **+8.3, +3.4** |
+| 87 | 4426ef63 | 0.67 | +5.1, -0.2 | +7.1, -0.4 |
+| 112 | both | 0.51, 0.56 | +2.9 and +4.7, under it | +4.7 and +4.6, +0.6 and -1.2 |
+| 487 | both | no click | | |
+
+- **It is there on both, at other timings:** the window did not make it. The step is larger than any in the pull before (0.48 to 0.57 there, 0.62 once).
+- **What an ear has to go by is less than the step:** it is as loud as the next loudest 4 ms beside it, within 2 dB(A), and 2 to 4 dB under the loudest of the pull that ended 90 ms before. In the middle band alone it stands out by 3 dB in the worst.
+- **The lift is not smooth anyway:** four or five more moments, 4 to 7 dB over their surroundings between 2 and 5 kHz, come in the next 0.3 s on either `sim`.
+- **It reads as a turbo's own noise:** one dull crack, strongest from 500 Hz to 2 kHz, where a gate opens. It would read as a fault if it came again and again at one pedal. *So: the cure need not hold a window.* G's pressure in the pipes is said to take it down on the way (N3's trial).
+
+## 58. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
