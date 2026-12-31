@@ -35,3 +35,12 @@ next, before the run: the free swing at a pinned 0.6 and over is the overrun fue
 2026-12-31T16:43:58Z result: the cut is on 33 to 60 % of the time at 0.6 to 1.0, 2 % at 0.55 (swings there too: not the cut alone); 0.3 to 0.5 stop (at 0.4: "lives or stops by misfire").
 next, before the run: cut off: steady at 0.7 and 1.0, still swinging at 0.55; the dilution's toll moved out of reach (0.62 to 0.90), cut as is: lives and steady at 0.4 to 0.6, as today's tree.
 2026-12-31T16:46:30Z result: cut off: 1.0 steady, 0.55 swings: right; 0.7 steady: WRONG (1055 to 1493). Toll away: 0.5 steady: right; 0.4 (148 to 1658) and 0.6 (the cut) steady: WRONG.
+
+2026-12-31T17:20:52Z next, before the run: rotary-4, held 700 and 900 rpm, valve 0.4: the joint solve on the intake alone and on the exhaust alone. Expect the extra burned share to come mostly from the intake's side
+(the faces open on one port pass gas across), the exhaust's under 0.03. And with one store of pushed-back gas a port for one a face: the mean share the same within 0.02, for what is pushed back comes back either way.
+2026-12-31T17:22:46Z result: WRONG: all of it is the exhaust's side (0.577 for 0.589); the intake's side alone reads as today in every cell (0.467, 0.457, 0.413, 0.390). One store a port: right, no cure.
+next, before the runs: (a) the intake alone still closes the books on lifts (the gas was made at the intake's 8 kPa and its half-shift) but leaves some gas made at the exhaust under load: torque over the joint's by a few %;
+(b) today's tree with the converged exhaust valve (valveSolve 1) reads the same high burned share: then it is the converged law and not the sharing.
+2026-12-31T17:26:13Z THE RUNS OF 17:22 to 17:26 ON onlyI AND onlyE ARE VOID: the half-shift's guesses, run after the joint solve, overwrote the flow it had handed to the step. Set right and run again; the predictions stand.
+2026-12-31T17:28:40Z result, set right: the burned share is the exhaust's side's (0.583 of 0.589 at 700 and 0.4; the intake alone 0.475 for today's 0.467): expectation WRONG. The intake alone closes the books in all 14 lifts, (a) right there, and its torque is the joint's within 1 %: the "few % over" WRONG.
+next, before the runs, the intake alone: SharedPortTest's 3 cases green; free idle on intake.model 1, 60 s: rotary-3, rotary-4 and ref-16 as today's tree (hunting, alive as there); the default-layout mass case under 2.
