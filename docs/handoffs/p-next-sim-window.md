@@ -478,3 +478,8 @@ THE VALUES BAKE'S PUSH, as ruled so far:
 4. N1's rows and X's line;
 5. H2's `h2-cam-stage` with C's stage rows (`kCamBakeVersion` 8) and the tie rule (C's);
 6. P's values bake, the chain in stages, every moved cell named with its stage and, where it is a tie, kept.
+
+`s1-volume-clock` FINAL (S1, 08:55): 9bc5a69d. P checked it by plain `git am` over 1d41b0ad, after h2-starter-back-v2,
+s1-valves-in-place, s1-cam-rest, v-cam-write, n1-pipes-ramp-law-v2 and its rows: `sim` 62445ed1, S1's to the hash.
+VER3's word is to come. It moves no build, but the keys want the bake. Behind HEAT's d43d7721: `s1-dials-at-rest`
+c9d7b34b (VER3: GO), then `s1-dials-ninth-case` 8cae7544, tests only.
