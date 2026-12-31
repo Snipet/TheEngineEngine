@@ -2,7 +2,15 @@
 
 ## FILED, 31 Dec: a size typed on a running engine no longer starves it
 
-`patches/s1-volume-clock.patch`, sha256 `8bdf5305c2c60d65a0ac55539fa1411a37339d4b2fbda96ad30d1863b978abd5`. (8e3ee542 with one comment put right; no code changed. The checks below ran on that code.) **Its order:** N1's law `n1-pipes-ramp-law-v2` (89dc251f; the newer exhaust at 0.65 a second) and its rows (44dadf0c), then this. All three go plainly on the tables' window's 23, and on those with the four tests patches and `s1-cam-rest` 6d2278b0. For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
+`patches/s1-volume-clock.patch`, sha256 `8961c401aa5b412dc3040e9a45a8c5a5e21fbc42a51183520c241b8f99e48032`. **It replaces 8bdf5305, which must not land:** a moving size cost up to five times real time there (VER3). **Its order:** the window's 23, `s1-cam-rest` 6d2278b0, `v-cam-write` 2420dec0, N1's law 89dc251f and rows 44dadf0c, **`s1-valves-in-place` b9cdbfdd** (its page: `s1-valves-in-place.md`), then this. Plain `git am` in that order, and with either of the first two left out. For VER3; N1 (the hunk in `shapeInPlace`); X (the highest by the judge: the small four to 20 l, 2.63, where N1's law alone reads 2.55; the older exhaust to 170 mm, 2.19).
+
+**What changed since 8bdf5305:**
+
+- **The cost** is `s1-valves-in-place`'s to mend, under this. A block of 512 while the size moves: 45 blocks over their time for +30 % and 194 for 250 mm before; **none over now, at most 5.4 ms of 10.67**; at 256 a block at most 3.1 of 5.33. The sound is the same to every printed digit in four scenes, so the table of 160 runs below, made on 8bdf5305, stands; all eight rows ran again on this file, green.
+- **The day's case "typed to the field's largest"** took VER3 57.5 s. Day: `first` to 250 mm, 9.5 s here. Its three other rows are a nightly case.
+- **The stated plenum's case runs warm:** 0.83 on the cure, bound 1.0, 84 with the cure taken out.
+- **One length for the volume and the bore over the stroke** has its case, on the small four with `engine.boreStroke` x0.6. The length from the volume alone reads 0.11 s for 0.51: red. (x0.55 would ask for less than the 0.5 the engine allows, so it would hold the floor and not the law.)
+- **Written while a size is on its way** (`probes/s1-cam-dial-midway.cpp.txt`, the roadster's bore to 107 mm): the intake's centre, its lift, the exhaust's duration, the second stage switched on, a phaser's range. Each lands on a fresh start's engine to the bit, the tables in use included. **A configure in the middle leaves no trace of the size on its way:** against the same configure 3 s after the write, long landed, every field compared is the same to the bit. (Against my fresh start both differ in the same 1745 fields: that start had made the default V8 first and keeps what it left in places this engine does not use, as I read it.)
 
 **What it does:** the volume of the cylinders goes on N1's kind of ramp, 1 a second in its logarithm, and the throttle and the plenum follow it as it stands. A size typed, however large, no longer starves the engine.
 
@@ -34,10 +42,11 @@
 | The default V8, displacement to 20 l | 20 | 1.23 (dead) | **0** | 1.64 | 1.69 | **2.06** |
 
 
-- **The census: 0 of 305 builds move:** nothing here runs until a size is written. (Before the stated plenum's mend, which acts only while a size moves.)
-- **The tier,** on the window's 23, its four tests patches, `s1-cam-rest` and N1's two: 1103 passed, 2 failed, 0 skipped of 1105. Both fail only for want of the bake: `host.sim.bakes`, and two table cases of `ui.build`.
-- **The nightlies** of geometry, the bores, the ramps, the open end, the dyno and the long fuzz, on the same tree: 47 of 47. (The file as filed has one nightly case more than the one the tier and these ran on, "each size a build states"; it is green.)
-- **Breaks:** a rate of 20 a second: the ticks and the rate's case red. 0.6: the rate's. The throttle and the plenum only once the size has landed: stall, tick and rate red. The stated plenum let go: both its cases red. **One is green:** the plenum's pressure not kept as it grows (`mPlenum` not made again): at this pace a dip no case notices.
+- **The census: 0 of 305 builds move,** on this file against `s1-valves-in-place`: nothing here runs until a size is written.
+- **The tier,** on this file, over the order above without `v-cam-write`: 1105 passed, 2 failed, 0 skipped of 1107. Both fail only for want of the bake: `host.sim.bakes`, `ui.build`.
+- **The nightlies** of geometry, the bores, the ramps, the valves, the open end, the dyno and the long fuzz, on the same tree: 55 of 55, N1's fourteen rows and my eight among them.
+- **Breaks on this file,** each caught by its own case: the rate at 2; the length from the volume alone; the stated plenum let go; the old way of the valves back (50 and 207 blocks for a bound of 2).
+- **Breaks on 8bdf5305's code:** a rate of 20 a second: the ticks and the rate's case red. 0.6: the rate's. The throttle and the plenum only once the size has landed: stall, tick and rate red. The stated plenum let go: both its cases red. **One is green:** the plenum's pressure not kept as it grows (`mPlenum` not made again): at this pace a dip no case notices.
 
 **The fault a night found (30 Dec), and what would have found it here.** N1's "no click on the big engines" read 113 times the control's corner on the 7.4 big block, its bore to 93 mm and back twenty times; the law alone reads 1.72. **That build states its plenum, 3.0 l.** My ramp set the plenum to the engine's own size at every step, and the intake put the stated one back in the same step and counted its gas again, at the air's temperature before the charge's heating: 0.1 % more each time on a cold engine (its charge heated by 0.4 K), an eighth on a warm one (36.5 K), 3000 times a second. The cold idle's manifold rose to 0.88 of the air's in one write and to 2.5 in eight; **the warm one's to 99 in one.** (I first wrote "about a tenth" for the cold runs. That was the warm figure, assumed, not read.) Proved by mending that temperature alone, which cured it, too.
 
@@ -48,7 +57,7 @@
 
 **A mistake on the way:** the first tier of 30 Dec had four reds of its own, "lands on the fresh start's engine to the bit": I had kept the ramp's length in a field of its own, which a fresh start holds at 0. N1's `Ramp` keeps it already; the field is gone, and no sample changed (8 scenes, digit for digit).
 
-**Not measured:** a size typed at a load, or on the dyno.
+**At a load** (measured on two-stage and continuous-lift engines only, 5800 rpm full throttle on the dyno, +12 % of bore or +25 % of displacement): the engine runs on, corners at most 1.50 of its own. VER3 has read full throttle and a load by its own probes.
 
 **Next in this area:** the dials that ease at a load: decided, and waiting for `heat-same-engine.md` (its section below).
 

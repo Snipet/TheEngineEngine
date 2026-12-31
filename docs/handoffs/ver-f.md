@@ -1963,6 +1963,7 @@ The engine a person opens fresh, warm written once, heat free, one run each.*
 - **Does the integral doubled, or the peak as rated, hold the patch? No: LOW, a card.** With either the loop still does its work, by the cases' own printed figures: the 2.0 holds 140 kPa within 2.1, its peak at 3000 is 11.0 and 9.8 % (11.9 as filed), the pickup's dip 6.5 and 6.4 % (7.9), the truck within 3 kPa. The case that would catch them would hold a number, not a behaviour.
 - **LOW, a card:** the last two lose a guard, not a number: the stops' and the brake's rule (`vgt-windup.md`, D2). Both rules are older than this patch, which keeps them; I did not measure the harm, nor whether a case on the 23 held them.
 - **LOW, known to N4 and the lead:** on shorter manifolds the loop breaks the bar (N4: 22 % over for 7 s, the 2.0 at 3000). This GO is for the pipes as shipped.
+- **LOW, found by N4 afterwards (`n4.md` section 39, told me 04:17 UTC, 31 December; not run by me):** the pickup floored from a shut pedal at 1600 rpm is outside 5 % until 3.4 s, over the bar of 3; without the three it is 3.7. It is the edge of its flutter. **The GO stands:** no worse than today, its peak inside the bar.
 - **By design, and said:** the tractor at 1900 settles at 205 kPa for 228, on 1 % more torque.
 
 **Not run:** the three over `h2-idle-cold-start` or N2's five; the vehicles off the line; other moments than the one a person opens.
