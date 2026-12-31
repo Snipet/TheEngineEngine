@@ -628,12 +628,27 @@ namespace tee::ui::engine
         const double cold = std::isfinite(coolantK)
                                 ? (std::isfinite(fuel) && std::lround(fuel) != 0 ? 250.0 : 500.0) * std::clamp((328.0 - coolantK) / 75.0, 0.0, 1.0)
                                 : 0.0;
-        const double idleRpm = std::max(idle + (std::isfinite(idleTrim) ? idleTrim : 0.0)
-                                            + 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65 + cold,
-                                        350.0);
-        // ecu.fm redlineFor: under model 1 a stated limiter's speed is the redline
+        double idleRpm = std::max(idle + (std::isfinite(idleTrim) ? idleTrim : 0.0)
+                                      + 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65 + cold,
+                                  350.0);
+        // under model 1 the Maps ECU's own idle, warm or cold (ecu1.fm idleFor)
         const double model = num(doc, "ecu.model"), limiter = num(doc, "ecu.limiter.speed");
-        if (std::isfinite(model) && std::lround(model) == 1 && std::isfinite(limiter) && limiter > 0.0)
+        const bool maps = std::isfinite(model) && std::lround(model) == 1;
+        if (maps)
+        {
+            const auto or0 = [](double v) { return std::isfinite(v) ? v : 0.0; };
+            const bool gasoline = !(std::isfinite(fuel) && std::lround(fuel) != 0);
+            const double stated = or0(num(doc, "ecu.idle.speed")) * kRadPerSecToRpm;
+            const double base = stated > 0.0 ? stated
+                                : gasoline   ? idle + or0(idleTrim)
+                                             : std::min(0.28 * (red + or0(num(doc, "engine.redlineTrim"))), 750.0);
+            const double bump = stated > 0.0 || !gasoline ? 0.0 : 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65;
+            const double rise = (gasoline ? 1.0 : 0.5) * or0(num(doc, "ecu.idle.coldRise")) * kRadPerSecToRpm;
+            const double chill = std::isfinite(coolantK) ? std::clamp((328.0 - coolantK) / 75.0, 0.0, 1.0) : 0.0;
+            idleRpm = std::max(base + bump + rise * chill, 350.0);
+        }
+        // ecu.fm redlineFor: under model 1 a stated limiter's speed is the redline
+        if (maps && std::isfinite(limiter) && limiter > 0.0)
         {
             r.source = RevSource::limiter;
             r.base = limiter * kRadPerSecToRpm;

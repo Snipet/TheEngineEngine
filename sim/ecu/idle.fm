@@ -156,9 +156,9 @@ module IdleControl
 
     // The idle speed: the base (the layout's, and the trim), the cam's share of overlap over 0.35 (the reference's cam
     // dial, 0 to 1), the coolant
-    void speed(float base, float cam, float coolant, float rise)
+    float speedFor(float base, float cam, float coolant, float rise)
     {
-        target = fmaxf(base + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle(coolant, rise), 350.0f);
+        return fmaxf(base + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle(coolant, rise), 350.0f);
     }
 
     // Every 16 samples: the speed, the pedal, whether driven (a car's idle spark), seconds since the pedal lifted, the

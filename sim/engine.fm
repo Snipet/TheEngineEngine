@@ -3052,6 +3052,13 @@ module Engine
         // at the key: D's finding, 26 Nov)
         if (ecu.state == 0 && sounding == 0 && dialsMoved())
             configure();
+        // (a limiter or an idle moved configures nothing, and a stopped engine does not sense, sounding or not: its last notes, the
+        // key's pump)
+        if (ecu.state == 0)
+        {
+            ecu.standing(idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline, fuelUse);
+            showRed = ecu.redRpm;
+        }
         readControls();
         ignition();
         float peak = 0.0f;

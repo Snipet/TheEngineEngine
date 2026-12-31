@@ -164,15 +164,21 @@ module Ecu1
         loadAvg = 0.0f;
     }
 
+    // The idle speed it asks for, rpm (a stopped engine's too: Ecu::standing): the Spec's, else the layout's; a diesel's, a
+    // quarter-odd of its governed speed: heavy diesels idle at some 25 to 30 % of their rated speed and 600 to 800 rpm: at
+    // most 750, judgement; and no big cam's bump, which is a spark engine's answer to its overlap's dilution
+    float idleFor(EcuSpec* set, float idleBase, float redBase, float cam, float coolant, bool gasoline)
+    {
+        return idle.speedFor(set->idle.speed > 0.0f ? set->idle.speed * 9.5492966f : (gasoline ? idleBase : fminf(0.28f * redBase, 750.0f)),
+                             set->idle.speed > 0.0f || !gasoline ? 0.35f : cam, coolant, (gasoline ? 1.0f : 0.5f) * set->idle.coldRise * 9.5492966f);
+    }
+
     void control(EcuIn* in, EcuSpec* set, float d16)
     {
         speed.control(in->omega, d16);
         const float rpm = speed.rpm;
         const float w = in->omega;
-        // (the warm idle: the Spec's, else the layout's; a diesel's, a quarter-odd of its governed speed: heavy diesels
-        // idle at some 25 to 30 % of their rated speed and 600 to 800 rpm: at most 750, judgement; and no big cam's bump,
-        // which is a spark engine's answer to its overlap's dilution)
-        idle.speed(set->idle.speed > 0.0f ? set->idle.speed * 9.5492966f : (in->gasoline ? in->idleBase : fminf(0.28f * in->redBase, 750.0f)), set->idle.speed > 0.0f || !in->gasoline ? 0.35f : in->cam, in->coolant, (in->gasoline ? 1.0f : 0.5f) * set->idle.coldRise * 9.5492966f);
+        idle.target = idleFor(set, in->idleBase, in->redBase, in->cam, in->coolant, in->gasoline);
         const float redRpm = fmaxf(in->redBase, idle.target + 1500.0f);
         if (in->external)
             key.follow(in->stateIn, in->omega, speed.avg, in->warm, in->coolant, d16);

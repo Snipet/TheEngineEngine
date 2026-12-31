@@ -191,15 +191,33 @@ module Ecu
         return (idleRpm + f * (redRpm - idleRpm)) * expf(0.0577622650f * b);
     }
 
-    // Every 16 samples, first: the knock retard given back, the idle and the redline this engine has (the layout's,
-    // idleBase and redBase, moved by the dials, and coldIdle: Heat's fast idle), the speed it goes by
+    // The idle and the redline this engine has: the layout's, idleBase and redBase, moved by the dials, and coldIdle, Heat's fast
+    // idle. sense() asks as it turns
+    void limits(float idleBase, float idleDial, float cam, float coldIdle, float redBase, float redlineDial)
+    {
+        // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
+        idleRpm = fmaxf(idleBase + idleDial + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle, 350.0f);
+        redRpm = redlineFor(redBase + redlineDial);
+    }
+
+    // The same of a stopped engine, which does not sense: the dash showed the last limiter until the key turned (HEAT, IE-C).
+    // Under ecu.model 1 the idle its own idle control will ask, warm or cold, not the layout's (VER3)
+    void standing(float idleBase, float idleDial, float cam, float coldIdle, float redBase, float redlineDial, int fuelUse)
+    {
+        limits(idleBase, idleDial, cam, coldIdle, redBase, redlineDial);
+        if (model1())
+        {
+            idleRpm = one.idleFor(spec, idleBase + idleDial, redBase + redlineDial, cam, heatP->tCool, fuelUse == 0);
+            redRpm = redlineFor(redBase + redlineDial);
+        }
+    }
+
+    // Every 16 samples, first: the knock retard given back, the idle and the redline, the speed it goes by
     void sense(float d16, float rpm, float idleBase, float idleDial, float cam, float coldIdle, float redBase,
                float redlineDial)
     {
         kRet = fmaxf(kRet - 2.0f * d16, 0.0f);
-        // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
-        idleRpm = fmaxf(idleBase + idleDial + 350.0f * fmaxf(cam - 0.35f, 0.0f) / 0.65f + coldIdle, 350.0f);
-        redRpm = redlineFor(redBase + redlineDial);
+        limits(idleBase, idleDial, cam, coldIdle, redBase, redlineDial);
         rpmAvg += (rpm - rpmAvg) * (1.0f - expf(-d16 / 0.035f));
         rpmRate += ((rpmAvg - rpmLast) / d16 - rpmRate) * (1.0f - expf(-d16 / 0.05f));
         rpmLast = rpmAvg;
