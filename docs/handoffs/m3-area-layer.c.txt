@@ -11,6 +11,7 @@ typedef struct DL_ { struct DL_* pNext; PFN_vkGetInstanceProcAddr gipa; PFN_vkGe
 typedef struct { VkStructureType sType; const void* pNext; int function; union { DL* link; void* p; } u; } DCI;
 static PFN_vkGetInstanceProcAddr gipa; static PFN_vkGetDeviceProcAddr gdpa;
 static PFN_vkCreateFramebuffer cf; static PFN_vkCmdBeginRenderPass brp; static PFN_vkCreateSwapchainKHR csc;
+static PFN_vkCmdSetViewport sv; static uint32_t curw,curh; static unsigned vover;
 static struct { VkFramebuffer f; uint32_t w, h; } fbs[8192]; static unsigned nfb; static unsigned passes, over; static double t0;
 static double now(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return t.tv_sec+t.tv_nsec*1e-9; }
 static FILE* out(void){ static FILE* f; if(!f){ const char* p=getenv("AREA_LOG"); f=fopen(p?p:"/dev/stderr","w"); t0=now();} return f; }
@@ -18,10 +19,15 @@ static VKAPI_ATTR VkResult VKAPI_CALL xcf(VkDevice d,const VkFramebufferCreateIn
   VkResult r=cf(d,i,a,f); if(r==VK_SUCCESS){ unsigned k=nfb++%8192; fbs[k].f=*f; fbs[k].w=i->width; fbs[k].h=i->height; } return r; }
 static VKAPI_ATTR void VKAPI_CALL xbrp(VkCommandBuffer c,const VkRenderPassBeginInfo* b,VkSubpassContents s){
   passes++; for(unsigned n=0;n<8192&&n<nfb;n++){ unsigned k=(nfb-1-n)%8192; if(fbs[k].f==b->framebuffer){
+    if(curw>fbs[k].w||curh>fbs[k].h){ vover++; fprintf(out(),"%.3f LAIDOUT %ux%u framebuffer %ux%u\n",now()-t0,curw,curh,fbs[k].w,fbs[k].h); fflush(out()); }
     uint32_t w=b->renderArea.offset.x+b->renderArea.extent.width,h=b->renderArea.offset.y+b->renderArea.extent.height;
     if(w>fbs[k].w||h>fbs[k].h){ over++; fprintf(out(),"%.3f OVER pass %u: area %ux%u framebuffer %ux%u\n",now()-t0,passes,w,h,fbs[k].w,fbs[k].h); fflush(out()); } break; } }
   if(passes%500==1){ fprintf(out(),"%.3f passes %u over %u\n",now()-t0,passes,over); fflush(out()); }
   brp(c,b,s); }
+/* bgfx sets a pass's viewport before it begins the pass: kept here, held against that pass's own framebuffer in xbrp */
+static VKAPI_ATTR void VKAPI_CALL xsv(VkCommandBuffer c,uint32_t f,uint32_t n,const VkViewport* v){
+  if(n){ float y=v->y>v->y+v->height?v->y:v->y+v->height; curw=(uint32_t)(v->x+v->width+.5f); curh=(uint32_t)(y+.5f); }
+  sv(c,f,n,v); }
 static VKAPI_ATTR VkResult VKAPI_CALL xcsc(VkDevice d,const VkSwapchainCreateInfoKHR* i,const VkAllocationCallbacks* a,VkSwapchainKHR* s){
   fprintf(out(),"%.3f swapchain %ux%u\n",now()-t0,i->imageExtent.width,i->imageExtent.height); fflush(out()); return csc(d,i,a,s); }
 static VKAPI_ATTR VkResult VKAPI_CALL xci(const VkInstanceCreateInfo* i,const VkAllocationCallbacks* a,VkInstance* o){
@@ -32,11 +38,11 @@ static VKAPI_ATTR VkResult VKAPI_CALL xcd(VkPhysicalDevice p,const VkDeviceCreat
   DCI* c=(DCI*)i->pNext; while(c&&!(c->sType==48&&c->function==0)) c=(DCI*)c->pNext; if(!c) return VK_ERROR_INITIALIZATION_FAILED;
   PFN_vkGetInstanceProcAddr g=c->u.link->gipa; gdpa=c->u.link->gdpa; c->u.link=c->u.link->pNext;
   VkResult r=((PFN_vkCreateDevice)g(inst0,"vkCreateDevice"))(p,i,a,o);
-  if(r==VK_SUCCESS){ cf=(void*)gdpa(*o,"vkCreateFramebuffer"); brp=(void*)gdpa(*o,"vkCmdBeginRenderPass"); csc=(void*)gdpa(*o,"vkCreateSwapchainKHR"); } return r; }
+  if(r==VK_SUCCESS){ cf=(void*)gdpa(*o,"vkCreateFramebuffer"); brp=(void*)gdpa(*o,"vkCmdBeginRenderPass"); csc=(void*)gdpa(*o,"vkCreateSwapchainKHR"); sv=(void*)gdpa(*o,"vkCmdSetViewport"); } return r; }
 __attribute__((visibility("default"))) VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL area_gdpa(VkDevice d,const char* n);
 #define H(x,y) if(!strcmp(n,x)) return (PFN_vkVoidFunction)y;
 __attribute__((visibility("default"))) VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL area_gdpa(VkDevice d,const char* n){
-  H("vkGetDeviceProcAddr",area_gdpa) H("vkCreateFramebuffer",xcf) H("vkCmdBeginRenderPass",xbrp) H("vkCreateSwapchainKHR",xcsc) return gdpa(d,n); }
+  H("vkGetDeviceProcAddr",area_gdpa) H("vkCreateFramebuffer",xcf) H("vkCmdBeginRenderPass",xbrp) H("vkCmdSetViewport",xsv) H("vkCreateSwapchainKHR",xcsc) return gdpa(d,n); }
 __attribute__((visibility("default"))) VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL area_gipa(VkInstance i,const char* n){
-  if(i) inst0=i; H("vkGetInstanceProcAddr",area_gipa) H("vkGetDeviceProcAddr",area_gdpa) H("vkCreateInstance",xci) H("vkCreateDevice",xcd) H("vkCreateFramebuffer",xcf) H("vkCmdBeginRenderPass",xbrp) H("vkCreateSwapchainKHR",xcsc)
+  if(i) inst0=i; H("vkGetInstanceProcAddr",area_gipa) H("vkGetDeviceProcAddr",area_gdpa) H("vkCreateInstance",xci) H("vkCreateDevice",xcd) H("vkCreateFramebuffer",xcf) H("vkCmdBeginRenderPass",xbrp) H("vkCmdSetViewport",xsv) H("vkCreateSwapchainKHR",xcsc)
   return gipa?gipa(i,n):0; }
