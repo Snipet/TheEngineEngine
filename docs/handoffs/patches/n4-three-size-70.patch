@@ -1,0 +1,163 @@
+From ec9fd4d34385397ed7607f30aabad02f9b996cde Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:27:01 +0000
+Subject: [PATCH] content: the one-litre three on its short manifold with its
+ turbo at 0.70, the owner's second variant
+
+Over n4-turbo-builds-2, which leaves the three on today's pipes with its turbine at A/R 0.41. This one gives it the
+manifold cast in its head (0.10 m and 0.06 m) and a turbo of 0.70 of its matched size: near its full torque from 2000
+rpm, quiet from there up, a deeper flutter than today's held at 1625 to 1875, 5 to 8 % less at 5000 and 6000 (n4.md
+section 43). The tables are baked after.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/generate.py             | 13 ++++++-------
+ .../archetypes/three-cylinder-10-turbo.json       | 15 +++++++++++----
+ .../parts/engines/three-cylinder-10-turbo.json    | 13 ++++++++++---
+ .../parts/turbos/three-cylinder-10-turbo.json     |  5 ++---
+ 4 files changed, 29 insertions(+), 17 deletions(-)
+
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index 6e0b4032..6c038096 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -379,9 +379,9 @@ arch(slug="tractor-15-inline-six", governor=(1900, 108000),
+ arch(slug="three-cylinder-10-turbo", runner=0.3, convK=17.0, name="1.0 L three-cylinder turbo", geo="ref-04-inline-3", layout="Inline 3",
+      bore=71.9, stroke=82.0, rod=137.0, cr=10.0, valves=4, dIn=27.0, dEx=23.0,
+      cam=(232, 200, 8.0, 112, 228, 196, 7.5, 112), train="Finger", phase=(50, 50), redline=6500, idle=800,
+-     # its turbine's A/R stated, 1.15 of the model's own match (0.358), CHOSEN: it gives back what the stage's law takes at
+-     # low pressure ratios, so that the engine keeps the flutter-free range it had (n4.md section 43); no maker's figure
+-     boost=dict(kind="Turbo", target=1.0, spring=0.6, own=dict(turbAR=0.41)), direct=True, car="small-hatch",
++     # its turbo 0.70 of the model's own match, CHOSEN by how it pulls on its short manifold (n4.md section 43); no maker's
++     # figure
++     boost=dict(kind="Turbo", target=1.0, spring=0.6, size=0.70), direct=True, car="small-hatch",
+      timing="Toothed belt",
+      notes="A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of "
+            "the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small "
+@@ -1074,14 +1074,13 @@ EXHAUST_CLASS = {
+ # (0.72 to 0.84 m; HEAT's and VER-E's, agreed: heat-headers.md sections 5 to 9, ver-e.md): slug: (a port's own pipe, m,
+ # from the valve: the port, the way out of the head and the mean run along the row, one bore spacing for four in a row,
+ # two thirds for three, 1.2 for five; how many ports; how many collectors), then the housing's neck. JUDGEMENT from the
+-# bore spacings. NOT here, their pipes left: the boxer (its long
++# bore spacings; the one-litre three's manifold is cast inside its head. NOT here, their pipes left: the boxer (its long
+ # way is a real part), the flat-plane 3.9 (long by its maker's word), the kei (shorter ones add a flutter passing 2500
+-# rpm: n4.md section 32), the one-litre three (0.10 m, its manifold being cast inside its head, brings a flutter held at
+-# 2250 that its long pipes have not: n4.md section 43) and the three diesels (their vanes' loop is not yet read on them: n4.md section 33)
++# rpm: n4.md section 32) and the three diesels (their vanes' loop is not yet read on them: n4.md section 33)
+ TURBO_PIPES = {
+     "twin-turbo-hot-vee-v8-40": (0.20, 8, 2), "straight-six-twin-turbo-30": (0.17, 6, 2),
+     "turbo-four-20-gdi": (0.14, 4, 1), "v6-35-twin-turbo-pickup": (0.185, 6, 2),
+-    "inline-five-turbo-rally": (0.22, 5, 1), "rotary-twin-13": (0.17, 2, 2),
++    "inline-five-turbo-rally": (0.22, 5, 1), "three-cylinder-10-turbo": (0.10, 3, 1), "rotary-twin-13": (0.17, 2, 2),
+ }
+ TURBO_NECK = 0.06
+ 
+diff --git a/content/builds/archetypes/three-cylinder-10-turbo.json b/content/builds/archetypes/three-cylinder-10-turbo.json
+index 2d4de086..3fd4c6e2 100644
+--- a/content/builds/archetypes/three-cylinder-10-turbo.json
++++ b/content/builds/archetypes/three-cylinder-10-turbo.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "1.0 L three-cylinder turbo",
+-  "notes": "A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small hatch, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small hatch, six-speed manual. Its exhaust: a cast or short log manifold, 0.1 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 3",
+@@ -72,12 +72,11 @@
+       "kind": "Turbo",
+       "level": 0.619,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.7,
+       "target": 100000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+-      "turbAR": 0.41,
+       "icFlow": 0.117,
+       "chargeVolume": 0.002
+     },
+@@ -92,7 +91,15 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.1,
++        0.1,
++        0.1
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/three-cylinder-10-turbo.json b/content/builds/parts/engines/three-cylinder-10-turbo.json
+index 60cdfd44..cf7c999f 100644
+--- a/content/builds/parts/engines/three-cylinder-10-turbo.json
++++ b/content/builds/parts/engines/three-cylinder-10-turbo.json
+@@ -73,12 +73,11 @@
+       "kind": "Turbo",
+       "level": 0.619,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.7,
+       "target": 100000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+-      "turbAR": 0.41,
+       "icFlow": 0.117,
+       "chargeVolume": 0.002
+     },
+@@ -93,7 +92,15 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.1,
++        0.1,
++        0.1
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/turbos/three-cylinder-10-turbo.json b/content/builds/parts/turbos/three-cylinder-10-turbo.json
+index b185ca74..b267018a 100644
+--- a/content/builds/parts/turbos/three-cylinder-10-turbo.json
++++ b/content/builds/parts/turbos/three-cylinder-10-turbo.json
+@@ -2,19 +2,18 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "1.0 L three-cylinder turbo: turbo",
+-  "notes": "The forced induction of the archetype \"1.0 L three-cylinder turbo\" alone (turbo, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R), chosen for this engine.",
++  "notes": "The forced induction of the archetype \"1.0 L three-cylinder turbo\" alone (turbo, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+       "kind": "Turbo",
+       "level": 0.619,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.7,
+       "target": 100000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
+-      "turbAR": 0.41,
+       "icFlow": 0.117,
+       "chargeVolume": 0.002
+     }
+-- 
+2.43.0
+
