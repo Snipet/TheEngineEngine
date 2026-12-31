@@ -2272,3 +2272,12 @@ red from the moved builds).
 
 Read (05:23Z): the census on v2 (9f005f6c over 1d41b0ad, clean tree, [.simhash] with parts): 0 of 305 move.
 Held. The tier is running on it.
+
+Read (05:43Z), v2's first tier (9f005f6c): 1101 passed, 3 failed, 0 skipped of 1104. My "1104 of 1104"
+MISSED, twice over:
+- host.sim.bakes and ui.build: the tables' key holds sim->sourceHash(), so any sim change makes them
+  stale, sound moved or not. They are every sim step's until the window's bake. (I had put v1's down
+  to its moved builds: wrong, corrected on the page.)
+- exhaust.engine-all: the new case carried [engine] but no part, which that entry refuses. Now
+  [part-1] (f446e2da, amended): engine-1 59.6 s, engine-all green, the case 18.5 s alone. The tier
+  runs again on f446e2da.
