@@ -74,6 +74,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
 | `h2-idle-cold-start.patch` (`701f00ce…`), over the window's 23 and `h2-idle-nights` `1dad8e6e…` | **GO** (section 77) |
 | N4's three together over the window's 23: `n4-surge-margin` `2991773a…`, `n4-diesel-peak` `0743e562…`, `n4-vanes-loop-2` `78d6a151…` | **GO** for the three (section 78) |
+| `h2-starter-back-NOT-FILED.patch` (`3edabab1…`), over the window's assembled head | **GO WITH** one clause (section 79) |
+| N2's five for the twin scroll: `n2-stage-law` `010529dc…`, `n2-scroll-feed` `a5d419af…`, `n2-stage-split-case` `6b9be387…`, `n2-scroll-feed-ui` `701b7a6d…`, `n2-scroll-feed-apply` `b3d36e13…`, over the window's 23 | **GO WITH** one line and N2's own two landing steps (section 80) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1963,3 +1965,85 @@ The engine a person opens fresh, warm written once, heat free, one run each.*
 - **By design, and said:** the tractor at 1900 settles at 205 kPa for 228, on 1 % more torque.
 
 **Not run:** the three over `h2-idle-cold-start` or N2's five; the vehicles off the line; other moments than the one a person opens.
+
+## 79. `h2-starter-back` (`3edabab1…`): the starter helps again for half a second: GO WITH one clause
+
+*31 December, 01:50 to 02:19 UTC. Over the assembled head (the 23, `g-rebuild-seeds`, `h2-idle-nights`, `h2-idle-cold-start`, `d-clutch-hold-v2`, `g-tail-one-moment`, `n1-click-day-night`, `d-neutral-timeout-v2`: `sim` 4426ef63); with it 84da7308. Read whole. The two test programs of `ecu` and `core`; not the whole tier.*
+
+- **Its cases** are green, and red on the window: 6 of 12 rests, 9 of 12 flicks of the V-twin.
+- **Reach (READ):** petrol, own geometry, the reference's ECU. Of 167 builds' first starts, hashed, one moves, inside that reach: `combo/findings/x025-two-stroke-rotary-silent`, to the same speed.
+- **The cure,** the 51 builds of `engines/`, warm; dead, the window and then the patch:
+
+| | bench | driving, neutral |
+|---|---|---|
+| stopped 4 s and started, 204 starts | 14, then 5 | 2, 2 |
+| a key flicked for 0.2 s, 204 | 19, then 11 | 10, 10 |
+
+- **The door, MEDIUM: in gear with the clutch up the starter now helps.** While it cranks, this ECU stops the starter there; the help does not ask. First gear, the clutch dropped as the engine is taken as running: 44 of 51 builds get the starter under load, up to 0.27 s, on and off up to 7 times, each a strike in its sound. Five live that stall on the window.
+- **The clause,** measured on my copy: `(drive == 0 || gear == 0 || clutch > 0.75f) &&` before `ran < STARTER_BACK`. The two cases pass; on six builds the neutral starts are as filed and the dropped clutches end as the window's.
+- **My breaks:** the half second at 0.15 is caught (`OwnIdleTest:699`), so is the help at a stand (`:822`). **NO TEST of the two programs FAILS** with the half second never ending, the help over 550 rpm, on the Maps ECU, or without own geometry (the last is the null tests' to catch; not run). LOW.
+- LOW, READ: with the starter dial off, a flicked key can still get the starter.
+
+## 80. N2's five: the turbine as a stage, and each scroll its own gas: GO WITH
+
+*31 December, 01:23 to 02:38 UTC. Over the window's 23, plain `git am`: `sim` 3ad8c481. Every line of `sim/` and of the tests read; the tables played are the ones shipped, not P's bake.*
+
+- **Build** without a warning, lint ok. **The whole tier 1096 of 1100.** `host.sim.bakes` and `ui.build`, the tables' keys. `host.sim.cases` (`EngineTest:1075`, `first` at 1503 rpm, 19 N m off 224.7) and `calibration.boost.warn` (`GateTest:239`, the turbo four's 256): N2 named both, with their answers: the figure measured again, and the four's content.
+- **Nightlies: 9 of 9** (the boost's, the vane brake's, the loads over another, the valve chatter's).
+- **No unblown build is reached:** 24 of 167 first starts move, every one a turbo build.
+- **The law checked by my own arithmetic** (two nozzles in series, the second 1.5 times the first): N2's quartic is within 0.22 % of it, 0.855 at rest, 0.915 at a ratio of 1.5, as the comment says.
+
+**What the single-scroll builds get.** At small pressure ratios the nozzle passes 9 to 15 % less than before, for the same choke. That is a smaller turbine low down and the same one at the top: the shaft turns faster for the same engine, so there is more boost.
+
+### The lead's two questions: the kei's new flutter, the V6's second state
+
+**Neither is a fault of the law. The extra boost carries today's flutter some 200 to 300 rpm further up on the kei; the V6 has its second state today.** Full pedal, held 30 s or more after 4000 rpm. In brackets: the starts, nudged by a few float steps, that flutter.
+
+| | today (the 23) | N2's five |
+|---|---|---|
+| kei 2000, 2200 | 6, 8 % of the time (1 start) | 7, 11 % (1) |
+| kei 2400 | **none (0 of 4)** | **12 % (4 of 4)** |
+| kei 2500 | none (0 of 4) | 33 % on one, none on three |
+| kei 2600 and up | none | none |
+| V6 1500, 1600 | 33 % (1 start each) | 35 % (1) |
+| V6 1750 | 2 of 4 | 3 of 4 |
+| V6 1850 | **4 of 4** | 2 of 4 |
+| V6 1950 | 1 of 4 | 0 of 4 |
+| V6 2000 | **1 of 4** | 2 of 4 |
+| V6 2050 | **3 of 3** | 3 of 3 |
+
+- **So "from 1673 today to 2000 then" is a throw of the dice:** come down to from above, the V6 flutters today anywhere from 1500 to 2050 rpm on some starts. VER-E finds the same by chance (its page).
+- **The cause, by four turbines on the kei at 2400,** all else alike:
+
+| the nozzle | shaft, rad/s | flutter |
+|---|---|---|
+| N2's law, 17 % larger | 6494 | none |
+| today's | 6580 | none |
+| today's law, 10 % smaller | 7266 | 8 % |
+| N2's | 7436 | 12 % |
+| today's law, 15 % smaller | 7598 | 12 % |
+
+  N2's shape without the extra speed does not flutter; today's shape with it does. The flutter follows the shaft, not the law. The gate is shut at these points and has no part.
+- **What the flutter is:** the compressor's flow reversing in step with the firing pulses, once established (section 63), while its mean flow stands at 1.5 to 2.1 times the surge line. JUDGEMENT: a real one that far right of its line would not. The fault is in the compressor and its charge path, it is on `main`, and the owner of it is not this series. Mending the law would only hide it again on the kei.
+- **The six:** as shipped here, held at 1800 from above, no flutter on either tree. N4's 28 % is on their shorter pipes and another housing; I did not run those.
+
+### One fault to mend, LOW, one line
+
+**The second housing can be left at twice its size** (`feedScrolls`, `machine.fm`). It resizes the first housing alone. MEASURED on `first`: fed as one, a small boost edit sizes both housings whole; then the manifold divided: 0.080 and **0.160 L**, where the same engine opened so has 0.080 and 0.080. The next boost edit puts it right. The line: `house[h + 1].resize(vhTurb[t] / (float)n);` after the first. Not run with it.
+
+### My breaks (`boost` and `calibration.boost`, by day)
+
+| Break | What fails |
+|---|---|
+| The law switched off; or its ratio never read | `TurboTest:300`, `:301`, `:304` |
+| Both scrolls take the first one's share | `TurboTest:402` |
+| The two scrolls' remainder given twice | `TurboTest:350`, `:402` |
+| The feed never decided | `ScrollTest`, six checks |
+| **The law at 0.7 of its depth** | **NO TEST FAILS** |
+| **The housing not resized as it is fed as one** | **NO TEST FAILS** |
+| **An edit putting a fed-as-one turbo back on two scrolls (what the fifth patch mends)** | **NO TEST FAILS** |
+| **A compound pair's ratio not kept** | **NO TEST FAILS** |
+
+LOW, all four. The third is worth a case: it is a whole patch that nothing holds.
+
+**Not run:** the five on the shorter pipes, or with N4's loop on them; the application's AIR view (its line of words is read only); the sound; P's bake.
