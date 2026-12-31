@@ -2425,3 +2425,8 @@ key. calibration.boost.rest (GateTest.cpp:81): the turbo four's exhaust over int
 1d41b0ad (bound 1.7). diesel.brakes (BrakeTest.cpp:247, 262, 263): the variable-vane brake on High at 2000, manifold
 130 kPa for 270, 196 kW for 365. By cuts: the pipes BEFORE the turbine at their mean, in z, do it (V5 127 kPa; V2, V4
 with them off 270 and 269; V3, rho at the outside's, 130). Not traced.
+
+Read (12:16Z), the lead's test of my guess (the mean frozen at its fired value as the brake comes on, scratch): the brake
+is WORSE, not held: shaft 0.177 at 1 s, 0.003 at 12 s; pTurb below the outside's. MY GUESS (a loop of the mean through
+the pipes' own z) IS REFUTED. With the steepening off the brake holds (0.886); counted, the steepening's clamps and
+floor are what the mend's waves reach (the floor 80 % of the brake's first 2 s, for 6 %).

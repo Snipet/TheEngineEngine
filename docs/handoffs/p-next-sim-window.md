@@ -483,3 +483,11 @@ THE VALUES BAKE'S PUSH, as ruled so far:
 s1-valves-in-place, s1-cam-rest, v-cam-write, n1-pipes-ramp-law-v2 and its rows: `sim` 62445ed1, S1's to the hash.
 VER3's word is to come. It moves no build, but the keys want the bake. Behind HEAT's d43d7721: `s1-dials-at-rest`
 c9d7b34b (VER3: GO), then `s1-dials-ninth-case` 8cae7544, tests only.
+
+## Round A's keys (12:11): made, held, and laid last by IE-C; C's threads file is not in A
+
+P's keys commit 7086a10b, `p-round-a-keys.patch` 74821997: `content/builds` alone, key fields only, every cell
+1d41b0ad's bake. IE-C lays it last on A, over D's lows and C's timing entry (both tests only): P checks `content/builds`
+a346d5fa and `sim` d872f13f in the final tree by hash. K pushes the round on the lead's word, after IE-C's final tier and
+asan. C's file on the bake's threads at ECONOMY is NOT in A: it comes first after the round, and nothing of it touches
+the keys.
