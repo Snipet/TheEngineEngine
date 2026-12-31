@@ -1544,7 +1544,7 @@ Not run: 6000 rpm, the other seven builds, "Try first" by itself, Economy, other
 
 ## 49. N4's petrols' page, the other rows, on the pushed window (written 02:49 UTC, 31 Dec; no patch, no verdict)
 
-**Every row N4 has is N4's by a second hand: no torque of mine 1 % from it here. No build's clutch slips with D's hold and nothing in scratch, but the three's at its own firing.** MEASURED, Linux, Full quality, my own probe. "Today": the pushed `1d41b0ad` (`sim` 4426ef63, `content` d18d2a50). "Then": the same with N2's five, plain by `git am` (`sim` aab5ae1a), N4's builds (`data/n4-lengths/`), whose tables were baked before the window's last twelve patches. Section 47's method, box Manual, `car.clutchTorque` as shipped. One run a cell, the kei three.
+**Every row N4 has is N4's by a second hand: no torque of mine is 2 % from it here. No build's clutch slips with D's hold and nothing in scratch, but the three's at its own firing.** MEASURED, Linux, Full quality, my own probe. "Today": the pushed `1d41b0ad` (`sim` 4426ef63, `content` d18d2a50). "Then": the same with N2's five, plain by `git am` (`sim` aab5ae1a), N4's builds (`data/n4-lengths/`), whose tables were baked before the window's last twelve patches. Section 47's method, box Manual, `car.clutchTorque` as shipped. One run a cell, the kei three.
 
 N m today to then, the change, N4's change in brackets:
 
