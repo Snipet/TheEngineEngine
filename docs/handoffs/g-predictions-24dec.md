@@ -2405,3 +2405,10 @@ model 0 the same (the switch reads the builder's housings).
 Read (11:24Z), the census on the whole mend ([.simhash] with parts, against 1d41b0ad, the same content): 50 of 305 move,
 every one a build with a turbine on the builder's exhaust (boost.kind turbo or twin turbos, the machine's); none
 unblown, none supercharged (boost/roots-v8 and the supercharged V8 the same), none of exhaust model 0. HELD.
+
+Read (11:26Z), WITH NO PREDICTION WRITTEN BEFORE IT (my slip: the probe was run before I wrote one): the turbine's loss
+at the firing tone, first.json floored, by a per-sample probe of my own ([.gloss]: the collector's wave arriving at
+the housing against the downpipe's leaving it, p^2 / z, within 8 Hz of the tone):
+  1d41b0ad: 16.90 dB at 3000 (100 Hz), 13.57 at 6000 (200 Hz): N3's 16.5 and 13.6 by another probe;
+  the whole mend: 12.93 and 7.67: inside the sources' 6 to 13 (N3's trial: 13.0 and 8.3).
+The pipe before the turbine now has z 2.45e5 to 2.86e5 for 1.0e5 to 1.05e5 (its gas at 236 to 290 kPa absolute).

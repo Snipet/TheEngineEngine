@@ -97,3 +97,18 @@ archetypes/boxer-four-turbo-unequal archetypes/diesel-20-common-rail archetypes/
 - "An unblown engine the same to the bit" is a choice, not physics: the unblown first.json stands at 116 to 136 kPa in its manifold, and the fault moves its tone at the tail by up to 2.6 dB. Kept so for this window; figure (4) below says what it costs.
 
 *Still owed:* the cases (a known pulse at 100 and 250 kPa against c m / A; the valve's gain and z together; the drift with waves in flight; the turbine's loss at the tone inside 6 to 13 dB on the four); the housing's two sides read (e); the stack; each moved build's measured reason and the pinned figures that move; figure (4); the tier.
+
+## 3. The turbine's loss at the firing tone (11:26Z; MEASURED, scratch, no prediction written before it: said)
+
+A per-sample probe of my own (`[.gloss]`, scratch; N3's is not filed). `first.json` warm, floored on the dyno, 8 s, then 1 s stepped one sample at a time. The collector's wave arriving at the housing (`exh.b.net.d[32].far`) is set against the wave leaving into the downpipe (`nearIn[48]`), each as p / sqrt(z) with its own pipe's z, and the energy within 8 Hz of the firing tone compared.
+
+| | 3000 rpm (100 Hz) | 6000 rpm (200 Hz) | the sources |
+|---|---|---|---|
+| 1d41b0ad | 16.90 dB | 13.57 dB | 6 to 13 |
+| N3's measure on 1d41b0ad | 16.5 | 13.6 | |
+| **the whole mend** | **12.93** | **7.67** | **inside** |
+| N3's trial of the pressure | 13.0 | 8.3 | |
+
+- The pipe before the turbine has z 2.45e5 at 3000 and 2.86e5 at 6000 on the mend, for 1.05e5 and 1.0e5 today: its gas at 236 and 290 kPa absolute (`pTurb` 136 and 189 kPa over).
+- The downpipe's z rises 18 % and 38 %: its side's mean.
+- **This becomes the case** "the turbine's loss at the firing tone inside 6 to 13 dB on the four", red with the line put back (1d41b0ad's 16.9).
