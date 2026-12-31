@@ -2181,3 +2181,35 @@ steepening pipes' delays differ from 4 samples, which is near all of them, so 20
 306. Model 0 builds move too (the reference's pipes clear the same way in Exhaust::clear before
 refPipes). The risk I name before running it: the reference (sim/ref, never edited) clears by its
 own dNom, so a null that plays sim and sim/ref through a player with history may go red.
+
+Read (04:13Z), the census, [.simhash] with TEE_SIMHASH_PARTS=1 (it lists 305), sim 1d41b0ad against
+the mend, one binary: 105 of 305 move. Speed at the end, moved builds: median 0.97 rad/s, the
+largest 7.54 (engines/bike-i4-screamer), 6.70 (bike-i4-600), 6.12 (ref-04-inline-3). 200 do not
+move, among them the V8s near the default (big-bore, flat-plane 4.5, four-cam, supercharged,
+cams/*, boost/roots-v8). My "200 or more of 306" MISSED: 105. Why those 200 hold, not yet read.
+
+Prediction (04:13Z), before the run: a probe per build, its two routes paired as the core torque case
+pairs them (noise.rs and ex.noise.rs before the key and in its first block, the biases written
+there), then the census's 3 s (idle, floored, off), hashed. Route 0 the shared player as the
+census loads; route 1 the same then reset(rate, true). On 1d41b0ad's sim: the routes apart on
+the 105 that moved and equal on the 200 that did not. On the mend: equal on all 305, unless a
+route slip that is not the pipes' stands somewhere (then named, not mine to mend).
+
+Read (04:24Z): the trial mend in Duct::clear is WRONG. ref.null red in all ten entries (#10 to #19;
+quick: large-diesel truck 2.3 dB, v8 bench 3.2 dB deep, wanted 100). Duct::clear is the model-0
+pipes' clear too, and those must be the reference's (sim/ref clears by its own old delay, history
+and all). The census's 105 were that trial's, model 0 included: void as a figure for a mend.
+Why it moves at all, read from delays dumped at load and after the first block (base sim): a
+cleared line holds zeros, so a line timed SHORTER than its new delay only catches up and the sound
+is the same; timed LONGER, the first pulse leaks out as a ramp (network.fm's settle note). Route 1
+(initialised over the build) clears timed for the build's own cold sizes: first.json's 198.5 to
+223.9, its stated-length copy's 132.3 to 149.2. Route 0 clears timed for the default V8's 198.5 to
+223.9. The stated copy sizes to 135.0 to 152.3: shorter than route 0's, longer than route 1's.
+Mend B, the builder alone (network.fm XNet::clear: each used pipe cleared, then its line timed
+for 4 samples, a new pipe's; settle's timing put in the same helper): on first with primLen
+235.221095471 both routes; the core [models] cases 511 of 511 with and without it; ref.null quick
+green.
+Prediction (04:24Z), before they run: the census on mend B moves only exhaust model 1 builds, fewer
+than 105, perhaps 40 to 90 (those whose cold or previous timing ran longer than the sized pipe).
+The route probe on mend B: every build the same on both routes but bike-cruiser (apart on base too,
+so not the pipes); the full ref.null green.
