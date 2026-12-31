@@ -1000,6 +1000,27 @@ joins the list of what is known and not mended.
 They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
 filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
 
+### 14.17 The older exhaust's ladder (31 Dec 00:2xZ). NOT FILED: for VER-G's band
+
+Rows 7 to 13, the application's engine and four moments, FREE heat. The newer is at the filed 0.25 s / 0.65; the sim
+is v2's with only the older's two constants moved. Third worst; the bound is 1.5 times the tip's third worst. Data:
+`data/n1-older-ladder.txt`.
+
+| older | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|---|
+| bound | 1.670 | 1.644 | 1.638 | 1.625 | 2.298 | 2.001 | 1.968 |
+| today (1 s, 0.107) | 1.106 | 1.337 | 1.154 | 1.091 | 1.532 | 1.402 | 1.372 |
+| least 0.5 s, rate unbounded | 1.190 | **1.889** | 1.230 | 1.272 | **2.969** | 1.884 | **2.233** |
+| least 0.25 s, rate unbounded | 1.632 | **2.336** | **1.792** | **2.286** | **5.223** | **3.507** | **3.997** |
+| least 1 s, rate 0.2 | 1.106 | 1.337 | 1.154 | 1.091 | 1.859 | 1.511 | 1.572 |
+| least 1 s, rate 0.43 | 1.106 | 1.337 | 1.154 | 1.091 | 2.089 | 1.511 | 1.572 |
+| the newer's 0.25 s, 0.65 | 1.632 | **2.336** | **1.792** | **2.286** | **3.456** | **3.507** | **4.013** |
+
+The older's least is what the rows hear: halved, it is red on three rows. Its rate can rise to 0.43 with nothing red
+here: a typed +30 % then takes the 1 s least, where it takes the 2 s cap today. The candidate is least 1 s, rate
+0.43, for VER-G's band, since the older keeps the junction's stair. My predictions were wrong on three counts and
+right on two (`pred` in my scratch).
+
 ### 14.16 v2 30 Dec 23:4xZ: the arrival case's day cut (the lead's ruling of 23:28): `n1-pipes-ramp-law-v2.patch` **89dc251f**, rows over it **44dadf0c**
 
 **Why:** VER-G timed the arrival case at 30.6 s alone, where a day's case must stay under 30 s on the slowest runner

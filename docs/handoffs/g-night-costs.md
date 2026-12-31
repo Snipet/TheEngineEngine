@@ -51,3 +51,11 @@ real time.
 - **The left-alone run once a build, not once a start.** It is the engine at the same start without the write. If its
   corner over the window after 4 s does not hang on the start (to be shown on the 75), one run a build would do:
   nearly half the runs.
+
+## Taken (the lead, 00:16Z, 31 Dec)
+
+Passed on to K (its reader) and P. The window's order may take D's `d-clutch-hold-v2` (`sim/vehicle` and its tests)
+and perhaps a mend of H2's for the reference's ECU before this. Neither should touch
+`tests/sim/exhaust/CMakeLists.txt`. If P finds this does not go on by plain `git am` at its place, I refile; nobody
+merges by hand. The card is for after the windows, measured before it is proposed. Addresses for next time: K
+`session_01LFAGgPuDhrgAnggttDA8nH`, P `session_01LFAGgSHzU6yna9jNWSn93D`.
