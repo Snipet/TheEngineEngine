@@ -151,6 +151,8 @@ First lay it against HEAT's same-engine form A, when HEAT files. My probe of the
 - the twelve with the exhaust are not enough either; only the whole state is;
 - the derived values printed (bore, smSwept, customUse, shapeUsed, redBase, jFly) are equal on both routes from the first block on.
 
+**x029-rotary-tiny-primary, the one model-1 build of the 42** (on v3's sim, torque judge): 316.446 against 316.072 N m. Copying `exh.*`, `exh.b` or `exh.b.net.d` from route 1 changes nothing, so its torque gap is outside the exhaust. Whether the exhaust also parts its sound, under the engine's own gap: not separable by this probe.
+
 So the first block reads state the last engine left in several units before it is derived again: more than one carrier, set by route 0's order (the default V8, then the VR6 written over it). Which line reads which: not yet traced. **Named as far as this:** the engine's own state in `sim/engine.fm` and its units (cylinders, ECU, friction, dyno, mechanics, layout), not `sim/exhaust`.
 
 ## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
