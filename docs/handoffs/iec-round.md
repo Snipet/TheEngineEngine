@@ -1,12 +1,14 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 11:37 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 11:38 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **ON THE STACK, by the lead's word: the whole table, 40 files, 41 commits, tree `a8827276`** (11:11 UTC). `d-clutch-closing-v3` 0e4e66fa is laid for good at VER-E's GO (11:11): **A's `sim` is d872f13f**, and P bakes on it. D's tests-only `d-clutch-closing-lows` d074bc44 goes right behind it at VER-E's word on it: then 41 files, A `359279b3`, the whole `e9ded8e1`; `sim` the same.
 
 **The table below names `k-soak-two-parts-v5`** 9cb5f607 in v3's place (K's last deal of the lists, 11:37): the same 40 files then give `b69b8566`. What is built and running its tier is `a8827276`, with v3; the two differ in the split's files alone (`build.yml`, `docs/testing.md`, `tests/night-parts/`).
 
 **TRIED, waiting for a word, plain:** C's `c-economy-measure` f1df661a at A's end (VER3 reads): A 37 files, tree `91b91693`. K's `k-night-logs` 98c942a3 last of B (VER3 reads): its own test passes here. With both, and v5: **42 files, 43 commits, tree `2f248ec5`**. There the split's check is green: the night's 277 entries each in one part, 139 and 138; the gate's four shard lists are the same 277.
+
+**VER3's words (from the lead, 11:36):** `c-economy-measure` GO with 2 LOW, refiled as v2 with its comment true; `k-night-logs` GO with 1 LOW, refiled as v2 with a test that can fail and runs by day. Neither first form lands. B gains `k-soak-gather` after `k-night-logs`: a job named `linux-x64-soak` that needs both parts, so `main`'s old copy reads a parted run as had. B's tree is named after these and P's keys.
 
 **v5 and C's file go together:** v5's part 2 names `host.sim.economy.measure`, which C's file brings. Without C's file the check ends 1 and B's soak stops there; then it is v4.
 
@@ -15,7 +17,7 @@
 | | Files | Tree now |
 |---|---|---|
 | **A**; the day's jobs, no soak asked | the table to `n4-marks-off`; the riders that have their word; then C's mend of its timing case; P's keys last | `31879515` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs` (`.github`, its test and its fixture; VER3 reads; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `b69b8566` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts-v5`, then K's `k-night-logs` v2 and `k-soak-gather` (the first: `.github`, its test and its fixture; VER3 reads; without it on `main` no scheduled night runs again: `gh` refused to print the log it reads on 31 Dec, on the same runner's image as the night before; why is not known) | `b69b8566` |
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
