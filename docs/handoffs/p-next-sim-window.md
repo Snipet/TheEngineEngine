@@ -445,3 +445,36 @@ where the 2-3 starts from the limiter, at about 7900 rpm.
 VER-S on the bake's scatter: the turbo four's knock table with the rod nudged by 1e-5 moves 19 to 33 of its 64 cells,
 single cells by up to 3.8 deg, on either simulator. That is wider than P's seven nudges read for some cells. It is
 evidence for C's floor on a cell's error, and for more than seven nudges where a table is that loose.
+
+## The lead's rulings at 07:32: the cell, HEAT's same engine, and C's stage rows
+
+1. **The 7700 rpm cell is not set back by hand in the round.** A baked table stays what the bake gives. The values
+   bake's tie rule returns it, with the other 55 cam ties.
+2. **HEAT's `heat-same-engine-v2` (d43d7721): VER-S GO, with three things before it lands:**
+   - rule 14 reading `host/`, and X's `Scenario::seed` writing `line` (HEAT has both for its refile over the stack);
+   - P's values bake, the chain whole;
+   - the nightlies on it (HEAT's 270 are running).
+
+   VER-S baked the turbo four eight times: each simulator, with four rod lengths a hundred-thousandth apart.
+   - **The patch moves** 20 to 29 of 64 knock cells, the most 1.8 to 3.8 deg.
+   - **The nudge alone, on one simulator, moves** 19 to 33, the most 1.0 to 3.8.
+   - **The mean of four, old to new:** +0.09 deg.
+
+   So HEAT's 3.4 deg is the bake's own scatter. The patch puts the tables on the cylinders a person opens and moves them
+   by no more than any re-bake does. FOR THE CHAIN'S WORDS (stage 2, HEAT's same cylinders): every moved cell is named
+   with that measure beside it. Under the tie rule most such cells keep the shipped value.
+3. **C's plan for the cam's stage rows, ruled:**
+   - the two stage rows are measured inside the band, on their own lobe, at full and part loads;
+   - one load column more, at about 0.85 atm;
+   - every other row is bit for bit as today;
+   - `kCamBakeVersion` 8.
+
+   It joins P's values bake's push with H2's `h2-cam-stage` rule.
+
+THE VALUES BAKE'S PUSH, as ruled so far:
+1. C's gate v5;
+2. FP's `fp-cam-refused-v3`;
+3. HEAT's same engine and S1's dials;
+4. N1's rows and X's line;
+5. H2's `h2-cam-stage` with C's stage rows (`kCamBakeVersion` 8) and the tie rule (C's);
+6. P's values bake, the chain in stages, every moved cell named with its stage and, where it is a tie, kept.
