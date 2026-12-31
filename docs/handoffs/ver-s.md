@@ -1426,3 +1426,5 @@ B's 12 cases green, twice.
 **Should go with it: after no answer the program does not end.** MEASURED: it prints "the run ends with 3" at 61 s and then stays until Enter is pressed (at 90 s here). The thread still reading the keyboard holds the input's lock, and the C library's exit waits for that lock (seen in the debugger). It sends nothing, so it is a nuisance and no danger. A read that waits with a limit, or leaving by `std::_Exit` after a flush, would cure it. Windows not looked at.
 
 **LOW (READ):** with two G29s the reading after the switch takes the first one listed, which may not be the one that came back.
+
+**`n1-shared-port-4` at its new sum 2f02c89f: the GO carries (31 December, 21:32 UTC).** The difference READ: my check stands in the lifted twin's case, the orifice table has its comment back, and two more places read the one constant. MEASURED: all 305 hashes as on b02f548f; the five cases as before; with the solve cut to two steps `nPortOut == 0` is now red in a case that must pass.
