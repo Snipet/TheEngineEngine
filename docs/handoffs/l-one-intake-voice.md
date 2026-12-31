@@ -166,7 +166,7 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
   - **So the INTAKE dial is NOT given back on a supercharger on the machine.** A Roots's inlet pulses hard in life;
     it is N4's card, and this file is not held by it.
 
-**The turbo four at pedal 0.3, by octave, in the seat** (13:10 UTC, the lead's ask; one run, reached from idle to
+**The turbo four at pedal 0.3, by octave, in the seat** (13:06 to 13:07 UTC by `date -u`, the lead's ask; one run, reached from idle to
 2000 rpm, then 2500, then 3000, each held 8 s, the last 3 s read; dB unweighted, the change against today):
 
 | | LU: today, v1, v2 | 31.5 | 63 | 125 | 250 | 500 | 1 k | 2 k and up |
@@ -241,7 +241,7 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
   - "v2 2 to 6": **partly wrong** (0.2 to 8.9).
   - And the supercharger's dial does nothing under v2, which I had not foreseen.
 
-**The octaves (written 13:09 UTC):**
+**The octaves (written 13:06 UTC, by `date -u`):**
 - "The rise in the 63 and 125 Hz octaves": **right** in place.
 - "8 to 14 dB up there": **wrong**, +1.8 to +3.2.
 - "2000 and 3000 rise +2 to +5 LU": **right at 2000** (+2.5), **wrong at 3000** (−2.8).
