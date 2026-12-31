@@ -1,6 +1,6 @@
 # The turbo's hiss: which maker after the turbine, and why more with a turbo (G, 31 Dec)
 
-**The card (the lead, 11:04),** from the owner: "when I use a turbo, the engine sound is much quieter and overpowered by an air sound". N3 (`n3-turbine-loss.md` section 6): the hiss is made after the turbine. On N4's stack at 3000 rpm the 2 kHz octave is 10 dB under the unblown engine's at the turbine's outlet and 6 dB over it at the tail. Wanted: which maker puts it in, each maker's part by octave, why more with a turbo, and a plain line on whether it is right. Nothing mended. The prediction was written first (`g-predictions-24dec.md`, 11:11).
+**The card (the lead, 11:04),** from the owner: "when I use a turbo, the engine sound is much quieter and overpowered by an air sound". N3 (`n3-turbine-loss.md` section 6): the hiss is made after the turbine. On N4's stack at 3000 rpm the 2 kHz octave is 10 dB under the unblown engine's at the turbine's outlet and 6 dB over it at the tail. Wanted: which maker puts it in, each maker's part by octave, why more with a turbo, and a plain line on whether it is right. Nothing mended. The prediction was written first (`g-predictions-24dec.md`, 11:05).
 
 ## 1. How (MEASURED, Linux, scratch only)
 
