@@ -98,7 +98,12 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 ### v5: over the air conditioner's file
 
-`h2-air-conditioner-v2` (`df753b30`) hides the air conditioner on a motorcycle and a two-stroke, in the page and three cases of mine, so v4 does not apply over it. v5 is v4 with every added and removed line the same (compared); only the lines around them are H2's new ones. Order: `h2-starter-back-v2`, `h2-starter-back-cases`, `h2-two-stroke-start`, `h2-redline-at-rest-v2`, `h2-air-conditioner-v2`, `h2-opened-live`, v5. On that stack the interface's default tier 504 of 504, lint 0. The picks that stop an engine are not counted again with the air conditioner's file in.
+`h2-air-conditioner-v2` (`df753b30`) hides the air conditioner on a motorcycle and a two-stroke, in the page and three cases of mine, so v4 does not apply over it. v5 is v4 with every added and removed line the same (compared); only the lines around them are H2's new ones. Order: `h2-starter-back-v2`, `h2-starter-back-cases`, `h2-two-stroke-start`, `h2-redline-at-rest-v2`, `h2-air-conditioner-v2`, `h2-opened-live`, v5. On that stack the interface's default tier 504 of 504, lint 0. VER-G: v5's added and removed lines are v4's, 1469 of 1469.
+
+- **Its night: 30 of 30** (31 Dec, 20:34 to 20:53 UTC, the machine left alone); `ui.build.bake.pictures` alone before it, 330 s, and 368 s among the thirty.
+- **The night before it was spoiled, and stands as it was:** 29 of 30 (to 20:05 UTC). `ui.build.bake.pictures` was cut at its cap of 1500 s, moving still: its last words "baking spark map again 7 of 72". My other tree was building and running tests on the same four cores. **A card:** a case of 330 s with a cap of 1500 is cut at four and a half times slower; its other guard, 120 s with nothing moved, did not trip. The cap or the case wants a look before a slow runner meets it.
+- **Picks that stop an idling engine, with the air conditioner's file in:** 0 of 90 on `default`, `rwd-v8-coupe`, `awd-turbo-six` and `large-diesel` (its key held until it runs), with the air conditioner off and with it on; the list's dial 0 of 48 each. It is off by default and no shipped build turns it on; on, its clutch was closed after each of the 90. The lowest idle after a pick: 832 and 786 rpm (the truck), 836 and 949 with it off. To count once more over H2's `h2-recover-means` and `h2-opened-parts` and HEAT's duck.
+- **The base is 92a17e73,** the branch's tip of 19:31 UTC. VER-G's was `b523561e`: 498 cases there, 504 here, and `ui.build` red there on tables stale to H2's `sim`. `86160655`, between the two, has the bake cases write the keys themselves; `host.sim.bakes` is where it shows now.
 
 ### v4: "By hand, from ..." only where it is so
 
