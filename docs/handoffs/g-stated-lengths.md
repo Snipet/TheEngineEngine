@@ -160,6 +160,14 @@ So the first block reads state the last engine left in several units before it i
 - (b) no route-slip patch from me: by what can be measured nothing of the exhaust's is apart, and the one limit stands as written (the torque reads the engine, not the exhaust's sound beneath it);
 - (c) the carriers outside the exhaust (section 6b's twelve units) are HEAT's, a card behind form A. HEAT has the probe (`docs/handoffs/probes/g-routes.cpp.txt`, sent 05:04). Their size is 0.2 % of the VR6's torque, and the application always takes one route.
 
+**VER-G (06:23): g-stated-lengths-v3: GO, no condition** (ver-g.md section 47; probe `docs/handoffs/probes/verg-stated-lengths.cpp.txt`).
+- *Measured there:* the case 162 of 162, red for each of primLen, colLen and mainLen alone; identity green; census 305 of 305 the same. Six builder builds with six stated lengths, after four engines: 180 of 180 as loaded alone (76 apart without). Typed on a running engine: 15 of 15 the same bits as before.
+- **Low, written as found:**
+  1. the mufLen and tailLen clause of `statesLength()` is held by no case: taken out, the case is green. first with either, loaded after `engines/ref-00-single`, would hold it;
+  2. 40 samples in place of 4 passes too: the case holds "not the last engine's", not the 4 itself;
+  3. my words: `combo/findings/x038-boost-tiny-tailpipe` does state a tailLen, on the reference's exhaust (model 0), so this clause never reaches it; its hash does not move.
+- **For HEAT's card:** my 42 are after the default only. With no length stated, first and the roadster (model 1) are apart after the single; the hot vee and the flat-plane twin turbo after the diesel or the single. straight-pipes and the VR6 stay apart with a stated length. These are the reference's order kept by the builder laid out as the reference, as ruled (a).
+
 ## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
 
 **Why v1 could not land.** "Model 1 at its defaults is model 0 in the engine" is ruled on route 1 (renderRoute1). It wants the builder, laid out as the reference, to carry the reference's history: "built at every configure, so its pipes carry the reference's history" (`exhaust/EngineTest.cpp`). Model 0's pipes time their lines by their own old delay. Any builder line timed otherwise parts the two:
