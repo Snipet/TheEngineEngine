@@ -1448,3 +1448,83 @@ Laid against the table above, which I wrote before I had seen any of HEAT's. **S
 - LOW, words: the commit says every break is red by day; my "never fading" is red by night only.
 - **After it, `g-tail-one-moment`, `n1-click-day-night` and `d-neutral-timeout-v2` `1b6b5dc5…`** go on plain: `sim` 4426ef63, `tests` 34d35e34. Of the last I read the entries alone, not the case: the vehicle program's cases, listed by the entries' own arguments, are each in one entry, none lost, none twice.
 - Not run again: the whole tier (the last gate's), the nightlies.
+
+## 47. N4's petrols' page, a second hand on its key rows (written 01:47 UTC, 31 Dec; no patch, no verdict)
+
+**No torque of mine is more than 3 % from N4's section 32, and most are within 1 %. The flutter agrees held, but for one word: the V6's and the six's second state is a matter of CHANCE, not of coming from above.** MEASURED, Linux, Full quality, my own probes, N4's figures known to me before. Its builds as filed (`data/n4-lengths/`) on `sim` 3ad8c481; today: the 23 with P's held bake (`sim` 42261eba). One run a cell but where a count is given.
+
+**The pull in sixth,** floored from 1500 rpm, box Manual, `car.clutchTorque` 5000 on all: N m (N4's), then the change against today by my own two columns:
+
+| | 2000 | 2500 | 3000 | 3500 | 4000 | s to 4000 |
+|---|---|---|---|---|---|---|
+| vee today | 410 (410) | 525 (520) | 706 (712) | 703 (706) | 691 (695) | 14.6 (14.6) |
+| vee 0.80, two pulls | 460 (460) **+12 %** | 691 (690) **+32** | 720 (720) +2 | 714 (713) +2 | 701 (701) +1 | 13.1, 13.2 (13.2) |
+| vee 0.75 | 490 (488) **+20** | 708 (700) **+35** | 714 (712) +1 | 702 (703) 0 | 689 (688) 0 | 12.9 (12.9) |
+| six today, three pulls | 434 (427) | 563 (565) | 545 (546) | 514 (516) | 502 (504) | 19.5 (19.5) |
+| six at A/R 0.45, three | 449 (449) **+4** | 583 (582) +4 | 578 (577) +6 | 574 (574) +12 | 565 (565) +12 | 17.7 (17.7) |
+| six on its shipped housing, three | 434 0 | 584 +4 | 576 +6 | 574 +12 | 560 +12 | 18.1 |
+| four today | 270 (271) | 390 (390) | 364 (363) | 351 (352) | 360 (359) | 36.7 (36.6) |
+| four at A/R 0.50 | 288 (288) **+7** | 393 (392) +1 | 369 (370) +1 | 346 (346) -1 | 352 (354) -2 | 36.7 (36.7) |
+| V6 today | 411 (411) | 492 (493) | 613 (613) | 598 (599) | 593 (593) | 11.7 (11.7) |
+| V6 on its length | 460 (462) **+12** | 633 (632) **+29** | 625 (625) +2 | 608 (608) +2 | 602 (601) +2 | 10.7 (10.7) |
+
+- **The air back in the pull,** per cent of the second about the speed, at 2000 / 2500 / 3000 (N4's): vee today 36 / 31 / 5 (47 / 34 / 0); at 0.80 25 / 12 / 0 (18 to 24 / 16 to 18 / 0); at 0.75 11 / 2 / 0 (12 / 0 / 0). The first differs by 11 points: a count over a second against N4's own window, in a pull where it comes and goes. The six: today it fluttered in three pulls of three (31, then 25 at 2500), at 0.45 and on its shipped housing in one of three each (25 at 2000, none at 2500). The four and the V6: none.
+
+**Held,** N m and the share of the time the air runs back, from below; from above (come down from 4000 rpm):
+
+| | from below (N4's) | from above |
+|---|---|---|
+| vee today, 2000 | 530, 36 % (528, 37) | 532, 36 |
+| 2500 | 679, 36 (679, 37) | 678, 36 |
+| 3000 | 726, none (726, none) | 725, none |
+| vee 0.80, 2000 | 604, 34 (601, 34) | 603, 34 |
+| 2500 | 708, 14 (708, 14) | 708, 14 |
+| 3000 | 730, none (730, none) | 730, none |
+| vee 0.75, 2000 | 651, 37 (652, 37) | 652, 37 |
+| 2500 | 719, none (720, none) | 719, none |
+| 3000 | 721, none (721, none) | 722, none |
+| six 1800: today | 562, none | 562, none |
+| at 0.45 | 493, none (491, none) | 488, 28 |
+| shipped housing | 441, none (440) | 458, 27 |
+| four 1500: today; at 0.50 | 225; 216 (217), none | 228; 217, none |
+| four 2000: today; at 0.50 | 391; 388 (388), none | 391; 388, none |
+| V6 2000: today; on its length | 482; 627 (625), none | 481, none; 627, none |
+| V6 1673, today | 413, none (414) | 421, 31 |
+
+**The two states, by the moment.** The same held row come down to at several moments of the pedal (0 to 1.43 s apart), from 4500 rpm as N4 does and from 4000:
+
+| | from 4500 | from 4000 | in all |
+|---|---|---|---|
+| V6 on its length, 2000 rpm | 1 of 3 flutter, 27 % | 1 of 4 | **2 of 7** |
+| six at 0.45, 1800 rpm | 1 of 3, 28 % | 4 of 4 | **5 of 7** |
+| V6 today, 2000 rpm | 0 of 2 | 0 of 1 | 0 of 3 |
+| six today, 1800 rpm | 0 of 2 | 0 of 1 | 0 of 3 |
+
+- **(READ THE NEXT SECTION WITH THIS: every "from above" here was a STEP of the dyno's speed at full pedal, which no person makes.)** So N4's finding stands of a step: both gain a second, fluttering state where today's have none there. But "none from below, 27 from above" says more than one run can: from above it is now one, now the other. The share when it does is N4's to a point.
+- **The torque hardly knows it:** the V6 624 fluttering, 627 quiet; the six 489 and 493. What a person would have of it is the sound, and I have not listened.
+
+**On the choice for the vee, by these rows (JUDGEMENT):** 0.75 is the better one to drive: 20 and 35 % more at 2000 and 2500 in the pull, no flutter held from 2500 up, level with today from 3000. Its price is N4's 637 for 657 N m held at 6000, not read by me.
+
+Not run: 6000 rpm, the other seven builds, "Try first" by itself, Economy, other seeds, the sound.
+
+### The two states, reached as a person reaches a speed (02:02 UTC, 31 Dec; on the lead's question and `n4.md` section 34)
+
+**My "from above" of section 47 was a STEP, all seven of seven:** 15 s floored at 4500 or 4000 rpm, then the dyno's set speed put at the row's at once, the pedal still down. "Several moments" were moments of the pedal's first fall, not ways of coming down.
+
+**By two ways a person has,** from 4500 rpm, three moments each (0, 0.81, 1.43 s), the share of the time the air runs back held after it. MEASURED, one run each:
+
+| | down over 3 s, floored | the pedal lifted, the speed down over 2 s, 1 s more shut, floored |
+|---|---|---|
+| **six at 0.45, 1800** | none, 3 of 3 | none, 3 of 3 |
+| six today, 1800 | none, 3 of 3 | **32 % in 1 of 3** (500 N m for 562), none in 2 |
+| **V6 on its length, 2000** | none, 3 of 3 | none, 3 of 3 |
+| V6 today, 2000 | none, 3 of 3 | none, 3 of 3 |
+| **V6 on its length, 1673** | **35 %, 3 of 3** (482 N m for 469) | none, 3 of 3 |
+| V6 today, 1673 | **31 %, 3 of 3** (421 for 413) | none, 3 of 3 |
+| **V6 on its length, 1500** | **34 %, 3 of 3** | none, 3 of 3 |
+| V6 today, 1500 | **33 %, 3 of 3** | not run |
+
+- **N4 is right on the two exceptions as they were told: the six at 1800 and the V6 at 2000 do not flutter when a person comes to them.** They were the step's.
+- **On the six today's is the worse,** but by my hand in one lift of three, where N4 has three of three.
+- **On the V6 it is NOT "today and not after".** Dragged down at full pedal, as on a hill in a high gear, both flutter at 1500 and at 1673, the same share within 4 points. Compared at one speed they are alike: nothing gained, nothing lost.
+- Not run: the kei, other speeds of the six, a way down slower than 3 s, a real hill in the car.
