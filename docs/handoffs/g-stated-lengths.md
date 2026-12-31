@@ -136,6 +136,26 @@ Each window is read A-weighted and in octaves from 31.5 Hz to 8 kHz, dB. **The y
 
 First lay it against HEAT's same-engine form A, when HEAT files. My probe of the routes is `docs/handoffs/probes/g-routes.cpp.txt`, given to HEAT. On form A I run it and count how many of the 42 remain. What remains is the exhaust's own and mine to mend over form A, as its own patch, with the case's routes widened to every model-1 build. Not before.
 
+## 7. v2: the reference's timing kept where the builder is laid out as the reference (31 Dec, 05:20)
+
+**Why v1 could not land.** "Model 1 at its defaults is model 0 in the engine" is ruled on route 1 (renderRoute1). It wants the builder, laid out as the reference, to carry the reference's history: "built at every configure, so its pipes carry the reference's history" (`exhaust/EngineTest.cpp`). Model 0's pipes time their lines by their own old delay. Any builder line timed otherwise parts the two:
+- v1 (4 samples always): 2.41, -0.74 and 0.69 dB on layouts 5, 10 and 12;
+- a trial that sized the builder once before the clear: the same figures, so that is no way out either.
+
+**v2** (`sim/exhaust/network.fm`, `slots.fm`):
+- `XNet::clear` times each used pipe's line for 4 samples **only when the build states one of the lengths a layout would imply**: primLen, colLen, mainLen, mufLen or tailLen, any element over 0 (`statesLength()`, read as the builder builds).
+- A build that states none is laid out as the reference and keeps the reference's timing.
+- A stated length makes the builder no longer the reference's pipes, so the reference's history has no claim on it.
+
+**Measured on v2 (scratch tree, then the clean one):**
+- first.json with primLen: 235.221095471 on both routes;
+- the core `[models]` cases: 511 of 511, with and without the length;
+- "model 1 at its defaults is model 0": identical to the bit;
+- the new case: 162 of 162 (red on 1d41b0ad: primLen, colLen, mainLen);
+- **the census: 0 of 305 move.** No shipped build states one of those lengths, so no bake is wanted.
+
+**What is left out, said plainly.** A build that states none of those lengths still starts by its load history, as the reference does (section 1's mechanism). So do builds that state only a length with a default of its own (crossLen, postLen, resLen, linkLen, gateLen); those pipes do not steepen, and the case shows them equal on 1d41b0ad. That history is part of the wider route slip (section 4), laid against HEAT's form A first, as ruled.
+
 ## The filing
 
 `docs/handoffs/patches/g-stated-lengths.patch`, over 1d41b0ad (commit 335cad4f there): `sim/exhaust/network.fm` and the case. sha256 69a72980244d8825c4d73c4246f5f0475dabb79c4edc64dfb218fc4fe13e66d0; `git apply --check` clean on 1d41b0ad. The default tier: running, its counts to follow here.

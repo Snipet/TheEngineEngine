@@ -2269,3 +2269,6 @@ of 511 with and without; identity "identical to the bit"; the new case 162 of 16
 Prediction (05:17Z), before they run: the census on mend C moves 0 of 305 (no shipped build states one of
 those lengths, HEAT's section 13); ref.null green; the tier 1104 of 1104 (the bakes and ui.build were
 red from the moved builds).
+
+Read (05:23Z): the census on v2 (9f005f6c over 1d41b0ad, clean tree, [.simhash] with parts): 0 of 305 move.
+Held. The tier is running on it.
