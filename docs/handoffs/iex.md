@@ -40,6 +40,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-warnings-2.patch` (one word of code, the rest cases: VER-E's LOWs on the one before) | **On the branch: `6d145a5`,** 11:55, 30 Dec; made on `iex-air-warnings`; before N2's two; VER-E's GO | `91f856386896aa4978266552d7170ea2668c19308bd8087d7d3da4999758a81e` |
 | `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | **On the branch: `7a6ffef`,** 11:55, 30 Dec; made on `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
 | `iex-air-named.patch` | the branch (`1d41b0ad`); stands alone, no golden moved; for the round after the soak of 31 Dec | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` |
+| `iex-air-named-2.patch` (VER-G's LOWs 1 and 3 on the one before) | `iex-air-named`; no golden moved; for VER-G | `b4c6b462b93ce75b8db6f30f4fe6bef6ff8353b29911c576b3624f63b02bc687` |
 | `iex-listen-first.patch` (tests only): `ui.build.exhaustnightly.first`, nightly | **lands with the turbo window (n4.md, section 40) or after it, never before**; made on `1d41b0ad`, applies over the stack too; for VER-G | `e9733149d85766134d089beb8ad15402171df58f579aae52d8d2f529e0763317` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
@@ -581,6 +582,19 @@ the axis's 0.15; the eight places round it were all taken and its "1" was left o
 | the rings used past the map's edge too | `.near.pictures`, the moves over their bound: 113 for 100 |
 
 **State:** no warning, lint ok (756), dangling check clean, the whole default tier **1104 of 1104**; nightly, only `ui.build.overprint.near.pictures`, passed.
+
+**VER-G's GO on it, with three LOWs ([ver-g.md](ver-g.md), section 50). `iex-air-named-2.patch`, over it:**
+
+| VER-G's LOW, by VER-G's own probe at 640 x 700 | `iex-air-named` | with the second patch |
+|---|---|---|
+| 1. A name slid into the open still past 17.6 px | 7 of 11 slides | **0 of 11** |
+| 3. A name nearer the other point than its own, of 106,482 places | 860 (549 before either) | **639** |
+| 2. A name missing, the second point close by | 8 | **8, left so** |
+
+- **1:** a place on the rings is kept only while the eight stay taken. **3:** on the rings, a place nearer the name's own point comes first; what is left is mostly among the eight, whose order is as it was.
+- **2 is not cured:** the second name choosing first in those cases saved 2 of the 8 for thirty lines. At 900 x 700 none is missing.
+- **`ui.build.overprint.named` holds both,** each broken once: a ring place held like the eight, 1376 names past the eight for 200 at the most (`OverprintTests.cpp:683`; 118 now); its own point not asked for, 55 of them nearer the other for 20 (13 now).
+- **State:** no warning, lint ok (756), dangling check clean, the default tier **1104 of 1104**, `ui.build.overprint.near.pictures` green with the same moves as before.
 
 ## The first write, listened to at every moment (`iex-listen-first.patch`)
 
