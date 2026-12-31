@@ -3,7 +3,7 @@
 # to the limiter; then after a QUALITY change to Economy and back; then opened over first.json and again over that. The
 # stage is the valvetrain's only with warm oil (sim/valvetrain/lab.fm: over 333 K); the application's engine starts at
 # its working temperatures (LoadOptions::initial), so each time: the fields held and sent, the stage A at idle and B
-# floored.
+# floored. A is waited for before each floor: B may still be in from the floor before, and would then be no answer.
 # A TEMPLATE (X-084): tests/shell/CMakeLists.txt writes the script from it at configure time, the @...@ figures read
 # from the two builds' own files, so a build's change leaves no figure of the script's own behind (it had wanted over
 # 628 rad/s after the build moved its change to 612.6, and first.json without stages after it gained them). Each speed
@@ -17,6 +17,7 @@
 3.00 expect valve.stage == 0
 3.00 print
 3.10 key w down
+3.10 await valve.stage == 1 within 6
 3.6 print
 4.1 print
 4.6 print
@@ -31,6 +32,7 @@
 7.50 await sent valve.stages == @TWO_STAGES@ within 1
 7.50 await sent valve.stageSpeed > @TWO_SPEED_LO@ within 1
 7.50 await sent valve.stageSpeed < @TWO_SPEED_HI@ within 1
+7.50 await valve.stage == 0 within 6
 7.60 key w down
 7.60 await valve.stage == 1 within 6
 9.50 print
@@ -40,6 +42,7 @@
 11.0 await quality == 0 within 120
 11.0 await engine.state == 2 within 6
 11.0 await sent valve.stages == @TWO_STAGES@ within 1
+11.0 await valve.stage == 0 within 6
 11.1 key w down
 11.1 await valve.stage == 1 within 6
 13.0 print
@@ -55,6 +58,7 @@
 15.5 await sent valve.stages == @TWO_STAGES@ within 1
 15.5 await sent valve.stageSpeed > @TWO_SPEED_LO@ within 1
 15.5 await sent valve.stageSpeed < @TWO_SPEED_HI@ within 1
+15.5 await valve.stage == 0 within 6
 15.6 key w down
 15.6 await valve.stage == 1 within 6
 17.5 print

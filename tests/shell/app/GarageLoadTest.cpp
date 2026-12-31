@@ -3,6 +3,7 @@
 // (app::makePanel over the simulator, as tee-headless makes it): the frame's question (AppFrame::ask, LOAD or KEEP, the
 // one Claude's load_build asks); KEEP leaves the document exactly as it was, unsaved; LOAD loads the build asked of.
 // A part (its engine, its car, its tune) stays one undo step with no question.
+#include "BakeProgress.h"
 #include "CaseName.h"
 #include "Engine.h"
 #include "Offline.h"
@@ -132,31 +133,12 @@ namespace
             return {};
         }
 
-        // Frames until nothing is waited on and the build has not changed, both for `quiet` seconds together (`most` at
-        // the most): true when settled.
-        bool settle(double most = 600.0, double quiet = 3.0)
+        // Frames until nothing is waited on and the build has not changed, both for `quiet` seconds together: true when
+        // settled. By the bake's own progress, not a fixed span (BakeProgress.h)
+        bool settle(double quiet = 3.0)
         {
-            using C = std::chrono::steady_clock;
-            const auto t0 = C::now();
-            auto since = t0;
-            std::uint64_t h = shown.document->build().hash();
-            while (std::chrono::duration<double>(C::now() - t0).count() < most)
-            {
-                tick(1);
-                std::this_thread::sleep_for(std::chrono::milliseconds(5));
-                if (shown.document->build().hash() != h)
-                {
-                    h = shown.document->build().hash();
-                    since = C::now();
-                }
-                // (anything waited on restarts the stillness, as BakeUndoTest's: a bake that has finished waits a tick to
-                // be taken in, with the build still through the whole bake)
-                if (!frame()->waitingOn().empty())
-                    since = C::now();
-                else if (std::chrono::duration<double>(C::now() - since).count() > quiet)
-                    return true;
-            }
-            return false;
+            return test::settleByProgress([this] { tick(1); }, [this] { return frame()->waitingOn(); },
+                                          [this] { return shown.document->build().hash(); }, quiet);
         }
 
         // A whole build file whose knock-limit table is stale for this program (its key not this program's), as a
@@ -445,7 +427,7 @@ TEST_CASE("a build opened while the first prediction is being made: settled once
     REQUIRE(rig.shown.document->open(file, BuildPart::Whole, warnings, error));
     rig.tick(1);
     REQUIRE(rig.frame()->waitingOn() == "the dyno's prediction");
-    REQUIRE(rig.settle(240.0, 0.5));
+    REQUIRE(rig.settle(0.5));
 
     // an edit no frame has seen yet: the curve is not of it, and nothing is busy
     Build& build = rig.shown.document->build();
@@ -462,7 +444,7 @@ TEST_CASE("GARAGE: a build whose tables the bake re-baked reads clean; LOAD asks
 {
     Rig rig;
     rig.openStale();
-    REQUIRE(rig.settle(900.0));
+    REQUIRE(rig.settle());
     Build& build = rig.shown.document->build();
     CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // re-baked: the bake wrote its table
     CHECK_FALSE(rig.shown.document->dirty());                  // and the owner did nothing: clean, no star
@@ -511,7 +493,7 @@ TEST_CASE("GARAGE: the owner's unsaved edit and the bake's tables: dirty, asked;
     Rig rig;
     rig.openStale();
     rig.makeUnsaved();                                          // before the bake writes
-    REQUIRE(rig.settle(900.0));
+    REQUIRE(rig.settle());
     Build& build = rig.shown.document->build();
     const double baked = build.get("ecu.maps.knockLimitKey");
     CHECK(baked != rig.stale);
@@ -544,7 +526,7 @@ TEST_CASE("GARAGE: an edit taken back before the bake writes: clean after it", "
     rig.makeUnsaved();
     REQUIRE(rig.shown.document->build().undo());               // (2) back to clean by the owner's own undo
     REQUIRE_FALSE(rig.shown.document->dirty());
-    REQUIRE(rig.settle(900.0));
+    REQUIRE(rig.settle());
     CHECK(rig.shown.document->build().get("ecu.maps.knockLimitKey") != rig.stale);
     CHECK_FALSE(rig.shown.document->dirty());
 }
@@ -561,7 +543,7 @@ TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still 
     REQUIRE(build.setSource("engine.bore", { "the owner's measure", "published" }));
     REQUIRE(build.hash() == hash);                              // a note: no value moved
     REQUIRE(rig.shown.document->dirty());                      // unsaved by the source alone
-    REQUIRE(rig.settle(900.0));
+    REQUIRE(rig.settle());
     CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // the bake wrote
     CHECK(rig.shown.document->dirty());                        // and the source is still the owner's unsaved change
     // the source taken back: still unsaved. The bake wrote while the build was unsaved, so its tables are not the

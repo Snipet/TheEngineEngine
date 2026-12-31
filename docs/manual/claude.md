@@ -100,8 +100,9 @@ It can:
   engine, so Claude does not start it for one. **Known limit:** nothing is pressed while the app's window is
   minimised (the engine does not run then); Claude says so. An engine its own faults stop (three in a row) stays
   stopped: Claude is told why. If Claude starts it and the faults stop it again, Claude does not start it again until
-  the build is changed (a value set and set back is no change) or you press START yourself; asking Claude in chat
-  does not lift this.
+  the build is changed (a value set and set back is no change; a bake that lands is one) or you press START
+  yourself; asking Claude in chat does not lift this. So Claude will try a start at most twice on a build that keeps
+  faulting.
 
 It cannot:
 

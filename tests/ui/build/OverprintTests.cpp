@@ -5,6 +5,7 @@
 //   ui.build.overprint.air       the operating points' names on the compressor's map
 //   ui.build.overprint.small     every word of AIR in a window of its own, from its smallest (640 x 440) up
 //   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
+//   ui.build.overprint.named     that each has a name wherever its point is on the map
 //   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
 //   ui.build.overprint.steady    and that they keep their places while the points slide past each other
 //
@@ -589,6 +590,89 @@ namespace
                     CHECK_MSG(flowRun(ink, h) == 4, "the flow's numbers at " + std::to_string(h) + " high: " + std::to_string(flowRun(ink, h)) + " signs in one run");
             }
         }
+        return 0;
+    }
+
+    // Both names are there wherever the first point is on the map, the second beside it or far off, on the narrowest card whose map
+    // is 200 px high: by CHOKE, by the lines' numbers and by the axis's the eight places next to a point can all be taken. (A
+    // rotary's blip had one such frame in 1290, and the nightly drive was red on it.)
+    BUILD_TEST(testOverprintNamed, "build.overprint.named")
+    {
+        if (!load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json"))
+            return 0;
+        Stage stage(rig, tee::ui::makeAirWorkspace);
+        tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
+        funkgui::HeadlessHost host(window, 0, 1.0f);
+        host.resize(640, 700);
+        host.tick(2);
+        // the two points' middles and their names' middles, when both names are drawn after them
+        struct Seen
+        {
+            bool points = false, names = false;
+            float x[2]{}, y[2]{}, away = 0.0f;
+        };
+        const auto look = [&](double flow, double ratio, double flow2, double ratio2) {
+            for (const auto& [name, v] : { std::pair{ "boost.flow[0]", flow }, std::pair{ "boost.ratio[0]", ratio }, std::pair{ "boost.flow[1]", flow2 }, std::pair{ "boost.ratio[1]", ratio2 } })
+                stage.engine.set(name, v);
+            host.tick(1);
+            const auto& prims = TEE_DRAW(host).prims;
+            const auto text = [&](std::size_t k) { return k < prims.size() && static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
+            const auto dot = [&](std::size_t k) {
+                const float w = prims[k].x1 - prims[k].x0;
+                return !text(k) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f;
+            };
+            Seen s;
+            for (std::size_t k = 0; k + 1 < prims.size() && !s.points; ++k)
+                if (dot(k) && dot(k + 1))
+                {
+                    s.points = true;
+                    s.names = text(k + 2) && text(k + 3);
+                    for (std::size_t n = 0; n < 2; ++n)
+                    {
+                        const funkgui::Prim& d = prims[k + n];
+                        s.x[n] = 0.5f * (d.x0 + d.x1);
+                        s.y[n] = 0.5f * (d.y0 + d.y1);
+                        if (s.names)
+                        {
+                            const funkgui::Prim& t = prims[k + 3 - n];
+                            s.away = std::max(s.away, std::hypot(0.5f * (t.x0 + t.x1) - s.x[n], 0.5f * (t.y0 + t.y1) - s.y[n]));
+                        }
+                    }
+                }
+            return s;
+        };
+        // the map's scale, off the page itself: the second point at its corner, the first at a known place
+        const Seen scale = look(0.1, 2.0, 0.0, 1.0);
+        CHECK(scale.points);
+        const double px = 0.1 / static_cast<double>(scale.x[0] - scale.x[1]), py = 1.0 / static_cast<double>(scale.y[1] - scale.y[0]);
+        constexpr int kWide = 160, kHigh = 230, kStep = 2;   // the plot, px
+        int asked = 0, seen = 0, nameless = 0, further = 0;
+        float worst = 0.0f;
+        std::string first, where;
+        for (const auto& [dx, dy] : { std::pair{ 1000, 0 }, std::pair{ 7, 7 } })   // (1000: the second point is at the corner)
+            for (int y = 0; y <= kHigh; y += kStep)
+                for (int x = 0; x <= kWide; x += kStep)
+                {
+                    const bool far = dx == 1000;
+                    if (!far && (x + dx > kWide || y + dy > kHigh))   // (past the map's edge a name may go)
+                        continue;
+                    ++asked;
+                    const Seen s = look(x * px, 1.0 + y * py, far ? 0.0 : (x + dx) * px, far ? 1.0 : 1.0 + (y + dy) * py);
+                    seen += s.points;
+                    worst = std::max(worst, s.away);
+                    if (s.away > 17.6f)   // (further than any of the eight: over no word there either)
+                    {
+                        ++further;
+                        CHECK_MSG(mostOver(inkOf(TEE_DRAW(host)), where) <= 0.0f, "at " + std::to_string(x) + ", " + std::to_string(y) + ": " + where);
+                    }
+                    if (!s.names && ++nameless == 1)
+                        first = std::to_string(x) + " px along and " + std::to_string(y) + " px up" + (far ? "" : ", the second beside it");
+                }
+        std::printf("  %d places, %d nameless, %d with a name past the eight, %.2f px off at the most\n", seen, nameless, further, static_cast<double>(worst));
+        CHECK_MSG(seen == asked, std::to_string(seen) + " places seen of " + std::to_string(asked));
+        CHECK(further > 0);
+        CHECK_MSG(nameless == 0, std::to_string(nameless) + " places of the point with a name left out, first " + first);
+        CHECK_MSG(worst <= 20.0f, "a name " + std::to_string(worst) + " px from its point");
         return 0;
     }
 

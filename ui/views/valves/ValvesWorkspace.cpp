@@ -82,6 +82,24 @@ namespace tee::ui
                 tabs_[kHeadTab]->setHelp("Show the head from below: the bore and its valves to scale, each valve's rim to take hold of");
                 makeHandles();
             }
+            a11yBase_ = nextId();   // the amber lines (accessibility()): past every item's ids
+        }
+
+        // The amber lines are drawn, not items: to a screen reader each is a text, whole, in the order they stand, those the line has no
+        // room for as well.
+        void accessibility(std::vector<funkgui::A11yItem>& out) const override
+        {
+            for (std::size_t i = 0; i < said_.size(); ++i)
+            {
+                funkgui::A11yItem it;
+                it.id = a11yBase_ + static_cast<std::uint32_t>(i);
+                it.role = funkgui::A11yRole::staticText;
+                it.bounds = { plot_.x + 40.0f, plot_.y - 18.0f, plot_.w - 40.0f, 14.0f };
+                it.title = "Check: " + said_[i];
+                it.readOnly = true;
+                out.push_back(std::move(it));
+            }
+            Workspace::accessibility(out);
         }
 
         const char* id() const override { return "valves"; }
@@ -498,9 +516,31 @@ namespace tee::ui
                     readPortScope();
                 }
             }
-            // the lift axis: the larger lobe and a quarter, held still while a handle is dragged
-            if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)))
+            // What a screen reader has of the amber lines, and that they changed. Made again only when what they are made of has moved: the
+            // build, the units, and what the simulator says of the float (the cams' solve is half a millisecond: not for every frame).
             {
+                DrawKey k;
+                k.mix(ctx_.doc.revision()).mix(ctx_.units.revision()).mix(two_);
+                for (const char* n : { kTelFloat, kTelFloatEx, en::kTelRedline })
+                    k.mix(static_cast<float>(ctx_.live.get(n)));
+                if (k.h != saidOf_)
+                {
+                    saidOf_ = k.h;
+                    std::vector<std::string> now;
+                    if (!two_)
+                        for (const Warning& w : warnings(train()))
+                            now.push_back(spoken(w.words));
+                    if (now != said_)
+                    {
+                        said_ = std::move(now);
+                        bump();
+                    }
+                }
+            }
+            // the lift axis: the larger lobe and a quarter, of the build as it is; held still while a handle is dragged
+            if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)) && axisOf_ != ctx_.doc.revision())
+            {
+                axisOf_ = ctx_.doc.revision();
                 const Train t = train();
                 double most = 0.0;
                 for (const Lobe* l : { &t.in, &t.ex, &t.inB, &t.exB })
@@ -1000,6 +1040,18 @@ namespace tee::ui
             return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
         }
 
+        // Words as a sentence and not in capitals, which a reader may spell out.
+        static std::string spoken(const std::string& caps)
+        {
+            std::string out;
+            bool start = true;
+            for (const char ch : caps)
+            {
+                out += !start && ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch - 'A' + 'a') : ch;
+                start = ch == '.' || (start && ch == ' ');
+            }
+            return out;
+        }
         // A lobe whose ramps cannot be the ones asked: what the engine runs in their place ("" : as asked).
         std::string remadeWords(const Lobe& l) const
         {
@@ -1007,8 +1059,24 @@ namespace tee::ui
                 return "runs " + deg(l.span) + " deg, not " + deg(l.durSeat) + ": its flanks need " + deg(l.flank) + " each";
             return l.known() && l.remade() ? "runs " + deg(l.made1mm) + " deg at 1 mm, not " + deg(l.dur1mm) : std::string();
         }
-        // The page's amber lines, the pilot's: a valve that floats under the redline; a lobe made other than asked.
-        std::vector<std::string> warnings(const Train& t) const
+        // An amber line: its words, and fewer for where they have no room.
+        struct Warning
+        {
+            std::string words, brief;
+        };
+        // The page's amber lines: on either stage a second exhaust event the engine does not start with, before all others; the pilot's,
+        // a valve that floats under the redline and a lobe made other than asked.
+        std::vector<Warning> warnings(const Train& t) const
+        {
+            std::vector<Warning> all;
+            if (const AuxFault f = auxFault(ctx_.doc); f != AuxFault::none)
+                all.push_back({ auxFaultWords(f).whole, auxFaultWords(f).brief });
+            if (handles_ != nullptr)
+                for (std::string& w : lobeWarnings(t))
+                    all.push_back({ w, w });
+            return all;
+        }
+        std::vector<std::string> lobeWarnings(const Train& t) const
         {
             std::vector<std::string> w;
             const double red = ctx_.live.get(en::kTelRedline);
@@ -1066,7 +1134,13 @@ namespace tee::ui
             const Events ev = eventsNow(ofHandle(t, h, true), ofHandle(t, h, false), engaged);
             return { { "Overlap", deg(ev.overlap) + " deg" }, { "Lobe separation", lk::num(ev.lsa, "%.1f") + " deg" } };
         }
-        std::vector<std::string> pageWarnings() const { return handles_ != nullptr ? warnings(train()) : std::vector<std::string>{}; }
+        std::vector<std::string> pageWarnings() const
+        {
+            std::vector<std::string> out;
+            for (const Warning& w : warnings(train()))
+                out.push_back(w.words);
+            return out;
+        }
         std::string followWords(int g) const
         {
             std::string w;
@@ -1350,18 +1424,21 @@ namespace tee::ui
             }
             put(c, inM ? std::string("LIFT, ") + u.unit(Quantity::length).name : "LIFT, %", plot_.x - 44.0f, plot_.y - 16.0f,
                 lk::kCaps, p.label);
-            if (handles_ != nullptr)
             {
-                // over the plot's right, on the lift's line: as many as fit from the first, the rest counted
-                const std::vector<std::string> all = warnings(t);
+                // over the plot's right, on the lift's line: as many as fit from the first, in fewer words where the whole has no room,
+                // the rest counted
+                const std::vector<Warning> all = warnings(t);
                 float right = plot_.right();
                 const float left = plot_.x + 40.0f;
                 for (std::size_t i = 0; i < all.size(); ++i)
                 {
                     const std::string more = "+" + std::to_string(all.size() - i) + " MORE";
-                    const float w = c.textWidth(all[i].c_str(), lk::kCaps), wMore = i + 1 < all.size() ? 16.0f + c.textWidth(more.c_str(), lk::kCaps) : 0.0f;
-                    const bool fits = right - w - wMore >= left;
-                    put(c, fits ? all[i] : more, right, plot_.y - 16.0f, lk::kCaps, p.warning, Align::right);
+                    const float wMore = i + 1 < all.size() ? 16.0f + c.textWidth(more.c_str(), lk::kCaps) : 0.0f;
+                    const auto roomFor = [&](const std::string& s) { return right - c.textWidth(s.c_str(), lk::kCaps) - wMore >= left; };
+                    const std::string& words = roomFor(all[i].words) ? all[i].words : all[i].brief;
+                    const float w = c.textWidth(words.c_str(), lk::kCaps);
+                    const bool fits = roomFor(words);
+                    put(c, fits ? words : more, right, plot_.y - 16.0f, lk::kCaps, p.warning, Align::right);
                     if (!fits)
                         break;
                     right -= w + 16.0f;
@@ -2149,8 +2226,14 @@ namespace tee::ui
             const float down = compact_ ? 10.0f : 0.0f;
             if (!t.hasValve())
             {
-                putCentred(c, "NO POWER VALVE: THE EXHAUST OPENS " + deg(t.exDur) + " DEG AT EVERY SPEED", bench_.centreX(),
-                           bench_.centreY(), lk::kCaps, p.dim);
+                const std::string none = "NO POWER VALVE:", opens = "THE EXHAUST OPENS " + deg(t.exDur) + " DEG AT EVERY SPEED";
+                if (c.textWidth((none + " " + opens).c_str(), lk::kCaps) <= in.w)
+                    putCentred(c, none + " " + opens, bench_.centreX(), bench_.centreY(), lk::kCaps, p.dim);
+                else   // (in two lines, inside the card)
+                {
+                    putCentred(c, none, bench_.centreX(), bench_.centreY() - 8.0f, lk::kCaps, p.dim);
+                    putCentred(c, opens, bench_.centreX(), bench_.centreY() + 8.0f, lk::kCaps, p.dim);
+                }
                 return;
             }
             const Rect plot{ in.x + 40.0f, in.y + 14.0f + down, in.w - 44.0f, in.h - 14.0f - down - 30.0f };
@@ -2246,6 +2329,9 @@ namespace tee::ui
         }
 
         int drag_ = -1, hot_ = -1;
+        std::vector<std::string> said_;        // the amber lines as a screen reader has them (step())
+        std::uint32_t a11yBase_ = 0;
+        std::uint64_t saidOf_ = 0, axisOf_ = ~std::uint64_t{ 0 };   // what those lines, and the lift's axis, were made of
         // the drag's: the press, whether it has moved since; the stage it was taken on, where the mark stood (degrees) and
         // the fields as they were
         Point taken_{};

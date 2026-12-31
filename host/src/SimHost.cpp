@@ -104,6 +104,8 @@ namespace tee
             double value;
         };
         std::vector<Held> held;        // LoadOptions::hold, resolved
+        std::vector<Held> afterFirst;  // LoadOptions::afterFirst, resolved; written once, after the first block
+        bool afterFirstDone = false;
         std::size_t telOffset = 0, telSize = 0, scopeOffset = 0, scopeSize = 0;
         std::size_t moduleSize = 0;
         std::int64_t budgetPerSample = 0;
@@ -138,17 +140,23 @@ namespace tee
         }
 
         // LoadOptions::hold's paths, found in the program (a path it lacks is skipped)
-        template <typename LiveT>
-        void resolveHeld(LiveT& live, const Sim& sim, const std::vector<HeldValue>& hold)
+        template <typename HeldT>
+        void resolveValues(std::vector<HeldT>& into, const Sim& sim, const std::vector<HeldValue>& values)
         {
-            for (const HeldValue& h : hold)
+            for (const HeldValue& h : values)
             {
                 Schema::Handle handle;
                 std::string unused;
                 if (sim.schema().find(h.path, handle, unused) && handle.scalar() != Scalar::None
                     && handle.scalar() != Scalar::Pointer)
-                    live.held.push_back({handle, h.value});
+                    into.push_back({handle, h.value});
             }
+        }
+
+        template <typename LiveT>
+        void resolveHeld(LiveT& live, const Sim& sim, const std::vector<HeldValue>& hold)
+        {
+            resolveValues(live.held, sim, hold);
         }
     } // namespace
 
@@ -315,6 +323,7 @@ namespace tee
                 live->controls.push_back({f->offset, f->scalar, c.offset, c.isFloat});
         }
         resolveHeld(*live, *sim, options_.hold);
+        resolveValues(live->afterFirst, *sim, options_.afterFirst);   // (a swap's instance has none: as `initial`)
         resolveEngineSlots(*live, fields);
 
         // the Spec: what the host has sent (its defaults and every write since), when it is of this program
@@ -478,6 +487,14 @@ namespace tee
         return readScalar(shadow_.data() + ref.offset + index * step, ref.scalar);
     }
 
+    bool SimHost::readState(std::string_view path, double& value) const
+    {
+        if (live_ == nullptr || !live_->instance)
+            return false;
+        std::string error;
+        return live_->instance->read(live_->sim->schema(), path, value, error);
+    }
+
     void SimHost::setControls(const SimControls& controls)
     {
         const std::lock_guard<std::mutex> lock(controlsWriters_);
@@ -557,6 +574,12 @@ namespace tee
     void SimHost::service()
     {
         const std::lock_guard<std::mutex> guard(serviceMutex_);
+        serviceLocked();
+    }
+
+    // (under serviceMutex_: service()'s, or prepare()'s over its whole body)
+    void SimHost::serviceLocked()
+    {
         for (auto& slot : retired_)
             if (Live* l = slot.exchange(nullptr, std::memory_order_acq_rel))
                 destroyLive(l);
@@ -856,8 +879,13 @@ namespace tee
     {
         if (!sim_)
             return;
-        // the audio is stopped: everything handed over or back is ours
-        service();
+        // The audio is stopped, so what it hands over or back is ours; the host's own worker is not, and runs service()
+        // on its own clock: it read rate_ and the restart policy's counts, and could hand in a fresh instance, while this
+        // wrote them (tsan, 30 Dec; the application's road does this: SimAdapter prepares a host it has attached, at
+        // each load and at each opening of the audio device). So the whole of it under serviceMutex_, the worker's lock.
+        // The audio's side never takes that lock (process() calls nothing that does): no wait is put where it can wait.
+        const std::lock_guard<std::mutex> guard(serviceMutex_);
+        serviceLocked();
         if (Live* p = pending_.exchange(nullptr))
             destroyLive(p);
         if (fading_ != nullptr)
@@ -999,6 +1027,12 @@ namespace tee
         for (const Live::Held& h : live.held)
             live.instance->write(h.handle, h.value);
         sim.process()(live.instance->data(), left, right, n);
+        if (!live.afterFirstDone)   // LoadOptions::afterFirst: once, after this instance's first block
+        {
+            live.afterFirstDone = true;
+            for (const Live::Held& h : live.afterFirst)
+                live.instance->write(h.handle, h.value);
+        }
         if (checks)
         {
             int kind = 0;

@@ -18,8 +18,12 @@ add_test(NAME host.sim.bakes COMMAND tee-host-tests "[sim][bake]~[nightly]" WORK
 set_tests_properties(host.sim.bakes PROPERTIES TIMEOUT 900 LABELS "host;sim")
 add_test(NAME host.sim.cases COMMAND tee-host-tests "[sim]~[bake]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(host.sim.cases PROPERTIES TIMEOUT 900 LABELS "host;sim")
-add_test(NAME host.sim.nightly COMMAND tee-host-tests "[sim][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+add_test(NAME host.sim.nightly COMMAND tee-host-tests "[sim][nightly]~[economy-measure]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(host.sim.nightly PROPERTIES TIMEOUT 3600 LABELS "host;sim;nightly")
+# the Economy player measured beside the bake (EngineTest.cpp): a measure, printed, that nothing beside it may disturb:
+# run by itself, and first (COST: ctest starts the dearest first), some 3.5 minutes
+add_test(NAME host.sim.economy.measure COMMAND tee-host-tests "[economy-measure]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(host.sim.economy.measure PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE COST 100000 LABELS "host;sim;nightly")
 # a case tagged [timing] checks a wall-clock budget: alone, not beside a parallel run's load
 add_test(NAME host.timing COMMAND tee-host-tests "[timing]~[sim]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(host.timing PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE LABELS "host;timing")
