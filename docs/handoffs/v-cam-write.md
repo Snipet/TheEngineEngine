@@ -152,7 +152,7 @@ What would cure it is an idle that does not hunt on `cams/hot-street`. A finding
 - The nightly: green (624 s).
 - 21 breaks, each red, the simulator's files back as they were after each: 18 of the first 19 with the flank at 18 (the control's rate; the lab's; the overlap; the closing sooner, and either way; the opening sooner, and either way; the sum for the furthest; the kinds; a standing engine; `reset()`; `settle()` left out, and in `valvesMade()`; the control downwards; the second stage; the requests held to the end; the long way round, twice); the overlap again, the flank at once, the flank at the events' own rate, and every table each step on the rule as filed, before the counter's last form (every table each step: after it).
 - The 166 builds of the simulator's hash, nobody touching a cam: equal with the patch and without (over S1's).
-- Applied by plain `git am` to the window's twenty-three (3adf7b62) and S1's 6d2278b0: the filed commit's tree. It applies on the branch's tip of 31 Dec 03:25 (50272c90, the window pushed and baked) as well; **no test was run there.**
+- Applied by plain `git am` to the window's twenty-three (3adf7b62) and S1's 6d2278b0: the filed commit's tree. It applies on the branch's tip of 31 Dec 03:23 (50272c90, the window pushed and baked) as well; **no test was run there.**
 - **Not done:** no reading by ear. The key's bake is P's, after the window's.
 
 ---
