@@ -53,7 +53,79 @@ d-clutch-hold.md's. This page says only what differs and what is new. More follo
 - v2 adds `vehicle.clutch` (900) and `vehicle.clutch.nightly` (900). The timeout adds none: it moves one discovered
   entry to its own, by the same name (1500).
 
-## To follow on this page
+## The tier, alone, on the assembled tree with both patches (MEASURED, 31 Dec)
 
-The tier alone on this tree; the entries' times; three builds in their own boxes, with and without; the census by the
-code; and whether any bake's rig drives through a clutch.
+- The tree: the 23, seeds, nights, the cold start, v2, `g-tail-one-moment`, `n1-click-day-night`, then
+  d-neutral-timeout-v2 (sim 4426ef63, tests 34d35e34). A full build, 0 warnings.
+- `ctest -LE nightly -j4`, nothing else on the machine, 00:56:43 to 01:18:37 UTC: **1102 passed, 2 failed, 0 skipped
+  of 1104**. The two are `host.sim.bakes` and `ui.build`, the stale keys, as VER2 found on the round's head (any
+  change under `sim/` turns both red until P's bake).
+- **The entries' times:**
+
+  | entry | where it was read | time | limit |
+  |---|---|---|---|
+  | `vehicle.clutch` | in the tier, -j4 | 21.75 s | 900 |
+  | `vehicle.engine` | in the tier, -j4 | 43.60 s | 900 |
+  | `vehicle.clutch.nightly` | by its ctest entry, alone, after the tier | 51.35 s | 900 |
+  | the neutral entry (the timeout's) | the assembled order with 87f5d890 (00:20); not run again on v2 | 229.38 s | 1500 |
+
+## What it moves for a person, three builds in their own boxes, with and without (MEASURED, 31 Dec, 01:25 to 01:35 UTC)
+
+**The trees:** the assembled order without v2 (sim c28f1300) and with it (4426ef63), the same content (f5b5c6ac, not
+P's bake). Each build is opened as the application opens it, the default engine, heat free, one run each.
+
+**The three acts:**
+- **A launch from rest:** first gear, floored at once.
+- **A clutch dropped at 4000 rpm:**
+  - the manual: the pedal down, first in, held at 4000, the pedal let go at once with the throttle floored;
+  - the dual clutch, which has no pedal of its own: held at 4000 in neutral, then first and the throttle floored.
+- **The floored pull in top gear** from a steady 1,500 rpm.
+
+Up the paddles at 95 % of the redline, one shift at least 0.6 s after the last.
+
+| build (box) | act | without v2 | with v2 |
+|---|---|---|---|
+| **"Try first"** (dual clutch) | launch: the clutch over 5 rad/s; 0 to 100 | 1.49 s; 7.00 s | 1.43 s; 7.00 s |
+| | dropped at 4000: over 5 rad/s; 0 to 100 | 0.53 s; 7.07 s | 0.43 s; 7.07 s |
+| | top-gear pull: most N m against the clutch; the slip | 427 against 401; **25 rad/s, 2,237 to 2,888 rpm, 3.9 s** | 429 against 571; 2.3 rad/s |
+| **the twin-turbo six** (dual clutch) | launch | 0.96 s; 7.94 s | 0.77 s; 7.94 s |
+| | dropped at 4000 | 0.61 s; 7.87 s | 0.44 s; 7.88 s |
+| | top-gear pull | 598 against 553; **49 rad/s, 2,423 to 3,085 rpm, 4.1 s**; 3,000 to 3,500 rpm in 6.55 s | 613 against 836; 0.0; 3.65 s |
+| **two-stage-cam-20** (manual, unblown) | launch: over 5 rad/s; 0 to 100 | 1.07 s; 6.81 s | 0.92 s; **6.66 s** |
+| | dropped at 4000: over 5 rad/s, locked by; the revs' least; 0 to 100 | 1.09 s, 0.42 s; 4,102 rpm; 6.93 s | 0.87 s, **0.15 s**; **3,845 rpm**; 6.81 s |
+| | top-gear pull | 213 against 206; **46 rad/s, 1,589 to 1,966 rpm, 3.2 s** | 212 against 279; 2.5 rad/s |
+
+- **A person in "Try first" or the six** launches and drops the clutch as before, to 0.01 s. The tyres spin the same
+  (1.29 and 3.97 s; 3.70 and 3.98). What they meet is the top-gear pull: no flare.
+- **In the unblown manual** a dropped clutch bites harder: it locks in 0.15 s, not 0.42, and pulls the revs down to
+  3,845 rpm, not 4,102. It still slips when it should (0.87 s over 5 rad/s). A launch is 0.15 s quicker to 100.
+- **VER-E's second hand** agrees on the launches and the drops (the same to 0.02 s on "Try first" and the six; the
+  roadster's dropped clutch biting harder).
+- **VER-E's pulls are smaller than mine on the window without v2** (the six 21 rad/s for 3.5 s, "Try first" 8.0).
+  Its engines read 575 and 409 N m where mine read 594 to 598 and 424 to 427. My trees here are the assembled order
+  (not P's bake); in d-clutch-turbo.md they were the 23 with P's bake. VER-E names its cruise before the floor as
+  differing.
+  - Mine settles at 1,500 rpm in top by a governor for 5 s, then floors.
+  - The engines' torque differs by 3 to 4 %, and the six's capacity is 553 either way. The slip's size then follows
+    how far over the capacity each engine is, so a 4 % stronger engine gives a slip several times the larger. I have
+    not run VER-E's probe.
+- **AN ERROR OF MINE, put right before these figures:** my first run of these acts asked an upshift on every block
+  over 95 % of the redline. A car that reached it took two shifts at once, and its 0 to 100 read 1.4 s apart with
+  and without v2. With one shift at least 0.6 s after the last, the two agree, as above. The first run's figures are
+  not used.
+
+## The census and the bake, by the code
+
+- **A first start, the box in neutral:** the clutch passes nothing whatever its capacity. With the gear 0,
+  `gearTorque` returns 0 (`vehicle.fm`, `if (g == 0.0f || cap <= 0.0f) return 0`). The cycle's mean and the
+  forgetting write only the car's `tqSeen`, `tqCycle` and the cycle's sums, which nothing but `dryCap()` reads.
+- So none of the 305 first starts can move. The hash's window drives no car: d-clutch-hold's census read 0 of 306 on
+  the guard stack.
+- **The bake's rigs:** on the dyno (`set.drive` 0) `crankStep` steps the crank on the bench or the absorber, and
+  never calls `car.step`. So no cell can move. P says the chain's engines are on the dyno.
+
+## Still owed
+
+- The census run again on this tree (by the code it is 0).
+- The neutral entry's time on v2.
+- The automatics in drive, a card for the turbo window.
