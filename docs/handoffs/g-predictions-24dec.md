@@ -2337,3 +2337,12 @@ MY PREDICTION: "held fixed -> even" NOT TESTED as asked: no hold I could reach i
 dyno 991 to 1031 rpm; the bench's holdSpeed does not act at idle; the crank's speed written each block 993 to
 1039). "With the turbine cut, even as held": HELD. My reading, the pipes' acoustics with the speed's wander:
 MISSED. The pulses are even within the cylinders' own (1.04) once the housing is out, whatever the speed does.
+
+Prediction (07:47Z), before the probe runs on N4's turbo stack (sim 5cba88a8, rebuilt by its sums over 1d41b0ad;
+content 4fedbeb9 with n4-turbo-builds-2): first.json's idle, 2 s of pulses, as [.gheld] reads them.
+- the build as shipped (1d41b0ad's first.json: one scroll fed) on the stack's code: STILL UNEVEN, 1 or more of 68
+  over 1.15, the largest over 1.2, as on 1d41b0ad;
+- the stack's own first.json (both scrolls fed, its short manifold, A/R 0.50): EVEN, none over 1.10, the largest
+  under 1.08: near the cylinders' own, as with the housings cut out.
+Each read twice: with the listener's sizes stated over it, and as the file states it.
+If the stack's own four is still uneven, the unevenness is the housing's and not HEAT's mean of two houses.
