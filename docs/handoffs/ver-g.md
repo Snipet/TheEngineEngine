@@ -1325,7 +1325,29 @@ N1 asked (31 Dec 00:20) whether the older exhaust may go from 0.107 to 0.43 a se
 - **0.2** fails only the typed cell by the kept condition (8 blocks for 5) and gives a +30 % bore in 1.3 s for 2; +12 % is 1 s either way.
 - **The older exhaust is over the line at 2 s already** on a big fast change, on `main`'s ramp too: its junctions still step once in 16 samples, which `g-junction-step` left alone there on purpose. That step, not the rate, is what a faster older exhaust would need mended.
 
-## 45. Not shown
+## 45. The starter's hand-over, by its sound
+
+**H2's `h2-starter-back`, the first form `3edabab1` and v2 `7ecb75c8` (not filed): no strike is heard at the starter's return, in either form.** The sound alone; I give no verdict on the patch. MEASURED, 31 Dec 03:16 UTC, Linux, over `1d41b0ad`; `engines/ref-01-twin-360` on the bench, warm, idled, off 4 s, START held 1 s, from where the crank stopped and from twelve set rests; no ear.
+
+- **The peak of 0.84 is the engine, not the solenoid.** `main` reads 0.83 to 0.89 on every start of these that lives, and has no return: it is the first charges burning after a stop. It comes 62 to 113 ms after the starter's return, and is the same with the starter silenced. (Setting the crank by hand makes a peak of its own some 5 ms after the key at four of the rests, on dead starts too: my probe's, not a person's.)
+- **As its file opens, neither form can strike.** The build runs the reference's engine bay (Voices off), which has no solenoid: the two forms give the same bytes (4 of 4 rests compared). At the tailpipe the whole starter stands some 36 dB under the engine.
+- **With the Voices on,** the strike alone, the first form less v2, loudest 10 ms, dB(A):
+
+| heard from | the strike | the starter as it cranks | the engine's first firings |
+|---|---|---|---|
+| the engine bay, the reference's view | -84 to -89 | -54 to -56 | some 20 dB over the cranking, 2 to 4 kHz |
+| the engine bay, Places | -89 to -93 | -60 to -62 | the same |
+| the driver's seat | -113 to -115 | -72 to -73 | |
+
+  Some 30 dB under the cranking's own whine: nobody hears it.
+- **v2's rule is still the right one** (one engagement, one strike): it costs nothing and holds if the strike is ever made louder.
+- **LOW, package M's, on `main` today:** by the same figures the solenoid and the pinion at the KEY are hardly there either: the first 30 ms after the key are no louder than the cranking that follows (-56 for -54, -61 for -60).
+
+**Is the help heard as a fault?** *My judgement: no.* It does not whine for half a second into a running engine. It is on for 41 to 92 ms on the twin, 55 to 66 on the 45-degree V-twin, 29 to 183 on the single, and ends before the first loud firing. From the engine bay it is the cranking going on, at the cranking's level, after a break of 45 to 137 ms (a little hitch in the whine, which a start that lives at once on `main` has not); then the engine fires. From the tailpipe nothing of it is heard. On `main` the same presses leave the engine dead: 7 of the 13 on the twin; none with either form.
+
+Probe: `docs/handoffs/probes/verg-starter.cpp.txt`.
+
+## 46. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

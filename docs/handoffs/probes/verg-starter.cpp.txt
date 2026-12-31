@@ -1,0 +1,28 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// each rest: warm start, 5 s of idle, off 4 s, (the crank set at `rest`, below 0 as it stands), START 1 s, ON 2 s. Out: l, r from 0.25 s before START; log a line a ms
+TEST_CASE("vg s", "[.vgs]")
+{
+    std::string e; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    tee::EngineBuild eb; std::string w; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(std::getenv("VG_B")) + ".json"), eb, e, w, false));
+    for (int q = -1; q < 12; ++q)
+    {
+        { std::istringstream in(std::getenv("VG_SETS")); std::string z; while (in >> z) { const auto i = z.find('='); eb.values[z.substr(0, i)] = { std::atof(z.c_str() + i + 1) }; } } if (std::getenv("VG_VO")) eb.values["voices.model"] = { std::atof(std::getenv("VG_VO")) }; p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) REQUIRE(p->instance().write(p->schema(), h.path, h.value, w));
+        const std::string t = std::string(std::getenv("VG_OUT")) + "_" + std::to_string(q); std::FILE* a = std::fopen((t + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((t + ".log").c_str(), "w");
+        auto& c = p->controls(); c.mode = 0; c.throttle = 0; float l[48], r[48];
+        for (int k = 0; k < 13000; ++k)
+        {
+            c.ignition = k < 1000 ? 2 : k < 5000 ? 1 : k < 9000 ? 0 : k < 10000 ? 2 : 1;
+            if (k == 9000 && q >= 0) REQUIRE(p->instance().write(p->schema(), "crank.theta", 60.0 * q, w));
+            p->process(l, r, 48);
+            if (k >= 8750) { std::fwrite(l, 4, 48, a); std::fwrite(r, 4, 48, a); double on = 0, st = 0, om = 0; p->instance().read(p->schema(), "ecu.starterOn", on, w); p->instance().read(p->schema(), "ecu.state", st, w); p->instance().read(p->schema(), "crank.omega", om, w); std::fprintf(g, "%d %.0f %.0f %.1f\n", k - 9000, on, st, om * 9.5492966); }
+        }
+        std::fclose(a); std::fclose(g); double vo = -1; p->instance().read(p->schema(), "ex.voOn", vo, w); if (q < 0) std::printf("voOn %.0f\n", vo);
+    }
+}
