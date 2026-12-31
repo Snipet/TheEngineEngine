@@ -2418,3 +2418,10 @@ Read (11:31Z), WITH NO PREDICTION WRITTEN BEFORE THEM (my slip, twice more): (a)
 the peak 0.098 for 0.059: no click from the moving mean. (b) Figure (4), a scratch trial never to be filed (model 0's
 headers at outside + the ports' mean, and the builder's switch off): the Default, the V8, the small block and the V6
 floored at 3000 and 5000: the torque -1.6 to +3.2 %, the A level -0.7 to +1.4 dB, an octave up to +4.5 dB.
+
+Read (12:10Z), the default tier on the mend (clean tree wtPM: 1d41b0ad, the five sim files, the three cases; no prediction
+written for the tier: my slip): 1100 passed, 4 failed, 0 skipped of 1104. host.sim.bakes and ui.build: the tables' sim
+key. calibration.boost.rest (GateTest.cpp:81): the turbo four's exhaust over intake port at 6500, 1.76 for 1.65 on
+1d41b0ad (bound 1.7). diesel.brakes (BrakeTest.cpp:247, 262, 263): the variable-vane brake on High at 2000, manifold
+130 kPa for 270, 196 kW for 365. By cuts: the pipes BEFORE the turbine at their mean, in z, do it (V5 127 kPa; V2, V4
+with them off 270 and 269; V3, rho at the outside's, 130). Not traced.

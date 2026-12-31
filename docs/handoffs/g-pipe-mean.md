@@ -193,3 +193,39 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
 - **The hiss shrinks a little** (2 kHz +5.2 dB over the unblown for +7.8). The firing band and its next octave come up 3 to 8 dB.
 - **The torque falls 4.5 % at 3000 on the four** (N3's trial: 323). N4 tries the owner's sizes again on it.
 - **Why N3's trial moved the stack's four (335 to 323) and mine on 1d41b0ad did not (353 to 354), the lead's question:** the tree, not the form. On the stack my mend moves it as N3's does (320). On 1d41b0ad the twin scroll fed by one collector still drives the downpipe by the mean of its two houses (HEAT's fault), so a stronger wave into the housing is half thrown away there, and the back pressure the cylinders feel hardly moves. `gkOf` and the smoothing do not make the difference: they are the same on both trees.
+
+## 8. The default tier, and a fault it found in this mend (12:10Z; MEASURED; no prediction written for the tier: said)
+
+**The tier:** a clean tree (1d41b0ad, the five `sim` files, `PipeMeanTest.cpp` and the harness's helper): **1100 passed, 4 failed, 0 skipped of 1104** (build 330 s, tests 21 min).
+- `host.sim.bakes` (`knockLimitCurrent` only) and `ui.build` (bake state): the tables' `sim` key, every `sim` step's until its bake.
+- **`calibration.boost.rest`** (`GateTest.cpp:81`, the back pressure against boost on a matched turbo; Watson and Janota's 1.0 to 1.5, bound 1.7). The turbo four's exhaust port over its intake port:
+
+  | rpm | 1d41b0ad | the mend |
+  |---|---|---|
+  | 3500 | 1.14 (252 / 221 kPa) | 1.18 (262 / 222) |
+  | 5000 | 1.39 (293 / 211) | 1.44 (307 / 213) |
+  | 6500 | **1.65** (299 / 181) | **1.76** (315 / 180) |
+
+  The ports' mean pressure rises 10 to 16 kPa, which a wave born stronger into the same turbine should do. Whether the bound or the four's housing (N4's sizes) answers it is for the window's sizes. This is also N4's "1.68 for 1.70" on the stack.
+- **`diesel.brakes`** (`BrakeTest.cpp:247`, 262, 263): the variable-vane brake on High at 2000 rpm:
+
+  | | 1d41b0ad | the mend |
+  |---|---|---|
+  | the manifold, matched wheel | 270 kPa | **130** (the case wants 250 or more) |
+  | the settled power | 365 kW | **196** |
+  | the small wheel's shaft | 1.050 of its limit | 0.981 (the case wants the cut reached) |
+
+  **THIS IS A FAULT OF THE MEND'S, NOT PHYSICS AS FOUND:** a truer impedance before a shut-vane turbine should not halve the manifold's pressure. By cuts in scratch (the matched wheel's manifold, kW):
+
+  | | manifold | kW |
+  |---|---|---|
+  | the whole mend | 130 | 196 |
+  | V1: without the lent line (the valve's gain at the outside's) | 117 | 178 |
+  | V2: without the builder's means | 270 | 365 |
+  | V3: the means in z, rho at the outside's | 130 | 194 |
+  | V4: the means after the turbine only | 269 | 364 |
+  | **V5: the means before the turbine only** | **127** | **191** |
+
+  **So it is the pipes before the turbine at their mean, through z.** It is not rho, not the pipes after the turbine, not the valve's gain. Why: not traced. My guess, not shown: `pTurb`, the collectors' mean, feeds the z of the very pipes whose waves make it, so with the vanes shut there may be a second, lower state the loop settles in. The next reading is whether the brake's engagement from an already high `pTurb` lands at 270.
+
+**So the file is not ready.** The diesel brake's fault is to be found and mended first. I will not loosen the brake's case.
