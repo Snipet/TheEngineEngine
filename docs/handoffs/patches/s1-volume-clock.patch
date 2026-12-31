@@ -1,4 +1,4 @@
-From 2df035b11e567a3a8ab4a80532d5d854a4bf199f Mon Sep 17 00:00:00 2001
+From 5b683305164bbab90e726dc6d064dd11ef1129da Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 02:16:12 +0000
 Subject: [PATCH] engine: a size typed on a running engine grows by its rate,
@@ -28,7 +28,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  2 files changed, 373 insertions(+), 41 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 439388ad..1e9ffbff 100644
+index e6168bfc..0da9dcad 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -72,6 +72,19 @@ const float kPipesLeastOlder = 1.0f;
@@ -63,7 +63,7 @@ index 439388ad..1e9ffbff 100644
      float smRod;        // m: the rod's, smoothed, and as the cylinders were last set
      float tsLaySig;     // a two-stroke's fields in three parts (its cylinders and firing; its ports; its pipe): as read and
      float tsLayUsed;    // as made, each with the time since it last moved and since it first differed (as the layout's)
-@@ -682,6 +697,8 @@ module Engine
+@@ -688,6 +703,8 @@ module Engine
          // oversquare engine's bore wider, its stroke shorter; a rotary has neither)
          boreSq = lay.rotary != 0 ? 0.09f : expf(0.33333333f * logf(1.2732395f * swept));
          smBs = bsOf();
@@ -72,7 +72,7 @@ index 439388ad..1e9ffbff 100644
          boreStroke();
          // the rod: the reference's 3.3 crank radii, or a custom engine's own
          rodRatio = 3.3f;
-@@ -693,11 +710,7 @@ module Engine
+@@ -699,11 +716,7 @@ module Engine
          ecu.redRpm = ecu.redlineFor(redBase + set.redline);
          exh.nDuals = lay.topo == 2 ? 2 : 1;
          // the throttle and the plenum go with the engine's size
@@ -85,7 +85,7 @@ index 439388ad..1e9ffbff 100644
          // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
          // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
-@@ -869,30 +882,44 @@ module Engine
+@@ -876,30 +889,44 @@ module Engine
          return fminf(fmaxf(litres * 0.001f / (lay.rotary != 0 ? 2.0f : (float)lay.n), 3.0e-5f), 5.0e-3f);
      }
  
@@ -148,7 +148,7 @@ index 439388ad..1e9ffbff 100644
          if (s->rodLength > 0.0f)
          {
              smRod = glide(smRod, s->rodLength);
-@@ -903,6 +930,14 @@ module Engine
+@@ -910,6 +937,14 @@ module Engine
              boreSq = expf(0.33333333f * logf(1.2732395f * smSwept));
              lastSwept = smSwept;
              boreStroke();
@@ -163,16 +163,16 @@ index 439388ad..1e9ffbff 100644
          }
          const float rr = customUse != 0 && s->rodLength > 0.0f ? fminf(fmaxf(smRod / (0.5f * strokeUse), 2.2f), 6.0f) : 3.3f;
          if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
-@@ -912,7 +947,7 @@ module Engine
+@@ -919,7 +954,7 @@ module Engine
                  cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
              // (the valves' areas go with the bore: a rod alone moves none of them)
              // (on the way by the bore alone; where the size has landed, whole, as a fresh start makes them)
--            if (moved != 0 && ((smSwept == sweptOf() && smBs == bs) || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
-+            if (moved != 0 && ((smSwept == swept && smBs == bs) || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
-                 valves();
-             massesInPlace();
-         }
-@@ -921,7 +956,7 @@ module Engine
+-            const int there = smSwept == sweptOf() && smBs == bs ? 1 : 0;
++            const int there = smSwept == swept && smBs == bs ? 1 : 0;
+             if (moved != 0 && there != 0)
+                 vt.landed();
+             if (moved != 0 && (there != 0 || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
+@@ -931,7 +966,7 @@ module Engine
          shapeWait = shapeSig != shapeUsed ? shapeWait + d16 : 0.0f;
          // (made at rest once the glide has landed, so that they are the fresh start's; and at the latest 0.5 s after the
          // shape first moved, again then until it lands)
@@ -181,7 +181,7 @@ index 439388ad..1e9ffbff 100644
                             ? 1 : 0;
          if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
              sizesInPlace(landed);
-@@ -1067,12 +1102,6 @@ module Engine
+@@ -1077,12 +1112,6 @@ module Engine
          }
          ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
          ecu.redRpm = ecu.redlineFor(redBase + set.redline);
@@ -194,7 +194,7 @@ index 439388ad..1e9ffbff 100644
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
          mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
          ex.setClatter(fuelUse, swept);
-@@ -1706,13 +1735,15 @@ module Engine
+@@ -1718,13 +1747,15 @@ module Engine
              lastCR = smCR;
          }
          // the bore over the stroke: the bore, the valves (the pipes follow it, pipes())
@@ -216,7 +216,7 @@ index 439388ad..1e9ffbff 100644
          // (card N1: a custom four-stroke's shape and masses in the running engine)
          if (shapeInPlaceOk())
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index e5b1c277..e8fe6ccc 100644
+index 5f8c9fac..4a34e768 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
 @@ -9,11 +9,13 @@
