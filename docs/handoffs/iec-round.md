@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 18:40 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 18:58 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -66,13 +66,19 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 
 ## After the round
 
-1. IE-X's `iex-air-named-2` b4c6b462: READY, VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble. Plain over B by trial.
-2. C's `c-economy-threads-v2` 663be597 (the bake at ECONOMY): READY, VER3's GO, no findings (15:49 UTC). Plain over B and row 1 of this list. `host.sim.nightly` some 160 s longer, for K's weights (VER3, on the first form).
-3. B's `b-full-rate-cards` v2: awaited.
-4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
-5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
-6. IE-C's `iec-windows-look-v4` 18204c87: READY, VER-S's GO on v3 (18:24 UTC), and one limit more in its head as VER-S asked; the earlier forms are void. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC). On the tree with the first mend: 488 sources read, nothing found, seven that Windows does not build passed over by name.
-7. IE-C's `iec-mac-look` 2690755f, behind 6: the same script's `--libcxx`, our C++ with the library Apple's comes from. FILED, to be read (VER-S). With both mends in: 490 sources read, nothing found, two that want Apple's IOKit not read, by name; the Windows look on the same tree: 488 read, nothing found, none unread.
+The next push, in the lead's order (18:53 UTC), tried over `0429792f`: **eight files, 14 commits, all plain, tree `c1c36ed6`**; `sim` and `content` do not move. Built, no warning; lint ok (784 sources); 1127 entries by day; no tier yet: the round is not over. **The Windows check:** 68 sources read, nothing found, none unread. **The Mac's:** 69 read, nothing found, none unread.
+
+1. B's `b-quality-hold` 9be72439 (tests only: a race in the QUALITY bake's cases). VER-S reads.
+2. IE-X's `iex-air-named-2` b4c6b462: VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble.
+3. C's `c-economy-threads-v3` 49a011d8: the bake at ECONOMY.
+4. B's `b-full-rate-cards-v2` 7cf83cd5.
+5. X's `x-known-ceiling-v3` d1d689b9: a v4 is to come.
+6. M3's `m3-bgfx-render-area` 60839a83 (VER3: GO): the full-screen crash.
+7. IE-C's `iec-windows-look-v4` 18204c87 (VER-S: GO), then `iec-mac-look` 2690755f, which needs it before it (VER-S reads).
+
+**Behind them, not plain:** `ie1-truck-hands` (seven files; IE-1 re-stacks it) and `k-soak-three-parts-v3` (`build.yml:189`, `scripts/test-night-reading.sh:9`; only at the owner's yes). HEAT's `heat-one-road-v2` 7c598e52, over form A and `heat-predict-start`: the bench's 252 sounds are read on it first.
+
+**The two parts' lists lack four of its night's 281 entries**, and the split's check would stop the long run on them: `shell.app.fullrate.nightly` (B's); and three of X's: "a filed record's row always plays 40 copies; the same row without one stops at five", "the flip references' by-time bound is played from kFlipByTimeCopies copies, not 9", "the list mode takes a candidate to 80 copies in two seed families and lists it against its steady reference". For K's next deal.
 
 ## What has run, Linux, by tree
 
