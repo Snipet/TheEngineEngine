@@ -135,9 +135,18 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
 - Its 200 to 400 Hz band in the seat is the same, within 0.1 dB, at 0.3 at 2500 and 4000 and on the pull. It falls
   1.2 dB on the rev limiter (−29.1 → −30.3).
 - **The INTAKE dial does nothing on it under v2 either** (below).
-- So the machine's `outPulse` for this blower is near nought, and the stand-in hardly reached the seat. Read, not
-  traced; it is N4's to say whether a Roots's inlet pulsing is in `mInlet`. The blower's voice in the seat is its case
-  (`cased`) and its exhaust.
+- **Why, by N4's reading (13:06; read, not traced):** the positive-displacement path draws a smooth inlet.
+  - `mInlet` carries the blower, as `pd.mDel − pd.mLeak`, but `mDel` is the inlet's density × displacement × the
+    rotor's speed: a mean flow, with no pocket in it. Only the leak back through the clearances sees the charge
+    pressure move, and it is a small share. So `outPulse` is near nought, and my 0.0 dB is the model's true answer,
+    not a fault of the wiring.
+  - That is half right as physics: a Roots or a screw shuts the engine's own pulsing off from the inlet.
+  - What is missing is the blower's own suck: its pockets open to the inlet some times a turn. The model plays the
+    pockets only as the case's whine (`outCase`).
+  - **So on that build the INTAKE dial has nothing to turn after v2.** A centrifugal blower and every turbo go by the
+    compressor's own duct, and do pulse.
+  - N4's card 23 takes it, with the blower's throttle before it: one job, both are the blower's inlet. Nothing for
+    this window.
 
 **The INTAKE dial's reach, in the seat, dial at its most over its least (dB): today / v1 / v2:**
 
