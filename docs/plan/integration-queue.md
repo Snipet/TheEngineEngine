@@ -3093,6 +3093,44 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 17:43 UTC (the lead, by `date -u`). B's RUN 52998804837 IS RED ON WINDOWS AT THE COMPILE; LINUX GREEN; macOS
+NOT ACQUIRED; BOTH SOAK PARTS RUN ON. A ONE-LINE MEND WAITS ON A PROOF OF BYTES. `main` still at b8aa4a4a.**
+
+- **THE RUN, read by the lead at 17:17 and 17:42:** platforms success; linux-x64-asan success; LINUX-x64 SUCCESS (tier
+  1122 of 1122, the window's 21 of 21, `shell.window.fullscreen` 13.93 s, `vehicle.clutch` 32.29 s); WINDOWS-x64
+  FAILURE AT Build (16:22:51 to 16:28:08): `tests\sim\combo\Combo.cpp(982,21): error: unused function 'bootId'
+  [-Werror,-Wunused-function]`: X's `x-combo-lock` (463275eb): both uses of `bootId` lie in the `#else` of `#if
+  defined(_WIN32)`. macos-arm64 CANCELLED UNACQUIRED at 16:37:50, no step run. linux-x64-soak-1 and -2 in progress.
+  Nothing is cancelled and nothing run again. `main` does not move on this run.
+- **THE MEND, ruled 17:17:** `x-combo-lock-win`, sha256
+  e9f488f1cde8d214087a0c12deaf4e3e41c69f036e482fb851f05dee96e8b2d8 (X's d8ace130 over 9c851746): `[[maybe_unused]]`
+  before `std::string bootId()` on line 982, THE FILE's LINE COUNT UNCHANGED (2704), not a byte else. An earlier form
+  (29f430e1, an `#if`, four lines more) crossed the ruling and is WITHDRAWN: never laid. VER-S: GO on e9f488f1. WHY
+  ONE LINE: with no line moved the Linux programs can compile to the same bytes: IE-C builds the base, the mend and
+  the base again, each from clean with no compiler cache, and compares every test program. IF THE SAME: the soak on
+  9c851746 stands for the mended commit, K pushes the mend WITHOUT a "[soak]" line at the lead's word (staged by dry
+  run: one commit, one line outside `docs/`), and `main` moves to the mend's commit when its fast jobs on the three
+  platforms are green AND both soak parts of 52998804837 are green. IF NOT THE SAME: a soak again.
+- **THE WINDOWS BUILD CAN BE SEEN HERE IN PART (IE-C, and VER-S by its own hand):** clang 18 set to Windows with the
+  MinGW headers, the workflow's warnings as errors, syntax only: on 9c851746 CI's own error and NO OTHER in every C++
+  source B changes (VER-S: 87 clean over `main`; `app/Main.cpp` and `tests/shell/headless/CarPicture.cpp` not
+  compilable there); with the mend the whole tree, 485 sources, no fault of ours. What it cannot see: Microsoft's own
+  headers, the link, the run. ONE WATCH-POINT: `std::abs` on a double at `tests/sim/combo/BoundRulesTest.cpp:152` with
+  neither `<cmath>` nor `<cstdlib>` named (new in B; `Combo.h` brings `<random>`): not touched, since a line added
+  costs the bytes: if the mend's Windows build is red there, that is the next one line. Filed for the push after the
+  round: `iec-windows-look` 3b02108a (`scripts/windows-look.py` and its test; VER-S reads; K places). RULE FROM NOW:
+  every round's report carries "the Windows check: the sources read, the errors found, what it cannot say". K's card:
+  the soak parts `need` a Windows compile-only job on "[soak]" pushes (some 12 min); macOS not gated, and said.
+- **READ AND FILED SINCE 16:25 (none of it in B):** `m3-bgfx-render-area` de5d1c55: VER3 GO WITH 3 LOW: it made the
+  crash itself (200 F11 presses: without the file 3 of 20 runs died; with it 0 of 20, the race still met in 6); a v2
+  with the three LOWs, then early in the push after the round. `s1-wall-carry` 11dead43 (in place of c0f5bffd): VER3
+  GO, no findings; G GO: the next `sim` window's. `d-truck-sounds-v3` 60529e3e: filed WITH its tier (1127 of 1128, the
+  stale tables); VER-E, L, VER-G read. `h2-opened-live` b44c210b: tier 1104 of 1106, nights 14 of 14; VER3 reads. THE
+  ROTARIES: H2's file lands with its rows as they are; `n1-shared-port-2` turned every `intake.model` 1 rotary row red
+  under H2's law and is WITHDRAWN; `n1-shared-port-3` 2d90b42a (the solve on the intake's half alone: H2's rows green,
+  0 of 72 starts stop; the exhaust's half a card; one case kept as [!mayfail]) lands with or after H2's file, never
+  before; VER-S and G read.
+
 **31 Dec, 16:25 UTC (the lead, by `date -u`). B IS PUSHED: 9c851746f381f55eb892d02991d7dfaa3b889aa9 (K, 16:22:41, not
 forced); RUN 52998804837, both soak parts running. THE CRASH OF A's RUN IS FOUND: OLD, IN bgfx. `main` still at
 b8aa4a4a.**
