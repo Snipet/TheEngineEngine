@@ -1,0 +1,119 @@
+From 4f423cc2e98b31de68f77c431c43fa499470dd97 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:55:54 +0000
+Subject: [PATCH] boost: a wastegate is wide open 45 kPa over its spring, for
+ 30, and no longer hunts near its balance
+
+Two owners' bench readings of real actuators give 41 and 48 kPa. At 30 kPa the hot vee's turbos at 0.75 of
+their matched size hunted by 29 kPa at 5800 rpm; at 45 they stand within 1. The vanes' law without a target
+keeps its 30. The case is red at 30 (by the 0.75 rows; the 0.80 row is a guard).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm                     | 15 +++---
+ tests/sim/calibration/boost/GateTest.cpp | 58 ++++++++++++++++++++++++
+ 2 files changed, 67 insertions(+), 6 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index a7e1a780..7e2362b7 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -710,11 +710,14 @@ module BoostMachine
+         bovArea = 0.785398f * s->blowOffDiameter * s->blowOffDiameter * 0.8f;
+         bovSpring = s->blowOffSpring;
+         gateSpring = s->gateSpring;
+-        // (the actuator's stroke: cracks at its spring, wide open some 30 kPa above it, as a wastegate actuator's
+-        // spring rate gives (makers' cracking and full-open pressures some 25 to 35 kPa apart, recalled). 10 kPa, the
+-        // first judgement, made the gate, its 40 ms lag and the shaft's inertia ring on their own: the turbo four at
+-        // 6700 rpm cycled every 0.34 s, the gate 0.04 to 0.99, boost 58 to 88 kPa, with no loop at all)
+-        gateSpan = 30000.0f;
++        // (the actuator's stroke: cracks at its spring, wide open 45 kPa above it (N4, 31 Dec 2026, for 30). Two owners'
++        // bench readings of real ones, the figures seen in a search's extracts and not on their pages: a Ford Mustang's
++        // moves from some 9 psi and is open by 15 (41 kPa), a KKK K03's from 7 to 14 (48). A spring's gate does flutter
++        // near its balance (US7926270). Narrower, the gate, its 40 ms lag and the shaft's inertia ring on their own: at
++        // 10 kPa the turbo four at 6700 rpm every 0.34 s, at 30 it still every 0.46, and the hot vee's with smaller turbos
++        // (0.75, and 0.80 on some tables) near its redline every 0.42, 36 kPa, the gate from shut to 0.9. At 40, 45 and
++        // 60 none of these rings. A turbo far under its size on a spring alone still does at 45: there it is the lag)
++        gateSpan = 45000.0f;
+         kFace = 0.03f;
+         target = s->target;
+         overBoost = s->overBoost > 0.0f ? s->overBoost : 1.4f * fmaxf(target, gateSpring);
+@@ -1530,7 +1533,7 @@ module BoostMachine
+                 else if (tg > 0.0f)
+                     v = 1.0f - u;
+                 else
+-                    v = turb[t].vaneMin + (1.0f - turb[t].vaneMin) * fminf(fmaxf((signal - 0.8f * gateSpring) / (0.2f * gateSpring + gateSpan), 0.0f), 1.0f);
++                    v = turb[t].vaneMin + (1.0f - turb[t].vaneMin) * fminf(fmaxf((signal - 0.8f * gateSpring) / (0.2f * gateSpring + 30000.0f), 0.0f), 1.0f);
+                 // (the exhaust's back-pressure limit, as a production VGT controller's: past bpLimit times the boost,
+                 // absolute, the vanes are opened by an integral of the excess whatever the boost loop asks, for shut
+                 // vanes against a compressor that cannot deliver only pump the engine (the 15 L tractor lost a third of
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index 1b5f9f3b..32e8774f 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -523,3 +523,61 @@ TEST_CASE("calibration boost: a turbo the exhaust leaves without gas says so (mi
+     CHECK((static_cast<int>(t.at("boost.mismatch")) & 128) == 0);
+     CHECK(t.at("boost.shaftSpeed[1]") > 0.5 * t.at("boost.shaftSpeed[0]"));
+ }
++
++namespace
++{
++    struct Swing
++    {
++        double boost = 0.0, torque = 0.0, swing = 0.0, gateLow = 1.0, gateHigh = 0.0;
++    };
++
++    // The boost's swing at a held speed: from rest floored 8 s, 4 s more, then 6 s in means of a tenth of a second
++    // (a hunt's period is 0.25 to 0.5 s)
++    Swing swingAt(const std::shared_ptr<tee::Sim>& sim, const std::string& build, double rpm,
++                  const std::vector<std::pair<std::string, double>>& sets)
++    {
++        std::vector<Row> rows;
++        std::string error;
++        std::vector<double> speeds(100, rpm);
++        REQUIRE(tee::calib::dyno(sim, build, speeds, sets, {"boost.pressure", "boost.gate[0]", "engine.torque"}, rows, error, 0.0,
++                                 0.1, 16.0));
++        INFO(error);
++        REQUIRE(rows.size() == speeds.size());
++        Swing s;
++        double low = 1.0e9, high = -1.0e9;
++        const std::size_t from = 40;
++        for (std::size_t i = from; i < rows.size(); ++i)
++        {
++            const double p = rows[i].at("boost.pressure"), g = rows[i].at("boost.gate[0]");
++            low = std::min(low, p);
++            high = std::max(high, p);
++            s.gateLow = std::min(s.gateLow, g);
++            s.gateHigh = std::max(s.gateHigh, g);
++            s.boost += p / static_cast<double>(rows.size() - from);
++            s.torque += rows[i].at("engine.torque") / static_cast<double>(rows.size() - from);
++        }
++        s.swing = high - low;
++        return s;
++    }
++} // namespace
++
++TEST_CASE("calibration boost: a small turbo's wastegate stands at its target near the redline and does not hunt",
++          "[calibration][boost][gate]")
++{
++    // The hot vee's turbos at 0.75 of their matched size: with a gate wide open 30 kPa over its spring they hunted, 29 kPa
++    // at 5800 rpm, every 0.4 s, the gate from 0.1 to 0.7 (N4, 31 Dec 2026); at 45 under 2. Its shipped size, 0.80,
++    // stands on the edge: on one bake of its tables it hunted by 36 kPa at 6500, on two others not, so here it is a guard
++    // and not what bites. (A census of every shipped turbo build at six speeds was written and taken out: 13 minutes, and
++    // green at 30 kPa as well)
++    Sims s;
++    for (const auto& [size, rpm] : {std::pair{0.80, 6500.0}, std::pair{0.75, 5500.0}, std::pair{0.75, 5800.0}})
++    {
++        const Swing w = swingAt(s.sim, "content/builds/archetypes/twin-turbo-hot-vee-v8-40.json", rpm, {{"boost.size", size}});
++        std::printf("hot vee, turbos %.2f, %.0f rpm: %.0f kPa, swing %.1f, the gate %.2f to %.2f, %.0f N m\n", size, rpm,
++                    w.boost / 1000.0, w.swing / 1000.0, w.gateLow, w.gateHigh, w.torque);
++        CAPTURE(size, rpm, w.gateLow, w.gateHigh);
++        CHECK(w.swing < 10000.0);
++        CHECK(w.gateHigh - w.gateLow < 0.2);
++        CHECK(w.boost > 0.95 * 120000.0);
++    }
++}
+-- 
+2.43.0
+
