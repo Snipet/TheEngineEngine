@@ -64,3 +64,5 @@ next, before the runs, the intake alone: SharedPortTest's 3 cases green; free id
 2026-12-31T20:00:54Z result: right but for 'to the digit': it fires for some 0.17 s at the very start, so the idles differ within the starts' scatter (16 starts: 253 K 881 to 1214 for 879 to 1215; 300 K 512 to 934 for 498 to 946). Lifts 0.30 to 0.38 for 0.31, 0.58 to 0.71 for 0.63; full load today's within 0.3 %.
 2026-12-31T20:05:58Z -4 (the plenum's trigger, clean), before its tier: 1102 of 1104, the two red the stale tables; the census: the two rotary archetypes and their parts, 4 of 305.
 2026-12-31T20:18:16Z result: the 305 hashes the same as -4's first filing: right. The pocket's case: at a pedal of 0.1 there was no pocket on either (WRONG), at 0.07 378 to 385 mg with the condition, 220 to 614 without.
+2026-12-31T20:19:24Z -4's count over a minute of warm idle, before the runs: 0 on the two cars on every pair, with H2's law or without; 0 on the three bare ones with the law (old form); on today's law not 0 for rotary-4 (its hunt empties the plenum).
+2026-12-31T20:30:51Z result: right in every row.
