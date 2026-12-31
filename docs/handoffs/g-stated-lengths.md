@@ -82,6 +82,58 @@ The 42: bike-cruiser; five combo findings (x001, x025, x029, two x038); 22 `engi
 
 **Whether the application should open a builder build over the default by the fade or by a configure is a design choice. It's the lead's to rule.** I have not mended it. Its size: straight-pipes 0.016 N m, vr6 4.3 N m (part of that outside the exhaust). Why the stated-length case is not caught by it: not read.
 
+## 5. What a person hears of it, and why builds that state no length move (the lead's 04:58)
+
+**The lead's ruling:** this is a `sim` change that moves shipped builds, so it wants a values bake. Its place is the next `sim` window, before P's values bake (after C's gate), not the turbo window.
+
+**Measured (a scratch probe, `[.ghear]`).** The 54 moved builds, each on the application's route (the census's shared player), on 1d41b0ad's sim and on the mend's. Three windows of the left channel:
+- the key's first 0.5 s;
+- 2 s of idle, from 2.5 s;
+- a blip: 0.2 s floored, then 1.3 s off.
+
+Each window is read A-weighted and in octaves from 31.5 Hz to 8 kHz, dB. **The yardstick:** the same build on the same old sim, with the noise seeded after the first block (HEAT's kind 2: another moment of the same engine, which nobody would call another sound).
+
+| window | the mend's change in A, median / most of 54 | kind 2's, median / most | the largest band change: mend / kind 2 | the mend over kind 2 in A |
+|---|---|---|---|---|
+| the key's first 0.5 s | 0.00 / 0.32 | 0.59 / 2.74 | 2.53 / 6.01 | 0 of 54 |
+| idle 2 s | 0.04 / 0.95 | 0.05 / 0.33 | 3.00 / 3.08 | 18 of 54 |
+| blip 1.5 s | 0.11 / 2.64 | 0.12 / 4.50 | 3.30 / 5.46 | 25 of 54 |
+
+**first.json, dB, the mend less the old** (A, then 31.5 to 8 kHz). The kind-2 row is the yardstick, against the same old run:
+
+| | A | 31 | 63 | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| key 0.5 s, mend | 0.00 | 0.00 | 0.00 | 0.00 | +0.01 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| key 0.5 s, kind 2 | -0.20 | +0.37 | +0.24 | +0.41 | -0.71 | -0.94 | +1.29 | -0.06 | -3.02 | +1.63 |
+| idle, mend | +0.13 | +0.07 | +0.09 | +0.08 | +0.76 | +0.20 | -0.17 | -0.08 | +0.07 | -0.02 |
+| idle, kind 2 | -0.04 | -0.04 | -0.05 | +0.03 | -0.20 | -0.41 | +0.24 | +0.05 | +0.10 | +0.03 |
+| blip, mend | +0.30 | -0.40 | +0.28 | +0.39 | +0.89 | +1.58 | -0.77 | +0.29 | -0.32 | -0.15 |
+| blip, kind 2 | +0.62 | -0.37 | +0.14 | +0.42 | +0.25 | +4.25 | -0.03 | +0.57 | -0.14 | -0.32 |
+
+**The worst of the 54:**
+- **By the key's window**, `parts/engines/flat-plane-v8-39-twin-turbo` (its archetype second, 0.22):
+  - key: A +0.32, 250 Hz -2.53 (kind 2: +1.69, 250 Hz -2.35);
+  - idle: A -0.95, 250 Hz -1.73 (kind 2: -0.33, -0.66);
+  - blip: A +1.08, 31 Hz +3.13, 500 Hz +2.05 (kind 2: -0.07, +1.23, +0.29).
+
+  It is the one build where the mend's change stands over its yardstick in all three windows.
+- **By the blip**, `boost/turbo-four`: A -2.64, 1 to 4 kHz -2.2 to -3.1 (kind 2: -4.50, -5.5 to -4.6). Its key window and its idle are the same to 0.16 dB.
+
+**What a person hears, my reading of these figures (nobody here can hear).** The key's first moments are the same on first.json and the turbo four (to 0.01 dB); the most there is 0.32 dB A, on the flat-plane. After that the engine is at another moment of itself. Over the 54 the levels differ by about what a second start of the same engine differs by. Across the 54 no band moves more than a second start's largest (3.30 against 5.46 dB). But on single builds the mend can stand over its one yardstick: the flat-plane V8 twin-turbo's 31 Hz on the blip, +3.13 against +1.23. *Not run:* the cameras, the car, any other speed.
+
+**Why builds that state no length move at all.** On the application's route (the default, then the build), the builder's lines were timed for the default V8's delays: 198.5 to 223.9 samples on its primaries. That is the last engine's, not the build's.
+- Where a build's own pipe is shorter (a hot pipe, a short one), its first pulse leaked out as a ramp. Where it is longer, nothing happened. That is why 54 move and 251 do not.
+- **It was a fault, not another choice:**
+  - the builder starts its pipes unsettled on purpose, "as the reference starts its pipes", so that model 1 at its defaults is the reference (`exhaust.fm`, `builderPipes`);
+  - the reference's own start after its init is timed for 4 samples (`network.fm`'s note on `settle`);
+  - so the timing meant was 4 samples, and the default V8's delays were only what the last engine happened to leave.
+- The mend gives the meant one on every route.
+- **Model 0's pipes still carry what was before them** (`Duct::clear` by its own `dNom`, as `sim/ref` does). That is the reference's and cannot be reached from here.
+
+## 6. The wider route slip: ruled (the lead's 04:58)
+
+First lay it against HEAT's same-engine form A, when HEAT files. My probe of the routes is `docs/handoffs/probes/g-routes.cpp.txt`, given to HEAT. On form A I run it and count how many of the 42 remain. What remains is the exhaust's own and mine to mend over form A, as its own patch, with the case's routes widened to every model-1 build. Not before.
+
 ## The filing
 
 `docs/handoffs/patches/g-stated-lengths.patch`, over 1d41b0ad (commit 335cad4f there): `sim/exhaust/network.fm` and the case. sha256 69a72980244d8825c4d73c4246f5f0475dabb79c4edc64dfb218fc4fe13e66d0; `git apply --check` clean on 1d41b0ad. The default tier: running, its counts to follow here.
