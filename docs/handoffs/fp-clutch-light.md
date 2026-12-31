@@ -23,4 +23,6 @@ the gear's overall ratio (`PlayedCar`). That holds the tyres' slip too (`default
 | `default`, pressed, a clutch of 300 N m | the whole 25 s | |
 | `big-block-74` (automatic), `economy-four-15` (CVT): converters | 10.06; 24.91 | |
 
-**The rule proposed:** in gear, a friction clutch, the slip held for 1 s without a break, a pull-away from rest not counted. D is asked (09:58 UTC) what slipping should mean, how a long pull-away is told from a slip, and what the overrun and a motorcycle's slipper should do.
+**D's law** (10:05 UTC, by reading; [d-clutch-closing.md](d-clutch-closing.md) is its page). A clutch slips, for a light, when it is APPLIED (the shift over, the pedal up, the paddles' robot whole) and the slip stays over some 5 rad/s; before that it is closing by design, and so a truck's long pull-away is told from a slip. The telemetry has no word for
+"applied". So one value from D, in a window: `tel.car.clutchState` (0 open, 1 closing, 2 shut, 3 slipping), and the reference's car's `clutchSlip` with it. A light on 3 held for 0.3 s. On the overrun: lit. A bike's slipper: no, it has its lamp. A converter: no.
+**Without that value** my rule is a guess: the slip reckoned from the DRIVEN WHEELS' speed (dark while `car.flags` bit 1 says a wheel spins; the reference's car gives neither), held for 1 s, a pull-away from rest not counted. The table shows why 0.5 s would light on a hard launch.

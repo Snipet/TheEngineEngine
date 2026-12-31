@@ -132,18 +132,22 @@ MEASURED, Linux, the 158 again, 60 s each:
 out of sight. It mends VER-E's (7): after the press and an undo the button came back 83 px up. And the next patch needs it: its line comes with the predicted curve, a moment after the page is shown. IE-1's rule stands: with a hand on a row the row stands. `ui/app/AppFrame.cpp` (keepPage), `FieldInspector`'s `Stand::atTop`.
 Case `build.page.stands.top`; five breaks red; the other page cases as they were.
 
-**2. `patches/fp-car-clutch-v2.patch`, sha256 0b6525048daccd4a2b377c445ea857071def3736631ab3c9716bb14f001c92e5, after it** (in place of d9159ce7: VER-E's condition, below). Under the button and in the hover: **"On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker."** By the build's own figures and no list: its predicted torque over the
-upper half of its speeds, on the average over 1.1 times what the reference's clutch passes (`PlayedCar::clutch`, asked of the simulator).
-MEASURED on all 220 files, the same five on both forms of D's law, all rotaries:
+**2. `patches/fp-car-clutch-v3.patch`, sha256 ccb3b2357afd20e3f4aff11681d677debf9138de961519e9c64fef6c4bfcfafd, after it** (in place of 0b652504 and d9159ce7). Under the button and in the hover:
+**"The reference's clutch slips on this engine; the vehicle model's takes hold in 1 to 2 s."** By the build's own figures and no list: its predicted torque over the upper half of its speeds, on the average over 1.1 times what the reference's clutch passes (`PlayedCar::clutch`, asked of the simulator).
 
-| | torque over the clutch | the clutch slips for | 0 to 100, before and after the press |
+**Why v3: "holds, so it is quicker" is FALSE on D's `d-clutch-closing-v2`** (32d32ae3, `sim` d8d468db: a shift puts the guard's seconds to nought). MEASURED, Linux, the same five of 220 picked:
+
+| | torque over the clutch | shifted at the redline: 0 to 100, before and after the press | a gear held: slips after each shift, the vehicle model's; the reference's |
 |---|---|---|---|
-| `engines/rotary-4` | 3.47 | 1.00 of the pull | 5.87, 3.88 s |
-| `engines/rotary-3` | 2.64 | 1.00 | 5.79, 3.87 |
-| `engines/ref-16-rotary-2` | 1.94 | 0.96 | 4.01, 3.62 |
-| `parts/engines/rotary-twin-na-side-port` | 1.50 | 1.00 | 18.49, 6.71 |
-| `parts/engines/rotary-twin-13` | 1.20 | 0.83 | 7.67, 6.67 |
-| the next, `parts/engines/tractor-15-inline-six` | 1.00 | none | 3.65, 3.82 |
+| `engines/rotary-4` | 3.47 | 5.87, 4.68 s (slips 4.62 of 4.74 s) | 0.9 to 1.2 s; from rest never in 25 s |
+| `engines/rotary-3` | 2.64 | 5.79, 4.77 | 0.9 to 1.2; 1.4 to over 15 |
+| `engines/ref-16-rotary-2` | 1.94 | **4.01, 4.03** | 1.0 to 1.2; 1.3 to over 12 |
+| `parts/engines/rotary-twin-na-side-port` | 1.50 | 18.49, 9.46 | 1.4 to 1.7; never |
+| `parts/engines/rotary-twin-13` | 1.20 | **7.67, 7.77** | 0.8 to 1.4; 2.6 to over 17 |
+| the next, `parts/engines/tractor-15-inline-six` | 1.00 | 3.65, 3.82 | |
+
+So the sentence names no speed, and what it says of the clutch is held nightly: a second gear held, `rotary-4` 1.44 s and pressed 0.97, `ref-16-rotary-2` 1.41 and 1.05.
+The W16 on it: 3.31, 3.31. The 158 as cars: 142 of 146 within a tenth, the median 1.005; the two large rotaries a fifth quicker.
 
 **A clutch the build states itself** (`car.clutchTorque`; no shipped build of the reference's car does). VER-E: with 150 N m on `rotary-4` the first form said "quicker" of a car that took 48.39 s for 5.87. The press keeps what is the build's own, so the pressed car has that clutch. Where it slips by the same measure the page
 says, in place of the other sentence: **"This build's own clutch slips on this engine, and the vehicle model keeps it."**; where it holds, nothing. MEASURED, 0 to 100 before and after the press:

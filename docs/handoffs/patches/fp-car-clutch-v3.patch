@@ -1,14 +1,15 @@
-From 9a8a1c874517e5c380467139dbccc3f7e7ea4afb Mon Sep 17 00:00:00 2001
+From 903bb7fccc14168b940efa5682224b67bb5481d5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 07:21:14 +0000
-Subject: [PATCH] ui: CAR says where the reference's clutch slips and the
- vehicle model's holds
+Subject: [PATCH] ui: CAR says where the reference's clutch slips, and that the
+ vehicle model's takes hold
 
-On the largest rotaries the reference's car slips its clutch through the whole
-pull; since the vehicle model's clutch holds the engine it is fitted to, the car
-after USE THE VEHICLE MODEL is the quicker by a tenth to two thirds. The hover and
-a line under the button say so, by the build's own figures (its predicted torque
-against what that clutch passes), as they say a truck's quicker shifts.
+On the largest rotaries the reference's car slips its clutch through most of a
+pull. After USE THE VEHICLE MODEL the clutch slips too from each shift, but is
+brought up to the engine's torque and takes hold in a second or two. The hover
+and a line under the button say so, by the build's own figures (its predicted
+torque against what that clutch passes), and name no speed: shifted at the
+redline the two cars may come out the same.
 
 A clutch the build states itself (car.clutchTorque) is kept by the press: where it
 slips on the engine that is said in its place, and nothing where it holds. The
@@ -17,17 +18,17 @@ word is of the engine in view, and does not come and go as another field is move
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- tests/ui/build/CarRowsTests.cpp | 106 +++++++++++++++++++++++++++++++-
+ tests/ui/build/CarRowsTests.cpp | 134 +++++++++++++++++++++++++++++++-
  ui/app/PlayedCar.h              |   1 +
  ui/app/host/PlayedCar.cpp       |   1 +
  ui/kit/inspect/Outline.h        |   2 +-
  ui/views/car/CarRows.cpp        |   9 +++
- ui/views/car/CarRows.h          |  12 ++++
- ui/views/car/CarWorkspace.cpp   |  44 +++++++++++--
- 7 files changed, 168 insertions(+), 7 deletions(-)
+ ui/views/car/CarRows.h          |  14 ++++
+ ui/views/car/CarWorkspace.cpp   |  44 ++++++++++-
+ 7 files changed, 198 insertions(+), 7 deletions(-)
 
 diff --git a/tests/ui/build/CarRowsTests.cpp b/tests/ui/build/CarRowsTests.cpp
-index b9ec1ad..9e63f1b 100644
+index b9ec1ad..ee812d5 100644
 --- a/tests/ui/build/CarRowsTests.cpp
 +++ b/tests/ui/build/CarRowsTests.cpp
 @@ -12,9 +12,13 @@
@@ -84,9 +85,9 @@ index b9ec1ad..9e63f1b 100644
 +                frame.show(frame.find("car"));
 +                host.tick(5);
 +                const std::string gui = frame.inspectorGui(0), where = std::to_string(kind) + ", " + std::to_string(share);
-+                const std::size_t inHover = gui.find("On this engine the reference's clutch slips");
++                const std::size_t inHover = gui.find("The reference's clutch slips on this engine");
 +                CHECK_MSG((share > 1.1) == (inHover != std::string::npos), where + ": the clutch");
-+                CHECK_MSG((share > 1.1) == (gui.find("\"On this engine the reference's clutch slips") != std::string::npos), where + ": the clutch, on the page");
++                CHECK_MSG((share > 1.1) == (gui.find("\"The reference's clutch slips on this engine") != std::string::npos), where + ": the clutch, on the page");
 +                CHECK_MSG((kind > 0.0 && share < 1.1) == (gui.find("A truck shifts quicker") != std::string::npos), where + ": the truck's shifts");
 +            }
 +        set(rig, "car.kind", 0.0);
@@ -99,7 +100,7 @@ index b9ec1ad..9e63f1b 100644
 +            frame.show(frame.find("car"));
 +            const auto said = [&] {
 +                host.tick(5);
-+                return frame.inspectorGui(0).find("the reference's clutch slips") != std::string::npos;
++                return frame.inspectorGui(0).find("The reference's clutch slips") != std::string::npos;
 +            };
 +            CHECK(said());
 +            set(rig, "car.clutchTorque", 150.0);
@@ -148,11 +149,11 @@ index b9ec1ad..9e63f1b 100644
          CHECK_MSG(builds >= 159, std::to_string(builds));
          for (const char* const name : { "v8", "default", "diesel-marine-v12", "large-diesel", "combo/turbo-six", "combo/small-four", "engines/ref-04-inline-3", "engines/w16" })
          {
-@@ -455,6 +534,29 @@ namespace
+@@ -455,6 +534,57 @@ namespace
              std::printf("  %s: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
              CHECK_MSG(before > 0.0 && after > 0.0 && std::fabs(after / before - 1.0) < 0.1, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
          }
-+        // Where the page says the reference's clutch slips, by the build's own predicted curve, it does, and the pressed car is the quicker.
++        // Where the page says the reference's clutch slips, by the build's own predicted curve, it does, and the pressed car's takes hold a second or two after a shift.
 +        for (const auto& [name, slips] : { std::pair{ "engines/rotary-4", true }, std::pair{ "engines/ref-16-rotary-2", true }, std::pair{ "v8", false }, std::pair{ "combo/turbo-v8-dual", false } })
 +        {
 +            std::vector<std::string> notes;
@@ -169,11 +170,39 @@ index b9ec1ad..9e63f1b 100644
 +            CHECK_MSG(dyno.predictedCurrent() && car::clutchSlips(was, dyno.predicted()) == slips, name);
 +            if (!slips)
 +                continue;
-+            const double before = toHundred(rig, build, name, was.overall.size());
++            // (a gear up near the redline, and held: how long the clutch slips from the shift; 4 s: it has not taken hold)
++            const auto takesHold = [&] {
++                PlayedEngine e(rig);
++                CHECK_MSG(e.player != nullptr && e.follow(build, name), e.error);
++                auto& c = e.player->controls();
++                const auto get = [&](const char* path) {
++                    double v = 0.0;
++                    CHECK_MSG(e.player->read(path, v, error), error);
++                    return v;
++                };
++                c.mode = tee::EnginePlayer::kModeDrive;
++                c.ignition = tee::EnginePlayer::kIgnitionStart;
++                for (int i = 0; i < 20 * 188 && std::lround(get("tel.engine.state")) != 2; ++i)
++                    e.run(1);
++                c.ignition = tee::EnginePlayer::kIgnitionOn;
++                e.run(188);
++                ++c.shiftUp;
++                e.run(94);
++                c.throttle = 1.0f;
++                e.run(3 * 188);
++                ++c.shiftUp;
++                e.run(20);
++                const char* const slip = build.get("car.model") > 0.5 ? "tel.car.clutchSlip" : "car.slip";
++                int blocks = 20;
++                for (; blocks < 4 * 188 && std::fabs(get(slip)) > 10.0; ++blocks)
++                    e.run(1);
++                return blocks * 256.0 / 48000.0;
++            };
++            const double before = takesHold();
 +            CHECK(pressed(rig, build).empty());
-+            const double after = toHundred(rig, build, name, was.overall.size());
-+            std::printf("  %s, the reference's clutch slipping: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
-+            CHECK_MSG(before > 0.0 && after > 0.0 && after < 0.95 * before, std::string(name) + ": not the quicker");
++            const double after = takesHold();
++            std::printf("  %s: a second gear held, the reference's clutch slips %.2f s, pressed %.2f\n", name, before, after);
++            CHECK_MSG(after > 0.5 && after < 2.0 && before > after, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
 +        }
          // As trucks: a kind the short page lets a person choose.
          for (const char* const name : { "v8", "default", "engines/vtwin-90", "engines/w16" })
@@ -236,7 +265,7 @@ index 00cc06b..7a8270a 100644
  
      std::vector<Write> vehicleFrom(const FieldDoc& doc, const PlayedCar& reference)
 diff --git a/ui/views/car/CarRows.h b/ui/views/car/CarRows.h
-index e38d6df..ef8e82b 100644
+index e38d6df..8a2d2bf 100644
 --- a/ui/views/car/CarRows.h
 +++ b/ui/views/car/CarRows.h
 @@ -6,6 +6,7 @@
@@ -247,15 +276,17 @@ index e38d6df..ef8e82b 100644
  #include "kit/bind/Fields.h"
  #include "kit/bind/Units.h"
  
-@@ -45,6 +46,17 @@ namespace tee::ui::car
+@@ -45,6 +46,19 @@ namespace tee::ui::car
      // the median 0.94 times to 100 km/h, four from 0.85 to 0.89): the vehicle model's paddle shift takes 0.21 s, the reference's truck's 0.53.
      inline constexpr const char* kTruckDiffers = "A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %.";
      bool isTruck(const FieldDoc& doc);
 +    // And the other: an engine whose torque the reference's clutch does not hold (it is sized for a four-stroke of that size, car.fm:
-+    // a rotary makes about twice that), so that it slips through the whole pull, where the vehicle model's holds. Asked of the build's
-+    // own figures, not of its kind of engine: the predicted torque over the upper half of its speeds, on the average a tenth or more
-+    // over what the clutch passes. MEASURED on all 220 files: five so, which slip for 0.83 to 1.00 of the pull; the next, 0.33.
-+    inline constexpr const char* kClutchDiffers = "On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker.";
++    // a rotary makes about twice that): it slips for most of a pull, where the vehicle model's slips from each shift until it is
++    // brought up to the torque. No word of speed: shifted at the redline both may slip all the way (docs/handoffs/fp-car-rows.md).
++    // Asked of the build's own figures, not of its kind of engine: the predicted torque over the upper half of its speeds, on the
++    // average a tenth or more over what the clutch passes. MEASURED on all 220 files: five so, whose clutch slips for 0.83 to 1.00 of a
++    // pull; pressed, and a gear held, it takes hold 1.0 to 1.7 s after the shift.
++    inline constexpr const char* kClutchDiffers = "The reference's clutch slips on this engine; the vehicle model's takes hold in 1 to 2 s.";
 +    // A clutch the build states itself (car.clutchTorque) is kept by the press: where it is the one that slips, that is said in its place.
 +    inline constexpr const char* kOwnClutch = "This build's own clutch slips on this engine, and the vehicle model keeps it.";
 +    // The predicted torque that a clutch has to hold: its average over the upper half of the engine's speeds; 0: no curve.
