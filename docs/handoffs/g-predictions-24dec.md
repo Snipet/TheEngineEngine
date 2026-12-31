@@ -2401,3 +2401,7 @@ Prediction (11:18Z), before the census ([.simhash] with parts, the mend against 
 turbine on the builder's exhaust move: the turbo archetypes, their engine parts, first.json, the turbo combos and
 findings; every unblown and every supercharged build (no housing) the same to the bit; and every build of exhaust
 model 0 the same (the switch reads the builder's housings).
+
+Read (11:24Z), the census on the whole mend ([.simhash] with parts, against 1d41b0ad, the same content): 50 of 305 move,
+every one a build with a turbine on the builder's exhaust (boost.kind turbo or twin turbos, the machine's); none
+unblown, none supercharged (boost/roots-v8 and the supercharged V8 the same), none of exhaust model 0. HELD.
