@@ -1,5 +1,17 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**THE ROWS D CODES (16:43 UTC, my word to D; the lead's 16:42 ruling):**
+- **grind:** 0.80 / 0.65 / 0.91 / 0.96 / 1.27 (the cabin the litre six's own, the lead's condition);
+- **valves and purge as one row:** 1.65 / 0.80 / 0.99 / 0.72 / 0.17.
+- Read by D at `sound.level` −50 written into the instance, the source whole, by the **energy of both channels**. Twice
+  the gain reads +6.0 to +6.1 at every view, and −80 reads the same.
+- **My two errors in the 16:41 check:**
+  - I averaged the two channels' dB readings, which is not their energy where model 0 pans the engine (0.35 to 0.65 at
+    Side). By energy my Side moves 1.0 to 1.7 dB, to D's.
+  - My Engine view stands 2 dB from D's and VER-E's. My −24 reading most likely still squeezes the idle itself there.
+    Read, not proved.
+
+
 **READ AT −24 WITH THE SOURCE AT A TENTH (the lead's 16:34 ruling, VER-E's straight reading): VER-E's rows checked,
 16:41 UTC by `date -u`.**
 - **Every earlier figure on this page is SQUEEZED:** read at full level, or at −24 with the source at full strength.
