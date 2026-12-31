@@ -554,3 +554,23 @@ NOT among them, so mended by leg 8: all 31 archetypes, `first`, the two trucks, 
 - As played, the Default and the rest are no longer the owner's original to the bit: up to some 1.3 % more torque after half a minute flat out, a true gauge, and a cold idle that settles later (as leg 8's own price).
 - One field in the Spec, 90 files, and every test that opens one of them by name read again: not counted. None of the 90 carries a baked table (searched), so no values bake for them.
 - The null test then proves the simulator can still be the original, no longer that the shipped files are.
+
+## 13. The roadster's thump at 1760 (G's finding, the lead's question): the engine stands elsewhere in its cycle, and that is all (31 Dec, 05:12 UTC)
+
+**The question:** the muffler's length typed at 4 s of idle thumps 3.6 times as hard after the window, and 0.28 of the rise in its share came with `heat-coolant`. Expected?
+
+**Yes, and G's reading is right; measured.** The same row by a probe of its own, `sim` before and after 1332a0d4, content at 1d41b0ad; it gives G's two figures to every digit (0.00159146 and 0.00504422). One run each, 38 starts 160 samples apart, over one cycle:
+
+| | before | after |
+|---|---|---|
+| the crank when the write lands, starter held 1760 samples on | 206 degrees | 270 degrees |
+| the same, at each of the 38 starts | | **62 to 66 degrees later, every one** |
+| the thump there, of the idle's own | 0.12 | 0.40 |
+| **the worst of the 38** | **0.398** (at 117 degrees) | **0.404** (at 247 degrees) |
+| the mean of the 38 | 0.235 | 0.242 |
+| the idle | 1109 to 1124 rpm | 1114 to 1129 rpm |
+
+- Laid over each other by the START, the two curves are 0.165 apart (rms). Laid over by the CRANK's angle, 0.044. The old engine's curve read at 270 degrees is 0.36.
+- **Why so far:** a different heat turns the engine a little differently over the 4 s from the key. 64 degrees is 0.18 of a turn in some 70.
+- **So a moment fixed in samples does not hold a place in the cycle:** any patch that touches the heat, the friction or the idle moves every such row, up or down. The row's worst over the cycle is the figure to hold.
+- *Not run:* the walls' own step (82d6b6de, G: 0.40 to 0.45 at 1760) and the bake's; the other rows and engines; the starts between these.

@@ -1,15 +1,68 @@
 # A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; first form filed 31 Dec)
 
-## FIRST FORM FILED (31 Dec, 04:58 UTC), NOT FOR A READER YET: `patches/heat-same-engine.patch`
+## FILED, SECOND FORM (31 Dec, 05:39 UTC): `patches/heat-same-engine-v2.patch`
 
-(The hour first written here, 05:16, was wrong: it was typed, not read from the clock.) **A second form follows, by the lead's ruling of 04:30:** a test's old use of `noise.rs` before the first block must be made loud, not go on silently as another moment.
+sha256 `4a961ed2ed9dfd56e7c10d5892536c01b90c8a37cb27e12bf4cbb70ff639fcb4`, over 1d41b0ad and `c-after-first-v2`; tree 5a3308ec, `sim` 5a3f22bb (the first form's, not a letter moved). Reader: VER-S. **It wants a values bake.** 
+
+**The whole default tier on this very tree: 1103 passed, 2 failed, 0 skipped of 1105** (`ui.build`, `host.sim.bakes`; no nightly run). Five of the six checks red in `host.sim.bakes` are stale keys, the bake's, as are `ui.build`'s. **The sixth is no key, and the bake may not cure it:** `tests/host/EngineTest.cpp:642`, C's (below, under the first form).
+
+### What the second form adds (the lead's ruling, 04:30)
+
+**1. A seed says what it means, or `scripts/lint.sh` is red** (rule 14, `scripts/lint-seed.py`). Every string `"noise.rs"` in the code of `tests/` and `tools/` must be one of: another ENGINE (`"line"` written on its line or in the 3 before), another MOMENT (`// lint: moment` on it), or a read or a comparison.
+- **Why the lint and not a helper:** the seed is written through four doors (the Bench's `write`, the instance's, `LoadOptions::initial`, `afterFirst`); a helper sees its own. The string is in every one.
+- **Red on every old form,** all five files as they stood; and on `GeometryInPlaceTest` with its `line` taken away. Clean on the patch.
+- **What slips past it:** the path put together from pieces; a mark that lies; `"line"` within 3 lines that belongs to something else; probes in `docs/`, which no lint reads.
+- Ten writes in the landed tests are moments and say so now (`core/EngineTest.cpp` 4, `EngineExplore.cpp` 5, `AfterFirstTest.cpp` 1). The four of `EngineTest.cpp` that pair two routes write the biases by hand after.
+
+**2. MY FIRST FORM WOULD HAVE BEEN RED IN CI:** rule 12 of the lint, `sim/engine.fm:600`, the literal 101325. I had run the tier and not the lint. The literal is right there (it asks whether the dial stands where start-up set it; nothing reads air from it), so it is in `scripts/lint-air.allow` with that reason: **for the reader to judge.** The whole lint: ok, but for its rule 7, not run here (the tier has the case).
+
+**3. The landed cases moved: engines, all five, by their authors' own words, and the same engines to the bit.**
+
+| case | its words | its builds |
+|---|---|---|
+| `vehicle/EngineTest.cpp` `launchSeeds` | "another engine off the line" | `v8` |
+| `vehicle/ClutchHoldTest.cpp` `helperLaunch` | "six other engines" | the roadster |
+| `core/GeometryInPlaceTest.cpp` `clickRun` | "another engine off the line" | `first` |
+| `exhaust/RebuildKindTest.cpp` `builtSo` | "another engine off the line" | `first`, the hot vee, the four-cam |
+| `host/AfterFirstTest.cpp` | "at load, another engine" | `first` |
+
+Shown on the builds, not by re-running each case both ways: today's simulator with the seed in `noise.rs`, this one with it in both; 4 s of sound with a start and a rev, two seeds, every shipped build in the application's order: **187 of 305 the same hash, every build above among them.** Started up on its own build, as `RebuildKindTest` does: its three, three seeds, 9 of 9.
+
+**4. THE OTHER 118 WERE NEVER OTHER ENGINES, AND I HAD WRITTEN THAT THEY WERE.** The first form's page said the new way gives "today's kind 3, number for number". Not for the builds on the default's own dials (`default.json`, 94 of `parts/`, the `cams/`, 8 `exhausts/`, 3 `cars/`, some findings): nothing configures them after start-up, so today a seed before the first block leaves their cylinders alone. **Whoever counted "other engines" on `default.json` so has counted moments.** With `line` they are other engines, and read differently than before. No landed case does it on such a build; a probe may have.
+
+**5. The filed patches, read one by one. THIS REPLACES THE FIRST FORM'S LIST, WHICH WAS WRONG IN TWO:**
+
+| patch | write | wants |
+|---|---|---|
+| `c-after-first-v2` | both kinds | nothing: this patch goes over it and does it |
+| `n1-pipes-ramp-law-rows` | its unplayed way: before the first block | **`line`** |
+| | its played way: at block 1 | the mark |
+| `x-judge-copies` | `Scenario::seed`, into `initial` | **`line`** |
+| | `seedAfterFirst` | the mark |
+| `s1-volume-clock` | after the first block | the mark alone (I had said `line`: wrong) |
+| `v-cam-write` | once it idles | the mark alone (I had said `line`: wrong) |
+| `g-stated-lengths` | both routes, the biases written by hand | the mark alone |
+| `d-clutch-hold-v2`, `n1-click-day-night`, `g-rebuild-seeds` | landed | done here |
+| N4's `wip` stand files, none filed | 18 writes | N4 to say which |
+
+Mechanical: each patch's added lines were put through the rule; it flags every row above that wants something. M's: none.
+
+### G's two routes: form A closes NONE of the 44, and could not
+
+The two ways to a build (written after the default; started up on itself), paired as G pairs them, my own probe: **44 of 305 apart on 1d41b0ad (G's count), 44 with form A, the same 44.** The pairing writes the cylinders' differences and the noise by hand in both routes, so what is left is by its making not the cylinders'. All of it is G's to mend over this, the VR6's part outside the exhaust still nobody's.
+
+Unpaired, as the two routes come: the cylinders differ on 111 of 305 today and **on none with form A;** the sound still differs on the same 122, for start-up on itself draws a different number of times and stands at another place in the stream: the same engine, another moment.
+
+---
+
+## The first form (04:58; superseded by the above; its measurements stand, its list and its "number for number" do not)
 
 sha256 `a30d9285298a7edf930cfe68570049b7c8080999691a924ceb95a36a45434486`, over 1d41b0ad and `c-after-first-v2`. `sim` 5a3f22bb. No reader yet. **It wants a values bake.**
 
-**What it is:** form A. `Engine::spreadSeed()` gives the biases' stream its seed at every configure from the build's own dials, compared with start-up's fixed values, the outside's pressure among them. The noise throws the same count away.
+**What it is:** form A. `Engine::spreadSeed()` gives the biases' stream its seed at every configure from the build's own dials, compared with start-up's fixed values, the outside's pressure among them. The engine's own noise still moves on by the numbers a configure drew.
 
 **Shown:**
-- **No fresh engine changes:** 305 of 305 shipped files, 4 s of sound with a start and a rev, the same hash. (306 less the camshaft that left with the window.)
+- **No fresh engine changes:** 305 of 305 shipped files, 4 s of sound with a start and a rev, the same hash. (One keeps the hash and not its cylinder: finding X-039, which blows up at 0.27 s and is remade by the guard: today with another cylinder, now with its own; silent either way.) (306 less the camshaft that left with the window.)
 - **The cases:** six in `tests/sim/core/SameEngineTest.cpp` (after another build had run; started up on itself; a layout and size typed there and back; the pressure alone; a fault taken back; another engine asked for) and one through `SimHost` (the device again, 44.1 kHz, Economy and back). On today's code 28 of 586 and 10 of 183 checks red; with it none.
 - **The default tier on this very tree: 1103 passed, 2 failed, 0 skipped of 1105.** `ui.build` and `host.sim.bakes`: stale keys, the bake's; **and in the second one check that is no key:** below.
 
@@ -29,7 +82,7 @@ So, as read: eights stay to the bit, the others move by about what a bake moves 
 
 **The check that is no key:** `EngineTest.cpp:642` (C's: the turbo four at 4500 rpm, its first lobe moved alone, "changes nothing" within 0.5 %) reads -1.26 %. **It is one reading of a knock-limited point.** At nine speeds 0.4 % apart the same difference has a mean of +0.12 % (sd 0.61) with this patch and +0.02 (sd 0.40) today, and is OVER the 0.5 % at 3 of the 9 speeds, **and at 2 of the 9 today.** 4500 happens to be one of ours. Held 16 s in the player it is 0.1 %, on the same engine. The rod nudged by parts in a million does not toss this coin (eight of eight stay): I took it for a real effect at first. Asked of its owner: the mean of a few speeds against the same 0.5 %.
 
-**WHAT A SEED DOES CHANGES, and every probe of the fleet must know it:** `noise.rs` before the first block is now another MOMENT, not another engine. **Another engine: write `line` and `noise.rs`, both with the seed,** before the first block (or in `LoadOptions::initial`): the engines are then today's kind 3, number for number. A quality change loses `line`, as it loses the seed. Moved in the patch: `RebuildKindTest`, `GeometryInPlaceTest`, vehicle's `EngineTest` and `ClutchHoldTest`, `AfterFirstTest`. **Filed and not landed, each to take one more line:** `d-clutch-hold-v2`, `n1-pipes-ramp-law-rows`, `s1-volume-clock`, `v-cam-write`, `x-judge-copies`; N4's scratch drivers. Left alone they stay green and test one engine where they mean several.
+**WHAT A SEED DOES CHANGES, and every probe of the fleet must know it:** `noise.rs` before the first block is now another MOMENT, not another engine. **Another engine: write `line` and `noise.rs`, both with the seed,** before the first block (or in `LoadOptions::initial`): the engines are then today's kind 3 (on 187 of 305 builds: see 4 above). A quality change loses `line`, as it loses the seed. Moved in the patch: `RebuildKindTest`, `GeometryInPlaceTest`, vehicle's `EngineTest` and `ClutchHoldTest`, `AfterFirstTest`. **Filed and not landed:** the list in 5 above.
 
 ---
 
