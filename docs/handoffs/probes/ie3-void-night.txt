@@ -1,0 +1,185 @@
+The void night of 31 Dec 2026, 22:10 to 22:56 UTC, on the duck stack (docs/handoffs/ie3-engine-layout.md): ctest's own lines, then the logs of the three that failed.
+
+Test project /home/user/ie3-duck/build-dev
+      Start  823: ui.dyno.sheet.pictures
+ 1/30 Test  #823: ui.dyno.sheet.pictures .............   Passed    1.39 sec
+      Start  824: ui.dyno.framestages.pictures
+ 2/30 Test  #824: ui.dyno.framestages.pictures .......   Passed    0.37 sec
+      Start  898: ui.exhaust.sheet.pictures
+ 3/30 Test  #898: ui.exhaust.sheet.pictures ..........   Passed    2.25 sec
+      Start  927: ui.frame.pictures
+ 4/30 Test  #927: ui.frame.pictures ..................   Passed   14.43 sec
+      Start  964: ui.garage.pictures
+ 5/30 Test  #964: ui.garage.pictures .................   Passed    1.13 sec
+      Start  974: ui.garage.view.pictures
+ 6/30 Test  #974: ui.garage.view.pictures ............   Passed    0.49 sec
+      Start 1024: ui.listen.pictures
+ 7/30 Test #1024: ui.listen.pictures .................   Passed    0.57 sec
+      Start 1052: ui.scope.pictures
+ 8/30 Test #1052: ui.scope.pictures ..................   Passed    1.04 sec
+      Start 1063: ui.stages.help.pictures
+ 9/30 Test #1063: ui.stages.help.pictures ............   Passed    1.18 sec
+      Start 1158: ui.build.enginenightly
+10/30 Test #1158: ui.build.enginenightly .............   Passed  125.67 sec
+      Start 1160: ui.build.tunenightly
+11/30 Test #1160: ui.build.tunenightly ...............   Passed  366.48 sec
+      Start 1167: ui.build.valvesnightly
+12/30 Test #1167: ui.build.valvesnightly .............   Passed   54.71 sec
+      Start 1168: ui.build.exhaustnightly
+13/30 Test #1168: ui.build.exhaustnightly ............   Passed  470.69 sec
+      Start 1170: ui.build.gearsnightly
+14/30 Test #1170: ui.build.gearsnightly ..............   Passed  397.50 sec
+      Start 1172: ui.build.carnightly
+15/30 Test #1172: ui.build.carnightly ................   Passed  182.45 sec
+      Start 1174: ui.build.reverse
+16/30 Test #1174: ui.build.reverse ...................   Passed  336.00 sec
+      Start 1175: ui.build.bake.preparing.pictures
+17/30 Test #1175: ui.build.bake.preparing.pictures ...   Passed   21.53 sec
+      Start 1176: ui.build.bake.pictures
+18/30 Test #1176: ui.build.bake.pictures .............   Passed  320.78 sec
+      Start 1177: ui.build.bake.jump.pictures
+19/30 Test #1177: ui.build.bake.jump.pictures ........   Passed  140.78 sec
+      Start 1178: ui.build.dyno.unsteady.pictures
+20/30 Test #1178: ui.build.dyno.unsteady.pictures ....   Passed   17.02 sec
+      Start 1179: ui.build.inspect.pictures
+21/30 Test #1179: ui.build.inspect.pictures ..........***Failed   17.91 sec
+      Start 1180: ui.build.overprint.near.pictures
+22/30 Test #1180: ui.build.overprint.near.pictures ...   Passed   30.22 sec
+      Start 1181: ui.build.rows.focus.pictures
+23/30 Test #1181: ui.build.rows.focus.pictures .......***Failed    7.55 sec
+      Start 1182: ui.build.rows.pictures
+24/30 Test #1182: ui.build.rows.pictures .............***Failed   15.66 sec
+      Start 1183: ui.frame.text.over.1.pictures
+25/30 Test #1183: ui.frame.text.over.1.pictures ......   Passed   94.49 sec
+      Start 1184: ui.frame.text.over.2.pictures
+26/30 Test #1184: ui.frame.text.over.2.pictures ......   Passed   91.01 sec
+      Start 1185: ui.frame.text.over.3.pictures
+
+
+========
+Testing: ui.build.inspect.pictures
+1179/1409 Test: ui.build.inspect.pictures
+Command: "/home/user/ie3-duck/build-dev/bin/tee-ui-build-tests" "build.inspect.pictures"
+Directory: /home/user/ie3-duck/build-dev/ui/tests
+"ui.build.inspect.pictures" start time: Dec 31 22:51 UTC
+Output:
+----------------------------------------------------------
+sim/ compiled and a frame made: 6.7 s
+ui.build.inspect.pictures
+  /home/user/ie3-duck/out/ui/inspect/rows.engine.small.png
+  /home/user/ie3-duck/out/ui/inspect/rows.fuel.small.png
+  /home/user/ie3-duck/out/ui/inspect/rows.exhaust.small.png
+  /home/user/ie3-duck/out/ui/inspect/rows.exhaust.small.scrolled.png
+  /home/user/ie3-duck/out/ui/inspect/rows.choices.small.png
+  /home/user/ie3-duck/out/ui/inspect/rows.engine.large.png
+  /home/user/ie3-duck/out/ui/inspect/rows.engine.large.refused.png
+  /home/user/ie3-duck/out/ui/inspect/rows.fuel.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.exhaust.large.png
+  /home/user/ie3-duck/out/ui/inspect/rows.exhaust.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.exhaust.large.scrolled.png
+  /home/user/ie3-duck/out/ui/inspect/rows.exhaust.large.scrolled.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.choices.large.png
+  /home/user/ie3-duck/out/ui/inspect/rows.choices.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.filter.small.png
+  /home/user/ie3-duck/out/ui/inspect/rows.filter.small.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.changed.small.png
+  /home/user/ie3-duck/out/ui/inspect/rows.changed.small.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.filter.large.png
+  /home/user/ie3-duck/out/ui/inspect/rows.filter.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/rows.changed.large.png
+  /home/user/ie3-duck/out/ui/inspect/rows.changed.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/picture.engine.small.png
+  /home/user/ie3-duck/out/ui/inspect/picture.engine.small.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/picture.engine.large.png
+  /home/user/ie3-duck/out/ui/inspect/picture.engine.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/picture.exhaust.small.png
+  /home/user/ie3-duck/out/ui/inspect/picture.exhaust.small.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/picture.exhaust.large.png
+  /home/user/ie3-duck/out/ui/inspect/picture.exhaust.large.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/picture.tune.small.png
+  /home/user/ie3-duck/out/ui/inspect/picture.tune.small.png
+  FAIL InspectTests.cpp:236: no picture written: /home/user/ie3-duck/out/ui/inspect/picture.tune.large.png
+  /home/user/ie3-duck/out/ui/inspect/picture.tune.large.png
+  FAILED  11.2 s
+<end of output>
+Test time =  17.91 sec
+
+========
+Testing: ui.build.rows.focus.pictures
+1181/1409 Test: ui.build.rows.focus.pictures
+Command: "/home/user/ie3-duck/build-dev/bin/tee-ui-build-tests" "build.rows.focus.pictures"
+Directory: /home/user/ie3-duck/build-dev/ui/tests
+"ui.build.rows.focus.pictures" start time: Dec 31 22:52 UTC
+Output:
+----------------------------------------------------------
+sim/ compiled and a frame made: 6.7 s
+ui.build.rows.focus.pictures
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.focus.png
+  /home/user/ie3-duck/out/ui/rows/rows.focus.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.focus.changed.png
+  /home/user/ie3-duck/out/ui/rows/rows.focus.changed.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.focus.refused.png
+  /home/user/ie3-duck/out/ui/rows/rows.focus.refused.png
+  FAILED  0.8 s
+<end of output>
+Test time =   7.55 sec
+
+========
+Testing: ui.build.rows.pictures
+1182/1409 Test: ui.build.rows.pictures
+Command: "/home/user/ie3-duck/build-dev/bin/tee-ui-build-tests" "build.rows.pictures"
+Directory: /home/user/ie3-duck/build-dev/ui/tests
+"ui.build.rows.pictures" start time: Dec 31 22:52 UTC
+Output:
+----------------------------------------------------------
+sim/ compiled and a frame made: 6.9 s
+ui.build.rows.pictures
+  (engine has no page ENGINE 1: its first page is pictured)
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.engine.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.engine.small.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.engine.small.refused.png
+  /home/user/ie3-duck/out/ui/rows/rows.engine.small.refused.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.filter.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.filter.small.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.changed.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.changed.small.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.fuel.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.fuel.small.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.exhaust.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.exhaust.small.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.exhaust.small.scrolled.png
+  /home/user/ie3-duck/out/ui/rows/rows.exhaust.small.scrolled.png
+  (tune has no page ECU 1: its first page is pictured)
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.choices.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.choices.small.png
+  FAIL RowsTests.cpp:446: no picture written: /home/user/ie3-duck/out/ui/rows/rows.table.refused.png
+  /home/user/ie3-duck/out/ui/rows/rows.table.refused.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.card.engine.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.card.engine.small.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.card.exhaust.small.png
+  /home/user/ie3-duck/out/ui/rows/rows.card.exhaust.small.png
+  (engine has no page ENGINE 1: its first page is pictured)
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.engine.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.engine.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.engine.large.refused.png
+  /home/user/ie3-duck/out/ui/rows/rows.engine.large.refused.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.filter.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.filter.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.changed.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.changed.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.fuel.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.fuel.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.exhaust.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.exhaust.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.exhaust.large.scrolled.png
+  /home/user/ie3-duck/out/ui/rows/rows.exhaust.large.scrolled.png
+  (tune has no page ECU 1: its first page is pictured)
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.choices.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.choices.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.card.engine.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.card.engine.large.png
+  FAIL RowsTests.cpp:50: no picture written: /home/user/ie3-duck/out/ui/rows/rows.card.exhaust.large.png
+  /home/user/ie3-duck/out/ui/rows/rows.card.exhaust.large.png
+  FAILED  8.8 s
+<end of output>
+Test time =  15.66 sec

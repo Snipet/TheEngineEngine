@@ -87,7 +87,8 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 | File (`patches/`) | What |
 |---|---|
-| **`ie3-layout-5.patch` `2d357fcb`** | **the window's, whole,** over H2's six, `h2-air-conditioner-v2` `df753b30` among them |
+| **`ie3-layout-6.patch` `a924afc6`** | **the window's, whole,** at 20a of [P's order](p-next-sim-window.md), without the air conditioner's file; `git am` |
+| `ie3-layout-5.patch` `2d357fcb` | the same over H2's six, `h2-air-conditioner-v2` `df753b30` among them |
 | `ie3-layout-4.patch` `1700fc4d` | the same, for a stack without the air conditioner's file |
 | `ie3-layout-3.patch` `026ea181` | the one VER-G read last: kept to compare |
 | `ie3-layout-2.patch` `16f344da` | the rows open, with VER-G's two mediums: kept to compare |
@@ -95,6 +96,10 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 | `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
 **Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
+
+### v6: first in the window, the air conditioner's over it
+
+Ruled 31 Dec, 22:54 UTC: the page has no `sim` of its own and does not wait for the rotaries' bake. v6 is v4's lines, and v5's: every added and removed line the same (sorted, one hash, `54fbb988`), only the lines around them differ. **Laid** by IE-3 over `ce7e9cf2` in P's order, every `sim` hash as P has it: 1 to 20, then v6 plain at 20a (`9ed65767`, unmoved), then `s1-wall-carry` plain (`0f9dbafd`). `h2-starter-back-v2` went on by three-way, as for P. `ui`'s day tier on the whole of it, the wall on top (tree `310381b6`): 506 of 506, lint 0 (23:02 to 23:07 UTC). Its night: running; the verdict comes here.
 
 ### v5: over the air conditioner's file
 
@@ -227,6 +232,10 @@ The four asked for are the first two rows: none stops, none over. **The first th
 - **The three stops are not the pick's.** Each is `v6-35-na` made a four-rotor. Picked at rest and started by the key it stops too, 0.6 s after, 4 of 4. (`first` and the default made a four-rotor run, 4 of 4 each.)
 - **`first` made a four-rotor, tick:** one tick 0.8 to 1.0 s after the pick, 9.0 and 7.0 times its idle in two of four moments, none in the other two; its start by the key 2.2 to 2.7. The duck is over by then. That it is a misfire caught late is judgement.
 - **`bike-superbike` made an ordinary inline four, thump:** 1.3 to 3.0 times its idle over four moments, as the sound comes back (0.4 to 0.6 s); its start by the key 2.0. Two of four over.
+
+**Tests on that stack** (tree `37c299c1`): `ui`'s day tier 504 of 504, lint 0 (22:05 to 22:10 UTC).
+
+**Its night is VOID: the disk was full** (22:10 to 22:56 UTC). 23 passed, 3 failed, 4 never finished; stopped by IE-3 at the 27th. The three: `ui.build.inspect.pictures`, `ui.build.rows.focus.pictures`, `ui.build.rows.pictures`, each "no picture written"; IE-3's own old build trees had filled the machine, 0 bytes free when read at 22:55. Neither green nor red. Lines and logs: [probes/ie3-void-night.txt](probes/ie3-void-night.txt). To come, by ruling: the three alone with the disk free; if green, one whole new night with the free space read before and after (void again under 2 GB).
 
 ### The probe
 

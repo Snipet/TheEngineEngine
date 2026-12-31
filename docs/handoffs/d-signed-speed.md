@@ -19,6 +19,10 @@ switch sets), with the field and without it.
 **The case** (by day, in `vehicle.clutch`; that entry 23.0 to 24.3 s here): red on 6 breaks of 6: no sign, turned, filled on the vehicle model alone, never filled, half, not nought when
 nothing is driven.
 
+**No car on which `car.v` and `car.speedNow()` differ, by construction** (VER-E's fourth break, `car.v` for `speedNow()`, is green for that reason; read, not run): on the
+vehicle model and the motorcycle `car.v` is copied from the car's own speed after every step (`car.fm:567`, `:573`) and after every control (`:427`, `:475`), as the same float
+`speedNow()` returns; on the reference's car both are `Car::v` itself. A slipping wheel is another field; there is no trailer with a speed of its own.
+
 **The tier:** `ctest -LE nightly -j4`, 20:13:36 to 20:31:57 UTC: **1131 passed, 1 failed, 0 skipped of 1132** (`host.sim.bakes`, the stale tables). Lint exit 0. The contract's snapshot asked
 for no new line.
 
