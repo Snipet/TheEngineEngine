@@ -24,10 +24,22 @@ rows that were over. The lead ruled one refile, over the same base.
       said under.
   - **(2)** A fault (not finite, a peak, the guard, telemetry not finite) in ANY copy fails the row, named "[in copy i
     of n]" (`faultsInCopies`). It was silent.
-    - Also in an engine off the line: a NaN is never chance. That is my view, put to the lead.
+    - Also in an engine off the line: ruled yes by the lead at 00:53 (see (6)).
   - **(3)** A row whose copies all read as copy 0 to the bit fails: they are no draws (`copiesAreDraws`). It was
     silent.
-  - Also mended: a bimodal record's share is of the first 15 copies; the stale count "6 of 5" in a print.
+  - **(4) A bimodal record's share is read on the first 15 copies.**
+    - What was wrong: the share counted every copy the row had. When another event of the row had taken it to 40, a
+      record's "4 or more of 15" was read on 40.
+    - What holds it: **no fast case.** It is a change to the loop that counts (Combo.cpp, the bimodal block: now
+      `i < 15`). VER-S's break, or a case on a pure function in a later file, is what would hold it.
+  - **(5) A print's stale count.**
+    - What was wrong: "over its bound in k of n copies" gave n as the 5 copies first played, while k counted every copy
+      the row had ("6 of 5" on the mild six).
+    - Now: n is the copies played.
+    - What holds it: **no case.** It is a print only, and no verdict reads it.
+  - **(6) A fault in an engine off the line is red** (the lead's ruling, 00:53: a NaN is never chance). Its figures
+    stay never red. What holds it: the `faultsInCopies` case (from given figures), the same function applied to those
+    engines.
   - Combo fast cases: 32, green.
 - **The night (K, 19:18 to 22:17) read again by count** from its kept figures (453 events with 15 or more copies;
   no replay). Then the four row-events over 1.02 were played on the mended judge (00:08:25, prediction written first):
