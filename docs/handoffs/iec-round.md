@@ -1,20 +1,20 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 09:30 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 09:37 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**ON THE STACK, by the lead's word: every file of the table but `d-clutch-closing` and `fp-car-rows-v5`: 35 files, 36 commits, tree `e77d0852`** (09:30 UTC). With both (D's in its first form), tried: 37 files, nothing refused, tree `2314cf5f`.
+**ON THE STACK, by the lead's word: every file of the table but `d-clutch-closing`, `fp-car-rows-v5` and `fp-page-top`: 35 files, 36 commits, tree `e77d0852`** (09:30 UTC). With the three (D's in its first form), tried: 38 files, nothing refused, tree `935ffcd6`.
 
 **TWO PUSHES (the lead; the owner accepted the long run's cost and its two jobs on 31 Dec).**
 
-| | Files | On the stack now | With `d-clutch-closing`'s first form and the CAR page |
+| | Files | On the stack now | With `d-clutch-closing`'s first form and FP's two of the page |
 |---|---|---|---|
-| **A**; the day's jobs, no soak asked | the table to `fp-car-rows-v5`; C's mend of its timing case; P's keys last | `6762f68e` | `674e66b0` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, X's `x-known-ceiling`, `k-skip-guard-v2`, `k-soak-two-parts` | `e77d0852` | `2314cf5f` |
+| **A**; the day's jobs, no soak asked | the table to `fp-page-top`; C's mend of its timing case; P's keys last | `6762f68e` | `4fb73b15` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, X's `x-known-ceiling`, `k-skip-guard-v2`, `k-soak-two-parts` | `e77d0852` | `935ffcd6` |
 
 If B is ready before A has gone, it is one push. `main` moves on B's soak alone.
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
-**A awaits:** D's refile of `d-clutch-closing` (4f703d30 is not to land as it is), VER-E on its difference, and the bench's sounds hashed again on its `sim`; `fp-car-rows-v5` goes on with it, for it needs it (the owner accepted the page on 31 Dec); C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; P's keys on the final `sim` (until then `host.sim.bakes` and `ui.build` are red over D's file); the day's scheduled night begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights). FP's `fp-page-top` 14f33644 and `fp-car-clutch` d9159ce7 ride only if their readers' words come before A's last tier; tried: plain.
+**A awaits:** D's refile of `d-clutch-closing` (4f703d30 is not to land as it is), VER-E on its difference, and the bench's sounds hashed again on its `sim`; `fp-car-rows-v5` goes on with it, for it needs it (the owner accepted the page on 31 Dec); C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; P's keys on the final `sim` (until then `host.sim.bakes` and `ui.build` are red over D's file); the day's scheduled night begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights). `fp-page-top` (IE-1 and VER-E: GO) goes on right behind it. FP's `fp-car-clutch` d9159ce7 is being refiled and rides only if VER-E's word comes before A's last tier.
 **B awaits:** X's `x-known-ceiling` (VER-S reads), before the guard; the lists of the long run's two parts dealt once more on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); a whole local night on its last tree, in two shards, by hands that made none of it.
 
 **What has run, Linux, by tree**
@@ -62,7 +62,8 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 31 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
 | 32 | m3-stage-speed.patch | `639be684fbd403dec6d35ebcee2ccf74adc43a7c605a7ad17857b4830fcb4704` | `a090ce1927e70e05a0e35fa138af066354110226` |
 | 33 | fp-car-rows-v5.patch | `b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14` | `7dfa4865a60beee8d3ddcca5b8260475b8b1e7a4` |
-| 34 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 35 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
-| 36 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
-| 37 | k-soak-two-parts-v3.patch | `2888c14cdc1e681ca633ad5f61f0f635d1a083ad37a4ce4e8e5a025037697bb9` | `d4eb3d2142c35fb05caa016ba891b5d44f3a6c94` |
+| 34 | fp-page-top.patch | `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22` | `c5c32354a8321803a46356468440bf3abcfdbced` |
+| 35 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
+| 36 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 37 | k-skip-guard-v2.patch | `6d8598e557df168a40b013304e2a63211fb0f80358fa730b7ffbf37c228e3311` | `b3b879c3dd5ec9bc573a0d5c710157cff98e7f26` |
+| 38 | k-soak-two-parts-v3.patch | `2888c14cdc1e681ca633ad5f61f0f635d1a083ad37a4ce4e8e5a025037697bb9` | `d4eb3d2142c35fb05caa016ba891b5d44f3a6c94` |
