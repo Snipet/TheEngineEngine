@@ -53,3 +53,31 @@ A `--jq` that prints ids, times, shas and names from our own workflow cannot hol
 | scripts/ci-status.sh:82 (my own tool, run from a session, never on CI) | `gh api .../actions/jobs/$job/logs` | **a raw log** | **yes**, on a gh that refuses. Not CI's. A card. |
 
 So, with k-night-logs, the night has no raw gh read left. The two others are outside the night: one is a fallback on CI, the other a session's tool.
+
+## v2, and the gathering job (31 Dec, about 12:00 UTC)
+
+| File | sha256 | patch-id | State |
+|---|---|---|---|
+| k-night-logs-v2.patch | `9eeece2fa4024cfc427d8496baabcbb69c202f4536f9a309a9857cfe1a596f1e` | `e6c05eddab3eec21d9ec2824aa04a0186086e43d` | replaces v1 (98c942a3); after the split's v5 |
+| k-soak-gather.patch | `b33d9c26e56690df1d76c768d082c97838d83e2dd7d444f81495d774ffff7435` | `617fbc2ff98a49ae2c0bea2276e136f19493eafb` | after k-night-logs v2 |
+| k-soak-three-parts-v2.patch | `dea6ac2398771496e0d9d2b0351c1684a925b9d9f1f5cb30cf95f8dd15233b09` | `443896065157329a30db2535f635693586497417` | HELD: with x-known-ceiling, on the owner's word; replaces v1 (fd0d9a83) |
+
+The order, checked on a fresh tree from the guard: v5 (47bfaae3), k-night-logs v2 (50f7e7fa), k-soak-gather (30bb5e97); then, held, x-known-ceiling (1b7238d3) and the three parts' v2 (6310171c). The three parts' v1 does not apply after the gather.
+
+**k-night-logs v2** (VER3's low): `scripts/test-night-reading.sh` judges its cases, each by its exit and a line it must print, and exits 1 when one reads wrongly. `scripts/lint.sh` runs it, so the fast tier's Linux job runs it on every push: lint is where the tree's other script checks run, it needs no build, and it takes under a second. On CI a missing jq is a fault, not a skip. Shown red once: with the old gh line put back in build.yml, cases 1 and 2 read WRONG and lint fails.
+
+**k-soak-gather:** a job named exactly `linux-x64-soak`. It needs the parts, runs when a soak in parts was asked and the run was not cancelled, and ends green only when every part ended green. An older copy of build.yml, main's, reads a parted run by that name. The new copy reads the parts alone and never that job. Main's own copy and the new one, cut from the YAML, over stand-in job lists:
+
+| The run | main's copy (b8aa4a4a) | the new copy |
+|---|---|---|
+| parts done, the gathering job green | had: skips | had: skips |
+| parts done, the gathering job red | had: skips | had: skips |
+| parts running, the gathering job listed waiting | open: skips | open: skips |
+| parts done, the gathering job still queued | open: skips | had: skips |
+| a part cancelled, the gathering job red | **had**: skips | not had: the night runs |
+| parts running, the gathering job NOT listed | **no long run found: soaks the tip in one job** | open: skips |
+| parts done, no gathering job (B without this file) | no long run found: soaks | had: skips |
+
+Two rows remain in main's copy. A cancelled part reads as had, since main's copy excludes only a cancelled job of that exact name; nobody cancels a soak, so it is said and left. While the parts run, main's copy skips only if GitHub already lists the gathering job, whose needs are not yet met. I do not know whether it does; B's own run will show it, and I read its jobs list while the parts run.
+
+The gathering step's own text over a stand-in gh: both parts green, 0; one red, cancelled or timed out, 1; one missing, 1.
