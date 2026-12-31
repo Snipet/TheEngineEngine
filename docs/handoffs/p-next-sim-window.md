@@ -121,3 +121,26 @@ The refiles owed, if any, are known then.
 HEAT's `heat-same-engine-v2` matters to the bake beyond its keys. If a seed then means the application's engine, the
 seven copies' nudges (the "cells that move under a nudge of the start") would have to be made again on that engine.
 That is a question for the values bake, to be measured then.
+
+## HEAT's same-engine (05:48): the values bake must come after it, and its nudges be made again
+
+HEAT's `heat-same-engine-v2` (d43d7721, over 1d41b0ad + c-after-first-v2) lands late: after S1's two, V's cam write and
+N1's ramp law's code, before P's values bake, and only once C has restated `tests/host/EngineTest.cpp:642` and VER-S has
+read both. HEAT refiles it over the trial stack when the final sums are in, and P sends HEAT the stack's base then.
+
+Until now the bake measured other cylinders than the application plays on 111 of 305 builds: 23 of the 31 archetypes,
+all but the 8 eights. The predictor starts up on the build; the application writes the build over the default. With
+this patch they are one engine on all 305. The application's own sound does not change. HEAT's one bake each so far:
+
+| build | knock cells that move | most |
+|---|---|---|
+| turbo four | 35 of 64 | 3.4 deg (up to 2.6 of that size moves under a nudge of the start alone) |
+| V12 | 17 | 1.2 deg |
+| economy four | 18 | 0.8 deg |
+| flat-plane 4.5 | none | |
+
+The cam maps are not tried yet. For P's values bake this means:
+- its moved cells are laid at this door as well as at C's gate, so stage 2 is split: first the values bake on
+  C's gate and FP's, then HEAT's same engine. Each moved cell is named with the stage that moved it.
+- the seven copies' list of cells that move under a nudge of the start was made on the engine the bake used before.
+  It is made again on the one engine (seven copies more, some 2 h of the machine) before the bake's words quote it.
