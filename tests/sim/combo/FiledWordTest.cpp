@@ -1,7 +1,7 @@
 // tests/sim/combo/FiledWordTest.cpp: what a filed record does for a row (filedWord; the lead's rulings, 31 Dec 16:09 and
 // 18:48). A "watch" (X-097 under the timing nudge) is a note and a watch, not a gate: it never holds a click, so a row
 // its copies judge red is red by its own judging; on a row that passes it is said every night, and it is RED when its
-// median over 40 grows over its red ceiling (2.416) and the 80 pooled with fresh draws are over it too. A click's
+// median over 40 grows over its red ceiling (2.438, set by the law) and the 80 pooled with fresh draws are over it too. A click's
 // record holds and rises as before. Verdicts made by hand, as the judge leaves them.
 #include "Combo.h"
 
@@ -41,7 +41,7 @@ TEST_CASE("a record whose ceiling is under the row's bound is a watch: silent on
     REQUIRE(r != nullptr);
     REQUIRE(std::string(r->id) == "X-097");
     REQUIRE(std::string(r->check) == "watch");
-    REQUIRE(r->ceiling == 2.416);   // its red ceiling: 1.19 x its median over 40 (2.030), over the nudged bound 2.302
+    REQUIRE(r->ceiling == 2.438);   // its red ceiling: 1.24 x its median over 200 (1.966), set by the law, over the nudged bound 2.302
     // green by its copies (the measured night: median 2.030, copy 0 at 4.43): the record says, and holds nothing
     const Verdict green = row(2.302, 2.030, 4.43);
     CHECK(filedWord(green, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
@@ -57,6 +57,10 @@ TEST_CASE("a record whose ceiling is under the row's bound is a watch: silent on
     const std::vector<std::string> rose = filedSaid(grownGreen, kRow, "turbo-six-mild", "pull");
     REQUIRE(rose.size() == 1);
     CHECK(rose[0].find("filed X-097 ROSE (a watch's red ceiling)") == 0);
+    // report() fails the night by the line's word, never by its text (VER-S, 20:57)
+    const std::vector<FiledLine> lines = filedLines(grownGreen, kRow, "turbo-six-mild", "pull");
+    REQUIRE(lines.size() == 1);
+    CHECK(lines[0].word == FiledWord::Rose);
     grownGreen.watchPooled["lift"] = 2.3;
     CHECK(filedWord(grownGreen, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
     CHECK(filedSaid(grownGreen, kRow, "turbo-six-mild", "pull")[0].find("not by the 80 pooled") != std::string::npos);

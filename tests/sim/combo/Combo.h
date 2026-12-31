@@ -706,6 +706,15 @@ namespace combo
     // (VER-S, 31 Dec 18:48: X-097's row is NEAR, and its watch line was not printed on the night it was made for)
     std::vector<std::string> filedSaid(const Verdict& v, const std::string& comboName, const std::string& build,
                                        const std::string& scenario);
+    // the same lines, each with its word (report() fails the night on a Rose by the word, never by the line's text:
+    // VER-S, 31 Dec 20:57)
+    struct FiledLine
+    {
+        FiledWord word;
+        std::string line;
+    };
+    std::vector<FiledLine> filedLines(const Verdict& v, const std::string& comboName, const std::string& build,
+                                      const std::string& scenario);
 
     // ---- fuzzing (FuzzTest.cpp, tools/tee-fuzz) ----
 

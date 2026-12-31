@@ -99,21 +99,23 @@ const Filed kFiled[] = {
     // over against 16. N4 owns the boost's model and the
     // gate's hunting (its card on N4's page).
     // ITS FIGURES ARE THE MEDIAN OVER TIMINGS AND TEMPERATURES (the timing nudge, x-timing-nudge.md: a copy's upshifts
-    // over +-0.15 s): the judge's own 40 nudged copies against the nudged reference on d872f13f (X, 31 Dec 15:47 to
-    // 15:55; probes/x-known-x097/nudged-0.15.txt): the lift's bound 2.302, the median of 40 2.030 in excess (0.882 of
-    // it), 17 of 40 over, its 14th of 40 0.662: green by its copies. A WATCH (the lead's rulings, 16:09 and 18:48): it
-    // holds no click, and its ceiling is a RED ceiling, 1.19 x that median (2.416), no looser than the round's record:
-    // the row is red when its median over 40 is over it and the 80 pooled with 40 fresh draws are too. The law, by
-    // resampling the 40 measured copies (3 x 50,000): a false red 0.91 to 0.98 % of the times nothing moved; a click
-    // grown 1.19, 1.3 and 1.5 x is red 34, 70 and 88 % of nights. The floor is the lowest median of five neighbouring
-    // timings in D's sweep with the file (1.19; VER-S, 15:09: not a single draw): stale, and said, under it and the
-    // bound, as it would be if `g-pipe-mean` lands (N3's trial of that law: 0 of 72). The way out of the row is N4's
-    // card on its source, never a higher ceiling. (Filed at 2.920 / 3.382 / 1.21 by one timing, 6f93cb68; set right in
-    // the file after the round, the lead's ruling of 14:44.)
+    // over +-0.15 s), FROM 200 COPIES (the lead's ruling, 31 Dec 20:57: the record is itself a draw; VER-S's measure):
+    // the judge's own nudged copies against the nudged reference on d872f13f, the night's 40 first and then 160 seeds
+    // more (X, 31 Dec 21:19 to 21:28; probes/x-known-x097/nudged-200.txt): the lift's bound 2.302, the median of 200
+    // 1.966 in excess (0.854 of it), 82 of 200 over. A WATCH (the lead's rulings, 16:09 and 18:48): it holds no click,
+    // and its ceiling is a RED ceiling: the row is red when its median over 40 is over it and the 80 pooled with 40
+    // fresh draws are too. ITS CEILING IS SET BY THE LAW, not at 1.19 x: resampling the 200 for the record AND the
+    // night's 40 and 80, no record gives 1.19 x under 1 in 100 false reds (1.5 % with the record exact, 1.8 % from
+    // 200); the least ceiling that does is 1.24 x its median, 2.438: a false red 0.5 to 0.7 % of nights nothing moved,
+    // and a click grown 1.19, 1.3 and 1.5 x red on 23, 58 and 93 % of nights (x-timing-nudge.md). The floor is the
+    // lowest median of five neighbouring timings in D's sweep with the file (1.19; VER-S, 15:09: not a single draw):
+    // stale, and said, under it and the bound, as it would be if `g-pipe-mean` lands (N3's trial of that law: 0 of 72).
+    // The way out of the row is N4's card on its source, never a higher ceiling. (Filed at 2.920 / 3.382 / 1.21 by one
+    // timing, 6f93cb68; set right in the file after the round, the lead's ruling of 14:44.)
     {"X-097", "2026-12-31", "N4 (boost.model: the wastegate opening as the throttle shuts; N3's trace, n3-shard-2.md)", "fault",
      "d-clutch-closing.md (last section), probes/d-lift-timings.txt, n3-shard-2.md, probes/n3-lift-click/; probes/x-known-x097/ (the record's 40 copies)",
-     "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 2.030, 2.416, 1.19, 40,
-     "the lift's click at about one shift timing in four: over its bound in 17 of 40 nudged copies, their median 0.88 of it",
+     "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 1.966, 2.438, 1.19, 200,
+     "the lift's click at about one shift timing in four: over its bound in 82 of 200 nudged copies, their median 0.85 of it",
      "watch"},
     {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
 };

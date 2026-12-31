@@ -381,12 +381,12 @@ namespace combo
                             h.ofBound, h.copies);
         }
         // a filed record whose event the row no longer fails by a click (NEAR or not): its lines (filedSaid)
-        for (const std::string& line : filedSaid(v, c, build, scenario))
+        for (const FiledLine& fl : filedLines(v, c, build, scenario))
         {
-            if (line.find(" ROSE (a watch's red ceiling)") != std::string::npos)
-                FAIL_CHECK(line);   // (a watch's own red: its median grown over its red ceiling, confirmed)
+            if (fl.word == FiledWord::Rose)
+                FAIL_CHECK(fl.line);   // (a watch's own red: its median grown over its red ceiling, confirmed)
             else
-                std::printf("%s\n", line.c_str());
+                std::printf("%s\n", fl.line.c_str());
         }
         return knownCount;
     }
@@ -395,6 +395,15 @@ namespace combo
                                        const std::string& scenario)
     {
         std::vector<std::string> out;
+        for (const FiledLine& fl : filedLines(v, c, build, scenario))
+            out.push_back(fl.line);
+        return out;
+    }
+
+    std::vector<FiledLine> filedLines(const Verdict& v, const std::string& c, const std::string& build,
+                                      const std::string& scenario)
+    {
+        std::vector<FiledLine> out;
         std::set<std::string> seenEvents;
         for (const auto& w : v.windows)
         {
@@ -434,7 +443,7 @@ namespace combo
                               nearRow ? " NEAR," : "", m, v.copiesTaken, b, fr->floor,
                               pooled != v.watchPooled.end() ? " (over its red ceiling at 40, not by the 80 pooled)" : "",
                               watchLine(v, w.event, b).c_str());
-            out.push_back(line);
+            out.push_back({fw, line});
         }
         return out;
     }

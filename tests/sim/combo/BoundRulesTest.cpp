@@ -381,7 +381,7 @@ TEST_CASE("a filed record's row always plays 40 copies; the same row without one
     CHECK(play({{"start", 0.0}}).copiesTaken == 40);
     // and the night's rows name their records' events (X-097's row: boost.model+fuel.model+car.model / turbo-six-mild)
     CHECK(filedEventsFor("boost.model+fuel.model+car.model", "turbo-six-mild", "pull") ==
-          std::vector<std::pair<std::string, double>>{{"lift", 2.416}});   // a watch: its red ceiling
+          std::vector<std::pair<std::string, double>>{{"lift", 2.438}});   // a watch: its red ceiling
     CHECK(filedEventsFor("boost.model+fuel.model", "turbo-six-mild", "pull").empty());
 }
 
