@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 10:15 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 10:17 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **`d-clutch-closing-v2` 32d32ae3 IS OFF AGAIN (the lead, 10:14 UTC):** VER-E found that the launch helper takes its clutch from the estimate too, and D files a third form. **Both trees below are trials until it is laid, `sim` d8d468db is not final, and no keys are baked on it.** Everything else of the table has its word: 39 files with D's, 40 commits.
 
@@ -9,12 +9,12 @@
 | | Files | Tree, by trial with D's second form |
 |---|---|---|
 | **A**; the day's jobs, no soak asked | the table to `fp-car-clutch-v2`; then C's mend of its timing case; P's keys last | `fc80bd60` |
-| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, X's `x-known-ceiling` when it comes, `k-skip-guard-v2`, `k-soak-two-parts` | `8619332e` |
+| **B**, the tail; asks the soak | `x-judge-copies`, `x-combo-lock`, `k-skip-guard-v2`, `k-soak-two-parts` | `8619332e` |
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`, `scripts/`, `tests/night-parts/`, `docs/testing.md`, `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
 **A awaits:** C's mend of `host.sim.nightly`'s Economy timing case, with VER3's word; D's third form with VER-E's word; P's keys on its `sim` (until then `host.sim.bakes` is red); the bench's sounds hashed again on it; its last tier and asan here; the day's scheduled night begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights). IE-X's `iex-air-named-2` b4c6b462 rides if VER-G's word comes before that tier; D's tests-only file for VER-E's LOWs the same.
-**B awaits:** X's `x-known-ceiling` (VER-S reads); the lists of the long run's two parts dealt once more on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); a whole local night on its last tree, in two shards, by hands that made none of it.
+**B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
 
 **What has run, Linux, by tree**
 - `a3506815` (`heat-ref-staged` and the 23 from `c-economy-keys-classes-v2` to `iec-second-event-2`): the default tier 1120 of 1120.
