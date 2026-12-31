@@ -38,6 +38,8 @@ Measured, Linux: the first nineteen (without c-prepare-lock, k-tsan-preset, iec-
 
 **On the tables' window** (over `1d41b0ad`, 31 Dec): the same 23, plain, last tree `b73cfd5d`; `ctest --preset dev` 1119 of 1119, `host.sim.bakes` and `host.sim.cases` among them (C's keys against P's tables), eight nightly entries 8 of 8 (EXHAUST's listening case among them), lint ok (773), no warning.
 
+**Twenty-four:** `heat-ref-staged` (c38c359a, tests only) first, then the 23, plain, last tree `a3506815`; `ctest --preset dev` 1120 of 1120, lint ok, no warning (31 Dec).
+
 ## The second exhaust event that keeps an engine from starting (24 Dec)
 
 The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event.patch`**, filed 24 Dec and refiled the same morning (it replaces fc9a9847): an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
