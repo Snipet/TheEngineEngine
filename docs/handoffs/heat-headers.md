@@ -425,3 +425,42 @@ No golden of a picture and no scenario's band moved. The nightlies were not run.
 **The slip that was asleep: a build with a stated pipe length runs a hair differently by how it was loaded.** `first.json` written after a default start against started up on it, at 1500 rpm floored, noise and biases paired: 233.38 and 233.22 N m; the case wants them equal to the bit, and they were. Either length alone does it; the turbo's change does not. Its first trace is in the pipes' running mean in the first block (`net.d[].mInF`), 0.003 to 0.02, every size the same. **By a trial: emptying the exhaust once more after its pipes are sized (`exh.clear()` after `pipes()` in `configure()`) makes the two routes equal to the bit.** So something is left in the pipes from the sizes they had before. No shipped build states a length today, so nobody could meet it. Nobody would hear it; but the case is right, and it stands in this window's way. The trial is not the mend: it moves both routes (233.67), so perhaps every build's start: G's to choose. **Narrowed (04:00): it is the pipes' own, not the walls': `exh.b.net.settle()` alone after `pipes()` does the same (233.667263 both ways): that writes only the steepening pipes' kept delays (`fd`, `rF`, `ageF`, `dPrevF`) from `dNom`. The builder settles them as it builds (`slots.fm:759`); `pipes()` comes after.**
 
 **The coin:** `refMendedDirectory()` wrote the null's reference in place, in every test process at once. **`patches/heat-ref-staged.patch`, sha256 c38c359a6d80e2662b96ce3bef8f707cb0fe970dac547db6c7d2088c267d524e,** tests only, over 1d41b0ad (it replaces `heat-ref-whole`, filed an hour before without a case): 5 of 80 runs red before, 0 of 80 after, eight at a time. **Its case,** eight threads at once, thirty rounds: 0 of 2640 files cut short; with the old way put back 457 to 495. **On Windows** a rename onto a directory that stands is refused, and that one is used; refused with none standing (a scanner holding a file), the process uses its own copy. Read, not run there.
+
+## 14. Two more for the owner's ear: the flat-plane 3.9, and the turbo four on A/R 0.45 (31 Dec, 05:54 UTC)
+
+From N4's stack itself (`n4.md`, section 40: `sim` 5cba88a8, `content` ea8dd58a with the vee at 0.80 and the four at 0.45), the same form as section 11, "today" 1d41b0ad. One run each; the tables not baked again; no fault in any. In HEAT's session, never committed.
+
+| file | at 0 s | at 25 s | at 50 s |
+|---|---|---|---|
+| `flat-plane-39.wav` | today | both scrolls fed, efficiency 0.75, its pipes left | |
+| `turbo-four-045.wav` | today | A/R 0.45 | A/R 0.50 |
+
+Less today's, dB, by octave; the last is A-weighted:
+
+| | | 31 | 63 | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k | A |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| flat-plane 3.9 | idle | +0.3 | +2.4 | -0.5 | -0.1 | +3.7 | +8.0 | +8.1 | +6.0 | +4.1 | +1.5 |
+| | through 3000 | -1.3 | +2.8 | +1.6 | +0.5 | +3.6 | +1.9 | +1.9 | +2.5 | +3.0 | **+1.2** |
+| | 2500 held | +0.9 | +2.1 | +1.0 | +3.9 | -0.3 | +1.0 | +1.4 | +1.9 | +2.4 | **+1.7** |
+| four, 0.45 | idle | +1.7 | +3.7 | +0.6 | -3.0 | +6.0 | -5.6 | +4.0 | +2.3 | +3.3 | +2.5 |
+| | through 3000 | +2.8 | +2.0 | +3.8 | +2.0 | +2.6 | +4.1 | +5.9 | +8.1 | +9.3 | **+6.1** |
+| | 2500 held | +0.9 | +3.3 | +1.3 | +2.7 | +2.8 | +4.8 | +6.5 | +8.4 | +9.6 | **+6.5** |
+| four, 0.50 | through 3000 | +1.7 | +2.6 | +4.5 | +2.6 | +2.1 | +3.9 | +5.8 | +8.2 | +9.2 | **+6.0** |
+| | 2500 held | +1.9 | +3.9 | +1.8 | +2.8 | +2.7 | +4.9 | +6.5 | +8.4 | +9.6 | **+6.5** |
+
+Loudness, LU (K-weighted), as in section 12:
+
+| floored, 25 to 98 % of the redline | today | then |
+|---|---|---|
+| flat-plane 3.9, its own camera (the tailpipe) | -14.9, peak 0.47 | -13.9, peak 0.57 |
+| the driver's seat | -18.1, peak 0.70 | -16.8, peak 0.32 |
+| four, its own camera | -28.3 | 0.45: -24.1; 0.50: -24.0 |
+| the driver's seat | -30.0 | 0.45: -27.3; 0.50: -27.1 |
+| four at the gain's own point, its own camera | -33.4 | 0.45: -27.8; 0.50: -27.5 |
+
+- **The four: 0.45 and 0.50 cannot be told apart by their levels:** 0.2 LU at the most floored, 0.3 dB in any octave from 500 Hz up. The choice is the torque's alone. (In the driver's seat at the mid load 0.45 is 0.9 LU the louder.)
+- **The flat-plane gains the torque and hardly the noise:** 1 LU floored, not the 6 to 8 dB of the other three. The change a person may hear is at idle: 8 dB more between 700 Hz and 3 kHz, from the tailpipe.
+- **The output's limiter:** in its pull at the tailpipe never, before or after (0.70 is where it works). ON THE ENGINE'S REV LIMITER, pedal down, always: today 5.7 dB at the deepest, fed 8.1. So there it is squashed, and a little more than today. In the driver's seat today's pull touches it once (12 % of the pull, 3.5 dB), fed never: one reading, not looked into.
+- **Among the 31, floored:** seventh loudest today, sixth fed: past the unblown rotary (-14.2), behind the V12, the high-revving six, the flat-plane 4.5, the big-bore V8, the two-stage 2.0.
+- **NOT TO BE MIXED UP: the flat-plane 4.5 is another build,** unblown: -11.6 LU floored, the limiter at work through the whole pull, 14.4 dB at the deepest. Nothing here touches it.
+- *Not run:* the other cameras, the tunnel, Economy; the census of the whole stack.
