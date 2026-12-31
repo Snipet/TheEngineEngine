@@ -200,4 +200,5 @@ So the first block reads state the last engine left in several units before it i
   - (2) 40 samples in place of 4 passes too. Not a fault, and no card: a cleared line timed at or under its pipe's delay only catches up, so any timing up to the shortest pipe's delay is the same sound. The case holds "never longer than the pipe"; 4 is the reference's own after an init.
   - (3) the words on x038: closed on this page (section 6b and VER-G's lows, above).
 - **The figures read on v3's sim, which v4's is, byte for byte:** the default tier on f446e2da, 1102 passed, 2 failed (the tables' key: `host.sim.bakes`, `ui.build`), 0 skipped of 1104; the census 0 of 305; the exhaust's 17 nightlies 17 of 17. The tier was not run again for the row.
+- **VER-G (06:30): v4 GO** (ver-g.md section 47). Measured: 194 of 194 in 21 s; with the clause taken out, both new rows red and nothing else; with the tail's part alone out, the tail's row alone. Low 1 closed. P has it in v3's place: sim ad54db94 alone, 88a49907 over N1's v2.
 - **Replaced:** v3 (20cc99f6) by v4; v2 (3788df1a) by v3. **Withdrawn:** v1 (69a72980).
