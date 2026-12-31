@@ -1,0 +1,32 @@
+### first: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -69.9 |  -69.9 | -125.9 | -119.1 | -120.8 |   <bm  |   <bm  |   <bm  |  -99.9 | -105.6 |  none  |  -69.9 | rush -49.2 |
+| Tailpipe | part |  -45.7 |  -45.8 |  -79.9 |  -68.4 |  -55.7 |   <bm  |   <bm  |   <bm  |  -88.7 | -105.6 |  none  |  -45.3 | whistle -9.9 |
+| Tailpipe | floor |  -33.8 |  -33.8 |  -66.7 |  -55.9 |  -50.1 |   <bm  |   <bm  |  -78.5 |  -81.3 | -105.6 |  none  |  -33.6 | whistle -16.3 |
+| Tailpipe | lift |  -38.7 |  -38.7 |  -98.7 |  -64.2 |  -63.9 |   <bm  |   <bm  |  -99.7 |  -85.6 | -105.6 |  none  |  -38.7 | whistle -25.2 |
+| Engine bay | idle |  -60.4 |  -79.4 |  -87.9 | -100.4 | -101.1 |   <bm  |   <bm  |   <bm  |  -60.3 |  -75.5 |  none  |  -60.1 | intake -8.5 |
+| Engine bay | part |  -36.6 |  -46.0 |  -51.9 |  -50.9 |  -37.5 |   <bm  |   <bm  |   <bm  |  -51.4 |  -75.5 |  none  |  -36.5 | whistle +8.5 |
+| Engine bay | floor |  -33.2 |  -41.5 |  -39.7 |  -39.2 |  -34.2 |   <bm  |   <bm  |  -70.9 |  -45.6 |  -75.5 |  none  |  -31.5 | whistle +7.4 |
+| Engine bay | lift |  -40.8 |  -43.1 |  -71.8 |  -47.8 |  -45.3 |   <bm  |   <bm  |  -93.9 |  -48.2 |  -75.5 |  none  |  -39.6 | whistle -2.2 |
+| Driver | idle |  -74.2 |  -74.4 |   <bm  |   <bm  |   <bm  |   <bm  |   <bm  |   <bm  |   <bm  |   <bm  |  -89.3 |  -74.2 | - |
+| Driver | part |  -49.3 |  -53.5 |  -61.3 |  -61.3 |  -53.1 |   <bm  |   <bm  |   <bm  |   <bm  |   <bm  |  -67.0 |  -49.6 | whistle +0.5 |
+| Driver | floor |  -42.1 |  -53.0 |  -48.7 |  -47.6 |  -49.7 |   <bm  |   <bm  |   <bm  |   <bm  |   <bm  |  -65.4 |  -43.3 | rush +5.4 |
+| Driver | lift |  -39.9 |  -39.9 |   <bm  |  -66.6 |  -62.0 |   <bm  |   <bm  |   <bm  |  -82.1 |   <bm  |  -81.2 |  -39.9 | whistle -22.1 |
+
+### first-na: dB(A) re full scale, each source alone (less the boom); "air over exh": the loudest of intake and the turbo's own over the exhaust
+| place | state | ALL | exh | intake | rush | whistle | bov | bang | gate | mech | voices | boom | sum | air over exh |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tailpipe | idle |  -66.9 |  -66.9 | -116.7 |    -   |    -   |    -   |    -   |   <bm  | -100.0 | -105.6 |  none  |  -66.9 | intake -49.7 |
+| Tailpipe | part |  -40.4 |  -40.4 |  -68.4 |    -   |    -   |    -   |    -   |   <bm  |  -90.3 | -105.6 |  none  |  -40.4 | intake -28.0 |
+| Tailpipe | floor |  -35.2 |  -35.2 |  -54.7 |    -   |    -   |    -   |    -   |   <bm  |  -83.4 | -105.6 |  none  |  -35.2 | intake -19.5 |
+| Tailpipe | lift |  -36.8 |  -36.8 |  -91.2 |    -   |    -   |    -   |    -   |   <bm  |  -85.7 | -105.6 |  none  |  -36.8 | intake -54.3 |
+| Engine bay | idle |  -60.3 |  -76.3 |  -78.7 |    -   |    -   |    -   |    -   |   <bm  |  -60.3 |  -75.5 |  none  |  -60.0 | intake -2.4 |
+| Engine bay | part |  -41.9 |  -46.2 |  -43.2 |    -   |    -   |    -   |    -   |   <bm  |  -52.3 |  -75.5 |  none  |  -41.1 | intake +3.1 |
+| Engine bay | floor |  -32.6 |  -40.4 |  -32.5 |    -   |    -   |    -   |    -   |   <bm  |  -47.1 |  -75.5 |  none  |  -31.7 | intake +7.9 |
+| Engine bay | lift |  -42.4 |  -42.1 |  -67.0 |    -   |    -   |    -   |    -   |   <bm  |  -48.2 |  -75.5 |  none  |  -41.1 | intake -25.0 |
+| Driver | idle |  -70.4 |  -70.5 |   <bm  |    -   |    -   |    -   |    -   |   <bm  |   <bm  |   <bm  |  -89.3 |  -70.4 | - |
+| Driver | part |  -43.3 |  -44.1 |  -50.4 |    -   |    -   |    -   |    -   |   <bm  |   <bm  |   <bm  |  -71.6 |  -43.2 | intake -6.3 |
+| Driver | floor |  -38.5 |  -40.1 |  -38.8 |    -   |    -   |    -   |    -   |   <bm  |  -76.6 |   <bm  |  -71.8 |  -36.4 | intake +1.3 |
+| Driver | lift |  -37.9 |  -37.9 |  -85.5 |    -   |    -   |    -   |    -   |   <bm  |  -82.4 |   <bm  |  -82.7 |  -37.9 | intake -47.6 |
+
