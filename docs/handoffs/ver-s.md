@@ -1005,7 +1005,7 @@ CAR then says "TOP SPEED - NO PREDICTED POWER YET" (READ) until the ribbon, DYNO
 
 **What holds:** B's two day cases, four nightly, QUALITY's five nightly and GARAGE's two: green. **LOW:** (a) the day case holds the curve's figures and its program, not that it stays on the card: with the dyno's curve thrown away and made again at every QUALITY change it is green; GARAGE's nightly watches for that, the DYNO card's does not. (b) READ: `LateDyno::error()` says "the engine is being compiled" while the card is only not wanted. Not run: the whole tier, a window, macOS, Windows.
 
-## X's `x-known-ceiling` (8cee9359): NOT as filed, two faults to mend; the design holds (31 December, 11:57 UTC)
+## X's `x-known-ceiling` (8cee9359): NOT as filed, two faults to mend; the design holds (31 December, 11:56 UTC)
 
 Linux, on the round's tree. The filed patch only: X has mended both faults and the third point, and that refiling is not read yet.
 
@@ -1042,7 +1042,7 @@ A click that raises a held row's median by a quarter stays held; one that nearly
 
 **X's five cases for it:** green, unhooked binary. My first run of the third was stopped by my own limit of 250 s (SIGTERM); it needs 255 s alone here. The two judge cases add about 8 minutes to fast-1, whose limit is 900 s: **READ the whole of fast-1's time before it lands.** Not run: the rest of the tier, a night, macOS, Windows.
 
-### At the rows' own widths, on the round's simulator (31 December, 12:32 UTC): the flips need a reference of 80 copies
+### At the rows' own widths, on the round's simulator (31 December, 12:30 UTC): the flips need a reference of 80 copies
 
 X's rows of the window night (sim 4426ef63) carry each row's width; nearly every row near its bound is at 0.02. My model again, 12,000 nights a figure (`night-widths.py`):
 
