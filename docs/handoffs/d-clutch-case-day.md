@@ -54,4 +54,5 @@ Where a premise is what fails (a REQUIRE), the case is red but its words name th
 
 ## The tier
 
-RUNNING, from 14:36 UTC: the line follows. Lint exit 0.
+`ctest -LE nightly -j4`, 14:39:47 to 14:59:38 UTC: **1122 passed of 1122, 0 failed, 0 skipped.** `vehicle.clutch` 27.6 s in it, 22.9 alone;
+`vehicle.clutch.nightly` 177.7 s alone. Lint exit 0. (Light git, lint and grep of mine ran beside it.)

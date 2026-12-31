@@ -3,8 +3,10 @@
 **FOR THE NEXT `sim` WINDOW**, the third of four (after `d-starter-own-clutch`). Reader: VER-E. M3's finding, the lead's rulings
 of 10:26 and 11:10.
 
-**The patch:** `patches/d-truck-sounds.patch`, sha256 cd7b628579200a87f2ba28774ab7437c03609849248710b4bb449a6614d34724, commit f764d98c.
-It gives sim 69a29bfb, tests 6172cdbc.
+**NOT FILED: the first form (cd7b6285, f764d98c) is WITHDRAWN and its file taken out.** It was put up to be read before its own tier had run, and
+VER-E's tier was red by it: `listen`'s case for `Listen::extra` held the old law ("dropped in model 0"). A second form is made and its tier is running;
+its sum and its page come with the line. What it adds: the brakes taken as they stand (HEAT's finding), that case restated, a stricter level
+case, the texts that said "sound.model 1". The rest of this page is the first form's until then.
 
 ## What was wrong, and the mend
 

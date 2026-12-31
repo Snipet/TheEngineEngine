@@ -321,13 +321,16 @@ against 02f8f852, content of 1d41b0ad, kind 1:
 
   The timings are not independent draws (the figure runs in waves some tens of ms long, with the boost's swing at the lift), so 43 for
   34 is not shown to be a difference, nor shown not to be. At the script's own timing the two trees stand on different parts of the wave.
-- **Each timing's figures:** `probes/d-lift-timings.txt`. "Without the file" is 1d41b0ad's `sim`, never pushed to `main`: **`main` (b8aa4a4a), which
-  the owner plays, is NOT measured yet.** So the click is older than the file, not shown to be in what the owner hears.
+- **`main` has it too, MEASURED** (b8aa4a4a's `sim` and content, 15:13 to 15:16 UTC, the same 144 timings): over 2.4772 on 32, over 2.41 on 36,
+  the largest 3.99, the median 1.67; at the script's own timing 1.23. So the owner's own build of this car clicks at a lift at some timings.
+- **Each timing's figures:** `probes/d-lift-timings.txt` (without the file: 1d41b0ad's `sim`; with: 02f8f852's) and
+  `probes/d-lift-timings-main.txt`.
+- **The source is found by N3** (14:43 UTC, `n3-shard-2.md`): the wastegate, shut at the lift, pushed open by the turbine housing's pressure.
 - **Why 40 copies do not see it (by reading):** a copy is a nudge in temperature, which hardly moves when the shift locks. 30 of 40 is the figure of one
   timing, not of the build.
 - **What the step is:** one pressure front, 0 to 0.8 in two samples, some 40 ms after the throttle begins to shut; there in both trees.
-  With `fuel.model` off it is there too (3.08 without the file, 3.14 with it, over 24 timings). Its source I have NOT traced: boost, exhaust or
-  valves, not the driveline by the above.
+  With `fuel.model` off it is there too (3.08 without the file, 3.14 with it, over 24 timings). I did not trace its source (N3 did, above); not the
+  driveline by the above.
 - **The other rows:** by reading, every row with `car.model` on that shifts has its history moved so. I have not run them.
 - **Could VER-E's sets have seen it?** The 12 shifts and the launches compare the shift itself. A lift after one would show this only at an
   unlucky timing, and its twin without the file at another.
