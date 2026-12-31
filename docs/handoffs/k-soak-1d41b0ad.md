@@ -1,13 +1,13 @@
 # The tables' window's long run, read row by row: run 52887013483 on 1d41b0ad (the steward)
 
-Written 31 Dec 2026, about 05:53 UTC by date -u. A document only: one source for every reader in place of the log.
+Written 31 Dec 2026, about 05:53 UTC by date -u, and corrected at about 05:57 UTC. A document only: one source for every reader in place of the log.
 
 **Source:** the log of job 163729602450, linux-x64-soak of run 52887013483, on 1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9, read with `gh api repos/snipet/theengineengine/actions/jobs/163729602450/logs`. All the figures here come from that log, and the tables were made from it by script. Nothing was run again, here or on GitHub.
 
 ## The run
 
 - The job ran from 02:32:20 to 05:45:24 UTC, 3 h 13 min of its 350.
-- Test step (`ctest --preset nightly`): 247 of 270 passed. 23 failed, every one Failed and none a Timeout. Total Test time (real) 11040.42 s.
+- Test step (`ctest --preset nightly`): 23 of 270 failed, every one Failed and none a Timeout. Of the 247 that did not fail, 233 passed and 14 were Skipped: the entries of `combo.switch 11` to `combo.switch 14` (#271 to #284). ctest counts Skipped among "tests passed". The last green long run skipped the same 14. Total Test time (real) 11040.42 s.
 - The window's nightly step (`shell.(window|probe).` with label nightly, the application's tree): 8 of 9. `shell.window.edits` failed.
 - The warnings step printed no warning line.
 - `ui.build.reverse` passed in 300.13 s. `host.sim.nightly` passed in 1500.65 s.
@@ -21,7 +21,9 @@ Written 31 Dec 2026, about 05:53 UTC by date -u. A document only: one source for
   - 52 of the 53 fail on the click's excess over its firing periods, over its bound (Report.cpp:157).
   - 1 fails on dc: `engine.custom+valve.model+car.model` / turbo-v8-dual / tour, 0.0052 against 0.005.
   - Of the 52, the excess over its bound is a ratio of 1.004 at the least, 1.09 at the median and 1.54 at the most. 24 are over 1.10, 8 over 1.25. The most is the shipped flat-plane V8 as built, on the pull, at shift 2-3: 3.17 against 2.06.
-  - The judge is `n1-click-against-control`, new in this window. No long run had played it before this one.
+  - The judge is the combos' own, in the tree since 23 to 24 Dec, and NOT new in this window. By git, `tests/sim/combo` is the same to the byte at 2ad8e81af, the last long run (251 of 251, green), and at 1d41b0ad. In `tests/support`, only Ref.h changed: 165 lines added, HEAT's mended reference.
+  - So the same rows under the same judge were 0 red on the simulator before the window and are 52 red on it. The window's simulator or its bake moved them. Which of the two is not yet measured.
+  - (The lead's correction, 05:54: an earlier line of the lead's had named it N1's and new.)
   - It goes to N1 and X, with thresholds written first.
 - `ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures` and `shell.window.edits` are the application's tests meeting the window's figures. They go to IE-C.
 - Tonight's scheduled night will skip, not run a second reading. Main's build.yml counts a red long run as had, and the tip's ten trees are 1d41b0ad's.
