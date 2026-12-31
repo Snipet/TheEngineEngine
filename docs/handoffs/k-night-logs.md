@@ -78,6 +78,8 @@ The order, checked on a fresh tree from the guard: v5 (47bfaae3), k-night-logs v
 | parts running, the gathering job NOT listed | **no long run found: soaks the tip in one job** | open: skips |
 | parts done, no gathering job (B without this file) | no long run found: soaks | had: skips |
 
+**What the gathering job surely covers, and what it does not yet:** it surely covers a night that starts after the parts have ended: then the job is listed, ended, and main's copy reads it. Whether it covers a night that starts while the parts still run is UNPROVED: it depends on whether GitHub lists a job whose needs are not yet met, and GitHub's pages do not say (VER3). It is to be read on A's push run, whose build jobs need platforms: its jobs list is recorded every 5 s while any job waits (K's watcher), and what it shows goes here. One sight already: today's failed night (52954725345), read after its end, lists the two jobs that never started as `skipped`, one under its unexpanded name; so a job whose needs failed is listed once the run is over. What is listed while a job waits, that sight does not say.
+
 Two rows remain in main's copy. A cancelled part reads as had, since main's copy excludes only a cancelled job of that exact name; nobody cancels a soak, so it is said and left. While the parts run, main's copy skips only if GitHub already lists the gathering job, whose needs are not yet met. I do not know whether it does; B's own run will show it, and I read its jobs list while the parts run.
 
 The gathering step's own text over a stand-in gh: both parts green, 0; one red, cancelled or timed out, 1; one missing, 1.
