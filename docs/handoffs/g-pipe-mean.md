@@ -161,3 +161,14 @@ So the choice the owner makes by keeping unblown engines as they are costs, at f
 - the builder's unblown engines up to 1.6 % and 1.4 dB, an octave up to 4.5 dB.
 
 The cheap engines' small differences are what N3 named, up to 2.6 dB in a tone at the tail.
+
+## 6. The engine case (11:33Z; scratch)
+
+**"the turbo four's turbine takes 6 to 13 dB of the firing tone"**, `[exhaust][engine][pipe-mean][part-2]`, 10.8 s. `first.json` warm, floored on the engine dyno at 3000 and 6000 rpm, 8 s, then 1 s stepped one sample at a time. The collector's wave arriving at the housing (`d[32].far`) against the wave sent into the downpipe (`nearIn[48]`), each as p / sqrt(z), the energy within 8 Hz of the firing tone.
+
+| | 3000 rpm (100 Hz) | 6000 rpm (200 Hz) | the case |
+|---|---|---|---|
+| the mend | 12.96 dB | 7.61 dB | green, 18 of 18 |
+| **1d41b0ad's `sim`** (by `SCRATCH_SIM`, the case's own binary) | 16.91 | 13.35 | **red**, 16 of 18 |
+
+**Said plainly:** at 3000 the mend stands 0.04 dB under the sources' top (13). The sources' range is the bound the lead gave; I have not widened it. Run to run, the case repeats to the digit (the noise seeded as the engine's). On another tree (the stack), the margin there decides whether this is a case or a figure. Read next.
