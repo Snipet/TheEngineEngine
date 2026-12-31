@@ -2371,3 +2371,9 @@ maker's part as the energy the output loses with it off; 1d41b0ad first):
 - with the turbo the jet's part is 10 dB or more over the unblown engine's: the mean flow is about twice, and u^6
   gives 18 dB for twice the speed;
 - the cap is not reached (un under 4) at 3000; it may be at 6000.
+
+Read (11:10Z): the turbo's hiss. My "the jet the larger part" MISSED: at 2 kHz the flow's noise at the joints is the larger
+on both trees (stack 3000: -36.2 against the jet's -38.5). "The jet's part 10 dB or more over the unblown's" HELD on the
+stack at 3000 (+13.1); on 1d41b0ad there is little hiss at all (turbo and unblown within 1 dB above 1 kHz). "The cap not
+reached at 3000, perhaps at 6000": HELD (un 3.31; 5.49). Why more: the derived pipes follow the displacement alone, so the
+turbo's gas runs 1.77 times as fast at the tail (132 against 75 m/s). Page g-turbo-hiss.md.
