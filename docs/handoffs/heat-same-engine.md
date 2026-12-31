@@ -1,4 +1,37 @@
-# A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; nothing built)
+# A build is the same engine every time it is opened (HEAT's card, the lead's ruling of 30 Dec 16:29; AFTER the window; first form filed 31 Dec)
+
+## FIRST FORM FILED (31 Dec, 04:58 UTC), NOT FOR A READER YET: `patches/heat-same-engine.patch`
+
+(The hour first written here, 05:16, was wrong: it was typed, not read from the clock.) **A second form follows, by the lead's ruling of 04:30:** a test's old use of `noise.rs` before the first block must be made loud, not go on silently as another moment.
+
+sha256 `a30d9285298a7edf930cfe68570049b7c8080999691a924ceb95a36a45434486`, over 1d41b0ad and `c-after-first-v2`. `sim` 5a3f22bb. No reader yet. **It wants a values bake.**
+
+**What it is:** form A. `Engine::spreadSeed()` gives the biases' stream its seed at every configure from the build's own dials, compared with start-up's fixed values, the outside's pressure among them. The noise throws the same count away.
+
+**Shown:**
+- **No fresh engine changes:** 305 of 305 shipped files, 4 s of sound with a start and a rev, the same hash. (306 less the camshaft that left with the window.)
+- **The cases:** six in `tests/sim/core/SameEngineTest.cpp` (after another build had run; started up on itself; a layout and size typed there and back; the pressure alone; a fault taken back; another engine asked for) and one through `SimHost` (the device again, 44.1 kHz, Economy and back). On today's code 28 of 586 and 10 of 183 checks red; with it none.
+- **The default tier on this very tree: 1103 passed, 2 failed, 0 skipped of 1105.** `ui.build` and `host.sim.bakes`: stale keys, the bake's; **and in the second one check that is no key:** below.
+
+**What the bake would move, a first figure** (the knock table alone, from the shipped builds, both simulators; one bake each):
+
+| build | cells moved of 64 | the most, degrees | the mean |
+|---|---|---|---|
+| turbo four | 35 | 3.43 | +0.32 |
+| twin-turbo six | 31 | 1.03 | +0.13 |
+| V12 | 17 | 1.20 | -0.04 |
+| 1.5 economy four | 18 | 0.77 | +0.05 |
+| 1.0 three | 32 | 0.40 | -0.08 |
+| high-revving six | 8 | 0.31 | +0.02 |
+| **flat-plane 4.5, an eight (the check)** | **0** | **0** | **0** |
+
+So, as read: eights stay to the bit, the others move by about what a bake moves on nothing (the turbo four, its rod longer by 1 in 100,000: 27 cells, 2.6 degrees: `heat.md`, section 8). The cam maps were not baked.
+
+**The check that is no key:** `EngineTest.cpp:642` (C's: the turbo four at 4500 rpm, its first lobe moved alone, "changes nothing" within 0.5 %) reads -1.26 %. **It is one reading of a knock-limited point.** At nine speeds 0.4 % apart the same difference has a mean of +0.12 % (sd 0.61) with this patch and +0.02 (sd 0.40) today, and is OVER the 0.5 % at 3 of the 9 speeds, **and at 2 of the 9 today.** 4500 happens to be one of ours. Held 16 s in the player it is 0.1 %, on the same engine. The rod nudged by parts in a million does not toss this coin (eight of eight stay): I took it for a real effect at first. Asked of its owner: the mean of a few speeds against the same 0.5 %.
+
+**WHAT A SEED DOES CHANGES, and every probe of the fleet must know it:** `noise.rs` before the first block is now another MOMENT, not another engine. **Another engine: write `line` and `noise.rs`, both with the seed,** before the first block (or in `LoadOptions::initial`): the engines are then today's kind 3, number for number. A quality change loses `line`, as it loses the seed. Moved in the patch: `RebuildKindTest`, `GeometryInPlaceTest`, vehicle's `EngineTest` and `ClutchHoldTest`, `AfterFirstTest`. **Filed and not landed, each to take one more line:** `d-clutch-hold-v2`, `n1-pipes-ramp-law-rows`, `s1-volume-clock`, `v-cam-write`, `x-judge-copies`; N4's scratch drivers. Left alone they stay green and test one engine where they mean several.
+
+---
 
 **The fault:** each cylinder's `bias` (up to 2.5 %, "it never changes", `sim/core/cylinder.fm:104`) is drawn at every configure (`sim/engine.fm:684`) from wherever the engine's one random stream stands. A build opened after another has run gets other cylinders each time. The turbo boxer, 3000 rpm, full pedal, heat free: 265 N m fresh, 256 to 266 after others. Table and mechanism: `heat-seeds.md`.
 

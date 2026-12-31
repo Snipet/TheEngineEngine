@@ -43,7 +43,9 @@ Before: one run; an earlier one read 25, 28, 25 and 26 over. After: the largest 
 
 ## A ratio of bore to stroke typed alone (N1's question)
 
-On the small four, `engine.boreStroke` x0.6, x1.4, and out and back, with b9cdbfdd alone: no cam, table or area differs from a fresh start's (`probes/s1-ratio-alone.cpp.txt`). **An older fault seen there, on the window without this patch, too, digit for digit:** the exhaust builder keeps the old bore (`exh.b.eng.bore`), and with it the area of the four port ducts, some 29 % off at x0.6 (worked out). Not mended here.
+On the small four, `engine.boreStroke` x0.6, x1.4, and out and back, with b9cdbfdd alone: no cam, table or area differs from a fresh start's (`probes/s1-ratio-alone.cpp.txt`). 
+
+**What I first called an old fault there is none that is heard. Corrected.** On the older exhaust the builder's own copy (`exh.b.eng.bore`, four ducts of `exh.b.net`) keeps the old bore after a ratio typed alone, with or without this patch. But on that exhaust nothing plays the copy, and a change to the newer one makes it afresh (read: `Exhaust::apply`). **On the newer exhaust the bore and the ducts' areas follow the ratio, and every field compared is a fresh start's to the bit** (measured, x0.6 and x1.4, on the bare window: `probes/s1-ratio-newer-exhaust.cpp.txt`): the running engine sizes its pipes every 16 samples. I had read the 29 % off the copy without asking whether it sounds.
 
 ## What was heard live (read in the code; not listened to)
 
