@@ -333,3 +333,51 @@ In section 2, "starts on the bench left standing, 6 for 7" is this same row, not
 **The second press** (the filed tree, bench, natural stops). With the key off between, it started every first press that had died: off 1 s: twin-360 19 of 19, single 22 of 22, V-twin 3 of 3;
 off 0.2 s: 5 of 5, 33 of 33, 3 of 3. START pressed again without the key off: 0 of 61, for the ECU still says it runs. The application turns the key off itself once the crank has stood 0.1 s
 (READ, `h2-stall`; not driven through the shell). In these stops a few first presses did live: twin-360 4 of 45, single 5 of 92.
+
+## 12. The starter that helps again after the catch, `3edabab1` (31 Dec, 00:50 to 03:10 UTC)
+MEASURED on `sim` 84da7308 (the window's head with the cure) against 4426ef63 (the same without it); half-warm also against `main`, 45adf5c7. The default moment, START let go as `ecu.state` reads 2 unless said.
+Counts are of stops from a running engine only. READ is marked.
+
+**1. What still dies: the 51 builds of `engines/`, 293 K, up to 8 stops each**
+
+| | without | with the cure |
+|---|---|---|
+| off 4 s, bench | 25 of 390 | **4 of 392** |
+| off 4 s, driving | 0 of 402 | 0 of 402 |
+| key flicked off 0.2 to 0.7 s, bench | 14 of 392 | **2 of 395** |
+| key flicked off 0.2 to 0.7 s, driving | 4 of 402 | **5 of 402** |
+
+VER-F counts 5 of 204 and 11 of 204 on the bench by another script; I have not run theirs. The eleven of mine, in three kinds (degrees in a cycle of 720):
+
+- **Two-strokes, off 4 s, bench: 4.** `two-stroke-kart` at 699; `two-stroke-mx125` at 667, 672, 677 (it lives at 282 to 345 and at 706). The starter never comes back: READ, the cure asks `ownGeometry`, which is 0 on a two-stroke.
+  The kart gave one stop from a running engine; traced over all eight stops, it died each time.
+- **Driving, a flicked key: 5.** `bike-twin-180` (388 degrees, the key back at 554 rpm), `ref-00-single` (712, 132 rpm), `ref-02-twin-270` (639 and 640, 471 and 452 rpm), `ref-07-xplane-i4` (338, 556 rpm). All five are the stall rule, below.
+- **Rotaries, a flicked key, bench: 2.** `rotary-4` (559, 778 rpm): it falls under 550 rpm at 0.58 s, after the cure's 0.5 s is over; the starter never comes. `rotary-3` (241, 652 rpm): the starter helps for 0.24 s, the engine
+  reaches 1559 rpm, sinks again and is under 550 rpm at some 0.84 s, too late for the cure as well.
+
+**2. Driving, the stall rule takes the starter away.** READ: driving, 0.08 s under the stall speed (250 to 450 rpm) sets state 3, and the cure needs state 2. In the traces the starter is on, the count reaches 0.08 s, and it is let go.
+The `ref-02-twin-270` had by then CAUGHT: 2206 rpm, and it was switched off from there.
+
+It costs most half warm (file at 253 K, coolant 264 to 363 K at the stop, median 316). Alive:
+
+| | `main` | without | with the cure |
+|---|---|---|---|
+| single | 18 of 28 | 16 of 42 | 16 of 42 |
+| twin-360 | 32 of 42 | 19 of 42 | 18 of 42 |
+| twin 270 | 18 of 42 | 16 of 42 | 16 of 42 |
+| V-twin 45 | 24 of 28 | 20 of 28 | 24 of 28 |
+| all | 92 of 140 | 71 of 154 | **74 of 154** |
+
+START held 1.5 s: 28 of 28 on each of the four, with and without the cure.
+**Shown by a trial, in a scratch copy only (81602d2c; not a proposal):** the stall count held at nothing while the starter is on, all else the same. The same stops: **153 of 154** for 74, and the driving flicks of the four builds above 32 of 32 for 27.
+What that would do to a stall in gear I did not look at.
+Rest angles with the cure, in a turn of 360: the twin-360 dies from 210 to 285 (0 of 23) and lives from 300 on (14 of 14); the single dies from 285 to 315 (0 of 20). The twin 270 has no such clean band. (These two take every stop, also those after a failed start.)
+
+**3. The door in gear, seen by my probe too.** First gear, driving, the clutch let up at once as the state reads 2: the starter comes back on 45 of 51 builds and pushes on 44, up to 0.24 s, in one or two goes.
+VER-F's figure is 44 of 51, up to 0.27 s and up to 7 goes. 43 of the 51 have stalled 0.6 s later; I did not run this without the cure.
+
+**4. Where it does its work.** Warm natural stops, the four builds of section 11 and `bike-vtwin-45`, bench and driving: 720 of 720. Cold at 253 K on the bench: 40 of 40 for 34. Cold and driving it does not help: 20 of 32 for 21 on the four.
+
+**5. A healthy start.** 86 builds on this ECU, warm: the starter comes back on 3 first starts on the bench and 4 driving, and on 10 restarts in each; nearly always once, for 2 to 45 ms, never above 551 rpm.
+Two stand out: `x007-heavy-piston`, up to 4 goes and 225 ms, and `x025-two-stroke-rotary-silent`, 495 ms. The sound of a first start on the bench is the same bytes on 83 of 86.
+READ: each return is a new engagement in the starter's sound, with its solenoid and its strike. I have not listened, nor split its share from the engine's.
