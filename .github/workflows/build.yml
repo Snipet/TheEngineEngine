@@ -47,7 +47,9 @@
 #   each night      03:23 UTC, the integration branch's tip, Linux (a schedule runs main's copy of this file, so the
 #                   build job checks out claude/awesome-gates-ntdb58 for it): the commit named when the run begins,
 #                   and skipped when that commit has had its long run or one is running or waiting on the branch
-# The soak summary names the commit it ran on.
+# The soak summary names the commit it ran on. Linux's long run is two jobs, linux-x64-soak-1 and -2, each the entries
+# of its list (tests/night-parts/part-N.txt, ctest --tests-from-file; scripts/night-parts.py checks that the two lists
+# are the night's entries exactly); the window's nine and the bench are part 1's. A soak elsewhere is one job.
 #
 # On Linux the preset's tree is built right after the configure, before the application: a compile error anywhere
 # fails the run in about three minutes instead of eight (every session's push lands here; docs/plan/01-rules.md §3).
@@ -186,13 +188,23 @@ jobs:
               echo "sha=$sha" >> "$GITHUB_OUTPUT"
               # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
               # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
-              # is never run on a list that could not be read
+              # is never run on a list that could not be read. A run's long run in two parts (linux-x64-soak-1 and
+              # -2, k-soak-two-parts) reads as one line: open while either part is; ended only when both have ended,
+              # cancelled if either was, green only if both were; with one part of the two missing it is neither
+              # open nor ended ("partial"), so it never counts as had
+              joined='[.jobs[] | select(.name | test("^linux-x64-soak(-[0-9]+)?$"))] | select(length > 0)
+                | (map(select(.name | test("-[0-9]+$"))) | length) as $parts
+                | (map(select(.status != "completed")) | .[0].status // null) as $open
+                | "\(.[0].head_sha) " + (if $parts > 0 and $parts < 2 then "partial null"
+                    elif $open then "\($open) null"
+                    elif any(.[]; .conclusion == "cancelled") then "completed cancelled"
+                    elif all(.[]; .conclusion == "success") then "completed success"
+                    else "completed failure" end)'
               ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.created_at)"')
               [ -n "$ids" ] || { echo "::error::the branch's runs read as none"; exit 1; }
               soaks=
               while read -r r at; do
-                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" \
-                  --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
+                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq "$joined")
                 [ -z "$jobs" ] || soaks+=$(sed "s/^/$at /" <<< "$jobs")$'\n'
               done <<< "$ids"
               # and the scheduled nights' own long runs (K, 30 Dec; found by the night of 28 Dec, which soaked
@@ -205,7 +217,7 @@ jobs:
               while read -r r at; do
                 [ -n "$r" ] || continue
                 jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status) \(.conclusion)"')
-                night=$(grep -E '^[0-9]+ linux-x64-soak ' <<< "$jobs" || true)
+                night=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq "$joined")
                 [ -n "$night" ] || continue
                 pid=$(awk '$2 == "platforms" { print $1 }' <<< "$jobs")
                 log=$(gh api "repos/$REPO/actions/jobs/$pid/logs")
@@ -214,7 +226,7 @@ jobs:
                 # cannot be matched to a commit; it is left out)
                 [ -n "$named" ] || continue
                 full=$(gh api "repos/$REPO/commits/$named" --jq .sha)
-                read -r _ _ st co <<< "$night"
+                read -r _ st co <<< "$night"
                 soaks+="$at $full $st $co"$'\n'
               done <<< "$nights"
               # newest first across both lists, then without the time
@@ -262,15 +274,16 @@ jobs:
           esac
           matrix=$(jq -c --argjson soak "$soak" --argjson fast "$fast" \
             '(if $fast then map(. + {tier: "fast"}) else [] end)
-             + map(select(.platform as $p | $soak | index($p)) + {tier: "soak"})' <<< "$matrix")
+             + [ .[] | select(.platform as $p | $soak | index($p)) | . + {tier: "soak"}
+                 | if .platform == "linux-x64" then (. + {part: 1}), (. + {part: 2}) else . end ]' <<< "$matrix")
           [ "$(jq length <<< "$matrix")" -gt 0 ] || { echo "::error::nothing to build"; exit 1; }
-          echo "building: $(jq -r 'map(.platform + " " + .tier) | join(", ")' <<< "$matrix")"
+          echo "building: $(jq -r 'map(.platform + " " + .tier + (if .part then " part \(.part)" else "" end)) | join(", ")' <<< "$matrix")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           # the address-sanitized job (asan, below) goes with the fast tier's Linux job, and only with it
           echo "asan=$(jq -r 'any(.[]; .platform == "linux-x64" and .tier == "fast")' <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
   build:
-    name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
+    name: ${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
     needs: platforms
     if: needs.platforms.outputs.matrix != '[]'
     runs-on: ${{ matrix.os }}
@@ -280,14 +293,17 @@ jobs:
     # 300 left more than a quarter over that. It gets 350 with the tables' window (2026-12-31): its 269 nightly entries
     # read some 240 to 260 min on a 7763 by the gauge (K), past two thirds of 300, and a soak stopped at its limit is
     # four hours lost with nothing reported. 350 stays ten minutes under a hosted runner's own 360. The mend is the long
-    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile
+    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile. In two
+    # parts (k-soak-two-parts, the owner's word): Linux's long run is two jobs of some 200 min each on a 7763 with
+    # X's judge v4 (K's reckoning, 31 Dec): each keeps 350, the single job's ceiling, which costs nothing (the lead,
+    # 31 Dec 10:08); the Test step warns when a part's tests pass the two-thirds of it (below)
     timeout-minutes: ${{ matrix.tier == 'soak' && 350 || 90 }}
     permissions:
       contents: read
     # a platform's job in flight finishes; only its newest waiting one is kept (a pull request's newer push replaces
     # even the one in flight)
     concurrency:
-      group: ${{ matrix.tier == 'soak' && 'soak' || 'build' }}-${{ github.event_name == 'schedule' && 'refs/heads/claude/awesome-gates-ntdb58' || github.ref }}-${{ matrix.platform }}
+      group: ${{ matrix.tier == 'soak' && 'soak' || 'build' }}-${{ github.event_name == 'schedule' && 'refs/heads/claude/awesome-gates-ntdb58' || github.ref }}-${{ matrix.platform }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
@@ -860,13 +876,36 @@ jobs:
       - name: Test
         env:
           TIER: ${{ matrix.tier }}
+          PART: ${{ matrix.part }}
         run: |
           preset="$PRESET"; [ "$TIER" = soak ] && preset=nightly
           log="$RUNNER_TEMP/ctest-$TIER.log"
+          # a part of the long run in two (k-soak-two-parts): its list's entries only, and first the check that the
+          # two lists together are the night's entries exactly, none in neither and none in both
+          # (scripts/night-parts.py; a new nightly entry is dealt to a list in the patch that brings it)
+          from=()
+          if [ "$TIER" = soak ] && [ -n "$PART" ]; then
+            py=python3; command -v python3 > /dev/null || py=python
+            ctest --preset nightly -N > "$RUNNER_TEMP/night-names.txt"
+            "$py" scripts/night-parts.py check "$RUNNER_TEMP/night-names.txt" \
+              tests/night-parts/part-1.txt tests/night-parts/part-2.txt
+            from=(--tests-from-file "$PWD/tests/night-parts/part-$PART.txt")
+          fi
           set +e
-          ctest --preset "$preset" --parallel ${{ matrix.tests }} 2>&1 | tee "$log"
+          t0=$(date +%s)
+          ctest --preset "$preset" --parallel ${{ matrix.tests }} "${from[@]}" 2>&1 | tee "$log"
           rc=${PIPESTATUS[0]}
+          t1=$(date +%s)
           set -e
+          # a part's tests against two thirds of the job's 350 (233 min), less the job's other steps (some 9 min on
+          # 31 Dec's runner): past 224 min of ctest, a third part is put to the owner before the next window adds to
+          # the night (the lead's ruling, 31 Dec 10:08). Measured on the runner the part had, not scaled.
+          if [ "$TIER" = soak ] && [ -n "$PART" ]; then
+            min=$(( (t1 - t0 + 59) / 60 ))
+            echo "the long run's part $PART: its tests took $min min on this runner"
+            echo "The long run's part $PART: its tests took $min min on this runner." >> "$GITHUB_STEP_SUMMARY"
+            [ "$min" -le 224 ] || echo "::warning::the long run's part $PART took $min min of tests, past 224 (two thirds of the job's 350, less its other steps): a third part goes to the owner before the night grows"
+          fi
           if [ "$TIER" = fast ]; then
             slow=$(sed -nE 's/^ *[0-9]+\/ *[0-9]+ Test +#[0-9]+: (.*[^ .]) \.+ *([A-Za-z*]+.*) +([0-9.]+) sec$/\3\t\1/p' "$log" \
                    | awk -F'\t' '$1 > 30' | sort -rn)
@@ -895,7 +934,8 @@ jobs:
             echo "soak tier at $head"
             # and the Skipped entries by name against scripts/soak-skips.txt: exit 3 when they differ makes the job red
             # (ctest counts a Skipped entry among the passed: the lead, 31 Dec); any other failure is a warning
-            src=0; "$py" scripts/soak-summary.py "$log" --skips scripts/soak-skips.txt >> "$GITHUB_STEP_SUMMARY" || src=$?
+            part=(); [ -z "$PART" ] || part=(--part "tests/night-parts/part-$PART.txt")
+            src=0; "$py" scripts/soak-summary.py "$log" --skips scripts/soak-skips.txt "${part[@]}" >> "$GITHUB_STEP_SUMMARY" || src=$?
             if [ $src -eq 3 ]; then
               echo "::error::the soak's skips are not the ones written down in scripts/soak-skips.txt (the job's summary names them)"
               [ "$rc" -ne 0 ] || rc=1
@@ -918,7 +958,7 @@ jobs:
       # up to 1.9 times (the soaks of 26 Nov, 65 min and 2 h 29 min, code that did not change running 1.74 to 1.96
       # times as long; the lead's ruling, 27 Nov 03:42). After the test, on its own, so it never delays a failure's report
       - name: The bench, quickly (the soak's runner)
-        if: ${{ matrix.tier == 'soak' && !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && !cancelled() && steps.build.outcome == 'success' }}
         run: |
           bench="build-$PRESET/bin/tee-bench"
           [ -f "$bench" ] || bench="$bench.exe"
@@ -934,7 +974,7 @@ jobs:
       # gauge or a failure's report. About 175 s on a 4-core container. Their log is kept beside the preset's
       # (build-app/Testing/Temporary). The soak's wall is read with this step timed on its own (docs/testing.md).
       - name: The window's nightly tests (Linux soak, the application's tree)
-        if: ${{ matrix.tier == 'soak' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+        if: ${{ matrix.tier == 'soak' && matrix.part != 2 && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
         # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
         run: |
           log="$RUNNER_TEMP/ctest-window-soak.log"
@@ -970,7 +1010,7 @@ jobs:
               echo '| times | warning |'; echo '|---:|---|'
               # the first 200 (GitHub keeps 1 MiB of a step's summary; every one is in LastTest.log)
               printf '%s\n' "$warn" | sed -n -E '1,200{s/\|/\\|/g; s/^ *([0-9]+) ::warning::(.*)$/| \1 | \2 |/p}'
-              [ "$n" -le 200 ] || { echo; echo "and $((n - 200)) more: the soak's tests-linux-x64-soak artifact, LastTest.log"; }
+              [ "$n" -le 200 ] || { echo; echo "and $((n - 200)) more: the soak's tests-${{ matrix.platform }}-soak${{ matrix.part && format('-{0}', matrix.part) || '' }} artifact, LastTest.log"; }
             else
               echo "none"
             fi
@@ -1046,7 +1086,7 @@ jobs:
         if: failure() || matrix.tier == 'soak'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tests-${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
+          name: tests-${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
           path: |
             build-${{ env.PRESET }}/Testing/Temporary/LastTest*.log
             build-app/Testing/Temporary/LastTest*.log

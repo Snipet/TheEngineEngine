@@ -10,19 +10,27 @@ tel-finite); cost over 3 R (cost); other (silent, dc, click, peak, ...). Reprodu
 `tee-fuzz --seed N`, `corners N` with `tee-fuzz --seed N --corners`; a combination with
 `tee-fuzz --play <build> <scenario> <switches>` (tee-fuzz is in the build's bin/).
 
-  scripts/soak-summary.py <ctest log> [--skips <file>]
+  scripts/soak-summary.py <ctest log> [--skips <file> [--part <list>]]
 
 With --skips (CI's soak gives scripts/soak-skips.txt): the entries ctest reports Skipped are listed by name, and
 when they are not exactly the file's names, the script says which, as ::error:: lines, and exits 3 after printing
-the summary. A list that is missing, cannot be read or names no entry is exit 3 as well. A skip is then always one somebody wrote down: ctest counts a Skipped entry among the passed, so one
-nobody lists is how a test that stopped running would hide (the lead, 31 Dec)."""
+the summary. A list that is missing, cannot be read or names no entry is exit 3 as well. A skip is then always one
+somebody wrote down: ctest counts a Skipped entry among the passed, so one nobody lists is how a test that stopped
+running would hide (the lead, 31 Dec). With --part, a part of the long run in two (tests/night-parts/part-N.txt):
+only the written names that part's list holds are expected; that list unreadable is exit 3 too."""
 import re, sys, collections
 
 args = sys.argv[1:]
 skips_file = None
+part_file = None
 if "--skips" in args:
     k = args.index("--skips")
     skips_file = args[k + 1]
+    del args[k:k + 2]
+if "--part" in args:
+    # the long run in two parts (scripts/night-parts.py): only the written skips this part's list holds count
+    k = args.index("--part")
+    part_file = args[k + 1]
     del args[k:k + 2]
 lines = open(args[0], errors="replace").read().splitlines()
 start = re.compile(r"^\s{2}(.+?) / ([\w.-]+) / ([\w.-]+): ([\w:.-]+): (.*)$")
@@ -112,6 +120,14 @@ if skips_file is not None:
         print(f"**The skips' list {skips_file} names no entry.**\n")
         print(f"::error::the skips' list {skips_file} names no entry: the soak's skips are unguarded", file=sys.stderr)
         sys.exit(3)
+    if part_file is not None:
+        # (the whole list is checked for a name above: a part may hold none of the skips and still be right)
+        try:
+            mine = {l.rstrip("\n") for l in open(part_file, encoding="utf-8") if l.strip() and not l.startswith("#")}
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"::error::the part's list {part_file} could not be read ({e}): the soak's skips are unguarded", file=sys.stderr)
+            sys.exit(3)
+        written = [n for n in written if n in mine]
     unwritten = [n for n in skipped if n not in written]
     ran = [n for n in written if n not in skipped]
     if unwritten or ran:
