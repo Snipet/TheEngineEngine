@@ -1,4 +1,4 @@
-# B: the G29 on Windows without outside software: the probe's two roads (the code filed: `b-g29-probe.patch`)
+# B: the G29 on Windows without outside software: the probe's two roads (the code: `b-g29-probe-v2.patch`)
 
 *31 Dec 2026, 14:15 UTC by `date -u` (14:15:45); the lead's four things taken at 14:16 (`date -u` 14:16:39). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
@@ -93,9 +93,12 @@ bytes move. Nothing changes on the wheel.
 1. **First, nothing sent:** the switch at PS4, `TheEngineEngine.exe --probe-input --probe-wheel > wheel-ps4.txt`.
    It reads the wheel's raw reports (road 2): press the clutch, then each gate. Then the switch at PS3, the same
    command `> wheel-ps3.txt`: that prints today's joystick view of compatibility mode, and the raw reports there too.
-2. **Only if the owner chooses to:** the switch at PS3, G HUB closed if it is there,
-   `TheEngineEngine.exe --probe-input --probe-wheel --switch > wheel-switch.txt`. The probe prints what it will send
-   and how to undo it, sends road 1's reports, and prints what came. If the wheel came back in its own mode, it goes
+2. **Only if the owner chooses to, and only after the lead's word (not before v2 has VER-S's GO):** the switch at
+   PS3, G HUB closed if it is there, hands clear of the wheel,
+   `TheEngineEngine.exe --probe-input --probe-wheel --switch > wheel-switch.txt`. The notice shows in the window
+   (stderr) even though the print goes to the file: what it will send and to which device, what will happen to the
+   wheel, the caution and the undo. Then it asks for a word: type `SWITCH` and press Enter to send road 1's two
+   reports. Anything else sends nothing. It then prints what came. If the wheel came back in its own mode, it goes
    on to listen for 60 s, so the same print gives that mode's table. The owner moves everything once, as M3's list
    has it.
 3. After step 2, unplug the wheel and plug it in again (road 1's undo).
@@ -128,7 +131,7 @@ bytes move. Nothing changes on the wheel.
 - If neither works: no clutch on Windows without G HUB. The eighteen-speed needs Left Shift there, or a clutch the
   application works itself (M3's last paragraph).
 
-## The code, filed (31 Dec, 19:39 UTC by `date -u` 19:39:04)
+## v1, filed 31 Dec 19:39 UTC, REPLACED by v2 below (VER-S: NOT AS FILED)
 
 The file is `patches/b-g29-probe.patch` (sha256 fbca60c6), one commit, ab988628 (tree ce22dd38), over the branch at
 b9e7fa17. A plain `git am` applies it with no `-3`, and it applies plain on f237ecd1 too. It touches B's paths only:
@@ -171,3 +174,79 @@ b9e7fa17. A plain `git am` applies it with no `-3`, and it applies plain on f237
   - the app tree with no warning of ours: the window step passed 23, failed 0, skipped 0 of 23 (the two new probe
     entries among them); its other `shell.` entries passed 43, failed 0, skipped 0 of 43.
 - **Not run:** on Windows, or on a wheel. That is the owner's run (above).
+
+## v2: the word typed, Ctrl-C, the notice in the window (31 Dec, 20:32 UTC by `date -u` 20:32:47): FILED
+
+This replaces v1. VER-S read v1 NOT AS FILED. The lead's word to land comes only after VER-S's GO on this form, and
+the owner runs nothing until then.
+
+The file is `patches/b-g29-probe-v2.patch` (sha256 7964f176), one commit, f1acf33c (tree 626ff4e7), over the branch
+at b9e7fa17. A plain `git am` applies it with no `-3`, and it applies plain on 342bec7c too. It touches B's paths
+only.
+
+What changed from v1:
+- **Ctrl-C ends the probe at once** (VER-S, measured: in v1 SDL's own SIGINT handler only noted it, and both reports
+  were written when the wait was over). `SDL_HINT_NO_SIGNAL_HANDLERS` is set before `SDL_Init`.
+- **Nothing is sent on a timer** (the lead's ruling). `--switch` asks for a typed word: `SWITCH`, then Enter, on the
+  terminal itself. Nothing is sent, it is said, and the run ends with 3 when:
+  - the input is not a terminal, or the window (stderr) is not;
+  - the input ends;
+  - no answer comes within 60 s;
+  - any other word is typed (`switch`, `yes`, an empty line, `SWITCH!`).
+
+  The print itself may go to a file. The notice and the question go to the window as well, so the owner sees them.
+  Is "the output redirected" in the lead's ruling the print or the window? I took it as the window: the question
+  needs a terminal to be seen on, and the print to a file is what the owner sends back. If the lead meant the print
+  too, the owner's command above changes instead.
+- **The notice, plain** (the lead's (3)), in the print and in the window before the question:
+  - what will be sent and to which device, by its name and ids;
+  - what will happen to the wheel;
+  - a caution: "a G29 may turn by itself from stop to stop when it connects, and so may do it when it comes back in
+    its own mode. Keep your hands, and anything loose, clear of the wheel". It is said as from what is known of the
+    G29, not something seen here.
+  - how it is undone: unplug and plug in again. That is what the first report asks the wheel to do (hid-lg4ff:
+    "revert mode upon USB reset"). It is also how this wheel behaved on macOS, whose reader must send the two reports
+    at every plug-in because each plug-in starts in compatibility mode. It is said that this has not been seen on
+    Windows, nor on a real wheel by anyone here.
+- **One send, not two forms.** VER-S read that hidapi's Windows `hid_write` pads each report to the device's
+  `OutputReportByteLength` itself. v1's form (b) would therefore have sent the same bytes a second time. v2 sends the
+  two 8-byte reports once each. The notice says the length Windows pads them to, read from the report descriptor.
+- **Two wheels:** two G29s in compatibility mode at once send nothing, and the run ends with 3. A G29 already in its
+  own mode is not taken for the one that came back (VER-S's LOW).
+- **No CI entry passes the flag** (the lead's (c)). `shell.probe.switch` is gone. A case reads the tree's code (app,
+  shell, tests, scripts, cmake, .github, host, ui, sim, tools, the root CMake files) and is red if the flag appears
+  anywhere but the probe's own files and its cases. The one other match is tee-wheel-dump's own flag of the same name
+  (`app/WheelDump.cpp`, macOS, built only by name, never run by a test).
+
+**Cases**: 12 `[wheel][probe]`, and the app entry `shell.probe.wheel` (no wheel, no flag). In each, the stand-in device is red on any
+write it was not told to allow. Without the flag the probe only lists, opens, reads and closes; it does not even ask
+the length.
+- the word typed: the two reports once, and the identity after;
+- each road without the word;
+- the notice's every line in the print and the window, before the question and before any write;
+- never to a G920, a G27, an F310 or a 0xC294 with a G27's version, and nothing to a G29 at PS4 or native;
+- two wheels;
+- a second run: after it took, nothing; after it did not, the two once more (once a run: the probe keeps no state
+  between runs);
+- **Ctrl-C:** a child runs the application's own `probeInput` over a stand-in G29. SIGINT comes while the word is
+  awaited, and the child must die of it with nothing written (POSIX; on Windows the case is not built);
+- the raw reports, the descriptor's length, and the flag search.
+
+**Breaks**, each red where it should be:
+- SDL's handlers left in: the Ctrl-C case ("did not end on Ctrl-C");
+- the word not needed: the stand-in's refused write;
+- the notice in the print alone: the notice and word cases;
+- any 0xC24F taken for the one that came back: the two-wheels case;
+- a CI entry passing the flag: the search names the file.
+
+v1's breaks still hold.
+
+**The tier on f1acf33c**, every tree from empty, 19:47 to 20:25 UTC:
+- lint ok (781 sources);
+- the `dev` tree with no warning of ours: passed 1134, failed 0, skipped 0 of 1134;
+- the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
+  entries passed 43, failed 0, skipped 0 of 43.
+
+A run with no terminal and no wheel ends 0: there is no G29 in compatibility mode, so nothing is asked.
+
+**Not run** on Windows or on a wheel.
