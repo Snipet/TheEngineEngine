@@ -579,15 +579,15 @@ with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): t
 - **Economy's rate** (18:05): torque 300.7 N m (`rotary-twin-13`, 5000) and 221.0 (the side-port, 5500), today 299.4 and 221.1. Lifted at 2000, 5500 and 7500 the two take in 0.22 to 0.32 g/s for 0.31
   (today up to 4.71). 60 s of idle, both, within 3 rpm of today's at each end. No solve ran out.
 - **`intake.model` 1 WITH THE WALLS, H2's law** (H2, 18:47; four airs, bench and drive, 60 s; with the key let go at the catch): 0 of 48 and 0 of 144 stop. `rotary-3` 666 to 745 (656 to 745 without this file), `ref-16` 889 to 912 (831 to 971).
-  **`rotary-4` HUNTS WIDER: 277 to 1316 rpm, for 506 to 924 without this file.** No shipped build has that pair.
+  **`rotary-4` HUNTS WIDER: 277 to 1316 rpm, for 506 to 924 without this file.** (CORRECTED: "no shipped build has that pair" stood here and was wrong. The bare engines ship without it; the two rotary cars HAVE it, with the Maps ECU, and hold 784 to 814.)
   Measured here, valve and spark pinned: at 700 and 900 rpm it is as sound as today's (burned share 0.429 for 0.407 at 700, all of it burns). But the pair has pockets where charges die: at 600 rpm on a wide valve on both (35 % of them, 32 % today),
   and with this file one more at 1100 on a small valve (7 %; today none). So today's hunts already; with this file the swing has one more pocket to fall into. Read from held points: the swing itself was not traced.
 - **Not run by anyone:** in gear; the whole tier with both files.
 
 ## 13. `n1-shared-port-4`: only over an emptied plenum (31 Dec, 18:50 to 20:06; the lead's ruling of 18:47)
 
-**`patches/n1-shared-port-4.patch`, sha256 `5384cbd2671e845fd4a2307fb06e7e1ad8ba6cab9211064425d941c7826e23bc`,** in the place of `-3` (172216f1, commit 9be35568, its file removed).
-Base `sim` 4426ef63; with it `sim` 25723dd9, `tests` cc373c69, tree 8f58725d.
+**`patches/n1-shared-port-4.patch`, sha256 `b02f548fe9dc658819341e381fd3eee93f699caaeff7d4aec8ed085aa241f22d`,** (20:18; first filed as 5384cbd2, 63c0e338: the same engine to the bit on all 305 files) in the place of `-3` (172216f1, commit 9be35568, its file removed).
+Base `sim` 4426ef63; with it `sim` 955b31af, `tests` 33bfaa28, tree 0a4081ee.
 
 **One condition more than `-3`:** the joint solve acts with `intake.model` 1 AND LESS THAN 8 kPa IN THE PLENUM. The step's floor says that no runner has less than 8 kPa; over a plenum that has less it draws gas that is not there.
 That was the fault; everywhere else there was none to cure, and there the half-shift stays, to the bit.
@@ -621,8 +621,13 @@ A trigger at the port fires at idle too: the runner's own waves take the port un
 - **Full load:** today's within 0.4 % on all five, so `rotary-4`'s 1551 N m stays (`-3`: 1709).
 - **A throttle a runner:** untouched, to the bit; its books close today. **`-3` BROKE THEM** (0.27 g/s in for 1.04 at 7500 rpm), which nobody had seen.
 - **No tick as it comes and goes:** the sharpest corner in the 6 s after a lift, over its window's rms, 7.0 to 20.3 on nine lifts, today 7.2 to 23.6.
-- **It never fires at idle:** some 0.17 s at the very start, then not again (300 K, four starts of 60 s). H2's rows on `rotary-3` and `ref-16` are H2's to run.
+- **It never fires at idle:** some 0.17 s at the very start, then not again (16 starts of 60 s, 253 to 300 K). H2's rows on `rotary-3` and `ref-16` are H2's to run.
 
-**The cases** (`SharedPortTest.cpp`): the cranked corner as in `-3`, marked `[!mayfail]`; the lifted twin; the lifted `rotary-4`, and never on the reference's intake, a throttle a runner or a V8; and `rotary-4` held at 700 rpm never solved. The last two are red on `-3`; today's has no such counters and fails the lifts.
+**The 8 kPa, by what law** (the lead, 20:06): it is the floor's own number and no choice of mine. It is now ONE constant, `kPipeFloor` (`duct.fm`), read by the valves' passes, the step, a throttle a runner's outside and reading, and the condition:
+the floor cannot move without the place where it is false moving with it. Its values are the old ones, so nothing moves by it.
+**What a shut throttle at speed really has** (the lifts above, 2000 to 7500 rpm, at 11 s): with this file 5.6 to 7.5 kPa in the plenum; today 0.0 to 0.2 over 3500 rpm, for the floor drew on it. So the solve is at work where the fault was, and holds the plenum at the condition's edge.
+
+**The cases** (`SharedPortTest.cpp`, five): the cranked corner, marked `[!mayfail]`; the lifted twin; the lifted `rotary-4`, and never on the reference's intake, a throttle a runner or a V8; `rotary-4` held at 700 rpm never solved;
+and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to 385 mg. **With the condition out the last three are red** (the pocket's 220 to 614 mg).
 **Runs:** `-3`'s nights were stopped at 234 of 270, its code being gone. The default tier, the census, Economy's rate: going since 20:06, then the nights. **THE ORDER** (with or after H2's rotary file) is kept.
 Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).

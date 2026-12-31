@@ -1,4 +1,4 @@
-From bdad5f9cbfa228c95655d555644e8dc371d44fbb Mon Sep 17 00:00:00 2001
+From 3e5a16405a10e99dd01ea17c15b043da58b798c5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 20:05:23 +0000
 Subject: [PATCH] engine: a rotary's shared intake ports are solved with their
@@ -14,15 +14,16 @@ hunts. The reference's intake, a throttle a runner and the exhaust's side are un
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/core/cylinder.fm              |  36 +++++++-
- sim/engine.fm                     | 131 +++++++++++++++++++++++++++++-
- sim/exhaust/duct.fm               |  18 ++++
- tests/sim/core/SharedPortTest.cpp | 118 +++++++++++++++++++++++++++
- 4 files changed, 298 insertions(+), 5 deletions(-)
+ sim/core/cylinder.fm              |  40 +++++++-
+ sim/engine.fm                     | 131 ++++++++++++++++++++++++-
+ sim/exhaust/duct.fm               |  29 +++++-
+ sim/intake/intake.fm              |   4 +-
+ tests/sim/core/SharedPortTest.cpp | 156 ++++++++++++++++++++++++++++++
+ 5 files changed, 349 insertions(+), 11 deletions(-)
  create mode 100644 tests/sim/core/SharedPortTest.cpp
 
 diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
-index cfa7d0b2..621704d0 100644
+index cfa7d0b2..e97b6bc6 100644
 --- a/sim/core/cylinder.fm
 +++ b/sim/core/cylinder.fm
 @@ -86,6 +86,10 @@ module Cylinder
@@ -40,15 +41,26 @@ index cfa7d0b2..621704d0 100644
          vE.g = 1.0f;
          vI.g = 1.0f;
          nHeldI = 0;
-+        floorI = 8000.0f;
++        floorI = kPipeFloor;
          nHeldE = 0;
          nCycHeldE = 0;
          heldCycE = 0;
-@@ -511,7 +516,7 @@ module Cylinder
+@@ -354,7 +359,7 @@ module Cylinder
+ 
+     float heldFlow(float q, float hb)
+     {
+-        const float h = holdTo(q, fmaxf(outside() + 2.0f * hb, 8000.0f));
++        const float h = holdTo(q, fmaxf(outside() + 2.0f * hb, kPipeFloor));
+         if (h != q)
+             nHeldI += 1;
+         return h;
+@@ -510,8 +515,8 @@ module Cylinder
+         qIa = li > 0.0f ? qI * vI.g : 0.0f;
          // their mass flows (out of the cylinder positive) at the pipes' pressures, and the heat they carry
          // (G's line for X-060, the integrator's file: the converged exhaust valve's face as its solve has it, Valve::faceP)
-         const float ppE = vE.conv != 0 ? vE.faceP(outside() + 2.0f * bE + zE * qEa) : fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
+-        const float ppE = vE.conv != 0 ? vE.faceP(outside() + 2.0f * bE + zE * qEa) : fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
 -        const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, 8000.0f);
++        const float ppE = vE.conv != 0 ? vE.faceP(outside() + 2.0f * bE + zE * qEa) : fmaxf(outside() + 2.0f * bE + zE * qEa, kPipeFloor);
 +        const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, floorI);
          float mOutE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
          // (conserve 1: what flows back from the header is this event's own gas first, at the temperature it left at, and
@@ -90,7 +102,7 @@ index cfa7d0b2..621704d0 100644
      float burned()
      {
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 75a78cb1..e7e481bd 100644
+index 75a78cb1..06cba124 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -296,6 +296,10 @@ module Engine
@@ -124,7 +136,7 @@ index 75a78cb1..e7e481bd 100644
 +    // of its own (Cylinder::floorI)
 +    float portFace(float pl)
 +    {
-+        return fmaxf(pl, 1000.0f);
++        return fmaxf(pl, kPortFloor);
 +    }
 +
 +    // The intakes of the faces that share a port, solved with it at once (N1, docs/handoffs/n1-runner-tally.md, 7 to 11).
@@ -228,7 +240,7 @@ index 75a78cb1..e7e481bd 100644
 +        // faces of one port rob each other, a bare four-rotor's charges fall apart and it hunts (N1's page, 13). The
 +        // reference's intake keeps the half-shift throughout: it makes gas of its own (the reference's V8 as well), and the
 +        // joint solve over it only made more torque of it (rotary-4 up 37 %, over a racing four-rotor's a litre)
-+        const int joint = np < lay.n && modelUse[1] != 0 && intk.pPlenum < 8000.0f ? 1 : 0;
++        const int joint = np < lay.n && modelUse[1] != 0 && intk.pPlenum < kPipeFloor ? 1 : 0;
 +        float aIn[MAX_CYL];
 +        float bIn[MAX_CYL];
 +        if (joint != 0)
@@ -257,7 +269,7 @@ index 75a78cb1..e7e481bd 100644
              const int pi = lay.port[c];
              float bE = exh.prim[pi].near;
              float bI = intk.run[pi].near;
-+            cy->floorI = joint != 0 ? 1000.0f : 8000.0f;     // (portFace's)
++            cy->floorI = joint != 0 ? kPortFloor : kPipeFloor;     // (portFace's)
              if (np < lay.n)
              {
                  bE += 0.5f * exh.prim[pi].z * (eShare[pi] - qE0[c]);
@@ -272,10 +284,33 @@ index 75a78cb1..e7e481bd 100644
              if (hd.on != 0)
                  hd.sample(cy, c, a);
 diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
-index 244b7a39..10711be1 100644
+index 244b7a39..68eb0f63 100644
 --- a/sim/exhaust/duct.fm
 +++ b/sim/exhaust/duct.fm
-@@ -1006,6 +1006,24 @@ module Valve
+@@ -684,6 +684,13 @@ float lossHold(float x, float zs, float kap)
+ // ratio across it, psi = sqrt(2 g / (g - 1) (r^(2/g) - r^((g+1)/g))) down to the critical ratio and flat (choked)
+ // below it. Tabulated as psi / sqrt(1 - r) (smooth to r = 1, where it is sqrt 2), 64 steps of r: for burned gas
+ // (g 1.30: the exhaust) and air (g 1.39: the intake).
++// The least pressure (Pa) a valve sees in its pipe, whatever the linear waves add up to there: the reference's 8 kPa, one
++// figure for all who take it: the passes and the converged solve's bracket here, the cylinder's step (Cylinder::floorI), a
++// throttle a runner's outside and reading (intake.fm), and the plenum's pressure under which it is false, where a shared
++// port is solved with its faces instead (Engine::sampleTick), down to kPortFloor. One cannot move without the others
++const float kPipeFloor = 8000.0f;
++const float kPortFloor = 1000.0f;
++
+ const float kPsiE[65] = {0.66726f, 0.67254f, 0.67794f, 0.68347f, 0.68915f, 0.69496f, 0.70093f, 0.70705f, 0.71333f, 0.71979f, 0.72642f, 0.73324f, 0.74026f, 0.74748f, 0.75492f, 0.76259f, 0.77049f, 0.77864f, 0.78706f, 0.79576f, 0.80475f, 0.81405f, 0.82369f, 0.83367f, 0.84403f, 0.85478f, 0.86595f, 0.87758f, 0.88968f, 0.90230f, 0.91548f, 0.92924f, 0.94365f, 0.95875f, 0.97460f, 0.99126f, 1.00816f, 1.02484f, 1.04131f, 1.05758f, 1.07366f, 1.08954f, 1.10525f, 1.12078f, 1.13614f, 1.15134f, 1.16637f, 1.18126f, 1.19599f, 1.21057f, 1.22501f, 1.23932f, 1.25349f, 1.26753f, 1.28144f, 1.29523f, 1.30890f, 1.32245f, 1.33588f, 1.34920f, 1.36241f, 1.37552f, 1.38852f, 1.40142f, 1.41421f};
+ const float kPsiI[65] = {0.68304f, 0.68844f, 0.69397f, 0.69963f, 0.70544f, 0.71139f, 0.71750f, 0.72376f, 0.73020f, 0.73681f, 0.74360f, 0.75058f, 0.75776f, 0.76515f, 0.77277f, 0.78061f, 0.78870f, 0.79705f, 0.80567f, 0.81457f, 0.82377f, 0.83330f, 0.84316f, 0.85338f, 0.86398f, 0.87499f, 0.88643f, 0.89832f, 0.91072f, 0.92363f, 0.93712f, 0.95121f, 0.96596f, 0.98142f, 0.99764f, 1.01405f, 1.03024f, 1.04620f, 1.06194f, 1.07747f, 1.09280f, 1.10794f, 1.12288f, 1.13765f, 1.15224f, 1.16666f, 1.18092f, 1.19502f, 1.20896f, 1.22276f, 1.23640f, 1.24991f, 1.26328f, 1.27651f, 1.28962f, 1.30260f, 1.31545f, 1.32819f, 1.34081f, 1.35331f, 1.36570f, 1.37799f, 1.39017f, 1.40224f, 1.41421f};
+ 
+@@ -766,7 +773,7 @@ module Valve
+     // (no memory of the last one), so it is the same function of where things stand whoever asks and how often.
+     float flowPasses(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+-        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
++        const float pq = fmaxf(outside() + 2.0f * b, kPipeFloor);       // the pipe's pressure with nothing flowing
+         if (area <= 1.0e-9f)
+         {
+             r = 1.0f;
+@@ -1006,11 +1013,29 @@ module Valve
          return -qi;
      }
  
@@ -300,12 +335,40 @@ index 244b7a39..10711be1 100644
      // The valve's flow: converged where the cylinder set conv, else the passes (and the memory forgotten, so that a
      // switch to conv starts cold); the instruments counted either way (they read the result, never change it)
      float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+-        if (area > 1.0e-9f && (conv != 0 ? faceP(outside() + 2.0f * b) <= 1000.0f : outside() + 2.0f * b < 8000.0f))
++        if (area > 1.0e-9f && (conv != 0 ? faceP(outside() + 2.0f * b) <= 1000.0f : outside() + 2.0f * b < kPipeFloor))
+             nFloor += 1.0f;
+         float q = 0.0f;
+         if (conv != 0 && area > 1.0e-9f)
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 59f0ed94..7d7def34 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -331,7 +331,7 @@ module Intake
+             // charge pipe drawn near empty by open throttles (X-022: a half-litre charge pipe behind an intercooler at its
+             // least flow fell to 14 Pa) would otherwise drive the linear runners a whole atmosphere below vacuum, and the
+             // engine diverged; the supply's own collapse is the boost's)
+-            const float pOut = fmaxf(pBox + (spec->trumpets == 0 ? box.p : 0.0f), 8000.0f) - outside();
++            const float pOut = fmaxf(pBox + (spec->trumpets == 0 ? box.p : 0.0f), kPipeFloor) - outside();
+             float q = 0.0f;
+             float snd = 0.0f;
+             float pSum = 0.0f;
+@@ -358,7 +358,7 @@ module Intake
+             // after the limiter, the closed plates and the cylinders still drawing, it read -11 kPa absolute, and the
+             // ECU's load with it (card N1's test, ItbTest.cpp). The reading takes the floor the cylinder's valve takes
+             // its runner's pressure at, 8 kPa (core/cylinder.fm, ppI); the waves themselves are left as they are)
+-            pPlenum = fmaxf(pEnds, 8000.0f);
++            pPlenum = fmaxf(pEnds, kPipeFloor);
+             mPlenum = pPlenum * vPlenum / (287.0f * tAir);
+         }
+         else
 diff --git a/tests/sim/core/SharedPortTest.cpp b/tests/sim/core/SharedPortTest.cpp
 new file mode 100644
-index 00000000..db8df145
+index 00000000..54eb853b
 --- /dev/null
 +++ b/tests/sim/core/SharedPortTest.cpp
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,156 @@
 +// The rotary's shared ports (N1, docs/handoffs/n1-runner-tally.md, sections 6 to 13): the intakes of the faces on one
 +// port are solved with it at once (Engine::sharedPort) under intake.model 1, while the plenum holds less than 8 kPa. The reference's half-shift made gas there: two faces
 +// open on one port in opposite directions each saw the other's first guess.
@@ -314,7 +377,10 @@ index 00000000..db8df145
 +#include <catch2/catch_approx.hpp>
 +
 +#include <cmath>
++#include <cstdio>
++#include <map>
 +#include <string>
++#include <vector>
 +
 +using tee::EnginePlayer;
 +using tee::test::core::Bench;
@@ -423,6 +489,41 @@ index 00000000..db8df145
 +    INFO("solved " << b.field("nPortSolve") - before << " times in 4 s, the plenum " << b.field("intk.pPlenum") << " Pa, " << b.tel("engine.speed") * kRpm << " rpm");
 +    CHECK(b.field("intk.pPlenum") > 8000.0);
 +    CHECK(b.field("nPortSolve") == before);
++}
++
++// The pocket (N1's page, 13): on little air near 1200 rpm, the plenum near 17 kPa, each charge holds as much gas as the
++// last (378 to 385 mg). Solved together there, one face takes what another pushes back: 220 to 614 mg
++TEST_CASE("shared ports: the faces of one port do not rob each other on little air", "[core][engine][ports]")
++{
++    Bench b("engines/rotary-4", {{"intake.model", 1}, {"engine.wallHeat", 1}});
++    b.start();
++    b.warm();
++    b.ctl().mode = 2;
++    b.ctl().throttle = 0.07f;
++    b.ctl().dynoSpeed = float(1200.0 / kRpm);
++    b.play(6.0);
++    const int n = int(b.field("lay.n"));
++    const auto share = [&](int c) { return b.field("comb.dilution[" + std::to_string(c) + "]"); };
++    std::vector<double> last(std::size_t(n), 0.0);
++    for (int c = 0; c < n; ++c)
++        last[std::size_t(c)] = share(c);
++    double least = 1e9, most = 0.0, charges = 0.0, plenum = 0.0;
++    b.play(3.0, [&] {
++        plenum = std::fmax(plenum, b.field("intk.pPlenum"));
++        for (int c = 0; c < n; ++c)
++            if (const double d = share(c); d != last[std::size_t(c)])   // (its intake has just closed: a new charge)
++            {
++                last[std::size_t(c)] = d;
++                const double m = b.field("cyl[" + std::to_string(c) + "].m") * 1e6;
++                least = std::fmin(least, m);
++                most = std::fmax(most, m);
++                ++charges;
++            }
++    });
++    std::printf("rotary-4 at %.0f rpm: %.0f charges of %.0f to %.0f mg; the plenum %.1f kPa at the most\n", b.tel("engine.speed") * kRpm, charges, least, most, plenum / 1000.0);
++    CHECK(charges > 100.0);
++    CHECK(plenum < 30000.0);
++    CHECK(most < 1.25 * least);
 +}
 -- 
 2.43.0
