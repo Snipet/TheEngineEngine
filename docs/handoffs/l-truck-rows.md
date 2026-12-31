@@ -1,5 +1,15 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**AT −50, BY ENERGY (16:46 UTC by `date -u`, the lead's 16:42 ruling).**
+- **The reading:** −50 forced in the listener (a PROBE define in scratch), the source whole, both channels' energy, the
+  three fit trucks. Straight: the whole over the tenth is 20.0 dB for all three sounds.
+- **Side AGREES with D within 1 dB:** grind 0.88, valves 0.90, purge 0.96, against 0.91 / 0.99.
+- **Engine PARTS by 2.0 to 2.3 dB:** grind 0.76, valves 0.56, purge 0.55, against D's and VER-E's 0.96 / 0.72. So my
+  16:43 note below ("my −24 squeezes the idle") is WRONG: it is not the squeeze.
+- **One untested difference:** my runs start warm. If the gap stays, the lead's 16:42 ruling gives D the midpoint
+  there, grind 0.86 and the two others 0.64: the Engine view is known to 2 dB.
+
+
 **THE ROWS D CODES (16:43 UTC, my word to D; the lead's 16:42 ruling):**
 - **grind:** 0.80 / 0.65 / 0.91 / 0.96 / 1.27 (the cabin the litre six's own, the lead's condition);
 - **valves and purge as one row:** 1.65 / 0.80 / 0.99 / 0.72 / 0.17.
