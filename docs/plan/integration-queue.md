@@ -3093,11 +3093,11 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**31 Dec, 05:52 UTC (the lead, by `date -u`). THE TABLES' WINDOW's LONG RUN IS RED: `main` DOES NOT MOVE (it stays
-b8aa4a4a). Run 52887013483 on 1d41b0ad, job 163729602450 (`linux-x64-soak`, 02:32:20 to 05:45:24): passed 247, failed
-23, of 270; none a timeout; the window's nightly step 8 of 9. The day's tiers on that commit are green on four
-platforms and asan. NOTHING IS RE-RUN; nothing is pushed over it until the reds are read. K reported it; the lead read
-the job's log itself (the counts below are the lead's).**
+**31 Dec, 05:57 UTC (the lead, by `date -u`; first written 05:52, corrected). THE TABLES' WINDOW's LONG RUN IS RED:
+`main` DOES NOT MOVE (it stays b8aa4a4a). Run 52887013483 on 1d41b0ad, job 163729602450 (`linux-x64-soak`, 02:32:20 to
+05:45:24): passed 247, failed 23, of 270; none a timeout; the window's nightly step 8 of 9. The day's tiers on that
+commit are green on four platforms and asan. NOTHING IS RE-RUN; nothing is pushed over it until the reds are read. K
+reported it; the lead read the job's log itself (the counts below are the lead's).**
 
 - **THE REDS.** 21 `combo` entries (all 16 shards of the triples, #258 the shipped builds on the pull, #269 and #303
   the flips on the turbo six, #292 switch 3's pairs, #322 the targets), every one at `tests/sim/combo/Report.cpp:157`.
@@ -3106,36 +3106,52 @@ the job's log itself (the counts below are the lead's).**
   pull is the known X-036). The 52: over the bound by 1.004 at the least, 1.09 at the median, 24 over 1.10, 8 over
   1.25, the most 1.54 (the SHIPPED flat-plane V8 as built, the pull, shift 2-3: 3.17 of 2.06). Spread over every
   archetype (mild six 14, turbo six 9, dual-turbo V8 8, diesel 8, small four 7, V8 6), the pull 35 and the tour 15,
-  every switch 6 to 24 times; 101 of the 1903 ok rows stand within a tenth of their bound. The judge is N1's
-  `n1-click-against-control` (five copies of the reference; the bound max(2 x lowest, highest copy)), NEW IN THIS
-  WINDOW: no long run had run it. THE THREE OTHERS: `ui.build.overprint.near.pictures` (`OverprintTests.cpp:676`:
-  `archetypes/rotary-twin-13.json`: 1 frame with a point on the map and no name); `ui.frame.text.over.1.pictures`
-  (`TextOverTests.cpp:206`: tune 1280x800, `v6-35-twin-turbo-pickup`, full throttle: "11.8" over "map)." by 0.65 px, 1
-  frame of 8022); `shell.window.edits` (script line 35: `valve.inPhase > 1 within 4 s, and it is 0 after 4.02 s`: at
-  6700 rpm floored on `first.json` the window's ECU asks no intake phase; past 3500 on the way up it does).
-- **WHAT IS BEING MEASURED, the thresholds written before any count.** For N1's judge: (T1) THE CONTROL AGAINST ITSELF
-  on the window's tree: 20 further copies of the reference judged as rows against the five's bound: MORE THAN 1 IN 100
-  RED condemns the judge (tonight's rate is 52 of 2002: 2.6 %); (T2) the same 2002 rows on the simulator before the
-  window (51c3ec2c with the two click patches): within a factor of two of 52 says the window made none; 0 to 5 says
-  the window's simulator moved them and the patch is to be found; (T3) the eight over 1.25 each by itself, the
-  flat-plane's 2-3 shift first, BY EAR: a click a listener names is a fault whatever T1 says. For X's judge v4
-  (35986ce1: its night 141 of 141 on the same base, NEAR 32): its false red on the control against itself under 1 in
-  100, AND its catch of a planted click at the size of tonight's worst (1.5 times the five-copy bound, at a shift).
-  VER-S reads v4 with both. NO BOUND IS MOVED AFTER THE COUNT: what replaces a condemned judge is a judge whose false
-  red and catch are measured and written. The scheduled night on this head, which nobody starts or stops, is a second
-  reading of the same code: K reads it row for row at 12:30 UTC.
+  every switch 6 to 24 times; 101 of the 1903 ok rows stand within a tenth of their bound. THE JUDGE IS THE COMBOS'
+  OWN (five copies of the reference; the bound max(2 x lowest, highest copy), by event) AND THE WINDOW DID NOT TOUCH
+  IT: by git `tests/sim/combo` is the same to the byte at 2ad8e81, whose long run on 30 Dec passed 251 of 251. (The
+  lead first wrote here, to the sessions and to the owner that it was N1's and new in this window: WRONG; corrected by
+  N1's word and by git; N1's two click patches touch `tests/sim/core/GeometryInPlaceTest.cpp` alone.) THE THREE
+  OTHERS: `ui.build.overprint.near.pictures` (`OverprintTests.cpp:676`: `archetypes/rotary-twin-13.json`: 1 frame with
+  a point on the map and no name); `ui.frame.text.over.1.pictures` (`TextOverTests.cpp:206`: tune 1280x800,
+  `v6-35-twin-turbo-pickup`, full throttle: "11.8" over "map)." by 0.65 px, 1 frame of 8022); `shell.window.edits`
+  (script line 35: `valve.inPhase > 1 within 4 s, and it is 0 after 4.02 s`: at 6700 rpm floored on `first.json` the
+  window's ECU asks no intake phase; past 3500 on the way up it does).
+- **WHAT THAT ALREADY SAYS, AND WHAT IS BEING MEASURED (thresholds written before any count).** The lead's T2 (the
+  same rows on the simulator before the window: within a factor of two of 52 says the window made none; 0 to 5 says
+  the window moved them) IS ANSWERED BY THE LAST LONG RUN: the same rows under the same judge: 0 red before, 52 on the
+  window: THE WINDOW's 24 `sim` FILES OR ITS BAKE MOVED THEM. Not yet known: which patch, whether the combination's
+  excess grew or the bound shrank (the bound is made from the reference's own copies, and the coolant, the walls and
+  the idle law move the reference too), and whether any of it is heard. N1: THE BISECT of the eight rows over 1.25 and
+  four thin ones across the window's `sim` commits and its bake, the excess and the bound printed apart (a patch that
+  moves a row by more than a tenth of its bound is named; else it is said as drift), and (T3) THE EAR on the
+  flat-plane's 2-3 shift, the window against the simulator before it: a click a listener names is a fault whatever a
+  judge says. X, for the judge: (T1) the control against itself on BOTH simulators (20 further copies of the reference
+  judged as rows against the five's bound: more than 1 in 100 red says the judge reds a healthy engine; if that is so
+  on the window and not before, the window made the reference itself scatter more); its records row by row, old
+  against new; and for its v4 (35986ce1: its night 141 of 141 on the same base, NEAR 32): the reading of the 52, its
+  false red on the control (under 1 in 100) and ITS CATCH of a planted click of tonight's worst size. v4 passing is
+  NOT by itself a sign of scatter: VER-S reads it for that. K: a whole night locally on 1d41b0ad with every row kept,
+  a second reading on another machine (fewer than half of the 52 repeating, with as many others red, says the rows
+  ride on scatter between machines; most repeating says they are the simulator's on any machine); the scheduled night
+  will SKIP (`build.yml`: a red long run counts as had), and nobody forces one. NO BOUND IS MOVED AFTER THE COUNT.
 - **THE THREE OF THE APPLICATION** are IE-C's to route: for each its owner, whether it is a fault the window's figures
   uncovered (a name not drawn and two texts touching are things a person can see) or a stale expectation (the script's
-  line 35), whether it passes on the round's stack, and its mend as a file for the round. C is asked whether no intake
-  phase at 6700 floored is what the baked cam map means (the cells and the torque either way).
+  line 35), whether it passes on the round's stack, and its mend as a file for the round. IE-C's first read: the
+  script is STALE and the map is to the letter (`first.json`'s `ecu.maps.camIn` at load 0.95 and up: 6.0 degrees at
+  5714 and 6500 rpm before the window, 0.0 at both now; 15 at 3357, 10 at 4143, 5 at 4929), and its line 30 ("range 0,
+  then under 0.5") is now true before the range is touched: both reads go to a speed where the map asks a phase and
+  the script first says the phase is there (M3; FLK's script). The overprint case is IE-X's (the same build and one
+  frame as at an earlier window, when the case's rule was at fault); the text check is IE-1's and the page TUNE's
+  (FP). C is asked only whether none at the top is what the bake found best.
 - **A HOLE OF THE LEAD's, AND ITS RULE FROM NOW.** Three hands assembled the window and ran the DAY's tier on it (P,
   VER3, K, and VER-E from nothing); NO HAND RAN THE NIGHT's 270 ON THE ASSEMBLED TREE, nor the application's night
-  entries, before the lead let it be pushed; the judge that reds it had never met the window's other patches. A `sim`
-  WINDOW IS NOT PUSHED UNTIL A SESSION THAT IS NOT ITS AUTHOR HAS RUN THE WHOLE NIGHT ON ITS ASSEMBLED TREE, the
-  application's night entries with it. (Also on the lead: the window's listening check was called after the push, not
-  before; it was green: VALVES and ENGINE at 75 moments; EXHAUST at eight; one row, the roadster's typed muffler
-  length, read at every 8 samples: 0.4532 of the idle's own at 1776 for a bound of 0.5. G bisected that hill: HEAT's
-  coolant moved it, 0.12 to 0.40 at 1760, and the walls in double to 0.45; IE-X re-aims the nightly's moments.)
+  entries, before the lead let it be pushed: the combos' judge had passed on the simulator before and nobody ran it on
+  the window's. A `sim` WINDOW IS NOT PUSHED UNTIL A SESSION THAT IS NOT ITS AUTHOR HAS RUN THE WHOLE NIGHT ON ITS
+  ASSEMBLED TREE, the application's night entries with it. (Also on the lead: the window's listening check was called
+  after the push, not before; it was green: VALVES and ENGINE at 75 moments; EXHAUST at eight; one row, the roadster's
+  typed muffler length, read at every 8 samples: 0.4532 of the idle's own at 1776 for a bound of 0.5. G bisected that
+  hill: HEAT's coolant moved it, 0.12 to 0.40 at 1760, and the walls in double to 0.45; IE-X re-aims the nightly's
+  moments.)
 - **THE ORDER FROM HERE.** THE APPLICATION's ROUND IS NOT CALLED until the reds are read. It stands ready at 24 files
   over 1d41b0ad: HEAT's `heat-ref-staged` c38c359a first (VER-E: GO; the race in `refMendedDirectory()`: 14 of 80 red
   before, 0 after), then IE-C's 23: tier 1120 of 1120, last tree a3506815. When called it carries the mends of

@@ -58,17 +58,20 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
-**31 Dec 05:52 UTC: `main` STAYS AT b8aa4a4a: THE TABLES' WINDOW IS ON THE BRANCH WITH ITS DAY GREEN AND ITS LONG RUN
+**31 Dec 05:57 UTC: `main` STAYS AT b8aa4a4a: THE TABLES' WINDOW IS ON THE BRANCH WITH ITS DAY GREEN AND ITS LONG RUN
 RED** (`claude/awesome-gates-ntdb58` at 1d41b0ad, pushed by P at 02:32 UTC in one fast-forward push: 32 filed files
 and a bake, 40 commits; `sim` 4426ef63). GREEN ON THAT COMMIT (run 52887013483): linux-x64 passed 1104 of 1104 with
 the window's 21 of 21; linux-x64-asan 497 of 497; windows-x64 1093 of 1093; macos-arm64 1103 of 1103. RED: the long
 run, job 163729602450: passed 247, failed 23, of 270, and the window's nightly step 8 of 9. 21 of the 23 are `combo`
-entries on the click judge that is new in this window (N1's, five copies of the reference): 52 of 2002 rows over their
-bound by event, the median 1.09 over, the most 1.54 (the shipped flat-plane V8 as built at its 2-3 shift), spread over
-every archetype and switch, with 101 passing rows within a tenth of the bound; one row by dc. Two are `ui` picture
-entries (a name not drawn on a map in one frame; two texts touching by 0.65 px in one frame of 8022) and one is the
-window's `shell.window.edits` (no intake phase asked at 6700 rpm floored where its script waits for one). Whether the
-click rows are the judge's scatter or the simulator's doing is being measured with thresholds written first
+entries on the combos' own click judge (five copies of the reference), which the window did not touch and which passed
+the long run of 30 Dec on the simulator before it, so THE WINDOW's SIMULATOR OR ITS BAKE MOVED THE ROWS (the lead
+first wrote that the judge was new in this window: wrong, corrected): 52 of 2002 rows over their bound by event, the
+median 1.09 over, the most 1.54 (the shipped flat-plane V8 as built at its 2-3 shift), spread over every archetype and
+switch, with 101 passing rows within a tenth of the bound; one row by dc. Two are `ui` picture entries (a name not
+drawn on a map in one frame; two texts touching by 0.65 px in one frame of 8022) and one is the window's
+`shell.window.edits` (no intake phase asked at 6700 rpm floored where its script waits for one: the script is stale,
+the baked map asks none there). Which patch moved the click rows, whether the combination grew or the bound made from
+the reference shrank, and whether any is heard, is being measured with thresholds written first
 (`docs/plan/integration-queue.md`'s head); nothing is re-run. WHAT THE BRANCH HOLDS OVER `main` AND `main` DOES NOT:
 the tables' faults mended (cam events once a cycle, the ECU's cam maps and both lobes, the spark and knock tables
 baked again), the coolant and the exhaust's walls, the idle law with its cold start, the car's speed and the clutch's
