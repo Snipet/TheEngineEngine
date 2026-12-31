@@ -1,0 +1,139 @@
+From 9af286a7950aeb597e862dce20c4d1a2253385f8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:43:59 +0000
+Subject: [PATCH] engine: a stopped engine takes the dials that ease in the
+ running one at once
+
+A build that differed from the last one only in dials that ease (the exhaust's four, the turbo's two, the cam, the
+compression, the bore over the stroke) was not configured: a stopped engine is only for another layout, fuel, air or size.
+The dials then eased from the last build's into the first 0.3 s of the start. Six shipped exhaust parts opened over the
+default V8 did, and any such dial turned on a stopped engine.
+
+dialsMoved() asks about them, too, within 0.001. The configure this brings keeps the engine's cylinders: over
+heat-same-engine, which it needs.
+
+Cases: eight dials on a stopped engine, each where a fresh start has it and on the same engine; a stopped engine with its
+dials where they are is not configured again.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/engine.fm                      | 14 +++++-
+ tests/sim/core/DialsAtRestTest.cpp | 75 ++++++++++++++++++++++++++++++
+ 2 files changed, 87 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/core/DialsAtRestTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 913149cf..5676c651 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1570,13 +1570,23 @@ module Engine
+ 
+     // ---- the keys ----
+ 
++    // Whether a dial that eases in the running engine (control16, over 80 ms) stands elsewhere than where it was put. A
++    // stopped one takes it at once: it was still on its way 0.3 s into the start (within 0.001: easing never quite lands)
++    bool easing()
++    {
++        return fabsf(exh.smMuf - set.muffler) > 0.001f || fabsf(exh.smHdr - set.headers) > 0.001f || fabsf(exh.smPipe - set.pipe) > 0.001f
++               || fabsf(exh.smXp - set.xpipe) > 0.001f || fabsf(boost.smTb - set.turbo) > 0.001f
++               || fabsf(boost.smTs - boost.tsOf(set.tsize)) > 0.001f || fabsf(vt.smCam - set.cam) > 0.001f
++               || fabsf(smCR - fminf(fmaxf(set.comp, 6.0f), 25.0f)) > 0.001f || fabsf(smBs - bsOf()) > 0.001f;
++    }
++
+     // Whether the dials as read from the Spec want another engine than the one configured: a layout, fuel, aspiration,
+     // geometry, size or ambient moved, or the outside's pressure (item 15: a pressure written while stopped reaches the
+-    // parts and what they hold at rest at once, not at the key)
++    // parts and what they hold at rest at once, not at the key), or one of the dials that ease
+     bool dialsMoved()
+     {
+         return line != lineUse || set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
+-               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen;
++               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen || easing();
+     }
+ 
+     int keyDown(float note, float vel)
+diff --git a/tests/sim/core/DialsAtRestTest.cpp b/tests/sim/core/DialsAtRestTest.cpp
+new file mode 100644
+index 00000000..75de7599
+--- /dev/null
++++ b/tests/sim/core/DialsAtRestTest.cpp
+@@ -0,0 +1,75 @@
++// tests/sim/core/DialsAtRestTest.cpp: a stopped, silent engine takes its dials as they stand (Engine::easing). They ease over
++// 80 ms in the running one; a stopped one was configured again only for another layout, fuel, air or size, so an exhaust
++// loaded onto it, or a dial turned, was still on its way 0.3 s into the start (S1, 24 Dec, docs/handoffs/s1-large-size.md)
++#include "Engine.h"
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++#include <vector>
++
++using tee::test::core::Bench;
++
++namespace
++{
++struct Dial
++{
++    const char* field;
++    double to;
++    const char* stands;     // where the running engine has it
++};
++const Dial kDials[] = {{"exhaust.muffler", 0.0, "exh.smMuf"},      {"exhaust.headers", 0.85, "exh.smHdr"},
++                       {"exhaust.pipe", 0.95, "exh.smPipe"},       {"exhaust.crossover", 0.6, "exh.smXp"},
++                       {"engine.compression", 8.0, "smCR"},        {"engine.boreStroke", 1.3, "smBs"},
++                       {"valve.cam", 0.9, "vt.smCam"},             {"boost.level", 0.2, "boost.smTb"}};
++const char* const kMark = "exTrim";     // (made by configure() alone)
++}
++
++TEST_CASE("a dial turned on a stopped engine stands where it was put, on the same engine", "[core][engine][dials]")
++{
++    std::string error;
++    for (const Dial& d : kDials)
++    {
++        INFO(d.field);
++        double stands = 0.0;
++        {
++            Bench fresh("default", {{d.field, d.to}});
++            fresh.start(1.0);
++            stands = fresh.field(d.stands);     // (1 s and the crank's: eased there long since)
++        }
++        Bench b("default");
++        b.play(0.05);
++        const double bias = b.field("cyl[0].bias");
++        REQUIRE(std::fabs(b.field(d.stands) - stands) > 0.05);
++        REQUIRE(b.player().setSpec(d.field, d.to, error));
++        b.play(0.02);
++        CHECK(std::fabs(b.field(d.stands) - stands) <= 1.0e-3);
++        CHECK(b.field("cyl[0].bias") == bias);
++    }
++}
++
++// Turned while it ran, then stopped: it has eased there, and a stopped engine is not configured over and over
++TEST_CASE("a stopped engine with its dials where they are is left alone", "[core][engine][dials]")
++{
++    std::string error;
++    for (const char* build : {"default", "first", "archetypes/boxer-four-turbo-unequal"})
++    {
++        INFO(build);
++        Bench b(build);
++        b.start(1.0);
++        REQUIRE(b.player().setSpec("exhaust.muffler", 0.1, error));
++        b.play(0.5);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
++        for (int i = 0; i < 40 && (b.field("sounding") != 0.0 || b.field("ecu.state") != 0.0); ++i)
++            b.play(0.5);
++        REQUIRE(b.field("sounding") == 0.0);
++        b.play(0.05);
++        CHECK(std::fabs(b.field("exh.smMuf") - 0.1) <= 1.0e-3);
++        b.write(kMark, 12345.0);
++        b.play(0.5);
++        CHECK(b.field(kMark) == 12345.0);
++        REQUIRE(b.player().setSpec("exhaust.muffler", 0.4, error));     // (and the mark does tell)
++        b.play(0.05);
++        CHECK(b.field(kMark) != 12345.0);
++    }
++}
+-- 
+2.43.0
+

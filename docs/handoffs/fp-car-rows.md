@@ -109,7 +109,11 @@ MEASURED, Linux, the same 159 (158: `cams/compression-brake` has left the folder
 
 - **The two rotaries are new, and the reason is SHOWN: the reference's car's clutch slips on them.** `rotary-4` holds 6,300 to 6,650 rpm through the whole pull while the car gathers speed at one rate in every gear. Its clutch passes 1.35 times an estimate of the torque made for a four-stroke
   (`car.fm:201`). The vehicle model's had the same fault, and the two times agreed (5.55, 5.35); D's `d-clutch-hold` mended the vehicle model's, landed in this window. Among the files of parts it is worst: `rotary-twin-na-side-port` 18.49 to 6.11 s.
-- So on a rotary the press gives a car whose clutch holds: quicker by a third, and right. What to say of it is the lead's; the press writes nothing for the clutch, as ruled.
+- So on a rotary the press gives a car whose clutch holds: quicker, and right. **The page will say so (the lead, 31 Dec), in a small patch after v5:** `patches/wip-fp-car-clutch-NOT-FILED.patch`: "On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker."
+  By the build's own figures and no list: its predicted torque over the upper half of its speeds, on the average over 1.1 times what the reference's clutch passes. MEASURED on all 220 files: five so (3.47, 2.64, 1.94, 1.50, 1.20), and those five slip for 0.83 to 1.00 of the pull; the
+  next is 1.00, and slips for none of it. NOT FILED: it waits for D's `d-clutch-closing`, and the 158 on it.
+- **`build.carnightly.press` IS RED on the tables' window, on one build:** `engines/w16` 3.31 s, pressed 3.64: 1.102 for the bound of 1.1 (`v16-45` the same; before the window 3.31 and 3.30). The reference's car did not move; the vehicle model pulls away slower since its launch sizes the clutch on the
+  cycle's mean torque and not on the firing's pulse (`d-clutch-hold`: READ, not bisected). The bound is not moved. It lands only with `fp-car-rows-v5`, which the owner holds; D's mend is to be measured on it first.
 - "At most 15 %" for a truck stands on shipped builds (the most: 13).
 
 ## The cases

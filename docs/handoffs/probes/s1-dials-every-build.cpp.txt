@@ -1,0 +1,93 @@
+// S1, 31 Dec: every shipped build opened over the stopped default: dials on their way, and whether it configures itself again ([.every])
+// tests/sim/core/DialsAtRestTest.cpp: a stopped, silent engine takes its dials as they stand (Engine::easing). They ease over
+// 80 ms in the running one; a stopped one was configured again only for another layout, fuel, air or size, so an exhaust
+// loaded onto it, or a dial turned, was still on its way 0.3 s into the start (S1, 24 Dec, docs/handoffs/s1-large-size.md)
+#include "Engine.h"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+using tee::test::core::Bench;
+
+namespace
+{
+struct Dial
+{
+    const char* field;
+    double to;
+    const char* stands;     // where the running engine has it
+};
+const Dial kDials[] = {{"exhaust.muffler", 0.0, "exh.smMuf"},      {"exhaust.headers", 0.85, "exh.smHdr"},
+                       {"exhaust.pipe", 0.95, "exh.smPipe"},       {"exhaust.crossover", 0.6, "exh.smXp"},
+                       {"engine.compression", 8.0, "smCR"},        {"engine.boreStroke", 1.3, "smBs"},
+                       {"valve.cam", 0.9, "vt.smCam"},             {"boost.level", 0.2, "boost.smTb"}};
+const char* const kMark = "exTrim";     // (made by configure() alone)
+}
+
+TEST_CASE("a dial turned on a stopped engine stands where it was put, on the same engine", "[core][engine][dials]")
+{
+    std::string error;
+    for (const Dial& d : kDials)
+    {
+        INFO(d.field);
+        double stands = 0.0;
+        {
+            Bench fresh("default", {{d.field, d.to}});
+            fresh.start(1.0);
+            stands = fresh.field(d.stands);     // (1 s and the crank's: eased there long since)
+        }
+        Bench b("default");
+        b.play(0.05);
+        const double bias = b.field("cyl[0].bias");
+        REQUIRE(std::fabs(b.field(d.stands) - stands) > 0.05);
+        REQUIRE(b.player().setSpec(d.field, d.to, error));
+        b.play(0.02);
+        CHECK(std::fabs(b.field(d.stands) - stands) <= 1.0e-3);
+        CHECK(b.field("cyl[0].bias") == bias);
+    }
+}
+
+// Turned while it ran, then stopped: it has eased there, and a stopped engine is not configured over and over
+TEST_CASE("a stopped engine with its dials where they are is left alone", "[core][engine][dials]")
+{
+    std::string error;
+    for (const char* build : {"default", "first", "archetypes/boxer-four-turbo-unequal"})
+    {
+        INFO(build);
+        Bench b(build);
+        b.start(1.0);
+        REQUIRE(b.player().setSpec("exhaust.muffler", 0.1, error));
+        b.play(0.5);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+        for (int i = 0; i < 40 && (b.field("sounding") != 0.0 || b.field("ecu.state") != 0.0); ++i)
+            b.play(0.5);
+        REQUIRE(b.field("sounding") == 0.0);
+        b.play(0.05);
+        CHECK(std::fabs(b.field("exh.smMuf") - 0.1) <= 1.0e-3);
+        b.write(kMark, 12345.0);
+        b.play(0.5);
+        CHECK(b.field(kMark) == 12345.0);
+        REQUIRE(b.player().setSpec("exhaust.muffler", 0.4, error));     // (and the mark does tell)
+        b.play(0.05);
+        CHECK(b.field(kMark) != 12345.0);
+    }
+}
+
+#include <filesystem>
+TEST_CASE("every", "[.every]")
+{
+    int n = 0, off = 0, again = 0; const std::filesystem::path root = std::filesystem::path(TEE_SOURCE_DIR) / "content/builds";
+    for (const auto& e : std::filesystem::recursive_directory_iterator(root))
+    {
+        if (e.path().extension() != ".json") continue;
+        std::string name = std::filesystem::relative(e.path(), root).replace_extension().string();
+        Bench b("default"); b.play(0.05); tee::EngineBuild next; std::string er, wa;
+        if (!tee::loadBuild(b.player(), e.path(), next, er, wa)) { std::printf("skip %s\n", name.c_str()); continue; }
+        tee::applyBuild(b.player(), next); b.play(0.03); ++n;
+        const double d = std::max({std::fabs(b.field("exh.smMuf") - b.field("set.muffler")), std::fabs(b.field("exh.smHdr") - b.field("set.headers")), std::fabs(b.field("exh.smPipe") - b.field("set.pipe")), std::fabs(b.field("exh.smXp") - b.field("set.xpipe")), std::fabs(b.field("vt.smCam") - b.field("set.cam")), std::fabs(b.field("boost.smTb") - b.field("set.turbo"))});
+        b.write("exTrim", 12345.0); b.play(0.2); const bool ag = b.field("exTrim") == 12345.0 ? false : true; if (d > 1e-3) { ++off; std::printf("off %s %g\n", name.c_str(), d); } if (ag) { ++again; std::printf("AGAIN %s\n", name.c_str()); }
+    }
+    std::printf("%d builds, %d off, %d configured again at rest\n", n, off, again);
+}

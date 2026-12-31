@@ -879,3 +879,30 @@ Linux. v1 and v2 are superseded; what they lacked is in the sections above. MEAS
 - **Its green night is not of that simulator.** X's 141 were played on 45adf5c7; the window's simulator is another. One night on the round's tree is owed; not run by me.
 - A slip, harmless: in `playTo` the hook and `clipFault` stand twice; with the second pair taken out every case is the same.
 - **It meets HEAT's `heat-same-engine-v2` badly:** `Scenario::seed` writes `noise.rs` alone, which there is no longer another engine. HEAT's lint does not look in `host/test/`, and is green with both applied. Whoever lands second writes `line` there.
+
+## The soak's 52 red rows on 1d41b0ad: one of eight grew (31 December, 07:23 UTC)
+
+The lead's question. MEASURED, Linux: the event's excess over its firing periods in 40 draws of the row, before the window (b8aa4a4, `sim` 45adf5c7) and on it (1d41b0ad, 4426ef63), each with its own content; copy 0 the played one, the rest seeded after the first block (the same engine, other moments). The rows are N1's list.
+
+| Row | Event | Median, before to on | 10th to 90th, before | on | Over the soak's bound, of 40 |
+|---|---|---|---|---|---|
+| 1. flat-plane 3.9 as built, pull | 2-3 | **1.39 to 2.26** | 1.08 to 2.02 | 1.49 to 3.17 | 1, then 25 |
+| 2. valve+fuel+ecu, small four, pull | 3-2 | 2.59 to 2.25 | 1.62 to 3.66 | 1.81 to 3.57 | 23, then 16 |
+| 3. custom+fuel+ecu, V8, tour | cut | 2.38 to 2.45 | 1.84 to 3.11 | 1.89 to 3.81 | 3, then 5 |
+| 4. intake+fuel+ecu, dual, pull | cut | 2.68 to 2.85 | 2.02 to 3.32 | 2.00 to 3.55 | 1, then 23 (the bound fell) |
+| 5. custom+boost+car, mild six, tour | lift | 2.62 to 2.60 | 2.18 to 3.13 | 1.92 to 2.99 | |
+| 6. wallHeat+boost+fuel, mild six, pull | 2-3 | 2.23 to 2.38 | 1.81 to 2.97 | 1.82 to 2.92 | 13, then 10 |
+| 7. boost+exhaust+fuel, mild six, pull | 2-3 | 2.23 to 2.38 | 1.81 to 2.97 | 1.82 to 2.92 | |
+| 8. boost+fuel+voices, mild six, pull | 2-3 | 2.24 to 2.38 | 1.83 to 2.96 | 1.83 to 2.99 | |
+
+- **Only the first grew.** The soak reads one draw a row; on a row that naturally sits near its bound that draw is a coin (8 to 58 % of draws over, on rows whose median did not move). A row's own reference judged so: 0 to 2 % by event, 4.5 % at the most.
+- **The flat-plane's growth is P's cam map.** Medians: the 23 legs without the bake 1.52; the old code with the bake 2.15; the window's simulator with the old cam and the new knock table 1.47, with the new cam and the old knock table 1.95, with both 2.26. `d-clutch-hold-v2` has no share (2.34 without, 2.26 with, D's closing trial 2.29).
+- Not run: rows 9 to 12 and the other 41; nobody has listened here.
+
+**X's judge v4 on this simulator.** It calls the flat-plane's 2-3 NEAR (1.06 of its bound), its 1-2 NEAR (1.08). A click planted in every copy at a shift (v8, `engine.wallHeat+ecu.model+voices.model`, the 3-2): at 1.5 times its bound RED, at 1.1 times NEAR.
+
+**The GO on v4, with its condition:** it judges whether a row is over its bound, by the middle of many draws, and is right to pass rows that one unlucky draw made red. It judges level, not growth: a row that goes from 0.58 to 0.97 of its bound is at most a warning, so its green never means that nothing changed. Each night's row medians are to be compared with the last green night's.
+
+## `c-lobe-mean-v2` (4ba5ff74): GO (31 December, 07:23 UTC)
+
+C's case at `tests/host/EngineTest.cpp` restated over nine speeds, on HEAT's tree and on the window's simulator. MEASURED, Linux: green on both; the control's mean -0.04 % and +0.04 %, the phaser check's -0.11 % and +0.01 %, C's figures. My breaks: the second lobe moved the wrong way, red (the mean +15.6 %); not moved at all, red in both checks; moved nine tenths, red (-2.5 % for 0.77 %).

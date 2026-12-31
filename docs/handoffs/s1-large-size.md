@@ -59,7 +59,7 @@
 
 **At a load** (measured on two-stage and continuous-lift engines only, 5800 rpm full throttle on the dyno, +12 % of bore or +25 % of displacement): the engine runs on, corners at most 1.50 of its own. VER3 has read full throttle and a load by its own probes.
 
-**Next in this area:** the dials that ease at a load: decided, and waiting for `heat-same-engine.md` (its section below).
+**Beside it:** the dials that ease at a load: filed, `s1-dials-at-rest.md`.
 
 
 *A trace for the lead: measured and read; no patch. On the tip 3c01989, `first`, warm, idling, unless said. "Corner": the largest second difference of the output after the write, over the louder of the engine left alone and the engine it becomes (N1's meter, `n1-pipes-ramp.md`, section 7).*
@@ -173,11 +173,7 @@ Typed on `first`, with the patch: +12 % 1.71 newer, 1.17 older; +30 % 1.75 and 1
 
 **How much, measured 30 Dec** (every file loaded onto the stopped default, `s1-dials-at-a-load` probe): 6 of 306, all exhaust parts; the pipe dials ease for some 0.3 s into the start. The same for a dial turned by hand on a stopped engine. **A low item.**
 
-**The cure, decided, NOT FILED:** `dialsMoved()` asks about the dials that ease, too: the four pipe dials, the turbo's two, the cam, the compression, the bore over the stroke, each within 0.001 (`data/s1-dials-at-a-load-scratch.diff`; its case `probes/s1-dials-at-rest-case.cpp.txt`, its second half still too strict). With it none of the 306 is off (measured with an earlier form of it).
-
-- **It waits for HEAT's card, `heat-same-engine.md`.** A configure draws each cylinder's offset again, so without that card a dial turned on a stopped engine would make it another engine.
-- **Tried and dropped:** setting the eased dials and re-making the pipes without a configure. It left the cylinders' volumes, the runners and the idle where they were.
-- **The reference has the same gap** (`ref/engine.fm:1222`), and the null test's path would have to keep it.
+**The cure is filed: `s1-dials-at-rest.md`.** Tried and dropped before it: setting the eased dials and re-making the pipes without a configure. It left the cylinders' volumes, the runners and the idle where they were.
 
 **"The first second identical to the bit after two different builds" fails on every build. It is not a leak: it is the random numbers.** The engine's generator (`noise`) runs on across a load and is seeded once, when the engine is first made. `configure()` draws each cylinder's own small offset from it (`cyl[c].bias`, up to 2.5 % either way), and the firings' variation follows from it. So the same build loaded after another has other cylinders a little rich or lean, and other luck from one firing to the next.
 

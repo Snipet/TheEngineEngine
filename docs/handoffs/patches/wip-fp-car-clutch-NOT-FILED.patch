@@ -1,0 +1,212 @@
+From 944d3b13db2ff9cd2b0a6a2c6cc5324b1d75ff5f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 07:21:14 +0000
+Subject: [PATCH] ui: CAR says where the reference's clutch slips and the
+ vehicle model's holds
+
+On the largest rotaries the reference's car slips its clutch through the whole
+pull; since the vehicle model's clutch holds the engine it is fitted to, the car
+after USE THE VEHICLE MODEL is the quicker by a tenth to two thirds. The hover and
+a line under the button say so, by the build's own figures (its predicted torque
+against what that clutch passes), as they say a truck's quicker shifts.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/CarRowsTests.cpp | 60 +++++++++++++++++++++++++++++++++
+ ui/app/PlayedCar.h              |  1 +
+ ui/app/host/PlayedCar.cpp       |  1 +
+ ui/views/car/CarRows.cpp        |  9 +++++
+ ui/views/car/CarRows.h          |  7 ++++
+ ui/views/car/CarWorkspace.cpp   | 11 ++++--
+ 6 files changed, 86 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/build/CarRowsTests.cpp b/tests/ui/build/CarRowsTests.cpp
+index b9ec1ad..d3a4aee 100644
+--- a/tests/ui/build/CarRowsTests.cpp
++++ b/tests/ui/build/CarRowsTests.cpp
+@@ -12,9 +12,13 @@
+ #include "kit/inspect/Outline.h"
+ #include "views/car/CarRows.h"
+ 
++#include "app/host/HostSources.h"
++
+ #include <algorithm>
++#include <chrono>
+ #include <cmath>
+ #include <cstring>
++#include <thread>
+ 
+ namespace
+ {
+@@ -297,6 +301,39 @@ namespace
+         for (const char* const said : { "(3.3), its limit;", " at their limit. A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %." })   // (a value; the ratios)
+             CHECK_MSG(hover().find(said) != std::string::npos && hover().size() <= 480, hover());
+         CHECK_MSG(rig.frame->inspectorGui(0).find("\"A truck shifts quicker with it") != std::string::npos, "the page does not say how the truck differs");
++        // A clutch of the reference's that the engine's torque overcomes is said, in the hover and under the button, a truck's shifts then
++        // not; one that holds is not said. By the curve given, over and under what the clutch of that build passes.
++        CHECK(load(rig, "default"));
++        const double clutch = rig.car.of(rig.sim, *rig.build).clutch;
++        CHECK_MSG(clutch > 100.0, std::to_string(clutch));
++        struct Given final : tee::ui::DynoSource
++        {
++            tee::ui::DynoTrace curve, none;
++            void tick(float) override {}
++            const tee::ui::DynoTrace& predicted() const override { return curve; }
++            const tee::ui::DynoTrace& before() const override { return none; }
++            bool busy() const override { return false; }
++            double progress() const override { return 0.0; }
++            std::uint64_t revision() const override { return 1; }
++        } given;
++        for (const double kind : { 0.0, 1.0 })
++            for (const double share : { 0.0, 1.05, 1.2 })   // (0: no curve yet)
++            {
++                set(rig, "car.kind", kind);
++                given.curve = {};
++                for (int i = 1; share > 0.0 && i <= 10; ++i)   // (its lower half far over: a pull is made in the upper)
++                    given.curve.speed.push_back(60.0 * i), given.curve.torque.push_back((i <= 5 ? 3.0 : share) * clutch);
++                tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, rig.servicesOf(*rig.build), &given);
++                funkgui::HeadlessHost host(frame, 0, 1.0f);
++                frame.show(frame.find("car"));
++                host.tick(5);
++                const std::string gui = frame.inspectorGui(0), where = std::to_string(kind) + ", " + std::to_string(share);
++                const std::size_t inHover = gui.find("On this engine the reference's clutch slips");
++                CHECK_MSG((share > 1.1) == (inHover != std::string::npos), where + ": the clutch");
++                CHECK_MSG((share > 1.1) == (gui.find("\"On this engine the reference's clutch slips") != std::string::npos), where + ": the clutch, on the page");
++                CHECK_MSG((kind > 0.0 && share < 1.1) == (gui.find("A truck shifts quicker") != std::string::npos), where + ": the truck's shifts");
++            }
++        set(rig, "car.kind", 0.0);
+         // Before the simulator has answered for the build as it is, the press writes nothing, and the page says so.
+         std::vector<std::string> notes;
+         std::string error;
+@@ -455,6 +492,29 @@ namespace
+             std::printf("  %s: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
+             CHECK_MSG(before > 0.0 && after > 0.0 && std::fabs(after / before - 1.0) < 0.1, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
+         }
++        // Where the page says the reference's clutch slips, by the build's own predicted curve, it does, and the pressed car is the quicker.
++        for (const auto& [name, slips] : { std::pair{ "engines/rotary-4", true }, std::pair{ "engines/ref-16-rotary-2", true }, std::pair{ "v8", false }, std::pair{ "combo/turbo-v8-dual", false } })
++        {
++            std::vector<std::string> notes;
++            std::string error;
++            tee::Build build(rig.sim->fields());
++            CHECK_MSG(build.loadFile(shipped(name), tee::BuildPart::Whole, notes, error), error);
++            tee::ui::ServiceDyno dyno(rig.sim, build);
++            for (int i = 0; i < 12000 && !dyno.predictedCurrent(); ++i)
++            {
++                dyno.tick(0.05f);
++                std::this_thread::sleep_for(std::chrono::milliseconds(5));
++            }
++            const tee::ui::PlayedCar was = rig.car.of(rig.sim, build);
++            CHECK_MSG(dyno.predictedCurrent() && car::clutchSlips(was, dyno.predicted()) == slips, name);
++            if (!slips)
++                continue;
++            const double before = toHundred(rig, build, name, was.overall.size());
++            CHECK(pressed(rig, build).empty());
++            const double after = toHundred(rig, build, name, was.overall.size());
++            std::printf("  %s, the reference's clutch slipping: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
++            CHECK_MSG(before > 0.0 && after > 0.0 && after < 0.95 * before, std::string(name) + ": not the quicker");
++        }
+         // As trucks: a kind the short page lets a person choose.
+         for (const char* const name : { "v8", "default", "engines/vtwin-90", "engines/w16" })
+         {
+diff --git a/ui/app/PlayedCar.h b/ui/app/PlayedCar.h
+index c75d461..6928f87 100644
+--- a/ui/app/PlayedCar.h
++++ b/ui/app/PlayedCar.h
+@@ -46,6 +46,7 @@ namespace tee::ui
+         double finalDrive = 0.0;     // its part of `overall`
+         double reverse = 0.0;        // turns of the crank to one of the wheels', in reverse
+         double wheelInertia = 0.0;   // kg m^2, each of its four
++        double clutch = 0.0;         // N m: the most its clutch passes, fully in
+         double braking = 0.0;        // the most its brakes hold, over the car's weight
+         double air = 0.0;            // kg/m^3: the air a vehicle model's car would meet
+ 
+diff --git a/ui/app/host/PlayedCar.cpp b/ui/app/host/PlayedCar.cpp
+index fde6c48..8395140 100644
+--- a/ui/app/host/PlayedCar.cpp
++++ b/ui/app/host/PlayedCar.cpp
+@@ -128,6 +128,7 @@ namespace tee::ui
+                 p.set("car.gear", -1.0);
+                 p.run(1);
+                 car.reverse = std::fabs(p.get("car.G"));
++                car.clutch = p.get("car.cap");
+                 car.wheelInertia = 0.25 * p.get("car.jW");
+                 car.braking = p.get("car.brakeMax") / (weight * car.radius);
+                 car.air = p.get("spec.env.pressure") / (287.05 * p.get("spec.env.temperature"));   // (Car::takeSpec)
+diff --git a/ui/views/car/CarRows.cpp b/ui/views/car/CarRows.cpp
+index 00cc06b..c2838fd 100644
+--- a/ui/views/car/CarRows.cpp
++++ b/ui/views/car/CarRows.cpp
+@@ -153,6 +153,15 @@ namespace tee::ui::car
+         return {};
+     }
+ 
++    bool clutchSlips(const PlayedCar& reference, const DynoTrace& predicted)
++    {
++        double sum = 0.0;
++        int n = 0;
++        for (std::size_t i = 0; i < std::min(predicted.speed.size(), predicted.torque.size()); ++i)
++            if (!predicted.limitedAt(i) && predicted.speed[i] > 0.5 * predicted.speed.back())
++                sum += predicted.torque[i], ++n;
++        return reference.clutch > 0.0 && n > 0 && sum / n > 1.1 * reference.clutch;
++    }
+     bool isTruck(const FieldDoc& doc) { return whole(doc, "car.kind") == kTruck; }
+ 
+     std::vector<Write> vehicleFrom(const FieldDoc& doc, const PlayedCar& reference)
+diff --git a/ui/views/car/CarRows.h b/ui/views/car/CarRows.h
+index e38d6df..7408438 100644
+--- a/ui/views/car/CarRows.h
++++ b/ui/views/car/CarRows.h
+@@ -6,6 +6,7 @@
+ #pragma once
+ 
+ #include "app/PlayedCar.h"
++#include "app/Workspace.h"
+ #include "kit/bind/Fields.h"
+ #include "kit/bind/Units.h"
+ 
+@@ -45,6 +46,12 @@ namespace tee::ui::car
+     // the median 0.94 times to 100 km/h, four from 0.85 to 0.89): the vehicle model's paddle shift takes 0.21 s, the reference's truck's 0.53.
+     inline constexpr const char* kTruckDiffers = "A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %.";
+     bool isTruck(const FieldDoc& doc);
++    // And the other: an engine whose torque the reference's clutch does not hold (it is sized for a four-stroke of that size, car.fm:
++    // a rotary makes about twice that), so that it slips through the whole pull, where the vehicle model's holds. Asked of the build's
++    // own figures, not of its kind of engine: the predicted torque over the upper half of its speeds, on the average a tenth or more
++    // over what the clutch passes. MEASURED on all 220 files: five so, which slip for 0.83 to 1.00 of the pull; the next, 0.33.
++    inline constexpr const char* kClutchDiffers = "On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker.";
++    bool clutchSlips(const PlayedCar& reference, const DynoTrace& predicted);
+     // What those writes would change, for the button's hover: each field by its label, the value it gets and, in brackets, the one it
+     // has; the ratios together. In at most `most` characters: whole, or its last fields counted.
+     std::string changesSaid(const FieldDoc& doc, const std::vector<Write>& writes, const Units& units, std::size_t most);
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index 5c827d5..b407c1d 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -243,8 +243,8 @@ namespace tee::ui
+                     head.push_back(outline::note(line));
+             head.push_back(outline::action(kVehicleModel, "USE THE VEHICLE MODEL", false, pressSays()));
+             // (under the button: over it they pushed its hover, seven lines on a truck, past the pane's foot at 1100 x 700)
+-            if (car::isTruck(ctx_.doc))
+-                for (const std::string& line : outline::lines(car::kTruckDiffers))
++            if (const std::string differs = pressDiffers(car); !differs.empty())
++                for (const std::string& line : outline::lines(differs))
+                     head.push_back(outline::result("", line));
+             return head;
+         }
+@@ -268,7 +268,12 @@ namespace tee::ui
+                 return "Nothing yet: the engine is still being made ready.";
+             const std::string said = car::changesSaid(ctx_.doc, writes, ctx_.units, 372);
+             return (said.empty() ? "Sets the model alone: the build's own settings are kept." : "Sets, over (what is there): " + said) +
+-                   (car::isTruck(ctx_.doc) ? std::string(" ") + car::kTruckDiffers : std::string());
++                   (pressDiffers(car).empty() ? "" : " " + pressDiffers(car));
++        }
++        // How the pressed car is not quite the reference's, "" where it is (of the two reasons the greater).
++        std::string pressDiffers(const PlayedCar& car) const
++        {
++            return car::clutchSlips(car, ctx_.dyno.predicted()) ? car::kClutchDiffers : car::isTruck(ctx_.doc) ? car::kTruckDiffers : "";
+         }
+         bool inspectorAction(const std::string& id) override
+         {
+-- 
+2.43.0
+
