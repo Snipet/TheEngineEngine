@@ -357,7 +357,7 @@ namespace combo
                             h.ofBound, h.copies);
         }
         // a filed record whose event the row no longer fails: stale once the median is under the record's floor and the
-        // all-off bound (judged only over copies; over the floor: held, and said)
+        // all-off bound, and said (judged only over copies; over the floor: held, and said)
         std::set<std::string> seenEvents;
         for (const auto& w : v.windows)
         {
@@ -375,11 +375,13 @@ namespace combo
                 continue;
             double b = -1.0;
             const double m = eventFigure(v, w.event, &b);
+            // (stale is SAID, not red: the lead's ruling, 31 Dec 14:44: a record whose click went away, as X-097's would
+            // if g-pipe-mean lands, comes out by the floor's own rule in the next file, and the night is not red for it)
             if (m >= 0.0 && m < fr->floor && (b <= 0.0 || m < b))
-                FAIL_CHECK("filed " << fr->id << " STALE: " << c << " / " << build << " / " << scenario << ": " << w.event
-                                    << ": median " << m << " over " << v.copiesTaken << " copies, under its floor "
-                                    << fr->floor << " and its all-off bound " << b << ": take the record out (filed at "
-                                    << fr->median << ", " << fr->owner << ")");
+                std::printf("filed %s STALE: %s / %s / %s: %s: median %.2f over %d copies, under its floor %.2f and its all-off "
+                            "bound %.2f: said, not red: take the record out (filed at %.3f, %s)\n",
+                            fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, fr->floor, b,
+                            fr->median, fr->owner);
             else
                 std::printf("filed %s: %s / %s / %s: %s: median %.2f over %d copies, under its bound %.2f, over its floor %.2f: held, said\n",
                             fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, b, fr->floor);

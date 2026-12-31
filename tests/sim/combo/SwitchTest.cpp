@@ -57,7 +57,8 @@ namespace
         // for its stall check is the nominal draw's
         Verdict v = judgeCopies([&w, build](double dT, Times& t) { return flipTimeline(&w, false, build, dT, t); },
                                 archetype(build), true, flipReference(build), anyFiled("flip " + w.path, build, "flip"),
-                                bimodalEventsFor("flip " + w.path, build, "flip"), heldFor("flip " + w.path, build, "flip"));
+                                bimodalEventsFor("flip " + w.path, build, "flip"), heldFor("flip " + w.path, build, "flip"),
+                                filedEventsFor("flip " + w.path, build, "flip"));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip " + w.path, build, "flip");
     }
@@ -295,7 +296,8 @@ namespace
         Verdict v = judgeCopies([build](double dT, Times& t) { return flipTimeline(nullptr, true, build, dT, t); },
                                 archetype(build), true, flipReference(build), anyFiled("flip all at once", build, "flip"),
                                 bimodalEventsFor("flip all at once", build, "flip"),
-                                heldFor("flip all at once", build, "flip"));
+                                heldFor("flip all at once", build, "flip"),
+                                filedEventsFor("flip all at once", build, "flip"));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip all at once", build, "flip");
     }

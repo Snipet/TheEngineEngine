@@ -1775,7 +1775,8 @@ namespace combo
     }
 
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* a, bool expectRunning, const ReferenceBound& reference,
-                        bool force, const std::vector<std::string>& bimodal, const std::vector<HeldRow>& held)
+                        bool force, const std::vector<std::string>& bimodal, const std::vector<HeldRow>& held,
+                        const std::vector<std::string>& forty)
     {
         Times tm;
         const tee::test::Run r0 = make(0.0, tm).run(tm.end);
@@ -1791,7 +1792,7 @@ namespace combo
             near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > 0.80 * w.bound);
         // (x-known-ceiling: a held row always takes its copies; in the list mode every row takes 5, its candidates read
         // from them)
-        near = near || force || !bimodal.empty() || !held.empty() || listMode();
+        near = near || force || !bimodal.empty() || !held.empty() || !forty.empty() || listMode();
         if (!nightlyCase() || !near)
             return v0;
         std::vector<Verdict> copies{v0};
@@ -1888,6 +1889,9 @@ namespace combo
                 clipFault(copies.back());
             }
         };
+        // a filed record's row plays its 40 at once (VER-S's note: its figures are medians of 40)
+        if (!forty.empty())
+            playTo(40);
         const auto heldAt = [&](const std::string& event) -> const HeldRow* {
             for (const HeldRow& h : held)
                 if (event == h.event)
@@ -2728,6 +2732,16 @@ namespace combo
                 scenario == f.scenario && event == f.event)
                 return &f;
         return nullptr;
+    }
+
+    std::vector<std::string> filedEventsFor(const std::string& c, const std::string& build, const std::string& scenario)
+    {
+        std::vector<std::string> out;
+        for (const Filed& f : kFiled)
+            if (f.id != nullptr && f.copies >= 40 && std::string(f.check) != "bimodal" && std::string(f.check) != "count" &&
+                filedCombo(f.combo, c) && build == f.build && scenario == f.scenario)
+                out.push_back(f.event);
+        return out;
     }
 
     std::vector<std::string> bimodalEventsFor(const std::string& c, const std::string& build, const std::string& scenario)

@@ -319,9 +319,15 @@ namespace combo
     };
     // `held`: the row's held rows (Held.h, x-known-ceiling): each taken to kHeldCopies copies and judged by its own
     // listed interval; in the list mode always listed
+    // `forty`: the events a filed record judged over copies names for the row (filedEventsFor): the row then always plays
+    // its 40 copies, never stopping at 5 or 15, so a record's figures (medians of 40) only ever meet a median of 40
+    // (VER-S, 31 Dec 15:09: at +0.096 s X-097's row stopped at 15 would be ROSE on a median of 15)
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* archetype, bool expectRunning,
                         const ReferenceBound& reference, bool force = false,
-                        const std::vector<std::string>& bimodal = {}, const std::vector<HeldRow>& held = {});
+                        const std::vector<std::string>& bimodal = {}, const std::vector<HeldRow>& held = {},
+                        const std::vector<std::string>& forty = {});
+    // The events a filed record judged over 40 copies or more names for a row (its row plays to 40: judgeCopies)
+    std::vector<std::string> filedEventsFor(const std::string& comboName, const std::string& build, const std::string& scenario);
     // The events a "bimodal" record names for a row
     std::vector<std::string> bimodalEventsFor(const std::string& comboName, const std::string& build,
                                               const std::string& scenario);
@@ -575,8 +581,9 @@ namespace combo
     // A switch's measured excess at one row's event, filed with its figures from copies (the lead's ruling, 23 Dec 16:12;
     // the form of IE-C's filed rows in Listen.h). Of one of two kinds: "fault" (judged: its page) or "sound", the
     // model's own sharp event (judged: who judged it so, and on what measure). Held while the row's median over its five
-    // copies is at or under the ceiling; RED when it rises over it; RED AS STALE when that median falls under the
-    // record's floor and under the all-off bound, so a record closes when its mend lands and cannot outlive it. (Not
+    // copies is at or under the ceiling; RED when it rises over it; STALE, SAID (not red: the lead's ruling, 31 Dec
+    // 14:44) when that median falls under the record's floor and under the all-off bound, so a record is taken out when
+    // its mend lands and cannot outlive it. Its row always plays 40 copies (filedEventsFor). (Not
     // "under 0.90 of the bound": the mild six's cut, median 2.43 over 40 copies against about 2.7, has a median of five
     // under 0.90 of it on about half the nights; the floor and the ceiling are each passed on 0.5 % of nights.) A row with a
     // record always takes its copies. Filed.h holds them; a record is not filed without copies.

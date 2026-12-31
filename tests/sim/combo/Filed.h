@@ -1,7 +1,8 @@
 // tests/sim/combo/Filed.h: a switch's measured excess at one row's event, filed with its figures from copies (Combo.h,
 // Filed; the lead's ruling, 23 Dec 16:12). Each is a fault with its page, or the model's own sound with who judged it so
 // and on what measure. Held while the row's median over its five copies is at or under the ceiling; red when it rises
-// over it; red as stale when it falls under its floor and the all-off bound. A record is not filed without copies.
+// over it; stale, and said (not red), when it falls under its floor and the all-off bound. A record is not filed without
+// copies; its row always plays 40 (filedEventsFor).
 // Included once, by Combo.cpp.
 
 const Filed kFiled[] = {
@@ -92,17 +93,21 @@ const Filed kFiled[] = {
     // 1.8 s before, slip 0); the clutch file moves the 2-3 lock by some 25 ms, and so the phase of the boost's swing and
     // the firings at the lift; 1d41b0ad has the same click at other timings: over its bound 2.4772 at 31 of 144 shift
     // timings without the file and 39 with it (D, docs/handoffs/probes/d-lift-timings.txt; neighbouring timings go
-    // together). N3's own sweep (24 timings by 3 copies, 31 Dec 14:19) confirms it old: over at 3 of 24 timings by the
-    // median of 3 on 4426ef63, 5 of 24 on d872f13f, clustered where the manifold stands low at the lift (154 to 165
-    // kPa against 170 to 180), the step in the EXHAUST's voice alone (soloed 4.42 at the same sample). ITS SOURCE IS NOT
-    // YET TRACED: N3 holds the card, tracing where in the exhaust's voice it starts.
-    // Its figures are the judge's own 40 copies at seven of the sweep's loudest timings on d872f13f (X, 31 Dec 14:03 to
-    // 14:15): medians 2.79 to 3.12 in excess, 2.92 at the script's own timing (N3's gate figure to the digit); the
-    // ceiling the highest of them (3.117, at +0.096 s) with a median of 40's 8.5 %: 3.382; the floor the sweep's quietest
-    // 37 ms band (single draws, 1.21). Held, it is red at a median of 40 over 3.382: a worse click than any timing shows.
-    {"X-097", "2026-12-31", "N3 (its source in the exhaust's voice, not yet traced)", "fault",
-     "d-clutch-closing.md (last section) and probes/d-lift-timings.txt; x-combo-copies.md (the record's 40-copy medians)",
-     "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 2.920, 3.382, 1.21, 40,
-     "the lift's click at about one shift timing in four, its loudest timings' median of 40 at 3.12 against the bound 2.48"},
+    // together). N3's sweep (24 timings by 3 copies, 31 Dec 14:19) confirms it old, the step in the exhaust's voice
+    // alone, and N3's trace (n3-shard-2.md) finds its source: the wastegate opening as the throttle shuts, the housing
+    // near the top of its swing; with the gate held, 1 of 21 plays is over against 16. N4 owns the boost's model and the
+    // gate's hunting (its card on N4's page).
+    // ITS FIGURES ARE THE MEDIAN OVER TIMINGS AND TEMPERATURES (the timing nudge, x-timing-nudge.md: a copy's upshifts
+    // over +-0.15 s): the judge's own 40 nudged copies against the nudged reference on d872f13f (X, 31 Dec 15:47 to
+    // 15:55; probes/x-known-x097/nudged-0.15.txt): the lift's bound 2.302, the median of 40 2.030 in excess (0.882 of
+    // it), 17 of 40 over, its 14th of 40 0.662: green by its copies. The ceiling is that median with a median of 40's
+    // 8.5 %: 2.203. The floor is the lowest median of five neighbouring timings in D's sweep with the file (1.19; VER-S,
+    // 15:09: not a single draw). Held, it is said each night; it is stale, and said, under 1.19 and the bound, as it
+    // would be if `g-pipe-mean` lands (N3's trial of that law: 0 of 72). (Filed at 2.920 / 3.382 / 1.21 by one timing,
+    // 6f93cb68; set right in the file after the round, the lead's ruling of 14:44.)
+    {"X-097", "2026-12-31", "N4 (boost.model: the wastegate opening as the throttle shuts; N3's trace, n3-shard-2.md)", "fault",
+     "d-clutch-closing.md (last section), probes/d-lift-timings.txt, n3-shard-2.md; probes/x-known-x097/ (the record's 40 copies)",
+     "boost.model+fuel.model+car.model", "turbo-six-mild", "pull", "lift", 2.030, 2.203, 1.19, 40,
+     "the lift's click at about one shift timing in four: over its bound in 17 of 40 nudged copies, their median 0.88 of it"},
     {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0.0, 0.0, 0.0, 0, nullptr},   // (the end)
 };

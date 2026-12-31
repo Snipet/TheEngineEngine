@@ -103,7 +103,8 @@ namespace
                 return sc;
             },
             archetype(build), true, referenceBound(build, kind), anyFiled(comboName(mask), build, kindName(kind)),
-            bimodalEventsFor(comboName(mask), build, kindName(kind)), heldFor(comboName(mask), build, kindName(kind)));
+            bimodalEventsFor(comboName(mask), build, kindName(kind)), heldFor(comboName(mask), build, kindName(kind)),
+            filedEventsFor(comboName(mask), build, kindName(kind)));
         report(v, comboName(mask), build, kindName(kind));
     }
 
@@ -400,7 +401,8 @@ namespace
             },
             &generic, true, ref, anyFiled("as built", f.stem().string(), kindName(kind)),
             bimodalEventsFor("as built", f.stem().string(), kindName(kind)),
-            heldFor("as built", f.stem().string(), kindName(kind)));
+            heldFor("as built", f.stem().string(), kindName(kind)),
+            filedEventsFor("as built", f.stem().string(), kindName(kind)));
         report(v, "as built", f.stem().string(), kindName(kind));
     }
 
