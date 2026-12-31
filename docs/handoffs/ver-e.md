@@ -61,6 +61,16 @@
 | `fp-gears-road.patch` | `554dac96…` | **GO** (section 34) |
 | `fp-gears-async.patch` | `75aab08d…` | **NO-GO** as filed: pictures with no window (section 35) |
 | `fp-gears-async-v2.patch` | `d375a58a…` | **GO** (section 36) |
+| `fp-car-rows-v5.patch` | `b2488aa1…` (v2 `d90f0db5…`, v3 `6468b3e0…`, v4 `6ece9f40…` not to be used) | **GO**, three LOWs; HELD for the owner's eyes (section 37) |
+| `ie1-held-by-day.patch` | `ad5afd0a…` | **GO** (section 38) |
+| `iec-listen-idles.patch` | `50c99ff5…` | **GO**, one LOW, its cure a patch after it, `iec-listen-due` (section 39) |
+| `iec-second-event.patch`, `-2`: the golden `valves.lab` only | `62429f7e…`, `37940679…` | **GO** for the moved golden (section 40) |
+| `iec-listen-due.patch` | `d1c01eef…` | **GO** (section 41); it closes section 39's LOW |
+| `fp-cam-refused-v3.patch` (its `ui/`) | `e48cdd0d…` | **GO**, two LOWs (section 43); in place of v2 |
+| `d-clutch-hold.patch` | `ad473481…` | the law **GO** on the tables' window; **the file is to be refiled**: it does not apply after `h2-idle-cold-start` (section 46) |
+| `d-clutch-hold-v2.patch` | `b7f4e33a…` | **GO** (section 46, its end); in place of `ad473481…` |
+| THE TABLES' WINDOW: the 32 and `p-window-bake.patch` | `64934b8e…` | **GO** (section 48) |
+| `heat-ref-whole.patch` | `dd254fdf…` | **GO** (section 50); four lines recommended for Windows |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1069,3 +1079,518 @@ On my top (`7d7cdf60`): no warning, lint ok (743); both red entries green, with 
 - **ThreadSanitizer:** `build.gears.late`, `.redrawn`, `.program` and my stress (150 services, `follow` called at odd moments, some let go in the middle of an ask): no report; a race planted: six.
 - **Broken by me, 10; 5 caught**, the two that v1 let through among them. Two show nothing. LOW, no case: a drag's answers shown on the way; how far under the limiter's words the label goes; the application's own call that lets a program go.
 - LOW, FP's own note: a script's `shot` in a WINDOW may be a frame or two behind an edit.
+
+## 37. CAR's rows and the one press (verdict 15:05 UTC, 30 Dec)
+
+**GO for `fp-car-rows-v5` `b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14`, over `fp-gears-async-v2`. It stays HELD for the owner, by the lead's word; this is the engineer's reading and not theirs.** Applied as filed on the landed round (`2ad8e81a`) with `fp-own-keys`, C's keys (`00839d19…`), `fp-preparing`, `fp-text-past-v2` and FP's three of CAR's chart; no hunk moved. READ whole, and against v4, no fault.
+
+- **Run** (`4da843d2`, that stack): no warning in either tree, lint ok (760); the default tier 1,092 of 1,092, each once; window and probe cases 21 of 21; nightly 28 of 28; the `ui.` entries under `asan` 499 of 499, no report. Not run: macOS, Windows, a real window; nor C's and B's refilings of this afternoon under it (`37a1ee07`, `b68f920c`).
+- **Broken by me, 17, each caught by a check's own line.** Seven of them passed v4 unseen (brakes, a wheel's inertia, the efficiency, half a gearbox kept, a hover of the build before, the law of grip, `current` always true): FP's new cases hold them all.
+- **What v2 to v4 had, closed in v5, MEASURED:** the press gave a motorcycle another vehicle (v2, MEDIUM: `v8` 9.35 to 12.55 s to 100 km/h, `bike-i4-600` 17.5 to 33.4): it is refused, writes nothing, and says why. A search named the press on 281 of 440 builds that refuse it (v3): 0 of 440 now. A refusal's reason lay out of sight at 1100, and stood over a change of build (v3): the reason is in the button's place, and goes with the build's change. `Shift time` stood where no shift asks for it: hidden on Manual, Sequential and Eighteen-speed only.
+- **1,200 random builds and 1,500 of the owner's kind (their own values in CAR):** no value of theirs written over where refused, no gear count changed. Of the 1,200, 55 trucks shift otherwise after the press, 6 % sooner to 100 km/h as a rule and 15 % at the most; the hover says so. One undo gives back every value.
+- **The page:** nothing jumps when DRIVE, the gears, the gearbox or its automatic gearing change (0 px). A frame at rest 1.03 ms, dragged 1.84.
+- **LOW, seen in a picture at 1100 px:** after the press and its undo the page stands at CAR's heading, so the head's words and the button come back just above what is in sight.
+- **LOW, words:** `CarWorkspace.cpp` says the kit draws no button that cannot be pressed. It does (`Button::setEnabled`, `ui/kit/widgets/Basic.h:30`); the outline's own action is what cannot. **LOW, words:** `Outline.h:55` still gives a hover 240 characters; the bound is 480.
+- For the owner to judge, and no fault: whether rows that go are better than rows that stand dimmed; whether a truck's 6 % is near enough to be called the same truck.
+
+## 38. One long drag of Bore by day (verdict 15:48 UTC, 30 Dec)
+
+**GO for `ie1-held-by-day` `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca`, over `b8aa4a4` alone.** Applied as filed, no hunk moved. READ whole, no fault: one test file; bounds and listener unchanged; the night's form plays what the landed case played, by the same function.
+
+- **Its main claim holds, MEASURED:** with both mends of the tick lost the day's one drag is red, 4.49 of the bound; at 15 moments of the cycle red at each, 4.09 at the least (sample 3200), 4.73 at the most.
+- **Day beside night, eight breaks of mine in the simulator, one verdict from both each time:**
+
+| Broken | Day, the most of a bound | Night |
+|---|---|---|
+| Both mends lost, the ramp 0.08 s | red, tick 4.49 | red, 4.60 |
+| The same, 0.3 s | red, tick 1.34 | red, 1.37 |
+| The same, 0.6 s | green, tick 0.91 | green, 0.91 |
+| The same, 1.0 s | green, tick 0.59 | green, 0.61 |
+| The pipes at once | red, tick 126 | red, 126 |
+| The pipes in steps of 1 mm | red, tick 14.3, thump 4.7 | red, 14.7 and 4.7 |
+| Steps of 0.2 mm, the open end's mend lost | red, tick 27.9, thump 7.5 | red, 27.9 and 8.6 |
+| The shape made at each write | green, tick 0.32 | green, 0.36 |
+
+  The greens are the bound's own reach and older than this patch. The day hears nothing less than the night here.
+- **What the day loses is as IE-1 says:** the worst thump (0.68 at 25 px, by day 0.58) and the worst loudness (0.51, by day 0.49).
+- **Over N1's `n1-pipes-ramp-law` `40d9d7c8…`, which moves this very ramp:** both forms green, the tick 0.35, the day's thump 0.66.
+- **Run** (`9f2d6b10`): no warning, lint ok (746); the default tier 1,089 of 1,089, each once; `ui.build.enginenightly` (the night's form in it, by name) and `ui.build.reverse` passed; the `ui.` entries under `asan` 497 of 497 and the night's form, no report. The application's tree not built: no file of it moves. Not run: macOS, Windows, a CI runner, so the time there is IE-1's estimate; here 11.3 s for 31.5, the machine busy.
+
+## 39. The engine alone is not played where no hand plays (verdict 18:19 UTC, 30 Dec)
+
+**GO for `iec-listen-idles` `50c99ff5ca94d51a57eff09b95ff55184f719ff828a1217176d9967e3c558182`, over `ie1-held-by-day` `ad5afd0a…`. One LOW.** Applied as filed, no hunk moved. READ whole, no fault: `tests/ui/build/Listen.h` alone.
+
+- **No drag reads an engine alone from a moment not played** (the lead's question). READ: the engine alone is made in each moment's own turn, after the skip, and nothing carries it to another. MEASURED: the three nightly listens (22, 20 and 94 drags) and the night's 5 long drags print the same with the patch and without, to the last digit, but for the lines of wall time; the day's drag reads as the night's at its moment.
+- **What goes with a skipped moment:** the checks of the engine alone there (that it is heard, that it has not stopped). No hand is judged there.
+- **IE-1's break is still red with it on top:** both mends lost, the day 4.49 of the bound (0.023843 for 0.005315); over the cycle (`TEE_LISTEN_EVERY=400`) red at 15 moments of 15. The pipes in steps of 1 mm: red.
+- **LOW, MEASURED: a listening case that plays no hand passes.** Three breaks of the harness that NO TEST FAILS: `playsHere` never true (0 drags, green in 0.0 s); "none plays" made "one does not play" (the night's drags 3 of 5, the valves' 12 of 20); the cycle made to keep `once` (1 drag of 3). An empty list of hands passed before too; the new `continue` can skip everything. IE-C has it: `iec-listen-due`, after this one, holds each hand's moments against those due. Not filed at this writing, not read.
+- **Run** (`4d1600e7`): no warning, lint ok (746); the default tier 1,089 of 1,089, each once; `ui.build.enginenightly` and `ui.build.reverse` passed; the `ui.` entries under `asan` 497 of 497 and the night's form, no report. The application's tree not built: no file of it moves. Not run: macOS, Windows, a CI runner.
+
+## 40. Two readings: a moved golden, and a count of shards (30 Dec)
+
+**The golden `valves.lab`, moved by `iec-second-event` `62429f7ee7d17a2a7a2355c48d4a0a2a9038085069b6f791e2f666ccd23b1a58` and `-2` `379406796a6e8e257587fbc11ec7480d9563f0f69e5ecc2201d814738a984967`: GO for the golden; the two patches are not mine to judge.** Every primitive written out before and after:
+
+- **What moves:** 44 letters more and nothing else, the line CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP. Every other primitive is the same to the bit, its colour too (the fingerprint does not hash colours; I compared them apart).
+- **Why:** the case has had the second event on, at its defaults, since its first commit. JUDGEMENT: it is the picture that golden should hold.
+- **No other golden moves:** all 380 view cases ok with the two in, over `b8aa4a4` and `v-compression-brake-out`.
+
+**`k-app-cases-shards` `7e4fa9d6…`: VER-S's verdict (GO), not mine.** A second hand on it: plain on `b8aa4a4`; the 21 cases there, listed by the entries' own arguments, fall in 8 shards, each once, none empty. Listed, not run.
+
+## 41. The listener counts its drags (verdict 18:43 UTC, 30 Dec)
+
+**GO for `iec-listen-due` `d1c01eef70686bc1237656444d0b99fd55a587dbc7ceda8273d52c9b0f32aa9c`, over `iec-listen-idles` `50c99ff5…`. No finding. It closes section 39's LOW.** Applied as filed, no hunk moved. READ whole, no fault: `tests/ui/build/Listen.h` alone; what is due comes from the lists, and `playsHere` is not asked.
+
+- **Breaks, eight kinds, all red, MEASURED.** My three of section 39: `playsHere` never true (heard at none, due at 5520); "none plays" made "one does not play" (the night's form, and the valves' four hands); the cycle made to keep `once`. Five more: the hand at the last moment for the first (heard at 4960, due at 5520: a bare count would pass it); a drag counted twice; no hands; no moments; the hand played 5520 samples early, which the bounds catch, not the count.
+- **Nothing else moves:** the three nightly listens and the night's form print the same as under section 39 but for wall times and the new line: 22 of 22, 20 of 20, 94 of 94 (30, 30, 34), 5 of 5.
+- **IE-C's question, a list that goes back to a file (A, B, A):** READ: a hand played `once` would play twice and be red. JUDGEMENT: right so: it is louder than a drag nobody asked for, and no case has such a list.
+- **Run** (`9ff9e7c1`): no warning, lint ok (746); the default tier's `ui.` entries 497 of 497, and the same 497 under `asan` with the night's form, no report. The rest of the tier not run again: section 39 has it at the patch below, and no other program includes the file. Not run: macOS, Windows, a CI runner.
+
+## 42. The turbo engines, a second hand on N4's table (written 21:09 UTC, 30 Dec; no patch, no verdict)
+
+**READ THIS FIRST (added 22:06 UTC, 30 Dec): NO SIZE IS TO BE CHOSEN FROM THE HOT VEE's FIGURES HERE.** The lead, on HEAT's and N2's finding (not measured by me): on the four twin-scroll archetypes, the hot vee among them, the second scroll gets no gas. So every size and spool figure of the hot vee below, and N4's, is of half a turbine: a true BEFORE column, no more. The lead has withdrawn the question of the size.
+
+The lead's ask. **My own probe, not N4's; I had read N4's section 23 first.** MEASURED, Linux, Full quality, one run a figure unless a spread is given.
+
+**The engine:** `reset(48000)`, the build applied, no seed, the warm start written once, the engine dyno. "Free": the heat left alone from there. "Held": coolant 368 K, oil 378, walls 455 written before every block. The exhaust's, intake's and intercooler's slow heat raised to its rest (`heatSettle`, three times from 10 s after the pedal); then held 160 s at least (260 for the free rows of `main` and of the bare 23), until two 20 s windows agree within 0.5 %. "fl.": the air runs back through the compressor 27 to 41 % of the time; where nothing is said, under 1 %.
+
+**The trees:** `main` b8aa4a4 (`sim` 45adf5c7). The 23: P's list (`probes/p-window-push-order.txt`, with `g-rebuild-seeds`) by plain `git am`, every sum checked: `sim` 42261eba, `content` f5b5c6ac, `host` 68a26e1a. The 23 with the bake: `p-window-bake.HELD` eb0cdd04 over it, plain: `content` 76837b54. That the probe reads the tree's own `sim/`: a copy with one broken line does not compile.
+
+### The hot vee's five sizes, settled, N m: free / held
+
+| tree, size | 2000 | 2500 | 3000 | 6000 |
+|---|---|---|---|---|
+| `main` 1.0 | 516 / 525 fl. | 652 / 687 fl. | 695 (back 7 to 9 %) / 734 (4 %) | 638 / 664 |
+| `main` 0.95 | 584 / 598 fl. | 655 / 690 fl. | 698 / 730 | 630 / 656 |
+| `main` 0.9 | 583 / 597 fl. | 658 / 689 fl. | 686 / 719 | 620 / 646 |
+| `main` 0.85 | 621 / 642 fl. | 661 (back 25 %) / 723 (none) | 683 / 714 | 610 / 635 |
+| `main` 0.8 | 642 / 656 fl. | 687 / 714 | 674 / 705 | 598 / 622 |
+| the 23, 1.0 | 530 / 525 fl. | 688 / 687 fl. | 739 / 738 | 664 / 664 |
+| the 23, 0.95 | 603 / 598 fl. | 691 / 690 fl. | 732 / 731 | 655 / 656 |
+| the 23, 0.9 | 599 / 595 fl. | 691 / 689 fl. | 724 / 723 | 645 / 646 |
+| the 23, 0.85 | 647 / 641 fl. | 725 / 724 | 715 / 714 | 634 / 635 |
+| the 23, 0.8 | 658 / 656 fl. | 716 / 714 | 706 / 704 | 622 / 622 |
+| **with the bake, 1.0** | **531 / 525 fl.** | **679 / 678 fl.** | **726 / 725** | **658 / 659** |
+| **with the bake, 0.95** | **603 / 599 fl.** | **679 / 677 fl.** | **719 / 719** | **649 / 650** |
+| **with the bake, 0.9** | **599 / 596 fl.** | **677 / 675 fl.** | **712 / 712** | **639 / 640** |
+| **with the bake, 0.85** | **635 / 633 fl.** | **711 / 711** | **704 / 704** | **629 / 630** |
+| **with the bake, 0.8** | **631 / 628 fl.** | **702 / 701** | **696 / 695** | **617 / 618** |
+
+- **Beside N4's:** on `main`, free, no row more than 0.9 % apart; on the 23 with the bake, my free rows, 1.0 % at the most (0.95 at 2000: 603 for 597), the rest within 0.8.
+- **Chance:** four moments on each of eleven rows, free: 0.8 % at the most (the boxer with the bake, 343 to 345; the hot vee at 2000, 529 to 531).
+- **The coolant:** on `main` it stands at the program's ceiling, 420 K, on every hot vee row at 3000 and 6000 (at 6000 by 8 s). On the 23: 365 to 370 K everywhere. **`heat-coolant` does what it says.**
+- **The flutter at 3000 goes with the 23, not with the bake.** The six at 1800: 562 free, 560 held, none back, bare and baked alike (VER-S: `s1-cam-events` alone does it).
+- **The bake takes 1 to 2 % from 2500 up, and 4 % from 0.8 at 2000.**
+- **Every size but 1.0 plays 1.0's baked tables** (READ: the simulator does not look at their key). The chosen size is to be baked and read once more.
+
+### The dyno's screen and the engine as driven, N m
+
+| the 23 with the bake | free | held | `runDyno` | the predictor |
+|---|---|---|---|---|
+| boxer 3000 | 343 | 340 | **335** | **293** |
+| five 3000 | 434 | 434 | 434 | **364** |
+| six 2600 | 565 | 564 | 564 | 561 |
+| hot vee 2000 | 531 | 525 | **519** | **483** |
+| hot vee 2500 | 679 | 678 | 677 | 674 |
+| hot vee 3000 | 726 | 725 | 725 | 726 |
+| hot vee 6000 | 658 | 659 | 657 | 658 |
+
+- **"The screen is the engine as driven, within 0.4 %" holds away from the boost's threshold, not on it.** There `runDyno` reads 2 to 3 % low. My held probe does not, so it is not the held heat. JUDGEMENT: it stops while the boost still climbs (it held those two 16 to 20 s).
+- **The predictor is 9 to 16 % low there,** marked "not settled". On its own grid (the 23 bare) the five at 2900 reads 276 for 437; at 2520 252 for 236. Known (`n2-the-gate.md`), and the same on `main`. I asked it here at three speeds of my own.
+- **On `main` the screen was 5 to 12 % over the free engine:** boxer 336 for 301, five 433 for 413, six 558 for 528.
+
+### What a person feels: the pull (the 23 with the bake, free)
+
+Floored from a settled cruise at 1500 rpm, in the car, its automatic set to Manual so that it does not kick down. N m passing each speed; seconds from 1500 to 4000 rpm.
+
+| gear, size | 2000 | 2500 | 3000 | 3500 | s |
+|---|---|---|---|---|---|
+| 6th, 1.0 | 403 | 511 | 695 | 703 | 14.6 |
+| 6th, 0.85 | 429 | 606 | 683 | 685 | 13.9 |
+| 6th, 0.8 | 444 | 632 | 671 | 677 | 13.9 |
+| 8th, 1.0 | 429 | 617 | 713 | 707 | 47.2 |
+| 8th, 0.85 | 482 | 659 | 690 | 686 | 45.3 |
+| 8th, 0.8 | 524 | 680 | 682 | 681 | 44.9 |
+
+The pedal's fall at a held speed, from an 80 N m cruise (the header's wall 570 K at 2000, 607 at 2500). In brackets: the slow heat kept at its rest, once a second.
+
+| speed, size | N m at 2, 5, 10, 30, 60 s | settled | s to 90 % of the settled boost | s to 90 % of the settled torque |
+|---|---|---|---|---|
+| 2000, 1.0 | 404, 450, 468, 483, 496 | 530 | **115** (7.9) | **18** (4.5) |
+| 2000, 0.85 | 434, 556, 607, 608, 622 | 635 | 56 (4.9) | 5.4 (3.7) |
+| 2000, 0.8 | 451, 618, 623, 626, 629 | 630 | 7.2 (3.6) | 3.9 (3.0) |
+| 2500, 1.0 | 483, 673, 672, 674, 679 | 679 | 3.8 (3.1) | 3.4 (2.8) |
+| 2500, 0.85 | 582, 691, 709, 709, 710 | 712 | 2.1 (2.0) | 2.3 (2.2) |
+| 2500, 0.8 | 634, 700, 699, 698, 700 | 702 | 1.8 (1.7) | 2.0 (1.9) |
+
+- **Near the threshold the settled row is what the engine makes after minutes, and a pull never sees it.** The boxer in sixth passes 3262 rpm at 284 N m on the bare 23; held at 3280 it makes 399.
+- **At 2000 the wait is mostly slow heat** (exhaust, intake and intercooler, not told apart), above it hardly.
+- JUDGEMENT: a real engine of this kind has its full torque at 2000 in some 1.5 to 3 s, and does not wait for its manifolds to warm. At 2500 ours is near that at every size; at 2000 only 0.8 comes near.
+- **On the road the header's wall is 350 K (77 C) at the 62 km/h cruise, 392 at 97.** READ: `heat2.fm` cools the headers by the road's wind as it does the tailpipe. JUDGEMENT: far too cold, above all inside a vee. For the exhaust's owner; what mending it gives is not measured.
+- **The coolant on the road:** on `main` the boxer floored in sixth from 97 km/h stands at 420 K by 26 s; on the bare 23 at 370 at the most over 60 s, its torque from 24 s on the held drive's.
+
+Not run: macOS, Windows, Economy, other seeds, the smaller sizes on tables of their own.
+
+## 43. The idle gate's verdict, said: v3 (verdict 22:04 UTC, 30 Dec)
+
+**GO for `fp-cam-refused-v3` `e48cdd0d0173968efd62a669d657756da37cd46d9a4f4143f2ee86a484680659`, its `ui/` and `tests/ui`, in place of v2 `4c8c4095…`. It lands with `c-idle-gate-v4` `980bac95…`, and only in a window with a bake after it.** The assistant's half is A's (GO).
+
+- **Applied** plain, no hunk moved, over `b8aa4a4`, 22 files of the next round and the gate's five commits. The trees are those A named: `ui` d195c25a, `tests` f16737da here for A's a2fab71c (not the same list of test patches under it; not looked into), `assistant` 7af496d9.
+- **READ against v2, no fault.** In `ui/` one thing changed: news is a verdict's own figures, no longer the words in view. The rest is cases, and C's new key in them.
+- **Section 30's two LOWs are closed, MEASURED by a real bake** (the economy four asked for 200 rpm, refused at 350): switched on, off, on, off by a person: nothing said, TUNE right each time. Its idle put right: "The cam's map is in use again"; wrong again: said again, with that verdict's figures. Another build opened, then the first: no news, TUNE's state right.
+- **Broken by me, 15: 11 caught**, "over every map" among them, which v2's cases let by. NO TEST FAILS for four, each followed to its line:
+  - LOW: `camUnchecked()` without its map: "not checked for idle" would stand over the knock limit's table too.
+  - LOW: `camUnchecked()` without its switch: the same words over a formula in use.
+  - The note not drawn again when only the refusal changes: FP's page says so.
+  - "In use again" without its two guards (`camNewsForms`): I made no state that needs them.
+- **Run** (`9ee81c4d`): no warning in either tree, lint ok (764); **the default tier 1,104 of 1,105, each once; the one red `host.sim.bakes`**, five cases, all at `EngineTest.cpp:1558`: the shipped tables stale under the gate, by design until a bake. **What those five go on to test has not run here.** Nightlies 15 of 15 (`camgate.pictures`, `tunenightly`, `reverse`, the frame's and the bake's); window cases 19 of 19; the `ui.` entries under `asan` 502 of 502, no report. Three pictures looked at: whole, over nothing. Not run: macOS, Windows, the other `ui.` nightlies.
+- **A fault of mine:** a script of mine built the test program while the first nightlies ran on it. Those are void and not counted; the 15 are of a clean build after.
+
+**The five `host.sim.bakes` cases, looked at on the tables' window's tree with P's held bake** (`sim` 42261eba, `content` 76837b54, 30 Dec, before 22:06 UTC): 21 of 26 cases pass; the five stop at `EngineTest.cpp:1606`, `knockLimitCurrent` false. By design: a table's key hashes the simulator's source, and that bake was made on another `sim`. They can be green only on the final tree with its own bake: still owed.
+
+## 44. The four twin-scroll petrols, a second hand on N4's section 27 (written 23:17 UTC, 30 Dec; no patch, no verdict)
+
+**No torque of mine is 3 % from N4's.** MEASURED, Linux, Full quality, one run a cell, by my own probes of section 42; I had N4's figures before I ran. Matched: N4's four files (`data/n4-matches/`) on the 23 with N2's five by plain `git am`, `sim` 3ad8c481 as N4's. As it stands: the 23 with P's held bake (42261eba, `content` 76837b54), the archetypes' own files.
+
+**Settled,** N m free / held (N4's), and the share of the time the air runs back:
+
+| engine, rpm | as it stands | matched |
+|---|---|---|
+| hot vee 2000 | 531 / 525 (528 / 523), 36 % | 468 / 467 (468 / 466), 36 % |
+| hot vee 3000 | 726 / 725 (726 / 725), none | 733 / 732 (733 / 732), none |
+| six 1800 | 562 / 561 (562 / 560), none | 400 / 398 (400 / 398), none |
+| six 2500 | 569 / 569 (570 / 569), none | 584 / 583 (583 / 582), none |
+| flat-plane 2310 | 425 / 422 (425 / 422), none | 603 / 599 (600 / 596), none |
+| flat-plane 3000 | 688 / 686 (688 / 687), 36 % | 803 / 802 (802 / 802), none |
+| four 1500 | 226 / 224 (228 / 227), none | **244 / 243 (250 / 248)**, none |
+| four 2000 | 391 / 390 (391 / 390), none | 375 / 375 (375 / 374), none |
+
+The widest is the matched four at 1500, 2.4 %: it stands on its threshold (32.6 kPa for N4's 35). Mine was held twice as long; which of the two is nearer its rest I have not looked at.
+
+**The pull in sixth,** driven as N4's README has it (two differences: I brake down to 1500 rpm before the 60 s; my pedal's loop there is my own), N m passing each speed (N4's):
+
+| | 2000 | 2500 | 3000 | 3500 | 4000 | s to 4000 |
+|---|---|---|---|---|---|---|
+| hot vee, as it stands | 410 (410) | 525 (523) | 710 (714) | 701 (708) | 692 (695) | 14.6 (14.6) |
+| hot vee, matched | 425 (424) | 473 (471) | 593 (594) | 707 (705) | 701 (701) | 15.1 (15.1) |
+| six, as it stands | 421 (433) | 565 (561) | 546 (547) | 514 (516) | 504 (506) | 19.6 (19.4) |
+| six, matched | 387 (386) | 474 (477) | 574 (573) | 563 (561) | 540 (540) | 19.7 (19.7) |
+| flat-plane, as it stands | 317 (318) | 377 (375) | 509 (503) | 692 (674) | 711 (717) | 9.5 (9.5) |
+| flat-plane, matched | 437 (437) | 478 (480) | 533 (533) | 689 (692) | 774 (772) | 7.7 (7.7) |
+| four, as it stands | 272 (271) | 391 (391) | 364 (367) | 353 (352) | 359 (359) | 36.5 (36.6) |
+| four, matched | 299 (300) | 362 (361) | 335 (338) | 344 (343) | 348 (349) | 38.1 (38.0) |
+
+**The turbine's gauges: here we differ, and it is the way of reading.** The first turbo's telemetry, its mean over 20 s:
+
+| | inlet K | inlet kPa | over the charge pipe's |
+|---|---|---|---|
+| hot vee 3000, as it stands | 771 (763) | 151 (153) | 0.67 (0.68) |
+| hot vee 3000, matched | 1265 (1253) | **210 (226)** | **0.94 (1.01)** |
+| six 2500, matched | 1088 (1084) | **194 (176)** | **0.95 (0.86)** |
+| flat-plane 3000, matched | 1282 (1284) | **203 (188)** | **0.87 (0.80)** |
+
+READ, N4's `wip-n4-stand4`: the gauges are printed from one block at the run's end. The pressure before a turbine beats with the exhaust's pulses, so one block is a moment of the beat; that fits differences to either side. On the matched vee I read both houses of the first turbo: 210 and 209 kPa, so it is not which house. **A table should have the means.**
+- What the table says of them stands: the inlet some 400 to 500 K hotter, and its pressure near the charge pipe's where today's is two thirds of it.
+
+Not run: the "fed, not matched" column, the pedal's step, 6000 rpm and the other speeds, other moments.
+
+## 45. The turbo builds' pipes before the turbine: a second hand on HEAT's lengths (written 23:39 UTC, 30 Dec; no patch, no verdict)
+
+**In plain words. HEAT is right that they are far too long, and it is worse than HEAT says: `primLen` is only half of the way.** After it the model has a second pipe, 0.38 m by default, that no build sets. A row of four has some 0.2 m from valve to turbine in life; ours has 0.75 to 0.84, and 0.55 with `primLen` at 0.17. **With both pipes near the real figure the six has 90 % of its boost in 3.6 s, the four in 6.4, the hot vee at 2000 in 11** (today 45, 50 and 115).
+
+### What the model has (READ, `sim` 42261eba)
+
+- **Two pipes in series:** each port's primary (`exhaust.primLen`; 0: the layout's, times 0.61 at `headers` 0), then the collector's own (`exhaust.colLen`; **0: 0.38 m on any engine but a bike**); the turbine's housing is at the END of the second (`slots.fm`: `kColUp = branch(jHouse, XD_COLL)`). Both carry waves, and both have walls that take heat (`sections()`).
+- **So nothing is lost when `primLen` is cut: the second pipe stays, whole.** None of the thirteen builds sets `colLen`.
+- **The port in the head has heat and no length:** `portLoss()` cools the gas over 1.6 port diameters, but the primary begins at the valve. A length measured from the head's face lacks the port's 60 to 100 mm.
+- `primLen` and `colLen` are arrays, one value a port, one a collector: a trial must set them all.
+
+### The geometry, valve's seat to the housing's inlet, the mean over the cylinders
+
+**Written down before I opened HEAT's section 4.** NO MEASURED OR DRAWN MANIFOLD FOUND, for any of the thirteen, in some ten searches. So every length is DERIVED BY RULE: the port 0.75 to 1.2 bores; along the head the mean distance to a turbo at the row's middle (one spacing for four, two thirds for three, 1.2 for five, 1.5 for six); 40 to 110 mm out and round the bend (20 to 60 where the manifold is cast in the head). The allowances are JUDGEMENT.
+
+| build | today: primary + second pipe, m | the real way, whole: range (middle) | spacing, mm; the kind |
+|---|---|---|---|
+| hot vee V8 | 0.46 + 0.38 = **0.84** | 0.17 to 0.30 (0.23) | 90, PUBLISHED (M177/M178, Wikipedia); in the valley |
+| twin-turbo six | 0.34 + 0.38 = **0.72** | 0.14 to 0.27 (0.20) | 91, recalled (a forum has it for the S54); two of three |
+| turbo four | 0.37 + 0.38 = **0.75** | 0.15 to 0.25 (0.19) | 88, PUBLISHED (EA888, Wikipedia); cast in the head |
+| flat-plane 3.9 | 0.43 + 0.38 = **0.81** | **0.35 to 0.60**, judgement | tubular, of equal length, below |
+| boxer four | 0.28 and 0.48 + 0.38 = **0.66, 0.86** | **0.6 to 1.1**, judgement | the crossing pipe and the up-pipe: long in life too |
+| inline five | 0.40 + 0.38 = **0.78** | 0.19 to 0.32 (0.25) | 88, recalled; a log |
+| kei three | 0.34 + 0.38 = **0.72** | 0.12 to 0.22 (0.17) | 75, by rule from its bore |
+| three 1.0 | 0.34 + 0.38 = **0.72** | 0.11 to 0.20 (0.15) | 80, by rule; cast in the head |
+| V6 pickup | 0.34 + 0.38 = **0.72** | 0.16 to 0.28 (0.21) | 106, recalled |
+| rotary | 0.45 + 0.38 = **0.83** | 0.15 to 0.35, judgement | two ports, a short cast manifold |
+| diesel 2.0 | 0.37 + 0.38 = **0.75** | 0.16 to 0.29 (0.22) | 88, recalled |
+| pickup 6.7 | 0.34 + 0.38 = **0.72** | 0.26 to 0.43 (0.34) | 120, recalled |
+| tractor 15 | 0.34 + 0.38 = **0.72** | 0.35 to 0.56 (0.45) | 165, by rule from its bore |
+
+- **The flat-plane's class IS tuned:** equal-length manifolds of several welded cast steel pieces (Wikipedia, Ferrari F154); "longer, equal-length" headers (dealers' and press pages on the 488). No length given anywhere I found. At the least 0.30 m: equal pipes are as long as the farthest cylinder's. Today's 0.81 is over my range too, but far less so.
+- **Beside HEAT's section 4:** its 0.14 to 0.17 m for a row of four and mine agree on the rule (one spacing) and on what comes after the head's face. **We differ by a third in the whole, for one reason: it leaves the port out.** 0.08 m of port on its figure gives mine. It does not name the second pipe.
+- The hot vees, by a maker's own words, are built to shorten this way (HEAT's citation, BMW N63). I add no better source.
+
+### The measure: the pedal's fall from an 80 N m cruise, held speed
+
+MEASURED, Linux, my own probe, the 23 with P's held bake (`content` 76837b54), turbines half-fed as shipped, heat free, one run each. N m at 3 / 5 / 10 s, then the seconds to 90 % of the settled boost. HEAT's in brackets.
+
+| build, rpm | as it stands | `primLen` 0.17 | `colLen` 0.05 alone | both |
+|---|---|---|---|---|
+| whole way, six / four / vee | 0.72 / 0.75 / 0.84 m | 0.55 | 0.39 / 0.42 / 0.51 | **0.22** |
+| six, 1800 | 425 / 460 / 465, 45 (438 / 463 / 462, 45) | 474 / 518 / 532, **18** (474 / 544 / 567, **5.2**) | 463 / 501 / 508, 60 | **514 / 563 / 563, 3.6** |
+| four, 1800 | 262 / 277 / 286, 50 (263 / 275 / 280, 59) | 281 / 317 / 385, 7.9 (281 / 307 / 383, 8.7) | 273 / 293 / 327, 17 | **286 / 331 / 382, 6.4** |
+| vee, 2000 | 427 / 450 / 468, 115 (432 / 450 / 456, 86) | 455 / 496 / 531, 31 (460 / 502 / 531, 29) | 432 / 467 / 483, 86 | **463 / 507 / 537, 11** |
+| flat-plane, 2500 | 409 / 449 / 500, 16 | 402 / 447 / 506, 9.8 | 405 / 444 / 487, 18 | not run |
+
+- **HEAT's three rows come out again** within 3 % of torque on the four and the vee. **On the six not:** 5 and 6 % lower at 5 and 10 s, and 18 s for 5.2. On HEAT's content (no bake) the same: 477 / 520 / 534, 17 s. I have not found why.
+- **The six at 1800 stands between two states:** as it stands it settles at 500 N m and 69 kPa after the cruise, at 562 and 100 floored from the start (section 42). `primLen` typed at 0.34, about the layout's own 0.337, already sends it to the second, in 87 s. **So its seconds are no measure of a length;** its torque at 5 s is a better one.
+- **The flat-plane gains nothing from either:** settled 576 as it stands, 523 with the short primary, 548 with the short second pipe. As HEAT says: leave its headers.
+- The colder question, how much of this is heat and how much the waves, I did not take apart.
+
+### What I would put to the lead
+
+1. **Set the two together,** so that their sum is the real way; `primLen` alone cannot reach it. For the vee, the six and the four 0.17 + 0.05 is the middle of my range. JUDGEMENT.
+2. The default of 0.38 m is a road car's pipe from the merge to a flange; before a turbine it means nothing real. Content can state `colLen` on the eleven logs; no line of the simulator need move.
+3. **The match is to be made after, not before:** it chose housings against a pipe over three times too long.
+4. A measured manifold would replace all of this: one casting on a bench and a piece of wire.
+
+Not run: N2's feed, the match, the road, the sound (the pulses come closer together), the other nine builds.
+
+Sources read, as a search's extracts, the pages not opened: en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine (90 mm); en.wikipedia.org/wiki/List_of_Volkswagen_Group_petrol_engines (EA888, 88 mm); en.wikipedia.org/wiki/Ferrari_F154_engine and autozine.org/Archive/Ferrari/new/488.html (equal length, long); grassrootsmotorsports.com, "DOHC bore center list 91mm" (BMW S54).
+
+### The three lengths agreed with HEAT (23:43 UTC, 30 Dec)
+
+HEAT had found the second pipe by itself (`heat-headers.md` section 5) and now counts the port. **Its proposal, whole = `primLen` + `colLen`: the vee 0.26 = 0.20 + 0.06; the six 0.23 = 0.17 + 0.06; the four 0.20 = 0.14 + 0.06. I AGREE to all three:** inside my ranges and at most 0.03 m over my middles; and the split is right: the log is the collector, so what is left of `colLen` is the housing's neck. That is an agreement of two rules, not a measurement.
+
+MEASURED, by my own probe as above, one run each; N m at 3 / 5 / 10 s, s to 90 % of the settled boost:
+
+| | today | agreed | settled, N m, today / agreed |
+|---|---|---|---|
+| vee, 2000 | 427 / 450 / 468, 115 | 460 / 501 / 533, **15** | 530 / 556 |
+| six, 1800 | 425 / 460 / 465, 45 | 513 / 564 / 563, **3.6** | 499 / 563 |
+| four, 1800 | 262 / 277 / 286, 50 | 286 / 332 / 380, **6.3** | 387 / 380 |
+
+- **The vee's seconds overstate its wait:** it has 90 % of its settled TORQUE in 5.0 s, for 18 today.
+- To watch at the bake, HEAT's figure and not mine: the four loses 8 to 12 % at 3000 rpm on the old tables, by knock.
+
+### HEAT's other eight, and the boxer (00:05 UTC, 31 Dec; `heat-headers.md` section 7)
+
+Laid against the table above, which I wrote before I had seen any of HEAT's. **Seven yes, one no.** Geometry alone: nothing of it run by me, and two rules agreeing is no measurement. For the diesels the yes says nothing of their loop.
+
+| build | HEAT's whole, m | my range (middle), m | |
+|---|---|---|---|
+| 2.0 diesel | 0.20 + 0.06 = 0.26 | 0.16 to 0.29 (0.22) | yes |
+| pickup 6.7 | 0.32 + 0.06 = 0.38 | 0.26 to 0.43 (0.34) | yes |
+| tractor 15 | 0.42 + 0.07 = 0.49 | 0.35 to 0.56 (0.45) | yes |
+| V6 pickup | 0.185 + 0.06 = 0.245 | 0.16 to 0.28 (0.21) | yes |
+| inline five | 0.22 + 0.06 = 0.28 | 0.19 to 0.32 (0.25) | yes |
+| kei three | 0.14 + 0.06 = 0.20 | 0.12 to 0.22 (0.17) | yes |
+| rotary | 0.17 + 0.06 = 0.23 | 0.15 to 0.35 (0.25) | yes; mine is a guess of the class, no rule |
+| **three 1.0** | 0.155 + 0.06 = 0.215 | 0.11 to 0.20 (0.15) | **NO: 0.10 + 0.06 = 0.16** |
+
+- **The three:** an engine of this kind has its manifold cast in the head (recalled of both makers' 1.0, no source opened), like the turbo four's. HEAT took the run out from the head's face, and part of the port, off the four and not off the three. By its own rule for the four (0.14 less one spacing of 0.09) the three is 0.05 + 0.053, 0.10. It is over a quarter off my middle for that alone.
+- **HEAT's lean to the long side on every row of cylinders,** by 0.03 to 0.04 m: its port and run out are my upper middle. Of no weight: section 45's runs hardly feel it.
+
+**The boxer: LEAVE IT, yes.**
+- **It is not 0.66 m but 0.66 and 0.86:** the flat four's second bank has 1.75 times the length (`layouts.fm` `hdrBank1`, `slots.fm` `shape()`), so primaries of 0.28 and 0.48 m, spread further by the build's `primSpread` of 0.25; then the 0.38.
+- **Its real manifold is unequal** (published of the EJ257). The turbo of that engine stands high at the back on one side, not low at the front: low at the front is the later FA20's. RECALLED, both; two searches gave no page that says where. The far bank's gas crosses under the engine, the two meet, and one up-pipe climbs to the turbo.
+- **So here the second pipe IS a real part, the up-pipe,** and 0.38 m is a fair length for one. The whole by judgement 0.6 to 1.1 m; no length published that I could find. Today's stands within it. What may be short is the difference between the banks: 0.2 m, where the crossing pipe is more by the look of it. A question for the burble, not for the boost.
+- READ, small: the walls' heat takes one length for all the primaries and leaves the 1.75 out (`sections()`), so the long bank's extra pipe loses no more heat than the short one's.
+
+## 46. A clutch that holds its engine, on the tables' window (verdict 00:32 UTC, 31 Dec)
+
+**GO WITH, for `d-clutch-hold` `ad473481921033ed…`: the law is right and wanted here; THE FILE MUST BE REFILED, for in the lead's order it does not apply.** Three LOWs in its cases, one worth a line.
+
+- **It does not go on.** Over the 23 and `g-rebuild-seeds` alone: plain. After `h2-idle-nights` `1dad8e6e…` and `h2-idle-cold-start` `701f00ce…` (`sim` c28f1300): `git am` stops at `sim/engine.fm:578`; both write the first lines of `configure()`. The two touch nothing in common, so either order does the same. All below is on a merge of MY OWN, both kept (`sim` d5a264f6): not a thing to land; the refile's sum is to be compared with it.
+- **The law is what VER2 passed:** the patch-id of its `sim/` part is the same in 5a973761 and ad473481 (8e684dfa0304); between them only tests moved. READ, no fault: the mean is by angle over the engine's own cycle; the capacity is never under 1.35 times the last whole cycle's mean; a hand-set clutch and the lock-up are as they were.
+
+**1. The fault.** MEASURED, my own probe, floored from a settled 1500 rpm, 60 s, heat free, P's held tables; the most slip, rad/s, and where it is over 5:
+
+| | `main` | the window without it | with it |
+|---|---|---|---|
+| the six, own box (dual clutch), seventh | 5.9, 2386 to 2519 rpm | **20.6, 2344 to 2853, 3.4 s** | 0.0 |
+| the six, box Manual, seventh | 11.1, 2386 to 2562 | **21.0, 2340 to 2843, 3.7 s** | 0.0 |
+| the six, own box, sixth, three moments | not run | 6.9, 8.2, 14.2 | 0.0 each |
+| "Try first", own box, sixth | 7.7, 2293 to 2802 | 8.0, 2259 to 2829, 1.7 s; two more moments 7.9, 8.0 | 2.4 |
+| "Try first", box Manual, sixth | 7.9 | 8.2 | 2.6 |
+| the rotary, box as shipped, fifth | not run | **530, still growing when the run ended at 7365 rpm** | 1.0 |
+
+  The clutch over the most torque: the six 0.96 to 0.97 without, 1.33 to 1.35 with; "Try first" 0.98 and 1.31 to 1.32; the rotary 0.67 and 1.38. **D's finding stands: both slip in every pull I made. It is smaller by my hand:** D has 45 rad/s on the six and 17 on "Try first"; I make 575 N m at the most for D's 594, and 409 for 425. The way the cruise before it was settled differs; I have not taken it apart. The box is not the cause: own and Manual read alike.
+
+**2. The breaks.** The five day cases and the four night ones green unbroken. Nine breaks:
+- Caught by day: never learned; learned from the 16-sample pulse; learned three times too large (a spike); never forgotten when the engine is remade. By night: never fading.
+- **NO TEST FAILS, each followed to its line:**
+  - LOW, worth a case: **a hand-set clutch ignored** (`dryCap()` without `car.clutchTorque`). The line is right as filed, but the field is a person's, and the unblown rotary ships with 350 N m in it.
+  - LOW: the estimate halved: a cold clutch before its first cycle.
+  - LOW: the torque seen not put back at a reset of the car.
+  - Fading in 6 s for 60: harmless by the law's own floor, the last whole cycle's mean.
+- **A spike in life:** the capacity takes the single strongest cycle. In my launches, drops and pulls it never came to more than 1.38 times the engine's most torque: no cycle stood out.
+
+**3. What a person will feel: next to nothing, but in the pull.** Without / with it on the window:
+
+| | 0 to 100 km/h | the clutch slips in first |
+|---|---|---|
+| "Try first", launched floored from idle | 7.38 / 7.38 s | 1.09 / 1.09 s |
+| "Try first", dropped at 4000 rpm | 7.09 / 7.09 | 0.09 / 0.09 |
+| the roadster (unblown, manual), launched | 8.79 / 8.66 | 1.16 / 1.14 |
+| the roadster, dropped at 4000 | 8.08 / 7.88 | **0.68 / 0.27** |
+| the six, launched; dropped | 6.94 / 6.93; 7.85 / 7.86 | 0.78 / 0.78; 0.05 / 0.05 |
+
+  Dropped in third at 40 to 44 km/h with the engine at 5000: "Try first" slips 0.40 s, the six 0.45, the same with and without; **the roadster 1.07 s for 2.70.** So it still slips when it should. An unblown engine's clutch bites harder than today's (the roadster's estimate is 141 N m, and it makes 181 in its best cycle): the one thing a person who knows that car may notice.
+
+**4. The automatics' lock-up does not slip on this window.** In its own box, floored: the box kicks down, and the lock-up carries 591 N m of its 648 on the V6 pickup (most slip 0.4 rad/s), 703 of 808 on the hot vee (0.0), 1071 of 1463 on the pickup diesel (0.0). The worst I could make is a pedal just short of the kickdown, 0.89, from 100 km/h in seventh: the V6 pickup 634 of 648, **2.5 rad/s for a moment; `main` has 2.8 there.** No work for this window; it wants its line before the turbo window.
+
+- **Run** (`76477d31`, my merge): the `vehicle.` entries of the default tier 41 of 41; `vehicle.clutch.nightly` passed. No whole tier: the last gate's. One run a figure but where three moments are given. Not run: macOS, Windows, other seeds.
+
+### The refile: `d-clutch-hold-v2` (verdict 00:58 UTC, 31 Dec)
+
+**GO for `d-clutch-hold-v2` `b7f4e33a867fd635d1d5913630158c21224c74d16a23b7ba351068f764d1add1`, in the place of `ad473481…`.**
+
+- **Applied** plain over the 23, `g-rebuild-seeds`, `h2-idle-nights`, `h2-idle-cold-start`: `sim` 4426ef63, `tests` 29c0639f, as D says.
+- **READ against my merge (d5a264f6), all of it:** in `sim/` one line stands elsewhere, `forgetTorque()` after H2's three lines of `configure()` and not before; the two write nothing in common, so all of this section's figures are this file's too. In `tests/` one case more, for the LOW above.
+- **The case holds it, MEASURED:** the unblown rotary flat out in first, 350.0 N m; with the field ignored, red (`ClutchHoldTest.cpp:328`). `vehicle.clutch` green, 6 cases.
+- LOW, words: the commit says every break is red by day; my "never fading" is red by night only.
+- **After it, `g-tail-one-moment`, `n1-click-day-night` and `d-neutral-timeout-v2` `1b6b5dc5…`** go on plain: `sim` 4426ef63, `tests` 34d35e34. Of the last I read the entries alone, not the case: the vehicle program's cases, listed by the entries' own arguments, are each in one entry, none lost, none twice.
+- Not run again: the whole tier (the last gate's), the nightlies.
+
+## 47. N4's petrols' page, a second hand on its key rows (written 01:47 UTC, 31 Dec; no patch, no verdict)
+
+**No torque of mine is more than 3 % from N4's section 32, and most are within 1 %. The flutter agrees held, but for one word: the V6's and the six's second state is a matter of CHANCE, not of coming from above.** MEASURED, Linux, Full quality, my own probes, N4's figures known to me before. Its builds as filed (`data/n4-lengths/`) on `sim` 3ad8c481; today: the 23 with P's held bake (`sim` 42261eba). One run a cell but where a count is given.
+
+**The pull in sixth,** floored from 1500 rpm, box Manual, `car.clutchTorque` 5000 on all: N m (N4's), then the change against today by my own two columns:
+
+| | 2000 | 2500 | 3000 | 3500 | 4000 | s to 4000 |
+|---|---|---|---|---|---|---|
+| vee today | 410 (410) | 525 (520) | 706 (712) | 703 (706) | 691 (695) | 14.6 (14.6) |
+| vee 0.80, two pulls | 460 (460) **+12 %** | 691 (690) **+32** | 720 (720) +2 | 714 (713) +2 | 701 (701) +1 | 13.1, 13.2 (13.2) |
+| vee 0.75 | 490 (488) **+20** | 708 (700) **+35** | 714 (712) +1 | 702 (703) 0 | 689 (688) 0 | 12.9 (12.9) |
+| six today, three pulls | 434 (427) | 563 (565) | 545 (546) | 514 (516) | 502 (504) | 19.5 (19.5) |
+| six at A/R 0.45, three | 449 (449) **+4** | 583 (582) +4 | 578 (577) +6 | 574 (574) +12 | 565 (565) +12 | 17.7 (17.7) |
+| six on its shipped housing, three | 434 0 | 584 +4 | 576 +6 | 574 +12 | 560 +12 | 18.1 |
+| four today | 270 (271) | 390 (390) | 364 (363) | 351 (352) | 360 (359) | 36.7 (36.6) |
+| four at A/R 0.50 | 288 (288) **+7** | 393 (392) +1 | 369 (370) +1 | 346 (346) -1 | 352 (354) -2 | 36.7 (36.7) |
+| V6 today | 411 (411) | 492 (493) | 613 (613) | 598 (599) | 593 (593) | 11.7 (11.7) |
+| V6 on its length | 460 (462) **+12** | 633 (632) **+29** | 625 (625) +2 | 608 (608) +2 | 602 (601) +2 | 10.7 (10.7) |
+
+- **The air back in the pull,** per cent of the second about the speed, at 2000 / 2500 / 3000 (N4's): vee today 36 / 31 / 5 (47 / 34 / 0); at 0.80 25 / 12 / 0 (18 to 24 / 16 to 18 / 0); at 0.75 11 / 2 / 0 (12 / 0 / 0). The first differs by 11 points: a count over a second against N4's own window, in a pull where it comes and goes. The six: today it fluttered in three pulls of three (31, then 25 at 2500), at 0.45 and on its shipped housing in one of three each (25 at 2000, none at 2500). The four and the V6: none.
+
+**Held,** N m and the share of the time the air runs back, from below; from above (come down from 4000 rpm):
+
+| | from below (N4's) | from above |
+|---|---|---|
+| vee today, 2000 | 530, 36 % (528, 37) | 532, 36 |
+| 2500 | 679, 36 (679, 37) | 678, 36 |
+| 3000 | 726, none (726, none) | 725, none |
+| vee 0.80, 2000 | 604, 34 (601, 34) | 603, 34 |
+| 2500 | 708, 14 (708, 14) | 708, 14 |
+| 3000 | 730, none (730, none) | 730, none |
+| vee 0.75, 2000 | 651, 37 (652, 37) | 652, 37 |
+| 2500 | 719, none (720, none) | 719, none |
+| 3000 | 721, none (721, none) | 722, none |
+| six 1800: today | 562, none | 562, none |
+| at 0.45 | 493, none (491, none) | 488, 28 |
+| shipped housing | 441, none (440) | 458, 27 |
+| four 1500: today; at 0.50 | 225; 216 (217), none | 228; 217, none |
+| four 2000: today; at 0.50 | 391; 388 (388), none | 391; 388, none |
+| V6 2000: today; on its length | 482; 627 (625), none | 481, none; 627, none |
+| V6 1673, today | 413, none (414) | 421, 31 |
+
+**The two states, by the moment.** The same held row come down to at several moments of the pedal (0 to 1.43 s apart), from 4500 rpm as N4 does and from 4000:
+
+| | from 4500 | from 4000 | in all |
+|---|---|---|---|
+| V6 on its length, 2000 rpm | 1 of 3 flutter, 27 % | 1 of 4 | **2 of 7** |
+| six at 0.45, 1800 rpm | 1 of 3, 28 % | 4 of 4 | **5 of 7** |
+| V6 today, 2000 rpm | 0 of 2 | 0 of 1 | 0 of 3 |
+| six today, 1800 rpm | 0 of 2 | 0 of 1 | 0 of 3 |
+
+- **(READ THE NEXT SECTION WITH THIS: every "from above" here was a STEP of the dyno's speed at full pedal, which no person makes.)** So N4's finding stands of a step: both gain a second, fluttering state where today's have none there. But "none from below, 27 from above" says more than one run can: from above it is now one, now the other. The share when it does is N4's to a point.
+- **The torque hardly knows it:** the V6 624 fluttering, 627 quiet; the six 489 and 493. What a person would have of it is the sound, and I have not listened.
+
+**On the choice for the vee, by these rows (JUDGEMENT):** 0.75 is the better one to drive: 20 and 35 % more at 2000 and 2500 in the pull, no flutter held from 2500 up, level with today from 3000. Its price is N4's 637 for 657 N m held at 6000, not read by me.
+
+Not run: 6000 rpm, the other seven builds, "Try first" by itself, Economy, other seeds, the sound.
+
+### The two states, reached as a person reaches a speed (02:02 UTC, 31 Dec; on the lead's question and `n4.md` section 34)
+
+**My "from above" of section 47 was a STEP, all seven of seven:** 15 s floored at 4500 or 4000 rpm, then the dyno's set speed put at the row's at once, the pedal still down. "Several moments" were moments of the pedal's first fall, not ways of coming down.
+
+**By two ways a person has,** from 4500 rpm, three moments each (0, 0.81, 1.43 s), the share of the time the air runs back held after it. MEASURED, one run each:
+
+| | down over 3 s, floored | the pedal lifted, the speed down over 2 s, 1 s more shut, floored |
+|---|---|---|
+| **six at 0.45, 1800** | none, 3 of 3 | none, 3 of 3 |
+| six today, 1800 | none, 3 of 3 | **32 % in 1 of 3** (500 N m for 562), none in 2 |
+| **V6 on its length, 2000** | none, 3 of 3 | none, 3 of 3 |
+| V6 today, 2000 | none, 3 of 3 | none, 3 of 3 |
+| **V6 on its length, 1673** | **35 %, 3 of 3** (482 N m for 469) | none, 3 of 3 |
+| V6 today, 1673 | **31 %, 3 of 3** (421 for 413) | none, 3 of 3 |
+| **V6 on its length, 1500** | **34 %, 3 of 3** | none, 3 of 3 |
+| V6 today, 1500 | **33 %, 3 of 3** | not run |
+
+- **N4 is right on the two exceptions as they were told: the six at 1800 and the V6 at 2000 do not flutter when a person comes to them.** They were the step's.
+- **On the six today's is the worse,** but by my hand in one lift of three, where N4 has three of three.
+- **On the V6 it is NOT "today and not after".** Dragged down at full pedal, as on a hill in a high gear, both flutter at 1500 and at 1673, the same share within 4 points. Compared at one speed they are alike: nothing gained, nothing lost.
+- Not run: the kei, other speeds of the six, a way down slower than 3 s, a real hill in the car.
+
+## 48. The tables' window's last gate (verdict 02:30 UTC, 31 Dec)
+
+**GO for P's commit 19818670, by its patch `p-window-bake` `64934b8ece0e31ebe5e4881389ed5a963ad38120270941c366405930ca4a58d5` over the 32 of `p-window-push-order.txt`.**
+
+- **Assembled here** from `b8aa4a4` by plain `git am`, every sum checked, 39 commits and the bake. Every tree is the lead's: `sim` 4426ef63, `content` d18d2a50 (f5b5c6ac before the bake), `tests` b22709b0, `host` 68a26e1a, `tools` b953fe4a, `.github` d9cded27; the bake's patch-id 2c6a4872f8686a66. My commit's id is another (5d96b731), its trees the same.
+- **Built from nothing,** Linux: 0 warnings, lint ok (756).
+- **THE WHOLE DEFAULT TIER, alone, `ctest --preset dev`: 1,104 of 1,104, each once, no other name; 1,280 s.** By name: **`host.sim.bakes` PASSED (75.3 s), `ui.build` PASSED (15.8 s)**, `vehicle.clutch` and `ui.frames.checked` passed. The tree clean and the same commit after. By night 270 entries listed; none run by me.
+- **The five cases of `host.sim.bakes` owed since section 30 are seen green,** the program run by itself: 26 of 26 cases, 4,164 assertions; among them the edits that keep, set aside, undo and rest.
+- **The commit's words, checked against the files by a script:** the 32 names, their order and sums; 59 files (28 archetypes, their 28 tunes, `first.json`, `bake-maps.json`, `builds.md`); `bake-maps.json` 6966549a; against the bake of the twenty (`eb0cdd04…`) only the three kinds of key differ in any build, no cell; `stillKnocking.key` equals `knockLimitKey` on all 4; 18 knock tables and 14 cam maps listed as it counts them. "Cells that move under a nudge of the start"; no "coin", no "toss"; `[soak]` alone on the last line. READ and not measured again: the nudged copies' ranges, and what each patch did to the cells.
+- Not run: the long run, macOS, Windows, `asan`, the application's window.
+- **If H2's `3edabab1` joins, this GO is not for that tree:** the tier runs again.
+
+## 49. N4's petrols' page, the other rows, on the pushed window (written 02:49 UTC, 31 Dec; no patch, no verdict)
+
+**Every row N4 has is N4's by a second hand: no torque of mine is 2 % from it here. No build's clutch slips with D's hold and nothing in scratch, but the three's at its own firing.** MEASURED, Linux, Full quality, my own probe. "Today": the pushed `1d41b0ad` (`sim` 4426ef63, `content` d18d2a50). "Then": the same with N2's five, plain by `git am` (`sim` aab5ae1a), N4's builds (`data/n4-lengths/`), whose tables were baked before the window's last twelve patches. Section 47's method, box Manual, `car.clutchTorque` as shipped. One run a cell, the kei three.
+
+N m today to then, the change, N4's change in brackets:
+
+| top gear read | 2000 | 2500 | 3000 | 3500 | 4000 | s to 4000 |
+|---|---|---|---|---|---|---|
+| five, sixth | 195 to 214, +10 (+10) | 206 to 235, +14 (+14) | 229 to 292, +28 (+28) | 314 to 414, +32 (+32) | 431 to 425, -1 (-1) | 12.2 to 10.4 |
+| three 1.0, sixth | 109 to 125, +15 (+16) | 123 to 177, +44 (+45) | 171 to 178, +4 (+3) | 172 to 176, +2 (+3) | 174 to 176, +1 (+2) | 43.9 to 36.5 |
+| rotary, fifth | 215 to 275, +28 (+28) | 310 to 318, +3 (+2) | 304 to 313, +3 (+3) | 308 to 315, +2 (+3) | 302 to 309, +2 (+2) | 19.8 to 17.9 |
+| boxer, sixth | 188 to 191, +2 (+2) | 218 to 227, +4 (+4) | 249 to 280, +12 (+12) | 388 to 393, +1 (+1) | 398 to 392, -2 (-2) | 30.8 to 28.9 |
+| flat-plane, sixth of seven | 317 to 437, +38 (+37) | 377 to 478, +27 (+27) | 509 to 533, +5 (+6) | 692 to 689, 0 (0) | 711 to 773, +9 (+8) | 9.5 to 7.7 |
+| kei, fifth, pipes left, three each | 58 to 58, 0 (+1) | 62 to 64, +3 (+3) | 68 to 72, +6 (+5) | 78 to 87, +12 (+12) | 94 to 93, -1 (-1) | 22.9 to 21.8 |
+
+- **The kei's exception stands, small:** passing 2500 the air runs back 3 % of the second about it, in three pulls of three; today none in three. At 2000 both flutter, 10 for 9.
+- **The three flutters more where it flutters today,** at 2000: 17 for 8 (N4: 17 to 18 for 7 to 8). The flat-plane loses its flutter: today 29, 36, 31, 12 % at 2000 to 3500, then none. The five, the rotary, the boxer: none, today or then.
+- **The vee held at 6000, the smaller turbo's price,** free / held: today 657 / 658; 0.80 651 / 652 (**-1 %**); 0.75 637 / 638 (**-3 %**). N4's 657, 651, 637.
+- **The clutch, as it is pushed,** the most slip in the pull then: 0.0 rad/s on the five, the flat-plane, the six (595 N m), the V6, the vee at both sizes; 0.1 the boxer; 1.0 the rotary; 2.3 the kei; 2.4 the turbo four. **The three 5.8, over 5 for 0.3 s at 2509 rpm** (4.6 today): its pulse at each firing, which D names. No flare anywhere. So section 47's rows on the six, the four, the V6 and the vee come out the same without the scratch clutch, within 1 %.
+
+Not run: "Try first" by itself, other moments but the kei's, Economy, other seeds, tables baked on this very tree, the sound.
+
+## 50. `heat-ref-whole.patch` (verdict 04:27 UTC, 31 Dec)
+
+**GO as filed: `dd254fdf38cb91bad92f33cf330ab8eaa6b3453e51fef9fd11cf421eb99a5645`, over `1d41b0ad`, plain by `git am`, no hunk moved. Four lines more are recommended for Windows (finding 1).** One file, `tests/support/Ref.h`; only `tee-tests` compiles it, nothing of the application.
+
+- **The fault, my own run, MEASURED on `1d41b0ad`:** `null: quick, a pair of each kind` eight at a time, ten rounds: **14 of 80 red**, each a syntax error in a half-written file.
+- **With the patch: 0 of 80,** the shared directory REMOVED before each round. (Without that only the first round can race: the rest find the finished copy.)
+- **A harder race:** a small program that only calls `refMendedDirectory()` and compares the 16 files, eight at a time from nothing, 200 rounds: **0 of 1,600 red**, one directory left each time.
+- **Not a byte moved:** the 16 files equal those written before the patch, by hash (the list's sum 055ae5a1).
+- **The whole default tier: 1,104 of 1,104,** each once, 1,205 s; 0 warnings; lint ok (756). The build was incremental: the files that include `Ref.h`.
+- **READ:** the staging name is the content's key, a `random_device` number and the steady clock's count: a process's own, and no pid to be used twice. The files are closed and checked before the rename. A process that finds the name taken removes its own and looks again.
+
+My breaks, in the small program, red of 1,600 (no test of the tier drives the race on purpose, so none of these is sure to be seen by one green tier):
+
+| break | red |
+|---|---|
+| written in place again | 1,034 |
+| in place, but skipped if the directory is there | 149 |
+| one staging name for all | 153 |
+| no second look after a refused rename | 123 |
+| no first look | 0: right, the rename and the second look carry it; the first only saves the writing |
+| the rename always refused | 1,600, "could not name" |
+
+Findings:
+
+1. **MEDIUM, JUDGEMENT for Windows, MEASURED here for the logic.** Windows refuses to rename a directory while any handle is open on a file inside it, and a scanner may hold a file just written. Then nobody has the name, and the process goes red with "could not name", though its own copy is whole. Let it play its own instead: `if (fs::exists(made)) fs::remove_all(own, ignored); else made = own;` in place of the removal and the error. Tried: 0 of 1,600 with the rename as it is, 0 of 1,600 with it always refused. I have no Windows here: how often it happens is not known. The other case, another process reading the finished copy, is covered: the rename is refused, the second look finds it.
+2. **LOW, MEASURED.** A finished copy damaged later stays damaged: a file cut by hand in it is read as it is by every run after. Before, each run wrote it afresh. The cure is to delete `ref-mended`.
+3. **LOW, MEASURED.** A full disk is now named ("could not write"), where before the write was not checked; but the part-written directory is left, one a try. A killed process leaves one too, and each change of `sim/ref` or its two patches leaves the last one: some 340 KB each.
+
+Not run: macOS, Windows, `asan`, the nightly cases (they call neither function: K's reading, not mine).

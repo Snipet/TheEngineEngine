@@ -461,6 +461,70 @@ TEST_CASE("the intake cam baked by a sweep of the fast dyno: the best advance by
     CHECK(kr.speeds.size() == 2);
 }
 
+// The knock bake measures with no table, whatever table the build carries (P and VER, 24 Dec: the calibration's "spark
+// map again" baked on the build the first stage left, its table on and knockLimitAuto off, so knock control read 0
+// wherever that table covered and the bake wrote 0 there: the hot vee's full-boost cells 19.6 / 15.0 at 2571 / 3357
+// rpm shipped 0.0 / 0.0). The V12's small bake, then the same bake on the build carrying the first one's table: the same
+// table, to the bit, and some of its cells not 0 (the case means nothing on a table of zeros).
+TEST_CASE("the knock bake measures with no table: baked again on a build carrying its own first table, the same table",
+          "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v12-65.json",
+                           BuildPart::Whole, warnings, error));
+    unbaked(build);
+    KnockBakeOptions k;
+    k.speeds = 2;
+    k.pedals = {1.0};
+    k.corrections = 0;
+    KnockBakeResult first;
+    REQUIRE(bakeKnockLimit(sim, build, k, first, error));
+    REQUIRE(applyKnockLimit(build, first, error));
+    REQUIRE(build.get("ecu.maps.knockLimitAuto") == 0.0);   // the table on, as the first stage leaves it
+    KnockBakeResult again;
+    REQUIRE(bakeKnockLimit(sim, build, k, again, error));
+    double most = 0.0;
+    for (const auto& row : first.limit)
+        for (const double v : row)
+            most = std::max(most, v);
+    CAPTURE(most);
+    REQUIRE(most > 2.0);
+    CHECK(again.limit == first.limit);
+
+    // and the corrections measure over the bake's own table (VER, 24 Dec: a corrections step that applied its table and
+    // then set knockLimitAuto on measured with the table ignored, and nothing failed): the same bake with its floor for
+    // a correction just under the largest cell's mean, so that cell is measured again with the table applied: its residual under
+    // the knock floor, where without the table it reads its own mean again
+    KnockBakeOptions c = k;
+    c.corrections = 1;
+    double hottest = 0.0;   // the largest cell's mean retard (its limit is that and the margin)
+    for (const auto& column : first.measured)
+        for (const KnockBakeCell& cell : column)
+            if (cell.valid)
+                hottest = std::max(hottest, cell.retardMean);
+    CAPTURE(hottest);
+    REQUIRE(hottest > c.knockLimit);
+    c.correctAbove = hottest - 0.25;
+    KnockBakeResult corrected;
+    REQUIRE(bakeKnockLimit(sim, build, c, corrected, error));
+    int checked = 0;
+    for (const auto& column : corrected.measured)
+        for (const KnockBakeCell& cell : column)
+            if (cell.corrections > 0)
+            {
+                ++checked;
+                CAPTURE(cell.step, cell.retardMean, cell.residual);
+                CHECK(cell.residual < c.knockLimit);
+            }
+    CHECK(checked > 0);
+}
+
 // (the full form: three cells and three speeds, a middle speed and a middle cell the fast form leaves out)
 TEST_CASE("the intake cam baked by a sweep of the fast dyno: the best advance by speed over three cells and three speeds",
           "[engine][sim][predict][nightly]")
@@ -534,6 +598,88 @@ TEST_CASE("a cam bake cancelled inside its stage rows says cancelled: the turbo 
     camBakeCancelledAt("turbo-four-20-gdi.json", 7);
 }
 
+// The phaser turns the whole camshaft (valvetrain/lab.fm: shiftOf, both intake lobes by -phase), so the cam bake moves a
+// two-stage cam's second intake lobe with the first (C, 23 Dec: it moved the first lobe's centreline alone, and above the
+// turbo four's stage speed, 3100 rpm, every row measured the same second lobe: flat to 0.5 %, the map's choice a coin,
+// and the map then moved the second lobe for real: P's held steps at 6500 rpm 284 / 240 / 207 N m at 6 / 36.7 / 50
+// degrees). At 4500 rpm, above the stage: the first lobe moved alone changes nothing (the control), and the bake's row
+// is not flat.
+TEST_CASE("the cam bake moves both intake lobes: above a two-stage cam's stage speed the first lobe's centreline alone "
+          "changes nothing, and the bake's row there is not flat (the turbo four)",
+          "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
+                           BuildPart::Whole, warnings, error));
+    unbaked(build);
+    const double w = 4500.0 * 3.14159265358979 / 30.0;
+    REQUIRE(build.get("valve.stages") != 0.0);
+    REQUIRE(w > build.get("valve.stageSpeed") + build.get("valve.stageHyst"));   // the second lobe's, beyond doubt
+
+    // the control: the phaser held, the first lobe's centreline moved 40 degrees: the torque as it was
+    PredictOptions po;
+    po.speeds = {w};
+    po.topPointRpm = 0.0;
+    const auto torqueOf = [&](double firstLobeAdvance) {
+        Build b(sim->fields());
+        std::vector<std::string> said;
+        REQUIRE(b.load(build.save(), BuildPart::Whole, said, error));
+        REQUIRE(b.set("valve.inPhaseRange", 0.0));
+        REQUIRE(b.set("valve.inCentre", build.get("valve.inCentre") - firstLobeAdvance));
+        PredictCurve c;
+        REQUIRE(predictCurve(sim, b, po, c, error));
+        REQUIRE(c.points.size() == 1);
+        return c.points[0].torque;
+    };
+    const double parked = torqueOf(0.0), firstAlone = torqueOf(40.0);
+    CAPTURE(parked, firstAlone);
+    CHECK(std::fabs(firstAlone - parked) < 0.005 * parked);
+
+    // the bake, two cells (0 and 40 degrees) at that speed: the second lobe moves with the first, and 40 degrees there
+    // costs what it does on the engine (some 11 % at 4143 rpm, 18 % at 6500)
+    CamBakeOptions o;
+    o.step = 40.0;
+    o.halfSteps = false;
+    o.accept = false;
+    o.predict.speeds = {w};
+    o.predict.topPointRpm = 0.0;
+    CamBakeResult r;
+    REQUIRE(bakeIntakeCam(sim, build, o, r, error));
+    INFO(error);
+    const auto at = [&](double advance) {
+        return static_cast<std::size_t>(std::find(r.advances.begin(), r.advances.end(), advance) - r.advances.begin());
+    };
+    REQUIRE(at(0.0) < r.advances.size());
+    REQUIRE(at(40.0) < r.advances.size());
+    const auto s = static_cast<std::size_t>(std::min_element(r.speeds.begin(), r.speeds.end(), [&](double a, double b) {
+                                                return std::fabs(a - w) < std::fabs(b - w);
+                                            }) - r.speeds.begin());
+    REQUIRE(std::fabs(r.speeds[s] - w) < 1e-6);
+    CAPTURE(r.torque[at(0.0)][s], r.torque[at(40.0)][s]);
+    CHECK(r.torque[at(40.0)][s] < 0.95 * r.torque[at(0.0)][s]);
+
+    // and it moves as the phaser does (VER, 24 Dec: the second lobe moved the wrong way passed the check above): the
+    // bake's 40 degree cell against the engine with its own phaser, the range as built, held at 40 by the cam map (the
+    // ECU's own way), within P's meter (the nudges' 95th percentile, 0.77 %: p-bake-steady.md 3j)
+    CamBakeResult forty = r;
+    for (double& a : forty.best)
+        a = 40.0;
+    Build phased(sim->fields());
+    REQUIRE(phased.load(build.save(), BuildPart::Whole, warnings, error));
+    REQUIRE(applyIntakeCam(phased, forty, error));
+    PredictCurve c;
+    REQUIRE(predictCurve(sim, phased, po, c, error));
+    REQUIRE(c.points.size() == 1);
+    CAPTURE(c.points[0].torque);
+    CHECK(std::fabs(c.points[0].torque - r.torque[at(40.0)][s]) < 0.0077 * r.torque[at(40.0)][s]);
+}
+
 namespace
 {
     // The predicted curve against the stepped dyno with the exhaust's heat settled (both the steady state) at the
@@ -588,15 +734,19 @@ namespace
     }
 } // namespace
 
-// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size): the turbo four at
-// 2100 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
-// swings. One point, explicit (no top point). Restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1): there
-// the swing was 0.2 kPa, on the predictor's own threshold (1 % of the boost, 200 Pa), and item 17's converged exhaust
-// flow, which shrinks a real slow boost swing by about a fifth, moved it under. At 2100 the swing is 2.0 kPa here (2.5 on
-// the default grid), ten times the old point's, and the point settled (its own threshold, 1 % of its higher boost, is not
-// measured here); the case takes some 28 s either way.
-TEST_CASE("a boost-hunting point carries its size: the cycles' least and most torque about its mean, and the boost's "
-          "swing",
+// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size), on the real
+// build: the turbo four at 2100 rpm and its top point. Each carries its size as it is said: flagged, its counted
+// cycles' least and most torque about its mean and its boost's swing; not, none. Whether either hunts is the
+// simulator's and is printed, not judged (the lead's ruling, 24 Dec: a case that stands on a coin is red the day a
+// simulator change tips it). OPEN, the predictor's, until c-predict-hunt's span rule lands: THE PREDICTOR MAY CALL
+// A HUNTING POINT SETTLED: the turbo four's 6700 rpm top point hunts on every simulator S1 tried, and was called
+// settled at some 90 cycles on 3 to 4 of 6 rod-nudged copies (S1, 24 Dec; C's made hunt in c-hunt-made-series shows
+// the same at two phases of five): the first cycle after the hunt's window, near the swing's top, barely moves. So a
+// person may see that point drawn steady one day and hunting another; the census line says which way it fell, for the
+// nightly's count.
+// History: restated from 1000 rpm (22 Dec, G's item17-pair page, section 7.1); 2100 swung 2.0 kPa then. Some 28 s.
+TEST_CASE("a predicted point carries its size as it is said: flagged hunting, its cycles' least and most torque about "
+          "its mean and its boost's swing; not, none (the turbo four at 2100 rpm and its top point)",
           "[engine][sim][predict]")
 {
     if (!haveSim())
@@ -615,18 +765,33 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
     REQUIRE(curve.points.size() == 1);
     const PredictPoint& p = curve.points[0];
     CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
-    REQUIRE(p.boostHunting);   // 22 Dec: 2100 rpm hunting, 384.9 to 397.5 N m about 390.3, 2.0 kPa
-    CHECK(p.torqueMin <= p.torque);
-    CHECK(p.torqueMax >= p.torque);
-    CHECK(p.torqueMax > p.torqueMin);
-    // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
-    CHECK(p.torqueMin > 0.75 * p.torque);
-    CHECK(p.torqueMax < 1.25 * p.torque);
-    CHECK(p.boostSpread > 0.0);
+    // whether it hunts is the simulator's (22 Dec 2.0 kPa: near the flag's band), not judged here (above); what is
+    // judged is that a point carries its size as it is said: flagged, the cycles' least and most about its own mean;
+    // not, unset
+    CAPTURE(p.boostHunting);
+    if (p.boostHunting)
+    {
+        CHECK(p.torqueMin <= p.torque);
+        CHECK(p.torqueMax >= p.torque);
+        CHECK(p.torqueMax > p.torqueMin);
+        // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
+        CHECK(p.torqueMin > 0.75 * p.torque);
+        CHECK(p.torqueMax < 1.25 * p.torque);
+        CHECK(p.boostSpread > 0.0);   // and its boost's swing (VER's LOW, 23 Dec: as the top point's branch)
+    }
+    else
+    {
+        CHECK(p.torqueMin == 0.0);
+        CHECK(p.torqueMax == 0.0);
+        CHECK(p.boostSpread == 0.0);
+    }
+    std::printf("census: the turbo four at 2100 rpm %s, %.1f N m (%.1f to %.1f), boost swing %.2f kPa\n",
+                p.boostHunting ? "said hunting" : "settled", p.torque, p.torqueMin, p.torqueMax, p.boostSpread / 1000.0);
 
-    // the curve's top point (the redline less 100 rpm) waits out the hunt's window before it may settle (VER, 17 Dec: it
-    // settled in 29 cycles, 0.5 s, and held longer it was the curve's worst hunter): on the turbo four it is kept and
-    // said hunting, its size beside its mean (tee-dyno --predict: 6700 rpm 277.9 N m, 257.3 to 301.0, 19.4 kPa)
+    // the curve's top point (the redline less 100 rpm) is kept, and said as it was measured: a hunting point carries its
+    // size beside its mean, a settled one none (VER, 17 Dec: it settled in 29 cycles, 0.5 s, and held longer it was the
+    // curve's worst hunter). Whether it is said hunting is a coin today (above: OPEN), and not judged: the census
+    // printed, and that the flag and its size agree.
     {
         PredictOptions t;   // the ribbon's own curve: on it the top point, coming after its share's grid points,
                             // settled early (with two points it starts its share and settles late either way)
@@ -634,10 +799,26 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
         REQUIRE(predictCurve(sim, build, t, tc, error));
         REQUIRE(tc.points.size() == static_cast<std::size_t>(t.points) + 1);
         const PredictPoint& top = tc.points.back();
-        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.torque, top.torqueMin, top.torqueMax, top.boostSpread);
+        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.boostHunting, top.torque, top.torqueMin, top.torqueMax,
+                top.boostSpread);
+        CHECK(std::fabs(top.speed * 30.0 / 3.14159265358979 - 6700.0) < 1.0);
         CHECK_FALSE(top.limited);
-        CHECK(top.boostHunting);
-        CHECK(top.boostSpread > 5000.0);   // a swing worth the word: its neighbours 2 to 5 kPa, it some 20
+        if (top.boostHunting)
+        {
+            CHECK(top.torqueMin < top.torque);
+            CHECK(top.torqueMax > top.torque);
+            CHECK(top.boostSpread > 0.0);
+        }
+        else
+        {
+            CHECK(top.settled);
+            CHECK(top.boostSpread == 0.0);   // a settled point carries no size (Predict.h)
+            CHECK(top.torqueMin == 0.0);
+            CHECK(top.torqueMax == 0.0);
+        }
+        std::printf("census: the turbo four's top point %.0f rpm %s, %.1f N m (%.1f to %.1f), boost swing %.1f kPa\n",
+                    top.speed * 30.0 / 3.14159265358979, top.boostHunting ? "said hunting" : "settled", top.torque,
+                    top.torqueMin, top.torqueMax, top.boostSpread / 1000.0);
     }
 
     // the grid's points as without the top point, to the bit, on an engine whose points carry their history (three
@@ -2239,6 +2420,83 @@ TEST_CASE("the calibration baked in the background: the spark, the cam on that s
     CHECK(build.get("ecu.maps.camInAuto") == 0.0);
     CHECK(bakes.status().sparkStale);
     CHECK(bakes.status().camStale);
+}
+
+// The calibration's own chain (spark, cam, spark again) on the hot vee: its last table is not 0.0 where a bake from no
+// table knocks (P and VER, 24 Dec: the spark map again baked over the first stage's table and wrote 0.0 there, the
+// full-boost cells 19.6 / 15.0 at 2571 / 3357 rpm; the same chain as cams.py's). A cam baked between may move a cell,
+// never to nothing where it knocked by 4 degrees or more.
+TEST_CASE("the calibration's spark map again is measured with no table: on the hot vee no cell is 0.0 where a bake from "
+          "no table knocks",
+          "[engine][sim][bake][nightly]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/twin-turbo-hot-vee-v8-40.json",
+                           BuildPart::Whole, warnings, error));
+    unbaked(build);
+    REQUIRE(build.get("valve.inPhaseRange") > 0.0);
+    CalibrationBakeOptions options;   // small, for the test
+    options.spark.speeds = 5;
+    options.spark.pedals = {1.0};
+    options.cam.step = 25.0;
+    options.cam.predict.points = options.cam.predict.coarse = 3;
+    options.debounceSeconds = 0.05;
+
+    // the first stage's table, as the service's first stage bakes it: from no table
+    Build fresh(sim->fields());
+    REQUIRE(fresh.load(build.save(), BuildPart::Whole, warnings, error));
+    KnockBakeResult first;
+    REQUIRE(bakeKnockLimit(sim, fresh, options.spark, first, error));
+
+    CalibrationBakeService bakes(sim, options);
+    CHECK(bakes.consider(build) != KnockBakeState::Current);
+    bool applied = false;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(900);
+    while (!applied && std::chrono::steady_clock::now() < until)
+    {
+        REQUIRE(bakes.state() != KnockBakeState::Failed);
+        applied = bakes.takeAndApply(build, error);
+        INFO(error);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    REQUIRE(applied);
+    REQUIRE(knockLimitCurrent(build, *sim));
+    // the table as applied (its cells by [speed][load], as the bake writes them: the same speeds as the first stage's
+    // grid; the loads' axis the most a sample read, so a cell's row and column, not its load to the digit)
+    const int m = build.fieldOf("ecu.maps.knockLimit");
+    REQUIRE(m >= 0);
+    const FieldInfo& f = build.fields().all()[static_cast<std::size_t>(m)];
+    const std::vector<double>& v = build.values(m);
+    std::size_t z = 0, at = 0, nx = 0, ny = 0;
+    for (const FieldInfo::Leaf& leaf : f.leaves)
+    {
+        if (leaf.name == "z")
+            z = at;
+        else if (leaf.name == "nx" && at < v.size())
+            nx = static_cast<std::size_t>(v[at]);
+        else if (leaf.name == "ny" && at < v.size())
+            ny = static_cast<std::size_t>(v[at]);
+        at += leaf.count;
+    }
+    REQUIRE(nx == first.limit.size());
+    int knocked = 0, zeroed = 0;
+    for (std::size_t s = 0; s < first.limit.size(); ++s)
+        for (std::size_t j = 0; j < first.limit[s].size() && j < ny; ++j)
+            if (first.limit[s][j] >= 4.0)
+            {
+                ++knocked;
+                if (v[z + s * 16 + j] == 0.0)
+                    ++zeroed;
+            }
+    CAPTURE(knocked, zeroed);
+    REQUIRE(knocked > 0);
+    CHECK(zeroed == 0);
 }
 
 // The CalibrationBakeService under the owner's hand: an edit lands while a bake runs, in each of its phases (the spark

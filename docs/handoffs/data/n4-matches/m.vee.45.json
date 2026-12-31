@@ -1,0 +1,384 @@
+{
+ "format": "tee-build",
+ "version": 1,
+ "name": "Twin-turbo 4.0 L hot-vee V8",
+ "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+ "spec": {
+  "engine": {
+   "layout": "V8 crossplane",
+   "custom": true,
+   "compression": 10.5,
+   "cylinders": 8,
+   "bankAngle": [
+    45,
+    -45
+   ],
+   "bank": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1
+   ],
+   "pin": [
+    45,
+    45,
+    135,
+    135,
+    315,
+    315,
+    225,
+    225
+   ],
+   "fireRev": [
+    0,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0
+   ],
+   "place": [
+    0.0,
+    0.033,
+    0.1,
+    0.133,
+    0.2,
+    0.233,
+    0.3,
+    0.333
+   ],
+   "displacement": 0.0039965,
+   "boreStroke": 1.0,
+   "bore": 0.086,
+   "stroke": 0.086,
+   "rodLength": 0.143,
+   "redlineSpeed": 712.094,
+   "frictionValvetrain": "Finger follower",
+   "rough": 0.2,
+   "benchLoad": 0.3,
+   "wallHeat": "Woschni",
+   "cycle": "Four-stroke"
+  },
+  "valve": {
+   "model": "Lab",
+   "valves": 4,
+   "dIn": 0.033,
+   "dEx": 0.028,
+   "train": "Finger",
+   "inDurSeat": 250.0,
+   "inDur1mm": 212,
+   "inLift": 0.0105,
+   "inCentre": 130.0,
+   "exDurSeat": 246.0,
+   "exDur1mm": 208,
+   "exLift": 0.0095,
+   "exCentre": 112,
+   "inPhaseRange": 42,
+   "exPhaseRange": 42,
+   "springRate": 25000.0,
+   "springPreload": 150.0
+  },
+  "intake": {
+   "model": 1,
+   "runnerLength": 0.25
+  },
+  "boost": {
+   "model": "Machine",
+   "kind": "Twin turbos",
+   "level": 0.81,
+   "blowOff": 0.7,
+   "size": 1.0,
+   "layout": "Two, a bank each",
+   "target": 120000.0,
+   "gateSpring": 60000.0,
+   "blowOffKind": "Recirculating",
+   "scrolls": "Twin scroll",
+   "icEffect": 0.75,
+   "icFlow": 0.538,
+   "chargeVolume": 0.008,
+   "turbEta": 0.75,
+   "turbAR": 0.45
+  },
+  "exhaust": {
+   "model": "Builder",
+   "sides": 2,
+   "converter": [
+    1,
+    1
+   ],
+   "mufKind": [
+    2,
+    2
+   ],
+   "headers": 0.0,
+   "primaryTo": [
+    0,
+    2,
+    1,
+    3,
+    1,
+    3,
+    0,
+    2
+   ],
+   "collectorTo": [
+    0,
+    0,
+    1,
+    1
+   ]
+  },
+  "fuel": {
+   "kind": "Gasoline",
+   "model": "Fuels",
+   "grade": "Premium (91)",
+   "direct": 1
+  },
+  "ecu": {
+   "model": "Maps",
+   "timing": 0,
+   "pops": 0.1,
+   "starter": true,
+   "limiter": {
+    "kind": "Fuel cut",
+    "speed": 712.094
+   },
+   "idle": {
+    "speed": 68.068
+   },
+   "knock": {
+    "on": true
+   },
+   "maps": {
+    "camInAuto": false,
+    "camIn": {
+     "x": [
+      104.71975511965977,
+      186.99951404609794,
+      269.2792729725361,
+      351.5590318989743,
+      433.8387908254125,
+      516.1185497518507,
+      598.3983086782888,
+      680.6780676047271
+     ],
+     "y": [
+      0.0,
+      0.75,
+      0.95,
+      3.0
+     ],
+     "z": [
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ],
+      [
+       0.0,
+       0.0,
+       25.0,
+       25.0
+      ]
+     ]
+    },
+    "camInKey": 571060725,
+    "knockLimitAuto": false,
+    "knockLimit": {
+     "x": [
+      104.71975511965977,
+      186.99951404609794,
+      269.2792729725361,
+      351.5590318989743,
+      433.8387908254125,
+      516.1185497518507,
+      598.3983086782888,
+      680.6780676047271
+     ],
+     "y": [
+      0.2,
+      0.4835358949279194,
+      0.7670717898558388,
+      1.0506076847837582,
+      1.3341435797116774,
+      1.6176794746395968,
+      1.9012153695675162,
+      2.1847512644954357
+     ],
+     "z": [
+      [
+       0.0,
+       0.13587897538041224,
+       2.246616590910247,
+       8.743426895957414,
+       8.837964911013842,
+       8.837964911013842,
+       8.837964911013842,
+       8.837964911013842
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       3.948091106464947,
+       6.89159496029218,
+       6.89159496029218,
+       6.89159496029218,
+       6.89159496029218
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       2.2694917789734683,
+       5.952969490276251,
+       9.035952211420504,
+       13.439873496357388,
+       14.747909103121076
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       2.7447847405073156,
+       5.907941644626474,
+       10.659792878843211,
+       14.464450137955803
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.39797855885978684,
+       2.3077435780627042,
+       3.951591369163283,
+       8.20399989292164,
+       11.842585216249738
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.1325879995065116,
+       2.4467102720025133,
+       3.7029865924730094,
+       8.275787813519466,
+       11.442104047391473
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       5.104476459402752,
+       9.0652226532499
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       3.051062569744227,
+       7.167167208812855
+      ]
+     ]
+    },
+    "knockLimitKey": 2017724928
+   }
+  },
+  "car": {
+   "model": "Vehicle",
+   "kind": "Car",
+   "mass": 2050,
+   "drive": "All",
+   "wheelbase": 2.92,
+   "cgHeight": 0.52,
+   "frontWeight": 0.55,
+   "track": 1.63,
+   "cdA": 0.7,
+   "tyre": "Sport",
+   "tyreRadius": 0.345,
+   "gearbox": "Automatic",
+   "finalDrive": 3.15,
+   "centreSplit": 0.4,
+   "wheelInertia": 1.5,
+   "gears": 8,
+   "autoGearing": false,
+   "ratio": [
+    5.0,
+    3.2,
+    2.14,
+    1.72,
+    1.31,
+    1.0,
+    0.82,
+    0.64
+   ],
+   "brakeDecel": 1.1,
+   "abs": true
+  },
+  "env": {
+   "temperature": 288.15,
+   "pressure": 101325.0
+  },
+  "voices": {
+   "model": "Voices",
+   "timing": "Chain",
+   "injection": "Direct"
+  },
+  "sound": {
+   "model": "Places",
+   "place": "Field",
+   "ground": "Asphalt",
+   "enginePlace": "Front"
+  }
+ }
+}

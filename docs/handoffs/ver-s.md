@@ -2,7 +2,7 @@
 
 ## WHERE I STAND, 30 Dec
 
-The pause of 25 Dec is lifted (the lead, 09:29 UTC). Waiting for `b-simulator-changed` v2's filing, which waits for C's refile of the keys; nothing else is open. The rest of this section is as written at the pause.
+The pause of 25 Dec is lifted (the lead, 09:29 UTC, 30 Dec). `b-simulator-changed-v2` (b68f920c) has its GO; so have `b-headless-not-lowered-v3` (8bd3e6a0) and `b-bake-waits-by-progress-v2` (a723d38b). The rest of this section is as written at the pause.
 
 Written at 00:11 UTC, at the owner's word by the lead. Nothing of mine is running. All of it Linux only; the figures are in the sections below.
 
@@ -728,3 +728,142 @@ Linux, on the lead's stack made here: the 42 (the four trees equal to the lead's
 **The cure**, one line, taken by B: `byNewProgram_ = made_ != nullptr && (now->bakeHash() != made_->bakeHash() || byNewProgram_)`. MEASURED here over the first form, twelve runs of the words: named in the three where `sim/` really changed (alone, with an edit waiting, and with its bake interrupted by a QUALITY change), in none of the nine others; an edit over a changed simulator's bake is said by its own field. The verdict is on B's refile.
 
 **The second form, before its filing** (B's wip, 0149a6de; 23:34 UTC): nothing against it; the GO goes with the filed one if its `app/` files are the same. The reason is now carried across a QUALITY change and never changed. MEASURED over the stack with `c-economy-keys` df780aca: fifteen runs of the words, right in all (the simulator named in the five where `sim/` changed, in none of the other ten); B's two cases green, 72 assertions, and red with each of the rule's three parts undone; the application's cases entries and `shell.app.entries` 9 of 9. Remark: both cases stand in the last shard, `shell.app.cases.8`, 138 s here. Not run: the whole tier on it.
+
+**`b-simulator-changed-v2` as filed** (b68f920c, 30 December, 16:03 UTC): **GO.** Linux, over 2ad8e81, `c-economy-keys-classes-v2` 37a1ee07, the six, `fp-preparing`, `fp-text-past-v2`, `fp-gears-chart`. MEASURED: its `app/` lines are the wip's; the whole default tier 1118 passed, 0 failed, 0 skipped of 1118; my fifteen runs of the words right in all; B's five cases, day and nightly, green, and red with each of four breaks (the reason not carried; every program taken for a new simulator; never the simulator; the reason never cleared); `shell.app.quality.1` and `.2` 25 and 30 s. By day no case catches a QUALITY change blamed on the simulator: the nightly does, by the lead's ruling.
+
+**`b-headless-not-lowered-v3`** (8bd3e6a0): **GO** (30 December, 16:54 UTC), over FP's five and `b-simulator-changed-v2`.
+
+- MEASURED by real bakes through the panel, the lowered threads counted: none with no audio; with a device the bake's, its two workers at FULL, its compile at ECONOMY.
+- v1's case (d86f6f7c) stayed green with the option never handed to the bake, and with `tee-headless` not saying it has no audio. v3's makes a real bake each way and is red for both, and for never lowered.
+- READ: with `--no-audio` no device can be opened later; a window whose device fails to open stays lowered. Not measured: the frame of a window run with `--no-audio`, whose bake is no longer below it.
+
+**`b-bake-waits-by-progress-v2`** (a723d38b): **GO** (16:54 UTC). MEASURED: a real bake held dead turns `shell.app.undo` red after 311 s and its phase is said (v1 did not say it); one that counts without end is red at 313 s, since past its total the words lose their count. A bake begun again and again has only ctest's 600 s over it.
+
+The whole default tier on the head of both: 1119 passed, 0 failed, 0 skipped of 1119 (17:26 UTC). Not run: the nightly tier but for B's three cases, asan, macOS, Windows.
+
+**`k-app-cases-shards`** (7e4fa9d6, K's; 30 December, 17:50 UTC): **GO.** READ: one number, five shards to eight, and its comment. MEASURED, Linux, on the head of B's three: `shell.app.entries` finds 94 cases, each in one of 33 entries; the slowest of the eight 53 s in the whole tier.
+
+## The supercharged V8 at 5900 rpm: the limiter, not a fault (30 December, 19:46 UTC)
+
+The lead's question, on P's count of one faulted point in the bake's printouts. Linux; b8aa4a4's `sim/` and `content/`; `archetypes/supercharged-v8-62.json`.
+
+- **In the application: no fault.** MEASURED through its loader and `SimHost` with the restart policy (the host's code from my B stack), warm start, heat free, opened fresh, no seed, 48 kHz: the engine dyno at full pedal, 20 s each at 5500, 5700, 5900 and 6100 rpm, at FULL and ECONOMY, and 120 s at 5900; two pulls through the gears at each quality, on the limiter in gears 1 to 5 (sixth stood at 4590 rpm). FLAG_FAULT 0, guard 0, restarts 0. The coolant went from 368.5 to its ceiling of 420 K within 8 s.
+- **P's point is `limited`.** MEASURED in the predictor: 5900 rpm, 1.73 atm, 710.3 N m, valid, `limited` (FLAG_LIMITER), the curve's faults 0. A faulted point's torque is NaN.
+- **Why there:** the only Soft limiter of the 31 archetypes; its band is 300 rpm and begins at 6200 - 300 = 5900, the bake's top speed (the redline less 300). At 5850 and 5880 rpm the point is not limited; at 5900 and 5950 it is. `Bake.cpp`'s `cellOf` takes limited and faulted points alike as missing, so the table's top row is extrapolated. `parts/tunes/supercharged-v8-62` has the same limiter.
+- JUDGEMENT, a cure: the bake's top speed under a soft limiter's band. Not run: other draws of the engine, 96 kHz, macOS, Windows.
+
+## The tables' window: which patch changes the turbo rows (30 December, 21:40 UTC)
+
+The lead's question, on N4's two rows. MEASURED, Linux: b8aa4a4 and the 23 legs of `probes/p-window-push-order.txt`, one after another; 90 s at full pedal on the engine dyno, the last 20 read; opened fresh, no seed; N4's heat settles in every run. "Back" is the share of the turbo's flow readings under zero. Legs taken on main's tables: the legs that change `content/` leave these two builds alone.
+
+**Both rows' back-flow is `s1-cam-events` (b80186d3), leg 2, in one step, by its code alone.**
+
+`archetypes/straight-six-twin-turbo-30`, 1800 rpm, heat held:
+
+| Build | N m | kPa | Back |
+|---|---|---|---|
+| main | 470.7 | 61 | 32.4 % |
+| main's code, P's bake | 471.1 | 62 | 32.4 % |
+| main + leg 2 | 560.3 | 100 | 0 |
+| every later leg that changes `sim/` | 560.1 to 560.7 | 100 | 0 |
+| the 23, P's bake | 560.4 | 100 | 0 |
+| main's code, the inlet cam's map flat at 65 degrees | 560.7 | 100 | 0 |
+
+The pedal at three other moments, and the row come down to from 3000 rpm: main 469.7 to 477.9 N m and 32.0 to 32.5 %, leg 2 560.3 to 560.6 and 0. Heat free: main 469.5 and 32.4 %, the 23 562.3 and 0. The last row of the table says how: with the cam standing still main is right too. READ: main can miss a valve's closing when its cam moves over it, which is what leg 2 mends.
+
+`archetypes/twin-turbo-hot-vee-v8-40`, 3000 rpm, the pedal at five moments:
+
+| Build | Heat | N m | Back | Coolant |
+|---|---|---|---|---|
+| main | free | 691.2 to 697.5 | 4.4 to 22.8 % | 420 K |
+| main | held | 728.1 to 738.5 | 0 to 4.7 % | 368 K |
+| main + leg 2 | free | 702.0 to 702.2 | 0 | 420 K |
+| main + `heat-coolant` (755552d3) alone | free | 733.2 to 739.2 | 0 to 2.1 % | 367 K |
+| legs 1 to 8 (one moment) | free | 739.5 | 0 | 367 K |
+| the 23 (two moments) | free | 738.8, 739.1 | 0 | 367 K |
+| the 23, P's bake (two moments) | free | 725.6 | 0 | 367 K |
+
+So `heat-coolant` brings this row's torque (702 to 739) and makes the flutter rarer, but does not end it by itself. P's bake takes 1.8 % off again, with the knock retard gone from 14.8 degrees to 0.
+
+- My first word to the lead and VER-E, that the hot vee pointed to `heat-coolant`, was wrong: it stood on one run of main with the heat held, which showed no flutter. Three of its other four moments show 0.7 to 4.7 %.
+- Not run: other rows and builds, 96 kHz, macOS, Windows; the hot vee at every leg with its heat free (legs 2, 3, 8, 19, 20 and the end were).
+
+## N4's three diesel patches: the second hand's measure (30 December, 21:48 UTC)
+
+The lead's question. MEASURED, Linux, 48 kHz: b8aa4a4 with the window's 23 (`sim` 42261eba) against the same with `n4-surge-margin` 2991773a, `n4-diesel-peak` 0743e562, `n4-vanes-loop-2` 78d6a151 by plain `git am` (`sim` c5be97f7). The application's loader and `SimHost`, opened fresh, no seed; the engine dyno at full pedal 90 s, the last 20 read; N4's heat settles; heat held at 368 K. Two moments of the pedal where two figures stand. N m; kPa; the share of the turbo's flow readings under zero. The verdict on the code is VER-F's.
+
+| Build, rpm | The 23 | With the three |
+|---|---|---|
+| `archetypes/diesel-20-common-rail` 1500 | 211; 64; 44 % | 230, 231; 79; 35 % |
+| 1750 | 248; 88; 37 % | 313; 133; 8 % |
+| 1800 | 254; 91; 37 % | 320; 140; 0 |
+| 1800, heat free | 254; 91; 38 % | 320; 140; 0 |
+| 2000 | 309, 310; 135; 15 % | 320; 140; 0 |
+| 2500 | 320; 140; 0 | 320; 140; 0 |
+| 3000 | 320; 140; 0 | 320; 140; 0 |
+| `archetypes/pickup-diesel-67-inline-six` 1000 | 667, 674; 54, 55; 46 % | 690, 692; 59; 46 % |
+| 1300 | 870; 90; 39 % | 907; 99; 38 % |
+| 1700 | 997; 189; 0 | 997; 197; 0 |
+| `archetypes/tractor-15-inline-six` 900 | 2403, 2404; 165; 13 % | 2406; 196, 198; 5 % |
+| 1900 | 2386, 2387; 227; 0 | 2416, 2417; 207; 0 |
+
+**Against N4's:** every torque within 1.2 %, every back-flow within a point or two. Over 2 % only the pickup's boost at 1000 rpm, 53.6 to 59.4 kPa to N4's 55 and 60.
+
+**What a person feels:** the 2.0 at a held 1800 rpm, from 80 N m, floored; heat free; three moments, within 7 N m of each other. The mean over the second that ends there:
+
+| After | The 23 | With the three |
+|---|---|---|
+| 2 s | 201 to 208 N m | 214, 215 |
+| 5 s | 259, 260; the flutter begins | 296 to 298 |
+| 10 s | 245, 246; 35 % back | 318, 319; none |
+| 30 s | 247, 248; 36 % back | 319, 320; none |
+
+On the 23 it peaks near 265 N m at 4 s and falls as the flutter sets in; with the three it never falls and its full 140 kPa stands at 9 to 10 s.
+
+**The flutter stops in the sound too** (MEASURED on the rendered sound, 10 to 30 s after the pedal; I have no ears): on the 23 its loudness swings at 12.0 a second by 29 % and the loud moments stand 11 to 12 dB over the soft; with the three the swing there is under 1 % and the span 2 dB, at the same level.
+
+Not run: other builds, the car on the road, Economy, 96 kHz, macOS, Windows.
+
+## X's judge over copies, `x-judge-copies` (c7ffd203): not GO as filed (30 December, 23:56 UTC)
+
+The lead's five questions. Linux; X's base: b8aa4a4, `c-economy-keys-classes-v2` 37a1ee07, `c-prepare-lock-v2`, `c-after-first-v2` 81c64539; `sim` 45adf5c7. MEASURED unless marked. The row broken by hand: `engine.wallHeat+ecu.model+voices.model` / v8 / pull, its reference's bounds scaled by me.
+
+**1. To mend before it lands: a row over its bound can pass.** In `judgeCopies` each clicked event reads its median's interval at the 4th and 12th places, right for 15 copies. If an earlier event has already taken the row to 40, those places are its low end, and the event passes as "under". Four runs, at 0.53, 0.57, 0.59 and 0.63 of the bounds: 13 events passed so that should not have. By the 14th and 27th of 40, two are red and eleven NEAR:
+
+| Scale, event | Judge's interval | Median | 14th to 27th of 40 | By the rule |
+|---|---|---|---|---|
+| 0.53, cut | 0.94 to 1.00, "under" | 1.099 | 1.028 to 1.137 | red |
+| 0.57, start | 0.89 to 1.00, "under" | 1.077 | 1.031 to 1.114 | red |
+
+Unscaled it shows in `flip car.model` / turbo-six: "median 0.91, its interval 0.72 to 0.81". The mend: the places by the count of copies. X's night can be read again from its kept figures. READ, the same kind: a bimodal record's "4 of 15" counts over 40 when another event took them there.
+
+**2. Can follow:**
+
+- A fault in any copy but the first is silent: a peak five times full scale, then a NaN, in copy +0.03: the row ok, nothing printed.
+- Copies that are all copy 0 go unnoticed: "interval 1.20 to 1.20" for an event whose true median is 0.50. With the seed taken out of the nightly's own row all 30 day cases stay green.
+- The cold reference plays all its copies but the first at +20 C, its rows at -20 C (older than this patch): coolant at 5 s 295 K and 257 K. Whole-run bound: v8 3.05, with all at -20 C 2.70; turbo-six 3.10 and 3.11.
+- A references folder that cannot be written: the lock waits for ever (asleep at 60 s; the same day case takes 12 s with the store off).
+
+**What holds:**
+
+- A copy is the same engine: v8 and turbo-six, copies +1, -14 and +35 have copy 0's biases to five decimals at the run's end and other samples; copy 0 twice is the same to the bit; an engine off the line has other biases.
+- A flip redraws the biases (four switches tried), and the flip rows that took copies say so.
+- The second line is never red: its engines given five times full scale, then NaN: green, and printed.
+- The bound halved: red. A click planted in the sound: red at 0.6 of full scale, not found at 0.3 at that loud moment. A pipe of another length: green, and rightly, since the judge reads clicks against the firing and not the tone.
+- The day cases by ctest, one at a time: 64, 74 and 40 s; no case over 30 s. The new ones are about 24 s of it.
+
+Not run: X's night, the bimodal record's break, asan, macOS, Windows.
+
+**The mend tried, and the blind band** (31 December, 00:13 UTC).
+
+- MEASURED: with the places taken by the count (14th and 27th once there are 40), the eleven wrong passes at 0.53, 0.57 and 0.59 come out by the rule: two red, nine NEAR; events truly under still pass. 0.63 not repeated. X has the same mend in d5ec2c78, not yet refiled; the fault in another copy and the copies all copy 0 go into the refile by the lead's ruling, the cold reference and the folder follow as cards.
+- **The click the judge misses** (the lead's question). A click of 2 ms planted in every copy of the row above, as a share of full scale; the engine's own peak there is 0.84 to 0.86:
+
+| Moment | Passed up to | Then |
+|---|---|---|
+| idle, 2.8 s | 0.2 | red at 0.3 |
+| full pedal, 9.5 s | 0.4 | red at 0.5 |
+| full pedal, 7.6 s | 0.4 | NEAR at 0.5, red at 0.6 |
+
+  (At 0.3 to 0.4 and over, at full pedal, the peak check is red by itself, the sum passing full scale; "passed" above is the click check alone.)
+- **Is it heard?** MEASURED against the engine's own level in 5 ms, in four bands from 100 Hz to 12 kHz: at full pedal a click of 0.3 lies 5 to 13 dB under the engine's median in every band, 0.4 lies 2.5 dB higher. At idle 0.3 stands 5 dB over the median at 500 to 2000 Hz and 3 to 5 dB under it in the others; 0.2 stands some 1 dB over there. JUDGEMENT: at full pedal the missed ones are covered by the engine; at idle one just under 0.3 may be heard, so that is the band to state. Nobody has listened.

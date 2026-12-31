@@ -1,6 +1,6 @@
 # The knock at light load, by cell (HEAT, 24 Dec 2026, 13:43 to 14:10 UTC; for C and N2; measured only, no patch)
 
-From `long-quiet.md` item 4: the twin-turbo straight-six holds 9.8 degrees back through a whole 100 km/h cruise. The tip's simulator (0b024f94's), warm, dyno holds of 4 + 12 s, one run each. Knock control's retard is over and above the table's.
+From `long-quiet.md` item 4: the twin-turbo straight-six holds 9.8 degrees back through a whole 100 km/h cruise. The tip's simulator (0b024f94's), warm and HELD so (coolant 368 K, oil 378, walls 455 written throughout), dyno holds of 4 + 12 s, one run each. The cruise's own 9.8 degrees is from the car, its heat free. Knock control's retard is over and above the table's.
 
 ## The answer
 

@@ -72,8 +72,17 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | the same, refiled, `e5238d99` | **GO** (section 34) |
 | `g-three-pass-packed.patch` `04ece1fc` | **GO WITH** the help's words made true at full pedal too, and its whole tier stated (section 35) |
 | the same, `a78c81e4` | **GO**, once its whole tier is stated on its page (section 35) |
+| the same, `6676e6ae` | **GO** (section 35) |
 | `n1-pipes-ramp-law.patch` `19da62b5` | **GO** for its hunk over v2 and my three checks (section 36) |
 | `n1-click-against-control.patch` `9f8b3bfe` (tests only) | **GO**; its bound better at 2.4, and one sentence of it untrue until the ramp law lands (section 37) |
+| the same, refiled, `cf07fbec` | **GO** (section 37) |
+| `n1-pipes-ramp-law.patch` `40d9d7c8` (the rate at 0.30) | **GO**; two sentences of comment, LOW, wait for the next change to `engine.fm` (section 39) |
+| `n1-pipes-ramp-law-rows.patch` `47a2e195` (tests only) | **withdrawn by N1** 30 Dec 15:20; my GO does not carry to its next form (section 39) |
+| `g-rebuild-seeds.patch` `2c8964b0` (tests only) | **GO** (section 40) |
+| `g-tail-one-moment.patch` `8249916b` (tests only) | **GO** (section 41) |
+| `n1-pipes-ramp-law.patch` `bccb5976` (0.65 a second, least 0.25 s), in place of `40d9d7c8` | **GO** (section 43) |
+| `n1-pipes-ramp-law-rows.patch` `a879db33` (tests only) | **GO**; its day case is at the 30 s limit (section 43) |
+| `n1-pipes-ramp-law-v2.patch` `89dc251f` with its rows `44dadf0c`, in place of the two above | **GO**, both (section 43) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -736,6 +745,8 @@ The probe: `probes/verg-stage.cpp.txt`.
 - 72 of 72 VALVES cases pass. The edge at 60 degrees is held: at 50 a case fails.
 - **LOW:** of seven breaks two fail nothing: the units, or the redline, left out of what the lines are made again on. Only a screen reader's words could go stale.
 
+**Its golden, `valves.lab.txt`, read 30 Dec** (IE-C asked; this section had not named the file). Three lines move: the text's fingerprint, `texts` 720 -> 764, `statics` 4504 -> 4548; geometry, live, rrects, segments and areas stand. READ: the case turns the event on at its defaults, 680 for 60 degrees, and at 1100 x 700 the line is drawn in its shorter form, "CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP": 44 letters, and both counts rise by 44. MEASURED on `54b6f5bc`: the case is green on the new file; with the rule silenced and the patch otherwise in place it is green on the *old* file, fingerprint and all, and red on the new. So the golden moves by that line and by nothing else.
+
 ## 29. The loudness stage's high-pass, by its sound
 
 **`heat-loudness-highpass` `dae7bd82`: GO for the sound, with the corner at 40 Hz, on the owner's word.** MEASURED, Linux, one reading each; which corner is right is my judgement, and no ear has heard it.
@@ -950,6 +961,8 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 
 - **The open LOW is closed, nothing to add.** MEASURED: the packing's choking taken out of the first chamber, or of both, is red in the shipped builds' case: `stock-quiet`, on the full-pedal pull. As filed, 0 of 306 break the rule.
 
+**Refiled as `6676e6ae`: GO.** Words alone again ("from 0.2 up" in the help, true by my sweep). Its author's whole tier read 1051 of 1053, the second red `ui.build`: a bake over its 600 s limit on a loaded machine. MEASURED here, the whole default tier once, on `9c15a372` with the four patches of the stack (sim `3f0b2fcb`), nothing else running: **1052 of 1053**, `ui.build` passed in 177 s; the one red is `host.sim.bakes`, the stale keys.
+
 ## 36. The pipes' ramps bounded in rate
 
 **`n1-pipes-ramp-law` `19da62b5`, on the window's thirteen and `g-solve-open-older-held-v2` (sim `f3a509ba`): GO for what I was given,** its hunk over v2 and three checks. MEASURED, Linux.
@@ -1001,6 +1014,17 @@ The owner's answers, by the lead: "Make it quiet" (25 Dec), then "Keep the famil
 
 **Its time.** The roadster's control is run twice, once for the bore and once for the stroke, and is the same run: shared, one run in eight is saved. Ten writes catch the 80 ms ramp as well at 2.4 (10 and 8 of 10): ten by default and twenty nightly would halve it.
 
+**Refiled as `cf07fbec`: GO.** Tests only. The bound is 2.4 with its history told, the roadster's control is shared, ten writes by default and twenty nightly. MEASURED, each change held in the source for the whole run:
+
+| | writes over 2.4, of 40 | the older high-band case |
+|---|---|---|
+| as filed | none, 1.47 at most | green |
+| a ramp of 0.25 s | none, 1.77 at most | green, +1.9 dB at most |
+| a ramp of 80 ms | 16, on `first` and the turbo four | **green**, +2.7 dB at most of its 5 |
+| the tail alone stepped | 40 | red |
+
+- **"On the tip nothing else in the default tier holds the ramp's length" is as far as I have looked.** I had said it without trying "a larger bore at idle makes nothing over its null in the high band", which stands in the same file. It lets the 80 ms ramp through. I did not run the whole tier with it.
+
 ## 38. Rows 5 and 6 of the ramp law, by the high band
 
 **The line, set at 11:27 UTC on 30 Dec, before any of the two rows was read:** the loudest 2 ms between 4 and 16 kHz in the 3 s from the write, over the louder of the engine left alone and the engine it becomes: a block over 3 dB is a tick (over the engine left alone only: 4 dB).
@@ -1032,10 +1056,298 @@ Two untouched runs differ by up to 1.2 dB. Whether a person hears 3 dB there is 
 - By the rule set before the reading, block 583 is a tick: 3.1 where the tip has at most 1.0 anywhere. It is over by a tenth of a decibel. With fixed slots of 2 ms it read 3.2.
 - The worst corner (2.01, block 615) is not the worst in the band (2.5): the two measures do not pick the same block.
 - For scale, the same rows with the ramp at a constant 0.25 s: up to 3.7 dragged, 5.7 by the wheel; at 80 ms: 11.5 and 15.9 (fixed slots).
-- **At 0.36 a second both rows are under my line, and under 1.5 times the tip's own (1.76 and 1.74) with no figure held for them.** The +30 % change then takes some 0.84 s for 0.70. The other eleven rows were not read at 0.36; the law only slows there.
+- **At 0.36 a second both rows are under my line, and under 1.5 times the tip's own (1.76 and 1.74) with no figure held for them.** The +30 % change then takes some 0.73 s for 0.61 (N1's figures: the pipes move 26.2 %; I had written 0.84 for 0.70, reckoned from a wrong length).
 - *A fault of mine on the way:* my first reading had one block over the line on the tip too (7.6 and 12.3 dB at 375). It was my filter at the start of the file; read again with 0.4 s before it, gone.
 
-## 39. Not shown
+**At 0.30 a second, the rate the lead's rule picks** (under 3 dB at every block with half a dB to spare): **it holds, with 1.0 dB to spare.** MEASURED, 30 Dec 12:35 UTC, on `f3a509ba` with `kPipesRate` alone changed; the twenty blocks 375 + 16 i, and twenty more between them, 383 + 16 i:
+
+| | corner, the most (its bound) | high band: median, most | blocks over 2.5 dB |
+|---|---|---|---|
+| row 5, dragged, first twenty | 1.51 (1.755) | +0.2, **+2.0** (block 663) | none |
+| row 5, second twenty | 1.41 | +0.2, +1.2 | none |
+| row 6, the wheel, first twenty | 1.44 (1.740) | +0.6, +1.7 | none |
+| row 6, second twenty | 1.45 | +0.3, +1.8 | none |
+
+Listened to for 4.9 s in place of 3, the most is the same, 2.0. The tip over the same blocks: 1.0 at most in 3 s, 1.6 in 4.9.
+
+**Do my blocks share the random stream in a way that matters?** (Asked by the lead, 30 Dec, after HEAT's find that nudged runs share one.) They share it, and the line still holds. MEASURED, `f3a509ba` at 0.30, the engine's own noise started from four other seeds (`noise.rs` in `setupAll`), twenty blocks each, a seed judged against its own untouched engines:
+
+| seed | dragged: median, most | wheel: median, most |
+|---|---|---|
+| as shipped | +0.2, +2.0 | +0.6, +1.7 |
+| second | +0.1, +1.6 | +0.1, +1.5 |
+| third | +0.1, +1.4 | -0.1, +1.1 |
+| fourth | +0.2, +1.9 | +0.5, +1.4 |
+| fifth | +0.6, +1.8 | +0.7, +1.9 |
+
+- **None of the 100 blocks a row is over 2.5 dB,** nor against one reference pooled over all five seeds (+2.0 at most on both rows).
+- **What twenty blocks of one seed are not:** twenty independent readings of the untouched engine. Its 3 s windows, 0.17 s apart, overlap nearly whole: its loudest 2 ms move by 0.2 to 0.5 dB over the blocks and by 0.7 over the seeds. The block varies where in the firing the write falls; the seed varies the engine. One block at 3.1 on the law at 0.43 was read on one seed.
+- **Not shown:** that the five are independent by a measure. Their samples differ; the correlation of their levels, 0.92 to 0.94, says only that an idle repeats itself. The other noise sources kept their seeds.
+
+**The line itself, by seeds** (the lead's question of 13:10, by HEAT's recipe, `heat-seeds.md`: `noise.rs` written before the first block, 1 + 1000003 k, the same seed in both). MEASURED, the click case's drives on the tip (sim `45adf5c7`), the shipped seed and four others, twenty writes each, a sliding 2 ms, in dB over the louder of the two engines:
+
+| | writes | least, median, most | over 3 dB |
+|---|---|---|---|
+| the tip, roadster, bore | 100 | -1.8, -0.3, +1.3 | none |
+| the tip, roadster, stroke | 100 | -2.4, -0.7, +1.0 | none |
+| the tip, `first`, bore | 100 | -3.4, -0.1, **+2.0** | none |
+| the tip, turbo four, bore | 100 | -3.1, -0.2, +1.9 | none |
+| a ramp of 80 ms, `first` | 100 | +2.7, +5.3, +7.6 | 98 |
+| a ramp of 80 ms, turbo four | 100 | +2.3, +5.1, +7.7 | 98 |
+
+- **3 dB stands:** no seed puts the tip over it, or over 2.5, in 400 writes; the known tick is over it in 196 of 200. The +2.5 given for the tip above was read in fixed slots of 2 ms; sliding, the same writes give +1.8.
+- Two untouched engines of different seeds, window against window, differ by up to 3.0 dB on `first`: so the same seed in both, and the louder of two references, are part of the line. Without them 3 dB would not be one.
+- The click case's bound of 2.4: over the same 400 writes its corner is 1.52 at most.
+- The five seeds of the table before this one were set in the source, far apart, and stand as the recipe asks.
+
+**At 0.33 a second** (N1, 13:29: the fastest by the third worst corner of twenty, the statistic ruled at 12:00): **row 5 is over the half decibel to spare; the rule falls to 0.30.** MEASURED, 30 Dec 13:36 UTC, `f3a509ba` with `kPipesRate` alone at 0.33. Said before the run: the twenty blocks 375 + 16 i on the shipped seed decide; the rest is told beside.
+
+| | row 5, dragged: most, blocks over 2.5 | row 6, the wheel: most, blocks over 2.5 |
+|---|---|---|
+| **the twenty blocks, shipped seed** | **+2.6, one (663)** | +1.5, none |
+| the same, four other seeds | +2.7, +1.0, +3.0, +2.1; four | +1.3, +1.5, +2.1, +2.1; none |
+| 383 + 16 i, shipped seed | +1.6, none | +1.9, none |
+| all 120 | +3.0; five over 2.5, one over 3 | +2.1; none |
+
+At 0.30, 100 blocks a row over the same number of seeds have none over 2.5 (above). The third worst corners at 0.33 are N1's: 1.34 and 1.39, 1.44 and 1.47.
+
+**Which engine was that?** (The lead, 30 Dec 16:22 and 16:29, after N4 and HEAT, `heat-seeds.md`.) Everything above in this section was read with `reset()`, `applyBuild`, `reset(rate, true)` and the heat held: for a four that is *another engine* than the application's, by its cylinders' biases (-0.42 -2.17 %, where the application's `first`, opened fresh, has -2.28 +0.67 -2.19 -0.25), and the "other seeds" are other engines again. (I wrote at 16:44 that its shipped seed was the engine a person hears. It is not; this replaces that.) Read again **on the application's**: `reset(rate)` then `applyBuild`, the warm start written once and the heat then free, and four other moments' draws of the same engine (the seed written after the first block). MEASURED, 30 Dec 17:03 UTC, `sim` `0a16b4c6`; the biases read back as HEAT's in every run.
+
+The most, dB, row 5 / row 6; 240 blocks a rate:
+
+| | 0.30 | 0.33 | 2 s |
+|---|---|---|---|
+| **the application's engine as it plays, 80 blocks** (2 s: 40) | **+1.1 / +1.2** | **+1.4 / +0.9** | +0.8 / +0.4 |
+| the same, four other draws, 160 blocks (2 s: one draw, 40) | +1.4 / +2.3; none over 2.5 | +2.2 / +2.6; one over 2.5, none over 3 | -0.3 / +0.5 |
+| the probe's other engine, heat held, as it plays, 80 | +2.0 / +1.8 | +2.6 / +1.9; one over 2.5 | |
+| the same, four other draws, 160 | +2.1 / +2.9; one over 2.5 | +2.3 / +3.3; one over 3 | |
+
+- **0.30 holds**, on the application's engine at every one of the 240 blocks, by the half decibel to spare; on the other it stays under the 3 dB line.
+- **0.33 on the application's engine as it plays passes too.** What puts it out is one block of 240 there (+2.56, for a margin of 2.5) and one over 3 on the other engine. The two are not far apart: 0.30 is the careful choice, not the only one that a person could not hear. (My judgement: it stays; 0.33 would be 0.08 s sooner on +30 %.)
+- LOW, with the other two comments of `engine.fm`: "the high band stays under 2.5 dB at every block" is true of the application's engine, and of the probe's at its shipped draw only.
+- My other probes' order: the click case's drives and seeds, and the typed and built flags, used `reset(rate, true)` last: the application's engine for an eight, another one for `first` and the turbo four.
+
+## 39. The ramp law refiled at 0.30, and its rows
+
+**`n1-pipes-ramp-law` `40d9d7c8` and `n1-pipes-ramp-law-rows` `47a2e195` (tests only): GO, both.** 30 Dec 15:25 UTC, Linux, on the window's thirteen over `d3b9745` and v2 (`sim` `0a16b4c6`, the hash N1 files).
+
+READ: against `19da62b5` the law's patch changes `kPipesRate`, its head comment and the arrival case's newer rate, nothing else. The high band at 0.30 is section 38's. The whole default tier is N1's statement (1058 of 1059, the keys' one red); I did not run it.
+
+MEASURED, the tests as they stand:
+
+| | |
+|---|---|
+| the arrival case, eight sizes | green, 32 s; newer +30 % on it in 0.873 s, -30 % in 0.907 s |
+| row 5, +30 % dragged | green: third worst 1.289 for 1.611, worst 1.509 for 2.340 |
+| row 6, +30 % by the wheel | green: third worst 1.363 for 1.615, worst 1.444 for 2.328 |
+
+MEASURED, two breaks of mine, each put back:
+
+| Break | Arrival case | Row 5 | Row 6 |
+|---|---|---|---|
+| the rate back at 0.43 | red, four checks | **green**: 1.597 for 1.611, worst 2.013 | red: 1.786 |
+| the tail's change taken over where it goes, not where it stands | red, six checks, both ways | not run | not run |
+
+**The rows' file is withdrawn** (N1, 15:20; the lead, 15:26): its twenty moments are one seed. It comes again as five seeds by four moments; my GO on `47a2e195` does not carry to it.
+
+Row 5 alone does not tell 0.43 from 0.30, though my high band does (+3.1 dB at one block); row 6 and the arrival case do, and the arrival case is in the default tier. No finding.
+
+LOW, comments of `engine.fm`, neither holds the patch: the head comment says that at 0.43 the rows "read 2.0 times the tip's own". On the rows as filed it is 2.0 times the *engine's own* (the worst, 2.013 and 1.996), 1.7 times the tip's. And `pipesGlide`'s comment still gives "7.1 dB under the law" for +30 % typed, read on 24 Dec at 0.43.
+
+## 40. A rebuild's switches over four engines, and what is heard at one
+
+**`g-rebuild-seeds` `2c8964b0` (tests only, `RebuildKindTest.cpp`): GO.** MEASURED, 30 Dec 17:24 UTC, Linux, on the window's 23 put together here over `2ad8e81` (`sim` `42261eba`, `content` `f5b5c6ac`, `tests` `4d2df582`: P's; `07a1898a` with it).
+
+- **As filed:** 45 of 45 switches green, half a second on 0.875 to 1.009; 13.5 minutes.
+- **The first engine is the application's** (`reset(rate)`, then the build) and meets the floors by itself.
+- **The floors hold for that engine.** Single runs at 13 moments' draws in each of the two senses into an X:
+
+| | floor | started cold, as the case: least, sd | started warm, as the application: least |
+|---|---|---|---|
+| the hot vee, held at 1500 rpm | 0.82 | 0.849, 0.03 | 0.881 |
+| the four-cam V8 at idle | 0.891 | 0.902, 0.004 | 0.891 |
+
+  None of the 104 is under its floor. The case holds a mean of four, so the four-cam's 0.015 is room enough.
+- **LOW:** the case starts cold and does not say it. Warm, the four-cam's floor would have no room: a card of G's.
+
+**Breaks,** in a tree of my own; the test compiles that tree's own `sim/`:
+
+| Break | Read |
+|---|---|
+| the exhaust at 0.75 for a second after a change (written by me) | red on the 9 rows run, 0.674 to 0.842 |
+| the link's unpack out | red: the walk (4 of 300), the switches |
+| the post pipe's reset out | red: the switches' flags, 2 rows. The walk and the loads are green; that they ran on the break is shown by the switches, launched with them |
+
+The main pipe's reset and the three-pass's chambers taken out: G's figures, not mine.
+
+**Is the dip into an X heard?** No ear has listened. dB(A), typed over built, warm, the application's engine:
+
+- **the hot vee: no.** 0.5 to 1 dB for half a second, inside its own wander of 0.8 dB.
+- **the four-cam at idle: at the edge.** -2.1 dB from 0.25 to 0.5 s, -1.3 to 0.75 s, -0.5 to 1 s, then nothing. A careful ear may have the first half second as a short swell back.
+
+**What is heard more, and no case holds: a thump.** On the four-cam at idle every change of the crossover, into the X or out of it, puts 10 ms at +15 to +22 dB(A) over the settled idle, 20 ms after the write and some 30 ms long, mostly between 250 and 1000 Hz, its peak 1.9 times the settled idle's. **It is on `main` today:** `2ad8e81` reads the same (+15 to +23). It is what form 3, `g-rebuild-ahead`, will be held to. Probe: `docs/handoffs/probes/verg-thump.cpp.txt`.
+
+## 41. A tail's bore by day at one moment
+
+**`g-tail-one-moment` `8249916b` (tests only): GO.** MEASURED, 30 Dec 19:27 UTC, Linux, on the 23 with `g-rebuild-seeds`. As filed 1.490 for 2.51, 12 s alone.
+
+| Break (my own edits) | Read |
+|---|---|
+| both parts of the spreading out | 3.372, red |
+| the end's part alone | 2.837, red |
+| the junction's part alone | 2.973, red |
+| the junction's step spread over 2 samples, not 16 | **2.480, green** |
+| the exit losses alone stepped | **1.488, green**: not heard here |
+
+READ: the case's engine is the application's; the night's 75 starts hold the five moments dropped, on the harness's older engine, where its bounds were drawn; `exhaust.engine-2` takes the case by its tag, and nothing names the old name.
+
+## 42. How fast may the pipes follow the hand?
+
+The ladder the lead asked for, once `g-junction-step` was in the window. MEASURED, 30 Dec 17:40 to 20:54 UTC, Linux, `first` on the 23 with N1's law (`sim` `abcf154b`), the application's engine, the heat free, no ear. The most over the louder of the engine left alone and the engine it becomes, 4 to 16 kHz, dB; in brackets the blocks over 2.5. A cell is 40 blocks; at +30 % it is 120, 80 of them at four other draws of the same engine. **2 s is what `main` plays.**
+
+**The least time, the rate unbounded:**
+
+| | 0.015 s | 0.03 | 0.06 | 0.125 | 0.18 |
+|---|---|---|---|---|---|
+| +30 % dragged over 1 s | 12.7 (107) | 5.6 (81) | 2.5 (0) | 1.5 | 1.8 |
+| +30 % by the wheel, 10 a second | 13.8 (107) | 9.3 (87) | 3.6 (5) | 2.2 | 2.4 |
+| +70 %, wheel, 5 a second | | | | 1.9 | 1.8 |
+| +70 %, wheel, 10 | | | | 5.1 (14) | 1.8 |
+| +70 %, wheel, 20 | | | | 9.2 (40) | 5.9 (18) |
+| +120 %, wheel, 10 | | | | | 5.6 (25) |
+| +120 %, wheel, 20 | | | | | 10.3 (40) |
+
+At once, in one control step: +34 to +45, every block; 50 ms at up to +19 dB(A). **So the pipes cannot simply follow the hand, and no least under 0.25 s is safe:** it is the pace of the whole change that is heard.
+
+**The rate, the least at 0.25 s:**
+
+| | 2 s | 0.30 a second | 0.43 | 0.65 | 1.0 | 2.0 |
+|---|---|---|---|---|---|---|
+| +30 % dragged | 1.2 | | 1.8 | | 1.7 | 1.7 |
+| +30 %, wheel, 10 a second | 1.4 | | 2.2 | | 2.3 | 2.3 |
+| +70 % dragged | 1.2 | 1.9 | 1.8 | 1.7 | 2.2 | |
+| +70 %, wheel, 5 | -0.1 | 2.0 | | 1.9 | 2.0 | 2.0 |
+| +70 %, wheel, 10 | 0.9 | 1.2 | 2.3 | 1.8 | 1.3 | |
+| +70 %, wheel, 20 | 0.9 | 0.9 | 1.1 | 1.6 | **2.7 (1)** | 2.2 |
+| +120 %, wheel, 10 | -0.3 | -0.3 | 0.3 | 1.4 | 1.1 | 1.8 |
+| +120 %, wheel, 20 | 5.5 (22) | 5.5 (22) | 5.5 (22) | 5.5 (23) | 5.5 (22) | **8.8 (38)** |
+
+(+30 % at 0.65 was not run: 0.43 and 0.86 on either side read 1.8 and 1.7 dragged, 2.2 and 2.3 by the wheel. 0.25 s at +70 % by the wheel at 10 a second with 3.4 a second: 1.6.)
+
+- **My judgement: 0.65 a second, least 0.25 s.** It is the fastest rung with nothing over 2.5 dB that 2 s is free of, but for one block (23 for 22) in the last row, where 2 s ticks as much. A +30 % bore then has its pipes in 0.40 s; 0.87 s at 0.30, 2 s on `main`.
+- **It does not meet "within half a dB of 2 s's own most" in every cell, and neither does 0.30** (+2.0 for -0.1 at +70 %, 5 a second). Every law faster than 2 s adds some 0.5 to 2 dB to the most of a cell, under the line.
+- **At +120 % at 20 notches a second** the idle itself sags: 50 ms at 17 dB down at 2 s. No pipe law mends that.
+- The A-weighted level shows no thump at any rung but "at once": 50 ms at most +2.2 dB(A) over.
+- Read on `first` alone, newer exhaust, at idle.
+
+**Ruled** (the lead, 30 Dec 20:55): 0.65 a second, least 0.25 s; the condition kept is "nothing over 2.5 dB that 2 s is free of".
+
+**What a person would hear at 0.65, nearest the line** (+70 % by the wheel at 5 a second, 1.9 dB; +70 % dragged, 1.7). *My judgement; I have no ear, only what this measure read elsewhere.* **Nothing as a tick.** The figure is the loudest 2 ms of three seconds, not a level held for 50 ms, and an idle left alone does as much by itself: two untouched runs of `first` differ by up to 3 dB on it (section 38). The ticks it was set by read far higher: an 80 ms ramp +5 in the median, up to +7.7.
+
+**What to listen for, on the Mac:** `first` warm and idling, on headphones; the bore by the wheel, some eight notches in a second or two, then dragged as far in about a second.
+- *Meant:* the note deepens and settles within about half a second of the last notch.
+- *A fault:* a dry, short tick or a scratch in the treble **in step with the notches**, not with the firing. The idle has a crackle of its own: listen to it untouched for ten seconds first.
+- *Known, and not this:* a tick right after a big bore **typed** in one go (below); an idle that sags or stumbles when the bore is more than doubled in under half a second.
+
+**Off idle** (N1's cells of 21:31, asked of me). MEASURED here, 30 Dec 21:37 UTC, `first` on the engine dyno, by the wheel at 10 a second, ten blocks a cell, the most over the louder engine:
+
+| | 0.65 | 2 s | `main` |
+|---|---|---|---|
+| 3000 rpm, full pedal, +70 % | +10.5 | +12.0 | +10.4 |
+| the same, +30 % | +5.3 | +7.6 | +5.3 |
+| 2500 rpm, 0.3 of pedal, +70 % | +3.2 | +3.5 | not run |
+| the same, +30 % | +1.8 | +1.8 | not run |
+
+**The +10 at full pedal is real, and it is not a tick:** a swell of treble. Within each tenth of a second the loudest 2 ms stands no higher over the mean than in an engine left alone (3.4 dB in the median, 5.7 at the most, for 3.4 and 5.5). It is over 2 dB up for about a second at 0.65 and for some two seconds at 2 s. *My reading:* the bigger engine blows through the old pipes until theirs arrive, so the faster law shortens it. Not shown: the cause, by holding the pipes. The 2.5 dB line was made for ticks at idle and does not judge a swell.
+
+**The engine's bore typed in one write has a tick of its own, on `main` today** (`b8aa4a4`, 20 writes each): +30 % up to +6.3 dB, 7 over 2.5, between 17 and 57 ms after the write; +20 % up to +3.9, 3 over; dragged or by the wheel to +30 %: none, at most +0.5 and +1.5. On the 23, +12 % and +6 %: none. It is the same at every pipe rate and at 2 s. MEDIUM, a card. Probe: `docs/handoffs/probes/verg-ramp-ladder.cpp.txt`, `.py.txt`.
+
+## 43. The ramp law filed at 0.65 a second
+
+**`n1-pipes-ramp-law` `bccb5976`: GO.** 30 Dec 23:14 UTC, Linux, over the window's 23 with `g-rebuild-seeds` and `g-tail-one-moment`.
+
+READ: in `sim/` it differs from `40d9d7c8` in `kPipesRate` (0.30 to 0.65) and its head comment alone; in the tests, in the arrival case's rate and its two larger sizes.
+
+MEASURED:
+
+- **The whole default tier,** which the filing does not state, run here with the rows' `4cd1909a` over it: 25 minutes, two red, `host.sim.bakes` and `ui.build`. Both are the shipped tables found stale, as after any change of `sim/` before its bake.
+- **The arrival case** is green, and red with the rate at 0.86, with it at 0.43, and with the least at 0.18 s.
+- **Two other builds** at idle, the bore +70 % by the wheel, the high band's most over the louder engine, 20 blocks a cell, none over 2.5:
+
+| | 0.65 | 2 s |
+|---|---|---|
+| the 2.0 turbo four, 10 a second | +1.0 | +0.9 |
+| the same, 20 a second | +1.5 | +0.9 |
+| the 7.0 pushrod V8, 10 a second | +0.6 | +0.9 |
+| the same, 20 a second | +0.9 | +0.6 |
+
+LOW, one phrase of the comment, for the next change to the file: "a pipe's size changed at full pedal swells the treble": it is the engine's bore that was changed.
+
+**Its rows, `n1-pipes-ramp-law-rows` `a879db33` (tests only, in place of `4cd1909a`): GO.** 30 Dec 23:27 UTC. READ: the twenty renders are the application's engine (`reset(rate)`, then the build, no seed) and four draws written after its first block, the warm values written once. MEASURED, the third worst of twenty; the 2 s column was read by setting both leasts to 2 s, and gives the table in the file to the digit:
+
+| row | bound | as filed | 2 s | the least a quarter, the rate unbounded; the older four times as fast |
+|---|---|---|---|---|
+| 4, newer +30 % typed | 1.748 | 1.256 | 1.165 | **2.051, red** |
+| 6, newer +30 % by the wheel | 1.638 | 1.135 | 1.092 | 1.469, green, as its comment says |
+| 8, older +12 % typed | 1.644 | 1.337 | 1.096 | **2.336, red** |
+| the train, newer +70 % by the wheel | 1.498 | 1.141 | 0.999 | **2.441, red** |
+
+The way back in the arrival case: with the pipes shrinking at the least whatever the change it is red (0.250 s for 0.419, 1.000 for 1.243). The other ten rows are N1's figures.
+
+- **LOW:** the arrival case, in the day's tier, now takes 30.6 s alone here, for the day's 30 s a case.
+- **LOW:** a comment over the rows still says "every row at twenty moments, 3.4 s in all": it is five draws by four moments.
+
+**`n1-pipes-ramp-law-v2` `89dc251f` and its rows `44dadf0c`: GO, both.** 30 Dec 23:52 UTC. READ: `sim/` is the same (`c31c91d7`); the arrival case alone is cut in two, a day's and a night's, its code otherwise as it was; the rows move onto the new base unchanged. MEASURED: by day 16 s here, by night 22, both green.
+
+| Break | by day | by night |
+|---|---|---|
+| the newer's rate 0.86; 0.43; its least 0.18 s; the pipes shrinking at the least always | red, each | not run |
+| the older's rate doubled | green | red |
+| the cap 1 s, not 2 | green | red |
+
+- **LOW:** so the older exhaust's rate and the cap are held by the night alone: the whole `exhaust.engine-2` entry, 16 cases, is green with either broken. The day case's name still says "or the cap's".
+
+## 44. The older exhaust's rate
+
+N1 asked (31 Dec 00:20) whether the older exhaust may go from 0.107 to 0.43 a second, its least kept at 1 s. **No; and 0.2 buys little.** MEASURED, 31 Dec 00:58 UTC, Linux, `first` on exhaust model 0 with boost model 0, N1's v2 on the 23 (`sim` `c31c91d7`), the application's order, the heat free, 40 blocks a cell; the most over the louder engine, dB, in brackets the blocks over 2.5:
+
+| | 2 s, `main`'s | 0.107, as filed | 0.2 | 0.43 |
+|---|---|---|---|---|
+| +30 % typed | 3.3 (5) | 3.3 (5) | 3.3 (8) | 3.8 (14) |
+| +30 % dragged; by the wheel | 2.0; 1.7 | 1.6; 1.4 | 2.2; 2.3 | 2.2; 2.3 |
+| +70 % dragged | 3.3 (2) | 3.3 (2) | 2.6 (1) | **4.6 (39)** |
+| +70 %, wheel, 10 a second | 3.0 (2) | 3.0 (2) | 2.5 (1) | **5.2 (40)** |
+| +70 %, wheel, 20 | 4.3 (38) | 4.3 (38) | 4.3 (38) | **6.2 (40)** |
+| +120 %, wheel, 10 | 4.6 (38) | 4.6 (38) | 4.6 (38) | **5.4 (40)** |
+| +120 %, wheel, 20 | 12.9 (40) | 12.9 (40) | 12.9 (40) | 12.9 (40) |
+
+- **0.107 as filed is as quiet as `main` in every cell.** Leave it.
+- **0.2** fails only the typed cell by the kept condition (8 blocks for 5) and gives a +30 % bore in 1.3 s for 2; +12 % is 1 s either way.
+- **The older exhaust is over the line at 2 s already** on a big fast change, on `main`'s ramp too: its junctions still step once in 16 samples, which `g-junction-step` left alone there on purpose. That step, not the rate, is what a faster older exhaust would need mended.
+
+## 45. The starter's hand-over, by its sound
+
+**H2's `h2-starter-back`, the first form `3edabab1` and v2 `7ecb75c8` (not filed): no strike is heard at the starter's return, in either form.** The sound alone; I give no verdict on the patch. MEASURED, 31 Dec 03:16 UTC, Linux, over `1d41b0ad`; `engines/ref-01-twin-360` on the bench, warm, idled, off 4 s, START held 1 s, from where the crank stopped and from twelve set rests; no ear.
+
+- **The peak of 0.84 is the engine, not the solenoid.** `main` reads 0.83 to 0.89 on every start of these that lives, and has no return: it is the first charges burning after a stop. It comes 62 to 113 ms after the starter's return, and is the same with the starter silenced. (Setting the crank by hand makes a peak of its own some 5 ms after the key at four of the rests, on dead starts too: my probe's, not a person's.)
+- **As its file opens, neither form can strike.** The build runs the reference's engine bay (Voices off), which has no solenoid: the two forms give the same bytes (4 of 4 rests compared). At the tailpipe the whole starter stands some 36 dB under the engine.
+- **With the Voices on,** the strike alone, the first form less v2, loudest 10 ms, dB(A):
+
+| heard from | the strike | the starter as it cranks | the engine's first firings |
+|---|---|---|---|
+| the engine bay, the reference's view | -84 to -89 | -54 to -56 | some 20 dB over the cranking, 2 to 4 kHz |
+| the engine bay, Places | -89 to -93 | -60 to -62 | the same |
+| the driver's seat | -113 to -115 | -72 to -73 | |
+
+  Some 30 dB under the cranking's own whine: nobody hears it.
+- **v2's rule is still the right one** (one engagement, one strike): it costs nothing and holds if the strike is ever made louder.
+- **LOW, package M's, on `main` today:** by the same figures the solenoid and the pinion at the KEY are hardly there either: the first 30 ms after the key are no louder than the cranking that follows (-56 for -54, -61 for -60).
+
+**Is the help heard as a fault?** *My judgement: no.* It does not whine for half a second into a running engine. It is on for 41 to 92 ms on the twin, 55 to 66 on the 45-degree V-twin, 29 to 183 on the single, and ends before the first loud firing. From the engine bay it is the cranking going on, at the cranking's level, after a break of 45 to 137 ms (a little hitch in the whine, which a start that lives at once on `main` has not); then the engine fires. From the tailpipe nothing of it is heard. On `main` the same presses leave the engine dead: 7 of the 13 on the twin; none with either form.
+
+Probe: `docs/handoffs/probes/verg-starter.cpp.txt`.
+
+## 46. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

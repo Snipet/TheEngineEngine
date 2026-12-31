@@ -48,8 +48,9 @@ compared.
 
 ## Known gaps today
 
-- **The compression brake has no switch yet.** The second exhaust event can be set, but it then acts on every cycle,
-  and an engine with it on does not start. A brake switched by the driver is being built for the heavy diesels.
+- **The second exhaust event has no switch while driving.** On, it acts on every cycle, and near the firing top it lets
+  the compression out, so the engine does not start. The brake a driver switches is the heavy diesels' Engine brake
+  (`ecu.engineBrake`, on TUNE; the J key), which opens the same lobe only while it brakes.
 - The float's bounce and seat leak are sized by judgement; the cliff (21 % less torque at 1.1 times the float speed,
   64 % at 1.25 times) has the right shape but has not been checked against a real engine.
 - The default valve diameters, phaser rates and stage conditions are judgement from typical engines.

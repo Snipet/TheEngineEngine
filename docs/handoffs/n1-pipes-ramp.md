@@ -652,6 +652,574 @@ change" reads 0.250 s and 0.9998 s: red on both. (I predicted the pipes would sh
 the bore near its 0.9 power here, the displacement's 0.45.) The two stale names (`kPipesSettle`,
 `kPipesSettleOlder`, RadiateTest.cpp:76 and :303) are restated.
 
+### 14.3c The newer rate, chosen by the lead's rule of 11:48 on the worst of twenty (30 Dec 12:3xZ): 0.30 a second. REPLACED by §14.3d (the ruled statistic)
+
+**The price, first** (the owner asked that the pipes follow the hand faster; this is what it costs). The newer
+exhaust's pipes at 0.30 a second: a +30 % bore (the pipes 26.2 %) in 0.87 s (0.61 s at 0.43; today's tip 2 s); +12 %
+(some 10.6 %) in 0.35 s; every change under some 7.5 % of the pipes (a bore under some +8.5 %) at the least, 0.25 s;
+the cap, 2 s, from a 60 % change of the pipes (a bore some +70 %). Still twice as fast as today's 2 s on a large drag.
+
+**The rule, stated by the lead before the measure:** the fastest of 0.36, 0.33 and 0.30 at which rows 5 and 6 sit under
+1.5 times the tip's own with room larger than their own scatter (the even and odd moments' difference, and the spread
+between two sets of twenty), and VER-G's high band under 3 dB at every block with half a dB to spare.
+
+Two sets of twenty distinct blocks: A at 375 + 16 i, B at 383 + 16 i (a scratch binary reading B's offset from the
+environment, not filed). The tip's own (`sim` `a892f255`): row 5 1.17 on A and on B; row 6 1.16 on A, 1.11 on B. Each
+rate a scratch copy of the law's `sim` with `kPipesRate` alone changed.
+
+| Row (bound, 1.5 × the tip's own on A) | Rate | A (even / odd) | B (even / odd) | Scatter | Room | |
+|---|---|---|---|---|---|---|
+| 5 newer +30 % dragged (1.755) | 0.36 | 1.67 (1.56 / 1.67) | 1.60 (1.49 / 1.60) | 0.11 | 0.08 | no |
+| | 0.33 | 1.62 (1.34 / 1.62) | 1.45 (1.40 / 1.45) | 0.28 | 0.13 | no |
+| | **0.30** | 1.51 (1.41 / 1.51) | 1.40 (1.31 / 1.40) | 0.11 | 0.24 | **yes** |
+| 6 newer +30 % wheel (1.740) | 0.36 | 1.64 (1.56 / 1.64) | 1.51 (1.51 / 1.47) | 0.13 | 0.10 | no |
+| | 0.33 | 1.51 (1.51 / 1.44) | 1.58 (1.58 / 1.49) | 0.09 | 0.16 | yes |
+| | **0.30** | 1.44 (1.44 / 1.39) | 1.45 (1.43 / 1.45) | 0.05 | 0.29 | **yes** |
+
+Rows 1 to 4 pass at all three rates with 0.30 or more of room: row 1 1.38, 1.33, 1.38 (bound 1.68); row 2 1.20 (1.785);
+row 3 1.21 (1.695); row 4 1.45, 1.43, 1.45 (2.085). **Row 1 moves**, against the expectation that the least sets it:
+its +12 % moves the pipes some 10.6 %, which at 0.43 asked 0.247 s (the least, by a hair) and at 0.30 asks 0.35 s; it
+reads 1.57 at 0.43 and 1.27 to 1.38 at the slower rates.
+
+Predicted before the run (VER-G's 0.36 and 0.30 figures): rows 5 and 6 at about 1.67 / 1.64 at 0.36 and 1.51 / 1.44 at
+0.30: right.
+
+**So 0.30 by the rule**, waiting on VER-G's high band at 0.30 at every block (its 0.36 read +2.4 and +1.6 dB).
+
+### 14.3d The newer rate on the ruled statistic, the third worst (30 Dec 13:2xZ; the lead's ruling of 12:00): 0.33 a second on one seed. FALLS to seeds (§14.3e): 0.30
+
+**The price, first.** The newer exhaust's pipes at 0.33 a second: a +30 % bore (the pipes 26.2 %) in 0.79 s (0.61 s at
+0.43, 0.87 s at 0.30; today's tip 2 s); +12 % (some 10.6 %) in 0.32 s; every change under some 8.3 % of the pipes at
+the least, 0.25 s; the cap, 2 s, from a 66 % change of the pipes. Two and a half times as fast as today's 2 s on a large
+drag.
+
+**Why the choice changed from §14.3c.** §14.3c read the worst of twenty. The lead then ruled VER-F's statistic (12:00):
+a row is held by the **third worst** of its twenty, within 1.5 times the tip's own third worst on the same moments, and
+by its worst, a looser second line, within twice the tip's own worst. On that statistic 0.33 clears where on the worst
+it did not; so by the same rule (the fastest of 0.36, 0.33, 0.30 that clears with room over its scatter) the rate is
+0.33. The tip's column was read first, again, on the same twenty moments (A, 375 + 16 i) and on a second twenty (B,
+383 + 16 i): the tip's own third worst for rows 5 and 6 is 1.074 and 1.077, so their bounds are 1.611 and 1.615 (tighter
+than the worst gave).
+
+Rows 5 and 6 (scatter: the larger of the even and odd moments' second worst apart, on A and on B, and A's third worst
+against B's; room: the bound less the larger of A's and B's third worst):
+
+| Row (bound) | Rate | Third worst A / B | Worst A / B (line) | Scatter | Room | |
+|---|---|---|---|---|---|---|
+| 5 newer +30 % dragged (1.611) | 0.36 | 1.564 / 1.489 | 1.672 / 1.602 (2.340) | 0.129 | 0.047 | no |
+| | **0.33** | 1.343 / 1.392 | 1.620 / 1.451 | 0.049 | 0.219 | **yes** |
+| | 0.30 | 1.289 / 1.316 | 1.509 / 1.401 | 0.046 | 0.295 | yes |
+| 6 newer +30 % wheel (1.615) | 0.36 | 1.472 / 1.450 | 1.639 / 1.513 (2.328) | 0.022 | 0.143 | yes |
+| | **0.33** | 1.441 / 1.471 | 1.510 / 1.576 | 0.109 | 0.144 | **yes** |
+| | 0.30 | 1.363 / 1.434 | 1.444 / 1.455 | 0.102 | 0.181 | yes |
+
+Rows 1 to 4 clear at all three rates with 0.30 or more of room (row 1's third worst 1.353, 1.257, 1.232 at 0.36, 0.33,
+0.30, for 1.653). The older rows 7 to 13 do not depend on the newer rate; on the third worst every one clears with room
+over its scatter (the least room row 8's 0.359 over 0.155). Every row's worst is under its line by 0.6 or more. The
+whole table, all thirteen rows, both sets, all three rates: `docs/handoffs/data/n1-ramp-rate-third-worst.txt`.
+
+**Waiting on:** VER-G's high band at 0.33 at every one of the twenty blocks (under 3 dB with half a dB to spare; its
+0.36 read +2.4 and +1.6). If it does not clear, the rule falls to 0.30, which clears here with more room.
+
+### 14.3e Seeds, not only moments (30 Dec 13:5xZ; HEAT's method, `heat-seeds.md`; the lead's 13:08): 0.30 it is
+
+Every run of a build draws from one random stream (`noise.rs`, 123456789 at init), so §14.3c and §14.3d's two sets of
+moments were one seed. Rows 5 and 6 again at the same twenty moments (A), on four more seeds (1 + 1000003 k, k = 1 to
+4, written after the reset and before the first block; the three renders of a moment, the engine left alone, the
+engine it becomes and the moved one, on the same seed: A against B), the tip and the law at 0.30 and at 0.33. The third
+worst of twenty, by seed (the default, then k = 1 to 4):
+
+| Row | | default | 1 | 2 | 3 | 4 | Seed spread | Room (§14.3d) |
+|---|---|---|---|---|---|---|---|---|
+| 5 | tip | 1.074 | 1.013 | 1.003 | 1.132 | 1.042 | 0.129 | |
+| | law 0.30 | 1.289 | 1.194 | 1.233 | 1.344 | 1.420 | 0.226 | 0.295 |
+| | law 0.33 | 1.343 | 1.231 | 1.336 | 1.415 | 1.499 | **0.268** | **0.219** |
+| 6 | tip | 1.077 | 1.056 | 0.993 | 1.010 | 1.014 | 0.084 | |
+| | law 0.30 | 1.363 | 1.246 | 1.265 | 1.354 | 1.310 | 0.117 | 0.181 |
+| | law 0.33 | 1.441 | 1.324 | 1.370 | 1.385 | 1.403 | 0.117 | 0.144 |
+
+I predicted the seeds would move the rows less than the moments did (under 0.15): **wrong**, they move them 0.08 to
+0.27. By the lead's test, at 0.30 the seeds move rows 5 and 6 by less than their room (0.226 for 0.295, 0.117 for
+0.181): the rows stand as moments. At 0.33 they move row 5 by more than its room (0.268 for 0.219): 0.33 clears only by
+its seed's draw. **So 0.30**, as the lead ruled at 13:08, and §14.3d's 0.33 falls.
+
+**The click case on seeds** (`n1-click-against-control` cf07fbec, ten writes, a seed written into every run, the
+control's and the drive's the same: the A against B pair it should be): green on all three, the most 1.31, 1.34 and
+1.41 (the default 1.47), the bound 2.4; the control's own spread at most 1.17 to 1.27. Its margin (some 1.0) is many
+times the seeds' spread (some 0.2): it stands as filed.
+
+### 14.5 REFILED at 0.30 (30 Dec 15:1xZ; the lead's rulings of 11:48, 12:00 and 13:08). Its rows patch (47a2e195) REPLACED by §14.6
+
+**The price, first:** the newer exhaust's pipes follow a +30 % bore in 0.87 s (0.61 s at the old 0.43; today's tip
+2 s), a +12 % in 0.35 s, every change under some 7.5 % of the pipes at the least, 0.25 s; the cap, 2 s, from a 60 %
+change of the pipes (a bore some +70 %). The older exhaust unchanged.
+
+**Two files, over the window's order** (the tip, `n1-click-against-control` cf07fbec, the twelve; v2 has since landed on the tip, f278f3d4; then). Checked on 0258968 + click + the twelve + v2; at push the tip's sim is the same (`45adf5c7`) and both files go plainly over it, the click case and the twelve, to the same `sim` and the same exhaust and core tests to the byte:
+- `docs/handoffs/patches/n1-pipes-ramp-law.patch`: the law with `kPipesRate` 0.30, its head comment restated (the rate's
+  history, the price at 0.30, the cap at 60 %), and the arrival case's newer rate with it. One commit, `sim` `0a16b4c6`.
+  sha256 `40d9d7c835ea66486fdee6fc9a12d66c2ca925455bb4f56f4e68d55e276ac978`. It replaces 19da62b5; the `sim/` part
+  differs from it in the one constant and its comment.
+- `docs/handoffs/patches/n1-pipes-ramp-law-rows.patch`: tests only, over the law: the nightly rows on distinct blocks,
+  held by the third worst of twenty (1.5 times the tip's own third worst) and by the worst (twice the tip's own); the
+  table from the tip's column on the window's tree, read first; the arrival case's way back; two stale names restated.
+  sha256 `47a2e195a271b4f518889bc50e5bafbeb728c968aeb416595f79c50d0b6d544c`. It replaces the NOT-FILED diff 4ad75456.
+
+**The checks, on the two over the window's order** (54adb2e, `sim` `0a16b4c6`, `git status` clean):
+
+| Check | Result |
+|---|---|
+| exhaust `[engine][part-2]~[nightly]` | 12/12; the way back: newer -30 % 0.9067 s for the law's 0.9067 (the rate), older -15 % as before |
+| G's case (v2) | 1.94 times the engine's own |
+| intake size set back to 0 | 68/68 |
+| exhaust `~[nightly]`, `--order decl` and `--order rand --rng-seed 1224` | 47/47 both |
+| census (the window's base `a892f255` against the law) | 0 of 310 lines differ |
+| `[guard]` | 11/11 |
+| the 13 nightly rows | 13/13 (below) |
+| default tier | 1058/1059; the one red `host.sim.bakes`, red on the window's base too (its keys) |
+| the six nightly fuzz cases | 6/6 |
+
+The rows (the third worst of twenty and its bound; the worst and its line): 1: 1.232 (1.653), 1.271 (2.244); 2: 1.137
+(1.660), 1.170; 3: 1.127 (1.665), 1.207; 4: 1.320 (1.856), 1.393; 5: 1.289 (1.611), 1.509 (2.340); 6: 1.363 (1.615),
+1.444 (2.328); 7: 1.237 (1.656), 1.367; 8: 1.428 (1.787), 1.641; 9: 1.168 (1.669), 1.199; 10: 1.160 (1.707), 1.185;
+11: 1.551 (2.326), 1.735; 12: 1.307 (1.953), 1.491; 13: 1.323 (2.035), 1.602. The same to the digit as the scratch
+runs of §14.3d and §14.3e on the same moments and seed.
+
+**For the reviewers:** VER-F and VER-G the constant's hunk (`engine.fm`: `kPipesRate` and its comment; the arrival case's
+`rate`); the rest of the law stands on their GO. S1's large size measured again on it; P's keys-only check again.
+
+### 14.6 The rows REFILED as five seeds by four moments (30 Dec 15:5xZ; the lead's ruling of 14:07, VER-F's §64): `n1-pipes-ramp-law-rows.patch` 9303d706
+
+§14.5's rows patch (47a2e195) was in the superseded form, twenty moments on one seed: VER-F found twenty moments of one
+run worth some two draws, a whole run sitting high or low with its seed. It is replaced. The law (40d9d7c8, `kPipesRate`
+0.30) stands as filed.
+
+**The form.** Each row's twenty renders are five seeds (`noise.rs` = 1 + 1000003 k, k = 1 to 5, written after the reset
+and before the first block, the same seeds in the tip's column and the law's) by four moments (blocks 375 + 16 i, i = 0
+to 3). The third worst of the twenty within 1.5 times the tip's own third worst; the worst within twice the tip's own
+worst. **Scatter**, as I state it here: the spread over the five seeds of each seed's worst of its four moments (a run's
+seed-to-seed swing, which VER-F found is where the chance lies). **Room**: the bound less the law's third worst. The cost:
+the same twenty renders a row as before.
+
+The tip's column read first (window's base, `sim` `a892f255`); then the law (`sim` `0a16b4c6`); then the law at four
+times its pace (both rates x4, both leasts and the cap /4: every length a quarter). The whole table:
+`docs/handoffs/data/n1-ramp-rows-seeded.txt`.
+
+| Row | Tip: third / worst | Bound / line | Law: third / worst | Scatter | Room | Room over scatter | x4 pace: third worst |
+|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.108 / 1.124 | 1.662 / 2.248 | 1.213 / 1.273 | 0.177 | 0.449 | yes | 3.434 red |
+| 2 dragged | 1.009 / 1.039 | 1.513 / 2.078 | 1.253 / 1.291 | 0.195 | 0.260 | yes | 2.693 red |
+| 3 wheel | 1.066 / 1.099 | 1.599 / 2.198 | 1.213 / 1.262 | 0.189 | 0.386 | yes | 2.990 red |
+| 4 newer +30 % typed | 1.137 / 1.243 | 1.706 / 2.486 | 1.284 / 1.339 | 0.104 | 0.421 | yes | 3.855 red |
+| 5 dragged | 1.034 / 1.158 | 1.551 / 2.316 | 1.217 / 1.354 | 0.209 | 0.334 | yes | 3.840 red |
+| **6 wheel** | 0.993 / 1.009 | 1.490 / 2.018 | 1.283 / 1.366 | 0.222 | **0.207** | **NO, by 0.015** | 3.326 red |
+| 7 older +6 % typed | 1.043 / 1.084 | 1.564 / 2.168 | 1.048 / 1.161 | 0.308 | 0.516 | yes | **1.513: not red by the third worst; red by the worst, 2.705 for its line 2.168** |
+| 8 older +12 % typed | 1.151 / 1.207 | 1.727 / 2.414 | 1.202 / 1.297 | 0.196 | 0.525 | yes | 2.287 red |
+| 9 dragged | 1.130 / 1.176 | 1.695 / 2.352 | 1.167 / 1.199 | 0.206 | 0.528 | yes | **1.700 red, by 0.005** |
+| 10 wheel | 1.214 / 1.391 | 1.821 / 2.782 | 1.169 / 1.193 | 0.219 | 0.652 | yes | 2.504 red |
+| 11 older +30 % typed | 1.491 / 1.521 | 2.237 / 3.042 | 1.491 / 1.521 | 0.135 | 0.746 | yes | 2.935 red |
+| 12 dragged | 1.273 / 1.298 | 1.909 / 2.596 | 1.294 / 1.362 | 0.146 | 0.615 | yes | 2.505 red |
+| 13 wheel | 1.296 / 1.378 | 1.944 / 2.756 | 1.312 / 1.400 | 0.168 | 0.632 | yes | 2.518 red |
+
+**Said plainly, as the lead asked:**
+- **Row 6 (the newer +30 % by the wheel) has less room than scatter:** 0.207 for 0.222. It is green, but a row the next
+  tree or seed set can turn red. (Row 11 reads the same on the law as on the tip: its change asks more than 2 s, so the
+  cap governs both.)
+- **The break, four times the pace, over five seeds:** every row goes red, but **row 7 only by its second line** (its
+  third worst 1.513 under the bound 1.564; its worst 2.705 over its line 2.168), and **row 9 by 0.005** on the third
+  worst. On one stream VER-F found rows 7 and 10 the thinnest; over seeds it is rows 7 and 9.
+
+**The checks on the refiled pair** (the tip, cf07fbec, the twelve, the law 40d9d7c8, these rows 9303d706; `sim`
+`0a16b4c6`, clean): the 13 rows 13/13 on the committed tree, the figures above to the digit; part-2 12/12; G's case
+1.94; `~[nightly]` declared 47/47. The tier, census, the second order, `[guard]` and the fuzz of §14.5 were on the same
+`sim` and a tests tree that differs only in the nightly rows and the drive's seed parameter (0 by default: every other
+caller as it was).
+
+### 14.7 On the window's tree the newer rows no longer hear the rate: g-junction-step's bc07e8f6 (30 Dec 17:1xZ). NOT FILED, for the lead
+
+**The tree.** b8aa4a4 and the lead's 23 by plain `git am` (each sum read from its file): `sim` `42261eba`, `tests`
+`4d2df582`, P's to the hash. The law (40d9d7c8) and the rows (9303d706) go plainly over it: `sim` `abcf154b`.
+
+**The rows there**, five seeds by four moments, the third worst of twenty (tip / the law at 0.30 / the law at 0.43 /
+the law at four times its pace; the bound 1.5 times the tip's):
+
+| Row | Tip | 0.30 | 0.43 | x4 pace | Bound | x4 red? |
+|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.049 | 1.099 | | 1.104 | 1.573 | no |
+| 2 dragged | 1.017 | 1.013 | 1.013 | 1.040 | 1.525 | no |
+| 3 wheel | 1.057 | 1.039 | | 1.092 | 1.585 | no |
+| 4 newer +30 % typed | 1.145 | 1.173 | | 1.177 | 1.718 | no |
+| 5 dragged | 1.099 | 1.103 | 1.116 | 1.119 | 1.648 | no |
+| 6 wheel | 1.063 | 1.106 | 1.092 | 1.101 | 1.595 | no |
+| 7 older +6 % typed | 1.065 | 1.107 | | 1.497 | 1.597 | by its worst only (2.568 for 2.242) |
+| 8 older +12 % typed | 1.137 | 1.237 | | 3.083 | 1.706 | yes |
+| 9 dragged | 1.153 | 1.157 | | 1.659 | 1.730 | **no** |
+| 10 wheel | 1.120 | 1.191 | | 2.163 | 1.680 | yes |
+| 11 older +30 % typed | 1.425 | 1.425 | | 3.060 | 2.138 | yes |
+| 12 dragged | 1.326 | 1.286 | | 3.094 | 1.989 | yes |
+| 13 wheel | 1.296 | 1.272 | | 2.889 | 1.944 | yes |
+
+Rows 2, 5 and 6 over ten seeds (k = 1 to 10), every choice of five (252), both columns from the same choice: red at 0.30
+in 0, **green at 0.43 in all 252** (the least room at 0.30 0.37 to 0.41). The newer rows hear neither rate nor four
+times it.
+
+**The cut.** The law at four times its pace, rows 2 and 6, at each cut of the window's commits with the law's `sim` part
+over it: after heat-slow-states 2.636 / 3.567; after the exhaust walls and the Scope's case (c2a8b8d9) 2.577 / 3.633;
+**with bc07e8f6** ("a size gliding moves what a junction and the open end see a sample", `g-junction-step`'s first)
+**1.040 / 1.101**; and the same to the digit after every later commit to the window's end. So G's junction step takes
+the newer exhaust's pipe moves out of what is heard at idle, and with it the reason the newer rate was slowed from 0.43
+to 0.30 this morning (measured before bc07e8f6).
+
+**For the lead:** (i) keep 0.30 as filed, the rows saying plainly that the newer ones hold nothing of the rate on this
+tree; (ii) the owner's faster pipes back, the newer at 0.43 or faster, measured on this tree by the same rule; (iii)
+rows 1 to 6 restated to hold something here. The older rows still catch the break but row 9.
+
+### 14.8 What bc07e8f6 does, and what a person hears on the window's tree (30 Dec 17:2xZ; the lead's 16:56)
+
+**By reading.** bc07e8f6 does not replace the ramp: the pipes' area still moves on the law's ramp each control step.
+While an area moves, the junctions' impedance (`Duct::zJ`) and the open end's reflection and exit losses (`XEnd::design`)
+were redesigned once a control step (16 samples) and stepped there; each now reaches that step's value over its 16
+samples, a sample at a time. That staircase's corner is what the newer rows heard. So the size still reaches the
+sound and the rate still sets how long; only the stair is gone. The older exhaust is untouched (the reference's own),
+so its rows still hear the break.
+
+**Measured on the window's tree with the law** (`sim` `abcf154b`, the arrival case, default tier, green): the newer's
+pipes reach +30 % in 0.8727 s (the law's 0.8728), +6 % in 0.25 s (the least), +120 % at the 2 s cap, the way back from
+30 % in 0.9067 s; the older's +15 % in 1.2148 s. Without the law every change takes 2 s: the pipes follow the hand
+faster than today, as the owner ruled. The click case (drive against control, the corner, bound 2.4): worst 1.48 on the
+law's tree, 1.35 on the window's base, the control's spread at most 1.17: the step is clean.
+
+**The seeds and the engines (the lead's 16:22, 16:29, 16:31).** Every seeded figure of mine today (the rows' seeds, rows
+5 and 6's four, the click case's three) was written after the reset and before the first block: another engine off the
+line. The rows' unseeded "default" goes by `RadiateTest`'s `reset()`, `applyBuild`, `reset(rate, true)`: not the played
+engine either. A drag of the bore on a running engine goes in place (`shapeInPlaceOk`): it does not configure, so it
+redraws no cylinder; the rows' drags stay one engine.
+
+### 14.9 The lead's ruling of 17:12 on §14.7: the newer rate chosen again, upward, on the 23
+
+The hold on the window is lifted: bc07e8f6 took out the once-in-16-samples step the newer rows heard, by design. Not (i)
+but (ii) and (iii) together: on the 23 a ladder for the newer exhaust, 0.43, 0.86, 1.7, 3.4 a second and at once (one
+control step), each by VER-G's band on rows 5 and 6, the rows' statistic and the click case, on the played engine
+(`reset(rate)` then `applyBuild`, heat free) and four of its moments, engines off the line beside; the fastest rung
+under VER-G's line with its room is the rate; rows 1 to 6 restated to hold something on this tree; the older exhaust's
+rate chosen separately on what still hears it, and a card for G's junction step on it. The law's sum 40d9d7c8 and the
+rows' 9303d706 are then both replaced, on the 23, in the window after the tables'. Measuring now (§14.10, to come).
+
+### 14.10 The ladder on the 23 (30 Dec 18:1xZ; the lead's 17:12): silent to 3.4 a second, a click at once
+
+On the window's tree (the 23) with the law, the newer exhaust's rate at each rung (the least 0.25 s and the cap 2 s
+as filed; "at once" the least one control step, 1/6000 s, and the rate unbounded). **The engine is the played one:**
+`reset(48000)` then `applyBuild` (the application's order), the warm values written once before the first block and
+then **free**; its five draws are the played engine itself and four other moments of it (the seed written after the
+first block, the cylinders' biases kept). A scratch probe, not filed. The rows' statistic, the third worst of twenty,
+the bound 1.5 times the tip's own (the tip: today's 2 s, the window's base):
+
+| Row | Tip | 0.30 | 0.43 | 0.86 | 1.7 | 3.4 | at once | Bound |
+|---|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.087 | 1.091 | 1.082 | 1.082 | 1.082 | 1.082 | **111.5** | 1.631 |
+| 2 dragged | 1.111 | 1.112 | 1.112 | 1.112 | 1.112 | 1.112 | **65.3** | 1.667 |
+| 3 wheel | 1.103 | 1.144 | 1.144 | 1.144 | 1.144 | 1.144 | **71.9** | 1.655 |
+| 4 newer +30 % typed | 1.165 | 1.165 | 1.294 | 1.256 | 1.284 | 1.284 | **351.0** | 1.748 |
+| 5 dragged | 1.079 | 1.107 | 1.183 | 1.126 | 1.126 | 1.126 | **141.8** | 1.619 |
+| 6 wheel | 1.092 | 1.112 | 1.092 | 1.120 | 1.120 | 1.120 | **172.6** | 1.638 |
+
+The click case (ten writes, its own engine, drive against control, bound 2.4), its worst at each rung: the tip 1.35,
+0.30 to 3.4 all 1.26 to 1.48; **at once 102.8** (`first`), 98.8 (the turbo four), 9.4 (the roadster's bore).
+
+**What it says.** From 0.86 up, every change of these rows (up to a +30 % bore, the pipes 26 %) asks less than 0.25 s
+and the least governs: so 1.7 and 3.4 are the least's figures, and the ladder shows that **a ramp of 0.25 s is not
+heard and one control step is heard at once**. The newer exhaust's rate can go to 3.4 a second and beyond with nothing
+heard here; what sets the pace now is the least. Not yet measured: VER-G's band on these rungs (asked of it by the
+lead); the least between 0.25 s and one step (a ladder of its own: 0.125, 0.06, 0.03, 0.015 s), which is what says what
+the least is for; and whether a ramp that short breaks anything else (the solve, the delay lines: the arrival case and
+the default tier at the chosen least).
+
+### 14.11 The least's ladder on the 23 (30 Dec 18:4xZ): silent at 0.125 s; a +30 % typed change first heard at 0.06 s
+
+The same tree, engine and draws as §14.10 (the played engine, free, and four of its moments); the rate unbounded, so
+every change takes exactly the least. The rows' third worst of twenty (bound 1.5 times the tip's own):
+
+| Row | Tip | least 0.25 (3.4/s) | 0.125 | 0.06 | 0.03 | 0.015 | at once | Bound |
+|---|---|---|---|---|---|---|---|---|
+| 1 newer +12 % typed | 1.087 | 1.082 | 1.086 | 1.200 | **1.890** | **3.372** | **111.5** | 1.631 |
+| 2 dragged | 1.111 | 1.112 | 1.136 | 1.146 | 1.295 | **1.962** | **65.3** | 1.667 |
+| 3 wheel | 1.103 | 1.144 | 1.142 | 1.146 | 1.404 | **2.162** | **71.9** | 1.655 |
+| 4 newer +30 % typed | 1.165 | 1.284 | 1.256 | **2.232** | **4.267** | **7.897** | **351.0** | 1.748 |
+| 5 dragged | 1.079 | 1.126 | 1.147 | 1.363 | **2.344** | **4.211** | **141.8** | 1.619 |
+| 6 wheel | 1.092 | 1.120 | 1.131 | 1.525 | **2.723** | **4.707** | **172.6** | 1.638 |
+
+The click case (an 11 % bore at idle, its own engine, bound 2.4), its worst: 0.125 s 1.49; 0.06 s 1.36; 0.03 s 1.53;
+0.015 s **2.44** (the turbo four), 2.36 (`first`).
+
+**So:** every row and the click case are silent at a least of 0.125 s, with room (the least room row 4's, 1.256 for
+1.748); a +30 % typed change is first heard at 0.06 s (row 4: 2.232), most rows at 0.03 s, the click case's 11 % only
+at 0.015 s. The least is what keeps a large typed change from a tick now that the stair is gone. **What I would
+propose** (for the lead): the newer exhaust's least 0.125 s, half of today's, and its rate fast enough that the least
+governs every change up to some 25 % of the pipes (2 a second), the rate lengthening only larger ones; the rows held
+against the law at twice its pace (the least 0.0625 s), where row 4 is red (2.2 for 1.75) and rows 5 and 6 near; VER-G's
+band on the same rungs to say the room. Not yet measured: larger changes than +30 % at 0.125 s (the arrival case's
++120 % lands on the cap), and the default tier at the chosen least.
+
+### 14.12 The ladder's proposal, first checks (30 Dec 19:0xZ). NOT FILED: the choice waits on VER-G's 0.125 rung
+
+The proposal is the newer exhaust at least 0.125 s, 2 a second, cap 2 s; the older is unchanged at 1.0 / 0.107. Tree: the 23
++ the law + the rows + one scratch commit c8f62594. `sim` c8a93964, tests 8b77fd97, `git status` clean.
+
+- **The arrival case: green.** My prediction for the newer's cap row was wrong. A 25 mm bore never runs, so the pipes
+  jumped at rest, as the rest mend means them to. On first.json the newer's pipes move at most some +182 %: they follow
+  the swept volume's 0.45th power, floored at the layout's own, and swept is capped at 5 L a cylinder. That is 0.91 s at
+  2 a second, so **the 2 s cap governs no change first.json can take**. It bounds only layouts under some 0.2 L a cylinder
+  (by the formula, not run); the lead's ruling of 19:08 keeps it. The newer's rows:
+  - +6 %: the least, 0.1250 s;
+  - +60 % (pipes +52.1 %): the rate, 0.2606 s;
+  - 50 to 250 mm (+170.3 %): the rate, 0.8513 s;
+  - -30 %: the rate, 0.1360 s.
+- **Rows 1 to 6**: the played engine, as a draw (k=0, the fresh-open order) and four of its moments, FREE heat. Third worst
+  1.086 / 1.136 / 1.142 / 1.256 / 1.147 / 1.131, the least's ladder at 0.125 to three figures (predicted: a +30 % change
+  asks 0.131 s, at the least). Worst row 4 at 1.453, against its line of 2.588. Green.
+
+### 14.13 A CARD, not chased (the lead's ruling of 19:08): the bore written in one step
+
+**The largest bore typed on first.json stalls it.** The bore goes 82.5 to 250 mm and back, four writes, seed 0 (the
+application's engine). The scratch case is not filed (data: `data/n1-largest-bore-stall.txt`). On all three sims the
+engine stalls within 0.5 s of the up-write: speed 106 at 1.0 s, 0 at 1.5 s. The sims are the window's own 42261eba, the
+law abcf154b and the proposal c8a93964. The same engine started fresh at 250 mm runs at 104.5. Over the louder of the
+engine left alone and the engine it becomes:
+- window's own: up 1.61, then 11.9 / 23.8 / 15.4;
+- the law: the same (it asks 5.7 s, the cap);
+- the proposal: 1.61, then 13.2 / 23.2 / 14.2.
+
+The ramp's share is nil: the first write is the same to three figures on all three. **On `main` (b8aa4a4, `sim`
+45adf5c7; run 19:16Z) it stalls the same way**: speed 106 at 1.0 s, 0 at 1.5 s; 1.84 up, then 16.8 / 32.2 / 23.3. So it
+joins the list of what is known and not mended.
+
+`engine.state` stays 2 while the speed is 0. That follows the code, not a second fault: ecu.fm declares a stall
+(state 3) only when driven (drive != 0, ecu.fm:357-370), and on the bench nothing does.
+
+**Beside it, VER-G's card of the same hour:** the bore +30 % typed in one write gives +6.6 dB in the high band for 15 to
+30 ms, 17 to 60 ms after the write, at every pipe rate and at 2 s (7 of 20 blocks over 2.5). At +12 % and +6 % nothing.
+They are two faces of one thing, the bore written in one step. Mine as geometry in place's owner, after the ladder's
+filing: what makes it, whether a drag is silent, and what a ramp of the bore itself would cost.
+
+**Another card, of geometry in place (S1, 31 Dec 04:26, measured; it predates both of S1's patches and the law): THE
+EXHAUST's COPY OF THE BORE GOES STALE when only a listed engine's bore over stroke is typed and its volume is not.**
+The exhaust builder's copy (`exh.b.eng.bore`) stays the old bore, so the four port ducts keep 0.46 of it
+(slots.fm:932 and 1072). By the bore's cube-root law that is some 29 % of area at x0.6 (worked out, not read). Out and
+back leaves nothing. **The lead has given it to S1** (31 Dec 04:31), as a small patch of its own after S1's two; VER-G reads it. It is
+off my cards. The reason as I read the code went to S1 at 04:32: a ratio alone calls neither the pipes' ramps nor
+sizesInPlace, so Engine::pipes() and the Exhaust's boreNow are never told.
+
+### 14.17 The older exhaust's ladder (31 Dec 00:2xZ). NOT FILED: for VER-G's band
+
+Rows 7 to 13, the application's engine and four moments, FREE heat. The newer is at the filed 0.25 s / 0.65; the sim
+is v2's with only the older's two constants moved. Third worst; the bound is 1.5 times the tip's third worst. Data:
+`data/n1-older-ladder.txt`.
+
+| older | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|---|
+| bound | 1.670 | 1.644 | 1.638 | 1.625 | 2.298 | 2.001 | 1.968 |
+| today (1 s, 0.107) | 1.106 | 1.337 | 1.154 | 1.091 | 1.532 | 1.402 | 1.372 |
+| least 0.5 s, rate unbounded | 1.190 | **1.889** | 1.230 | 1.272 | **2.969** | 1.884 | **2.233** |
+| least 0.25 s, rate unbounded | 1.632 | **2.336** | **1.792** | **2.286** | **5.223** | **3.507** | **3.997** |
+| least 1 s, rate 0.2 | 1.106 | 1.337 | 1.154 | 1.091 | 1.859 | 1.511 | 1.572 |
+| least 1 s, rate 0.43 | 1.106 | 1.337 | 1.154 | 1.091 | 2.089 | 1.511 | 1.572 |
+| the newer's 0.25 s, 0.65 | 1.632 | **2.336** | **1.792** | **2.286** | **3.456** | **3.507** | **4.013** |
+
+The older's least is what the rows hear: halved, it is red on three rows. Its rate can rise to 0.43 with nothing red
+here: a typed +30 % then takes the 1 s least, where it takes the 2 s cap today. The candidate is least 1 s, rate
+0.43, for VER-G's band, since the older keeps the junction's stair. My predictions were wrong on three counts and
+right on two (`pred` in my scratch).
+
+**VER-G's band (31 Dec 00:58, ver-g.md section 44): LEAVE THE OLDER AT 1 s / 0.107. 0.43 fails.** On first.json at
+model 0, 40 blocks a cell, the band's most in dB (blocks over 2.5), at 2 s / 0.107 / 0.2 / 0.43:
+
+| cell | 2 s | 0.107 | 0.2 | 0.43 |
+|---|---|---|---|---|
+| +30 % typed | 3.3 (5) | 3.3 (5) | 3.3 (8) | 3.8 (14) |
+| +70 % dragged | 3.3 (2) | the same | 2.6 (1) | 4.6 (39) |
+| +70 % wheel, 10 a second | 3.0 (2) | the same | 2.5 (1) | 5.2 (40) |
+| +70 % wheel, 20 a second | 4.3 (38) | the same | the same | 6.2 (40) |
+
+- 0.107 is as quiet as 2 s in every cell.
+- 0.2 misses only the typed cell. VER-G judges it not worth a refile.
+- The older is over the band's line at 2 s already on a big fast change. VER-G's reading, not shown: its junctions'
+  step once in 16 samples, which g-junction-step left alone there on purpose, would need mending before any faster
+  rate.
+- **My rows were green at 0.43 where the band is red: they rank; the band chooses.**
+
+### 14.16 v2 30 Dec 23:4xZ: the arrival case's day cut (the lead's ruling of 23:28): `n1-pipes-ramp-law-v2.patch` **89dc251f**, rows over it **44dadf0c**
+
+**Why:** VER-G timed the arrival case at 30.6 s alone, where a day's case must stay under 30 s on the slowest runner
+class (some 70 s there).
+
+**What moved:**
+- The law commit is now 425c662a. The law's code is the same to the byte: `sim` c31c91d7, the diff of sim/ against
+  f66512c3 is empty.
+- Only the arrival case moved. It is now one helper with two entries:
+  - **by day**, the newer exhaust's least (+6 %) and rate (+60 %), and with the rows over it the way back (-30 %),
+    played to 5.5 s;
+  - **by night**, "nightly: after a typed bore the pipes arrive at the law's length, the cap's and the older
+    exhaust's": the newer's cap (50 to 250 mm) and the older's four.
+- The rows over it are commit 427408a3, tests 86db4fa6. Same rows, new base.
+
+**Measured on 427408a3:**
+- The day case: **12 s alone** here (was 25 s), green. It is red under each of VER-G's three breaks: the rate 0.86,
+  the rate 0.43, and a least of 0.18 s.
+- The night entry: 17 s, green.
+- The default tier keeps its count; the nightly gains one entry (with the train's, two over 9303d706).
+
+**The floor, measured (my fit's "9.1 s fixed" is STRUCK):**
+- Making the player alone (test::enginePlayer) takes **5.8 s**.
+- An arrival row costs some 2.0 to 2.2 s. Of that, some 0.8 s is its build and resets and some 1.4 s is the engine
+  running 5.5 s in control steps (about 0.26 s of wall time a simulated second once it fires).
+- **Its reads and writes by name each control step cost 0.07 s a row** (1.48 s of play with them, 1.41 s without).
+  So resolving the names once is NOT the cheaper cut. The cheaper cut is the 4 s each row plays before its write.
+- My first scratch, "play 4 s for 0.3 s", never turned the ignition on: the engine was not running.
+- The lead's ruling of 23:49: v2 stands as filed, the three rows by day. Some 34 s on the slowest class is accepted as
+  a seventh over section 3's 30, because each row holds a break of its own.
+
+**Cards, for K and me after the windows:**
+- **(a) 5.8 s a case to make a player.** Of the exhaust binary's 52 day cases, timed alone one by one (328 s in all),
+  30 take 5.8 s or more. So at most 30 pay it, some 174 s if all do. Which of them make a player is not traced case
+  by case. Data: `data/n1-exhaust-day-case-times.txt`.
+- **(b) A row's play.** Its warm lead-in of 4 s before the write is some 1 s of each arrival row.
+
+### 14.15 THE ROWS REFILED 30 Dec 23:1xZ on the application's engine (the lead's question of 22:26): `n1-pipes-ramp-law-rows.patch` **a879db33** (replaces 4cd1909a); the law's bccb5976 stands
+
+The lead asked whether the fresh-open engine was among the rows' five seeds. It was not.
+- **The first filing (4cd1909a) was five other engines.** Its harness built p.reset(), applyBuild, p.reset(48000, true),
+  then wrote each seed before the first block, with the warm values held at every block (HELD heat). Nothing in the
+  harness needed that; the form is older than HEAT's rule.
+- **Now the rows run the application's engine and four of its moments.** The fresh-open order (reset(rate), then the
+  build, no seed); four draws written after its first block; the warm values written once, at the open (FREE heat).
+  It is a parameter only the rows set; the other cases keep their form, and the default exhaust tier (52 cases) is
+  green.
+- **The tip's own column was measured again in this form** before the law's (commit 5aee07c2, tests aaaf4bd6, sim
+  c31c91d7). Every run below is on that commit.
+
+Third worst / worst, all green:
+
+| row | tip (this form) | the law |
+|---|---|---|
+| 1 | 1.087 / 1.148 | 1.082 / 1.144 |
+| 2 | 1.111 / 1.181 | 1.112 / 1.149 |
+| 3 | 1.103 / 1.162 | 1.144 / 1.231 |
+| 4 | 1.165 / 1.294 | 1.256 / 1.380 |
+| 5 | 1.079 / 1.235 | 1.126 / 1.284 |
+| 6 | 1.092 / 1.109 | 1.135 / 1.230 |
+| 7 (older) | 1.113 / 1.123 | 1.106 / 1.260 |
+| 8 | 1.096 / 1.177 | 1.337 / 1.469 |
+| 9 | 1.092 / 1.167 | 1.154 / 1.174 |
+| 10 | 1.083 / 1.127 | 1.091 / 1.225 |
+| 11 | 1.532 / 1.711 | 1.532 / 1.711 (the older's cap: the same ramp) |
+| 12 | 1.334 / 1.374 | 1.402 / 1.452 |
+| 13 | 1.312 / 1.324 | 1.372 / 1.495 |
+| the train | 0.999 / 1.048 | 1.141 / 1.155 |
+
+**The breaks in this form**, third worst at a least of a quarter / an eighth / a sixteenth of 0.25 s, the rate
+unbounded:
+
+| row | a quarter | an eighth | a sixteenth | bound (1.5x tip) |
+|---|---|---|---|---|
+| 1 | 1.200 | **1.890** | **3.372** | 1.631 |
+| 2 | 1.146 | 1.295 | **1.962** | 1.667 |
+| 3 | 1.146 | 1.404 | **2.162** | 1.655 |
+| 4 | **2.232** | **4.267** | **7.897** | 1.748 |
+| 5 | 1.363 | **2.344** | **4.211** | 1.619 |
+| 6 | 1.525 | **2.723** | **4.707** | 1.638 |
+| the train | **2.445** | **5.300** | **10.675** | 1.499 |
+
+The same holds as in the other form: row 4 and the train hold "not a quarter"; rows 1, 4, 5 and 6 and the train "not
+an eighth"; all seven "not a sixteenth". **Section 14.14's row figures are of five other engines with the heat held:
+read these.**
+
+**The whole default tier.** VER-G ran it over the 23 with the law and 4cd1909a (ver-g.md section 43): 25 minutes, two
+red, `host.sim.bakes` and `ui.build`, both the shipped tables found stale before a bake. My own run on 5aee07c2 (ctest -j3, the
+default tier, 1359 s): 1098 of 1100, the same two red, `host.sim.bakes` and `ui.build`. VER-G: GO on bccb5976 and on
+a879db33.
+
+LOW, for the next change to engine.fm (VER-G): the comment's "a pipe's size changed at full pedal swells the treble"
+should say it is the BORE that was changed.
+
+### 14.14 FILED 30 Dec 22:2xZ: the newer exhaust at least 0.25 s, 0.65 a second (the lead's ruling of 20:55)
+
+`n1-pipes-ramp-law.patch` **bccb5976** (replaces 40d9d7c8) and `n1-pipes-ramp-law-rows.patch` **4cd1909a** (replaces
+9303d706), on the window's 23 (8aeed047). The law commit is f66512c3 (`sim` c31c91d7); the rows commit is 01d92c0c
+(`sim` c31c91d7, tests c55592be). `git status` was clean; every run below is on 01d92c0c. Lint ok.
+
+**The constant** was chosen by VER-G's high band (ver-g.md section 42). 0.65 a second is the fastest rate with nothing
+over VER-G's 2.5 dB line that today's 2 s is free of. The least is 0.25 s, because 0.18 s fails the wheel at 20 a second.
+The cap stays at 2 s. A +30 % bore takes 0.40 s, a +12 % one the least's 0.25 s; `main` takes 2 s for both. The
+older exhaust is unchanged (1.0 s, 0.107 a second); its rate is measured separately.
+
+**The arrival case:** green. The newer exhaust's rows:
+- +6 %: the least, 0.2500 s.
+- +60 %: the rate, 0.8017 s.
+- 50 to 250 mm (pipes +170 %): THE CAP, 2.0000 s. At 0.65 the cap governs the largest change again.
+- -30 %: the rate, 0.4185 s.
+
+**The rows**, in the filed form (five seeds written before the first block: five engines off the line, four moments
+each). Third worst / worst:
+
+| row | 0.65 | bound (1.5x tip third / 2x tip worst) |
+|---|---|---|
+| 1 +12 % typed | 1.091 / 1.215 | 1.662 / 2.248 |
+| 2 +12 % dragged | 1.013 / 1.033 | 1.514 / 2.078 |
+| 3 +12 % wheel | 1.039 / 1.056 | 1.599 / 2.198 |
+| 4 +30 % typed | 1.195 / 1.260 | 1.706 / 2.486 |
+| 5 +30 % dragged | 1.119 / 1.135 | 1.551 / 2.316 |
+| 6 +30 % wheel | 1.078 / 1.099 | 1.490 / 2.018 |
+| the train, +70 % wheel | 1.206 / 1.213 | 1.568 / 2.168 (the tip's 1.045 / 1.084) |
+
+**Each row's own break.** The least is cut to a quarter, an eighth and a sixteenth of 0.25 s (0.06, 0.03 and 0.015 s),
+with the rate unbounded. Third worst:
+
+| row | a quarter | an eighth | a sixteenth |
+|---|---|---|---|
+| 1 | 1.127 | **1.799** | **3.437** |
+| 2 | 1.069 | 1.154 | **2.037** |
+| 3 | 1.086 | 1.271 | **2.228** |
+| 4 | **2.238** | **4.311** | **9.567** |
+| 5 | 1.341 | **2.325** | **4.410** |
+| 6 | 1.444 (bound 1.490) | **2.547** | **4.799** |
+| the train | **2.734** | **4.526** | **10.071** |
+
+What the rows hold:
+- "not a quarter": row 4 and the train;
+- "not an eighth": rows 1, 4, 5 and 6 and the train;
+- "not a sixteenth": all seven.
+No more is claimed. **The rows rank; they do not choose.** They put the rungs in the band's order at 5 and 10 a second
+but cannot hear the 20 a second cells, and a least of 0.125 s reads 1.22 on the played engine where the band fails it by
+5.1 dB.
+
+**The band on other builds and off idle** (played engine, FREE heat, 40 blocks a cell; most dB over the louder
+reference, blocks over 2.5). The probe is `probes/n1-band-probe.cpp.txt` and the script `probes/n1-band-cells.py.txt`,
+VER-G's made general. On first.json +70 % by the wheel it reads +2.06 where VER-G's reads +1.8. My "engine it
+becomes" is set at load, VER-G's from the build's values; the two ways were not checked against each other.
+
+| cell | 0.65 | 2 s |
+|---|---|---|
+| first, +30 % wheel | +1.11 (0) | +1.21 (0) |
+| first, +30 % dragged | +1.77 (0) | +1.14 (0) |
+| roadster, +70 % wheel | +2.19 (0) | +2.15 (0) |
+| turbo four, +70 % wheel | +2.06 (0) | +1.08 (0) |
+| big-bore V8, +70 % wheel | +0.89 (0) | +0.87 (0) |
+| first at a cruise (dyno 2500 rpm, throttle 0.3), +70 % wheel | +2.41 (0) | +2.41 (0) |
+| first at full pedal (dyno 3000 rpm, 1.0), +70 % wheel | +10.74 (40) | +11.97 (40) |
+
+**A CARD, the full pedal: a swell of treble at full pedal, on `main` today, half as long at 0.65 (VER-G's words).**
+- Against the same engine grown into +70 % over 30 s (`probes/n1-band-probe.py.txt`, kind 5), it still reads:
+  - 2 s: most +12.47, median +11.2;
+  - 0.65: most +10.63, median +9.1.
+- The grown reference and the engine started at the size agree within -0.7 to +1.3 dB. So my reading that the
+  reference was unfair is STRUCK, and my prediction ("within 2.5 of the grown") was wrong.
+- VER-G finds it no tick: the loudest 2 ms stands no higher over the mean than in the engine left alone. It is over
+  2 dB for some 1 s at 0.65 and 2 s at 2 s.
+- VER-G's reading, not shown: the bigger engine blows through the old pipes until theirs arrive.
+- It belongs to geometry in place, beside the bore's own tick and the largest-bore stall (section 14.13), not to the
+  law.
+
+Data: `data/n1-law065.txt`.
+
 ### 14.4 The checks on the final file's tree (71ee79e, `sim` `f3a509ba`, `git status` clean)
 
 | Check | Result |

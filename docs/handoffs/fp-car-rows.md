@@ -1,7 +1,29 @@
 # CAR's page without the rows that do nothing, and one press that gives the same car (FP, 30 Dec)
 
-**`fp-car-rows-v3.patch`, sha256 6468b3e09b085aa3d2736ae87ba7dff3b023823dddc8fdaad823ba120c133b36, over `fp-gears-async-v2` (the round after's order, C's keys 00839d19 under it). HELD: it lands only after the owner has seen it.** In place of v2
-(d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
+**`fp-car-rows-v5.patch`, sha256 b2488aa1918401ba25a4f628d2d4e06e792bbbeb6d465b2fed1853f392128c14, over `fp-gears-async-v2`. HELD: it lands only after the owner has seen it.** The round after's order, all plain on the round's head: `c-economy-keys-classes-v2` 37a1ee07 (C's two), then my five, then this.
+In place of v4 (6ece9f40; VER-E: nothing in it to change). v4 was in place of v3
+(6468b3e0): one more row that did nothing, found by myself: **Shift time** with a Manual, a Sequential or the Eighteen-speed (READ, `gearbox.fm:131`: its only readers are the Dual clutch's, the Automatic's and the CVT's; SHOWN: moved, the drive the same bit for bit). v3 was in place of v2 (d90f0db5): VER-E's five points as the lead ruled them on 30 Dec. No line of `sim/`, `host/` or FunkGui.
+
+## What v5 changed
+
+By the lead's rulings of 30 Dec, 12:28 to 12:31, on what VER-E found:
+
+- **Where the press would give another vehicle there is no button:** a motorcycle, or a gearbox of the build's own with another number of gears. A sentence stands in its place. Nothing is left to press or to remember.
+- **The search names the button only where the page has it** (CAR's whole page, a part's, and DRIVE's road).
+- **A truck's one difference is said,** in the hover and under the button: "A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %."
+- "Nothing yet: the engine is still being made ready." goes when the build it was said of changes.
+- An action's help may be 480 characters (400): a truck's hover is seven lines, all in sight at 1100 x 700.
+- Its nine breaks are red. One was green at first: no case looked at a part's page or DRIVE's; now one does.
+- **Five holes VER-E found in the daily cases are closed,** each of its breaks now red: the press not writing the brakes, the wheels' inertia or the efficiency; writing the gears into a gearbox of the build's own; the service calling a late answer current; the hover left
+  out of the page's key; the reference's grip curve drawn by another law. The last by a new case, `build.car.tyre`: the push the simulated tyres give, from how fast the car gathers speed, is the curve's within 3 % of its peak at 42 moments of two cars.
+
+**VER-E on v5: GO, no fault** (30 Dec); before the owner since 15:06 UTC. Two LOWs for the next patch on this page, or the card's below: (7) at 1100 px, after the press and an undo, the button comes back just above what is in sight; (8) two comments: "the kit draws none that
+cannot be pressed" (it does: `Button::setEnabled`), and `Outline.h:55` says 240 characters where the bound is 480.
+
+## A card for the kit: a dimmed button on a page (after this patch, a patch of its own; the lead, 12:31)
+
+`Button::setEnabled` exists (`ui/kit/widgets/Basic.h:30-33`: dim, no press, hold or key), but a page's button is an outline `action`, which carries `lit` alone (`Outline.h:30`, `:55`). Wanted: `enabled` on the outline's action and the `.gui` one. Its cases: dimmed it draws dim,
+takes no press, hold or key, **and still shows its hover** (nobody has looked whether a disabled button does). First user: this button beside its sentence; then the rows that wait on a switch, but a plain ROW has no dimmed state at all: more than this card.
 
 ## What v3 changed
 
@@ -58,14 +80,19 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
 | `engines/vtwin-90` | 5.59, 5.71 | 20.37, 19.41 | 5.59, **8.39** |
 | `engines/w16` | 3.31, 3.30 | 16.59, 15.45 | 3.31, **9.49** |
 | `diesel-marine-v12` | 41.23, 39.00 | 36.60, 34.77 | within a tenth |
-| `large-diesel` | 9.06, 8.40 | **does not move, 17.22** | 9.06, **18.66** |
+| `large-diesel` | 9.06, 8.40 | 19.27, **17.22** | 9.06, **18.66** |
 | `combo/turbo-six` | 4.09, 4.04 | not offered (its own 6 gears against 18; tried, 16.99, **3.97**) | 4.09, **9.85** |
 | `engines/bike-i4-600` | 17.47, 17.82 | never: 80, 81 km/h at most | 17.47, 16.78 |
 | `engines/bike-single` | 55.00, 56.26 | never: 51, 54 | within a tenth |
 | `engines/bike-v4-screamer` | 11.09, 11.24 | never: 91, 92 | within a tenth |
 
 - The motorcycle was tried with every field the motorcycle reads. The reference pushes with its whole weight; a motorcycle has one driven wheel and lifts its front. Only weak engines come out the same.
-- **`large-diesel` as a truck is not explained:** the reference's truck did not move off in my drive, the pressed one did. It is the one truck tried outside the bound, and the press is still offered for it.
+- **"The reference's `large-diesel` truck does not move off" was my test's driver, not the truck.** It cranked for 8.00 s; that engine, as a truck, starts at 8.24 s, its plugs still heating. Cranked until it runs it reaches 100 km/h in 19.27 s, by the paddles
+  or by the lever with the clutch floored first (19.38). The driver now waits 20 s.
+- **Every shipped build of the reference's car made a truck** (MEASURED: 170 files, the parts' among them; 60 s each): 132 reach 100 km/h before and after: **128 within a tenth**, the median 0.941 times. Four are over it, all quicker: `parts/engines/rotary-twin-13` 27.05 to 23.08 s,
+  `parts/engines/tractor-15-inline-six` 17.39 to 15.33, `combo/large-diesel` 17.87 to 15.96, `large-diesel` 19.27 to 17.22. 32 reach it neither before nor after. Two only after: `engines/bike-v4-bigbang` (49.56 s) and `combo/small-four` (20.62; before, 91 km/h at most: its
+  file's own tyres, drag and radius are a car's, and are kept). Four are not offered.
+- Why quicker, as a JUDGEMENT: the reference's truck takes 0.53 s over each paddle shift (READ, `car.fm`: two and a half times the car's), the vehicle model's Manual 0.21 s whatever it drives (READ, `gearbox.fm`), and a truck makes some fifteen. No field sets it.
 - Of the 159 made trucks, 4 have a gearbox of their own and are not offered the press.
 
 ## The cases
@@ -73,19 +100,20 @@ MEASURED, Linux, seconds from rest to 100 km/h, before and after the press:
 - `build.car.rows`: what each page has and leaves out, the reasons, the head, the press, undo, the hover; a build saved from the short page has every value.
 - `build.car.press`: the press on seven builds is the same car, asked of the simulator, with nothing of the build's own written over; none before the answer; a motorcycle, a truck with a six-speed of its own and a CVT refused, with why; the model set
   back; the limit said. Nightly `build.carnightly.press` (109 s): every shipped build, its hover whole as a car and as a truck; eight driven, and four as trucks.
-- `build.car.unread` (29 s) and nightly `build.carnightly.unread` (90 s): **195 and 541 rows left out**, moved: the drive the same bit for bit, on a road with snow under the left wheels, with front, rear and all wheels driven, in the last gear.
-- **The breaks, each red:** v2's; and v3's fifteen (the motorcycle offered; another gear count offered; the eighteen-speed counted by Forward gears; each limit not said; the button not named, or named to a motorcycle; the model alone called more; the
+- `build.car.unread` (29 s) and nightly `build.carnightly.unread` (90 s): **197 and 545 rows left out**, moved: the drive the same bit for bit, on a road with snow under the left wheels, with front, rear and all wheels driven, in the last gear.
+- **The breaks, each red:** v2's; and v3's fifteen and v4's three (the shift time kept, on the search and on the page, or left out on the Dual clutch; the motorcycle offered; another gear count offered; the eighteen-speed counted by Forward gears; each limit not said; the button not named, or named to a motorcycle; the model alone called more; the
   refusal not on the page; a ratio too many or too few; a driven differential left out; the live axle kept; the page not following the drive, or the gears). Four were green at first: the cases were mended until each was red.
 
 **Whether every row that IS shown does something** (looked at once, not a case): on seven vehicles each shown row was moved alone, 30 to 48 a vehicle. Those that left my drive the same, each READ to its reader:
 
-- The drive does not reach what they set: the upper ratios, the pro tree (the strip), the shift time, the lock-up, a truck's air, the kind (READ `engine.fm:2548`).
+- The drive does not reach what they set: the upper ratios, the pro tree (the strip), the lock-up, a truck's air, the kind (READ `engine.fm:2548`).
 - **They wait on a switch or a value beside them:** Track (read with the live axle alone), Downforce on the front (without downforce, 0 by default), a bike's slipper torque, quickshift cut and wheelie angle (their switches off). Not hidden: not in the ruling, and Track was
   ruled not dead. The lead's to say.
 - Clutch torque on the Automatic and the CVT: the same in my drive; not proven unread. D has that field in hand.
 
-**Run (Linux):** the cases above, day and night; lint clean. The whole tier and `asan` on v3: RUNNING, the line follows here.
+**Run (Linux):** the cases above, day and night; lint clean. On v3: `asan` passed 496, failed 0 of 496; the tier passed 1105, failed 1, skipped 0 of 1106: `host.sim.bakes`, `EngineTest.cpp:2447` (a bake that did not go on within 60 s beside the other tests; C's lowered bake, another case than v2's :2811). Not run again. On v4 with C's classes refile (6548f314) over it: **`asan` passed 496, failed 0 of 496; the tier passed 1106, failed 0, skipped 0 of 1106, `host.sim.bakes` (:2447 and all) green.** **On v5, over the round's head with C's refile 3ad1947b: the tier passed 1113, failed 0, skipped 0 of 1113; `asan` passed 499, failed 0 of 499.** C's last form (`c-economy-keys-classes-v2` 37a1ee07) differs from it by two of its test files: with it the four `host` entries are green, `host.sim.bakes` in 87 s.
 
 ## The pictures
 
-The eight before the owner (24 Dec) show this page: only the hover is new since.
+Made on v5 (30 Dec), nine, 1100 or 1920 wide: `default` at both; its hover; `truck-15l-six`; `default` as a motorcycle; `engines/bike-i4-600` as a truck, its hover with values at their limit, and its gearbox after the press; `archetypes/economy-four-15`, front-driven, its
+differentials; `combo/turbo-six` as a truck, whose own gearbox leaves no button.

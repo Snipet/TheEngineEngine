@@ -1,0 +1,1185 @@
+--- /dev/null
++++ b/n4-stand2/held8.cpp
+@@ -0,0 +1,79 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 64; load.worker = false;
++    load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    std::vector<double> rpms; { std::stringstream in(argv[3]); std::string s; while (std::getline(in, s, ',')) rpms.push_back(std::atof(s.c_str())); }
++    const double hold = std::atof(argv[4]), win = std::atof(argv[5]), pedal = std::atof(argv[6]), nudge = std::atof(argv[7]);
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *fg = T("boost.flags"), *ga = T("boost.gate");
++    std::vector<float> l(64), r(64);
++    tee::SimControls c; c.mode = 2; c.ignition = 1; c.throttle = 0; c.dynoSpeed = float(rpms[0] * 0.10471976);
++    auto play = [&](double s, auto&& each) { long n = long(s * SR / 64 + .5); for (long k = 0; k < n; ++k) { host.setControls(c); host.process(l.data(), r.data(), 64); host.service(); each(); } };
++    auto no = [] {}; const char* tr = std::getenv("TRACE"); const double t0 = tr ? std::atof(tr) : 1e9; double clock = 0; long tick = 0; auto *vn = T("boost.vanes"), *ti = T("boost.turbineIn"), *ra = T("boost.ratio"), *mf = T("engine.speed"); double tb = 0, tf = 0, tmn = 9, tmx = -9; int tn = 0;
++    play(0.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1.0 + nudge, no); c.throttle = float(pedal);
++    const char* above = std::getenv("ABOVE");
++    if (above) { c.dynoSpeed = float(std::atof(above) * 0.10471976); play(15.0, no); std::printf("from above, %s rpm for 15 s\n", above); }
++    if (std::getenv("TIP"))
++    {
++        // floored from a shut pedal at a held speed, after 10 s shut: the peak, and when it is last outside 5 % of where it settles
++        c.throttle = 0; play(10.0, no); if (std::getenv("PRESS")) { b.set("exhaust.heatSettle", 1); b.set("boost.heatSettle", 1); play(1.0, no); }
++        c.throttle = float(pedal); std::vector<double> y; tee::TelemetryFrame q;
++        play(hold, [&] { if (host.telemetry(q)) y.push_back(q.get(*bo) / 1000); });
++        const double r = double(y.size()) / hold; double m = 0, lo = 1e9, hi = -1e9; size_t n0 = y.size() / 2; for (size_t i = n0; i < y.size(); ++i) { m += y[i]; lo = std::min(lo, y[i]); hi = std::max(hi, y[i]); } m /= double(y.size() - n0);
++        size_t p = 0, last = 0, up = 0; for (size_t i = 0; i < y.size(); ++i) { if (y[i] > y[p]) p = i; if (std::fabs(y[i] - m) > 0.05 * m) last = i; if (!up && y[i] >= 0.9 * m) up = i; }
++        std::printf("TIP %.0f rpm settled %.1f (%.1f..%.1f) peak %.1f at %.2f s; 90 %% at %.2f s; within 5 %% from %.2f s\n", rpms[0], m, lo, hi, y[p], double(p) / r, double(up) / r, double(last) / r); return 0;
++    }
++    for (double rpm : rpms)
++    {
++        c.dynoSpeed = float(rpm * 0.10471976);
++        const char* ps = std::getenv("PRESS"); int pn = ps ? std::atoi(ps) : 0; static int pr = 0; double pt = 0; // PRESS=n: pressed at 3, 5 and then each 20 s, n in all
++        auto press = [&] { ++pr; b.set("exhaust.heatSettle", pr); b.set("boost.heatSettle", pr); if (std::getenv("INTAKE")) b.set("intake.heatSettle", pr); };
++        for (int i = 0; i < std::min(pn, 2); ++i) { play(i ? 2.0 : 3.0, no); press(); }
++        for (double t = 0; t < hold - 1e-6; t += win)
++        {
++            if (t > 0 && pn > 2) { press(); --pn; std::printf("pressed\n"); }
++            double st = 0, sb = 0, sf = 0, ss = 0, sg = 0, v = 0, lo = 1e9, hi = -1e9, bl = 1e9, bh = -1e9; long n = 0, k = 0, rev = 0; bool neg = false;
++            tee::TelemetryFrame q;
++            play(win, [&] { if (!host.telemetry(q)) return; ++n; clock += 1.0 / 750; double z0 = q.get(*fl, 0); tb += q.get(*bo) / 1000; tf += z0; tmn = std::min(tmn, z0); tmx = std::max(tmx, z0); ++tn; if (clock > t0 && ++tick % 25 == 0) { std::printf("T %.3f kPa %.1f flow %.4f (%.4f..%.4f) ratio %.3f vanes %.3f shaft %.0f p3 %.0f Nm %.0f\n", clock, tb / tn, tf / tn, tmn, tmx, q.get(*ra, 0), q.get(*vn, 0), q.get(*sh, 0), q.get(*ti, 0) / 1000, q.get(*tq)); } if (tn >= 25) { tb = tf = 0; tmn = 9; tmx = -9; tn = 0; } double x = q.get(*tq), y = q.get(*bo) / 1000, z = q.get(*fl, 0);
++                st += x; sb += y; sf += z; ss += q.get(*sh, 0); v += q.get(*ga, 0); lo = std::min(lo, z); hi = std::max(hi, z); bl = std::min(bl, y); bh = std::max(bh, y);
++                if (int(q.get(*fg)) & 1) ++k; if (z < 0) { ++rev; neg = true; } });
++            std::printf("%5.0f t%4.0f-%-4.0f N m %6.1f kPa %6.1f (%5.1f..%5.1f) flow %.4f (%.4f..%.4f) shaft %6.0f gate %.2f flag %.2f rev %.2f\n", rpm, t, t + win, st / n, sb / n, bl, bh, sf / n, lo, hi, ss / n, v / n, double(k) / n, double(rev) / n);
++            std::fflush(stdout);
++        }
++    }
++}
+--- /dev/null
++++ b/n4-stand2/l13.txt
+@@ -0,0 +1,468 @@
++2.0|ship|diesel-20-common-rail|1500|4000|1|up
++2.0|all|diesel-20-common-rail|1500|4000|1|up
++2.0|ship|diesel-20-common-rail|1500|4000|1|down
++2.0|all|diesel-20-common-rail|1500|4000|1|down
++2.0|ship|diesel-20-common-rail|1750|4000|1|up
++2.0|all|diesel-20-common-rail|1750|4000|1|up
++2.0|ship|diesel-20-common-rail|1750|4000|1|down
++2.0|all|diesel-20-common-rail|1750|4000|1|down
++2.0|ship|diesel-20-common-rail|2000|4000|1|up
++2.0|all|diesel-20-common-rail|2000|4000|1|up
++2.0|ship|diesel-20-common-rail|2000|4000|1|down
++2.0|all|diesel-20-common-rail|2000|4000|1|down
++2.0|ship|diesel-20-common-rail|2500|4000|1|up
++2.0|all|diesel-20-common-rail|2500|4000|1|up
++2.0|ship|diesel-20-common-rail|2500|4000|1|down
++2.0|all|diesel-20-common-rail|2500|4000|1|down
++2.0|ship|diesel-20-common-rail|4000|3000|1|up
++2.0|all|diesel-20-common-rail|4000|3000|1|up
++2.0|ship|diesel-20-common-rail|4000|3000|1|down
++2.0|all|diesel-20-common-rail|4000|3000|1|down
++pickup|ship|pickup-diesel-67-inline-six|1300|2800|1|up
++pickup|all|pickup-diesel-67-inline-six|1300|2800|1|up
++pickup|ship|pickup-diesel-67-inline-six|1300|2800|1|down
++pickup|all|pickup-diesel-67-inline-six|1300|2800|1|down
++pickup|ship|pickup-diesel-67-inline-six|1700|2800|1|up
++pickup|all|pickup-diesel-67-inline-six|1700|2800|1|up
++pickup|ship|pickup-diesel-67-inline-six|1700|2800|1|down
++pickup|all|pickup-diesel-67-inline-six|1700|2800|1|down
++pickup|ship|pickup-diesel-67-inline-six|2200|2800|1|up
++pickup|all|pickup-diesel-67-inline-six|2200|2800|1|up
++pickup|ship|pickup-diesel-67-inline-six|2200|2800|1|down
++pickup|all|pickup-diesel-67-inline-six|2200|2800|1|down
++pickup|ship|pickup-diesel-67-inline-six|2800|2200|1|up
++pickup|all|pickup-diesel-67-inline-six|2800|2200|1|up
++pickup|ship|pickup-diesel-67-inline-six|2800|2200|1|down
++pickup|all|pickup-diesel-67-inline-six|2800|2200|1|down
++tractor|ship|tractor-15-inline-six|900|1900|1|up
++tractor|all|tractor-15-inline-six|900|1900|1|up
++tractor|ship|tractor-15-inline-six|900|1900|1|down
++tractor|all|tractor-15-inline-six|900|1900|1|down
++tractor|ship|tractor-15-inline-six|1000|1900|1|up
++tractor|all|tractor-15-inline-six|1000|1900|1|up
++tractor|ship|tractor-15-inline-six|1000|1900|1|down
++tractor|all|tractor-15-inline-six|1000|1900|1|down
++tractor|ship|tractor-15-inline-six|1100|1900|1|up
++tractor|all|tractor-15-inline-six|1100|1900|1|up
++tractor|ship|tractor-15-inline-six|1100|1900|1|down
++tractor|all|tractor-15-inline-six|1100|1900|1|down
++tractor|ship|tractor-15-inline-six|1300|1900|1|up
++tractor|all|tractor-15-inline-six|1300|1900|1|up
++tractor|ship|tractor-15-inline-six|1300|1900|1|down
++tractor|all|tractor-15-inline-six|1300|1900|1|down
++tractor|ship|tractor-15-inline-six|1900|1500|1|up
++tractor|all|tractor-15-inline-six|1900|1500|1|up
++tractor|ship|tractor-15-inline-six|1900|1500|1|down
++tractor|all|tractor-15-inline-six|1900|1500|1|down
++boxer|ship|boxer-four-turbo-unequal|2000|5000|1|up
++boxer|all|boxer-four-turbo-unequal|2000|5000|1|up
++boxer|ship|boxer-four-turbo-unequal|2000|5000|1|down
++boxer|all|boxer-four-turbo-unequal|2000|5000|1|down
++boxer|ship|boxer-four-turbo-unequal|3000|5000|1|up
++boxer|all|boxer-four-turbo-unequal|3000|5000|1|up
++boxer|ship|boxer-four-turbo-unequal|3000|5000|1|down
++boxer|all|boxer-four-turbo-unequal|3000|5000|1|down
++boxer|ship|boxer-four-turbo-unequal|4000|5000|1|up
++boxer|all|boxer-four-turbo-unequal|4000|5000|1|up
++boxer|ship|boxer-four-turbo-unequal|4000|5000|1|down
++boxer|all|boxer-four-turbo-unequal|4000|5000|1|down
++flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|1|up
++flat|all|flat-plane-v8-39-twin-turbo|2310|5000|1|up
++flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|1|down
++flat|all|flat-plane-v8-39-twin-turbo|2310|5000|1|down
++flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|1|up
++flat|all|flat-plane-v8-39-twin-turbo|3000|5000|1|up
++flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|1|down
++flat|all|flat-plane-v8-39-twin-turbo|3000|5000|1|down
++flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|1|up
++flat|all|flat-plane-v8-39-twin-turbo|5000|6500|1|up
++flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|1|down
++flat|all|flat-plane-v8-39-twin-turbo|5000|6500|1|down
++five|ship|inline-five-turbo-rally|2000|5000|1|up
++five|all|inline-five-turbo-rally|2000|5000|1|up
++five|ship|inline-five-turbo-rally|2000|5000|1|down
++five|all|inline-five-turbo-rally|2000|5000|1|down
++five|ship|inline-five-turbo-rally|3000|5000|1|up
++five|all|inline-five-turbo-rally|3000|5000|1|up
++five|ship|inline-five-turbo-rally|3000|5000|1|down
++five|all|inline-five-turbo-rally|3000|5000|1|down
++kei|ship|kei-660-triple-turbo|2500|5500|1|up
++kei|all|kei-660-triple-turbo|2500|5500|1|up
++kei|ship|kei-660-triple-turbo|2500|5500|1|down
++kei|all|kei-660-triple-turbo|2500|5500|1|down
++kei|ship|kei-660-triple-turbo|3500|5500|1|up
++kei|all|kei-660-triple-turbo|3500|5500|1|up
++kei|ship|kei-660-triple-turbo|3500|5500|1|down
++kei|all|kei-660-triple-turbo|3500|5500|1|down
++rotary|ship|rotary-twin-13|3000|6000|1|up
++rotary|all|rotary-twin-13|3000|6000|1|up
++rotary|ship|rotary-twin-13|3000|6000|1|down
++rotary|all|rotary-twin-13|3000|6000|1|down
++rotary|ship|rotary-twin-13|5000|6000|1|up
++rotary|all|rotary-twin-13|5000|6000|1|up
++rotary|ship|rotary-twin-13|5000|6000|1|down
++rotary|all|rotary-twin-13|5000|6000|1|down
++six|ship|straight-six-twin-turbo-30|1800|4500|1|up
++six|all|straight-six-twin-turbo-30|1800|4500|1|up
++six|ship|straight-six-twin-turbo-30|1800|4500|1|down
++six|all|straight-six-twin-turbo-30|1800|4500|1|down
++six|ship|straight-six-twin-turbo-30|2600|4500|1|up
++six|all|straight-six-twin-turbo-30|2600|4500|1|up
++six|ship|straight-six-twin-turbo-30|2600|4500|1|down
++six|all|straight-six-twin-turbo-30|2600|4500|1|down
++three|ship|three-cylinder-10-turbo|1500|4500|1|up
++three|all|three-cylinder-10-turbo|1500|4500|1|up
++three|ship|three-cylinder-10-turbo|1500|4500|1|down
++three|all|three-cylinder-10-turbo|1500|4500|1|down
++three|ship|three-cylinder-10-turbo|2500|4500|1|up
++three|all|three-cylinder-10-turbo|2500|4500|1|up
++three|ship|three-cylinder-10-turbo|2500|4500|1|down
++three|all|three-cylinder-10-turbo|2500|4500|1|down
++four|ship|turbo-four-20-gdi|1500|4000|1|up
++four|all|turbo-four-20-gdi|1500|4000|1|up
++four|ship|turbo-four-20-gdi|1500|4000|1|down
++four|all|turbo-four-20-gdi|1500|4000|1|down
++four|ship|turbo-four-20-gdi|1786|4000|1|up
++four|all|turbo-four-20-gdi|1786|4000|1|up
++four|ship|turbo-four-20-gdi|1786|4000|1|down
++four|all|turbo-four-20-gdi|1786|4000|1|down
++four|ship|turbo-four-20-gdi|2500|4000|1|up
++four|all|turbo-four-20-gdi|2500|4000|1|up
++four|ship|turbo-four-20-gdi|2500|4000|1|down
++four|all|turbo-four-20-gdi|2500|4000|1|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|1|up
++hotvee|all|twin-turbo-hot-vee-v8-40|2000|4000|1|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|1|down
++hotvee|all|twin-turbo-hot-vee-v8-40|2000|4000|1|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|up
++hotvee|all|twin-turbo-hot-vee-v8-40|2500|4000|1|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|down
++hotvee|all|twin-turbo-hot-vee-v8-40|2500|4000|1|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|up
++hotvee|all|twin-turbo-hot-vee-v8-40|3000|4000|1|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|down
++hotvee|all|twin-turbo-hot-vee-v8-40|3000|4000|1|down
++v6|ship|v6-35-twin-turbo-pickup|1673|4500|1|up
++v6|all|v6-35-twin-turbo-pickup|1673|4500|1|up
++v6|ship|v6-35-twin-turbo-pickup|1673|4500|1|down
++v6|all|v6-35-twin-turbo-pickup|1673|4500|1|down
++v6|ship|v6-35-twin-turbo-pickup|2500|4500|1|up
++v6|all|v6-35-twin-turbo-pickup|2500|4500|1|up
++v6|ship|v6-35-twin-turbo-pickup|2500|4500|1|down
++v6|all|v6-35-twin-turbo-pickup|2500|4500|1|down
++v6|ship|v6-35-twin-turbo-pickup|3500|4500|1|up
++v6|all|v6-35-twin-turbo-pickup|3500|4500|1|up
++v6|ship|v6-35-twin-turbo-pickup|3500|4500|1|down
++v6|all|v6-35-twin-turbo-pickup|3500|4500|1|down
++2.0|ship|diesel-20-common-rail|1500|4000|2|up
++2.0|all|diesel-20-common-rail|1500|4000|2|up
++2.0|ship|diesel-20-common-rail|1500|4000|2|down
++2.0|all|diesel-20-common-rail|1500|4000|2|down
++2.0|ship|diesel-20-common-rail|1750|4000|2|up
++2.0|all|diesel-20-common-rail|1750|4000|2|up
++2.0|ship|diesel-20-common-rail|1750|4000|2|down
++2.0|all|diesel-20-common-rail|1750|4000|2|down
++2.0|ship|diesel-20-common-rail|2000|4000|2|up
++2.0|all|diesel-20-common-rail|2000|4000|2|up
++2.0|ship|diesel-20-common-rail|2000|4000|2|down
++2.0|all|diesel-20-common-rail|2000|4000|2|down
++2.0|ship|diesel-20-common-rail|2500|4000|2|up
++2.0|all|diesel-20-common-rail|2500|4000|2|up
++2.0|ship|diesel-20-common-rail|2500|4000|2|down
++2.0|all|diesel-20-common-rail|2500|4000|2|down
++2.0|ship|diesel-20-common-rail|4000|3000|2|up
++2.0|all|diesel-20-common-rail|4000|3000|2|up
++2.0|ship|diesel-20-common-rail|4000|3000|2|down
++2.0|all|diesel-20-common-rail|4000|3000|2|down
++pickup|ship|pickup-diesel-67-inline-six|1300|2800|2|up
++pickup|all|pickup-diesel-67-inline-six|1300|2800|2|up
++pickup|ship|pickup-diesel-67-inline-six|1300|2800|2|down
++pickup|all|pickup-diesel-67-inline-six|1300|2800|2|down
++pickup|ship|pickup-diesel-67-inline-six|1700|2800|2|up
++pickup|all|pickup-diesel-67-inline-six|1700|2800|2|up
++pickup|ship|pickup-diesel-67-inline-six|1700|2800|2|down
++pickup|all|pickup-diesel-67-inline-six|1700|2800|2|down
++pickup|ship|pickup-diesel-67-inline-six|2200|2800|2|up
++pickup|all|pickup-diesel-67-inline-six|2200|2800|2|up
++pickup|ship|pickup-diesel-67-inline-six|2200|2800|2|down
++pickup|all|pickup-diesel-67-inline-six|2200|2800|2|down
++pickup|ship|pickup-diesel-67-inline-six|2800|2200|2|up
++pickup|all|pickup-diesel-67-inline-six|2800|2200|2|up
++pickup|ship|pickup-diesel-67-inline-six|2800|2200|2|down
++pickup|all|pickup-diesel-67-inline-six|2800|2200|2|down
++tractor|ship|tractor-15-inline-six|900|1900|2|up
++tractor|all|tractor-15-inline-six|900|1900|2|up
++tractor|ship|tractor-15-inline-six|900|1900|2|down
++tractor|all|tractor-15-inline-six|900|1900|2|down
++tractor|ship|tractor-15-inline-six|1000|1900|2|up
++tractor|all|tractor-15-inline-six|1000|1900|2|up
++tractor|ship|tractor-15-inline-six|1000|1900|2|down
++tractor|all|tractor-15-inline-six|1000|1900|2|down
++tractor|ship|tractor-15-inline-six|1100|1900|2|up
++tractor|all|tractor-15-inline-six|1100|1900|2|up
++tractor|ship|tractor-15-inline-six|1100|1900|2|down
++tractor|all|tractor-15-inline-six|1100|1900|2|down
++tractor|ship|tractor-15-inline-six|1300|1900|2|up
++tractor|all|tractor-15-inline-six|1300|1900|2|up
++tractor|ship|tractor-15-inline-six|1300|1900|2|down
++tractor|all|tractor-15-inline-six|1300|1900|2|down
++tractor|ship|tractor-15-inline-six|1900|1500|2|up
++tractor|all|tractor-15-inline-six|1900|1500|2|up
++tractor|ship|tractor-15-inline-six|1900|1500|2|down
++tractor|all|tractor-15-inline-six|1900|1500|2|down
++boxer|ship|boxer-four-turbo-unequal|2000|5000|2|up
++boxer|all|boxer-four-turbo-unequal|2000|5000|2|up
++boxer|ship|boxer-four-turbo-unequal|2000|5000|2|down
++boxer|all|boxer-four-turbo-unequal|2000|5000|2|down
++boxer|ship|boxer-four-turbo-unequal|3000|5000|2|up
++boxer|all|boxer-four-turbo-unequal|3000|5000|2|up
++boxer|ship|boxer-four-turbo-unequal|3000|5000|2|down
++boxer|all|boxer-four-turbo-unequal|3000|5000|2|down
++boxer|ship|boxer-four-turbo-unequal|4000|5000|2|up
++boxer|all|boxer-four-turbo-unequal|4000|5000|2|up
++boxer|ship|boxer-four-turbo-unequal|4000|5000|2|down
++boxer|all|boxer-four-turbo-unequal|4000|5000|2|down
++flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|2|up
++flat|all|flat-plane-v8-39-twin-turbo|2310|5000|2|up
++flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|2|down
++flat|all|flat-plane-v8-39-twin-turbo|2310|5000|2|down
++flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|2|up
++flat|all|flat-plane-v8-39-twin-turbo|3000|5000|2|up
++flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|2|down
++flat|all|flat-plane-v8-39-twin-turbo|3000|5000|2|down
++flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|2|up
++flat|all|flat-plane-v8-39-twin-turbo|5000|6500|2|up
++flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|2|down
++flat|all|flat-plane-v8-39-twin-turbo|5000|6500|2|down
++five|ship|inline-five-turbo-rally|2000|5000|2|up
++five|all|inline-five-turbo-rally|2000|5000|2|up
++five|ship|inline-five-turbo-rally|2000|5000|2|down
++five|all|inline-five-turbo-rally|2000|5000|2|down
++five|ship|inline-five-turbo-rally|3000|5000|2|up
++five|all|inline-five-turbo-rally|3000|5000|2|up
++five|ship|inline-five-turbo-rally|3000|5000|2|down
++five|all|inline-five-turbo-rally|3000|5000|2|down
++kei|ship|kei-660-triple-turbo|2500|5500|2|up
++kei|all|kei-660-triple-turbo|2500|5500|2|up
++kei|ship|kei-660-triple-turbo|2500|5500|2|down
++kei|all|kei-660-triple-turbo|2500|5500|2|down
++kei|ship|kei-660-triple-turbo|3500|5500|2|up
++kei|all|kei-660-triple-turbo|3500|5500|2|up
++kei|ship|kei-660-triple-turbo|3500|5500|2|down
++kei|all|kei-660-triple-turbo|3500|5500|2|down
++rotary|ship|rotary-twin-13|3000|6000|2|up
++rotary|all|rotary-twin-13|3000|6000|2|up
++rotary|ship|rotary-twin-13|3000|6000|2|down
++rotary|all|rotary-twin-13|3000|6000|2|down
++rotary|ship|rotary-twin-13|5000|6000|2|up
++rotary|all|rotary-twin-13|5000|6000|2|up
++rotary|ship|rotary-twin-13|5000|6000|2|down
++rotary|all|rotary-twin-13|5000|6000|2|down
++six|ship|straight-six-twin-turbo-30|1800|4500|2|up
++six|all|straight-six-twin-turbo-30|1800|4500|2|up
++six|ship|straight-six-twin-turbo-30|1800|4500|2|down
++six|all|straight-six-twin-turbo-30|1800|4500|2|down
++six|ship|straight-six-twin-turbo-30|2600|4500|2|up
++six|all|straight-six-twin-turbo-30|2600|4500|2|up
++six|ship|straight-six-twin-turbo-30|2600|4500|2|down
++six|all|straight-six-twin-turbo-30|2600|4500|2|down
++three|ship|three-cylinder-10-turbo|1500|4500|2|up
++three|all|three-cylinder-10-turbo|1500|4500|2|up
++three|ship|three-cylinder-10-turbo|1500|4500|2|down
++three|all|three-cylinder-10-turbo|1500|4500|2|down
++three|ship|three-cylinder-10-turbo|2500|4500|2|up
++three|all|three-cylinder-10-turbo|2500|4500|2|up
++three|ship|three-cylinder-10-turbo|2500|4500|2|down
++three|all|three-cylinder-10-turbo|2500|4500|2|down
++four|ship|turbo-four-20-gdi|1500|4000|2|up
++four|all|turbo-four-20-gdi|1500|4000|2|up
++four|ship|turbo-four-20-gdi|1500|4000|2|down
++four|all|turbo-four-20-gdi|1500|4000|2|down
++four|ship|turbo-four-20-gdi|1786|4000|2|up
++four|all|turbo-four-20-gdi|1786|4000|2|up
++four|ship|turbo-four-20-gdi|1786|4000|2|down
++four|all|turbo-four-20-gdi|1786|4000|2|down
++four|ship|turbo-four-20-gdi|2500|4000|2|up
++four|all|turbo-four-20-gdi|2500|4000|2|up
++four|ship|turbo-four-20-gdi|2500|4000|2|down
++four|all|turbo-four-20-gdi|2500|4000|2|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|2|up
++hotvee|all|twin-turbo-hot-vee-v8-40|2000|4000|2|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|2|down
++hotvee|all|twin-turbo-hot-vee-v8-40|2000|4000|2|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|up
++hotvee|all|twin-turbo-hot-vee-v8-40|2500|4000|2|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|down
++hotvee|all|twin-turbo-hot-vee-v8-40|2500|4000|2|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|up
++hotvee|all|twin-turbo-hot-vee-v8-40|3000|4000|2|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|down
++hotvee|all|twin-turbo-hot-vee-v8-40|3000|4000|2|down
++v6|ship|v6-35-twin-turbo-pickup|1673|4500|2|up
++v6|all|v6-35-twin-turbo-pickup|1673|4500|2|up
++v6|ship|v6-35-twin-turbo-pickup|1673|4500|2|down
++v6|all|v6-35-twin-turbo-pickup|1673|4500|2|down
++v6|ship|v6-35-twin-turbo-pickup|2500|4500|2|up
++v6|all|v6-35-twin-turbo-pickup|2500|4500|2|up
++v6|ship|v6-35-twin-turbo-pickup|2500|4500|2|down
++v6|all|v6-35-twin-turbo-pickup|2500|4500|2|down
++v6|ship|v6-35-twin-turbo-pickup|3500|4500|2|up
++v6|all|v6-35-twin-turbo-pickup|3500|4500|2|up
++v6|ship|v6-35-twin-turbo-pickup|3500|4500|2|down
++v6|all|v6-35-twin-turbo-pickup|3500|4500|2|down
++2.0|ship|diesel-20-common-rail|1500|4000|3|up
++2.0|all|diesel-20-common-rail|1500|4000|3|up
++2.0|ship|diesel-20-common-rail|1500|4000|3|down
++2.0|all|diesel-20-common-rail|1500|4000|3|down
++2.0|ship|diesel-20-common-rail|1750|4000|3|up
++2.0|all|diesel-20-common-rail|1750|4000|3|up
++2.0|ship|diesel-20-common-rail|1750|4000|3|down
++2.0|all|diesel-20-common-rail|1750|4000|3|down
++2.0|ship|diesel-20-common-rail|2000|4000|3|up
++2.0|all|diesel-20-common-rail|2000|4000|3|up
++2.0|ship|diesel-20-common-rail|2000|4000|3|down
++2.0|all|diesel-20-common-rail|2000|4000|3|down
++2.0|ship|diesel-20-common-rail|2500|4000|3|up
++2.0|all|diesel-20-common-rail|2500|4000|3|up
++2.0|ship|diesel-20-common-rail|2500|4000|3|down
++2.0|all|diesel-20-common-rail|2500|4000|3|down
++2.0|ship|diesel-20-common-rail|4000|3000|3|up
++2.0|all|diesel-20-common-rail|4000|3000|3|up
++2.0|ship|diesel-20-common-rail|4000|3000|3|down
++2.0|all|diesel-20-common-rail|4000|3000|3|down
++pickup|ship|pickup-diesel-67-inline-six|1300|2800|3|up
++pickup|all|pickup-diesel-67-inline-six|1300|2800|3|up
++pickup|ship|pickup-diesel-67-inline-six|1300|2800|3|down
++pickup|all|pickup-diesel-67-inline-six|1300|2800|3|down
++pickup|ship|pickup-diesel-67-inline-six|1700|2800|3|up
++pickup|all|pickup-diesel-67-inline-six|1700|2800|3|up
++pickup|ship|pickup-diesel-67-inline-six|1700|2800|3|down
++pickup|all|pickup-diesel-67-inline-six|1700|2800|3|down
++pickup|ship|pickup-diesel-67-inline-six|2200|2800|3|up
++pickup|all|pickup-diesel-67-inline-six|2200|2800|3|up
++pickup|ship|pickup-diesel-67-inline-six|2200|2800|3|down
++pickup|all|pickup-diesel-67-inline-six|2200|2800|3|down
++pickup|ship|pickup-diesel-67-inline-six|2800|2200|3|up
++pickup|all|pickup-diesel-67-inline-six|2800|2200|3|up
++pickup|ship|pickup-diesel-67-inline-six|2800|2200|3|down
++pickup|all|pickup-diesel-67-inline-six|2800|2200|3|down
++tractor|ship|tractor-15-inline-six|900|1900|3|up
++tractor|all|tractor-15-inline-six|900|1900|3|up
++tractor|ship|tractor-15-inline-six|900|1900|3|down
++tractor|all|tractor-15-inline-six|900|1900|3|down
++tractor|ship|tractor-15-inline-six|1000|1900|3|up
++tractor|all|tractor-15-inline-six|1000|1900|3|up
++tractor|ship|tractor-15-inline-six|1000|1900|3|down
++tractor|all|tractor-15-inline-six|1000|1900|3|down
++tractor|ship|tractor-15-inline-six|1100|1900|3|up
++tractor|all|tractor-15-inline-six|1100|1900|3|up
++tractor|ship|tractor-15-inline-six|1100|1900|3|down
++tractor|all|tractor-15-inline-six|1100|1900|3|down
++tractor|ship|tractor-15-inline-six|1300|1900|3|up
++tractor|all|tractor-15-inline-six|1300|1900|3|up
++tractor|ship|tractor-15-inline-six|1300|1900|3|down
++tractor|all|tractor-15-inline-six|1300|1900|3|down
++tractor|ship|tractor-15-inline-six|1900|1500|3|up
++tractor|all|tractor-15-inline-six|1900|1500|3|up
++tractor|ship|tractor-15-inline-six|1900|1500|3|down
++tractor|all|tractor-15-inline-six|1900|1500|3|down
++boxer|ship|boxer-four-turbo-unequal|2000|5000|3|up
++boxer|all|boxer-four-turbo-unequal|2000|5000|3|up
++boxer|ship|boxer-four-turbo-unequal|2000|5000|3|down
++boxer|all|boxer-four-turbo-unequal|2000|5000|3|down
++boxer|ship|boxer-four-turbo-unequal|3000|5000|3|up
++boxer|all|boxer-four-turbo-unequal|3000|5000|3|up
++boxer|ship|boxer-four-turbo-unequal|3000|5000|3|down
++boxer|all|boxer-four-turbo-unequal|3000|5000|3|down
++boxer|ship|boxer-four-turbo-unequal|4000|5000|3|up
++boxer|all|boxer-four-turbo-unequal|4000|5000|3|up
++boxer|ship|boxer-four-turbo-unequal|4000|5000|3|down
++boxer|all|boxer-four-turbo-unequal|4000|5000|3|down
++flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|3|up
++flat|all|flat-plane-v8-39-twin-turbo|2310|5000|3|up
++flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|3|down
++flat|all|flat-plane-v8-39-twin-turbo|2310|5000|3|down
++flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|3|up
++flat|all|flat-plane-v8-39-twin-turbo|3000|5000|3|up
++flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|3|down
++flat|all|flat-plane-v8-39-twin-turbo|3000|5000|3|down
++flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|3|up
++flat|all|flat-plane-v8-39-twin-turbo|5000|6500|3|up
++flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|3|down
++flat|all|flat-plane-v8-39-twin-turbo|5000|6500|3|down
++five|ship|inline-five-turbo-rally|2000|5000|3|up
++five|all|inline-five-turbo-rally|2000|5000|3|up
++five|ship|inline-five-turbo-rally|2000|5000|3|down
++five|all|inline-five-turbo-rally|2000|5000|3|down
++five|ship|inline-five-turbo-rally|3000|5000|3|up
++five|all|inline-five-turbo-rally|3000|5000|3|up
++five|ship|inline-five-turbo-rally|3000|5000|3|down
++five|all|inline-five-turbo-rally|3000|5000|3|down
++kei|ship|kei-660-triple-turbo|2500|5500|3|up
++kei|all|kei-660-triple-turbo|2500|5500|3|up
++kei|ship|kei-660-triple-turbo|2500|5500|3|down
++kei|all|kei-660-triple-turbo|2500|5500|3|down
++kei|ship|kei-660-triple-turbo|3500|5500|3|up
++kei|all|kei-660-triple-turbo|3500|5500|3|up
++kei|ship|kei-660-triple-turbo|3500|5500|3|down
++kei|all|kei-660-triple-turbo|3500|5500|3|down
++rotary|ship|rotary-twin-13|3000|6000|3|up
++rotary|all|rotary-twin-13|3000|6000|3|up
++rotary|ship|rotary-twin-13|3000|6000|3|down
++rotary|all|rotary-twin-13|3000|6000|3|down
++rotary|ship|rotary-twin-13|5000|6000|3|up
++rotary|all|rotary-twin-13|5000|6000|3|up
++rotary|ship|rotary-twin-13|5000|6000|3|down
++rotary|all|rotary-twin-13|5000|6000|3|down
++six|ship|straight-six-twin-turbo-30|1800|4500|3|up
++six|all|straight-six-twin-turbo-30|1800|4500|3|up
++six|ship|straight-six-twin-turbo-30|1800|4500|3|down
++six|all|straight-six-twin-turbo-30|1800|4500|3|down
++six|ship|straight-six-twin-turbo-30|2600|4500|3|up
++six|all|straight-six-twin-turbo-30|2600|4500|3|up
++six|ship|straight-six-twin-turbo-30|2600|4500|3|down
++six|all|straight-six-twin-turbo-30|2600|4500|3|down
++three|ship|three-cylinder-10-turbo|1500|4500|3|up
++three|all|three-cylinder-10-turbo|1500|4500|3|up
++three|ship|three-cylinder-10-turbo|1500|4500|3|down
++three|all|three-cylinder-10-turbo|1500|4500|3|down
++three|ship|three-cylinder-10-turbo|2500|4500|3|up
++three|all|three-cylinder-10-turbo|2500|4500|3|up
++three|ship|three-cylinder-10-turbo|2500|4500|3|down
++three|all|three-cylinder-10-turbo|2500|4500|3|down
++four|ship|turbo-four-20-gdi|1500|4000|3|up
++four|all|turbo-four-20-gdi|1500|4000|3|up
++four|ship|turbo-four-20-gdi|1500|4000|3|down
++four|all|turbo-four-20-gdi|1500|4000|3|down
++four|ship|turbo-four-20-gdi|1786|4000|3|up
++four|all|turbo-four-20-gdi|1786|4000|3|up
++four|ship|turbo-four-20-gdi|1786|4000|3|down
++four|all|turbo-four-20-gdi|1786|4000|3|down
++four|ship|turbo-four-20-gdi|2500|4000|3|up
++four|all|turbo-four-20-gdi|2500|4000|3|up
++four|ship|turbo-four-20-gdi|2500|4000|3|down
++four|all|turbo-four-20-gdi|2500|4000|3|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|3|up
++hotvee|all|twin-turbo-hot-vee-v8-40|2000|4000|3|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|3|down
++hotvee|all|twin-turbo-hot-vee-v8-40|2000|4000|3|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|up
++hotvee|all|twin-turbo-hot-vee-v8-40|2500|4000|3|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|down
++hotvee|all|twin-turbo-hot-vee-v8-40|2500|4000|3|down
++hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|up
++hotvee|all|twin-turbo-hot-vee-v8-40|3000|4000|3|up
++hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|down
++hotvee|all|twin-turbo-hot-vee-v8-40|3000|4000|3|down
++v6|ship|v6-35-twin-turbo-pickup|1673|4500|3|up
++v6|all|v6-35-twin-turbo-pickup|1673|4500|3|up
++v6|ship|v6-35-twin-turbo-pickup|1673|4500|3|down
++v6|all|v6-35-twin-turbo-pickup|1673|4500|3|down
++v6|ship|v6-35-twin-turbo-pickup|2500|4500|3|up
++v6|all|v6-35-twin-turbo-pickup|2500|4500|3|up
++v6|ship|v6-35-twin-turbo-pickup|2500|4500|3|down
++v6|all|v6-35-twin-turbo-pickup|2500|4500|3|down
++v6|ship|v6-35-twin-turbo-pickup|3500|4500|3|up
++v6|all|v6-35-twin-turbo-pickup|3500|4500|3|up
++v6|ship|v6-35-twin-turbo-pickup|3500|4500|3|down
++v6|all|v6-35-twin-turbo-pickup|3500|4500|3|down
+--- /dev/null
++++ b/n4-stand2/l22.txt
+@@ -0,0 +1,403 @@
++hold|2.0|ship|diesel-20-common-rail|1500|4000|0|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1500|4000|0|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|0|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|1750|4000|0|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|0|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2000|4000|0|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|0|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|2500|4000|0|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|0|down|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|0|up|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|0|up|80||96
++hold|2.0|ship|diesel-20-common-rail|4000|3000|0|down|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|0|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|0|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|0|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|0|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|0|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|0|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|0|down|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|0|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|0|up|80||96
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|0|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|0|up|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|900|1900|0|down|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|0|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1000|1900|0|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|0|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1100|1900|0|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|0|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1300|1900|0|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|0|down|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|0|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|0|up|80||96
++hold|tractor|ship|tractor-15-inline-six|1900|1500|0|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|0|down|80||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|0|up|240||96
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|0|down|240||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|0|up|240||96
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|0|down|240||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|0|up|240||96
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|0|down|240||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|0|up|240||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|0|down|240||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|0|up|240||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|0|down|240||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|0|up|240||96
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|0|down|240||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|0|up|240||96
++hold|five|ship|inline-five-turbo-rally|2000|5000|0|down|240||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|0|up|240||96
++hold|five|ship|inline-five-turbo-rally|3000|5000|0|down|240||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|0|up|240||96
++hold|kei|ship|kei-660-triple-turbo|2500|5500|0|down|240||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|0|up|240||96
++hold|kei|ship|kei-660-triple-turbo|3500|5500|0|down|240||96
++hold|rotary|ship|rotary-twin-13|3000|6000|0|up|240||96
++hold|rotary|ship|rotary-twin-13|3000|6000|0|down|240||96
++hold|rotary|ship|rotary-twin-13|5000|6000|0|up|240||96
++hold|rotary|ship|rotary-twin-13|5000|6000|0|down|240||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|0|up|240||96
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|0|down|240||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|0|up|240||96
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|0|down|240||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|0|up|240||96
++hold|three|ship|three-cylinder-10-turbo|1500|4500|0|down|240||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|0|up|240||96
++hold|three|ship|three-cylinder-10-turbo|2500|4500|0|down|240||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|0|up|240||96
++hold|four|ship|turbo-four-20-gdi|1500|4000|0|down|240||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|0|up|240||96
++hold|four|ship|turbo-four-20-gdi|1786|4000|0|down|240||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|0|up|240||96
++hold|four|ship|turbo-four-20-gdi|2500|4000|0|down|240||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|240||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|240||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|240||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|240||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|240||96
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|240||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|0|up|240||96
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|0|down|240||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|0|up|240||96
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|0|down|240||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|0|up|240||96
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|0|down|240||96
++tip|2.0|ship|diesel-20-common-rail|1800||0|up|40||96
++tip|2.0|ship|diesel-20-common-rail|1800||1|up|40||96
++tip|2.0|ship|diesel-20-common-rail|1800||2|up|40||96
++tip|2.0|ship|diesel-20-common-rail|1800||3|up|40||96
++tip|2.0|nz|diesel-20-common-rail|1800||0|up|40||96
++tip|2.0|nz|diesel-20-common-rail|1800||1|up|40||96
++tip|2.0|nz|diesel-20-common-rail|1800||2|up|40||96
++tip|2.0|nz|diesel-20-common-rail|1800||3|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||0|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||1|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||2|up|40||96
++tip|2.0|ship|diesel-20-common-rail|2200||3|up|40||96
++tip|2.0|nz|diesel-20-common-rail|2200||0|up|40||96
++tip|2.0|nz|diesel-20-common-rail|2200||1|up|40||96
++tip|2.0|nz|diesel-20-common-rail|2200||2|up|40||96
++tip|2.0|nz|diesel-20-common-rail|2200||3|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||0|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||1|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||2|up|40||96
++tip|2.0|ship|diesel-20-common-rail|3000||3|up|40||96
++tip|2.0|nz|diesel-20-common-rail|3000||0|up|40||96
++tip|2.0|nz|diesel-20-common-rail|3000||1|up|40||96
++tip|2.0|nz|diesel-20-common-rail|3000||2|up|40||96
++tip|2.0|nz|diesel-20-common-rail|3000||3|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||0|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||1|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||2|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|1700||3|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|1700||0|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|1700||1|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|1700||2|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|1700||3|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||0|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||1|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||2|up|40||96
++tip|pickup|ship|pickup-diesel-67-inline-six|2200||3|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|2200||0|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|2200||1|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|2200||2|up|40||96
++tip|pickup|nz|pickup-diesel-67-inline-six|2200||3|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||0|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||1|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||2|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1300||3|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1300||0|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1300||1|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1300||2|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1300||3|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||0|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||1|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||2|up|40||96
++tip|tractor|ship|tractor-15-inline-six|1900||3|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1900||0|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1900||1|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1900||2|up|40||96
++tip|tractor|nz|tractor-15-inline-six|1900||3|up|40||96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|0|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|down|80|boost.size=0.8|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|1|down|80|boost.size=0.8|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|1|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|1|down|80|boost.size=0.8|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|2|down|80|boost.size=0.8|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|2|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|2|down|80|boost.size=0.8|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|2500|4000|3|down|80|boost.size=0.8|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|3000|4000|3|down|80|boost.size=0.8|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|up|80|boost.size=1.0|96
++hold|hv1.0|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|down|80|boost.size=1.0|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|up|80|boost.size=0.95|96
++hold|hv0.95|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|down|80|boost.size=0.95|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|up|80|boost.size=0.9|96
++hold|hv0.9|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|down|80|boost.size=0.9|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|up|80|boost.size=0.85|96
++hold|hv0.85|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|down|80|boost.size=0.85|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|up|80|boost.size=0.8|96
++hold|hv0.8|ship|twin-turbo-hot-vee-v8-40|6000|6500|3|down|80|boost.size=0.8|96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|1|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|2|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|3|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|1|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|2|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1500|4000|3|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|1|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|2|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|3|up|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|1|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|2|down|80||96
++hold|2.0|nz|diesel-20-common-rail|1750|4000|3|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|1|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|2|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|3|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|1|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|2|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2000|4000|3|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|1|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|2|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|3|up|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|1|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|2|down|80||96
++hold|2.0|nz|diesel-20-common-rail|2500|4000|3|down|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|1|up|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|2|up|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|3|up|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|1|down|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|2|down|80||96
++hold|2.0|nz|diesel-20-common-rail|4000|3000|3|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|1|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|2|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|3|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|1|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|2|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1300|2800|3|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|1|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|2|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|3|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|1|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|2|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|1700|2800|3|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|1|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|2|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|3|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|1|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|2|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2200|2800|3|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|1|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|2|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|3|up|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|1|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|2|down|80||96
++hold|pickup|nz|pickup-diesel-67-inline-six|2800|2200|3|down|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|1|up|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|2|up|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|3|up|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|1|down|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|2|down|80||96
++hold|tractor|nz|tractor-15-inline-six|900|1900|3|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|1|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|2|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|3|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|1|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|2|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1000|1900|3|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|1|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|2|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|3|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|1|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|2|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1100|1900|3|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|1|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|2|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|3|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|1|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|2|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1300|1900|3|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|1|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|2|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|3|up|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|1|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|2|down|80||96
++hold|tractor|nz|tractor-15-inline-six|1900|1500|3|down|80||96
++hold|2.0|ship|diesel-20-common-rail|1500|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|1750|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|2000|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|2500|4000|0|up|80||48
++hold|2.0|ship|diesel-20-common-rail|4000|3000|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|1300|2800|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|1700|2800|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|2200|2800|0|up|80||48
++hold|pickup|ship|pickup-diesel-67-inline-six|2800|2200|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|900|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1000|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1100|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1300|1900|0|up|80||48
++hold|tractor|ship|tractor-15-inline-six|1900|1500|0|up|80||48
++hold|boxer|ship|boxer-four-turbo-unequal|2000|5000|0|up|240||48
++hold|boxer|ship|boxer-four-turbo-unequal|3000|5000|0|up|240||48
++hold|boxer|ship|boxer-four-turbo-unequal|4000|5000|0|up|240||48
++hold|flat|ship|flat-plane-v8-39-twin-turbo|2310|5000|0|up|240||48
++hold|flat|ship|flat-plane-v8-39-twin-turbo|3000|5000|0|up|240||48
++hold|flat|ship|flat-plane-v8-39-twin-turbo|5000|6500|0|up|240||48
++hold|five|ship|inline-five-turbo-rally|2000|5000|0|up|240||48
++hold|five|ship|inline-five-turbo-rally|3000|5000|0|up|240||48
++hold|kei|ship|kei-660-triple-turbo|2500|5500|0|up|240||48
++hold|kei|ship|kei-660-triple-turbo|3500|5500|0|up|240||48
++hold|rotary|ship|rotary-twin-13|3000|6000|0|up|240||48
++hold|rotary|ship|rotary-twin-13|5000|6000|0|up|240||48
++hold|six|ship|straight-six-twin-turbo-30|1800|4500|0|up|240||48
++hold|six|ship|straight-six-twin-turbo-30|2600|4500|0|up|240||48
++hold|three|ship|three-cylinder-10-turbo|1500|4500|0|up|240||48
++hold|three|ship|three-cylinder-10-turbo|2500|4500|0|up|240||48
++hold|four|ship|turbo-four-20-gdi|1500|4000|0|up|240||48
++hold|four|ship|turbo-four-20-gdi|1786|4000|0|up|240||48
++hold|four|ship|turbo-four-20-gdi|2500|4000|0|up|240||48
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2000|4000|0|up|240||48
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|2500|4000|0|up|240||48
++hold|hotvee|ship|twin-turbo-hot-vee-v8-40|3000|4000|0|up|240||48
++hold|v6|ship|v6-35-twin-turbo-pickup|1673|4500|0|up|240||48
++hold|v6|ship|v6-35-twin-turbo-pickup|2500|4500|0|up|240||48
++hold|v6|ship|v6-35-twin-turbo-pickup|3500|4500|0|up|240||48
+--- /dev/null
++++ b/n4-stand2/mk.sh
+@@ -0,0 +1,2 @@
++P=/tmp/claude-0/s/034454112059/scratchpad/probe; N=$1; cd /home/user/TheEngineEngine/build-dev; C=$(ninja -t commands bin/tee-calib-boost | grep 'harness/main.cpp' | grep -- '-c ' | tail -1); L=$(ninja -t commands bin/tee-calib-boost | tail -1)
++bash -c "$(echo "$C" | sed "s#-o [^ ]*main.cpp.o#-o $P/$N.o#; s#-c [^ ]*main.cpp#-c $P/$N.cpp#; s#-MF [^ ]*#-MF $P/held.d#; s#-MT [^ ]*#-MT held.o#; s#-Werror##g")" 2>&1 | grep error; bash -c "$(echo "$L" | sed "s#-Xlinker --dependency-file=[^ ]*##; s#[^ ]*harness/main.cpp.o#$P/$N.o#; s#-o bin/tee-calib-boost#-o $P/$N#; s#^: && ##; s# && :\$##")"
+--- /dev/null
++++ b/n4-stand2/pred.txt
+@@ -0,0 +1,7 @@
++Wed Dec 30 11:53:21 UTC 2026 written before the first run. A gas stand made of the model's own compressor.fm, v1, cooler duct, v2 (a mirror in C),
++the shaft held, the draw from v2 an engine's (flow by v2's pressure), closed slowly; the 2.0 diesel's wheel (38.4 mm), volume 3.9 L.
++P1 steady draw: first flow reversal with the mean at 0.94 to 0.97 of the knee (1.04 to 1.08 of the flag's line), as the page measured.
++P2 a draw pulsing at 60 Hz (a four at 1800) that swings the compressor's flow +-20 %: reversal begins at a HIGHER mean flow,
++   1.05 of the knee or more (1.17 of the line), so the model loses range by pulses. The sources (Galindo 2009's abstract)
++   have pulses at 40 to 67 Hz WIDEN the range. If so, the law, not only the sizing, is at fault.
++P3 with a lag on the map's rise (Greitzer's relaxation) of one to two turns of the shaft (0.5 to 1 ms), P2 moves by under 0.03.
+--- /dev/null
++++ b/n4-stand2/pred10.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:08:31 UTC 2026, before the run. c6 = rule + slower loop, the line as shipped: 1800 steady (317+). c7 = slower loop ALONE on the shipped wheel: surges as shipped (240 to 260). c5 at 1500: still surging, 235 to 260; 1600: 270 to 300; pickup 1300 over 950; tractor 900 no flag.
+--- /dev/null
++++ b/n4-stand2/pred11.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:11:25 UTC 2026 R's case: mended 1.10 to 1.11, shipped 0.99 to 1.00
+--- /dev/null
++++ b/n4-stand2/pred12.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:14:18 UTC 2026, before the run. zc's case: a steady flow into a small housing (0.10 L), the nozzle's plateau: shipped, pressure before the turbine at 48 kHz over 96 kHz +2 to +4 %; mended within 0.1 %. Engines: 2.0 at 1800, boost moves up 2 to 6 kPa at 48 kHz.
+--- /dev/null
++++ b/n4-stand2/pred13.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:42:30 UTC 2026, before the run, N2's five without and with R: R's gains hold their sign: 2.0 at 1800 +40 or more N m, pickup 1300 +20 or more, tractor 900 less flagged.
+--- /dev/null
++++ b/n4-stand2/pred14.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:49:48 UTC 2026, before the run. The rule's gains in the model: 2.0 Kp 0.25, Ki 0.3; pickup 0.5, 0.6; tractor 0.45, 0.5 (within 15 %). 2.0 at 1800 with R and the 1750: steady, 317 to 320 N m, swing
++under 10 kPa. 2000 and 2200 likewise 320. Pickup 1700, tractor 1100: torque within 1 %, no more swing than before. If the 2.0 rings, the plant's slope is wrong.
++Wed Dec 30 12:55:40 UTC 2026, before the run. The vanes' case: mended spread 2 to 5 kPa, mean 140 to 141 at both; shipped loop spread 30 or more at both.
+--- /dev/null
++++ b/n4-stand2/pred15.txt
+@@ -0,0 +1,2 @@
++Wed Dec 30 12:57:14 UTC 2026, before the run. The hot vee's curve, 80 s held. 2000: every size under 100 kPa; 0.8 the most torque (650 or more) without surge; 0.9 and up surge. 2500: 0.85 clean (705+), 0.9 in
++surge or bursts. 3000: all make 120 kPa; today's clean or grazing. 6000: 0.85 -4 %, 0.9 -3 %, 0.95 -1 %. Power top the same shares.
+--- /dev/null
++++ b/n4-stand2/pred16.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 13:21:48 UTC 2026, before the owner's table's runs (ship against R + the 1750 + the housing's give + the vanes' loop; 80 s after the heat is settled).
++2.0: 1500 200 -> 220-240 surging both; 1750 235 -> 315-320 quiet; 2000 305 -> 320; 2500, 4000 within 1 %. Pickup 1300 +3 to +8 % surging both; the rest within 1 %. Tractor 900 within 1 %, less surge.
++Petrol: within 2 % in torque except those on a knee: the four at 1786 -5 % or more, the three at 2500 likewise; the hot vee surges as before at 2000 and 2500.
+--- /dev/null
++++ b/n4-stand2/pred17.txt
+@@ -0,0 +1,21 @@
++Wed Dec 30 15:19:27 UTC 2026, before the long holds (240 s, heat pressed) and the hot vee's sizes at 2000 with the heat pressed.
++Boxer 3000, all: does NOT reach 100 kPa in 240 s; settles 325-335 N m both ways. zc alone the same within its seed (petrol: the other three patches do not touch it).
++Three 2500: ship climbs on, 175-185 on every seed; all stays 144-151.
++Four 1786: both trees reach 120 kPa on every seed; all later than ship by 20-40 s.
++Six 1800: ship and all each to one state both ways within 5 N m.
++Hot vee at 2000, pressed: 0.95 585, 0.9 625, 0.85 640, 0.8 656; all surging; the gain of 0.8 over 1.0 about 22 %, not a third.
++Wed Dec 30 15:20:13 UTC 2026, the three diesels WITHOUT the housing's give (R + 1750 + the vanes' loop): torque within 1 % of the four together at every point; the 2.0 at 1750 surges a little more or less, 305-315; pickup 1300 910-920.
++Wed Dec 30 15:20:57 UTC 2026, the rate test (whole engine at 96 and 192 kHz, seed 1, from below, 160 s, heat pressed). If the sag is what held the boost up:
++boxer 3000 ship 398 at 48k (gate) -> under 370 at 96 -> under 345 at 192; zc 325 at 48k, 96 and 192 within 10 N m. Three 2500 ship 163+ -> 154 -> 149; zc 145 +-4.
++If instead both trees move together with the rate, something else in the engine is rate-bound and this test settles nothing.
++Wed Dec 30 15:39:40 UTC 2026, the hot vee's sizes at 2500, 3000 and 6000 with the heat pressed: within 1 % of the 14:01 table; at 2500 0.8 reversed 0.00 on all, 0.85 above 0.02 on one or two seeds of three; at 3000 0.85 and 0.8 reversed 0.00; 6000 none reversed, 0.8 -6 to -7 %.
++Wed Dec 30 15:40:53 UTC 2026: THE RATE TEST ABOVE WAS WRONGLY SET and is struck before it ran: the engine runs at 96 kHz inside whatever the host's rate; every run of N4's was at 96. Now by the INNER rate: 48 (TEE_ENGINE_RATE_48000, the application's Economy), 96 (its Full), 192 (a scratch copy). 3 seeds, from below, 160 s.
++Boxer 3000: ship 48 on the gate, 398-405; ship 96 400 (known); ship 192 330-365; zc 48 and 192 within 10 of 326.
++Three 2500: ship 48 on the gate or near, 185-200; ship 96 173 (known); ship 192 153-163; zc 48 and 192 within 5 of 147.
++The survey, seed 1, 48 against 96, 39 points: ship differs by over 3 % at 5 to 9 points, all petrol and below the gate; zc at no more than 3.
++Wed Dec 30 15:48:04 UTC 2026, READ of 48/192: three as predicted for ship (180, 173, 151), zc 163/147/144 (48 MISSED: moves 11 %); boxer ship 398/400/347,400,402 (192 MISSED on two seeds of three), zc 344/326/321 (48 MISSED).
++Before 384 (3 seeds, 240 s): boxer ship 325-350 on ALL three, zc 316-323; three ship 145-150, zc 141-146. If any boxer seed still reaches the gate at 384 the sag is not the whole of what holds the shipped one up.
++Wed Dec 30 15:56:57 UTC 2026, WHO IS RIGHT ON THE BOXER at 3000 shipped, VER-F 300 (own heat, 300 s) or N4 400 (pressed at 3 and 5 s)? Seed 1, 900 s: own heat; pressed twice; pressed 12 times; the intake pressed too. Prediction: all four end within 5 N m of each other by 900 s, nearer 400; if own heat ends flat at 300 and pressed flat at 400, the engine has two states there and the press chooses.
++Wed Dec 30 16:21:32 UTC 2026. FOUND: a seed at load redraws each cylinder's fixed bias, so a seed is another engine; the application always plays the default draw. Before the table on that draw (seed 0): torque within 2 % of the seeds' mean at every point NOT on a spool knee; boxer 3000 332, three 2500 151, four 1786 below 330; hot vee sizes within 3 %.
++Overshoot, the three against shipped, kPa over target: 2.0 +8 to +20 at 2200 and 3000, settled sooner; pickup and tractor +2 to +8.
++Economy (48 inside) against Full, shipped draw: petrol short of target up to +20 % (boxer to its gate), on target and diesels within 1.5 %.
+--- /dev/null
++++ b/n4-stand2/pred2.txt
+@@ -0,0 +1,4 @@
++Wed Dec 30 11:54:12 UTC 2026 second round of the stand, before the run. The first round scanned to a first REVERSAL, which counts a forced swing through
++zero (amplitudes that no engine gives) as surge. Now: the amplitude chosen by the COMPRESSOR's own swing (+-5, 10, 20, 30 % of its
++mean), the point held 20 s, and surge = the flow still reversing at the end with a line below half the pulse's rate (its period
++over 1.5 pulses). Prediction: at +-20 % at 60 Hz the least mean that holds is 1.05 to 1.15 of the knee (steady 0.96).
+--- /dev/null
++++ b/n4-stand2/pred3.txt
+@@ -0,0 +1,4 @@
++Wed Dec 30 11:56:52 UTC 2026 third round, before the run: (i) real pulses are not at the stand's worst rate: the stand's onset near 60 Hz locks to half the
++pulse rate (30 Hz) and the charge path's own mode is ~31 Hz: so the narrowing is a resonance (pulse = 2 x mode). Prediction: at
++120 Hz the +-15 % case holds to under 1.05 knee; with half the volume at 60 Hz (mode ~43 Hz) likewise under 1.06.
++(ii) six cylinders at 1300 (65 Hz), 14 L, the pickup's 64.7 mm wheel: mode 26 Hz, narrowing smaller, 1.03 to 1.08.
+--- /dev/null
++++ b/n4-stand2/pred4.txt
+@@ -0,0 +1,2 @@
++Wed Dec 30 11:59:58 UTC 2026, before the first engine run. Reproduce VER-F on the shipped tree: the 2.0 at 1800, full: 240 to 256 N m, flag 0.35 or more by 30 s.
++Mended rule alone: the 2.0 to the digit the same (its rated end sizes it). Rule + peak 1750 (183.26 rad/s): 300 to 320 N m, flag under 0.2.
+--- /dev/null
++++ b/n4-stand2/pred5.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:00:45 UTC 2026, before the run. The line's curvature jumps some 11 times at the knee (left 0.72, right 0.064 of tauK a (phi/phiK)^2). A line whose
++left side starts with the right side's own curvature, same knee, same shut-off (0.88), same reverse branch. Predicted: steady onset
++0.93 to 0.98 of the knee; +-15 % at 60 Hz to 1.02 to 1.05 (from 1.10); +-22 % to 1.06 (from 1.13). If the narrowing stays, the kink is not the cause.
+--- /dev/null
++++ b/n4-stand2/pred6.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:01:51 UTC 2026, before the run. m1 the rule; m2 the smooth peak; m12 both; the 2.0 with peak 1750 where the rule is in.
++2.0 at 1800: m2 alone 285 to 310, bursts; m12 320, none. At 1600: m12 280 or more; at 1500: m12 still surges (240 to 280). Hot vee 2500: m2 cures or
++halves the flagged share (its troughs reach 0.8 of the line: likely NOT a full cure); 2000: quiet for 60 s. Pickup 1300: m12 over 900. Tractor 900: m12 none.
+--- /dev/null
++++ b/n4-stand2/pred7.txt
+@@ -0,0 +1,3 @@
++Wed Dec 30 12:04:18 UTC 2026, before the run. The ring at 1800 on m12 is the back-pressure limit's integral (3 a second, no proportional part) against the shaft's
++lag: c1 (no limit) stops the 1 Hz ring (but may pump: p3 up, torque down); c2 (the limit given a proportional part 1.0) stops it at 315+ N m;
++c3 (boost integral 0.3) does not.
+--- /dev/null
++++ b/n4-stand2/pred8.txt
+@@ -0,0 +1,2 @@
++Wed Dec 30 12:05:53 UTC 2026, before the run. The vanes pinned (no loop), the 2.0, 1800, peak 1750: at the opening that gives 130 to 145 kPa: m12 stands quiet (no
++flag after 15 s) at 315 to 320 N m; m1 alone (the kinked line) quiet or in bursts. Hot vee 2500: size 0.8 cures with m2, not without; top end -5 % at 6000.
+--- /dev/null
++++ b/n4-stand2/pred9.txt
+@@ -0,0 +1 @@
++Wed Dec 30 12:07:43 UTC 2026, before the run. Shipped wheel, vanes pinned at 0.38 and 0.34, 1800: surges on the climb, before 130 kPa (else the sizing claim falls). c5 (both gains lower) rings less, still over 10 kPa of swing.
+--- /dev/null
++++ b/n4-stand2/q4.sh
+@@ -0,0 +1,5 @@
++#!/bin/bash
++# name|tree|build|rpm|above|seed|way : the owner's table; out4/name-rpm.tree.sK.way
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n t b r a k w <<< "$1"; mkdir -p $S/probe/out4
++f=$S/probe/out4/$n-$r.$t.s$k.$w; [ -s $f.done ] && exit 0
++[ $w = down ] && export ABOVE=$a; PRESS=1 SEED=$k $S/probe/held4 $S/sp/$t/content/builds/archetypes/$b.json $S/sp/$t/sim $r 80 20 1 0 > $f 2>&1 && echo ok > $f.done
+--- /dev/null
++++ b/n4-stand2/q5.sh
+@@ -0,0 +1,6 @@
++#!/bin/bash
++# name|tree|build|rpm|above|seed|way|hold|set
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n t b r a k w h x <<< "$1"; mkdir -p $S/probe/out5
++f=$S/probe/out5/$n-$r.$t.s$k.$w; [ -s $f.done ] && exit 0
++c=$S/sp/$t/content; [ -d $c ] || c=$S/sp/ship/content
++[ $w = down ] && export ABOVE=$a; PRESS=1 SEED=$k $S/probe/held4 $c/builds/archetypes/$b.json $S/sp/$t/sim $r $h 20 1 0 $x > $f 2>&1 && echo ok > $f.done
+--- /dev/null
++++ b/n4-stand2/q6.sh
+@@ -0,0 +1,6 @@
++#!/bin/bash
++# name|tree|build|rpm|seed|inner|hold
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n t b r k q h <<< "$1"; mkdir -p $S/probe/out6
++f=$S/probe/out6/$n-$r.$t.s$k.i$q.h$h; [ -s $f.done ] && exit 0
++s=$t; [ $q = 384 ] && s=${t}384; [ $q = 48 ] && export INNER48=1; [ $q = 192 ] && s=${t}192
++PRESS=1 SEED=$k $S/probe/held5 $S/sp/ship/content/builds/archetypes/$b.json $S/sp/$s/sim $r $h 20 1 0 > $f 2>&1 && echo ok > $f.done
+--- /dev/null
++++ b/n4-stand2/q7.sh
+@@ -0,0 +1,5 @@
++#!/bin/bash
++# name|build|rpm|press|intake|hold|above
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n b r p i h a <<< "$1"; f=$S/probe/out7/$n-$r.p$p.i$i$([ -n "$a" ] && echo .down)
++[ -s $f.done ] && exit 0; [ $p -gt 0 ] && export PRESS=$p; [ $i = 1 ] && export INTAKE=1; [ -n "$a" ] && export ABOVE=$a
++SEED=1 $S/probe/held6 $S/sp/ship/content/builds/archetypes/$b.json $S/sp/ship/sim $r $h 20 1 0 > $f 2>&1 && echo ok > $f.done
+--- /dev/null
++++ b/n4-stand2/q8.sh
+@@ -0,0 +1,5 @@
++#!/bin/bash
++# tag|tree|build|rpm|rs|exrs|hold
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read n t b r a e h <<< "$1"; mkdir -p $S/probe/out8; f=$S/probe/out8/$n-$r.$t.rs$a.ex$e; [ -s $f.done ] && exit 0
++[ -n "$a" ] && export RS=$a; [ -n "$e" ] && export EXRS=$e
++PRESS=2 $S/probe/held7 $S/sp/ship/content/builds/archetypes/$b.json $S/sp/$t/sim $r $h 20 1 0 > $f 2>&1 && echo ok > $f.done
+--- /dev/null
++++ b/n4-stand2/q9.sh
+@@ -0,0 +1,7 @@
++#!/bin/bash
++# mode|name|tree|build|rpm|above|seed(0: the shipped draw)|way|hold|set|inner -> out9
++S=/tmp/claude-0/s/034454112059/scratchpad; IFS='|' read m n t b r a k w h x q <<< "$1"; mkdir -p $S/probe/out9
++f=$S/probe/out9/$m.$n-$r.$t.s$k.$w.i$q; [ -s $f.done ] && exit 0
++[ $k != 0 ] && export SEED=$k; [ $w = down ] && export ABOVE=$a; [ $q = 48 ] && export INNER48=1; [ $m = tip ] && export TIP=1
++c=$S/sp/$t/content; [ -d $c ] || c=$S/sp/ship/content
++PRESS=2 $S/probe/held8 $c/builds/archetypes/$b.json $S/sp/$t/sim $r $h 20 1 0 $x > $f 2>&1 && echo ok > $f.done
+--- /dev/null
++++ b/n4-stand2/sum4.py
+@@ -0,0 +1,22 @@
++import glob,re,os,collections
++D='/tmp/claude-0/s/034454112059/scratchpad/probe/out4/'
++d=collections.defaultdict(list)
++for f in glob.glob(D+'*.done'):
++    f=f[:-5]; n,t,k,w=os.path.basename(f).rsplit('.',3)
++    P=[]
++    for l in open(f):
++        m=re.search(r'N m\s+([-\d.]+) kPa\s+([-\d.]+) \(\s*([-\d.]+)\.\.\s*([-\d.]+)\).*flag ([\d.]+) rev ([\d.]+)',l)
++        if m:P.append([float(x) for x in m.groups()])
++    if not P: print('UNREAD',f); continue
++    d[n,t,w].append((k,P))
++def st(v):
++    m=sum(v)/len(v); return m,(sum((x-m)**2 for x in v)/max(len(v)-1,1))**.5
++names=sorted({k[0] for k in d},key=lambda n:(n.rsplit('-',1)[0],int(n.rsplit('-',1)[1])))
++for n in names:
++    for t in('ship','all'):
++        for w in('up','down'):
++            v=d.get((n,t,w)); 
++            if not v: continue
++            L=[p[-1] for _,p in v]; T,s=st([x[0] for x in L]); B,_=st([x[1] for x in L])
++            dr=max(abs(p[-1][0]-p[-2][0]) for _,p in v)
++            print(f"{n:16s}{t:5s}{w:5s}n{len(v)} {T:7.1f}+-{s:4.1f} kPa {B:6.1f} sw {min(x[2] for x in L):6.1f}..{max(x[3] for x in L):6.1f} rev {' '.join('%.2f'%x[5] for x in L)} flag {' '.join('%.2f'%x[4] for x in L)} drift {dr:.1f}")
+--- /dev/null
++++ b/n4-stand2/sum5.py
+@@ -0,0 +1,22 @@
++import glob,re,os,collections
++D='/tmp/claude-0/s/034454112059/scratchpad/probe/out5/'
++d=collections.defaultdict(list)
++for f in glob.glob(D+'*.done'):
++    f=f[:-5]; n,t,k,w=os.path.basename(f).rsplit('.',3)
++    P=[]
++    for l in open(f):
++        m=re.search(r'N m\s+([-\d.]+) kPa\s+([-\d.]+) \(\s*([-\d.]+)\.\.\s*([-\d.]+)\).*flag ([\d.]+) rev ([\d.]+)',l)
++        if m:P.append([float(x) for x in m.groups()])
++    if not P: print('UNREAD',f); continue
++    d[n,t,w].append((k,P))
++def st(v):
++    m=sum(v)/len(v); return m,(sum((x-m)**2 for x in v)/max(len(v)-1,1))**.5
++names=sorted({k[0] for k in d},key=lambda n:(n.rsplit('-',1)[0],int(n.rsplit('-',1)[1])))
++for n in names:
++    for t in('ship','all','zc','nz'):
++        for w in('up','down'):
++            v=d.get((n,t,w)); 
++            if not v: continue
++            L=[p[-1] for _,p in v]; T,s=st([x[0] for x in L]); B,_=st([x[1] for x in L])
++            dr=max(abs(p[-1][0]-p[-2][0]) for _,p in v)
++            print(f"{n:16s}{t:5s}{w:5s}n{len(v)} {T:7.1f}+-{s:4.1f} kPa {B:6.1f} sw {min(x[2] for x in L):6.1f}..{max(x[3] for x in L):6.1f} rev {' '.join('%.2f'%x[5] for x in L)} flag {' '.join('%.2f'%x[4] for x in L)} drift {dr:.1f}")
+--- /dev/null
++++ b/n4-stand2/table.sh
+@@ -0,0 +1,3 @@
++#!/bin/bash
++S=/tmp/claude-0/s/034454112059/scratchpad; until grep -qE '[0-9]+% tests' $S/tier-V.log && [ $(ls $S/probe/out3/*.done | wc -l) -ge 105 ]; do python3 -c "import time;time.sleep(10)"; done
++date -u; xargs -a $S/probe/l13 -d '\n' -n1 -P4 $S/probe/q4.sh; ls $S/probe/out4/*.done | wc -l; date -u

@@ -1,0 +1,157 @@
+# tests/sim/ref-car-speed.patch: the one stated departure of the null test's reference from sim/ref (card D, 24 Dec).
+#
+# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
+# car (car.fm) steps its speed and its wheels' as floats every sample, and at a motorway's speed a float's step is
+# larger than a sample's change: the car cannot reach its top speed (FP's road case, 24 Dec; tests/sim/RefCarTest.cpp
+# keeps the record). The simulator's own car (sim/vehicle/car.fm) is mended: v and wW doubles. So that the null test
+# keeps comparing the whole car path bit for bit, its reference is a copy of sim/ref built in the build tree with this
+# one patch applied (tests/support/Ref.h, refPlayerMended): the same mend, line for line. sim/ref itself is not
+# touched by a byte. Every hunk must match exactly once, or the null's reference is not built and the test says so.
+--- a/car.fm
++++ b/car.fm
+@@ -57,8 +57,8 @@
+     // the state
+     bool locked;        // the clutch: the crank and the gearbox's input one body
+     float wG;           // the gearbox's input
+-    float wW;           // the wheels
+-    float v;            // the car
++    double wW;          // the wheels
++    double v;           // the car
+     float twist;        // the driveline's wind-up, rad at the wheels
+     bool open;          // its play open
+     float slip;         // the clutch's slip now (the crank's speed less the gearbox's), rad/s
+@@ -105,8 +105,8 @@
+     {
+         locked = false;
+         wG = 0.0f;
+-        wW = 0.0f;
+-        v = 0.0f;
++        wW = 0.0;
++        v = 0.0;
+         twist = 0.0f;
+         open = false;
+         clunk = 0.0f;
+@@ -206,7 +206,7 @@
+             twist = 0.0f;
+             open = false;
+             if (gear != 0)
+-                wG = wW * G;
++                wG = (float)wW * G;
+         }
+         if (gear != 0)
+         {
+@@ -239,12 +239,12 @@
+     // Still moving (the voice plays on while it does)
+     bool moving()
+     {
+-        return fabsf(v) > 0.05f;
++        return fabsf((float)v) > 0.05f;
+     }
+ 
+     float kmh()
+     {
+-        return fabsf(v) * 3.6f;
++        return fabsf((float)v) * 3.6f;
+     }
+ 
+     // One sample. w: the crank's speed; tq: its torque (the cylinders', less friction, with the starter's). Returns the
+@@ -264,9 +264,9 @@
+             {
+                 // (the play just closed: it clunks as hard as it closed)
+                 if (open)
+-                    clunk += kStrike * fminf(fabsf(wG * iG - wW), 8.0f);
++                    clunk += kStrike * fminf(fabsf((float)((double)(wG * iG) - wW)), 8.0f);
+                 open = false;
+-                tw = kW * x + cW * (wG * iG - wW);
++                tw = kW * x + cW * (float)((double)(wG * iG) - wW);
+                 // (the shafts only push: their damping never pulls the play shut)
+                 tw = x > 0.0f ? fmaxf(tw, 0.0f) : fminf(tw, 0.0f);
+             }
+@@ -315,25 +315,34 @@
+         }
+         // the tyres: their grip from how fast they slip on the road, nearly all of it by a tenth's slip (at a crawl, by
+         // a few cm/s)
+-        const float u = (wW * radius - v) / (0.12f + 0.025f * fabsf(v));
++        const float u = (float)(wW * (double)radius - v) / (0.12f + 0.025f * fabsf((float)v));
+         const float ft = grip * u / sqrtf(1.0f + u * u);
+         // the brakes and the rolling hold the wheels; stopped, they stay so while what turns them is less
+         const float hold = brakeT + roll * radius;
+         const float tWheel = tw - ft * radius;
+-        float wwn = 0.0f;
+-        if (wW > 0.0f)
+-            wwn = fmaxf(wW + (tWheel - hold) / jW * dt, 0.0f);
+-        else if (wW < 0.0f)
+-            wwn = fminf(wW + (tWheel + hold) / jW * dt, 0.0f);
++        double wwn = 0.0;
++        if (wW > 0.0)
++        {
++            wwn = wW + (double)((tWheel - hold) / jW * dt);
++            if (wwn < 0.0)
++                wwn = 0.0;
++        }
++        else if (wW < 0.0)
++        {
++            wwn = wW + (double)((tWheel + hold) / jW * dt);
++            if (wwn > 0.0)
++                wwn = 0.0;
++        }
+         else if (tWheel > hold)
+-            wwn = (tWheel - hold) / jW * dt;
++            wwn = (double)((tWheel - hold) / jW * dt);
+         else if (tWheel < -hold)
+-            wwn = (tWheel + hold) / jW * dt;
++            wwn = (double)((tWheel + hold) / jW * dt);
+         // the car: the tyres' push against the air (half the air's density, 1.2 kg/m^3)
+-        v += (ft - 0.6f * cdA * v * fabsf(v)) / mass * dt;
++        const float vf = (float)v;
++        v += (double)((ft - 0.6f * cdA * vf * fabsf(vf)) / mass * dt);
+         // the shafts wind up by what the gearbox's output and the wheels turn apart
+         if (gear != 0)
+-            twist += (gn * iG - wwn) * dt;
++            twist += (float)(((double)(gn * iG) - wwn) * (double)dt);
+         wG = gn;
+         wW = wwn;
+         slip = wn - gn;
+@@ -344,11 +353,11 @@
+     // spin or slide
+     float road(float kSq)
+     {
+-        const float s = fminf(fabsf(v) / 30.0f, 1.6f);
++        const float s = fminf(fabsf((float)v) / 30.0f, 1.6f);
+         const float n = rnd();
+         // (a truck's eighteen big tyres: twice the rumble)
+         float y = s * s * (truck != 0 ? 2.0f : 1.0f) * rdLp.lowpass(rdHp.highpass(n));
+-        const float u = fabsf(wW * radius - v);
++        const float u = fabsf((float)(wW * (double)radius - v));
+         const float sq = fminf(fmaxf((u - 1.2f) / 4.0f, 0.0f), 1.0f);
+         if (sq > 0.0f)
+             y += 32.0f * kSq * sq * squeal.tick(n);
+--- a/engine.fm
++++ b/engine.fm
+@@ -845,7 +845,7 @@
+         const float pk = expf(1.3862944f * (smPipe - 0.5f));
+         const float dHead = 0.46f * bore;
+         const float dSec = lay.topo == 0 ? lay.pipeD : 0.922f * lay.pipeD;
+-        const float vAir = set.drive != 0 ? fabsf(car.v) : 0.0f;
++        const float vAir = set.drive != 0 ? fabsf((float)car.v) : 0.0f;
+         float len[5];
+         float dia[5];
+         float br[5];
+@@ -1631,7 +1631,7 @@
+                 to = car.gear > lo ? car.gear - 1 : lo;
+             if (to == -1 && car.kmh() > 5.0f)
+                 to = 0;
+-            if (to > 0 && to < car.gear && fabsf(car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
++            if (to > 0 && to < car.gear && fabsf((float)car.wW * car.ratioOf(to)) * 9.5492966f > 0.97f * redRpm)
+                 to = car.gear;
+             if (to != car.gear)
+             {
+@@ -1665,7 +1665,7 @@
+             shiftCut = shiftUp && shiftTo > 1 && shiftT < 0.06f * tk;
+             if (!shiftUp && shiftTo != 0)
+             {
+-                const float want = fabsf(car.wW * car.ratioOf(shiftTo)) * 9.5492966f;
++                const float want = fabsf((float)car.wW * car.ratioOf(shiftTo)) * 9.5492966f;
+                 ped = fmaxf(ped, fminf(fmaxf((want - rpmAvg) * 0.002f, 0.0f), 1.0f));
+             }
+             if (shiftT >= 0.21f * tk)

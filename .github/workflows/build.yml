@@ -187,14 +187,38 @@ jobs:
               # every linux-x64-soak job of the branch's last 30 runs: its commit and its status. Each read is an
               # assignment of its own, so that one that fails fails the step (bash -e), as the sha's does: a night
               # is never run on a list that could not be read
-              ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[].id')
+              ids=$(gh api "repos/$REPO/actions/runs?branch=$branch&per_page=30" --jq '.workflow_runs[] | "\(.id) \(.created_at)"')
               [ -n "$ids" ] || { echo "::error::the branch's runs read as none"; exit 1; }
               soaks=
-              for r in $ids; do
+              while read -r r at; do
                 jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" \
                   --jq '.jobs[] | select(.name == "linux-x64-soak") | "\(.head_sha) \(.status) \(.conclusion)"')
-                soaks+="$jobs"$'\n'
-              done
+                [ -z "$jobs" ] || soaks+=$(sed "s/^/$at /" <<< "$jobs")$'\n'
+              done <<< "$ids"
+              # and the scheduled nights' own long runs (K, 30 Dec; found by the night of 28 Dec, which soaked
+              # cbc7abf4 a second time): a scheduled run is main's, its head_branch main and its jobs' head_sha main's,
+              # so the branch's list above never holds one. Each night names the commit it soaked in its platforms
+              # job's log ("the nightly long run: <sha8>, the tip of ..."); that commit, in full, stands for its soak
+              # job. The last ten nights, this one left out; a night that skipped has no soak job.
+              nights=$(gh api "repos/$REPO/actions/runs?event=schedule&per_page=10" \
+                --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | \"\(.id) \(.created_at)\"")
+              while read -r r at; do
+                [ -n "$r" ] || continue
+                jobs=$(gh api "repos/$REPO/actions/runs/$r/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status) \(.conclusion)"')
+                night=$(grep -E '^[0-9]+ linux-x64-soak ' <<< "$jobs" || true)
+                [ -n "$night" ] || continue
+                pid=$(awk '$2 == "platforms" { print $1 }' <<< "$jobs")
+                log=$(gh api "repos/$REPO/actions/jobs/$pid/logs")
+                named=$(sed -nE 's/.*the nightly long run: ([0-9a-f]{8}), the tip of .*/\1/p' <<< "$log" | head -1)
+                # (a night from before 23 Dec named none: it soaked whatever the tip was when a runner came, and
+                # cannot be matched to a commit; it is left out)
+                [ -n "$named" ] || continue
+                full=$(gh api "repos/$REPO/commits/$named" --jq .sha)
+                read -r _ _ st co <<< "$night"
+                soaks+="$at $full $st $co"$'\n'
+              done <<< "$nights"
+              # newest first across both lists, then without the time
+              soaks=$(grep . <<< "$soaks" | sort -r | cut -d' ' -f2- || true)
               # the trees a night compares, a line each ("sim <tree sha>"), read from the API: a tree missing or a
               # read that fails fails the step. TEN, not the checkpoint's eight: the eight are the rule for when main
               # may move without a new long run (the lead plays the nightly ui. entries on that tip by hand); the
@@ -253,8 +277,11 @@ jobs:
     # the fast tier fits 90 minutes with room; the soak tier ([nightly], ctest --preset nightly) ran past 90 on
     # 2026-11-24 and was stopped in its Test step with nothing reported, so it got 240; it gets 300 since the six
     # ui.frame.text.over.N.pictures came (2026-12-23): the slowest class seen (EPYC 7763) would need some 213 min, and
-    # 300 leaves more than a quarter over that (a hosted runner's limit is 360)
-    timeout-minutes: ${{ matrix.tier == 'soak' && 300 || 90 }}
+    # 300 left more than a quarter over that. It gets 350 with the tables' window (2026-12-31): its 269 nightly entries
+    # read some 240 to 260 min on a 7763 by the gauge (K), past two thirds of 300, and a soak stopped at its limit is
+    # four hours lost with nothing reported. 350 stays ten minutes under a hosted runner's own 360. The mend is the long
+    # run in two jobs (the owner's question); this only keeps a slow runner's from being stopped meanwhile
+    timeout-minutes: ${{ matrix.tier == 'soak' && 350 || 90 }}
     permissions:
       contents: read
     # a platform's job in flight finishes; only its newest waiting one is kept (a pull request's newer push replaces
@@ -778,9 +805,9 @@ jobs:
         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
         continue-on-error: true
         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
-        # than the eighteen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
+        # than the twenty-one red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
         # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached,
-        # detached.scaled, probe.none, probe.virtual)
+        # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)
         run: |
           log="$RUNNER_TEMP/ctest-window.log"
           set +e
@@ -789,7 +816,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 18 ] || { echo "::error::the window's tests: $ran ran, not 18 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
+          [ "$ran" -eq 21 ] || { echo "::error::the window's tests: $ran ran, not 21 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)"; exit 1; }
           exit $rc
 
       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit
@@ -911,6 +938,39 @@ jobs:
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
           [ "$ran" -eq 9 ] || { echo "::error::the window's nightly tests: $ran ran, not 9 (ref, plain, last, edits, stage.cold, twostage, resize.full, detached.beside, detached.minimised)"; exit 1; }
           exit $rc
+
+      # The soak's tests' own warnings, annotated (k-fuzz-cost-bound, the lead's call of 24 Dec 11:15): a test's
+      # ::warning:: line reaches the step's log only when its entry fails, since ctest keeps a passing entry's output
+      # in LastTest.log alone. Read from both trees' logs after the tests, whatever their verdict. About 0.04 s; under 0.3 s with 2000 warnings.
+      - name: The soak's warnings (each warning line the tests printed)
+        if: ${{ matrix.tier == 'soak' && !cancelled() }}
+        run: |
+          # every ::warning:: line the soak's tests printed (k-fuzz-cost-bound's "fuzz cost", and any other test's):
+          # ctest shows a passing entry's output only in LastTest.log, so without this a warning reaches no one
+          shopt -s nullglob
+          logs=()
+          for f in "build-$PRESET"/Testing/Temporary/LastTest*.log build-app/Testing/Temporary/LastTest*.log; do
+            case "$f" in *LastTestsDisabled*) ;; *) logs+=("$f") ;; esac
+          done
+          [ ${#logs[@]} -gt 0 ] || { echo "::warning::no LastTest.log to read the soak's warnings from"; exit 0; }
+          warn=$(grep -ahoE '::warning::.*' "${logs[@]}" | tr -d '\r' | sort | uniq -c | sort -rn || true)
+          n=$(printf '%s' "$warn" | grep -c . || true)
+          {
+            echo "### The tests' own warnings ($n distinct)"
+            echo
+            if [ "$n" -gt 0 ]; then
+              echo '| times | warning |'; echo '|---:|---|'
+              # the first 200 (GitHub keeps 1 MiB of a step's summary; every one is in LastTest.log)
+              printf '%s\n' "$warn" | sed -n -E '1,200{s/\|/\\|/g; s/^ *([0-9]+) ::warning::(.*)$/| \1 | \2 |/p}'
+              [ "$n" -le 200 ] || { echo; echo "and $((n - 200)) more: the soak's tests-linux-x64-soak artifact, LastTest.log"; }
+            else
+              echo "none"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # GitHub shows ten warning annotations a step: the first ten here, every one in the summary above
+          # (sed reads all its input: no reader leaves early, so no writer dies of SIGPIPE under pipefail)
+          [ "$n" -eq 0 ] || printf '%s\n' "$warn" | sed -n -E '1,10s/^ *[0-9]+ (::warning::.*)$/\1/p'
+          [ "$n" -le 10 ] || echo "::warning::$((n - 10)) more of the tests' own warnings: the job's summary lists all $n"
 
       # what was built, as someone would unpack and run it: the build's bin/ without its tests, sim/ and content/
       # beside the executables (the application's build copies them there; a build without it gets them here)

@@ -427,6 +427,8 @@ module Engine
         boost.setup(rate, &ex.noise);
         two.setup(rate);
         cycleUse = 0;
+        ecu.ownGeometry = 0;
+        ecu.fireGap = 0.0f;
         cycleRefused = 0;
         tsSig = 0.0f;
         quiet = 1.0e9f;
@@ -578,6 +580,11 @@ module Engine
 
     void configure()
     {
+        // (another engine has not learned this one's idle air; a small edit's, or the air's, is the same engine. A tenth of
+        // its size: judgement)
+        if (set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || fabsf(set.size - lastSize) > 0.1f * lastSize)
+            ecu.one.idle.learned = 0.0f;
+        car.m1.forgetTorque();      // (another engine, or this one remade: the car's clutch forgets the last one's torque)
         airToParts();
         applyModels();
         lay.load(set.layout);
@@ -738,15 +745,17 @@ module Engine
             ecu.govInt = 0.0f;
             exh.mdotSlow = 0.36f * vTotal * ecu.idleRpm / 120.0f;
             for (int i = 0; i < 5; ++i)
-                exh.tWall[i] = heat.tAmb + 120.0f * heat.warm;
+                exh.tWall[i] = (double)(heat.tAmb + 120.0f * heat.warm);
             for (int it = 0; it < 400; ++it)
-                exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf(car.v) : 0.0f);
+                exh.soak(heat.tAmb + 350.0f * heat.warm, exh.mdotSlow, 3.0f * heat.warm, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f);
             for (int i = 0; i < 5; ++i)
                 exh.tUse[i] = exh.tGas[i];
         }
         intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
         pipes();
         cycleUse = spec.engine.cycle != 0 && customUse != 0 && lay.rotary == 0 ? 1 : 0;    // (card T's, set before the mechanics)
+        ecu.ownGeometry = customUse != 0 && cycleUse == 0 ? 1 : 0;   // (a two-stroke idles by its slide)
+        ecu.fireGap = longestGap();
         // (a two-stroke rotary is no engine any model defines: refused, the rotary run as itself; X-025)
         cycleRefused = spec.engine.cycle != 0 && customUse != 0 && lay.rotary != 0 ? 1 : 0;
         mechanicsSetup();
@@ -934,6 +943,30 @@ module Engine
         }
     }
 
+    // The heat the cylinders' walls take from the gas now, W (Heat's wallW): each one's hA (T - Tw), as its own step takes
+    // it, read every 16 samples
+    float wallsHeat()
+    {
+        float q = 0.0f;
+        if (cycleUse != 0)
+            for (int c = 0; c < two.n; ++c)
+                q += two.cy[c].hA0 * (0.6f + crank.rpm / 2500.0f) * (two.cy[c].t - two.cy[c].tWall);
+        else
+            for (int c = 0; c < lay.n; ++c)
+                q += cyl[c].hA * (cyl[c].t - cyl[c].tw);
+        return q;
+    }
+
+    // About the engine's most power, W, from the build at rest, never from a run (Heat sizes its radiator by it): 12 bar of
+    // BMEP and 0.74 of that more for each bar of the boost's target, a diesel 0.6 of it (its smoke limit), at 0.9 of
+    // the redline. The four are judgement: over the 31 archetypes it is 0.8 to 2.0 of the published peak, the most on the
+    // two old low-revving V8s; a radiator too large only holds its thermostat
+    float ratedPower()
+    {
+        const float over = spec.boost.model != 0 && spec.boost.kind != 0 ? 0.74f * spec.boost.target * 1.0e-5f : 0.0f;
+        return 12.0e5f * (1.0f + over) * (fuelUse != 0 ? 0.6f : 1.0f) * machineVd() * 0.9f * ecu.redRef / 120.0f;
+    }
+
     // The boost machine's swept volume, its four-stroke equivalent (configure's): a rotary's faces fire once a shaft turn
     // and a two-stroke's cylinders once a turn, twice vTotal
     float machineVd()
@@ -1048,6 +1081,24 @@ module Engine
             // stayed at the sizes it passed through: first's pipes 0.054698 m for 0.052 13 s later (VER-G, 23 Dec 01:45))
             shapeUsed = -1.0e30f;
         }
+    }
+
+    // The longest gap between two firings, crank degrees (a single's its whole cycle)
+    float longestGap()
+    {
+        float longest = 0.0f;
+        for (int a = 0; a < lay.n; ++a)
+        {
+            float next = lay.cyc;
+            for (int b = 0; b < lay.n; ++b)
+            {
+                const float d = wrapCycle(lay.fire[b] - lay.fire[a], lay.cyc);
+                if (d > 1.0f && d < next)
+                    next = d;
+            }
+            longest = fmaxf(longest, next);
+        }
+        return longest;
     }
 
     // A two-stroke's fields in three parts (TwoStroke::signature's weights): its cylinders and firing (a remake), its ports
@@ -1587,7 +1638,12 @@ module Engine
         // the radiator's fan, its switch and clutch Heat's (package M's FanVoice reads them); its air cools the radiator
         // only under the physical switches, the road's under car.model 1 (the lead's ruling, 24 Nov)
         heat.fanGate = woschniWalls() ? 1 : 0;
-        heat.roadSpeed = set.drive != 0 && spec.car.model != 0 ? fabsf(car.speedNow()) : 0.0f;
+        // (either car's: the reference car's radiator had no road air; card D, 24 Dec. Read under the gate alone)
+        heat.roadSpeed = set.drive != 0 ? fabsf(car.speedNow()) : 0.0f;
+        heat.wallW = wallsHeat();
+        heat.portW = cycleUse != 0 ? 0.0f : exh.qCool;
+        heat.ratedW = ratedPower();
+        heat.cell = dynoOn;
         heat.fan16(d16, spec.voices.fan, spec.voices.fanOn, crank.omega * 0.15915494f, ctl.ignition != IGN_OFF ? 1 : 0);
         heat.control(d16, set.ambF, vTotal, ecu.state, crank.rpm, crank.omega);
         for (int c = 0; c < lay.n; ++c)
@@ -1652,7 +1708,7 @@ module Engine
             car.lastDrive = 0;
         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
         if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
-                        set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf(car.v) : 0.0f, exh.gasTemperature(0)))
+                        set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
             crank.omega = 0.0f;
         // card D2: a diesel's governor and brakes (nothing at the defaults: hd.on 0, the lever the reference's)
         hd.control16(d16, fuelUse, ecu.state, ecu.throttle, crank.omega, ecu.idleRpm, ecu.redRef, ecu.sinceStart,
@@ -1692,7 +1748,7 @@ module Engine
         if (spec.boost.model != 0)
         {
             // (card F: its machine's air at the throttle, toward the ECU's target; card H's)
-            boost.airSpeed(set.drive != 0 ? fabsf(car.v) : 0.0f);
+            boost.airSpeed(set.drive != 0 ? fabsf((float)car.v) : 0.0f);
             boost.testCell(dynoOn);   // (N2: an engine test cell's rated cooling, SAE J1349)
             if (hd.on != 0)
                 boost.vanesAndPurge(hd.vaneCommand(d16, boost.mach.turbos > 0 ? boost.mach.shaft[0].omega / fmaxf(boost.mach.omegaMax[0], 1.0f) : 0.0f,
@@ -1747,7 +1803,7 @@ module Engine
                 cyl[c].leakA = 0.0f;
             }
         }
-        exh.heatUp(d16, bore, set.drive != 0 ? fabsf(car.v) : 0.0f, crank.rpm, ecu.throttle);
+        exh.heatUp(d16, bore, set.drive != 0 ? fabsf((float)car.v) : 0.0f, crank.rpm, ecu.throttle);
         pipes();
         exh.flow16();
         intk.flow16(lay.ports, exh.xiWall, exh.k16Flow);
@@ -1757,8 +1813,8 @@ module Engine
         {
             vt.oil(heat.oilPressure(), heat.oilTemperature());
             vt.tCool = heat.tCool;   // (N1, for card E: the cam stage's gate reads the coolant, as an ECU does)
-            vt.control16(d16, crank.omega, ecu.redRef * 0.10471976f, ecu.throttle, crank.theta, &lay.fire[0], ecu.camTarget(0),
-                         ecu.camTarget(1), ecu.liftCommand());
+            vt.control16(d16, crank.omega, ecu.rpmAvg * 0.10471976f, ecu.redRef * 0.10471976f, ecu.throttle, crank.theta,
+                         &lay.fire[0], ecu.camTarget(0), ecu.camTarget(1), ecu.liftCommand());
         }
         if (spec.ecu.model != 0 && set.drive != 0)
             ecu.vehicle(car.drivenSlip(), car.speedNow(), car.gearNow(), car.upshifts(), car.cutRequest(), car.blipRequest());
@@ -1793,7 +1849,7 @@ module Engine
                      bk != 0 ? car.bikeGearboxInput() : (m1 != 0 ? crank.omega - car.m1.slipC : car.wG),
                      bk != 0 ? car.bikeGearboxRatio() : (m1 != 0 ? car.m1.box.ratioOf(car.gear) : car.ratioOf(car.gear)),
                      bk != 0 ? 1.0f : (m1 != 0 ? car.m1.box.fd : car.finalDrive),
-                     bk != 0 ? 0.0f : (m1 != 0 ? (float)car.m1.v / fmaxf(car.m1.radius, 0.05f) * car.m1.box.fd : car.wW * car.finalDrive),
+                     bk != 0 ? 0.0f : (m1 != 0 ? (float)car.m1.v / fmaxf(car.m1.radius, 0.05f) * car.m1.box.fd : (float)car.wW * car.finalDrive),
                      tqBrake, peakTorque(), bk != 0 ? 1.0f - set.clutch : (m1 != 0 ? car.m1.engage * car.m1.box.robot : car.engage * car.robot),
                      aspUse, bShare, gateNow, bm1 != 0 ? spec.boost.gate : 0, exh.mdot / fmaxf(mRef, 1.0e-6f),
                      lay.n, lay.cyc, vt.clatter, vTotal, fuelUse, bk, car.sprocketSpeed(),
@@ -1970,6 +2026,7 @@ module Engine
     void crankStep(float torque, float tf, float tsc)
     {
         const float was = crank.omega;
+        car.m1.cycRad = lay.cyc * 0.01745329252f;     // (the car means the torque over one cycle: its clutch's size)
         if (customUse != 0)
         {
             const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
@@ -2716,7 +2773,7 @@ module Engine
         // (degrees before the top; a spark after it, retarded past the top, negative, not a cycle less a little: X-011)
         tel.ecu.advance = lay.cyc - cyl[0].sparkAt > 0.5f * lay.cyc ? -cyl[0].sparkAt : lay.cyc - cyl[0].sparkAt;
         tel.sound.rate = hostRateSeen;
-        tel.car.speed = driven ? fabsf(car.v) : 0.0f;
+        tel.car.speed = driven ? fabsf((float)car.v) : 0.0f;
         tel.car.gear = driven ? car.gear : 0;
         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
@@ -2822,8 +2879,8 @@ module Engine
                 + off(boost.mach.telIcOut, 1.0e6f) + off(exh.tcWT, 1.0e12f) + off(boost.mach.bovAt, 1.0e3f)
                 + off(exh.mdotSlow, 1.0e5f) + off(exh.bookRatio, 1.0e9f) + off(boost.turbo, 1.0e12f) + off(exh.outL, 1.0e12f)
                 + off(exh.outR, 1.0e12f) + off(intk.soundMs, 1.0e12f) + off(ecu.rpmRate, 1.0e9f) + off(ecu.one.speed.avg, 1.0e7f)
-                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.idle.integral, 1.0e6f) + off(burnK, 1.0e3f)
-                + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e4f)
+                + off(ecu.one.speed.rate, 1.0e9f) + off(ecu.one.loadAvg, 1.0e6f) + off(ecu.one.idle.integral, 1.0e6f)
+                + off(burnK, 1.0e3f) + off(heat.heatT, 1.0e6f) + off(ex.pumpPh, 1.0e6f) + off(boost.mach.mIc, 1.0e4f)
                 + off(boost.mach.seqXfer, 1.0e3f) + off(boost.mach.seqOpen, 1.0e3f) + off(two.valve, 1.0e3f) + off(two.cSet, 1.0e5f);
         for (int t = 0; t < BOOST_TURBOS; ++t)
             n += off(boost.mach.shaft[t].omega, 1.0e7f) + off(boost.mach.bpOpen[t], 1.0e3f);

@@ -693,13 +693,13 @@ module Bike
         tel.wheelSlip[0] = front.kappa;
         tel.wheelLoad[0] = front.fz;
         tel.wheelForce[0] = front.force;
-        tel.wheelTemp[0] = front.temp;
+        tel.wheelTemp[0] = (float)front.temp;
         tel.wheelSpeed[2] = (float)wr;
         tel.wheelSlip[2] = rear.kappa;
         tel.wheelLoad[2] = rear.fz;
         tel.wheelForce[2] = rear.force;
         tel.wheelTorque[2] = tsh;
-        tel.wheelTemp[2] = rear.temp;
+        tel.wheelTemp[2] = (float)rear.temp;
         int flags = 0;
         if (rear.kappa > 1.5f * curve.kPeak)
             flags |= VEH_FLAG_SPIN;

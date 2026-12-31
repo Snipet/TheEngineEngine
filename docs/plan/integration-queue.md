@@ -3093,6 +3093,396 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 02:33 UTC (the lead, by `date -u`). THE TABLES' WINDOW IS PUSHED: ONE FAST-FORWARD PUSH BY P AT 02:32 UTC:
+`claude/awesome-gates-ntdb58` 51c3ec2c..1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9: 40 commits (the 32 filed files, 39
+commits, then P's bake with `[soak]`). `main` stays at b8aa4a4 until its day's tiers on four platforms, asan and the
+long run (270 of 270 expected) are green. The lead read back from the remote: `sim` 4426ef63, `tests` b22709b0, `host`
+68a26e1a, `tools` b953fe4a, `.github` d9cded27, `content` d18d2a50, `docs/manual` 6a96810e; one `[soak]` line in the
+40.**
+
+- **THE ORDER AS PUSHED, each file by its sha256 and its GO:** the 23 (as listed above); `g-rebuild-seeds` 2c8964b0
+  (VER-G); `h2-idle-nights` 1dad8e6e (K, VER-F); `h2-idle-cold-start` 701f00ce (F14's `sim` to the byte; VER3 by day,
+  by night and by eight breaks; VER-F); `d-clutch-hold-v2` b7f4e33a (VER-E; the law's lines ad473481's, which VER2 had
+  passed, refiled over the cold start because both write the head of `configure()`); `g-tail-one-moment` 8249916b
+  (VER-G); `n1-click-day-night` a3aefb07 (VER3, K); `g-night-costs` 6837602c (K); `d-neutral-timeout-v2` 1b6b5dc5 (K);
+  `k-soak-350` 6653cd63 (VER3); P's bake 64934b8e (patch-id 2c6a4872). THREE HANDS ASSEMBLED THE SAME TREE (P, VER3,
+  K); VER3's tier on the order 1102 of 1104 (the keys' pair); P's with the bake 1104 of 1104; VER-E's on P's commit
+  from nothing 1104 of 1104, `host.sim.bakes` and `ui.build` green by name; P's chain on the final tree: every cell
+  the twenty's bake's, keys alone; VER3's census on `sim` 4426ef63 against c28f1300 four ways (bench and the car in
+  neutral, cold and warm), 305 builds each: identical to the byte. COUNTS BY CTEST: 1104 by day, 270 by night (the
+  lead's 258 and 259 were wrong: the 23 themselves brought ten nightly entries nobody had counted).
+- **THREE RULINGS OF THE LEAD's OWN CHANGED TONIGHT, each with its reason:** (1) ONE PUSH, NOT LEGS: by legs the
+  branch would carry `sim` changes under tables with stale keys for many minutes, CI would run a half stack red and a
+  night's run could soak a part of the window; every commit is still its author's filed file by its sum, with its own
+  message and trailer. (2) A `.github` LINE RIDES (`k-soak-350`: the soak's limit 300 to 350 minutes), against the
+  lead's 16:31: K timed the long run's job at some 14,300 to 15,500 s of 18,000 on the slowest runner class. THE SPLIT
+  INTO TWO JOBS IS STILL THE OWNER's QUESTION. (3) `d-clutch-hold` JOINED THE WINDOW: D and VER-E measured that the
+  window itself makes the twin-turbo six slip its clutch floored in the top gear (21 to 49 rad/s for some 4 s where
+  `main` stands at the edge), because its engine now makes its torque and the clutch's capacity is 1.35 times an
+  ESTIMATE by size and boost; an unblown manual slips too. With it: none. The automatics' lock-up is a card.
+- **WHAT LANDS KNOWN AND NOT MENDED, said to the owner:** (a) THE STARTER's HAND-OVER on the reference's ECU with own
+  geometry (79 builds): H2's trace: the first charge after the key was drawn in before it, unfuelled; its spring-back
+  with the starter throws the crank past 550 rpm; the ECU takes that for a catch and lets the starter go; the next
+  compression stops a light crank. It is `main`'s own fault; `h2-idle-law`'s steady idle parks
+  `engines/ref-01-twin-360` and `ref-00-single` where it happens: on the bench, stopped warm, they hardly ever start
+  at the first press (N3: 0 of 72 and 0 of 72, where `main` has 27 of 48 and 4 of 36; driving the window is better on
+  all four: 288 of 288 for 52); `engines/bike-vtwin-45` dies 9 of 12 on a key flicked 0.2 s (`main` 3). A SECOND PRESS
+  STARTS EVERY ONE (two hands: 41 of 41 after the key's off). The cure (`h2-starter-back`) did NOT ride: VER-F: GO
+  with a condition (in gear with the clutch up the starter helped: 44 of 51 builds); a v2 heads the next window. (b) A
+  TYPED SIZE COSTS FIVE TIMES REAL TIME while it travels (VER3: `valves()` rebuilt 3000 times a second: 26 blocks
+  over, 0.27 s, on `main` and on the window): S1's mend is cut out as `s1-valves-in-place` for the next window. (c)
+  The Default's and the V8's cold starts are not `main`'s to the sample, by `heat-exhaust-walls`, by design and
+  written; inside what `main` does to itself between two moments (HEAT, N3).
+- **THE NEXT WINDOW's HEAD, in order as ruled:** H2's `h2-starter-back` v2 (N3 measures, VER-F reads); S1's
+  `s1-valves-in-place`, then `s1-cam-rest` 6d2278b0 (VER3: GO); V's `v-cam-write` refile at 18 with a flank's degree
+  counted as 1.5 (two unexplained `cams/hot-street` throws to be traced first); N1's `n1-pipes-ramp-law-v2` 89dc251f
+  and its rows 44dadf0c (VER-G: GO; the older exhaust left at 2 s by VER-G's band); S1's `s1-volume-clock` over its
+  mend; C's gate v5 with FP's `fp-cam-refused-v3` and P's values bake; `c-reload-carry`; H2's lift and its compressor
+  patch refiled (N3: no stop in 300 switch-ons; the size is the owner's). THE APPLICATION's ROUND (23, with X's judge
+  as a 24th when its v4's night and VER-S's read are in: VER-S found the judge passed rows over their bound once
+  copies reached 40; X's night re-read: red unheld 0, held 3, near 33) is applied and run again by IE-C on the landed
+  head.
+- **THE TURBO WINDOW IS THE OWNER's TO OPEN, and its table is ready (N4 `n4.md` sections 27 to 34; VER-E the second
+  hand within 3 %):** N2's twin-scroll series (VER-F reading); THE MANIFOLDS: the way from valve to turbine was
+  `primLen` + `colLen` (0.38 m by default, set by none): 0.72 to 0.84 m for a real 0.14 to 0.30 (HEAT and VER-E, two
+  rules agreeing, no measured manifold): a length a build on seven petrols; the kei, the boxer, the flat-plane and the
+  three diesels keep theirs (the diesels until N4's loop is mended for short pipes); three CHOSEN figures (the vee's
+  turbo size 0.80 by the criterion's letter, 0.75 by two hands' lean; the six's A/R 0.45; the four's 0.50). Every
+  petrol level or better in the pull. HEAT's trial of the header's heat at a third was REFUTED by its sources and
+  withdrawn. The flutter "from above" was the probes' entry (a step of the dyno's speed), not a thing a person meets.
+  N4's three diesel patches have VER-F's GO for today's pipes and wait on the owner's yes.
+
+**30 Dec, 23:09 UTC (the lead, by `date -u`). `main` stays at b8aa4a4. THE TABLES' WINDOW IS WHOLE BUT FOR THE COLD
+START's FILING: the form is H2's F14 (candidate 099dc334; `sim` c28f1300 over the 23), its filing after H2's tier and
+nightlies; the push is in the morning, by legs. Nothing is pushed but documents.**
+
+- **THE COLD START: THE CAUSE AND THE FORM.** H2's trace (19:15), confirmed by N3 by changing that one value: at a
+  stand `h2-idle-law` empties the idle valve's integral to 0, so a restart cranks with the valve shut (0.03 to 0.13
+  where the cold race cam idles on 0.4 to 0.5); today's code cranks with it wound (0.72 to 0.82). 3248b5af is OUT (N3:
+  5 dead of 64 at 600 s). TWO ROWS, three hands: (i) the cold restart (the race-cam V6 at 253 K, coolant 297 to 328
+  K); (ii) the GARAGE's act, found by VER-F: a warm engine stopped, a race cam fitted at the stand, started: the 23
+  dead on the V6 and the pickup V6 8 of 8 on the bench where today's lives. Marks read in bench AND drive mode (the
+  split between N3 and VER-F was the mode), every start for 60 s (the V12 on that cam cannot idle on any tree:
+  withdrawn as a mark). THE FORM, F4 to F14, each moved by a reader's measure: the valve remembers what it last idled
+  on (a floor; forgotten only at another layout, fuel or aspiration, a size over a tenth off, or a fault); a valve
+  that winds eight times as fast in the first 3 s when an engine sags 100 rpm under half a second past its catch;
+  opened at once from 300 rpm under; both only if NOTHING HAS HELD THE ENGINE since it caught (`pulled`: VER-F's two
+  doors: a clutch let up, and put down again while the engine is bogged: the kei 1565 rpm for 6.8 s on F13, the 23's
+  1133 and 2.4 s on F14). THE LEAD's FOUR MARKS on F14: (A) none dead: MET (VER-F: 36 starts; N3: 24 and 48 later
+  cranks; cold row 0 dead on three hands, bench too, where the 23 loses 1 and 3 of 8); (B) the pickup V6 never under
+  some 300: MET (341 the lowest of all); (D) in gear as the 23: MET (VER-F: 48 of 48 to every printed figure); (C)
+  ordinary cold first starts back near the 23's: NOT MET BY ITS LETTER and set aside by the lead with the reason
+  recorded: VER3: of 305 builds 36 feel the help from cold, a second kick 203 rpm over the target in the mean (`main`
+  160, the 23: 89), 22 more than 30 over `main`'s, the worst +127 (one run a build: no bound for a later one), all but
+  the high-rev six being `parts/tunes/` opened alone; the dip less and the idle reached 0.9 s sooner than `main`;
+  warm, the application's start: 304 of 305 the 23's to the bit (the big block alone). P's CHAIN ON F14 (and on E7,
+  F9, F11, F13 before it): NO CELL MOVES, keys alone; the gate's rows equal to the third decimal on 29 of 31 builds,
+  the high-rev six cold and the big block warm moved inside their bands. VER3's tier on the window with F9 and with
+  F11: 1099 of 1101, the keys' pair; on F14: running. ON H2's LIST FOR THE NEXT WINDOW: the cold second kick (H2 holds
+  a measure that meets (C) at the price of the pickup at 306 to 320); the hot vee's dip after a cam at a stand (344 on
+  the bench by N3; today 616); the air conditioner on before START (the kei never runs on any tree); the valve's lost
+  authority on a full manifold; a bench load is not a held; the memory inherited by a like engine.
+- **THE WINDOW's ORDER AS IT WILL BE PUSHED:** the 23; H2's cold start (F14 as filed, with its cases and its nightly
+  row by the coolant); `g-rebuild-seeds` 2c8964b0 (VER-G: GO); `h2-idle-nights` 1dad8e6e (K, VER-F: GO);
+  `g-tail-one-moment` 8249916b (VER-G: GO); `n1-click-day-night` a3aefb07 (VER3, K: GO; the day case some 31 to 35 s
+  on the slowest runner class: accepted, two writes being the least that hold the 10 ms ramp); P's bake's commit. THE
+  LEAD's NIGHTLY COUNT: 251 to 258 with these, 259 if H2's cold row is a new entry (K says). VER-E runs the second
+  tier on the final tree with P's commit: `host.sim.bakes` and `ui.build` green by name: the last gate.
+- **WHAT THE WINDOW DOES TO SHIPPED ENGINES, FOUND TONIGHT, to be said when it lands:** (1) `s1-cam-events` ends a
+  MISFIRE on `main` (VER-S's bisect: the twin-turbo six at 1800: 471 N m with the air running back a third of the
+  time, to 560 and none; `main` could miss a valve's closing as the cam moved); (2) `heat-coolant` ends an OVERHEATING
+  on `main` (N4, VER-E, HEAT: at full pedal the coolant ran to the program's ceiling of 420 K within 10 to 40 s, on
+  the road too, and the petrols lost 2 to 11 %; on the 23 it settles at 365 to 372 K and the dyno's screen is the
+  engine as driven within 1 %). THE 231 FILES ON THE REFERENCE's WALLS (90 of them builds a person opens, the Default
+  among them) keep the ceiling for the null test: the owner is asked (HEAT's `heat.md` 12c: a Spec choice "Cooling:
+  Reference / Physical").
+- **THE APPLICATION's ROUND IS 23** (`c-after-first-v2` 81c64539 the 23rd: VER3: GO; IE-C: last tree e849535a; the
+  whole default tier with the six `soak` entries 1104 of 1104), each with its GO by sum; X's judge (`x-judge-copies`
+  c7ffd203; reader VER-S) rides as the 24th if its GO is in. It is applied and run again on the new base before it is
+  called.
+- **FOR THE WINDOWS AFTER, in the order ruled:** S1's `s1-cam-rest` 6d2278b0 (VER3: GO) FIRST, V's `v-cam-write`
+  refile OVER it at 18 degrees a second (2420dec0 does not stand: VER3's HIGH: `settle()` ran in the running engine
+  and a bore written during a throw put the whole throw in at once; the rate: 22 held the marks but the row falls off
+  a cliff above it: 270 rpm at 22, 150 at 25, all dead at 30: 18 ruled for room); N1's pipes' law at 0.65 a second
+  with a least of 0.25 s (`n1-pipes-ramp-law` bccb5976; the rows refiled on the application's engine and its moments;
+  VER-G's band chose: nothing over 2.5 dB that today's 2 s is free of; the lead's half-dB condition dropped); C's gate
+  as four over the landed window with FP's `fp-cam-refused-v3` e48cdd0d (A, VER-E: GO) and P's values bake; C's
+  `c-reload-carry` e71017aa (VER3: GO); N4's three diesels (2991773a, 0743e562, 78d6a151: two hands on the figures,
+  VER-S within 1.2 %; the owner's yes and VER-F's verdict owed); HEAT's same-engine card.
+- **THE TURBO TABLE FOR THE OWNER (N4, `docs/handoffs/n4.md` sections 25 to 28): WHAT WAS WITHDRAWN AND WHY.** HEAT
+  recalled N2's finding of 23 Dec (`twin-scroll-feed.md`): on the four twin-scroll archetypes the second scroll gets
+  no gas: every size and spool figure read tonight on the hot vee was of half a turbine: the size's question is
+  withdrawn from the owner. N2's five apply over the 23 by plain `git am` (tier 1096 of 1100, the four reds its own
+  landing list; census 50 of 305: every turbo build moves by the stage law). N4's table on it: the flat-plane gains
+  (600 for 425 at 2310), the six loses low down (400 for 562 at 1800: today's figure is near its source for a wrong
+  reason), the vee is 10 to 17 % weaker from 2500 to 3000, the four holds by a chosen housing; the single-scroll
+  petrols gain 11 to 30 % low down; `first.json` loses a third unless it takes the four's match; the diesels do not
+  hang on it. Still running: the best matches, and the header's loss at a third (HEAT's `heat-headers.md`: the boost
+  waits for the exhaust's walls; the cold header on the road costs the pull 1 to 3 %).
+- **ON `main` AND NOT MENDED, added tonight:** a bore typed +30 % in one write ticks (+6.3 dB for 15 to 30 ms;
+  dragged: silent) and the largest bore typed stalls the engine; a pipe's size changed at full pedal brightens the
+  sound for one to two seconds; `SimHost::reload` of the real simulator crashed (no caller; cured in
+  `c-reload-carry`); the predictor's curve is 9 to 37 % low on the boost's threshold and `runDyno` 2 to 3 %; the
+  bake's top speed sits on the soft limiter's edge on the supercharged V8 (its 5900 row extrapolated). THE LONG RUN's
+  JOB stands over two thirds of its limit with H2's six (K: 12,680 to 13,230 s of 18,000): recorded; the split is the
+  owner's to say.
+
+**30 Dec, 18:45 UTC (the lead, by `date -u`). `main` stays at b8aa4a4. THE TABLES' WINDOW WAITS FOR THE COLD START
+(the threshold written at 16:16 is met); its tests-only patches are read and GO; two more tests-only patches are asked
+for time by day. THE APPLICATION's ROUND IS 22, every one GO by its sum, called after the window. Nothing is pushed
+but documents.**
+
+- **THE COLD START, three hands, the race-cam V6 (`v6-35-na`) at 253 K, the application's engine and moments of it,
+  heat free, first cranks dead:** N3 by length of idle: 100 s 0 of 32; 300 s 4 of 32; 400 s 6 of 32; 500 s 9 of 32 on
+  the 23, where today's code has 0 of 32 at 400 and at 500. By the coolant (N3): at 317 K (500 s) the 23 loses 2; 2,
+  2, 3 of 8 and at 324 K (600 s) 1; 2, 2; from 330 K (700 s) up none on any tree. H2's own run by the coolant (280 to
+  1,200 s): the 23: 7 of 54, all under 328 K; with `h2-idle-cold-start-over-held` 3248b5af: 0 of 54 (the living down
+  to 288 rpm, where today's stay over 900); with H2's stronger candidate 00d3168e (help full to 328 K, none from 358):
+  2 of 54, both failing the second crank too. VER-F in its own drive: the 23: 2 of 6 after 400 s, 1 of 6 after 500;
+  today 0 of 6. SO: the weak stretch runs from under 299 K to between 324 and 330 K; THE CANDIDATE IS DROPPED (two
+  hands); 3248b5af is the best of the three and stands ON the lead's line (N3: 1 of 32 at 500 s, 1 of 24 at 600 s; the
+  line: no more than one crank in thirty that today's code starts): N3 counts to some 56 at each. The lead's words of
+  17:15 and 17:43, that 3248b5af's help "ends too early", are WITHDRAWN: the weak stretch ends where its help ends.
+  N3's WHY, measured: in the cranks that die the manifold already stands at the outside air's 100 to 101 kPa with the
+  idle valve a third to a half open: more valve adds no air; the engine is caught at 300 to 700 rpm under a target
+  near 850; today's code turns at 1030 to 1050 when START is let go. H2 traces the starter letting go for good at 550
+  rpm with START held (its card of the flicked key). RULED: 3248b5af (`sim` 96e0e146 over the 23: the tree of P's
+  chain at risk, which equalled the bake: `bake-maps.json` 69a8922d, gates 31 of 31) comes in unchanged only if N3's
+  count clears the line and the trace shows no small mend of the cause; if it does, that mend is the window's patch,
+  measured on the same row with today's zero as the mark. Shipped builds on their own cams: 0 of 420 on 15 of 28 (N3),
+  the rest running.
+- **THE WINDOW's TESTS-ONLY PATCHES:** `g-rebuild-seeds` 2c8964b0 (VER-G: GO). `h2-idle-nights` 1dad8e6e (refiled from
+  22c4ef8e for K's one mend: feet, held and restarts at TIMEOUT 2400; those lines alone): K's read of the CMake: six
+  nightly entries with `COST`, 14 of 14 cases by night in seven specs and 90 = 76 + 14 by day, none twice or lost;
+  `COST` works from a fresh build folder; VER-F: GO (the lead's break, a death made 5 s late: one red of 33, the V12's
+  sentinel). THE LEAD's NIGHTLY COUNT MOVES 251 TO 257 when the window lands; by day one more. The day's entry "core:
+  the engine's cases, one process" took 507 s on the 23 for 205 on b8aa4a4 (VER3, loaded): split by H2's patch it runs
+  as two: 193 and 120 s alone with K (some 370 to 390 and 230 to 240 on a 7763: under 600). Tiers on the 23 and G's:
+  VER3 1098 of 1100 and G the same: the two the keys' (`host.sim.bakes`, `ui.build`). VER3 TIMED THE WINDOW's DAY
+  CASES ALONE: two over section 3's 30 s are the window's: N1's click case 173 s (46 on the head) and G's new
+  tail-bore case 34 s (`exhaust.engine-2` 169 s for 96): each author files a tests-only patch on top (by day the least
+  that holds the claim, red on its break; the rest by night). ORDER AS IT WILL BE: the 23; the cold start;
+  `g-rebuild-seeds`; `h2-idle-nights`; N1's and G's by-day patches; P's bake's commit. P holds the tree so far (`sim`
+  42261eba, `tests` 572a2a1e).
+- **THE LONG RUN's JOB, A BREACH RECORDED:** with H2's six starting first, some 12,680 to 13,180 s on the slowest
+  runner class (K, by gauge): over two thirds of its 18,000 by 680 to 1,180 s, under the limit by 4,800 to 5,300. The
+  mend (two jobs, 15 to 25 machine minutes more a night) is the owner's to say; asked, not answered.
+- **THE APPLICATION's ROUND, 22 patches, plain `git am` on b8aa4a4 (IE-C: last tree bdd19a2b, `tests` 069d2ed3; built,
+  no warning; 1103 entries by day, its `ui.` 502 of 502; the whole tier run on the 19: 1102 of 1102; the window's 21
+  of 21):** added since 16:11 with their verdicts: `c-economy-keys-classes-v2` 37a1ee07 and `c-prepare-lock-v2`
+  7548ad53 (VER2: GO); `k-tsan-preset` b761b051 (read by the lead); `ie1-held-by-day` ad5afd0a, `iec-listen-idles`
+  50c99ff5 and `iec-listen-due` d1c01eef (VER-E: GO each; eight breaks of the last all red). `iec-second-event`
+  62429f7e and `-2` 37940679 (VER-G: GO; the golden `valves.lab` moves, intended, its reason in the patch).
+  `fp-car-rows-v5` b2488aa1 stays HELD FOR THE OWNER.
+- **FOR THE WINDOW AFTER, measured on the application's engine and moments of it:** N1's ladders on the 23: a +30 %
+  typed change is silent at every RATE from 0.30 to 3.4 a second (the least time, 0.25 s, governs from 0.86 up) and 65
+  to 351 against bounds near 1.7 AT ONCE; by the LEAST with the rate unbounded: silent at 0.125 s (the nearest row
+  1.256 for 1.748), first heard at 0.06 s (2.232). Agreed as the form to measure and file: the newer exhaust's least
+  0.125 s, rate 2 a second, cap 2 s; each row's own break stated (four rows red at four times the pace, six at eight);
+  VER-G's band on the same rungs owed. C's `LoadOptions::afterFirst` (a moment of the same engine through SimHost)
+  answers VER3's four questions before filing: the biases equal the plain run's to the bit at first calls of 512, 1,
+  300 and 1536 frames; its reader VER3; X's judge waits for it. X: the mild six's lift rows turn on the lift's moment
+  at a 30 ms scale (1.22, 0.90, 1.27, 0.83, 0.78, 0.77, 0.65 of the bound as the lift moves): the median across
+  moments is the row's figure. N4: the mended vane loop at four moments of each of seven points: the bar met at six;
+  the pickup at 2200 rpm 3.6 to 3.7 s for 3 (a named row); the wastegate's hunt on the mild six is its own fault and
+  not the cause of X's rows; N4's table for the owner is running.
+
+**30 Dec, 17:00 UTC (the lead, by `date -u`). `main` IS AT b8aa4a4 (fast-forwarded from 028a81d9 at 16:59:35, never
+forced): THE ROUND's CHECKPOINT IS COMPLETE. The rule "documents only" is lifted; code is pushed only as a window or a
+round the lead calls. NEXT: the tables' window (23 and two tests-only patches, then P's bake), then the application's
+round.**
+
+- **THE CHECKPOINT, read by the lead from GitHub:** run 52755198891 on b8aa4a4: linux-x64 1089 of 1089 with the
+  window's 21 and the verdict step; linux-x64-asan 497 of 497; windows-x64 1078 of 1078; macos-arm64 passed 1088 of
+  1088 at 16:58:03, its fourth start (16:15:49 by the lead; a runner at 16:20:55; the first three cancelled unacquired
+  with no step run): the job's log read by the lead: 100 % of 1088, no annotation, no warning from our tree. The long
+  run on 2ad8e81 (the same trees but `.github`): 251 of 251, its warnings' step: none. `docs/plan/STATUS.md` has the
+  entry.
+- **A RULE OF METHOD, CORRECTED TWICE SINCE 16:22, NOW AT THE HEAD OF `docs/handoffs/heat-seeds.md` (HEAT), which is
+  what sessions follow:** a seed written before the first block (or through SimHost's `initial`) redraws each
+  cylinder's fixed bias: ANOTHER ENGINE off the line; the application's engine is the FRESH-OPEN one, made in a probe
+  by `reset(rate)` then `applyBuild` and no second reset (the tests' other order is the application's engine for eight
+  cylinders only); a moment of that engine is a seed written AFTER the first block; a probe that HOLDS the engine's
+  temperatures is not the engine a person drives. Every figure says which engine and whether its heat was free. Found
+  on the way: the biases are drawn again at every configure from wherever the stream stands, so a build opened after
+  another has run is a slightly other engine (HEAT's card `heat-same-engine.md`, form A: one patch with a values bake,
+  after the window). ON THE APPLICATION's ENGINE: the V12 let go at 800 rpm after 6 s: dead 5 of 5 on the twenty, 0 of
+  10 today, 0 of 10 on the 23 (VER-F).
+- **THE TABLES' WINDOW, what is left:** G's mend of `RebuildKindTest.cpp` (the application's engine first of its four;
+  the bounds as ruled; the filed break sized to the claim: the exhaust at 0.75 for a second, red on every row; `first`
+  mufKind 1 to 0 read on the application's engine: no finding); H2's split of its idle rows into SIX nightly entries
+  (each row listening to 1.5 s past its bound, not 15 s; a table of the latest deaths on record and a sentinel of each
+  kind at the full 15 s; a `COST` on each so that they start first; nightly entries 251 to 257); VER-G and VER-F read
+  them; then P's tier on the final tree and its bake's commit. N1 FOUND ON THE 23 that a drag of a pipe's size on the
+  newer exhaust no longer hears the pipes' rate (rows 1 to 6 the same at 0.30 and at 0.43): it is cutting for the
+  patch; G asked by reading: THE WINDOW IS NOT PUSHED BEFORE THAT IS UNDERSTOOD. THE LONG RUN's JOB will stand a
+  little over two thirds of its limit on the slowest runner class with H2's six (some 12,500 to 13,000 s of 18,000):
+  recorded, not hidden; the mend (two jobs) is the owner's to say. THE COLD START is parked (VER-F: nothing for it to
+  mend on the window's tree; N3's counts at 300 to 500 s of idle may bring it back).
+- **ALSO SINCE 16:11:** VER2 handed on (`docs/handoffs/ver2-handoff-30dec.md`); VER3
+  (`session_01LFAGgSYf2pubdnZQchLgv1`) takes V's and S1's refiles; VER2 keeps C's gate v3 (interim: a case on the
+  gate's own edge), `c-prepare-lock`'s refiled case and D's tests-only refile (K: the rotary's and the triple's cases
+  by night). VER-S: GO on `b-headless-not-lowered-v3` 8bd3e6a0 and `b-bake-waits-by-progress-v2` a723d38b. IE-C
+  applied the application's round whole (19 patches, tree 4ec698ca; `sim`, `content`, `shell`, `tools` as b8aa4a4: no
+  bake) and is running it. N4's vane loop is HELD: floored at 3000 the 2.0 goes to 169 kPa for 140 and stands over 160
+  for five seconds (the bar: 16 % and 3 s, from a real 2.0 diesel's steps): mended before it lands. N4's figures of
+  today were of an engine kept too cool and are withdrawn; its table is being made again on the application's engine,
+  heat free.
+
+**30 Dec, 16:11 UTC (the lead, by `date -u`). THE TABLES' WINDOW IS TWENTY-THREE: H2's LET-GO AND ITS MEND ARE RULED
+IN; P's chain on the 23 equals the twenty's bake to the last digit. `main` NOT MOVED: it waits for a macOS runner on
+b8aa4a4 (cancelled unacquired four times; the lead starts it again hourly). Nothing but documents is pushed.**
+
+- **WHY THE WINDOW GREW:** two hands (N3, then VER-F in its own drive) found that on the twenty the V12 let go by the
+  dyno at 800 rpm (100 under its idle) dies 13 of 22 (2 of N3's 39 on each of three seeds; a hole some 5 rpm wide),
+  where today's code dies 0 of 22 there (and 8 of 8 let go at 1000 and 1100, which the twenty mend). RULED: the window
+  does not land with a stall today does not have. `h2-idle-cases` ca175be2 and `h2-idle-let-go` 538acf6c close it (0
+  of 22; 0 of 39 on three seeds). P's CHAIN ON THOSE 22 WAS NOT EQUAL to the twenty's bake: 444 cells in 27 of 28
+  knock tables and 13 of 14 cam maps, at every speed, 47 outside the twenty's eight readings: the filed let-go alone
+  perturbs every bake's start, and VER-F hashed the V12's held points: it differs from the law at every one. H2's mend
+  `h2-idle-let-go-held` 5f09fd12 (while the dyno holds, the valve stands as in the law to the bit; what waited is
+  given once at the letting go, no further than 0.2) has VER-F's GO: held points 9 of 9 the law's bit for bit; its 22
+  rows at 800 rpm 0 dead; under 500 rpm for 0.29 s at the most. P's CHAIN ON THE 23 (ended 16:09:02): EVERY TABLE CELL
+  EQUAL to 2a16ad2e's; ten files differ in one key field (`stillKnocking.key`) and no value. The seven copies made on
+  the twenty stand as the list of cells that move under a nudge of the start (so worded: not "coins").
+- **THE ORDER, plain `git am` on b8aa4a4 (P: `sim` 42261eba, `content` f5b5c6ac, `tests` 4d2df582, `host` 68a26e1a,
+  `tools` b953fe4a; the same trees with the mend sixteenth or last):** `n1-click-against-control` cf07fbec,
+  `s1-cam-events` b80186d3, `s1-cam-maps-smoothed` b02bee01, `c-cam-both-lobes` bffe3159, `p-cams-spark-again`
+  c712867c, `c-spark-no-table` bdc38969, `p-cams-still-knocking` 67cd8844, `heat-coolant` 755552d3,
+  `heat-diesel-noise` 6cb1631d, `v-compression-brake-out` 2353d772, `h2-idle-law` 86e949b1, `d-neutral-paddle`
+  6e1060fe, `h2-continuous-lift` 1cd44211, `h2-idle-cases` ca175be2, `h2-idle-let-go` 538acf6c, `h2-idle-let-go-held`
+  5f09fd12, `d-car-speed` 6210875e, `heat-slow-states` 45c99905, `heat-exhaust-walls` 549c3913, `g-junction-step`
+  3af20f0a, `g-rebuild-glide` 5a3935a4, `g-rebuild-pack` e5238d99, `g-three-pass-packed` 6676e6ae. THEN TWO TESTS-ONLY
+  PATCHES, NOT YET FILED, WITHOUT WHICH IT IS NOT PUSHED: (a) G's mend of `RebuildKindTest.cpp`: one named transient
+  "into crossKind 2" on two builds (the hot vee held, the four-cam V8 at idle: 0.90 to 0.92 of the level half a second
+  on, on the base as on the walls' tree, twelve seeds a sense), floors from seeds as a four-seed mean (0.82 and
+  0.891), the filed break the rebuilt output scaled by 0.85 for a second, red on every row; its cause open; (b) H2's
+  SPLIT OF ITS IDLE ROWS OUT OF THE NIGHTLY ENTRY "core: the engine's cases' full forms, one process": S1 found it at
+  some 2,100 s loaded for a limit of 1,800 (some 528 s on the slowest class before): it would have turned the window's
+  long run red; H2's "22 of 22" had run the program by hand, not ctest's entry. THEN P's bake commit on that tree,
+  `[soak]` alone on its last line, after the tier there. P's held commit b6deebf4 on the twenty
+  (`p-window-bake.HELD.patch`) is not the window's. The cold start (`h2-idle-cold-start` 768b081d) is OUT: N3: on the
+  twenty and on the 22 the race-cam V6's first cranks are 0 dead of 24 at 253 K and at 240 K; H2 shows what it is for
+  on this tree before it refiles.
+- **TWO RULES WRITTEN TODAY (`docs/testing.md`, K, b0fbfae):** an entry fits when its time on the slowest runner class
+  a long run has drawn, by the gauge, is under two thirds of its TIMEOUT; a filing's line for a nightly set is the
+  entry's, by ctest (name, limit, time), never the program run by hand. AND OF METHOD: a session in a long foreground
+  wait reads nothing: four filings crossed rulings today (P, N1, V, C): a message that changes what a session should
+  be doing goes with priority now, and sessions run long things in the background and look in.
+- **THE NEXT APPLICATION ROUND, over b8aa4a4, in order (IE-C tried it by plain `git am`):**
+  `c-economy-keys-classes-v2` 37a1ee07 (VER2: GO); the six (`a-fault-stop-cases-v3`, `a-fault-stop-unread-v3`,
+  `fp-followup`, `fp-true-stop-v2`, `fp-own-keys`, `k-app-cases-shards`); `fp-preparing`, `fp-text-past-v2`,
+  `fp-gears-chart`, `fp-gears-road`, `fp-gears-async-v2`; `b-simulator-changed-v2` b68f920c (VER-S: GO),
+  `b-headless-not-lowered-v2` e31173bd (refiled over FP's five: the two met at `app/Offline.cpp:188`),
+  `b-bake-waits-by-progress` 010c16c1 (VER-S reading both); `c-prepare-lock` b12d02de (a race the application's road
+  meets at each load and each opening of the device; VER2 reading); `ie1-held-by-day` ad5afd0a (VER-E: GO:
+  `ui.build.listen.held` had gone from 30 to 75 s on a runner); `iec-listen-idles` 50c99ff5; `iec-second-event`
+  62429f7e and `-2` 37940679 (VER-G: GO; THE GOLDEN `valves.lab` moves, intended: 44 letters more, the amber line
+  CANNOT START: SECOND EXHAUST EVENT AT THE FIRING TOP, for its picture has had that event on at its defaults from the
+  first; every other mark the same to the bit: VER-E, and VER-G by its own break). HELD FOR THE OWNER:
+  `fp-car-rows-v5` b2488aa1 (VER-E: GO; its nine pictures at the end of FP's session).
+- **FOR THE WINDOW AFTER THE TABLES', none landed:** N1's law at 0.30 (`n1-pipes-ramp-law` 40d9d7c8: VER-F and VER-G:
+  GO; its rows 9303d706 as five seeds by four moments, to be measured again on the window's tree, row 6 to be shown on
+  252 choices of seeds); D's `d-clutch-hold` 5a973761 (VER2: GO with a MEDIUM: its tests' time: a tests-only refile
+  first); V's `v-cam-write` (three filings, none approved: the limit is to hold the intake's closing and the exhaust's
+  opening EITHER way; `first.json` in its table); S1's cam at rest (refile on seeds); H2's lift, air conditioner and
+  cold start (refiled over the landed tree). THE BOOST (N4; VER-F one by one): `n4-surge-margin` 2991773a GO,
+  `n4-diesel-peak` 0743e562 GO, `n4-vanes-loop` 25e5dd34 GO with its overshoot told (a case owed), `n4-housing-give`
+  8103647a NO-GO as it stands (its arithmetic right; the shipped petrol turbines were matched with the fault in them):
+  the owner's table shows the three; nothing of a shipped engine changes before they have seen it.
+
+**30 Dec, 14:34 UTC (the lead, by `date -u`). THE ROUND's CHECKPOINT WAITS FOR macOS ALONE; `main` NOT MOVED. The
+code's head is b8aa4a4 (the round's 2ad8e81 and one `ci:` commit). NOTHING BUT DOCUMENTS IS PUSHED until its macOS job
+has run. The tables' window is twenty-one; its bake is made.**
+
+- **THE CHECKPOINT:** the round's head 2ad8e81 went RED on linux-x64 by no test (1089 of 1089; the window's 21 of 21):
+  `build.yml`'s count of the window's tests still wanted 18 (the round added `shell.window.faulted`, `faulted.sim`,
+  `faultstop`). MENDED by K: `k-window-count-21` c154d552, pushed 13:00 as b8aa4a4 (`.github` alone, +3 -3; read whole
+  and read back by the lead: patch-id eeaa91267569; every tree but `.github` equal to 2ad8e81's; no `[soak]`). ON
+  b8aa4a4 (run 52755198891): linux-x64 passed 1089, failed 0, skipped 0 of 1089 with the window's 21 and the verdict
+  step green; linux-x64-asan 497 of 497; windows-x64 1078 of 1078. ON 2ad8e81 (run 52745722150; the same eight trees,
+  so its long run serves): linux-x64-soak GREEN at 14:31:34: passed 251, failed 0, skipped 0 of 251; the fuzz's four
+  all passed; combo 2626 ok and 120 ok-known; the warnings' step, its first run: none. THE LEAD's BUILD of 2ad8e81: 0
+  warnings; tier 1089 of 1089; the 27 nightly `ui.` entries 27 of 27. VER2's tier on a fresh container: 1089 of 1089.
+  macOS: cancelled unacquired with no step run at 12:33 (on 2ad8e81), 13:15 and 14:30 (on b8aa4a4; started again by
+  the lead at 14:15:13); the next start not before 15:15:13. The one macOS job that got a runner today (leg 1's,
+  e38eeb3: the guard's two and FP's 22): 1072 of 1073, the one red `ui.frames.checked`, a state between legs mended by
+  leg 3. THE OWNER IS ASKED whether `main` waits for macOS or moves without it; until they answer it waits. K to read:
+  `ui.build.reverse` 322.71 s on the long run, 1.47 of its reference by gauge (over the 1.3 that goes to J2).
+- **THE TABLES' WINDOW IS TWENTY-ONE, ON THE ROUND's HEAD (P's order, plain, every sum checked; VER2 and G read the
+  same trees: `sim` e09e5bbe, `content` f5b5c6ac, `tests` 7b308591):** `n1-click-against-control` cf07fbec,
+  `s1-cam-events` b80186d3, `s1-cam-maps-smoothed` b02bee01, `c-cam-both-lobes` bffe3159, `p-cams-spark-again`
+  c712867c, `c-spark-no-table` bdc38969, `p-cams-still-knocking` 67cd8844, `heat-coolant` 755552d3,
+  `heat-diesel-noise` 6cb1631d, `v-compression-brake-out` 2353d772, `h2-idle-law` 86e949b1, `d-neutral-paddle`
+  6e1060fe, `h2-continuous-lift` 1cd44211, `d-car-speed` 6210875e, `heat-slow-states` 45c99905, `heat-exhaust-walls`
+  549c3913, `g-junction-step` 3af20f0a, `g-rebuild-glide` 5a3935a4, `g-rebuild-pack` e5238d99, `g-three-pass-packed`
+  6676e6ae, AND A TWENTY-FIRST, TESTS ONLY, NOT YET FILED: G's mend of its `[rebuild]` cases, which went red on the
+  walls over G's stack (3 of 957) and were found to be the cases' own: a flag read on its threshold while the pipe
+  warms; a floor that was one run with the walls nudged; one draw. THE BAKE of the twenty was made by P at 12:43
+  (`bake-maps.json` 2a16ad2e; 59 files) and STANDS; seven copies a build name the cells that move under a nudge of the
+  start. THE WINDOW IS READY WHEN: G's twenty-first is filed (after 15:00), VER-G has read it, P has run the tier on
+  the 21 and made the commit. NOT IN IT: S1's cam at rest (withdrawn by S1: it took a map's advance from three builds;
+  refile coming; keys only); H2's `h2-idle-cases` ca175be2 and `h2-idle-let-go` 538acf6c (VER-F: GO; on the window's
+  tree the V12 let go by the dyno dies 0 of VER-F's 60 and 2 of N3's 39, for 8 today: better than today, not none; the
+  let-go takes it to 0 in the next window).
+- **A RULE OF METHOD SINCE 13:08 (HEAT; `docs/handoffs/heat-seeds.md`):** runs of one build, nudged or not, share one
+  random stream (`noise.rs`, 123456789 at every init). A NUDGE or a MOMENT asks whether an outcome hangs on its start;
+  only a SEED (`1 + 1000003 * k`, written after reset and before the first block; the same seed in both of a pair)
+  asks how much of a reading is chance. Five cases were found to be coins on 30 Dec and each is restated against a
+  control or over seeds. A rate, a bound or a floor in a filing says whether it rests on seeds.
+- **ALSO:** every `sim/` patch on the round's head shows TWO reds until its bake (`host.sim.bakes` and `ui.build`: the
+  keys), not one. N1's law: the newer rate is 0.30 a second (0.43 lost rows 5 and 6 at four seeds of five; 0.33 put
+  VER-G's band over 2.5 dB); its rows are the third worst of twenty as five seeds by four moments; refile coming. D's
+  clutch (`d-clutch-hold`): the law on the cycle's mean torque has VER2's GO; its cases do not yet (a held force
+  budget was a coin by seeds: printed, not held); refile coming. V's `v-cam-write`: the limit is to hold the intake's
+  closing and the exhaust's opening EITHER way with the overlap's growth; refile coming. C's
+  `c-economy-keys-classes-v2` 37a1ee07 over 2ad8e81 (VER2 reading); the race in `SimHost::prepare` (the application's
+  road meets it) is C's next patch. The boost: N4 (N2's successor) has filed `n4-surge-margin` 2991773a,
+  `n4-diesel-peak` 0743e562, `n4-housing-give` 8103647a, `n4-vanes-loop` 25e5dd34: none landed; the owner's table
+  first. VER is succeeded by VER2 (`docs/handoffs/ver-handoff-30dec.md`). FunkGui #40 merged; FMinus #33 and #31
+  merged on a six-configuration check (main a46bb9d6, tree 12acf231); #34 and #35 held for one unused test helper with
+  JSON off.
+
+**30 Dec, 12:02 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS IN: HEAD 2ad8e81, 41 COMMITS IN TWELVE LEGS,
+EACH READ BACK. FROM NOW NOTHING BUT DOCUMENTS IS PUSHED BY ANYONE until its four platforms and its long run are read
+(a push that starts a run would replace the head's waiting macOS job). `main` not moved.**
+
+- **THE LEGS (pushed 11:46 to 12:01; the lead's read-back after each: every commit's patch-id equal to its filed
+  file's, and the trees outside `docs/` equal to the lead's scratch tree of all 41 at that point):** 1 FP's 22
+  (e38eeb3); 2 C `c-restart-policy` (9b67fab); 3 FP's three (7182c07); 4 A `a-fault-stop-bound` (8deb43c); 5 FP
+  `fp-case-folders` (17e72b2); 6 B `b-quality-reason-v4` (ca3a2bc); 7 H2's two (2f92ed0); 8 IE-1's two (de4878b); 9
+  IE-X's three (7a6ffef); 10 C `c-hunt-census` (fad3830); 11 G `g-solve-open-older-held-v2` (f278f3d); 12 K's three
+  (2ad8e81, with `[soak]` in that commit alone). AT THE HEAD: `sim` 45adf5c and `content` b257829 (unchanged by the
+  round), `app` 5d78354, `tests` 0b147bd, `ui` 16b249c, `host` cc4e4d1, `shell` acb4df8, `assistant` 37c018e: the
+  rehearsal's trees, with `.github/workflows/build.yml` +28 -4. 43 code commits above R (b57cf4c8): the guard's two
+  and these 41.
+- **ITS RUN: 52745722150 on 2ad8e81** (K reads it: linux-x64, linux-x64-asan, windows-x64, macos-arm64,
+  linux-x64-soak, each as passed, failed, skipped of N; the warnings' step on the long run). The lead builds 2ad8e81
+  and runs the tier and the 27 nightly `ui.` entries. A leg's run is not the round's verdict: K saw
+  `ui.frames.checked` red under asan on leg 1's head e38eeb3 (493 of 494): to be read from that run's artifact; leg 3
+  carries `fp-draw-checked` ("as ui.frames.checked asks"), so it may be a state between legs: said when read.
+- **A CORRECTION OF THE LEAD's, 11:48:** the entry below says a later push cannot cancel the guard's macOS job. True
+  of a job in flight; FALSE of a restart, which waits pending behind a leg's macOS job in the same group and is
+  replaced by the next push (K, from `build.yml:262` and `testing.md`'s checkpoint section). So THE GUARD's macOS JOB
+  IS NOT STARTED AGAIN AND IS WRITTEN AS NOT RUN; `main` MOVES TO THE ROUND's HEAD on that head's own four platforms,
+  macOS among them (the head holds the guard's two commits). If the head's macOS job is cancelled unacquired with no
+  step run, the lead starts it again once its run has ended, then once an hour: nothing can replace it while only
+  documents are pushed. A macOS job of ours did get a runner at 11:46 (leg 1's).
+- **ALSO TODAY:** N1's click case refiled: cf07fbec (the bound 2.4 by the week's rule; ten writes by day). N1's law:
+  rows 5 and 6 red on twenty distinct blocks; VER-G's high band over its line (3 dB, set first) at one block of row 5:
+  by the rule stated beforehand THE NEWER RATE MOVES (the fastest of 0.36, 0.33, 0.30 a second that clears with room);
+  the rows held to the third worst of twenty at 1.5 times the tip's, the worst at twice (VER-F). THE BOOST: VER-F: the
+  compressor surges at low speed and full pedal on shipped builds (the 2.0 diesel 243 N m at 1800 for the real 320;
+  the hot vee in deep surge at 2571; the flat-plane 3.9 two branches by approach at 2310; the turbo four 243 then 381
+  N m after some 200 s at 1786); N2 has no room: a new session N4 (`session_01LFAGgP54mXF3QfFQFKQhdz`) has it from
+  `n2-surge-handoff.md`: its first finding: the diesels' sizing rule stands 1 % left of the published surge line where
+  10 % right was meant; filed, not landed; the owner's table first. D's clutch: sized on the cycle's MEAN torque
+  (ruled 11:02 and 11:18); the triple's chatter is today's and less; the hub is a card. S1's cam at rest b406207f
+  FILED: keys only by S1 and P: the bake does not wait for it; it goes right after `h2-idle-law` when refiled. FMinus:
+  the leave-out trees do not build with #34 and #35 (`NestingTest.cpp:65`, an unused helper with JSON off): held; #33
+  and #31 being built without them; the fix's question is with the owner. A lost six unfiled commits to a container
+  move: the rule for all: a day's work goes onto the branch as `wip-...-NOT-FILED.patch`.
+
 **30 Dec, 11:44 UTC (the lead, by `date -u`). THE APPLICATION's ROUND IS CALLED. CODE IS FROZEN TO ITS RELAY: nobody
 pushes anything outside `docs/` and `*.md` but the author whose leg the lead has named. The guard's window: its long
 run GREEN; macOS still without a runner; `main` not moved.**

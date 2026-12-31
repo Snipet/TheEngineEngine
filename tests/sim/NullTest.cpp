@@ -1,6 +1,8 @@
 // tests/sim/NullTest.cpp: the null test (docs/plan/p0-split.md): for each of the reference's presets (as builds) and
 // each scenario that drives it by pedals, the simulator's output and the reference's, rendered in this process from the
-// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal.
+// same inputs (Twin.h), differ by nothing, or by less than -100 dB under the signal. The reference is sim/ref with its
+// stated departures (tests/support/Ref.h lists them, each a file in tests/sim/ saying what it is and why); a row that
+// no departure reaches is the same either way.
 #include "Twin.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -25,7 +27,7 @@ namespace
         if (!p.engine)
         {
             p.engine = test::enginePlayer(rate);
-            p.ref = test::refPlayer(rate);
+            p.ref = test::refPlayerMended(rate);   // (sim/ref with its stated departures: tests/support/Ref.h)
         }
         return p;
     }

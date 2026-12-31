@@ -111,8 +111,9 @@ namespace tee
     // The cam bake's own rules' version, in its key: a map baked by older rules reads stale (2: no knock gate, the
     // choice on knock-limited torque; ties inside a point's floor to the neighbours' choice. 3: a cell's torque the
     // mean of its last cycles, the floor its own standard error; the smoothing capped at 1 % of a row's best. 4: a point
-    // read as an upward sweep reaches it, a latched state let down first (tel.engine.hysteresis, latched; C's predictor))
-    constexpr int kCamBakeVersion = 4;
+    // read as an upward sweep reaches it, a latched state let down first (tel.engine.hysteresis, latched; C's predictor).
+    // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does)
+    constexpr int kCamBakeVersion = 5;
     std::int64_t intakeCamKey(const Build& build, const Sim& sim);
     // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
     // another program, a candidate to be checked, never current by itself)
@@ -221,7 +222,9 @@ namespace tee
     //      0.2 atm, its idle at -2 deg of spark: N1's find); and spec.fuel.octane in the knock and cam keys (when not 0)
     //   6  a point reached as an upward sweep reaches it where a part with hysteresis could latch (the two-stage cam's
     //      band: tel.engine.latched let down, rises ramped; card N1's find)
-    inline constexpr int kKnockBakeVersion = 6;
+    //   7  every point measured with no table, whatever table the build carries: the calibration's spark map again
+    //      had baked on the first stage's table and written 0 wherever it covered (P and VER, 24 Dec)
+    inline constexpr int kKnockBakeVersion = 7;
 
     // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and

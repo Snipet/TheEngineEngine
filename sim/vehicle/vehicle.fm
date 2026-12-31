@@ -187,7 +187,12 @@ module Vehicle
     bool tcOn;
     float tcTarget;
     float tqSum;        // the engine's torque summed over the 16 samples since control()
-    float tqSeen;       // the most of its 16-sample means, fading over a minute
+    float tqSeen;       // the most of its whole cycles' means, fading over a minute
+    float cycRad;       // radians an engine cycle (the engine's: 4 pi a four-stroke, 2 pi a two-stroke, 6 pi a rotary's
+                        // face), set by the engine before each step; 0 until it is (then 4 pi)
+    float cycTq;        // the torque times the angle turned, summed over the cycle under way
+    float cycAng;       // the angle turned in it
+    float tqCycle;      // the last whole cycle's mean torque
     float tqLast;       // its last 16-sample mean
     float launchSet;    // launch control's speed (rad/s) when it is on, else 0
     float wLaunch;      // the engine speed a launch holds: launchSet, or 60 % of the redline
@@ -251,6 +256,7 @@ module Vehicle
         tsh = 0.0f;
         tClutch = 0.0f;
         slipC = 0.0f;
+        forgetTorque();
         fAbsorb = 0.0f;
         engage = 1.0f;
         brakeIn = 0.0f;
@@ -303,6 +309,33 @@ module Vehicle
         eLift = 0.0;
     }
 
+    // The dry clutch's capacity, N m: the build's own (car.clutchTorque), else 1.35 times the larger of the engine's own
+    // estimate of its peak and the torque it has shown (tqSeen: the most of its means over a whole engine cycle, fading
+    // over a minute: a real dry clutch is sized near 1.3 to 1.5 times the peak mean torque, not a firing's pulse).
+    // On the estimate alone it slipped for good under any engine that made more: the rotaries and the two-strokes,
+    // whose estimate is a four-stroke's from their displacement, about half their torque (rotary-twin-13 at 7,925 rpm
+    // in fifth with the wheels at 6,406; card D's sweep, the lead's ruling (ii), 30 Dec). tqSeen never falls under the
+    // last whole cycle's mean, so once a cycle has passed the capacity is never under 1.35 times the mean the engine
+    // makes now, however long the torque seen has faded. The launch helper is on the same law (it had sized on the most
+    // of 16-sample means since P's NA rotary); a hand-set clutch, and the automatic's lock-up (lockCap), are left as
+    // they were.
+    // The torque seen is this engine's: put back at a reset (a change of model or of DRIVE) and when the engine itself is
+    // remade (Engine::configure: a load of another engine, or its layout, cylinders, size, fuel or aspiration changed;
+    // a part that keeps the engine, its cams, pipes, boost or tune, does not remake it, and the torque seen stays).
+    // Until a whole cycle has turned the clutch is on the estimate; the next cycle's mean refills it.
+    void forgetTorque()
+    {
+        tqSeen = 0.0f;
+        tqCycle = 0.0f;
+        cycTq = 0.0f;
+        cycAng = 0.0f;
+    }
+
+    float dryCap()
+    {
+        return spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
+    }
+
     void configure(float jEngine, float peak, float idle, float red, float gear)
     {
         const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f || fabsf(gear - gearW) > 1.0f;
@@ -336,7 +369,7 @@ module Vehicle
     void seedTyres(bool warm)
     {
         for (int i = 0; i < VEH_WHEELS; ++i)
-            tyre[i].temp = warm ? vehCompoundValue(spec.tyre, 7) : ambient();
+            tyre[i].temp = (double)(warm ? vehCompoundValue(spec.tyre, 7) : ambient());
     }
 
     void apply()
@@ -583,7 +616,7 @@ module Vehicle
         const float tqMean = tqSum / 16.0f;
         tqSum = 0.0f;
         tqLast = tqMean;
-        tqSeen = fmaxf(tqSeen * (1.0f - d16 / 60.0f), tqMean);
+        tqSeen = fmaxf(tqSeen * (1.0f - d16 / 60.0f), tqCycle);
         mode = ctlMode;
         buttons = btn;
         pedal = fminf(fmaxf(throttle, 0.0f), 1.0f);
@@ -635,7 +668,7 @@ module Vehicle
         else
         {
             merged = false;
-            const float c = clutchCap * engage * box.robot;
+            const float c = dryCap() * engage * box.robot;
             gA = gIn;
             gB = gNew;
             capA = c * box.aFrom;
@@ -764,7 +797,7 @@ module Vehicle
         const float guard = box.kind == VEH_MANUAL || box.kind == VEH_SEQUENTIAL || box.kind == VEH_DUALCLUTCH ? x * x * (3.0f - 2.0f * x) : 1.0f;
         const float rob = box.shifting ? box.robot : guard;     // (a paddle's shift still opens and closes its clutch)
         const float gFrom = fabsf(box.ratioOf(box.shifting ? box.from : box.gear));
-        const float most = spec.clutchTorque > 0.0f ? clutchCap : 1.35f * fmaxf(peakTq, tqSeen);
+        const float most = dryCap();
         capA = gFrom > 0.0f ? fminf(most * engage * rob, wheel / gFrom) * box.aFrom : 0.0f;
         if (box.shifting && box.kind == VEH_DUALCLUTCH)
         {
@@ -809,7 +842,7 @@ module Vehicle
             tel.wheelLoad[i] = tyre[i].fz;
             tel.wheelForce[i] = tyre[i].force;
             tel.wheelTorque[i] = tDrive[i];
-            tel.wheelTemp[i] = tyre[i].temp;
+            tel.wheelTemp[i] = (float)tyre[i].temp;
             power += tDrive[i] * ww[i];
             if (share[i] > 0.0f && tyre[i].kappa > 1.5f * curve.kPeak)
                 flags |= VEH_FLAG_SPIN;
@@ -892,6 +925,20 @@ module Vehicle
     {
         const float idt = 1.0f / dt;
         tqSum += tq;
+        // the torque meaned over one whole engine cycle, by angle: each firing's pulse and the moving masses' inertia
+        // torque come out of it, and what is left is what a clutch has to carry on the mean
+        {
+            const float da = fabsf(w) * dt;
+            cycTq += tq * da;
+            cycAng += da;
+            const float cr = cycRad > 0.0f ? cycRad : 12.566371f;
+            if (cycAng >= cr)
+            {
+                tqCycle = cycTq / cycAng;
+                cycTq = 0.0f;
+                cycAng = 0.0f;
+            }
+        }
         // the crank's inertia this sample: the engine's own where it varies round the turn (a custom engine's moving
         // masses, whose inertia torque is in tq), else configure's. Stepped with any other, the inertia torque makes
         // energy: with a heavy piston on a light flywheel, a run-away (finding X-007).
@@ -1051,13 +1098,15 @@ module Vehicle
         }
         // every speed moves
         const float w0 = w;
-        const float wo0 = wo;
+        const double wo0 = wo;
         const float wt0 = wt;
         float wn = w + te * iE * dt;
         // (the engine does not turn backwards: its compression holds it)
         if (wn < 0.0f)
             wn = 0.0f;
-        float won = wo + to * iO * dt;
+        // (a double, as wo: stepped through a float the double did no good, a lag of about a step, some 1 to 3 N m of
+        // bias; VER's sweep of sim/, card D's mend, 24 Dec; the bike's is a double already)
+        double won = wo + (double)(to * iO * dt);
         float wtn = wt;
         if (fluid && !merged)
             wtn = wt + tt * iT * dt;
@@ -1105,9 +1154,9 @@ module Vehicle
         }
         // the springs move with the new speeds
         if (fluid && merged)
-            wtn = gA * won;
-        const float wcn = share[0] * ww[0] + share[1] * ww[1] + share[2] * ww[2] + share[3] * ww[3];
-        twist += (won - wcn) * dt;
+            wtn = gA * (float)won;
+        const double wcn = (double)share[0] * ww[0] + (double)share[1] * ww[1] + (double)share[2] * ww[2] + (double)share[3] * ww[3];
+        twist += (float)((won - wcn) * (double)dt);
         const float gfn = groundFront();
         const float grn = groundRear();
         for (int i = 0; i < VEH_WHEELS; ++i)
@@ -1117,7 +1166,7 @@ module Vehicle
         if (audit)
         {
             const float wm = 0.5f * (w0 + wn);
-            const float wom = 0.5f * (wo0 + won);
+            const float wom = (float)(0.5 * (wo0 + won));
             const float wtm = 0.5f * (wt0 + wtn);
             eIn += (double)(tq * wm * dt);
             if (fluid)

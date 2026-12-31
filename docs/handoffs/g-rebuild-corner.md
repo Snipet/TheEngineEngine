@@ -9,6 +9,89 @@
 - Still owed with form 3: C's host half for `ctl.hostLoad` (the four conditions' cases), S1's word on the `engine.fm`
   lines, N2's read of the peeks, the carry form, the hot vee's one spike in the crossover.
 - HEAT's walls' hunks: to read when they come, with the port's-books case run on them.
+- **CARD (the lead, 15:16Z; written 15:17Z): a switch into an X is a tenth quieter for half a second.**
+  - Measured, 12 seeds by HEAT's recipe, on both trees (with and without HEAT's walls). Half a second on, rms typed
+    over built: the hot vee held, 1 -> 2 0.924 and 0.898, 0 -> 2 0.904 and 0.909; the four-cam V8 at idle 0.907 to
+    0.909. The senses out of an X read 1.00. Settled, all read 1.00.
+  - It is held one-sided in the 21st (floors 0.82 and 0.891), to be tightened when its cure lands.
+  - Two cures, not yet told apart:
+    - **(A)** form 3 (`g-rebuild-ahead`): the new system runs ahead before it is heard.
+    - **(B), STRUCK (15:35Z, the lead 15:33Z), unless a measure brings it back:** HEAT finds an added part's gas already
+      follows its neighbour's and its walls within 0.5 K, so there is no cold start to cure. The original text, kept:
+      smaller and nearer: an added part starts at its neighbours' state (the gas and walls where it joins),
+      not at the last rest's temperature. A part a rebuild adds starts at the last rest's (HEAT's reading of the
+      code), and an X typed in is one. Then the tenth is the cold gas in the new part, and the cure is one line of
+      initial condition.
+  - **The measure that tells them apart:** the into-X rows with the added part started at the joined pipes'
+    temperature. If they read 1.00, it is (B); if they stay at 0.91, it is not.
+  - **HEAT, 15:24Z (by the code, and measured by HEAT): (B) is unlikely.** An added section already carries its
+    neighbour's gas (`heat2.fm`, `soak` with `on` 0: `tGas[i] = t`); only its wall starts at the last rest's, about
+    0.5 K off at idle. HEAT gets the dip on the four-cam (0.907, 0.911) with the walls within 0.02 K, and on the hot
+    vee 0 -> 2 the link's gas runs 4 K hotter, not colder. HEAT expects the measure above to read 0.91. Were a first
+    temperature ever wanted, the state is HEAT's (`XHeat`) and the moment mine (`build`).
+  - **(C), HEAT's lead, not shown: the engine is still settling to its new exhaust.** Four-cam 0 -> 2, 12 seeds,
+    typed over built: the smoothed exhaust flow 0.967 at the switch, 0.985 half a second on, 0.992 at 1 s, 0.998 at
+    2 s; the port's gas 1.020, 1.013, 1.009, 1.003; the speed equal. It fades on the dip's own scale, but the flow is
+    1.5 % short where the sound is 9 %, so it cannot be the whole. The measure: start from the built run's whole
+    engine state with only the exhaust's waves cleared, against the typed run. If that reads 1.00, it is the engine's
+    and form 3 will not cure it.
+  - HEAT on G's harness (15:27Z): the hot vee 1 -> 2 dip reproduced on both trees, 36 seeds (0.913, 0.911; paired
+    -0.002, se 0.007): not the walls. The hold decides how deep: 0.91 at G's hold, 0.99 on HEAT's dyno with the pedal
+    shut, 0.977 at 0.4 and at full pedal. A lead for (C): most of the dip goes where the pedal and the idle's controls
+    are at work.
+  - The case's comment (the 21st) says the cause is OPEN, on this card, and names no cure.
+- **FOR FORM 3 (VER-G, 17:24Z; written 17:24Z): the four-cam's thump at a crossover change.** At idle, any crossover
+  change (0 -> 2, 1 -> 2, 2 -> 0, 2 -> 1) has a thump 20 to 50 ms after the write: +15 to +22 dB(A) in its loudest
+  10 ms over the settled idle, mostly 250 to 1000 Hz, peak 1.9 times. Going INTO the X only, it is then 4 to 2 dB
+  under for the next half second. The tip reads the same, so it is not my stack's. No case holds it: the switch case
+  begins at 0.5 s. VER-G holds form 3 to it, on the four-cam beside `first`; VER-G's probe on request.
+  - **Form 3's claim, as a figure (the lead, 17:24Z; written 17:25Z).** In the first 100 ms after a rebuild, on the
+    application's engine, warm, the peak and the loudest 10 ms against the settled idle. A row holds it from the
+    write, not from half a second on. Today, on `main` too (the tip 2ad8e81 reads the same): every crossover change
+    on the four-cam V8 at idle puts 10 ms at +15 to +22 dB(A), some 20 ms after the write and some 30 ms long, its
+    peak 1.9 times the settled idle's. Plainly heard. The owner is told of it as a known fault, with this card.
+  - The dip after it, for scale: on the hot vee not heard (0.5 to 1 dB, inside its own wander); on the four-cam at
+    the edge (-2.1 dB between 0.25 and 0.5 s, gone by 1 s).
+- **CARD (the lead via N1, 17:25Z; written 17:22Z): the junction step for the older exhaust too?** N1's cut: my
+  `g-junction-step` first commit (`bc07e8f6`, a moving size's junction impedance and open end spread over the 16
+  samples of a control step) is what took the tick out of a dragged bore on the newer exhaust. N1's ramp law at four
+  times its pace read 2.58 and 3.63 before it, and 1.040 and 1.101, the engine's own, with it (`n1-pipes-ramp.md`
+  14.7 to 14.8). The older exhaust (model 0) keeps the once-a-control-step stair and still hears the pace.
+  - The question: give it the same?
+  - The catch: model 0 is the reference's own, and the null holds it to `sim/ref` to the bit.
+    - Spreading its junction step would be a stated departure, as HEAT's walls were (`refexhaust.fm`'s head and a
+      `tests/sim/ref-*.patch` for the whole-reference null), or it would break the null.
+    - Or model 0 is left as the reference's and the stair is said to be the reference's.
+  - To weigh after the window, with N1, before any line is written.
+- **CARD (the lead, 16:13Z; written 16:14Z): the switch case could read the exhaust's own output.** Today it reads the
+  heard sound, which carries the engine's other voices too. So a rebuild that loses 15 % of the exhaust's output (my
+  break b9) is 8 to 10 % at the listener, and passes on 30 rows of 45. Read before the mix (`exh.outL`), 15 % would be
+  15 %: a sharper case for an exhaust's fault. A bigger change to the case. After the window.
+- **CARD (the lead, 15:33Z; written 15:35Z): a fade's rise twenty times too long passes every case.** My break b6 set the
+  fade's rise (`exhaust.fm` `fadeUp`) twenty-fold longer, 0.3 s for some 6 ms (`fade()` runs twice a sample, so the
+  constants' 12 ms and 0.6 s are 6 ms and 0.3 s), and the 45 switches stayed green: the window opens at
+  0.5 s, when such a rise is mostly over. A search of `tests/` for `fadeG` and `fadeUp` finds one case,
+  `EngineTest.cpp` "lengths and bores dragged glide, kinds rebuild", and it holds only that a kind's change brings the
+  fade down (its least under 0.5), not how fast it comes back. So nothing holds the rise.
+  - What a person would hear of it: every rebuild (a kind typed, a muffler, a resonator, a crossover) coming back
+    over half a second, a swell, where today it is back within some 6 ms. The sharpest step's bound would not see it; the
+    rms half a second on would barely see it.
+  - The case it wants: the level 0.1 s after a change, held to the build's, or `exh.fadeG` read to be 1 by 0.05 s
+    after the change. To write after the window.
+  - The case's comment names the card once the right cure is known.
+  - Who owns (B)'s line: me in the rebuild (`slots.fm`, the build), or HEAT in the states (`heat2.fm`). To say between
+    us. Not before the window.
+- **CARD (the lead, 12:48Z; written 12:50Z): the wall's shelves come in at a line, a step in the sound as a pipe warms.**
+  This was found while reading HEAT's walls, and it predates them.
+  - `Duct::wall()` (`sim/exhaust/duct.fm`) sets `wallOn = kap * 100 > 0.5`. Here `kap` is the pipe's wall loss at
+    10 kHz, taken on a cached sound speed (`cWall`) that is refreshed only when `c` moves past its tolerance.
+  - A pipe that warms through 0.5 switches its three shelves on in one step, on every cold start. `d[4]` of
+    `v6-35-na` crosses at about 2 s after the key: `c` 334, then 402 at 1 s, then 466 at 2 s.
+  - To measure after the window:
+    - how many of the 306 builds cross the line in a warm-up;
+    - how large the step is, by the corner's measure and by VER-G's high band;
+    - whether the cure is a shelf that comes in over a width and not at a line, with the cache's part in it. That
+      would be a `sim/` change in `duct.fm`, mine, and it would move the bake.
 - **X's rebuild corner, the independent measure** (X, 10:35Z, measured).
   - The tree is N1's final law tree (sim `f3a509ba`), with none of my stack on it.
   - The run is `first.json` through combo's tour, with `exhaust.crossD` written to 0.05 at 4.0 s, judged as a flip

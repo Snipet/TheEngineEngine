@@ -3,6 +3,7 @@
 // rises with the speed's square, so the speed the engine settles at rises with its torque: the speed stands for the
 // torque, at a fixed throttle).
 #include "sim/ecu/Sim.h"
+#include "tee/Warm.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -236,10 +237,18 @@ TEST_CASE("H7 (quick): torque at lambda 0.9 above 0.8 and 1.1", "[combustion][in
 
 TEST_CASE("H8 (quick): at 30 degrees regular knocks and E85 does not", "[combustion][integrated]")
 {
+    // (the engine set warm, as Warm.h has it: a cold one does not knock. The 5 s alone sufficed while the coolant ran from
+    // the air's 300 K to 357 in them, on heat it was wrongly given (sim/core/heat.fm, 24 Dec), and gave 3 knocks a second.
+    // Warm it gives 338 on regular and none on E85; the bounds are the case's own, not moved)
     auto rate = [](int grade) {
         Sim s = bench(grade, 0.6, false, 5.0);
+        std::string error;
+        for (const tee::HeldValue& h : tee::warmEngine())
+            REQUIRE(s.player->instance().write(s.player->schema(), h.path, h.value, error));
         s.flatMap("spark", 30.0);
-        return knockRate(s, 1.0, 1.0);
+        const double k = knockRate(s, 1.0, 1.0);
+        std::printf("H8 (quick): %s, 30 degrees, coolant %.0f K: %.0f knocks a second\n", grade == REGULAR ? "regular" : "E85", s.tel("engine.coolant"), k);
+        return k;
     };
     CHECK(rate(REGULAR) > 2.0);
     CHECK(rate(E85) < 1.0);

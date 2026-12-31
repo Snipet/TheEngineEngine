@@ -1,0 +1,31 @@
+air-cooled-flat-six-36         knockLimit, knockLimitKey    spark: baked
+big-block-74-pushrod-v8        knockLimit, knockLimitKey    spark: baked
+big-bore-70-pushrod-v8         knockLimit, knockLimitKey    spark: baked
+boxer-four-turbo-unequal       camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 800 rpm (asked 800), sd 5.7; cold 1055 rpm, sd 4.2, running); spark again: baked
+diesel-20-common-rail          nothing baked                spark: baked
+economy-four-15                camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 750 rpm (asked 750), sd 6.2; cold 1004 rpm, sd 4.4, running); spark again: baked
+flat-plane-v8-39-twin-turbo    camIn, camInKey, knockLimit, knockLimitKey, stillKnocking spark: baked; cam: baked (idle with the map: warm 900 rpm (asked 900), sd 1.8; cold 1154 rpm, sd 2.2, running); spark again: baked
+flat-plane-v8-45               camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 1000 rpm (asked 1000), sd 3.0; cold 1254 rpm, sd 3.0, running); spark again: baked
+four-cam-v8-50                 camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 700 rpm (asked 700), sd 3.0; cold 956 rpm, sd 2.7, running); spark again: baked
+hot-hatch-16-16v               knockLimit, knockLimitKey    spark: baked
+inline-five-turbo-rally        knockLimit, knockLimitKey    spark: baked
+kei-660-triple-turbo           knockLimit, knockLimitKey    spark: baked
+pickup-diesel-67-inline-six    nothing baked                spark: baked
+pushrod-v6-38                  knockLimit, knockLimitKey    spark: baked
+rotary-twin-13                 knockLimit, knockLimitKey    spark: baked
+rotary-twin-na-side-port       knockLimit, knockLimitKey    spark: baked
+small-block-57-carb            knockLimit, knockLimitKey    spark: baked
+straight-six-32-high-rev       camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 850 rpm (asked 850), sd 3.1; cold 1106 rpm, sd 2.6, running); spark again: baked
+straight-six-twin-turbo-30     camIn, camInKey, knockLimit, knockLimitKey, stillKnocking spark: baked; cam: baked (idle with the map: warm 650 rpm (asked 650), sd 5.4; cold 906 rpm, sd 4.0, running); spark again: baked
+supercharged-v8-62             knockLimit, knockLimitKey    spark: baked
+three-cylinder-10-turbo        camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 800 rpm (asked 800), sd 9.3; cold 1054 rpm, sd 7.6, running); spark again: baked
+tractor-15-inline-six          nothing baked                spark: baked
+turbo-four-20-gdi              camIn, camInKey, knockLimit, knockLimitKey, stillKnocking spark: baked; cam: baked (idle with the map: warm 750 rpm (asked 750), sd 6.2; cold 1005 rpm, sd 4.5, running); spark again: baked
+twin-cam-roadster-18           knockLimit, knockLimitKey    spark: baked
+twin-turbo-hot-vee-v8-40       camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 650 rpm (asked 650), sd 2.6; cold 906 rpm, sd 2.2, running); spark again: baked
+two-stage-cam-20               knockLimit, knockLimitKey    spark: baked
+v10-52                         camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 900 rpm (asked 900), sd 1.8; cold 1155 rpm, sd 2.2, running); spark again: baked
+v12-65                         camIn, camInKey, knockLimit, knockLimitKey, stillKnocking spark: baked; cam: baked (idle with the map: warm 900 rpm (asked 900), sd 2.9; cold 1155 rpm, sd 1.5, running); spark again: baked
+v6-35-na                       camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 700 rpm (asked 700), sd 4.7; cold 955 rpm, sd 3.7, running); spark again: baked
+v6-35-twin-turbo-pickup        camIn, camInKey, knockLimit, knockLimitKey spark: baked; cam: baked (idle with the map: warm 650 rpm (asked 650), sd 5.1; cold 906 rpm, sd 3.8, running); spark again: baked
+vr6-28                         knockLimit, knockLimitKey    spark: baked

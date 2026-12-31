@@ -252,11 +252,21 @@ study (Appl. Sci. 2019, doi 10.3390/app9102032), unread.
 | Idle | mechanical 640-809 rpm (169 swing); electronic 681-685 | |
 | Pilot 4 %, 1200 rpm full load | rise 15.6 -> 8.0 bar/deg; noise 244 -> 179 Pa | a pilot ~halves it (Heywood ch. 10) |
 | Injection 6 degrees later | rise 8.1 bar/deg | |
+| The same, its noise, warm and settled (24 Dec) | 1500 rpm, 0.4 pedal: 313 -> 205 Pa; 1200 rpm full load, 300 K air: 124 -> 132, its premixed share on its floor | below |
 | Over-fuel 30 %, no limiter, 1400 rpm | 2780 -> 3326 N m; 1.3 -> 7.2 FSN | |
 | Tuned pickup floored at 1600 rpm | 10 FSN while spooling (25 kPa), 1.4 spooled; stock 1.8 / 0.1 | |
 | Cold start (all governors, H's models 0 and 1; asserted per case) | 253 K: 0.5-1.9 s cranking; 233 K: 1.1-5.2 s | |
 | 36 t rig | 0-50 km/h 17.6 s; 6 %: 57.8 km/h at 407 kW (power and weight: 55.8); down 6 % from 45 km/h: free to 53.4, braked to 31.6 | 36-40 t, 400-450 kW: 45-60 km/h on 6 % (judgement) |
 | Card F's turbos at 1300 rpm | big single 208 kPa, 90 % in 2.80 s; VGT 209 kPa in 2.60 s; compound 213 kPa in 1.90 s | |
+
+**Later timing and the noise** (24 Dec, `docs/handoffs/diesel-noise.md`). A later timing lowers the noise wherever some of the fuel still
+burns premixed: the delay shortens and less burns at once. At part load that is every diesel here, some 1 dB for each 3 degrees at a quarter of
+the pedal, and the rise rate has its least with the injection at the top and climbs again past it, as a measured truck-size single's does
+(Payri et al., Oil & Gas Science and Technology 61 (2006), 247-258, figs 3 and 10). At full load it falls only until the premixed share meets
+its floor of 0.05; the big boosted sixes and the V8 stand on or beside it at their own timing in 300 K air, so there it stays.
+`InjectionTest` checks the first and prints the second. **Open:** the floor (the reference's; no full-load source found), and a burn that starts at
+full slope however short the delay. The noise's meter (`tel.ecu.pressureHf`) hears the whole cycle: on the truck at full load about a third of
+it is the exhaust valve's flow, not the burn.
 
 **Limits**: the reference turbo limits low-speed torque (peak 2000 N m at 1400-1600 rpm, not 1000-1200); a 15 L's
 brake sits at the low edge of published figures. The model takes at most 30 L and 16 cylinders, a diesel's redline

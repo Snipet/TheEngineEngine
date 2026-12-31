@@ -1,0 +1,121 @@
+# L: the fixed gain and the limiter, every build (31 Dec 2026)
+
+**Asked by the lead (03:08 UTC):** for every build, at the default camera and in the driver's seat, floored through
+the range and on the rev limiter: the peak, and how much of the time and how deep the output's limiter acts. Each at
+today's gain, at 3 dB less and at 5.8 dB less. Then the gain at which no build is limited more than 3 dB in a pull,
+and what each gain does to the quietest idles. One table and my recommendation. **Nothing is changed: the owner
+decides.**
+
+**How it was measured** (`date -u` 03:11 to 03:45).
+- **Code:** `sim` 4426ef63 (1d41b0ad's, the same at 84d2b979). The −3, −5.8 and −11.6 dB gains are scratch trees,
+  the staging 1.531 scaled in `finish1` and nothing else. Renders stay in `out/xgain/`, never committed.
+- **Builds:** 34 files: the 31 archetypes, `default.json`, `v8.json` and `first.json`. `first.json` is
+  `turbo-four-20-gdi` to the byte, so the counts below are of 33.
+- **Each run:** Places, true levels, at the Tailpipe camera (the default, with choice B's −11 dB) and at Driver.
+  Warm, then:
+  - idle (8 to 14 s, bench);
+  - the gain's own point (dyno, 45 % of the redline, pedal 0.3);
+  - floored from 25 to 98 % of the redline in 10 s (dyno);
+  - floored on the rev limiter, no load (bench, 36 to 42 s).
+- **The idle** is read again on the validation's own `p-idle-warm` (in the car, in neutral), against the archetypes'
+  guard "the idle is audible" (−46 dB rms).
+- **Measures:** loudness in LU (K-weighted, both channels). The limiter from `tel.sound.limiter`.
+  - "Share" is the fraction of the window whose 0.4 s deepest is under −0.05 dB. That window smears, so a share is
+    an upper bound.
+  - "Deep" is the deepest single 0.4 s value.
+- **Size:** 204 runs and 70 idle runs; all ran, none failed.
+- **Checks:**
+  - **The depth falls dB for dB with the gain:** the flat-plane 4.5 reads −14.6, −11.6 and −8.8 at 0, −3 and −5.8.
+    At −11.6 it measures −3.0, as predicted.
+  - **The idle is linear in the gain:** the kei and the pickup diesel at −5.8 read exactly −5.8.
+  - **It agrees with HEAT's:** the kei floored −33.7 LU (HEAT −33.6); `first.json` at the gain's point −33.9
+    (HEAT −33.4).
+
+## The table
+
+Counts are of 33 builds. "Pull" is floored through the range; "Rev lim." is floored on the rev limiter. The
+deepest reduction in each case is given in dB.
+
+| camera | gain | pulls limited | rev limiters limited | highest peak | idles under −46 dB (p-idle-warm) | the kei: idle rms / floored |
+|---|---|---|---|---|---|---|
+| **Tailpipe** | **today** | **8**: flat-plane 4.5 −14.6, V12 −13.3, V8 preset −11.3, big-bore V8 −10.3, high-rev six −7.4, two-stage 2.0 −5.6, side-port rotary −4.8, V10 −0.2 | **13**: rally five −19.4, V12 −17.2, flat-plane 4.5 −17.1, big-bore −14.8, V8 preset −14.0, high-rev six −11.5, side-port −8.4, two-stage −7.9, flat-plane 3.9 −5.0, four-cam −3.0, V10 −2.3, s/c V8 −1.9, Default −0.5 | 0.72 (the limiter's 0.70) | **0** | −44.8 dB / −33.7 LU |
+| Tailpipe | −3 dB | 7 (the same less the V10; deepest −11.6) | 9 (deepest −16.4, the five) | 0.71 | **3**: kei, tractor, diesel 2.0 | −47.8 / −36.7 |
+| Tailpipe | −5.8 dB | 5 (flat-plane 4.5 −8.8, V12 −7.5, V8 −5.5, big-bore −4.5, high-rev six −1.6) | 8 (deepest −13.6, the five) | 0.71 | **5**: + rotary 1.3, three | −50.6 / −39.5 |
+| Tailpipe | **−11.6 dB** | **none past 3 dB** (flat-plane 4.5 −3.0, V12 −1.7; measured) | still the five, V12 and flat-plane at −5.5 (measured: flat-plane, V12) | 0.70 | **15** (the idle is linear in the gain) | −56.4 / −45.3 |
+| **Driver** | **today** | **4**: V12 −3.6, V8 preset −2.3, big-bore −1.8, flat-plane 4.5 −1.6 | **7**: V12 −9.4, big-bore −8.9, rally five −8.2, V8 −8.1, flat-plane 4.5 −6.6, high-rev six −2.8, two-stage −0.8 | 0.70 | 2: kei, rotary 1.3 (the guard is set at Tailpipe) | −47.6 / −33.0 |
+| Driver | −3 dB | 1 (V12 −0.6) | 5 (deepest −6.4) | 0.70 | 5 | −50.6 / −36.0 |
+| Driver | −5.8 dB | **none** | 5 (V12 −3.6 the deepest) | 0.70 | 7 | −53.4 / −38.8 |
+
+- **The share of the time** for the deepest pulls: flat-plane 4.5, V12, V8 preset, big-bore and side-port at 100 %;
+  high-rev six 80 %; two-stage 51 %. On the rev limiter every limited build is at 100 %.
+- **The gain at which no pull is limited past 3 dB:**
+  - at the Tailpipe: **11.6 dB under today** (the flat-plane 4.5 sets it; measured);
+  - in the driver's seat: 0.6 dB under (the V12).
+  - On the rev limiter at the Tailpipe, the same rule needs **16.4 dB** (the rally five, whose pull is not limited
+    at all: it is its cut's bangs).
+- **The pickup diesel** idles at −52.7 dB at every gain, today included. That is the known MISS written on the
+  guard itself (its compressor's reversed flow at idle, N2's open card), and it is left out of the counts.
+
+## Matching again on the fed build moves the gain by 0.0 dB, not 5.8 (measured)
+
+The owner's rule (27 Nov, `places-sound.md` section 2) does not fix how loud `first.json` is. It fixes **Places
+against the reference listener on the same sound**, at that point. The reference hears the same exhaust, so I
+measured both listeners, today and with N2's feed. N2's series 1, 2 and 5 (`n2-stage-law`, `n2-scroll-feed`,
+`n2-scroll-feed-apply`) apply cleanly to a scratch copy of today's `sim`.
+
+| `first.json`, Tailpipe | Places today → fed | Reference today → fed | Places over the Reference, today / fed |
+|---|---|---|---|
+| idle | −43.0 → −41.7 LU (+1.4) | −32.0 → −30.7 (+1.4) | −11.0 / −11.0 |
+| **the gain's point** | −33.9 → −30.9 (+3.1) | −22.8 → −19.7 (+3.1) | **−11.2 / −11.2** |
+| pull | −28.4 → −24.7 (+3.7) | −17.4 → −13.8 (+3.6) | −11.0 / −10.9 |
+
+The −11 is choice B. The match holds to 0.1 dB fed, so **"match it again" by the owner's own rule asks for no
+change.** The 5.8 dB cut matches an absolute level, which no ruling has set.
+
+**On the build as it would land (03:47 UTC by `date -u`, the lead's ask), the match holds.** N4's `m.four.s50` (primaries 0.14,
+collector 0.06, one scroll, A/R 0.50; `docs/handoffs/data/n4-lengths/`) on the fed tree, at the gain's point:
+- **Places −28.2 LU, the reference −17.0.** That is +5.8 over `first.json` today, HEAT's step exactly.
+- **Places over the reference: −11.1 dB** (idle −11.0, pull −10.9), so re-matching moves the gain by 0.1 dB.
+- At pedal 0.3 it makes 277 N m.
+
+So the +3.1 against +5.8 below is N4's lengths and housing, not the feed.
+
+Two things here were not traced before that run:
+- **My fed step is +3.1 LU at that point, where HEAT reads +5.8.** HEAT's fed tree may carry more than N2's three
+  sim patches (section 11's lengths, the smaller turbo). That is for HEAT to say.
+- **Fed, the dyno at pedal 0.3 reads 201 N m for 281.** So "the same point" is not the same torque.
+
+## Predictions (written 03:11 UTC, before any run), against the results
+
+- P1, the Tailpipe pull limited in 6 to 8: **right (8).** "The side-port rotary deepest, 12 to 15 dB": **wrong.** It
+  is −4.8; the deepest is the flat-plane 4.5 at −14.6. I took HEAT's −14.2 LU for a depth.
+- P2, the rev limiter in 10 to 13: **right (13).** "Deepest 14 to 18": **wrong**, −19.4 (the rally five).
+- P3, the driver's seat with 0 to 2 pulls and 2 to 5 rev limiters limited: **wrong.** It is 4 and 7.
+- P4, 4 to 5 pulls limited at −3 and 2 to 3 at −5.8: **wrong.** It is 7 and 5. "DB for dB": right.
+- P5, the gain for 3 dB at 9 to 12 dB under: **right (11.6).**
+- P6, the kei at −44.8 and under the guard at −3 dB, with 3 to 6 builds under at −5.8: **right** (−44.8; yes; 5).
+
+## My recommendation (L's; the owner decides)
+
+**Keep today's gain.**
+1. **The rule asks for nothing.** Matched again as the owner defined the match (Places beside its reference on
+   `first.json`), the fed build gives the same gain to 0.1 dB.
+2. **A global cut does not cure the squash, and it costs the quiet end.**
+   - At −5.8 dB, five pulls are still limited at the Tailpipe (up to 8.8 dB) and eight rev limiters (up to 13.6).
+   - The cure for the pulls needs −11.6 dB, and the rev limiter needs −16.4.
+   - Already at −3 dB, three idles fall under the −46 guard; at −5.8, five; at −11.6, fifteen.
+   - The span from the loudest to the kei is some 23 LU, and one gain cannot serve both ends.
+3. **The squash is the loud end's own, and the tool for it exists.**
+   - Each build already has `spec.sound.level` (−24 to +12 dB, acting before the compressor). Trimming those
+     builds is content, not `sim`.
+   - Each pull falls dB for dB, so the trim that brings each to no more than 3 dB is known:
+     flat-plane 4.5 −11.6, V12 −10.3, V8 preset −8.3, big-bore −7.3, high-rev six −4.4, two-stage −2.6, side-port
+     rotary −1.8.
+   - But that is per-build levelling, which **the owner set aside for true levels** (27 Nov; my headroom page of
+     10 Dec, option d1). So I offer it only as the owner's choice, not as mine to make.
+4. **In the driver's seat at today's gain the squash is small:** 1.6 to 3.6 dB on four pulls. The owner's choice B
+   already keeps the Tailpipe camera 11 dB down for this reason.
+
+**If the owner wants less squash at the Tailpipe camera without per-build trims,** the honest option is a deeper
+choice B at that camera alone, not a lower gain for every camera. Its cost is the Tailpipe's quiet idles: the
+"idle is audible" guard is read there. I have not measured it beyond the linear figures above.

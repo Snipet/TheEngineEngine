@@ -21,6 +21,7 @@
 #include "tee/SimHost.h"
 #include "tee/Telemetry.h"
 
+#include <funkgui/a11y/A11yItem.h>
 #include <funkgui/panel/HeadlessHost.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -29,7 +30,11 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
+#include <fstream>
+#include <set>
 #include <memory>
 #include <string>
 #include <thread>
@@ -72,6 +77,38 @@ namespace
         return static_cast<double>(u.ru_utime.tv_sec + u.ru_stime.tv_sec)
                + 1e-6 * static_cast<double>(u.ru_utime.tv_usec + u.ru_stime.tv_usec);
 #endif
+    }
+
+    // The process's resident memory, MB (Linux: /proc/self/status VmRSS; 0 elsewhere: this measurement ran on Linux)
+    double residentMB()
+    {
+        std::ifstream f("/proc/self/status");
+        std::string line;
+        while (std::getline(f, line))
+            if (line.rfind("VmRSS:", 0) == 0)
+                return std::atof(line.c_str() + 6) / 1024.0;
+        return 0.0;
+    }
+
+    // What a person reads about the curve now: the frame's visible text (its accessibility) that names the curve, the
+    // prediction, the dyno or a preparing
+    std::set<std::string> curveWords(const funkgui::HeadlessHost& host)
+    {
+        std::set<std::string> out;
+        for (const funkgui::A11yItem& it : host.accessibility())
+        {
+            if (!it.visible)
+                continue;
+            for (const std::string* t : { &it.title, &it.value, &it.description })
+            {
+                std::string low = *t;
+                std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return std::tolower(c); });
+                if (low.find("prepar") != std::string::npos || low.find("predict") != std::string::npos
+                    || low.find("curve") != std::string::npos || low.find("full rate") != std::string::npos)
+                    out.insert(*t);
+            }
+        }
+        return out;
     }
 
     std::uint32_t lateBlocks(player::SimAdapter& sim)
@@ -124,7 +161,9 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     const std::string mode = env("TEE_COST_MODE", "card");
     const double controlSeconds = std::atof(env("TEE_COST_SECONDS", "10").c_str());
     const std::filesystem::path builds = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
-    const std::filesystem::path file = which == "v12" ? builds / "archetypes" / "v12-65.json" : builds / "first.json";
+    const std::filesystem::path file = which == "v12"      ? builds / "archetypes" / "v12-65.json"
+                                       : which == "marine" ? builds / "diesel-marine-v12.json"
+                                                           : builds / "first.json";
 
     app::Options options;
     options.engine = "sim";
@@ -224,6 +263,10 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     auto next = t0;
     std::string bakeSeen;
     bool got = false;
+    std::set<std::string> seenWords;   // every curve word seen during the wait
+    double nextLook = 0.0;
+    bool emptyCard = true, emptyThroughout = true;
+    double firstCurveAt = -1.0, preparingUntil = -1.0;
     while (std::chrono::duration<double>(Clock::now() - t0).count() < 600.0)
     {
         engine.frame();
@@ -237,6 +280,20 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
             got = true;
             break;
         }
+        emptyCard = shown.dynoPredicted().empty();
+        emptyThroughout = emptyThroughout && emptyCard;
+        if (!emptyCard && firstCurveAt < 0.0)
+            firstCurveAt = std::chrono::duration<double>(Clock::now() - t0).count();
+        if (const double now = std::chrono::duration<double>(Clock::now() - t0).count(); now >= nextLook)
+        {
+            nextLook = now + 1.0;
+            for (const std::string& w : curveWords(*host))
+            {
+                seenWords.insert(w);
+                if (w.rfind("Preparing", 0) == 0)
+                    preparingUntil = now;
+            }
+        }
         next += frameEvery;
         std::this_thread::sleep_until(next);
     }
@@ -244,5 +301,11 @@ TEST_CASE("app: the price of the full-rate cards: the ribbon's time to a curve a
     std::printf("cost: build=%s mode=card cores=%u seconds=%.2f cpu=%.2f blocks=%ld late=%u lateWakes=%ld bake=\"%s\"\n",
                 which.c_str(), std::thread::hardware_concurrency(), took, cpuSeconds() - cpu0, audio.blocks.load() - blocks0,
                 lateBlocks(*engine.sim) - late0, audio.lateWakes.load() - wakes0, bakeSeen.c_str());
+    for (const std::string& w : seenWords)
+        std::printf("cost: seen while waiting: \"%s\"\n", w.c_str());
+    std::printf("cost: the card's curve during the wait: %s; the first curve (coarse or whole) at %.2f s; \"Preparing\" "
+                "last seen at %.2f s; resident %.1f MB with the curve\n",
+                emptyThroughout ? "empty throughout" : "a curve shown for some of it", firstCurveAt, preparingUntil,
+                residentMB());
     CHECK(got);
 }

@@ -143,6 +143,11 @@ const char* differsByDesign(const std::string& p)
     if (starts("comb.one.mix.coolCyl") || starts("comb.one.mix.coolPort") || starts("comb.one.outAir")
         || (starts("comb.gas[") && has("].ticks")))
         return "the last charge's quantities, made each charge: round-off and phase at the snapshot";
+    // (one bit from the crank's place alone while the cams hold still: 1 from half a cycle short of the event to the event,
+    // 0 for the half after it (core/event.fm). The two runs' cranks stand elsewhere at the snapshot, and half a second on
+    // the bit can read the same in both, so it is not always seen to move)
+    if (starts("cyl[") && has("At.armed"))
+        return "a valve event to come or come: the crank's place at the snapshot";
     // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
     if (starts("boost.mach.comp[") && has(".mc"))
         return "the compressor's choke flow at its last sizing";
@@ -519,34 +524,173 @@ TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the h
 // The sizes made in place change the pipes' diameters; stepped at once they clicked (IE-3, 22 Dec: the roadster's idle, one
 // write of its bore 83 to 92.5 mm, the output 0.616 for three samples half a second after, the idle's own peak 0.035;
 // the pipes +10 % in diameter in one sample at the sizes' 0.5 s cap; first.json 0.491, the V10 0.621, the big-bore V8
-// 0.624 at a bore 11.45 % up; the stroke 0.085 to 0.095 0.115). They glide there now. Stated before the run: on IE-3's
-// builds, one boosted (the turbo four) and the roadster's stroke, one write 11 % up at idle, the largest sample over the
-// 3 s after within 1.5 times the largest of the second before (the head without the glide: the roadster 20 times)
+// 0.624 at a bore 11.45 % up; the stroke 0.085 to 0.095 0.115). They glide there now.
+// Restated 30 Dec (S1's reading, s1-cam-rest.md; the lead's ruling of 09:47). It read the loudest sample of the 3 s after
+// one write over the loudest of the second before, at one moment, bound 1.5: a coin. With no write at all that ratio
+// read a median of 1.13 and a most of 1.41 over 40 moments, and 4 of 40 writes over 1.5, so any change to sim/ tossed it
+// again. Now each write is judged against a no-write control at the same moments, by the sharpest corner (the largest
+// |x - 2 x1 + x2|, either channel: the step a click is), not the loudest sample. A control run of the build, written
+// nothing, and one run a drive (a build's drives share its control), each written the field times the factor and back
+// again, in turn, every 286 blocks (3.05 s: past the sizes' 0.5 s cap and the pipes' 2 s ramp; each write on its own
+// block and its own run of firings, which S1 found 0.032 s apart are not and 2.03 s apart are). Two writes by day;
+// by night twenty, and ten on engines off the line. (The engine cannot be forked at each moment: its ducts' waves, the
+// hall and the resampler live in memory it allocates, outside the instance.) In every window of 3 s from a write, the
+// drive's corner within 2.4 times the control's in the same window, the control's own spread (each window over its
+// second before) printed beside.
+// THE BOUND'S HISTORY: stated first at 3, before the run; set to 2.4 after the breaks below were seen, by the reviewers'
+// hand (VER-G's and the lead's of 30 Dec 11:08) and by a rule that does not read a break: 1.5 times the highest green
+// reading (1.60, the big engines' case), the rule the law's rows have. At 3 the ramp at the dials' 80 ms passed on most
+// writes (over on 4 and 2 of 20 on first and the turbo four: red by luck), a tick 6 dB over the control in 4 to 16 kHz.
+// Red for what it was made for, the pipes stepped (kPipesSettle 1e-4: the click IE-3 heard): 30 Dec on the tip, the
+// medians 53, 8.6, 380 and 416 times. WHAT IT HOLDS OF THE RAMP'S LENGTH, since g-junction-step (a size gliding no longer
+// steps the junction; VER3's read of 30 Dec 19:03): "not stepped" and "not shorter than some 10 ms", no more. The day's
+// two writes, first.json, the window's sim with kPipesSettle swapped (30 Dec): 2 s at most 1.19, 80 ms 1.17, 40 ms 1.19,
+// 20 ms 1.51: green; 10 ms 2.76 (back), 5 ms 5.45, 1 ms 19.7, stepped 19.4 up and 75.2 back: red (the longest red 10 ms,
+// the shortest green 20 ms). The back write is the one that speaks at 10 and 5 ms (up 1.44 and 1.04): one write would
+// hold "stepped" alone. THE 2 s ITSELF IS HELD BY NO TEST on this tree (80 ms passes here, in "twenty writes" at
+// 1.38 and on the big engines at 2.06, VER3): a length chosen before the junction's mend, to be replaced by the pipes'
+// ramp's law, whose rows hold its least (the lead's ruling of 30 Dec 19:03). The tip itself at most 1.47, the control's
+// own spread at most 1.23
 namespace
 {
-void noClick(const char* build, const std::string& field, double factor)
+// The sharpest corner of what is heard, either channel, a block at a time; its last two samples carried between blocks
+struct Corner
 {
+    float l1 = 0.0f, l2 = 0.0f, r1 = 0.0f, r2 = 0.0f;
+    int seen = 0;
+    double block(const Bench& b)
+    {
+        double m = 0.0;
+        for (std::size_t i = 0; i < b.left().size(); ++i)
+        {
+            const float l = b.left()[i], r = b.right()[i];
+            if (seen >= 2)
+                m = std::fmax(m, std::fmax(std::fabs(double(l) - 2.0 * double(l1) + double(l2)),
+                                           std::fabs(double(r) - 2.0 * double(r1) + double(r2))));
+            l2 = l1;
+            l1 = l;
+            r2 = r1;
+            r1 = r;
+            ++seen;
+        }
+        return m;
+    }
+};
+
+constexpr int kClickApart = 286;     // blocks of 512: 3.05 s
+constexpr int kClickListen = 281;    // 3.0 s
+constexpr int kClickBefore = 94;     // 1.0 s
+constexpr double kClickBound = 2.4;
+
+struct ClickDrive
+{
+    std::string field;
+    double factor;
+};
+
+// One run of the build, a block's corner each block: with nothing written (d null), or a drive's writes
+// (seed 0: the application's engine, a fresh player and its build (Bench's order, the census's); else another engine
+// off the line, its stream written before the first block: HEAT's recipe, heat-seeds.md)
+std::vector<double> clickRun(const char* build, const ClickDrive* d, int writes, int seed = 0)
+{
+    const int blocks = kClickBefore + writes * kClickApart;
     Bench b(build, true);
+    if (seed != 0)
+        b.write("noise.rs", double(seed));
     b.start(1.5);
-    b.play(2.0);
-    Ear ear{b};
-    ear.listenBefore();
     std::string error;
-    const double was = b.field("spec." + field);
-    REQUIRE(was > 0.0);
-    REQUIRE(b.player().setSpec(field, was * factor, error));
-    b.play(3.0, [&] { ear.heard(); });
-    ear.check(std::string(build) + ", " + field + " x" + std::to_string(factor));
+    const double was = d != nullptr ? b.field("spec." + d->field) : 0.0;
+    if (d != nullptr)
+        REQUIRE(was > 0.0);
+    Corner c;
+    std::vector<double> out;
+    for (int k = 0; k < blocks; ++k)
+    {
+        const int w = k - kClickBefore;
+        if (d != nullptr && w >= 0 && w % kClickApart == 0)
+            REQUIRE(b.player().setSpec(d->field, (w / kClickApart) % 2 == 0 ? was * d->factor : was, error));
+        b.play(double(Bench::kBlock) / Bench::kRate, [&] { out.push_back(c.block(b)); });
+    }
+    INFO(build << (d == nullptr ? ": the control" : ": the drive") << " still running");
     CHECK(b.tel("engine.state") == 2.0);
+    REQUIRE(int(out.size()) == blocks);
+    return out;
+}
+
+// A build's drives, each `writes` writes, against the one control they share
+void noClick(const char* build, const std::vector<ClickDrive>& drives, int writes, int seed = 0)
+{
+    const std::vector<double> control = clickRun(build, nullptr, writes, seed);
+    const auto worstOf = [](const std::vector<double>& v, int from, int n) {
+        double m = 0.0;
+        for (int i = from; i < from + n; ++i)
+            m = std::fmax(m, v[std::size_t(i)]);
+        return m;
+    };
+    const auto median = [](std::vector<double> v) {
+        std::sort(v.begin(), v.end());
+        return 0.5 * (v[v.size() / 2 - 1] + v[v.size() / 2]);
+    };
+    std::vector<double> spread;
+    for (int m = 0; m < writes; ++m)
+    {
+        const int at = kClickBefore + m * kClickApart;
+        spread.push_back(worstOf(control, at, kClickListen) / worstOf(control, at - kClickBefore, kClickBefore));
+    }
+    for (const ClickDrive& d : drives)
+    {
+        const std::vector<double> drive = clickRun(build, &d, writes, seed);
+        std::vector<double> ratio;
+        for (int m = 0; m < writes; ++m)
+        {
+            const int at = kClickBefore + m * kClickApart;
+            const double ctl = worstOf(control, at, kClickListen);
+            REQUIRE(ctl > 0.0);
+            ratio.push_back(worstOf(drive, at, kClickListen) / ctl);
+        }
+        double up = 0.0, down = 0.0;
+        for (int m = 0; m < writes; ++m)
+            (m % 2 == 0 ? up : down) = std::fmax(m % 2 == 0 ? up : down, ratio[std::size_t(m)]);
+        std::printf("%s, %s x%.4f and back, %d writes: the drive's corner over the control's at most %.2f up, %.2f back, "
+                    "median %.2f (the bound %.1f); the control's own window over its second before at most %.2f, median %.2f\n",
+                    build, d.field.c_str(), d.factor, writes, up, down, median(ratio), kClickBound,
+                    *std::max_element(spread.begin(), spread.end()), median(spread));
+        for (int m = 0; m < writes; ++m)
+        {
+            INFO(build << ", " << d.field << (m % 2 == 0 ? " up" : " back") << ", write " << m << ": "
+                       << ratio[std::size_t(m)] << " times the control's corner");
+            CHECK(ratio[std::size_t(m)] < kClickBound);
+        }
+    }
+}
+
+void noClickFour(int writes)
+{
+    noClick(kRoadster, {{"engine.bore", 1.1145}, {"engine.stroke", 1.11}}, writes);
+    noClick("first", {{"engine.bore", 1.1145}}, writes);
+    noClick("archetypes/turbo-four-20-gdi", {{"engine.bore", 1.11}}, writes);
 }
 }
 
+// By day the least that holds the claim (the lead's rulings of 30 Dec 18:10 and 19:00: the day's entry 160 s on the window,
+// loaded; at four writes some 40 s on the slowest runner class, K): one size on the application's engine, first.json's
+// bore, its drive against its control, two writes (up, back); red with the pipes stepped (19.4 and 75.2) and at 10 ms
+// (2.76, back). By night the rest: every size at twenty writes, and first.json on engines off the line
 TEST_CASE("geometry in place: one write of a larger bore at idle makes no click", "[core][geometry]")
 {
-    noClick(kRoadster, "engine.bore", 1.1145);
-    noClick(kRoadster, "engine.stroke", 1.11);
-    noClick("first", "engine.bore", 1.1145);
-    noClick("archetypes/turbo-four-20-gdi", "engine.bore", 1.11);
+    noClick("first", {{"engine.bore", 1.1145}}, 2);
+}
+
+TEST_CASE("geometry in place: one write of a larger bore at idle makes no click, twenty writes", "[core][geometry][nightly]")
+{
+    noClickFour(20);
+}
+
+TEST_CASE("geometry in place: one write of a larger bore at idle makes no click, on engines off the line",
+          "[core][geometry][nightly]")
+{
+    for (int k = 1; k <= 3; ++k)
+        noClick("first", {{"engine.bore", 1.1145}}, 10, 1 + 1000003 * k);
 }
 
 // The pipes glide only to what a write asks: an engine bigger than its layout's, at rest with nothing written, keeps the
@@ -580,11 +724,11 @@ TEST_CASE("geometry in place: a big engine at rest keeps the pipes its configure
 TEST_CASE("geometry in place: one write of a larger bore at idle makes no click on the big engines",
           "[core][geometry][nightly]")
 {
-    noClick("archetypes/v10-52", "engine.bore", 1.1145);
-    noClick("archetypes/big-bore-70-pushrod-v8", "engine.bore", 1.1145);
+    noClick("archetypes/v10-52", {{"engine.bore", 1.1145}}, 20);
+    noClick("archetypes/big-bore-70-pushrod-v8", {{"engine.bore", 1.1145}}, 20);
     // (a smaller bore clicks too on an engine bigger than its layout's, its scale above the floor: VER-G, the big block
     // 0.108 to 0.093, its second difference 374 times the idle's)
-    noClick("archetypes/big-block-74-pushrod-v8", "engine.bore", 0.093 / 0.10795);
+    noClick("archetypes/big-block-74-pushrod-v8", {{"engine.bore", 0.093 / 0.10795}}, 20);
 }
 
 // The sizes' ramp heard, against a NULL drive (VER's and VER-G's test, the lead's of 22:30): the high band as the first

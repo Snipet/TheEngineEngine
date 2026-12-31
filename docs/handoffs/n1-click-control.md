@@ -1,5 +1,52 @@
 # The click case restated against a no-write control (30 Dec; the lead's ruling of 09:47, S1's reading in `s1-cam-rest.md`)
 
+## v2 ON TOP OF THE WINDOW, 30 Dec 19:15Z: `n1-click-day-night.patch` a3aefb07 (the lead's rulings of 19:00 and 19:03); replaces 9e51dc8e
+
+One commit, tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged; tests `d009e2bb`). Against
+9e51dc8e (by `git range-diff`) two things moved, nothing else:
+- **By day two writes** (up, back), not four: K timed four at some 40 s on the slowest runner class.
+- **The comment says what the case holds of the ramp's length** since `g-junction-step` (VER3's read of 19:03):
+  "not stepped" and "not shorter than some 10 ms"; the 2 s itself is held by no test on this tree.
+
+The day case, two writes, first.json, the window's `sim` with `kPipesSettle` swapped, the bound 2.4 (the machine loaded
+by a tier on three jobs: alone it is less):
+
+| `kPipesSettle` | up | back | | time |
+|---|---|---|---|---|
+| 2 s (the window's) | 1.19 | 1.11 | green | 16 s |
+| 80 ms | 1.12 | 1.17 | green | 15 s |
+| 40 ms | 1.19 | 1.15 | green | 16 s |
+| 20 ms | 1.51 | 1.14 | green | 17 s |
+| 10 ms | 1.44 | **2.76** | red | 16 s |
+| 5 ms | 1.04 | **5.45** | red | 17 s |
+| 1 ms | 1.88 | **19.67** | red | 16 s |
+| stepped (1e-4) | **19.43** | **75.21** | red | 16 s |
+
+So the longest ramp red is 10 ms and the shortest green is 20 ms. At 10 and 5 ms it is the back write that is red; one write
+would hold "stepped" alone, which is why there are two. The night's entries are as in 9e51dc8e.
+
+
+## (SUPERSEDED by the v2 above) ON TOP OF THE WINDOW, 30 Dec 18:54Z: `n1-click-day-night.patch` 9e51dc8e (the lead's ruling of 18:10)
+
+Tests only, one file, over the window's 23 (`sim` `42261eba`, unchanged by it). `n1-click-against-control` cf07fbec keeps
+its place and its sum; this goes after the 23.
+
+**Why:** VER3's tier on the 23 found the day's entry "one write of a larger bore at idle makes no click" at 160 s
+(loaded, four jobs) where the case it replaced took 46 s; alone I measure 108 s. A day case is 30 s, a grouped entry 90.
+
+**By day** (the same name): first.json's bore x1.1145 on the application's engine (`Bench(build, true)`: a fresh player,
+whose making calls `begin(false)` as `reset(rate)` does, then its build: the census's order), the drive against its
+control, four writes (up, back, up, back). **24 s alone.** Green on the window, at most 1.25 (the law's `sim` over it,
+abcf154b: 1.27); **red with the pipes stepped** (`kPipesSettle` 1e-4), 28.6 to 75.2 times the control's corner at every
+one of the four writes, the bound 2.4.
+
+**By night**, by ctest, each its own entry:
+- "..., twenty writes": every size (the roadster's bore and stroke, first, the turbo four) at twenty writes: 165 s,
+  green, at most 1.35;
+- "..., on engines off the line": first.json's bore on three other engines (the stream written before the first
+  block, 1 + 1000003 k, k = 1 to 3), ten writes each: 94 s, green, at most 1.44;
+- "... on the big engines" as before.
+
 ## REFILED 30 Dec 12:0xZ (VER-G's verdict and the lead's ruling of 11:08): sha256 `cf07fbec5f6d9c60da67f7b3e184b555fc6341294cd1a0bcce4dfdd64a8dd74e`
 
 The file at `docs/handoffs/patches/n1-click-against-control.patch` is now this one; the first filing (9f8b3bfe) is
@@ -35,6 +82,26 @@ the null is fair.
 
 **The law over it:** `n1-pipes-ramp-law.patch` 19da62b5 still goes plainly over the tip, this patch, the twelve and v2
 (`git am` clean, its diff the same, `sim` `f3a509ba`); the rows' NOT-FILED diff applies over it too.
+
+## The other cases of the same shape: their no-write spread, measured (30 Dec 12:0xZ; the lead's (2) of 10:50)
+
+Every writing case here carries `Ear` (the loudest sample after a write over the loudest of the second before, bound
+1.5). The coin S1 found was in this measure on the click case's own builds (`first`, the turbo four). The Ear cases run
+on four others. Each build's untouched idle, measured the same way (a scratch probe, not filed: from 3.5 s of idle,
+twenty moments 286 blocks apart, the before over 0.5 s and 1 s, the after over 1, 2, 4 and 6.5 s, every pairing):
+
+| Build | Its cases | No-write spread, most (tip / S1 / window) | Over 1.5 | Case's reading (tip / S1 / window) | A coin? |
+|---|---|---|---|---|---|
+| the roadster | bore and stroke land on a fresh start; V's rod dragged; a mass and a rod written; the layout stream | 1.04 / 1.04 / 1.03 | 0 of 160 | 0.97 to 1.03 | **no** |
+| `combo/small-four` | a listed engine's displacement lands (1.16); `dialDrive`'s `drag.after < 1.5 drag.before` (unprinted) | 1.07 / 1.07 / 1.07 | 0 of 160 | 1.16 / 1.16 / 1.16 | **no** |
+| `archetypes/rotary-twin-13` | the exhaust port edges (1.04); the intake port edges at every phase (1.17 / 1.17 / 1.21) | 1.06 / 1.06 / 1.08 | 0 of 160 | up to 1.21 | **no** |
+| `engines/two-stroke-mx125` | its port and pipe drags | 1.01 / 1.01 / 1.01 | 0 of 160 | 1.00 to 1.01 | **no** |
+
+So none is the coin: on these builds an untouched idle's loudest sample moves by 1 to 8 % from second to second, where
+`first` and the turbo four moved by up to 41 % (S1). Their readings stand on that floor: the rotary's intake port edges'
+1.21 is the write's own, some 0.13 over its build's 1.08, with 0.29 to its bound. They need no restating for the coin's
+sake; whether to move them onto the corner's helper anyway (the step a click is, not a sample's height) is a question
+for after the window, with its time said first, as the lead ruled.
 
 ## The first filing (9f8b3bfe, replaced): what follows is its page as it was
 

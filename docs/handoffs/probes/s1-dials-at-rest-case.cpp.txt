@@ -1,0 +1,93 @@
+// DialsAtRestTest.cpp: a stopped, silent engine takes its dials as they stand (Engine::dialsAtRest). They ease over 80 ms in
+// the running one; a stopped one is configured again only for another layout, fuel, air or size, so an exhaust loaded onto
+// it, or a dial turned, was still on its way 0.3 s into the start (S1, 24 Dec, docs/handoffs/s1-dials-at-rest.md)
+#include "Engine.h"
+#include "FieldDiff.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+using tee::test::core::Bench;
+
+namespace
+{
+std::vector<unsigned char> copied(Bench& b)
+{
+    const auto* d = static_cast<const unsigned char*>(b.player().instance().data());
+    return {d, d + b.player().instance().size()};
+}
+
+// The engine's parts the dials make. Not here: the delay lines' own places, which move as sound runs through them, and
+// what a configure draws or counts
+bool made(const std::string& p)
+{
+    const auto has = [&](const char* x) { return p.find(x) != std::string::npos; };
+    if (has(".rF") || has(".ageF") || has(".dPrevF") || has("Rev") || has(".rev"))
+        return false;
+    return p.rfind("exh.", 0) == 0 || p.rfind("vt.", 0) == 0 || p.rfind("boost.sm", 0) == 0 || p == "smCR" || p == "smBs" || p == "bore"
+           || (p.rfind("cyl[", 0) == 0 && has(".vc"));
+}
+}
+
+TEST_CASE("a stopped engine's dials are where they were put before it is started", "[core][engine][dials]")
+{
+    struct Dial
+    {
+        const char* field;
+        double to;
+    };
+    Bench b("default");
+    b.play(0.05);
+    const double bias = b.field("cyl[0].bias");
+    std::string error;
+    for (const Dial d : {Dial{"exhaust.muffler", 0.0}, Dial{"exhaust.headers", 0.85}, Dial{"exhaust.pipe", 0.95}, Dial{"exhaust.crossover", 0.6},
+                         Dial{"engine.compression", 8.0}, Dial{"engine.boreStroke", 1.3}, Dial{"valve.cam", 0.9}, Dial{"boost.target", 0.2}})
+        if (b.player().setSpec(d.field, d.to, error))
+            b.play(0.01);
+        else
+            FAIL(d.field << ": " << error);
+    CHECK(b.field("cyl[0].bias") == bias);          // (not configured again: the same engine)
+    const auto put = copied(b);
+    // the same engine configured on those dials: the outside's pressure moved away and back
+    const double air = b.field("spec.env.pressure");
+    REQUIRE(b.player().setSpec("env.pressure", 90000.0, error));
+    b.play(0.01);
+    REQUIRE(b.player().setSpec("env.pressure", air, error));
+    b.play(0.01);
+    CHECK(b.field("cyl[0].bias") != bias);          // (configured)
+    const auto configured = copied(b);
+    std::vector<tee::test::core::Diff> all;
+    tee::test::core::walk(b.player().schema().fields(), 0, "", put.data(), configured.data(), all);
+    int compared = 0, off = 0;
+    for (const auto& d : all)
+        if (made(d.path))
+        {
+            ++compared;
+            if (std::fabs(d.a - d.b) > 1.0e-6 * std::max({std::fabs(d.a), std::fabs(d.b), 1.0e-3}) && ++off <= 12)
+                UNSCOPED_INFO(d.path << " " << d.a << ", configured " << d.b);
+        }
+    std::printf("eight dials put on a stopped engine: %zu fields apart from one configured on them, %d of the parts' by a digit, %d by more\n",
+                all.size(), compared, off);
+    CHECK(off == 0);
+}
+
+// A dial turned while it ran, then stopped: it is the same engine that starts again, its cylinders' offsets kept
+TEST_CASE("a dial turned on a running engine leaves it the same engine once it stands", "[core][engine][dials]")
+{
+    Bench b("default");
+    b.start(1.0);
+    const double bias = b.field("cyl[0].bias");
+    std::string error;
+    REQUIRE(b.player().setSpec("exhaust.muffler", 0.1, error));
+    b.play(0.5);
+    b.ctl().ignition = tee::EnginePlayer::kIgnitionOff;
+    for (int i = 0; i < 40 && b.field("sounding") != 0.0; ++i)
+        b.play(0.5);
+    REQUIRE(b.field("sounding") == 0.0);
+    b.play(0.05);
+    CHECK(b.field("exh.smMuf") == b.field("spec.exhaust.muffler"));
+    CHECK(b.field("cyl[0].bias") == bias);
+}

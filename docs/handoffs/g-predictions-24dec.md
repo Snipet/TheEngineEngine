@@ -1534,3 +1534,701 @@ Also found: my walls script's two "in full" cases have commas in their names, wh
 Catch splits. So port-base.txt and settle-base.txt are the short cases. Both are run
 again by tag ([port][nightly], [settle][nightly]), on the base binary kept aside and on
 the walls'.
+
+Read (12:20Z), g-three-pass-packed 3ac12a32: the census against ae6fbb0c moves stock-quiet
+alone (held); ref 2/2 (held). ui.build's red is shown to be the load: VER-G's whole tier
+on a quiet machine (9c15a372, the four of my stack), 1052 of 1053, ui.build passed in
+177 s.
+
+Read (12:20Z), HEAT's walls, before (3f92df1b) and after (3f92df1b with s1-guard-bounds,
+heat-slow-states, d-car-speed and heat-exhaust-walls; head 663d0269). The "in full" cases
+were run by tag. Their names have commas, so the first base run had taken the short
+cases, which also passed.
+- The port's books, "% apart", before -> after: v8 1500: 0.0 -> 0.0; v8 3000: 0.0 -> 0.0
+  (walls 2.4 -> 2.5 kJ); v8 5000: -0.0 -> 0.0; large diesel 1200: 0.1 -> 0.2; large
+  diesel 1800: 0.0 -> 0.0. 26 of 26 green both ways. They do NOT close better: the port's
+  wall is a float set each step (tC + q/g), not one of the walls made double. My
+  prediction said "unchanged to the printed decimal". That MISSED by a tenth in two
+  places: the header's walls move the engine's brake power by up to 1.2 kW, and the
+  port's figures with it.
+- The settle in full: settled 0.2 % and 0.3 % (under 3 %) both ways; not settled 15.6 ->
+  15.9 % and 14.2 -> 14.5 % (grew, as predicted). 10 of 10 green.
+- My stack's cases on the walls ([rebuild] with the 43 switches' +0.3 K, [junction]
+  part-2 and nightly, the nightly rebuild): running. On the base, all green (957, 17,
+  490, 954 assertions).
+
+Read (12:46Z), HEAT's walls, my stack's cases on the walls tree (663d0269): [rebuild] RED,
+3 of 957 assertions. My prediction (all green) MISSED. The base (3f92df1b) is all green.
+- (a) The load's history: archetypes/v6-35-na after the default, d[4].wallOn 0 against 1
+  loaded alone.
+- (b) The 43 switches, settled: the hot vee's crossKind 1 -> 2 and 0 -> 2, rms 0.733 and
+  0.825 of the build's (floor 1.094).
+- (c) The 43 switches, half a second on: first mufKind 1 -> 0, sharpest 1.344 (floor
+  1.078).
+[junction] part-2 is green on the walls (17 of 17). My 12:21Z GO to the lead is
+withdrawn at 12:24Z: not GO until these are read. Nothing is loosened.
+
+Prediction (12:47Z, before the probe; [.wallscratch], scratch only), on (a): d[4] on
+archetypes/v6-35-na is a pipe whose wall loss sits at Duct::wall()'s threshold (wallOn =
+kap * 100 > 0.5, kap from the gas's sound speed, so from its temperature). On both trees
+its kap * 100 reads within 1 % of 0.5. On the walls tree the two routes (alone, after the
+default) lie on either side of it, from a difference in the heat a load carries over that
+the floats' walls dropped. If kap * 100 is not near 0.5, this reading is wrong.
+
+Read (12:47Z), the probe on (a). Prediction HELD: d[4] on v6-35-na sits at the wall's
+threshold. kap * 100 at the case's read (block 199, 2 s after the key):
+- base: alone 0.500758 (on), after the default 0.500747 (on);
+- walls: alone 0.499702 (off), after the default 0.500778 (on).
+Refined: kap is computed on the CACHED sound speed (cWall), refreshed by Duct::wall() only
+when c moves past its tolerance. The live c differs by 0.03 % between the walls' routes
+(466.69 against 466.85); the caches by 0.3 % (465.23 against 466.73), refreshed at
+different moments. The pipe is warming through the read (c 334 at the key, 402 at 1 s,
+466 at 2 s), so the case reads it at its crossing. The walls bring the routes' gas
+0.03 % apart where the floats had 0.004 %: enough to move the cache's refresh across the
+threshold's moment. Not a fault in the walls. It is a flag decided by a cache at a warming
+instant, which the walk already prints and does not hold ("wallOn alone").
+(b) and (c) are not yet read.
+
+Prediction (12:48Z, before the probe [.wallscratch2], scratch only), on (b). The hot vee
+crossKind 1 -> 2 typed at block 400, against 2 from the start, the heat's seven sections
+at blocks 399, 499 and 699:
+- on the walls tree, a section's wall in the typed run stands more than 0.3 K (the
+  floor's nudge) from the one built from the start at 699. The rebuilt system's walls
+  carry their history, where the floats' stood at rest;
+- on the base, every section is within 0.3 K.
+If the walls agree within 0.3 K on the walls tree too, (b) lies elsewhere.
+
+Read (12:49Z), the probe on (b). Prediction MISSED: the walls do NOT carry the history. The
+hot vee crossKind 1 -> 2 typed against 2 from the start: every section's tWall agrees
+within 0.003 K at blocks 399, 499 and 699, on both trees (walls tree, 699: 291.0479 /
+291.0457, 291.8638 / 291.8619, ..., 288.6546 / 288.6551). tUse agrees within 0.3 K.
+Seen beside it: on the base, sections 2, 4, 5 and 6 stand at 288.1500 K from the key to
+block 699 (the floats' stall HEAT found). On the walls tree they move (288.39 -> 288.63
+etc.). So (b) is not walls carried across a rebuild. Next: the settled sound's spread on
+the walls tree under several small nudges (+-0.1, +-0.3, +1 K), against 0.733.
+
+Prediction (12:50Z, before the probe [.wallscratch3], scratch only), on (b) and (c). The
+from-start runs nudged ±0.01, ±0.1, ±0.3 and ±1 K at block 400, against nudge 0. On the
+walls tree the hot vee's settled rms spreads below 0.83 for some nudge, and the typed rows
+(0.733, 0.825) lie within that spread: a sound sensitive to its walls by more than one
+nudge's floor shows, with no history in it. On the base the spread stays within 10 %. For
+first mufKind 0 (c), half a second on: the sharpest step spreads past 1.3 for some nudge
+on the walls tree. If the spreads stay inside the floors, (b) and (c) are findings about
+the walls and not a test's bound.
+
+Read (12:54Z), the spread probe [.wallscratch3]. Each row is against nudge 0 from the start.
+(b) The hot vee crossKind 2, settled rms (2.5 s on), from the start nudged +0.01, ±0.1,
+±0.3, ±1 K:
+- walls tree: 0.961, 0.820, 0.946, 1.094, 0.821, 0.875, 0.686. The typed rows 0.733
+  (1 -> 2) and 0.825 (0 -> 2) lie INSIDE it. HELD.
+- base: 0.980, 0.933, 1.109, 0.835, 0.999, 1.011, 0.983 (typed 0.895, 0.878). HELD (within
+  ±17 %).
+So the hot vee's settled sound is not the history's. It is a sound that moves by up to
+31 % for a nudge of its walls, with no history in it. The case's floor took one nudge
+(+0.3 K), which on the walls tree reads 1.094 and so understates the spread. (b) is a
+bound that held only while the floats stood still. Its mend is under tests/ alone: the
+floor taken over several nudges.
+(c) first mufKind 0, half a second on, sharpest step:
+- from the start, nudged: walls 0.948 to 1.097; base 0.831 to 1.257;
+- typed 1 -> 0: walls 1.344; base 0.924.
+The typed row lies OUTSIDE the walls tree's spread. My prediction (the from-start spread
+past 1.3) MISSED. Next: the typed row nudged the same ways, to see whether the typed
+runs spread to 1.344 themselves.
+
+Predictions (12:55Z, before the probes [.wallscratch5] and [.wallscratch4], scratch only):
+- (c): the typed row 1 -> 0, nudged as the from-start runs are, spreads in its sharpest
+  half a second on to cover both 1.344 and the from-start range (0.95 to 1.10). If so, it
+  is the transient's own spread and the mend is tests/. Its neighbour 2 -> 0, run the same
+  way, is printed beside it.
+- (a), the edge's census (306 builds alone): fewer than 10 ducts lie within 1 % of the
+  threshold at the case's read, d[4] of v6-35-na among them. Settled, d[4]'s kap * 100
+  lies more than 1 % above 0.5 on both routes and both trees, the pipe warmer still.
+
+Read (13:02Z), HEAT's traces (13:00Z, measured by HEAT on my stack with and without its walls;
+cited as HEAT's). All three reds are tests/ alone; none is the walls' history.
+- (a) The walls stand at 288.1500 K on both routes and both trees. My base also flips, by
+  a +0.03 K nudge, in 2 runs of 7.
+- (b) With seeds (noise.rs written alike in a pair): the hot vee's idle fails the 10 %
+  bound against itself, built against built, in 45 to 58 % of pairs, on both trees.
+  Typed over built, means of 12: 1.05 and 1.01 on the base, 1.01 and 1.00 with the walls.
+- (c) 60 seeds: 0.982 of the built with the walls, 1.011 on the base, 0 of 60 outside.
+A FAULT IN MY METHOD (HEAT's catch): nudged runs share one random stream and are not
+independent. My 12:54Z nudge spreads are weaker evidence than I stated, and so is the
+case's floor (one run, walls +0.3 K). The cases' mend: means over seeds, under tests/ only.
+I will confirm (c) with my own seeds.
+
+Read (13:04Z), the edge's census [.wallscratch4], 306 builds loaded alone, kap * 100 within 1 %
+of 0.5. My prediction (fewer than 10) MISSED:
+- base: 27 ducts in 26 builds at the read, 28 in 25 settled;
+- walls: 26 in 25 at the read, 27 in 24 settled.
+- d[4] of v6-35-na settled: 0.534089 and 0.534261 (base), 0.534447 and 0.534147 (walls),
+  6.8 % above the threshold, so the lead's condition (1) holds for it.
+- Many of the near ducts read the same at the read and settled (cold pipes, which cannot
+  cross: d[48] 0.498746 in three combo findings, diesel-v8-truck d[0] and d[5] 0.495159).
+- Others settle near it (v6-35-na d[3] 0.503, pushrod-v6-38 d[3] 0.502): those can be the
+  next coins. The card's cure (a shelf over a width) is the cure for them.
+The nudged typed runs [.wallscratch5] are not independent (HEAT's catch) and settle
+nothing; not read further.
+Prediction (before [.wallscratch7], base only): the seeds' spread of typed over built
+(12 seeds, two rows a family), sd of the settled rms: first and four-cam under 5 %; the
+hot vee at idle 10 to 25 %; the hot vee at a held dyno speed (1500 rpm) under 5 %.
+
+Read (13:12Z), the seeds' spread on the base [.wallscratch7]. 12 seeds a row, noise.rs and
+ex.noise.rs written alike in a pair at block 5; typed over built, mean (sd):
+- first mufKind 1 -> 0: 0.5 s rms 0.999 (0.032), sharpest 1.034 (0.070); 2.5 s rms
+  1.013 (0.030), sharpest 0.999 (0.075).
+- first resonator 1 -> 2: 0.997 (0.014), 1.012 (0.107); 1.000 (0.013), 1.023 (0.083).
+- four-cam resonator 3 -> 2: 1.000 (0.003), 1.009 (0.075); 1.001 (0.003), 0.995 (0.117).
+- four-cam resonator 0 -> 1 (crossover 2 at 1.0): 0.995 (0.004), 0.968 (0.093); 1.000
+  (0.001), 0.978 (0.080).
+- hot vee at idle, crossKind 1 -> 2: 1.017 (0.147), 0.950 (0.116); 0.956 (0.070), 1.052
+  (0.171).
+- hot vee at idle, 2 -> 0: 0.983 (0.044), 1.007 (0.110); 1.016 (0.048), 1.017 (0.056).
+- hot vee held at 1500 rpm, 1 -> 2: 0.900 (0.022), 0.940 (0.117); 0.997 (0.030), 0.959
+  (0.119).
+- hot vee held, 2 -> 0: 1.013 (0.021), 1.019 (0.142); 0.990 (0.034), 1.019 (0.114).
+Cost: 5.4 s a run (first) to 8.4 s (the V8s), four processes on the machine.
+Predictions: first and four-cam rms under 5 % HELD; the hot vee held under 5 % HELD; the
+hot vee at idle 10 to 25 % held for 1 -> 2 at 0.5 s (14.7 %) and MISSED for the others
+(4.4 to 7 %).
+A FINDING: the hot vee held, crossKind 1 -> 2, half a second on, typed rms is 0.900 of
+built (sd 0.022, 4.5 sigma), on the base. It is a transient of the rebuild under the
+fade (HEAT saw 0.88 at 4 sigma). Asked of the lead: named, or the hot vee left at idle.
+
+## 13:14Z: the window's 21st (tests only, RebuildKindTest.cpp over g-three-pass-packed), written
+
+- (a) The load case reads its flags settled: heat settled on request and 0.2 s on.
+- (b) and (c), the 43 switches: 4 seeds a switch, typed and built on the same seed. The
+  mean of typed over built is held within max(10 %, 4 sd / 2) on rms and max(30 %, 4 sd /
+  2) on sharpest, the sd stated from 13:12Z. The one-run floor is gone. The hot vee is held
+  at 1500 rpm. The hot vee's crossKind 1 -> 2 half a second on is named a transient,
+  awaiting the lead's ruling between (i) named and (ii) at idle.
+Predictions, on the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named aside);
+- the load case: 0 of 306 after the default and 0 of 12 pairs; 0 breaking the rule;
+- the walk and the rule case unchanged (they are not edited): green.
+Cost predicted: the switch case 344 runs, about 30 min alone on this machine.
+
+Predictions (13:17Z, before the breaks). Each break takes one mend out of the walls tree's
+sim/ copy, run by SCRATCH_SIM (scratch Twin.h). The binary is the 21st's cases. Case
+keys: sw = the 43 switches, load = the load case, walk, p2 = [part-2], rule = the
+shipped builds' rule.
+- b1, the three-pass's tubes not unpacked: caught by NONE. No kind packs slots +1 or +3,
+  so it is no break today, said so.
+- b2, the three-pass's chambers not packed by their law: rule (stock-quiet), p2 (typed
+  from the chambered keeps the chambered's packing), sw (mufKind -> 3 flags), load (its
+  rule check).
+- b3, the main pipe's reset taken out: load (the census's 28), sw (resonator rows'
+  flags), walk.
+- b4, the post pipe's reset taken out: sw (the four-cam's crossover rows), walk.
+- b5, the resonator link's unpack taken out: sw (resonator 3 -> 1, 3 -> 2 flags), walk.
+
+## 13:22Z: the lead's 13:12Z: N = 4 accepted; the seeds by HEAT's recipe; the named transients held one-sided
+
+A FAULT OF MINE, found by HEAT's page (docs/handoffs/heat-seeds.md) after my 13:12Z read.
+My seeds were 1000 + 37k, close together (the generator's first number is nearly the
+seed), and written at block 5, so they reseeded the draws but not the cylinders' bias. So
+the 13:12Z spreads may be too narrow. They are measured again by the recipe (noise.rs after
+reset and before the first block; seeds 1 + 1000003k), and the case's sds come from the
+new read. The runs on the old seeding (the 21st's on the walls tree, the breaks) were
+stopped unread; only b2's [part-2] red is noted (2 of 252 flags, held to its flags).
+Prediction (before [.wallscratch7] by the recipe, base, 12 seeds a row): every sd at or
+above its 13:12Z figure, within a factor of 2. first's mufKind 0 -> 2 half a second on,
+rms mean under 0.90; its bypass 0 -> 1, sharpest mean under 0.70; the hot vee held 1 -> 2,
+rms mean 0.88 to 0.92.
+
+Read (13:34Z), the seeds' spread on the base by HEAT's recipe [.wallscratch7], 12 seeds a row,
+typed over built, mean (sd), 0.5 s on rms, sharpest; settled rms, sharpest:
+- first mufKind 1 -> 0: 0.998 (0.033), 1.000 (0.038); 0.991 (0.040), 1.052 (0.100).
+- first resonator 1 -> 2: 0.994 (0.011), 1.034 (0.120); 1.001 (0.009), 0.988 (0.080).
+- four-cam resonator 3 -> 2: 0.998 (0.003), 0.980 (0.108); 1.001 (0.004), 1.038 (0.132).
+- four-cam resonator 0 -> 1: 0.997 (0.003), 0.994 (0.097); 1.002 (0.003), 1.033 (0.066).
+- hot vee held 1 -> 2: 0.924 (0.021), 0.956 (0.099); 0.997 (0.030), 1.054 (0.120).
+- hot vee held 2 -> 0: 1.005 (0.032), 0.963 (0.092); 0.987 (0.037), 0.978 (0.139).
+- first mufKind 0 -> 2 (named): 0.899 (0.019), 0.962 (0.117); 0.998 (0.011), 0.961 (0.057).
+- first bypass 0 -> 1 (named): 1.004 (0.007), 0.715 (0.260); 0.998 (0.010), 1.000 (0.168).
+Cost: 10 to 13 s a run (the machine shared by six jobs).
+Prediction (every sd at or above 13:12Z's, within a factor 2) MISSED in part: first's
+sharpest half a second on read 0.038 against 0.070 on mufKind 1 -> 0. The others hold or
+are within a factor 2 either way. The named: first mufKind 0 -> 2 rms 0.899, under 0.90
+(HELD); bypass 0 -> 1 sharpest 0.715, not under 0.70 (MISSED by a hair); the hot vee held
+1 -> 2 rms 0.924, outside 0.88 to 0.92 (MISSED by a hair).
+The case's sds (the largest of a family's regular rows): first {0.033, 0.120}, {0.040,
+0.100}; four-cam {0.003, 0.108}, {0.004, 0.132}; hot vee held {0.032, 0.099}, {0.037,
+0.139}. With N = 4 every bound is 10 % and 30 %.
+The named, held below at mean - 4 sd / 2: the hot vee 1 -> 2 rms 0.882; first mufKind
+0 -> 2 rms 0.861; bypass 0 -> 1 sharpest 0.195. That last holds little; it is the
+bypass's own spread (sd 0.26), said so.
+
+## 13:34Z: the 21st committed (2143a821 on 3ac12a32; patch sha256 c9387989…), predictions before its runs
+
+On the walls tree (663d0269 with it):
+- the 43 switches: flags 0, settled 0, half a second on 0 (three named held at their own
+  figures);
+- the load case: 0 of 306 and 0 of 12 pairs; the rule 0;
+- the walk, [part-2] and the rule case unedited: green.
+The breaks (each one mend out of the walls tree's sim/), by case:
+- b1, the tubes not unpacked: caught by none (no kind packs +1, +3);
+- b2, the chambers not packed by their law: rule, p2, sw (flags), load (its rule);
+- b3, the main pipe's reset out: load, sw (flags), walk;
+- b4, the post pipe's reset out: sw (the four-cam crossover rows' flags), walk;
+- b5, the link's unpack out: sw (the resonator rows' flags), walk.
+On the window's tree (2ad8e81 with P's twenty, sim e09e5bbe, with the 21st): the whole
+default tier: 1052 passed, 1 failed (host.sim.bakes, the keys), 0 skipped of 1053. The
+21st's cases there as on the walls tree.
+Cost: the switch case 344 runs; on a quiet machine about 30 min.
+
+Read (14:19Z), g-three-pass-packed 3ac12a32's last checks: [rebuild] 957, the 43 switches
+648, [junction][nightly] 490, [rebuild][nightly] 954, fuzz 6/6, [guard] core 1661 and host
+1181, all green (held). On the walls tree before the 21st: [junction][part-2] 17 and
+[junction][nightly] 490 green; [rebuild][nightly] has the same three reds (the 21st's).
+
+Read (14:54Z), the window's whole default tier with the 21st: 2ad8e81 with P's twenty (sim
+e09e5bbe, content f5b5c6ac, tests 7b308591, all sums checked), then the 21st by plain git
+am (applied, head e8332c28). Run 14:18Z to 14:53Z with my other jobs stopped.
+1097 passed, 2 failed, 0 skipped of 1099. My prediction (1 failed of 1053) MISSED: the
+window's tree has 1099 tests, and a second red.
+- host.sim.bakes: the keys, stale until P's bake commit (the lead's word).
+- ui.build: BakeTablesTests.cpp:90 and :156, a shipped build "waiting to bake" where it
+  must read "baked". Its bake itself finished in 315 s, so this is not the load's 600 s
+  limit. SHOWN not the 21st's: applying the 21st rebuilt RebuildKindTest.cpp alone and
+  relinked tee-tests-exhaust alone, so ui.build ran the twenty's own binary. That it is
+  the keys is my reading of its message, NOT SHOWN: P's tier on the twenty would show it.
+
+Read (14:54Z), the 21st on the walls tree, the unbroken sim (SCRATCH_SIM = the tree's own):
+[part-2] green (47 s); walk green, 301 assertions (886 s); load case green, 0 of 306 and
+0 of 12 (1427 s); rule green (1588 s). The 43 switches RED, 1 assertion (2580 s): flags
+0, settled 0, half a second on 1. My prediction MISSED.
+- The red: the hot vee crossKind 0 -> 2 held, half a second on, rms 0.884 against the
+  0.90 bound (4 seeds).
+- The named 1 -> 2: 0.896, inside its floor 0.88. first's two named are inside theirs.
+- So the shortfall goes with switching INTO crossKind 2, and I measured only 1 -> 2 and
+  2 -> 0 on the base.
+Prediction (before [.wallscratch7] hv2, base, 12 seeds): the hot vee held, crossKind
+0 -> 2, half a second on, rms 0.88 to 0.93 (the same transient as 1 -> 2); 2 -> 1 within
+0.97 to 1.03.
+
+## 14:56Z: the lead's 14:54Z: one named transient "into crossKind 2", on five conditions
+
+The base's 12-seed run of 14:56Z was stopped unread, to add the least and largest of the
+seeds (condition (b)). Run again with them, on the base (3f92df1b, no walls) and the walls
+tree (663d0269), the same seeds 1 + 1000003k, k 0 to 11, the dyno held at 1500 rpm:
+crossKind 1 -> 2, 0 -> 2, 2 -> 0, 2 -> 1.
+Prediction: on BOTH trees, half a second on, the two senses into 2 have rms means of 0.88
+to 0.93, and their least of 12 above 0.83; 2 -> 0 and 2 -> 1 within 0.97 to 1.03. If the
+base holds 0 -> 2 at 0.90 or above and the walls tree does not, it is the walls' (to HEAT
+and VER2, not named).
+
+Read (15:06Z), the hot vee held at 1500 rpm, 12 seeds a row (1 + 1000003k), typed over built,
+half a second on, rms mean (sd) [least, largest]:
+| switch | base 3f92df1b (no walls) | walls 663d0269 |
+|---|---|---|
+| 1 -> 2 | 0.924 (0.021) [0.893, 0.958] | 0.898 (0.022) [0.873, 0.941] |
+| 0 -> 2 | 0.904 (0.028) [0.836, 0.939] | 0.909 (0.038) [0.848, 0.970] |
+| 2 -> 0 | 1.005 (0.032) [0.958, 1.061] | 1.006 (0.039) [0.956, 1.072] |
+| 2 -> 1 | 1.000 (0.024) [0.958, 1.039] | 0.999 (0.022) [0.965, 1.046] |
+Sharpest half a second on, the senses into 2: 0.923 to 0.962 (sd 0.100 to 0.135) on both
+trees; settled, every sense 0.97 to 1.02 in rms.
+Prediction HELD: both senses into 2 have rms means of 0.88 to 0.93 on both trees, least
+above 0.83; the senses out of 2 are within 0.97 to 1.03.
+- (a) The BASE shows it (0 -> 2 at 0.904 without the walls): a known transient of the
+  rebuild, not the walls'.
+- (b) The floor: the lowest sense mean (0.898) less 4 x the largest sd (0.038) / sqrt 4
+  = 0.822, taken as 0.82. It sits 4 sd of a four-seed mean under the transient, and under
+  every single seed of the 24 (least 0.836).
+- (e) 2 -> 0 and 2 -> 1 stay at 0.90.
+The sharpest step into 2 is not short, so it stays at the others' 0.70.
+
+Read (15:07Z), condition (c), which builds can switch into crossKind 2 [.wallscratch8], base,
+each of the 306 loaded alone: 214 have two exhaust sides and can be typed into an X; 66 of
+them are on exhaust.model 1. crossKind as shipped: H 212, X 2, none 0. The switch case types
+an X on the hot vee alone. The 21st is amended locally (0b8c30bf, patch ea748803…): the
+switches into crossKind 2 named as one transient, floor 0.82; not yet filed.
+
+## 15:09Z: the lead's 15:08Z: (a) (b) (d) (e) agreed; (c) the four-cam V8 as a second build
+
+Seen in my own table and not said, the lead's catch: the hot vee 1 -> 2 moves from 0.924
+(0.021) on the base to 0.898 (0.022) on the walls tree, 0.026 on 12 seeds a side, about 3
+standard errors. The walls move that switch by about a quarter of a decibel for half a
+second, where 0 -> 2 does not move (0.904 against 0.909). Not a blocker. To HEAT with the
+figures. My reading, not shown: with crossKind 1 (an H) before the switch, the X's mouth
+sits on pipes whose walls the H had warmed, and in double those walls now carry it.
+Prediction (before [.wallscratch7] fc2: four-cam V8 NA at idle, as the case runs it; 12
+seeds; both trees): crossKind 0 -> 2 and 1 -> 2 half a second on read 0.97 to 1.03 in rms,
+like 2 -> 0. The shortfall is the hot vee's: it has turbines between the banks and the X.
+
+Predictions (15:10Z), the lead's condition (ii): a break against the named floor. The
+fade's rise is 12 ms, so the shortfall half a second on is not the fade's tail. By
+reading (HEAT, 13:00Z): a rebuild keeps the heat, and a part that was not there starts at
+the last rest's temperature; an X typed in is such a part. Two breaks, each against the
+final case (0b8c30bf's file) on the walls tree:
+- b6, the fade's rise slowed from 12 ms to 0.6 s: every row's rms half a second on falls
+  under 0.90, so the switch case is red on many rows. The into-2 rows read under 0.82 by
+  0.03 or more.
+- b7, the rebuilt system built at warm 0 (b.build(0, 0, 1)): the into-2 rows half a second
+  on read under 0.82. If they read over 0.82 the floor holds little: told to the lead
+  before filing.
+- ok, the final case on the unbroken walls tree: green (the into-2 rows inside 0.82).
+
+Read (15:15Z), the four-cam V8 NA at idle, 12 seeds by the recipe, both trees, half a second on,
+rms mean (sd) [least, largest]:
+| switch | base 3f92df1b | walls 663d0269 |
+|---|---|---|
+| 0 -> 2 | 0.909 (0.006) [0.897, 0.920] | 0.907 (0.006) [0.895, 0.916] |
+| 1 -> 2 | 0.908 (0.008) [0.894, 0.918] | 0.908 (0.006) [0.894, 0.915] |
+| 2 -> 0 | 1.003 (0.005) | 1.002 (0.006) |
+Sharpest half a second on into 2: 0.897 to 0.964. Settled: every sense 0.996 to 1.000.
+My prediction (0.97 to 1.03, the hot vee's alone) MISSED. The four-cam shows the same
+shortfall into an X, tighter. So it is not the turbines; it goes with switching into an X.
+This fits HEAT's reading: a part not there before starts at the last rest's temperature.
+The walls do not move the four-cam's switches.
+Its floor: the lowest of its four means (0.907) less 4 x the largest sd (0.008) / sqrt 4 =
+0.891, under every one of its 24 seeds (least 0.894). The final switch runs (ok, b6, b7)
+were stopped unread to add the four-cam's two rows.
+
+Predictions (15:16Z), the final case (2bcc8b47's file, patch 68a26834…: 45 switches, the
+four-cam's two into an X named at their floor 0.891), on the walls tree:
+- ok: green; the four into-2 rows inside their floors (0.82, 0.891).
+- b6 (the fade's rise 0.6 s): the into-2 rows under their floors, by 0.03 or more.
+- b7 (built at warm 0): the into-2 rows under their floors. If over, told to the lead
+  before filing.
+
+HEAT's test of the hot vee's 1 -> 2 move (15:21Z, measured by HEAT, cited as HEAT's;
+docs/handoffs/heat-float-steps.md). The walls are NOT found in it. Paired difference of
+typed over built, walls tree less base, 0.5 to 1 s on, at 1500 rpm:
+- pedal closed, 36 fresh seeds: -0.006 (se 0.007); my twelve seeds: -0.002 (0.009);
+- pedal 0.4: -0.005 (0.007); full pedal: +0.005 (0.004).
+- The carrier I proposed is too small: typed and built walls stand 0.005 K apart at the
+  switch (0.08 K at the most).
+So my 15:08Z line ("the walls move 1 -> 2 by 0.026, three standard errors") is withdrawn.
+It compared two unpaired sets of twelve; HEAT's paired 36 do not show it.
+A correction to HEAT's reading of my base: my 13:12Z 0.900 and 15:06Z 0.924 are two
+SEEDINGS (mine at block 5, too close; then HEAT's recipe), not the base drifting.
+An open gap: HEAT reads 0.97 to 0.99 at every hold it tried, where I read 0.92. The
+harnesses differ (mine cranks 1 s on Start, then holds 1500 from the key's end, pedal
+closed). Sent to HEAT to run on mine.
+
+HEAT on my harness (15:24 to 15:27Z, measured by HEAT, cited as HEAT's): the hot vee 1 -> 2
+held at 1500 from k 100, seeds by the recipe, the same seeds on both trees. 36 fresh seeds:
+base 0.913 (0.025), walls 0.911 (0.036), paired -0.002 (se 0.007); eleven of my seeds:
+0.906 and 0.899, -0.007 (0.012); settled 0.999 and 1.003. The dip is real and reproduced
+on both trees; the walls are not in it. HEAT's harness gap was the hold: on the dyno with
+the pedal shut, 0.99, and 0.977 at 0.4 and at full pedal; held by its own pedal (mine),
+0.91. HEAT's lead (card (C)): most of it goes where the pedal and the idle's controls are
+at work, the engine finding its way to the new exhaust. Not shown.
+
+Read (15:33Z), the final case (86acdf4c's code, 45 switches, 4 seeds) on the walls tree, 928 s
+alone on a quieter machine:
+- ok: GREEN. Flags 0, settled 0, half a second on 0. The into-X rows: the hot vee 1 -> 2
+  0.896 and 0 -> 2 0.884 (floor 0.82); the four-cam 0 -> 2 and 1 -> 2 0.908 (floor
+  0.891). HELD.
+- b6 (the fade's rise 0.6 s): NOT RED. The into-X rows 0.893, 0.881, 0.915, 0.916. My
+  prediction (under the floors by 0.03) MISSED. My design was wrong: a 0.6 s rise from the
+  write is mostly over by the window (0.5 to 1 s), so it costs about 2 % rms at the most.
+- b7 (the rebuilt system built at warm 0): NOT RED, and the same to three places as ok.
+  The build's warm does not reach the kept heat. My prediction MISSED.
+So neither break shows the floor can be crossed. Told to the lead before filing.
+Prediction (before b8, the fade's rise 1.5 s, so the gain is a third at 0.5 s and two
+thirds at 1 s): every row's rms half a second on about 0.5 of the built; the into-X rows
+under their floors by more than 0.3.
+
+## 15:34Z: the lead's 15:33Z: the closer break (b9) is the one filed
+
+b9: the rebuilt system's output held at 0.85 for the first second after the change (the
+fade's gain capped at 0.85 for 48000 samples after apply()), on the walls tree's sim/.
+Prediction (the lead's figures): RED ON EVERY ROW half a second on. The hot vee's into-X
+rows near 0.75 (floor 0.82), the four-cam's near 0.77 (floor 0.891), the others near 0.85
+(bound 0.90). If a row is not red, the fade's gain is not on that row's heard path, said.
+
+Read (15:35Z), the first break run (the 21st's first form, 2143a821, old seeding: valid for
+its flags, not for its sound bounds). It was STOPPED at the two-hour limit.
+- b2 (the three-pass's chambers not packed by their law), caught as predicted:
+  - p2 red: 2 of 252 flags;
+  - the load case red: 2 loads not as alone, 4 breaking the rule;
+  - the switches red: flags not the build's in 2 rows;
+  - the walk red: 76 of 300 steps with a held flag not the build's.
+  - Its rule case was not finished.
+- b3 [part-2] green (as predicted: its flags are not the main pipe's); b3's others, b4, b5
+  and b1 were not run.
+The rest are run again on the final binary (86acdf4c's code), each break on the cases
+predicted to catch it, and b1 on all five.
+
+Read (15:49Z), b8 (the fade's rise 1.5 s) on the final case, walls tree, 947 s: RED ON ALL 45
+half a second on (flags 0, settled 0). Every row's rms 0.488 to 0.714 of the built; the
+into-X rows: hot vee 0.502 and 0.490 (floor 0.82), four-cam 0.505 and 0.505 (floor
+0.891). HELD (about 0.5; the into-X rows under their floors by more than 0.3). It shows a
+dip under the floor is read at all; it is a gross break of the whole rebuild.
+
+Read (15:52Z), b9 on the final case: NOT RED on any row (the into-X rows 0.898, 0.886, 0.916,
+0.917). My prediction MISSED, and the fault was my break's. A probe of exh.fadeG and its
+counter, block by block: fade() runs TWICE A SAMPLE (the counter falls 960 a 480-sample
+block). So my 48000 lasted half a second and ended at block 450, where the window opens.
+The same factor halves my readings of the fade's times: the rise is some 6 ms as shipped,
+not 12; b6's 0.6 s was some 0.3 s; b8's 1.5 s some 0.75 s.
+b9 is set again to 96000 calls, one second (the probe: fadeG 0.85 through block 499).
+Prediction unchanged: red on every row half a second on, the into-X rows near 0.75 and 0.77,
+the others near 0.85.
+
+Read (16:13Z), b9 held a real second (96000 calls) on the final case, walls tree, 1172 s: red
+on 15 of 45 half a second on (flags 0, settled 0). My prediction (red on every row) MISSED.
+- Red: all four into-X rows (the hot vee 0.778 and 0.766 for 0.82; the four-cam 0.791 and
+  0.791 for 0.891), and eleven others.
+- Green: 30 rows on first and the four-cam at 0.900 to 0.921, inside 0.90.
+- By reading, not shown: fadeG scales the exhaust's output alone, and the heard sound holds
+  the engine's other voices too. So a 15 % loss of the exhaust is some 8 to 10 % heard.
+As ruled, the case does not catch a rebuild that loses 15 % of its exhaust's level, but on
+the into-X rows. Asked of the lead: the rms bound max(5 %, 4 sd / sqrt N) (a tightening),
+or the exhaust's own output, or to file as ruled with that said.
+Measured against both runs, with max(5 %, 4 sd / 2):
+- first, 32 rows: unbroken worst 3.6 % early and 3.4 % settled, against 6.6 % and 8 %; b9
+  least departure 7.9 % (caught, 32 of 32);
+- four-cam, 3 rows: unbroken 0.7 % and 0.5 %, against 5 %; b9 least 9.4 % (3 of 3);
+- hot vee, 4 rows: unbroken 1.7 % and 1.5 %, against 6.4 % and 7.4 %; b9 least 10.2 % (4
+  of 4).
+
+## 16:14Z: the lead's 16:13Z: the bounds stay as ruled; the filed break sized to the claim
+
+b10: the exhaust's output held at 0.75 for a real second after the change (as b9, 0.75 for
+0.85). Prediction: red on 45 of 45 half a second on. The rows that b9 left at 0.900 to 0.921
+fall to some 0.81 to 0.85; the into-X rows to some 0.66 to 0.70. If a row still passes, the
+next is 0.70.
+
+(16:17Z) The window's final tree, by the lead's list (16:16Z): 2ad8e81 with the 23 by plain git
+am, sums checked, h2-idle-let-go-held after h2-idle-let-go. It gives sim 42261eba, content
+f5b5c6ac, tests 4d2df582, host 68a26e1a, tools b953fe4a: equal to P's on all five. My
+first try had left the held mend out (my 22 were P's 22, right as far as they went), then
+tried it in let-go's place (it did not apply). Building.
+
+## 16:24Z: the lead's 16:22Z correction to the seeds' rule (N4's, on heat-seeds.md)
+
+WHICH KIND MY TWELVE SEEDS WERE: written after reset(rate, true) and before the first
+block, by HEAT's recipe: the third kind, ANOTHER ENGINE OFF THE LINE each (each cylinder's
+bias redrawn). The floors 0.82 and 0.891 and every sd in the case were set on those.
+The case now takes the default engine (no seed written) as the first of its four, and three
+other engines.
+Prediction (before [.wallscratch10], the default engine by itself, walls tree): the
+into-X rows half a second on read 0.86 to 0.93 (inside the seeded engines' spread, above
+the floors 0.82 and 0.891); the senses out of an X and first's other rows 0.95 to 1.05;
+under b10 (0.75) every row about 0.80 or under, so red.
+
+Read (16:27Z), the DEFAULT ENGINE by itself (no seed written), walls tree, half a second on, rms
+(sharpest) typed over built; unbroken | under b10 (0.75 for a second):
+- hot vee held, crossKind 1 -> 2: 0.903 (1.091) | 0.704 (0.873)
+- hot vee held, 0 -> 2: 0.880 (0.868) | 0.679 (0.689)
+- four-cam, 0 -> 2: 0.914 (0.960) | 0.712 (0.751)
+- four-cam, 1 -> 2: 0.906 (0.862) | 0.706 (0.666)
+- first mufKind 0 -> 2: 0.923 (1.013) | 0.713 (0.776)
+- first mufKind 1 -> 0: 0.946 (1.344) | 0.795 (1.129)
+- first resonator 1 -> 2: 0.990 (0.995) | 0.831 (1.050)
+- hot vee held, 2 -> 0: 0.980 (1.114) | 0.824 (0.934)
+Settled, every row 0.986 to 1.027 on both.
+The default engine sits INSIDE every floor: into-X 0.880 to 0.914 against 0.82 and 0.891;
+first's mufKind 0 -> 2 0.923 against 0.861. The prediction held for the into-X rows (0.86
+to 0.93), and MISSED by a hair for first mufKind 1 -> 0 (0.946 against 0.95 to 1.05). Under
+b10 every row reads 0.831 or under. first mufKind 1 -> 0's sharpest step 1.344 is the
+default engine's own draw: the one draw I read as a red at 12:24Z, which HEAT's sixty
+seeds put at 0.982 in the mean.
+
+## 16:29Z: the lead's 16:27Z: first mufKind 1 -> 0 on the default engine, at twelve other moments
+
+My 16:27 note weighed the played engine's 1.344 by sixty OTHER engines: the wrong way round
+(the lead). Measured now: first mufKind 1 -> 0 on the default engine at twelve other moments
+(noise.rs written AFTER the first block, the bias kept), typed and built on the same
+moment, walls tree [.wallscratch11].
+Prediction: the sharpest step half a second on, mean 1.00 to 1.10 over the twelve, sd
+0.08 to 0.15, at most 2 of 12 over 1.30: that moment's chance (the lead's case (a)). If 3
+or more are over, it is the played engine's own step (case (b)).
+
+(16:31Z) The lead's 16:29Z, from HEAT's head of heat-seeds.md: the "default engine" of my
+harness is NOT the application's. My case's order (reset(), applyBuild, reset(rate, true))
+draws other biases. reset(rate) then applyBuild is the application's (a fresh open, the
+census). So my 16:27 "default engine" figures were one more engine off the line, and are
+read once more. The case's first run takes the application's order now; its three seeded
+runs keep their route (they redraw the biases, kind 3). The twelve-moment run of 16:29
+was stopped unread (the same wrong engine).
+Prediction (the application's engine, walls tree): the into-X rows 0.86 to 0.93, inside
+their floors; first mufKind 1 -> 0 at twelve moments (seed after the first block), the
+sharpest step half a second on, mean 1.00 to 1.10, at most 2 of 12 over 1.30; under b10
+every row 0.85 or under.
+
+Read (16:35Z), on the APPLICATION's engine (reset(rate), then applyBuild), walls tree:
+- first mufKind 1 -> 0 at twelve moments (seed after the first block): the sharpest step
+  half a second on, mean 1.022, sd 0.083, 0 of 12 over 1.30 (least 0.875, most 1.149);
+  rms mean 1.004. The application's own draw: 0.930 (rms 1.000). HELD: it is chance and
+  not the played engine's step (the lead's case (a)). The 1.344 of 16:27 was my harness's
+  other engine.
+- The rows of 16:27, on the application's engine, unbroken | b10: hot vee 1 -> 2 0.903 |
+  0.704; 0 -> 2 0.880 | 0.679; four-cam 0 -> 2 0.914 | 0.712; 1 -> 2 0.906 | 0.706; first
+  mufKind 0 -> 2 0.909 | 0.700; 1 -> 0 1.000 | 0.840; resonator 1 -> 2 0.982 | 0.823; hot
+  vee 2 -> 0 0.980 | 0.824. Inside every floor unbroken; 0.840 or under under b10. HELD.
+- The hot vee's and four-cam's rows read the same to three places on both orders of calls;
+  first's moved. Not looked into.
+The stale b10 45-row run (the case's earlier form) was stopped unread. The final form
+(the application's engine first of four, the comment's words, b10's 25 %) runs now:
+unbroken and b10 on the walls tree, predicted green and red on 45 of 45.
+
+Read (16:47Z), the breaks on the final binary (86acdf4c's code), walls tree:
+- b1 (the tubes not unpacked): p2, load and rule GREEN (held: no kind packs +1, +3). Its
+  sw and walk were KILLED by my own pkill at 16:34, which matched their binary's path when
+  I meant the stale b10 run. My fault; no result. Run again.
+- b2: the rule RED, 1 of 306 (stock-quiet) (held). Earlier: p2, load, sw, walk red.
+- b3 (the main pipe's reset out): load RED (5 loads not as alone, 53 breaking the rule);
+  walk RED (36 of 300) (held).
+- b4 (the post pipe's reset out): sw RED (flags not the build's in 2 rows) (held); walk
+  GREEN, 0 of 300. My prediction (the walk) MISSED: the walk's random fields never set
+  crossAt 1 with a resonator, so it does not reach the post pipe as an inlet. Not shown.
+- b5 (the link's unpack out): sw RED (flags 3, settled 2, early 2); walk RED (4 of 300)
+  (held).
+So every break of the pack's is caught by at least one case; b1 is no break.
+
+Read (17:02Z), the final form (fb16e2b2, patch 2c8964b0…) on the walls tree: unbroken GREEN on
+45 of 45 (half a second on rms 0.890 to 1.023; 1341 s); b10 (0.75 for a second) RED on 45
+of 45 (0.687 to 0.858; 1419 s). Both HELD. b1's walk green, 0 of 300 (held: no break).
+FILED as the window's 24th, on the 23. It applies plainly (head 3f6dc183; sim 42261eba;
+tests 07a1898a with it). The last run there is going.
+
+Read (18:02Z), the LAST RUN: the window's 23 with g-rebuild-seeds (head 3f6dc183; sim 42261eba,
+tests 07a1898a). The day's tier: 1098 passed, 2 failed, 0 skipped of 1100; the two are the
+keys (host.sim.bakes; ui.build's BakeTablesTests.cpp:90 and :156, "waiting to bake"), as
+every sim/ patch before its bake. [part-2] 57028 assertions in 14 cases green; the walk 0 of
+300 green; the 45 switches green (flags 0, settled 0, early 0), 1102 s. HELD.
+
+Read (18:08Z), b1 (the three-pass's tubes not unpacked) on the 45 switches: green (flags 0,
+settled 0, early 0). HELD: b1 is no break. Every break of the pack's is read.
+
+## 18:42Z: the lead's 18:37Z: the five moments by day are too slow (VER3: 34.4 s alone; the entry 169 s)
+
+Read (18:42Z), exhaust.engine-2 alone on the window's 23 with g-rebuild-seeds, --durations: the
+entry 169 s. Mine in it, 70.4 s: the five moments 35.1, a three-pass at idle 13.5, the
+pack's [part-2] 11.6, the glide's 10.2. The others: an engine bore dragged on the older
+exhaust 21.2, a tail bore typed while idling (the older case) 14.3, the kinds' glide 14.7,
+the older exhaust at 8 times the ramp 13.8, the bangs' books 10.8, and five more, 21.1.
+b11: bc07e8f6's spreading cut back to one sample (Duct::zJ and XEnd's design jump once a
+control step again: the stair), on the 23's sim/.
+Prediction (before [.tailscratch]): first, the five moments, typed over alone,
+- unbroken: under 2.51 at all five, on both engines (the case's and the application's);
+- b11: over 2.51 at all five, on both: one moment by day is enough. The figures of 24 Dec
+  (the junction's part out alone: 75 of 75 over; the end's out alone: 60 of 75) say the
+  whole stair is caught at nearly every moment.
+
+Read (18:44Z), [.tailscratch], first's tail bore typed 4/3, typed over alone at the five moments:
+- the case's engine: unbroken 1.368 to 1.433; b11 2.822 to 3.092;
+- the application's engine: unbroken 1.422 to 1.546; b11 3.127 to 3.387.
+HELD: every moment under 2.51 unbroken and over it with the stair back, on both engines.
+Prediction (before b12, the end's spread alone out, and b13, the junction's alone out; the
+application's engine): b13 over 2.51 at all five (24 Dec: 75 of 75); b12 over 2.51 at three
+or four of five (24 Dec: 60 of 75).
+
+Read (18:46Z), the partial breaks, typed over alone at the five moments:
+- b12 (the end's spread alone out): the case's engine 2.313 to 2.576 (2 of 5 over 2.51); the
+  application's engine 2.608 to 2.870 (5 of 5).
+- b13 (the junction's alone out): the case's engine 2.402 to 2.587 (3 of 5); the
+  application's 2.718 to 2.973 (5 of 5).
+My prediction (b13 5 of 5; b12 3 or 4) held for b13 on the application's engine and MISSED
+for b12 there (5 of 5). On the case's engine both parts are caught at only 2 and 3 of 5.
+So by day ONE MOMENT on the application's engine: 3600 samples into the beat, where the
+weaker of the two parts reads highest (b12 2.837, b13 2.973; b11 3.372); unbroken 1.490.
+The margin over 2.51 there is 0.33 for the weaker part.
+
+Read (18:52Z), g-tail-one-moment (5fb00689 over 3f6dc183, patch 8249916b…), the window's 23 with
+g-rebuild-seeds: the day case at one moment (3600) on the application's engine, alone 14.0 s
+(was 35.1 s at five); 1.490 green; red under b11 3.372, b12 2.837, b13 2.973. The entry
+exhaust.engine-2 alone 148 s (was 169). Its cases sum to 148.0 s: the six largest 92.7
+(N1 17.7 and 14.8; mine 16.5, 15.9, 13.7; g-solve-open 14.1), eight others 55.3.
+
+(00:15Z, 31 Dec) g-night-costs filed (b739cecb, patch 6837602c…): CMake alone, the night's two longest
+in entries of their own (the whole cycle TIMEOUT 5400 COST 2000; the switches TIMEOUT 3600 COST
+1500). Checked by ctest -N and --show-only: 18 exhaust nightly entries before and after; each
+named once; properties as written; each command selects its one case. The two cases not run.
+
+## 03:52Z, 31 Dec: HEAT's finding (heat-headers.md section 13): a stated pipe length runs a hair apart by how it was loaded
+
+The lead's ask: reproduce on 1d41b0ad with one build stating primLen, find what carries over, the
+smallest mend, its census, and a case. Scratch first: first.json given exhaust.primLen in a
+scratch worktree (wtTW), the core cases "first.json's two routes after the key" (every field)
+and "the application's first build ... runs as an init with it would" (the torque, to the bit).
+Prediction, before the run: the field case lists the builder's pipes' running means (mInF and
+its kin) apart in the first block, and no wall temperature (HEAT's walls are set at the rest,
+the same on both routes). The carrier is in Duct (sim/exhaust/duct.fm, mine): a state that
+clear() empties but a resize with a new length leaves, so a route that sized the pipes for the
+default's lengths first keeps a trace.
+
+Read (04:08Z), wtTW on 1d41b0ad, first.json given primLen [0.5 x4] (scratch). The field case red
+on 333 fields, not one of them the builder's pipes: boost.mach 325, ecu.one 3, listen 3, ex.stPh
+1. These are fields that hold still 2.5 s on. The torque case red (231.033...). With the file as
+shipped both are green (511 of 511). So my prediction's "the field case lists mInF" MISSED: the
+field case cannot see it, because the pipes' state moves on both runs.
+A scratch probe ([.groutes], scratch only, never filed): route 0's whole state taken from route
+1's for chosen fields, right after the load and before the first block, then the torque case's
+run (noise and biases paired; biases 0.01 k). Torque at 1500 floored, 5 to 6 s:
+  nothing taken: 234.813624605 against 235.221095471;
+  exh.b.net.d (every duct field): equal, 235.221095471;
+  mInF; fd's kin (rF ageF dPrevF; fd itself is no field); both: apart, as nothing;
+  halving the names: dNom ALONE makes them equal.
+So my carrier MISSED as named: it is not mInF but the delay itself. Duct::clear() times the
+steepening line (fd, rF, ageF, dPrevF) from dNom, and the builder clears BEFORE it sizes
+(slots.fm build, settleIt 0 on the engine's configure, as the reference does). dNom is then the
+last engine's: 4 samples after an init, the default V8's after it. It lives in sim/exhaust:
+mine, not HEAT's walls. HEAT's 04:00 narrowing (settle after pipes) agrees.
+Trial mend (wtTW): Duct::clear times the line for 4 samples, a new pipe's delay, always. First
+with primLen: 235.221095471 on both routes, route 1 unmoved; the core [models] cases 511 of 511.
+
+Prediction for the census (04:08Z, before it is read), [.simhash] with parts, sim at 1d41b0ad against
+sim with the mend, the same binary, on the shipped content: the census plays every build through
+the shared player (reset(rate), then the build), so each start was timed for the default V8's
+delays and now for 4 samples. I predict it MOVES builds: every build of exhaust model 1 whose
+steepening pipes' delays differ from 4 samples, which is near all of them, so 200 or more of
+306. Model 0 builds move too (the reference's pipes clear the same way in Exhaust::clear before
+refPipes). The risk I name before running it: the reference (sim/ref, never edited) clears by its
+own dNom, so a null that plays sim and sim/ref through a player with history may go red.
+
+Read (04:13Z), the census, [.simhash] with TEE_SIMHASH_PARTS=1 (it lists 305), sim 1d41b0ad against
+the mend, one binary: 105 of 305 move. Speed at the end, moved builds: median 0.97 rad/s, the
+largest 7.54 (engines/bike-i4-screamer), 6.70 (bike-i4-600), 6.12 (ref-04-inline-3). 200 do not
+move, among them the V8s near the default (big-bore, flat-plane 4.5, four-cam, supercharged,
+cams/*, boost/roots-v8). My "200 or more of 306" MISSED: 105. Why those 200 hold, not yet read.
+
+Prediction (04:13Z), before the run: a probe per build, its two routes paired as the core torque case
+pairs them (noise.rs and ex.noise.rs before the key and in its first block, the biases written
+there), then the census's 3 s (idle, floored, off), hashed. Route 0 the shared player as the
+census loads; route 1 the same then reset(rate, true). On 1d41b0ad's sim: the routes apart on
+the 105 that moved and equal on the 200 that did not. On the mend: equal on all 305, unless a
+route slip that is not the pipes' stands somewhere (then named, not mine to mend).
+
+Read (04:24Z): the trial mend in Duct::clear is WRONG. ref.null red in all ten entries (#10 to #19;
+quick: large-diesel truck 2.3 dB, v8 bench 3.2 dB deep, wanted 100). Duct::clear is the model-0
+pipes' clear too, and those must be the reference's (sim/ref clears by its own old delay, history
+and all). The census's 105 were that trial's, model 0 included: void as a figure for a mend.
+Why it moves at all, read from delays dumped at load and after the first block (base sim): a
+cleared line holds zeros, so a line timed SHORTER than its new delay only catches up and the sound
+is the same; timed LONGER, the first pulse leaks out as a ramp (network.fm's settle note). Route 1
+(initialised over the build) clears timed for the build's own cold sizes: first.json's 198.5 to
+223.9, its stated-length copy's 132.3 to 149.2. Route 0 clears timed for the default V8's 198.5 to
+223.9. The stated copy sizes to 135.0 to 152.3: shorter than route 0's, longer than route 1's.
+Mend B, the builder alone (network.fm XNet::clear: each used pipe cleared, then its line timed
+for 4 samples, a new pipe's; settle's timing put in the same helper): on first with primLen
+235.221095471 both routes; the core [models] cases 511 of 511 with and without it; ref.null quick
+green.
+Prediction (04:24Z), before they run: the census on mend B moves only exhaust model 1 builds, fewer
+than 105, perhaps 40 to 90 (those whose cold or previous timing ran longer than the sized pipe).
+The route probe on mend B: every build the same on both routes but bike-cruiser (apart on base too,
+so not the pipes); the full ref.null green.
+
+Prediction (04:26Z), before the new case runs ("every stated exhaust length is heard the same loaded alone
+and loaded after another build", RebuildKindTest.cpp, wtTW): ten lengths, each short, three routes
+(initialised over it; after the default; after the same build with that pipe long, configured by a
+block), the sound's bits from the key 1.3 s, paired. On 1d41b0ad's sim: apart for the steepening
+pipes' lengths (primLen, colLen, mainLen at least; the post pipe and the crossover's maybe), the same
+for the rest (mufLen, tailLen, resLen, linkLen, gateLen: no steepening there). On mend B: all ten
+the same. Heard: all but gateLen perhaps (first.json may have no external gate).
+
+Reads (04:39Z), on the predictions above:
+- The case on the 1d41b0ad sim: red, primLen, colLen and mainLen apart, the seven others the same.
+  Held, except crossLen and postLen, which I gave as "maybe": the same. On mend B: all ten the
+  same, 162 of 162 (after two corrections to the case: resLen needs the packed bottle; the gate's
+  pipe is heard only floored 1.5 s; and the "after another" route of a block on a running engine
+  tested another thing, apart for every length on both sims).
+- Census on mend B: 54 of 305 move (predicted 40 to 90: held). Speeds -3.6 to +4.4 rad/s.
+- The route probe: 44 of 305 apart on 1d41b0ad, 42 on mend B. My prediction ("equal on all but
+  bike-cruiser") MISSED: a wider slip, partly mine (the application's route takes the exhaust's
+  fade and apply(), a build initialised over itself configures). Not mended: the page's section 4.

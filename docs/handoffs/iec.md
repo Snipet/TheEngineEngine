@@ -10,6 +10,34 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
+## The listener does not play the engine alone where no hand plays (30 Dec)
+
+**`iec-listen-idles.patch`** (tests only, `Listen.h` alone; over `ie1-held-by-day`), on the lead's word of 15:01 and IE-1's reading. **Nothing compared is lost:** each playing begins from a reset, and the engine alone at a moment is read by the drags of that moment and by nothing else. Where a case's hands are all played `once`, its other moments have no drag, and the engine alone there is not played; the log names them. Under `TEE_LISTEN_EVERY` every hand plays at every moment, as before.
+
+| Case, here, one at a time | Before | After | Drags | What it prints |
+|---|---|---|---|---|
+| `build.listen.held` (by day) | 15.4 s | **9.3 s** | 1 | the same, and two lines naming the moments not played |
+| `build.enginenightly.held` | 43.6 | 49.6 | 5 | the same, line for line |
+| `build.enginenightly.listen` | 94.1 | 86.9 | 22 | the same |
+| `build.valvesnightly.listen` | 70.1 | 72.1 | 20 | the same |
+| `build.exhaustnightly.listen` | 636.7 | 730.9 | 94 | the same |
+| `build.listen.bike` (not on `Listen.h`) | 6.3 | 8.0 | | |
+
+*(Only the first plays less. The others play what they played: their differences, up to a quarter either way, are this machine's.)* The program's start, some 8 s, is not in these.
+**Breaks:** nothing sent, and one sample of 0.01 at each write in one ear: every drag of all five fails. The engine alone kept from the first moment, for all: each drag of another moment fails (2 of 2, 17 of 17, 14 of 14; the day's case has one moment, and EXHAUST's was not tried so). IE-1's own break (both mends lost): run by IE-1 over this patch on 30 Dec, red with the same digits as before it, by day, by night and at 15 moments.
+**On two more machines, the day's case, same base:** K 9.4 to 6.5 s, IE-1 9.5 to 6.9. So about 0.7 and not this machine's 0.6. K: the nightly entries unchanged within the spread.
+
+**`iec-listen-due.patch`** (d1c01eef, right after it; `Listen.h` alone, tests only), on VER-E's finding: a case that played no hand had no bound to break, and passed. The moments at which each hand is due, worked out from the lists alone, are held against those at which it was heard; no hands or no moments is a failure.
+All five cases hear what is due (1, 5, 22, 20, 94 drags; 3 of 3 under `TEE_LISTEN_EVERY=2000`), every other line of theirs the same as before. **Breaks, all red:** VER-E's three (no hand plays: 0 of 1; "any" for "none": 3 of 5 and 12 of 20; `once` kept over the cycle: 1 of 3), `once` not asked (3 for 1), no moments.
+
+## The round of 30 Dec, tried whole (22 patches over `b8aa4a4`)
+
+By plain `git am`, nothing refused, 23 commits, last tree `bdd19a2b`: c-economy-keys-classes-v2, c-prepare-lock-v2, k-tsan-preset, a-fault-stop-cases-v3, a-fault-stop-unread-v3, fp-followup, fp-true-stop-v2, fp-own-keys, k-app-cases-shards, fp-preparing, fp-text-past-v2, fp-gears-chart, fp-gears-road, fp-gears-async-v2, b-simulator-changed-v2, b-headless-not-lowered-v3, b-bake-waits-by-progress-v2, ie1-held-by-day, iec-listen-idles, iec-listen-due, iec-second-event, iec-second-event-2.
+**With C's `c-after-first-v2` (81c64539) after c-prepare-lock-v2, twenty-three:** plain, 24 commits, last tree `e849535a`. **The whole default tier on it, by `ctest --preset dev`, the six `soak` entries among them: 1104 of 1104** (1666 s, ended 19:33 UTC), lint ok (763), no warning.
+Measured, Linux: the first nineteen (without c-prepare-lock, k-tsan-preset, iec-listen-due), built from empty: the default tier 1102 of 1102 in two runs, seven nightly entries 7 of 7. With c-prepare-lock-v2: ten host and thread entries 10 of 10, the window's 21 of 21. All 22: built, no warning, lint ok (762), the interface's 502 of 502.
+
+**On the tables' window** (over `1d41b0ad`, 31 Dec): the same 23, plain, last tree `b73cfd5d`; `ctest --preset dev` 1119 of 1119, `host.sim.bakes` and `host.sim.cases` among them (C's keys against P's tables), eight nightly entries 8 of 8 (EXHAUST's listening case among them), lint ok (773), no warning.
+
 ## The second exhaust event that keeps an engine from starting (24 Dec)
 
 The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event.patch`**, filed 24 Dec and refiled the same morning (it replaces fc9a9847): an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
@@ -28,6 +56,8 @@ The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), secti
   today's stage 0.002 ms (0.49 as first filed, 0.24 without the patch), the pilot's 0.27 (0.75; 0.51). And two breaks that passed are held (a two-stroke not asked; a reader's ids from nought), with one of my own (the float's figures moving alone) and `valves.axis.follows` for the axis.
 - **VER-G: GO (10:19), both conditions met.** `iec-second-event-2.patch` (after it; one test file): the reader's words follow the units and the redline alone, VER-G's two breaks that passed. It may land with it or later; 71 of 71 VALVES cases, lint ok.
 - **This form (62429f7e): the whole tier 1057 of 1057, the nightly VALVES cases 5 of 5 and the listening case** (ended 09:19), lint ok, no warning.
+- **Again on 30 Dec, both patches over `b8aa4a4`** (the head of the round before; Linux): 1087 of 1087 of the default tier (1282 s), without the six entries labelled `soak`, which my command left out (earlier whole-tier lines on this page lack them too; run on the round's nineteen: 6 of 6), lint ok (748), no warning. The nightly entries by `ctest`, one at a time: `ui.build.reverse` 209.7 s, `ui.build.valvesnightly` 81.6, `ui.frame.pictures` 17.8, `shell.workspace.engine` 10.4, `shell.workspace.valves` 9.7, `ui.stages.help.pictures` 1.4: all pass.
+  They need no patch of V's: with `v-compression-brake-out` before or after, the tree is the same. The golden's own six lines: read by VER-G on 30 Dec ([ver-g.md](ver-g.md), section 28); with the rule silenced the old file is green.
 - **Seven breaks**, each fails a case: the edge at 660 moved, the third row out, the model not asked, the rotary not asked, only on the pilot's stage, no fewer words, a reader not told.
 - **For another page that has to say why an engine does not start** (H2's stall status, the lead's word of 07:51): `views/valves/ValvesModel.h`, namespace `tee::ui::valves`: `auxFault(doc)` gives `cannotStart`, `mayNotStart`, `breathesExhaust` or `none` from the build alone, and `auxFaultWords(fault)` the words, `.whole` and `.brief`. Nothing of VALVES need be drawn. **`none` is not "all is well"** (V, 08:16): the engine starts there, but 58 of 2455 such runs died after, of the event. Say nothing for it, never that it is fine.
 - **The manual's VALVES page** (opened to me for this) says what the line says and when. That the Engine brake is the brake with a switch is V's sentence, in `v-compression-brake-out`, which lands first; I took mine out, so the two do not meet, in either order.
@@ -94,6 +124,33 @@ bounds.filed = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bor
 **Refiled under its name on the lead's ruling of 14:01** (it replaces 4673f4c5, which had VER-G's GO, and `iec-listen-filed-2`, taken away): over a whole cycle at every 80 a named row that reads within the room is red, "this filing is no longer needed, take it out"; a row named twice is refused; a named row is printed at night too. VER-G confirms the two; it lands when `main` has moved, ahead of `iex-listen-moved`.
 
 **The record.** Third window (sim tree `5a71fa80`, `main`'s tables of `56280731`), 23 Dec: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, VALVES' 900 sounds and ENGINE's 750, **none red**; the nearest VALVES' thump 0.82 (the roadster, the intake lobe's top, 5760 samples on), ENGINE's tick 0.71 (the roadster, the bore written at once, 5120 on). The other bounds are in the table above.
+**The tables' window** (`1d41b0ad`: sim `4426ef63`, content `d18d2a50`, nothing of the application's round on it), 31 Dec, ended 03:28 UTC: the same two commands. VALVES' 900 sounds and ENGINE's 750 at 75 moments, **none red**. Run AFTER the window's bake and push, not before: nobody had been asked. Of each bound, the most, and the third window's in brackets:
+
+| | VALVES | ENGINE |
+|---|---|---|
+| The loudest sample | 0.63 (0.64) | 0.63 (0.59) |
+| Tick | 0.44 (0.40) | 0.24 (0.71) |
+| Thump | 0.79 (0.82) | 0.75 (0.65) |
+| The first write, 10 ms: tick, thump | 0.09, 0.01 (0.07, 0.02) | 0.14, 0.02 (0.11, 0.01) |
+| The first write, 50 ms: tick, thump | 0.67, 0.53 (0.71, 0.45) | 0.61, 0.73 (0.61, 0.66) |
+| The idle's speed | 0.14 | 0.22 |
+| Heard after, at the soonest (held at 96 samples) | 200 (193) | 191 (191) |
+
+The nearest: VALVES' thump, the roadster, the intake lobe's top, 4960 samples on; ENGINE's thump, `first.json`, the compression dragged, 3280 on. EXHAUST's case is not part of this check; on this window the lead asked for it as well.
+**EXHAUST on the same tree** (`build.exhaustnightly.listen`, `TEE_LISTEN_EVERY=800 TEE_LISTEN_ROOM=0.9`, ended 04:28 UTC): 22 hands at 8 moments of three engines, 528 sounds, **none red**. Of each bound, the most: the roadster, `first.json`, the V8 (`twin-turbo-hot-vee-v8-40`):
+
+| | Roadster | `first.json` | V8 |
+|---|---|---|---|
+| The loudest sample | 0.52 | 0.58 | 0.56 |
+| Tick | 0.39 | 0.38 | 0.57 |
+| Thump | 0.62 | 0.67 | 0.65 |
+| The first write, 20 ms: tick, thump | 0.24, **0.86** | 0.56, 0.75 | 0.61, 0.25 |
+| The idle's speed | 0.05 | 0.05 | 0.08 |
+| Heard after, at the soonest (held at 96) | 182 | 182 | 181 |
+
+The nearest: the roadster, the muffler's length out, typed, the first write's thump, 5600 samples on: 0.43 of the idle's own for a bound of 0.5. On the simulator of 23 Dec the same row read 0.41 at the most, over all 75 starts. Eight moments of 75, so **that one row was played at all 75 on the roadster** (a scratch edit, not kept): green against its bound, and **ONE MOMENT OVER THE ROOM**: 1760 samples on, 0.4523 of the idle's own for a bound of 0.5, 0.9045 of it. Next 5600 (0.43), 1840 and 1680 (0.42). The others under the room.
+**The case's own moment for it is no longer the worst:** it plays 2160, chosen on the simulator of 23 Dec (0.41 there), which reads 0.26 now. For EXHAUST's owner (IE-X): 1760 in 2160's place, and the row filed over the room (`bounds.filed`) or its bound looked at. The other rows at the cycle's other 67 moments: not played.
+**Not measured: which patch moved ENGINE's figures** (its tick from 0.71 to 0.24; its thump from 0.65 to 0.75 and the first write's from 0.66 to 0.73, on `first.json`, the compression dragged and the bore written at once). A card for N1 and S1, by the lead.
 **`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
 
 ### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written

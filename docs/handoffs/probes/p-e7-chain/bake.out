@@ -1,0 +1,6 @@
+start 19:56:22 sim 1e91eb52c3f296a395487fbdefdcc671ac473de1
+gen1 rc=0 19:59:25 | idle check: 31 archetypes idle within their bands, warm and cold
+cams rc=0 kept formula 0 1102 s 20:17:47
+gen2 rc=0 20:21:02 | idle check: 31 archetypes idle within their bands, warm and cold
+bake-maps.json sha256 2ffb58fadad4482db12bc08b430a2a2b15a4309059ece912ca24a2b5242e8b1b
+60

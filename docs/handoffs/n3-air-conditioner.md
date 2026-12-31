@@ -223,3 +223,27 @@ still 3 rpm or more under it, the furthest `diesel-20-common-rail` (763 on 800),
 (832 on 850) and the 6.7 diesel (733 on 750); by 8 s all are within some 1 %. Of the other top-level builds read, `large-diesel` climbs to 1259 at 5 s, then falls to 1056 by 15 s on 1034.
 Not under their targets but settled above: `v10` 1236 on 964 and `combo/turbo-v8-dual` 1198 on 1050, valves shut, the V8's reason.
 `diesel-marine-v12` holds 745 to 763 on 669. The bikes and the other diesels start high and come down in 5 to 15 s.
+
+## 8. H2's cure read: `h2-air-conditioner.patch` (c2aa53e6, filed 30 Dec, 14:07 UTC)
+30 Dec, 14:15 UTC to 31 Dec, 01:06 UTC. **Agree on the piston engines, once it is refiled: it does not apply over the window** (`sim/engine.fm`, the hunk at 1673: a context line,
+`fabsf(car.v)`, is `fabsf((float)car.v)` there since `d-car-speed`). It does what section 3 asked: 18 N·m at every speed, the valve opened by the air that torque needs, the clutch closed 0.2 s after.
+
+**Two trees.** "The law's": H2's idle law on the tip, where the patch applies plainly. "The window's": the filed 24 (`sim` c28f1300) with that one context line changed by hand.
+
+| Row | Runs | Stops | |
+|---|---|---|---|
+| Switched on at a warm idle, 43 own piston geometries, four instants (the law's tree; bench) | 172 | **0** (today 59) | the least 0.84 of the idle, `bike-triple` |
+| The same on the window's tree, two instants on the bench, one driving | 129 | **0** | the least 0.85; driving 0.86 |
+| The 31 archetypes (the law's), the 31 (the window's), driving | 62 | **0** | the least 0.83, the kei |
+| 16 of section 1's builds, three other engines each, two instants (the law's) | 96 | **0** | |
+| **Cold, 253 K, on from the key, off, on again,** 77 builds (the law's) | 77 | **0** | pistons no lower than 0.85, `bike-single` |
+| **In a gear, rolling at idle,** five cars; D on the brake, the pickup (the law's) | 6 | **0** | the roadster runs 102 rpm faster in first with it on |
+| On and off eight times in 4 s (the law's) | | none newly dead | |
+| Started with it on, stopped and started, ten archetypes (the window's) | | **0; the kei 660 too,** which dies of it on today's code | |
+
+- **As it goes off** the idle flares by 338 rpm at most (`bike-i4-600`), and is back within the 8 s read.
+- **Two engines too small for it stay low while it runs, as section 3 said:** `bike-i4-600` 72 to 85 rpm under its idle, `bike-single` 48 to 70. They live on the spark. Its size is the owner's question still.
+- **The own rotaries are no measure of it:** rotary-4 dies without it; rotary-3 dies in some runs and not in others; `ref-16-rotary-2` lives.
+- **Four builds did not start again in the on-and-off row** (`ref-00` to `ref-03`): the light engines' restart on the bench (`n3-idle-law.md`, section 11), with and without this patch. With it on, two of them failed
+  more often (6 of 18 for 1, and 6 for 3); I take that for another resting angle and have not shown it.
+- **Not read:** a diesel beyond its place among the 31, 253 K and a gear on the window's tree, a listening.

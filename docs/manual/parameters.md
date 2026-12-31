@@ -117,7 +117,7 @@
 | `freeExOpen` | Free exhaust opens | number | 0 to 720 | 130 | angle | A free exhaust valve opens here, in degrees of the cycle |
 | `freeExClose` | Free exhaust closes | number | 0 to 720 | 370 | angle | A free exhaust valve closes here, in degrees of the cycle |
 | `freeFlank` | Free valve flank | number | 10 to 90 | 40 | angle | degrees each opening and closing takes |
-| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start |
+| `auxOn` | Second exhaust event | choice: Off, On | 0 to 1 | Off |  | A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel |
 | `auxOpen` | Second event opens | number | 0 to 720 | 680 | angle | Where the second exhaust event opens, in degrees of the cycle |
 | `auxDur` | Second event duration | number | 20 to 200 | 60 | angle | How many degrees the second exhaust event lasts |
 | `auxLift` | Second event lift | number | 0.0005 to 0.01 | 0.002 | length | How far the valve opens for the second event |
@@ -253,7 +253,7 @@
 | `resVol` | Chamber volume | array | 0.0002 to 0.02 | 0.003 | volume | A Helmholtz resonator's chamber volume |
 | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
 | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
-| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet) |
+| `mufKind` | Muffler kind | array: None, Straight-through, Chambered, Three-pass | 0 to 3 | 2 |  | Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size (from 0.2 up) the chambered is the quietest, then the three-pass, the straight-through, and none |
 | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
 | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
 | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
