@@ -3,14 +3,22 @@
 **FILED for VER-E (its reader; it read v2), P, IE-C and the lead, by the lead's ruling of 06:28.** v2
 (`d-clutch-hold-v2`) was landed to hold a shut clutch in top gear floored. It also closed every floored upshift of
 every model-1 car on that capacity, unasked: in about half the time, at up to 1.5 times the torque. This patch takes
-exactly that back and keeps the hold.
+that back and keeps the hold.
+- **Exactly what "as before v2" covers** (VER-E's point 5): a closing shut within some 0.8 s of its shift (every floored
+  upshift of the dual clutches and the paddles measured here) is the same as before v2, to the bit. A longer one is
+  quicker than before v2, by the guard's design: the rotary; the two-stage's 1-2 (2.53 s before v2, 0.94 on v2, 1.52
+  now, VER-E's figures); a foot's shift to third at full throttle.
 
-**The patch:** `docs/handoffs/patches/d-clutch-closing.patch`, sha256
-4f703d307b776c1bdd2b72a3fd61766c973f55e43838d87eb524984b7e4532bb, commit b6bf806d.
-- It goes over 1d41b0ad (sim 4426ef63, tests b22709b0) by plain `git am`.
-- It gives sim 45684c2d, tests 318140ca. It changes `sim/vehicle/vehicle.fm`, `tests/sim/vehicle/ClutchHoldTest.cpp` and
+**The patch (REFILED, 31 Dec 09:30, by the lead's ruling of 08:52 on VER-E's medium):**
+`docs/handoffs/patches/d-clutch-closing-v2.patch`, sha256
+32d32ae3dc70e55312870da21adcf5a1467bfc019d15a4faa4f06e0558908935, commit 80292661.
+- It goes over 1d41b0ad (sim 4426ef63, tests b22709b0) by plain `git am` (checked in a fresh worktree).
+- It gives sim d8d468db, tests c3094681. It changes `sim/vehicle/vehicle.fm`, `tests/sim/vehicle/ClutchHoldTest.cpp` and
   `tests/sim/vehicle/EngineTest.cpp`. No content, no entry added.
-- Its sim part alone, for a third column: `docs/handoffs/probes/d-clutch-closing-b6bf806d-sim.diff` (N1 ran it).
+- **It replaces the first filing**, `d-clutch-closing.patch` (4f703d30, commit b6bf806d, sim 45684c2d), which VER-E read
+  (GO, with the medium below). The refile adds 13 lines to `vehicle.fm` and one case; nothing else moves.
+- The first filing's sim part alone, as N1 ran it: `docs/handoffs/probes/d-clutch-closing-b6bf806d-sim.diff`. Where a
+  figure below was read on the first filing and not again, it says so.
 
 ## The law
 
@@ -22,8 +30,38 @@ exactly that back and keeps the hold.
 - **The guard:** a closing still slipping 0.6 s after the clutch is fully applied (0.8 s from a paddle shift's
   opening; the paddles' clutch is whole again by 0.21 s) is brought up to the full over 0.5 s. Without it an engine past
   its estimate never locks (the rotary).
+- **A shift puts the guard's seconds to nought** (the refile): any shift, by the paddles or by the lever (the gear
+  changing), so a gear asked before the last closing was shut begins its own closing on the estimate.
 - **A hand-set clutch** (`car.clutchTorque`) is its capacity throughout. The lock-up (`lockCap`), the bike and the
   reference's car (model 0) are untouched.
+
+## The refile: VER-E's medium on the first filing (4f703d30), ruled in by the lead at 08:52
+
+- **The medium:** the guard's seconds were carried into the next gear when it was asked before the last closing was
+  shut. The rotary pressed every 0.8 to 1.4 s began a closing at up to 1.93 times the estimate (VER-E): v2's closing
+  again. The two-stage at 1.38. Never on an engine that shuts within the guard.
+- **The cure, VER-E's one condition, as it tried it:** a shift, or the gear changing, puts the seconds to nought. I
+  added the gear's change so that a lever-and-pedal shift (which sets no `box.shifting`) does it too.
+- **Its case**, red on 4f703d30: the rotary and the two-stage floored from first, up at 0.8, 1.0, 1.2 and 1.4 s apart.
+  Over the first 0.3 s of each upshift, while the clutch passes anything, its capacity is the estimate's, to 0.5 N m;
+  the last gear, held, shuts within 3 s.
+
+  | | 4f703d30 | the refile |
+  |---|---|---|
+  | rotary-twin-13: off the estimate, at the most | 290.19 N m | 0.00 |
+  | rotary: the last gear, held, shut after | 1.83 s | 2.36 s |
+  | two-stage-cam-20: off the estimate | 80.37 N m | 0.00 |
+  | two-stage: the last gear shut after | 1.19 s | 1.84 s |
+
+- **Its price** (VER-E's): a slower chain on the rotary, the last gear 1.93 s for 1.36 by VER-E's own probe; 2.36 for
+  1.83 by my case.
+- **The lead's question: can a shift putting the seconds to nought leave a rotary that never locks?** Only while the
+  shifts keep coming. Each one starts the guard again, and the guard needs the clutch fully applied and slipping for
+  0.6 s (some 0.8 s from a paddle shift's press). Through a chain faster than that, an engine past its estimate slips
+  in each gear as it did before v2: the revs run ahead of the road. The gear it is then held in locks once the guard
+  has brought it up: 2.36 s after the last press on the rotary. There are five gears, so a chain of upshifts ends.
+  A person who keeps tapping up and down faster than 0.8 s would meet the pre-v2 slip for as long as they do; I have
+  not measured such a run.
 
 ## What differs from the trial (`probes/d-clutch-closing-trial.diff`), each found by measuring
 
@@ -37,7 +75,9 @@ exactly that back and keeps the hold.
    in first and by neutral.
 - Neither touches a floored upshift shut inside the guard: there the law is the trial's, to the sample.
 
-## The proof, by the shift itself (N1's, measured; n1-combo-bisect.md, "(B) the third column")
+## The proof, by the shift itself (N1's, measured on the first filing; n1-combo-bisect.md, "(B) the third column")
+
+The refile does not touch a closing shut within the guard, and this one is shut in 0.021 s; not run again.
 
 The flat-plane V8 3.9 as built, the 2-3 on the pull, medians of seven nudges, the window's tables:
 
@@ -60,13 +100,13 @@ The flat-plane V8 3.9 as built, the 2-3 on the pull, medians of seven nudges, th
 - The clutch's steepest rise from the press to 0.3 s after the shut is under 250 N m per ms.
 - Top gear floored from 1,500 rpm holds (under 5 rad/s), and the twin on the estimate slips (over 5).
 
-| at the patch (b6bf806d) | the six | flat-plane V8 4.5 | V12 6.5 |
+| at the patch (both filings, the same but one figure) | the six | flat-plane V8 4.5 | V12 6.5 |
 |---|---|---|---|
 | 1-2 / 2-3 / 3-4 closing | 0.215 / 0.379 / 0.434 s | 0.199 / 0.372 / 0.459 | 0.152 / 0.192 / 0.250 |
 | the clutch's most | 553 / 554 / 555 N m | 464 / 466 / 468 | 670 / 671 / 672 |
 | steepest rise | 71.5 / 76.6 / 104.5 N m per ms | 84.1 / 113.2 / 147.4 | 106.5 / 112.1 / 167.4 |
 | against the twin | the same to the sample until shut, all nine | | |
-| top gear, the most slip; the twin's | 0.0; 65.5 rad/s | 0.0; 81.3 | 0.0; 54.8 |
+| top gear, the most slip; the twin's | 0.0; 65.5 rad/s | 0.0; 81.3 (82.1 on the refile: the twin's climb through the gears restarts its guard at each shift) | 0.0; 54.8 |
 
 **The guard** (the rotary-twin-13 by day): every floored upshift shut within 2.0 s, one past 0.8 s. Shut after 1.280,
 1.506 and 1.610 s.
@@ -75,41 +115,46 @@ The flat-plane V8 3.9 as built, the 2-3 on the pull, medians of seven nudges, th
 at the pull-away), braked to a stop, 1.5 s standing in first, or put in neutral and back, then floored. Until the
 clutch is fully applied its capacity is the estimate's, to 0.5 N m: 0.00 both ways.
 
+**A quick chain of shifts** (the rotary and the two-stage by day): each closing begins on the estimate (above, the
+refile's table).
+
 **`engine.launch`'s closing line, restated:** third synchronised after 8.18 s and by 8.43 (it was "by 8.18"). On the
 patch the six engines read 8.299 to 8.331 s, the estimate's own range; v2 read 8.000 to 8.064 s, now red. 8.43 is a
 tenth past the base's latest; the margins are three to four times the six engines' whole spread (0.032 s).
 
-**The breaks, each in a copy of the sim, read with TEE_CORE_SIM (07:00 UTC):**
+**The breaks, each in a copy of the sim, read with TEE_CORE_SIM, all of `[clutch]` (08:59 UTC, on the refile):**
 
 | the sim | the closing cases |
 |---|---|
-| v2 (4426ef63) | red: all nine shifts part from the twin 1 to 3 ms after the press (the 2-3s close in 0.150 to 0.230 s at 681 to 958 N m); the rotary's upshifts all shut by 0.739 s, none past the guard |
-| without v2 (c28f1300) | red: the shifts the same to the sample, but top gear slips 56 to 81 rad/s, and the rotary never shuts |
-| the guard out (`return clutchCap;` in a closing) | red: the rotary never shuts; the rest green |
+| v2 (4426ef63) | red: all nine shifts part from the twin 1 to 3 ms after the press (the 2-3s close in 0.150 to 0.230 s at 681 to 958 N m); the rotary's upshifts all shut by 0.739 s, none past the guard; the pull-away and the chain cases; engine.launch's line (8.000 to 8.064 s) |
+| without v2 (c28f1300) | red: the shifts the same to the sample, but top gear slips 56 to 81 rad/s, the rotary never shuts, and the chain's last gear never shuts |
+| the guard out (`return clutchCap;` in a closing) | red: the rotary never shuts, nor the chain's last gear; the launch helper's roadster (by day and by night) red too, which I had not predicted |
 | the ramp stepped (`return full;` once shut) | red: the steepest rise 270 to 861 N m per ms |
 | the trial (`probes/d-clutch-closing-trial.diff`) | red on the pull-away case: 27.01 N m off |
+| the first filing (4f703d30) | red on the chain case alone: 290.19 and 80.37 N m off |
 
 - I swapped the two-stage cam out of the three builds. Its top-gear tell was a coin (1.8 rad/s against 5.2 on the
   estimate), and its closings run past the guard (1.5 s).
 
-## The tier, alone, on b6bf806d (MEASURED, 31 Dec)
+## The tier, alone (MEASURED, 31 Dec)
 
-- A full build, 0 warnings. `scripts/lint.sh`: exit 0.
-- `ctest -LE nightly -j4`, nothing else on the machine, 07:03:15 to 07:19:33 UTC: **1102 passed, 2 failed, 0 skipped
-  of 1104.** The two are `host.sim.bakes` (`knockLimitCurrent`) and `ui.build`: the stale keys, as on v2's tier (any
-  change under `sim/` turns both red until P's bake).
+- **On the refile, 80292661:** a full build, 0 warnings; `scripts/lint.sh` exit 0. `ctest -LE nightly -j4`, nothing else
+  on the machine (the container fresh from a restart at 08:49), 09:00:09 to 09:16:40 UTC: **1102 passed, 2 failed, 0
+  skipped of 1104.** The two are `host.sim.bakes` (`knockLimitCurrent`) and `ui.build`: the stale keys, as on v2's tier
+  (any change under `sim/` turns both red until P's bake).
+- On the first filing, b6bf806d, 07:03:15 to 07:19:33 UTC: the same, 1102 passed, 2 failed, 0 skipped of 1104.
 - **Entries:** by day 1104, by night 270, as on 1d41b0ad: none added.
 
-  | entry | where it was read | time | limit |
+  | entry, on the refile | where it was read | time | limit |
   |---|---|---|---|
-  | `vehicle.clutch` | in the tier, -j4 | 65.64 s (21.75 on v2) | 900 |
-  | `vehicle.clutch` | by its ctest entry, alone | 61.88 s | 900 |
-  | `vehicle.clutch.nightly` | by its ctest entry, alone, after the tier | 112.60 s | 900 |
-  | `vehicle.engine` | in the tier, -j4 | 31.29 s | 900 |
-  | `vehicle.launch` | in the tier, -j4 | 27.30 s | 900 |
+  | `vehicle.clutch` | in the tier, -j4 | 65.81 s (21.75 on v2) | 900 |
+  | `vehicle.clutch` | by its ctest entry, alone | 64.25 s | 900 |
+  | `vehicle.clutch.nightly` | by its ctest entry, alone, after the tier | 105.06 s | 900 |
+  | `vehicle.engine` | in the tier, -j4 | 30.10 s | 900 |
+  | `vehicle.launch` | in the tier, -j4 | 25.59 s | 900 |
 
-- The by-day entry has grown by some 40 s, the six's closing case (38.7 s). It is under two thirds of its limit with
-  room on the slowest runner class; I have not run it there.
+- The by-day entry has grown by some 43 s, mostly the six's closing case (38.7 s); the chain case adds some 3 s. It is
+  under two thirds of its limit with room on the slowest runner class; I have not run it there.
 
 ## The large diesel's overrun cut (N1's event; MEASURED, 07:20 UTC)
 
@@ -128,10 +173,19 @@ base's times and the cut goes with them.
 
   The second row the same way: the cut 1.21 at 10.691 s on v2, none on the law; its 2-3 2.71 over on v2, 1.69 on the
   law.
-- **On the law, all 11 windows of each row are the same, to the digit, as without v2.** So the cut came with v2's
+- **On the law, all 11 windows of each row are the same, to the digit, as without v2** (on the first filing, 07:20, and
+  on the refile, 09:25 UTC). So the cut came with v2's
   faster shifts (the engine some 3 % faster at the lift, X's reading), not with the hold. The prediction is met.
 
-## The table of 43 (the feel probe, 0-100, the 402 m, the spin by gear; MEASURED, 07:34 to 07:52 UTC)
+## The table of 43 (the feel probe, 0-100, the 402 m, the spin by gear; MEASURED, 07:34 to 07:52 UTC, the refile 09:23 to 09:32)
+
+**The refile against the first filing:** the same on 41 of the 43, in every figure. The two that differ:
+- **rotary-twin-13: 0-100 in 9.10 s** (7.51 on the first filing; 11.45 without v2, 6.01 on v2); the 402 m 16.45 s
+  (15.26). The probe shifts it at once on the revs, so it climbs to fifth by 5.3 s through a chain of quick shifts, each
+  now slipping on the estimate, and locks in fifth. That is the refile's price, as VER-E named it.
+- x025 (the two-stroke rotary finding): the same times; its top slip 0.863 for 0.866.
+
+The first filing's table, against the sims without v2 and with it:
 
 No prediction was written before this table. One content (1d41b0ad's), the default engine, three sims: without v2
 (c28f1300) / v2 (4426ef63) / this law.
@@ -141,7 +195,7 @@ No prediction was written before this table. One content (1d41b0ad's), the defau
 
   | build | 0-100 s | 402 m s | spin s by gear that moved |
   |---|---|---|---|
-  | rotary-twin-13 | 11.45 / 6.01 / **7.51** | 17.59 / 14.12 / 15.26 | 2: 0.00 / 1.91 / 0.00 |
+  | rotary-twin-13 | 11.45 / 6.01 / **7.51** (the refile: 9.10) | 17.59 / 14.12 / 15.26 (16.45) | 2: 0.00 / 1.91 / 0.00 |
   | four-cam-v8-50 | 7.88 / 8.32 / **8.29** (+5.2 %) | 15.64 / 15.93 / 15.86 | 4: 6.54 / 4.91 / 4.95; 5: 2.24 / 4.79 / 4.67 |
   | two-stage-cam-20 | 6.86 / 6.84 / 6.73 (−1.9 %) | 14.98 / 14.97 / 14.94 | 1: 4.50 / 4.30 / 4.51 |
   | straight-six-32-high-rev | 7.78 / 7.66 / 7.71 (−0.9 %) | 15.47 / 15.34 / 15.38 | 3: 0.13 / 2.42 / 0.13 |
@@ -160,7 +214,7 @@ No prediction was written before this table. One content (1d41b0ad's), the defau
 ## F14's rows, and P's question at a start (MEASURED, 07:21 to 07:54 UTC)
 
 - **Every `[idle]` case in tee-tests-core** (27, H2's F14 among them, nightly ones included), on v2's sim and on the law:
-  **all pass both ways.** Of the 252 lines they print, 244 are the same.
+  **all pass both ways.** On the refile (09:23 to 09:58 UTC) every printed line is the first filing's. Of the 252 lines they print, 244 are the same.
 - The 8 that differ are the "braked from 50 to 60 km/h" rows (the V10, the V12, "Try first"). They drive to speed
   through closings first; the least rpm at the stop moves by 1 to 3. Every row in neutral or at a stand (the cold and
   warm starts, the race cam put in at a stand, another engine opened, the fault, the clutch let up in first just after
@@ -172,7 +226,7 @@ No prediction was written before this table. One content (1d41b0ad's), the defau
   - When first is asked, a fresh closing begins with its seconds at 0, on the estimate.
   - So F14's rows do not move: measured, above.
 
-## FP's launch, on this patch (FP's measure, Linux, 08:49 UTC; passed on as FP gave it)
+## FP's launch, on the first filing (FP's measure, Linux, 08:49 UTC; passed on as FP gave it; FP runs it again on the refile)
 
 - `engines/w16` pressed, floored from rest to 100 km/h (paddles, all wheels, Semi-slick): **3.31 s**, against 3.64 on v2.
   The reference's car is 3.31. FP's nightly case (the pressed car within a tenth of the reference's) is green again.
