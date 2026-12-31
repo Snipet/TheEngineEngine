@@ -379,7 +379,7 @@ G's case, red for another reason, led there.
 (3) who takes the simple intake's made gas, off the reference's path; (4) the 8 kPa floor on every other engine: a
 piston engine lifted at speed may do the same, not measured.
 
-## 10. REFILED: ONLY WITH THE FULLER INTAKE (31 Dec, 12:05 to 12:30 UTC; the lead's ruling of 12:05)
+## 10. (superseded by 12) REFILED: ONLY WITH THE FULLER INTAKE (31 Dec, 12:05 to 12:30 UTC; the lead's ruling of 12:05)
 
 **`docs/handoffs/patches/n1-shared-port-2.patch`**, sha256 `535fb2d8fa0a5bf557db1015ffb2727310f9318a107677e041ecd9a42d0222b8`,
 replaces 15410c8f (and 7656c3dc, the same but for one line of a test). **It waits for H2's
@@ -543,3 +543,29 @@ H2's new cases are red on this patch in every `intake.model` 1 row (`rotary-3`, 
   - The paper most likely to hold a figure (Turner, SAE 2020-01-0280) refused the download (403). Yamamoto's book was not read.
 - **What that allows:** a bare rotary with much overlap idling roughly is the right KIND of thing. It says nothing of 0.47 against 0.59, so neither the misfire's 0.62 nor the exhaust's half can be judged by it.
 - **So the road left is 11.1's:** the intake alone, if H2's rows are green on it.
+
+## 12. `n1-shared-port-3`: the intake alone (filed 31 Dec, 17:42; its runs below are going)
+
+**`patches/n1-shared-port-3.patch`, sha256 `2d90b42a5a1a50bc8c8e563e7f7568bc5c1a272121ddc46de4c11db11833e59e`.** It takes the place of `-2` (535fb2d8, commit 8a922993), whose file is removed.
+Base `sim` 4426ef63; with it `sim` 94b2cc6f, `tests` 39c8dc8c, tree 8f3a8eb7. It applies clean on the branch (`sim` d872f13f), where nothing was run.
+
+**THE ORDER: it lands WITH H2's rotary file or AFTER it, never before.** Without H2's law `rotary-4` and `ref-16`, given `intake.model` 1, still stop after some 35 s (11.1).
+
+**The ground** (the lead's test, 17:32: H2's rows green, both intakes, H2's law over it). H2's run, 17:41, on the scratch form, which this file matches to the bit on the 13 rotary builds of the census:
+
+| `intake.model` 1, 30 s at 273 and 300 K | on `-2` | on this form |
+|---|---|---|
+| `ref-16` (900 asked) | 448 to 1418 | 850 to 982; 832 to 981 |
+| `rotary-3` (700) | 518 to 880 | 655 to 765; 648 to 767 |
+| `rotary-4` (700) | 256 to 1408 | 644 to 791; 630 to 790 |
+| the key let go as it catches | `rotary-4` stops at 6 of 12 | none of 72 |
+
+**What changed from `-2`:** the exhaust's faces keep the half-shift, on every intake. So `duct.fm`'s new function serves intakes only, and G's `ValveTest.cpp` case stays as it was (the rotary's holds are there again): that hunk is gone.
+
+**What it leaves, said:** the cranked layout with its exhaust open across its intake makes gas as today, 24.7 times a face's swept volume for a bound of 2; no shipped build is it.
+`SharedPortTest`'s first case holds that figure, KEPT IN THE TREE and marked `[!mayfail]`, with the reason beside it (as H6 and H7 are).
+
+**CARD: the exhaust's half.** The code is in `-2` (8a922993). With it that case reads 1.15, and a bare rotary's idle on `intake.model` 1 holds 0.09 to 0.15 more burned gas and stalls. It waits for a measured burned share of a rotary
+with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): that says whether the misfire's 0.62 is wrong, or the solve's exhaust.
+
+**Runs:** the default tier and the census since 17:35; then Economy's rate and the nights. H2: the two rotary cars under the Maps ECU, the air conditioner, drive. To read again: VER-S, G.
