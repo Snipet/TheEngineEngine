@@ -402,3 +402,26 @@ It goes for every build with a twin scroll on one collector. *Not run:* the othe
 | the quiet end | *vee today -26.3, four today -28.3, six today -28.8*, 2.0 diesel -29.6, three -29.8 (short pipes -28.7), rotary -31.0 (-30.4), kei -33.6 |
 
 **What this shows besides, not of this window:** the output's limiter works 50 to 100 % of the pull on those six unblown engines, up to 14 dB deep, and on eleven of 31 on their rev limiter. There the owner does hear a squashed engine, today. Known in kind (`listen.md`: "still 10 to 16 dB deep on the free rev for the loudest few"); the count is new. The span from the V12 to the kei is 23 LU.
+
+## 13. The census and the tier with what would land (31 Dec, 03:50 UTC)
+
+**The tree:** 1d41b0ad, N2's five, and the seven lengths as N4 played them (vee 0.80, six 0.45, four 0.50, V6, five, three, rotary), their tables N4's. In HEAT's worktree, pushed nowhere.
+
+**The census of files: 25 of the 306 change** (section 8 said six: that was the lengths alone): the seven archetypes and `first.json`, which is the turbo four and must be kept the same as it; their seven `parts/engines/` and seven `parts/tunes/` (the tables); three `parts/turbos/` (vee, six, four). N2's five besides move every turbo build by the simulator: N2's census, not run here.
+
+**The default tier: 1098 passed, 6 failed, 0 skipped of 1104.** Each of the six run again alone on the same tree WITHOUT the seven builds:
+
+| red | without the builds | what it is | who |
+|---|---|---|---|
+| `host.sim.bakes` (`EngineTest.cpp:1606`, five cases) | red | every baked key is stale under N2's simulator | the values bake, P |
+| `ui.build` (`bake.cells`, `bake.checked`) | red | the same | the same |
+| `host.sim.cases` (`EngineTest.cpp:1075`) | red | `first.json` at 1503 rpm made 224.7 N m by the case; 204.5 with N2's alone, **216.5 with the builds** | a figure to restate by its own rule, as N2's page says |
+| `calibration.boost.rest` (`ScrollTest.cpp:79`) | green | it opens the turbo four as its example of a twin scroll on one collector, and the four is now a single scroll | the case must set `boost.scrolls` itself |
+| `core: the engine's cases, one process` (`EngineTest.cpp:867`, `:934`) | green | **a slip that was asleep: below** | G's file |
+| `ref.null: ... a start in its own air` | green | **a coin of the test helper's, already on the branch:** below | HEAT's patch |
+
+No golden of a picture and no scenario's band moved. The nightlies were not run.
+
+**The slip that was asleep: a build with a stated pipe length runs a hair differently by how it was loaded.** `first.json` written after a default start against started up on it, at 1500 rpm floored, noise and biases paired: 233.38 and 233.22 N m; the case wants them equal to the bit, and they were. Either length alone does it; the turbo's change does not. Its first trace is in the pipes' running mean in the first block (`net.d[].mInF`), 0.003 to 0.02, every size the same. **By a trial: emptying the exhaust once more after its pipes are sized (`exh.clear()` after `pipes()` in `configure()`) makes the two routes equal to the bit.** So something is left in the pipes from the sizes they had before. No shipped build states a length today, so nobody could meet it. Nobody would hear it; but the case is right, and it stands in this window's way. The trial is not the mend: it moves both routes (233.67), so perhaps every build's start: G's to choose.
+
+**The coin:** `refMendedDirectory()` wrote the null's reference in place, in every test process at once. **`patches/heat-ref-whole.patch`, sha256 dd254fdf38cb91bad92f33cf330ab8eaa6b3453e51fef9fd11cf421eb99a5645,** tests only, over 1d41b0ad: 5 of 80 runs red before, 0 of 96 after, eight at a time.
