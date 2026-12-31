@@ -170,7 +170,7 @@ The lead's question of 16:13. **What a flip throws away today:** `holdModel` ask
 | `sound` | the listener from rest: its tail cut | the whole engine |
 | `engine.cycle` | another engine | nothing: still `configure()` |
 
-**Tried in scratch** (72 lines in `sim/engine.fm` alone: at the fade's quiet `applyModels()` and what the table names, for `configure()`; 12 ms back up, 80 where pipes or valves change; the output's own gain at `sound`). **No duck at all.** The 16 builds, idling, both ways, the 2 s after in times of the idle's own second:
+**Tried in scratch** (59 lines in `sim/engine.fm` alone: at the fade's quiet `applyModels()` and what the table names, for `configure()`; 12 ms back up, 80 where pipes or valves change; the output's own gain at `sound`). **No duck at all.** The 16 builds, idling, both ways, the 2 s after in times of the idle's own second:
 
 | | tick, middle; 90 %: today | without the remake | thump, middle; 90 %: today | without | over 1.5 by a thump, of 32 |
 |---|---|---|---|---|---|
