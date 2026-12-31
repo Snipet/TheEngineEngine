@@ -182,6 +182,26 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   **Workaround here:** none. **Asked of
   FunkGui's owner:** nothing until a real display has been measured (`docs/handoffs/fp.md`).
 
+- **D-12 (bgfx as FunkGui pins it, the Vulkan renderer, at a change of the window's size; from M3, 31 Dec; FunkGui
+  `517c1de`, bgfx `c7684e2` (v1.153.9385-561); Linux x64, Xvfb with openbox and Mesa 25.2.8's software Vulkan;
+  MEASURED, and the source read by M3; whether 0.28.0's pin had it was not read; Metal's and Direct3D's renderers were
+  not looked at):** while a window goes into or out of full screen, bgfx for one frame begins a render pass whose area
+  is the size the application laid the frame out for (1920 x 1080) on a swap chain image of the size X gave at that
+  moment (1280 x 800). In bgfx's `src/renderer_vk.cpp`, `createSwapChain` clamps the image, and line 9782 hands
+  `m_view[view].m_clippedRect` to `vkCmdBeginRenderPass` with nothing holding it inside the framebuffer, which Vulkan
+  forbids; lavapipe then writes past the image and the process dies (SIGSEGV or SIGILL) or its memory is spoilt.
+  bgfx's master has the mend at that line (`renderArea.setIntersect(renderView->m_clippedRect, framebufferRect)`, read
+  31 Dec). **Shown:** a Vulkan layer that compares the two sizes at every pass
+  (`docs/handoffs/m3-fullscreen-crash.md`), under a script of 200 F11 presses a run: one mismatch in three runs on
+  this repository's a806ea1a and one in two on 1d41b0ad's CI binary, each followed at once by the crash; no run
+  without a mismatch fell; a core gives llvmpipe's thread clearing row 800 of an 800-row image, the scene 1920 x 1080,
+  the main thread in `RendererContextVK::flip`. **Where it bit:** CI run 52969687987 (a806ea1a),
+  `shell.window.fullscreen`, once: the first death by a signal in 60 runs; the entry alone never fell in 550 local
+  runs. That the runner's crash is this one is very probable and not proven (no core was kept there). **Workaround
+  here:** none yet; the lead has asked for that one line to be laid over bgfx's source in this repository's own build,
+  as a file that can be taken out when the pin moves (it will be named here when it lands). **Asked of FunkGui's
+  owner:** a pin of bgfx at or past the mend, or that line carried with the pin.
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
