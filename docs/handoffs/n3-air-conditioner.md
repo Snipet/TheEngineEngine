@@ -275,7 +275,7 @@ Without it both idle at 75 kPa (one run each). The valve's reserve falls with th
 
 **On the sources (READ, a search's extracts, not whole):** something was found under 125 cc. Sanden's scroll family TRSA has 53.9, 85.7 and 120 cc (its own table), and its replacement guide has a TRS090 on 1.5 to 2.0 litre
 Hondas of 1994 to 2001; that the TRS090 is the 85.7 cc one is my inference from its number. The law gives a 1.5 litre 128 cc. So its small end may be heavy by about a third: the safe side for a stall test. No kei car's compressor was found.
-The law's own spread: with the compact car at 1.0 or 1.6 litres for 1.3, the 373 cc single gets 12.0 or 10.2 N m for 11.1. The pulleys' 1.2 is under both owners' figures (1.27 and 1.9).
+The law's own spread: with the compact car at 1.0 or 1.6 litres for 1.3, the 373 cc single gets 12.0 or 10.3 N m for 11.1. The pulleys' 1.2 is under both owners' figures (1.27 and 1.9).
 
 **One comment misquotes section 1** (`sim/ecu/ecu.fm`, at `AIR_CON_LEAD`): "stepped together four engines still stopped, 0.2 s before none of 18". At a constant 18 N m it was **one** stepped together (`ref-16-rotary-2`, 1 of 2), and none 0.2 s before.
 The four are of the old load, with the valve 0.2 s early. The 0.2 s itself stands.
