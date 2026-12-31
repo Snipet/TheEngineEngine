@@ -1163,3 +1163,20 @@ The case is written: "vor swap" in `probes/ver-s-one-road/VerOR.cpp.txt`, to be 
 **Together, or not at all (READ):** a baked table is kept across launches under a key of the build and the simulator, not of the host's code (`Bake.h`). `heat-predict-start` changes only the host, so landed apart from form A, whose change of `sim` makes every key new, the old road's tables would go on being served as current. HEAT's order already says "with form A or never". Curves are kept in memory only.
 
 Not run by me: the whole tier and the nights (HEAT: 1104 of 1106, the two red stale keys; form A's own 25), the refiled form A, which is not filed yet, macOS, Windows.
+
+## X's record X-097 (6f93cb68): GO for the round (31 December, 15:09 UTC)
+
+`tests/sim/combo/Filed.h` alone, over v4 and the lock; Linux; the gate's simulator made here (`sim` d872f13f, the same tree id). MEASURED unless marked. The lead's five questions:
+
+1. **It matches one row and no other.** Every combination of the switches, six builds, six scenarios, eight events, four checks: 2,361,600 asked, 1 held: its own.
+2. **The ceiling is what is compared.** On the gate's simulator the row reads 2.920 over 40 copies and is held. Its figures raised to 1.4 times the bound: red, "ROSE". Raised by a tenth: red as well, by the stop at 15 below. With a real click planted beside the lift, the clicks at the other events are still red.
+3. **The floor.** On the window's simulator the row reads 1.66 over 5 copies: green, not stale. Brought to 1.15: red, "STALE". See the second note.
+4. **X's figures.** At the script's timing 2.920 and at -0.125 s 1.102 of the bound: X's to the digit. At +0.079 s 1.198 for X's 1.220, at +0.179 s 1.086 for 1.248: I had X's offsets to three decimals only, and the click turns on in milliseconds. X's own lines are not in the repository, so not read.
+5. **Not too loose.** 3.382 is 16 % over the filed median and 8.5 % over the loudest timing's. This row's own median of 40, drawn again, moves 4.8 % at its 95th. A click grown 1.2 times at the script's timing is red nine nights in ten.
+
+**Two notes, neither against landing: this tree's seeds are fixed, so the gate reads 2.920 over 40 every time.** Both can make a false red after a later change of `sim`:
+
+- **The judge may stop at 15 copies, and then the ceiling meets a median of 15.** At +0.096 s, X's loudest, my first 15 have their 4th at 1.24 of the bound, so it stops there; their median is 3.508, over the ceiling. The card's "a worse click than any timing shows" does not hold for that stop. By re-drawing: 4.5 % of nights at the loudest timing, 0.5 % if it always went to 40.
+- **At a quiet timing the record would be called stale, and the click is not gone.** D's sweep has 18 of 144 single draws under the floor of 1.21; five neighbouring timings together, about what the judge reads, are under it at 3 of 140.
+
+`x-known-ceiling` plays a held row to 40 always and has no stale red (READ), so neither note applies to a row it lists.
