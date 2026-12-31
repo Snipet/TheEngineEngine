@@ -2611,3 +2611,13 @@ Prediction (14:39Z), g-steepening-high (iv), ruled by the lead at 14:38: under t
       0.3 and at 2500; the whole level within 1.5 dB of today's in every row; against the law the same signs, smaller;
   (c) the boost nightlies (tee-tests-boost [nightly]): the same reds as the mend on today's floor, and none new; I
       expect the four's boost ratio at 6500 rpm (1.76 under the mend, N4's bound) still red.
+
+Prediction (14:41Z), g-steepening-high (iii), the brake's timing. The test: the law (5b) with the wave's pi clamped lower
+than 4, so that a high pulse may outrun its delay by less: the clamp at 4 (the law as built), 1, 0.3 and 0 (no
+steepening, through the cut's own reader). A release pulse at pi 3 runs at 2.29 a0 and arrives at 0.44 of the
+primary's delay (some 43 of 76 samples sooner, 5 degrees of crank at 2000 rpm); at the clamp 1 it runs at 1.81 a0,
+at 0.3 at 1.23. The [.gbrake] fixture, the shaft (of its limit) at 2 and at 12 s after the brake comes on:
+  (a) the shaft at 12 s rises as the clamp falls, monotonically: 4 -> 0.39 (5b), 1 -> 0.55 to 0.80, 0.3 -> 0.75 to
+      0.88, 0 -> 0.85 to 0.90 (the steepening off held 0.886);
+  (b) at the clamp 0 the cut's reader gives within 0.03 of the linear line's 0.886.
+If (a) holds, the brake is lost to how much sooner the release pulses' high parts arrive, not to mass or energy.
