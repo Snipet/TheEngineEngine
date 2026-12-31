@@ -1,0 +1,53 @@
+From 1c7ef52c89eca0a8a91a441a7d22ccb6e7fa3fb2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 20:30:37 +0000
+Subject: [PATCH] tests: core: a rotary's shared ports are never solved
+ together in a warm minute's idle
+
+A warm minute on each of the five shipped rotaries, with both intakes, the walls off and on: 0 solves. That the solve
+leaves every idle as it is rests on this. It wants the rotaries' idle law: it goes in after it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ tests/sim/core/SharedPortTest.cpp | 27 +++++++++++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+
+diff --git a/tests/sim/core/SharedPortTest.cpp b/tests/sim/core/SharedPortTest.cpp
+index 54eb853b..65eb50b8 100644
+--- a/tests/sim/core/SharedPortTest.cpp
++++ b/tests/sim/core/SharedPortTest.cpp
+@@ -154,3 +154,30 @@ TEST_CASE("shared ports: the faces of one port do not rob each other on little a
+     CHECK(plenum < 30000.0);
+     CHECK(most < 1.25 * least);
+ }
++
++// Never at idle (the lead's ruling, 31 Dec): that the solve leaves every rotary's idle as it is rests on this count. A warm
++// minute from 5 s after the key on each shipped rotary, the walls off and on: 0 solves. It wants the rotaries' idle law
++// (H2's): without it a bare one's hunt empties the plenum. On the reference's intake the solve is never made at all, so
++// those rows are short
++TEST_CASE("shared ports: a minute of warm idle on every shipped rotary, never solved together", "[core][engine][ports][nightly]")
++{
++    for (const char* build : {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "engines/ref-16-rotary-2", "engines/rotary-3", "engines/rotary-4"})
++        for (const double intake : {0.0, 1.0})
++            for (const double walls : {0.0, 1.0})
++            {
++                Bench b(build, {{"intake.model", intake}, {"engine.wallHeat", walls}});
++                b.warm();
++                b.start(5.0);
++                const double before = b.field("nPortSolve");
++                double least = 1e9;
++                b.play(intake != 0.0 ? 60.0 : 5.0, [&] { least = std::fmin(least, b.field("intk.pPlenum")); });
++                const double solves = b.field("nPortSolve") - before;
++                INFO(build << ", intake.model " << intake << ", wallHeat " << walls << ": solved " << solves << " times; the plenum's least " << least << " Pa; "
++                           << b.tel("engine.speed") * kRpm << " rpm at the end");
++                CHECK(solves == 0.0);
++                if (intake != 0.0)
++                    CHECK(b.tel("engine.speed") * kRpm > 300.0);
++                else
++                    CHECK(before == 0.0);
++            }
++}
+-- 
+2.43.0
+

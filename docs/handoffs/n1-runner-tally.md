@@ -631,3 +631,10 @@ the floor cannot move without the place where it is false moving with it. Its va
 and THE POCKET, 1200 rpm on little air: each charge as large as the last, 378 to 385 mg. **With the condition out the last three are red** (the pocket's 220 to 614 mg).
 **Runs:** `-3`'s nights were stopped at 234 of 270, its code being gone. The default tier, the census, Economy's rate: going since 20:06, then the nights. **THE ORDER** (with or after H2's rotary file) is kept.
 Data: `data/n1-shared-port/pocket.txt`, `predictions.txt` (most of the guesses at the cause were wrong).
+
+### 13.1 The count at idle, a case of its own (the lead's ask of 20:07)
+
+**`patches/n1-shared-port-idle-count.patch`, sha256 `2f96c9e1cf28bcfde95425decaf6a92dd8aff3d179892c3599de98205224c810`,** tests only, one nightly case, over `-4`. **IT GOES IN AFTER H2's ROTARY FILE:** without that law it is red (a bare rotary's hunt empties the plenum, or it stops).
+A warm minute on each of the five shipped rotaries, both intakes, walls off and on (20 rows): **0 solves in every row** with H2's law of 19:17, the plenum never under 15 kPa (`data/n1-shared-port/idle-count.txt`). On the two rotary cars 0 with today's law too.
+With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174 s of one core here, in "core: the engine's cases' full forms". To be run again on H2's law as centred.
+- **G: GO on `-4` for the exhaust** (20:12, on 5384cbd2; its case 49 samples in 43 cycles, today's to the digit). The sum b02f548f touches two of G's lines since: asked again.
