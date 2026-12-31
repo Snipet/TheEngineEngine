@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 15:48 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 15:49 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -60,7 +60,7 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 ## After the round
 
 1. IE-X's `iex-air-named-2` b4c6b462: READY, VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble. Plain over B by trial.
-2. C's `c-economy-threads` 29c420cb (the bake at ECONOMY): VER3's GO WITH 3 LOW, 14:45 UTC (its words on two cores; no test holds the worker count; `host.sim.nightly` some 160 s longer, for K's weights). Plain over B's trial tree and row 1.
+2. C's `c-economy-threads-v2` 663be597 (the bake at ECONOMY): READY, VER3's GO, no findings (15:49 UTC). Plain over B and row 1 of this list. `host.sim.nightly` some 160 s longer, for K's weights (VER3, on the first form).
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
