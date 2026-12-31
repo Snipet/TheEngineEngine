@@ -72,7 +72,7 @@ measured both listeners, today and with N2's feed. N2's series 1, 2 and 5 (`n2-s
 The −11 is choice B. The match holds to 0.1 dB fed, so **"match it again" by the owner's own rule asks for no
 change.** The 5.8 dB cut matches an absolute level, which no ruling has set.
 
-**On the build as it would land (03:50 UTC, the lead's ask), the match holds.** N4's `m.four.s50` (primaries 0.14,
+**On the build as it would land (03:47 UTC by `date -u`, the lead's ask), the match holds.** N4's `m.four.s50` (primaries 0.14,
 collector 0.06, one scroll, A/R 0.50; `docs/handoffs/data/n4-lengths/`) on the fed tree, at the gain's point:
 - **Places −28.2 LU, the reference −17.0.** That is +5.8 over `first.json` today, HEAT's step exactly.
 - **Places over the reference: −11.1 dB** (idle −11.0, pull −10.9), so re-matching moves the gain by 0.1 dB.
