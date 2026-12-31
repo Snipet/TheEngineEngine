@@ -664,4 +664,6 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
   It is a moment's: lifted from 9100 rpm in first with the walls on, under 1 kPa for 1 % of the 4 s, in the first half second; with them off, never. The books close over the overrun: 29.43 g in at the valves for 29.08 (walls on), 26.07 for 27.77.
   On the dyno, lifted at 3500, 6500 and 8000 rpm: 0.62 to 0.67 g/s for 0.63 (today 1.44 to 88). `rotary-3` and `rotary-4` at 7000 and 8500: 0.51 to 0.78. `data/n1-shared-port/lifts-more.txt`.
 - **Read:** G: GO (21:07) and VER-S: GO (21:32) on the sum as it stands, 2f02c89f.
+- **KNOWN (the lead, 22:11):** `ref-16` with both switches, lifted from some 9100 rpm in first: the plenum falls to 20 Pa for a moment in the first half second, with this file and without. The books close over the overrun; nothing is held for it.
+- **THE ORDER, ruled (22:11):** H2's rotary file (with the air conditioner's), `n1-shared-port-4`, `n1-shared-port-idle-count`; with P's bake; the owner's table before anything lands. The whole tier with both files, and H2's new night entry, are N1's to run once H2's file is filed.
 - **Left:** the nights; the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).
