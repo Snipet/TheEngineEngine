@@ -2281,3 +2281,16 @@ MISSED, twice over:
 - exhaust.engine-all: the new case carried [engine] but no part, which that entry refuses. Now
   [part-1] (f446e2da, amended): engine-1 59.6 s, engine-all green, the case 18.5 s alone. The tier
   runs again on f446e2da.
+
+## 06:49Z, 31 Dec: the lead's 06:48 card: two typed rows of first.json over their bound at moments no case plays
+
+IE-X: the first write's thump in 20 ms, of the idle's own (bound 0.5), at 1d41b0ad: the primaries' bore out
+0.688 at 1040 to 1056 samples on, the length out 0.690 at 1048 to 1064; a rise over ~60 samples and a cliff
+inside 8; the difference some 800 samples after the write; the turbine's inlet pressure the first value to
+part by 1 %, ~310 samples after; N1's ramp law does not end it.
+Prediction, before any run: the cause is the steepening primaries under a glide. A typed primary moves its
+delay (dNom) while a blowdown pulse is in the line. The arrivals written for the old delay and those for the
+new cross, and Duct::read's reader (rF, ageF, the dPrevF - 0.5 floor) bunches them into a step at the
+turbine's face. The cliff is whether the pulse's front was written before or after the glide began. Cuts I
+expect to end it: the primaries not steepening (steep 0) ends both rows; the glide taken out (the size at
+once) moves or ends them; the turbine's housing is the place the step is heard, not its cause.
