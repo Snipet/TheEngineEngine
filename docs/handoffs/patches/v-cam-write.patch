@@ -1,6 +1,6 @@
-From 960b33fb258c0e0180f2675f938bf087aa219b82 Mon Sep 17 00:00:00 2001
+From 4ce7961985d18112798af7569eb54bcc3cb93671 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 30 Dec 2026 20:17:48 +0000
+Date: Thu, 31 Dec 2026 04:57:12 +0000
 Subject: [PATCH] valvetrain: a cam written far in one step no longer stops an
  idling engine
 
@@ -21,27 +21,31 @@ needs no configure takes it at the rate. A bore, a stroke or the CAM dial
 written while a cam is on its way leaves it on its way (VER3's). A free valve's
 angle written across the cycle's end goes the short way round.
 
+A cam on its way asks for its next tables no sooner than 21 ms after the last was
+made: the stage no cylinder reads had nothing else to hold it back, and made one
+every control tick, over real time (S1's and VER3's).
+
 Five of the lab's cases restated, each saying what it held before. New cases in
 tests/sim/valvetrain/CamWriteTest.cpp, red without the limit.
 
 NEEDS A BAKE OF THE KEYS: the simulator's source text moves. No build whose cam
-nobody touches changes. Goes over the tables' window's patches
-and s1-cam-rest (6d2278b0): without that one a cam map's own step at idle still
-stops engines whose cam has arrived.
+nobody touches changes. Goes over the tables' window, s1-valves-in-place
+and s1-cam-rest: without the last a cam map's own step at idle still stops engines
+whose cam has arrived.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
 ---
  docs/manual/models/valvetrain.md           |   5 +
  sim/engine.fm                              |   7 +-
- sim/valvetrain/lab.fm                      | 157 ++++++-
+ sim/valvetrain/lab.fm                      | 166 ++++++-
  sim/valvetrain/lobes.fm                    | 127 ++++++
  sim/valvetrain/valvetrain.fm               |  14 +-
  tests/sim/valvetrain/AllGrouped.cmake      |   4 +-
  tests/sim/valvetrain/CMakeLists.txt        |   7 +-
- tests/sim/valvetrain/CamWriteTest.cpp      | 462 +++++++++++++++++++++
+ tests/sim/valvetrain/CamWriteTest.cpp      | 486 +++++++++++++++++++++
  tests/sim/valvetrain/ValvetrainLabTest.cpp | 106 ++++-
- 9 files changed, 846 insertions(+), 43 deletions(-)
+ 9 files changed, 878 insertions(+), 44 deletions(-)
  create mode 100644 sim/valvetrain/lobes.fm
  create mode 100644 tests/sim/valvetrain/CamWriteTest.cpp
 
@@ -62,10 +66,10 @@ index 3af24f9d..54a52530 100644
    load control in place of the throttle.
  - **Cylinder deactivation**: chosen cylinders rest at light load inside an rpm window, valves shut and fuel off.
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 079b7b45..0f05f55e 100644
+index 197859eb..deb89b1e 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -693,6 +693,7 @@ module Engine
+@@ -699,6 +699,7 @@ module Engine
              exh.portBank[i] = 0;
          for (int c = 0; c < lay.n; ++c)
              exh.portBank[lay.port[c]] = lay.bank[c];
@@ -73,7 +77,7 @@ index 079b7b45..0f05f55e 100644
          valvesMade();
          if (ecu.state != 0)
          {
-@@ -1501,7 +1502,7 @@ module Engine
+@@ -1511,7 +1512,7 @@ module Engine
  
      // The valves of every cylinder, for the cam as heard, the bore and the layout (valvetrain/valvetrain.fm), made with a
      // cylinder set up afresh: Valvetrain::events() gives each its first spark and burn (20 degrees, 50), the reference's.
@@ -82,7 +86,7 @@ index 079b7b45..0f05f55e 100644
      void valvesMade()
      {
          vt.events(&cyl[0], lay.n, lay.rotary, lay.cyc, bore, vTotal);
-@@ -1662,7 +1663,9 @@ module Engine
+@@ -1672,7 +1673,9 @@ module Engine
          exh.smPipe += (set.pipe - exh.smPipe) * kDial;
          exh.smXp += (set.xpipe - exh.smXp) * kDial;
          boost.glide(set.turbo, set.tsize, kDial);
@@ -94,7 +98,7 @@ index 079b7b45..0f05f55e 100644
              valves();
          // the compression: the cylinders' clearance follows it (the gas in them takes the change as the piston's)
 diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
-index be40c0ff..905d926d 100644
+index f197edf3..87d81076 100644
 --- a/sim/valvetrain/lab.fm
 +++ b/sim/valvetrain/lab.fm
 @@ -26,6 +26,7 @@
@@ -105,15 +109,26 @@ index be40c0ff..905d926d 100644
  #include "phaser.fm"
  #include "float.fm"
  #include "bench.fm"
-@@ -53,6 +54,7 @@ module ValveLab
+@@ -41,7 +42,8 @@ enum
+     VT_LIFTS = 5,
+     VT_PROFILES = 10,
+     VT_TABLES = 20,     // two copies of each: profile i's are tab[i] and tab[i + VT_PROFILES]
+-    VT_MAXCYL = 16
++    VT_MAXCYL = 16,
++    VT_REST = 128       // ticks (21 ms at 48 kHz) from the last table made to a travelling cam's next asking
+ };
+ 
+ // The most a lobe's severity moves a tick (16 samples): a bounce already under way grows or shrinks, it does not jump
+@@ -53,6 +55,8 @@ module ValveLab
      CamShape cam[VT_PROFILES];
      AreaTable tab[VT_TABLES];
      int front[VT_PROFILES];     // which copy of each profile is the newest (0 or 1)
 +    int tablesMade;             // tables made for the write now on its way, 0 with none: what it costs (a test's count)
++    int tablesRest;             // ticks left of VT_REST since the last was made
      AreaTable inLive;   // the intake's table under continuous lift: a blend of two lift steps
      Phaser phIn;
      Phaser phEx;
-@@ -82,6 +84,15 @@ module ValveLab
+@@ -82,6 +86,15 @@ module ValveLab
      float springRate;
      float springPre;
      float valveMass;
@@ -129,7 +144,7 @@ index be40c0ff..905d926d 100644
      // the table queue: a bit a profile still to build (lowest first), and whether the float speeds wait for it
      int dirty;
      int floatDirty;
-@@ -125,6 +136,8 @@ module ValveLab
+@@ -126,6 +139,8 @@ module ValveLab
      // At rest: stage A, every valve working, the phasers parked, no lift command yet
      void reset()
      {
@@ -138,7 +153,7 @@ index be40c0ff..905d926d 100644
          stageWant = 0;
          deacWant = 0;
          for (int c = 0; c < VT_MAXCYL; ++c)
-@@ -155,6 +168,113 @@ module ValveLab
+@@ -156,6 +171,113 @@ module ValveLab
          return i + VT_PROFILES * front[i];
      }
  
@@ -252,7 +267,7 @@ index be40c0ff..905d926d 100644
      // The Spec's section: what it says becomes requests, and the profiles whose request changed are queued. now 1:
      // build every profile at once into its first copy, and every cylinder reads it (in init, off the audio thread);
      // 0: one table a tick, each cylinder moving to it with its valve shut
-@@ -168,27 +288,16 @@ module ValveLab
+@@ -169,27 +291,16 @@ module ValveLab
          qInAsk = s->portIn;
          qExAsk = s->portEx;
          head.setup(s->valves, bore, s->dIn, s->dEx, s->portIn, s->portEx);
@@ -287,27 +302,32 @@ index be40c0ff..905d926d 100644
          stageUp = s->stageSpeed;
          stageHyst = s->stageHyst;
          liftOn = s->liftControl;
-@@ -275,6 +384,7 @@ module ValveLab
+@@ -304,6 +415,8 @@ module ValveLab
              cam[i].build();
          const int t = i + VT_PROFILES * (1 - front[i]);
          tab[t].build(&cam[i], &head, i >= VT_EX_A && i <= VT_AUX ? 1 : 0);
 +        tablesMade += 1;
++        tablesRest = VT_REST;
          tab[t].noTail();
          // (its lobe's bounce as it is now, before a cylinder is judged shut on it)
          if (i <= VT_EX_B)
-@@ -445,6 +555,17 @@ module ValveLab
+@@ -474,6 +587,21 @@ module ValveLab
      void control(float d16, float omega, float omegaSlow, float redline, float load, float pOil, float tOil, float* ang,
                   float inTarget, float exTarget, float liftTarget)
      {
 +        // the lobes on their way, a step a tick, asked of the cams when the last are made (a cylinder takes each with its
 +        // valve shut, so about a step a cycle)
 +        turning = omega > 1.0f ? 1 : 0;
-+        if (lobesMoving == 0 && dirty == 0)
++        if (tablesRest > 0)
++            tablesRest -= 1;
++        else if (lobesMoving == 0 && dirty == 0)
 +            tablesMade = 0;
 +        if (lobesMoving != 0)
 +        {
 +            lobesStep(turning != 0 ? kEventRate * d16 : 1.0e30f);
-+            if (dirty == 0 || lobesMoving == 0)
++            // (and not before a rest: nothing else holds back the stage that no cylinder reads, whose spare copy is always
++            // free, and which made a table every tick: S1, 31 Dec)
++            if (lobesMoving == 0 || (dirty == 0 && tablesRest == 0))
 +                requests();
 +        }
          // the queue: one table a tick
@@ -447,7 +467,7 @@ index 00000000..2c7a8afb
 +    return hi;
 +}
 diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
-index cecb8c20..9c22dba3 100644
+index 15100a96..351a8581 100644
 --- a/sim/valvetrain/valvetrain.fm
 +++ b/sim/valvetrain/valvetrain.fm
 @@ -2,7 +2,8 @@
@@ -522,10 +542,10 @@ index 799ea5ab..cdb0dbcc 100644
  set_tests_properties("valvetrain.integrated-all" PROPERTIES TIMEOUT 60 LABELS "valvetrain")
 diff --git a/tests/sim/valvetrain/CamWriteTest.cpp b/tests/sim/valvetrain/CamWriteTest.cpp
 new file mode 100644
-index 00000000..2b0697d3
+index 00000000..a0ab2c2a
 --- /dev/null
 +++ b/tests/sim/valvetrain/CamWriteTest.cpp
-@@ -0,0 +1,462 @@
+@@ -0,0 +1,486 @@
 +// tests/sim/valvetrain/CamWriteTest.cpp: a cam written far in one step on an idling engine (V, 24 to 30 Dec; the lead's
 +// rulings of 24 Dec 23:19 and 30 Dec 14:21; docs/handoffs/v-cam-write.md). It asks for more air at once than the idle can
 +// give in time, and the engine stops, though it idles on that same cam given slowly. sim/valvetrain/lobes.fm holds the
@@ -539,7 +559,6 @@ index 00000000..2b0697d3
 +#include <cmath>
 +#include <cstdio>
 +#include <string>
-+#include <tuple>
 +#include <vector>
 +
 +using tee::test::lab::Rig;
@@ -567,7 +586,7 @@ index 00000000..2b0697d3
 +            r.set("valve.cam", 0.35);
 +        r.start(at - 1.0);
 +        if (seed > 0)
-+            r.write("noise.rs", 1.0 + 1000003.0 * seed);
++            r.write("noise.rs", 1.0 + 1000003.0 * seed);     // lint: moment
 +        r.play(1.0);
 +        REQUIRE(rpm(r) > 400.0);
 +        for (const auto& [path, value] : w.to)
@@ -916,33 +935,58 @@ index 00000000..2b0697d3
 +    }
 +}
 +
-+// What a travel costs, counted and not timed: each table is a lobe solved, and a write that makes them all again at every
-+// step of its way runs past real time (VER3 on a typed bore, 31 Dec). A cylinder takes a table with its valve shut
-+TEST_CASE("a cam on its way asks for few tables: each profile once a cycle, not all of them every step", "[valvetrain][integrated][part-4]")
++// What a write costs, counted and not timed: each table is a lobe solved, and one made at every step of a way runs past real
++// time (VER3 on a typed bore, S1 on the second stage's fields, 31 Dec: no cylinder reads the stage that rests, so nothing
++// held its tables back). Every field a build may write, alone and with a bore, on an engine of one stage and one of two, each
++// stage playing. A block here is 512 samples, 64 control ticks
++TEST_CASE("whatever field of the valves is written, few tables are made a block, alone or with a bore", "[valvetrain][integrated][part-4]")
 +{
-+    for (const auto& [build, path, to] : std::vector<std::tuple<std::string, std::string, double>>{
-+             {"first", "valve.inCentre", 60.0}, {"archetypes/four-cam-v8-50", "valve.inCentre", 60.0}, {"cams/continuous-lift", "valve.inCentre", 60.0}})
++    for (const auto& [build, speed] : std::vector<std::pair<std::string, double>>{
++             {"archetypes/four-cam-v8-50", 1500.0}, {"first", 1500.0}, {"first", 5000.0}})
 +    {
-+        INFO(build);
 +        Rig r(build);
-+        r.start(4.0);
-+        double was = 0.0, made = 0.0, most = 0.0, moving = 0.0;
-+        CHECK(r.field("vt.lab.tablesMade") == 0.0);
-+        r.set(path, to);
-+        r.play(5.0, [&] {
-+            const double now = r.field("vt.lab.tablesMade");
-+            most = std::max(most, now - was);       // (it goes back to 0 once nothing is on its way)
-+            was = now;
-+            made = std::max(made, now);
-+            moving += r.field("vt.lab.lobesMoving") * kBlockSeconds;
-+        });
-+        std::printf("[valvetrain] %s, %s to %g: %.1f s on its way, %.0f tables, %.0f in a block at most\n", build.c_str(), path.c_str(), to,
-+                    moving, made, most);
-+        CHECK(moving > 1.0);
-+        CHECK(made > 20.0);
-+        CHECK(r.field("vt.lab.tablesMade") == 0.0);
-+        CHECK(most <= 16.0);         // (of the 32 ticks in a block of 512 samples; measured 11)
-+        CHECK(made < 250.0 * moving);
++        r.start(1.0);
++        r.ctl().dynoSpeed = float(speed * 3.14159265358979 / 30.0);
++        r.ctl().dynoRate = 0.0f;
++        r.ctl().mode = 2;
++        r.play(1.0);
++        REQUIRE(std::fabs(rpm(r) - speed) < 0.1 * speed);
++        const double bore = r.field("spec.engine.bore");
++        REQUIRE(bore > 0.0);
++        double mostAlone = 0.0, mostBore = 0.0, sumMost = 0.0;
++        std::string worst;
++        int fields = 0;
++        for (const auto& f : r.player().specFields())
++        {
++            // (not the model: the reference's has no tables)
++            if (f.path.rfind("valve.", 0) != 0 || !f.hasRange || f.path == "valve.model")
++                continue;
++            ++fields;
++            const double from = r.field("spec." + f.path), step = f.isInt() ? 1.0 : 0.15 * (f.maximum - f.minimum);
++            const double to = from + step <= f.maximum ? from + step : from - step;
++            for (const bool withBore : {false, true})
++            {
++                double was = r.field("vt.lab.tablesMade"), most = 0.0, sum = 0.0;
++                r.set(f.path, withBore ? from : to);
++                if (withBore)
++                    r.set("engine.bore", fields % 2 == 0 ? bore : 1.03 * bore);
++                r.play(withBore ? 0.2 : 0.1, [&] {
++                    const double now = r.field("vt.lab.tablesMade"), made = now >= was ? now - was : now;
++                    was = now;
++                    most = std::max(most, made);
++                    sum += made;
++                });
++                INFO(build << " at " << speed << ", " << f.path << " to " << to << (withBore ? ", with a bore" : ", alone"));
++                CHECK(most <= 20.0);        // (one a tick: 64)
++                CHECK(sum <= 100.0);        // (600 in the 0.1 s alone)
++                (withBore ? mostBore : mostAlone) = std::max(withBore ? mostBore : mostAlone, most);
++                if (sum > sumMost)
++                    sumMost = sum, worst = f.path;
++            }
++        }
++        std::printf("[valvetrain] %s at %.0f rpm, %d fields of the valves: %.0f tables in a block at most, %.0f with a bore; %.0f after one write (%s)\n",
++                    build.c_str(), speed, fields, mostAlone, mostBore, sumMost, worst.c_str());
++        CHECK(fields > 40);
 +    }
 +}
 +
