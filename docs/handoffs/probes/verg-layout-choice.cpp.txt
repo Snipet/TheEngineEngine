@@ -112,3 +112,20 @@
         return 0;
     }
 
+
+// 31 Dec, on ie3-layout-6 at P's 20a: the rows walked by the keys
+    // the rows walked by the keys' rowDown from the top, open and folded: the order is the page's, none twice, none missed; the friction's lines
+    BUILD_TEST(vgWalk, "build.vg.walk")
+    {
+        using Row = tee::ui::FieldInspector::Row; tee::ui::AppFrame& f = *rig.frame; rig.host->resize(1280, 900); f.show(f.find("engine")); f.selection().clear();
+        for (const char* file : { "archetypes/v6-35-na.json", "engines/two-stroke-road-twin.json", "archetypes/rotary-twin-13.json", "v8.json" }) for (const bool open : { false, true })
+        {
+            load(rig, file); rig.host->tick(10); auto& l = f.inspectorRows()->rows(); if (open) for (const char* h : { "LAYOUT", "BY HAND", "FRICTION BY PART" }) l.fold(h, false); rig.host->tick(10);
+            std::vector<int> can; for (std::size_t i = 0; i < l.rows().size(); ++i) { const Row& r = l.rows()[i]; if (r.kind == Row::Kind::field || r.kind == Row::Kind::heading || r.kind == Row::Kind::action || r.kind == Row::Kind::table) can.push_back(int(i)); }
+            for (int k = 0; k < 200; ++k) f.edit(tee::ui::EditCommand::rowUp); std::vector<int> got { l.focusedRow() }; for (int k = 0; k < 200; ++k) { f.edit(tee::ui::EditCommand::rowDown); rig.host->tick(1); if (l.focusedRow() == got.back()) break; got.push_back(l.focusedRow()); }
+            std::string miss; for (int i : can) if (std::find(got.begin(), got.end(), i) == got.end()) miss += l.outline()[std::size_t(l.rows()[std::size_t(i)].entry)].text + ", "; bool rising = std::is_sorted(got.begin(), got.end());
+            std::string heads; for (const Row& r : l.rows()) if (r.kind == Row::Kind::heading) heads += l.outline()[std::size_t(r.entry)].text + (r.folded ? "(shut) " : " "); int air = -1; for (std::size_t i = 0; i < l.rows().size(); ++i) if (l.rows()[i].kind == Row::Kind::field && rig.doc->info(l.rows()[i].field).path == "engine.airCon") air = int(i);
+            std::printf("  WALK %s %s: %zu can be focused, %zu walked, in order %d, missed: %s| air conditioner row %d (walked %d) | %s| words over one another %zu\n", file, open ? "open" : "as it opens", can.size(), got.size(), rising, miss.c_str(), air, std::find(got.begin(), got.end(), air) != got.end(), heads.c_str(), tee::test::textOver(TEE_DRAW(*rig.host)).size());
+        }
+        load(rig, "archetypes/v6-35-na.json"); rig.host->tick(10); auto& l = f.inspectorRows()->rows(); (void)l; TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/l6-shut.png")); f.inspectorRows()->rows().fold("LAYOUT", false); rig.host->tick(20); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/l6-open.png")); return 0;
+    }
