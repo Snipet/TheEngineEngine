@@ -22,3 +22,6 @@ Not the run that counts: C refiles the keys, then B's.
 - **Owed on the round after:** the one run that counts, when C's keys are refiled and B's shared program is filed.
 - **Filed 24 Dec, about 21:05:** `fp-gears-chart.patch`, after `fp-text-past-v2` (`fp-gears-chart.md`); owed: its tier's line, and the unread rows of CAR's page (section 3) on the lead's word.
 - **The round after, over C's refiled keys 40fb587d (all plain, 21:55 UTC, local branch `fp-round3`):** c-economy-keys, fp-preparing, fp-text-past-v2, fp-gears-chart, fp-gears-road; then B's two when filed. Tier and `asan` running from 21:58. `fp-car-rows` over it is FILED AND HELD for the owner's eyes (`fp-car-rows.md`).
+
+**A card of the lead's, 31 Dec 09:18, FOR AFTER THE ROUND (a page and a proposal; no file until the lead rules):** a build opened over a stopped engine in a NEW INSTANCE, as a device's change does (HEAT's, `heat-routes.md` section 2; the open's path is mine, making the instance C's). To measure first, what a person would lose: the last engine's heat, oil and water; a PART loaded
+over a stopped engine is the same engine and should keep its heat; the open's undo; whether a fresh instance starts warm or cold as the launch chose; the open's cost in time. Not in it: the stopped engine's stale redline (H2).
