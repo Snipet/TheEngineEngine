@@ -555,6 +555,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | **FP's light** | | | | |
 | 19 | `fp-clutch-light-v2` | c571a4d1 | plain, no `sim` | 9ed65767 |
 | 20 | `fp-clutch-light-warm-v2` | 1147e98e | plain, no `sim` | 9ed65767 |
+| 20a | `ie3-layout-6` (to be filed by IE-3 over this table's 22, without the air conditioner's) | — | the pages' place, no `sim` | 9ed65767 |
 | **S1's wall** | | | | |
 | 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
 | 22 | P's keys commit, after stage 1 | | `content/builds` only | 0f9dbafd |
@@ -652,3 +653,14 @@ the others.
 
 `d-signed-speed`: VER-E has been asked for its word (the lead, 22:52). When H2's starter v3 is filed, P matches it to
 05293e93 and tells IE-C.
+
+**Ruled (the lead, 22:54): `ie3-layout-5` comes off the air conditioner's.** The owner's folded layout page (the owner's
+decision, 17:58) has no `sim`, and it must not wait behind a rotary bake.
+- IE-3 files `ie3-layout-6` over this page's trial head (`sim` 0f9dbafd), without the air conditioner's.
+- It JOINS THIS WINDOW at **20a: after FP's light, before S1's wall.** That is the pages' place, beside FP's, and it moves
+  no `sim` hash, so the wall stays last. Stage 1 still measures the wall at one door, and the hash after 20a is
+  9ed65767. It needs VER-G's word on what differs from -5. P checks that it goes on plain between 20 and 21.
+- H2's refile of the air conditioner's then goes over IE-3's page. The other three (the air conditioner's with the
+  rotary idle, and N1's two) stay as above: (i) to (iii). If they are not in when K's push is green, they go to the
+  window after together.
+- K is asked for the night seconds by file (K: `session_01LFAGgPuDhrgAnggttDA8nH`).
