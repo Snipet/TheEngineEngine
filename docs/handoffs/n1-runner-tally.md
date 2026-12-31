@@ -445,6 +445,11 @@ It wants the idle first (H2), on this tree.
 - **The null:** 10 of 10. **The suites, without the nightlies:** intake 5, valvetrain 46, core 125 and its idle's 18, exhaust 50: all green.
 - **The whole default tier** (`ctest -LE nightly -j4`, 12:35 to 12:54 UTC, built without errors): 1102 of 1104. The two red are the shipped tables found
   stale, as predicted: `host.sim.bakes` (five cases at `knockLimitCurrent`) and `ui.build` (its two bake checks, waiting for a bake). They wait for P's.
+- **Economy's rate** (48 kHz inside; VER-S's ask of 13:41, where the hold is tighter), against today's code at the same rate, one run a cell,
+  `data/n1-shared-port/economy.txt`: torque 299.4 and 300.7 N m (`rotary-twin-13`, 5000), 221.1 and 221.4 (the side-port, 5500). Lifted at 2000, 5500 and
+  7500 the two take in 0.22 to 0.32 g/s for 0.31 through the throttle, where today they take 0.28 to 4.71. `rotary-twin-13` idles as today over 60 s;
+  the side-port's idle was not run there. No solve ran out.
+- **Read by a second hand:** VER-S, GO as code (13:41, `ver-s.md`, a probe of its own); G, GO on the `ValveTest.cpp` hunk.
 - **Not run:** the fuzz; the nightlies are running (31 Dec, from 12:59). P's bake not made. Nobody has listened. The cost is section 9's, on the two twins.
 
 **The cases:** the lift on `ref-16` is taken out of `SharedPortTest.cpp` (it is not cured, and is the original's); the three left are all red on today's `sim`
