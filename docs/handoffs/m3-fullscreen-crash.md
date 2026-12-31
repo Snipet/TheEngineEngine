@@ -45,7 +45,7 @@ commit. A test that cannot show it is no help: CI should keep the core and the b
 
 ## The workaround here: m3-bgfx-render-area.patch (17:14 UTC; the lead's card; filed, not pushed as code)
 
-`docs/handoffs/patches/m3-bgfx-render-area.patch`, sha256 `de5d1c55402522b58ec9619412c93287b23011d30c14cbd5075bca60842e1da4`.
+`docs/handoffs/patches/m3-bgfx-render-area.patch`, sha256 `de5d1c55402522b58ec9619412c93287b23011d30c14cbd5075bca60842e1da4`. (void: see "second form" below.)
 It lays upstream's own lines (bgfx aa736d56, 2 Aug 2026, three days after the pin; the rest of that commit left out) over bgfx as we build
 it: `shell/cmake/patches/bgfx-render-area.patch`, one marked block in `shell/cmake/TeeGpu.cmake`, two comment lines in `cmake/TeePins.cmake`
 (they move CI's cache key, as K asked). The clone stays clean: the mended file is made in the build tree and compiled in place of bgfx's.
@@ -102,3 +102,20 @@ to the size bgfx was ASKED for, not to the picture's own. In the one doubtful ca
 
 Sources: [OpenJDK JDK-8369348](https://bugs.openjdk.org/browse/JDK-8369348),
 [Apple, setScissorRects](https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setscissorrects(_:).md).
+
+### The patch, second form (17:50 UTC): VER3's three LOW, and one of my own
+
+The same file name, sha256 `60839a839736af68d3ad79f1be96d24a7fb347c195feffadc894fe132f274ac3`; de5d1c55 is void. bgfx's lines are unchanged; only the CMake block is new:
+1. **It judges the file bgfx really compiles, by its sum, not a folder's name.** Trying VER3's first showed me worse: bgfx keeps the folder of a tree's
+   first configure in a cache entry of its own (`BGFX_DIR`), so the folder the first form looked at need not be the one compiled. The step now
+   runs at the end of the configure, on the target's own source. The pin's file is mended wherever it lies; another file in the pin's clone stops
+   the configure; another file elsewhere gives a WARNING and is built as it is.
+2. **It says "mended", with the sum, at every configure**, and keeps the patch's own sum beside the file: another patch over a mended tree is noticed.
+3. **A word on the Xcode generator** in the block.
+4. **Mine:** the first form did not look at bgfx's own file once a mended one was there, so a moved pin in an old tree would have gone unseen.
+
+Tried, each by the configure's answer and the source named in build.ninja: over the first form's tree; again; a word in the patch's head
+(nothing compiled again); another patch; a moved pin; amalgamated; the pin's file elsewhere; another file elsewhere; no git there; told of one folder while bgfx keeps
+another. A configure from nothing. Lint ok. The three programs it builds are the same bytes as the first form's, so the runs and the tier above stand and
+were not repeated. Without TEE_BUILD_APP build.ninja is the same with and without the block.
+**Left as it is:** the committed bytes are what is mended, so an uncommitted edit of `renderer_vk.cpp` in a bgfx clone of one's own is not built.
