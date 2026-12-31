@@ -121,3 +121,16 @@ B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's en
   - build.yml's two window steps point `kernel.core_pattern` at `$RUNNER_TEMP/cores`.
   - bootstrap-cloud.sh installs gdb.
 - v2, by the lead's 14:12:58 word that the directory be uploaded: `patches/k-window-crash-output-v2.patch` (sha256 ed6e3543e9888236856e630b56e7c41df83945cc22e3e3c5603b547d365d4d7a, patch-id 7bc3fc92d4ce7e1eae67a435cd3a36ac89ecc4d6, over ebad0742). It adds one step to v1: "Keep a window test's core (Linux)" keeps `$RUNNER_TEMP/cores/` as the artifact `cores-<platform>-<tier>[-<part>]` for 3 days. A job with no core uploads nothing. It is for after the round, not for B. v1 is superseded.
+- v3, on VER3's NO GO of v2 (five mends; the upload out by the lead's rule): `patches/k-window-crash-output-v3.patch` (sha256 e8f345ce9ebdb57377b5e96b94ddc427c7585c5c2c54d409f7c15b9a69a1d2d8, patch-id 8157d530b1bb8d37115544d6da94e2804872285a, over ebad0742; applies on 132fb456). It replaces v1 and v2.
+  - The falling thread's stack first (`bt 60`).
+  - gdb is a try of its own in the bootstrap, said when it fails.
+  - No core is uploaded.
+  - The program is read from the core (AT_EXECFN), not the script.
+  - `ulimit -c` is lifted only with TEE_CORE_DIR.
+  - `scripts/test-xvfb-run.sh` is lint #15. It fails on the old wrapper (3 cases), without `bt 60`, and with the command taken as the program.
+- v4, on the lead's 15:04:51 ruling (VER3's note on the core pattern): `patches/k-window-crash-output-v4.patch` (sha256 045c0a1ad094a2288ab1c6789efc08a5da943d58f7916893ceb20331b108e5fb, patch-id 7ae05fa4a460fd401017368b740d8b2d3638d30b; over ebad0742; on 132fb456 tree 70868cfd). It is v3, and each window step sets `kernel.core_pattern` back to what it found once its tests end. It replaces v1 to v3.
+- VER3, 15:42 UTC: v4 (045c0a1a) GO WITH 1 LOW, both points for after the round:
+  - `scripts/test-xvfb-run.sh` never checks on CI, since lint runs before the bootstrap installs Xvfb. It holds only on a session's machine.
+  - Its "no core left" case reads WRONG when the caller's environment already sets TEE_CORE_DIR. The mend is `env -u`.
+  - VER3: 8 of 8, lint 0, four breaks each red in the right case, and a 13-thread program's faulting function on line 16 of 404.
+  - VER3's note: A's run's log says "(core dumped)", so the runner's core limit is not 0 today. Setting the pattern back is needed, not a nicety.

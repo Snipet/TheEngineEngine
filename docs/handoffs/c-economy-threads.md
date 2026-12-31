@@ -2,6 +2,9 @@
 
 *The first file after the application's round, over A's tree `eb08c432`. The lead's rulings of 12:18, 12:44 and 12:49 UTC.*
 
+**v2 (VER3's three LOW, the lead's 14:44), the file to apply:** `docs/handoffs/patches/c-economy-threads-v2.patch`, sha256 `663be597c271d7bbf82273b3bd2142c91becaa4e8a10234227b0f53400b255d0`; commit `fed1b561` over `eb08c432`; patch-id `ecf45671feb76bb5aa11a2983f438e35f6dabc8b`. 6 files, +257/-26. Against v1, two files, +18/-5: the keep case counts the lowered workers of its first bake (`backgroundCount(Worker)`: 39 started on 4 cores, 133 s; 0 under taskset to 2, 278 s; broken by hand with the round's one-worker line back, red at `EngineTest.cpp:3963`, 0 > 0); the words of `Bake.cpp:2205` and of the commit say what two cores do (one worker, three weighed and not taken). Tier alone: passed 1123, failed 0, skipped 0 of 1123. Lint ok. No tsan or asan.
+
+The v1 file, kept for its sums:
 **File:** `docs/handoffs/patches/c-economy-threads.patch`, sha256 `29c420cb809b1af0328443cede44d7363c27fde6f571cfd568ab0f0bbf26b0ba`; commit `7d9eb3fa` over `eb08c432` (A's final tree, rebuilt from IE-C's rows 1-39); patch-id `2d3ba1cfe5902e9d187f9a6833068b19cdc468e9`. 6 files, +244/-26.
 
 **Tier on the patched tree, alone:** passed 1123, failed 0, skipped 0 of 1123. Lint ok (776 sources). No tsan or asan run on this file.
@@ -18,7 +21,7 @@ The economy four, one edit (compression +0.1), the application's options (defaul
 |---|---|---|
 | The round as is (full rate, 1 thread, lowered) | 79.9 / 80.1 / 79.9; 0 late; 1.92-2.09 ms | 77.4 / 79.4 / 79.5; 1 late in one run (14.96 ms); 5.04-5.37 |
 | Full rate, 2 threads, lowered | 60.0 / 59.6 / 59.2; 0 late; 1.78-1.91 | |
-| **Full rate, the options' own workers, lowered (this file)** | **42.0 / 42.2 / 42.1; 0 late; 2.11-2.19** | **49.3 / 52.6 / 52.2; 0 late; 5.36-5.42** |
+| **Full rate, the options' own workers, lowered (this file)** | **42.0 / 42.2 / 42.1; 0 late; 2.11-2.19** | 49.3 / 52.6 / 52.2; 0 late; 5.36-5.42, BUT ON THREE WORKERS (the count before `usableCores`, below). As filed, two cores give ONE worker, as the round: some 60 to 67 s (VER3's 67 s first edit, 59 s second), 0 late, the worst block 4.2 ms. Three there were weighed and not taken (the lead's ruling, 31 Dec 14:44): 45 and 40 s, 0 late, but the worst block 7.3 ms; on a two-core machine the sound comes before the bake's seconds |
 | 48 kHz, 1 thread, lowered | 37.3 / 37.3 / 37.4; 0 late | 36.4 / 37.1 / 37.2; 0 late |
 | Full rate, 1 thread, not lowered | 80.1 / 79.9 / 80.0; 0 late | 78.1 / 79.8 / 79.7; 0 late |
 | "Before" (48 kHz, workers, not lowered) | 18.4 / 18.3 / 18.2; 0 late | 22.4 / 22.8 / 22.9; 0 late |
@@ -27,7 +30,7 @@ The ribbon was the same in every row (coarse 0.6-1.1 s, whole 1.2-1.7 s). The fu
 
 On 2 cores, ten more runs each of the round as is and of "before": 0 late in all twenty (some 75,000 and 21,500 blocks); the round's worst block 5.36-5.47 ms in every run, "before"'s 5.93-10.37 (0.3 ms from late in one). The one late block above did not come back; it had no timestamp and is not placed.
 
-Under taskset the options' "cores less one" read the machine's 4 (`hardware_concurrency`): 3 workers on 2 cores, and still no late block. This file counts the cores the process may use (`usableCores()`: `sched_getaffinity` on Linux; elsewhere the machine's, which macOS and Windows give a process unless it narrows itself).
+Under taskset the options' "cores less one" read the machine's 4 (`hardware_concurrency`): 3 workers on 2 cores, and still no late block. So the 2-core figures above are of three workers, not of what this file does there. This file counts the cores the process may use (`usableCores()`: `sched_getaffinity` on Linux; elsewhere the machine's, which macOS and Windows give a process unless it narrows itself).
 
 ## The full-rate program: compiled for each bake before, kept a while now
 

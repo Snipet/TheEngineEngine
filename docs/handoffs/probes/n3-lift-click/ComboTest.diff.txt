@@ -1,0 +1,49 @@
+--- a/tests/sim/combo/ComboTest.cpp
++++ b/tests/sim/combo/ComboTest.cpp
+@@ -743,3 +743,46 @@
+         CHECK(nn.first == b.at(event).first);
+     }
+ }
++
++#include <cstdio>
++#include <functional>
++#include <map>
++namespace tee { class SimHost; }
++extern std::function<void(tee::SimHost&, double)> n3Hook;
++void n3Rec(const char* file, const char* fields, double from, double to);   // starts a recording
++void n3Stop();
++namespace {
++std::uint32_t n3Mask(std::string rest){ std::uint32_t m=0; const auto& sw=switches(); std::istringstream in(rest); std::string one; while(std::getline(in,one,'+')) for(std::size_t k=0;k<sw.size();++k) if(sw[k].path==one) m|=1u<<k; return m; }
++Kind n3Kind(const std::string& s){ for(Kind k:allKinds()) if(s==kindName(k)) return k; return Kind::Tour; }
++}
++// N3ROW="switches build kind": the row exactly as play() has it, each copy's windows printed
++TEST_CASE("n3row","[.n3row][nightly]")
++{
++    std::istringstream in(std::getenv("N3ROW")); std::string m,b,k; in>>m>>b>>k;
++    setCopyHook([](std::size_t i, Verdict& v){ for(const auto& w: v.windows) std::printf("cw | %zu | %s | %.4f | %.4f | %.2f | %.5f\n", i, w.event.c_str(), w.excess, w.bound, w.step, w.at); });
++    play(n3Mask(m), b, n3Kind(k));
++    setCopyHook({});
++}
++// N3PLAY="switches build kind out dT..." : each copy's audio (l,r float) and, with N3F="fields" N3T="from to", its 16-sample record
++TEST_CASE("n3play","[.n3play][nightly]")
++{
++    std::istringstream in(std::getenv("N3PLAY")); std::string m,b,k,out; in>>m>>b>>k>>out; double dT;
++    const bool noRef=std::getenv("N3NOREF")!=nullptr; const ReferenceBound* pref = noRef ? nullptr : &referenceBound(b, n3Kind(k));
++    while(in>>dT)
++    {
++        Times tm; tee::test::Scenario sc = scenario(n3Kind(k), b, n3Mask(m), tm, std::getenv("N3UP")?std::atof(std::getenv("N3UP"))*1e-3:0.0);
++        if(dT>=100.0) sc.seed(copySeed(dT-100.0));
++        else if(dT!=0.0) sc.at(0.0).spec("env.temperature",293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
++        if(const char* st=std::getenv("N3SET")){ std::istringstream i2(st); std::string kv; while(i2>>kv){ auto q=kv.find('='); sc.at(0.0).spec(kv.substr(0,q),std::stod(kv.substr(q+1))); } }
++        if(const char* lf=std::getenv("N3LIFT")){ int n=0; for(auto& e: const_cast<tee::Timeline&>(sc.timeline()).events) if(e.name=="throttle"&&std::fabs(e.time-10.5)<1e-6){ e.time+=std::atof(lf)*1e-3; ++n; } if(n!=1){ std::printf("LIFT EVENTS %d\n",n); std::exit(4);} }
++        char f[400]; std::snprintf(f,sizeof f,"%s_%+.3f",out.c_str(),dT);
++        const char* fl=std::getenv("N3F"); double a=0,z=0; if(const char* t=std::getenv("N3T")) std::sscanf(t,"%lf %lf",&a,&z);
++        if(fl) n3Rec((std::string(f)+".rec").c_str(), fl, a, z);
++        const tee::test::Run r = sc.run(tm.end);
++        if(fl) n3Stop();
++        std::printf("play | %+.3f | %s | trips %s\n", dT, r.error().c_str(), r.stopReason().c_str());
++        FILE* o=std::fopen((std::string(f)+".f32").c_str(),"wb"); auto L=r.left(), R=r.right(); for(std::size_t i=0;i<L.samples().size();++i){ float x[2]={L.samples()[i],R.samples()[i]}; std::fwrite(x,4,2,o);} std::fclose(o);
++        const Verdict v= noRef ? judge(r,tm,archetype(b),true,1.0,-1.0) : judge(r,tm,archetype(b),true,*pref);
++        for(const auto& w:v.windows) std::printf("pw | %+.3f | %s | %.4f | %.4f | %.2f | %.5f\n", dT, w.event.c_str(), w.excess, w.bound, w.step, w.at);
++    }
++}

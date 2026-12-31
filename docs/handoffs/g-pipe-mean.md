@@ -275,3 +275,81 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
 | pTurb (Pa over) | -26,039 | -28,354 | -28,596 | -34,115 |
 
 **Worse, not held: my guess of a loop is REFUTED.** A higher z held through the brake's release pulses is the worst case. That fits the steepening's finding above: it is the waves' height in the steepening, not the mean's motion. The cure is in the steepening's law, not in the mean's smoothing.
+
+## 9. The form for the turbo window: the steepening off under the same key (14:39 to 14:49Z; ruled by the lead at 14:46)
+
+**The file, as ruled:** `g-pipe-mean` as one file:
+- the pipes' mean, and the steepening off, under one key: the exhaust is the builder's (model 1, or implied by boost model 1) and a turbine is fitted;
+- everything else to the bit.
+
+`g-steepening-high`'s law is not in the window. It becomes a card: the curve resolved between samples, and the rarefaction's speed under a high mean.
+
+**Why off (g-steepening-high (iii), its prediction first):**
+- The brake under the mend is lost to its rarefactions being slowed. With the compressions alone steepened it holds (0.844 of the shaft's limit at 12 s); with the rarefactions alone it collapses (0.409).
+- At pi -0.69 the exact simple wave runs at 0.08 a0, so a trough all but stalls.
+- *My reading, not shown:* under the mend the pipe's own mean stands up to 3 bar, so a braking engine's waves read as deep rarefactions.
+
+**Measured on the off tree (predictions in `g-predictions-24dec.md`, 14:39Z):**
+- **To the bit where off:** Item 15's null (`[.simhash]`), 142 of 166 the same. The 24 that move all have a turbine on the builder (`probes/g-steep-law-simhash.txt`, on the law's tree; the key is the same).
+- **`diesel.brakes`: GREEN, 12 of 12, unloosened.** The matched wheel at 2000 rpm: 324 kPa and 462 kW (1d41b0ad: 270 / 365). At 2400 rpm: 247 / 438. The small wheel: 260 kPa and 334 kW, five cylinders at the fewest.
+- **The sound** (`probes/g-iv-levels.txt`): against today the turbo engines lose at most 2.3 dB above 2 kHz. Against the law they lose nothing a level shows except the V8 floored at its redline, where off is the brighter by 4.2 dB above 2 kHz.
+- **The 34 turbo nightlies:** running on the off tree. Read when whole.
+
+**The brake's +27 %, against its source:**
+- The case's source (`tests/sim/diesel/BrakeTest.cpp:49`): Jacobs' brakes on 15 L engines, the Cummins ISX15 and the Detroit DD15. They are rated some 450 kW (600 hp) at 2100 rpm, from makers' brochures ("up to 600 bhp"), not a paper.
+- 462 kW at 2000 rpm is over that rating by 3 %, and at 100 rpm less. A compression brake's power rises with speed, so at 2000 the published figure would be somewhat under 450.
+- **So 462 kW stands at or a little over the top of what a 15 L brake is rated to do.** It is not inside the published figure with room.
+- The case's upper bound on power is there: `CHECK(high.kw < 550.0)`, judgement around the 450. 462 is inside it.
+- **Its manifold has no upper bound.** `high.man >= 250000.0` alone; its source is N2's "2.5 to 4 bar at 2000 rpm, recalled from makers' figures, not cited". 324 kPa is inside that.
+- **Owed in the same file, as ruled:** `CHECK(high.man <= 400000.0)`, from the same recalled range. And, if the lead keeps the 450 as the figure, a tighter upper bound on power than 550 is the lead's to set.
+- `BrakeTest.cpp` is D2's file: I edit it only when that line is lent.
+
+**The owner's report** ("when I use a turbo, the engine sound is much quieter and overpowered by an air sound"), read beside L's air figures (`l-one-intake-voice.md`, the level table). The mend's whole level on the builder's twin-turbo six (archetypes/straight-six-twin-turbo-30, the bench's left channel, 1 s after 4 s settled, not L's seat), off against today:
+
+| | 0.3, 2500 | 0.3, redline | floored, 2500 | floored, redline |
+|---|---|---|---|---|
+| whole level | +0.5 dB | +5.0 | +3.1 | +4.4 |
+
+- The law reads within 0.3 dB of off in these rows, so the rise is the mean's, not the steepening's.
+- L's figures for the same engine (the straight six, in the seat) move -0.2 to -4.1 by the intake's one voice. So the two files together raise the engine and lower the air.
+- The two measures differ, the bench's channel and the seat's loudness, and are read side by side, not added.
+
+**For VER-G's ear (ruled: VER-G renders them itself; no audio sent or committed):**
+- The scratch difference: `probes/g-iv-off-scratch.diff.txt` (git apply in a 1d41b0ad worktree: sim/ and the `[.gsound]` probe). The law's sim alone: `probes/g-iv-law-sim.diff.txt` (patch -p1 in a pristine copy of 1d41b0ad's sim/).
+- The commands are in section 9a below.
+
+### 9a. VER-G's two renders: the commands
+
+```
+git worktree add --detach ../ver-off 1d41b0ad && cd ../ver-off
+tail -n +2 <branch>/docs/handoffs/probes/g-iv-off-scratch.diff.txt | git apply -
+cmake --preset dev -DTEE_DEPS_DIR=<deps> && cmake --build build-dev --target tee-tests-core
+git -C <branch> archive 1d41b0ad sim | tar -x -C ../today            # today's sim/
+cp -r ../today ../law && (cd ../law && tail -n +2 <branch>/docs/handoffs/probes/g-iv-law-sim.diff.txt | patch -p1)
+mkdir -p out/today out/off out/law
+# 1: the builder six floored at its redline, today against off
+TEE_CORE_SIM=$PWD/../today/sim G_SOUND_BUILDS=archetypes/straight-six-twin-turbo-30 G_SOUND_DIR=$PWD/out/today build-dev/bin/tee-tests-core "[.gsound]"
+TEE_CORE_SIM=$PWD/sim          G_SOUND_BUILDS=archetypes/straight-six-twin-turbo-30 G_SOUND_DIR=$PWD/out/off   build-dev/bin/tee-tests-core "[.gsound]"
+# 2: the V8 floored at its redline, the law against off
+TEE_CORE_SIM=$PWD/../law/sim   G_SOUND_BUILDS=boost/twin-turbo-v8 G_SOUND_DIR=$PWD/out/law build-dev/bin/tee-tests-core "[.gsound]"
+TEE_CORE_SIM=$PWD/sim          G_SOUND_BUILDS=boost/twin-turbo-v8 G_SOUND_DIR=$PWD/out/off build-dev/bin/tee-tests-core "[.gsound]"
+```
+
+- The files to hear: `*-p100-red.f32`. Each is 1 s of the left channel, raw 32-bit float, mono, 48 kHz, after 4 s settled on the dyno at 0.97 of the redline.
+- The probe writes all four rows of each build; the other three are the 0.3 and 2500 rows.
+- These are the trees my levels were read on, except today's: my reading used 1d41b0ad's sim with scratch counters (no change of sound), and VER-G's uses the pristine 1d41b0ad.
+
+### 9b. Condition (1): the 34 nightlies, against pristine (15:17Z; the reads in `g-predictions-24dec.md`)
+
+On the off tree: 27 passed, 4 failed, 3 skipped of 34. The same four, and the brake's nightly, run on pristine 1d41b0ad, on the mend with today's floor, and on the mend with the law:
+- **combo.switch 10 and 6** (the reference's turbo six, off the key): red on pristine too. OLD. Told to X.
+- **X-051, no valve chatter** (`ValveTest.cpp:476`, the valve solve's floor, to be 0): pristine 0; red on all three of the mend's forms. **THE MEAN'S OWN, owed before the file lands.** The bound does not move.
+- **combo.targets, the new turbo's click at the 2-3 shift:** red on off alone (3.03 of 2.35). Pristine 2.01 of 2.35, the floor 2.27 of 2.76, the law 2.59 of 2.77. Not yet called the form's: to be played over the shift's timings on pristine and on off (the lead, 15:16).
+
+**For the brake's card, not this file: the brake falls with speed past 2000 rpm, and it is OLD.**
+- Pristine 1d41b0ad: 289 / 361 / 326 kW at 1500 / 2000 / 2400.
+- The off form: 462 kW at 2000, 438 at 2400.
+- The source's shape (`BrakeTest.cpp:49`, Jacobs on the ISX15 and DD15, makers' brochures): a compression brake GAINS with speed, its rating ~450 kW at 2100 rpm, and the published curves give 250 to 300 kW at 1500.
+- So the rise from 1500 to 2000 is in the source's shape. The fall from 2000 to 2400 is not; it is on 1d41b0ad already.
+- 25 Nov's figures on the diesel package were 288 / 359 / 331, the same shape. The vane command holding the shaft under its limit at 2400 (0.713 of it then) is my guess at why, not shown.
+- **combo.switch 10 and 6, X's word (15:18Z):** under X's judge v4 both rows are green: no record is owed. Copy 0 is mine to the digit (2.66 and 2.52, `probes/x-coin-model/v4-window-night-rows.txt`, lines 7132–7140 and 7793–7800); the five copies' medians are 0.915 and 0.768 of v4's bound (2.4439). The red was the old judge reading copy 0 alone.

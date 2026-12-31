@@ -101,3 +101,54 @@ In `Build` as ruled (`nextDocument`, `undo`, `redo`) and `SimHost::process`; `te
 - **Two or three engine parts put on `first`'s tune run badly or down to nothing after it** (the kart pops, the V12 and the flat-plane 4.5 die away within a second): an engine without its tune, not the switch.
 
 In the proof: the silence, the roads above, the engine's undo by a mark on its step. `[open]` green (80), `[build]` and `[simhost]` green (73 cases) before the last length was set. Not filed: the lead's word on the bound first.
+
+## 8. The bound ruled (14:11 UTC), its cases, its breaks; H2's newer draft (31 Dec, 14:41 UTC)
+
+**Ruled:** 0.4 s at an opening, 0.7 s at a quality change; the switch and 100 ms after its silence within 1.25 of an idle; the 2 s no louder than the engine's own start by the key, tick and thump each; no names. VER-G listens before it lands: the V16's opening, a quality change both ways.
+
+**The 56 over H2's newer draft (8ea89912, on e2e3983a, b2b005b6 and `h2-starter-back-v2`), one opening each:** at 0.4 s the switch 0.54 (tick) and 0.37 (thump) at the most; the 2 s 1.03 and 1.09 in the middle, 1.44 and 1.36 at 90 %; **5 of 56 over their own step by a quarter, 19 before;** the lowest crank of the big three 614 rpm, 281 before.
+- **One is over the second bound: the kart, tick 1.35 of an idle where its own start is 1.22** (a two-stroke that catches as softly as it idles). To settle on H2's filed file: the bound wants a floor there, 1.5 of an idle is what I would ask.
+
+**The cases** (`OpenDuckTest.cpp`): four builds by day (55 s with a fifth), every engine and archetype in the nightly; each must run on as well; the count over their own step by a quarter printed. On a `sim` without H2's file the single stops and the case is red: **the duck goes over H2's file.**
+
+**The breaks, on H2's draft, checks red of 16:** the duck out 8; the silence 0.1 s 3; a thump put in 50 ms into the rise 3 for the switch and 1 for the 2 s; the 1.3 s after the rise six times louder 5.
+
+## 9. Any model switch flipped over an idling engine thumps (ruled at 14:41 UTC: ducked by the host; section 10)
+
+The eleven, flipped by hand and flipped back on 16 builds (`first`, `default`, twelve archetypes, the single, the kart), warm, at idle; the 2 s after, in times of the louder idle's own second. One reading each; nothing flipped: 0.97 and 1.02, 1.4 at the most.
+
+| switch | on: tick; thump (middle) | off: tick; thump | builds over 1.5 by a thump, on; off, of 16 | the worst thump |
+|---|---|---|---|---|
+| `valve.model` | 4.8; 1.5 | 10.1; 3.7 | 8; 14 | `default` 12.5 |
+| `intake.model` | 6.9; 2.5 | 6.8; 3.2 | 13; 13 | roadster 11.8 |
+| `boost.model` | 5.9; 2.3 | 6.5; 3.2 | 12; 13 | roadster 11.1 |
+| `exhaust.model` | 6.5; 2.7 | 6.6; 2.8 | 13; 13 | roadster 9.9 |
+| `fuel.model` | 5.4; 3.0 | 7.1; 2.8 | 14; 13 | roadster 7.9 |
+| `ecu.model` | 3.4; 2.2 | 6.1; 2.9 | 11; 12 | `default` 10.1 |
+| `car.model` | 6.5; 2.7 | 6.6; 2.8 | 13; 13 | roadster 9.9 |
+| `voices.model` | 6.5; 2.7 | 6.6; 2.8 | 13; 13 | roadster 9.9 |
+| `engine.wallHeat` | 6.8; 3.4 | 6.6; 2.4 | 14; 13 | `default` 10.8 |
+| `sound.model` | 3.4; 1.2 | 6.4; 2.8 | 5; 12 | roadster 10.0 |
+| `engine.cycle` | 15.1; 6.8 | 0.3; 0.5 | 15; 4 | the single 11.5 |
+
+- **It is the engine made again, not the model:** `car`, `voices` and `exhaust` give the same figures to the second digit, and the first two change nothing of an engine at a stand. The thump is 0.11 to 0.15 s after the flip: the first firings into pipes that were emptied, as the sound comes back over its 80 ms (`engine.fm`, `renderAt`, `cutUp`).
+- **Not on:** the common-rail diesel, the single and the kart (1.0 to 1.2).
+- **It is every remake:** a quality change, an opening and a layout picked are the same thing, larger. The host's duck covers those; a flip by hand, a tune part and a car part are not covered.
+- None stops. The single falls under 200 rpm on `ecu.model` off and on `engine.cycle`.
+- X's flip rows (`combo.switch N flipped on and off`) play the same remake while it pulls.
+
+## 10. A switch flipped is ducked, 0.7 s (31 Dec, 15:17 UTC)
+
+By the lead's word: by hand, by a TUNE or a CAR part that flips one, and by undo and redo. **The engine is NOT cranked again at a flip:** it turns on, and is made again under it.
+
+The same 16 builds, eleven switches, both ways, over H2's newer draft, the 2 s after, in times of the louder idle's own second:
+
+| | tick: middle; 90 %; most | thump: middle; 90 %; most | over 1.5, of 330: tick; thump |
+|---|---|---|---|
+| 0.4 s | 1.11; 1.95; 7.5 | 1.06; 1.72; 12.3 | 70; 52 |
+| **0.7 s** | **0.95; 1.16; 2.6** | **1.02; 1.27; 7.9** | **8; 9** |
+
+- **So 0.7 s.** Left over 1.5: `ecu.model` to the reference's on five builds (its idle hunts: 1.8 to 2.9, up to 2 s on), `engine.cycle` on the single (made a two-stroke, 7.9), the rotary and the big block once each. The engine's own running, not the switch.
+- **What a person hears:** the engine goes away for 0.7 s and fades back in 0.3 s, at each flip. A comparison by ear of two models has that gap in it.
+- An opening that flips switches on its way stays an opening: 0.4 s.
+- **The cases:** every road of the page with its own length; the eleven switches read out of `sim/engine.fm`, so a twelfth added there is red until `Build::makesAgain` has it; the V8 with `valve.model` flipped both ways under 1.5 of an idle (1.18). **Breaks:** the switches out of it, 17 checks red (thump 3.96); a quality change out of it, 1 red.

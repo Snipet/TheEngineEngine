@@ -33,6 +33,19 @@ Written by X, 31 Dec, after 14:17:14 by `date -u`. The lead asked for it at 12:2
     bound.
   - Ceiling 3.382 in excess (the highest, 3.117 at +0.096 s, with a median of 40's 8.5 %); median 2.920; floor 1.21.
   - Its figures are in x-combo-copies.md.
+- **Known since it was filed** (N3, `n3-shard-2.md`): the step is the wastegate opening as the throttle shuts, with
+  the housing near the top of its swing. With the gate held, 1 of 21 plays is over, against 16. The record's "not yet
+  traced" was true when written, and it STANDS AS FILED: its sum is on IE-C's trial tree. The text is set right in
+  the first push after the round, in the file that carries `x-known-ceiling` v3. That text names N4 as owner (the
+  boost's model, and the gate's hunting, are N4's) and names N3's measure.
+- **What the floor does if `g-pipe-mean` lands** in the turbo window and the row reads 0 of 72, as in N3's trial of
+  that law. v4's Report.cpp judges a filed record whose row no longer fails, over copies, by its median in excess
+  against the floor (1.21) and the all-off bound (2.48):
+  - median 1.21 to 2.48: held, and said ("over its floor: held, said");
+  - median under 1.21: **red today**, a FAIL_CHECK "filed X-097 STALE ... take the record out".
+  So on that night, under v4 as filed, a quiet row would turn the night red through its own record. It must be said,
+  not red: the after-round file (the one with v3) changes the stale check to print the record as stale and take it
+  out of the census, with no FAIL_CHECK. If `g-pipe-mean` lands before that file, X-097 comes out in the same push.
 
 ## Rows on their bound (median of 40 at 0.97 of the bound or over), on d872f13f
 

@@ -1,0 +1,11 @@
+# bash run72.sh.txt TREE SIM BIN OUT [JOBS]: the 72 plays on the simulator folder SIM. Resumable: a finished timing is kept.
+TREE=$(realpath "$1"); SIM=$(realpath "$2"); BIN=$(realpath "$3"); mkdir -p "$4"; OUT=$(realpath "$4"); J=${5:-4}
+export TEE_CONTENT_DIR=$TREE/content TEE_SIM_DIR=$SIM N3NOREF=1 OUT BIN
+one() {
+    [ -s "$OUT/u$1.txt" ] && return
+    N3UP=$1 N3PLAY="boost.model+fuel.model+car.model turbo-six-mild pull $OUT/u$1 0 -0.030 0.030" "$BIN" "[.n3play]" > "$OUT/u$1.part" 2>&1 && mv "$OUT/u$1.part" "$OUT/u$1.txt"
+    rm -f "$OUT/u$1"_*.f32
+}
+export -f one
+python3 -c "print(*['%.1f' % (12.3 + 25 * k) for k in range(24)], sep='\n')" | xargs -P "$J" -I{} bash -c 'one {}'
+python3 "$(dirname "$0")/count.py.txt" "$OUT"

@@ -1,0 +1,79 @@
+// verg-layout-choice.cpp.txt: VER-G's probes on ie3-layout (docs/handoffs/ver-g.md, section 54), for tests/ui/build/EngineChoiceTests.cpp, before engineChoiceFilesTest;
+// want <cstdio>, <cstdlib>, <filesystem>, ../Frames.h, ../Picture.h, funkgui's SoftRaster.h and FontService.h. vg.stall takes VG_PART=0..3.
+    BUILD_TEST(vgChoiceAll, "build.vg.choiceall")
+    {
+        std::vector<std::filesystem::path> files; for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR)) if (e.path().extension() == ".json") files.push_back(e.path()); std::sort(files.begin(), files.end());
+        int builds = 0, picks = 0, not0 = 0, moved = 0, step = 0, refused = 0, sized = 0, lit0 = 0, sides = 0, joins = 0, again = 0; std::string eg;
+        for (const auto& file : files)
+        {
+            std::vector<std::string> w; std::string err; if (!rig.build->loadFile(file, tee::BuildPart::Whole, w, err)) continue; tee::ui::FieldDoc& doc = *rig.doc; const std::string name = file.filename().string(); const en::Chosen was = en::chosenOf(doc); if (!was.offered) continue;
+            const std::string saved = rig.build->save(); const double each = en::sizeOf(doc).swept; ++builds; if (doc.find("exhaust.sides") >= 0 && doc.get(doc.find("exhaust.sides")) != 0.0) ++sides; if (doc.find("exhaust.primaryTo[0]") >= 0 && doc.get(doc.find("exhaust.primaryTo[0]")) != -2.0) ++joins;
+            for (const en::Choice& c : en::choices())
+            {
+                ++picks; std::string why; const std::string what = name + " to " + idOf(c); const bool already = was.choice == &c && !was.refused; if (!en::choose(doc, c, &why)) { ++not0; std::printf("  no: %s: %s\n", what.c_str(), why.c_str()); continue; }
+                const en::Chosen now = en::chosenOf(doc); if (now.choice != &c || now.refused) { ++refused; if (refused < 6) std::printf("  read otherwise: %s\n", what.c_str()); }
+                const en::EngineSize z = en::sizeOf(doc); if (std::fabs(z.swept - each) > 1e-3 * each) { ++moved; if (moved < 12) std::printf("  a cylinder moved: %s: %.1f to %.1f cc\n", what.c_str(), each * 1e6, z.swept * 1e6); }
+                const tee::EngineNamed n = en::engineOf(doc); if (std::isfinite(n.litres) && c.shape != en::Shape::rotary && std::fabs(n.litres - c.count * each) > 2e-3 * c.count * each) { ++sized; if (sized < 6) std::printf("  litres: %s: %.2f for %.2f\n", what.c_str(), n.litres, c.count * each * 1000); }
+                const tee::ui::Outline page = pageOf(rig); if (lit(page, "count") != std::to_string(c.count) + ";") ++lit0;
+                const std::string s1 = rig.build->save(); std::string w2; if (!press(doc, c, w2) || rig.build->save() != s1) ++again;
+                if (!already) rig.build->undo(); if (rig.build->save() != saved) { ++step; rig.build->loadFile(file, tee::BuildPart::Whole, w, err); }
+            }
+        }
+        std::printf("VG %d builds, %d picks: not taken %d, read otherwise %d, cylinder moved %d, litres not count x cylinder %d, not lit %d, its own rows pressed again wrote %d, not undone in one step %d; builds that state sides %d, joins %d\n", builds, picks, not0, refused, moved, sized, lit0, again, step, sides, joins);
+        return 0;
+    }
+    BUILD_TEST(vgChoiceFlat, "build.vg.flat")
+    {
+        for (const char* file : { "cars/rwd-v8-coupe.json", "v8.json", "archetypes/v6-35-na.json" }) for (const int n : { 2, 4 }) for (int m = 0; m < 6; ++m)
+        {
+            tee::test::build::PlayedEngine p(rig); if (!load(rig, file)) continue; p.start(*rig.build, file); p.run(20 + 37 * m); double v = 0; const en::Choice& c = *en::kindsOf(en::Shape::flat, n).front();
+            en::choose(*rig.doc, c); p.follow(*rig.build, idOf(c)); p.run(600); p.player->read("tel.engine.speed", v, p.error); const double on = v * 9.5493;
+            p.start(*rig.build, idOf(c)); p.run(400); p.player->read("tel.engine.speed", v, p.error); std::printf("  %s to flat %d, moment %d: picked running %.0f rpm, started afresh %.0f\n", file, n, m, on, v * 9.5493);
+        }
+        return 0;
+    }
+    // the choices picked on an engine that idles, `VG_PART` of 4 of the builds; the list's own Layout moved the same way beside it
+    BUILD_TEST(vgChoiceStall, "build.vg.stall")
+    {
+        const char* part = std::getenv("VG_PART"); const int mine = part != nullptr ? std::atoi(part) : 0; int k = 0;
+        for (const char* file : { "v8.json", "default.json", "first.json", "v10.json", "cars/rwd-v8-coupe.json", "cars/awd-turbo-six.json", "archetypes/economy-four-15.json", "archetypes/twin-cam-roadster-18.json", "archetypes/flat-plane-v8-45.json", "diesel-pickup-tuned.json", "bike-superbike.json", "boost/turbo-four.json", "archetypes/air-cooled-flat-six-36.json", "large-diesel.json", "archetypes/inline-five-turbo-rally.json", "bike-cruiser.json" })
+        {
+            if (k++ % 4 != mine || !std::filesystem::exists(std::filesystem::path(TEE_UI_BUILDS_DIR) / file)) continue;
+            tee::test::build::PlayedEngine p(rig); if (!load(rig, file)) continue; double v = 0; const auto rpm = [&] { p.player->read("tel.engine.speed", v, p.error); return v * 9.5493; };
+            const auto up = [&](const std::string& n) { p.player->reset(); p.follow(*rig.build, n); p.player->controls().ignition = tee::EnginePlayer::kIgnitionStart; for (int q = 0; q < 60; ++q) { p.run(20); if (rpm() > 420) break; } p.run(40); p.player->controls().ignition = tee::EnginePlayer::kIgnitionOn; };
+            up(file); p.run(400); const double idle = rpm(); std::string out, list; int stops = 0, listStops = 0, picks = 0, listPicks = 0; const bool listed = en::chosenOf(*rig.doc).listed;
+            for (const en::Choice& c : en::choices()) for (const int m : { 0, 45, 101 })
+            {
+                load(rig, file); if (en::chosenOf(*rig.doc).choice == &c) continue; up(file); p.run(200 + m); if (rpm() < 300) break; ++picks; en::choose(*rig.doc, c); p.follow(*rig.build, idOf(c)); p.run(400);
+                if (rpm() < 300) { ++stops; up(idOf(c)); p.run(200); out += idOf(c) + " (afresh " + std::to_string(int(rpm())) + "); "; }
+            }
+            if (listed) for (int l = 0; l < en::kPresetCount; ++l) for (const int m : { 0, 45, 101 }) { load(rig, file); if (int(rig.doc->get(rig.doc->find("engine.layout"))) == l) continue; up(file); p.run(200 + m); ++listPicks; rig.doc->set(rig.doc->find("engine.layout"), l); p.follow(*rig.build, "list"); p.run(400); if (rpm() < 300) { ++listStops; list += std::string(en::presetName(l)) + "; "; } }
+            std::printf("  STALL %s idles %.0f%s: %d of %d picks stop it: %s| by the list's own dial %d of %d: %s\n", file, idle, listed ? " (listed)" : "", stops, picks, out.c_str(), listStops, listPicks, list.c_str()); std::fflush(stdout);
+        }
+        return 0;
+    }
+    BUILD_TEST(vgChoiceLook, "build.vg.look")
+    {
+        rig.host->resize(1280, 800); int k = 0; tee::ui::AppFrame& f = *rig.frame;
+        for (const char* file : { "archetypes/v6-35-na.json", "v8.json", "engines/ref-14-v10-72.json" }) { load(rig, file); f.show(f.find("engine")); f.selection().clear(); rig.host->tick(20); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/vg-look-") + std::to_string(k++) + ".png"); }
+        // a crank by hand, then its own lit buttons
+        { tee::ui::FieldDoc& doc = *rig.doc; const std::string was = rig.build->save(); std::string why; const en::Chosen n = en::chosenOf(doc); en::chooseById(doc, "shape." + std::to_string(int(n.shape)), &why); std::printf("  LOOK v10-72, its lit shape pressed: %s, bank %.1f\n", rig.build->save() == was ? "nothing" : "written", doc.get(doc.find("engine.bankAngle[0]"))); }
+        // a two-stroke given rotors by hand, then a V6
+        for (const char* file : { "engines/two-stroke-road-twin.json" }) { load(rig, file); tee::ui::FieldDoc& doc = *rig.doc; doc.set(doc.find("engine.rotors"), 2.0); rig.host->tick(5); const en::Chosen n = en::chosenOf(doc); std::printf("  LOOK two-stroke with 2 rotors: offered %d, refused %d, %s; ", n.offered, n.refused, en::engineOf(doc).name.c_str()); std::string why; const bool ok = en::choose(doc, *en::kindsOf(en::Shape::vee, 6).front(), &why); std::printf("V6 picked %d: runs as %s, two-stroke %d %s\n", ok, en::engineOf(doc).name.c_str(), en::twoStrokeRuns(doc), why.c_str()); }
+        // a dual exhaust stated, an inline four picked
+        return 0;
+    }
+    BUILD_TEST(vgChoiceRun, "build.vg.choicerun")
+    {
+        for (const char* file : { "truck-15l-six.json", "cars/rwd-v8-coupe.json", "bike-superbike.json", "diesel-pickup-tuned.json", "archetypes/rotary-twin-13.json", "first.json" })
+        {
+            tee::test::build::PlayedEngine played(rig); if (!load(rig, file)) continue; const std::string saved = rig.build->save();
+            if (!(played.player != nullptr && played.start(*rig.build, file))) { std::printf("  %s does not start: %s\n", file, played.error.c_str()); continue; }
+            double v = 0; const auto read = [&](const char* p) { v = std::nan(""); played.player->read(p, v, played.error); return v; };
+            const double r0 = read("ecu.redRpm"), i0 = read("tel.engine.speed") * 9.5493; std::printf("  %s: idles %.0f, redline %.0f\n", file, i0, r0); std::string row;
+            for (const en::Choice& c : en::choices()) { std::string why; const bool own = en::chosenOf(*rig.doc).choice == &c; en::choose(*rig.doc, c, &why); played.follow(*rig.build, idOf(c)); double low = 1e9; for (int k = 0; k < 10; ++k) { played.run(60); low = std::min(low, read("tel.engine.speed") * 9.5493); } const double rpm = read("tel.engine.speed") * 9.5493, red = read("ecu.redRpm"); const bool bad = rpm < 300 || read("layoutRefused") != 0.0 || read("lay.n") != en::engineOf(*rig.doc).chambers; char b[160]; std::snprintf(b, sizeof b, "%s%s %.0f (low %.0f, red %.0f); ", bad ? "BAD " : "", idOf(c).c_str(), rpm, low, red); row += b; if (!own) rig.build->undo(); if (rig.build->save() != saved) std::printf("not undone\n"); if (bad) { played.player->reset(); played.start(*rig.build, file); } }
+            std::printf("    %s\n", row.c_str());
+        }
+        return 0;
+    }
+
