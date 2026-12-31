@@ -1,6 +1,6 @@
 
 // ---- VER-G's probe on heat-open-duck (docs/handoffs/ver-g.md, section 62), at the end of tests/host/SimHostTest.cpp (<cstdlib>, <sstream>, tee/Warm.h, tee/Build.h) ----
-// VG_JOBS lines: name first act(open:<build>|quality:0>1|quality:1>0|key|none) later; warm, started, 6 s of idle; written: 1 s before the act to 5 s after, both ears; a line each 10 ms: engine state, rpm
+// VG_JOBS lines: name first act(open:<build>|quality:0>1|quality:1>0|twice:<a>+<b>@<gap s>|set:<field>=<v>|key|none) later; warm, started, 6 s of idle; written: 1 s before the act to 5 s after, both ears; a line each 10 ms: engine state, rpm
 TEST_CASE("vg duck", "[.vgduck]")
 {
     std::string error; const auto sim = tee::test::compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error); REQUIRE(sim != nullptr);
@@ -15,6 +15,8 @@ TEST_CASE("vg duck", "[.vgduck]")
         open(first); c.ignition = 1; play(0.2); if (act == "key") { rec(); play(0.8); } c.ignition = 2; play(1.3); c.ignition = 1; if (act != "key") play(1.7);
         if (act.rfind("quality:", 0) == 0) { const int from = act[8] - '0', to = act[10] - '0'; if (from) { REQUIRE(host.setQuality(tee::SimHost::Quality(from), error)); play(3.0); } play(5 + later); rec(); play(1); REQUIRE(host.setQuality(tee::SimHost::Quality(to), error)); play(5); }
         else if (act.rfind("open:", 0) == 0) { play(5 + later); rec(); play(1); open(act.substr(5)); play(5); }
+        else if (act.rfind("twice:", 0) == 0) { const auto k = act.find('@'); const double gap = std::atof(act.c_str() + k + 1); const auto m = act.find('+'); play(5 + later); rec(); play(1); open(act.substr(6, m - 6)); play(gap); open(act.substr(m + 1, k - m - 1)); play(5 - gap); }
+        else if (act.rfind("set:", 0) == 0) { const auto k = act.find('='); play(5 + later); rec(); play(1); build.set(act.substr(4, k - 4), std::atof(act.c_str() + k + 1)); play(5); }
         else if (act == "none") { play(5 + later); rec(); play(6); }
         else play(3.7);
         std::fclose(a); std::fclose(g); std::printf("J %s\n", name.c_str()); std::fflush(stdout);

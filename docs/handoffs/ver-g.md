@@ -1894,7 +1894,13 @@ Not run: in gear, on the dyno (HEAT's figures), the other six switches, two flip
 - **The V16 is heard to start.** It is taken as running at 0.61 s and then fires unevenly: one to four single bangs between 0.82 and 1.5 s, at 18 to 24 dB(A) over its idle, the largest at the full height of its start by the key (peak 0.86). It is that engine's own cough at every start, not a thump of the change: by the key it does the same. A longer silence would hide most of it (1.5 s; not asked: too long a hole for the others).
 - *My judgement:* the hole itself is heard, as it is the same engine that goes and comes back; after a press of QUALITY it reads as the change being made, not as a fault.
 
-LOW, for the V16 alone and its own: its uneven firing after a start. Not run: an undo pressed again in the rise, a drag of an angle, a diesel, a live device. Probe: `docs/handoffs/probes/verg-open-duck.cpp.txt`.
+**By the lead's bounds** (21:27 UTC): the first 100 ms within 1.25 of an idle; the 2 s after no louder than the build's own start by the key. **Held, 36 of 36:** fifteen pairs (quiet over loud and loud over quiet, two two-strokes, a diesel, a truck, a rotary, the V12) and three layouts picked on the V8 (inline four, flat-plane, V12), each at two moments.
+
+- The first 100 ms after the step: a corner of at most 0.66 of the idle's own; the first 100 ms as it comes up again, 0.21. Going down, nothing over 5 kHz stands over the old idle: **the duck's edges are not heard.**
+- The 2 s after: at most 1.5 dB(A) over the new idle's own most, but for `first` (+2.4) and the four (+2.2) after the V16; never over the start by the key (the 250 cc two-stroke twin, whose start is as quiet as its idle, meets it to 0.0).
+- **A second opening asked at 10, 200, 500 and 650 ms:** one silence where the first is not over; asked in the rise, what is heard of the engine between goes down from the level it has with no click (corner 0.51 of its idle at the most): a short swell of the V12, 3 dB under its idle, and quiet again. The V6 after that comes 2 to 5 dB(A) over its idle and settles, 17 under its start.
+
+LOW, for the V16 alone and its own: its uneven firing after a start. Not run: a drag of an angle, a live device. Probe: `docs/handoffs/probes/verg-open-duck.cpp.txt`.
 
 ## 63. Not shown
 
