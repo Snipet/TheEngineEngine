@@ -661,6 +661,27 @@ namespace combo
     // Reports a verdict through Catch: each failure that is not known fails the test (FAIL_CHECK), a known one is a
     // WARN naming its finding. Returns how many failures were known.
     int report(const Verdict& v, const std::string& comboName, const std::string& build, const std::string& scenario);
+    // What a filed record does for a row at one event (report() acts on it; the lead's ruling, 31 Dec 16:09):
+    //   - Holds: the row's click is held (its median over copies at or under the ceiling; and always in a tier
+    //     without copies).
+    //   - Rose: the row's click with a median over the ceiling: red.
+    //   - Watch: the record's ceiling is UNDER the row's bound (X-097 under the timing nudge: 2.203 under 2.302), so it
+    //     is a note and a watch, not a gate. It holds nothing: a row its copies judge red is red by its own judging,
+    //     and said. A ceiling under the bound is never compared.
+    //   - Said: the row does not fail at the event; the record's line is printed every night: its median, how many of
+    //     its copies are over the bound, and the unmoved copy 0.
+    //   - Stale: the row does not fail at the event and its median is under the floor and the bound: said, not red.
+    enum class FiledWord
+    {
+        None,
+        Holds,
+        Rose,
+        Watch,
+        Said,
+        Stale,
+    };
+    FiledWord filedWord(const Verdict& v, const std::string& comboName, const std::string& build, const std::string& scenario,
+                        const std::string& event, bool rowFails);
 
     // ---- fuzzing (FuzzTest.cpp, tools/tee-fuzz) ----
 

@@ -36,17 +36,30 @@ namespace combo
         }
 
         // a filed record holds a click at its event while the row's median is at or under its ceiling (and always in
-        // a tier without copies, which judges neither a rise nor a staleness)
+        // a tier without copies, which judges neither a rise nor a staleness); a watch holds nothing (filedWord)
         bool filedHolds(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario,
                         const Failure& f)
         {
-            if (!isClickCheck(f))
-                return false;
-            const Filed* r = filedFor(c, build, scenario, f.event);
-            if (r == nullptr)
-                return false;
-            double b = -1.0;
-            return v.copiesTaken <= 1 || eventFigure(v, f.event, &b) <= r->ceiling;
+            return isClickCheck(f) && filedWord(v, c, build, scenario, f.event, true) == FiledWord::Holds;
+        }
+
+        // a record's nightly line: the row's median, its copies over the bound, and copy 0 (unmoved by the nudge)
+        std::string watchLine(const Verdict& v, const std::string& event, double bound)
+        {
+            int over = 0, n = 0;
+            double first = -1.0;
+            if (const auto it = v.copiesExcess.find(event); it != v.copiesExcess.end())
+                for (std::size_t i = 0; i < it->second.size(); ++i)
+                {
+                    const double x = it->second[i];
+                    if (i == 0)
+                        first = x;
+                    ++n;
+                    over += bound > 0.0 && x > bound ? 1 : 0;
+                }
+            char b[160];
+            std::snprintf(b, sizeof b, "over its bound %.3f in %d of %d copies, copy 0 at %.3f", bound, over, n, first);
+            return b;
         }
 
         int knownOf(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario)
@@ -222,7 +235,18 @@ namespace combo
             {
                 double b = -1.0;
                 const double m = eventFigure(v, f.event, &b);
-                if (filedHolds(v, c, build, scenario, f))
+                const FiledWord fw = filedWord(v, c, build, scenario, f.event, true);
+                if (fw == FiledWord::Watch)
+                {
+                    // a watch holds nothing: the row is red by its own copies, and the record says so beside it
+                    std::printf("filed %s (a watch: its ceiling %.3f under the bound %.3f): %s / %s / %s: %s: red by the row's own "
+                                "copies, median %.3f; %s\n", fr->id, fr->ceiling, b, c.c_str(), build.c_str(), scenario.c_str(),
+                                f.event.c_str(), m, watchLine(v, f.event, b).c_str());
+                    FAIL_CHECK(c << " / " << build << " / " << scenario << ": " << f.check << ": " << f.detail
+                                 << " (filed " << fr->id << " is a watch: it holds nothing)");
+                    continue;
+                }
+                if (fw == FiledWord::Holds)
                 {
                     ++knownCount;
                     WARN("filed " << fr->id << " (" << fr->kind << "; " << fr->date << ", " << fr->owner << "): " << c << " / "
@@ -377,15 +401,35 @@ namespace combo
             const double m = eventFigure(v, w.event, &b);
             // (stale is SAID, not red: the lead's ruling, 31 Dec 14:44: a record whose click went away, as X-097's would
             // if g-pipe-mean lands, comes out by the floor's own rule in the next file, and the night is not red for it)
-            if (m >= 0.0 && m < fr->floor && (b <= 0.0 || m < b))
+            if (filedWord(v, c, build, scenario, w.event, false) == FiledWord::Stale)
                 std::printf("filed %s STALE: %s / %s / %s: %s: median %.2f over %d copies, under its floor %.2f and its all-off "
                             "bound %.2f: said, not red: take the record out (filed at %.3f, %s)\n",
                             fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, fr->floor, b,
                             fr->median, fr->owner);
             else
-                std::printf("filed %s: %s / %s / %s: %s: median %.2f over %d copies, under its bound %.2f, over its floor %.2f: held, said\n",
-                            fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, b, fr->floor);
+                std::printf("filed %s: %s / %s / %s: %s: median %.2f over %d copies, under its bound %.2f, over its floor %.2f; "
+                            "%s: held, said\n", fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m,
+                            v.copiesTaken, b, fr->floor, watchLine(v, w.event, b).c_str());
         }
         return knownCount;
+    }
+
+    FiledWord filedWord(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario,
+                        const std::string& event, bool rowFails)
+    {
+        const Filed* r = filedFor(c, build, scenario, event);
+        if (r == nullptr)
+            return FiledWord::None;
+        if (v.copiesTaken <= 1)
+            return rowFails ? FiledWord::Holds : FiledWord::None;
+        double b = -1.0;
+        const double m = eventFigure(v, event, &b);
+        if (rowFails)
+        {
+            if (b > 0.0 && r->ceiling < b)
+                return FiledWord::Watch;   // (never compared: a ceiling under the bound is a note, not a gate)
+            return m <= r->ceiling ? FiledWord::Holds : FiledWord::Rose;
+        }
+        return m >= 0.0 && m < r->floor && (b <= 0.0 || m < b) ? FiledWord::Stale : FiledWord::Said;
     }
 } // namespace combo

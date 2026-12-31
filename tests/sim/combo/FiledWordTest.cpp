@@ -1,0 +1,80 @@
+// tests/sim/combo/FiledWordTest.cpp: what a filed record does for a row (filedWord; the lead's ruling, 31 Dec 16:09). A
+// record whose ceiling stands under the row's bound (X-097 under the timing nudge: ceiling 2.203, the nudged lift bound
+// 2.302) is a note and a watch, not a gate: it never holds a click, so it can never turn a row its copies judge green
+// red, and a row its copies judge red is red by its own judging; on a row that passes it is said every night. A record
+// whose ceiling stands over the bound holds and rises as before. Verdicts made by hand, as the judge leaves them.
+#include "Combo.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+#include <vector>
+
+using namespace combo;
+
+namespace
+{
+    // X-097's row as the judge leaves it over 40 copies: the lift's worst window against `bound`, the median over the
+    // copies `median` (in excess), and the copies' figures with copy 0 first
+    Verdict row(double bound, double median, double copy0)
+    {
+        Verdict v;
+        v.copiesTaken = 40;
+        Verdict::Window w;
+        w.event = "lift";
+        w.bound = bound;
+        w.excess = copy0;
+        v.windows.push_back(w);
+        v.medianExcess["lift"] = median;
+        std::vector<double> xs{copy0};
+        for (int i = 1; i < 40; ++i)
+            xs.push_back(median * (0.7 + 0.6 * i / 39.0));
+        v.copiesExcess["lift"] = xs;
+        return v;
+    }
+    const std::string kRow = "boost.model+fuel.model+car.model";
+} // namespace
+
+TEST_CASE("a record whose ceiling is under the row's bound is a watch: silent on a green row's verdict, said", "[fast][fast-1][combo]")
+{
+    const Filed* r = filedFor(kRow, "turbo-six-mild", "pull", "lift");
+    REQUIRE(r != nullptr);
+    REQUIRE(std::string(r->id) == "X-097");
+    REQUIRE(r->ceiling < 2.302);   // the nudged bound: the record is a watch
+    // green by its copies (the measured night: median 2.030, copy 0 at 4.43): the record says, and holds nothing
+    const Verdict green = row(2.302, 2.030, 4.43);
+    CHECK(filedWord(green, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
+    // a median over the ceiling on a row that passes is still only said: the ceiling is never compared where the row
+    // passes without the record
+    const Verdict higher = row(2.302, 2.25, 4.43);
+    CHECK(filedWord(higher, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Said);
+    // under the floor (1.19) and the bound: stale, said
+    const Verdict cured = row(2.302, 0.9, 1.0);
+    CHECK(filedWord(cured, kRow, "turbo-six-mild", "pull", "lift", false) == FiledWord::Stale);
+}
+
+TEST_CASE("a watch never holds a red: the click grown at the unmoved copy is red by the row's own judging", "[fast][fast-1][combo]")
+{
+    // the click grown: copy 0 at 6.0, the row red by its copies (median 2.6 over the bound 2.302): a watch holds
+    // nothing, at any median, so the red is the row's own; and the tier without copies still holds it (no copies, no
+    // judging of a rise)
+    const Verdict grown = row(2.302, 2.6, 6.0);
+    CHECK(filedWord(grown, kRow, "turbo-six-mild", "pull", "lift", true) == FiledWord::Watch);
+    const Verdict lowRed = row(2.302, 2.1, 6.0);   // (a median under the ceiling: still not held)
+    CHECK(filedWord(lowRed, kRow, "turbo-six-mild", "pull", "lift", true) == FiledWord::Watch);
+    Verdict single = row(2.302, 2.6, 6.0);
+    single.copiesTaken = 1;
+    CHECK(filedWord(single, kRow, "turbo-six-mild", "pull", "lift", true) == FiledWord::Holds);
+    // a record whose ceiling is over the bound is a gate as before (X-092: ceiling 3.33 over a cut's bound of about 2.7)
+    const std::string x092 = "boost.model+exhaust.model+voices.model";
+    REQUIRE(filedFor(x092, "turbo-six-mild", "tour", "cut") != nullptr);
+    Verdict cut = row(2.72, 2.68, 3.5);
+    cut.windows[0].event = "cut";
+    cut.medianExcess = {{"cut", 2.68}};
+    cut.copiesExcess = {{"cut", cut.copiesExcess["lift"]}};
+    CHECK(filedWord(cut, x092, "turbo-six-mild", "tour", "cut", true) == FiledWord::Holds);
+    cut.medianExcess["cut"] = 3.5;
+    CHECK(filedWord(cut, x092, "turbo-six-mild", "tour", "cut", true) == FiledWord::Rose);
+    // no record: none
+    CHECK(filedWord(grown, "boost.model+fuel.model", "turbo-six-mild", "pull", "lift", true) == FiledWord::None);
+}
