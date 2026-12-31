@@ -138,7 +138,7 @@ Each window is read A-weighted and in octaves from 31.5 Hz to 8 kHz, dB. **The y
 
 First lay it against HEAT's same-engine form A, when HEAT files. My probe of the routes is `docs/handoffs/probes/g-routes.cpp.txt`, given to HEAT. On form A I run it and count how many of the 42 remain. What remains is the exhaust's own and mine to mend over form A, as its own patch, with the case's routes widened to every model-1 build. Not before.
 
-## 6b. The 42 by exhaust model, and the VR6's carrier (31 Dec, 06:30)
+## 6b. The 42 by exhaust model, and the VR6's carrier (31 Dec, 06:20)
 
 **Measured (scratch probe on the census's route, `exh.model` read 0.05 s after the load): 41 of the 42 run exhaust model 0. Only `combo/findings/x029-rotary-tiny-primary` runs model 1.**
 - Model 0's pipes are the reference's. They time their lines by their own old delay, and `sim/ref` does the same, so `ref.null` holds them to it: v1's trial in `Duct::clear` broke all ten ref.null entries. So their exhaust part is the reference's load order, not mendable in `sim/exhaust` without a ruling.
@@ -180,7 +180,7 @@ So the first block reads state the last engine left in several units before it i
 - The figures below were read on v2's commit f446e2da, whose binaries are the same.
 - **Default tier, clean tree: 1102 passed, 2 failed, 0 skipped of 1104.** The two reds are the tables' key, which holds the simulator's source hash: `host.sim.bakes` (five `REQUIRE(knockLimitCurrent)` at EngineTest.cpp:1606, nothing else) and `ui.build` (BakeTablesTests.cpp:90, 156 and 157: bake state). Every `sim` step has them until the window's bake.
 - **The census: 0 of 305 move.**
-- **The exhaust's 17 nightlies:** running; read below when done.
+- **The exhaust's 17 nightlies** (`ctest -L nightly -L exhaust`, three at a time, on f446e2da): **17 passed, 0 failed, 0 skipped of 17**, 985 s. The longest: the tail bore's whole cycle 973 s, a rebuild's switches 603 s, the shipped builds' rule 337 s, the load's flags 279 s. The nightlies of other labels were not run.
 - **It stacks plainly:**
   - over N1's `n1-pipes-ramp-law-v2` (89dc251f) on 1d41b0ad: no file in common, and `git am` is clean either way. On that stack, measured: the case 162 of 162; "model 1 at its defaults is model 0" identical to the bit; the core `[models]` cases 511 of 511, with and without a stated primLen.
   - over `c-after-first-v2` and HEAT's form A (`heat-same-engine-v2`; tree 5a3308ec as the lead names it): `git am -3` is clean, and HEAT's `scripts/lint-seed.py` passes on the case's file there.
