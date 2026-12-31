@@ -2771,3 +2771,12 @@ port, and archetypes/rotary-twin-13 has intake.model 1, so its exhaust's figures
 On 1d41b0ad's sim with -3's sim/ applied (SCRATCH_SIM):
   (a) my ValveTest case "the exhaust hold's cycles are its exhaust events: the rotary twin at its power point": GREEN;
   (b) X-051 (ValveTest.cpp:476): GREEN, as on pristine (no exhaust change for it to catch).
+
+Read (18:02Z), n1-shared-port-3 for the exhaust (the scratch tree's sim/ swapped, checked, put back to the off tree and
+checked; 17:54 to 18:02):
+  (a) the rotary twin's case: GREEN on both; pristine held 49 samples in 43 cycles of 254.6 exhaust events, -3 46 in
+      40 of 254.6: its figure moves (the intake's joint solve changes how it breathes), its bound holds: HELD.
+  (b) X-051: GREEN on both (405 assertions): HELD.
+  VOID, said: a first read of these two at 17:44 to 17:53 through SCRATCH_SIM (Twin.h's sim override). It reaches the
+  rotary case (the same figures as the swap) but NOT X-051: through it X-051 read the off tree's floors (55, 209) on
+  pristine and on -3 alike. So SCRATCH_SIM is not to be trusted per case; my reads stand on the folder's swap only.
