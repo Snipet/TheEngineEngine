@@ -650,6 +650,6 @@ With `-4`'s condition out, red in all ten rows on `intake.model` 1. It takes 174
 
 - **Read:** `Intake::takeModel()` and `Engine::remodel()`'s use of it. The model is taken before `pipes()` sizes the runners; the plenum keeps its pressure in either size; what model 1 alone follows starts afresh, `pEnds` from the plenum; another kind of throttle clears the runners, both ways.
 - **Run with `-4` beneath** (its `sim` hunks apply over it by offsets alone): `intake.model` 1 to 0 and back on the two rotary cars, two bikes with a throttle a runner and the V8, at idle and at full load at 4500 rpm. No engine made (2 before);
-  the plenum and the speed after each flip are those of the engine made again, and at load the speed steps by 40 rpm at the most for 275. `data/n1-shared-port/heat-switch-keeps.txt`.
+  the plenum and the speed after each flip are those of the engine made again, and at load the speed stays within 50 rpm of what is held, for 275 when the engine is made again. `data/n1-shared-port/heat-switch-keeps.txt`.
 - **LOW, no change asked:** the charge's heating (`heatRise`) stays where it was last followed, so on 0 to 1 it climbs over half a second, and on 1 to 0 the air is some 20 to 35 K colder at once and the plenum's pressure steps with it, a tenth at the most. It falls in the fade's quiet, and is today's too.
 - **Not run:** in gear; by ear; with H2's law.
