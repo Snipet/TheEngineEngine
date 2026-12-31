@@ -128,6 +128,7 @@ namespace tee::ui
                 p.set("car.gear", -1.0);
                 p.run(1);
                 car.reverse = std::fabs(p.get("car.G"));
+                car.clutch = p.get("car.cap");
                 car.wheelInertia = 0.25 * p.get("car.jW");
                 car.braking = p.get("car.brakeMax") / (weight * car.radius);
                 car.air = p.get("spec.env.pressure") / (287.05 * p.get("spec.env.temperature"));   // (Car::takeSpec)

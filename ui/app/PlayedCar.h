@@ -46,6 +46,7 @@ namespace tee::ui
         double finalDrive = 0.0;     // its part of `overall`
         double reverse = 0.0;        // turns of the crank to one of the wheels', in reverse
         double wheelInertia = 0.0;   // kg m^2, each of its four
+        double clutch = 0.0;         // N m: the most its clutch passes, fully in
         double braking = 0.0;        // the most its brakes hold, over the car's weight
         double air = 0.0;            // kg/m^3: the air a vehicle model's car would meet
 

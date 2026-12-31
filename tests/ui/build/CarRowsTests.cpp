@@ -12,9 +12,13 @@
 #include "kit/inspect/Outline.h"
 #include "views/car/CarRows.h"
 
+#include "app/host/HostSources.h"
+
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
+#include <thread>
 
 namespace
 {
@@ -297,6 +301,76 @@ namespace
         for (const char* const said : { "(3.3), its limit;", " at their limit. A truck shifts quicker with it: some 6 % sooner to 100 km/h, at most 15 %." })   // (a value; the ratios)
             CHECK_MSG(hover().find(said) != std::string::npos && hover().size() <= 480, hover());
         CHECK_MSG(rig.frame->inspectorGui(0).find("\"A truck shifts quicker with it") != std::string::npos, "the page does not say how the truck differs");
+        // A clutch of the reference's that the engine's torque overcomes is said, in the hover and under the button, a truck's shifts then
+        // not; one that holds is not said. By the curve given, over and under what the clutch of that build passes.
+        CHECK(load(rig, "default"));
+        const double clutch = rig.car.of(rig.sim, *rig.build).clutch;
+        CHECK_MSG(clutch > 100.0, std::to_string(clutch));
+        struct Given final : tee::ui::DynoSource
+        {
+            tee::ui::DynoTrace curve, none;
+            bool now = true;
+            bool predictedCurrent() const override { return now; }
+            void tick(float) override {}
+            const tee::ui::DynoTrace& predicted() const override { return curve; }
+            const tee::ui::DynoTrace& before() const override { return none; }
+            bool busy() const override { return false; }
+            double progress() const override { return 0.0; }
+            std::uint64_t revision() const override { return 1; }
+        } given;
+        for (const double kind : { 0.0, 1.0 })
+            for (const double share : { 0.0, 1.05, 1.2 })   // (0: no curve yet)
+            {
+                set(rig, "car.kind", kind);
+                given.curve = {};
+                for (int i = 1; share > 0.0 && i <= 10; ++i)   // (its lower half far over: a pull is made in the upper)
+                    given.curve.speed.push_back(60.0 * i), given.curve.torque.push_back((i <= 5 ? 3.0 : share) * clutch);
+                if (share > 0.0)   // (and a point the limiter cut, no measure of the engine: it pulls the average to the other side)
+                {
+                    given.curve.speed.push_back(650.0);
+                    given.curve.torque.push_back(share > 1.1 ? 0.0 : 9.0 * clutch);
+                    given.curve.limited.assign(11, 0);
+                    given.curve.limited.back() = 1;
+                }
+                tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, rig.servicesOf(*rig.build), &given);
+                funkgui::HeadlessHost host(frame, 0, 1.0f);
+                frame.show(frame.find("car"));
+                host.tick(5);
+                const std::string gui = frame.inspectorGui(0), where = std::to_string(kind) + ", " + std::to_string(share);
+                const std::size_t inHover = gui.find("The reference's clutch slips on this engine");
+                CHECK_MSG((share > 1.1) == (inHover != std::string::npos), where + ": the clutch");
+                CHECK_MSG((share > 1.1) == (gui.find("\"The reference's clutch slips on this engine") != std::string::npos), where + ": the clutch, on the page");
+                CHECK_MSG((kind > 0.0 && share < 1.1) == (gui.find("A truck shifts quicker") != std::string::npos), where + ": the truck's shifts");
+            }
+        set(rig, "car.kind", 0.0);
+        {
+            // (the curve of 1.2 is given still) A clutch the build states itself is the pressed car's too: nothing is promised of it
+            // (VER-E: 150 N m on rotary-4, 5.87 s, pressed 48.39). While a next curve is awaited the word stands for the same engine,
+            // and for no other.
+            tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, rig.servicesOf(*rig.build), &given);
+            funkgui::HeadlessHost host(frame, 0, 1.0f);
+            frame.show(frame.find("car"));
+            const auto said = [&] {
+                host.tick(5);
+                return frame.inspectorGui(0).find("The reference's clutch slips") != std::string::npos;
+            };
+            CHECK(said());
+            set(rig, "car.clutchTorque", 150.0);
+            CHECK_MSG(!said(), "said over the build's own clutch");
+            const auto gui = [&] { return frame.inspectorGui(0); };
+            CHECK_MSG(gui().find("\"This build's own clutch slips on this engine,") != std::string::npos && gui().find("quicker") == std::string::npos, "the build's own clutch slips, and it is not said");
+            set(rig, "car.clutchTorque", 3.0 * clutch);   // (one that holds: nothing to say)
+            CHECK_MSG(!said() && gui().find("own clutch slips") == std::string::npos, "said of a clutch that holds");
+            set(rig, "car.clutchTorque", 0.0);
+            CHECK(said());
+            given.now = false;
+            set(rig, "car.mass", rig.doc->get(rig.doc->find("car.mass")) + 50.0);
+            CHECK_MSG(said(), "the line goes as another field moves");
+            set(rig, "engine.displacement", rig.doc->get(rig.doc->find("engine.displacement")) * 0.9);
+            CHECK_MSG(!said(), "said of the engine before");
+            given.now = true;
+            CHECK(said());
+        }
         // Before the simulator has answered for the build as it is, the press writes nothing, and the page says so.
         std::vector<std::string> notes;
         std::string error;
@@ -416,7 +490,7 @@ namespace
     BUILD_TEST(carPressAll, "build.carnightly.press")
     {
         int builds = 0, notOffered = 0, limits = 0;
-        std::size_t longest = 0;
+        std::size_t longest = 0, fullest = 0;
         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
         {
             std::vector<std::string> notes;
@@ -436,11 +510,16 @@ namespace
                 limits += std::any_of(writes.begin(), writes.end(), [](const car::Write& w) { return w.held; }) ? 1 : 0;
                 longest = std::max(longest, says.size());
                 CHECK_MSG(says.find(" more") == std::string::npos, e.path().stem().string() + ": " + says);
+                // with how it differs after it, the whole hover inside an action's help (GuiSpec.h, 480)
+                const bool rotary = e.path().stem().string().find("rotary") != std::string::npos;
+                const std::size_t whole = std::strlen("Sets, over (what is there): ") + says.size() + 1 + std::strlen(rotary ? car::kClutchDiffers : car::kTruckDiffers);
+                CHECK_MSG(whole <= 480, e.path().stem().string() + ": a hover of " + std::to_string(whole));
+                fullest = std::max(fullest, whole);
             }
             const std::string why = pressed(rig, build);
             CHECK_MSG(why.empty(), e.path().stem().string() + ": " + why);
         }
-        std::printf("  the hover's longest: %zu characters; %d are not offered as a truck; %d hold a value at its limit\n", longest, notOffered, limits);
+        std::printf("  the hover's longest: %zu characters; %d are not offered as a truck; %d hold a value at its limit; the fullest hover %zu\n", longest, notOffered, limits, fullest);
         CHECK_MSG(builds >= 159, std::to_string(builds));
         for (const char* const name : { "v8", "default", "diesel-marine-v12", "large-diesel", "combo/turbo-six", "combo/small-four", "engines/ref-04-inline-3", "engines/w16" })
         {
@@ -454,6 +533,57 @@ namespace
             const double after = toHundred(rig, build, name, gears);
             std::printf("  %s: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
             CHECK_MSG(before > 0.0 && after > 0.0 && std::fabs(after / before - 1.0) < 0.1, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
+        }
+        // Where the page says the reference's clutch slips, by the build's own predicted curve, it does, and the pressed car's takes hold a second or two after a shift.
+        for (const auto& [name, slips] : { std::pair{ "engines/rotary-4", true }, std::pair{ "engines/ref-16-rotary-2", true }, std::pair{ "v8", false }, std::pair{ "combo/turbo-v8-dual", false } })
+        {
+            std::vector<std::string> notes;
+            std::string error;
+            tee::Build build(rig.sim->fields());
+            CHECK_MSG(build.loadFile(shipped(name), tee::BuildPart::Whole, notes, error), error);
+            tee::ui::ServiceDyno dyno(rig.sim, build);
+            for (int i = 0; i < 12000 && !dyno.predictedCurrent(); ++i)
+            {
+                dyno.tick(0.05f);
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            const tee::ui::PlayedCar was = rig.car.of(rig.sim, build);
+            CHECK_MSG(dyno.predictedCurrent() && car::clutchSlips(was, dyno.predicted()) == slips, name);
+            if (!slips)
+                continue;
+            // (a gear up near the redline, and held: how long the clutch slips from the shift; 4 s: it has not taken hold)
+            const auto takesHold = [&] {
+                PlayedEngine e(rig);
+                CHECK_MSG(e.player != nullptr && e.follow(build, name), e.error);
+                auto& c = e.player->controls();
+                const auto get = [&](const char* path) {
+                    double v = 0.0;
+                    CHECK_MSG(e.player->read(path, v, error), error);
+                    return v;
+                };
+                c.mode = tee::EnginePlayer::kModeDrive;
+                c.ignition = tee::EnginePlayer::kIgnitionStart;
+                for (int i = 0; i < 20 * 188 && std::lround(get("tel.engine.state")) != 2; ++i)
+                    e.run(1);
+                c.ignition = tee::EnginePlayer::kIgnitionOn;
+                e.run(188);
+                ++c.shiftUp;
+                e.run(94);
+                c.throttle = 1.0f;
+                e.run(3 * 188);
+                ++c.shiftUp;
+                e.run(20);
+                const char* const slip = build.get("car.model") > 0.5 ? "tel.car.clutchSlip" : "car.slip";
+                int blocks = 20;
+                for (; blocks < 4 * 188 && std::fabs(get(slip)) > 10.0; ++blocks)
+                    e.run(1);
+                return blocks * 256.0 / 48000.0;
+            };
+            const double before = takesHold();
+            CHECK(pressed(rig, build).empty());
+            const double after = takesHold();
+            std::printf("  %s: a second gear held, the reference's clutch slips %.2f s, pressed %.2f\n", name, before, after);
+            CHECK_MSG(after > 0.5 && after < 2.0 && before > after, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
         }
         // As trucks: a kind the short page lets a person choose.
         for (const char* const name : { "v8", "default", "engines/vtwin-90", "engines/w16" })

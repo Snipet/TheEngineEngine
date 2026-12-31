@@ -153,6 +153,15 @@ namespace tee::ui::car
         return {};
     }
 
+    double pullTorque(const DynoTrace& predicted)
+    {
+        double sum = 0.0;
+        int n = 0;
+        for (std::size_t i = 0; i < std::min(predicted.speed.size(), predicted.torque.size()); ++i)
+            if (!predicted.limitedAt(i) && predicted.speed[i] > 0.5 * predicted.speed.back())
+                sum += predicted.torque[i], ++n;
+        return n > 0 ? sum / n : 0.0;
+    }
     bool isTruck(const FieldDoc& doc) { return whole(doc, "car.kind") == kTruck; }
 
     std::vector<Write> vehicleFrom(const FieldDoc& doc, const PlayedCar& reference)

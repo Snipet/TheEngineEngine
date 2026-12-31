@@ -231,7 +231,7 @@ namespace tee::ui
             for (const char* const line : { "The reference's car: it has its own gears,", "tyres, brakes and drag. Only its mass is set." })
                 head.push_back(outline::result("", line));   // (words, not a warning: nothing is wrong with the build)
             const PlayedCar car = played();
-            // Where the press would give another vehicle there is no button (the kit draws none that cannot be pressed): why, in its place.
+            // Where the press would give another vehicle there is no button (a page's button has no dimmed state yet): why, in its place.
             if (const std::string why = car::whyNoPress(ctx_.doc, car); !why.empty())
             {
                 for (const std::string& line : outline::lines(why))
@@ -243,8 +243,8 @@ namespace tee::ui
                     head.push_back(outline::note(line));
             head.push_back(outline::action(kVehicleModel, "USE THE VEHICLE MODEL", false, pressSays()));
             // (under the button: over it they pushed its hover, seven lines on a truck, past the pane's foot at 1100 x 700)
-            if (car::isTruck(ctx_.doc))
-                for (const std::string& line : outline::lines(car::kTruckDiffers))
+            if (const std::string differs = pressDiffers(car); !differs.empty())
+                for (const std::string& line : outline::lines(differs))
                     head.push_back(outline::result("", line));
             return head;
         }
@@ -268,7 +268,41 @@ namespace tee::ui
                 return "Nothing yet: the engine is still being made ready.";
             const std::string said = car::changesSaid(ctx_.doc, writes, ctx_.units, 372);
             return (said.empty() ? "Sets the model alone: the build's own settings are kept." : "Sets, over (what is there): " + said) +
-                   (car::isTruck(ctx_.doc) ? std::string(" ") + car::kTruckDiffers : std::string());
+                   (pressDiffers(car).empty() ? "" : " " + pressDiffers(car));
+        }
+        // How the pressed car is not quite the reference's, "" where it is (of the two reasons the greater).
+        std::string pressDiffers(const PlayedCar& car) const
+        {
+            const double pull = pullNow(car);
+            const int f = ctx_.doc.find("car.clutchTorque");
+            if (const double own = f < 0 ? 0.0 : ctx_.doc.get(f); own > 0.0)
+            {
+                if (car::slipsUnder(pull, own))
+                    return car::kOwnClutch;
+            }
+            else if (car::slipsUnder(pull, car.clutch))
+                return car::kClutchDiffers;
+            return car::isTruck(ctx_.doc) ? car::kTruckDiffers : "";
+        }
+        // What this engine asks of a clutch (car::pullTorque), by a curve of the build as it is. While the next is awaited the last
+        // stands for the same engine, so that no line comes and goes as another field is dragged; of an engine no longer there: 0.
+        double pullNow(const PlayedCar& car) const
+        {
+            if (engineSeen_ != ctx_.doc.revision())
+            {
+                engineSeen_ = ctx_.doc.revision();
+                DrawKey k;
+                for (int f = 0; f < ctx_.doc.count(); ++f)
+                    if (const FieldInfo& info = ctx_.doc.info(f); !info.table() && info.path.rfind("engine.", 0) == 0)
+                        k.mix(ctx_.doc.get(f));
+                engine_ = k.h;
+            }
+            if (car.current && ctx_.dyno.predictedCurrent())
+            {
+                pullOf_ = engine_;
+                pull_ = car::pullTorque(ctx_.dyno.predicted());
+            }
+            return pullOf_ == engine_ ? pull_ : 0.0;
         }
         bool inspectorAction(const std::string& id) override
         {
@@ -1392,6 +1426,8 @@ namespace tee::ui
         }
 
         Rect sideBox_{}, tyreBox_{}, lineBox_{}, gearBox_{};
+        mutable std::uint64_t engineSeen_ = 0, engine_ = 0, pullOf_ = 0;   // (pullNow: the revision, the engine's values, whose pull it is)
+        mutable double pull_ = 0.0;
         std::uint64_t refusedAt_ = 0;   // (the document's revision) the button was pressed and wrote nothing: the head says why, while it is so
     };
 
