@@ -453,10 +453,21 @@ It wants the idle first (H2), on this tree.
 - **The nightlies** (`ctest -L nightly -j4`, 12:58 to 14:48 UTC, tree 8db1d844): 246 of 270 green, 24 red. **None of the red is this patch's:**
   - **21 combination entries** (the 16 shards of the triples, and five more), 53 failed rows, all on piston engines. Run again on today's `sim`
     (4426ef63, bound over the tree's in a mount of its own; 14:52 to 15:27): the same 21 red, and all 2002 rows the same to the last printed digit, the
-    53 with them (`data/n1-shared-port/nightly-combo-rows.txt`). They are main's as it stands today; no cause is looked for here.
+    53 with them (`data/n1-shared-port/nightly-combo-rows.txt`). What makes them red is the old judge: the table below.
   - **`ui.build.overprint.near.pictures`** (`rotary-twin-13`, one frame with a point on the map and no name) and **`ui.frame.text.over.1.pictures`**
     (the pickup's V6): the same words on today's `sim`. These programs do not read `TEE_SIM_DIR`: a first run by it was the patch again, and was thrown away.
   - **`ui.build.reverse`**: three checks, all in `BakeTablesTests.cpp`, of tables waiting for a bake, as in `ui.build`. It waits for P's. Not run on today's `sim`.
+- **What lies beneath the patch, and why its night has 24 red where the round's has 1** (the lead's three questions, 15:28):
+
+| question | answer |
+|---|---|
+| the base | commit 40a341b6 of the branch: 1d41b0ad (the last window, baked) and pages only after it. `sim` 4426ef63, `tests` b22709b0, `ui` 16b249c7. **No patch of the next window is under it**: the list is empty |
+| `x-judge-copies` (v4, 35986ce1) and `x-combo-lock` | **not under it.** The old judge: one draw of a row, against five copies of the reference |
+| the 53 failed rows | **none new.** 1d41b0ad's own soak printed the same count on the same `sim`: 21 entries, 2002 rows, 53 failed (`integration-queue.md`, "THE REDS"). That soak was red, not green; what was green on this `sim` is X's night under v4 |
+| the 53 under v4, `sim` 4426ef63 (X's window night) | **53 of 53 pass.** 8 are NEAR rows; 31 are inside v4's bound on the first draw; the other 22 are over it there and pass (over the copies, or held by a record, as the flat-plane's by X-055). Row by row: `data/n1-shared-port/nightly-rows-under-v4.txt` |
+| `overprint.near` (`rotary-twin-13`) and `text.over.1` (the pickup's V6) | no patch beneath makes them: both are in 1d41b0ad's soak. The round MENDS them: **`iex-air-named` bda796a9** (db61c864) and **`fp-tune-notice` 27469fce** (e8dcd81b). Those two alone laid on this tree, built: both entries green (27.0 and 88.1 s) |
+
+  With v4 under it the patch's night is not run. By the rows it should be X's: the patch moves no row of these 21 entries.
 - **Not run:** the fuzz outside the nightlies. P's bake not made. Nobody has listened. The cost is section 9's, on the two twins.
 
 **The cases:** the lift on `ref-16` is taken out of `SharedPortTest.cpp` (it is not cured, and is the original's); the three left are all red on today's `sim`
