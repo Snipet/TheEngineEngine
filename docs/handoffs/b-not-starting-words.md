@@ -21,6 +21,27 @@ the two are never both said.
 air trapped. If it can tell nothing, the line ends "...it turns but never fires", and points nowhere it cannot back
 up.
 
+## Where each is shown, and in what form (the lead, 22:49)
+
+They are two places, in two voices:
+- **IE-1's** are in a small box of their own, left of GEAR on the cockpit (its `GearSays`). They are two short lines,
+  each starting with a capital: what happened, then what to do. "The engine did not start" / "Hold START until it
+  runs".
+- **Mine** are in the status line's place, under the frame's title (`FrameServices::engineSaid`). There the engine's
+  stops are said already ("...: press start"), as one line without a capital, the parts joined by colons. "the
+  engine is not starting: it turns but never fires: ENGINE shows the fuel and the spark".
+
+Only one of the two is ever said, by the split above. But a person who meets both on two different days sees two
+voices for one kind of thing. So here are mine in IE-1's form, for you to pick:
+
+| situation | as one status line (as the stops are said now) | as IE-1's two lines (beside GEAR) |
+|---|---|---|
+| held past `crankMax`, turns, never fires | the engine is not starting: it turns but never fires: ENGINE shows the fuel and the spark | **The engine turns but does not fire** / **ENGINE shows the fuel and the spark** |
+| the starter does not turn it | the engine is not starting: the starter does not turn it: a lighter build, or the starter's dial | **The starter cannot turn the engine** / **Try a lighter build, or the starter's dial** |
+
+If you pick IE-1's form, mine are shown in IE-1's box, beside GEAR. The status line keeps the engine's stops
+alone. The second line's pointer to ENGINE stays a placeholder either way, until H2 answers.
+
 ## When there is less room
 
 Each line has shorter forms for a narrow window. The longest that fits whole is shown:
