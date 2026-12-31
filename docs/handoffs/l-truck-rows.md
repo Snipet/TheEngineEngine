@@ -13,6 +13,14 @@
   - the method (each sound against its truck's own idle, at the output);
   - the tractor and the bobtail findings, which want reading again at level −24;
   - the warning that a case must read out of the squeeze.
+- **The tractor read again at level −24, against D's v3 rows** (16:22:10 prediction, then the run). Older less newer,
+  Exhaust / Rear / Side / Engine / Cabin:
+  - grind +3.5 / +3.6 / +3.4 / +3.6 / **+19.2**;
+  - valves +4.3 / +2.9 / +1.4 / −2.1 / **+19.2**;
+  - purge +4.1 / +0.1 / −1.8 / −7.5 / **+16.9**.
+  - **This band replaces the squeezed +11.6 to +14.4 and the grind's −6** (those were at full level). Prediction:
+    "the cabin outside by 6 or more", right; "the grind's Rear and Side gap under 3", **wrong** (+3.6 and +3.4, and
+    over, not under).
 - Prediction (16:20:43, before the check): the purge's cabin falls 6 to 12 dB, **right** (−8.0); the grind's cabin
   2 to 4, **right** (−2.9); both under 2 at Exhaust, **wrong** (the grind +4.4).
 
