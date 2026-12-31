@@ -55,7 +55,8 @@ mean:** no truck more than some 2 dB quieter at the wheel (at VER-G's 1.80 the m
 | valves | +3.6 / -0.7 / -0.7 | +4.5 / -1.8 / -1.7 | +3.8 / -2.0 / -1.3 | +2.4 / -2.0 / +1.7 | +4.6 / -2.0 / -0.4 |
 | purge | +3.3 / -1.3 / -1.3 | +4.8 / -2.0 / -1.4 | +3.7 / -1.9 / -1.2 | +1.9 / -2.0 / +1.2 | +4.4 / -3.0 / -0.6 |
 
-- **The table is one moment, after 10 s of idle: no law for one truck,** for a truck's idle moves (VER-E: by 2 to 5 dB(A) within 2 s in its reading). **At the
+- **The table is one moment, after 10 s of idle: no law for one truck,** for a truck's idle moves. (VER-E's first figure, 2 to 5 dB(A) within 2 s, is withdrawn: some 0.5, as the lead
+  passed it on at 23:06. Over the bay the mechanical's moves by up to 2.5 over my five moments: its governor.) **At the
   wheel, the median over five moments** (10, 12, 14, 16, 18 s of idle), and from the least to the most, dB(A):
 
 | | diesel-v8-truck | the mechanical | truck-15l-six |
@@ -64,7 +65,7 @@ mean:** no truck more than some 2 dB quieter at the wheel (at VER-G's 1.80 the m
 | valves | +4.7 (+4.6 to +4.7) | -2.2 (-2.6 to -1.9) | -0.4 (-0.6 to -0.4) |
 | purge | +4.3 (+4.3 to +4.4) | -2.4 (-3.0 to -2.0) | -0.7 (-0.9 to -0.6) |
 
-  The lead's condition (18:28) is on the grind's median: no truck more than some 2 under. It holds. My moments spread by 1 at most, less than VER-E's.
+  The lead's condition (18:28) is on the grind's median: no truck more than some 2 under. It holds. My moments spread by 1 at most.
 - The three trucks' mean: within 0.8 at every view but the cabin's grind, +1.2.
 - The trucks part by their idles, not by the view: one gain cannot serve all three closer. The V8 truck's refused gear at the wheel, 5.2 over, stays: by the
   newer listener it is only just heard, and a refused gear should be (VER-G's word and the lead's).
