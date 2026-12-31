@@ -112,7 +112,7 @@ Ratio typed over built, then built / typed (e-5):
 
 - Default tier: 1102 passed, 2 failed, 0 skipped of 1104 (1452 s). The two are `host.sim.bakes` and `ui.build` (`bake.cells`, `bake.checked`): the tables' keys, stale after any edit of `sim/`.
 - Nights, 43 of 43 (exhaust, boost, intake, sound, listen, calibration). The combos, the core's and the interface's nights were not run, but for the three listening cases above.
-- The tier and nights ran on tree 88d58313. The filed tree e7ae53df has the same `sim/`; The third and fourth cases and their comments came after, and the exhaust's day and identity entries were run again on the filed tree: 6 of 6. Lint ok.
+- The tier and nights ran on tree 88d58313. The filed tree e7ae53df has the same `sim/`; the third and fourth cases and their comments came after, and the exhaust's day and identity entries were run again on the filed tree: 6 of 6, and the intake's five day entries with three others that name it: 8 of 8. Lint ok.
 - `git am` takes it over 1d41b0ad and over the next window's stack (my `s1-order4`).
 
 ## Not done
