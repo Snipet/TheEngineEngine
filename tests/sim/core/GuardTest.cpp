@@ -3,9 +3,14 @@
 // there, and the key starts the engine again. Before this most of them changed the sound for good with nobody told, and
 // some faulted again on every call after.
 #include "sim/core/Engine.h"
+#include "tee/Schema.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -182,4 +187,97 @@ TEST_CASE("the guard: the tally of the gas pushed back into the runner may climb
         INFO("a tally of " << kg << " kg");
         CHECK(b.field("faults") == 0.0);
     }
+}
+
+// Not by their names: every number the running engine writes is made not a number at once, wherever it is kept, and the engine
+// that recovers has none left: a store that recover() forgets is found here by its name. (What stands still as the engine runs
+// was worked out once, when it was made: no fault gets there. The Spec, the controls and the dials set from them are the host's.)
+TEST_CASE("the guard: after a recovery nothing the engine keeps is still not a number", "[core][engine][guard]")
+{
+    struct Store
+    {
+        std::string path;
+        std::size_t at, count;
+        bool twice;     // a double
+    };
+    for (const char* build : {"first", "truck-15l-six", "engines/two-stroke-mx125"})
+    {
+        INFO(build);
+        Bench b(build);
+        b.start(1.0);
+        char* const base = reinterpret_cast<char*>(b.player().instance().data());
+        std::vector<Store> all, moves;
+        b.player().schema().forEach([&](const std::string& path, const tee::Schema::Node& node, std::size_t at) {
+            if (node.parameter || (node.scalar != tee::Scalar::Float && node.scalar != tee::Scalar::Double))
+                return;
+            for (const char* hosts : {"spec.", "ctl.", "set.", "scope.", "tel."})
+                if (path.rfind(hosts, 0) == 0)
+                    return;
+            all.push_back({path, at, node.count(), node.scalar == tee::Scalar::Double});
+        });
+        const std::vector<char> was(base, base + b.player().schema().size());
+        b.ctl().throttle = 0.5f;
+        b.play(0.4);
+        b.ctl().throttle = 0.0f;
+        b.play(0.6);
+        for (const Store& s : all)
+            if (std::memcmp(was.data() + s.at, base + s.at, s.count * (s.twice ? sizeof(double) : sizeof(float))) != 0)
+                moves.push_back(s);
+        CHECK(moves.size() > 500);
+        for (const Store& s : moves)
+            for (std::size_t i = 0; i < s.count; ++i)
+                if (s.twice)
+                    reinterpret_cast<double*>(base + s.at)[i] = std::numeric_limits<double>::quiet_NaN();
+                else
+                    reinterpret_cast<float*>(base + s.at)[i] = std::numeric_limits<float>::quiet_NaN();
+        const double faults = b.field("faults");
+        b.play(0.05);
+        CHECK(b.field("faults") - faults == 1.0);
+        const auto none = [&](const char* when) {
+            INFO(when);
+            for (const Store& s : moves)
+                for (std::size_t i = 0; i < s.count; ++i)
+                {
+                    INFO(s.path << "[" << i << "]");
+                    REQUIRE(std::isfinite(s.twice ? reinterpret_cast<const double*>(base + s.at)[i] : double(reinterpret_cast<const float*>(base + s.at)[i])));
+                }
+        };
+        b.play(1.0);
+        none("a second after");
+        b.start(1.0);
+        none("started again");
+        b.player().schema().forEach([&](const std::string& path, const tee::Schema::Node& node, std::size_t at) {
+            if (path.rfind("tel.", 0) != 0 || node.scalar != tee::Scalar::Float)
+                return;
+            for (std::size_t i = 0; i < node.count(); ++i)
+            {
+                INFO(path << "[" << i << "]");
+                REQUIRE(std::isfinite(reinterpret_cast<const float*>(base + at)[i]));
+            }
+        });
+        std::printf("%s: %zu stores move as it runs; all planted, one fault, none left; %.0f rpm again\n", build, moves.size(), b.field("ecu.rpmAvg"));
+    }
+}
+
+// (the way a person met it: a build that faults, opened over a running one, then a diesel with a governor)
+TEST_CASE("the guard: a governed diesel opened after a fault runs", "[core][engine][guard]")
+{
+    Bench b("first");
+    const auto open = [&](const char* build) {
+        tee::EngineBuild next;
+        std::string error, warnings;
+        REQUIRE(tee::loadBuild(b.player(), std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / (std::string(build) + ".json"), next, error, warnings));
+        tee::applyBuild(b.player(), next);
+    };
+    b.start(1.0);
+    b.write("crank.omega", std::numeric_limits<double>::quiet_NaN());
+    b.write("tqBrake", std::numeric_limits<double>::quiet_NaN());
+    b.play(0.2);
+    REQUIRE(b.field("faults") == 1.0);
+    b.start(2.0);
+    CHECK(std::isfinite(b.tel("engine.torque")));
+    open("archetypes/diesel-20-common-rail");
+    b.play(5.0);
+    std::printf("after a fault, the common-rail diesel opened over first: %.0f rpm\n", b.field("ecu.rpmAvg"));
+    CHECK(b.field("ecu.rpmAvg") > 600.0);
 }

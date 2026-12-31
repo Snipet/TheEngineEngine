@@ -3060,6 +3060,15 @@ module Engine
             heat.tOil = tOil;
             heat.tSurf = tSurf;
         }
+        // (and what runs on in the Engine's own stores: a brake torque that was not a number stayed so for good, and stopped the next
+        // governed diesel opened, whose governor reads it: VER3. GuardTest finds any other by planting one in every store that moves)
+        tqBrake = 0.0f;
+        ripple = 0.0f;
+        showCycle = 0.0f;
+        airThrottle = 0.0;
+        airValves = 0.0;
+        gasExhaust = 0.0;
+        airTrapped = 0.0;
         fresh = 1;
         readSpec();
         car.reset();
