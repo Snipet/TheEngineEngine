@@ -151,7 +151,8 @@ module BoostMachine
     float mIc;
     float mNa;          // a natural engine's (nitrous only): the inlet's duct straight into v1
     float icEff;
-    float tCore;
+    double tCore;       // (double: near its rest it asks less than half a float's step each 16 samples, and stopped
+                        // short: net heat under some 400 W was not seen)
     float qCore;        // the heat into the core over the last 16 samples, J (integrated at the control rate: a
                         // sample's warming is under a float's step at 300 K)
     float cCore;
@@ -212,7 +213,8 @@ module BoostMachine
     float nShot;
     float nRated;
     float nBottle;
-    float nLeft;
+    double nLeft;       // the bottle's charge, kg (double: a shot under some 49 kW takes less than half a float's
+                        // step a sample from 4.5 kg, and never emptied it)
     int cmdNitrous;     // the ECU's window: 1 open
     int cmdPurge;       // counts purges
     int purgeSeen;
@@ -359,7 +361,7 @@ module BoostMachine
         tBack = tOut;
         mIc = 0.0f;
         mNa = 0.0f;
-        tCore = tOut;
+        tCore = (double)tOut;
         cellHeld = 0;
         mIcSlow = 0.0f;
         tIcInSlow = tOut;
@@ -384,7 +386,7 @@ module BoostMachine
         scDrive = 0.0f;
         crankTorque = 0.0f;
         driveSum = 0.0f;
-        nLeft = nBottle;
+        nLeft = (double)nBottle;
         purge = 0.0f;
         mNitrous = 0.0f;
         alPool = 0.0f;
@@ -1142,7 +1144,7 @@ module BoostMachine
         {
             const float m = mIc;
             const float tin = m >= 0.0f ? v1.t : v2.t;
-            const float q = icEff * fabsf(m) * kBoostCpA * (tin - tCore);
+            const float q = icEff * fabsf(m) * kBoostCpA * (tin - (float)tCore);
             tIcOut = tin - (fabsf(m) > 1.0e-7f ? q / (fabsf(m) * kBoostCpA) : 0.0f);
             if (m >= 0.0f)
             {
@@ -1173,17 +1175,17 @@ module BoostMachine
         }
         // nitrous: into the charge before the throttle, its evaporation taking heat
         mNitrous = 0.0f;
-        if (nRated > 0.0f && cmdNitrous != 0 && nLeft > 0.0f)
+        if (nRated > 0.0f && cmdNitrous != 0 && nLeft > 0.0)
         {
-            const float full = nLeft / fmaxf(nBottle, 0.01f);
+            const float full = (float)nLeft / fmaxf(nBottle, 0.01f);
             mNitrous = nRated * sqrtf(0.65f + 0.35f * full);
-            nLeft -= mNitrous * dt;
+            nLeft -= (double)(mNitrous * dt);
             v2.flow(mNitrous, 288.0f, 0.364f);
             v2.heat(-mNitrous * 3.0e5f);
             sumMNitrous += (double)(mNitrous * dt);
         }
-        if (purge > 0.0f && nLeft > 0.0f)
-            nLeft -= 0.5f * nRated * purge * dt;
+        if (purge > 0.0f && nLeft > 0.0)
+            nLeft -= (double)(0.5f * nRated * purge * dt);
         // the intake's draw
         v2.flow(-mDraw, v2.t, v2.o2);
         sumMDraw += (double)(mDraw * dt);
@@ -1266,9 +1268,9 @@ module BoostMachine
     void settleCore()
     {
         const float h = icEff * mIcSlow * kBoostCpA;
-        tCore = (h * tIcInSlow + gCool * tOut) / fmaxf(h + gCool, 1.0e-3f);
+        tCore = (double)((h * tIcInSlow + gCool * tOut) / fmaxf(h + gCool, 1.0e-3f));
         if (cellHeld != 0)
-            tCore = tOut;
+            tCore = (double)tOut;
     }
 
     // ---- every 16 samples -------------------------------------------------------------------------------------------
@@ -1509,9 +1511,9 @@ module BoostMachine
             tIcInSlow += (tin - tIcInSlow) * kS;
         }
         if (cellHeld != 0)
-            tCore = tOut;
+            tCore = (double)tOut;
         else
-            tCore += (qCore - d16 * gCool * (tCore - tOut)) / fmaxf(cCore, 1.0f);
+            tCore += (double)((qCore - d16 * gCool * ((float)tCore - tOut)) / fmaxf(cCore, 1.0f));
         qCore = 0.0f;
         // nitrous: its purge
         if (cmdPurge != purgeSeen)

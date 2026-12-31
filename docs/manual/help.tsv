@@ -59,7 +59,7 @@ spec.valve.freeInOpen	A free intake valve opens here, in degrees of the cycle
 spec.valve.freeInClose	A free intake valve closes here, in degrees of the cycle
 spec.valve.freeExOpen	A free exhaust valve opens here, in degrees of the cycle
 spec.valve.freeExClose	A free exhaust valve closes here, in degrees of the cycle
-spec.valve.auxOn	A second small exhaust opening: a compression brake's near the top of compression. Always on when on: an engine with a compression brake on does not start
+spec.valve.auxOn	A second small exhaust opening, on every cycle while it is On. Near the firing top it lets the compression out, and the engine cannot start. The brake with a switch is TUNE's Engine brake, for a diesel
 spec.valve.auxOpen	Where the second exhaust event opens, in degrees of the cycle
 spec.valve.auxDur	How many degrees the second exhaust event lasts
 spec.valve.auxLift	How far the valve opens for the second event
@@ -124,7 +124,7 @@ spec.exhaust.resHz	The note a resonator is tuned to cancel
 spec.exhaust.resVol	A Helmholtz resonator's chamber volume
 spec.exhaust.resLen	A packed bottle's length
 spec.exhaust.linkLen	The pipe after the resonator
-spec.exhaust.mufKind	Each side's muffler: none, straight-through (loud), chambered, or three-pass (quiet)
+spec.exhaust.mufKind	Each side's muffler: none, straight-through, chambered, or three-pass (its chambers packed); at idle and the same size (from 0.2 up) the chambered is the quietest, then the three-pass, the straight-through, and none
 spec.exhaust.bypass	A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU
 spec.exhaust.bypassRpm	The bypass valve opens above this speed
 spec.exhaust.bypassLoad	... and above this load

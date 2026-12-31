@@ -433,10 +433,10 @@ module ValveLab
     }
 
     // ---- every 16 samples ----
-    // d16: seconds; omega: the crank (rad/s); redline (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang:
-    // each cylinder's angle now. The ECU's targets: the phasers' (degrees from parked) and the lift command (0 to 1); a
-    // negative one: none, this lab's own schedule.
-    void control(float d16, float omega, float redline, float load, float pOil, float tOil, float* ang,
+    // d16: seconds; omega: the crank (rad/s), and omegaSlow, without its firings' ripple, for the schedules; redline
+    // (rad/s); load 0 to 1; pOil: Pa above the air's; tOil: K; ang: each cylinder's angle now. The ECU's targets: the
+    // phasers' (degrees from parked) and the lift command (0 to 1); a negative one: none, this lab's own schedule.
+    void control(float d16, float omega, float omegaSlow, float redline, float load, float pOil, float tOil, float* ang,
                  float inTarget, float exTarget, float liftTarget)
     {
         // the queue: one table a tick
@@ -453,7 +453,7 @@ module ValveLab
             flt.omega[VT_EX_A + b] = flt.speedFor(&cam[VT_EX_A + b], springRate, springPre, mEx, train);
         }
         // the phasers
-        const float share = omega / fmaxf(redline, 1.0f);
+        const float share = omegaSlow / fmaxf(redline, 1.0f);
         // (the intake's parked closing after bottom dead centre, for the schedule: the cam's centre is in the cycle, the
         // overlap's top dead centre at 360)
         const float ivcPark = cam[VT_IN_A].centre + 0.5f * cam[VT_IN_A].durSeat - 540.0f;

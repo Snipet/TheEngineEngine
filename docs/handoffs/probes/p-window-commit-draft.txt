@@ -1,7 +1,7 @@
 content: the calibration baked on "the tables' faults" window: the chain mended, the cams' lobes, the coolant, the exhaust's walls and the idle's cold start
 
 The 28 baked archetypes and first.json, baked again by cams.py in the app's order on the window's tree: the branch's
-head (code b8aa4a4's), then these 28 patches by plain `git am`, 35 commits, every sum read from its file:
+head (code b8aa4a4's), then these 32 patches by plain `git am`, 39 commits, every sum read from its file:
  1 n1-click-against-control cf07fbec   2 s1-cam-events b80186d3              3 s1-cam-maps-smoothed b02bee01
  4 c-cam-both-lobes bffe3159           5 p-cams-spark-again c712867c         6 c-spark-no-table bdc38969
  7 p-cams-still-knocking 67cd8844      8 heat-coolant 755552d3               9 heat-diesel-noise 6cb1631d
@@ -10,23 +10,27 @@ head (code b8aa4a4's), then these 28 patches by plain `git am`, 35 commits, ever
 16 h2-idle-let-go-held 5f09fd12       17 d-car-speed 6210875e               18 heat-slow-states 45c99905
 19 heat-exhaust-walls 549c3913        20 g-junction-step 3af20f0a           21 g-rebuild-glide 5a3935a4
 22 g-rebuild-pack e5238d99            23 g-three-pass-packed 6676e6ae       24 g-rebuild-seeds 2c8964b0
-25 h2-idle-nights 1dad8e6e            26 h2-idle-cold-start 701f00ce        27 g-tail-one-moment 8249916b
-28 n1-click-day-night a3aefb07
-The trees: sim c28f1300, tests cb235855, host 68a26e1a, tools b953fe4a; content f5b5c6ac before this bake, 003a5a15
-after it. The cam at rest is not in it (ruled).
+25 h2-idle-nights 1dad8e6e            26 h2-idle-cold-start 701f00ce        27 d-clutch-hold-v2 b7f4e33a
+28 g-tail-one-moment 8249916b         29 n1-click-day-night a3aefb07        30 g-night-costs 6837602c
+31 d-neutral-timeout-v2 1b6b5dc5      32 k-soak-350 6653cd63
+The trees: sim 4426ef63, tests b22709b0, host 68a26e1a, tools b953fe4a, .github d9cded27; content f5b5c6ac before this
+bake, d18d2a50 after it. The cam at rest is not in it (ruled).
 
 The bake (the chain: spark; the cam on it; the spark again from no table): generate with the idle gate (31 of 31
-idle within their bands, warm and cold), cams.py at 4 jobs in 1109 s (the formula kept nowhere), generate with the
+idle within their bands, warm and cold), cams.py at 4 jobs in 1169 s (the formula kept nowhere), generate with the
 gate again (31 of 31). 59 files: the 28 archetypes, their 28 tunes, first.json and bake-maps.json, and
 docs/manual/builds.md takes the continuous lift's note from h2-continuous-lift 1cd44211 (the generator's own output,
-after G's lines, never over them). bake-maps.json sha256 bbedb024b04d10cd878979574436c173642c0ba6839c09afc460249aa2f2624c.
+after G's lines, never over them). bake-maps.json sha256 6966549a92b12e3397d799acf4a7cc5d11f42b611947475d844b7f125385b6a2.
 
 ITS CELLS ARE THE TWENTY'S: every knockLimit (28 of 28), camIn (14 of 14) and stillKnocking cell (4 of 4) equals the
-bake of the window's first twenty (bake-maps.json 2a16ad2e). What the eight patches the twenty had not did to the bake, by
+bake of the window's first twenty (bake-maps.json 2a16ad2e). What the twelve patches the twenty had not did to the bake, by
 measure (the chain run on each tree and compared cell by cell): h2-idle-cases and h2-idle-let-go alone moved cells;
-h2-idle-let-go-held gives them back to the twenty's; g-rebuild-seeds, h2-idle-nights, g-tail-one-moment and
-n1-click-day-night touch tests alone; h2-idle-cold-start moves no cell (its every form tonight chained: E7, F9, F11,
-F13, F14, the filed tree c28f1300 being F14's to the byte). Only the keys moved: knockLimitKey and camInKey hash the
+h2-idle-let-go-held gives them back to the twenty's; g-rebuild-seeds, h2-idle-nights, g-tail-one-moment,
+n1-click-day-night, g-night-costs and d-neutral-timeout-v2 touch tests alone, k-soak-350 the workflow alone;
+h2-idle-cold-start moves no cell (its every form chained: E7, F9, F11, F13, F14, the filed tree c28f1300 being F14's to
+the byte); d-clutch-hold-v2 moves no cell (the bake's rigs are on the engine's dyno, where the car is not stepped; the
+idle gate's rows on its sim 4426ef63 equal the cold start's to the third decimal in all 31 builds). This chain on the
+final tree gives every cell of the F14 chain's (bake-maps.json bbedb024). Only the keys moved: knockLimitKey and camInKey hash the
 program's sources, and stillKnocking.key is a copy of the knock table's key (equal to knockLimitKey on all 4).
 
 CELLS THAT MOVE UNDER A NUDGE OF THE START: the default engine's own (noise.rs is written by no bake: every bake is
@@ -78,7 +82,8 @@ boost-hunting cell 8 s at most (two windows of 1 s), approaching every point fro
   against 442 in surge from above); the 2914 rpm row above it moves under a nudge of the start here;
 - the hot vee at 2571 rpm: read inside deep surge (the flow reversed two fifths of the time).
 
-TIER on this tree: TIERLINE
+TIER on this tree: the default tier (ctest --preset dev), 1104 of 1104 passed, host.sim.bakes, ui.build and
+vehicle.clutch among them (ctest rc 0, 1462 s, ended 02:01:00 UTC 31 Dec); scripts/lint.sh ok (756 sources).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D

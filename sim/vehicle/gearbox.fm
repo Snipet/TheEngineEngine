@@ -218,7 +218,14 @@ module VehGearbox
                 if (!shifting)
                 {
                     const int k = asked(gear, ups, downs, wOut, redW, kmh);
-                    if (k != gear)
+                    // into neutral: the dogs out at once, as the sequential's (a shift's timeline closed the clutch
+                    // from 60 ms while the drive still ran through the gear it left: into first on a standing car, it
+                    // pulled the car and stalled the engine (HEAT's long census, 24 Dec: 10 of 16 manuals standing,
+                    // 11 of 30 after a stop; X-056 on this box). Out of gear nothing is driven, so the clutch's closing
+                    // after it is harmless. Card D, the vehicle's owner, 24 Dec)
+                    if (k == 0 && gear != 0)
+                        gear = 0;
+                    else if (k != gear)
                         begin(k);
                 }
                 if (gear != 0)

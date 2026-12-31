@@ -26,6 +26,7 @@ Problems that cross several parts, in short:
 - Exhaust port gas runs 1150 to 1330 K at full load where 900 to 1100 K is usual ([Combustion](combustion.md)).
 - The exhaust builder's settings are kept but not yet run by the engine ([Exhaust](exhaust.md)).
 - The warm idle lopes high on builds with hot cams ([The ECU](ecu.md)).
-- The compression brake has no switch yet ([Valvetrain](valvetrain.md)).
+- The second exhaust event acts on every cycle while it is on, and near the firing top the engine does not start
+  ([Valvetrain](valvetrain.md)).
 
 See also the [workspaces](../workspaces/README.md) and the [glossary](../glossary.md).

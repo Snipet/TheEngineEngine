@@ -251,6 +251,18 @@ namespace tee
             return false;
         }
         result.parkedCentre = build.get("valve.inCentre");
+        // The phaser turns the whole camshaft: a two-stage cam's second intake lobe with the first (valvetrain/lab.fm:
+        // shiftOf, both intake lobes by -phase), so an advance moves both centrelines. Moved alone, the first lobe's
+        // left every row above the stage speed on the same second lobe: the turbo four's rows flat to 0.5 % from 3131
+        // rpm (its stage at 3100), the map's choice a coin there, and the map then moved the second lobe for real (P's
+        // held steps at 6500 rpm: 284 / 240 / 207 N m at 6 / 36.7 / 50 degrees, where the bake read 280 to 286 at all)
+        const bool secondLobe = build.fieldOf("valve.inCentreB") >= 0;
+        const double parkedB = secondLobe ? build.get("valve.inCentreB") : 0.0;
+        const auto centreAt = [&](Build& b, double advance) {
+            b.set("valve.inCentre", result.parkedCentre - advance);
+            if (secondLobe)
+                b.set("valve.inCentreB", parkedB - advance);
+        };
         // The spark a cell gives up, reported (CamBakeResult::knock): knock control's retard plus the baked knock-limit
         // table's cell at the point, read at its speed and manifold as the simulator reads it. Not a gate (the lead's
         // ruling, 25 Nov, from C's trace of P's knock-limit pass): each cell's torque is already measured at the spark
@@ -315,6 +327,22 @@ namespace tee
             if (options.onPlan)
                 options.onPlan(static_cast<int>(points));
         };
+        // A curve with the phaser held still at `advance`, at `speeds` (empty: the options' own): no range, both lobes'
+        // centrelines moved earlier by it (centreAt). Every cell of the bake is measured through it, the grid's, the
+        // stage's rows and the refine passes' alike (VER, 24 Dec: the third site could be put back to the first lobe
+        // alone and no case saw it; one function, one line)
+        auto heldCurve = [&](double advance, const std::vector<double>& speeds, PredictCurve& curve) {
+            Build held(build.fields());   // (a copy by its file: never the original's link to a host)
+            std::vector<std::string> warnings;
+            if (!held.load(build.save(), BuildPart::Whole, warnings, error))
+                return false;
+            held.set("valve.inPhaseRange", 0.0);
+            centreAt(held, advance);
+            PredictOptions po = base;
+            if (!speeds.empty())
+                po.speeds = speeds;
+            return predictCurve(sim, held, po, curve, error, cancel);
+        };
         plan(result.advances.size()
              * (base.speeds.empty() ? static_cast<std::size_t>(std::max(base.points, 2)) : base.speeds.size()));
         for (const double advance : result.advances)
@@ -324,15 +352,8 @@ namespace tee
                 error = "cancelled";
                 return false;
             }
-            // the phaser held still at this advance: no range, the centreline moved earlier by it
-            Build held(build.fields());   // (a copy by its file: never the original's link to a host)
-            std::vector<std::string> warnings;
-            if (!held.load(build.save(), BuildPart::Whole, warnings, error))
-                return false;
-            held.set("valve.inPhaseRange", 0.0);
-            held.set("valve.inCentre", result.parkedCentre - advance);
             PredictCurve curve;
-            if (!predictCurve(sim, held, base, curve, error, cancel))
+            if (!heldCurve(advance, {}, curve))
                 return false;
             // the grid's length from the options, not from the first curve (the lead's nit: a first curve taken on trust
             // would make its own length the rows'): every curve of the sweep exactly the grid's speeds
@@ -356,19 +377,6 @@ namespace tee
             result.knock.push_back(std::move(knock));
         }
 
-        // a curve with the phaser held at `advance`, at `speeds` (empty: the options' own)
-        auto heldCurve = [&](double advance, const std::vector<double>& speeds, PredictCurve& curve) {
-            Build held(build.fields());
-            std::vector<std::string> warnings;
-            if (!held.load(build.save(), BuildPart::Whole, warnings, error))
-                return false;
-            held.set("valve.inPhaseRange", 0.0);
-            held.set("valve.inCentre", result.parkedCentre - advance);
-            PredictOptions po = base;
-            if (!speeds.empty())
-                po.speeds = speeds;
-            return predictCurve(sim, held, po, curve, error, cancel);
-        };
         // a row at `speed` measured at every advance, inserted in order (the stage's rows)
         auto insertRows = [&](const std::vector<double>& at) {
             plan(result.advances.size() * at.size());
@@ -481,16 +489,8 @@ namespace tee
                     error = "cancelled";
                     return false;
                 }
-                Build held(build.fields());
-                std::vector<std::string> warnings;
-                if (!held.load(build.save(), BuildPart::Whole, warnings, error))
-                    return false;
-                held.set("valve.inPhaseRange", 0.0);
-                held.set("valve.inCentre", result.parkedCentre - result.advances[a]);
-                PredictOptions po = base;
-                po.speeds = at;
                 PredictCurve curve;
-                if (!predictCurve(sim, held, po, curve, error, cancel) || !whole(curve, at.size()))
+                if (!heldCurve(result.advances[a], at, curve) || !whole(curve, at.size()))
                     return false;
                 for (const PredictPoint& p : curve.points)
                 {
@@ -1066,7 +1066,14 @@ namespace tee
                 out.set("ecu.maps.boostAuto", 1.0);
                 out.set("boost.target", steps[k].boost);
             }
-            return table == nullptr || applyKnockLimit(out, *table, error);
+            // a step is measured with no table, whatever table the build carries (combustion.fm takes the table off the
+            // spark only with knockLimitAuto off): measured over one, knock control read 0 wherever that table already
+            // covered, and the bake wrote 0 there. The calibration's "spark map again" baked on the first stage's table
+            // so (P and VER, 24 Dec: the hot vee's full-boost cells 19.6 / 15.0 at 2571 / 3357 rpm written 0.0 / 0.0;
+            // 160 cells of the 14 phased builds short by more than 2 degrees). Only the corrections apply a table
+            if (table == nullptr)
+                return out.fieldOf("ecu.maps.knockLimitAuto") < 0 || out.set("ecu.maps.knockLimitAuto", 1.0);
+            return applyKnockLimit(out, *table, error);
         };
         const auto speedIndex = [&](double w) {
             std::size_t at = 0;

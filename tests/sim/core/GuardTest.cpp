@@ -62,7 +62,7 @@ TEST_CASE("the guard: a value that is not a number, or absurd, in what carries t
     const double nan = std::nan("");
     each("first", {{"cyl[0].p", nan}, {"cyl[1].t", 1e18}, {"cyl[0].p", 1e18}, {"heat.tSurf", nan}, {"vt.lab.dpOverlap", nan},
                    {"boost.turbo", nan}, {"boost.mach.telIcOut", nan}, {"exh.prim[0].mInF", 1e18}, {"exh.mdotSlow", nan},
-                   {"ecu.one.speed.avg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
+                   {"ecu.one.speed.avg", nan}, {"ecu.one.loadAvg", nan}, {"listen.hall.lpS[3]", 1e18}, {"exh.shellHp[0].s", nan},
                    {"boost.mach.mIc", nan}, {"heat.heatT", nan}, {"listen.sc.sz[0]", nan},
                    {"boost.mach.shaft[0].omega", nan}, {"exh.b.net.d[0].mInF", nan}, {"wall.tr[0]", nan}, {"boost.mach.seqXfer", nan}, {"ex.vres[0].z1", nan},
                    {"cyl[0].rvMass", nan}, {"cyl[0].m", nan}});

@@ -1,0 +1,418 @@
+From 4bae6c8e412a55638caf6960bf1b07d8a75b19f0 Mon Sep 17 00:00:00 2001
+From: n4 <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 02:40:57 +0000
+Subject: [PATCH] n4: the traces' probe and the changes tried on the hot vee (a
+ stand, not for landing)
+
+---
+ docs/handoffs/n4-stand6/held24.cpp | 53 ++++++++++++++++++++++
+ docs/handoffs/n4-stand6/iv.py      | 26 +++++++++++
+ docs/handoffs/n4-stand6/ivq.sh     |  2 +
+ docs/handoffs/n4-stand6/ivsum.py   |  7 +++
+ docs/handoffs/n4-stand6/l70        | 10 +++++
+ docs/handoffs/n4-stand6/l71        | 72 ++++++++++++++++++++++++++++++
+ docs/handoffs/n4-stand6/l72        |  4 ++
+ docs/handoffs/n4-stand6/l73        | 30 +++++++++++++
+ docs/handoffs/n4-stand6/newtree.sh |  8 ++++
+ docs/handoffs/n4-stand6/obs.py     |  6 +++
+ docs/handoffs/n4-stand6/obs24.sh   |  3 ++
+ docs/handoffs/n4-stand6/pred17.txt | 70 +++++++++++++++++++++++++++++
+ docs/handoffs/n4-stand6/tipq.sh    |  2 +
+ docs/handoffs/n4-stand6/tipsum.sh  |  1 +
+ 14 files changed, 294 insertions(+)
+ create mode 100644 docs/handoffs/n4-stand6/held24.cpp
+ create mode 100644 docs/handoffs/n4-stand6/iv.py
+ create mode 100755 docs/handoffs/n4-stand6/ivq.sh
+ create mode 100644 docs/handoffs/n4-stand6/ivsum.py
+ create mode 100644 docs/handoffs/n4-stand6/l70
+ create mode 100644 docs/handoffs/n4-stand6/l71
+ create mode 100644 docs/handoffs/n4-stand6/l72
+ create mode 100644 docs/handoffs/n4-stand6/l73
+ create mode 100644 docs/handoffs/n4-stand6/newtree.sh
+ create mode 100644 docs/handoffs/n4-stand6/obs.py
+ create mode 100755 docs/handoffs/n4-stand6/obs24.sh
+ create mode 100644 docs/handoffs/n4-stand6/pred17.txt
+ create mode 100755 docs/handoffs/n4-stand6/tipq.sh
+ create mode 100755 docs/handoffs/n4-stand6/tipsum.sh
+
+diff --git a/docs/handoffs/n4-stand6/held24.cpp b/docs/handoffs/n4-stand6/held24.cpp
+new file mode 100644
+index 0000000..5d618cf
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/held24.cpp
+@@ -0,0 +1,53 @@
++// N4's held probe (local, never filed): one build on the engine dyno, full or part pedal, warm; each speed in turn held and
++// read in windows. held BUILD SIMDIR rpm[,rpm..] hold_s window_s pedal nudge(shaft rad/s) [path=value ...]
++#include "tee/Build.h"
++#include "tee/Fields.h"
++#include "tee/Sim.h"
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Warm.h"
++#include <cstdio>
++#include <cstdlib>
++#include <sstream>
++#include <string>
++#include <vector>
++#include <cmath>
++#include <algorithm>
++int main(int argc, char** argv)
++{
++    if (argc < 8) return 2;
++    std::string err;
++    tee::Sim::Options opt;
++    if (std::getenv("INNER48")) opt.defines["TEE_ENGINE_RATE_48000"] = "1";
++    auto sim = tee::Sim::compile(argv[2], opt, err);
++    if (!sim) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    const tee::Fields& f = sim->fields();
++    tee::SimHost host;
++    tee::LoadOptions load;
++    load.sim = sim->options();
++    const double SR = std::getenv("RATE") ? std::atof(std::getenv("RATE")) : 48000.0; load.sampleRate = SR; load.maxBlock = 512; load.worker = false;
++    if (!std::getenv("FREE")) load.hold = tee::warmEngine(); load.initial = tee::warmEngine(); if (const char* q0 = std::getenv("LATE")) load.initial.push_back({"lateSeed", 1.0 + 1000003.0 * std::atof(q0)}); if (const char* q1 = std::getenv("RS")) load.initial.push_back({"noise.rs", std::atof(q1)}); if (const char* q2 = std::getenv("EXRS")) load.initial.push_back({"ex.noise.rs", std::atof(q2)}); if (const char* sd = std::getenv("SEED")) { const double q = 1.0 + 1000003.0 * std::atoi(sd); load.initial.push_back({"noise.rs", q}); load.initial.push_back({"ex.noise.rs", q}); std::printf("seed %s: %.0f\n", sd, q); }
++    if (!host.attach(sim, load, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    tee::Build b(f);
++    std::vector<std::string> w;
++    if (!b.loadFile(argv[1], tee::BuildPart::Whole, w, err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
++    for (int i = 8; i < argc; ++i)
++    {
++        std::string s = argv[i]; auto e = s.find('=');
++        if (!b.set(s.substr(0, e), std::atof(s.c_str() + e + 1))) { std::fprintf(stderr, "cannot set %s\n", argv[i]); return 1; }
++    }
++    b.attach(&host); std::printf("inner define %s\n", std::getenv("INNER48") ? "48000" : "none");
++    auto T = [&](const char* n) { auto* p = f.find(std::string("tel.") + n); if (!p) { std::fprintf(stderr, "no %s\n", n); std::exit(1); } return p; };
++    auto *tq = T("engine.torque"), *bo = T("boost.pressure"), *fl = T("boost.flow"), *sh = T("boost.shaftSpeed"), *pr = T("boost.ratio"), *ga = T("boost.gate"), *kn = T("boost.efficiency"), *mt = T("boost.vanes"), *ti = T("boost.turbineIn"), *tt = T("boost.turbineInTemp"), *bv = T("boost.blowOffValve");
++    const double rpm = std::atof(argv[3]), above = std::atof(argv[4]), secs = std::atof(argv[5]); const int N = std::atoi(argv[6]); std::vector<float> l(512), r(512); tee::SimControls c; tee::TelemetryFrame q; double clock = 0; int prs = 0;
++    auto play = [&](double s, auto&& each) { long k = long(s * SR / 64 + .5); for (long i = 0; i < k; ++i) { host.setControls(c); host.process(l.data(), r.data(), 64); host.service(); clock += 64 / SR; if (host.telemetry(q)) each(); } };
++    auto no = [] {}; auto press = [&] { ++prs; b.set("exhaust.heatSettle", prs); b.set("boost.heatSettle", prs); };
++    c.mode = 2; c.dynoSpeed = float((above > 0 ? above : rpm) * 0.10471976); play(.25, no); c.ignition = 2; play(1.75, no); c.ignition = 1; play(1, no); c.throttle = 1; if (above > 0) play(15 + (std::getenv("WAIT") ? std::atof(std::getenv("WAIT")) : 0.0), no);
++    const double ramp = std::atof(argv[7]); if (above > 0 && ramp > 0) { if (std::getenv("LIFT")) c.throttle = 0; const double t0 = clock; while (clock - t0 < ramp) { c.dynoSpeed = float((above + (rpm - above) * (clock - t0) / ramp) * 0.10471976); play(0.02, no); } c.dynoSpeed = float(rpm * 0.10471976); if (std::getenv("LIFT")) { play(0.5, no); c.throttle = 1; } }
++    c.dynoSpeed = float(rpm * 0.10471976); clock = 0;
++    double a[12][2] = {}, mn[2] = {1e9, 1e9}; int n = 0, back[2] = {}, tot = 0; const int every = 38;
++    auto row = [&] { for (int t = 0; t < N; ++t) { double z = q.get(*fl, t); a[0][t] += z; a[1][t] += q.get(*pr, t); a[2][t] += q.get(*kn, t); a[3][t] += q.get(*sh, t); a[4][t] += q.get(*ga, t); a[5][t] += q.get(*mt, t); a[6][t] += q.get(*ti, t) / 1000; a[7][t] += q.get(*tt, t); mn[t] = std::min(mn[t], double(q.get(*kn, t))); back[t] += z < 0; } ++n; if (n < every) return;
++        std::printf("%6.2f %5.0f N m %5.1f kPa bov %.2f", clock, q.get(*tq), q.get(*bo) / 1000, q.get(*bv)); for (int t = 0; t < N; ++t) std::printf(" | T%d flow %.4f knee %.2f min %.2f pr %.2f shaft %5.0f gate %.2f mt %5.1f p3 %3.0f T3 %4.0f back %2d%%", t, a[0][t] / n, a[2][t] / n, mn[t], a[1][t] / n, a[3][t] / n, a[4][t] / n, a[5][t] / n, a[6][t] / n, a[7][t] / n, 100 * back[t] / n); std::printf("\n");
++        for (auto& x : a) x[0] = x[1] = 0; mn[0] = mn[1] = 1e9; back[0] = back[1] = 0; n = 0; };
++    play(5, row); press(); play(2, row); press(); play(secs, row);
++}
+diff --git a/docs/handoffs/n4-stand6/iv.py b/docs/handoffs/n4-stand6/iv.py
+new file mode 100644
+index 0000000..8f000f3
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/iv.py
+@@ -0,0 +1,26 @@
++import shutil,os
++S='/tmp/claude-0/s/034454112059/scratchpad/sp/'
++def mk(base,tag,R):
++    d=f'{S}iv{base[3:]}{tag}'; shutil.rmtree(d,ignore_errors=True); shutil.copytree(S+base,d)
++    for f,a,b in R:
++        p=f'{d}/sim/boost/{f}'; s=open(p).read(); assert s.count(a)==1,(tag,s.count(a),a); open(p,'w').write(s.replace(a,b))
++D="float dtau;         // d tau / d phi\n"
++den="const float den = fmaxf(1.0f - kDuct * p1 * dpr, 0.5f) + kDuct * 4000.0f;"; mv="mdot += kDuct * (p1 * pr - p2 - 4000.0f * mdot) / den;"
++fr=[('compressor.fm',D,D+"    int calm;           // scratch: samples of a heavy duct at first\n"),('compressor.fm',den,"calm = calm < 2000000 ? calm + 1 : calm;\n        const float fric = calm < 1250000 ? 1.0e6f : 4000.0f;\n        const float den = fmaxf(1.0f - kDuct * p1 * dpr, 0.5f) + kDuct * fric;"),('compressor.fm',mv,"mdot += kDuct * (p1 * pr - p2 - fric * mdot) / den;")]
++sh="    void step(float tTurb, float pComp, float assist, float dt)\n    {\n"
++for b in('obsnew','obsnewn2'):
++    mk(b,'calm',fr)                                              # quiet at first, let go at 13 s
++    mk(b,'flat',[('compressor.fm','tau0 = 0.88f * tauK;','tau0 = 0.97f * tauK;')])   # a flatter line left of the knee
++    for q in('03','06','10'): mk(b,'rec'+q,[('machine.fm','            bovLift += (open - bovLift) * (1.0f - expf(-d16 / 0.003f));','            bovLift += (fmaxf(open, 0.%sf) - bovLift) * (1.0f - expf(-d16 / 0.003f));'%q)])
++    # one pressure rise for both: turbo 1's shaft follows turbo 0's
++    mk(b,'one',[('machine.fm','            telSpeed[t] = shaft[t].omega;','            telSpeed[t] = shaft[t].omega;')])
++st="                shaft[t].step(turb[t].torque, comp[t].power, assistCmd, dt);\n"
++av=st+"                if (t == 1) { const float wm = 0.5f * (shaft[0].omega + shaft[1].omega); shaft[0].omega = wm; shaft[1].omega = wm; }\n"
++cs="            comp[t].step(p2);\n"
++for b in('obsnew','obsnewn2'):
++    mk(b,'avg',[('machine.fm',st,av)])
++    mk(b,'one',[('machine.fm',st,av),('machine.fm',cs,cs+"            if (t == 1) { const float mm = 0.5f * (comp[0].mdot + comp[1].mdot); comp[0].mdot = mm; comp[1].mdot = mm; }\n")])
++sm="                shaft[t].torqS += (turb[t].torque - shaft[t].torqS) * 0.0002f;\n                shaft[t].step(shaft[t].torqS, comp[t].power, assistCmd, dt);\n"
++import re as _re
++for b in('obsnew','obsnewn2'):
++    mk(b,'smooth',[('machine.fm',st,sm),('shaft.fm',"    float motor;        // W the motor gave this sample\n","    float motor;        // W the motor gave this sample\n    float torqS;\n")])
+diff --git a/docs/handoffs/n4-stand6/ivq.sh b/docs/handoffs/n4-stand6/ivq.sh
+new file mode 100755
+index 0000000..9c8bdac
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/ivq.sh
+@@ -0,0 +1,2 @@
++#!/bin/bash
++read z t b r n x <<< "$1"; S=/tmp/claude-0/s/034454112059/scratchpad; FREE=1 $S/probe/held24 $b $S/sp/$t/sim $r 0 14 $n 0 $x > $S/probe/vee/$z 2>&1
+diff --git a/docs/handoffs/n4-stand6/ivsum.py b/docs/handoffs/n4-stand6/ivsum.py
+new file mode 100644
+index 0000000..9a0cf2b
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/ivsum.py
+@@ -0,0 +1,7 @@
++import re,glob,sys
++for f in sorted(glob.glob(sys.argv[1])):
++    L=[l for l in open(f) if 'N m' in l]
++    if len(L)<20: print(f,'SHORT',open(f).read()[:200]); continue
++    def av(L):
++        b=[[int(x) for x in re.findall(r'back +(\d+)%',l)] for l in L]; n=len(L); return sum(float(l.split()[1]) for l in L)/n, sum(float(re.search(r'([\d.]+) kPa',l)[1]) for l in L)/n, [sum(x[i] for x in b)/n for i in range(len(b[0]))], [sum(float(re.findall(r'knee (-?[\d.]+)',l)[i]) for l in L)/n for i in range(len(b[0]))], [sum(float(re.findall(r'pr ([\d.]+)',l)[i]) for l in L)/n for i in range(len(b[0]))]
++    nm,k,b,kn,pr=av(L[-100:]); e=av([l for l in L if 6.5<float(l.split()[0])<8.5]); print(f"{f[4:]:24} N m {nm:.0f} kPa {k:.0f} back {[round(x) for x in b]} knee {[round(x,2) for x in kn]} pr {pr[0]:.2f}  | at 6.5-8.5 s back {[round(x) for x in e[2]]}")
+diff --git a/docs/handoffs/n4-stand6/l70 b/docs/handoffs/n4-stand6/l70
+new file mode 100644
+index 0000000..4995ba4
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/l70
+@@ -0,0 +1,10 @@
++kei-n2-down obsw23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 4500 1
++kei-n2-up obsw23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 0 1
++kei-today-down obsw23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 4500 1
++six-n2-down obsw23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 4500 2
++six-n2-up obsw23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 0 2
++six-today-down obsw23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 4500 2
++v6-n2-down obsw23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 4500 2
++v6-n2-up obsw23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 0 2
++v6-today-down obsw23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 2000 4500 2
++v6-today-1673-down obsw23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 4500 2
+diff --git a/docs/handoffs/n4-stand6/l71 b/docs/handoffs/n4-stand6/l71
+new file mode 100644
+index 0000000..3edcb38
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/l71
+@@ -0,0 +1,72 @@
++0 step 0 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0 step 0 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0 step 0 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0 step 0 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0 step 0 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0 step 0 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0 r3 3 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0 r3 3 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0 r3 3 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0 r3 3 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0 r3 3 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0 r3 3 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0 r20 20 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0 r20 20 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0 r20 20 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0 r20 20 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0 r20 20 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0 r20 20 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0 lift 3 1 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0 lift 3 1 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0 lift 3 1 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0 lift 3 1 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0 lift 3 1 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0 lift 3 1 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0.53 step 0 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0.53 step 0 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0.53 step 0 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0.53 step 0 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0.53 step 0 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0.53 step 0 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0.53 r3 3 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0.53 r3 3 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0.53 r3 3 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0.53 r3 3 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0.53 r3 3 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0.53 r3 3 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0.53 r20 20 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0.53 r20 20 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0.53 r20 20 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0.53 r20 20 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0.53 r20 20 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0.53 r20 20 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++0.53 lift 3 1 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++0.53 lift 3 1 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++0.53 lift 3 1 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++0.53 lift 3 1 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++0.53 lift 3 1 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++0.53 lift 3 1 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++1.31 step 0 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++1.31 step 0 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++1.31 step 0 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++1.31 step 0 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++1.31 step 0 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++1.31 step 0 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++1.31 r3 3 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++1.31 r3 3 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++1.31 r3 3 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++1.31 r3 3 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++1.31 r3 3 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++1.31 r3 3 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++1.31 r20 20 0 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++1.31 r20 20 0 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++1.31 r20 20 0 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++1.31 r20 20 0 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++1.31 r20 20 0 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++1.31 r20 20 0 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
++1.31 lift 3 1 kei-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.kei.own.json 2500 1
++1.31 lift 3 1 six-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.six.s45.json 1800 2
++1.31 lift 3 1 v6-n2 w23n2 /tmp/claude-0/s/034454112059/scratchpad/sp/w23n2/content/builds/archetypes/m.v6.short.json 2000 2
++1.31 lift 3 1 v6-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/v6-35-twin-turbo-pickup.json 1673 2
++1.31 lift 3 1 kei-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/kei-660-triple-turbo.json 2500 1
++1.31 lift 3 1 six-today w23 /tmp/claude-0/s/034454112059/scratchpad/sp/w23b/content/builds/archetypes/straight-six-twin-turbo-30.json 1800 2
+diff --git a/docs/handoffs/n4-stand6/l72 b/docs/handoffs/n4-stand6/l72
+new file mode 100644
+index 0000000..6a3370d
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/l72
+@@ -0,0 +1,4 @@
++vee-today-2000 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++vee-80-2000 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++four-today-1500 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/turbo-four-20-gdi.json 1500 1
++four-50-1500 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.four.s50.json 1500 1
+diff --git a/docs/handoffs/n4-stand6/l73 b/docs/handoffs/n4-stand6/l73
+new file mode 100644
+index 0000000..72980e8
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/l73
+@@ -0,0 +1,30 @@
++iv-today-calm ivnewcalm /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-calm ivnewn2calm /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-flat ivnewflat /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-flat ivnewn2flat /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-rec03 ivnewrec03 /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-rec03 ivnewn2rec03 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-rec06 ivnewrec06 /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-rec06 ivnewn2rec06 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-rec10 ivnewrec10 /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-rec10 ivnewn2rec10 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-avg ivnewavg /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-avg ivnewn2avg /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-one ivnewone /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2
++iv-80-one ivnewn2one /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2
++iv-today-vol0.002 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2 boost.chargeVolume=0.002
++iv-80-vol0.002 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2 boost.chargeVolume=0.002
++iv-today-vol0.03 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2 boost.chargeVolume=0.03
++iv-80-vol0.03 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2 boost.chargeVolume=0.03
++iv-today-vol0.1 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2000 2 boost.chargeVolume=0.1
++iv-80-vol0.1 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2000 2 boost.chargeVolume=0.1
++iv-today-1600 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 1600 2
++iv-80-1600 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 1600 2
++iv-today-1800 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 1800 2
++iv-80-1800 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 1800 2
++iv-today-2200 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2200 2
++iv-80-2200 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2200 2
++iv-today-2400 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2400 2
++iv-80-2400 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2400 2
++iv-today-2700 obsnew /tmp/claude-0/s/034454112059/scratchpad/sp/new/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json 2700 2
++iv-80-2700 obsnewn2 /tmp/claude-0/s/034454112059/scratchpad/sp/newn2/content/builds/archetypes/m.vee.z80.json 2700 2
+diff --git a/docs/handoffs/n4-stand6/newtree.sh b/docs/handoffs/n4-stand6/newtree.sh
+new file mode 100644
+index 0000000..0bbccf9
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/newtree.sh
+@@ -0,0 +1,8 @@
++set -u; S=/tmp/claude-0/s/034454112059/scratchpad; cd $S/docswt; git fetch -q origin claude/awesome-gates-ntdb58; git merge -q --ff-only FETCH_HEAD; git log -1 --format='%h %s' 1d41b0ad; for x in sim content host; do git rev-parse --short=8 1d41b0ad:$x; done
++cd $S; rm -rf sp/new sp/newn2; mkdir sp/new sp/newn2; git -C docswt archive 1d41b0ad sim content | tar x -C sp/new
++git -C l3wt worktree prune; git -C l3wt worktree add -q --detach $S/n2new 1d41b0ad; cd n2new
++for p in stage-law scroll-feed stage-split-case scroll-feed-ui scroll-feed-apply; do git am -q $S/docswt/docs/handoffs/patches/n2-$p.patch || { echo REFUSED $p; break; }; done
++git log --oneline 1d41b0ad.. | wc -l; git rev-parse --short=8 HEAD:sim; git archive HEAD sim content | tar x -C $S/sp/newn2
++diff -rq $S/sp/new/sim/boost $S/sp/w23/sim/boost && echo boost same; diff -rq $S/sp/new/sim $S/sp/w23/sim
++cp $S/sp/w23n2/content/builds/archetypes/m.*.json $S/sp/newn2/content/builds/archetypes/
++for t in new newn2; do rm -rf $S/sp/obs$t; mkdir $S/sp/obs$t; cp -r $S/sp/$t/sim $S/sp/obs$t/; python3 $S/obs.py $S/sp/obs$t/sim/boost/machine.fm; done
+diff --git a/docs/handoffs/n4-stand6/obs.py b/docs/handoffs/n4-stand6/obs.py
+new file mode 100644
+index 0000000..df13857
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/obs.py
+@@ -0,0 +1,6 @@
++import sys
++p=sys.argv[1]; s=open(p).read()
++R=[("            telEta[t] = comp[t].eta;\n","            telEta[t] = comp[t].mdot / fmaxf(comp[t].mc * comp[t].phiK, 1.0e-6f);\n"),("            telVanes[t] = turb[t].vgt != 0 ? turb[t].vanes : 1.0f;\n","            telVanes[t] = (house[2 * t].mOutPipe + (scrolls == 2 ? house[2 * t + 1].mOutPipe : 0.0f)) * 1000.0f;\n")]
++for a,b in R:
++    assert s.count(a)==1; s=s.replace(a,b)
++open(p,'w').write(s)
+diff --git a/docs/handoffs/n4-stand6/obs24.sh b/docs/handoffs/n4-stand6/obs24.sh
+new file mode 100755
+index 0000000..89c9a73
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/obs24.sh
+@@ -0,0 +1,3 @@
++#!/bin/bash
++# z tree build rpm turbos
++read z t b r n <<< "$1"; S=/tmp/claude-0/s/034454112059/scratchpad; FREE=1 $S/probe/held24 $b $S/sp/$t/sim $r 0 12 $n 0 > $S/probe/vee/$z 2>&1
+diff --git a/docs/handoffs/n4-stand6/pred17.txt b/docs/handoffs/n4-stand6/pred17.txt
+new file mode 100644
+index 0000000..8fdc20a
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/pred17.txt
+@@ -0,0 +1,70 @@
++Wed Dec 30 15:19:27 UTC 2026, before the long holds (240 s, heat pressed) and the hot vee's sizes at 2000 with the heat pressed.
++Boxer 3000, all: does NOT reach 100 kPa in 240 s; settles 325-335 N m both ways. zc alone the same within its seed (petrol: the other three patches do not touch it).
++Three 2500: ship climbs on, 175-185 on every seed; all stays 144-151.
++Four 1786: both trees reach 120 kPa on every seed; all later than ship by 20-40 s.
++Six 1800: ship and all each to one state both ways within 5 N m.
++Hot vee at 2000, pressed: 0.95 585, 0.9 625, 0.85 640, 0.8 656; all surging; the gain of 0.8 over 1.0 about 22 %, not a third.
++Wed Dec 30 15:20:13 UTC 2026, the three diesels WITHOUT the housing's give (R + 1750 + the vanes' loop): torque within 1 % of the four together at every point; the 2.0 at 1750 surges a little more or less, 305-315; pickup 1300 910-920.
++Wed Dec 30 15:20:57 UTC 2026, the rate test (whole engine at 96 and 192 kHz, seed 1, from below, 160 s, heat pressed). If the sag is what held the boost up:
++boxer 3000 ship 398 at 48k (gate) -> under 370 at 96 -> under 345 at 192; zc 325 at 48k, 96 and 192 within 10 N m. Three 2500 ship 163+ -> 154 -> 149; zc 145 +-4.
++If instead both trees move together with the rate, something else in the engine is rate-bound and this test settles nothing.
++Wed Dec 30 15:39:40 UTC 2026, the hot vee's sizes at 2500, 3000 and 6000 with the heat pressed: within 1 % of the 14:01 table; at 2500 0.8 reversed 0.00 on all, 0.85 above 0.02 on one or two seeds of three; at 3000 0.85 and 0.8 reversed 0.00; 6000 none reversed, 0.8 -6 to -7 %.
++Wed Dec 30 15:40:53 UTC 2026: THE RATE TEST ABOVE WAS WRONGLY SET and is struck before it ran: the engine runs at 96 kHz inside whatever the host's rate; every run of N4's was at 96. Now by the INNER rate: 48 (TEE_ENGINE_RATE_48000, the application's Economy), 96 (its Full), 192 (a scratch copy). 3 seeds, from below, 160 s.
++Boxer 3000: ship 48 on the gate, 398-405; ship 96 400 (known); ship 192 330-365; zc 48 and 192 within 10 of 326.
++Three 2500: ship 48 on the gate or near, 185-200; ship 96 173 (known); ship 192 153-163; zc 48 and 192 within 5 of 147.
++The survey, seed 1, 48 against 96, 39 points: ship differs by over 3 % at 5 to 9 points, all petrol and below the gate; zc at no more than 3.
++Wed Dec 30 15:48:04 UTC 2026, READ of 48/192: three as predicted for ship (180, 173, 151), zc 163/147/144 (48 MISSED: moves 11 %); boxer ship 398/400/347,400,402 (192 MISSED on two seeds of three), zc 344/326/321 (48 MISSED).
++Before 384 (3 seeds, 240 s): boxer ship 325-350 on ALL three, zc 316-323; three ship 145-150, zc 141-146. If any boxer seed still reaches the gate at 384 the sag is not the whole of what holds the shipped one up.
++Wed Dec 30 15:56:57 UTC 2026, WHO IS RIGHT ON THE BOXER at 3000 shipped, VER-F 300 (own heat, 300 s) or N4 400 (pressed at 3 and 5 s)? Seed 1, 900 s: own heat; pressed twice; pressed 12 times; the intake pressed too. Prediction: all four end within 5 N m of each other by 900 s, nearer 400; if own heat ends flat at 300 and pressed flat at 400, the engine has two states there and the press chooses.
++Wed Dec 30 16:21:32 UTC 2026. FOUND: a seed at load redraws each cylinder's fixed bias, so a seed is another engine; the application always plays the default draw. Before the table on that draw (seed 0): torque within 2 % of the seeds' mean at every point NOT on a spool knee; boxer 3000 332, three 2500 151, four 1786 below 330; hot vee sizes within 3 %.
++Overshoot, the three against shipped, kPa over target: 2.0 +8 to +20 at 2200 and 3000, settled sooner; pickup and tractor +2 to +8.
++Economy (48 inside) against Full, shipped draw: petrol short of target up to +20 % (boxer to its gate), on target and diesels within 1.5 %.
++Wed Dec 30 16:28:45 UTC 2026. FOUND: the probe HELD tCool, tOil, tSurf at the warm start's; the application does not. Free, the boxer at 3000 is 300 (VER-F's), held 332. Queue restarted free (out11). Before it: free against held: petrol on target -1 to -3 %, short of target -5 to -10 %; diesels -1 to -2 %; the three's gains stand (the 2.0 at 1750 +20 % or more, at 2000 no surge).
++Wed Dec 30 16:29:27 UTC 2026, the rate test FREE, before it: the default boxer shipped 48 >340, 96 300, 192 288-294; the give 48 290-300, 96 285, 192 280-284. The three shipped 160+ / 147 / 141, the give 142-150 / 137 / 134-137. Off the line, free: the boxer spreads 285 to 400, fewer than half on the gate.
++THE BAR (the lead's, 16:28, before the runs): peak no more than 16 % over the settled boost, floored at a held speed, within 5 % in 3 s, the default engine, each vaned build. N4 reads "in 3 s" as from the boost's first reaching 90 % of where it settles.
++Wed Dec 30 16:38:09 UTC 2026, the loop with a base position (open by the speed's share of the design speed), its integral from 0 as a correction (scratch F). 2.0 floored: 2200 peak +8 to +12 %, 3000 +10 to +16 %, 1800 as now; 90 % no later than 0.3 s after the three's.
++Wed Dec 30 16:46:26 UTC 2026, G (wastegate's rule): peaks +1 to +12 % but the 2.0 at 1800 stuck at 122. H: the gain on the measured boost (e - 1), the integral alone carrying the target. Prediction: 2.0 2200 +4 to +10, 3000 +8 to +15, 1800 reaches 140; 90 % up to 0.5 s later.
++Wed Dec 30 16:48:13 UTC 2026, H FAILED (2.0 +22/+23 %). K: G's drain only while the error has more than halved over the loop's integral time. Prediction: as G at 2200 and 3000 within 4 points, 1800 reaches 140 (90 % by 5.5 s), pickup and tractor as G.
++Wed Dec 30 16:51:53 UTC 2026, K FAILED (1800 surges, 3000 +21 %). L: G's drain only within a spool; a spool ends inside 10 % or when the boost has stopped coming for one integral time. Prediction: as G at all but 1800; 1800 reaches 140, 90 % by 6.5 s, peak under +8 %.
++Wed Dec 30 16:53:26 UTC 2026, L good on the 2.0, no trigger on the pickup and tractor (their error stands at 1, pedal shut). M: a spool starts too when the error FALLS by more than the band within the integral's time. Prediction: as G at pickup and tractor within 3 points; the 2.0 as L.
++Wed Dec 30 16:54:58 UTC 2026, M meets the peak everywhere; 1800 slow (90 % at 9.35 s). N: coming = the error fallen by the band within the integral's time, the one test for start and end. Prediction: 1800 90 % by 6.5 s, the rest as M.
++Wed Dec 30 17:06:33 UTC 2026, the case's bounds, before its run: 2.0 2200 and 3000 the lead's bar; pickup 2200 the peak 16 %, its dip no deeper than 9 % (shipped 7.2 to 7.4 at four moments, a 1.5-point margin).
++Wed Dec 30 17:13:05 UTC 2026, the truck's brake at 1500, engaged at 8 moments (4.0 to 6.1 s after the press, 0.3 apart), three loops: prediction: each loop's most shaft spreads 0.95 to 1.01 with the hunt's phase, the mended no higher than the shipped by more than 0.01 in the mean.
++Wed Dec 30 17:19:14 UTC 2026, P: the plenum (0.8 of the displacement, engine.fm's) counted in the loop's delay. Prediction: the truck's gain 0.98 -> 0.4 to 0.5, its brake at 1500 under 0.97 at all 8 moments, no hunt; the seven floored points inside the bar still, 2.0 at 3000 the nearest (+12 to +15 %); 90 % later by up to 0.5 s.
++Wed Dec 30 17:39:22 UTC 2026, X's mild six (boost.model 1, ecu.model 1, sound.model 1), held 4268 rpm full, free, 13 of X's engines and the default. Prediction: ONE spread of settled boost, no gap wider than a third of it: X's two clusters are the lift's sound crossing a line, not two states of the boost.
++Wed Dec 30 19:28 UTC 2026, before the three on N2's five (default, free, 80 s; tips 40 s). The loop's patch needs one hunk's context moved, no line changed. Prediction: with N2's stage law the gains stand: 2.0 at 1750 within 5 % of the three's 310, 1800 and 2000 at 320 with no surge; pickup 1300 still surging, within 3 % of 903; tractor within 1 %; floored peaks inside the bar at the six points that met it, the 2.0 at 3000 nearest it; the pickup's dip at 2200 under 9 %.
++Census, the three against shipped: only diesels with vanes (and any governed diesel the margin touches) move; every petrol the same hash.
++Wed Dec 30 19:33 UTC 2026, FOUND: free, the coolant runs to 420 K at full pedal on the petrols. Before the held runs: hot vee sizes held read 3 to 6 % over the free, the order of the sizes the same, surge no less: 0.8 quiet at 2500, none quiet at 2000. The three held: diesels within 2 % of free, no surge at 1800 and 2000. Economy with the three within 2 % of Full.
++Wed Dec 30 19:45 UTC 2026, the 23 (sim 42261eba; petrols with P's bake), before its runs: free and held within 1 % on every petrol row but the boxer at 3000 (within 4 %); coolant free under 374 K everywhere. The hot vee's sizes within 3 % of main's free plus 3 to 6 %: 0.8 quiet at 2500, no size quiet at 2000. The three on the 23: the diesels' rows within 1 % of main's; overshoot inside the bar as on main, the pickup at 2200 missing in time as on main.
++Wed Dec 30 20:30 UTC 2026, before the hot vee felt as a person feels it (each size on its own tables, the 23; the heat free from the warm start; the pipes settled at the cruise, not at full pedal). (a) held, cruise pedal 0.2 for 40 s, floored: 2000 rpm at 10 s: 1.0 420-450, 0.85 460-520, 0.8 480-540, none at 90 % of its settled boost inside 10 s; 2500: 0.85 and 0.8 at 90 % inside 10 s, 1.0 later. (b) the pull in sixth, the gearbox set to manual so that it holds the gear: at 2000 the three within 10 %; at 2500 0.8 over 1.0 by 10 to 25 %; at 3500 within 5 %.
++Own tables: 1.0's equal P's bake to the digit; 0.85 and 0.8 on their own within 3 % of on 1.0's.
++Wed Dec 30 21:26 UTC 2026, the four on N2's tree (the 23 with N2's five), each on its own tables. one = the shipped file fed as one; match = N2's 3l and 3p.
++Census of N2's five: every turbine build moves (the stage law), no natural or supercharged one; between 40 and 70 of 305.
++Settled: vee one 410-430 at 2000, 540-600 at 2500, 740-770 at 3000; vee match 455-475, 570-620, 730-760. Six one = six match within 1 % but for turbEta; at 1800 both 400-430 (S1's cam in, no misfire). Flat match 760-790 at 3000 for 688 shipped. Four match 240-255 at 1500, 365-380 at 2000.
++Felt: vee match in sixth at 2000 within 5 % of shipped's 410, at 2500 within 10 % of 523. Four match at 2000 from the cruise: 90 % in 5-10 s.
++Gauges: shipped's turbine inlet temperature some 670 K on the vee, some 1050 on N2's tree.
++Wed Dec 30 22:02 UTC 2026, the other nine and first.json, the 23 against the 23 with N2's five, heat held. By N2's 3k and 3p: the kei up at 3000 (75 to 90 on the old base), the same from 3500. Boxer and three DOWN or UP at the boost's coming-in by 5 to 15 % (no sign claimed), all others within 3 % in the middle. The diesels with the three on N2's: 2.0 at 1800 still 320 within 1 %, no air back; 1750 within 5 %; pickup and tractor within 2 %. first.json at 2000 as the four fed as one, down by 25 % or more; at 3500 within 5 %.
++Wed Dec 30 22:46 UTC 2026, smaller housings on N2's tree with their own tables: six 0.40 at 1800 440-460, 2500 575-583, 4500 505-515; vee 0.40 and 0.45 at 2000 445-470, 2500 645-690 (0.45 the more), 3000 700-720, 6000 640-665.
++The header's heat transfer at a third (HEAT's trial, no proposal), settled on the matched builds: vee 2000 510-540, 2500 700-740; six 1800 430-460; four 1500 270-290; flat 2310 650-700. In the pull less: vee 2500 +5 to +10 %.
++Wed Dec 30 23:23 UTC 2026, the page of pulls, today against N2's five and the matches, each on its own bake, at 2000 / 2500 / 3000: boxer +2 / +5 / +12 %; five +2 / +3 / +8; kei 0 / +2 / +4; three +4 / +8 / +12; rotary within 3; V6 +5 / +15 / 0; first.json as the four, +10 / -8 / -8; diesels with the three as in section 28, 0 from N2's.
++Wed Dec 30 23:35 UTC 2026, PROVISIONAL, HEAT's lengths (primLen 0.16 four and vee, 0.13 six; colLen 0.06) under N2's five, the SHIPPED housing (run as one scroll), own tables: held: six 1800 430-480; vee 2000 450-480, 2500 730-760; four 1500 215-235, 2000 300-390. So: not the source's yet on any of the three low down; a housing still to be asked of the four.
++Wed Dec 30 23:39 UTC 2026: the lengths moved before a row was read (HEAT, VER-E's geometry): primLen vee 0.20, six 0.17, four 0.14, colLen 0.06; the predictions above stand for these.
++Wed Dec 30 23:43 UTC 2026, the diesels on short pipes, PROVISIONAL lengths of my own by HEAT's rule (primLen 2.0 0.20, pickup 0.27, tractor 0.36; colLen 0.06), the 23 without and with the three: held with the three 2.0 1500 +3 to +8 %, 1750 317-320, 1800 and 2000 320 the same; shipped 1800 +2 to +8 %, still fluttering; pickup 1300 +2 to +4 %; tractor within 1 %. Floored: peaks up by 0 to 4 points, no hunt, 2.0 at 3000 inside 16 %; 90 % sooner by 0.3 to 1 s at 1800.
++Wed Dec 30 23:50 UTC 2026: the diesels' lengths are HEAT's (pickup 0.32, tractor 0.42 + 0.07), set before a row was read; the predictions stand.
++Wed Dec 30 23:52 UTC 2026, the match, once, on the short pipes (0.75, own bakes): four at 2000: 0.40 372, 0.45 385, 0.50 330; at 1500 240 / 225 / 215; six at 1800: 0.40 520, 0.45 450; vee divided at 2000 490, at 2500 660.
++Wed Dec 30 23:53 UTC 2026, THE CRITERION FOR THE MATCH ON THE SHORT PIPES (the lead's, before its runs): the four: the pull at 2000 and 2500 not under today's (271, 391), no flutter where today has none; of those that pass the one that gives up least at 4500 held; if none passes, say so. The six: no flutter where today has none (1800 held: today none from below). The vee: no flutter at 3000 held.
++Wed Dec 30 23:54 UTC 2026: the clutch held (5000 N m, scratch): the six's seconds to 4000 today 19.4 (slips little), on the lengths 18.0; the rotary reads for the first time. The vee on the lengths at size 0.9: 3000 quiet; 0.8: 2500 quiet too; 2000 flutters on all.
++Thu Dec 31 00:33 UTC 2026, the vee on its lengths, N2's five, shipped scroll as one, own tables: size 0.8: within 2 % of on 1.0's (601 / 710 / 733 / 650), 3000 quiet; 0.75: 2500 quiet, 2000 still flutters, 6000 -2 %; 0.7: 2500 and 3000 quiet, 6000 -4 %. CRITERION, written before: no flutter where today has none; the pull not under today's (410 / 520 / 712 / 706 / 695) by more than 1 % at any speed; of those the least flutter low down; then the least given up at 6000 held (today 657).
++Thu Dec 31 00:36 UTC 2026: the flutter in the pull at four more moments: six today flutters in 1 to 3 of 4 below 2500 (two states), six on the lengths and 0.45 the same; the kei's 2250 and 2500 on the lengths flutter in all 4, today's in none.
++Thu Dec 31 00:56 UTC 2026, the long end of VER-E's ranges (primLen V6 0.22, kei 0.16, three 0.14, six 0.21, colLen 0.06), own tables: the flutter does not go by it on any of the four (a step of 0.02 to 0.04 m is small), the gain stays within 3 %. And N2's five on today's pipes: the V6 from above at 2000 flutters there too (it is the boost that brings it, not the pipe); the kei's 2500 does not.
++Thu Dec 31 01:20 UTC 2026, the loop on short pipes, first a reading: where the vanes hold at the seven points on both pipes against their first place by the match. Prediction: 0.05 to 0.12 more open than the first place on the short pipes at 2200 and 3000, within 0.04 on the long, on the 2.0 alone.
++Thu Dec 31 01:24 UTC 2026: MISSED: the first place is off at 3000 by 0.17 on BOTH pipes (0.75 for 0.92), not by the gas's heat. Three scratch forms, no new law: A the same rule's gains at the engine's speed now (the volumes fill faster), D the rule's PID form (the volumes' lag as the derivative), AD both. Prediction at 2.0 3000 short: A 19 %, 4 s; D 12 %, 2 s; AD the same as D. On the long pipes no worse than 14 % and 2.6 s; the risk in D is the pulses: a ring at 1800, the tractor's brake.
++Thu Dec 31 01:27 UTC 2026: D and AD FAIL (ring on the pickup and the tractor, the 2.0 at 1800). C: AD with one engine cycle in the delay (the charge burns and leaves a cycle on); E: the filed gains at the speed now, with the volumes' lag as the derivative. Prediction: C holds the pickup, still rings the tractor at 1300; E holds all, the 2.0 at 3000 short 17 to 19 %: misses.
++Thu Dec 31 01:30 UTC 2026: C and E as predicted but C holds the tractor too; both 20.7 % at 3000 short. F, G: the same two with the rate taken over the whole delay (the volumes' lag and the dead time: the boost as it will be when the vanes' move arrives). Prediction: 3000 short 15 to 18 %; no ring in F; G safest.
++Thu Dec 31 01:35 UTC 2026: F and G no better at 3000 (20.5): the rate is not the cure. THE CAUSE is the first place. By the shaft's balance (compressor's work at the target over both efficiencies now, the gas's heat, the pressure behind the wheel, the nozzle's own flow law) the vanes' holding place comes out within 0.015 at six of six points, 1800 to 3000, three engines, no number fitted. H: that as the first place, the filed gains; HA with A's gains. Prediction: 3000 short 8 to 13 %, in 2.5 s; 1800 90 % sooner; the bar met at all but the pickup's 2200.
++Thu Dec 31 01:38 UTC 2026: H, HA FAIL (swings of 100 to 180 kPa): the flow now goes with the boost: a second gain. J, JA: the flow the engine would have at the target. Prediction: no ring; 3000 short 8 to 13 %.
++Thu Dec 31 01:42 UTC 2026: J rings too (the efficiencies move with the boost). M, MA: the same balance worked out once at apply, speed by speed, on the build's own maps at the match's own 900 K, only the pressure behind the wheel live. Prediction: the place within 0.05 on the 2.0, 0.10 too open on the pickup (its gas is 817 K); no ring; 3000 short 10 to 15 %.
++Thu Dec 31 01:44 UTC 2026: M is off by 0.05 to 0.32: no a-priori place. AND MY 01:35 'six of six within 0.015' IS WORTH NOTHING: at a steady state the balance restates the measured opening. C2: C with half a cycle, from the inlet's closing to the exhaust's opening, for a whole one. Prediction: 3000 short 16 to 18 %, no ring.
++Thu Dec 31 01:47 UTC 2026: C2 17.1 %, 3.01 s at 3000 short: a hair out; the pickup at 1700 short 3.7 s: out; the long pipes all inside, the pickup at 2200 (2.4 s) for the first time. C3: the derivative's filter a tenth of its time (the usual N = 10) for a fifth. Prediction: 15 to 16.5 %; more ripple in the vanes.
++Thu Dec 31 01:50 UTC 2026: MY 'FROM ABOVE' IS A STEP: 4500 to the speed at once, the pedal floored. Prediction: ramped over 3 and 20 s, and lifted, coasted and floored again, the six, the V6 and the kei stay quiet in most of three moments each; the step's entry is what starts it.
++Thu Dec 31 02:42 UTC 2026, the vee at 2000: the mean point 1.45 of the knee, the two turbos taking turns. Predictions: calm: held quiet by a heavy duct and let go, it falls back into the swing (one state here, unlike the six at 1800); one (both compressors as one): quiet; avg (speeds shared): still swings; the volume small: quiet or nearly, large: worse; a recirculation valve 6 to 10 % open: quiet, for 5 to 10 % of torque; a flatter line left of the knee: less, not gone.
+diff --git a/docs/handoffs/n4-stand6/tipq.sh b/docs/handoffs/n4-stand6/tipq.sh
+new file mode 100755
+index 0000000..1f693e9
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/tipq.sh
+@@ -0,0 +1,2 @@
++#!/bin/bash
++S=/tmp/claude-0/s/034454112059/scratchpad; cd $S/probe; xargs -a $1 -d '\n' -n1 -P4 bash -c 'read v n r w b <<< "$0"; FREE=1 PRESS=2 TIP=1 ./held11 '$S'/sp/lp$v/content/builds/archetypes/$b.json '$S'/sp/lp$v/sim $r 40 20 1 0 > loop/$v-$n-$r-$w 2>&1'; date -u
+diff --git a/docs/handoffs/n4-stand6/tipsum.sh b/docs/handoffs/n4-stand6/tipsum.sh
+new file mode 100755
+index 0000000..253bf3b
+--- /dev/null
++++ b/docs/handoffs/n4-stand6/tipsum.sh
+@@ -0,0 +1 @@
++for w in long short; do for x in 2.0-1800 2.0-2200 2.0-3000 pickup-1700 pickup-2200 tractor-1300 tractor-1900; do for v in "$@"; do echo "$w $x $v $(grep TIP loop/$v-$x-$w | sed -E 's/.*settled ([0-9.]+) \(([0-9.]+)\.\.([0-9.]+)\) peak ([0-9.]+).*; 90 % at ([0-9.]+).*\((-?[0-9.]+) s after.*/\1 \2 \3 \4 \5 \6/' | awk '{printf "set %.0f swing %.1f over %.1f%% t90 %s in5 %s",$1,$3-$2,100*($4/$1-1),$5,$6}')"; done; done; done
+-- 
+2.43.0
+

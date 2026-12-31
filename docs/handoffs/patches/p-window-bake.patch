@@ -1,34 +1,51 @@
-From b6deebf46ceb4ee484149f1357f36b291ccbc822 Mon Sep 17 00:00:00 2001
+From 198186709e2646cc58f0f00b52b316d0c928e01b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Wed, 30 Dec 2026 15:25:01 +0000
+Date: Thu, 31 Dec 2026 02:01:52 +0000
 Subject: [PATCH] content: the calibration baked on "the tables' faults"
- window: the chain mended, the cams' lobes, the coolant and the exhaust's
- walls; the coins named
+ window: the chain mended, the cams' lobes, the coolant, the exhaust's walls
+ and the idle's cold start
 
-The 28 baked archetypes and first.json, baked again by cams.py in the app's order on the window's tree (the round's head
-2ad8e81, then these twenty by plain `git am`, every sum read from its file):
- 1 n1-click-against-control cf07fbec   2 s1-cam-events b80186d3      3 s1-cam-maps-smoothed b02bee01
- 4 c-cam-both-lobes bffe3159           5 p-cams-spark-again c712867c  6 c-spark-no-table bdc38969
- 7 p-cams-still-knocking 67cd8844      8 heat-coolant 755552d3        9 heat-diesel-noise 6cb1631d
-10 v-compression-brake-out 2353d772   11 h2-idle-law 86e949b1        12 d-neutral-paddle 6e1060fe
-13 h2-continuous-lift 1cd44211        14 d-car-speed 6210875e        15 heat-slow-states 45c99905
-16 heat-exhaust-walls 549c3913        17 g-junction-step 3af20f0a    18 g-rebuild-glide 5a3935a4
-19 g-rebuild-pack e5238d99            20 g-three-pass-packed 6676e6ae
-The trees: sim e09e5bbe, content f5b5c6ac (before this bake), tests 7b308591. The cam at rest is not in it (ruled).
+The 28 baked archetypes and first.json, baked again by cams.py in the app's order on the window's tree: the branch's
+head (code b8aa4a4's), then these 32 patches by plain `git am`, 39 commits, every sum read from its file:
+ 1 n1-click-against-control cf07fbec   2 s1-cam-events b80186d3              3 s1-cam-maps-smoothed b02bee01
+ 4 c-cam-both-lobes bffe3159           5 p-cams-spark-again c712867c         6 c-spark-no-table bdc38969
+ 7 p-cams-still-knocking 67cd8844      8 heat-coolant 755552d3               9 heat-diesel-noise 6cb1631d
+10 v-compression-brake-out 2353d772   11 h2-idle-law 86e949b1               12 d-neutral-paddle 6e1060fe
+13 h2-continuous-lift 1cd44211        14 h2-idle-cases ca175be2             15 h2-idle-let-go 538acf6c
+16 h2-idle-let-go-held 5f09fd12       17 d-car-speed 6210875e               18 heat-slow-states 45c99905
+19 heat-exhaust-walls 549c3913        20 g-junction-step 3af20f0a           21 g-rebuild-glide 5a3935a4
+22 g-rebuild-pack e5238d99            23 g-three-pass-packed 6676e6ae       24 g-rebuild-seeds 2c8964b0
+25 h2-idle-nights 1dad8e6e            26 h2-idle-cold-start 701f00ce        27 d-clutch-hold-v2 b7f4e33a
+28 g-tail-one-moment 8249916b         29 n1-click-day-night a3aefb07        30 g-night-costs 6837602c
+31 d-neutral-timeout-v2 1b6b5dc5      32 k-soak-350 6653cd63
+The trees: sim 4426ef63, tests b22709b0, host 68a26e1a, tools b953fe4a, .github d9cded27; content f5b5c6ac before this
+bake, d18d2a50 after it. The cam at rest is not in it (ruled).
 
-The bake (today's chain: spark; the cam on it; the spark again from no table): generate with the idle gate (31 of 31
-idle within their bands, warm and cold), cams.py at 4 jobs in 957 s (the formula kept nowhere), generate with the
-gate again (31 of 31). 59 files: the 28 archetypes, their 28 tunes, first.json and bake-maps.json move a value, and
+The bake (the chain: spark; the cam on it; the spark again from no table): generate with the idle gate (31 of 31
+idle within their bands, warm and cold), cams.py at 4 jobs in 1169 s (the formula kept nowhere), generate with the
+gate again (31 of 31). 59 files: the 28 archetypes, their 28 tunes, first.json and bake-maps.json, and
 docs/manual/builds.md takes the continuous lift's note from h2-continuous-lift 1cd44211 (the generator's own output,
-after G's lines, never over them). bake-maps.json sha256 2a16ad2e98bca98965241f287ed0153c1b12d9453555abe3ad023f50af5e02b3.
+after G's lines, never over them). bake-maps.json sha256 6966549a92b12e3397d799acf4a7cc5d11f42b611947475d844b7f125385b6a2.
 
-THE COINS: cells that are the bake's own toss, not any patch's (docs/handoffs/p-bake-steady.md 3v, 3w). Seven copies
-of all 31 on this tree: the rod (the rotaries' displacement) nudged by +1e-5, -1e-5 and +3e-6, and the coolant's hold
-alone moved by -0.2, -0.05, +0.05 and +0.2 K (a scratch host, never filed). Listed: a knock cell whose eight readings
-(this bake and its seven copies) span more than 1 deg, and a cam row whose full-load advance takes more than one
-value; cells compared by place (each copy's load axis is its own top). A later move inside these is the coin's, and
-says nothing of the patch it lands with.
-knock tables with a coin cell: 18 of 28; cam maps with a coin row: 14 of 14
+ITS CELLS ARE THE TWENTY'S: every knockLimit (28 of 28), camIn (14 of 14) and stillKnocking cell (4 of 4) equals the
+bake of the window's first twenty (bake-maps.json 2a16ad2e). What the twelve patches the twenty had not did to the bake, by
+measure (the chain run on each tree and compared cell by cell): h2-idle-cases and h2-idle-let-go alone moved cells;
+h2-idle-let-go-held gives them back to the twenty's; g-rebuild-seeds, h2-idle-nights, g-tail-one-moment,
+n1-click-day-night, g-night-costs and d-neutral-timeout-v2 touch tests alone, k-soak-350 the workflow alone;
+h2-idle-cold-start moves no cell (its every form chained: E7, F9, F11, F13, F14, the filed tree c28f1300 being F14's to
+the byte); d-clutch-hold-v2 moves no cell (the bake's rigs are on the engine's dyno, where the car is not stepped; the
+idle gate's rows on its sim 4426ef63 equal the cold start's to the third decimal in all 31 builds). This chain on the
+final tree gives every cell of the F14 chain's (bake-maps.json bbedb024). Only the keys moved: knockLimitKey and camInKey hash the
+program's sources, and stillKnocking.key is a copy of the knock table's key (equal to knockLimitKey on all 4).
+
+CELLS THAT MOVE UNDER A NUDGE OF THE START: the default engine's own (noise.rs is written by no bake: every bake is
+the default engine's single draw), not any patch's (docs/handoffs/p-bake-steady.md 3v, 3w; docs/handoffs/heat-seeds.md).
+Seven copies of all 31 on the twenty's tree: the rod (the rotaries' displacement) nudged by +1e-5, -1e-5 and +3e-6, and
+the coolant's hold alone moved by -0.2, -0.05, +0.05 and +0.2 K (a scratch host, never filed). Listed: a knock cell
+whose eight readings (the bake and its seven copies) span more than 1 deg, and a cam row whose full-load advance takes
+more than one value; cells compared by place (each copy's load axis is its own top). The cells not listed did not
+move under these seven nudges. A later move inside these says nothing of the patch it lands with.
+knock tables with such a cell: 18 of 28; cam maps with such a row: 14 of 14
   air-cooled-flat-six-36, knock: 3314 rpm (0.65 atm 0.0-1.3, 0.77 atm 0.0-2.3, 0.88 atm 1.3-3.0)
   boxer-four-turbo-unequal, cam: 1000 rpm 10-15; 1814 rpm 10-30; 3443 rpm 25-30; 4257 rpm 20-25; 5071 rpm 15-20; 5886 rpm 12-20; 6700 rpm 15-25
   economy-four-15, knock: 1000 rpm (1.01 atm 11.8-13.1); 3271 rpm (0.66 atm 2.3-3.4, 0.78 atm 3.7-4.9, 0.90 atm 4.5-6.1, 1.01 atm 5.0-6.9)
@@ -67,10 +84,11 @@ boost-hunting cell 8 s at most (two windows of 1 s), approaching every point fro
 - the turbo four's low-speed full-load cells (1786 rpm): read at 8 s, where the boost is still creeping for some 200 s
   (243 N m at 10 s, 381 after 200 to 220);
 - the flat-plane 3.9 twin turbo at 2310 rpm: on the branch approached from below, the one without surge (425 N m
-  against 442 in surge from above); the 2914 rpm row above it is its coin here;
+  against 442 in surge from above); the 2914 rpm row above it moves under a nudge of the start here;
 - the hot vee at 2571 rpm: read inside deep surge (the flow reversed two fifths of the time).
 
-TIER on this tree: the default tier, 1099 of 1099 passed, host.sim.bakes among them (ctest rc 0, 1338 s, ended 15:22:59 UTC).
+TIER on this tree: the default tier (ctest --preset dev), 1104 of 1104 passed, host.sim.bakes, ui.build and
+vehicle.clutch among them (ctest rc 0, 1462 s, ended 02:01:00 UTC 31 Dec); scripts/lint.sh ok (756 sources).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
@@ -139,7 +157,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
  59 files changed, 2245 insertions(+), 2104 deletions(-)
 
 diff --git a/content/builds/archetypes/air-cooled-flat-six-36.json b/content/builds/archetypes/air-cooled-flat-six-36.json
-index e9ab3dfa..c51821c3 100644
+index e9ab3dfa..d73d9eef 100644
 --- a/content/builds/archetypes/air-cooled-flat-six-36.json
 +++ b/content/builds/archetypes/air-cooled-flat-six-36.json
 @@ -129,24 +129,24 @@
@@ -219,12 +237,12 @@ index e9ab3dfa..c51821c3 100644
            ]
          },
 -        "knockLimitKey": 1318667637
-+        "knockLimitKey": 1604196186
++        "knockLimitKey": 1280746682
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/big-block-74-pushrod-v8.json b/content/builds/archetypes/big-block-74-pushrod-v8.json
-index 802041da..5518cd9e 100644
+index 802041da..ea65a570 100644
 --- a/content/builds/archetypes/big-block-74-pushrod-v8.json
 +++ b/content/builds/archetypes/big-block-74-pushrod-v8.json
 @@ -140,13 +140,13 @@
@@ -253,12 +271,12 @@ index 802041da..5518cd9e 100644
            ]
          },
 -        "knockLimitKey": 1996315325
-+        "knockLimitKey": 1295497762
++        "knockLimitKey": 1520387906
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/big-bore-70-pushrod-v8.json b/content/builds/archetypes/big-bore-70-pushrod-v8.json
-index e6969111..b09b94e2 100644
+index e6969111..5402b927 100644
 --- a/content/builds/archetypes/big-bore-70-pushrod-v8.json
 +++ b/content/builds/archetypes/big-bore-70-pushrod-v8.json
 @@ -139,13 +139,13 @@
@@ -298,12 +316,12 @@ index e6969111..b09b94e2 100644
            ]
          },
 -        "knockLimitKey": 183024446
-+        "knockLimitKey": 458883165
++        "knockLimitKey": 1239261885
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/boxer-four-turbo-unequal.json b/content/builds/archetypes/boxer-four-turbo-unequal.json
-index 85f809ff..33dc318b 100644
+index 85f809ff..16cc6d71 100644
 --- a/content/builds/archetypes/boxer-four-turbo-unequal.json
 +++ b/content/builds/archetypes/boxer-four-turbo-unequal.json
 @@ -142,8 +142,8 @@
@@ -341,7 +359,7 @@ index 85f809ff..33dc318b 100644
            ]
          },
 -        "camInKey": 127658148,
-+        "camInKey": 1495238697,
++        "camInKey": 554584729,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -389,12 +407,12 @@ index 85f809ff..33dc318b 100644
            ]
          },
 -        "knockLimitKey": 1423897991
-+        "knockLimitKey": 729277860
++        "knockLimitKey": 1441971332
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/data/bake-maps.json b/content/builds/archetypes/data/bake-maps.json
-index 273258c1..577b405c 100644
+index 273258c1..d409f8b6 100644
 --- a/content/builds/archetypes/data/bake-maps.json
 +++ b/content/builds/archetypes/data/bake-maps.json
 @@ -13,24 +13,24 @@
@@ -474,7 +492,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1318667637
-+  "knockLimitKey": 1604196186
++  "knockLimitKey": 1280746682
   },
   "big-block-74-pushrod-v8": {
    "knockLimit": {
@@ -504,7 +522,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1996315325
-+  "knockLimitKey": 1295497762
++  "knockLimitKey": 1520387906
   },
   "big-bore-70-pushrod-v8": {
    "knockLimit": {
@@ -545,7 +563,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 183024446
-+  "knockLimitKey": 458883165
++  "knockLimitKey": 1239261885
   },
   "boxer-four-turbo-unequal": {
    "camIn": {
@@ -584,7 +602,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 127658148,
-+  "camInKey": 1495238697,
++  "camInKey": 554584729,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -632,7 +650,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1423897991
-+  "knockLimitKey": 729277860
++  "knockLimitKey": 1441971332
   },
   "economy-four-15": {
    "camIn": {
@@ -660,7 +678,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 841570168,
-+  "camInKey": 1248810535,
++  "camInKey": 2140517193,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -749,7 +767,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 456480596
-+  "knockLimitKey": 569480611
++  "knockLimitKey": 396893635
   },
   "flat-plane-v8-39-twin-turbo": {
    "camIn": {
@@ -811,7 +829,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 383643606,
-+  "camInKey": 521844678,
++  "camInKey": 1200247513,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -907,9 +925,9 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 104903316
-+  "knockLimitKey": 1543046987,
++  "knockLimitKey": 1278024171,
 +  "stillKnocking": {
-+   "key": 1543046987,
++   "key": 1278024171,
 +   "cells": [
 +    [
 +     2,
@@ -955,7 +973,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 358190921,
-+  "camInKey": 781479967,
++  "camInKey": 1449800019,
    "knockLimit": {
     "x": [
      104.72000122070312,
@@ -1009,7 +1027,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1063552360
-+  "knockLimitKey": 1833024083
++  "knockLimitKey": 434010419
   },
   "four-cam-v8-50": {
    "camIn": {
@@ -1018,7 +1036,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 109174362,
-+  "camInKey": 2040083607,
++  "camInKey": 1821241472,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -1102,7 +1120,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1526216992
-+  "knockLimitKey": 1766834927
++  "knockLimitKey": 263907727
   },
   "hot-hatch-16-16v": {
    "knockLimit": {
@@ -1147,7 +1165,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 82472237
-+  "knockLimitKey": 880027234
++  "knockLimitKey": 1692047234
   },
   "inline-five-turbo-rally": {
    "knockLimit": {
@@ -1208,7 +1226,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 907765299
-+  "knockLimitKey": 338673880
++  "knockLimitKey": 1831308472
   },
   "kei-660-triple-turbo": {
    "knockLimit": {
@@ -1253,7 +1271,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 359215345
-+  "knockLimitKey": 242416990
++  "knockLimitKey": 739840062
   },
   "pushrod-v6-38": {
    "knockLimit": {
@@ -1294,7 +1312,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 2146108903
-+  "knockLimitKey": 1092365332
++  "knockLimitKey": 337995956
   },
   "rotary-twin-13": {
    "knockLimit": {
@@ -1410,7 +1428,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1738683624
-+  "knockLimitKey": 1669517599
++  "knockLimitKey": 1304091775
   },
   "rotary-twin-na-side-port": {
    "knockLimit": {
@@ -1449,7 +1467,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1317357066
-+  "knockLimitKey": 1571346893
++  "knockLimitKey": 1664773741
   },
   "small-block-57-carb": {
    "knockLimit": {
@@ -1488,7 +1506,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1455822904
-+  "knockLimitKey": 1352380299
++  "knockLimitKey": 1287334443
   },
   "straight-six-32-high-rev": {
    "camIn": {
@@ -1532,7 +1550,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1638902229,
-+  "camInKey": 1270931067,
++  "camInKey": 591447681,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -1606,7 +1624,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 313923032
-+  "knockLimitKey": 1804287467
++  "knockLimitKey": 608303371
   },
   "straight-six-twin-turbo-30": {
    "camIn": {
@@ -1634,7 +1652,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1052908700,
-+  "camInKey": 1747889946,
++  "camInKey": 1704323296,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -1768,9 +1786,9 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 302026615
-+  "knockLimitKey": 955234008,
++  "knockLimitKey": 1194396408,
 +  "stillKnocking": {
-+   "key": 955234008,
++   "key": 1194396408,
 +   "cells": [
 +    [
 +     0,
@@ -1873,7 +1891,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1836953224
-+  "knockLimitKey": 1005189839
++  "knockLimitKey": 481545263
   },
   "three-cylinder-10-turbo": {
    "camIn": {
@@ -1924,7 +1942,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1953108806,
-+  "camInKey": 86121052,
++  "camInKey": 1817224040,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -2061,7 +2079,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1989146405
-+  "knockLimitKey": 1565622298
++  "knockLimitKey": 637947450
   },
   "turbo-four-20-gdi": {
    "camIn": {
@@ -2125,7 +2143,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1809766904,
-+  "camInKey": 481790063,
++  "camInKey": 1031045606,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -2257,9 +2275,9 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 2129430454
-+  "knockLimitKey": 2044780569,
++  "knockLimitKey": 1116213433,
 +  "stillKnocking": {
-+   "key": 2044780569,
++   "key": 1116213433,
 +   "cells": [
 +    [
 +     0,
@@ -2349,7 +2367,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 2011672294
-+  "knockLimitKey": 546442941
++  "knockLimitKey": 1487122461
   },
   "twin-turbo-hot-vee-v8-40": {
    "camIn": {
@@ -2358,7 +2376,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1282395446,
-+  "camInKey": 1332535913,
++  "camInKey": 1994512670,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -2496,7 +2514,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 233473783
-+  "knockLimitKey": 1476451368
++  "knockLimitKey": 149996168
   },
   "two-stage-cam-20": {
    "knockLimit": {
@@ -2542,7 +2560,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 511842799
-+  "knockLimitKey": 362221448
++  "knockLimitKey": 719091112
   },
   "v10-52": {
    "camIn": {
@@ -2562,7 +2580,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 662529465,
-+  "camInKey": 34103563,
++  "camInKey": 883710280,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -2627,7 +2645,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 501540405
-+  "knockLimitKey": 1201039454
++  "knockLimitKey": 1495392638
   },
   "v12-65": {
    "camIn": {
@@ -2647,7 +2665,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1132394187,
-+  "camInKey": 642455016,
++  "camInKey": 875341076,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -2733,9 +2751,9 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 342161606
-+  "knockLimitKey": 1209887169,
++  "knockLimitKey": 69442081,
 +  "stillKnocking": {
-+   "key": 1209887169,
++   "key": 69442081,
 +   "cells": [
 +    [
 +     0,
@@ -2782,7 +2800,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 30889945,
-+  "camInKey": 1285932502,
++  "camInKey": 1529949002,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -2866,7 +2884,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 41418334
-+  "knockLimitKey": 2056610225
++  "knockLimitKey": 44310673
   },
   "v6-35-twin-turbo-pickup": {
    "camIn": {
@@ -2894,7 +2912,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "camInKey": 1632185641,
-+  "camInKey": 911521586,
++  "camInKey": 2038955757,
    "knockLimit": {
     "x": [
      104.71975511965977,
@@ -3042,7 +3060,7 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 950173577
-+  "knockLimitKey": 875619198
++  "knockLimitKey": 960614686
   },
   "vr6-28": {
    "knockLimit": {
@@ -3097,11 +3115,11 @@ index 273258c1..577b405c 100644
     ]
    },
 -  "knockLimitKey": 1947828088
-+  "knockLimitKey": 2128869431
++  "knockLimitKey": 54963799
   }
  }
 diff --git a/content/builds/archetypes/economy-four-15.json b/content/builds/archetypes/economy-four-15.json
-index 3fd63b6a..59a29067 100644
+index 3fd63b6a..01d63cff 100644
 --- a/content/builds/archetypes/economy-four-15.json
 +++ b/content/builds/archetypes/economy-four-15.json
 @@ -142,14 +142,14 @@
@@ -3128,7 +3146,7 @@ index 3fd63b6a..59a29067 100644
            ]
          },
 -        "camInKey": 841570168,
-+        "camInKey": 1248810535,
++        "camInKey": 2140517193,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -3217,12 +3235,12 @@ index 3fd63b6a..59a29067 100644
            ]
          },
 -        "knockLimitKey": 456480596
-+        "knockLimitKey": 569480611
++        "knockLimitKey": 396893635
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
-index ddfb25b4..881dceb2 100644
+index ddfb25b4..0799cd7b 100644
 --- a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
 +++ b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
 @@ -165,26 +165,26 @@
@@ -3283,7 +3301,7 @@ index ddfb25b4..881dceb2 100644
            ]
          },
 -        "camInKey": 383643606,
-+        "camInKey": 521844678,
++        "camInKey": 1200247513,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -3379,7 +3397,7 @@ index ddfb25b4..881dceb2 100644
            ]
          },
 -        "knockLimitKey": 104903316
-+        "knockLimitKey": 1543046987
++        "knockLimitKey": 1278024171
        }
      },
      "car": {
@@ -3389,7 +3407,7 @@ index ddfb25b4..881dceb2 100644
      }
 +  },
 +  "stillKnocking": {
-+    "key": 1543046987,
++    "key": 1278024171,
 +    "cells": [
 +      [
 +        2,
@@ -3399,7 +3417,7 @@ index ddfb25b4..881dceb2 100644
    }
  }
 diff --git a/content/builds/archetypes/flat-plane-v8-45.json b/content/builds/archetypes/flat-plane-v8-45.json
-index dcbb5313..4d5713e9 100644
+index dcbb5313..1dba4e48 100644
 --- a/content/builds/archetypes/flat-plane-v8-45.json
 +++ b/content/builds/archetypes/flat-plane-v8-45.json
 @@ -161,8 +161,8 @@
@@ -3437,7 +3455,7 @@ index dcbb5313..4d5713e9 100644
            ]
          },
 -        "camInKey": 358190921,
-+        "camInKey": 781479967,
++        "camInKey": 1449800019,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -3491,12 +3509,12 @@ index dcbb5313..4d5713e9 100644
            ]
          },
 -        "knockLimitKey": 1063552360
-+        "knockLimitKey": 1833024083
++        "knockLimitKey": 434010419
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/four-cam-v8-50.json b/content/builds/archetypes/four-cam-v8-50.json
-index a376df5d..199ec692 100644
+index a376df5d..8f569e29 100644
 --- a/content/builds/archetypes/four-cam-v8-50.json
 +++ b/content/builds/archetypes/four-cam-v8-50.json
 @@ -195,7 +195,7 @@
@@ -3504,7 +3522,7 @@ index a376df5d..199ec692 100644
            ]
          },
 -        "camInKey": 109174362,
-+        "camInKey": 2040083607,
++        "camInKey": 1821241472,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -3588,12 +3606,12 @@ index a376df5d..199ec692 100644
            ]
          },
 -        "knockLimitKey": 1526216992
-+        "knockLimitKey": 1766834927
++        "knockLimitKey": 263907727
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/hot-hatch-16-16v.json b/content/builds/archetypes/hot-hatch-16-16v.json
-index 72b51450..61955722 100644
+index 72b51450..3c45a011 100644
 --- a/content/builds/archetypes/hot-hatch-16-16v.json
 +++ b/content/builds/archetypes/hot-hatch-16-16v.json
 @@ -120,13 +120,13 @@
@@ -3637,12 +3655,12 @@ index 72b51450..61955722 100644
            ]
          },
 -        "knockLimitKey": 82472237
-+        "knockLimitKey": 880027234
++        "knockLimitKey": 1692047234
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/inline-five-turbo-rally.json b/content/builds/archetypes/inline-five-turbo-rally.json
-index 9d7aba7d..9f4aa664 100644
+index 9d7aba7d..f10f0268 100644
 --- a/content/builds/archetypes/inline-five-turbo-rally.json
 +++ b/content/builds/archetypes/inline-five-turbo-rally.json
 @@ -143,13 +143,13 @@
@@ -3702,12 +3720,12 @@ index 9d7aba7d..9f4aa664 100644
            ]
          },
 -        "knockLimitKey": 907765299
-+        "knockLimitKey": 338673880
++        "knockLimitKey": 1831308472
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/kei-660-triple-turbo.json b/content/builds/archetypes/kei-660-triple-turbo.json
-index 8604fef1..6182fe31 100644
+index 8604fef1..4231cf00 100644
 --- a/content/builds/archetypes/kei-660-triple-turbo.json
 +++ b/content/builds/archetypes/kei-660-triple-turbo.json
 @@ -126,13 +126,13 @@
@@ -3751,12 +3769,12 @@ index 8604fef1..6182fe31 100644
            ]
          },
 -        "knockLimitKey": 359215345,
-+        "knockLimitKey": 242416990,
++        "knockLimitKey": 739840062,
          "boostAuto": false,
          "boost": {
            "x": [
 diff --git a/content/builds/archetypes/pushrod-v6-38.json b/content/builds/archetypes/pushrod-v6-38.json
-index 71c7c671..a293e9cf 100644
+index 71c7c671..50daf4f4 100644
 --- a/content/builds/archetypes/pushrod-v6-38.json
 +++ b/content/builds/archetypes/pushrod-v6-38.json
 @@ -132,13 +132,13 @@
@@ -3796,12 +3814,12 @@ index 71c7c671..a293e9cf 100644
            ]
          },
 -        "knockLimitKey": 2146108903
-+        "knockLimitKey": 1092365332
++        "knockLimitKey": 337995956
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/rotary-twin-13.json b/content/builds/archetypes/rotary-twin-13.json
-index 80f1bf0f..51ca6562 100644
+index 80f1bf0f..626e79ef 100644
 --- a/content/builds/archetypes/rotary-twin-13.json
 +++ b/content/builds/archetypes/rotary-twin-13.json
 @@ -113,13 +113,13 @@
@@ -3916,12 +3934,12 @@ index 80f1bf0f..51ca6562 100644
            ]
          },
 -        "knockLimitKey": 1738683624
-+        "knockLimitKey": 1669517599
++        "knockLimitKey": 1304091775
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/rotary-twin-na-side-port.json b/content/builds/archetypes/rotary-twin-na-side-port.json
-index 376e3a8c..b62dea96 100644
+index 376e3a8c..3c75f942 100644
 --- a/content/builds/archetypes/rotary-twin-na-side-port.json
 +++ b/content/builds/archetypes/rotary-twin-na-side-port.json
 @@ -104,13 +104,13 @@
@@ -3959,12 +3977,12 @@ index 376e3a8c..b62dea96 100644
            ]
          },
 -        "knockLimitKey": 1317357066
-+        "knockLimitKey": 1571346893
++        "knockLimitKey": 1664773741
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/small-block-57-carb.json b/content/builds/archetypes/small-block-57-carb.json
-index a6ed1fd2..eb85cfef 100644
+index a6ed1fd2..4b11c4e1 100644
 --- a/content/builds/archetypes/small-block-57-carb.json
 +++ b/content/builds/archetypes/small-block-57-carb.json
 @@ -140,13 +140,13 @@
@@ -4002,12 +4020,12 @@ index a6ed1fd2..eb85cfef 100644
            ]
          },
 -        "knockLimitKey": 1455822904
-+        "knockLimitKey": 1352380299
++        "knockLimitKey": 1287334443
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/straight-six-32-high-rev.json b/content/builds/archetypes/straight-six-32-high-rev.json
-index 732ad86b..c20d67b0 100644
+index 732ad86b..1bab71ca 100644
 --- a/content/builds/archetypes/straight-six-32-high-rev.json
 +++ b/content/builds/archetypes/straight-six-32-high-rev.json
 @@ -147,26 +147,26 @@
@@ -4050,7 +4068,7 @@ index 732ad86b..c20d67b0 100644
            ]
          },
 -        "camInKey": 1638902229,
-+        "camInKey": 1270931067,
++        "camInKey": 591447681,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -4124,12 +4142,12 @@ index 732ad86b..c20d67b0 100644
            ]
          },
 -        "knockLimitKey": 313923032
-+        "knockLimitKey": 1804287467
++        "knockLimitKey": 608303371
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/straight-six-twin-turbo-30.json b/content/builds/archetypes/straight-six-twin-turbo-30.json
-index 7039db8b..ca1b924e 100644
+index 7039db8b..518b0cd0 100644
 --- a/content/builds/archetypes/straight-six-twin-turbo-30.json
 +++ b/content/builds/archetypes/straight-six-twin-turbo-30.json
 @@ -184,14 +184,14 @@
@@ -4156,7 +4174,7 @@ index 7039db8b..ca1b924e 100644
            ]
          },
 -        "camInKey": 1052908700,
-+        "camInKey": 1747889946,
++        "camInKey": 1704323296,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -4290,7 +4308,7 @@ index 7039db8b..ca1b924e 100644
            ]
          },
 -        "knockLimitKey": 302026615
-+        "knockLimitKey": 955234008
++        "knockLimitKey": 1194396408
        }
      },
      "car": {
@@ -4300,7 +4318,7 @@ index 7039db8b..ca1b924e 100644
      }
 +  },
 +  "stillKnocking": {
-+    "key": 955234008,
++    "key": 1194396408,
 +    "cells": [
 +      [
 +        0,
@@ -4314,7 +4332,7 @@ index 7039db8b..ca1b924e 100644
    }
  }
 diff --git a/content/builds/archetypes/supercharged-v8-62.json b/content/builds/archetypes/supercharged-v8-62.json
-index f8d9ce5b..ef9b044a 100644
+index f8d9ce5b..a68165ea 100644
 --- a/content/builds/archetypes/supercharged-v8-62.json
 +++ b/content/builds/archetypes/supercharged-v8-62.json
 @@ -149,13 +149,13 @@
@@ -4405,12 +4423,12 @@ index f8d9ce5b..ef9b044a 100644
            ]
          },
 -        "knockLimitKey": 1836953224
-+        "knockLimitKey": 1005189839
++        "knockLimitKey": 481545263
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/three-cylinder-10-turbo.json b/content/builds/archetypes/three-cylinder-10-turbo.json
-index a55ab817..35778fe8 100644
+index a55ab817..6fd5dbfe 100644
 --- a/content/builds/archetypes/three-cylinder-10-turbo.json
 +++ b/content/builds/archetypes/three-cylinder-10-turbo.json
 @@ -149,14 +149,14 @@
@@ -4460,7 +4478,7 @@ index a55ab817..35778fe8 100644
            ]
          },
 -        "camInKey": 1953108806,
-+        "camInKey": 86121052,
++        "camInKey": 1817224040,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -4597,12 +4615,12 @@ index a55ab817..35778fe8 100644
            ]
          },
 -        "knockLimitKey": 1989146405
-+        "knockLimitKey": 1565622298
++        "knockLimitKey": 637947450
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
-index e47e088a..45d35cba 100644
+index e47e088a..a17f43ce 100644
 --- a/content/builds/archetypes/turbo-four-20-gdi.json
 +++ b/content/builds/archetypes/turbo-four-20-gdi.json
 @@ -179,48 +179,48 @@
@@ -4665,7 +4683,7 @@ index e47e088a..45d35cba 100644
            ]
          },
 -        "camInKey": 1809766904,
-+        "camInKey": 481790063,
++        "camInKey": 1031045606,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -4797,7 +4815,7 @@ index e47e088a..45d35cba 100644
            ]
          },
 -        "knockLimitKey": 2129430454,
-+        "knockLimitKey": 2044780569,
++        "knockLimitKey": 1116213433,
          "boostAuto": false,
          "boost": {
            "x": [
@@ -4807,7 +4825,7 @@ index e47e088a..45d35cba 100644
      }
 +  },
 +  "stillKnocking": {
-+    "key": 2044780569,
++    "key": 1116213433,
 +    "cells": [
 +      [
 +        0,
@@ -4817,7 +4835,7 @@ index e47e088a..45d35cba 100644
    }
  }
 diff --git a/content/builds/archetypes/twin-cam-roadster-18.json b/content/builds/archetypes/twin-cam-roadster-18.json
-index 07ae5661..62a1269f 100644
+index 07ae5661..c560498a 100644
 --- a/content/builds/archetypes/twin-cam-roadster-18.json
 +++ b/content/builds/archetypes/twin-cam-roadster-18.json
 @@ -120,13 +120,13 @@
@@ -4899,12 +4917,12 @@ index 07ae5661..62a1269f 100644
            ]
          },
 -        "knockLimitKey": 2011672294
-+        "knockLimitKey": 546442941
++        "knockLimitKey": 1487122461
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
-index 7783aa15..8ac55570 100644
+index 7783aa15..d83ef260 100644
 --- a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
 +++ b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
 @@ -207,7 +207,7 @@
@@ -4912,7 +4930,7 @@ index 7783aa15..8ac55570 100644
            ]
          },
 -        "camInKey": 1282395446,
-+        "camInKey": 1332535913,
++        "camInKey": 1994512670,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -5050,12 +5068,12 @@ index 7783aa15..8ac55570 100644
            ]
          },
 -        "knockLimitKey": 233473783
-+        "knockLimitKey": 1476451368
++        "knockLimitKey": 149996168
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/two-stage-cam-20.json b/content/builds/archetypes/two-stage-cam-20.json
-index d01b6aa5..c1adab18 100644
+index d01b6aa5..d1561e55 100644
 --- a/content/builds/archetypes/two-stage-cam-20.json
 +++ b/content/builds/archetypes/two-stage-cam-20.json
 @@ -132,24 +132,24 @@
@@ -5100,12 +5118,12 @@ index d01b6aa5..c1adab18 100644
            ]
          },
 -        "knockLimitKey": 511842799
-+        "knockLimitKey": 362221448
++        "knockLimitKey": 719091112
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/v10-52.json b/content/builds/archetypes/v10-52.json
-index ddc82ba1..2102a940 100644
+index ddc82ba1..2ab5b828 100644
 --- a/content/builds/archetypes/v10-52.json
 +++ b/content/builds/archetypes/v10-52.json
 @@ -167,8 +167,8 @@
@@ -5124,7 +5142,7 @@ index ddc82ba1..2102a940 100644
            ]
          },
 -        "camInKey": 662529465,
-+        "camInKey": 34103563,
++        "camInKey": 883710280,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -5189,12 +5207,12 @@ index ddc82ba1..2102a940 100644
            ]
          },
 -        "knockLimitKey": 501540405
-+        "knockLimitKey": 1201039454
++        "knockLimitKey": 1495392638
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/v12-65.json b/content/builds/archetypes/v12-65.json
-index 3c04a2fd..d2afccef 100644
+index 3c04a2fd..216ac7c2 100644
 --- a/content/builds/archetypes/v12-65.json
 +++ b/content/builds/archetypes/v12-65.json
 @@ -199,8 +199,8 @@
@@ -5213,7 +5231,7 @@ index 3c04a2fd..d2afccef 100644
            ]
          },
 -        "camInKey": 1132394187,
-+        "camInKey": 642455016,
++        "camInKey": 875341076,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -5299,7 +5317,7 @@ index 3c04a2fd..d2afccef 100644
            ]
          },
 -        "knockLimitKey": 342161606
-+        "knockLimitKey": 1209887169
++        "knockLimitKey": 69442081
        }
      },
      "car": {
@@ -5309,7 +5327,7 @@ index 3c04a2fd..d2afccef 100644
      }
 +  },
 +  "stillKnocking": {
-+    "key": 1209887169,
++    "key": 69442081,
 +    "cells": [
 +      [
 +        0,
@@ -5323,7 +5341,7 @@ index 3c04a2fd..d2afccef 100644
    }
  }
 diff --git a/content/builds/archetypes/v6-35-na.json b/content/builds/archetypes/v6-35-na.json
-index 7d84db74..e79831ff 100644
+index 7d84db74..b4366b57 100644
 --- a/content/builds/archetypes/v6-35-na.json
 +++ b/content/builds/archetypes/v6-35-na.json
 @@ -159,20 +159,20 @@
@@ -5358,7 +5376,7 @@ index 7d84db74..e79831ff 100644
            ]
          },
 -        "camInKey": 30889945,
-+        "camInKey": 1285932502,
++        "camInKey": 1529949002,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -5442,12 +5460,12 @@ index 7d84db74..e79831ff 100644
            ]
          },
 -        "knockLimitKey": 41418334
-+        "knockLimitKey": 2056610225
++        "knockLimitKey": 44310673
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/v6-35-twin-turbo-pickup.json b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
-index 75796f23..907d6309 100644
+index 75796f23..0595e55d 100644
 --- a/content/builds/archetypes/v6-35-twin-turbo-pickup.json
 +++ b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
 @@ -169,14 +169,14 @@
@@ -5474,7 +5492,7 @@ index 75796f23..907d6309 100644
            ]
          },
 -        "camInKey": 1632185641,
-+        "camInKey": 911521586,
++        "camInKey": 2038955757,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -5622,12 +5640,12 @@ index 75796f23..907d6309 100644
            ]
          },
 -        "knockLimitKey": 950173577
-+        "knockLimitKey": 875619198
++        "knockLimitKey": 960614686
        }
      },
      "car": {
 diff --git a/content/builds/archetypes/vr6-28.json b/content/builds/archetypes/vr6-28.json
-index 1e30ff3a..811820b5 100644
+index 1e30ff3a..3f9ca7da 100644
 --- a/content/builds/archetypes/vr6-28.json
 +++ b/content/builds/archetypes/vr6-28.json
 @@ -131,24 +131,24 @@
@@ -5681,12 +5699,12 @@ index 1e30ff3a..811820b5 100644
            ]
          },
 -        "knockLimitKey": 1947828088
-+        "knockLimitKey": 2128869431
++        "knockLimitKey": 54963799
        }
      },
      "car": {
 diff --git a/content/builds/first.json b/content/builds/first.json
-index 49daa3e0..eafe7093 100644
+index 49daa3e0..88c2fb78 100644
 --- a/content/builds/first.json
 +++ b/content/builds/first.json
 @@ -179,48 +179,48 @@
@@ -5749,7 +5767,7 @@ index 49daa3e0..eafe7093 100644
            ]
          },
 -        "camInKey": 1809766904,
-+        "camInKey": 481790063,
++        "camInKey": 1031045606,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -5881,7 +5899,7 @@ index 49daa3e0..eafe7093 100644
            ]
          },
 -        "knockLimitKey": 2129430454,
-+        "knockLimitKey": 2044780569,
++        "knockLimitKey": 1116213433,
          "boostAuto": false,
          "boost": {
            "x": [
@@ -5891,7 +5909,7 @@ index 49daa3e0..eafe7093 100644
      }
 +  },
 +  "stillKnocking": {
-+    "key": 2044780569,
++    "key": 1116213433,
 +    "cells": [
 +      [
 +        0,
@@ -5901,7 +5919,7 @@ index 49daa3e0..eafe7093 100644
    }
  }
 diff --git a/content/builds/parts/tunes/air-cooled-flat-six-36.json b/content/builds/parts/tunes/air-cooled-flat-six-36.json
-index 4c91fd63..4e9d8907 100644
+index 4c91fd63..ff52eeaf 100644
 --- a/content/builds/parts/tunes/air-cooled-flat-six-36.json
 +++ b/content/builds/parts/tunes/air-cooled-flat-six-36.json
 @@ -32,24 +32,24 @@
@@ -5981,12 +5999,12 @@ index 4c91fd63..4e9d8907 100644
            ]
          },
 -        "knockLimitKey": 1318667637
-+        "knockLimitKey": 1604196186
++        "knockLimitKey": 1280746682
        }
      }
    }
 diff --git a/content/builds/parts/tunes/big-block-74-pushrod-v8.json b/content/builds/parts/tunes/big-block-74-pushrod-v8.json
-index 9e860c9f..4f187ebd 100644
+index 9e860c9f..c612e437 100644
 --- a/content/builds/parts/tunes/big-block-74-pushrod-v8.json
 +++ b/content/builds/parts/tunes/big-block-74-pushrod-v8.json
 @@ -32,13 +32,13 @@
@@ -6015,12 +6033,12 @@ index 9e860c9f..4f187ebd 100644
            ]
          },
 -        "knockLimitKey": 1996315325
-+        "knockLimitKey": 1295497762
++        "knockLimitKey": 1520387906
        }
      }
    }
 diff --git a/content/builds/parts/tunes/big-bore-70-pushrod-v8.json b/content/builds/parts/tunes/big-bore-70-pushrod-v8.json
-index 5b69e247..a7c6c35f 100644
+index 5b69e247..dcbd75aa 100644
 --- a/content/builds/parts/tunes/big-bore-70-pushrod-v8.json
 +++ b/content/builds/parts/tunes/big-bore-70-pushrod-v8.json
 @@ -32,13 +32,13 @@
@@ -6060,12 +6078,12 @@ index 5b69e247..a7c6c35f 100644
            ]
          },
 -        "knockLimitKey": 183024446
-+        "knockLimitKey": 458883165
++        "knockLimitKey": 1239261885
        }
      }
    }
 diff --git a/content/builds/parts/tunes/boxer-four-turbo-unequal.json b/content/builds/parts/tunes/boxer-four-turbo-unequal.json
-index 6cac915b..1f3affbb 100644
+index 6cac915b..3efa973b 100644
 --- a/content/builds/parts/tunes/boxer-four-turbo-unequal.json
 +++ b/content/builds/parts/tunes/boxer-four-turbo-unequal.json
 @@ -43,8 +43,8 @@
@@ -6103,7 +6121,7 @@ index 6cac915b..1f3affbb 100644
            ]
          },
 -        "camInKey": 127658148,
-+        "camInKey": 1495238697,
++        "camInKey": 554584729,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -6151,12 +6169,12 @@ index 6cac915b..1f3affbb 100644
            ]
          },
 -        "knockLimitKey": 1423897991
-+        "knockLimitKey": 729277860
++        "knockLimitKey": 1441971332
        }
      }
    }
 diff --git a/content/builds/parts/tunes/economy-four-15.json b/content/builds/parts/tunes/economy-four-15.json
-index 75af9cb1..11e6efcd 100644
+index 75af9cb1..d795e928 100644
 --- a/content/builds/parts/tunes/economy-four-15.json
 +++ b/content/builds/parts/tunes/economy-four-15.json
 @@ -52,14 +52,14 @@
@@ -6183,7 +6201,7 @@ index 75af9cb1..11e6efcd 100644
            ]
          },
 -        "camInKey": 841570168,
-+        "camInKey": 1248810535,
++        "camInKey": 2140517193,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -6272,12 +6290,12 @@ index 75af9cb1..11e6efcd 100644
            ]
          },
 -        "knockLimitKey": 456480596
-+        "knockLimitKey": 569480611
++        "knockLimitKey": 396893635
        }
      }
    }
 diff --git a/content/builds/parts/tunes/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/tunes/flat-plane-v8-39-twin-turbo.json
-index 574e9f30..e7fbe2e5 100644
+index 574e9f30..57ad57ab 100644
 --- a/content/builds/parts/tunes/flat-plane-v8-39-twin-turbo.json
 +++ b/content/builds/parts/tunes/flat-plane-v8-39-twin-turbo.json
 @@ -46,26 +46,26 @@
@@ -6338,7 +6356,7 @@ index 574e9f30..e7fbe2e5 100644
            ]
          },
 -        "camInKey": 383643606,
-+        "camInKey": 521844678,
++        "camInKey": 1200247513,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -6434,12 +6452,12 @@ index 574e9f30..e7fbe2e5 100644
            ]
          },
 -        "knockLimitKey": 104903316
-+        "knockLimitKey": 1543046987
++        "knockLimitKey": 1278024171
        }
      }
 +  },
 +  "stillKnocking": {
-+    "key": 1543046987,
++    "key": 1278024171,
 +    "cells": [
 +      [
 +        2,
@@ -6449,7 +6467,7 @@ index 574e9f30..e7fbe2e5 100644
    }
  }
 diff --git a/content/builds/parts/tunes/flat-plane-v8-45.json b/content/builds/parts/tunes/flat-plane-v8-45.json
-index f2030dac..3379e18c 100644
+index f2030dac..fbc07956 100644
 --- a/content/builds/parts/tunes/flat-plane-v8-45.json
 +++ b/content/builds/parts/tunes/flat-plane-v8-45.json
 @@ -49,8 +49,8 @@
@@ -6487,7 +6505,7 @@ index f2030dac..3379e18c 100644
            ]
          },
 -        "camInKey": 358190921,
-+        "camInKey": 781479967,
++        "camInKey": 1449800019,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -6541,12 +6559,12 @@ index f2030dac..3379e18c 100644
            ]
          },
 -        "knockLimitKey": 1063552360
-+        "knockLimitKey": 1833024083
++        "knockLimitKey": 434010419
        }
      }
    }
 diff --git a/content/builds/parts/tunes/four-cam-v8-50.json b/content/builds/parts/tunes/four-cam-v8-50.json
-index 8fac38e9..d7c6a3ad 100644
+index 8fac38e9..6d2b11ae 100644
 --- a/content/builds/parts/tunes/four-cam-v8-50.json
 +++ b/content/builds/parts/tunes/four-cam-v8-50.json
 @@ -87,7 +87,7 @@
@@ -6554,7 +6572,7 @@ index 8fac38e9..d7c6a3ad 100644
            ]
          },
 -        "camInKey": 109174362,
-+        "camInKey": 2040083607,
++        "camInKey": 1821241472,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -6638,12 +6656,12 @@ index 8fac38e9..d7c6a3ad 100644
            ]
          },
 -        "knockLimitKey": 1526216992
-+        "knockLimitKey": 1766834927
++        "knockLimitKey": 263907727
        }
      }
    }
 diff --git a/content/builds/parts/tunes/hot-hatch-16-16v.json b/content/builds/parts/tunes/hot-hatch-16-16v.json
-index d27f6273..6953e7c2 100644
+index d27f6273..30b03fa2 100644
 --- a/content/builds/parts/tunes/hot-hatch-16-16v.json
 +++ b/content/builds/parts/tunes/hot-hatch-16-16v.json
 @@ -32,13 +32,13 @@
@@ -6687,12 +6705,12 @@ index d27f6273..6953e7c2 100644
            ]
          },
 -        "knockLimitKey": 82472237
-+        "knockLimitKey": 880027234
++        "knockLimitKey": 1692047234
        }
      }
    }
 diff --git a/content/builds/parts/tunes/inline-five-turbo-rally.json b/content/builds/parts/tunes/inline-five-turbo-rally.json
-index cad5a1b7..deeb989d 100644
+index cad5a1b7..aec97e6a 100644
 --- a/content/builds/parts/tunes/inline-five-turbo-rally.json
 +++ b/content/builds/parts/tunes/inline-five-turbo-rally.json
 @@ -41,13 +41,13 @@
@@ -6752,12 +6770,12 @@ index cad5a1b7..deeb989d 100644
            ]
          },
 -        "knockLimitKey": 907765299
-+        "knockLimitKey": 338673880
++        "knockLimitKey": 1831308472
        }
      }
    }
 diff --git a/content/builds/parts/tunes/kei-660-triple-turbo.json b/content/builds/parts/tunes/kei-660-triple-turbo.json
-index 0f38db7c..4a29fb2a 100644
+index 0f38db7c..7b969a5f 100644
 --- a/content/builds/parts/tunes/kei-660-triple-turbo.json
 +++ b/content/builds/parts/tunes/kei-660-triple-turbo.json
 @@ -35,13 +35,13 @@
@@ -6801,12 +6819,12 @@ index 0f38db7c..4a29fb2a 100644
            ]
          },
 -        "knockLimitKey": 359215345,
-+        "knockLimitKey": 242416990,
++        "knockLimitKey": 739840062,
          "boostAuto": false,
          "boost": {
            "x": [
 diff --git a/content/builds/parts/tunes/pushrod-v6-38.json b/content/builds/parts/tunes/pushrod-v6-38.json
-index 18645ea2..b413903d 100644
+index 18645ea2..7147434d 100644
 --- a/content/builds/parts/tunes/pushrod-v6-38.json
 +++ b/content/builds/parts/tunes/pushrod-v6-38.json
 @@ -32,13 +32,13 @@
@@ -6846,12 +6864,12 @@ index 18645ea2..b413903d 100644
            ]
          },
 -        "knockLimitKey": 2146108903
-+        "knockLimitKey": 1092365332
++        "knockLimitKey": 337995956
        }
      }
    }
 diff --git a/content/builds/parts/tunes/rotary-twin-13.json b/content/builds/parts/tunes/rotary-twin-13.json
-index dbb4b94a..3d0878ba 100644
+index dbb4b94a..d8f66084 100644
 --- a/content/builds/parts/tunes/rotary-twin-13.json
 +++ b/content/builds/parts/tunes/rotary-twin-13.json
 @@ -35,13 +35,13 @@
@@ -6966,12 +6984,12 @@ index dbb4b94a..3d0878ba 100644
            ]
          },
 -        "knockLimitKey": 1738683624
-+        "knockLimitKey": 1669517599
++        "knockLimitKey": 1304091775
        }
      }
    }
 diff --git a/content/builds/parts/tunes/rotary-twin-na-side-port.json b/content/builds/parts/tunes/rotary-twin-na-side-port.json
-index f160860b..a8396da7 100644
+index f160860b..a1228553 100644
 --- a/content/builds/parts/tunes/rotary-twin-na-side-port.json
 +++ b/content/builds/parts/tunes/rotary-twin-na-side-port.json
 @@ -32,13 +32,13 @@
@@ -7009,12 +7027,12 @@ index f160860b..a8396da7 100644
            ]
          },
 -        "knockLimitKey": 1317357066
-+        "knockLimitKey": 1571346893
++        "knockLimitKey": 1664773741
        }
      }
    }
 diff --git a/content/builds/parts/tunes/small-block-57-carb.json b/content/builds/parts/tunes/small-block-57-carb.json
-index a5c89148..394dfff2 100644
+index a5c89148..a0a2b11c 100644
 --- a/content/builds/parts/tunes/small-block-57-carb.json
 +++ b/content/builds/parts/tunes/small-block-57-carb.json
 @@ -32,13 +32,13 @@
@@ -7052,12 +7070,12 @@ index a5c89148..394dfff2 100644
            ]
          },
 -        "knockLimitKey": 1455822904
-+        "knockLimitKey": 1352380299
++        "knockLimitKey": 1287334443
        }
      }
    }
 diff --git a/content/builds/parts/tunes/straight-six-32-high-rev.json b/content/builds/parts/tunes/straight-six-32-high-rev.json
-index 828d0b09..c6159813 100644
+index 828d0b09..36d76232 100644
 --- a/content/builds/parts/tunes/straight-six-32-high-rev.json
 +++ b/content/builds/parts/tunes/straight-six-32-high-rev.json
 @@ -46,26 +46,26 @@
@@ -7100,7 +7118,7 @@ index 828d0b09..c6159813 100644
            ]
          },
 -        "camInKey": 1638902229,
-+        "camInKey": 1270931067,
++        "camInKey": 591447681,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -7174,12 +7192,12 @@ index 828d0b09..c6159813 100644
            ]
          },
 -        "knockLimitKey": 313923032
-+        "knockLimitKey": 1804287467
++        "knockLimitKey": 608303371
        }
      }
    }
 diff --git a/content/builds/parts/tunes/straight-six-twin-turbo-30.json b/content/builds/parts/tunes/straight-six-twin-turbo-30.json
-index 88e831fd..3e341d9f 100644
+index 88e831fd..b6ecd24a 100644
 --- a/content/builds/parts/tunes/straight-six-twin-turbo-30.json
 +++ b/content/builds/parts/tunes/straight-six-twin-turbo-30.json
 @@ -64,14 +64,14 @@
@@ -7206,7 +7224,7 @@ index 88e831fd..3e341d9f 100644
            ]
          },
 -        "camInKey": 1052908700,
-+        "camInKey": 1747889946,
++        "camInKey": 1704323296,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -7340,12 +7358,12 @@ index 88e831fd..3e341d9f 100644
            ]
          },
 -        "knockLimitKey": 302026615
-+        "knockLimitKey": 955234008
++        "knockLimitKey": 1194396408
        }
      }
 +  },
 +  "stillKnocking": {
-+    "key": 955234008,
++    "key": 1194396408,
 +    "cells": [
 +      [
 +        0,
@@ -7359,7 +7377,7 @@ index 88e831fd..3e341d9f 100644
    }
  }
 diff --git a/content/builds/parts/tunes/supercharged-v8-62.json b/content/builds/parts/tunes/supercharged-v8-62.json
-index e4f5e032..f1a01e36 100644
+index e4f5e032..80202a7b 100644
 --- a/content/builds/parts/tunes/supercharged-v8-62.json
 +++ b/content/builds/parts/tunes/supercharged-v8-62.json
 @@ -35,13 +35,13 @@
@@ -7450,12 +7468,12 @@ index e4f5e032..f1a01e36 100644
            ]
          },
 -        "knockLimitKey": 1836953224
-+        "knockLimitKey": 1005189839
++        "knockLimitKey": 481545263
        }
      }
    }
 diff --git a/content/builds/parts/tunes/three-cylinder-10-turbo.json b/content/builds/parts/tunes/three-cylinder-10-turbo.json
-index fe30673b..52b3d62e 100644
+index fe30673b..8cd2874e 100644
 --- a/content/builds/parts/tunes/three-cylinder-10-turbo.json
 +++ b/content/builds/parts/tunes/three-cylinder-10-turbo.json
 @@ -55,14 +55,14 @@
@@ -7505,7 +7523,7 @@ index fe30673b..52b3d62e 100644
            ]
          },
 -        "camInKey": 1953108806,
-+        "camInKey": 86121052,
++        "camInKey": 1817224040,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -7642,12 +7660,12 @@ index fe30673b..52b3d62e 100644
            ]
          },
 -        "knockLimitKey": 1989146405
-+        "knockLimitKey": 1565622298
++        "knockLimitKey": 637947450
        }
      }
    }
 diff --git a/content/builds/parts/tunes/turbo-four-20-gdi.json b/content/builds/parts/tunes/turbo-four-20-gdi.json
-index f68479bd..609c5420 100644
+index f68479bd..22ad87d0 100644
 --- a/content/builds/parts/tunes/turbo-four-20-gdi.json
 +++ b/content/builds/parts/tunes/turbo-four-20-gdi.json
 @@ -66,48 +66,48 @@
@@ -7710,7 +7728,7 @@ index f68479bd..609c5420 100644
            ]
          },
 -        "camInKey": 1809766904,
-+        "camInKey": 481790063,
++        "camInKey": 1031045606,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -7842,7 +7860,7 @@ index f68479bd..609c5420 100644
            ]
          },
 -        "knockLimitKey": 2129430454,
-+        "knockLimitKey": 2044780569,
++        "knockLimitKey": 1116213433,
          "boostAuto": false,
          "boost": {
            "x": [
@@ -7852,7 +7870,7 @@ index f68479bd..609c5420 100644
      }
 +  },
 +  "stillKnocking": {
-+    "key": 2044780569,
++    "key": 1116213433,
 +    "cells": [
 +      [
 +        0,
@@ -7862,7 +7880,7 @@ index f68479bd..609c5420 100644
    }
  }
 diff --git a/content/builds/parts/tunes/twin-cam-roadster-18.json b/content/builds/parts/tunes/twin-cam-roadster-18.json
-index 160e6e36..823b9c6d 100644
+index 160e6e36..5d205737 100644
 --- a/content/builds/parts/tunes/twin-cam-roadster-18.json
 +++ b/content/builds/parts/tunes/twin-cam-roadster-18.json
 @@ -32,13 +32,13 @@
@@ -7944,12 +7962,12 @@ index 160e6e36..823b9c6d 100644
            ]
          },
 -        "knockLimitKey": 2011672294
-+        "knockLimitKey": 546442941
++        "knockLimitKey": 1487122461
        }
      }
    }
 diff --git a/content/builds/parts/tunes/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/tunes/twin-turbo-hot-vee-v8-40.json
-index 9754b5de..f05e8a73 100644
+index 9754b5de..85210703 100644
 --- a/content/builds/parts/tunes/twin-turbo-hot-vee-v8-40.json
 +++ b/content/builds/parts/tunes/twin-turbo-hot-vee-v8-40.json
 @@ -90,7 +90,7 @@
@@ -7957,7 +7975,7 @@ index 9754b5de..f05e8a73 100644
            ]
          },
 -        "camInKey": 1282395446,
-+        "camInKey": 1332535913,
++        "camInKey": 1994512670,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -8095,12 +8113,12 @@ index 9754b5de..f05e8a73 100644
            ]
          },
 -        "knockLimitKey": 233473783
-+        "knockLimitKey": 1476451368
++        "knockLimitKey": 149996168
        }
      }
    }
 diff --git a/content/builds/parts/tunes/two-stage-cam-20.json b/content/builds/parts/tunes/two-stage-cam-20.json
-index 27044d15..65141cb0 100644
+index 27044d15..d4a54171 100644
 --- a/content/builds/parts/tunes/two-stage-cam-20.json
 +++ b/content/builds/parts/tunes/two-stage-cam-20.json
 @@ -32,24 +32,24 @@
@@ -8145,12 +8163,12 @@ index 27044d15..65141cb0 100644
            ]
          },
 -        "knockLimitKey": 511842799
-+        "knockLimitKey": 362221448
++        "knockLimitKey": 719091112
        }
      }
    }
 diff --git a/content/builds/parts/tunes/v10-52.json b/content/builds/parts/tunes/v10-52.json
-index ee253ee6..513d39b6 100644
+index ee253ee6..cdc2d5d8 100644
 --- a/content/builds/parts/tunes/v10-52.json
 +++ b/content/builds/parts/tunes/v10-52.json
 @@ -49,8 +49,8 @@
@@ -8169,7 +8187,7 @@ index ee253ee6..513d39b6 100644
            ]
          },
 -        "camInKey": 662529465,
-+        "camInKey": 34103563,
++        "camInKey": 883710280,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -8234,12 +8252,12 @@ index ee253ee6..513d39b6 100644
            ]
          },
 -        "knockLimitKey": 501540405
-+        "knockLimitKey": 1201039454
++        "knockLimitKey": 1495392638
        }
      }
    }
 diff --git a/content/builds/parts/tunes/v12-65.json b/content/builds/parts/tunes/v12-65.json
-index 0a7bf148..78a7f095 100644
+index 0a7bf148..ab6184df 100644
 --- a/content/builds/parts/tunes/v12-65.json
 +++ b/content/builds/parts/tunes/v12-65.json
 @@ -73,8 +73,8 @@
@@ -8258,7 +8276,7 @@ index 0a7bf148..78a7f095 100644
            ]
          },
 -        "camInKey": 1132394187,
-+        "camInKey": 642455016,
++        "camInKey": 875341076,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -8344,12 +8362,12 @@ index 0a7bf148..78a7f095 100644
            ]
          },
 -        "knockLimitKey": 342161606
-+        "knockLimitKey": 1209887169
++        "knockLimitKey": 69442081
        }
      }
 +  },
 +  "stillKnocking": {
-+    "key": 1209887169,
++    "key": 69442081,
 +    "cells": [
 +      [
 +        0,
@@ -8363,7 +8381,7 @@ index 0a7bf148..78a7f095 100644
    }
  }
 diff --git a/content/builds/parts/tunes/v6-35-na.json b/content/builds/parts/tunes/v6-35-na.json
-index c7c12214..1f55a836 100644
+index c7c12214..d8ddb6a0 100644
 --- a/content/builds/parts/tunes/v6-35-na.json
 +++ b/content/builds/parts/tunes/v6-35-na.json
 @@ -58,20 +58,20 @@
@@ -8398,7 +8416,7 @@ index c7c12214..1f55a836 100644
            ]
          },
 -        "camInKey": 30889945,
-+        "camInKey": 1285932502,
++        "camInKey": 1529949002,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -8482,12 +8500,12 @@ index c7c12214..1f55a836 100644
            ]
          },
 -        "knockLimitKey": 41418334
-+        "knockLimitKey": 2056610225
++        "knockLimitKey": 44310673
        }
      }
    }
 diff --git a/content/builds/parts/tunes/v6-35-twin-turbo-pickup.json b/content/builds/parts/tunes/v6-35-twin-turbo-pickup.json
-index 99a36157..64317f0e 100644
+index 99a36157..7ee13b76 100644
 --- a/content/builds/parts/tunes/v6-35-twin-turbo-pickup.json
 +++ b/content/builds/parts/tunes/v6-35-twin-turbo-pickup.json
 @@ -61,14 +61,14 @@
@@ -8514,7 +8532,7 @@ index 99a36157..64317f0e 100644
            ]
          },
 -        "camInKey": 1632185641,
-+        "camInKey": 911521586,
++        "camInKey": 2038955757,
          "knockLimitAuto": false,
          "knockLimit": {
            "x": [
@@ -8662,12 +8680,12 @@ index 99a36157..64317f0e 100644
            ]
          },
 -        "knockLimitKey": 950173577
-+        "knockLimitKey": 875619198
++        "knockLimitKey": 960614686
        }
      }
    }
 diff --git a/content/builds/parts/tunes/vr6-28.json b/content/builds/parts/tunes/vr6-28.json
-index c4552bf8..ef8ae218 100644
+index c4552bf8..5c39a55b 100644
 --- a/content/builds/parts/tunes/vr6-28.json
 +++ b/content/builds/parts/tunes/vr6-28.json
 @@ -32,24 +32,24 @@
@@ -8721,7 +8739,7 @@ index c4552bf8..ef8ae218 100644
            ]
          },
 -        "knockLimitKey": 1947828088
-+        "knockLimitKey": 2128869431
++        "knockLimitKey": 54963799
        }
      }
    }

@@ -121,3 +121,27 @@ TEST_CASE("tyre.braking: with ABS a car stops near its tyres' peak, without it o
     CHECK(locked == Catch::Approx(0.75 * 0.99).margin(0.06));
     CHECK(locked < withAbs);
 }
+
+// A tread warm over the air cools all the way, at rest (VER's sweep, 24 Dec: it stood 12 K over it for good). Alone,
+// no slip: exp(-t 15 W/K / its heat). The bound, stated first: 1 % of the 8 K it starts with.
+TEST_CASE("tyre.cools: a warm tread at rest cools towards the air as its law says", "[vehicle][tyre]")
+{
+    Rig rig;
+    auto* reset = rig.function<void(void*, float)>("VehTyre::reset");
+    auto* control = rig.function<void(void*, float, float, void*, int, float, float, float)>("VehTyre::control");
+    auto* value = rig.function<float(int, int)>("vehCompoundValue");
+    void* tyre = rig.at("car.tyre[2]");
+    void* curve = rig.at("car.curve");
+    const float air = 293.15f, step = 16.0f / 96000.0f;
+    for (int c = 0; c < 10; ++c)
+    {
+        reset(tyre, air);
+        rig.set("car.tyre[2].temp", air + 8.0);
+        for (int i = 0; i < 360000; ++i)
+            control(tyre, 4000.0f, 1.0f, curve, c, 0.0f, air, step);
+        const double over = rig.get("car.tyre[2].temp") - air, due = 8.0 * std::exp(-60.0 * 15.0 / value(c, 12));
+        std::printf("compound %d: 8 K over the air, a minute on %.3f K, %.3f due\n", c, over, due);
+        CHECK(over == Catch::Approx(due).margin(0.08));
+        CHECK(due < 7.9);
+    }
+}

@@ -1,0 +1,47 @@
+# tests/sim/ref-exhaust-walls.patch: a stated departure of the null test's reference from sim/ref (HEAT, 24 Dec).
+#
+# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
+# exhaust (engine.fm, soak()) steps its five pipes' walls as floats every 16 samples, and near their rest a step asks
+# less than half of what a float at 380 K can add: the walls stand still from some ten minutes of idle on, 7 to 28 K
+# short of where the same law takes them, and the gas in the tail 43 to 49 cents flat (VER's sweep and HEAT's 25 minutes,
+# docs/handoffs/heat-float-steps.md). The simulator's two exhausts are mended: their walls are doubles. So that the null
+# test keeps comparing the exhaust bit for bit, its reference is a copy of sim/ref built in the build tree with this
+# patch applied beside ref-car-speed.patch (tests/support/Ref.h): the same mend, line for line. sim/ref itself is not
+# touched by a byte. Every hunk must match exactly once, or the null's reference is not built and the test says so.
+--- a/engine.fm
++++ b/engine.fm
+@@ -291,7 +291,7 @@
+     // main pipe, the muffler, the tail), each part's wall, and what the pipes are set to (the gas's, a third of a second
+     // behind)
+     float tGas[5];
+-    float tWall[5];
++    double tWall[5];
+     float tUse[5];
+     float mdotSlow;     // the exhaust's mass flow over half a second
+     float kUse;
+@@ -822,7 +822,7 @@
+             govInt = 0.0f;
+             mdotSlow = 0.36f * vTotal * idleRpm / 120.0f;
+             for (int i = 0; i < 5; ++i)
+-                tWall[i] = tAmb + 120.0f * warm;
++                tWall[i] = (double)(tAmb + 120.0f * warm);
+             for (int it = 0; it < 400; ++it)
+                 soak(tAmb + 350.0f * warm, mdotSlow, 3.0f * warm);
+             for (int i = 0; i < 5; ++i)
+@@ -873,14 +873,14 @@
+             const float mb = fmaxf(m / br[i], 2.0e-5f);
+             const float ntu = 0.01352f * enh[i] * len[i] * expf(-0.2f * logf(mb) - 0.8f * logf(dia[i]));
+             const float e = expf(-ntu);
+-            const float tw = tWall[i];
++            const float tw = (float)tWall[i];
+             tGas[i] = tw + (t - tw) * (1.0f - e) / ntu;
+             t = tw + (t - tw) * e;
+             const float sOut = 3.14159265f * dia[i] * len[i] * shellK[i];
+             const float gIn = ntu * mb * 1150.0f;
+             const float gOut = (20.0f + 4.0f * vAir + 4.536e-8f * (tw * tw + tAmb * tAmb) * (tw + tAmb)) * sOut;
+             const float tEq = (gIn * tGas[i] + gOut * tAmb) / (gIn + gOut);
+-            tWall[i] = tw + (tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f);
++            tWall[i] += (double)((tEq - tw) * fminf(dt * (gIn + gOut) / (heat[i] * sOut), 1.0f));
+         }
+     }
+ 
