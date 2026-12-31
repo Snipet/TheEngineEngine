@@ -1,0 +1,55 @@
+# The night that could not read its own past (the steward)
+
+Written 31 Dec 2026 by K.
+
+## What happened
+
+- The night of 31 Dec, run 52954725345, was created at 11:16:00 UTC on main's b8aa4a4a, as every schedule is. Its platforms job 163952719668 failed at 11:16:45; the matrix job and linux-x64-asan were skipped. No long run was chosen or run.
+- The step's last line, from its own log: "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway", then exit 1.
+- That is the runner's gh refusing to print a response that holds terminal escape codes. The one raw read in the step is `log=$(gh api "repos/$REPO/actions/jobs/$pid/logs")`, in the reading of the last ten nights, inside the `schedule)` case alone. A pushed run never comes there.
+- Every platforms log holds only the runner's colour codes ("ESC[36;1m" and the like). I read the last eleven nights' platforms logs: 80 to 252 escape codes each, every one a colour (SGR) code, nothing else.
+
+## The image did not change
+
+- Run 52954725345 (31 Dec, the failing night) ran on ubuntu-24.04 image 20261129.29.1, provisioner 20261111.635.
+- So did run 52887013483's soak (job 163729602450, the last long run), its linux-x64 and asan jobs, the soak of 30 Dec on 2ad8e81af (163249880094), and the night of 30 Dec (52735390754).
+- The night of 30 Dec read the same kind of logs, of nights that had soak jobs (29 Dec and before), on the same image, and passed.
+- So B's soak will NOT be the first of ours on 20261129.29.1, and the change that broke the read is not the image's version. I do not know what changed: the gh the job runs, or how it answers this endpoint. It is said as unknown. I have not read the image's release notes, as the image is the same one.
+- My own gh, 2.89.0, has no `--allow-escape-sequences` and prints these logs; so the flag could not be tried here.
+
+## The mend: k-night-logs
+
+`docs/handoffs/patches/k-night-logs.patch`: the log is read by `curl -fsSL --retry 3` with the job's own token, at `GITHUB_API_URL` (else api.github.com). The API's redirect to the log is followed, and the text is grepped as before. A read that fails still fails the step (`-f`, bash -e): a night is never chosen on a list that could not be read.
+
+It rides B, after the two parts, and reaches the schedule only when main has it: no night runs until then. It applies on the 37 + `k-soak-two-parts-v4` (915b61dd), and `x-known-ceiling` and `k-soak-three-parts` still apply over it.
+
+### Its test: scripts/test-night-reading.sh
+
+The step's own text cut from the YAML, run under `bash --noprofile --norc -eo pipefail`, over a stand-in gh and a stand-in curl. The stand-in gh gives the API's JSON for one night that soaked 6c784f52, and refuses a job's log as the runner's gh does. The stand-in curl gives the fixture `tests/ci/night-reading/platforms.log`: 29 Dec's real platforms log, 152 escape codes in it.
+
+| Case | Exit | What it printed |
+|---|---:|---|
+| 1. the log by curl | 0 | "the nightly long run skipped: the tip 6c784f52 has the trees of 6c784f52, which has its long run already" |
+| 2. curl fails | 22 | "curl: (22) The requested URL returned error: 404" |
+| 3. the old line, the log asked of gh | 1 | "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway", as on 31 Dec |
+
+## Every other gh call, as B will have it
+
+A `--jq` that prints ids, times, shas and names from our own workflow cannot hold escape codes unless the data does. A raw response, a log or a file, can.
+
+| Where | The call | What it prints | Can it hold escape codes? |
+|---|---|---|---|
+| build.yml, the night | `gh api .../commits/$branch --jq .sha` | a sha | no |
+| build.yml, the night | `gh api .../actions/runs?branch=...&per_page=30 --jq '... "\(.id) \(.created_at)"'` | ids and times | no |
+| build.yml, the night | `gh api .../actions/runs/$r/jobs --jq "$joined"` | a sha and two words | no |
+| build.yml, the night | `gh api .../actions/runs?event=schedule&per_page=10 --jq '... id, created_at'` | ids and times | no |
+| build.yml, the night | `gh api .../actions/runs/$r/jobs --jq '... id, name, status, conclusion'` | ids, job names, words | only if a job's name held one; ours are the workflow's own names |
+| build.yml, the night | `gh api .../actions/runs/$r/jobs --jq "$joined"` (again, for the night) | a sha and two words | no |
+| build.yml, the night | `gh api .../actions/jobs/$pid/logs` | **a raw log** | **yes: this is the one; k-night-logs reads it by curl** |
+| build.yml, the night | `gh api .../commits/$named --jq .sha` | a sha | no |
+| build.yml, the night | `gh api .../commits/$1 --jq .commit.tree.sha`, `gh api .../git/trees/$root --jq '... path, sha'` | shas and the ten tree names | no |
+| k-skip-guard, k-soak-two-parts, k-soak-three-parts | none | | they call no gh |
+| scripts/fetch-llvm.sh:76 (bootstrap and the Mac's and Windows' LLVM step) | `gh api -H "Accept: application/octet-stream" .../releases/assets/$id > file` | **a raw binary** | **yes, and binary bytes can look like escape codes.** It is the fallback only, after curl by URL fails; on CI the URL has served it. If it is ever reached on a runner whose gh refuses, it would fail there. A card: the same curl. |
+| scripts/ci-status.sh:82 (my own tool, run from a session, never on CI) | `gh api .../actions/jobs/$job/logs` | **a raw log** | **yes**, on a gh that refuses. Not CI's. A card. |
+
+So, with k-night-logs, the night has no raw gh read left. The two others are outside the night: one is a fallback on CI, the other a session's tool.

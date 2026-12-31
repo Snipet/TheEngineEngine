@@ -97,3 +97,99 @@ archetypes/boxer-four-turbo-unequal archetypes/diesel-20-common-rail archetypes/
 - "An unblown engine the same to the bit" is a choice, not physics: the unblown first.json stands at 116 to 136 kPa in its manifold, and the fault moves its tone at the tail by up to 2.6 dB. Kept so for this window; figure (4) below says what it costs.
 
 *Still owed:* the cases (a known pulse at 100 and 250 kPa against c m / A; the valve's gain and z together; the drift with waves in flight; the turbine's loss at the tone inside 6 to 13 dB on the four); the housing's two sides read (e); the stack; each moved build's measured reason and the pinned figures that move; figure (4); the tier.
+
+## 3. The turbine's loss at the firing tone (11:26Z; MEASURED, scratch, no prediction written before it: said)
+
+A per-sample probe of my own (`[.gloss]`, scratch; N3's is not filed). `first.json` warm, floored on the dyno, 8 s, then 1 s stepped one sample at a time. The collector's wave arriving at the housing (`exh.b.net.d[32].far`) is set against the wave leaving into the downpipe (`nearIn[48]`), each as p / sqrt(z) with its own pipe's z, and the energy within 8 Hz of the firing tone compared.
+
+| | 3000 rpm (100 Hz) | 6000 rpm (200 Hz) | the sources |
+|---|---|---|---|
+| 1d41b0ad | 16.90 dB | 13.57 dB | 6 to 13 |
+| N3's measure on 1d41b0ad | 16.5 | 13.6 | |
+| **the whole mend** | **12.93** | **7.67** | **inside** |
+| N3's trial of the pressure | 13.0 | 8.3 | |
+
+- The pipe before the turbine has z 2.45e5 at 3000 and 2.86e5 at 6000 on the mend, for 1.05e5 and 1.0e5 today: its gas at 236 and 290 kPa absolute (`pTurb` 136 and 189 kPa over).
+- The downpipe's z rises 18 % and 38 %: its side's mean.
+- **This becomes the case** "the turbine's loss at the firing tone inside 6 to 13 dB on the four", red with the line put back (1d41b0ad's 16.9).
+
+## 4. The first two cases (11:28Z; scratch, `tests/sim/exhaust/PipeMeanTest.cpp`, `[exhaust][pipe-mean]`)
+
+The harness gains `XTest::pulseWave` (the probe pipe at a mean, sized, at rest; the lone valve solved into it once from a blowdown at 6 bar and 1300 K through 10 mm^2, the pipe's gas at 900 K) and two readers.
+
+1. **"a pipe at 250 kPa makes the wave a mass pulse makes, c m over A, as a pipe at the outside's does".** The wave against c m / A times the valve's own finite-wave gain, m the volume let through at the pipe's own density.
+   - On the mend: equal to 1 part in 10^4 at the outside's (3987.1 Pa) and at 250 kPa (4039.8 Pa). rho is the pipe's own: 0.3783 and 0.9333 kg/m^3.
+   - **Red with the line put back** (z and rho at the outside's): at 250 kPa the wave is 1646.3 Pa for its due 4062.0, i.e. 0.405 of it = 101325 / 250000.
+2. **"the valve's finite-wave gain is taken at the pipe's mean as its impedance is".** The gain against 1 + (gamma + 1) / (4 gamma) z q / p_m.
+   - On the mend: 1.01632 at the outside's, 1.00676 at 250 kPa, each as wanted.
+   - The same case also runs the gain taken at the outside's with the pipe at 250 kPa (the two changed apart): 1.01669, its excess 2.47 times. The case holds that it sees the difference.
+   - **Red with `gkOf` put back at the outside's.**
+
+Both are green on the mend: 38 of 38 assertions.
+
+*Still owed:* the drift case (z moved with waves in flight: nothing stored left over, no click); the engine case (the turbine's loss at the tone inside 6 to 13 dB on the four); the housing's two sides; the stack; figure (4); each moved build's reason; the tier.
+
+## 5. The drift, the housing's two sides, and figure (4) (11:31Z; MEASURED, scratch; no prediction was written before these: my slip, said)
+
+**(c) The drift: the mean moving as boost builds.** `first.json` warm, idling, then floored on the dyno at 3000 for 3 s (`pTurb` from -0.4 to 137 kPa over the rise). The output's sharpest corner, one sample each side:
+
+| | the rise | the idle before it | its thump (48) | the rise's peak |
+|---|---|---|---|---|
+| 1d41b0ad | 0.0158 | 0.00014 | 0.135 | 0.059 |
+| the mend | **0.0126** | 0.00015 | **0.107** | 0.098 |
+
+The moving mean adds no corner: the rise is sharper on 1d41b0ad than on the mend, and half as sharp on the mend relative to its louder peak. `zJ`'s 16-sample ramp serves an area's step. The mean comes in through `pTurb` (smoothed over 0.2 s) and `shape()` every 16 samples, so it moves too slowly to need it. *To make it a case:* the same rise, its corner held under the 1d41b0ad tree's; not yet written.
+
+**(e) The housing's two sides agree, by READING.** The housing junction (`XNet::prepare` and `solveHouse`) works in Pa over the outside, as the pipes' waves do (`jPx`, `jP`, `pTurb`: "Pa over the air outside"). Each pipe's own `zJ` takes the mend's z there, and the machine reads the downpipe through `downWave` with the downpipe's own z, and hands back `setHouse` / `setDown` in Pa over the outside. Nothing there holds the outside's density.
+
+**(4) What an unblown engine's exhaust would move by if its pipes took their own mean too (a figure, NO CHANGE).** A scratch trial never to be filed: model 0's headers (`prim`, `sec`) at outside + the ports' mean (`pPortMean`), handed to the valves too, and the builder's switch off so its unblown builds take theirs. Floored on the dyno, 6 s, then 1 s:
+
+| unblown, floored | the ports' mean over the outside | torque: as now, at its own mean | A level | the octave that moves most |
+|---|---|---|---|---|
+| **the Default** (model 0), 3000 | 15.5 kPa | 484.0, 486.1 N m (+0.4 %) | -14.09, -14.13 | 250 Hz -0.7 dB |
+| the Default, 5000 | 28.9 kPa | 439.8, 442.7 (+0.7 %) | -11.23, -11.70 | 63 Hz +1.6, 4 k -1.4 |
+| **the V8** (model 0), 3000 | 11.3 kPa | 589.1, 593.2 (+0.7 %) | -13.01, -12.65 | 1 k +0.9 |
+| the V8, 5000 | 22.6 kPa | 486.3, 501.8 (**+3.2 %**) | -11.76, -10.54 | 125 Hz +2.8, 1 k +2.4 |
+| the small block (model 1), 3000 | 34.3 kPa | 460.7, 458.2 (-0.5 %) | -20.68, -21.24 | 63 Hz +3.1 |
+| the small block, 5000 | 55.9 kPa | 370.8, 364.8 (-1.6 %) | -17.23, -17.88 | 63 Hz +4.5 |
+| the V6 3.5 (model 1), 3000 | 14.0 kPa | 354.8, 356.0 (+0.3 %) | -28.03, -27.18 | 500 Hz +1.7 |
+| the V6 3.5, 5000 | 23.3 kPa | 323.5, 324.4 (+0.3 %) | -23.78, -22.38 | 1 k +3.8 |
+
+So the choice the owner makes by keeping unblown engines as they are costs, at full load:
+- the Default under 1 % torque and under 0.5 dB;
+- the V8 up to 3 % torque and 1.2 dB at 5000;
+- the builder's unblown engines up to 1.6 % and 1.4 dB, an octave up to 4.5 dB.
+
+The cheap engines' small differences are what N3 named, up to 2.6 dB in a tone at the tail.
+
+## 6. The engine case (11:33Z; scratch)
+
+**"the turbo four's turbine takes 6 to 13 dB of the firing tone"**, `[exhaust][engine][pipe-mean][part-2]`, 10.8 s. `first.json` warm, floored on the engine dyno at 3000 and 6000 rpm, 8 s, then 1 s stepped one sample at a time. The collector's wave arriving at the housing (`d[32].far`) against the wave sent into the downpipe (`nearIn[48]`), each as p / sqrt(z), the energy within 8 Hz of the firing tone.
+
+| | 3000 rpm (100 Hz) | 6000 rpm (200 Hz) | the case |
+|---|---|---|---|
+| the mend | 12.96 dB | 7.61 dB | green, 18 of 18 |
+| **1d41b0ad's `sim`** (by `SCRATCH_SIM`, the case's own binary) | 16.91 | 13.35 | **red**, 16 of 18 |
+
+**Said plainly:** at 3000 the mend stands 0.04 dB under the sources' top (13). The sources' range is the bound the lead gave; I have not widened it. Run twice, it gives the same 12.96 and 7.61 to the printed digit. On another tree (the stack), the margin there decides whether this is a case or a figure. Read next.
+
+## 7. On N4's stack (11:34Z; scratch; no prediction written before it: said)
+
+The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a8, the 11 files through `n4-turbo-builds-2`, content 4fedbeb9) by plain `git apply`: the stack touches only `sim/boost` and `sim/spec`. The stack's own `first.json`, floored on the dyno:
+
+| | 3000 rpm | 6000 rpm |
+|---|---|---|
+| the turbine's loss at the tone: the stack | 12.8 (N3) | 12.6 (N3) |
+| **the stack and the mend** | **8.97 dB** | **6.99 dB** |
+| N3's trial on the stack | 9.4 | 8.3 |
+| torque: the stack, the stack and the mend | 335, **320** N m (-4.5 %) | 285, 280 (-1.8 %) |
+| the 125 Hz octave at the output: the stack, with the mend | -26.47, **-23.41** | -59.49, -57.22 |
+| the 250 Hz octave | -35.70, **-31.52** | -34.02, **-26.51** |
+| 2 kHz, turbo over unblown | +7.8, **+5.2** dB | +4.6, +3.3 |
+| the tail's speed | 132, 124 m/s | 220, 206 |
+| unblown | the same to the digit as the stack's | |
+
+- **On the stack the loss stands in the sources' range with room** (9.0 and 7.0 against 6 to 13), so the case's thin margin on 1d41b0ad (12.96) is the old turbine's: the stack mends its second scroll.
+- **The hiss shrinks a little** (2 kHz +5.2 dB over the unblown for +7.8). The firing band and its next octave come up 3 to 8 dB.
+- **The torque falls 4.5 % at 3000 on the four** (N3's trial: 323). N4 tries the owner's sizes again on it.
+- **Why N3's trial moved the stack's four (335 to 323) and mine on 1d41b0ad did not (353 to 354), the lead's question:** the tree, not the form. On the stack my mend moves it as N3's does (320). On 1d41b0ad the twin scroll fed by one collector still drives the downpipe by the mean of its two houses (HEAT's fault), so a stronger wave into the housing is half thrown away there, and the back pressure the cylinders feel hardly moves. `gkOf` and the smoothing do not make the difference: they are the same on both trees.
