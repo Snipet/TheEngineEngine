@@ -40,6 +40,13 @@ Measured, Linux: the first nineteen (without c-prepare-lock, k-tsan-preset, iec-
 
 **Twenty-four:** `heat-ref-staged` (c38c359a, tests only) first, then the 23, plain, last tree `a3506815`; `ctest --preset dev` 1120 of 1120, lint ok, no warning (31 Dec).
 
+## A stopped engine's redline on the dash (31 Dec, 09:17 UTC; HEAT's finding, looked at in the application)
+
+**A person does see it.** `first.json` open and never started, a tune of `content/builds/parts/tunes` opened over it: the dash's red band stays at 6800 rpm until the key is turned, then jumps to the tune's own. **29 of 31** (the other two state 6800). The farthest: `tractor-15-inline-six` 2014, `pickup-diesel-67-inline-six` 3074, `diesel-20-common-rail` 4240, `flat-plane-v8-45` 9000 rpm.
+**And with no file at all:** the rev limit (`ecu.limiter.speed`) moved with the engine off: the band does not follow until the start.
+**Not so** for a tune given at the launch, nor for a whole engine opened over another (`v12-65`: 8900 at once). *Measured with tee-headless scripts on the round's stack, by `engine.redline`, which is all that the bar draws (`ui/app/AppFrame.cpp:628`, `RpmBar`); one pair of pictures looked at.*
+**The cause, read, not tried:** the bar is right to draw what it is told. A stated limit is in `Ecu::redlineFor`, which is asked when the engine is configured (`sim/engine.fm:675`, `:1044`) and by `sense` while it turns (`sim/ecu/ecu.fm:197`); a limiter's change configures nothing, and a stopped engine does not `sense`. So the mend is a line of the simulator, not of the application, which would have to write the rule a second time.
+
 ## The second exhaust event that keeps an engine from starting (24 Dec)
 
 The lead's word of 06:11, on V's rule ([v-cams-start.md](v-cams-start.md), section 7). **`iec-second-event.patch`**, filed 24 Dec and refiled the same morning (it replaces fc9a9847): an amber line over the cam editor's plot, on today's stage and the pilot's, before every other.
