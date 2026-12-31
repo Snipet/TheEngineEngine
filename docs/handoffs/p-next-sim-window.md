@@ -186,3 +186,20 @@ window's own cam printout (probes/p-first-cam-6700.txt, interpolated between mea
 So the middle's big move (33.4 to 15 at 3131, 29.7 to 15 at 3357) is worth some 2 % of torque on the window's engine. The
 bake moves the second lobe with the first, and less advance is better there. At 5714 the map's 0 is 0.8 % under 5 deg
 (304.2 N m), a little more than a cell's error: that is the smoothing's choice, and the tie-break card covers it too.
+
+## G's stated lengths (06:06): G says the lead wants them in this window, over N1's ramp law
+
+`g-stated-lengths-v3` (20cc99f6) touches sim/exhaust/network.fm, sim/exhaust/slots.fm and
+tests/sim/exhaust/RebuildKindTest.cpp. It is v2 (3788df1a) plus one comment: the case's seed line is marked
+"// lint: moment" for HEAT's rule 14. P checked:
+- over 1d41b0ad plus `n1-pipes-ramp-law-v2`, plain `git am`: `sim` 88a49907;
+- over the trial stack's head without N4's three (cc6fdd13), plain: `sim` a9cba4c7.
+
+G measured on that stack:
+- its case 162 of 162;
+- "model 1 at its defaults is model 0" identical to the bit;
+- the core [models] cases 511 of 511.
+
+The exhaust is in every build. So the chain's stage 1 must say, cell by cell, that no table moves by it; it is not
+taken by reading. (At 05:44 the lead had sent G's lengths to the turbo window. This is G's word of the lead's newer
+ask, put to the lead to confirm.)
