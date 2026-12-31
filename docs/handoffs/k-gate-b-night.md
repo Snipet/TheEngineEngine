@@ -7,14 +7,14 @@ Written 31 Dec 2026 by K, on the lead's ruling of 10:15. K wrote the guard and t
 - C's `host.sim.economy.measure` (`c-economy-measure`, f1df661a) is now in shard 1, by its real name. The check below must now print **277**.
 - The car page's `ui.build.carnightly` was already in shard 2.
 - Checked on a trial of IE-C's 40 with C's file, the split's v4 and `k-night-logs` (43 commits, built here; v5 differs from v4 in the lists alone): its `ctest --preset nightly -N` is 277 names, and the four lists hold them once each.
-- The tree the hands run is still the one the lead sends. Run the check on it first.
+- The hands run ebad0742 (below). Run the check on it first.
 
-## The tree
+## The tree (final at 12:25 UTC)
 
-- B's tree: IE-C's 39 (`docs/handoffs/iec-round.md`) on 1d41b0ad, with `k-soak-two-parts-v4` in place of v3.
-- The first 38 give tree 4090e9cc. With the split's v4 the tree is **109ae231**. The 39 with v3, as IE-C lists them, give 8619332e: the same night, 276 entries, with the old lists.
-- The night is 276 entries: `ctest --preset nightly -N` on 8619332e.
-- If IE-C names another tree for B, check the lists first (below). Do not run them on a tree they do not cover.
+- B's tree is **ebad0742** (ebad0742ae590a7951473fd19bd90cfad5411d12): IE-C's 44 files in 45 commits on 1d41b0ad, in the order and with the sums of `docs/handoffs/iec-round.md`. B's five are rows 40 to 44. A alone (rows 1 to 39) is eb08c432.
+- The night is **277** entries: `ctest --preset nightly -N` on ebad0742.
+- At 12:26 UTC K built ebad0742 by hand from IE-C's page. Every sum matched, the build passed, the night came to 277 and the four lists hold it once each (69, 70, 70 and 68). The split's check gave 139 and 138.
+- Older trees are not B: 109ae231 (v4, 39 files) and 8619332e (v3, 276 entries). Do not run the lists on them.
 
 ## The four shards
 
