@@ -87,12 +87,18 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 | File (`patches/`) | What |
 |---|---|
-| **`ie3-layout-3.patch` `026ea181`** | **the window's, whole:** the page folded, the kit's flag, every case |
+| **`ie3-layout-4.patch` `1700fc4d`** | **the window's, whole:** the page folded, the kit's flag, every case |
+| `ie3-layout-3.patch` `026ea181` | the one VER-G read last: kept to compare |
 | `ie3-layout-2.patch` `16f344da` | the rows open, with VER-G's two mediums: kept to compare |
 | `ie3-layout.patch` `81fabfc0` | the one VER-G read ([ver-g.md](ver-g.md), 54), kept to compare |
 | `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
 **Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
+
+### v4: "By hand, from ..." only where it is so
+
+- **VER-G's MEDIUM, cured:** the line named the list's dial whatever ran, so `triple-tplane` read "By hand, from V8 crossplane", and three more of the five shipped cranks by hand were as false. It now says "from ..." only where that listed layout has the shape and count that run: `ref-14-v10-72` is "By hand, from V10", the other four "By hand". The case names all five; red on `026ea181`; four breaks red. The default tier 504 of 504 over H2's five, its nightly 30 of 30, lint 0. VER-G: GO, nothing owed.
+- **LOW, known:** folded rows that a search cannot find. "inline" and "V8" find nothing, "layout" the dial under BY HAND alone: the search knows fields, and the rows are buttons. A card of its own, after this lands: [ie3-search-buttons.md](ie3-search-buttons.md).
 
 ### v3: folded under LAYOUT
 

@@ -85,6 +85,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-marks-off.patch` (`7dd79824…`), over 1d41b0ad or the turbo window | **GO** (section 87) |
 | N4's three for the turbo window: `n4-vee-one-scroll` `c4e52cc4…`, `n4-over-boost-gate` `b205ca1e…`, `n4-twin-scroll-case` `c1cd0c64…`, on the owner's edition | **GO** for the three; the window's third condition still open (section 88) |
 | `n4-inlet-pulse.patch` (`b975b915…`), over 1d41b0ad or the turbo window | **GO** (section 89) |
+| `n4-predict-settled.patch` (`40c09cd3…`, for e98fd8ca), over the turbo window's 17, with a bake of its own | **GO** (section 90); with it the turbo window's three conditions are met |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2300,3 +2301,26 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - `n4.md` section 49 says by a ruling of 12:23 that it does not land in this window but waits for N1's box; my GO is for the file, whenever it lands.
 
 **Not run:** the whole tier (lint ok, 757); `l-one-intake-voice` over it, VER-G's.
+
+## 90. `n4-predict-settled` (`40c09cd3…`): a turbo's point waits for its boost: GO, and section 86's third condition met
+
+*31 December, 17:04 to 19:03 UTC. Over the turbo window's 17 on the owner's edition, plain: `host` be6db1cf, `ui` ffc27123, `tests` 40e5b4a6. Every line read, in both forms; the second (40c09cd3) differs in the two bake versions, a helper and words. Then my own bake with it.*
+
+- **Built** without a warning, lint ok (757); 31 of 31 idle. **The whole default tier on my bake: 1103 of 1104,** G's stated lengths alone. **The engine's nightlies of the host: 19 of 19, `EngineTest:1019` and `:731` green, no bound moved.** The four at 6000 rpm +0.24 % (+3.1 without), the twin rotor at 7700 -0.70 % (-1.75).
+- **A second hand on the rule, at 30 speeds of my own choosing on six petrol turbos, against a 90 s hold:** called settled and more than 1.5 % off: **3 without it, 0 with it.** The three are the rotary's, 4600, 6900 and 7500 rpm: 1.6 to 3.6 % low, now 0.6. No point that was right is now wrong; the most any lost is 0.2 %. The one-litre three at 2700 stays 3 % over, and is said not to have settled, before and after.
+- **The cells it moves, on my bake as on N4's:** nine builds, the same nine; 19 are the same to the digit. The four's knock limit by up to 4.1 degrees, the vee's 2.9, the flat-plane's 1.0, the rest under 0.4; the cam maps in 2 to 6 cells by up to 10 degrees. So it lands with P's bake and not without, as N4 says.
+
+| Break (on the first form; the rule is the same) | What fails |
+|---|---|
+| The rule off | `EngineTest:731`, `:1022` |
+| Ten times as loose; a rising boost alone asked | `:1022`, each |
+| No longer time for a boost that drifts | `:1021`, `:1022` |
+| The drift's sign turned; never given | `:1051`, each, by day |
+| The trace's flags turned | `DynoUnsteadyTests:52`, `:53`, by day |
+| A supercharger asked too | NO TEST FAILS: time alone, LOW |
+| The two new options out of the curve's key | NO TEST FAILS: nobody changes them in a run, LOW |
+
+- **LOW:** by day nothing holds the rule itself: only its sign. The nights do.
+- READ: the price is N4's own table, a quarter more engine time over the shipped turbo curves; I did not time it. C reads it as the predictor's owner.
+
+**Not run:** the diesels against a hold (N4: two states and surges stay), macOS, Windows.
