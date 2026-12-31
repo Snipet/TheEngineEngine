@@ -1,0 +1,36 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <sstream>
+// jobs (VG_JOBS): file key value ; each heard alone (initialised over it), after the default, and after each prior build (initialised), bits from the key, 1.3 s
+TEST_CASE("vg l", "[.vgl]")
+{
+    std::string e; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr); std::string w;
+    const auto load = [&](const std::string& f) { tee::EngineBuild b; REQUIRE(tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (f + ".json"), b, e, w, false)); return b; };
+    const char* priors[] = {"v8", "archetypes/pickup-diesel-67-inline-six", "engines/ref-00-single", "archetypes/twin-turbo-hot-vee-v8-40"};
+    const auto hear = [&](const tee::EngineBuild& b, const tee::EngineBuild* prior, bool def) {
+        if (def) { p->reset(48000.0); tee::applyBuild(*p, b); } else { p->reset(); tee::applyBuild(*p, prior != nullptr ? *prior : b); p->reset(48000.0, true); if (prior != nullptr) tee::applyBuild(*p, b); }
+        const auto seeds = [&] { REQUIRE(p->instance().write(p->schema(), "noise.rs", 12345.0, w)); REQUIRE(p->instance().write(p->schema(), "ex.noise.rs", 67890.0, w)); }; seeds();
+        auto& c = p->controls(); c.mode = 0; c.throttle = 0; float l[480], r[480]; std::uint64_t h = 1469598103934665603ull; double q = 0;
+        for (int k = 0; k < 130; ++k)
+        {
+            c.ignition = k < 100 ? 2 : 1; c.throttle = k < 110 ? 0.0f : 1.0f; p->process(l, r, 480);
+            if (k == 0) { for (int i = 0; i < 16; ++i) p->instance().write(p->schema(), "cyl[" + std::to_string(i) + "].bias", 0.003 * (i % 5) - 0.006, w); seeds(); }
+            for (int i = 0; i < 480; ++i) { std::uint32_t u[2]; std::memcpy(&u[0], &l[i], 4); std::memcpy(&u[1], &r[i], 4); for (auto x : u) h = (h ^ x) * 1099511628211ull; q += l[i] * l[i]; }
+        }
+        (void)q; return h; };
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); char line[400];
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string f, key; double v = 0; if (!(in >> f >> key >> v)) continue;
+        tee::EngineBuild b = load(f); if (key != "-") b.values[key] = std::vector<double>(2, v);
+        const std::uint64_t a = hear(b, nullptr, false); std::string out = hear(b, nullptr, true) == a ? "same" : "APART";
+        for (const char* q : priors) { const tee::EngineBuild pr = load(q); out += hear(b, &pr, false) == a ? " same" : " APART"; }
+        std::printf("R %s %s %g : default, v8, diesel, single, hot vee: %s\n", f.c_str(), key.c_str(), v, out.c_str()); std::fflush(stdout);
+    }
+}

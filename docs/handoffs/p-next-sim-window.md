@@ -130,7 +130,10 @@ read both. HEAT refiles it over the trial stack when the final sums are in, and 
 
 Until now the bake measured other cylinders than the application plays on 111 of 305 builds: 23 of the 31 archetypes,
 all but the 8 eights. The predictor starts up on the build; the application writes the build over the default. With
-this patch they are one engine on all 305. The application's own sound does not change. HEAT's one bake each so far:
+this patch the predictor and the application have the same CYLINDERS on all 305. They are not yet quite one engine: 44 builds
+still differ a little by which way they were opened (G's routes; the largest known, the VR6, 4.3 N m). HEAT traces that
+next (HEAT's correction, 06:22). The bake's words will say "the same cylinders as the application", not "the application's
+engine", until that is traced. The application's own sound does not change. HEAT's one bake each so far:
 
 | build | knock cells that move | most |
 |---|---|---|
