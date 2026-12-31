@@ -40,16 +40,27 @@ def read(logs):
                 if re.search(r"over its 80 copies", ln):
                     EIGHTY.add(p[1] + "/" + p[2])
                 continue
+            if ln.startswith("X0 |"):
+                # a row's copy-0 figure at each event (X's print, the window night on): an event over 0.60 there, in a
+                # row that printed no copies line for it, is a candidate the copies lines do not show
+                p = [x.strip() for x in ln.split("|")]
+                ref = p[2] + "/" + p[3]
+                r = ent[cur].setdefault(ref, {"rows": 0, "cand": 0, "x0": {}})
+                for m in re.finditer(r" ([^=;]+)=([\d.]+)@[\d.]+;", "|" + (p[5] if len(p) > 5 else "")):
+                    if float(m.group(2)) > 0.60:
+                        r.setdefault("x0", {})[(p[1], m.group(1).strip())] = True
+                continue
             if ln.startswith("combo |") or ln.startswith("copies |"):
                 p = [x.strip() for x in ln.split("|")]
                 ref = p[2] + "/" + p[3]
-                r = ent[cur].setdefault(ref, {"rows": 0, "cand": 0})
+                r = ent[cur].setdefault(ref, {"rows": 0, "cand": 0, "x0": {}})
                 if ln.startswith("combo |"):
                     r["rows"] += 1
                 else:
                     b = float(p[5].split()[1])
                     v = [float(x) / b for x in p[6].split()]
                     r["cand"] += 1 if v and max(v[:5]) > 0.60 else 0
+                    r.setdefault("copied", set()).add((p[1], p[4]))
     return ent
 
 
@@ -58,7 +69,7 @@ def steady_runs(ref):
 
 
 def main(argv):
-    shards, scale, per, logs = 8, 1.0, 25.1, []
+    shards, scale, per, per_x0, logs = 8, 1.0, 25.1, 12.0, []
     i = 0
     while i < len(argv):
         if argv[i] == "--shards":
@@ -67,12 +78,17 @@ def main(argv):
             scale = float(argv[i + 1]); i += 2
         elif argv[i] == "--runs-a-candidate":
             per = float(argv[i + 1]); i += 2
+        elif argv[i] == "--runs-an-x0-candidate":
+            per_x0 = float(argv[i + 1]); i += 2
         else:
             logs.append(argv[i]); i += 1
     if not logs:
         sys.exit("deal.py <night's LastTest.log>... [--shards 8] [--candidates-scale 1.0] [--runs-a-candidate 25.1]")
     ent = read(logs)
-    weight = lambda r: 4 * r["rows"] + per * scale * r["cand"]
+    # an X0-only candidate (copy 0 over 0.60, no copies that night): most stop at 15 (10 more runs); counted at
+    # `--runs-an-x0-candidate`, an estimate
+    weight = lambda r: (4 * r["rows"] + per * scale * r["cand"] +
+                        per_x0 * sum(1 for k in r.get("x0", {}) if k not in r.get("copied", set())))
     groups = {}   # reference -> [(case, env, weight)]
     for name, refs in ent.items():
         if name.startswith(CUTTABLE):

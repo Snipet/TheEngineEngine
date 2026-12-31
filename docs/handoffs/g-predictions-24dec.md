@@ -2454,3 +2454,42 @@ the raw output in probes/g-clamp-first-mend.txt and g-clamp-first-1d41b0ad.txt):
   So: the four's figures were not made on a clipped x, but on a wave whose shock floor binds 3 to 5 times as often
   as today's; whether that floor keeps what the wave carries is the file's case (1); until it says so the figures
   (12.9 and 7.7; 9.0 and 7.0; the torque 320) are provisional.
+
+Prediction (12:23Z), WRITTEN BEFORE THE CASE IS BUILT OR RUN (g-steepening-high case (1), the first form). The case: one
+long steepening duct (2 m, gas at 900 K, its wall and its loss off so only the steepening acts), standing at 100, 250
+and 400 kPa (the forward wave's mean preset so outside + 2 m = P); a half-sine pulse of 2 ms written in at its near end,
+its peak a share pi of P: +0.3, +0.8, +1.5 and a rarefaction -0.5; the far end read. Mass is the integral of the wave
+over its mean, energy the integral of its square (one pipe, one z); each against the equal-area solution worked in the
+case itself (Whitham 1974, sections 2.8 and 6.11: each sample on its own characteristic at c + u from the exact simple
+wave, 6 (1 + pi)^(1/7) - 5 for gamma 1.4; where they cross, the shock fitted by equal areas). The two laws I reason from
+the code (Duct::write and read): the floor (no arrival sooner than half a sample after the one before) holds a
+shock's high samples back instead of cutting a lobe, and the reader takes what has arrived between arrivals, so:
+  (a) the mass out against in: within 1 % where the floor does not bind (pi +0.3 at every mean); where it binds
+      (+0.8, +1.5) off by more than 1 %, and I predict GAINED (the held-back samples spread over more time);
+  (b) the energy: over the equal-area solution's (kept where a real shock dissipates) by 2 % or more at +0.8 and +1.5;
+  (c) the x law at +1.5 (x 1.3, clamped at 1): the peak arrives late against the exact c + u (2.0 for 1.56);
+  (d) the -0.5 rarefaction (x -0.43, inside the clamp): mass within 1 %;
+  (e) the same pi at the three means gives the same result to 1 % (the law is in pi), so the case is red at every mean
+      or none for a given pi, NOT red at 400 alone; a blowdown of fixed mass is a smaller pi at a higher mean
+      (its wave in Pa does not depend on the mean: case 1 of g-pipe-mean), so it steepens LESS at 400.
+
+Read (12:29Z), the case (scratch, wtTW: tests/sim/exhaust/SteepHighTest.cpp, [exhaust][steep-high], XTest::steepRun; a
+row at pi +0.1 added after the prediction, said; my case's own first faults mended before reading: the reference's
+lead-in too short for a shock to run ahead of the front, and the floor's count overwritten by the linear run). The
+same to the digit on the mend and on 1d41b0ad's sim (the steepening does not read z), and the same at 100, 250 and 400:
+  pi +0.1: no shock (the equal-area's energy 1.0000): mass out/in 1.0068, energy 1.0072; the floor never binds.
+  pi +0.3: mass 0.895; energy 0.831 of the equal-area's (its own 0.9989: a shock just formed); floor 113 writes.
+  pi +0.8: mass 0.728; energy 0.642 of the equal-area's 0.951.
+  pi +1.5: mass 0.655; energy 0.605 of the equal-area's 0.908; x clamped at 1.
+  pi -0.5: mass 2.563 (the trough's return stretched); energy 3.50 of the equal-area's 0.717; floor 693.
+  Against the prediction: (a) within 1 % at +0.3: MISSED (a shock forms in 2 m at +0.3; mass 0.895); where it binds
+  off by more than 1 %: held, but LOST not gained for a compression (gained for the rarefaction): my sign MISSED.
+  (b) energy over the equal-area's by 2 % or more: MISSED (under it, by 36 to 40 %, for the compressions; over for
+  the rarefaction). (c) not measured as written (the peak's arrival); the peak's height kept, 1.500. (d) the
+  rarefaction within 1 %: MISSED (2.56). (e) the same at the three means: HELD to the digit; red at every mean,
+  not at 400 alone.
+  The cause, by a replica in Python (probes/g-steepsim.py.txt): the floor (no arrival sooner than half a sample after
+  the one before) holds the peak back on a rising front (here 12 samples), and past the peak goes on pulling the delays
+  down half a sample a sample until they meet the natural ones, so the high samples behind the peak are packed at
+  half-sample spacing: their mass is lost. The replica: 0.874 with the floor, 0.988 without it (a reader between
+  arrivals). The floor, not the clamps, is what breaks; and it breaks at any mean wherever it binds.

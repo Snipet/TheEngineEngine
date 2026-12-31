@@ -679,7 +679,7 @@ namespace tee::ui
             layout();                        // (a refused row holds its sentence)
         }
         filtering_ = was.searching;
-        for (const auto& [field, top] : was.seen)
+        for (const auto& [field, top] : was.atTop ? std::vector<std::pair<int, float>>{} : was.seen)
             if (const int i = rowOf(field); i >= 0)
             {
                 scrollTo(contentRect().y + rows_[static_cast<std::size_t>(i)].rect.y - top);

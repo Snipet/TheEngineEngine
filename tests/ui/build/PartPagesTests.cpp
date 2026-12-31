@@ -94,15 +94,36 @@ namespace
         CHECK(kind >= 0 && rig.doc->info(kind).choices.size() == 3 && rig.doc->info(kind).choices.back() == "Motorcycle");
         if (kind < 0)
             return 0;
+        const auto carSet = [&](const char* path, double v) { rig.doc->set(rig.doc->find(path), v); };
         rig.doc->set(kind, 0.0);
+        // (the vehicle model's, its ratios its own: what other cars' pages leave out is build.car.rows')
+        carSet("car.model", 1.0);
+        carSet("car.autoGearing", 0.0);
         const std::string ratios = "ratio[0] ratio[1] ratio[2] ratio[3] ratio[4] ratio[5]";
         car("", {});
         car("car.body", { "VEHICLE: model", "MASS AND GEOMETRY: kind mass", "BODY: wheelbase cgHeight frontWeight track" });
         car("car.tyres", { "TYRES: tyre tyreRadius wheelInertia", "TYRES: env.surface env.surfaceLeft" });
-        car("car.diffs", { "VEHICLE: drive", "DIFFERENTIALS: centreSplit centrePreload centreKSpeed centreKTorque centreLocked frontPreload frontKSpeed"
-                                             " frontKTorque frontLocked rearPreload rearKSpeed rearKTorque rearLocked liveAxle" });
-        car("car.gearbox", { "GEARBOX: gearbox gears autoGearing " + ratios + " ratio[6] ratio[7] reverseRatio finalDrive clutchTorque gearEfficiency shiftTime",
-                             "CONVERTER: converterK converterRatio couplingPoint lockUp", "CVT: cvtLow cvtHigh cvtEfficiency" });
+        // (the differentials of the wheels driven: rear, front, all)
+        const std::string rear = "rearPreload rearKSpeed rearKTorque rearLocked", front = "frontPreload frontKSpeed frontKTorque frontLocked",
+                          centre = "centreSplit centrePreload centreKSpeed centreKTorque centreLocked";
+        car("car.diffs", { "VEHICLE: drive", "DIFFERENTIALS: " + rear + " liveAxle", "absent: " + centre + " " + front });
+        carSet("car.drive", 0.0);
+        car("car.diffs", { "VEHICLE: drive", "DIFFERENTIALS: " + front, "absent: " + centre + " " + rear + " liveAxle" });
+        carSet("car.drive", 2.0);
+        car("car.diffs", { "VEHICLE: drive", "DIFFERENTIALS: " + centre + " " + front + " " + rear + " liveAxle" });
+        carSet("car.drive", 1.0);
+        const std::string gearbox = "GEARBOX: gearbox gears autoGearing " + ratios + " reverseRatio finalDrive clutchTorque gearEfficiency";
+        const std::string belt = " cvtLow cvtHigh cvtEfficiency";
+        car("car.gearbox", { gearbox, "absent: ratio[6] ratio[7] shiftTime converterK converterRatio couplingPoint lockUp" + belt });
+        carSet("car.gears", 7.0);
+        car("car.gearbox", { "GEARBOX: gearbox gears autoGearing " + ratios + " ratio[6] reverseRatio finalDrive clutchTorque gearEfficiency", "absent: ratio[7] shiftTime converterK converterRatio couplingPoint lockUp" + belt });
+        carSet("car.gears", 6.0);
+        carSet("car.gearbox", 3.0);   // Automatic, then the CVT
+        car("car.gearbox", { gearbox + " shiftTime", "CONVERTER: converterK converterRatio couplingPoint lockUp", "absent: ratio[6] ratio[7]" + belt });
+        carSet("car.gearbox", 4.0);
+        car("car.gearbox", { "GEARBOX: gearbox autoGearing reverseRatio finalDrive clutchTorque shiftTime", "CONVERTER: converterK converterRatio couplingPoint lockUp",
+                             "CVT: cvtLow cvtHigh cvtEfficiency", "absent: gears " + ratios + " ratio[6] ratio[7] gearEfficiency" });
+        carSet("car.gearbox", 0.0);
         car("car.aero", { "BODY: cdA clA aeroBalance" });
         car("car.brakes", { "BRAKES: brakeDecel brakeBias abs" });
         rig.doc->set(kind, 2.0);

@@ -111,6 +111,8 @@ namespace tee::ui
             funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
             int under = -1;                                 // the field it went to there: the wheel's; -1: none
             std::vector<std::pair<int, float>> seen;        // the fields on screen and their tops, the nearest the pointer first
+            bool atTop = false;                             // to stand at its very top, whatever was put in there: said by the page
+                                                            // that saw it so, with no hand on it (AppFrame::keepPage)
             float swipeRest = 1.0f;                         // s since the wheel or a swipe scrolled it
             bool searching = false;                         // the keyboard is in the search
             int typed = -1;                                 // the field being typed, -1: none

@@ -11,8 +11,15 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
+#include <cstdio>
+#include <exception>
 #include <fstream>
+#include <iterator>
+#include <random>
 #include <sstream>
+#include <thread>
+#include <vector>
 
 using namespace tee;
 using namespace tee::test;
@@ -498,4 +505,127 @@ TEST_CASE("the strongest low line at a held speed sits where the layout's firing
         CHECK(std::fabs(harmonic - std::round(harmonic)) < 0.03);
         CHECK(std::round(harmonic) < 8.0);
     }
+}
+
+namespace
+{
+    // A directory for one run of a case: two runs in one build tree at once do not empty each other's
+    std::filesystem::path stagedCaseDirectory()
+    {
+        std::random_device random;
+        return std::filesystem::path(TEE_REF_MENDED_DIR).parent_path() /
+               ("ref-staged-case-" + std::to_string(random()) + "-" + std::to_string(random()));
+    }
+}
+
+TEST_CASE("the null's mended reference is never read half written, however many ask for it at once", "[ref][support]")
+{
+    // (31 Dec: every test process wrote it in place into one directory, and two started together read each other's files
+    // cut short. Eight askers let go together, each reading every file of what it was given at once; thirty rounds, each
+    // from an empty directory. Catch2's checks are made after: they are not for several threads)
+    namespace fs = std::filesystem;
+    const Program::Files source = referenceFiles();
+    const std::map<std::string, std::string> files(source.begin(), source.end());
+    const fs::path to = stagedCaseDirectory();
+    std::error_code none;
+    int torn = 0, missing = 0, reads = 0, left = 0;
+    for (int round = 0; round < 30; ++round)
+    {
+        fs::remove_all(to, none);
+        std::atomic<int> ready{0}, cut{0}, gone{0}, read{0};
+        std::vector<std::thread> askers;
+        for (int k = 0; k < 8; ++k)
+            askers.emplace_back([&] {
+                ready.fetch_add(1);
+                while (ready.load() < 8)
+                    std::this_thread::yield();
+                fs::path given;
+                try
+                {
+                    given = stagedWhole(to, files);
+                }
+                catch (const std::exception&)
+                {
+                    gone.fetch_add(int(files.size()));      // (thrown out of a thread it would end the run)
+                    return;
+                }
+                for (const auto& [name, text] : files)
+                {
+                    std::ifstream f(given / name, std::ios::binary);
+                    if (!f)
+                    {
+                        gone.fetch_add(1);
+                        continue;
+                    }
+                    std::ostringstream seen;
+                    seen << f.rdbuf();
+                    read.fetch_add(1);
+                    if (seen.str() != text)
+                        cut.fetch_add(1);
+                }
+            });
+        for (std::thread& t : askers)
+            t.join();
+        torn += cut.load();
+        missing += gone.load();
+        reads += read.load();
+        for (const auto& e : fs::directory_iterator(to))
+            left += e.is_directory() ? 1 : 0;
+    }
+    fs::remove_all(to, none);
+    std::printf("the mended reference asked for by 8 at once, 30 rounds: %d files read, %d cut short, %d missing, %d copies left\n",
+                reads, torn, missing, left);
+    CHECK(torn == 0);
+    CHECK(missing == 0);
+    CHECK(reads == 30 * 8 * int(files.size()));
+}
+
+TEST_CASE("the null's mended reference is another copy when a letter of it changes, and nobody writes into another's", "[ref][support]")
+{
+    namespace fs = std::filesystem;
+    const Program::Files source = referenceFiles();
+    const std::map<std::string, std::string> files(source.begin(), source.end());
+    const fs::path to = stagedCaseDirectory();
+    const auto text = [](const fs::path& p) {
+        std::ifstream f(p, std::ios::binary);
+        std::ostringstream seen;
+        seen << f.rdbuf();
+        return seen.str();
+    };
+    const fs::path first = stagedWhole(to, files);
+
+    // one letter of one file, its length kept: a copy of its own, or an edit of sim/ref would play the old one in silence
+    auto edited = files;
+    REQUIRE(!edited.begin()->second.empty());
+    edited.begin()->second.back() = '#';
+    const fs::path second = stagedWhole(to, edited);
+    CHECK(second != first);
+    CHECK(text(second / edited.begin()->first) == edited.begin()->second);
+    CHECK(text(first / files.begin()->first) == files.begin()->second);
+
+    // elsewhere, other processes in the middle of theirs (their directories made, a file half written): left as they are, and what
+    // is given is whole. (Four hundred: more than this process has asked for before, so a name by its own count, which
+    // the case above cannot see, its askers being threads, falls on one)
+    // (the copy's name is not asked: a scanner that refuses the rename on Windows leaves it its own, and that is right)
+    const std::string given = first.filename().string(), name = given.substr(0, given.find('-'));
+    const std::string half = files.begin()->second.substr(0, files.begin()->second.size() / 2);
+    const fs::path busy = stagedCaseDirectory();
+    for (int n = 0; n < 400; ++n)
+    {
+        REQUIRE(fs::create_directories(busy / (name + "-" + std::to_string(n))));
+        std::ofstream(busy / (name + "-" + std::to_string(n)) / files.begin()->first, std::ios::binary) << half;
+    }
+    const fs::path third = stagedWhole(busy, files);
+    for (const auto& [file, whole] : files)
+        CHECK(text(third / file) == whole);
+    int touched = 0;
+    for (int n = 0; n < 400; ++n)
+    {
+        const fs::path theirs = busy / (name + "-" + std::to_string(n));
+        touched += text(theirs / files.begin()->first) == half && std::distance(fs::directory_iterator(theirs), fs::directory_iterator()) == 1 ? 0 : 1;
+    }
+    CHECK(touched == 0);
+    std::error_code none;
+    fs::remove_all(to, none);
+    fs::remove_all(busy, none);
 }

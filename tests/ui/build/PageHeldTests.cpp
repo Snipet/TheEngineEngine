@@ -6,8 +6,8 @@
 //
 //   build.page.held          the drag follows the hand to its end; one step of undo
 //   build.page.held.wheel    three quick notches, the page held in their burst: none is lost, and they are one step of undo
-//   build.listen.held        Bore dragged 45 px by its row in the application's frame, 83 to 127 mm, the roadster idling; and 25 and
-//                            10 px once: Listen.h's meters and bounds, held to the louder of two idles, the engine's own and the one it
+//   build.listen.held        Bore dragged 45 px by its row in the application's frame, 83 to 127 mm, the roadster idling, once, at the
+//                            moment of the most tick: Listen.h's meters and bounds, held to the louder of two idles, the engine's own and the one it
 //                            comes to (Bounds::there): at 127 mm it idles 1.7 times as loud by itself. Of 75 moments of the cycle, on
 //                            the simulator of 24 Dec (a016acf6), the most, times that idle, and where for the worst (the starter held so
 //                            many samples longer):
@@ -17,11 +17,13 @@
 //                                loudest, for 2      1.01          1.02          1.01 (4960)
 //                            They ticked at 4.5, 11.3 and 15.2 times the first idle's. Two mends ended it, either enough at these sizes: the
 //                            pipes' ramp (e76c023a, ff57c381) and the open end's sound (2a4626dd). THIS CASE HEARS THE TICK ONLY WITH BOTH
-//                            LOST: of the tick's bound, 0.52 with the ramp cut from 2 s to 0.08, 0.49 without the open end's, 4.60 without
+//                            LOST, and one drag of 45 px is enough for it: 4.49 of the tick's bound here, and over 4 at each of 15 moments of the
+//                            cycle (30 Dec). Of the bound, 0.52 with the ramp cut from 2 s to 0.08, 0.49 without the open end's, 4.60 without
 //                            either (VER-E, 24 Dec). Each alone, taken out in turn that day: the open end's is held by RadiateTest.cpp's "a
 //                            tail bore typed while idling is not heard as a tick" (its half in network.fm; exhaust.fm's only with the ramp
 //                            cut too); the ramp by GeometryInPlaceTest.cpp's "makes no click" and "high band" cases when the pipes step at
 //                            once, and by no case of either file, nor of tests/ui's listening, when it is cut to 0.08 s.
+//   build.enginenightly.held nightly: the same 45 px at three moments, the worst of each meter among them, and 25 and 10 px once
 #include "build/Listen.h"
 
 #include <algorithm>
@@ -194,14 +196,15 @@ namespace
         return h;
     }
 
-    // Fails under: the page not held (the drag ends at 3 px); a write not sent; a sample added at each write.
-    BUILD_TEST(pageHeldListenTest, "build.listen.held")
+    // The hands on the roadster's moments, three at least (Listen.h); a hand played `once` is played at the first.
+    void listenTo(tee::test::build::Rig& rig, const std::vector<listen::Hand>& hands, const std::vector<int>& moments)
     {
         tee::Build spare(rig.sim->fields());
         listen::Stage stage;
         stage.open = [&spare](tee::ui::BuildDoc& doc) { return std::make_unique<RowPage>(spare, doc); };
-        const std::vector<listen::Hand> hands{ drag(45.0f, false), drag(25.0f, true), drag(10.0f, true) };
-        const char* roadster = "archetypes/twin-cam-roadster-18.json";
+        std::vector<listen::Turn> turns;
+        for (const int later : moments)
+            turns.push_back({ "archetypes/twin-cam-roadster-18.json", later });
         listen::Bounds bounds{};
         bounds.tick = 3.0;
         bounds.tickOfPeak = 0.02;
@@ -210,7 +213,20 @@ namespace
         bounds.begun = { { 10, 0.3, 0.1 }, { 50, 1.0, 1.25 } };
         bounds.silent = 96;
         bounds.there = true;             // (127 mm is another engine, and idles louder: held to the louder of the two idles)
-        listen::play(rig, stage, hands, { { roadster, 4640 }, { roadster, 4960 }, { roadster, 5520 } }, bounds);
+        listen::play(rig, stage, hands, turns, bounds);
+    }
+
+    // Fails under: the page not held (the drag ends at 3 px); a write not sent; a sample added at each write; both of the tick's
+    // mends lost.
+    BUILD_TEST(pageHeldListenTest, "build.listen.held")
+    {
+        listenTo(rig, { drag(45.0f, true) }, { 5520, 4640, 4960 });
+        return 0;
+    }
+
+    BUILD_TEST(pageHeldListenNightlyTest, "build.enginenightly.held")
+    {
+        listenTo(rig, { drag(45.0f, false), drag(25.0f, true), drag(10.0f, true) }, { 4640, 4960, 5520 });
         return 0;
     }
 }

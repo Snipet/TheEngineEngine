@@ -339,7 +339,9 @@ another layout is refused when an offset fits no field).
 
 `CalibrationBakeOptions::cacheDirectory` holds one file per table baked (host/include/tee/Bake.h):
 `spark-<key>.json` for a knock-limit table and `cam-<key>.json` for an intake cam map. `<key>` is the table's exact
-key: `knockLimitKey` or `intakeCamKey`, made from the program's sources and the fields that move the table. The newest
+key: `knockLimitKey` or `intakeCamKey`, made from the program's sources and defines (the engine's rate's define left
+out: `Sim::bakeHash`, so a table is the same at either quality and a quality change bakes nothing) and the fields that
+move the table. A bake asked while the engine plays at Economy measures on the program compiled at its full rate. The newest
 256 files are kept, by their last use. Each file is one line of JSON:
 
 ```json

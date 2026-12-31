@@ -1,5 +1,76 @@
 # B: picking ECONOMY re-bakes every shipped table; the words of a bake begun by a new program
 
+## (b) refile, after VER-S's read (31 Dec, 12:55 UTC by `date -u`): `patches/wip-b-full-rate-cards-v2-NOT-FILED.patch`, sha256 313447dd
+
+Not filed yet: its tier from empty is run over A's final tree when IE-C names it (the lead, 10:19). It replaces
+5588cbb5, which VER-S's read stopped: with the ribbon folded, CAR and AIR never got the curve.
+
+**The census of readers**, made by reading `app/` and `ui/` for every use of the dyno source (its `predicted()`, and
+every file that holds a DynoSource):
+- **The ribbon:** `DynoRibbon` in ui/app/Cockpit.cpp: its drawing, its peaks, its knock text.
+- **DYNO:** ui/views/dyno/DynoWorkspace.cpp.
+- **GARAGE:** the current build's card, ui/views/garage/ServicesLibrary.cpp.
+- **CAR:** its top speed, CarWorkspace.cpp:1148 and :1255.
+- **AIR:** its predicted peak, AirWorkspace.cpp:304 and :952.
+- **Outside the pages:** tee-headless's `--dyno-wait` (app/FrameSources.cpp's waitForCurve) and the tests' read
+  (`Shown::dynoPredicted`).
+- **What reads the dyno's state but no figure:** AppFrame's waitingOn (busy, current, revision).
+- **Not readers:** Demo.h and Placeholders.h are other DynoSources; Workspace.h only carries the context.
+
+**The rule now** (the lead's ruling, 10:28): the five readers are the needs, at both qualities. A wait for the curve
+asks at once (`LateDyno::askNow`). Not asked yet, the dyno says "No curve yet: it is made once the ribbon, DYNO,
+GARAGE, CAR or AIR is open" (FP's words to settle), not "the engine is being compiled".
+
+**The cases.** By day, `shell.app.fullrate`, 4 shards:
+- a switch FULL to ECONOMY keeps the cards on the full-rate program, the card's curve never dropped nor made again,
+  and compiles nothing: 22.0 to 23.9 s here;
+- at ECONOMY no program is asked while the card is not wanted: 17.3 s;
+- with the ribbon folded at FULL, CAR, AIR, DYNO and GARAGE each get the curve, and so does a wait for it: a case
+  each, about 7 s.
+
+Nightly, `shell.app.fullrate.nightly`: the same pages folded at ECONOMY, the curves across two launches to the bit, a
+reload, and the first need's whole walk.
+
+**Found on the way** (VER-S's low (a)): the switch case's "never dropped" watch was red 3 of 3. The launch build's own
+bake at FULL landed its knock-limit table during the switch (the case had waited only for the curve), so the build
+changed and the card rightly predicted it again. The case now settles the launch bake first, as its premise, by the
+bake's progress. That costs it some 3 s.
+
+**The breaks**, each red where it should be:
+- the old three readers: CAR red at :463 and AIR at :467;
+- no askNow: the wait red at :484;
+- the card thrown away at every QUALITY change (VER-S's): red at :245 and :246;
+- (earlier) the card on the playing program, GARAGE on the playing program, and the need ignored.
+
+All 39 app entries, by day and nightly, passed on it.
+
+## What a person waits for at ECONOMY: before the round, the round (A), and A with (b) (31 Dec, 12:26 UTC by `date -u`)
+
+The lead's three columns (10:31). first.json at ECONOMY, the machine to itself, one run each; the 1- and 2-core card
+and launch figures for A and A + (b) are three runs each, from the run before (10:19). The harness is
+`measures/b-FullRateCostTest.cpp`, now with an edit mode: settled, then compression +0.5, then the seconds to the new
+curve (coarse, then whole) and to the bake's tables. The figures are in `measures/b-three-columns-31dec.txt` and
+`measures/b-full-rate-price-on-A-31dec.txt`. Trees: 1d41b0ad; A = fc80bd60 (IE-C's 35, laid from the files); A + (b)
+5588cbb5, plain.
+
+| 4 / 2 / 1 cores | before the round | A alone | A + (b) |
+|---|---|---|---|
+| after an edit: tables in | 96 / 140 / 238 s | 410 / 406 / 449 s | 406 / 406 / 441 s |
+| after an edit: whole curve | 6.8 / 12.2 / 21.4 s | 7.0 / 10.0 / 18.4 s | 15.5 / 18.4 / 34.3 s |
+| after an edit: coarse curve | 2.9 / 5.9 / 8.4 s | 2.9 / 5.5 / 8.6 s | 6.2 / 10.2 / 15.9 s |
+| card mode (ECONOMY playing, the card asks first): whole curve | 7.2 / 13.4 / 23.0 s | 6.7 / 10.7-11.2 / 19.6-19.8 s | 21.9 / 27.1-27.9 / 46.0-46.5 s |
+| launch order: the curve at ECONOMY | 8.0 / 9.8 / 13.4 s | 8.3 / 9.2-10.6 / 13.3-13.8 s | 8.7 / 9.5-9.9 / 13.3-13.4 s |
+| late audio blocks | 0 | 0 | 0 |
+
+- **The round costs a person at ECONOMY the bake's tables after an edit.** They come in after about 7 minutes,
+  where they came in 1.6 to 4. On the round it is about the same at 4 cores and at 2, at about one core's CPU over
+  the wait: the round's bake is made at the full rate on one lowered worker (Bake.cpp: "the bake then runs on one
+  worker"). Before the round it shrank with more cores. The curves, the launch and the audio are not slowed by the
+  round.
+- **(b) adds nothing to that bake** (406 s against 410). It slows the page's new curve after an edit (the whole curve
+  in 15.5 s against 7.0 on 4 cores, 34.3 against 18.4 on 1) and the first curve when the card first asks at ECONOMY.
+  It gives back the same curves at every QUALITY, and costs nothing at launch. Memory on A: 289 MB against 305 MB.
+
 ## (b) FILED (31 Dec, 10:08 UTC by `date -u`): `patches/b-full-rate-cards.patch`, sha256 5588cbb5
 
 One commit (30c0fff7), on 2ad8e81 by plain `git am` after: C's c-economy-keys-classes-v2 37a1ee07, the six, FP's

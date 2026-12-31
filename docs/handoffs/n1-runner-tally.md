@@ -246,6 +246,9 @@ one port per cylinder, so `np < lay.n` is false and the solve does not run.
 
 ## 9. THE JOINT SOLVE, WRITTEN AND MEASURED (31 Dec, 10:48 to 12:00 UTC, on the owner's word in N1's session)
 
+**SUPERSEDED BY SECTION 10 in its switch, and so in every figure of the three bare rotaries and in their idles.** The law, the
+two archetypes' tables and the road there stand.
+
 `docs/handoffs/patches/n1-shared-port.patch`, sha256 `15410c8ff0b3158d146bf1f931c27d01e022dedb6617b31c8edd8acc134cdf1a`,
 over the branch at 40a341b6 (`sim` 4426ef63, 1d41b0ad's). With it: `sim` a9719a8f, `tests` fe893288, the tree fd4a8871. **NOT
 LANDED: the owner sees the table first, and it goes in a `sim` window, with P's re-bake of the two rotary archetypes.**
@@ -375,3 +378,78 @@ G's case, red for another reason, led there.
 **For the lead:** (1) a reader; (2) whether the three bare builds take `intake.model` 1 (content: they would sound different);
 (3) who takes the simple intake's made gas, off the reference's path; (4) the 8 kPa floor on every other engine: a
 piston engine lifted at speed may do the same, not measured.
+
+## 10. REFILED: ONLY WITH THE FULLER INTAKE (31 Dec, 12:05 to 12:30 UTC; the lead's ruling of 12:05)
+
+**`docs/handoffs/patches/n1-shared-port-2.patch`**, sha256 `535fb2d8fa0a5bf557db1015ffb2727310f9318a107677e041ecd9a42d0222b8`,
+replaces 15410c8f (and 7656c3dc, the same but for one line of a test). **It waits for H2's
+rotaries' idle (the lead, 12:30).** Over the same base (`sim` 4426ef63): `sim` 852d0395, `tests` ab14a4a9, the tree 8db1d844. **NOT LANDED.** The law is
+section 9's, line for line. Only the switch changed: `np < lay.n && modelUse[1] != 0`, `intake.model` 1 and nothing else.
+
+### The lead's question: is the simple intake's gas the original's own? YES
+
+- **By reading:** the plenum's lines in `sim/ref/engine.fm` (2024 to 2049) are ours in `intake.fm` (293 to 317), but for the outside's
+  pressure written as a number. The null holds our V8 to the original's to the bit.
+- **By measure,** on a scratch copy of `sim/ref` with two counters, the speed pinned and the plate shut (`sim/ref` itself is untouched;
+  `probes/n1-shared-port/ref-counters.diff.txt`), the mean of 2 s, 6 s after the lift:
+
+| the original's | rpm | the manifold | through the throttle | in at the valves |
+|---|---|---|---|---|
+| preset V8 | 1100 | 92.9 kPa | 35.8 g/s | **55.1** |
+| preset V8 | 3000 | 34.8 | 21.2 | **52.8** |
+| layout 12 and 5, defaults | 3000 | 16.7; 16.6 | 18.0 | 21.9; 22.2 |
+| **layout 16, its rotary** | 1100 | **175.9** | -1.6 | **146** |
+| | 3000 | **390** | -124 | **941** |
+
+So N3's rise on `ref-16-rotary-2` (180 kPa) is the original's own behaviour, and `intake.model` 0 stays as it is.
+(Its idle valve stood elsewhere than ours at 1100, so the V8's figures are not to be set against ours one to one.)
+
+### The nine, before and after
+
+| file | what it is | torque, today and with it | idle, 60 s alone |
+|---|---|---|---|
+| `archetypes/rotary-twin-13` | Rotary twin | 296.9 and 296.7 N m at 5000; all within 0.6 % | 920 to 1057 and 916 to 1058 rpm |
+| `archetypes/rotary-twin-na-side-port` | Rotary twin, side ports | 223.8 and 223.1 at 7500; within 0.4 % | 907 to 1057 and 906 to 1057 |
+| `parts/engines/rotary-twin-13` | its engine alone | 285.1 and 285.7 at 3000; 271.7 and 271.8 at 5000 | 1045 to 1182 and 1044 to 1179 |
+| `parts/engines/rotary-twin-na-side-port` | its engine alone | 181.9 and 182.3; 201.7 and 201.8 | 914 to 1089 and 910 to 1087 |
+| `engines/ref-16-rotary-2`, `rotary-3`, `rotary-4` | two, three, four bare rotors | **the same to the bit** | the same: two of them still stop |
+| `combo/findings/x025`, `x029` | the fuzz's reduced finds | **the same to the bit** | the same |
+
+- The real engines beside the first two: section 9. Both lifted at speed take in what their throttle passes, as there.
+- `x025` and `x029` are why the switch is the intake's alone and not "any package on": with that form they rose 13 to 24 % in torque (`x025` 447 to 553
+  N m at 5000, 192 a litre over the RENESIS's 165).
+
+### What the narrow switch gives up, and what it costs
+
+- **`rotary-4` and `ref-16` still stop by themselves at idle.** The first filing cured that. It is H2's card again.
+- **The fuzz's corner 133 on the simple intake is as it was** (26.3). On `intake.model` 1 it reads 24.7 today and is under 2 with the patch.
+- **A REGRESSION, on no shipped file: `rotary-4` given `intake.model` 1 and the walls idles roughly today and STALLS with the patch,** some 5 s after
+  the start. Today it hunts between 744 and 1056 rpm (355 to 1396 over 60 s), its chambers some three quarters burned gas; with the patch the swing
+  grows (407 to 1234) until it stops. `rotary-3` the same way runs the 60 s, wider (sd 130 for 26); on `intake.model` 1 alone both run the
+  60 s today (540 to 1002; 184 to 1746 rpm), and with the patch `rotary-3` stops after 32 s and `rotary-4` within its first seconds. A person can build these.
+
+### So `rotary-3` and `rotary-4` are NOT offered `intake.model` 1 yet
+
+Their torque becomes one to believe, but not their idle. With the patch, at 5000 rpm (R26B 232 a litre, a race engine; RENESIS 165):
+
+| build | today, as shipped | with `intake.model` 1 | with the walls too |
+|---|---|---|---|
+| `rotary-3` | 1570 N m, 182 a litre | 1442, 167; **stops after 32 s** | 1169, 135; idles, 433 to 1247 rpm |
+| `rotary-4` | 2058, 179 | 1701, 148; **stalls** | 1470, 128; **stalls** |
+
+It wants the idle first (H2), on this tree.
+
+### The checks
+
+- **The census** (305 files with the parts): the two archetypes and their two engine parts move; the other 301 are the same to the bit.
+- **The null:** 10 of 10. **The suites, without the nightlies:** intake 5, valvetrain 46, core 125 and its idle's 18, exhaust 50: all green.
+- **The whole default tier** (`ctest -LE nightly -j4`, 12:35 to 12:54 UTC, built without errors): 1102 of 1104. The two red are the shipped tables found
+  stale, as predicted: `host.sim.bakes` (five cases at `knockLimitCurrent`) and `ui.build` (its two bake checks, waiting for a bake). They wait for P's.
+- **Not run:** the fuzz; the nightlies are running (31 Dec, from 12:59). P's bake not made. Nobody has listened. The cost is section 9's, on the two twins.
+
+**The cases:** the lift on `ref-16` is taken out of `SharedPortTest.cpp` (it is not cured, and is the original's); the three left are all red on today's `sim`
+(24.7 for under 2; 2.74 g/s for 0.31; the switch by its missing counters). 
+G's `ValveTest.cpp` case now stands on the unblown V12 at 4450 rpm, on G's word that the turbo window will move the six: 8 samples in 8
+cycles (7 in 7 at 4350, 13 in 12 at 4550). **Red on the first filing's counter, run:** 1 cycle at 4450. At 4350 and 4550 that counter reads 2 and 4, which
+the old bound of a quarter would let pass, so the bound is a half: run again
+under it, the first counter is red at all three. At least 4 samples must be held for it to judge (G's ask; G: GO on the hunk).

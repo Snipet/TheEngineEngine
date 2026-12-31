@@ -3,9 +3,10 @@
 Written by X, 31 Dec. The held list (`tests/sim/combo/Held.h`) is made from this night, never typed. It is seeded:
 every machine plays it the same, so running a shard is no authorship.
 
-**PROVISIONAL:** `shard-1.txt` to `shard-8.txt` were dealt from v4's old-simulator night, with candidates scaled 1.5 for
-the rows that night did not copy. They are dealt again from the window night, and then from B's final tree when IE-C
-gives it. Use the lists the lead names, not these.
+**PROVISIONAL:** `shard-1.txt` to `shard-8.txt` are dealt from the window night (v4 on b4e2f4f6, sim 4426ef63), its
+`X0` lines counting the candidates in rows that took no copies (at an estimated 12 runs each): 3.1 to 3.2 h a shard at
+4 lanes and 4.1 s a run, nearer 3.8 to 4 h at the window's slower runs. They are dealt again from B's final tree when
+IE-C gives it. Use the lists the lead names.
 
 ## To run a shard
 
@@ -18,7 +19,7 @@ gives it. Use the lists the lead names, not these.
      binary's sha256.
 3. Say in your message: the tree and its sums, and the log's sha256.
 
-About 2 to 3 hours at 4 lanes, by the old night's counts.
+About 3 to 4 hours at 4 lanes, by the window night's counts.
 
 ## A piece
 

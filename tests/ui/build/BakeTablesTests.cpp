@@ -24,6 +24,15 @@ namespace
                               tee::BuildPart::Whole, warnings, error);
     }
 
+    // The cam's and the spark's keys the build's own: nothing to bake. A shipped build's are so, but after a change under
+    // sim/ only once that window's bake is in, and that is host.sim.bakes' to say, not a case's here.
+    void current(tee::Build& b, const tee::Sim& sim)
+    {
+        b.set("ecu.maps.knockLimitAuto", 0.0);
+        b.set("ecu.maps.camInKey", static_cast<double>(tee::intakeCamKey(b, sim)));
+        b.set("ecu.maps.knockLimitKey", static_cast<double>(tee::knockLimitKey(b, sim)));
+    }
+
     // The bake's cache with one spark table in it for `build` (its own values), every one of its first 3 x 2 cells still
     // knocking: under `key`, or (key 1: no program's) as one baked for these fields under another program, to check.
     fs::path cacheWith(const tee::Build& build, std::int64_t key, std::int64_t fieldsKey, const char* folder)
@@ -85,6 +94,7 @@ namespace
         // another build opened, its shipped table current: nothing is baked, and nothing is said of it
         const tee::Build baked = *rig.build;
         CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
+        current(*rig.build, *rig.sim);
         bake.tick();
         host.tick(3);
         CHECK(bake.state() == "baked");
@@ -152,6 +162,7 @@ namespace
         CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::checked);
         const tee::Build baked = *rig.build;
         CHECK(open(*rig.build, "big-block-74-pushrod-v8"));
+        current(*rig.build, *rig.sim);
         bake.tick();
         CHECK_MSG(bake.state() == "baked", "of a build nobody checked: " + bake.state());
         CHECK(bake.status().phase == tee::ui::BakeStatus::Phase::baked);
@@ -160,6 +171,44 @@ namespace
         CHECK(rig.build->load(baked.save(), tee::BuildPart::Whole, warnings, error));
         bake.tick();
         CHECK(bake.state() == "calibration checked");
+        return 0;
+    }
+
+    // A bake asked at QUALITY Economy, NIGHTLY (two compiles): while the full-rate engine it measures on is made, the status
+    // is "preparing" and working, then the first stage; never at the full rate.
+    BUILD_TEST(bakePreparingTest, "build.bake.preparing.pictures")
+    {
+        tee::Sim::Options at48;
+        at48.defines[std::string(tee::kEngineRateDefine) + "48000"] = "1";
+        std::string errors;
+        const auto economy = tee::Sim::compile(TEE_UI_SIM_DIR, at48, errors);
+        CHECK_MSG(economy != nullptr, errors);
+        if (economy == nullptr)
+            return 1;
+        for (const auto& sim : { economy, rig.sim })
+        {
+            tee::Build b(sim->fields());
+            CHECK(open(b, "economy-four-15"));
+            CHECK(b.set("engine.compression", b.get("engine.compression") + 0.1));
+            tee::CalibrationBakeOptions options;
+            options.debounceSeconds = 0.05;
+            tee::ui::ServiceBake bake(sim, b, options);
+            bool preparing = false;
+            tee::ui::BakeStatus s;
+            for (int i = 0; i < 6000 && s.stage.empty() && s.phase != tee::ui::BakeStatus::Phase::failed; ++i)
+            {
+                bake.tick();
+                s = bake.status();
+                if (s.phase == tee::ui::BakeStatus::Phase::preparing)
+                {
+                    preparing = true;
+                    CHECK(s.working() && tee::ui::bakeLine(s) == "Preparing to bake");
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            CHECK_MSG(preparing == (sim == economy), sim == economy ? "Economy: never said" : "said at the full rate");
+            CHECK_MSG(s.phase == tee::ui::BakeStatus::Phase::baking && !s.stage.empty(), tee::ui::bakeLine(s));
+        }
         return 0;
     }
 }

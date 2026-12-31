@@ -1,6 +1,6 @@
 # A clutch-slip indicator: the proposal (FP, 31 Dec; the owner's words: "And I do want a clutch slip indicator.")
 
-**BUILT, 31 Dec: `docs/handoffs/patches/fp-clutch-light-v2.patch`**, sha256 c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096, commit 4ece383, over the round with `d-clutch-closing-v3`, `d-clutch-closing-lows` and **`d-clutch-state-tel-v2`** (e05d7a33), which it needs. It waits for the owner's eyes and VER-E's read. The tier and `asan` run from 12:17 UTC; their lines follow here.
+**BUILT, 31 Dec: `docs/handoffs/patches/fp-clutch-light-v2.patch`**, sha256 c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096, commit 4ece383, over the round with `d-clutch-closing-v3`, `d-clutch-closing-lows` and **`d-clutch-state-tel-v2`** (e05d7a33), which it needs. VER-E: GO. It waits for the owner's eyes; the tier and `asan` run on D's v4.
 
 **When it lights, before and after D's v2** (VER-E's finding: the first form called an ordinary shift's closing a slip). MEASURED, Linux, 20 s flat out from rest, up a gear at 95 % of the redline, then at 99 %; seconds of state 3:
 
@@ -12,6 +12,16 @@
 | `v8` (4 tonnes: 2 shifts in 20 s) | 0.00, 0.00 | 0.00, 0.00 |
 | `engines/rotary-4` | 17.05, 17.05 | 16.86, 16.86 |
 | `parts/engines/rotary-twin-13` | 14.51, 14.34 | 14.31, 13.77 |
+
+**That table is of COLD engines, and the application starts warm** (VER-E, whose GO is on v2). The same drive cold and WARM (`warmEngine()` written before the start), shifts at 95 %, on D's v2, MEASURED, Linux, 12:35 UTC:
+
+| | cold | warm |
+|---|---|---|
+| `v8` | 0.00 | **1.52**, in first from 3.83 to 5.35 s, up to 690 rpm: a true slip, its torque's peak 682 N m on a clutch of 640 |
+| `default`, hot hatch, roadster, the automatic big block, `engines/w16`, `archetypes/v12-65` (vehicle model) | 0.00 each | 0.00 each |
+| `engines/rotary-4` | 16.86 | 16.45 |
+
+The V12 6.5 on the reference's car slips 12.1 of 20 s by VER-E and D's v2 does not say it: D's v4 does; it joins the table and the case then. The runs of 11:49 and 12:17 were stopped by me, their base being replaced: the one that counts runs on v4.
 
 The first filing of this patch (9cac741a) had a case too kind to see it: it shifted at 90 %, on the default and `v8` alone; and its "converter" was a part's build standing in first on another car. The case now shifts at 95 % on the default, the hot hatch and the roadster, and drives the big block's automatic by its lever, each past 80 km/h; over D's first form it is red on the hatch (2.09 s) and the roadster (1.69).
 

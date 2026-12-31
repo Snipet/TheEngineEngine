@@ -1005,7 +1005,7 @@ CAR then says "TOP SPEED - NO PREDICTED POWER YET" (READ) until the ribbon, DYNO
 
 **What holds:** B's two day cases, four nightly, QUALITY's five nightly and GARAGE's two: green. **LOW:** (a) the day case holds the curve's figures and its program, not that it stays on the card: with the dyno's curve thrown away and made again at every QUALITY change it is green; GARAGE's nightly watches for that, the DYNO card's does not. (b) READ: `LateDyno::error()` says "the engine is being compiled" while the card is only not wanted. Not run: the whole tier, a window, macOS, Windows.
 
-## X's `x-known-ceiling` (8cee9359): NOT as filed, two faults to mend; the design holds (31 December, 11:57 UTC)
+## X's `x-known-ceiling` (8cee9359): NOT as filed, two faults to mend; the design holds (31 December, 11:56 UTC)
 
 Linux, on the round's tree. The filed patch only: X has mended both faults and the third point, and that refiling is not read yet.
 
@@ -1041,3 +1041,28 @@ A click that raises a held row's median by a quarter stays held; one that nearly
 3. MEASURED: an event the steady reference does not name (the flips' "flip", the flat-plane's limiter on the pull) prints "no steady reference to list it against": it is never held, and its red is not confirmed. Today it costs 0.4 % of nights at most, because older records cover the rows nearest their bound. The list should at least name such rows.
 
 **X's five cases for it:** green, unhooked binary. My first run of the third was stopped by my own limit of 250 s (SIGTERM); it needs 255 s alone here. The two judge cases add about 8 minutes to fast-1, whose limit is 900 s: **READ the whole of fast-1's time before it lands.** Not run: the rest of the tier, a night, macOS, Windows.
+
+### At the rows' own widths, on the round's simulator (31 December, 12:30 UTC): the flips need a reference of 80 copies
+
+X's rows of the window night (sim 4426ef63) carry each row's width; nearly every row near its bound is at 0.02. My model again, 12,000 nights a figure (`night-widths.py`):
+
+| Events the steady reference lacks | X's scatter | Widened |
+|---|---|---|
+| As filed: neither listed nor confirmed | 8.6 % | 10.3 % |
+| X's proposed factor (v2), the flips' reference of 20 copies | 2.5 % | 6.8 % |
+| The same, that reference of 80 copies | 1.2 % | 1.8 % |
+| A true steady bound for them | 1.3 % | 1.4 % |
+
+**This corrects point 3 above:** I had put its cost at 0.4 % of nights at most, on the old simulator's rows. On this one it is 9 to 10 %. The turbo six's flips share one bound (2.444, from 20 copies): of those no older record covers, `ecu.model` stands at 0.92 of it, `voices.model` 0.91, `sound.model` 0.90. One low draw of that bound can redden them.
+
+**So the lead's line, under 2 in 100, needs the flip timeline's references at 80 copies** as well as the factor. Judgement in it: the factor is taken as no help against the night's own bound, and 20 copies as scattering twice as much as 80. Those three medians are of five copies each. Not measured on the judge.
+
+**X's correction, 12:31 UTC: the flips' bound is drawn from 9 copies, not 20** (READ: `kByTimeCopies` = 9, the only copies the by-time bound plays). So a reference of 80 copies alone changes nothing for the flips: the by-time copies must rise. The model again with v2's factor, taking the scatter to fall as the root of the copies:
+
+| By-time copies | X's scatter | Widened |
+|---|---|---|
+| 9, as now | 5.3 % | 14.5 % |
+| 40 | 1.6 % | 3.8 % |
+| 80 | 1.4 % | 2.1 % |
+
+These replace the middle two lines of the table above. X has offered to re-draw the bound at 9, 20 and 40 copies; that measure replaces my assumed scatter.

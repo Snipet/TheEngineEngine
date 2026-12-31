@@ -40,7 +40,10 @@ centreline (`valve.inCentre`), Intake lobe fatness, and the same for the exhaust
 dyno ribbon answers it. While stage B is engaged the handles edit stage B.
 
 A free valve (its actuation set to free) is drawn and dragged by where it opens and closes. The Second exhaust event
-(`valve.auxOn`) is drawn as a small extra exhaust lobe.
+(`valve.auxOn`) is drawn as a small extra exhaust lobe. Open at the firing top it lets the compression out and the engine
+cannot start; an amber line over the plot says so, and says "may not start" where it is open near that top or late in the
+intake stroke. Move it (`valve.auxOpen`, `valve.auxDur`) or turn it off. (The line is for a piston four-stroke with the
+Valvetrain model on Lab.)
 
 With the Valvetrain model (`valve.model`) on **Reference**, the engine runs the original simulator's single cam dial:
 the editor draws that dial's curves (224 degrees on 112 when mild to 300 on 106 when wild) and has no handles.

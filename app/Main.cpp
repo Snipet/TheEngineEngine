@@ -38,6 +38,7 @@
 #include "player/SimAdapter.h"
 #include "settings/Settings.h"
 #include "tee/Build.h"
+#include "tee/FullRateProgram.h"
 #include "tee/Telemetry.h"
 #if defined(TEE_HAS_UI_FRAME)
  #include "app/Detached.h"   // DetachedWorkspace::keysLost: SCOPE's window losing the keyboard
@@ -2120,8 +2121,15 @@ int main(int argc, char** argv)
         return 0;
     }
     if (options.seconds >= 0.0)
-        return tee::app::runOffline(options);       // no window, no device
+    {
+        const int offline = tee::app::runOffline(options);   // no window, no device
+        tee::FullRateProgram::finishAll();   // (as below)
+        return offline;
+    }
     const int code = run(options);
+    // A full-rate compile still running (a bake asked at Economy) is waited for here, the window and the device
+    // closed: no program is freed after main returns (the macOS rule, docs/plan/01-rules.md; FullRateProgram.h)
+    tee::FullRateProgram::finishAll();
     // A workspace in a window of its own (FG3): said once run() has returned, so after both windows closed, the App
     // (and the detached Panel it owned) and the frame destroyed, the device closed and the settings written. Its tests
     // judge the exit code (tests/shell/CMakeLists.txt): a crash anywhere in that close is a failure, not a green.

@@ -127,13 +127,15 @@ TEST_CASE("diesel builds: every shipped governed build that shifts by its redlin
     CHECK(n >= 2);   // (the pickup archetype and the tuned pickup, 27 Nov)
 }
 
-TEST_CASE("diesel builds, full: every shipped governed build's redline is at or under its governed high idle", "[diesel][builds][!mayfail]")
+TEST_CASE("diesel builds, full: every shipped governed build's redline is at or under its governed high idle", "[diesel][builds]")
 {
     // (marked [!mayfail], the lead's rule for a known finding: on the reference ECU (ecu.model 0) a redline is floored at
     // idle + 1500 rpm (ecu.fm redlineFor), above the governed high idle of diesel-v8-truck (2014 rpm against some 2324),
     // diesel-mechanical-classic (2268 against 2355) and diesel-marine-v12 (1890 against 2208): no build file can state
     // theirs. They shift by hand or not at all, so nothing is stuck; the cure is the window's item 19 (a governed engine's
     // redline is its governed high idle, in redlineFor, sim/), and with it this case goes plain)
+    // (the mark came off on 31 Dec 2026: redlineFor takes the lesser of the two, and all nine builds hold: 2014, 2268 and
+    // 1890 rpm on the three above, each its high idle; twenty runs, one result: N4, docs/handoffs/n4.md section 48)
     for (const std::string& name : governedBuilds())
     {
         double red = 0.0, high = 0.0;

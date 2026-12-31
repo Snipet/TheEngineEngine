@@ -1,0 +1,37 @@
+TEST_CASE("n1 ref books", "[.n1ref]")
+{
+    tee::RefPlayer::Options o;
+    o.directory = std::getenv("N1_REF");
+    std::string errors, e;
+    auto p = tee::RefPlayer::create(o, errors);
+    INFO(errors);
+    REQUIRE(p != nullptr);
+    std::vector<float> l(512), r(512);
+    for (const char* name : {"v8 preset", "layout 12, defaults", "layout 5, defaults", "layout 16, defaults"})
+        for (double rpm : {1100.0, 3000.0})
+        {
+            p->reset();
+            if (std::string(name) == "v8 preset")
+            {
+                const auto pre = tee::test::preset("v8");
+                for (const auto& [dial, v] : pre.dials) p->setDial(dial, v);
+            }
+            else
+                p->setDial("engine", std::string(name) == "layout 16, defaults" ? 16 : std::string(name) == "layout 5, defaults" ? 5 : 12);
+            p->setDial("drive", 0);
+            const auto rd = [&](const char* f) { double v = 0; const bool ok = p->shared().read(p->sharedSchema(), f, v, e); INFO(e); REQUIRE(ok); return v; };
+            const auto play = [&](double s) { double pl = 0; int n = 0; for (int i = 0; i < int(s * 48000 / 512); ++i) { p->process(l.data(), r.data(), 512); pl += rd("pPlenum"); ++n; } return pl / n / 1000; };
+            p->start(60.0f, 1.0f);
+            play(2.5);
+            REQUIRE(p->shared().write(p->sharedSchema(), "pin", rpm / 9.5492966, e));
+            p->input().modwheel = 1.0f;
+            const double full = play(4.0);
+            REQUIRE(p->shared().write(p->sharedSchema(), "shut", 1.0, e));
+            play(6.0);
+            const double a = rd("bkThr"), b = rd("bkVlv");
+            const double pl = play(2.0);
+            std::printf("REF %-20s %4.0f rpm: full %.1f kPa; lifted %.1f kPa, through the throttle %.2f g/s, in at the valves %.2f g/s, bypass %.3f\n", name, rd("omega") * 9.5492966, full, pl,
+                        (rd("bkThr") - a) * 500, (rd("bkVlv") - b) * 500, rd("bypass"));
+            p->stop();
+        }
+}

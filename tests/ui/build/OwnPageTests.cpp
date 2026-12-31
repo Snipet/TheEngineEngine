@@ -91,6 +91,7 @@ namespace
         set("valve.model", 1.0);
         holds("valves", "valve.head", { "HEAD", "valve.valves", "valve.dIn", "valve.dEx", "valve.portIn", "valve.portEx" });
         holds("exhaust", "exhaust.muffler[1]", { "CHAIN", "exhaust.mufKind[1]", "exhaust.mufSize[1]", "exhaust.mufLen[1]", "exhaust.bypass[1]", "MUFFLER (RIGHT)", "exhaust.muffler" });
+        set("car.model", 1.0);
         holds("car", "car.aero", { "BODY", "car.cdA", "car.clA", "car.aeroBalance" });
         holds("air", "boost.nitrous", { "EXTRAS", "boost.nitrousShot", "boost.nitrousBottle" });
         holds("air", "env.outside", { "OUTSIDE AIR", "env.pressure", "env.temperature" });   // (no group: the page's own title)

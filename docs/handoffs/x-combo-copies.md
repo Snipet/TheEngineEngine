@@ -4,6 +4,35 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## x-known-ceiling v2: REFILED, ITS TIER GREEN; ONE CONDITION OPEN ON THE FLIPS (31 Dec, after 12:49:05)
+
+Written by X.
+
+- **The patch:** docs/handoffs/patches/x-known-ceiling.patch is now v2, sha256
+  9be9e5de27c73aa862f5724764b87892f18c602d488517eb54bec429eb95f88f.
+  - Commit 10402272; over v4 and x-combo-lock by plain `git am`. It replaces 8cee9359.
+- **Its default tier:** 1092 of 1092 green, 12:26:32 to 12:48:12 at 4 lanes, in F (v4 + the lock + v2), a plain
+  worktree. Predicted at 12:26:32 (written a few seconds after the start): green, 18 to 30 min. It held.
+- **VER-S's read of 11:12, mended in it:**
+  - A held row's red is a check of its own, "held", which no older record holds (X-043 had taken one as known).
+  - A fault in a confirming draw is red.
+  - An event the steady reference does not name gets its factor by its basis.
+  - Each mend has a case that fails with it taken out.
+- **The cases' time:** the three heaviest moved to fast-2 and fast-3. On a shared 4-core machine fast-1 took 76 s,
+  fast-2 356 s and fast-3 402 s; each has a limit of 900 s.
+- **OPEN, and v2 does not meet the lead's line without it** (VER-S, 12:30 and 12:33; X, 12:31):
+  - A flip is judged by time. Its by-time bound in a nightly case is the median of its reference's first 9 copies
+    (`kByTimeCopies`).
+  - Three of the turbo six's flips stand at 0.90 to 0.92 of that bound on the window's `sim`: ecu.model, voices.model
+    and sound.model.
+  - VER-S's model, with v2's factor and its scatter falling as the root of the copies: 5.3 / 14.5 % of changes of `sim`
+    red at 9 copies, 1.6 / 3.8 % at 40, 1.4 / 2.1 % at 80.
+  - **X's 12:26 figure of 1.2 / 1.8 / 1.5 % was NOT v2.** It assumed an 80-copy bound's scatter and a true steady bound
+    for every row, the flips included.
+  - The lead's mend, on measure: the flip references' by-time copies raised to the count measure (d) shows, if 40 or
+    under and within the Mac's memory at four entries; else the by-time figure kept per window in the store.
+  - Measure (d), the turbo six's flip reference at 81 copies by time on the window's `sim`, is running.
+
 ## x-known-ceiling: A ROW OVER ITS BOUND IS A FINDING (the lead's rulings, 31 Dec 08:54 to 10:28)
 
 Written by X after 10:50:31 by `date -u`.
