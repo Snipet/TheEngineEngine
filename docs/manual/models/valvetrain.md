@@ -19,6 +19,11 @@ compared.
   when the oil is cold or without pressure.
 - **Two stages**: a second profile above a set rpm, with hysteresis. Each cylinder changes only while its valve is
   shut, so the change goes round the engine within a cycle without a step.
+- **An edit while the engine runs** arrives over a time, not at once: a cam thrown far in one step would stop an
+  engine that idles well on it. The furthest of the added overlap, the intake's closing, the exhaust's opening and one
+  and a half times a free valve's flank moves 18 degrees a second: a nudge of 5 degrees takes a quarter of a second, a
+  centre moved 50 degrees some 3, a duration taken from 231 to 360 degrees some 4. Lift, lobe shape, ports and valves
+  alone change at once, and so does everything on a standing engine.
 - **Continuous lift** (intake only, as on throttle-less systems): lift and duration shrink together; it can be the
   load control in place of the throttle.
 - **Cylinder deactivation**: chosen cylinders rest at light load inside an rpm window, valves shut and fuel off.

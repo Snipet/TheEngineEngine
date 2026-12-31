@@ -2,7 +2,8 @@
 //
 // Each cylinder's valve events and how much each valve lets through, by one of two models (spec.valve.model):
 //
-// 0, the reference's (the default, the null test's): the one CAM dial (smoothed over 80 ms), from a mild cam (224
+// 0, the reference's (the default, the null test's): the one CAM dial (smoothed over 80 ms, and up no faster than
+// kCamRate: lobes.fm), from a mild cam (224
 // degrees each, 112 apart) to a wild one (300, 106: a long overlap), two valves each whose curtain at full lift with its
 // discharge coefficient is some 9 % of the piston's area for the exhaust, 12 % for the intake; a rotary's peripheral
 // exhaust port and side intake ports. The lift's shape over an event is one table for all (kCamArea,
@@ -35,6 +36,7 @@
 #include "core/mathx.fm"
 #include "spec/valve.fm"
 #include "spec/telemetry.fm"
+#include "valvetrain/lobes.fm"
 #include "valvetrain/lab.fm"
 
 module Valvetrain
@@ -62,6 +64,16 @@ module Valvetrain
         haveSpec = 1;
         if (model == 1 && s->model == 1)
             lab.apply(s, 0);
+    }
+
+    // The engine is configured (under the fade): lobes still on their way (lobes.fm) stand where the Spec asks at once
+    void settle()
+    {
+        if (model == 1 && lab.lobesMoving != 0 && haveSpec != 0)
+        {
+            lab.haveLobes = 0;
+            lab.apply(spec, 1);
+        }
     }
 
     // The cams: how long the valves open and how much they overlap, and the valves' areas

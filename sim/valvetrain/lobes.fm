@@ -1,0 +1,127 @@
+// valvetrain/lobes.fm: the lobes a person has set, and how fast a running engine is given them. Owner: package E.
+//
+// A cam moved far in one step makes an idling engine want more air at once than its idle's valve can give in time,
+// and it stops, though it idles on that same cam given slowly (docs/handoffs/v-cam-write.md). More overlap leaves
+// spent gas in the charge: the burnt share falls from 1.00 to 0.05 in a turn or two (H2, docs/handoffs/h2.md, 13b).
+// The intake's closing moved later pushes charge back out, moved sooner takes less in; the exhaust's opening moved
+// later leaves the piston to push the gas out, sooner gives the stroke's end away (VER and VER2, 30 Dec:
+// archetypes/four-cam-v8-50, both lobes later, both sooner). So the furthest that the overlap's growth, the intake's
+// closing (either way) and the exhaust's opening (either way) have to go is held to a rate: a cam thrown far arrives
+// over some seconds, 5 degrees in a quarter of one. Every field of the same write goes with it by one share (its
+// lift, its shape), so that what stands on the way is a cam between the two, and a valve given another kind (cam,
+// free valve) begins with the events it had. A write that moves none of them (a lift, a shape, the ports) is taken
+// at once, and so is any on an engine that stands still. So are a cam's duration at 1 mm and its fatness at the same
+// seat angles: they move no event, and only at the ends of their ranges (1 mm as long as the seat's, which is no
+// cam) do they stop an engine, which mostly does not start on them either (VER3, 30 Dec). A free valve's flank is
+// held to the rate with its events, each of its degrees for one and a half: at once it stops an engine too. The CAM
+// dial has a rate of its own, upwards. A rate and not a ramp: a hand slower than it moves the cam as it always did.
+#pragma once
+#include "cam.fm"
+#include "spec/valve.fm"
+
+// The CAM dial's most, a second upwards (its whole range is 88 degrees of overlap)
+const float kCamRate = 0.55f;
+// The lab's most, degrees a second of the furthest of them, with room to the hardest throw known (the cam at rest near the
+// idle, ecu1.fm): archetypes/four-cam-v8-50's intake made a free valve, 325 to 643, at 32 moments of an idle (30 Dec). At 18
+// it falls to 419 rpm at the least, at 22 to 270, at 25 to 150, and at 30 all 32 die
+const float kEventRate = 18.0f;
+// What a degree of a free valve's flank counts for against a degree of its events: both flanks of both valves steepen at
+// once. Written 40 to 10 at 18 a second of its own, archetypes/v6-35-na stopped at 8 moments of 8; at 12 at none (31 Dec)
+const float kFlankShare = 1.5f;
+
+// A difference of two angles of the cycle, the short way round (degrees, -360 to 360)
+float vtShort(float d)
+{
+    return d > 360.0f ? d - 720.0f : (d < -360.0f ? d + 720.0f : d);
+}
+
+// The lobes of both stages and the free valves' angles, as spec.valve has them
+module Lobes
+{
+    float inDurSeat;
+    float inDur1mm;
+    float inLift;
+    float inCentre;
+    float inFat;
+    float exDurSeat;
+    float exDur1mm;
+    float exLift;
+    float exCentre;
+    float exFat;
+    float inDurSeatB;
+    float inDur1mmB;
+    float inLiftB;
+    float inCentreB;
+    float exDurSeatB;
+    float exDur1mmB;
+    float exLiftB;
+    float exCentreB;
+    float freeInOpen;
+    float freeInClose;
+    float freeExOpen;
+    float freeExClose;
+    float freeFlank;
+
+    // The share f of the way to what s asks (1: there, exactly)
+    void toward(ValveSpec* s, float f)
+    {
+        inDurSeat = part(inDurSeat, s->inDurSeat, f);
+        inDur1mm = part(inDur1mm, s->inDur1mm, f);
+        inLift = part(inLift, s->inLift, f);
+        inCentre = part(inCentre, s->inCentre, f);
+        inFat = part(inFat, s->inFat, f);
+        exDurSeat = part(exDurSeat, s->exDurSeat, f);
+        exDur1mm = part(exDur1mm, s->exDur1mm, f);
+        exLift = part(exLift, s->exLift, f);
+        exCentre = part(exCentre, s->exCentre, f);
+        exFat = part(exFat, s->exFat, f);
+        inDurSeatB = part(inDurSeatB, s->inDurSeatB, f);
+        inDur1mmB = part(inDur1mmB, s->inDur1mmB, f);
+        inLiftB = part(inLiftB, s->inLiftB, f);
+        inCentreB = part(inCentreB, s->inCentreB, f);
+        exDurSeatB = part(exDurSeatB, s->exDurSeatB, f);
+        exDur1mmB = part(exDur1mmB, s->exDur1mmB, f);
+        exLiftB = part(exLiftB, s->exLiftB, f);
+        exCentreB = part(exCentreB, s->exCentreB, f);
+        freeInOpen = turned(freeInOpen, s->freeInOpen, f);
+        freeInClose = turned(freeInClose, s->freeInClose, f);
+        freeExOpen = turned(freeExOpen, s->freeExOpen, f);
+        freeExClose = turned(freeExClose, s->freeExClose, f);
+        freeFlank = part(freeFlank, s->freeFlank, f);
+    }
+
+    float part(float from, float to, float f)
+    {
+        return f >= 1.0f ? to : from + (to - from) * f;
+    }
+
+    // An angle of the cycle, the short way round: 700 to 20 goes by 720
+    float turned(float from, float to, float f)
+    {
+        return f >= 1.0f ? to : vtWrap(from + vtShort(to - from) * f, 720.0f);
+    }
+};
+
+// The degrees from a to b, forward round the cycle
+float vtSpan(float a, float b)
+{
+    return b > a ? b - a : b - a + 720.0f;
+}
+
+// The share of a free valve's flank it takes to be 1 mm open, of a lift (m): cam.fm's smootherstep, 6 t^5 - 15 t^4
+// + 10 t^3
+float vtFlankOneMm(float lift)
+{
+    const float h = fminf(0.001f / fmaxf(lift, 0.001f), 0.5f);
+    float lo = 0.0f;
+    float hi = 0.5f;
+    for (int i = 0; i < 16; ++i)
+    {
+        const float t = 0.5f * (lo + hi);
+        if (t * t * t * (10.0f + t * (6.0f * t - 15.0f)) < h)
+            lo = t;
+        else
+            hi = t;
+    }
+    return hi;
+}

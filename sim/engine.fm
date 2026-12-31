@@ -700,6 +700,7 @@ module Engine
             exh.portBank[i] = 0;
         for (int c = 0; c < lay.n; ++c)
             exh.portBank[lay.port[c]] = lay.bank[c];
+        vt.settle();     // (a cam still on its way is there: configure()'s alone, never valves()')
         valvesMade();
         if (ecu.state != 0)
         {
@@ -1513,7 +1514,7 @@ module Engine
 
     // The valves of every cylinder, for the cam as heard, the bore and the layout (valvetrain/valvetrain.fm), made with a
     // cylinder set up afresh: Valvetrain::events() gives each its first spark and burn (20 degrees, 50), the reference's.
-    // configure()'s
+    // configure()'s, and valves()' below in the running engine
     void valvesMade()
     {
         vt.events(&cyl[0], lay.n, lay.rotary, lay.cyc, bore, vTotal);
@@ -1676,7 +1677,9 @@ module Engine
         exh.smPipe += (set.pipe - exh.smPipe) * kDial;
         exh.smXp += (set.xpipe - exh.smXp) * kDial;
         boost.glide(set.turbo, set.tsize, kDial);
-        vt.smCam += (set.cam - vt.smCam) * kDial;
+        // (up, no faster than an idle can follow, while the crank turns: kCamRate, lobes.fm)
+        const float camStep = (set.cam - vt.smCam) * kDial;
+        vt.smCam += crank.omega > 1.0f ? fminf(camStep, kCamRate * d16) : camStep;
         if (fabsf(vt.smCam - vt.lastCam) > 0.0005f)
             valves();
         // the compression: the cylinders' clearance follows it (the gas in them takes the change as the piston's)
