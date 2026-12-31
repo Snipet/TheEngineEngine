@@ -1,0 +1,54 @@
+diff --git a/sim/engine.fm b/sim/engine.fm
+index f6e41af7..cb7326b2 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2217,15 +2217,15 @@ module Engine
+             }
+             for (int i = 0; i < np; ++i)
+             {
+-                sharedPort(1, i, hd.on != 0 ? exh.prim[i].near + hd.back : exh.prim[i].near, exh.prim[i].z, tH, aEx, bEx);
+-                sharedPort(0, i, intk.run[i].near, intk.run[i].z, intk.tAir, aIn, bIn);
++                if (false) sharedPort(1, i, hd.on != 0 ? exh.prim[i].near + hd.back : exh.prim[i].near, exh.prim[i].z, tH, aEx, bEx);
++                if (true) sharedPort(0, i, intk.run[i].near, intk.run[i].z, intk.tAir, aIn, bIn);
+             }
+         }
+         float eShare[MAX_PORTS];
+         float iShare[MAX_PORTS];
+         float qE0[MAX_CYL];
+         float qI0[MAX_CYL];
+-        if (np < lay.n && joint == 0)
++        if (np < lay.n)
+         {
+             for (int i = 0; i < np; ++i)
+             {
+@@ -2237,7 +2237,7 @@ module Engine
+                 const float a = wrapCycle(crank.theta + lay.fire[c], lay.cyc);
+                 const int pi = lay.port[c];
+                 qE0[c] = cyl[c].exhaustFlowArea(areaExhaust(c, a), exh.prim[pi].near, exh.prim[pi].z, tH);
+-                qI0[c] = cyl[c].intakeFlowArea(vt.areaIn(&cyl[c], c, a), intk.run[pi].near, intk.run[pi].z, intk.tAir);
++                qI0[c] = joint != 0 ? 0.0f : cyl[c].intakeFlowArea(vt.areaIn(&cyl[c], c, a), intk.run[pi].near, intk.run[pi].z, intk.tAir);
+                 eShare[pi] += qE0[c];
+                 iShare[pi] += qI0[c];
+             }
+@@ -2252,8 +2252,10 @@ module Engine
+             cy->floorI = joint != 0 ? 1000.0f : 8000.0f;     // (portFace's)
+             if (joint != 0)
+             {
+-                bE = hd.on != 0 ? bEx[c] - hd.back : bEx[c];
+-                bI = bIn[c];
++                if (false) bE = hd.on != 0 ? bEx[c] - hd.back : bEx[c];
++                else bE += 0.5f * exh.prim[pi].z * (eShare[pi] - qE0[c]);
++                if (true) bI = bIn[c];
++                else bI += 0.5f * intk.run[pi].z * (iShare[pi] - qI0[c]);
+             }
+             else if (np < lay.n)
+             {
+@@ -2262,7 +2264,7 @@ module Engine
+             }
+             // (the valves' areas: areaExhaust and the valvetrain's; card D2's exhaust brake's back pressure)
+             cy->stepAreas(a, dDeg, dt, joint != 0 ? aEx[c] : areaExhaust(c, a), joint != 0 ? aIn[c] : vt.areaIn(cy, c, a),
+-                          joint != 0 ? bEx[c] : (hd.on != 0 ? bE + hd.back : bE), exh.prim[pi].z, tH,
++                          hd.on != 0 ? bE + hd.back : bE, exh.prim[pi].z, tH,
+                           bI, intk.run[pi].z, intk.tAir);
+             if (hd.on != 0)
+                 hd.sample(cy, c, a);

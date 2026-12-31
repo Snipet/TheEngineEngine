@@ -480,7 +480,7 @@ under it, the first counter is red at all three. At least 4 samples must be held
 ## 11. The bare rotaries' idle on `intake.model` 1: the misfire's edge (31 Dec, H2's question of 16:35)
 
 **H2 asked** whether the second form makes `rotary-4` swing at idle, or whether it is the engine's own. **The patch brings it about, on that switch alone, and it is not a fault found in the solve:**
-the port solved with its faces leaves 0.09 to 0.15 more burned gas in the charge at the same air (700 to 1100 rpm), and that stands on the edge where the simulator's charges stop burning
+the exhaust port solved with its faces (11.1) leaves 0.09 to 0.15 more burned gas in the charge at the same air (700 to 1100 rpm), and that stands on the edge where the simulator's charges stop burning
 (`Combustion`'s dilution toll: half burns at 0.62 for a rotary, a width of 0.035). As the builds ship (`intake.model` 0) nothing of this is read.
 
 `rotary-4`, `intake.model` 1, valve and spark pinned, one run a row; the share is of the charge at intake closing:
@@ -506,3 +506,40 @@ the port waits for THAT face, where a real port gives it to the next face to ope
 **So:** `rotary-3` and `rotary-4` stay on `intake.model` 0, as section 10 has it, and the patch does not wait on this for what ships.
 **Predictions:** wrong on five (that today's makes gas at idle; that torque rises with speed; that a wide valve is steadier; that with the cut off 0.7 stands still; that with the toll away 0.4 and 0.6 do); right on the burned share, the step and the cut. `data/n1-shared-port/idle-by-firing.txt`, `predictions.txt`; `probes/n1-shared-port/turns*`.
 **Seen beside it, not new:** `rotary-4` on `intake.model` 0 held at 700 rpm with the valve pinned at 0.4 makes 2869 N m: the original's intake making gas (section 10).
+
+### 11.1 It is the EXHAUST's half of the solve, and the intake's half alone does the work (17:20 to 17:32; a proposal, nothing refiled)
+
+H2's new cases are red on this patch in every `intake.model` 1 row (`rotary-3`, `rotary-4`, `ref-16`; all `intake.model` 0 rows green). So each side was solved alone (`data/n1-shared-port/sides.txt`):
+
+| | today | both sides (as filed) | the intake alone | the exhaust alone |
+|---|---|---|---|---|
+| `rotary-4`, 700 rpm, valve 0.4: burned share | 0.467 | 0.589 | **0.475** | 0.583 |
+| 900 rpm, 0.4 | 0.456 | 0.582 | **0.458** | 0.572 |
+| lifted at speed, in at the valves for the throttle's, g/s: `rotary-twin-13` at 7500 | 3.78 for 0.31 | 0.30 | **0.30** | 4.05 |
+| the side-port twin at 7500 | 4.65 for 0.31 | 0.33 | **0.33** | 4.66 |
+| `rotary-4` at 5000, `intake.model` 1 | 63.7 for 0.63 | 11.31 for 11.27 | **0.66 for 0.63** | 29.9 for 0.63 |
+| full load, N m: `ref-16`; `rotary-3`; `rotary-4` at 5000, the same | 850; 1316; 1551 | 906; 1443; 1701 | **906; 1443; 1709** | 853; 1318; 1551 |
+| free idle 60 s there, `rotary-3` | 540 to 1002 | stops, 32 s | **577 to 976** | |
+| `rotary-4` | 184 to 1746 | stops at once | stops, 35 s | |
+| `ref-16` | 161 to 2073 | stops, 4 s | stops, 35 s | |
+| **the cranked layout whose exhaust stays open across its intake** (`SharedPortTest`'s first case): most gas a face, under 2 | 24.7 | 1.15, green | **24.7, RED** | not run |
+
+- **For the intake alone:** every cure on every shipped file, the same torque, and an idle nearly today's. The two shipped twins idle 60 s, 919 to 1058 and 905 to 1057. The null is green.
+- **Against it:** that cranked layout goes on making gas, as today; no shipped build is it, a person can build it. And at the exhaust the half-shift stays, a guess where the filed form solves: the higher burned share may be the TRUER one. No measured share is in hand to say.
+- `rotary-4` and `ref-16` on that switch still stop in the free run (today's hunt and live, 184 to 1746 and 161 to 2073). That is without H2's law; with it is H2's to run.
+- **Section 11's words corrected by this:** "the port solved with its faces" there is the exhaust port. The store of pushed-back gas by port and not by face changes the mean share by 0.014 at the most: it is not the cause.
+- **A first run of the two sides was wrong and is thrown away** (the old guesses overwrote the flow the solve had handed over); the table is the second.
+
+**Proposal:** if H2's rows are green on the intake alone, refile with it, the exhaust's half and its case held back as a card until a source for the burned share is found. `probes/n1-shared-port/intake-alone-over-2.diff.txt`, over the filed patch, is a scratch form to try, not for landing. Not done: the census, the tiers, Economy's rate, the V12 case.
+
+### 11.2 The lead's two roads (ruled 17:20, before 11.1 reached the lead)
+
+- **(b) one store of pushed-back gas for the port, not for each face:** tried on the filed form, in scratch. The mean burned share moves by 0.014 at the most (700 rpm, valve 0.4: 0.588 for 0.589). It scatters less at 900 rpm
+  (6 % of the charges hardly burn for 22) and still does not stand clear of the edge. **Not the cure.** Reckoned so before the run: what is pushed back comes back either way.
+- **(a) a source for a real rotary's burned share at idle: NOT FOUND.** Four searches, titles and abstracts, read as the search gave them; no full text. What they say, in words and not figures:
+  - at idle a rotary's residual fraction is high and its burning poor (the hydrogen and butanol idle studies: Int. J. Hydrogen Energy 2017, S0360319917329920; Fuel 2020, S0016236120326107);
+  - the overlap of a side intake with a PERIPHERAL exhaust made the older Mazdas burn unsteadily at idle, and the RENESIS's side exhaust took the overlap out for that (Mazda, SAE 2004-01-1790 and SAE 950454, abstracts);
+  - a peripheral intake overlaps more, and its dilution at idle can misfire (US 4513707, 4423711).
+  - The paper most likely to hold a figure (Turner, SAE 2020-01-0280) refused the download (403). Yamamoto's book was not read.
+- **What that allows:** a bare rotary with much overlap idling roughly is the right KIND of thing. It says nothing of 0.47 against 0.59, so neither the misfire's 0.62 nor the exhaust's half can be judged by it.
+- **So the road left is 11.1's:** the intake alone, if H2's rows are green on it.

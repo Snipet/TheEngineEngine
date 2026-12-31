@@ -1,16 +1,18 @@
 # The idle's tick: a pipe's wall designed again under the wave (S1, 31 Dec 2026)
 
-Patch: `patches/s1-wall-carry.patch`, sha256 `c0f5bffd`, over 1d41b0ad; `sim` `7a219f68`. It touches `sim/exhaust/duct.fm`, one word each in `slots.fm`, `exhaust.fm` and `intake/intake.fm`, G's harness, two of G's cases, one new test file and `docs/models/exhaust.md`.
+Patch: `patches/s1-wall-carry.patch`, sha256 `11dead43`, over 1d41b0ad; `sim` `7a219f68`. It touches `sim/exhaust/duct.fm`, one word each in `slots.fm`, `exhaust.fm` and `intake/intake.fm`, G's harness, two of G's cases, one new test file and `docs/models/exhaust.md`.
 
 **In short.** An idling engine ticked at growing gaps as its exhaust's gas settled: 36 ticks in 8 engines x 46 s, 13 to 29e-5 sharp over an idle of 8 to 11e-5. With the patch: none. The reference's pipes are the same to the bit. No build's level, speed or torque shifts beyond its own scatter.
 
 **Its worth** is mostly the bypass row, steady on every seed tried. A listener would hardly have noticed the tick (VER-G, below).
 
-**The bound of the third case** (G's, 1.05) is accepted by the lead, 31 Dec 16:02. Its limit goes into the case's own comment with whatever VER3's reading asks; it is not in c0f5bffd.
+**The bound of the third case** (G's, 1.05) is accepted by the lead, 31 Dec 16:02. Its limit is in the case's own comment.
 
 "Sharp" is the largest second difference of the left channel, |x[n] - 2x[n-1] + x[n-2]|.
 
-**Read by G, 31 Dec:** GO on the duct and the harness (on 8ec59715: the same `sim/`).
+**Read, 31 Dec:** G: GO on c0f5bffd. VER3: GO on c0f5bffd with 1 LOW: its own 24 seeds again, and 24 new ones (100 to 123), 8 outside before and 0 with it; the lone pipe's case red for all seven of VER3's breaks; tier 1102 of 1104, nights 36 of 36. At 0.25 pedal it cures ticks too (8 seeds: 1.6 to 5.1 times the usual before, at most 1.46 after).
+
+**What 11dead43 adds to c0f5bffd**, `sim/` byte for byte the same and no line of a case taken out: the 1.05's limit in the third case's comment (the lead's, G's), and a fourth case for VER3's LOW (the intake's key put back from 2 to 1 was green everywhere): which pipes carry. It is red for that, for the runners' key at 2 under `intake.model` 0, for the builder's at 1 and for the reference's at 2.
 
 ## The cause
 
@@ -103,13 +105,14 @@ Ratio typed over built, then built / typed (e-5):
 - `a pipe's wall made again as its gas drifts does not step the wave in it` (day, 2 s).
 - `an idling engine does not tick as its exhaust's gas drifts` (night): the sharpest step of 4 to 34 s under twice the usual, four seeds: 1.32 to 1.46 times; standing, 2.5 to 3.6.
 - `the shipped builder at its defaults is the reference's exhaust until a wall is designed again, and close after` (day, 4 s).
-- Broken three ways: the carry off, all three red; a waking wall's states left stale, the first red; the carry three times too strong, the first red (the third stays green, above).
+- `the walls are carried in the builder's pipes and the intake model's runners, and in no reference's` (day, 9 s with its compile).
+- The first three broken three ways: the carry off, all three red; a waking wall's states left stale, the first red; the carry three times too strong, the first red (the third stays green, above).
 
 ## Runs
 
 - Default tier: 1102 passed, 2 failed, 0 skipped of 1104 (1452 s). The two are `host.sim.bakes` and `ui.build` (`bake.cells`, `bake.checked`): the tables' keys, stale after any edit of `sim/`.
 - Nights, 43 of 43 (exhaust, boost, intake, sound, listen, calibration). The combos, the core's and the interface's nights were not run, but for the three listening cases above.
-- The tier and nights ran on tree 88d58313. The filed tree 5648c359 has the same `sim/`; G's third case and two comments came after, and the exhaust's six day and identity entries were run again: 6 of 6. Lint ok.
+- The tier and nights ran on tree 88d58313. The filed tree e7ae53df has the same `sim/`; the third and fourth cases and their comments came after, and the exhaust's day and identity entries were run again on the filed tree: 6 of 6, and the intake's five day entries with three others that name it: 8 of 8. Lint ok.
 - `git am` takes it over 1d41b0ad and over the next window's stack (my `s1-order4`).
 
 ## Not done
