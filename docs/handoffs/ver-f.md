@@ -81,7 +81,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-starter-back-cases.patch` (`5aa3ce4b…`), over it | **GO** (section 83) |
 | `m3-valve-waits.patch` (`c742e921…`, for e2efc1ff), over the application's round | **GO** (section 84) |
 | `m3-stage-speed.patch` (`639be684…`), over it | **GO** (section 85) |
-| The turbo window's landing edition, N4's fourteen files (`n4.md` section 40), over 1d41b0ad; run on A/R 0.45 with the vee at 0.80 | **GO WITH** three conditions, all in tests and the four's content (section 86) |
+| The turbo window's landing edition, N4's fourteen files (`n4.md` section 40), over 1d41b0ad; run on A/R 0.45 with the vee at 0.80 | **GO WITH** three conditions; the first is met on N4's 0.47 (section 86, its end) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2195,7 +2195,7 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 
 1. **The four on 0.45 breaks `calibration.boost.rest` (`GateTest:82`):** back pressure over boost at 6500 rpm 1.71 for a bound of 1.70 (today 1.65; N2's five on today's content 1.62; A/R 0.50 1.64). Not the bake's doing. The lead has ruled that the bound stays; N4 has it.
 2. **`calibration.boost.gate` fails unheard, on 0.45 and on 0.50 (`GateTest:130` to `:132`):** it is marked `[!mayfail]`. Its 18 mm gate, too small today (219 kPa, 173 with the cut), holds 106 kPa under N2's law, and the over-boost cut never acts. No fault of the law; the case has lost its subject. At 12 mm, on 0.45: 255 kPa without the cut, 223 with it, all green, and the mark can go. **I missed this in sections 80 and 81: it is red with N2's five alone.**
-3. **A nightly case fails, on both housings (`EngineTest:1019`): the predicted point against a 90 s hold,** the four at 6000 rpm, bound 1.5 %: **+2.1 % on 0.45 (286.9 for 281.0), +2.9 % on 0.50;** today -0.1, N2's five on today's content -0.1. So it is the four's new content. The hold is the steady one: 280 to 281 N m from 10 s to 140 s, no knock, the boost held. **It is the prediction that reads high,** so the application's curve would too. Cause not found; not to be loosened. N4 had not run it.
+3. **A nightly case fails, on both housings (`EngineTest:1019`): the predicted point against a 90 s hold,** the four at 6000 rpm, bound 1.5 %: **+2.1 % on 0.45 (286.9 for 281.0), +2.9 % on 0.50;** today -0.1, N2's five on today's content -0.1. So it is the four's new content. The hold is the steady one: 280 to 281 N m from 10 s to 140 s, no knock, the boost held. **It is the prediction that is off, not the engine;** the cause is below, found after this verdict was sent. Not to be loosened. N4 had not run it.
 
 **The landing steps**
 - **All four choices go on plainly. Diesels first or N2's five first: one tree** (e054f2e9). `sim` 5cba88a8 in all.
@@ -2244,3 +2244,10 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **LOW:** M3's window scripts stand on the four's stage changing between 290 and 370 rad/s. If `valve.stageSpeed` moves out of that, one of their checks goes quiet (section 85).
 
 **Not run:** the tier on 0.50 or on the vee at 0.75 (N4 ran 0.50 with 0.80); the census; the sound, and nobody has listened; the flutter's rows on the petrols (N4's and VER-E's); the stack on the next `sim` window's patches; macOS, Windows.
+
+### After the verdict: the content that replaced mine, and condition 3's cause (to 09:07 UTC)
+
+- **I read `n4-turbo-builds` f9d2077f; it had been replaced at 06:28 by `n4-turbo-builds-2` 615c8e38,** and the four's housing by `n4-four-housing-47` 46f2a0f9; I saw it only when I filed. Applied since, with the vee at 0.80 and `n4-first-held-figures-47` 4e125ed6: plain, `sim` 5cba88a8, `content` 887a7f2b, `generate.py` gives the files back. Against what I ran, only this moved: the three on today's pipes with its turbine at A/R 0.41, the four at 0.47. **Condition 1 is met at 0.47: 1.68** (tables not baked). The tier on it is N4's, not mine.
+- **Condition 3 on it: +4.5 %** (296.5 predicted, 283.7 held). By taking the four's changes back one at a time: with today's gate for the 22.3 mm one, +0.2 %; the pipes, the A/R and the scroll leave it at 3.4 to 5.0 %; the efficiency at 2.4.
+- **But the gate only turns a coin that is there today.** The predictor takes a point as settled after some 17 to 20 cycles, with the boost still away from where a hold leaves it, 85 kPa at 5982 rpm. Its fourteen points from 5781 to 6303 rpm, today: 78 to 95 kPa and up to 3 % from one point to the next (287.8 at 6062 rpm, 279.9 at 6102, 283.8 at 6142). On the stack: the same, 80 to 99 kPa. Held 15 s the same engine draws a smooth line, 295.9 falling to 276.8. The case reads ONE point, and today's happens to fall right.
+- **So it is the predictor's, older than this window, and neither N2's nor N4's fault.** On the stack its points stand up to 3 % over the hold, most of them over. What a person sees: a ripple of 2 to 3 % on the four's curve near its top, today too. JUDGEMENT: the mend is the predictor's test of "settled" asking the boost as well, or the case reading several points; a ruling is wanted, for the red stands in the night until then.

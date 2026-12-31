@@ -3093,6 +3093,96 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 09:01 UTC (the lead, by `date -u`). `main` STAYS AT b8aa4a4a. THE WINDOW's RED LONG RUN IS READ AND TWO
+MACHINES AGREE ON IT; THE APPLICATION's ROUND IS CUT IN TWO PARTS (A, B); B, AND WITH IT `main`, WAITS FOR THE OWNER's
+WORD ON THE NEW CLICK JUDGE's COST. Nothing was re-run on GitHub; nothing is pushed to `sim/`, `tests/`, `host/`,
+`ui/` or `.github` since 1d41b0ad. This entry also corrects the one beneath it.**
+
+- **CORRECTIONS OF THE ENTRY BENEATH (05:57).** The soak on 1d41b0ad: 233 passed, 14 Skipped (the placeholders of
+  `combo.switch 11` to `14`, which ctest counts as passed; the last green soak skipped the same 14), 23 failed, of
+  270: not "passed 247"; and STATUS's line of 30 Dec that the green soak "skipped 0" is wrong by the same 14. The
+  judge the 21 `combo` entries fail on is the combos' OWN (X's, in the tree since 23 to 24 Dec; `tests/sim/combo` is
+  the same to the byte at 2ad8e81a and 1d41b0ad): not N1's and not new.
+- **TWO MACHINES AGREE (K's local night on 1d41b0ad, 05:59 to 08:39).** The same 23 red by name; all 53 FAILED rows
+  red; EVERY ONE OF THE 2,002 ROWS CI PRINTED IDENTICAL TO THE DIGIT (`docs/handoffs/data/k-night-1d41b0ad-rows.tsv`,
+  2,746 rows). The night is deterministic across machines: a night whose `sim` did not change repeats the last; a
+  local night of a tree says what the soak of that tree will say.
+- **WHAT THE 21 COMBO REDS ARE.** The tree's judge reads ONE fixed draw: X: of rows it passed, 5.0 % of other draws
+  stand over the five-copy bound; VER-S: on unchanged rows 3 to 23 of 40 draws over. It is condemned by the threshold
+  written before the count (over 1 in 100). Of eight rows VER-S read by the medians of 40, ONE grew: the shipped
+  flat-plane 3.9's 2-3 shift, 1.39 to 2.26, from ONE cell of the baked cam map (7700 rpm, 25 to 20 degrees, a torque
+  tie); N1 measured no louder click there; D's clutch v2 has no share in it.
+- **THE ROUND IS TWO PARTS** (`docs/handoffs/iec-round.md` has the order, sums and trees; v4 and its lock at the end
+  give the same tree as in the middle). **A** (asks NO soak): HEAT's `heat-ref-staged` c38c359a and -2 d12b0395; D's
+  `d-clutch-closing` (4f703d30: VER-E GO with one MEDIUM: the guard's seconds carried into the next gear, so that on
+  the rotary shifted quickly v2's closing returns: RULED INTO A REFILE: a shift puts the seconds to nought; the proof
+  of the 252 bench sounds, bit-equal on 4f703d30, is asked again on the new `sim`); IE-C's 23; IE-1's f83f6f1a; FP's
+  27469fce and 58d1d0a8; IE-X's bda796a9; M3's c742e921 and 639be684 (VER-F GO both; the second lengthens a wait a
+  loaded runner could miss); C's mend of the round's NEW timing case `EngineTest.cpp:3732` (N4's first pass of the
+  night met it red: its margin of 2.0 ms is under its own run-to-run 2.4: the bound is to stand between twenty runs of
+  a null and ten of its break, never on the largest of twenty); P's keys bake last. Measured by IE-C as the stack grew
+  (D's not yet on): the day's tier 1121 of 1121 on the 30; the interface 502 of 502 and its asan 502 of 502 on the 31;
+  the window's 30 of 30 on the 33 (tree b194186b): all three of the soak's reds of the application green there. **B**
+  (asks the soak; `main` moves on its green alone): X's judge v4 35986ce1; its lock d7cf66eb (VER-S GO); K's
+  `k-skip-guard` (cb39920c: VER3 GO with 3 LOW; refile ruled for the first: a missing list must be red, not a warning;
+  its 10 lines of `build.yml` ride with it); X's `x-known-ceiling`; K's split of the long run into two jobs (HELD FOR
+  THE OWNER).
+- **WHY B WAITS FOR THE OWNER (K's reckoning).** The long run on the slowest runner class (a 7763), IE-X's scan
+  included: the tree's judge some 216 minutes; v4 at 40 copies 396 (361 to 420); X's middle way 374; the cap at 15
+  359; the job's limit 350, GitHub's 360. NO FORM OF v4 FITS ONE JOB. In two jobs some 200 each. The cost that is the
+  owner's to accept is v4's own (216 to some 396 machine minutes a long run); the lead had asked only about the
+  split's 5 to 25 and has corrected the question. If the answer is no, the measured fallback is the middle way with
+  the references halved at a width of 0.045 (some 331 minutes; catch 75.7 and 98.0 % at 1.3 and 1.5 by VER-S's planted
+  clicks, for v4's 84 and 99.5; the cap alone 40 and 79). The lead's hold on `.github` is on what changes the cost,
+  the split alone.
+- **v4 ALONE DOES NOT END THE COIN (X's interim, ONE HAND, from its old-simulator night resampled).** A change of
+  `sim` has at least one unheld red with a chance of 41 to 94 %: 16 row-events stand with their median over the bound
+  and 14 at 0.95 to 1.00. By the determinism the coin is tossed at the gate's local night, before the push. RULED FOR
+  `x-known-ceiling` (VER-S's design, measured on four real rows): a LIST MODE run once on the final tree (every
+  candidate to 80 copies whatever its copy 0, against references at four times); rows held BY NAME from a 40-copy
+  median of 0.97, each by ITS OWN INTERVAL (red when tonight's 14th of 40 is over the listed night's 27th: no ceiling
+  a third over the median, which hides a click of 1.5 times the bound more often than it shows it); a red confirmed by
+  redrawing the row too and pooling to 80 against the reference at four times (false red at the bound 0.1 to 0.4 % for
+  1.9 to 3.9); the listed interval moves only by the lead's word. THE LINE, written before the table: a change of
+  `sim` that truly moved nothing is red under 2 nights in 100.
+- **WHEN A IS PUSHED (K, from `main`'s `build.yml`).** The scheduled night soaks any head whose ten trees are not the
+  last ended long run's, whatever its push asked, and has fired at 09:26 to 11:53 UTC on the last twelve nights. A IS
+  PUSHED ONLY AFTER TODAY's HAS FIRED ON THE OLD HEAD (where it skips). If the owner has not answered by the night of
+  1 Jan, that night soaks A: accepted once, knowingly: its entries that are not combos are a first reading of A's
+  night on GitHub; its combo reds are the tree's judge's coin.
+- **RULES SET THIS STRETCH.** (1) A `sim` window, and this round, is not pushed until hands that made none of it have
+  run the WHOLE night on the assembled tree, in two shards. (2) A `sim` patch that claims not to touch the bench cases
+  shows the 252 sounds equal to the bit. (3) A wait must be able to fail (M3; in `docs/testing.md`). (4) FIVE live
+  `[!mayfail]` cases can change their true state in silence (`GateTest.cpp:107`, `LayoutTest.cpp:142`,
+  `RedlineTest.cpp:130`, `IntegratedTest.cpp:91` and `:131`): VER-F: the first passes on 1d41b0ad and FAILS on the
+  turbo stack; the second and third pass on both (their marks come off when N4's table agrees); H6 and H7 fail on
+  both. A card with K: the summaries name every entry not truly run or judged (Skipped, DISABLED, `[!mayfail]`).
+- **THE NEXT `sim` WINDOW, as it stands.** GO and waiting: `h2-starter-back-v2` 1fc8ac2c with its cases 5aa3ce4b;
+  `s1-valves-in-place` 437a2d2a; `s1-cam-rest` 6d2278b0; `v-cam-write` 39d81c16; N1's pipes' ramp law 89dc251f with
+  its rows; `g-stated-lengths-v4` b4527add; `c-lobe-mean-v2` 4ba5ff74 BENEATH `heat-same-engine-v2` d43d7721 (it
+  closes `EngineTest.cpp:642`; VER3: the nine speeds' mean 0.035 % for 0.5); `s1-dials-at-rest` c9d7b34b with
+  `s1-dials-ninth-case` 8cae7544. Reading: `s1-volume-clock` 9bc5a69d (VER3). HEAT's refile owes rule 14, the marks,
+  X's `line` and A NEW CASE: HEAT found that on 1d41b0ad every model switch flipped as the engine runs re-deals each
+  cylinder's heat (301 of 305 builds; up to 5 points; at idle the most a firing pulse moves is 0.52 dB); form A keeps
+  the engine. H2's cam stage is at its THIRD form (a3c85deb, not filed: the foresight out) and lands ONLY with C's
+  rows (`kCamBakeVersion` 8: at the two stage rows the advance that loses least to each pedal's own best; a knee
+  column at the light pedal's load; the axis {0, 0.75, 0.95, knee, upper, 3.0}, equal to today's to 2 ulp and not to
+  the bit); C's first pass of the threshold is red on three lines and waits behind C's mend for A; the 0.2-pedal
+  manifold line (2.4 to 3.3 % under with the torque 8.5 to 17.5 % over, two hands) is ruled after a measured tip-in. A
+  card of C's: on `first.json` at 2000 rpm and a 0.2 pedal the asked phase is 19.1 % under its best, and a low phase
+  can leave the turbo unspooled at a 0.3 pedal.
+- **THE TURBO WINDOW (the owner's to open).** The four on A/R 0.47 is the lead's recommendation, by two hands within 3
+  % (N4, VER-E) and N4's tier on it (1103 of 1104). ITS CONDITIONS: G's lengths; H2's rule with C's rows; the
+  over-boost cut's case mended in the content's patch (VER-F: marked `[!mayfail]`, it fails in silence on the stack);
+  `EngineTest:1019` answered (VER-F: +2.1 and +2.9 % for a bound of 1.5). WHAT IT CURES BESIDE THE BOOST, two hands
+  each on N4's stack: the untouched idle's outsized pulses on `first.json` (G: the turbine housing's, 1.399 of the
+  median to 1.052) and the first write's thump on four typed rows (IE-X: 0.55 to 0.69 for a bound of 0.5, to 0.013 to
+  0.062; the hot-vee V8's seven rows too). IE-X's fine scan becomes a nightly WITH that window.
+- **OPEN WITH THE OWNER.** v4's cost and the two jobs (this holds `main`); the turbo's choices; the fixed gain and the
+  eight loudest; the compressor's size; the three diesels' boost; a nightly thread check; the CAR page
+  (`fp-car-rows-v5`); FMinus #34's one line; N1's rotary port; B's price; the 90 reference-model engines' cooling; a
+  clutch-slip light. The parked stutter is not raised.
+
 **31 Dec, 05:57 UTC (the lead, by `date -u`; first written 05:52, corrected). THE TABLES' WINDOW's LONG RUN IS RED:
 `main` DOES NOT MOVE (it stays b8aa4a4a). Run 52887013483 on 1d41b0ad, job 163729602450 (`linux-x64-soak`, 02:32:20 to
 05:45:24): passed 247, failed 23, of 270; none a timeout; the window's nightly step 8 of 9. The day's tiers on that

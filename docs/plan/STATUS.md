@@ -58,6 +58,26 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**31 Dec 09:01 UTC: `main` STILL AT b8aa4a4a: THE WINDOW's RED IS READ, THE APPLICATION's ROUND IS IN TWO PARTS, AND
+`main` WAITS FOR THE OWNER's WORD ON THE NEW CLICK JUDGE's COST.** CORRECTING THE PARAGRAPH BENEATH: the soak on
+1d41b0ad was 233 passed, 14 Skipped, 23 failed of 270 (not "passed 247"; and the green soak of 30 Dec skipped the same
+14, not 0); the judge its 21 `combo` entries fail on is the combos' own, in the tree since 23 to 24 Dec, not new. A
+SECOND MACHINE (K) REPEATED THAT NIGHT: the same 23 by name and all 2,002 printed rows identical to the digit: the
+night is deterministic across machines. The tree's click judge reads one fixed draw and is condemned (5 % of other
+draws over on rows it passed); one row truly grew (the flat-plane 3.9's 2-3 shift, from one tied cell of the baked cam
+map; no louder click by measure). THE ROUND: part A (the application's 30 files and more: all three of the soak's
+application reds green on its stack; D's `d-clutch-closing`, which gives back the shifts v2 changed and is being
+refiled for one case on the rotary; a mend of a new timing case that was a coin) asks no soak and is pushed after
+today's scheduled night has fired on the old head; part B (X's judge v4 with its lock, K's guard on Skipped entries,
+the held-rows list, and the long run split in two jobs) asks the soak, and `main` moves on its green alone. B WAITS
+FOR THE OWNER: v4 takes the long run from some 216 to some 396 machine minutes on the slowest runner class and fits no
+single job (limit 350). v4 alone does not end the coin either (one hand's interim: 41 to 94 % of `sim` changes would
+show a red, 16 rows standing over their bound): rows at or over their bound are held by name by their own interval and
+a red is confirmed on a pooled redraw: the line is under 2 red nights in 100 for a change that moved nothing. FOUND ON
+THE BRANCH AND MENDED IN THE NEXT `sim` WINDOW: a model switch flipped as the engine runs re-deals its cylinders' heat
+(301 of 305 builds; not heard at idle). THE TURBO WINDOW is shown to cure the uneven idle and the first write's thump
+on `first.json` as well; it has four conditions before it lands (`docs/plan/integration-queue.md`'s head).
+
 **31 Dec 05:57 UTC: `main` STAYS AT b8aa4a4a: THE TABLES' WINDOW IS ON THE BRANCH WITH ITS DAY GREEN AND ITS LONG RUN
 RED** (`claude/awesome-gates-ntdb58` at 1d41b0ad, pushed by P at 02:32 UTC in one fast-forward push: 32 filed files
 and a bake, 40 commits; `sim` 4426ef63). GREEN ON THAT COMMIT (run 52887013483): linux-x64 passed 1104 of 1104 with
