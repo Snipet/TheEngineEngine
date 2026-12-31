@@ -1,8 +1,9 @@
 From 64863132a393349e2be3e3f752180326bff6cbfc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 22:42:05 +0000
-Subject: [PATCH] tests/sim/combo: report() itself fails the night on a watch
- grown over its red ceiling (a [!shouldfail] day case; VER-S, 31 Dec 22:37)
+Subject: [PATCH 1/2] tests/sim/combo: report() itself fails the night on a
+ watch grown over its red ceiling (a [!shouldfail] day case; VER-S, 31 Dec
+ 22:37)
 
 With report() printing a watch's red instead of failing on it, every day group stayed green. Two cases: an ungrown
 watch's row passes report() with nothing failed, so the second fails for the watch alone; a grown one, its median
@@ -37,6 +38,42 @@ index 2ac14aa1..e7652947 100644
 +{
 +    Verdict v = row(2.302, 2.6, 4.43);
 +    v.watchPooled["lift"] = 2.55;
++    v.referenceScript = scenarioScript("pull");
++    (void)report(v, kRow, "turbo-six-mild", "pull");
++}
+-- 
+2.43.0
+
+
+From eaacf4485a030344ef9b087dd87e7a195d621279 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:48:51 +0000
+Subject: [PATCH 2/2] tests/sim/combo: the grown watch its 80 do not confirm
+ passes report(), so the pooled figure alone stands between it and the red
+ (VER-S, 31 Dec 22:46)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/FiledWordTest.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/tests/sim/combo/FiledWordTest.cpp b/tests/sim/combo/FiledWordTest.cpp
+index e7652947..d52ece8b 100644
+--- a/tests/sim/combo/FiledWordTest.cpp
++++ b/tests/sim/combo/FiledWordTest.cpp
+@@ -135,3 +135,14 @@ TEST_CASE("report() fails the night on a watch grown over its red ceiling, confi
+     v.referenceScript = scenarioScript("pull");
+     (void)report(v, kRow, "turbo-six-mild", "pull");
+ }
++
++// (VER-S, 31 Dec 22:46: the [!shouldfail] case fails for the watch's red alone only if nothing else in report() fails on
++// a grown row: the same grown row with its 80 pooled UNDER the red ceiling must pass, so that the pooled figure alone
++// stands between the two)
++TEST_CASE("report() passes a watch grown over its red ceiling at 40 that the 80 pooled do not confirm", "[fast][fast-1][combo]")
++{
++    Verdict v = row(2.302, 2.6, 4.43);
++    v.watchPooled["lift"] = 2.3;
 +    v.referenceScript = scenarioScript("pull");
 +    (void)report(v, kRow, "turbo-six-mild", "pull");
 +}
