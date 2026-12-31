@@ -2393,3 +2393,11 @@ Read (11:16Z), the builder's half in scratch on 1d41b0ad (the valve's gain not m
 - turbo at 3000: the 125 Hz octave -26.56 for -30.02, +3.5 dB (predicted 3 to 6: HELD); 250 Hz +8.3; 2 kHz -1.5.
   Torque 351 N m for 353: my "335 to 345" MISSED, it moved 0.6 %.
 - turbo at 6000: 250 Hz +8.7, 500 Hz +9.5; torque 291 for 287.
+
+Read (11:18Z), the whole mend in scratch (the builder's half, Valve::gkOf at the port's mean, the one lent line in
+sim/engine.fm): turbo first.json at 3000: the 125 Hz octave -27.10 for -30.02 (+2.9), 250 Hz +6.4; torque 354 for 353.
+At 6000: 250 Hz +8.7, 500 Hz +7.3; torque 292 for 287. Unblown: the same to the digit.
+Prediction (11:18Z), before the census ([.simhash] with parts, the mend against 1d41b0ad) is read: only builds with a
+turbine on the builder's exhaust move: the turbo archetypes, their engine parts, first.json, the turbo combos and
+findings; every unblown and every supercharged build (no housing) the same to the bit; and every build of exhaust
+model 0 the same (the switch reads the builder's housings).
