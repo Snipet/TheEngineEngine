@@ -1,0 +1,20 @@
+#include "sim/core/Engine.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+using tee::test::core::Bench;
+TEST_CASE("nq", "[.nq]")
+{
+    struct R { const char* b; double to; }; const R rs[] = {{"archetypes/twin-cam-roadster-18", .25}, {"first", .25}, {"archetypes/big-block-74-pushrod-v8", .14}, {"archetypes/big-block-74-pushrod-v8", .093}};
+    for (const R& r : rs)
+    {
+        Bench b(r.b); std::string e; b.start(1.5); b.play(3.0); const auto p = [&] { return b.field("intk.pPlenum") / b.field("spec.env.pressure"); };
+        // the air here (the end of a block, as the next control step finds it) against the plenum's own by its gas
+        const double own = b.field("intk.pPlenum") * b.field("intk.vPlenum") / (287.0 * b.field("intk.mPlenum")), air = b.field("intk.tAir"), rise = b.field("intk.heatRise");
+        double alone = 0, ramp = 0, after = 0, low = 9; b.play(3.0, [&] { alone = std::max(alone, p()); }); REQUIRE(b.player().setSpec("engine.bore", r.to, e));
+        b.play(2.5, [&] { ramp = std::max(ramp, p()); low = std::min(low, p()); }); b.play(3.0, [&] { after = std::max(after, p()); });
+        double settled = 0; b.play(2.0, [&] { settled = std::max(settled, p()); });
+        std::printf("Q %s to %.0f mm: tAir %.2f K, by the gas %.2f K, the heating %.1f K | manifold most: alone %.3f, in the ramp %.3f (least %.3f), 3 s after %.3f, then %.3f; rpm %.0f\n", r.b, r.to * 1000, air, own, rise, alone, ramp, low, after, settled, b.field("ecu.rpmAvg"));
+    }
+}

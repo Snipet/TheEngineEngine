@@ -1,4 +1,4 @@
-From 574a23a56b4cb789185f2598e75be848dcf285e8 Mon Sep 17 00:00:00 2001
+From f4071ba26e1ed0306ba60e88e7d2c9b3193ae8da Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 22:42:04 +0000
 Subject: [PATCH] engine: a size typed on a running engine grows by its rate,
@@ -20,12 +20,12 @@ rate; a stated plenum keeps its air; five draws by four moments, eight rows, nig
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/engine.fm                          | 102 ++++++----
+ sim/engine.fm                          | 103 ++++++----
  tests/sim/core/GeometryInPlaceTest.cpp | 266 +++++++++++++++++++++++++
- 2 files changed, 333 insertions(+), 35 deletions(-)
+ 2 files changed, 334 insertions(+), 35 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index cf7cc99a..0ade1ea7 100644
+index cf7cc99a..7dfd3c89 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -72,6 +72,19 @@ const float kPipesLeastOlder = 1.0f;
@@ -145,21 +145,22 @@ index cf7cc99a..0ade1ea7 100644
          if (s->rodLength > 0.0f)
          {
              smRod = glide(smRod, s->rodLength);
-@@ -903,6 +930,13 @@ module Engine
+@@ -903,6 +930,14 @@ module Engine
              boreSq = expf(0.33333333f * logf(1.2732395f * smSwept));
              lastSwept = smSwept;
              boreStroke();
 +            airSizes();
 +            // (a stated plenum stays as stated. Set to the engine's own here and put back by the intake's control, its gas was
-+            // counted again at every step, there on air without the charge's heating: a tenth more each time, and the
-+            // big block's manifold rose to 2.5 bar in eight writes of its bore)
++            // counted again at every step, there on air without the charge's heating: 0.1 % more each time on a cold engine,
++            // an eighth on a warm one, and the big block's manifold rose to 2.5 bar in eight writes of its bore, cold, and
++            // to 99 in one, warm. Here tAir is the heated air the plenum stands at, as its last step left it)
 +            if (intk.model != 0 && spec.intake.plenumVolume > 0.0f)
 +                intk.vPlenum = spec.intake.plenumVolume;
 +            intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
          }
          const float rr = customUse != 0 && s->rodLength > 0.0f ? fminf(fmaxf(smRod / (0.5f * strokeUse), 2.2f), 6.0f) : 3.3f;
          if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
-@@ -920,7 +954,7 @@ module Engine
+@@ -920,7 +955,7 @@ module Engine
          shapeWait = shapeSig != shapeUsed ? shapeWait + d16 : 0.0f;
          // (made at rest once the glide has landed, so that they are the fresh start's; and at the latest 0.5 s after the
          // shape first moved, again then until it lands)
@@ -168,7 +169,7 @@ index cf7cc99a..0ade1ea7 100644
                             ? 1 : 0;
          if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
              sizesInPlace(landed);
-@@ -1066,12 +1100,6 @@ module Engine
+@@ -1066,12 +1101,6 @@ module Engine
          }
          ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
          ecu.redRpm = ecu.redlineFor(redBase + set.redline);
@@ -181,7 +182,7 @@ index cf7cc99a..0ade1ea7 100644
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
          mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
          ex.setClatter(fuelUse, swept);
-@@ -1705,11 +1733,15 @@ module Engine
+@@ -1705,11 +1734,15 @@ module Engine
              lastCR = smCR;
          }
          // the bore over the stroke: the bore, the valves (the pipes follow it, pipes())
