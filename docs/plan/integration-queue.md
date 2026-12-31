@@ -3093,6 +3093,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 14:10 UTC (the lead, by `date -u`). A IS PUSHED AND HAS A RED ON LINUX; THE GATE's NIGHT ON A AND B HAS ONE
+RED OF 277; B IS HELD. `main` still at b8aa4a4a.**
+
+- **A PUSHED** by IE-C at the lead's word, 13:04:18: head a806ea1abdcf168003e70d3e9602aa6b247730fd, 40 commits outside
+  `docs/` over 1d41b0ad, no soak line; read by the lead: `sim` d872f13f, `host` 8ee8ae1a, `ui` a25034a8, `app`
+  8d741bea, `content` 37afeb00, `tests` ebf4ac5f, `tools` b953fe4a, `shell` acb4df86. IE-C before it, on eb08c432:
+  tier 1122 of 1122, asan 503 of 503, lint 0, the window's 30 of 30; and on A and B (ebad0742): tier 1122 of 1122,
+  asan 503 of 503.
+- **A's RUN 52969687987 (read by the lead at 14:08, jobs, log and kept test log).** platforms, linux-x64-asan and
+  macos-arm64 green; windows-x64 running; LINUX-x64 RED (job 164002369199): the tier 1122 of 1122, the window's tests
+  20 of 21: `shell.window.fullscreen`: the application fell with a segmentation fault (exit 139) after 13.45 s on a
+  script that ends at 6.00 s, none of its output kept. Green on IE-C's machine and on 1d41b0ad's run. NOT RUN AGAIN.
+  M3 reproduces it (200 runs, a backtrace, asan, 1d41b0ad beside it); C reads the end of the application against A's
+  new threads (the ECONOMY bake: `FullRateProgram.cpp`, `ThreadPriority.cpp`, `Bake.cpp`); K reports the run and
+  whether any window test died by a signal before. The mend is its author's, read by a verifier. `main` does not move
+  with it open.
+- **THE GATE's NIGHT ON ebad0742, four shards by four hands that are not the files' authors, nothing run again:** G 1:
+  64 passed, 0 failed, 5 skipped of 69 (70.5 min); N3 2: 66, 1, 3 of 70 (70.2); N4 3: 67, 0, 3 of 70 (97.6); S1 4: 65,
+  0, 3 of 68 (94.1), and the window's nine 9 of 9: 262 passed, 1 FAILED, 14 skipped of 277. Every NEAR row that X has
+  compared (shards 1 and 2) reads the window night's figures to the digit. THE RED: `combo.nightly` triples 12 of 16:
+  boost.model+fuel.model+car.model / turbo-six-mild / pull / the click at the lift: over 40 copies the median 1.18 of
+  its bound, 30 of 40 over; on the window's `sim` the same 40 seeds: median 0.646, none over (X, seed for seed: 1.82
+  times). D (`d-clutch-closing.md`, last section): NOT the closing's: the clutch shut 1.8 s before the lift; the law
+  switched off from 0.8 s into third: the sound the same to the bit at 24 of 24 shift timings; the file moves when the
+  2-3 shift locks by some 25 ms; on 1d41b0ad the lift is over its bound at 31 of 144 shift timings without the file
+  and 39 with it: an old click the script's one timing missed; its source (a pressure front some 40 ms after the
+  throttle begins to shut) not traced. `main` itself not measured.
+- **RULED, ALL OF IT ON N3's SECOND MEASURE CONFIRMING D's** (N3 sweeps its own timings on 4426ef63, the file out and
+  in; IE-C runs the entry on four forms of `sim`): D's file stands, no fourth form; the row is filed as a known click
+  by its cause, the combination written exactly, its ceiling the highest 40-copy median over the sweep's worst timings
+  with a median of 40's 8.5 % (X measures it on d872f13f: neither figure from single draws stood); triples 12 of 16
+  run again on the new tree by a hand not X's, its other rows to read N3's run to the digit; the three other shards
+  stand. A card: a row with a shift is blind to the shift's timing (X counts the 20 NEAR pull rows at 9 timings by 5
+  temperatures). If N3 does not confirm, the record is not used.
+- **ALSO RULED.** G's census: the shock floor binds on 69 of 70 unblown and model-0 builds (the 70th never runs), and
+  `sim/ref/pipes.fm:476` has the same floor: the original's. The new law (`g-steepening-high`) is on only where the
+  exhaust's model is 1 and a turbine is fitted, one switch with `g-pipe-mean`'s; elsewhere to the bit; wider is the
+  owner's to choose, on figures. C's threads file filed (`c-economy-threads` 29c420cb, tier 1123 of 1123) for VER3.
+  VER3: `h2-two-stroke-start` b2b005b6 GO. VER-E: D's starter, reverse and the two departures GO; `d-truck-sounds` GO
+  as a mend, its case too slack and its level no one's ear: `d-window-cases` (tests only) and VER-G's listen before it
+  lands. `x-known-ceiling`'s flips at 40 by-time copies (v3's tier begun again after X's machine restarted at 13:23).
+
 **31 Dec, 12:27 UTC (the lead, by `date -u`). THE ROUND's TREES ARE FINAL AND THE GATE's NIGHT HAS ITS WORD. `main`
 still at b8aa4a4a; in TheEngineEngine nothing pushed but documents. FMinus: #34 and #35 MERGED (11:45 to 11:46),
 `main` e0633e9e, tree d476aad7, the tree its verifier built.**

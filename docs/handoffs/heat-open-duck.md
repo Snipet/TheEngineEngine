@@ -66,3 +66,38 @@ In `Build` as ruled (`nextDocument`, `undo`, `redo`) and `SimHost::process`; `te
 1. The 56 read again over H2's `h2-opened-live`; then the SHORTEST silence that does it, 0.4 s if it will.
 2. Over the engine's own largest step: only builds the case names, each with its figure and reason. Still a third of them: back to the lead.
 3. The switch's own tick and thump, in the first 100 ms after the duck lets go, measured apart: no named exceptions there. **Not yet measured.**
+
+## 7. Over H2's draft, and the other roads (31 Dec, 14:10 UTC)
+
+**The 56 again, over H2's draft (`wip-h2-opened-live-NOT-FILED` on `h2-starter-back-v2`), one opening each.** None stops, the single and the twins included. The silence and the rise laid over one recording, so the lengths are compared on the same sound:
+
+| silent | the switch: the fall and 100 ms after the silence, most of 56: tick; thump | the 2 s: tick middle; 90 % | thump middle; 90 % | over the engine's own step; by more than a quarter |
+|---|---|---|---|---|
+| 0.3 s | 1.03; 0.59 | 1.33; 2.76 | 1.24; 2.94 | 41; 26 |
+| **0.4 s** | **0.71; 1.12** | **1.13; 2.58** | **1.17; 2.37** | **35; 19** |
+| 0.5 s | 0.44; 0.56 | 1.07; 2.33 | 1.08; 2.03 | 32; 15 |
+| 0.7 s | 0.44; 0.47 | 0.99; 1.76 | 1.04; 1.72 | 25; 11 |
+
+- **The switch's own is gone at 0.4 s on 54 of 56;** the V16 and the W16 stand at 1.12 and 1.11 of an idle against their own step of 1.10 and 1.08.
+- **What is left is the new engine's run up, and the list is a third of the builds (19): the lead's own mark for "the bound is wrong or the engine is".** The yardstick tried: the same 56 started by the key, the 2 s from their catch: tick 12.9, thump 6.4 in the middle. **No opening of the 56, at any of the four lengths, is louder than both its engine's own step and its own start by the key.**
+- **Proposed: 0.4 s; the switch's 100 ms within 1.25 of an idle, no names; the 2 s after no louder than the engine's own start by the key, no names.**
+- **Left for H2:** three big engines still all but die over `first`: the big block 281 rpm, the supercharged V8 312, the V12 321 at the least.
+
+**The other roads C names, 56 builds, 2 s, not ducked (tick; thump, in the middle; over 1.5 of 56):**
+
+| road | tick | thump | over 1.5 | ruled by the measure |
+|---|---|---|---|---|
+| nothing done | 0.98 | 0.99 | 1; 0 | |
+| `rebind`, the same values | 0.99 | 0.99 | 1; 0 | **not ducked** |
+| `attach`, another build, the host playing | 5.8 | 3.9 | 50; 51 | **ducked** (no caller does it today) |
+| an ENGINE part | 5.0 | 3.8 | 52; 50 | **ducked**, its undo and redo too: 1.09; 1.05 at 0.4 s |
+| a TUNE part | 1.3 | 1.3 | 27; 26 | **not ducked**: below |
+| a CAR part | 0.85 | 0.77 | 26; 26 | **not ducked**: below |
+| **a quality change, to Economy; back** | **6.5; 9.9** | **6.3; 14.8** | 50 to 53 | **ducked, 0.7 s:** 0.81 and 1.33; 1.05 and 0.95. At 0.4 s it does not do: 41 of 56 over 1.5 on the way back |
+
+- **A quality change thumps harder than an opening:** its engine is a stopped one that is cranked and catches, 0.2 to 0.5 s after the swap. It is no comparison by ear today either way. The better cure is one that keeps it turning; not written.
+- **A tune or a car thumps only where it flips the section's MODEL SWITCH** (25 of the 26, cars and tunes alike, are the reference engines' one value: 13.8 and 2.6; 8.3 and 2.1). The same flip by hand, one field, does the same: `ecu.model` 13.2 and 2.9, `boost.model` 9.0 and 2.7, `sound.model` 6.5 and 2.8, `car.model` 8.3 and 2.1. The simulator makes the engine again under its own fade and comes back too soon. A fault of its own, in `sim`; a duck on two parts would hide it on two roads of many.
+- **FOUND: `car.truckAir` switched on over a running engine is a blast at full level from its first sample:** peak 0.66 where the idle is 0.03, thump 189 idles, by that one field, or by the tractor's car. D2's.
+- **Two or three engine parts put on `first`'s tune run badly or down to nothing after it** (the kart pops, the V12 and the flat-plane 4.5 die away within a second): an engine without its tune, not the switch.
+
+In the proof: the silence, the roads above, the engine's undo by a mark on its step. `[open]` green (80), `[build]` and `[simhost]` green (73 cases) before the last length was set. Not filed: the lead's word on the bound first.
