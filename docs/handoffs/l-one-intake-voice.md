@@ -166,6 +166,26 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
   - **So the INTAKE dial is NOT given back on a supercharger on the machine.** A Roots's inlet pulses hard in life;
     it is N4's card, and this file is not held by it.
 
+**THE FLOORED PULL BY PARTS, in the seat** (VER-G's ask, 14:58: the pull's mean hides its top; the same renders, 2 s
+parts; rpm at the part: LU today, v1 / v2 against today):
+
+| build | ~2200 | ~3200 | ~4200 | ~5200 | ~6200 |
+|---|---|---|---|---|---|
+| turbo four | −33.2: +0.1 / +3.8 | −28.3: −4.6 / −1.9 | −28.2: −4.2 / **−9.6** | −29.5: −5.0 / **−11.4** | −33.7: −6.8 / −4.8 |
+| boxer four | −24.2: −1.5 / −4.8 | −23.5: −2.2 / **−11.6** | −25.9: −1.9 / **−11.3** | −26.9: −3.1 / **−12.1** | −30.7: −5.2 / −7.8 |
+| kei (2600 to 7300) | −33.7: +0.4 / +2.7 | −35.8: −4.2 / +4.6 | −34.4: −3.0 / −0.2 | −31.6: −2.3 / −4.5 | −31.3: −2.4 / −8.7 |
+| three (2100 to 5900) | −31.6: +0.3 / +1.1 | −33.1: −0.8 / +4.2 | −31.3: −6.0 / −1.0 | −31.8: −3.6 / −4.0 | −33.8: −2.1 / −3.9 |
+| rotary (2600 to 7300) | −30.4: −2.2 / −4.6 | −33.2: −2.9 / −4.5 | −32.9: −5.5 / −5.3 | −32.2: −1.3 / −0.7 | −31.2: −2.0 / −2.1 |
+| diesel 2.0 (1400 to 3800) | −35.2: −1.1 / −1.3 | −33.9: −2.9 / −4.1 | −33.2: −4.8 / +0.6 | −31.2: −3.6 / −0.9 | −30.9: −2.5 / −2.7 |
+
+- The sixes, the vees, the pickups, the tractor, the supercharger, the flat-plane and the five are within 1.5 at every
+  part; the pickup diesel's is +3.3 at 1900.
+- **So VER-G is right: above some 3200 rpm, v2 leaves the turbo four and the boxer some 10 to 12 LU down in the seat**,
+  near −38 to −41 where an unblown four stands at −23 to −33. VER-G's split: the boxed inlet falls 12 dB an octave above
+  the 90 Hz ring, and the rest is thin.
+- **VER-G's verdict (14:58): NO alone; GO WITH the turbo exhaust's mend in the same push, heard again there.** If the
+  seat is still thin on the window's stack, the box's slope comes before its ring.
+
 **The turbo four at pedal 0.3, by octave, in the seat** (13:06 to 13:07 UTC by `date -u`, the lead's ask; one run, reached from idle to
 2000 rpm, then 2500, then 3000, each held 8 s, the last 3 s read; dB unweighted, the change against today):
 
