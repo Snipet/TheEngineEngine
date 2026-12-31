@@ -1,0 +1,56 @@
+The 53 rows red under the old judge, and the same rows on X's night under judge v4, both on sim 4426ef63.
+row | build | scenario | old judge: excess of bound | v4: excess of bound, copy 0 | v4: at its bound (NEAR), event and median | v4 says
+as built | flat-plane-v8-39-twin-turbo | pull | 3.17 of 2.06 | 3.55 of 2.21 | shift 1-2 1.079, shift 2-3 1.064, limiter 1.019 | ok
+boost.model+ecu.model+voices.model | turbo-six-mild | tour | 3.22 of 3.05 | 3.22 of 3.00 | - | ok
+boost.model+exhaust.model+ecu.model | turbo-six-mild | tour | 3.23 of 3.05 | 3.23 of 3.00 | - | ok
+boost.model+exhaust.model+fuel.model | large-diesel | pull | 2.32 of 2.31 | 2.32 of 2.69 | - | ok
+boost.model+exhaust.model+fuel.model | turbo-six-mild | pull | 3.35 of 2.63 | 3.35 of 3.00 | shift 3-2 0.954 | ok
+boost.model+fuel.model+sound.model | turbo-six-mild | pull | 3.06 of 2.47 | 3.06 of 2.47 | shift 3-2 1.059 | ok
+boost.model+fuel.model+voices.model | large-diesel | pull | 2.40 of 2.31 | 2.40 of 2.69 | - | ok
+boost.model+fuel.model+voices.model | turbo-six-mild | pull | 3.34 of 2.63 | 3.34 of 3.00 | shift 3-2 0.960 | ok
+ecu.model+car.model | v8 | limiter-1 | 4.00 of 3.92 | 4.00 of 7.47 | - | ok
+engine.custom+boost.model+car.model | turbo-six-mild | tour | 3.69 of 2.86 | 3.69 of 2.53 | lift 1.037 | ok
+engine.custom+engine.wallHeat+boost.model | large-diesel | pull | 2.69 of 2.41 | 2.69 of 2.57 | - | ok
+engine.custom+engine.wallHeat+exhaust.model | turbo-v8-dual | pull | 2.52 of 2.42 | 2.52 of 2.61 | - | ok
+engine.custom+fuel.model+ecu.model | v8 | tour | 4.83 of 3.44 | 4.83 of 3.22 | - | ok
+engine.custom+intake.model+boost.model | turbo-six | pull | 2.71 of 2.26 | 2.71 of 2.52 | - | ok
+engine.custom+intake.model+exhaust.model | turbo-v8-dual | pull | 2.80 of 2.42 | 2.80 of 2.61 | - | ok
+engine.custom+intake.model+voices.model | turbo-six | tour | 2.92 of 2.63 | 2.92 of 3.02 | - | ok
+engine.custom+valve.model+car.model | turbo-v8-dual | tour | 2.48 of 2.72 | 2.48 of 2.80 | - | ok
+engine.wallHeat+boost.model+exhaust.model | v8 | pull | 3.38 of 3.01 | 3.38 of 3.50 | - | ok
+engine.wallHeat+boost.model+fuel.model | large-diesel | pull | 2.32 of 2.31 | 2.32 of 2.69 | - | ok
+engine.wallHeat+boost.model+fuel.model | turbo-six-mild | pull | 3.35 of 2.63 | 3.35 of 3.00 | shift 3-2 0.954 | ok
+engine.wallHeat+boost.model+voices.model | v8 | pull | 3.39 of 3.01 | 3.39 of 3.50 | - | ok
+engine.wallHeat+car.model+sound.model | large-diesel | pull | 2.62 of 2.31 | 2.62 of 2.80 | - | ok
+engine.wallHeat+car.model+voices.model | turbo-v8-dual | tour | 3.25 of 2.72 | 3.25 of 2.80 | - | ok
+engine.wallHeat+exhaust.model+car.model | large-diesel | pull | 2.71 of 2.31 | 2.71 of 2.80 | - | ok
+engine.wallHeat+exhaust.model+fuel.model | v8 | pull | 3.07 of 3.01 | 3.07 of 3.50 | - | ok
+engine.wallHeat+fuel.model+car.model | turbo-six-mild | pull | 2.82 of 2.65 | 2.82 of 2.98 | - | ok
+engine.wallHeat+fuel.model+ecu.model | small-four | tour | 2.71 of 2.61 | 2.71 of 2.93 | - | ok
+engine.wallHeat+fuel.model+sound.model | small-four | tour | 2.56 of 2.29 | 2.56 of 2.77 | - | ok
+engine.wallHeat+intake.model+car.model | small-four | tour | 2.39 of 2.29 | 2.39 of 2.77 | - | ok
+exhaust.model+fuel.model+car.model | turbo-v8-dual | pull | 3.21 of 3.14 | 3.21 of 4.26 | - | ok
+exhaust.model+fuel.model+voices.model | v8 | pull | 3.07 of 3.01 | 3.07 of 3.50 | - | ok
+flip fuel.model | turbo-six | flip | 2.52 of 2.46 | 2.52 of 2.44 | - | ok
+flip voices.model | turbo-six | flip | 2.66 of 2.46 | 2.66 of 2.44 | - | ok
+fuel.model+car.model+sound.model | large-diesel | pull | 2.12 of 2.06 | 2.12 of 2.41 | - | ok
+fuel.model+car.model+voices.model | turbo-six-mild | pull | 2.83 of 2.65 | 2.83 of 2.98 | - | ok
+fuel.model+ecu.model+voices.model | small-four | tour | 2.70 of 2.61 | 2.70 of 2.93 | - | ok
+fuel.model+sound.model+voices.model | small-four | tour | 2.58 of 2.29 | 2.58 of 2.77 | - | ok
+intake.model+boost.model | turbo-six | pull | 2.48 of 2.26 | 2.48 of 2.52 | - | ok
+intake.model+boost.model+exhaust.model | turbo-six | pull | 2.48 of 2.26 | 2.48 of 2.52 | - | ok
+intake.model+boost.model+voices.model | turbo-six | pull | 2.49 of 2.26 | 2.49 of 2.52 | - | ok
+intake.model+fuel.model+ecu.model | small-four | pull | 2.84 of 2.52 | 2.84 of 2.50 | shift 3-2 0.938 | ok
+intake.model+fuel.model+ecu.model | turbo-six | pull | 2.45 of 2.44 | 2.45 of 2.59 | cut 0.981 | ok
+intake.model+fuel.model+ecu.model | turbo-v8-dual | pull | 3.65 of 2.77 | 3.65 of 3.46 | - | ok
+valve.model+boost.model+car.model | turbo-six-mild | pull | 2.76 of 2.63 | 2.76 of 3.00 | - | ok
+valve.model+boost.model+exhaust.model | turbo-six-mild | tour | 3.09 of 3.05 | 3.09 of 2.94 | - | ok
+valve.model+boost.model+sound.model | turbo-six-mild | tour | 3.40 of 3.05 | 3.40 of 2.94 | - | ok
+valve.model+boost.model+voices.model | turbo-six-mild | tour | 3.09 of 3.05 | 3.09 of 2.94 | - | ok
+valve.model+ecu.model+car.model | turbo-v8-dual | pull | 3.17 of 3.14 | 3.17 of 4.28 | - | ok
+valve.model+exhaust.model+fuel.model | large-diesel | pull | 2.40 of 2.31 | 2.79 of 3.09 | - | ok
+valve.model+fuel.model+car.model | turbo-v8-dual | pull | 3.37 of 3.14 | 3.37 of 4.23 | - | ok
+valve.model+fuel.model+ecu.model | small-four | pull | 3.57 of 2.52 | 3.57 of 2.50 | - | ok
+valve.model+intake.model+boost.model | turbo-six | pull | 2.64 of 2.26 | 2.64 of 2.52 | - | ok
+valve.model+intake.model+boost.model | turbo-six-mild | pull | 2.86 of 2.63 | 2.86 of 3.00 | - | ok
+rows 53; copy 0 within v4's bound 31, over it 22; NEAR rows 8; ok 53

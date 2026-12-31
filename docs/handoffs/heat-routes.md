@@ -75,7 +75,7 @@ I wrote, and it was passed on, that the application always writes a build over t
 
   None of these seven is among G's 44: with the noise paired the two roads are one engine there, and unpaired they stand at other moments of it. The same knock-limited cells move whatever is changed, and by as much; the turbo four's by nothing at all is 3.8 (VER-S). So no cell of these is moved by the change of road that can be told. The cam maps not run, nor the other 24 archetypes.
 
-## 6. The application's one road: FILED, `heat-one-road.patch`
+## 6. The application's one road: FILED, `heat-one-road-v2.patch` (section 7)
 
 `SimHost::makeLive`, and the swap of a quality change: up on the defaults, then the Spec laid in. By the lead's word of 09:23. `tests/host/OneRoadTest.cpp`: eight builds, launched with, after a device change and opened from the library: **0 samples apart; five of the eight apart with the host as it was.** Through `SimHost`, which is what the application runs.
 
@@ -85,3 +85,11 @@ I wrote, and it was passed on, that the application always writes a build over t
 - **What moves:** no pinned figure, by day or by night. Launched with, 122 of 305 builds move to what the library gives: torque 0.78 % at the most (nine in ten under 0.20), floored 0.44 dB. The application itself (`tee-headless`), launch against opening, three builds, 312,000 samples each: 0 apart.
 - **The hot reload is untouched** (`carry`): its cases are `ReplayReloadTest.cpp:76` and `:130`; a quality change's heat, `EngineTest.cpp:259` and `:2158`.
 - **The time, `SimHost::prepare` (the launch's instance, a device's change), 40 of each on a busy machine, twice, four builds, ms:** the middle 1.30 to 1.51 before, 1.36 to 1.69 after: no difference that outlasts the second run. The first block after: 0.82 to 0.86, and 0.72 to 0.98. A launch is seconds of compile beside it.
+
+## 7. v2, after the readers (31 Dec, 15:24 UTC)
+
+**`patches/heat-one-road-v2.patch`,** sha256 `7c598e5298fa67344c1dd4cf780b03ecbfd41161e066ba2f9fc03e6519e1b27e`, tree bdd85f7d, over the same two; 27a18ce8 is superseded. **The whole default tier on that tree: 1104 passed, 2 failed, 0 skipped of 1106,** the stale keys, the same lines as before. The nights were run on v1's tree and not again: v2 differs in the tests and in how the Spec is copied, the same bytes today.
+- **VER-S (GO with one case): the quality change's half was held by nothing.** Its case is in `OneRoadTest.cpp`: the VR6 after a change to Economy against the same opened at Economy, 0 of 112,640 samples apart; with the old line put back 112,351, red.
+- **C (no fault; low 1): only the sections were laid in.** The whole Spec is copied now, so a field outside a section is not lost. The eleven sections are all 11,812 bytes of it today.
+- **C (low 2, a question): a value `init` writes in the Spec would be lost on every road alike.** It writes none: 305 of 305 builds, every byte. A case holds it on the defaults and five builds; a line planted in `Engine::init` is red.
+

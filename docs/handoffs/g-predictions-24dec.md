@@ -2675,3 +2675,61 @@ swapped, each in turn, the off tree put back after):
       flat to 2400 (25 Nov's 288 / 359 / 331 on the package: the fall at 2400 is old, the brake giving its shaft room);
   the mend on today's floor: X-051 red (the mend's true-height waves into the valve solve), combo.targets red;
   the law: X-051 red, combo.targets red.
+
+VOID, said (15:02Z): my first run of the three trees (14:55) swapped sim/ with rsync, which is not installed here: all
+three ran on the off tree. Its "pristine" reading was the off tree again and is not used. Stopped; run again with cp
+and a diff check before each tree.
+
+Read (15:16Z), the four nightly reds and the brake's nightly on three trees (15:02:52 to 15:15:53, --parallel 3, each
+swap checked, the off tree put back and checked):
+  | | pristine 1d41b0ad | the mend, today's floor | the mend, the law | the mend, off (14:43) |
+  | combo.switch 10 / 6 (flip voices / fuel, turbo-six) | red / red | red / red | red / red | red / red |
+  | combo.targets, the new turbo (boost.model / turbo-six) | pass, 2.01 of 2.35 | pass, 2.27 of 2.76 | pass, 2.59 of 2.77 | RED, 3.03 of 2.35 |
+  | X-051, the valve solve's floor (to be 0) | pass | red: 49 / 1112 / 10896 / 16148 / 2648 / 2531 | red: 142 / 958 / 8376 / 15089 / 2927 / 2835 | red: 55 / 209 / 4944 / 11979 / 2392 / 1805 |
+  | the brake's nightly, matched wheel 1500 / 2000 / 2400 | pass: 289 / 361 / 326 kW | red: 155 / 188 / 227 | red: 171 / 206 / 276 | pass (12 of 12, 14:40) |
+  (X-051's rows: turbo-four-20-gdi pull, straight-six-twin-turbo-30 pull, inline-five-turbo-rally pull,
+  flat-plane-v8-39-twin-turbo pull, twin-turbo-hot-vee-v8-40 pull and lug. The new turbo's bound is the judge's own,
+  from its reference copies on each tree, and moves with the tree.)
+  Against the prediction: pristine: the switch rows red: HELD (old reds); combo.targets and X-051 green: HELD; the
+  brake rising 1500 to 2000 and falling to 2400: HELD (289 / 361 / 326: THE FALL IS OLD). The mend on today's floor:
+  X-051 red: HELD; combo.targets red: MISSED (it passes). The law: X-051 red: HELD; combo.targets red: MISSED.
+  So against pristine the off tree has TWO NEW REDS: X-051 (the mend's, red in all three of its forms, the floors
+  of the same order) and combo.targets (the off form's own: it passes on the floor and on the law).
+
+Prediction (15:17Z), N3's 72 plays of X-097 (boost.model+fuel.model+car.model / turbo-six-mild / pull, both upshifts
+moved by 12.3 ms + 25 ms x k, three copies; N3's probe, docs/handoffs/probes/n3-lift-click/; over when a play's largest
+lift excess is above 2.4772), built on the gate tree (ebad0742, build-release):
+  (a) on d872f13f (ebad0742's sim): N3's digits play by play, 14 of 72 over, largest 4.76 (probes/n3-lift-click/72-d872f13f.txt);
+  (b) on the off form (1d41b0ad + the mend + the steepening off under the key; turbo-six-mild is the builder's with
+      boost.model on, so the key is on for it): 0 to 4 of 72 over, largest under 3.0 (N3's trial of the pipes' own
+      pressure 0 of 72, largest 2.48; all steepening off on d872f13f 7 of 72). The switches-off build (the reference's
+      turbo) does not move, so the bound 2.4772 stands; I check it once without N3NOREF.
+
+Read (15:33Z), N3's 72 (built on ebad0742's build-release, 15:18; each SIM run alone, 4 at once; the files
+probes/g-x097-72-<form>.txt, columns as N3's):
+  | sim | over | nominal copies over | median | largest |
+  | d872f13f | 14 of 72 | 4 of 24 | 1.46 | 4.76 |
+  | 1d41b0ad pristine (4426ef63) | 11 of 72 | 4 of 24 | 1.43 | 4.22 |
+  | the mend, today's floor | 7 of 72 | 1 of 24 | 1.72 | 3.16 |
+  | the mend, the law | 9 of 72 | 3 of 24 | 1.84 | 3.23 |
+  | the mend, off (the file's form) | 11 of 72 | 4 of 24 | 1.62 | 3.05 |
+  (a) N3's digits on d872f13f, play by play: HELD (diff empty); pristine gives N3's 4426ef63 figures too.
+  (b) the off form 0 to 4 of 72, largest under 3.0: MISSED: 11 of 72, largest 3.05.
+  The bound on the off form, read once without N3NOREF (u87.3, the reference's 80 copies): lift 2.48, the same as
+  the 2.4772 used: the switches-off build does not move.
+  So my mend does NOT cure X-097: its three forms give 7, 9 and 11 of 72 against pristine's 11. That is within chance
+  of pristine and of each other (N3's caution); the largest falls from 4.22 to 3.05 to 3.23, still over. N3's trial
+  of the pipes' own pressure (the pipes before the turbine only, by the collectors' mean, with the valve's gain) gives
+  0 of 72, largest 2.48. Mine sets the pipes after the turbine at their side's mean too; whether that part is the
+  difference is not measured.
+
+Prediction (15:36Z), the lead's order (15:33 and 15:35): N3's trial as it is (probes/n3-lift-click/pipe-mean-trial.diff.txt
+over d872f13f) as the control, on X-051 and on the 72. Read against my off form, N3's differs in MORE than the two
+suspects named: (i) only the pipes before the turbine (XD_SIDE) take the mean, mine the pipes after it at their side's
+too; (ii) N3 scales z alone, rho stays the outside's, mine takes rho at the mean as well; (iii) N3 keeps today's
+steepening (the floor) on, mine is off under the key; (iv) its valve's gain is the primary's pMul, mine the port's
+mean (the same figure, read differently); (v) its base is d872f13f (ebad0742's 44 patches), mine 1d41b0ad.
+  (a) the 72 on N3's form: N3's own 0 of 72, largest 2.48;
+  (b) X-051 on N3's form: RED, floors of the same order as mine (the troughs that reach vacuum are in the primaries,
+      before the turbine, which both forms set at the collectors' mean: my reading of 15:35);
+  if (b) holds, the after-turbine means are not X-051's cause, and the cuts below are read for X-097 alone.

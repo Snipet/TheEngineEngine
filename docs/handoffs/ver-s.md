@@ -1180,3 +1180,5 @@ Not run by me: the whole tier and the nights (HEAT: 1104 of 1106, the two red st
 - **At a quiet timing the record would be called stale, and the click is not gone.** D's sweep has 18 of 144 single draws under the floor of 1.21; five neighbouring timings together, about what the judge reads, are under it at 3 of 140.
 
 `x-known-ceiling` plays a held row to 40 always and has no stale red (READ), so neither note applies to a row it lists.
+
+**`heat-one-road-v2` (7c598e52): GO (31 December, 15:28 UTC).** The difference READ whole: `laySpec` copies the Spec in one piece and sets the revs after; two cases added. MEASURED: all 34 cases of `[simhost]` green, the nightly ones with them. My case is red with the swap's line put back (112,351 apart), and the case that `init` writes nothing in the Spec is red with such a write planted in `Engine::init`. Tier and nights are HEAT's.

@@ -734,3 +734,8 @@ Warm start, 40 s floored at 0.85 of the redline, then twelve speeds from 0.97 do
 ### 14d. The file (in proof; not filed)
 
 Written as 14b has it, over `makeLive`'s. So far: the null's free revs with these files at "Reference": no difference at all; the coolant of the Default and the superbike 369 and 370 K where the original's is 420; a file without the field "Reference". Under Woschni's walls or the physical burn the row leaves the page and the search says why. 89 files: one line in 67, a section of one line in 22; `default.json`'s note put right. The whole tier runs next.
+
+**The first whole tier (tree 201784e7): 1098 passed, 8 failed, 0 skipped of 1106 (31 Dec, 15:17 UTC).** Two are the stale keys (`host.sim.bakes`, `ui.build`: the same lines as without the file). Five are mine, mended: the three car-only files carried an engine's section (`vehicle.cars.files` and the garage's library: they no longer do, **so 86 files, 19 of them with a section of one line** (cams, exhausts, boosts)); `docs/parameters.md` made again; 70 fields for 69 on a two-stroke's page; "every field of the default build at its default", but this one. The eighth is a coin of the idle's cases, H2's row: `engines/bike-v4-screamer` with the air conditioner on.
+
+**The coin counted: does the cooling stop engines under the air conditioner? No.** 24 moments of the screamer: dead 2 before, 1 with it. The builds the file changes, two moments each: the same 24 builds stop in both, 49 of 178 before and 47 with it (the screamer once, before). They are the small bikes, the two-strokes, the rotaries, the V16 and the W16: engines that never carried one. Told to H2.
+

@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 15:10 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 15:31 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **A IS PUSHED: `a806ea1a`, 13:04 UTC, 31 Dec, on the lead's word; outside `docs/` it is `eb08c432` to the byte. Its run: 52969687987.** B's five go on this head.
 
@@ -28,13 +28,16 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 **The bake at ECONOMY** (the lead, 12:04 UTC): A goes as it is, the bake after an edit there on one lowered thread, 55 to 59 s where it took 10 to 11; the full rate stays. C's file on the bake's threads is the first after the round. The owner is told, with the figures, before the push (the lead).
 C's ten runs on two cores: no late block in ten (from the lead, 13:03).
 **B IS HELD (the lead, 14:19 UTC).** The gate's night on `ebad0742`: 262 passed, 1 failed, 14 skipped of 277. The red, `combo.nightly` triples 12 of 16, the car row's click at the lift, is an old click by two hands (N3, D): D's file stands and X files the row as X-097. A's run 52969687987: Windows and macOS green; Linux red, `shell.window.fullscreen` fell once with a segmentation fault, cause not known, with M3.
-**B's new tree, final at the lead's word and not before: `132fb456`** = `ebad0742` + X's `x-known-x097` 6f93cb68 (VER-S: GO) + D's `d-clutch-case-day-v2` 0e470220 (VER-E: GO; D's own tier on it 1122 of 1122); two test files; the night still 277 (K). Unless the crash asks a mend, or K's `k-window-crash-output-v4` 045c0a1a rides (then `70868cfd`; VER3 reads). The tier and asan run on `132fb456` here since 15:03 UTC; N3 plays triples 12 of 16 and the clutch's night on it. Which form of D's file moved the red row: all three alike ([iec-gate-red-forms.md](iec-gate-red-forms.md)).
+**B's new tree is to be `70868cfd`** (the lead, 15:27 UTC), final at the lead's word and not before: `ebad0742` + X's `x-known-x097` 6f93cb68 (VER-S: GO) + D's `d-clutch-case-day-v2` 0e470220 (VER-E: GO) = `132fb456`; + K's `k-window-crash-output-v4` 045c0a1a at VER3's GO. The night is still 277 (K). Which form of D's file moved the red row: all three alike ([iec-gate-red-forms.md](iec-gate-red-forms.md)).
+**The tier and asan of `132fb456` stand for `70868cfd`:** K's file is `build.yml`, `bootstrap-cloud.sh`, `lint.sh`, `test-xvfb-run.sh` and `xvfb-run.sh` and no more: no source, no CMake. What it does touch, lint and the entries that run under the wrapper, is run on `70868cfd` itself.
+**OPEN: the crash.** `shell.window.fullscreen` fell once with a segmentation fault in A's run on the Linux runner. M3 could not make it fall: 0 of 200 on its own build, 0 of 157 on CI's binary on two cores, 1,600 full-screen changes 0, asan silent (from the lead). No mend rides; K's file is there to say more when it falls again.
 
 **AFTER THE ROUND, the next push, in this order as each is ready (the lead, 13:13 UTC):**
 1. IE-X's `iex-air-named-2` b4c6b462: READY, VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble. Plain over B by trial.
 2. C's `c-economy-threads` 29c420cb (the bake at ECONOMY): VER3's GO WITH 3 LOW, 14:45 UTC (its words on two cores; no test holds the worker count; `host.sim.nightly` some 160 s longer, for K's weights). Plain over B's trial tree and row 1.
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
+5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
 
 **What has run, Linux, by tree**
 - `a3506815` (`heat-ref-staged` and the 23 from `c-economy-keys-classes-v2` to `iec-second-event-2`): the default tier 1120 of 1120.
@@ -51,40 +54,12 @@ C's ten runs on two cores: no late block in ten (from the lead, 13:03).
 - `1859f44e` (A with D's tests and C's timing case in its first form, before P's keys): built plain and asan, no warning; asan 503 of 503 (ended 12:03 UTC, 351 s). Not the final one: that runs on A's last tree.
 - `eb08c432` (A, as pushed): the window's 30 of 30, 21 by day and nine by night (13:15 UTC), beside the tier and asan above.
 - `ebad0742` (A AND B, B's last tree): built plain and asan, no warning; lint ok (777); **the default tier 1122 of 1122** (1611 s, 13:42 UTC); **asan 503 of 503** (200 s, 13:46 UTC), no sanitizer line.
+- `132fb456` (B's five, X-097, D's day case v2): built plain and asan, no warning; lint ok (777); **the default tier 1122 of 1122** (1460 s, 15:28 UTC); **asan 503 of 503** (173 s, 15:31 UTC), no sanitizer line.
 
-**The day's long entries (a part of every round's report from now, the lead, 14:19 UTC): over 60 s in one of the two last tiers here**, four at a time, dev build. Seconds are the machine's hour as well: the same entries took twice as long in the first run as in the second. `a` on `eb08c432` (12:20 UTC), `b` on `ebad0742` (13:16 UTC).
-
-| Entry | a, s | b, s |
-|---|---:|---:|
-| `core: the engine's cases, one process` | 412.3 | 225.1 |
-| `core: the idle's cases, one process` | 290.7 | 154.4 |
-| `listen.sim` | 196.7 | 106.8 |
-| `vehicle.clutch` | 187.2 | 86.4 |
-| `exhaust.engine-2` | 184.4 | 119.9 |
-| `host.sim.cases` | 154.5 | 75.3 |
-| `diesel.governor-injection` | 150.9 | 84.1 |
-| `exhaust.harness` | 145.4 | 75.9 |
-| `core: geometry in place: a bore dragged out and brought back keeps the engine's own sizes and boost` | 143.0 | 86.8 |
-| `host.sim.bakes` | 110.6 | 103.5 |
-| `core: geometry in place: a larger bore at idle makes nothing over its null in the high band` | 108.7 | 67.2 |
-| `exhaust.engine-1` | 91.1 | 46.2 |
-| `combo.fast-2` | 91.0 | 75.7 |
-| `combo.fast-1` | 90.2 | 67.4 |
-| `shell.sim.cases` | 85.9 | 48.5 |
-| `ref.null: every preset: forced induction` | 85.9 | 42.1 |
-| `combo.fast-3` | 80.4 | 43.0 |
-| `ref.null: every layout, a wild cam, free revs` | 77.8 | 45.8 |
-| `shell.app.cases.8` | 75.0 | 47.2 |
-| `shell.app.commands` | 74.8 | 45.8 |
-| `assistant.sim.4` | 68.2 | 48.8 |
-| `shell.app.garage.2` | 66.1 | 45.1 |
-| `ui.build.outline` | 65.8 | 44.3 |
-| `diesel.brakes` | 62.2 | 40.9 |
-| `ui.build.car` | 62.1 | 41.7 |
-| `vehicle.engine` | 61.9 | 42.8 |
-| `ref.null: every preset: free revs in neutral` | 60.2 | 35.1 |
-
-**What grew:** against the tier on `a3506815` (24 files, before D's clutch), the median entry took 0.70 of its time in `b`. `vehicle.clutch` alone, of the entries over 20 s, grew by more than 1.6 of that: 28.0 to 86.4 s, 4.4 times. `ui.build.car` is new (41.7 s). This comparison, not the seconds, is what would have shown it.
+**The day's long entries** (the lead's rule, 14:20 UTC; by [probes/iec-grew.py](probes/iec-grew.py)), the tier on `132fb456` against the one on `a3506815` (24 files, before D's clutch), both on this machine. The median entry took 0.64 of its time before, so seconds are read against that.
+- **Grown by more than 1.6 of the median, over 20 s:** `ui.build.outline`, 39.8 to 41.8 s, 1.6 times: at the line, and there since A (1.6 on `ebad0742`). **New:** `ui.build.car`, 37.7 s.
+- **`vehicle.clutch`: 26.0 s, from 28.0 before D's clutch and 86.4 on `ebad0742`.** Against the median 1.5 times its old size, for its four new short cases; under the line.
+- **Over 60 s:** the engine's cases 215.6; the idle's 152.5; `listen.sim` 107.0; `exhaust.engine-2` 103.9; `host.sim.bakes` 95.3; a bore dragged out and brought back 90.3; `host.sim.cases` 86.1; `exhaust.harness` 83.8; `diesel.governor-injection` 83.7; `combo.fast-2` 71.0; `combo.fast-1` 65.5; a larger bore at idle 63.7.
 
 **The clutch is not heard on the bench: shown on A's `sim`, d872f13f (31 Dec, ended 11:23 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, against `sim` 4426ef63: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for `d-clutch-closing`; for any other change of `sim/` it is.
 
