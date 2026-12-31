@@ -16,11 +16,14 @@ target_compile_definitions(tee-tests-core PRIVATE "TEE_SOURCE_DIR=\"${PROJECT_SO
 # reset between them (Engine.h; the lead's rule, 01-rules.md section 3): their names in the log as Catch prints them.
 catch_discover_tests(tee-tests-core DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[engine]" TEST_PREFIX "core: "
                      PROPERTIES TIMEOUT 900 LABELS core)
-add_test(NAME "core: the engine's cases, one process" COMMAND tee-tests-core "[engine]~[nightly]~[idle]" --durations yes)
+add_test(NAME "core: the engine's cases, one process" COMMAND tee-tests-core "[engine]~[nightly]~[idle]~[opened]" --durations yes)
 set_tests_properties("core: the engine's cases, one process" PROPERTIES TIMEOUT 900 LABELS "core;engine")
 # (the idle's, OwnIdleTest.cpp: 134 s of the 367 the entry above took with them, 30 Dec, one machine)
 add_test(NAME "core: the idle's cases, one process" COMMAND tee-tests-core "[engine][idle]~[nightly]" --durations yes)
 set_tests_properties("core: the idle's cases, one process" PROPERTIES TIMEOUT 900 LABELS "core;engine")
+# (an engine opened over a running one, OpenedLiveTest.cpp: the idle's entry is near its limit)
+add_test(NAME "core: engines opened live, one process" COMMAND tee-tests-core "[engine][opened]~[nightly]" --durations yes)
+set_tests_properties("core: engines opened live, one process" PROPERTIES TIMEOUT 900 LABELS "core;engine")
 # (the idle's long rows, OwnIdleTest.cpp, in entries of their own below: with them this one ran past its 1800 s. A nightly case of
 # the idle's carries its entry's tag; one without stays here. A row listens as long as its kind's latest death on record asks for;
 # one row of each kind, the sentinels, a full 15 s: in feet the V12 at 0.05, in heldtwin the V12 100 rpm under, in jolts the twin

@@ -212,6 +212,20 @@ module Ecu
         }
     }
 
+    // Another engine comes in at rpm (Engine::comesIn): that speed, steady, and the valve an idle starts from
+    void idlesAnew(float rpm)
+    {
+        rpmAvg = rpm;
+        rpmLast = rpm;
+        rpmRate = 0.0f;
+        idleInt = 0.15f;
+        one.speed.avg = rpm;
+        one.speed.last = rpm;
+        one.speed.rate = 0.0f;
+        one.idle.integral = 0.15f;
+        one.idle.trimInt = 0.0f;
+    }
+
     // Every 16 samples, first: the knock retard given back, the idle and the redline, the speed it goes by
     void sense(float d16, float rpm, float idleBase, float idleDial, float cam, float coldIdle, float redBase,
                float redlineDial)

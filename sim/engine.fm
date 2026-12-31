@@ -428,6 +428,7 @@ module Engine
     // what the panel shows (its displays read these whether a key sounds or not)
     float showRpm;      // the crank's speed, rpm
     float showRed;      // the redline, rpm
+    float comingIn;     // the crank's turning left at the speed it came in at, rad (comesIn)
     float showGear;     // driven: -1 R, 0 N, 1 to 6; -2 played from the keys
     float showKmh;      // driven: the car's speed, km/h
     float showThr;      // the throttle plate, 0 to 1
@@ -2128,6 +2129,11 @@ module Engine
             crank.omega = was;
             crankLost = 1;
         }
+        if (comingIn > 0.0f)
+        {
+            comingIn = ecu.state == 2 && ecu.heldBy(set.drive, car.gear, set.clutch) == IDLE_FREE ? comingIn - was * dt : 0.0f;
+            crank.omega = was;
+        }
     }
 
     // Cylinder c's exhaust valve's open area at its angle a (m^2, its discharge coefficient in): the valvetrain's (the
@@ -2332,6 +2338,25 @@ module Engine
         }
     }
 
+    // Another engine opened over a running one (not the same one edited) comes in as one that idles: it took over the last one's
+    // crank, 700 rpm of a V6's, with nothing in its cylinders, and small ones, which idle at 1200 and over, stopped (IE-3's sight);
+    // and its idle valve, or the hand that caught its fall, so big ones ran up to twice their idle or all but stopped (HEAT). So
+    // where nothing holds the crank it turns at its own idle's speed (a pedal down, or coasting far over it: that at the least)
+    // for the two turns that fill its cylinders, on the valve an idle starts from, and as one that has just caught: the starter may help it (ecu.fm)
+    void comesIn()
+    {
+        if (ecu.state != 2)
+            return;
+        ecu.ran = 0.0f;
+        if (ecu.heldBy(set.drive, car.gear, set.clutch) != IDLE_FREE)
+            return;
+        ecu.standing(idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline, fuelUse);
+        const float own = ecu.idleRpm * 0.10471976f;
+        crank.omega = ecu.pedal < 0.02f && crank.omega < 2.5f * own ? own : fmaxf(crank.omega, own);
+        comingIn = 12.566371f;
+        ecu.idlesAnew(crank.omega * 9.5492966f);
+    }
+
     // n of the engine's own samples, added into left and right
     void renderAt(float* left, float* right, int n)
     {
@@ -2351,7 +2376,11 @@ module Engine
                 cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
                 if ((cutWant & 1) != 0)
                 {
+                    const int nWas = lay.n, cycleWas = cycleUse, fuelWas = fuelUse;
+                    const float vWas = vTotal;
                     configure();
+                    if (lay.n != nWas || cycleUse != cycleWas || fuelUse != fuelWas || fabsf(vTotal - vWas) > 0.1f * vWas)
+                        comesIn();
                     nMade += 1;
                 }
                 vUse = vw;
