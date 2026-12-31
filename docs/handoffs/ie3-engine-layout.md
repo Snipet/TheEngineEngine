@@ -87,13 +87,18 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 | File (`patches/`) | What |
 |---|---|
-| **`ie3-layout-4.patch` `1700fc4d`** | **the window's, whole:** the page folded, the kit's flag, every case |
+| **`ie3-layout-5.patch` `2d357fcb`** | **the window's, whole,** over H2's six, `h2-air-conditioner-v2` `df753b30` among them |
+| `ie3-layout-4.patch` `1700fc4d` | the same, for a stack without the air conditioner's file |
 | `ie3-layout-3.patch` `026ea181` | the one VER-G read last: kept to compare |
 | `ie3-layout-2.patch` `16f344da` | the rows open, with VER-G's two mediums: kept to compare |
 | `ie3-layout.patch` `81fabfc0` | the one VER-G read ([ver-g.md](ver-g.md), 54), kept to compare |
 | `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
 **Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
+
+### v5: over the air conditioner's file
+
+`h2-air-conditioner-v2` (`df753b30`) hides the air conditioner on a motorcycle and a two-stroke, in the page and three cases of mine, so v4 does not apply over it. v5 is v4 with every added and removed line the same (compared); only the lines around them are H2's new ones. Order: `h2-starter-back-v2`, `h2-starter-back-cases`, `h2-two-stroke-start`, `h2-redline-at-rest-v2`, `h2-air-conditioner-v2`, `h2-opened-live`, v5. On that stack the interface's default tier 504 of 504, lint 0. The picks that stop an engine are not counted again with the air conditioner's file in.
 
 ### v4: "By hand, from ..." only where it is so
 

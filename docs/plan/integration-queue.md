@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 19:45 UTC (the lead, by `date -u`). `main` IS AT 0429792f959dde5fc110a1e83c74c33202e391d8: fast-forwarded
+from b8aa4a4a at 19:44 (git's line `b8aa4a4a..0429792f`), not forced. THE ROUND IS OVER.**
+
+- **WHAT `main` NOW HOLDS:** the round's two steps (A a806ea1a; B 9c851746) and the two one-file mends over B
+  (fd8c6827: `[[maybe_unused]]` on `bootId` for Windows; 0429792f: `tests/sim/combo/FileClockText.h` for libc++'s
+  `__int128` file clock on macOS). Outside `docs/` and `*.md` 0429792f differs from B by three files, all under
+  `tests/sim/combo/`.
+- **THE GROUND, each read by the lead:** RUN 53017223613 on 0429792f: completed, success: platforms; linux-x64-asan;
+  macos-arm64 (18:52:54; K: 1121 of 1121: the Mac's first whole build of this tree); windows-x64 (19:31:13; 1111 of
+  1111); linux-x64 (19:43:36; 1122 of 1122, the window's 21 of 21, `shell.window.fullscreen` 18.24 s, no fall). THE
+  LONG RUN: run 52998804837 on 9c851746: linux-x64-soak-1 (18:45:01; 139 of 139) and linux-x64-soak-2 (18:58:27; 138
+  of 138), the 14 written skips, no warning; it stands for 0429792f BY THE SAME BYTES: IE-C built 9c851746 and each
+  mend from clean, no compiler cache: 65 of 65 programs and libraries the same by sha256 both times, and all 1145
+  objects the same between the two mends (`docs/handoffs/data/iec-same-bytes/release.txt`). Nothing was run again; no
+  job was cancelled; the owner's one re-run was not used. That run reads red as a whole by its Windows compile
+  (`bootId`) and its macOS job that had no runner: both are what the two mends answer, and both platforms are green on
+  0429792f.
+- **TWO FIGURES OVER THEIR LINES ON SLOW RUNNERS, both passed (K):** `vehicle.clutch` 56.60 s on Linux and 67.06 on
+  Windows (32.29 and 31.79 on quicker runners; the line 45); `shell.app.cases.8` 107.00 s on Linux and 128.04 on
+  Windows (the line 90). Both are in the deal of the push after the round (`d-window-cases`; K's shards).
+- **KNOWN ON `main`, each with its file waiting:** the bgfx render-area crash at a change of the window's size (D-12;
+  `m3-bgfx-render-area` second form 60839a83, VER3 GO); the `QualityBakeTest` premise race (`b-quality-hold` 9be72439,
+  VER-S GO, the race made by hand); after a fault the engine recovers from, torque and power read nan and a governed
+  diesel opened later stops (`h2-recover-means`, written); X-097 (the mild six's click at the lift), held by its
+  record. THE PUSH AFTER THE ROUND, IE-C's list as laid by trial over 0429792f: `b-quality-hold`, `iex-air-named-2`,
+  `c-economy-threads-v3`, `b-full-rate-cards-v2`, `x-known-ceiling` (v4 building; a "[soak]" push),
+  `m3-bgfx-render-area`, `iec-windows-look-v4`, `iec-mac-look-v3`; behind them `ie1-truck-hands` (second form in its
+  tier) and K's `k-soak-three-parts-v5` (VER3 GO; laid only on the owner's word, asked).
+
 **31 Dec, 18:31 UTC (the lead, by `date -u`). TWO MENDS ARE ON THE BRANCH OVER B, NEITHER WITH A LONG RUN: fd8c6827
 (Windows) AND 0429792f (macOS). THE LONG RUN ON 9c851746 STANDS FOR BOTH BY THE SAME BYTES. `main` still at
 b8aa4a4a.**

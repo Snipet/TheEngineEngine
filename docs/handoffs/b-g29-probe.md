@@ -1,4 +1,4 @@
-# B: the G29 on Windows without outside software: the probe's two roads (a page first; no code yet)
+# B: the G29 on Windows without outside software: the probe's two roads (the code filed: `b-g29-probe.patch`)
 
 *31 Dec 2026, 14:15 UTC by `date -u` (14:15:45); the lead's four things taken at 14:16 (`date -u` 14:16:39). The lead's card of 10:30 UTC: the probe grown to try both of M3's roads
 (`docs/handoffs/m3-wheel.md`) and print what it finds, so that the owner runs one thing on their machine and we
@@ -127,3 +127,47 @@ bytes move. Nothing changes on the wheel.
 - If only road 2 works: a table for PS4, read through SDL's HID API.
 - If neither works: no clutch on Windows without G HUB. The eighteen-speed needs Left Shift there, or a clutch the
   application works itself (M3's last paragraph).
+
+## The code, filed (31 Dec, 19:39 UTC by `date -u` 19:39:04)
+
+The file is `patches/b-g29-probe.patch` (sha256 fbca60c6), one commit, ab988628 (tree ce22dd38), over the branch at
+b9e7fa17. A plain `git am` applies it with no `-3`, and it applies plain on f237ecd1 too. It touches B's paths only:
+`shell/input/g29/WheelProbe.{h,cpp}` (new), `app/InputProbe.*`, `app/Options.*`, `app/Main.cpp`,
+`tests/shell/WheelProbeTest.cpp` (new), the two CMake lists, and `docs/controls.md`.
+
+- **How it is built.** The logic is plain C++ over a `HidPort` (`input/g29/WheelProbe.h`), in the shell's core. The
+  application gives it SDL's HID API (`SDL_hid_enumerate`, `_open_path`, `_write`, `_read`,
+  `_get_report_descriptor`). Form (b)'s length is read from the device's report descriptor: the largest output report,
+  plus the report id's byte, as Windows gives it.
+- **What is new to say:**
+  - The notice waits 3 s before anything is sent: Ctrl-C there sends nothing.
+  - `--switch` without `--probe-wheel`, and `--probe-wheel` without `--probe-input`, are refused with the reason.
+  - Before each form the device is listed again. It must still be the same path and still a G29 in compatibility mode,
+    or nothing more is sent.
+  - On Windows, SDL's HID API (hidapi) may itself pad form (a) to the device's length. If it does, (a) and (b) reach
+    the wheel alike, and the print's "returned" shows it.
+- **Cases** (`[wheel][probe]`, 9, over a stand-in port; no device is opened):
+  - nothing written without `--switch`;
+  - form (a) once, stopping when it takes;
+  - form (b) at 17 bytes only after (a) did not take;
+  - neither taking: each sent once, and said;
+  - never to a G920, a G27, an F310 gamepad or a 0xC294 with a G27's version;
+  - nothing to a G29 at PS4 or in its own mode, though both are still read;
+  - every line of the notice before the first write, the identity before and after, each report's bytes and return;
+  - the raw reports, each that differs printed, and the bytes that moved;
+  - the descriptor's length.
+  
+  The app entries `shell.probe.wheel` and `shell.probe.switch` cover a machine with no wheel: nothing read or
+  written.
+- **Breaks:**
+  - The switch sent without `--switch`: red, the PLAIN case.
+  - Any G29 taken for one in compatibility mode: red in 5 cases.
+  - Not stopping at the first form that took: red only with the re-check before each form taken out too. Either guard
+    alone stops it, since the wheel is no longer in compatibility mode by then. The stand-in keeps the same path when
+    the wheel comes back, the hardest case: on a real machine the path changes as well, so the open fails besides.
+- **The tier on ab988628**, every tree from empty, 19:00 to 19:38 UTC:
+  - lint ok (781 sources);
+  - the `dev` tree with no warning of ours, `ctest -LE nightly`: passed 1131, failed 0, skipped 0 of 1131;
+  - the app tree with no warning of ours: the window step passed 23, failed 0, skipped 0 of 23 (the two new probe
+    entries among them); its other `shell.` entries passed 43, failed 0, skipped 0 of 43.
+- **Not run:** on Windows, or on a wheel. That is the owner's run (above).

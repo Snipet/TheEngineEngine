@@ -1348,3 +1348,29 @@ Tests only. Over the tree with both mends; Linux. The patch and the bake's debou
 4. **The time.** (iv) 35 s quiet, 141 s beside four busy loops; (vi) 56 s quiet.
 
 **LOW, not this patch's: the entry they stand in has little room.** `shell.app.cases.nightly` is one entry of nine cases: 315 s here on a quiet machine, for a limit of 600. A machine twice as slow reaches it. Two shards would do.
+
+**`iec-mac-look-v2` (609eb9ff): GO WITH its last line put right (31 December, 19:32 UTC).** The difference READ whole; its 30 cases green; my six holes red or NOT READ. Of my six Mac faults four are red now. The third class is as asked: exit 0 under `--all`, not 0 when the push changes one or a header it includes.
+
+**The two it cannot see: said in full, but not where a reader looks.** MEASURED:
+
+- A file with a fault in its `__APPLE__` branch is named, and then the last line counts it among the read: "1 read, 0 with something found, ... 0 NOT READ". The last line should say how many were read but for their Apple branch.
+- A file no build tree has is called both "read but for its __APPLE__ branch" and "NOT READ". It was not read: the first line should go.
+
+**`iec-mac-look-v3` (a584252c): GO.** The difference READ: the last line says how many were read but for their Apple branch, and a file with no flags is NOT READ alone. MEASURED: my case prints both rightly; its 32 cases green; my earlier cases as on v2. One LOW: a changed header with such a branch is counted there too, so the number may stand for headers beside sources.
+
+## B's `b-g29-probe` (fbca60c6), the wheel's probe: NOT as filed; Ctrl-C does not stop the send (31 December, 19:41 UTC)
+
+It is the one program of ours a person is asked to run that writes to a device, so I read every line of it that writes. Linux; the patch READ whole; no wheel and no Windows here.
+
+**What it writes, and to what, is as the page says (READ).** One place calls the write, reached only with `--switch`, only for a G29 in compatibility mode, listed anew and at the same path before each form; two fixed reports a form, two forms at most. B's nine cases: green.
+
+**To mend before the owner is given it:**
+
+1. **MEASURED: "Ctrl-C stops it here: nothing has been sent" is not so.** The real program with a pretended wheel, its port replaced in a scratch copy: Ctrl-C one second into the notice, and three seconds later both reports are written. SDL takes the signal itself as its events start, on Windows too (`SDL_quit.c`, and `HAVE_SIGNAL_H` in its Windows configuration), and only notes that a quit was asked. **The cure, MEASURED:** with SDL's hint `SDL_HINT_NO_SIGNAL_HANDLERS` at 1 before `SDL_Init`, the same Ctrl-C ends the program and nothing is written. A case or an app entry should hold it.
+2. **The owner would not see the notice (READ).** Everything goes to the standard output, and the page's own command sends that to a file: `... --switch > wheel-switch.txt`. So the window is blank while the three seconds pass. The notice should go to the error output as well; better, the program should wait for a typed word there before it writes, and send nothing without one.
+
+**LOW:**
+
+- With two G29s, one already in its own mode, the probe takes that one for the wheel that "came back" (READ).
+- On Windows SDL pads form (a) to the device's length itself (READ), so (a) and (b) are one trial there, sent twice when it does not take. The page says it may be so; it is so.
+- **From what I know, not measured:** a G29 turns by itself from stop to stop when it is plugged in, and may do so when it comes back in its own mode. The notice should say to keep hands off the wheel.

@@ -86,8 +86,9 @@
 | `d-starter-own-clutch.patch` | `71ea0a19…` | **GO** (section 58); next window |
 | `d-truck-sounds.patch` | `cd7b6285…` | GO taken back: `ListenerTest.cpp:532` red (section 58) |
 | `d-truck-sounds-v2.patch` | `6b8419b6…` | **NO-GO**: the cabin's level (section 59) |
-| `d-truck-sounds-v3.patch` | `60529e3e…` | no verdict, replaced: heard too loud in the cabin; v4 to come (section 60) |
-| `d-reverse-stays.patch` | `cb741302…` | **GO** on its difference, the same sum over v2 (sections 58, 59) |
+| `d-truck-sounds-v3.patch` | `60529e3e…` | no verdict, replaced: heard too loud in the cabin (section 60) |
+| `d-truck-sounds-v4.patch` | `2ddec866…` | **GO** with `d-window-cases` (section 61) |
+| `d-reverse-stays.patch` | `cb741302…` | **GO**, the same sum over v4 (sections 58, 61) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2083,4 +2084,18 @@ The lead's ruling: warm, 10 s of idle, 48 kHz, drive mode with the gear out, bot
 | CABIN | -1.3, +0.2 | -0.8, +0.8 | -0.4, +1.1 |
 
 - **The rows are agreed:** the mean of the two readings is within 1 dB(A) everywhere.
-- **MEDIUM: one truck's figure at the wheel is worth 2 to 5 dB(A).** The grind there, older less newer, at 10 s and at 12: the litre six +1.9 and -3.1, the V8 +3.2 and +5.6, the mechanical -1.5 and -3.1. The idle's loudest tenth moves. "No truck more than 2 dB quieter" holds at the case's moment, not as a law.
+- **WITHDRAWN (section 61: a click of my own at the window's edge). MEDIUM: one truck's figure at the wheel is worth 2 to 5 dB(A).** The grind there, older less newer, at 10 s and at 12: the litre six +1.9 and -3.1, the V8 +3.2 and +5.6, the mechanical -1.5 and -3.1. The idle's loudest tenth moves. "No truck more than 2 dB quieter" holds at the case's moment, not as a law.
+
+## 61. `d-truck-sounds-v4` (written 19:44 UTC, 31 Dec)
+
+**`2ddec8667edcecef81c39c60501f186d1320f32c5195ded585fd5e513d6f1d32`, over `d-starter-own-clutch`, `sim` c32df4bc: GO, with `d-window-cases` in the same window. `d-reverse-stays` (`cb741302…`) goes over it byte for byte: its GO stands.**
+
+- **The rows by digit** are those agreed in dB(A). Read again clean, the three trucks' mean stands within 0.8 dB(A) of the newer listener at the four outside views and at the wheel, but for the grind there, +1.1 to +1.3, by the lead's ruling.
+- **The whole default tier on the stack: 1,131 of 1,132.** Red: `host.sim.bakes`, on the keys, until P's tables are baked. No warning, lint clean. The three `[trucksounds]` night cases green, 302 s together. The other nights were run on v2's stack, not again.
+- **Bit for bit:** the litre six and `first`, five views, both listeners, with and without the patch: the only renders that differ are the truck's three sounds by the older listener.
+- **Eleven breaks on the cabin's floor and its road, ten red by day:** the filter out, at 400 Hz, at 1,000 Hz; the exhaust's own filter shared; at every view; its tail cut; ringing for ever; laid on the output; `finite` out; the grind's row at 1.5.
+- **LOW, the eleventh:** the road not emptied on leaving the cabin fails no test (READ: a few ms of an old ring on coming back).
+- **LOW, standing:** the V8 truck's refused gear at the wheel, 5.3 dB(A) over the newer listener's.
+- **Times at -j4:** `vehicle.clutch` 270 s against 90. `d-window-cases` cures it, and the window does not land without it.
+- **Why my per-truck figures parted from D's by 5 dB(A):** I cut my second of idle out and weighed the piece; the rumble stopping dead at the edge is a click. Weighed whole, or with the edge tenths left out, the litre six reads +0.1 and -0.1 at 10 and 12 s, the V8 +5.3 and +5.4, the mechanical -1.4 and -1.9. D's medians are right.
+- NOT RUN: Windows, macOS, `asan` (no `ui/` file is touched); an ear is VER-G's, not mine.
