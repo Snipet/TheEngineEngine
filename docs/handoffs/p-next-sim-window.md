@@ -186,3 +186,38 @@ window's own cam printout (probes/p-first-cam-6700.txt, interpolated between mea
 So the middle's big move (33.4 to 15 at 3131, 29.7 to 15 at 3357) is worth some 2 % of torque on the window's engine. The
 bake moves the second lobe with the first, and less advance is better there. At 5714 the map's 0 is 0.8 % under 5 deg
 (304.2 N m), a little more than a cell's error: that is the smoothing's choice, and the tie-break card covers it too.
+
+## G's stated lengths (06:06): G says the lead wants them in this window, over N1's ramp law
+
+`g-stated-lengths-v3` (20cc99f6) touches sim/exhaust/network.fm, sim/exhaust/slots.fm and
+tests/sim/exhaust/RebuildKindTest.cpp. It is v2 (3788df1a) plus one comment: the case's seed line is marked
+"// lint: moment" for HEAT's rule 14. P checked:
+- over 1d41b0ad plus `n1-pipes-ramp-law-v2`, plain `git am`: `sim` 88a49907;
+- over the trial stack's head without N4's three (cc6fdd13), plain: `sim` a9cba4c7.
+
+G measured on that stack:
+- its case 162 of 162;
+- "model 1 at its defaults is model 0" identical to the bit;
+- the core [models] cases 511 of 511.
+
+The exhaust is in every build. So the chain's stage 1 must say, cell by cell, that no table moves by it; it is not
+taken by reading.
+
+**CONFIRMED BY THE LEAD (06:07):** moved at 06:02 from the turbo window into this one, behind N1's ramp law.
+- The first form moved 54 shipped builds and is withdrawn. This one moves none (G's census 0 of 305).
+- It mends what a person makes today by typing a pipe's length.
+- N4's turbo stack is red without it (`EngineTest:867, :934`).
+
+Still owed before it is ordered: G's 17 exhaust nightlies on it, and VER-G's read. Nothing is assembled while the
+window's red soak stands (N1's bisect is naming the patch).
+
+## H2's follow-up behind the starter (06:12), and whether a README under sim/ moves the keys
+
+`h2-starter-back-cases` (5aa3ce4b, over `h2-starter-back-v2` 1fc8ac2c) stands directly behind v2, first in the window.
+It adds VER-F's three breaks as a case each, plus `sim/README.md`'s two calls; no line of code. VER-F reads it.
+
+**A README under `sim/` does NOT move the bake's keys.** The keys hash the program's source as Sim::sourceHash, which
+(host/src/Sim.cpp, `sourcesOf`) reads only the `.fm` files under the directory. Measured: the economy four's spark bake on
+the window's sim gives key 234370424; on a copy of that sim with a line added to README.md, the same 234370424. So the
+`sim` TREE's hash moves (76751c98 to 12768cf3) and the tables' keys do not. A docs-only edit under `sim/` needs no chain.
+The tree hash and the key are two different things, and the window's checks name both.

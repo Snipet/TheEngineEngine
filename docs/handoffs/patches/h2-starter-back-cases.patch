@@ -1,0 +1,144 @@
+From c89b8996f044c5e9452da58f50df470e53f81dc3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:49:41 +0000
+Subject: [PATCH] tests: the starter's help: three breaks no case held, and the
+ README's call
+
+VER-F's reading of the starter's hand-over found three breaks that nothing caught: the engine telling the starter's voice that every
+engagement is the key's; the solenoid falling back again as the help ends; and no stall seen for the first seconds of a start. A
+case each, red on its break and green without. sim/README.md gives tickStarter its third argument. No line of the simulator's code.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ sim/README.md                     |  4 +--
+ tests/sim/core/OwnIdleTest.cpp    | 59 +++++++++++++++++++++++++++++++
+ tests/sim/sound/EngineBayTest.cpp | 20 +++++++++++
+ 3 files changed, 81 insertions(+), 2 deletions(-)
+
+diff --git a/sim/README.md b/sim/README.md
+index 38852bff..c7f6bf83 100644
+--- a/sim/README.md
++++ b/sim/README.md
+@@ -161,7 +161,7 @@ engine's change at the fade's quiet, where `configure` runs; `Listen::block`; th
+    `mm.torque(...)` added when driven; else `crank.bench(...)` (the dyno's torque and inertia in place of the load
+    dial's while `dynoOn`) or `car.step(...)`; `crank.ripple(torque)`; the brake torque's mean and the cycle's speed
+    spread (reports only).
+-7. `ex.tick(qThr, drop, crankHz, dps)`, `boost.sound(crankHz, mdot, bov)`, `ex.tickStarter(crankHz, starterOn)`.
++7. `ex.tick(qThr, drop, crankHz, dps)`, `boost.sound(crankHz, mdot, bov)`, `ex.tickStarter(crankHz, starterOn, key)` (key: it cranks by the key; the ECU's help after the catch throws no solenoid).
+ 
+ **A two-stroke** (`spec.engine.cycle` 1 on a custom engine: `cycleUse`, card T, docs/models/twostroke.md): after step 2,
+ `twoStrokeTick(dDeg)` in place of steps 3 to 7: `two.step(...)` (each cylinder with its crankcase and its own expansion
+@@ -418,7 +418,7 @@ between dogs), all 0 without the motorcycle.
+ rate, float boxHz, VoicesSpec* voices)`; `setClatter(int diesel, float swept)` and `pumpOn` in configure; the clicks at
+ the cylinders' events (`valveClick(amp, intake)`: 1 at intake closing, 0 at exhaust closing); `void tick(float qThrottle,
+ float dropRatio, float crankHz, float dpdt, int intakeModel, float intakeSound, float lashStrike)` (lashStrike: card B2's `Car::lashStrike()`; with `spec.intake.model` 1, card E's
+-`intk.sound` is the intake's voice in place of the box filter) then `void tickStarter(float crankHz, float starterOn)` each sample;
++`intk.sound` is the intake's voice in place of the box filter) then `void tickStarter(float crankHz, float starterOn, bool key)` each sample;
+ `control16(...)` last in `Engine::control16`, only while `spec.voices.model` is 1 or the voices glide out (card M: the
+ car's gearbox, the torque, the coolant, the key, the boost and gate, `vt.clatter`); `busy()` (the pump's prime, a fan,
+ the starter running down); out: `intake`, `mech`, `block`, `comb`, `starter`, `mouth` (the intake's mouth alone, before the throttle's hiss), and with model 1 each voice's own:
+diff --git a/tests/sim/core/OwnIdleTest.cpp b/tests/sim/core/OwnIdleTest.cpp
+index 5116107f..4082191c 100644
+--- a/tests/sim/core/OwnIdleTest.cpp
++++ b/tests/sim/core/OwnIdleTest.cpp
+@@ -713,6 +713,65 @@ TEST_CASE("the starter helps again only a light start on its own", "[core][engin
+     CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, false) == 0.0); // (the starter's dial off)
+ }
+ 
++// The stall's clock waits for the help and no longer: driving, an engine dragged under its stall speed is taken as stopped once the
++// half second is over; one that gets no help, at once
++TEST_CASE("an engine dragged under its stall speed on the road is taken as stopped", "[core][engine][idle]")
++{
++    for (const auto& [build, by] : {std::pair<const char*, double>{"engines/ref-01-twin-360", 0.75}, {"archetypes/kei-660-triple-turbo", 0.25}})
++    {
++        INFO(build);
++        Bench b(build);
++        std::string error;
++        for (const tee::HeldValue& h : tee::warmEngine())
++            b.player().instance().write(b.player().schema(), h.path, h.value, error);
++        b.ctl().mode = 1;
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
++            b.play(double(Bench::kBlock) / Bench::kRate);
++        REQUIRE(b.tel("engine.state") == 2.0);
++        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        double t = 0.0;
++        while (t < 2.0 && b.tel("engine.state") == 2.0)
++        {
++            b.write("crank.omega", 150.0 * 3.14159265358979 / 30.0);
++            b.play(double(Bench::kBlock) / Bench::kRate);
++            t += double(Bench::kBlock) / Bench::kRate;
++        }
++        std::printf("%s held at 150 rpm, driving: taken as stopped %.2f s after its catch\n", build, t);
++        CHECK(t < by);
++    }
++}
++
++// The engine tells the starter's voice what is the key's: only then does its solenoid go home
++TEST_CASE("the starter's solenoid goes home by the key, not by the ECU's help", "[core][engine][idle]")
++{
++    Bench b("engines/ref-01-twin-360");
++    std::string error;
++    REQUIRE(b.player().setSpec("voices.model", 1.0, error));
++    for (const tee::HeldValue& h : tee::warmEngine())
++        b.player().instance().write(b.player().schema(), h.path, h.value, error);
++    b.ctl().mode = 0;
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++    b.play(0.03);
++    CHECK(b.tel("engine.state") == 1.0);
++    CHECK(b.field("ex.vo.start.struck") == 1.0);
++    for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
++        b.play(double(Bench::kBlock) / Bench::kRate);
++    b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    int helped = 0, home = 0;
++    for (int i = 0; i < 30; ++i)
++    {
++        b.write("crank.omega", (i < 5 ? 900.0 : 300.0) * 3.14159265358979 / 30.0);     // (it lets go, then helps)
++        b.play(double(Bench::kBlock) / Bench::kRate);
++        if (i < 5)
++            continue;
++        helped += b.field("ecu.starterOn") != 0.0;
++        home += b.field("ex.vo.start.struck") != 0.0;
++    }
++    CHECK(helped > 10);
++    CHECK(home == 0);
++}
++
+ // And from a key flicked while it runs down: it is taken as running at once, so the half second is counted from there
+ TEST_CASE("a key flicked for a fifth of a second does not stop a small twin", "[core][engine][idle]")
+ {
+diff --git a/tests/sim/sound/EngineBayTest.cpp b/tests/sim/sound/EngineBayTest.cpp
+index a980f22c..7dc95b7b 100644
+--- a/tests/sim/sound/EngineBayTest.cpp
++++ b/tests/sim/sound/EngineBayTest.cpp
+@@ -207,6 +207,26 @@ TEST_CASE("starter: on again after the catch it does not strike anew, and by the
+     };
+     CHECK(again(0) > 3.0);
+     CHECK(again(1) < 1.5);
++    // nor does the solenoid fall back again as the help ends: its clack's own ring, 1 ms after (under the motor's run-down in the sound)
++    const auto back = [](int helps) {
++        Rig rig;
++        rig.set("crankHz", 3.33);
++        rig.set("starterOn", 1.0);
++        rig.run(0.5, Starter);
++        if (helps != 0)
++        {
++            rig.set("starterOn", 0.0);
++            rig.run(0.05, Starter);
++            rig.set("starterHelps", 1);
++            rig.set("starterOn", 1.0);
++            rig.run(0.5, Starter);
++        }
++        rig.set("starterOn", 0.0);
++        rig.run(0.001, Starter);
++        return std::fabs(rig.get("vo.start.clack.z1")) + std::fabs(rig.get("vo.start.clack.z2"));
++    };
++    CHECK(back(0) > 1.0e-3);
++    CHECK(back(1) < 1.0e-6);
+ }
+ 
+ TEST_CASE("clicks: no voice steps when it starts or stops", "[sound][clicks]")
+-- 
+2.43.0
+

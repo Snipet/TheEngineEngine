@@ -255,6 +255,17 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
+## TUNE's notice known by its box: `ie1-notice-by-box.patch`, filed 31 Dec, 06:17 UTC, for VER-E, after the application round's 24
+
+sha256 `9b97401c19bd011d786e5c5bd3eb09bd477aa77e491db89778460d531e076328`. One test file (`TextOverTests.cpp`); needs `fp-text-past-v2` under it. It mends the red `ui.frame.text.over.1.pictures` of the tables' window's long run (found out by IE-C).
+
+- **The fault is the check's, no page's.** TUNE's opaque notice over a map not baked yet is meant to hide the map's numbers. The check knew it by two phrases of its words; at 1280x800 its second line is "map)." alone, and the V6 pickup has "11.8" under that.
+- **The mend:** the notice is known by the words it begins with, and every word on its box is its own. A pair is let pass only if it is hidden, lies in the box, and the word above is the notice's and the one under is not.
+- **MEASURED, that pickup, TUNE, on 42 widths from 1100 to 1920,** the buttons pressed at each: the old check red at a dozen or more ("stateisoverthemap).", "overthemap)." and so on), the new at none. So a longer list of phrases would not have done.
+- **Breaks, each red:** the box clear; the box ending above its second line; a number drawn over the notice.
+- **And by the lead's rule of 05:59 (31 Dec), run after filing, each red:** two other words on TUNE, one over the other; the same with one hidden by another opaque box; the notice's own words hidden by another box and its word.
+- **Run, Linux, on the 24 over 1d41b0ad (last tree a3506815):** the whole tree builds, no warning; lint 0; `ui.*` and `docs.*` by day 503 of 503; the six nightly parts 6 of 6; under `asan` that pickup's TUNE and `ui.frame.text.over`, no report. The rest of the tier not: one test file moves.
+
 ## One long drag by day, the rest by night: `ie1-held-by-day.patch`, filed 30 Dec, 15:00 UTC, for VER-E and K, over b8aa4a4 alone; for the next application round
 
 sha256 `ad5afd0a0c946004efb175d7471fe6ef9651df3ff2355b45427a2e4c7218b8ca`. One test file (`PageHeldTests.cpp`). The lead's ruling, 14:38: K read `build.listen.held` at 75.2 s on a CI runner, 30.1 before de4878bd.
@@ -320,6 +331,7 @@ sha256 `531650ca8cd377343c8a22075690b049c5632f88c07687324d74b2a85667c925`. The l
 **028a81d9, 16:18: a fault of mine in a case, not in the application:** `build.page.stands.settings` asked a frame that `open(rig)` had put away: freed memory, read by every run of it, the lead's, VER-E's and mine, and passed. K's AddressSanitizer job found it. Red here under the `asan` preset at c58d4709, clean after; **all of `ui.*` under it at 028a81d9: 482 of 482.** So: a new case of mine is run under `asan` before it is filed.
 
 **Open:**
+- `ie1-notice-by-box`: filed 31 Dec, below; after the round's 24.
 - `ie1-held-by-day`: filed 30 Dec, below; for the next application round.
 - **`ie1-list-again` (6bddacc1) and `ie1-long-drags` (de4878bd) HAVE LANDED, 30 Dec 11:54 UTC, leg 8 of the application's round, on the lead's word.** Rehearsed on e38eeb3b, Linux: no warning, lint 0, `ui.*` and `docs.*` with their nightly entries 521 of 522; the red one, `ui.frames.checked`, is e38eeb3b's own (`GarageLoadTest.cpp`), mended by FP in 7182c07b and green by its script on e4faaab5.
 
