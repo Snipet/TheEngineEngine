@@ -1,0 +1,70 @@
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -630,13 +630,10 @@
+             return "The " + set + " set here cannot run: " + why + ". The " + runs + " runs.";
+         }
+ 
+-        Outline layoutRows(const FieldDoc& doc, const Chosen& now)
++        // Of a crank set by hand, what it is from (in sight whether the rows are folded or not); of a choice, nothing.
++        Outline handLine(const FieldDoc& doc, const Chosen& now)
+         {
+             Outline out;
+-            // what another press does, beside another layout
+-            std::string does = "Each cylinder keeps its size; the headers go back to the layout's.";
+-            if (now.listed)
+-                does += " The engine becomes this build's own: friction is worked out part by part, expect a few percent off the torque.";
+             if (now.choice == nullptr || now.refused)
+             {
+                 const double dial = get(doc, "engine.layout");
+@@ -644,6 +641,25 @@
+                 out.push_back(outline::result("Layout", now.refused ? std::string("By hand, refused")
+                                                                     : std::string("By hand, from ") + presetName(k)));
+             }
++            return out;
++        }
++        // The engine that runs, and what tells it from others of its shape and count where its name does not: "V6, 60 deg".
++        std::string runsWords(const EngineNamed& runs, const Chosen& now)
++        {
++            const std::string kind = now.choice != nullptr ? now.choice->kind : "";
++            const std::string word = kind.substr(0, kind.find(' '));
++            if (word.empty() || word == "Ordinary" || upper(runs.name).find(upper(word)) != std::string::npos)
++                return runs.name;
++            return runs.name + ", " + (word == "Even" ? "even firing" : word == "Uneven" ? "uneven firing" : kind);
++        }
++
++        Outline layoutRows(const FieldDoc& doc, const Chosen& now)
++        {
++            Outline out;
++            // what another press does, beside another layout
++            std::string does = "Each cylinder keeps its size; the headers go back to the layout's.";
++            if (now.listed)
++                does += " The engine becomes this build's own: friction is worked out part by part, expect a few percent off the torque.";
+             for (int i = 0; i < kShapes; ++i)
+                 out.push_back(outline::action("shape." + std::to_string(i), shapeName(static_cast<Shape>(i)), i == static_cast<int>(now.shape), does));
+             const bool rotary = now.shape == Shape::rotary;
+@@ -693,13 +709,21 @@
+             pages::Section e;
+             e.title = "THE ENGINE";
+             if (!runs.name.empty())
+-                e.before.push_back(outline::result("Runs", runs.name + (std::isfinite(runs.litres) ? ", " + litres(runs.litres) : std::string())));
+-            if (now.offered && now.known)
+-                pages::add(e.before, layoutRows(doc, now));
++                e.before.push_back(outline::result("Runs", runsWords(runs, now) + (std::isfinite(runs.litres) ? ", " + litres(runs.litres) : std::string())));
++            const bool rows = now.offered && now.known;
++            pages::Section y;
++            y.title = "LAYOUT";
++            y.folded = true;
++            if (rows)
++                pages::add(e.before, handLine(doc, now));
++            if (rows)
++                pages::add(y.before, layoutRows(doc, now));
+             else if (s.two)
+                 pages::add(e.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how they fire."));
+             e.paths = only({ "engine.cycle", "engine.tsCylinders", "engine.tsFiring" });
+             secs.push_back(e);
++            if (rows)
++                secs.push_back(y);
+             {
+                 pages::Section c;
+                 c.title = has(doc, "engine.custom") ? "BY HAND" : "LAYOUT";
