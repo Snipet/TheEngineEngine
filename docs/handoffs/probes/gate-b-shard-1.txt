@@ -1,0 +1,68 @@
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 11 of 16
+combo.the archetype corpus: every build of content/builds/archetypes through the tour
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 6 of 16
+host.sim.nightly
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 5 of 16
+combo.archetype large-diesel with every switch on through every scenario
+combo.a build loaded over another while it runs with every switch on
+ui.build.gearsnightly
+exhaust.every shipped build holds the exhaust's rule: no main pipe scatters but an inlet and a three-pass's chambers are packed by its own law and by nothing left over
+combo.nightly fuzz: seeds 250 to 299 random and at the corners for ten seconds each
+combo.nightly fuzz: seeds 100 to 149 random and at the corners for ten seconds each
+core: the idle's moves, one process
+core: the engine's cases' full forms, one process
+exhaust.a random walk of rebuilds stays the build its values say
+combo.switch 2 flipped on and off while the turbo six pulls in gear
+core: geometry in place: a larger bore at idle makes nothing over its null in the high band, more builds and a slow drag
+combo.the judge reads an event after the copies have grown by the count they have
+calibration-na.a warm start on p-idle-warm: every archetype runs at 14 s, its dip after the key held against main's
+combo.switch 0 flipped on and off while the V8 pulls in gear
+combo.decisions: each switch turned on while stopped and every switch loaded over: the V8 and the turbo six
+combo.switch 1 flipped on and off while the V8 pulls in gear
+combo.the archetype corpus: twin-turbo-hot-vee-v8-40 through the tour
+combo.every choice and switch of spec.exhaust stepped while the V8 revs
+core: geometry in place: one write of a larger bore at idle makes no click, on engines off the line
+ui.frame.text.over.6.pictures
+combo.targets: the soft and throttle limiters against a wheel that spins up in first on a wet road
+combo.switch 4 with each switch after it
+combo.the archetype corpus: rotary-twin-13 through the tour
+combo.a truck pulls away in its low slot: the tractor through the pull, in one gear
+combo.switch 4 flipped on and off while the V8 pulls in gear
+exhaust.model 1 at its defaults is model 0 in the engine, every layout, in full
+combo.nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore
+combo.targets: launch control holds its speed on the new ECU and the new vehicle
+vehicle.clutch.nightly
+combo.switch 7 flipped on and off while the V8 pulls in gear
+combo.switch 0 flipped on and off while the turbo six pulls in gear
+listen.the voices through Places: their share is the reference view's, no tone of theirs over the engine
+calibration.boost.calibration boost: variable vanes past the surge line open (one state, no worse than a fixed nozzle)
+diesel.diesel brake, full: the variable-vane brake holds the shaft's limit at 1500, 2000 and 2400 rpm
+sound.intake: with intake.model 1 the trumpets of individual throttle bodies are heard over a plenum's snorkel
+calibration-na.X-022: throttles a runner behind a tiny charge pipe idle and blip ten seconds without a fault
+combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 3 of 3
+vehicle.engine.nightly
+exhaust.random topologies changed while running stay finite and bounded, in full
+sound.engine: driven in third the gearbox whines at the constant mesh's 19 teeth; in neutral it does not
+listen.the auto level at the defaults: a free rev peaks at 0.3 to 0.6, the idle plainly heard, on builds far apart
+diesel.diesel turbo, full: a big single's lag you can count, compound and variable vanes
+listen.soak: a drive through the gears with the listener moving round the car
+combo.switch 1 alone
+listen.the ceiling: every source at its loudest and the camera at its closest stays inside full scale
+core: geometry in place: a changed stroke or rod lands on the fresh start's engine to the bit
+sound.engine: card F's wastegate chatters at full load on the dyno; an external one vented to the air is louder
+combo.switch 9 with each switch after it
+ref.the same samples whatever the block size
+diesel.diesel brake, full: the exhaust brake holds its back pressure and retards, alone and with the compression brake
+combo.archetype small-four through the tour with nothing switched on and with every switch on
+shell.headless.sim
+calibration-na.a start on the engine dyno: diesels and a boosted engine fire and pull
+shell.workspace.air
+combo.switch 13 flipped on and off while the turbo six pulls in gear
+shell.workspace.engine
+combo.switch 14 alone
+shell.headless.fault
+combo.switch 11 alone
+combo.switch 11 with each switch after it
+combo.switch 13 alone
+shell.headless.drive
+ui.stages.help.pictures

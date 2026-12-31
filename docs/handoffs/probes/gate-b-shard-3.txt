@@ -1,0 +1,70 @@
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 1 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 4 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 8 of 16
+combo.nightly: every triple of switches on every archetype through the tour and the pull: shard 13 of 16
+combo.a handful of pairs where packages meet: fuel and ECU then boost and exhaust then ECU and car
+combo.archetype v8 with every switch on through every scenario
+ui.build.exhaustnightly
+combo.archetype turbo-v8-dual with every switch on through every scenario
+core: the idle's feet, one process
+core: the idle's restarts, one process
+combo.archetype turbo-v8-dual through the tour with nothing switched on and with every switch on
+exhaust.the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)
+core: the idle's cold, one process
+core: geometry in place: one write of a larger bore at idle makes no click on the big engines
+combo.targets: full throttle on the engine dyno makes torque with every switch on: every archetype
+core: geometry in place: one write of a larger bore at idle makes no click, twenty writes
+ui.build.reverse
+combo.switch 0 with each switch after it
+combo.switch 2 with each switch after it
+vehicle.road: the reference's car flat out from rest settles where its power meets its drag
+combo.decisions: with each switch on the default block's torque lies on its size line
+ui.frame.text.over.3.pictures
+combo.every choice and switch of spec.valve stepped while the V8 revs
+combo.every choice and switch of spec.sound stepped while the V8 revs
+combo.targets: the fuel-cut and spark-cut limiters against a wheel that spins up in first on a wet road
+combo.targets: traction control on a wet road holds the driven wheels' slip near its target
+ui.frame.text.over.4.pictures
+combo.switch 3 flipped on and off while the V8 pulls in gear
+combo.the archetype corpus: small-block-57-carb through the tour
+ecu.integrated.nightly
+ui.build.valvesnightly
+combo.switch 3 flipped on and off while the turbo six pulls in gear
+diesel.diesel truck, full: a 36 t rig pulls away loaded and climbs a 6 % grade at the speed its power gives
+combo.switch 5 flipped on and off while the V8 pulls in gear
+combo.switch 6 flipped on and off while the V8 pulls in gear
+calibration-na.the intake phaser's schedule cuts no hole in a long cam's full-load curve
+combo.every choice and switch of spec.intake stepped while the V8 revs
+combo.switch 7 with each switch after it
+exhaust.every packed pipe's pass is at or under unity, the sweep, in full
+combo.decisions: each switch turned on while stopped reaches the engine it reaches at start: the default block 1 of 3
+sound.engine: the pump through Places: every line of it masked, 10 dB under the engine's own third octave about it
+vehicle.passive.engine: custom singles at their Spec's corners with each gearbox never run away
+combo.switch 8 with each switch after it
+exhaust.the exhaust port's walls cool the gas, in full
+ui.build.bake.preparing.pictures
+listen.the engine's tilt through Places: every fitted camera against the reference's view
+combo.fuzz: the ranges' corners with seeds 1 to 6 and six seconds of random driving each
+diesel.diesel brake, full: the compression brake's retarding power rises with speed and with stages
+calibration-na.X-024 and X-026: every reduced build holds (the full form)
+combo.switch 7 alone
+combo.switch 4 alone
+combo.switch 6 alone
+diesel.diesel cold, full: every governor and both of H's models at 253 K and 233 K
+combo.switch 3 alone
+combo.archetype small-four with nothing switched on through every scenario
+exhaust.every exhaust build plays, in full
+shell.workspace.car
+shell.workspace.scope
+shell.headless.fault.expected
+combo.switch 13 flipped on and off while the V8 pulls in gear
+sound.engine: a naked twin's chain whines at its sprocket's teeth and its lash clunks on and off the throttle
+combo.switch 12 alone
+sound.engine: the starter is package M's while it cranks, and a reduction starter's differs from a direct one
+shell.pilot.none
+combo.switch 12 flipped on and off while the turbo six pulls in gear
+shell.workspace.none
+shell: the reference starts, idles, revs and switches off from a ControlsFrame
+ui.exhaust.sheet.pictures
+ui.garage.view.pictures
+ui.scope.pictures

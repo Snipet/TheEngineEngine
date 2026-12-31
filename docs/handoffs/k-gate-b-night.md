@@ -1,0 +1,68 @@
+# The gate's night for B: four local shards (the steward)
+
+Written 31 Dec 2026 by K, on the lead's ruling of 10:15. K wrote the guard and the split, so K runs none of these shards. The lead names the four hands: N4, S1, G and N3.
+
+## The tree
+
+- B's tree: IE-C's 39 (`docs/handoffs/iec-round.md`) on 1d41b0ad, with `k-soak-two-parts-v4` in place of v3.
+- The first 38 give tree 4090e9cc. With the split's v4 the tree is **109ae231**. The 39 with v3, as IE-C lists them, give 8619332e: the same night, 276 entries, with the old lists.
+- The night is 276 entries: `ctest --preset nightly -N` on 8619332e.
+- If IE-C names another tree for B, check the lists first (below). Do not run them on a tree they do not cover.
+
+## The four shards
+
+Dealt longest first, each entry to the shard with the least time so far, by `tests/night-parts/weights.tsv` of the split's v4 (each weight with its source). Each shard is 22,537 s of entry time on the soak's runner.
+
+| Shard | Entries | List | Its longest entry |
+|---|---:|---|---|
+| 1 | 68 | `docs/handoffs/probes/gate-b-shard-1.txt` | a combo triple shard, 3,417 s on the runner |
+| 2 | 70 | `gate-b-shard-2.txt` | a combo triple shard, 3,310 s |
+| 3 | 70 | `gate-b-shard-3.txt` | a combo triple shard, 3,226 s |
+| 4 | 68 | `gate-b-shard-4.txt` | a combo triple shard, 3,159 s |
+
+**My reckoning of a shard's time on a 4-core session:** about 64 to 70 min of tests, at the two sessions measured (N4's container 1.486 times quicker than the soak's runner; mine 1.354). The build adds about 9 min (N4's) to 12 min (mine, cold, without a cache). So about 1 h 15 to 1 h 25 a shard, and some 10 to 15 min more for the shard that runs the window's nine. These are reckoned, not run; the factors are soft (N4's ranged 0.62 to 2.14 over 27 entries).
+
+## The one check before any shard runs
+
+On the tree, after the build: the four lists together must be the night's entries exactly. `--tests-from-file` runs nothing for a name it does not find, and says nothing.
+
+```
+ctest --preset nightly -N | sed -nE 's/^ *Test +#[0-9]+: //p' | sort > /tmp/night.txt
+cat docs/handoffs/probes/gate-b-shard-[1-4].txt | sort > /tmp/shards.txt
+diff /tmp/night.txt /tmp/shards.txt && echo "the four shards are the night: $(wc -l < /tmp/night.txt)"
+```
+
+It must print `the four shards are the night: 276` and no diff lines.
+
+## The command for a shard (N is 1 to 4)
+
+From the tree's top, on 4 cores, with nothing else running:
+
+```
+cmake --preset release -DTEE_DEPS_DIR=<your deps dir>
+cmake --build --preset release --parallel 4
+SDL_AUDIODRIVER=dummy ctest --preset nightly --parallel 4 \
+  --tests-from-file "$PWD/docs/handoffs/probes/gate-b-shard-N.txt" \
+  --output-log "$PWD/gate-shard-N.log"
+cp build-release/Testing/Temporary/LastTest.log "$PWD/gate-shard-N.LastTest.log"
+```
+
+- `--tests-from-file` takes the full path: ctest reads a relative one from the build tree.
+- **Keep every row:** `LastTest.log` holds each entry's output, passed or not, so the combo rows of the entries that pass are in it too. The soak's console log prints them only for entries that fail.
+
+## The window's nine: shard 4
+
+Shard 4's session also builds the application's tree and runs the window's nine. It needs Xvfb and xvfb-run, which my session has, and nothing else beyond the build.
+
+```
+cmake --preset release -B build-app -DTEE_DEPS_DIR=<your deps dir> -DTEE_BUILD_APP=ON -DTEE_BUILD_TOOLS=OFF -DTEE_BUILD_TESTS=ON
+cmake --build build-app --target TheEngineEngine tee-headless tee-mcpb tee-shell-window-tests --parallel 4
+SDL_AUDIODRIVER=dummy ctest --test-dir build-app -R '^shell\.(window|probe)\.' -L '^nightly$' --no-tests=error --output-on-failure
+```
+
+Nine must run: ref, plain, last, edits, stage.cold, twostage, resize.full, detached.beside and detached.minimised. On my session the application's build took 522 s cold and the nine took 252 s. The ui picture entries in the lists run from the release tree; they need a display too, and the ctest entries start their own Xvfb.
+
+## Known before it runs
+
+- **`ui.build.carnightly` was RED here on 8619332e, alone,** on 31 Dec at about 10:20 UTC: `CarRowsTests.cpp:558`, "before > 0.0 && after > 0.0 && after < 0.95 * before: engines/ref-16-rotary-2: not the quicker", 264.37 s. It is in shard 2. FP has it.
+- **`host.sim.nightly`** was red in N4's shard on the round's tree: C's timing case, which C mends before the push. If C's mend makes it an entry of its own, it is added to one shard by hand and the check above changes to match.
