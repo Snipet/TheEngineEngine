@@ -9,16 +9,51 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <set>
 
 namespace combo
 {
     namespace
     {
+        bool isClickCheck(const Failure& f)
+        {
+            return f.check == "click" || f.check == "click-shift-cut";
+        }
+
+        // the row's figure at an event: the median over its copies, else the nominal draw's window
+        double eventFigure(const Verdict& v, const std::string& event, double* bound)
+        {
+            *bound = -1.0;
+            double nominal = -1.0;
+            for (const auto& w : v.windows)   // the event's worst window, and its bound
+                if (w.event == event && (nominal < 0.0 || w.excess > nominal))
+                {
+                    *bound = w.bound;
+                    nominal = w.excess;
+                }
+            const auto it = v.medianExcess.find(event);
+            return it != v.medianExcess.end() ? it->second : nominal;
+        }
+
+        // a filed record holds a click at its event while the row's median is at or under its ceiling (and always in
+        // a tier without copies, which judges neither a rise nor a staleness)
+        bool filedHolds(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario,
+                        const Failure& f)
+        {
+            if (!isClickCheck(f))
+                return false;
+            const Filed* r = filedFor(c, build, scenario, f.event);
+            if (r == nullptr)
+                return false;
+            double b = -1.0;
+            return v.copiesTaken <= 1 || eventFigure(v, f.event, &b) <= r->ceiling;
+        }
+
         int knownOf(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario)
         {
             int n = 0;
             for (const Failure& f : v.failures)
-                if (known(c, build, scenario, f.check, f.event) != nullptr || shiftCutRuled(c, f))
+                if (known(c, build, scenario, f.check, f.event) != nullptr || shiftCutRuled(c, f) || filedHolds(v, c, build, scenario, f))
                     ++n;
             return n;
         }
@@ -120,6 +155,47 @@ namespace combo
                                                      ? "ok (known findings only)"
                                                      : "FAILED"),
                     margin, silent.c_str());
+        // a spec changed while running makes the engine configure() again, and that redraws the cylinders' biases from
+        // wherever the stream stands (engine.fm:2217, :684): after the change each copy (another moment) is another
+        // engine, as the application's is for a person who changes it at another moment (the lead's ruling, 30 Dec 19:06).
+        // So a flip's or a step's interval after the change is engine to engine, wider than a moment's; when the biases
+        // become a function of the build alone (HEAT's form A), these rows narrow and are run again
+        if (v.copiesTaken > 1 && (scenario == "flip" || scenario == "step"))
+            std::printf("redraw | %s | %s | %s | its windows after the change are read across the redraw of the biases "
+                        "(engine to engine), over %d copies\n", c.c_str(), build.c_str(), scenario.c_str(), v.copiesTaken);
+        // the count of windows at each event against the reference's (read on the nominal copy): kept for the count check's
+        // factor, which is drawn from a night of them (the lead's ruling, 23:59)
+        if (!v.windowCount.empty())
+        {
+            std::error_code ec;
+            std::filesystem::create_directories("out/combo", ec);
+            std::ofstream csv("out/combo/counts.csv", std::ios::app);
+            for (const auto& [e, nn] : v.windowCount)
+                if (csv)
+                    csv << c << "," << build << "," << scenario << "," << e << "," << nn.first << "," << nn.second << "\n";
+        }
+        // over copies: each event's figure in each copy and its bound, for the gate's own error (X, 23 Dec)
+        if (v.copiesTaken > 1)
+            for (const auto& [e, xs] : v.copiesExcess)
+            {
+                double b = -1.0;
+                (void)eventFigure(v, e, &b);
+                std::printf("copies | %s | %s | %s | %s | bound %.4f |", c.c_str(), build.c_str(), scenario.c_str(), e.c_str(), b);
+                for (double x : xs)
+                    std::printf(" %.4f", x);
+                std::printf("\n");
+                // and under out/ beside runs.csv (never committed): every copy's figure, the row's event and its bound
+                std::error_code ec;
+                std::filesystem::create_directories("out/combo", ec);
+                std::ofstream csv("out/combo/copies.csv", std::ios::app);
+                if (csv)
+                {
+                    csv << c << "," << build << "," << scenario << "," << e << "," << b;
+                    for (double x : xs)
+                        csv << "," << x;
+                    csv << "\n";
+                }
+            }
         std::fflush(stdout);
         // a row a run for the measurements' table (docs/measurements/combo/), under out/ (never committed)
         {
@@ -142,6 +218,25 @@ namespace combo
         int knownCount = 0;
         for (const Failure& f : v.failures)
         {
+            if (const Filed* fr = isClickCheck(f) ? filedFor(c, build, scenario, f.event) : nullptr)
+            {
+                double b = -1.0;
+                const double m = eventFigure(v, f.event, &b);
+                if (filedHolds(v, c, build, scenario, f))
+                {
+                    ++knownCount;
+                    WARN("filed " << fr->id << " (" << fr->kind << "; " << fr->date << ", " << fr->owner << "): " << c << " / "
+                                  << build << " / " << scenario << ": " << f.check << ": " << f.event << ": median " << m
+                                  << " over " << v.copiesTaken << " copies, within its ceiling " << fr->ceiling
+                                  << " (filed at " << fr->median << " over " << fr->copies << ")");
+                }
+                else
+                    FAIL_CHECK("filed " << fr->id << " ROSE: " << c << " / " << build << " / " << scenario << ": "
+                                        << f.event << ": median " << m << " over " << v.copiesTaken
+                                        << " copies, over its ceiling " << fr->ceiling << " (filed at " << fr->median
+                                        << " over " << fr->copies << "): " << f.detail);
+                continue;
+            }
             if (shiftCutRuled(c, f))
             {
                 ++knownCount;
@@ -155,6 +250,117 @@ namespace combo
             }
             else
                 FAIL_CHECK(c << " / " << build << " / " << scenario << ": " << f.check << ": " << f.detail);
+        }
+        // the count check (the lead's ruling, 24 Dec): read on the nominal copy, in a [nightly] case (its reference's
+        // count over copies); a count over kCountFactor x its reference's and kCountMore more is red unless a "count" record
+        // holds it; a record whose row no longer counts over the factor is red as stale; a count from kCountWarn x, or one at
+        // or under a quarter of a reference's of 4 or more, is a warning
+        if (nightlyCase())
+            for (const auto& [event, nn] : v.windowCount)
+            {
+                const int n = nn.first, nRef = nn.second;
+                const bool over = n >= kCountFactor * nRef && n - nRef >= kCountMore;
+                const bool falls = nRef >= 4 && 4 * n <= nRef;
+                const Filed* cr = filedFor(c, build, scenario, event, "count");
+                char line[400];
+                std::snprintf(line, sizeof line, "%s / %s / %s / %s: %d windows against its reference's %d", c.c_str(),
+                              build.c_str(), scenario.c_str(), event.c_str(), n, nRef);
+                if ((over || falls) && cr != nullptr)
+                    std::printf("COUNT | %s | held by %s (%s; %s)\n", line, cr->id, cr->kind, cr->owner);
+                else if (over)
+                    FAIL_CHECK("count: " << line << ": over " << kCountFactor << " x and " << kCountMore
+                                         << " more, and no record holds it (Filed.h, check \"count\")");
+                else if (cr != nullptr)
+                    FAIL_CHECK("filed " << cr->id << " STALE (count): " << line << ": no longer over " << kCountFactor
+                                        << " x nor under a quarter: take the record out (" << cr->owner << ")");
+                else if (n >= kCountWarn * nRef && n - nRef >= kCountMore)
+                    std::printf("::warning::count near its factor: %s\n", line);
+                else if (falls)
+                    std::printf("::warning::count falls: %s\n", line);
+            }
+        // the gap test's warnings (a row that may have two humps: the lead's ruling, 13:36: a warning seen twice is the cue
+        // to make the row's 40 copies and file or dismiss a "bimodal" record)
+        for (const std::string& w : v.bimodalWarn)
+            std::printf("::warning::bimodal: %s / %s / %s / %s\n", c.c_str(), build.c_str(), scenario.c_str(), w.c_str());
+        // a "bimodal" record's events: judged by the share of 15 copies over the bound
+        for (const auto& [event, ko] : v.shareOver)
+        {
+            const Filed* br = filedFor(c, build, scenario, event, "bimodal");
+            char line[320];
+            std::snprintf(line, sizeof line, "%s / %s / %s / %s: %d of %d copies over its bound", c.c_str(), build.c_str(),
+                          scenario.c_str(), event.c_str(), ko.first, ko.second);
+            if (br == nullptr)
+                FAIL_CHECK("bimodal without its record: " << line);
+            else if (ko.first >= kBimodalRed)
+                std::printf("BIMODAL | %s | held by %s (%s; %s)\n", line, br->id, br->kind, br->owner);
+            else if (ko.first <= kBimodalStale)
+                FAIL_CHECK("filed " << br->id << " STALE (bimodal): " << line << ": take the record out (" << br->owner << ")");
+            else
+                std::printf("BIMODAL | %s | under %d: said (%s)\n", line, kBimodalRed, br->id);
+        }
+        // NEAR (the third stage undecided at 40 copies): printed every night with its ratio; one with no filed record fails
+        // the census (the lead's ruling, 22:57: looked at once, then filed as kind "near" with its floor and ceiling)
+        for (const auto& [event, off] : v.offLine)
+        {
+            std::vector<double> s = off;
+            std::sort(s.begin(), s.end());
+            std::string figs;
+            char b[16];
+            for (double x : off)
+            {
+                std::snprintf(b, sizeof b, " %.2f", x);
+                figs += b;
+            }
+            std::printf("second line | %s | %s | %s | %s | %zu engines off the line:%s of its bound, median %.2f (said, never "
+                        "red)\n", c.c_str(), build.c_str(), scenario.c_str(), event.c_str(), off.size(), figs.c_str(),
+                        s.empty() ? -1.0 : s[s.size() / 2]);
+        }
+        for (const Verdict::Near& nr : v.nearRows)
+        {
+            const Filed* fr = filedFor(c, build, scenario, nr.event);
+            std::printf("NEAR | %s | %s | %s | %s | median %.3f of its bound over %d copies, its interval %.3f to %.3f | %s\n",
+                        c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median, nr.copies, nr.low, nr.high,
+                        fr != nullptr ? fr->id : "no record");
+            if (fr == nullptr)
+            {
+                // a warning, not a failure (the lead's ruling, 23 Dec 23:07): a row draws into the band by chance; the
+                // steward's nightly read lists these, and a row on three of its reads gets its record
+                char line[512];
+                std::snprintf(line, sizeof line,
+                              "NEAR with no record: %s / %s / %s / %s: median %.3f of its bound over %d copies, its interval "
+                              "%.3f to %.3f", c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median,
+                              nr.copies, nr.low, nr.high);
+                // (the long run's step lifts every ::warning:: line from the log into the job's summary: K, 24 Dec)
+                std::printf("::warning::%s\n", line);
+            }
+        }
+        // a filed record whose event the row no longer fails: stale once the median is under the record's floor and the
+        // all-off bound (judged only over copies; over the floor: held, and said)
+        std::set<std::string> seenEvents;
+        for (const auto& w : v.windows)
+        {
+            if (!seenEvents.insert(w.event).second)
+                continue;
+            const Filed* fr = filedFor(c, build, scenario, w.event);
+            if (fr == nullptr || v.copiesTaken <= 1)
+                continue;
+            bool failed = false;
+            for (const Failure& f : v.failures)
+                failed = failed || (isClickCheck(f) && f.event == w.event);
+            for (const Verdict::Near& nr : v.nearRows)
+                failed = failed || nr.event == w.event;
+            if (failed)
+                continue;
+            double b = -1.0;
+            const double m = eventFigure(v, w.event, &b);
+            if (m >= 0.0 && m < fr->floor && (b <= 0.0 || m < b))
+                FAIL_CHECK("filed " << fr->id << " STALE: " << c << " / " << build << " / " << scenario << ": " << w.event
+                                    << ": median " << m << " over " << v.copiesTaken << " copies, under its floor "
+                                    << fr->floor << " and its all-off bound " << b << ": take the record out (filed at "
+                                    << fr->median << ", " << fr->owner << ")");
+            else
+                std::printf("filed %s: %s / %s / %s: %s: median %.2f over %d copies, under its bound %.2f, over its floor %.2f: held, said\n",
+                            fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, b, fr->floor);
         }
         return knownCount;
     }

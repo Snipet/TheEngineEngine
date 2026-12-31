@@ -50,8 +50,39 @@ if [ -z "${VK_ICD_FILENAMES:-}" ] && [ -z "${VK_DRIVER_FILES:-}" ]; then
   done
 fi
 
+# The command line-buffered (coreutils' stdbuf, where there is one), so that what it has printed survives its death by
+# a signal: on a pipe its standard output is otherwise fully buffered, and a crash loses every line not yet flushed
+# (shell.window.fullscreen on 31 Dec: a segmentation fault and none of its output kept). TEE_XVFB_BUFFERED=1 runs it
+# as it is. A core it leaves goes where the system's core_pattern says: the CI job points that at TEE_CORE_DIR.
+run=("$@")
+if [ "${TEE_XVFB_BUFFERED:-0}" != 1 ] && command -v stdbuf >/dev/null; then run=(stdbuf -oL -eL "$@"); fi
+# (cores only where they are asked for: on a session's own machine a crash leaves none in the tree)
+[ -z "${TEE_CORE_DIR:-}" ] || ulimit -c unlimited 2>/dev/null || true
+touch -d "@$(( $(date +%s) - 1 ))" "$log/started"   # (a second back: a file system whose clock ticks coarsely)
 rc=0
-"$@" || rc=$?
+"${run[@]}" || rc=$?
+# A death by a signal said by name; with a core in TEE_CORE_DIR and gdb, the stacks (the newest core made since it
+# started, read against the program the core names; the falling thread first, then every thread; at most 400 lines).
+# All before the exit status line, which stays the last.
+if [ $rc -gt 128 ]; then
+  sig=$(kill -l $((rc - 128)) 2>/dev/null || echo "?")
+  echo "xvfb-run: $1 died by signal $((rc - 128)) (SIG$sig)"
+  if [ -n "${TEE_CORE_DIR:-}" ]; then
+    core=$(find "$TEE_CORE_DIR" -maxdepth 1 -name 'core*' -newer "$log/started" -printf '%T@ %p\n' 2>/dev/null \
+           | sort -rn | head -1 | cut -d' ' -f2- || true)
+    if [ -z "$core" ]; then echo "xvfb-run: no core of this run in $TEE_CORE_DIR"
+    elif ! command -v gdb >/dev/null; then echo "xvfb-run: a core is kept ($core); no gdb to read it"
+    else
+      # the program as the core names it (a test may run a script that runs the application: the script is not the
+      # binary), else the command; the falling thread first, then every thread
+      exe=$(gdb -batch -nx -q -c "$core" -ex 'info auxv' 2>/dev/null | sed -nE 's/.*AT_EXECFN.*"(.*)"$/\1/p' | head -1)
+      [ -n "$exe" ] && [ -f "$exe" ] || exe=$1
+      echo "xvfb-run: the stacks, from $core ($exe):"
+      gdb -batch -nx -q -ex 'set pagination off' -ex 'bt 60' -ex 'thread apply all bt 40' "$exe" "$core" 2>&1 \
+        | grep -v '^\[New LWP' | head -400 || true
+    fi
+  fi
+fi
 # The command's exit status, said after it has ended (its windows, its device and its destructors are done): a test
 # judged by a pattern of its output ends its pattern with this line saying 0, so that a crash at close is red by design
 # and not only when the crash happens to lose the unflushed tail of the output (tests/shell/CMakeLists.txt).

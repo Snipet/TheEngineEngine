@@ -1,5 +1,53 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**WITHDRAWN (16:21 UTC by `date -u`): THESE ROWS ARE SQUEEZED. Take D's v3 rows (D, 16:17), read at `sound.level` −24.**
+- My readings were at the trucks' own level. Wherever a sound stands over the idle, the listener's compressor turns it
+  down, at every view, not only at Engine.
+- Checked on the litre six at level −24 against full level:
+  - the purge's cabin row 0.83 → **0.33 (−8.0 dB)**;
+  - the grind's cabin row 1.62 → 1.15 (−2.9);
+  - the grind's Exhaust row 0.56 → 0.93 (+4.4);
+  - the purge's Exhaust row 1.24 → 1.45 (+1.4: D's figure exactly).
+- D's level −24 keeps both listeners out of the squeeze at every view, and so it is the right reading. What stands of
+  this page:
+  - the method (each sound against its truck's own idle, at the output);
+  - the tractor and the bobtail findings, which want reading again at level −24;
+  - the warning that a case must read out of the squeeze.
+- **The tractor read again at level −24, against D's v3 rows** (16:22:10 prediction, then the run). Older less newer,
+  Exhaust / Rear / Side / Engine / Cabin:
+  - grind +3.5 / +3.6 / +3.4 / +3.6 / **+19.2**;
+  - valves +4.3 / +2.9 / +1.4 / −2.1 / **+19.2**;
+  - purge +4.1 / +0.1 / −1.8 / −7.5 / **+16.9**.
+  - **This band replaces the squeezed +11.6 to +14.4 and the grind's −6** (those were at full level). Prediction:
+    "the cabin outside by 6 or more", right; "the grind's Rear and Side gap under 3", **wrong** (+3.6 and +3.4, and
+    over, not under).
+- **The halves, the cabin, level −24 (the lead's card (3), 16:24; prediction 16:26:43).** Absolute dB, the model-0
+  sounds scaled to D's v3 rows; the four numbers a truck: the sound alone at model 0 / model 1, the idle at model 0 /
+  model 1:
+
+  | | grind | valves | purge | idle |
+  |---|---|---|---|---|
+  | truck-15l-six | −40.9 / −54.3 | −49.3 / −58.7 | −43.9 / −51.4 | −29.9 / −43.4 |
+  | tractor | −40.4 / −57.2 | −48.8 / −63.0 | −43.8 / −55.7 | **−50.1** / −45.1 |
+
+  - **IT IS THE IDLE.** At model 0 the three sounds stand within 0.5 dB on the two trucks; at model 1 the tractor's
+    are 2.9 to 4.3 dB quieter.
+  - **The tractor's idle at model 0's Cabin view is 20.2 dB under the litre six's**, where model 1 has the two idles
+    within 1.7. So the rows are right; "over its own idle" is what misleads on the tractor.
+  - **The finding is the tractor's idle at the older listener's Cabin view: mine, as that listener's owner. NOT
+    TRACED.** The archetype states none of the old listener's dials, where the four trucks set level, distance and
+    mechanical. But level and distance move the sounds too, and the sounds agree, so it is in the engine's own
+    sources at that view.
+  - Prediction: "the idle parts by 12 to 20, the sounds by under 5": **right** (20.2; 0.5 at model 0, 2.9 to 4.3 at
+    model 1).
+- **The bobtail at −24:** the litre six's to 0.0 dB at every view: no check (predicted).
+- **The V8 truck's cabin grind with 1.15:** +8.2 over the newer listener (predicted +7 to +10), its own LOW.
+- **The litre six with D's v3 rows at −24:** under at Engine (valves −9.1, purge −13.3) and in the cabin (valves
+  −4.1, purge −6.0); the grind within 2.6.
+- Prediction (16:20:43, before the check): the purge's cabin falls 6 to 12 dB, **right** (−8.0); the grind's cabin
+  2 to 4, **right** (−2.9); both under 2 at Exhaust, **wrong** (the grind +4.4).
+
+
 **For D's `d-truck-sounds` v3.** The lead ruled (16:09 UTC):
 - each sound's row is set against the truck's own idle, at the output;
 - three rows, one per sound;

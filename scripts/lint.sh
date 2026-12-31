@@ -50,6 +50,9 @@
 #      scratch directory, compared; 2 s). The files are the truth: a hand edit to one goes into the generator in the
 #      same commit (a810e825 and 1ece2054 edited the sound guards by hand on 29 Nov, and the generator would have
 #      undone them until 22 Dec). TEE_LINT_GENERATORS=0 skips it.
+#  14. scripts/test-night-reading.sh: the night's reading of its past nights (TEE_LINT_NIGHT=0 skips it).
+#  15. scripts/test-xvfb-run.sh: a window test that dies by a signal keeps its lines, names its signal and, with a core
+#      and gdb, prints the falling thread's stack first (TEE_LINT_XVFB=0 skips it).
 #
 # Our files are the ones git knows (the dependencies are not in the checkout).
 set -euo pipefail
@@ -230,6 +233,32 @@ fi
 if [ "${TEE_LINT_GENERATORS:-1}" != 0 ] && command -v python3 > /dev/null; then
   if ! out=$(python3 content/validation/archetypes/generate.py --check 2>&1); then
     say "$out"
+  fi
+fi
+
+# ---- 14. the night's reading of its past nights, over stand-in gh and curl (k-night-logs) ------------------------------
+# scripts/test-night-reading.sh runs build.yml's own night text; it needs bash, python3 and jq. On CI (CI=true) a
+# missing jq is a fault, never a skip: the check must run there.
+if [ "${TEE_LINT_NIGHT:-1}" != 0 ] && command -v python3 > /dev/null; then
+  if command -v jq > /dev/null; then
+    if ! out=$(scripts/test-night-reading.sh 2>&1); then
+      while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$out"
+    fi
+  elif [ "${CI:-}" = true ]; then
+    say "scripts/test-night-reading.sh: no jq on this runner: the night's reading is unchecked"
+  else
+    echo "lint: note: no jq here: the night's reading (scripts/test-night-reading.sh) not checked"
+  fi
+fi
+
+# ---- 15. scripts/xvfb-run.sh's care of a window test that dies by a signal (k-window-crash-output) -------------------
+# scripts/test-xvfb-run.sh: a program of its own that prints and faults; where Xvfb, openbox or a compiler is missing
+# it says so and passes (CI's lint runs before the bootstrap installs Xvfb).
+if [ "${TEE_LINT_XVFB:-1}" != 0 ]; then
+  if ! out=$(scripts/test-xvfb-run.sh 2>&1); then
+    while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$(grep -v ': ok: ' <<< "$out")"
+  elif grep -q 'not checked' <<< "$out"; then
+    echo "lint: note: $(grep -m1 'not checked' <<< "$out")"
   fi
 fi
 

@@ -85,7 +85,7 @@ TEST_CASE("targets: the new turbo with either ECU makes boost; anti-lag and nitr
             t0.driveFrom = 3.3;
             t0.driveTo = 11.0;
             tee::test::Scenario s = started("turbo-six");
-            s.at(0.0).spec("env.temperature", 293.15 + dT);
+            s.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
             if (extras)
                 s.spec("boost.model", 1).spec("ecu.model", withEcu).spec("ecu.nitrous.on", 1).spec("boost.nitrousShot", 50000);
             else
@@ -350,7 +350,7 @@ namespace
             t0.idleFrom = -1.0;
             t0.end = 9.0;
             tee::test::Scenario s(buildPath(name));
-            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).ignition(tee::On);
+            s.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).ignition(tee::On);
             if (on)
                 for (const Switch& w : switches())
                     s.spec(w.path, w.on);
@@ -431,7 +431,7 @@ TEST_CASE("fixed X-001: the custom engine over the default build, its geometry a
             s.spec("engine.custom", 1);
         else
             everySwitchOff(s);
-        s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+        s.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
         s.at(t0.start).ignition(tee::Start);
         s.at(t0.started).ignition(tee::On);
         s.at(5.0).throttle(1.0).ramp(0.15);
@@ -487,7 +487,7 @@ TEST_CASE("fixed X-007: the reduced Spec (an 18 kg piston on a single with the a
                                              sc.at(0.0);
                                              everySwitchOff(sc);
                                              if (dT != 0.0)
-                                                 sc.spec("env.temperature", 293.15 + dT);
+                                                 sc.spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT));
                                              return sc;
                                          },
                                          "X-007"));
@@ -512,7 +512,7 @@ namespace
             t0.idleTo = 6.0;
             t0.end = 6.0;
             tee::test::Scenario s(buildPath(name));
-            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
+            s.at(0.0).spec("env.temperature", 293.15).seedAfterFirst(afterSeed(dT)).seed(loadSeed(dT)).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
             if (on)
                 for (const Switch& w : switches())
                     s.spec(w.path, w.on);

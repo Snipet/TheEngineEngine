@@ -425,3 +425,21 @@ The first such log (run 46155625398, 73924cf3):
     breaks under test. VER3's control: a cam's phase read by the load of the moment turns "a cam's phase rests at a held
     speed" red (`EventsTest.cpp:190`, `tee-tests-core`). If the control stays green, the harness is not reaching the
     program, and none of its greens count.
+
+## The long run in two parts (k-soak-two-parts, on the owner's word)
+
+- Linux's long run is two jobs, `linux-x64-soak-1` and `linux-x64-soak-2`. Each runs the nightly entries of its
+  own list, `tests/night-parts/part-1.txt` or `part-2.txt`, with `ctest --preset nightly --tests-from-file`. The
+  window's nine and the bench are part 1's. Each part's artifact is `tests-linux-x64-soak-1` or `-2`.
+- The two lists together must be the night's entries exactly: `scripts/night-parts.py check` runs first in each part
+  and is red on an entry in neither list or in both, or a name the night has not got. A patch that brings a nightly
+  entry puts it in one list. When the night changes much, `scripts/night-parts.py deal` deals the lists again from
+  `tests/night-parts/weights.tsv` (each weight with its source).
+- Each part keeps the single job's `timeout-minutes` of 350. Two thirds of it is 233 min; the Test step prints each
+  part's minutes of tests and warns past 224 (233 less the job's other steps, some 9 min). At that warning a third
+  part is put to the owner before the next window adds to the night (the lead's ruling, 31 Dec).
+- The night counts a commit as had only when both parts have ended, neither cancelled. A red part counts as had, as a
+  red single job did: nobody runs a red one again (the lead, 23 Dec and 31 Dec).
+- **Nobody asks for `[soak-all]` until the Mac's and Windows' long runs are dealt with.** Each is still one job, and
+  with X's judge v4 a night there would run past any job's limit (the Mac has three cores). `[soak]`, Linux's alone, is
+  the only long run asked for by a push (the lead's ruling, 31 Dec).
