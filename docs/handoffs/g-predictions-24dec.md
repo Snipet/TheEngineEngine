@@ -2695,3 +2695,12 @@ swap checked, the off tree put back and checked):
   X-051 red: HELD; combo.targets red: MISSED (it passes). The law: X-051 red: HELD; combo.targets red: MISSED.
   So against pristine the off tree has TWO NEW REDS: X-051 (the mend's, red in all three of its forms, the floors
   of the same order) and combo.targets (the off form's own: it passes on the floor and on the law).
+
+Prediction (15:17Z), N3's 72 plays of X-097 (boost.model+fuel.model+car.model / turbo-six-mild / pull, both upshifts
+moved by 12.3 ms + 25 ms x k, three copies; N3's probe, docs/handoffs/probes/n3-lift-click/; over when a play's largest
+lift excess is above 2.4772), built on the gate tree (ebad0742, build-release):
+  (a) on d872f13f (ebad0742's sim): N3's digits play by play, 14 of 72 over, largest 4.76 (probes/n3-lift-click/72-d872f13f.txt);
+  (b) on the off form (1d41b0ad + the mend + the steepening off under the key; turbo-six-mild is the builder's with
+      boost.model on, so the key is on for it): 0 to 4 of 72 over, largest under 3.0 (N3's trial of the pipes' own
+      pressure 0 of 72, largest 2.48; all steepening off on d872f13f 7 of 72). The switches-off build (the reference's
+      turbo) does not move, so the bound 2.4772 stands; I check it once without N3NOREF.
