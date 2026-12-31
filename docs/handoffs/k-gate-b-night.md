@@ -6,7 +6,7 @@ Written 31 Dec 2026 by K, on the lead's ruling of 10:15. K wrote the guard and t
 
 - C's `host.sim.economy.measure` (`c-economy-measure`, f1df661a) is now in shard 1, by its real name. The check below must now print **277**.
 - The car page's `ui.build.carnightly` was already in shard 2.
-- Checked on a trial of IE-C's 40 with C's file, the split's v5 and `k-night-logs` (43 commits, built here): its `ctest --preset nightly -N` is 277 names, and the four lists hold them once each.
+- Checked on a trial of IE-C's 40 with C's file, the split's v4 and `k-night-logs` (43 commits, built here; v5 differs from v4 in the lists alone): its `ctest --preset nightly -N` is 277 names, and the four lists hold them once each.
 - The tree the hands run is still the one the lead sends. Run the check on it first.
 
 ## The tree
