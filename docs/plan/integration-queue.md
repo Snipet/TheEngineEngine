@@ -3093,6 +3093,42 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 10:13 UTC (the lead, by `date -u`). THE OWNER: "Rows, keep cylinder" (about 10:13 UTC, to "For the engine
+layout: shape then count in rows at the top, keeping each cylinder's size?"). And where their four reports of 09:5x
+stand. `main` still at b8aa4a4a; nothing pushed but documents.**
+
+- **ENGINE's LAYOUT (IE-3; `docs/handoffs/ie3-engine-layout.md`; IE-C's measure of today's page in
+  `iec-engine-layout.md`).** Decided: shape then count in rows at the page's top; on a new count each cylinder is kept
+  (the 3.456 L V6 made a V8 is 4.61 L). NOT answered: counts with no crank (built as "not shown", kept on the owner's
+  list). It is built for directly after the round, VER-G reads; four measures first (the headers on a new count, the
+  maps, the rotaries and two-strokes, how each sounds); pictures of the built page to the owner before it lands.
+- **THE LARGE DIESEL TRUCKS IN NEUTRAL (D, on `main`'s own simulator at a Bench; M3 is meeting it in the
+  application).** The four eighteen-speeds are RIGHT AND UNSAID: `roadranger.fm` lets the dogs in from a stand only
+  with the clutch pressed, and the app's auto-clutch covers the manuals and the paddle boxes, not that box
+  (`Driver.cpp:57`): on the keyboard Left Shift held; only a line in SETTINGS says so, naming no key. THE MEND IS THE
+  APPLICATION's AND ITS CHOICE IS WITH THE OWNER (auto-clutch covering the eighteen-speed from rest with a word at the
+  grind when it is off, the lead's recommendation; or the word alone). `large-diesel.json` "never starts" was the
+  Bench's cold: its file states -40 C; the app starts engines warm by default (H2). A card: a tap cranks 2 s at most
+  on a cold engine.
+- **THE CLUTCH-SLIP LIGHT (FP draws; D's law).** Three forms on a page of the owner's; "slipping" is the clutch
+  APPLIED and over some 5 rad/s; exact only with two values more from `sim/` (the reference car's slip; a clutch
+  state): a window's matter. Their choice of form is open.
+- **THE TURBO's SOUND (N1 measures; three trees: b8aa4a4a, 1d41b0ad, N4's stack 183ba04e).** Nothing back yet.
+- **FOUND ON THE WAY, for the next `sim` window (H2; each committed, none filed at this hour):** the kart two-stroke
+  dies on a second warm start on the bench 14 of 16 (on `main` too); the single, two twins, the 45 vee and the
+  cross-plane four do the same today and `h2-starter-back-v2` cures those; `h2-two-stroke-start` adds the kart.
+  `h2-redline-at-rest`: a stopped engine's redline made right. The air conditioner sized by a law through two real
+  compressors (13.3 N m times litres to the 0.184), none on a motorcycle.
+- **A: D's refile `d-clutch-closing-v2` 32d32ae3 (VER-E GO on the difference) is laid third; A is 35 files, tree
+  fc80bd60, `sim` d8d468db; P's keys' chain began 10:06 on that `sim`.** The whole 39 files, tree 8619332e. A awaits
+  C's mend with VER3's word, the keys, IE-C's proof, tier and asan, and the scheduled night's firing on the old head
+  (not fired at 10:08).
+- **THE LONG RUN's TWO PARTS (K, with N4's shard 2 as the first true measure of v4 on the window's simulator: 135
+  entries, 127 passed, 7 skipped, 1 failed: the round's timing case).** Each part some 218 to 224 minutes on a 7763
+  now, some 235 to 245 with what is still to add. RULED: two parts as the owner approved; each part's ceiling 350; the
+  edge of two thirds (233) accepted knowingly for B's soak; a warning past 224 minutes of tests puts a third part to
+  the owner.
+
 **31 Dec, 09:53 UTC (the lead, by `date -u`). THE OWNER HAS WRITTEN SIX THINGS (between about 09:48 and 09:52 UTC,
 their words quoted): three decisions and three reports. `main` still at b8aa4a4a; nothing pushed but documents.
 Earlier the same hour they accepted the CAR page in FP's session (09:20:52 UTC: "Accept the CAR page": read there by

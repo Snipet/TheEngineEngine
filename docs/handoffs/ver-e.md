@@ -76,7 +76,8 @@
 | `ie1-notice-by-box.patch` | `f83f6f1a…` (first `9b97401c…`) | **GO** (section 53) |
 | `d-clutch-closing.patch` | `4f703d30…` | **GO** (section 55); a MEDIUM for the lead to rule; needs the tables' keys |
 | `fp-page-top.patch` | `14f33644…` | **GO** (section 56) |
-| `fp-car-clutch.patch` | `d9159ce7…` | **GO WITH** one condition: not where the build states its own clutch (section 56) |
+| `fp-car-clutch.patch` | `d9159ce7…` | replaced by v2 |
+| `fp-car-clutch-v2.patch` | `0b652504…` | **GO** (section 56, its end) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1844,3 +1845,13 @@ Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the
 3. **LOW, NO TEST FAILS:** points on the rev limiter counted in the average (`limitedAt` not asked).
 
 **Not run:** macOS, Windows; the round's other files under it (FP and IE-C did); the picture parts by night.
+
+### `fp-car-clutch-v2` (read 10:00 UTC, 31 Dec): GO
+
+**`0b6525048daccd4a2b377c445ea857071def3736631ab3c9716bb14f001c92e5`, in place of `d9159ce7`, after `fp-page-top`. The condition is met, and the two LOWs with it.** I read the difference and ran it.
+
+- **A build's own clutch:** "quicker" is never said of it. Where that clutch slips by the same measure, "This build's own clutch slips on this engine, and the vehicle model keeps it."; where it holds, nothing.
+- **Another engine loaded:** judged on a curve and a car of the build as it stands; while the next curve is awaited the word stands for the same `engine.` values alone.
+- **My breaks,** red in `build.car.press`: the limiter's points counted; whose curve it is not asked; the curve not asked whether it is current; any field taken for the engine's; the engine's values read once; the own clutch measured by the reference's figure; "quicker" said over an own clutch that holds.
+- **Run:** 0 warnings, lint ok (776); with D's 4f703d30 under it `ui.` and `docs.` by day 504 of 504 and `ui.build.carnightly` green; `ui.` under `asan` 503 of 503, without D's. The whole tier not run again: files under `ui/views/car` and one case differ from the tree that had 1,122 of 1,122.
+- LOW, READ: a change of the boost or the fuel is not "another engine" to it, so the old word stands until the new curve, about a second. An own clutch that holds where the reference's slips is quicker after the press and nothing says so (FP's own row: 5.87 to 3.63 s).
