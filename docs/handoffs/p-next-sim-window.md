@@ -563,9 +563,13 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 - `s1-wall-carry` goes last. It lies plain there, and it touches the pipe's wall (`sim/exhaust/duct.fm`) and the other
   sound files, which no bake stage reads. P expects keys only from it. Stage 1 measures it at one door because it is
   last. VER3 and G have given their GO.
-- If VER-E's GO for `d-signed-speed` (c3b26c83) is in when the window is laid, it goes as 21a, before `s1-wall-carry`.
-  Laid last, it lies plain at `sim` a4aa026b. Otherwise it is the next window's first. P has found no GO for it on VER-E's
-  page.
+- `d-signed-speed` (c3b26c83) joins at **21a, between 20a and the wall, on VER-E's FINAL word** (due about 23:50). VER-E's
+  first word (the lead, 23:06): so far no finding above LOW on it or on `d-window-cases`. One LOW is words only: a
+  comment in `TruckSoundsTest.cpp` that VER-E withdrew; D mends it. THREE HASHES, ALL RIGHT, NOT A MISMATCH:
+  - laid straight after D's four (VER-E's lay, D's page): `sim` c9aec5a3;
+  - at 21a in this order, over 9ed65767 (P, 23:07): `sim` faccf7a1;
+  - with the wall after it, or laid after the wall: `sim` a4aa026b, the window's final `sim` with it.
+  Without its GO the window ends at 0f9dbafd, and it is the next window's first.
 - IE-C's map stops at `sim` 3735edcd with 16 of its 18 on (without 9 to 15). This table's 6 to 8 and 16 to 21 are the
   same files. The hashes differ only by 9 to 15.
 
