@@ -151,8 +151,32 @@ namespace combo
             std::string event;
             double median = 0.0, low = 0.0, high = 0.0;   // of the bound: the median over the copies and its interval
             int copies = 0;
+            std::string note;   // a red the steady reference did not confirm (x-known-ceiling): its figures
         };
         std::vector<Near> nearRows;
+        // The list mode's figures (TEE_COMBO_LIST, x-known-ceiling): each candidate event's median over kListCopies
+        // copies, in excess and of its bound drawn from kSteadyFamilies x the reference's copies, with that bound's width
+        struct Listed
+        {
+            std::string event;
+            double low40 = 0.0, median40 = 0.0, high40 = 0.0;   // the 14th, median and 27th of the first 40 copies' excess
+            double medianAll = 0.0;                             // the median of all its copies' excess
+            double ratio40 = 0.0, ratioAll = 0.0;               // those medians of the steady bound
+            double bound = 0.0, width = 0.02;                   // the steady bound at the event; the event's width
+            int copies = 0, referenceCopies = 0;
+            std::string basis = "event";   // how its bound was drawn: "event", "any event", "time", "whole run"
+        };
+        std::vector<Listed> listRows;
+        // Each held row tonight (x-known-ceiling): its 14th, median and 27th of 40 in excess, against the listed 27th;
+        // its word ("held", "red", "red, not confirmed", "back under 0.90 of its bound") and the figures that made it
+        struct HeldRead
+        {
+            std::string id, event;
+            double low = 0.0, median = 0.0, high = 0.0, listedHigh = 0.0, ofBound = -1.0;
+            int copies = 0;
+            std::string word;
+        };
+        std::vector<HeldRead> heldRows;
         // the second line (kCopyKind 2): each third-stage event's figure on kOffLineEngines engines off the line (seeded
         // at load), of its bound: printed, never red
         std::map<std::string, std::vector<double>> offLine;
@@ -220,6 +244,11 @@ namespace combo
         // the script its copies played (the lead's ruling, 29 Nov 00:01: a case is judged only against a reference of
         // its own script; report() checks it against scenarioScript())
         std::string script;
+        // the copies it was drawn from, and the same reference drawn again at kSteadyFamilies x those copies, the bound's
+        // own scatter halved (x-known-ceiling: a red is confirmed against it before it counts). Lazy and kept as any
+        // reference is; empty in the default tier and for a reference made by hand without one
+        int copiesDrawn = 0;
+        std::function<const ReferenceBound&()> steady;
     };
     // A window's bound from its reference copies (the lead's ruling, 29 Nov 00:39): twice the lowest, raised to the
     // highest copy where that is higher, so the reference passes its own bound by construction; -1 where none
@@ -274,9 +303,24 @@ namespace combo
     // make(dT, times): the switched run's scenario at the nudge dT (K, added to the scenario's own air)
     // force: take the copies whatever the nominal draw reads (a row with a filed record); bimodal: the events a "bimodal"
     // record names for this row, judged by the share of 15 copies over the bound and not by the median's interval
+    // A held row-event (Held.h, x-known-ceiling: the held list, below)
+    struct HeldRow
+    {
+        const char* id;     // "H-1"
+        const char* card;   // its card (Cards.h): "turbo-six-mild / pull"
+        const char* combo;
+        const char* build;
+        const char* scenario;
+        const char* event;
+        double low, median, high;   // the listed night's 14th, median and 27th of its first 40 copies' excess
+        double ratio;               // that night's median of kListBy copies, of its steady bound
+        int copies;                 // the list night's copies (kListCopies)
+    };
+    // `held`: the row's held rows (Held.h, x-known-ceiling): each taken to kHeldCopies copies and judged by its own
+    // listed interval; in the list mode always listed
     Verdict judgeCopies(const ReferenceCopy& make, const Archetype* archetype, bool expectRunning,
                         const ReferenceBound& reference, bool force = false,
-                        const std::vector<std::string>& bimodal = {});
+                        const std::vector<std::string>& bimodal = {}, const std::vector<HeldRow>& held = {});
     // The events a "bimodal" record names for a row
     std::vector<std::string> bimodalEventsFor(const std::string& comboName, const std::string& build,
                                               const std::string& scenario);
@@ -284,6 +328,64 @@ namespace combo
     // (a click on a quarter of draws is a click), and its record stale at kBimodalStale or fewer
     inline constexpr int kBimodalRed = 4;
     inline constexpr int kBimodalStale = 1;
+    // ---- x-known-ceiling (the lead's rulings, 31 Dec 08:54, 08:56, 08:59, 09:21): a row over its bound is a finding ----
+    // The held list (Held.h, made by make-held.py from a list-mode night, never typed): each event whose median over the
+    // list night's kListBy copies stood at kListFrom of its steady bound or over, held by name with its listed night's
+    // 14th, median and 27th of its first 40 copies, in excess, under a card by its cause (Cards.h: one card a build and
+    // scenario). A held event takes kHeldCopies copies every night and is red only when tonight's 14th of 40 is over the
+    // listed 27th: held by its own interval, no ceiling (the interval is the growth's watch too; it moves only by the
+    // lead's word, as a refreshed list's reviewed difference). Under kHeldBackUnder of its bound it says so. Every red,
+    // held or not, is confirmed before it counts: kConfirmCopies fresh draws pooled with the night's 40 to 80, the 31st
+    // of 80 read against the reference drawn at kSteadyFamilies x its copies (a held one against its listed 27th);
+    // unconfirmed it is NEAR, with both readings.
+    inline constexpr double kListFrom = 0.97;
+    inline constexpr int kListBy = 80;   // the list night's median of 80 (0.9 to 1.3 % a change of `sim` at 0.02; of 40: 1.8 to 3.2)
+    inline constexpr double kHeldBackUnder = 0.90;
+    inline constexpr int kHeldCopies = 40;
+    inline constexpr int kConfirmCopies = 40;
+    inline constexpr int kSteadyFamilies = 4;
+    inline constexpr int kListCopies = 80;
+    // the list mode's candidates: every row takes 5 copies, and an event any of whose 5 is over this of its bound goes
+    // to kListCopies (a row truly at 0.97 or over is left off 0.0007 % of the time, at worst 0.016 %; by copy 0 alone at
+    // 0.70: 5.3 %, at worst 27.5 %: X's measure of 31 Dec on v4's night)
+    inline constexpr double kListCandidate = 0.60;
+    // the list mode's stops (the lead's ruling, 31 Dec 10:15: a cut is judged by the night's line): a candidate goes on
+    // from 15 copies where their median is over kListStop15, from 40 where theirs is over kListStop40. With both the
+    // night's chance of a red stays 0.9 to 1.5 % at width 0.02 (X's model); the candidates' runs fall to a third
+    inline constexpr double kListStop15 = 0.60;
+    inline constexpr double kListStop40 = 0.85;
+    bool listMode();   // TEE_COMBO_LIST=1: a list-mode night (make-held.py reads its LIST lines)
+    void setListMode(bool on);   // (a case's)
+    // The held list's rows for a row
+    std::vector<HeldRow> heldFor(const std::string& comboName, const std::string& build, const std::string& scenario);
+    // The cards the held list names (Cards.h): a card's cause and its owner; nullptr where none is written
+    struct Card
+    {
+        const char* id;      // "turbo-six-mild / pull": a build and a scenario
+        const char* cause;   // what makes its rows stand over their bound, or how it is to be found
+        const char* owner;
+    };
+    const Card* cardFor(const char* id);
+    // What is wrong with a held list (empty: nothing): a row held twice, a card with no cause or owner in Cards.h, an
+    // interval not low <= median <= high, a ratio under kListFrom, fewer than kListCopies copies. The second form reads
+    // Held.h's own
+    std::vector<std::string> heldListFaults(std::span<const HeldRow> held);
+    // An event's bound in the steady reference over its bound in the night's (x-known-ceiling): by name where both name
+    // it ("event"); else by the worst event's ("any event", or a name either lacks); else by the whole run's ("time",
+    // "whole run": the by-time bound is the copies' runs played again, so it is read through the whole run's, an
+    // approximation said where it is used). -1 where neither has one (VER-S, 31 Dec 11:12: such events were not listed)
+    double steadyBoundFactor(const ReferenceBound& night, const ReferenceBound& steady, const std::string& event,
+                             const std::string& basis);
+    std::vector<std::string> heldListFaults();
+    // The seed family a copy is drawn in (0: the night's own): a steady reference draws its extra copies at the same
+    // temperatures in families 1 to kSteadyFamilies - 1, and the list mode its copies past 40 in family 1, so neither
+    // leaves the span of +-0.2 K (over +-0.4 K the large diesel's pull cut fell 1.31 to 1.11)
+    struct SeedFamilyScope
+    {
+        int was;
+        explicit SeedFamilyScope(int family);
+        ~SeedFamilyScope();
+    };
     // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
     // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
     // error and the printed reference line
@@ -475,6 +577,7 @@ namespace combo
         // back between; median, ceiling and floor unused)
         const char* check = "click";
     };
+
     // The count check (the lead's ruling, 24 Dec 23:59 and 09:28): an event's count of windows on the nominal copy over
     // kCountFactor x its reference's median count and at least kCountMore more is red unless a "count" record holds it;
     // from kCountWarn x a warning; a count at or under a quarter of a reference's of at least 4 a warning (a fact about the

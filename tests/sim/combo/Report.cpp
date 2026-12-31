@@ -318,9 +318,9 @@ namespace combo
         for (const Verdict::Near& nr : v.nearRows)
         {
             const Filed* fr = filedFor(c, build, scenario, nr.event);
-            std::printf("NEAR | %s | %s | %s | %s | median %.3f of its bound over %d copies, its interval %.3f to %.3f | %s\n",
+            std::printf("NEAR | %s | %s | %s | %s | median %.3f of its bound over %d copies, its interval %.3f to %.3f | %s%s%s\n",
                         c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median, nr.copies, nr.low, nr.high,
-                        fr != nullptr ? fr->id : "no record");
+                        fr != nullptr ? fr->id : "no record", nr.note.empty() ? "" : " | ", nr.note.c_str());
             if (fr == nullptr)
             {
                 // a warning, not a failure (the lead's ruling, 23 Dec 23:07): a row draws into the band by chance; the
@@ -328,11 +328,33 @@ namespace combo
                 char line[512];
                 std::snprintf(line, sizeof line,
                               "NEAR with no record: %s / %s / %s / %s: median %.3f of its bound over %d copies, its interval "
-                              "%.3f to %.3f", c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median,
-                              nr.copies, nr.low, nr.high);
+                              "%.3f to %.3f%s%s", c.c_str(), build.c_str(), scenario.c_str(), nr.event.c_str(), nr.median,
+                              nr.copies, nr.low, nr.high, nr.note.empty() ? "" : ": ", nr.note.c_str());
                 // (the long run's step lifts every ::warning:: line from the log into the job's summary: K, 24 Dec)
                 std::printf("::warning::%s\n", line);
             }
+        }
+        // the list mode's figures (x-known-ceiling): make-held.py reads these lines; every one, whatever its figure. The
+        // %a figures are its; the decimals beside them a reader's
+        for (const Verdict::Listed& l : v.listRows)
+            std::printf("LIST | %s | %s | %s | %s | first 40: %a %a %a; median of %d %a; of its steady bound %a (40) %a (%d), "
+                        "the bound %a (%d copies), width %.4f | first 40 %.3f / %.3f / %.3f, median of %d %.3f, %.4f (40) and "
+                        "%.4f (%d) of its bound | basis %s\n",
+                        c.c_str(), build.c_str(), scenario.c_str(), l.event.c_str(), l.low40, l.median40, l.high40, l.copies,
+                        l.medianAll, l.ratio40, l.ratioAll, l.copies, l.bound, l.referenceCopies, l.width, l.low40,
+                        l.median40, l.high40, l.copies, l.medianAll, l.ratio40, l.ratioAll, l.copies, l.basis.c_str());
+        // the held rows (x-known-ceiling): each read tonight against its listed interval; red ones are failures above
+        for (const Verdict::HeldRead& h : v.heldRows)
+        {
+            std::printf("HELD | %s | %s | %s | %s | %s: its 14th, median and 27th of %d %.3f / %.3f / %.3f, the listed 27th "
+                        "%.3f; its median %.3f of its bound | %s\n",
+                        c.c_str(), build.c_str(), scenario.c_str(), h.event.c_str(), h.id.c_str(), h.copies, h.low, h.median,
+                        h.high, h.listedHigh, h.ofBound, h.word.c_str());
+            if (h.word.rfind("back under", 0) == 0)
+                std::printf("::warning::held %s back under %.2f of its bound: %s / %s / %s / %s: its median %.3f of it over %d "
+                            "copies: it leaves the list when the list is made again\n",
+                            h.id.c_str(), kHeldBackUnder, c.c_str(), build.c_str(), scenario.c_str(), h.event.c_str(),
+                            h.ofBound, h.copies);
         }
         // a filed record whose event the row no longer fails: stale once the median is under the record's floor and the
         // all-off bound (judged only over copies; over the floor: held, and said)
