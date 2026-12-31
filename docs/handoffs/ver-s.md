@@ -930,3 +930,16 @@ Linux; 1d41b0ad with `c-after-first-v2`; `sim` 5a3f22bb, tree 5a3308ec. MEASURED
 LOW: no case says which engine a fresh build is, but for `first` (C's `AfterFirstTest`): with the pressure term taken out of `spreadSeed` every case stays green. Not run: 96 kHz, macOS, Windows, other builds' bakes.
 
 **The flat-plane's cam row** (the soak's row 1): of P's six changed rows, each set back alone: 7700 rpm back to 25 degrees brings the 2-3's median to 1.58 from 2.26; 5786 back leaves it at 2.47. 3871, 2914, 1957 and 1000 back: 2.02, 2.29, 2.06, 2.15.
+
+## X's cap at 15 copies, ahead of its file: the planted click (31 December, 07:51 UTC)
+
+MEASURED, Linux, 1d41b0ad's simulator: a 2 ms click planted in the sound at the 3-2 shift of v8 / `engine.wallHeat+ecu.model+voices.model` / pull, 80 seeded draws a size; v4's rule on 20,000 resamples of them, the bound held still.
+
+| The row's median, of its bound | 15 copies: red | NEAR | 40 copies: red | NEAR |
+|---|---|---|---|---|
+| 0.57 (no click) | 0 | 0 | 0 | 0 |
+| 1.30 | 38 % | 62 % | 81 % | 19 % |
+| 1.50 | 82 % | 18 % | 99.9 % | 0.1 % |
+| 1.88 | 99.8 % | 0.2 % | 100 % | 0 |
+
+A click never passes; at 15 copies one of 1.5 times the bound is only NEAR on about one night in five (X's scaled rows said 2.5 %). If the cap is taken, NEARs have to be read each night. One build, one shift, one shape of click.
