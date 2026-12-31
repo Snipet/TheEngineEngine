@@ -160,4 +160,7 @@ First lay it against HEAT's same-engine form A, when HEAT files. My probe of the
 
 ## The filing
 
-`docs/handoffs/patches/g-stated-lengths.patch`, over 1d41b0ad (commit 335cad4f there): `sim/exhaust/network.fm` and the case. sha256 69a72980244d8825c4d73c4246f5f0475dabb79c4edc64dfb218fc4fe13e66d0; `git apply --check` clean on 1d41b0ad. The default tier: running, its counts to follow here.
+**`docs/handoffs/patches/g-stated-lengths-v2.patch`, over 1d41b0ad** (commit f446e2da there): `sim/exhaust/network.fm`, `sim/exhaust/slots.fm` and the case (`[part-1]`). sha256 3788df1a3cb73ba41f2fae19a965edfda9df87ff56c02f592d3a4c51e074d044. `git apply --check` is clean on 1d41b0ad. Filed 06:01Z.
+- **Its default tier, on a clean tree: 1102 passed, 2 failed, 0 skipped of 1104.** The two reds are the tables' key, which holds the simulator's source hash: `host.sim.bakes` (five `REQUIRE(knockLimitCurrent)` at EngineTest.cpp:1606, nothing else) and `ui.build` (BakeTablesTests.cpp:90, 156 and 157: bake state). Every `sim` step has these until the window's bake. Its census moves 0 of 305.
+- The nightlies were not run.
+- **Withdrawn:** `g-stated-lengths.patch` 69a72980 (v1), at the top of this page.
