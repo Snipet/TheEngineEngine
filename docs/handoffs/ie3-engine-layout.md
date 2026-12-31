@@ -97,8 +97,8 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 ### v4: "By hand, from ..." only where it is so
 
-- **VER-G's MEDIUM, cured:** the line named the list's dial whatever ran, so `triple-tplane` read "By hand, from V8 crossplane", and three more of the five shipped cranks by hand were as false. It now says "from ..." only where that listed layout has the shape and count that run: `ref-14-v10-72` is "By hand, from V10", the other four "By hand". The case names all five; red on `026ea181`; four breaks red. The default tier 504 of 504 over H2's five, lint 0; the nightly not run again.
-- **LOW, open:** the search finds fields, and the rows are buttons: "inline" and "V8" find nothing, "layout" the dial under BY HAND alone. A mend is the kit's (its search would have to answer with a page's buttons): the lead's to say.
+- **VER-G's MEDIUM, cured:** the line named the list's dial whatever ran, so `triple-tplane` read "By hand, from V8 crossplane", and three more of the five shipped cranks by hand were as false. It now says "from ..." only where that listed layout has the shape and count that run: `ref-14-v10-72` is "By hand, from V10", the other four "By hand". The case names all five; red on `026ea181`; four breaks red. The default tier 504 of 504 over H2's five, its nightly 30 of 30, lint 0. VER-G: GO, nothing owed.
+- **LOW, known:** folded rows that a search cannot find. "inline" and "V8" find nothing, "layout" the dial under BY HAND alone: the search knows fields, and the rows are buttons. A card of its own, after this lands: [ie3-search-buttons.md](ie3-search-buttons.md).
 
 ### v3: folded under LAYOUT
 
