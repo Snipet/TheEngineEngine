@@ -563,9 +563,13 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 - `s1-wall-carry` goes last. It lies plain there, and it touches the pipe's wall (`sim/exhaust/duct.fm`) and the other
   sound files, which no bake stage reads. P expects keys only from it. Stage 1 measures it at one door because it is
   last. VER3 and G have given their GO.
-- If VER-E's GO for `d-signed-speed` (c3b26c83) is in when the window is laid, it goes as 21a, before `s1-wall-carry`.
-  Laid last, it lies plain at `sim` a4aa026b. Otherwise it is the next window's first. P has found no GO for it on VER-E's
-  page.
+- `d-signed-speed` (c3b26c83) joins at **21a, between 20a and the wall, on VER-E's FINAL word** (due about 23:50). VER-E's
+  first word (the lead, 23:06): so far no finding above LOW on it or on `d-window-cases`. One LOW is words only: a
+  comment in `TruckSoundsTest.cpp` that VER-E withdrew; D mends it. THREE HASHES, ALL RIGHT, NOT A MISMATCH:
+  - laid straight after D's four (VER-E's lay, D's page): `sim` c9aec5a3;
+  - at 21a in this order, over 9ed65767 (P, 23:07): `sim` faccf7a1;
+  - with the wall after it, or laid after the wall: `sim` a4aa026b, the window's final `sim` with it.
+  Without its GO the window ends at 0f9dbafd, and it is the next window's first.
 - IE-C's map stops at `sim` 3735edcd with 16 of its 18 on (without 9 to 15). This table's 6 to 8 and 16 to 21 are the
   same files. The hashes differ only by 9 to 15.
 
@@ -645,6 +649,16 @@ What would stop them, in order:
    gate's readout on the rotaries is run in the car with the air conditioner off, as the gate asks. Also owed:
    - the owner's table;
    - the night's room for N1's and H2's entries.
+   **N1's measure (22:56, `n1-runner-tally.md` 13.3, `data/n1-shared-port/cells.txt`):** the two rotary cars on the dyno,
+   five pedals by six speeds against today's `sim`:
+   - At 56 of 60 points `-4` never solves, and the torque is today's to 0.01 N m. That is every point at pedal 0.2 or
+     more, and all of `rotary-twin-13`'s.
+   - It acts at four points only, all on the side-port car and all under zero torque: pedal 0.05 at 5000, 6500 and
+     8000 rpm, and 0.1 at 8000.
+   - It adds no Spec field and changes no default.
+   So P expects keys only from `-4` at loaded cells. If a loaded rotary cell moves beyond the tie, P looks first at
+   `h2-rotary-idle` or at a ramp through an overrun. `nPortSolve`, read before and after the cell, says whether `-4` had
+   a part in it.
 4. **`ie3-layout-5`** has nothing of its own in `sim`. Once the air conditioner's refile is in, it needs only its own
    lay. IE-C or IE3 checks that it goes on plain behind it, and the tier.
 

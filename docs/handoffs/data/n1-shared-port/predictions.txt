@@ -70,3 +70,5 @@ next, before the runs, the intake alone: SharedPortTest's 3 cases green; free id
 2026-12-31T22:11:00Z result: right on both.
 2026-12-31T20:45:00Z the nights on -4 (old judge, no v4 beneath), before the run: 246 of 270, the same 24 red as -2's, all 2746 combination rows the same to the digit.
 2026-12-31T22:52:00Z result: 247 of 270 and 23 red, not 246 and 24 (overprint.near is green); the rows the same to the digit: WRONG for 73, all rotaries on intake.model 1, which I had forgotten the fuzz makes.
+2026-12-31T22:55:08Z for P's bake, before the run: held on the dyno, the two rotary cars, pedal 0.1 to 1, 1000 to 8000 rpm: 0 solves at every point; torque today's to within 0.1 N m.
+2026-12-31T22:56:56Z result: right from a pedal of 0.2 up; WRONG at 0.05 and 0.1 on the side-port car: it acts at 5000, 6500 and 8000, and at 8000.
