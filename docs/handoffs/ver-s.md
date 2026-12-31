@@ -974,3 +974,13 @@ The catch of a click does not change (83 % at 1.3 of the bound, 99.3 % at 1.5). 
 | 1.9 | 87 to 92 | 99 | 100 | 100 |
 
 Advice: the listed interval is the ceiling, and it moves only by a word.
+
+## X's two fallbacks, held: the middle way GO, the cap GO WITH (31 December, 09:11 UTC)
+
+Neither is to land unless the night cannot be run as two jobs. Linux, over v4 and the lock, on the round's tree.
+
+- **`x-judge-night-mid`** (9a4693bb): **GO.** MEASURED: its cases green, and red with the median's test taken out and with it turned round; the day cases green. Real clicks planted in the sound, through the judge: none, green at five copies; about 1.3 of the bound, on to 40 copies and red; about 1.5, red at 15. The NEAR line says the median's side.
+- **`x-judge-night-15`** (758a9611): **GO WITH** a NEAR read every night, and played to 40 or taken as red when it comes two nights running. MEASURED: its cases and the day cases green. It turns a click of 1.5 times the bound red on about four nights in five. Not broken by hand.
+- If runs must be saved, the references halved (with the width's floor at 0.045) cost less than either: the section above.
+
+Not run: a night of either.
