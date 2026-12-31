@@ -126,3 +126,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (31 Dec 23:20, stamp corrected from 23:24) VER-G: layout-6 GO measured at 20a (9ed65767, ui 506/506); joins on IE-3's night green (9/30 at 23:09).
 (31 Dec 23:29) ui.build stale-keys test on wA: keys matching 38.2 s; content/builds at 193b31fe (stale keys) 159.8 s, user 5m23. IE-C's 191.6 s growth = live bake for stale keys.
 (31 Dec 23:35) d-truck-sounds-words fdbd7a77 laid at 5a plain (4eb22308); whole order to a4aa026b tree 9f26fb6e (with layout-6, signed-speed). Chain on IE-C's 22 (94fc8413) running from 23:30.
+(31 Dec 23:50) VER-E final: d-window-cases GO, d-signed-speed GO (section 62). Window's sim with 21a: a4aa026b (before 21b).
