@@ -74,6 +74,7 @@
 | `heat-ref-staged.patch` | `c38c359a…` | **GO** (section 51); three LOWs |
 | `heat-ref-staged-2.patch` | `d12b0395…` (first `1577f776…`) | **GO** (section 53) |
 | `ie1-notice-by-box.patch` | `f83f6f1a…` (first `9b97401c…`) | **GO** (section 53) |
+| `d-clutch-closing.patch` | `4f703d30…` | **GO** (section 55); a MEDIUM for the lead to rule; needs the tables' keys |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1786,3 +1787,39 @@ So 0.47 is ahead of today's from either start for the first half minute at the l
 **The 3000 on 0.47 is better held (337) than 0.45's 324 and 0.50's 328, and worse in the pull (355 for 0.50's 369). That is its cam map and not its housing:** its baked cells stand at 50 degrees at 2772 rpm and 0 at 3131, where 0.50's stand at 60 and 10 and 0.45's at 60 and 5. So at 3000 it asks 18 degrees held, nearer what the big lobe wants, and less in the pull than the small lobe wants. It bears out N4's finding (section 42: the map's line across the lobe's change), and corrects the weight of my section 52: the length makes the dip possible, that line makes it 7 %. **Until H2's and C's mend is in, the figure at 3000 hangs on which 5-degree cells a bake picks.**
 
 **Not run:** the whole tier with 0.47; 3000 come to from below; other seeds; Economy; the sound.
+
+## 55. `d-clutch-closing.patch` (verdict 08:50 UTC, 31 Dec)
+
+**GO: `4f703d307b776c1bdd2b72a3fd61766c973f55e43838d87eb524984b7e4532bb`, over `1d41b0ad`, plain by `git am` (`sim` 45684c2d, `tests` 318140ca, as D says).** The law is what was ruled, on every gearbox I tried. One MEDIUM for the lead to rule, on two engines alone; four breaks no case sees. Neither holds the push.
+
+- **THE WHOLE DEFAULT TIER, alone: 1,102 of 1,104, 1,231 s.** Red: `host.sim.bakes` (five cases, every one `REQUIRE( knockLimitCurrent(build, *sim) )`, `EngineTest.cpp:1606`) and `ui.build`: the tables' keys go stale with any change of `sim/`. **So the patch needs P's keys in its push,** as v2 did. 0 warnings, lint ok (756).
+- **By night:** `vehicle.*` 7 of 7; the idle's feet, held, held twin, moves, jolts and restarts, the launch control's hold and the 36 t rig's two: 9 of 9.
+- One file under `sim/`, two test files; the application's tree compiles none of them.
+
+### The law, by my own probe
+
+The crank's speed hashed at every 16 samples from the press until the clutch is shut, on three simulators (without v2; v2, `1d41b0ad`; the patch). MEASURED, Linux, the flat-plane V8 4.5 and the twin-turbo six:
+
+| the shift | without v2 against the patch | seconds, most N m (V8, to second): without v2; v2; the patch |
+|---|---|---|
+| paddles: as built, and boxes 1 and 2 of the list | the same to the bit, all 12 | 0.201, 464; 0.152, 678; 0.201, 464 |
+| by lever and clutch pedal, to second | the same to the bit, both | 0.546, 464; 0.364, 669; 0.546, 464 |
+| floored to second, and back down to it (the V8) | the same to the bit, all three | down: 0.213, 464; 0.213, 644; 0.213, 464 |
+| closings longer than the guard: by lever and pedal to third (both), one of the six's paddle shifts to third | part from it once the guard comes in, as the law says | V8 to third by pedal: 4.1 s; 0.50; **1.90** |
+
+- **So "exactly as before v2" is true of every closing shut within some 0.8 s.** A longer one is quicker than before v2: the rotary, the two-stage cam (its floored 1-2 2.53 s before v2, 0.94 on v2, 1.52 now), and a foot's shift at full throttle on any car.
+- The automatic's lock-up is not touched, by reading; my probe drove no automatic.
+
+### Findings
+
+1. **MEDIUM, MEASURED: the guard's seconds are carried into the next gear if it is asked for before the last closing is shut.** `closeT` is put to nought only when a closing begins from a shut clutch (`if (!closing)`). The rotary floored, the next gear pressed 0.8, 1.1 or 1.4 s after the last: **a closing begins at 1.93, 1.55 or 1.89 times the estimate's capacity,** which is v2's closing again; the two-stage cam at 1.32 and 1.38. Pressed when shut, or on an engine that shuts within the guard, never. By the ruling's words a shift is on the estimate until shut; by its sense one may say the clutch has already shown that it needs more. **The lead's to rule.** The cure is one condition, a shift under way puts the seconds to nought: tried, every `[clutch]` case by day green, each closing begins at 1.00; its price is a slower chain (the rotary pressed every 0.5 s: its last gear shut in 1.93 s for 1.36).
+2. **LOW, MEASURED, NO TEST FAILS, by day or by night,** each followed to its line:
+   - **the seconds never put to nought at all** (the `if (!closing)` line out): after one guarded shift every later one is v2's. The rotary's case asks that the LONGEST passes 0.8 s, and the first alone does. Asking it of each of the three would tell.
+   - **the clutch pedal's engagement not asked** (`engage >= 0.999f` out): a foot's shift closes on v2's capacity, 669 N m for 464 on the V8. No case shifts by the pedal.
+   - **the capacity falling at the lock after the guard,** D's first mend to the trial: the two-stage that showed it was taken out of the cases.
+   - **the ramp once shut made 3 s,** or 0.05 s; **the guard stepped** instead of 0.5 s, or begun at 0.3 s.
+3. **LOW, READ:** `sinceSync` and `closeT` are not put back when another engine is loaded in place (`forgetTorque()` is); harmless, the capacity is the estimate until the new engine has shown a torque.
+
+Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the robot not asked; the neutral clause out; a hand-set clutch not asked.
+
+**Not run:** D's table of 43, the large diesel's combo rows and the shaft's 5,059 N m (D's and N1's hands); the rest of the nights; the sound; macOS, Windows; the round's 24 with it.
