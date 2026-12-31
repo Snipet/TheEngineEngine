@@ -117,8 +117,11 @@ The arithmetic is v4's, unchanged: 5 copies, then 15, then 40; red when the inte
 
   So a row at its bound is judged without copies about one night in twenty-two (VER-S's 13 %, one in eight, reads by
   the event alone). At about 10 s a run, 0.75 costs some 2.3 core-hours a night and 0.70 some 6. Both counts are 4
-  runs a row (to 5 copies); rows that then go to 15 or 40 cost more. That choice is the lead's and K's; the file keeps
-  0.80.
+  runs a row (to 5 copies); rows that then go to 15 or 40 cost more. RULED (the lead with K to confirm the minutes,
+  19:28): 0.75 NOW, `kCopyGate` in Combo.h, one number in one place with both figures beside it: 1.6 % missed for
+  4.5 %, one night in 60 for one in 22. Over two parts that is some quarter of an hour a part on a four-core runner.
+  0.70 comes when the night is in three parts (the owner's word asked). Case: copy 0 at 0.77 of its bound takes the
+  row's copies, at 0.74 it does not (HeldTest); with the old 0.80 the case is red.
 - **That second case is a real click that pooling does not show.** Only a filed row says it: its record's line
   prints, every night, NEAR or not, its median, how many of its copies are over the bound, and copy 0 (`filedSaid`;
   X-097 as a watch). A row with no record prints only its copies' figures (the `copies |` lines) and any NEAR line,
@@ -166,6 +169,9 @@ nudge as without it, and its reference too:
   - The law, by resampling the 40 measured nudged copies, 3 x 50,000: a false red 0.91 to 0.98 % of the times nothing
     moved (under 1 in 100, with a thin margin). The 40 alone would give 6.5 %, and 2.203 (my 8.5 %) 29 %.
   - Its power, every copy scaled: a click grown 1.19, 1.3 and 1.5 x is red on 34, 70 and 88 % of nights.
+  - **What that makes it (the lead, 19:28):** at 1.19 x the watch sees one night in three. It is a watch for a click that
+    GROWS, not a tripwire: a growth of a fifth will be found within some three nights, not on the first.
+  - The false-red figure is an estimate of a re-drawn night by resampling, not a measured night.
   - Cases: FiledWordTest (over at 40 and confirmed: ROSE; over at 40 and not confirmed: said, "not by the 80 pooled";
     under: said) and HeldTest (a watch over its ceiling draws its 40 fresh copies, and only then). Mutations: the red
     never given, and no confirming: each case red.
