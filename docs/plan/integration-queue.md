@@ -3093,6 +3093,70 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 05:52 UTC (the lead, by `date -u`). THE TABLES' WINDOW's LONG RUN IS RED: `main` DOES NOT MOVE (it stays
+b8aa4a4a). Run 52887013483 on 1d41b0ad, job 163729602450 (`linux-x64-soak`, 02:32:20 to 05:45:24): passed 247, failed
+23, of 270; none a timeout; the window's nightly step 8 of 9. The day's tiers on that commit are green on four
+platforms and asan. NOTHING IS RE-RUN; nothing is pushed over it until the reds are read. K reported it; the lead read
+the job's log itself (the counts below are the lead's).**
+
+- **THE REDS.** 21 `combo` entries (all 16 shards of the triples, #258 the shipped builds on the pull, #269 and #303
+  the flips on the turbo six, #292 switch 3's pairs, #322 the targets), every one at `tests/sim/combo/Report.cpp:157`.
+  2002 rows printed: 53 FAILED, 46 known, 1903 ok. Of the 53: 52 by the click's "excess over its firing periods" over
+  its bound by event, 1 by dc (`engine.custom+valve.model+car.model` / turbo-v8-dual / tour: 0.0052 for 0.005; its
+  pull is the known X-036). The 52: over the bound by 1.004 at the least, 1.09 at the median, 24 over 1.10, 8 over
+  1.25, the most 1.54 (the SHIPPED flat-plane V8 as built, the pull, shift 2-3: 3.17 of 2.06). Spread over every
+  archetype (mild six 14, turbo six 9, dual-turbo V8 8, diesel 8, small four 7, V8 6), the pull 35 and the tour 15,
+  every switch 6 to 24 times; 101 of the 1903 ok rows stand within a tenth of their bound. The judge is N1's
+  `n1-click-against-control` (five copies of the reference; the bound max(2 x lowest, highest copy)), NEW IN THIS
+  WINDOW: no long run had run it. THE THREE OTHERS: `ui.build.overprint.near.pictures` (`OverprintTests.cpp:676`:
+  `archetypes/rotary-twin-13.json`: 1 frame with a point on the map and no name); `ui.frame.text.over.1.pictures`
+  (`TextOverTests.cpp:206`: tune 1280x800, `v6-35-twin-turbo-pickup`, full throttle: "11.8" over "map)." by 0.65 px, 1
+  frame of 8022); `shell.window.edits` (script line 35: `valve.inPhase > 1 within 4 s, and it is 0 after 4.02 s`: at
+  6700 rpm floored on `first.json` the window's ECU asks no intake phase; past 3500 on the way up it does).
+- **WHAT IS BEING MEASURED, the thresholds written before any count.** For N1's judge: (T1) THE CONTROL AGAINST ITSELF
+  on the window's tree: 20 further copies of the reference judged as rows against the five's bound: MORE THAN 1 IN 100
+  RED condemns the judge (tonight's rate is 52 of 2002: 2.6 %); (T2) the same 2002 rows on the simulator before the
+  window (51c3ec2c with the two click patches): within a factor of two of 52 says the window made none; 0 to 5 says
+  the window's simulator moved them and the patch is to be found; (T3) the eight over 1.25 each by itself, the
+  flat-plane's 2-3 shift first, BY EAR: a click a listener names is a fault whatever T1 says. For X's judge v4
+  (35986ce1: its night 141 of 141 on the same base, NEAR 32): its false red on the control against itself under 1 in
+  100, AND its catch of a planted click at the size of tonight's worst (1.5 times the five-copy bound, at a shift).
+  VER-S reads v4 with both. NO BOUND IS MOVED AFTER THE COUNT: what replaces a condemned judge is a judge whose false
+  red and catch are measured and written. The scheduled night on this head, which nobody starts or stops, is a second
+  reading of the same code: K reads it row for row at 12:30 UTC.
+- **THE THREE OF THE APPLICATION** are IE-C's to route: for each its owner, whether it is a fault the window's figures
+  uncovered (a name not drawn and two texts touching are things a person can see) or a stale expectation (the script's
+  line 35), whether it passes on the round's stack, and its mend as a file for the round. C is asked whether no intake
+  phase at 6700 floored is what the baked cam map means (the cells and the torque either way).
+- **A HOLE OF THE LEAD's, AND ITS RULE FROM NOW.** Three hands assembled the window and ran the DAY's tier on it (P,
+  VER3, K, and VER-E from nothing); NO HAND RAN THE NIGHT's 270 ON THE ASSEMBLED TREE, nor the application's night
+  entries, before the lead let it be pushed; the judge that reds it had never met the window's other patches. A `sim`
+  WINDOW IS NOT PUSHED UNTIL A SESSION THAT IS NOT ITS AUTHOR HAS RUN THE WHOLE NIGHT ON ITS ASSEMBLED TREE, the
+  application's night entries with it. (Also on the lead: the window's listening check was called after the push, not
+  before; it was green: VALVES and ENGINE at 75 moments; EXHAUST at eight; one row, the roadster's typed muffler
+  length, read at every 8 samples: 0.4532 of the idle's own at 1776 for a bound of 0.5. G bisected that hill: HEAT's
+  coolant moved it, 0.12 to 0.40 at 1760, and the walls in double to 0.45; IE-X re-aims the nightly's moments.)
+- **THE ORDER FROM HERE.** THE APPLICATION's ROUND IS NOT CALLED until the reds are read. It stands ready at 24 files
+  over 1d41b0ad: HEAT's `heat-ref-staged` c38c359a first (VER-E: GO; the race in `refMendedDirectory()`: 14 of 80 red
+  before, 0 after), then IE-C's 23: tier 1120 of 1120, last tree a3506815. When called it carries the mends of
+  tonight's reds (X's judge v4 if the measure and VER-S pass it) and ASKS FOR THE LONG RUN; `main` moves only on that
+  run's green, from b8aa4a4a to the round's head in one fast-forward. THE NEXT `sim` WINDOW waits behind:
+  `h2-starter-back-v2` 1fc8ac2c (N3 and VER-F: GO; a follow-up of cases owed); `s1-valves-in-place` (a final sum
+  pending; VER3: 0 blocks over where the window has 25 to 31); `s1-cam-rest` 6d2278b0 (GO); `v-cam-write` (9f57e7d4 is
+  NO GO: S1's every-field probe found a second-stage cam field written alone 160 to 260 blocks over real time, VER3
+  confirmed and took its GO back; a third form is being checked); `n1-pipes-ramp-law-v2` 89dc251f (GO);
+  `s1-volume-clock` (pending); C's gate v5, FP's `fp-cam-refused-v3`; HEAT's `heat-same-engine-v2` 4a961ed2 late,
+  before P's values bake, gated on C's case at `EngineTest.cpp:642` (one knock-limited point, over its own bound at 2
+  of 9 speeds today) and on VER-S. G's `g-stated-lengths` 69a72980 is WITHDRAWN (it broke the identity of model 1 with
+  model 0); a narrower v2 is coming. S1's "stale exhaust bore" was a copy nothing plays: struck.
+- **THE TURBO WINDOW: the owner's choice is HELD.** N4 holds the files (`n4.md` section 40). The page of pulls was the
+  wrong instrument alone: HELD at full pedal, with the exhaust's walls at their SETTLED heat (minutes, not seconds: N4
+  had named the column "after 20 s"; VER-E caught it: today at 1800 after 20 real seconds makes 257 N m, not 387), the
+  four on A/R 0.50 is 22 % under today's at 1800 and 7 % under at 3000 on any housing; 0.45 holds 1800 to 2000 within
+  3 % and misses the lead's criterion by 1.3 % in the pull at 2500. Owed before the owner is asked: the time's course
+  in real seconds, the held table for the other nine engines, VER-E as its second hand, the cause of the dip at 3000,
+  the four's sound on 0.45.
+
 **31 Dec, 02:33 UTC (the lead, by `date -u`). THE TABLES' WINDOW IS PUSHED: ONE FAST-FORWARD PUSH BY P AT 02:32 UTC:
 `claude/awesome-gates-ntdb58` 51c3ec2c..1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9: 40 commits (the 32 filed files, 39
 commits, then P's bake with `[soak]`). `main` stays at b8aa4a4 until its day's tiers on four platforms, asan and the
