@@ -85,7 +85,8 @@
 | `d-clutch-case-day-v2.patch` | `0e470220…` | **GO** for B (section 58) |
 | `d-starter-own-clutch.patch` | `71ea0a19…` | **GO** (section 58); next window |
 | `d-truck-sounds.patch` | `cd7b6285…` | GO taken back: `ListenerTest.cpp:532` red (section 58) |
-| `d-truck-sounds-v2.patch` | `6b8419b6…` | **NO-GO**: the cabin's level; v3 to come (section 59) |
+| `d-truck-sounds-v2.patch` | `6b8419b6…` | **NO-GO**: the cabin's level (section 59) |
+| `d-truck-sounds-v3.patch` | `60529e3e…` | no verdict, replaced: heard too loud in the cabin; v4 to come (section 60) |
 | `d-reverse-stays.patch` | `cb741302…` | **GO** on its difference, the same sum over v2 (sections 58, 59) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
@@ -2063,3 +2064,23 @@ The lead's ruling: warm, 10 s of idle, 48 kHz, drive mode with the gear out, bot
 - **The cabin's grind no quieter than the newer listener on any of the three** asks about 1.24, by the mechanical truck; the litre six is then 3.5 dB over and the V8 10.
 - **L's figures at ENGINE parted from mine by 2 dB by the idle:** the sounds agree within 0.5 dB at both listeners; L's idle was read one second after the starter let go.
 - **`sound.level` as a parameter is clamped at -24;** -50 has to be written into the instance.
+
+## 60. `d-truck-sounds-v3`, replaced before a verdict, and the rows in dB(A) for v4 (written 18:27 UTC, 31 Dec)
+
+**`60529e3ef7e7b012bcc33aa565df918f3bb045bb4660c34918bb84e70fedf73b`, `sim` 4cf4e918: NO VERDICT, REPLACED.** VER-G heard the cabin too loud and too bright: the table in plain energy, mine too, let the truck's rumble hide the hiss. The rows are now set in dB(A).
+
+- **v3 as filed:** no warning, lint clean, the whole default tier 1,130 of 1,131 (`host.sim.bakes`, the keys); `d-reverse-stays` over it byte for byte. Twelve breaks on the night's litre six: eleven red, the twelfth the cabin's grind at 1.24, inside the range left to the ear. On the day's path pins every break of the older listener's gains is red.
+- **Times at -j4:** `vehicle.clutch` 252 s, against 90; v3's night cases add 329 s to `vehicle.clutch.nightly`. `d-window-cases` has to take both.
+
+**My two readings in dB(A)** (warm; the standard's analogue curve as a gain on the spectrum; the loudest tenth over the idle's loudest tenth; twice the source +6.02 within 0.001 on the first reading, the second not doubled). What the three trucks' mean still asks of D's scratch rows (`sim` 7a10c594), dB(A), after 10 s of idle and after 12:
+
+| | grind | valves | purge |
+|---|---|---|---|
+| EXHAUST | -0.4, -0.7 | -0.8, -1.1 | -0.1, -0.4 |
+| REAR | +0.2, +0.1 | -0.4, -0.4 | -0.4, -0.4 |
+| SIDE | +0.3, +0.2 | -0.3, -0.4 | -0.3, -0.4 |
+| ENGINE | -0.3, -0.3 | -0.8, -0.7 | -0.5, -0.4 |
+| CABIN | -1.3, +0.2 | -0.8, +0.8 | -0.4, +1.1 |
+
+- **The rows are agreed:** the mean of the two readings is within 1 dB(A) everywhere.
+- **MEDIUM: one truck's figure at the wheel is worth 2 to 5 dB(A).** The grind there, older less newer, at 10 s and at 12: the litre six +1.9 and -3.1, the V8 +3.2 and +5.6, the mechanical -1.5 and -3.1. The idle's loudest tenth moves. "No truck more than 2 dB quieter" holds at the case's moment, not as a law.

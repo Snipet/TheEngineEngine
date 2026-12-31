@@ -1,4 +1,4 @@
-From 96dd827af3265e165070f398f03adb5a858b4674 Mon Sep 17 00:00:00 2001
+From 91ebf824636411ef0cc34d03686e7a1b0518dd56 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 17:42:07 +0000
 Subject: [PATCH] engine: a rotary's shared intake ports are solved with their
@@ -17,8 +17,8 @@ Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
  sim/core/cylinder.fm              |  36 ++++++++-
  sim/engine.fm                     | 127 +++++++++++++++++++++++++++++-
  sim/exhaust/duct.fm               |  18 +++++
- tests/sim/core/SharedPortTest.cpp |  88 +++++++++++++++++++++
- 4 files changed, 264 insertions(+), 5 deletions(-)
+ tests/sim/core/SharedPortTest.cpp |  91 +++++++++++++++++++++
+ 4 files changed, 267 insertions(+), 5 deletions(-)
  create mode 100644 tests/sim/core/SharedPortTest.cpp
 
 diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
@@ -298,10 +298,10 @@ index 244b7a39..10711be1 100644
      float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
 diff --git a/tests/sim/core/SharedPortTest.cpp b/tests/sim/core/SharedPortTest.cpp
 new file mode 100644
-index 00000000..e1942760
+index 00000000..9396405e
 --- /dev/null
 +++ b/tests/sim/core/SharedPortTest.cpp
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,91 @@
 +// The rotary's shared ports (N1, docs/handoffs/n1-runner-tally.md, sections 6 to 11): the intakes of the faces on one
 +// port are solved with it at once (Engine::sharedPort) under intake.model 1. The reference's half-shift made gas there: two faces
 +// open on one port in opposite directions each saw the other's first guess.
@@ -371,6 +371,9 @@ index 00000000..e1942760
 +    CHECK(in > 0.0);
 +    CHECK(taken < 1.3 * in);
 +    CHECK(taken > 0.7 * in);
++    // (no solve ran out of steps, from the start on: held here, where it must pass, and not in the marked case alone)
++    CHECK(b.field("nPortSolve") > 0.0);
++    CHECK(b.field("nPortOut") == 0.0);
 +}
 +
 +// The switch: under the reference's intake the half-shift stays (ref.null holds the table's rotary to the bit), whatever else

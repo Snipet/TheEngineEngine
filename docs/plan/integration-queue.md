@@ -3093,6 +3093,52 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 18:31 UTC (the lead, by `date -u`). TWO MENDS ARE ON THE BRANCH OVER B, NEITHER WITH A LONG RUN: fd8c6827
+(Windows) AND 0429792f (macOS). THE LONG RUN ON 9c851746 STANDS FOR BOTH BY THE SAME BYTES. `main` still at
+b8aa4a4a.**
+
+- **THE FIRST MEND:** fd8c6827f074ae11cb1468abe8179f93507cc61f (K, 18:03:22, not forced): `x-combo-lock-win` e9f488f1:
+  `[[maybe_unused]]` on `bootId`, one line, no line moved. THE BYTES (IE-C, 18:01): the mend's release tree against
+  9c851746's, both from clean, no compiler cache: 65 of 65 the same (41 programs, 24 libraries;
+  `docs/handoffs/data/iec-same-bytes/release.txt`). RUN 53013481408: platforms and asan green; WINDOWS' Build STEP
+  GREEN (the whole tree compiles there, `BoundRulesTest.cpp:152` among it); linux-x64 and windows-x64 still in their
+  tests; macOS RED AT THE COMPILE (job 164148860412, read by the lead): `[834/1186]` `ReferenceCacheTest.cpp:171`:
+  `CHECK(file_time_type::clock::now() - last_write_time(lock) < 1min)`: libc++'s file clock counts in `__int128`,
+  which Catch cannot print; macOS had never built B (no runner on B's run).
+- **THE SECOND MEND:** 0429792f959dde5fc110a1e83c74c33202e391d8 (K, 18:29:25, not forced): `iec-file-clock-text`
+  49ad5923 (by IE-C in X's folder at the lead's grant; X: taken; VER-S: GO): a new header
+  `tests/sim/combo/FileClockText.h`, wholly under `_LIBCPP_VERSION` (a `Catch::StringMaker` for that duration),
+  included on the blank line 10 of `ReferenceCacheTest.cpp`: no line moved, line 171 untouched. THE BYTES (IE-C,
+  18:28): 65 of 65 the same again, and all 1145 objects the same as the first mend's; the tree without `docs/`
+  d8608e21, matched by K before the push. THE FAULT WAS MADE HERE FIRST, by three hands: clang with LLVM's libc++ on
+  Linux gives the runner's error word for word and none with the header; the whole tree with it (IE-C: 490 sources,
+  the application's among them; VER-S: 477): that one error and no other. It cannot see Apple's own clang and SDK: 350
+  of the Mac's 1186 targets are built for the first time by this run. RUN 53017223613: platforms green; macOS and asan
+  running; linux-x64 and windows-x64 PENDING behind the first mend's (one running and one pending a group: a third
+  push outside `docs/` before they start would cancel them: nobody but K pushes outside `docs/`).
+- **`main` MOVES TO 0429792f, by the lead, fast-forward, WHEN** run 53017223613's linux-x64, windows-x64, macos-arm64
+  and asan are green AND both soak parts of 52998804837 are green. The fallback that was not needed: X's double
+  parentheses on line 171 (b4610026), which would have changed one object and asked a proof by objects. RULES FROM
+  THIS: a local look as Windows sees it AND as libc++ sees it goes before every push (`iec-windows-look-v4` 18204c87,
+  VER-S GO; a `--libcxx` mode follows); K's card: a compile on the platform that has no runner is not a platform
+  built.
+
+**31 Dec, 17:55 UTC (the lead, by `date -u`). THE OWNER's WORD AT 17:55: "Allow one re-run": one failed job may be
+started once again where its stack shows exactly the known bgfx crash (D-12). `main` still at b8aa4a4a.**
+
+- **THE QUESTION AS ASKED:** "May one failed build job be re-run when its stack shows exactly the known
+  graphics-library crash?" **THE ANSWER, the owner's own words:** "Allow one re-run". **THE RULE AS THE LEAD TAKES IT,
+  narrowly:** (1) ONE re-run of ONE failed job, only where its only failure is a window entry (`shell.window.*`) dead
+  by a signal AND K's wrapper printed a stack that shows this crash and no other (lavapipe's thread writing past the
+  image; the main thread in the Vulkan renderer's flip or at the render pass's begin:
+  `docs/handoffs/m3-fullscreen-crash.md`); (2) the lead reads that stack in the job's log itself first; (3) the lead
+  alone starts it, once the run has ended, and records it here with the stack; (4) if that job fails again, for any
+  reason, it stays red; a second job that falls the same way is asked of the owner afresh; (5) it covers nothing else:
+  no `QualityBakeTest` premise, no click's row, no timeout, no job without a printed stack. This is the second
+  recorded exception to "never re-run a failed job to get green"; the first (a job GitHub cancelled unacquired with no
+  step run) is unchanged. It ends when `m3-bgfx-render-area` (second form 60839a83; de5d1c55 void) has landed: after
+  that a crash with this stack is a new fault and no re-run is allowed for it.
+
 **31 Dec, 17:43 UTC (the lead, by `date -u`). B's RUN 52998804837 IS RED ON WINDOWS AT THE COMPILE; LINUX GREEN; macOS
 NOT ACQUIRED; BOTH SOAK PARTS RUN ON. A ONE-LINE MEND WAITS ON A PROOF OF BYTES. `main` still at b8aa4a4a.**
 

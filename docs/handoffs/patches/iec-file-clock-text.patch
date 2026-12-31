@@ -1,0 +1,65 @@
+From e4490fdc7255b6e74d71d9d0a7f2a95f688d996d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:16:29 +0000
+Subject: [PATCH] tests/sim/combo: a file's age is printable by Catch on macOS
+ too (its build stopped on it)
+
+Run 53013481408, macos-arm64: ReferenceCacheTest.cpp:171 compares a file's
+age in a CHECK. LLVM's library, Apple's too, counts a file's time in
+__int128 nanoseconds, which no stream prints, so Catch's text of it does not
+compile. FileClockText.h gives Catch that text, for that library alone.
+
+Line 171 is untouched, and the new #include stands on a blank line, so no line
+moves: on Linux the object is the same to the byte with it and without it.
+Shown with clang 18 and libc++: the runner's error without it, clean with it.
+Not in Combo.h: Combo.cpp and tee-fuzz include that and have no Catch.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/sim/combo/FileClockText.h        | 19 +++++++++++++++++++
+ tests/sim/combo/ReferenceCacheTest.cpp |  2 +-
+ 2 files changed, 20 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/combo/FileClockText.h
+
+diff --git a/tests/sim/combo/FileClockText.h b/tests/sim/combo/FileClockText.h
+new file mode 100644
+index 00000000..20672a0c
+--- /dev/null
++++ b/tests/sim/combo/FileClockText.h
+@@ -0,0 +1,19 @@
++// tests/sim/combo/FileClockText.h: a file's age, printable by Catch where the standard library is LLVM's (macOS). Its
++// file clock counts nanoseconds in __int128, which no stream prints, so a CHECK that compares one does not compile
++// there (run 53013481408, 31 Dec 2026). Nothing at all for the other two libraries.
++#pragma once
++
++#include <chrono>
++
++#if defined(_LIBCPP_VERSION)
++#include <catch2/catch_tostring.hpp>
++#include <string>
++
++template <> struct Catch::StringMaker<std::chrono::duration<__int128, std::nano>>
++{
++    static std::string convert(const std::chrono::duration<__int128, std::nano>& d)
++    {
++        return StringMaker<std::chrono::duration<double>>::convert(std::chrono::duration<double>(d));
++    }
++};
++#endif
+diff --git a/tests/sim/combo/ReferenceCacheTest.cpp b/tests/sim/combo/ReferenceCacheTest.cpp
+index 8b844176..41ae7b40 100644
+--- a/tests/sim/combo/ReferenceCacheTest.cpp
++++ b/tests/sim/combo/ReferenceCacheTest.cpp
+@@ -7,7 +7,7 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <chrono>
+-
++#include "FileClockText.h"
+ #include <filesystem>
+ #include <fstream>
+ #include <map>
+-- 
+2.43.0
+

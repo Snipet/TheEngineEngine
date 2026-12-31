@@ -196,3 +196,31 @@ The lead's question of 16:13. **What a flip throws away today:** `holdModel` ask
 **What it would take.** One function in `sim/engine.fm` (the integrator's) and its two fields; half of the intake's part belongs in `intake/intake.fm` and the listener's gain in `listen/listen.fm` (their owners'). Some 80 lines and a case for each switch. In the host, `Build::makesAgain` shrinks from eleven to `engine.cycle`. No golden plays a flip that I know of; X's flip rows do, and should fall.
 
 **Not tried:** driven in gear; two switches in one step (a tune and its car); a flip back within the fade; the sum with `h2-opened-live`; the eleven by ear. One reading each. The scratch simulator left out nothing I know of, but the `wallHeat` and `boost` set-ups were found by trying, not by reading every package.
+
+## 12. A pick on ENGINE's page, and a drag of an angle (31 Dec, 18:27 UTC; the page the lead asked for at 18:03, before the code)
+
+**(i) What a drag sounds like today.** Not a thump a step. `layoutDue` makes the engine again when the fields have stood 0.15 s, or 0.5 s after they first moved: **three remakes in a drag of 2 s and one after it, each a thump.** 60 steps a second, an idling engine, custom; the sharpest corner by tenths of a second, in times of the idle's own second:
+
+| dragged | tick, at the four remakes | thump, at the four |
+|---|---|---|
+| cross-plane V8, a bank's angle by 15 degrees | 4.6; 2.3; 4.6; 4.5 | 9.5; 4.7; 8.9; 4.6 |
+| the same, a pin by 40 | 7.1; 4.8; 5.6; 6.3 | 8.4; 7.1; 6.4; 4.7 |
+| V6 90, a pin by 30 | 4.8; 3.0; 3.8; 4.7 | 3.4; 2.6; 2.5; 3.7 |
+| V6 60 (`v6-35-na`), a bank by 20 | 5.4; 4.6; 4.3; 2.7 | 4.5; 3.5; 3.5; 2.5 |
+| V12, a bank by 15 | 7.4; 6.1; 7.6; 6.3 | 4.1; 3.1; 2.6; 2.5 |
+| V-twin 90, a bank by 30; a pin by 60 | 1.6; 1.6 at the most | 2.9; 1.1 at the most |
+
+Between them the engine is heard, half a second behind the hand. `default` and `v8` are not custom: their pins and angles do nothing until custom is on.
+
+**(iii) Without making another engine: WITHIN REACH, tried in scratch.** Only the firing angles move with a pin or a bank's angle. So `lay.fire[c]` glides to where the geometry puts it (at most 360 degrees a second, against 4200 of an idling crank), the masses and the balance follow as they do for a stroke today (`massesInPlace`), and nothing else is touched: 44 lines, `sim/engine.fm` alone. The same seven drags:
+- **V6 90, V6 60, V12 and the V8's pin: nothing over 1.1 of an idle, tick or thump, anywhere in the drag** (0 remakes; 9.5 to 2.5 before). The V-twin's pin 1.1.
+- **Not cured: the V8's bank angle, up to 4.6 and 6.0** in the second half of its drag, and the V-twin's, 2.1 and 2.8: not read yet; between firings that far from even the engine itself runs rough.
+- **A jump is not a drag:** 30 degrees in one write, glided: the V6 60 5.8 and 3.7, the V12 2.7 and 3.0: no better than the remake (3.9 and 3.5; 3.9 and 2.0).
+- A two-stroke, a rotary, an engine that does not run, a geometry that cannot run, and any count, bank or revolution moved: as today.
+
+**(ii) So the law I propose, for yours:** a DRAG is not ducked: it is glided, heard under the hand, as the owner wants. A PICK is ducked, 0.4 s: the discrete fields (`layout`, `custom`; and with custom on `cylinders`, `rotors`, `bank`, `fireRev`), and an angle moved by 10 degrees or more in one write (a drag at 60 steps a second moves less than one). Picks one upon the other hold one silence. If the glide does not make the window, an angle's drag thumps twice a second as today, or takes your law (one duck, down at the first step and up 0.4 s after the last): yours to say which.
+
+**FOUND: two more fields make the engine again, on no list:** `boost.kind` and `fuel.kind`. Flipped at idle, six builds: `boost.kind` off up to 11.8 and 10.4, `fuel.kind` back up to 9.3 and 6.3. Picks both. I would duck them as the layout is.
+
+**The kart, on H2's FILED file (b44c210b), and the small two-strokes: the floor is needed, and 1.5 is too low.** The nightly case over 83 engines and archetypes: the switch at 0.4 s under 1.25 on 82; three small two-strokes start by the key as softly as they idle (1.14 to 1.22). Twelve moments each: the 2 s after, the most: `mx125` 1.19, the kart 1.35, `two-stroke-utility` 1.77 (three of twelve over 1.5), whose own idle changes by 1.57 from one second to the next. **A floor of 2 of an idle covers them;** every other engine stands on its own start.
+- **`engines/rotary-4` dies after 9 of 12 openings, and stops by itself with no opening at all:** N1's finding, the rotaries' idle, H2's card. The case has to pass over an engine that does not run on after its own start, and say so.

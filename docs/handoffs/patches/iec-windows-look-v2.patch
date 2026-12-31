@@ -1,0 +1,375 @@
+From c4b46bfb98ce3a3d8c5bc1b20038f55f1187b34f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 17:33:04 +0000
+Subject: [PATCH] scripts: our C++ as Windows would see it, looked at from
+ Linux before a push (windows-look.py)
+
+B of the application's round (9c851746, run 52998804837, 31 Dec) was red on
+Windows alone: tests/sim/combo/Combo.cpp:982, a function only POSIX uses, an
+error under -Werror. No Linux build shows such a thing, and nobody looked.
+
+- scripts/windows-look.py BASE: clang set to Windows, on MinGW's headers, for
+  the errors and warnings of every C++ source changed since BASE and of every
+  source that includes a changed header (.h .hpp .inl .inc); --all: every
+  source of ours. Nothing is built. It names what it finds (exit 1).
+- What it could not read is never a pass (exit 2) and is named: a source no
+  build tree given has the flags of, one of those that includes a changed
+  header, a changed header nothing read includes. It says when no build tree
+  is configured with the application, where a Windows fault is likeliest.
+- What Windows does not build is passed over by name; a fault beside a
+  source's own "Linux only" is still red.
+- RacingWheelWin.cpp, which Windows alone builds, is read with the flags of
+  SdlInput.cpp.
+- What it cannot say it prints each time: Microsoft's own headers, clang-cl's
+  flags, the link, the programs' running; macOS.
+- scripts/test-windows-look.sh: twelve cases over a small tree of its own.
+  Broken nine ways, each red in it.
+
+The first form (3b02108a) could pass what it had not read: VER-S found four
+such ways (docs/handoffs/probes/ver-s-windows-look/holes.py); its six cases
+are red or not read here.
+
+Run on 9c851746 over a806ea1a the first form named the runner's own error and
+no other. On the tree with that function mended this one, with the dev tree
+and the application's, reads 488 sources and finds nothing; it passes over
+three of Linux's own and names four it has no flags for: RacingWheelMac.cpp,
+RacingWheelNone.cpp, WheelDump.cpp and PlaceholderMain.cpp.
+
+By hand for now, a part of every round's report (the lead, 31 Dec): neither
+lint nor CI runs it. It wants g++-mingw-w64-x86-64-posix's headers (80 MB
+fetched, 465 MB on disk).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ scripts/test-windows-look.sh |  82 +++++++++++++
+ scripts/windows-look.py      | 228 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 310 insertions(+)
+ create mode 100755 scripts/test-windows-look.sh
+ create mode 100755 scripts/windows-look.py
+
+diff --git a/scripts/test-windows-look.sh b/scripts/test-windows-look.sh
+new file mode 100755
+index 00000000..f7d4bf57
+--- /dev/null
++++ b/scripts/test-windows-look.sh
+@@ -0,0 +1,82 @@
++#!/usr/bin/env bash
++# scripts/test-windows-look.sh: scripts/windows-look.py over a small tree of its own: what is red on Windows alone is
++# named, and what cannot be read is never a pass. Each case prints ok or WRONG; exit 1 when any reads wrongly. Where
++# clang++ or MinGW's headers are missing it says "not checked" and passes.
++set -u
++here=$(cd "$(dirname "$0")" && pwd)
++work=$(mktemp -d "${TMPDIR:-/tmp}/windows-look.XXXXXX")
++trap 'rm -rf -- "$work"' EXIT
++cd "$work" || exit 1
++git init -q . && git config user.name t && git config user.email t@t.invalid && git config commit.gpgsign false
++mkdir build away
++printf '#pragma once\ninline int twice(int x) { return 2 * x; }\n' > h.h
++printf '#include "h.h"\nint plain() { return twice(2); }\n' > plain.cpp
++cp plain.cpp lock.cpp
++printf '#pragma once\ninline int far() { return 1; }\n' > away/far.h
++printf '#include "far.h"\nint a() { return far(); }\n' > away/far.cpp
++printf '#include "../h.h"\nint b() { return twice(1); }\n' > away/near.cpp
++printf '1, 2\n' > t.inc
++printf 'extern const int table[] = {\n#include "t.inc"\n};\n' > tab.cpp
++printf 'build\n' > .gitignore
++printf '[' > build/compile_commands.json
++for f in plain lock tab; do
++  [ $f = plain ] || printf ',' >> build/compile_commands.json
++  printf '{"directory":"%s/build","command":"c++ -std=c++20 -O2 -o x.o -c %s/%s.cpp","file":"%s/%s.cpp"}' \
++    "$work" "$work" $f "$work" $f >> build/compile_commands.json
++done
++printf ']' >> build/compile_commands.json
++git add -A && git commit -qm base
++
++rc=0
++# case NAME WANTED-EXIT WANTED-LINE ARGS...
++try() {
++  local name=$1 want=$2 line=$3 out got; shift 3
++  out=$("$here/windows-look.py" --build build "$@" 2>&1); got=$?
++  if [ $got = "$want" ] && grep -qF -- "$line" <<< "$out"; then echo "test-windows-look: ok: $name: exit $got"
++  else echo "test-windows-look: WRONG: $name: exit $got (wanted $want), wanted \"$line\", got:"; echo "$out"; rc=1; fi
++}
++if "$here/windows-look.py" --build build --all 2>&1 | grep -qE 'NOT READ: no (clang|MinGW)'; then
++  echo "test-windows-look: not checked: no clang++ or no MinGW headers here"
++  exit 0
++fi
++back() { git checkout -q HEAD -- . && git clean -qfd; }   # (build is ignored)
++try "a source every build tree lacks is no pass" 2 "NOT READ: away/far.cpp" --all
++git rm -q -r away && git commit -qm "without away"
++try "a clean tree is a pass" 0 "3 read, 0 with something found, 0 passed over, 0 NOT READ" --all
++git reset -q --hard HEAD~1
++# the fault of run 52998804837: a function whose one reader is behind the #else of a _WIN32 branch
++cat > lock.cpp <<'C'
++namespace { int boot() { return 7; } }
++int lock()
++{
++#if defined(_WIN32)
++    return 0;
++#else
++    return boot();
++#endif
++}
++C
++try "a function only POSIX uses is named" 1 "lock.cpp:1:17: warning: unused function 'boot'" HEAD
++sed -i 's/{ int boot/{ [[maybe_unused]] int boot/' lock.cpp
++try "its mend is a pass, and the untouched sources are not read" 0 "1 read, 0 with something found, 0 passed over, 0 NOT READ" HEAD
++printf '#include <sys/wait.h>\nint lock() { return 0; }\n' > lock.cpp
++try "a header Windows has not is named" 1 "'sys/wait.h' file not found" HEAD
++printf '#if defined(_WIN32)\n#error "Linux only: not built there"\n#endif\nint lock() { return 0; }\n' > lock.cpp
++try "a source that says it is Linux's is passed over by name" 0 "lock.cpp: passed over: it says itself" HEAD
++printf 'int more() { return nosuch; }\n' >> lock.cpp
++try "and with a fault beside is named" 1 "undeclared identifier 'nosuch'" HEAD
++back
++printf '#pragma once\nstatic int twice(int x) { return 2 * x; }\nstatic int once() { return 1; }\n' > h.h
++try "a changed header is read through the source that includes it" 1 "plain.cpp: h.h:3:12: warning: unused function 'once'" HEAD
++printf '#pragma once\ninline int twice(int x) { return x + x; }\n' > h.h
++try "an includer no build tree has is no pass" 2 "NOT READ: away/near.cpp: it includes h.h" HEAD
++back
++printf '#pragma once\ninline int far() { return 2; }\n' > away/far.h
++try "a changed header nothing read includes is no pass" 2 "NOT READ: away/far.h: no source read here includes it" HEAD
++back
++printf '1, 2, foo\n' > t.inc
++try "a changed .inc is read through its source" 1 "tab.cpp: t.inc:1:7: error" HEAD
++back
++printf 'int alone() { return 1; }\n' > alone.cpp
++try "a new source, not yet git's, that no build tree has is no pass" 2 "NOT READ: alone.cpp" HEAD
++exit $rc
+diff --git a/scripts/windows-look.py b/scripts/windows-look.py
+new file mode 100755
+index 00000000..77ebb712
+--- /dev/null
++++ b/scripts/windows-look.py
+@@ -0,0 +1,228 @@
++#!/usr/bin/env python3
++"""scripts/windows-look.py: our C++ as Windows would see it, as far as a Linux machine can.
++
++Run 52998804837 (31 Dec 2026) was red on Windows alone, on a function nothing there uses: an error under -Werror that no
++Linux build shows. This reads the same sources with clang set to Windows, on MinGW's headers, for their errors and
++warnings only: nothing is compiled to a program.
++
++  scripts/windows-look.py BASE [HEAD]     every C++ source HEAD changes over BASE, and every source that includes a
++                                          header (.h .hpp .inl .inc) it changes. HEAD: the checked-out tree, which it
++                                          must be, with what is not yet committed
++  scripts/windows-look.py --all           every source of ours
++      --build DIR     a build tree whose compile_commands.json says each source's flags (configured is enough); may be
++                      given more than once, and is build-dev and build-app, those that are there, when it is not
++      --jobs N        at once (default: the machine's cores)
++
++FOR A PUSH, HAVE A TREE CONFIGURED WITH THE APPLICATION: a Windows fault is likeliest in its sources, and the dev tree
++has none of them:
++  cmake --preset dev -B build-app -DTEE_BUILD_APP=ON -DTEE_BUILD_TOOLS=ON -DTEE_BUILD_TESTS=ON
++
++Needs clang++ (TEE_LOOK_CLANG names another) and MinGW's headers: apt-get install g++-mingw-w64-x86-64-posix (80 MB
++fetched, 465 MB on disk, 31 Dec 2026).
++
++Exit 0: everything asked for was read, and nothing found; 1: something found, named; 2: nothing found, but something
++was not read, each named: a source no build tree has the flags of; one that includes a changed header and is in none; a
++changed header no source read includes; or a tool missing. Never said as a pass.
++
++WHAT IT CANNOT SAY, printed every time: Microsoft's own headers and library (these are MinGW's: a name that MinGW's
++<random> brings along may be missing there), its compiler's own macros and extensions (_MSC_VER, _MT; none of our
++sources asks for them, 31 Dec 2026) and the application's WIN32_LEAN_AND_MEAN, the link, the programs' running; and
++macOS, whose headers Apple does not let us have here. docs/ is not read: nothing builds it."""
++import argparse
++import concurrent.futures
++import json
++import os
++import re
++import shlex
++import shutil
++import subprocess
++import sys
++
++ROOT = ""
++# cmake/TeeFlags.cmake's own for Windows
++DEFINES = ["-D_CRT_SECURE_NO_WARNINGS", "-DNOMINMAX", "-D_USE_MATH_DEFINES"]
++# what CMake defines on Linux alone: zlib, optional (tests/ui/CMakeLists.txt); libcurl and libsecret
++# (assistant/CMakeLists.txt); and the one source it builds on Linux and macOS alone, which does not say so itself
++NOT_THERE = ("-DTEE_PILOT_ZLIB=1", "-DTEE_HAS_CURL=1", "-DTEE_HAS_LIBSECRET=1")
++NOT_BUILT = ("assistant/mcp/Main.cpp",)
++# clang-cl's /W4 is clang's -Wall -Wextra (cmake/TeeFlags.cmake); as warnings here, so that every one is printed
++WARNINGS = ["-Wall", "-Wextra", "-Wshadow", "-Wpedantic", "-ferror-limit=0"]
++CANNOT = ("windows-look: not seen by this: Microsoft's own headers, clang-cl's flags, the link, the programs' running, "
++          "macOS")
++SOURCE = (".cpp", ".cc", ".cxx", ".c")
++HEADER = (".h", ".hpp", ".inl", ".inc")
++APPLE = (".mm", ".m")
++# a source Windows alone builds (shell/CMakeLists.txt): read with the flags of the shell's other user of SDL
++BORROWED = {"shell/input/g29/RacingWheelWin.cpp": "shell/input/SdlInput.cpp"}
++
++
++def fail(text):
++    print(f"windows-look: NOT READ: {text}")
++    sys.exit(2)
++
++
++def git(*args):
++    r = subprocess.run(["git", *args], capture_output=True, text=True)
++    if r.returncode != 0:
++        fail(f"git {' '.join(args)}: {r.stderr.strip()}")
++    return r.stdout
++
++
++def flags_of(entry):
++    """The entry's own -I, -isystem, -D and -std; the rest (its output, its optimising, its warnings) is not wanted."""
++    a = shlex.split(entry["command"]) if "command" in entry else entry["arguments"]
++    keep, i = [], 1
++    while i < len(a):
++        if a[i] in ("-I", "-isystem", "-D", "-include") and i + 1 < len(a):
++            keep += [a[i], a[i + 1]]
++            i += 1
++        elif a[i].startswith(("-I", "-isystem", "-D", "-std=")):
++            keep.append(a[i])
++        i += 1
++    return [x for x in keep if x not in NOT_THERE]
++
++
++def look(clang, entry, name):
++    """One source: (the lines of its errors and warnings, why it is not Windows's to build or None)."""
++    if name in NOT_BUILT:
++        return [], "Windows does not build it (NOT_BUILT)"
++    base = [clang, "--target=x86_64-w64-mingw32", "-fsyntax-only", *DEFINES, *WARNINGS]
++    r = subprocess.run(base + flags_of(entry) + [os.path.join(ROOT, name)], capture_output=True, text=True,
++                       cwd=entry["directory"])
++    found = [l for l in r.stderr.splitlines() if re.search(r"(?:^|: )(?:fatal )?(?:error|warning): ", l)]
++    if r.returncode != 0 and not found:
++        found = [f"clang ended {r.returncode} and named nothing: {r.stderr.strip()[-200:]}"]
++    # its own #error says it is Linux's: then that error, and a system header Windows has not, are no faults
++    said = [l for l in found if 'error: "Linux only' in l]
++    if said:
++        rest = [l for l in found if l not in said and not re.search(r"'[\w./]+\.h' file not found", l)]
++        return (rest, None) if rest else ([], "it says itself that it is Linux's")
++    return found, None
++
++
++def includes(clang, entry, headers):
++    """Which of these headers (absolute paths) this source includes, as the same clang finds them; None: not told."""
++    r = subprocess.run([clang, "--target=x86_64-w64-mingw32", *DEFINES, "-MM", *flags_of(entry), entry["file"]],
++                       capture_output=True, text=True, cwd=entry["directory"])
++    if r.returncode != 0:
++        return None
++    names = r.stdout.replace("\\\n", " ").split()
++    return headers & {os.path.realpath(os.path.join(entry["directory"], n)) for n in names}
++
++
++def by_text(files, headers):
++    """For sources no build tree has: {source: a changed header it names, itself or through headers of ours}. By the
++    text of the #include lines and the end of the path, so it may name one too many, never one too few of ours."""
++    names = {}
++    for f in files:
++        try:
++            text = open(os.path.join(ROOT, f), encoding="utf-8", errors="replace").read()
++        except OSError:
++            continue
++        names[f] = {re.sub(r"^(?:\.\.?/)+", "", n) for n in re.findall(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', text, re.M)}
++    out = {}
++    for h in headers:
++        reached, front = set(), {h}
++        while front:
++            ends = {"/".join(x.split("/")[i:]) for x in front for i in range(len(x.split("/")))}
++            front = {f for f, n in names.items() if f not in reached and n & ends}
++            reached |= front
++        for f in reached:
++            if f.endswith(SOURCE):
++                out.setdefault(f, h)
++    return out
++
++
++def main():
++    p = argparse.ArgumentParser(add_help=True)
++    p.add_argument("base", nargs="?")
++    p.add_argument("head", nargs="?", default="HEAD")
++    p.add_argument("--all", action="store_true")
++    p.add_argument("--build", action="append")
++    p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
++    o = p.parse_args()
++    if bool(o.base) == o.all:
++        p.error("name a BASE, or --all")
++
++    clang = os.environ.get("TEE_LOOK_CLANG") or shutil.which("clang++") or shutil.which("clang++-18")
++    if not clang:
++        fail("no clang++")
++    probe = subprocess.run([clang, "--target=x86_64-w64-mingw32", "-std=c++20", "-fsyntax-only", "-x", "c++", "-"],
++                           input="#include <windows.h>\n#include <string>\n", capture_output=True, text=True)
++    if probe.returncode != 0:
++        fail("no MinGW headers for clang: apt-get install g++-mingw-w64-x86-64-posix")
++
++    global ROOT
++    ROOT = os.path.realpath(git("rev-parse", "--show-toplevel").strip())
++    builds = o.build or [b for b in ("build-dev", "build-app") if os.path.exists(f"{b}/compile_commands.json")]
++    if not builds:
++        fail("no build-dev or build-app with a compile_commands.json: configure one (the usage says how)")
++    ls = lambda *a: [f for f in git("-C", ROOT, *a).split("\0") if f and not f.startswith("docs/")]
++    new = ls("ls-files", "-z", "--others", "--exclude-standard")
++    tree = sorted(f for f in set(ls("ls-files", "-z") + new) if os.path.exists(os.path.join(ROOT, f)))
++    known, ours = set(tree), {}
++    for build in builds:
++        try:
++            db = json.load(open(os.path.join(build, "compile_commands.json")))
++        except (OSError, ValueError) as e:
++            fail(f"{build}: {e}")
++        for e in db:
++            f = os.path.relpath(os.path.realpath(os.path.join(e["directory"], e["file"])), ROOT)
++            if f in known and f.endswith(SOURCE):
++                ours.setdefault(f, e)
++    if not ours:
++        fail(f"{', '.join(builds)}: no source of this tree in it")
++    for f, other in BORROWED.items():
++        if f in known and f not in ours and other in ours:
++            ours[f] = ours[other]
++            print(f"windows-look: {f}: read with the flags of {other}")
++
++    unread = {}
++    with concurrent.futures.ThreadPoolExecutor(o.jobs) as pool:
++        if o.all:
++            want = sorted(ours)
++            unread = {f: "no build tree given has its flags" for f in tree if f.endswith(SOURCE) and f not in ours}
++        else:
++            if git("rev-parse", o.head).strip() != git("rev-parse", "HEAD").strip():
++                fail(f"{o.head} is not the checked-out tree: its sources are read from there")
++            changed = sorted(set(ls("diff", "--name-only", "-z", "--diff-filter=d", o.base) + new))
++            want = {f for f in changed if f in ours}
++            unread = {f: "no build tree given has its flags" for f in changed if f.endswith(SOURCE) and f not in ours}
++            headers = {f for f in changed if f.endswith(HEADER)}
++            if headers:
++                paths = {os.path.realpath(os.path.join(ROOT, f)): f for f in headers}
++                reached = set()
++                names = sorted(ours)
++                for f, got in zip(names, pool.map(lambda f: includes(clang, ours[f], set(paths)), names)):
++                    if got is None or got:
++                        want.add(f)
++                    reached |= {paths[h] for h in got or ()}
++                for f, h in by_text([f for f in tree if f not in ours], headers).items():
++                    unread.setdefault(f, f"it includes {h}, and no build tree given has its flags")
++                for h in headers - reached:
++                    unread[h] = "no source read here includes it"
++            want = sorted(want)
++            for f in changed:
++                if f.endswith(APPLE):
++                    print(f"windows-look: {f}: macOS's own: not Windows's to build")
++
++        red, away = 0, 0
++        for f, (found, why) in zip(want, pool.map(lambda f: look(clang, ours[f], f), want)):
++            if why:
++                away += 1
++                print(f"windows-look: {f}: passed over: {why}")
++            red += bool(found)
++            for l in found:
++                print(f"windows-look: {f}: {l.replace(ROOT + os.sep, '')}")
++    for f, why in sorted(unread.items()):
++        print(f"windows-look: NOT READ: {f}: {why}")
++    if "app/Main.cpp" in known and "app/Main.cpp" not in ours:
++        print("windows-look: no build tree here is configured with the application (the usage says how): "
++              "do not take this for a push")
++    print(CANNOT)
++    print(f"windows-look: {len(want) - away} read, {red} with something found, {away} passed over, "
++          f"{len(unread)} NOT READ")
++    sys.exit(1 if red else 2 if unread else 0)
++
++
++main()
+-- 
+2.43.0
+

@@ -1244,3 +1244,90 @@ The first two are the everyday case: the `dev` build tree has no app, so a chang
 **5. Its head** says Microsoft's headers, the flags, the link and the run. It should also say: a source or a header's includer that the build tree does not have.
 
 **The mend I would ask for:** treat `.inc` as a header; a changed header none of whose includers was read is NOT READ; a tracked source outside the build tree that names a changed header is NOT READ, by name; `--all` names every tracked source it has no flags for; a "Linux only" source is named, and passes only when that is its one error. A case for each.
+
+## N1's `n1-shared-port-3` (2d90b42a): GO as code, WITH one line moved; it lands with or after H2's rotary file (31 December, 18:03 UTC)
+
+It replaces `-2` (withdrawn): the joint solve on the shared INTAKE ports alone. Read as a new file, whole; Linux, over `sim` 4426ef63, my own probe. MEASURED unless marked.
+
+1. **The exhaust is today's.** No line of the exhaust's solve or its half-shift is changed (READ). All 305 shipped files hashed: the two rotary archetypes and their two engine parts move, by their intakes; the other 301 are the same to the bit. The null: 10 of 10. G's rotary case stands as it was: 46 samples held in 40 cycles.
+2. **The place N1 asked me to look at hardest is sound.** The half-shift does not touch the solved flow (READ: its intake guess is 0 and not called); a counter in a scratch copy found 0 flows that missed the hand-over, in 23 rows.
+3. **`-2`'s cures are kept.** Lifted at speed the twins take in 0.27 to 0.37 g/s for the throttle's 0.31 (up to 6.55 before). Torque at full pedal, 2000 to 8500 rpm: within 0.5 % of today's. Idle and eight blips: as today. The bare `rotary-4` on `intake.model` 1, lifted at 5000 rpm: 0.65 for 0.63.
+4. **The case that may fail:** the mark is on that case alone; it prints 24.72 for its bound of 2, and the run exits 0.
+
+**WITH: the check that no solve ran out (`nPortOut` 0) now stands only in the case that may fail,** so it guards nothing. It should stand in one that must pass: the lifted twin's, or the switch's. In my runs it was 0 throughout.
+
+**What still binds from `-2`:** the bake by P. And the order: MEASURED, without H2's law `rotary-4` with `intake.model` 1 and the walls still stops within a minute (it idles today, 354 to 1396 rpm); `rotary-3` runs, 665 to 1031.
+
+Not run by me: H2's law over it, ECONOMY's rate, the tier, the nights.
+
+**Refiled as 172216f1: GO as code, the WITH met.** The simulator is the same tree (94b2cc6f); the only difference is that the lifted twin's case, which must pass, now asks for `nPortSolve` over 0 and `nPortOut` 0 as well. MEASURED: green, and red with the solve cut to two steps. The order and P's bake still bind.
+
+**`iec-windows-look-v2` (a2ff2fe5): GO WITH one more hole closed (31 December, 18:04 UTC).** READ whole; its twelve cases green; my six holes each red or NOT READ, by name, none a pass. The flags borrowed for `RacingWheelWin.cpp` are right: its target links what `SdlInput.cpp`'s has, and SDL (READ); `WIN32_LEAN_AND_MEAN` is the application's targets' alone, not the shell's.
+
+**The hole, mine to have seen the first time.** MEASURED: a source with an unguarded `#include <unistd.h>` and `::getpid()` is a pass, exit 0. MinGW ships headers that Microsoft does not: `unistd.h`, `dirent.h`, `sys/time.h`, `strings.h`, `pthread.h`, `getopt.h`, `libgen.h`, `sys/param.h`, `semaphore.h`, `sched.h`, `sys/file.h`. This is the commonest fault of its kind. None stands in our tree today: all sixteen places are behind a platform's branch, or in a source that is Linux's own (READ). **The mend:** a source or header of ours that enters one of these, as the preprocessor goes for Windows, is red. Their own headers may enter them.
+
+**The judgement asked for: pass the four over by name, each with its reason,** so that exit 0 means "everything Windows builds was read". `RacingWheelMac.cpp` and `WheelDump.cpp` are the Mac's, `RacingWheelNone.cpp` is for a system that is none of the three, `PlaceholderMain.cpp` is for a build with no `ui/`. A name in that list that is no longer in the tree should be said, so the list cannot rot.
+
+## IE-C's `iec-file-clock-text` (49ad5923), the Mac's compile error: GO (31 December, 18:24 UTC)
+
+B's first mend stopped on macOS at `ReferenceCacheTest.cpp:171`. Linux, clang 18, over the mended tree; READ whole, MEASURED unless marked.
+
+1. **Nothing new for the other two libraries.** The header's body stands wholly inside `_LIBCPP_VERSION`; outside it is one `<chrono>` the source has already. The object of `ReferenceCacheTest.cpp` is the same to the byte with it and without: as the tree compiles it (`-O2 -g`), and at `-O3` with no debug information. The dependency file names one header more, and that goes into no program.
+2. **The specialization** stands before its first use and names the runner's type, `duration<__int128, nano>`.
+3. **By my own hand, with LLVM's library (`-stdlib=libc++`):** without it the runner's error; with it, clean. For the Windows target the source is still clean.
+4. **No CMake change is wanted:** the folder's glob takes `*.cpp`, and the header comes by its include. `lint.sh`: ok, 778 sources.
+
+**Nothing else of this kind in the dev tree.** All of its sources, 477, compiled with LLVM's library: that one error and no other. The application's sources are not in that tree, so I have not read them; and Apple's own headers and clang are not here.
+
+**The case has never run on a Mac, so I ran it as a Mac would meet it,** with no `/proc`: 24 checks, green three times of three.
+
+## `iec-windows-look-v3` (fd14c51e): GO (31 December, 18:24 UTC)
+
+The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. None stands in our tree today in a way that matters: the Windows build step was green on it (the lead's word on run 53013481408).
+
+## X's `x-known-ceiling-v3` (d1d689b9), the file after the round: GO WITH three small mends and a whole night on it (31 December, 18:48 UTC)
+
+Seven commits over B with both mends; only `tests/sim/combo` changes. The code since v2 READ whole. Linux, `sim` d872f13f. MEASURED unless marked.
+
+**What holds.**
+
+- My condition on v2 is met: the flips' by-time bound is played from 40 copies, and its nightly case is green. My model put that at 1.5 to 1.6 % of nights red with nothing moved.
+- A filed record's row plays its 40 copies: its nightly case is green. fast-1 green, 31 cases. The 19 sources of the two folders, the new ones among them, are clean for a Windows target and with LLVM's library.
+- X-097's row through the judge: median 0.882 of its bound 2.302 over 40 copies, its 14th 0.662: X's figures to the digit.
+
+**To mend before it lands.**
+
+1. **X-097 is not "said every night" on its own row.** Its row comes out NEAR, and a NEAR event skips the record's line. So the count of copies over the bound and copy 0's figure, which the watch exists to print, never appear; the NEAR line only names the record.
+2. **A false warning every night on every filed row.** The gap test on "the five copies" now runs after the row has its 40, reads all 40 and says `bimodal`. It should read the first five.
+3. **Nothing guards the nudge in the judge.** With all five scopes taken out of `Combo.cpp`, fast-1, fast-2 and fast-3 are green. `NudgeTest` holds the function and the scenario, not that the night's copies, the confirming draws and the reference use them. The nightly cases drive a tour, which has no upshift (READ).
+
+**Before it lands: a whole night.** The nudge changes every pull and launch row and its reference, and X's tier is the default one.
+
+**For the lead to know.**
+
+- **X-097's row now lets a click grow by half unseen.** Its lift raised 1.5 times: median 1.32 of the bound, its 14th of 40 at 0.993: NEAR, green. It would need about 1.55 times. With the record as it lands in the round, 1.19 times was red. That follows from the ruling that it is a watch; mend 1 would at least print it.
+- **The nudge reaches a row only once its first run, which is never moved, is over 0.80 of the bound.** In X's own probe, of the 17 row-events that pool at 0.95 or over within the span, a single play is at or under 0.80 in 103 of 765, 13 %. Such a row takes no copies that time. So the page's "red at any window" is too strong; a held row always takes its copies.
+- The page says each nudged row prints its worst timing and its share of copies over 1. The patch prints that for filed rows alone (READ).
+
+Not run by me: the tier, a night, the list mode under the nudge.
+
+## IE-C's `iec-mac-look` (2690755f): NOT as filed; it reads Linux's branches, not the Mac's (31 December, 18:58 UTC)
+
+The difference over `iec-windows-look-v4` READ whole. Its 22 cases green, my six holes red or NOT READ by name, the warnings the workflow's. It names the Mac's own fault. But the Windows look tells clang it is on Windows, and this one stays a Linux compile with LLVM's library.
+
+**MEASURED, each a pass, exit 0** (`probes/ver-s-windows-look/mac.py`):
+
+| The source has | On the Mac |
+|---|---|
+| a function only the `__linux__` branch uses | unused: B's first red over again |
+| a fault in the `__APPLE__` branch | red |
+| `<sys/prctl.h>` or `<sys/epoll.h>`, unguarded | no such header |
+| x86's `<immintrin.h>`, unguarded | the runner is arm64 |
+| `pthread_setname_np` with two arguments | Apple's takes one |
+
+**Most of it can be mended, MEASURED.** With Linux's names taken away and the thread library stated (`-U__linux__ -U__linux -Ulinux -U__gnu_linux__ -D_LIBCPP_HAS_THREAD_API_PTHREAD`) the function in the first row is named. All 486 sources of the dev tree, read so: 485 clean. The one red is `RacingWheelLinux.cpp`, Linux's own, to be passed over by name. So I have read our tree that way, and nothing of the kind stands in it.
+
+- **Also to mend:** a list of headers the Mac has not, entered from a file of ours, red, as `NOT_MICROSOFTS` is. The x86 ones with them.
+- **What cannot be read here must be said:** an `__APPLE__` branch. Thirteen of our files have one. A changed source with such a branch should be named, "read but for its Apple branch"; and the head should say so, and that this is x86 and the runner arm64.
+
+**The judgement asked for: the third class is honest,** "cannot be read here (Apple's SDK)", named each time, exit 0 under `--all`, not 0 when the push changes one. With one thing more: it must not be 0 either when the push changes a header one of them includes. The list stays a list by name, each with its reason; anything else without flags is NOT READ as now. Apple's `.mm` files belong in the same class.

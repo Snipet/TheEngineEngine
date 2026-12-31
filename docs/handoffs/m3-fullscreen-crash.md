@@ -117,5 +117,6 @@ The same file name, sha256 `60839a839736af68d3ad79f1be96d24a7fb347c195feffadc894
 Tried, each by the configure's answer and the source named in build.ninja: over the first form's tree; again; a word in the patch's head
 (nothing compiled again); another patch; a moved pin; amalgamated; the pin's file elsewhere; another file elsewhere; no git there; told of one folder while bgfx keeps
 another. A configure from nothing. Lint ok. The three programs it builds are the same bytes as the first form's, so the runs and the tier above stand and
-were not repeated. Without TEE_BUILD_APP build.ninja is the same with and without the block.
+were not repeated. Without TEE_BUILD_APP build.ninja is the same
+with and without the block, each at a tree's second configure (a first differs from a second by itself: FMinus's pffft lines).
 **Left as it is:** the committed bytes are what is mended, so an uncommitted edit of `renderer_vk.cpp` in a bgfx clone of one's own is not built.

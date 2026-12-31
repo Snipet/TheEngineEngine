@@ -83,17 +83,30 @@ Each of the 28 for five seconds at idle and five at full throttle, held at 4775 
 
 ## Built, filed to be read (12:42, 31 Dec UTC)
 
-The owner's three answers are in: rows; each cylinder kept; counts with no crank not shown. **It lands after HEAT's duck and on the lead's word, not before.** One choice is open with the owner: the rows always open, or folded under a heading ([the pictures](https://claude.ai/artifact/5Uh8aq9Q1ByHm12MQTkrtv), private to them).
+The owner's three answers are in: rows; each cylinder kept; counts with no crank not shown. **The form is the owner's: "Fold under LAYOUT" (31 Dec).** It goes over H2's five files and after HEAT's duck, in the next `sim` window, on the lead's word.
 
 | File (`patches/`) | What |
 |---|---|
-| **`ie3-layout-2.patch` `16f344da`** | the page, the kit's flag, the cases: whole, in place of the next. Made on `b523561e` |
+| **`ie3-layout-3.patch` `026ea181`** | **the window's, whole:** the page folded, the kit's flag, every case |
+| `ie3-layout-2.patch` `16f344da` | the rows open, with VER-G's two mediums: kept to compare |
 | `ie3-layout.patch` `81fabfc0` | the one VER-G read ([ver-g.md](ver-g.md), 54), kept to compare |
-| `ie3-layout-cases.patch` `a0ed108d` | tests only, over v2: what VER-G's breaks found held by nothing |
-| `ie3-layout-folded.diff` `caf87a3d` | over it: the rows under LAYOUT, a heading that starts folded. For the owner's choice: its cases are not made. The heading says LAYOUT alone (its words are what its fold goes by); the line over it says what is chosen, with the angle or the crank where the name lacks it ("V6, 60 deg, 3.46 L"), and "By hand, from ..." stands under that, out of the fold (seen on five builds) |
 | `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
 **Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
+
+### v3: folded under LAYOUT
+
+`ie3-layout-cases` (`a0ed108d`) and `ie3-layout-folded.diff` are in it and withdrawn. Against v2: `EngineSidebar.cpp`, and the cases below.
+
+- **At first:** LAYOUT is folded at the first start and on a build opened from a file.
+- **Its state** is kept as the other headings' is: opened, it stays open over a pick and over another build opened; another workspace and back begins every heading anew. That is the kit's rule for all of them.
+- **What is chosen is read without opening it,** on the line over the heading: "V6, 60 deg, 3.46 L". No two of the 31 read alike, and the line is in sight at 1100 x 700. A crank by hand is said there too: "By hand, from V6".
+- **LAYOUT has no "N CHANGED".** The kit counts fields, and it holds buttons. The fields a pick writes are counted beside BY HAND and SIZE.
+- **The cylinder count is one of the rows, so it is folded too,** as on the picture the owner chose from. "Keep cylinder" was their answer on the size: each cylinder kept. How many there are is on the line over the fold.
+- **Numbers in sight:** 2 at 1280 x 800 on the launch build, as before. At 1100 x 700, none on the 3.5 V6 before one scrolls (seen).
+- **The cases:** `build.engine.choice.folded` (new; five breaks red, one of them in `build.outline.engine`). **Fewer cases are changed than in v2:** `build.rows`, `.stands.keys`, `.roll`, `.other` and `.longroll` are back as they were, BY HAND opened first and nothing else.
+- **Measured over H2's five** (`h2-opened-live` `b44c210b` on top): the interface's default tier 504 of 504; **its nightly 30 of 30**, the two that were red on `b523561e` green here; lint 0. v3 has no line of `sim/` or `host/`: they are H2's to the byte on this stack, and H2's tier stands for them (1104 of 1106 on the filed commit, the two being the tables' keys). Of those two I ran `host.sim.bakes` (red here too) and `ui.build` (green here).
+- **Pictures** at 1x and 2x, 1280 x 800 and 1100 x 700, folded, open, and by hand: [private](https://claude.ai/artifact/Bb5kNudXHMWTUtPjmfdyYZ).
 
 ### v2: what VER-G's reading changed
 
@@ -101,7 +114,7 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 - **MEDIUM 2, a case:** `exhaust.sides` and `collectorTo` go back to the layout's, and a collector's length stays.
 - Four breaks, each red in `build.engine.choice` (24 in all). The default tier 498 of 498 again, lint 0; the nightly not run again.
 - **LOW, as it is (ruled):** on a crank set by hand the shape and count that run are lit, and pressing a lit one writes the choice over the crank (`ref-14-v10-72`: 90 degrees for its 72). The button's help does not say so. Undo brings it back.
-- **VER-G's six breaks that failed nothing**, held by `ie3-layout-cases.patch` `a0ed108d` (tests only, over v2, not holding it up; case `build.engine.choice.says`; four breaks red; 498 of 498):
+- **VER-G's six breaks that failed nothing**, held by `build.engine.choice.says` (four breaks red), in v3:
 
 | Break | Held now by |
 |---|---|
@@ -112,7 +125,16 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 | the refusal always "two fire together" | **no behaviour:** the other wording, "one has no bank", cannot be reached. A bank of 9 is held to 3 when it is set and when a file is opened (both tried). The words that can be reached are held by `.says` |
 | the page's key blind to the choice | **no behaviour (READ):** the choice is worked out from the layout, count, rotors, bank angles, banks, pins and firing, each of which is in the key by itself. The word is spare; the bank angles' part is held by `.hand` |
 
-- **To do:** VER-G's count of picks that stop an idling engine (7 of 90 on three builds) again, once `h2-opened-live` and HEAT's duck are filed. Wanted: 0.
+- **Picks that stop an idling engine: none left (31 Dec, 17:56 UTC).** VER-G's probe (`vg.stall`), 31 layouts at three moments:
+
+| | Without H2's files | Over `h2-opened-live` `b44c210b` |
+|---|---|---|
+| `default`, `rwd-v8-coupe`, `awd-turbo-six` | 7 of 90 each, the same seven VER-G named | **0 of 90 each** |
+| twelve other builds | 0 of 90 each | 0 of 90 each |
+| the list's dial of today, on the listed builds | 9 of 48 on those three, 2 of 48 on `boost/turbo-four` | 0 of 48 each |
+
+  `large-diesel` lets go of the probe's key too soon. With the key held until it runs (some 15 s, from cold): **0 of 90** over `b44c210b`; without H2's files not tried. The stack: H2's five in their order (`starter-back-v2`, `starter-back-cases`, `two-stroke-start`, `redline-at-rest-v2`, `opened-live`) under v2 and the cases; the interface's default tier 504 of 504 on it; the simulator's tests and the nightly not run.
+- **The duck's road to a pick (ruled, the lead, 18:03 UTC):** HEAT's `Build` sees a step that moves the layout, count, rotors, banks, pins or firing by itself, and ducks it. My file does not change.
 
 ### The kit's flag
 
@@ -129,9 +151,9 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 | `rotary-3` | 2, 1 menu | 1 | 2 |
 | `two-stroke-road-twin` | 1, 2 menus | 1, 2 menus | the same |
 
-### A row a case, for VER-G
+### A row a case, for VER-G (v3)
 
-No case passes only in a window taller than the application opens in. `build.outline.room` and `build.rows.launch` are untouched.
+No case passes only in a window taller than the application opens in. `build.outline.room`, `build.rows` and `build.rows.launch` are untouched.
 
 | Case | Held | Changed | Its meaning now |
 |---|---|---|---|
@@ -140,14 +162,15 @@ No case passes only in a window taller than the application opens in. `build.out
 | `build.engine.tocustom`, `.untouched` | the list's 17 made one's own; opening writes nothing | the button's name; the call to the deleted action's words | the same |
 | `build.engine.replaced` | an earlier own engine is said before it is replaced | the list set by hand, its button gone | the same for SET THIS CRANK HERE; the rows' own words are held by `build.engine.choice.hand` (new) |
 | `build.engine.press` | one press, one step; refused the second time | the button gone from the page afterwards, where it was lit | the same |
-| `build.outline.engine` | every section and field of the page | the new sections; a refused engine added | the same |
+| `build.outline.engine` | every section and field of the page | the new sections, LAYOUT among them; a refused engine added | the same |
 | `build.outline.holds` | an own engine's four arrays in order | the section's name, CYLINDERS to BY HAND | the same |
 | `build.outline.tables` | each table's row opens its own page | BY HAND opened | the same: 26 rows pressed, 15 pages, before and after |
 | `build.page.held.wheel`, `build.row.remade` | a notch on Cylinders and others is one step | BY HAND opened | the same |
 | `build.page.stands.*` (all) | the wheel writes to no row the hand did not go to | BY HAND opened | the same |
-| `.stands.keys`, `.roll`, `.rows`, `.other`'s units | the same, with values at the list's top | another build, `two-stroke-road-twin`: three values in sight there. `.rows` tries that page's fields | the same rule, on a two-stroke's page |
-| `.stands.again`, `.longroll` | the same, for the list's first value | Cycle, where Layout was | the same |
-| `build.rows` | a click on the first number types it, 1100 x 700 | the list wheeled down to it first | **a little less: none is in sight there before a scroll.** `build.rows.launch` still holds it at launch with no scroll, on the case's own default build |
+| `.stands.again` | the same, for the list's first value | Cycle, where Layout was | the same |
+| `.stands.rows` | the wheel after a search, a fold, the focus moved | the fold is BY HAND's, not the first heading's, which now has too little under it to bring another value to the pointer | the same |
+| `.stands.wheel` | a fold is kept while the page is made again | asks it of the first heading: another now starts folded | the same |
+| `.stands.typed` | a button keeps the keyboard | LAYOUT opened: the page's buttons are there | the same |
 | `engine.inspector`, `engine.refused` | the page's words | the line that names the engine; the refusal names it too, and wraps elsewhere | the same |
 
 ### A pick on a running engine

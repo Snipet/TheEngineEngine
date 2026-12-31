@@ -7,7 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
-
+#include "FileClockText.h"
 #include <filesystem>
 #include <fstream>
 #include <map>
