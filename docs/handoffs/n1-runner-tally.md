@@ -531,3 +531,15 @@ H2's new cases are red on this patch in every `intake.model` 1 row (`rotary-3`, 
 - **A first run of the two sides was wrong and is thrown away** (the old guesses overwrote the flow the solve had handed over); the table is the second.
 
 **Proposal:** if H2's rows are green on the intake alone, refile with it, the exhaust's half and its case held back as a card until a source for the burned share is found. `probes/n1-shared-port/intake-alone-over-2.diff.txt`, over the filed patch, is a scratch form to try, not for landing. Not done: the census, the tiers, Economy's rate, the V12 case.
+
+### 11.2 The lead's two roads (ruled 17:20, before 11.1 reached the lead)
+
+- **(b) one store of pushed-back gas for the port, not for each face:** tried on the filed form, in scratch. The mean burned share moves by 0.014 at the most (700 rpm, valve 0.4: 0.588 for 0.589). It scatters less at 900 rpm
+  (6 % of the charges hardly burn for 22) and still does not stand clear of the edge. **Not the cure.** Reckoned so before the run: what is pushed back comes back either way.
+- **(a) a source for a real rotary's burned share at idle: NOT FOUND.** Four searches, titles and abstracts, read as the search gave them; no full text. What they say, in words and not figures:
+  - at idle a rotary's residual fraction is high and its burning poor (the hydrogen and butanol idle studies: Int. J. Hydrogen Energy 2017, S0360319917329920; Fuel 2020, S0016236120326107);
+  - the overlap of a side intake with a PERIPHERAL exhaust made the older Mazdas burn unsteadily at idle, and the RENESIS's side exhaust took the overlap out for that (Mazda, SAE 2004-01-1790 and SAE 950454, abstracts);
+  - a peripheral intake overlaps more, and its dilution at idle can misfire (US 4513707, 4423711).
+  - The paper most likely to hold a figure (Turner, SAE 2020-01-0280) refused the download (403). Yamamoto's book was not read.
+- **What that allows:** a bare rotary with much overlap idling roughly is the right KIND of thing. It says nothing of 0.47 against 0.59, so neither the misfire's 0.62 nor the exhaust's half can be judged by it.
+- **So the road left is 11.1's:** the intake alone, if H2's rows are green on it.
