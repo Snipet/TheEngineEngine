@@ -100,6 +100,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `s1-wall-carry.patch` `8ec59715` | By its sound: the ticks are gone and nothing new is heard (section 59); no verdict on the rest |
 | `d-truck-sounds-v3.patch` `60529e3e` | By its sound: **NO at the wheel** (8 to 17 dB(A) too loud and too bright: a low-pass, not another gain); the other views and the start: yes (section 60) |
 | `d-truck-sounds-v4.patch` `2ddec866` (`sim` c32df4bc) | By its sound: **GO, all five views** (section 60, its end) |
+| `ie3-layout-3.patch` `026ea181` (folded; in the place of `ie3-layout-2` and its cases) | **GO WITH** one line: "By hand, from ..." is false on four shipped builds (section 54, its end) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1580,6 +1581,16 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 | the lit shape of a choice writes | `engine.choice.files` |
 | `sides`, or `collectorTo`, not handed back | none: MEDIUM 2 |
 | the cycle of a listed engine not written; the place along the crank not written; a shape's nearest count the smaller; the help silent of the headers; the refusal always "two fire together"; the page's key blind to the choice | none, each: LOW |
+
+**The folded form, `ie3-layout-3` `026ea181`: GO WITH one line.** MEASURED, 31 Dec, Linux, on `b523561e`: the interface's 498 by day green; READ against v2: `EngineSidebar.cpp` alone, and the cases. Looked at by me at 1100 x 700, folded and open.
+
+- **The line over the fold:** the 31 on the 3.5 V6 and on the 15 litre truck, read off the picture at 1100 x 700: 62 of 62 drawn whole, all 31 different, over no other word.
+- **MEDIUM: "By hand, from V8 crossplane" over an inline three.** A crank by hand is said, folded too, on all five shipped builds; but *from what* is the list's dial, which four of them leave at something else: `triple-tplane` (Inline 3), `v4-65` (V4) and `v6-90-common` (V6) say V8 crossplane, `bike-v4-bigbang` (V4) says Crossplane I4. It stood in the open form too and I missed it; over the fold it is the first thing read. *Cure:* "from ..." only where the dial's layout has the shape and the count that run; else "By hand" alone.
+- **The fold's state:** opened by the mouse, it stays open over a pick, undo and redo; folded by hand, it stays folded over undo and redo. A pick is undone to the byte.
+- **At 1100 x 700, opened,** the counts are reached with a quarter notch of the wheel, LAYOUT's heading pinned over them; the fourth pressed by the mouse gave the V8. The line "V6, 60 deg" has then gone above; the lit buttons say the same.
+- **Worse folded than open? One small thing (LOW):** a search does not reach the rows. "inline" and "V8" find nothing, "layout" only the dial under BY HAND. The rows were no better found before, but they were in sight.
+
+My own breaks were not run on it; IE-3's five are IE-3's. The nightly is IE-3's.
 
 Probe: `docs/handoffs/probes/verg-layout-choice.cpp.txt`.
 

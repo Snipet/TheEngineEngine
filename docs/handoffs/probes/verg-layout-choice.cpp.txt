@@ -77,3 +77,38 @@
         return 0;
     }
 
+
+// 31 Dec, on ie3-layout-3 (folded):
+    BUILD_TEST(vgFold, "build.vg.fold")
+    {
+        using Row = tee::ui::FieldInspector::Row; tee::ui::FieldDoc& doc = *rig.doc; tee::ui::AppFrame& f = *rig.frame; const auto list = [&]() -> tee::ui::FieldInspector& { return f.inspectorRows()->rows(); };
+        const auto entry = [&](const Row& r) { return list().outline()[std::size_t(r.entry)]; };
+        const auto rowOf = [&](Row::Kind k, const std::string& t) { for (std::size_t i = 0; i < list().rows().size(); ++i) if (const Row& r = list().rows()[i]; r.kind == k && (entry(r).text == t || entry(r).value == t)) return int(i); return -1; };
+        const auto isFolded = [&] { const int i = rowOf(Row::Kind::heading, "LAYOUT"); return i < 0 ? -1 : int(list().rows()[std::size_t(i)].folded); };
+        const auto squeeze = [](std::string t) { std::erase(t, ' '); return t; };
+        const auto drawn = [&](const std::string& t) { for (const auto& w : tee::test::inkWords(TEE_DRAW(*rig.host))) if (w.text.find(squeeze(t)) != std::string::npos) return true; return false; };
+        rig.host->resize(1100, 700); f.show(f.find("engine")); f.selection().clear();
+        for (const char* file : { "archetypes/v6-35-na.json", "truck-15l-six.json" })
+        {
+            int whole = 0, over = 0; std::set<std::string> said; std::string cut;
+            for (const en::Choice& c : en::choices()) { load(rig, file); en::choose(doc, c); rig.host->tick(6); const std::string w = beside(pageOf(rig), "Runs"); said.insert(w.substr(0, w.rfind(','))); if (drawn(w)) ++whole; else cut += "[" + w + "] "; for (const auto& o : tee::test::textOver(TEE_DRAW(*rig.host), true)) if (o.a.find(squeeze(w)) != std::string::npos || o.b.find(squeeze(w)) != std::string::npos) ++over; }
+            std::printf("  FOLD %s: %d of 31 drawn whole at 1100 x 700, %zu different, %d over other words; not: %s\n", file, whole, said.size(), over, cut.c_str());
+        }
+        for (const char* file : { "engines/bike-v4-bigbang.json", "engines/ref-14-v10-72.json", "engines/triple-tplane.json", "engines/v4-65.json", "engines/v6-90-common.json" }) { if (!load(rig, file)) continue; rig.host->tick(6); const std::string h = beside(pageOf(rig), "Layout"); std::printf("  FOLD %s: \"%s\", \"%s\", drawn %d, folded %d\n", file, beside(pageOf(rig), "Runs").c_str(), h.c_str(), drawn(h), isFolded()); }
+        // by the mouse at 1100 x 700: the heading opened, the count reached, the heading still there, a pick, undo, redo
+        load(rig, "archetypes/v6-35-na.json"); rig.host->tick(6);
+        int h = rowOf(Row::Kind::heading, "LAYOUT"); funkgui::Rect at = list().rowRect(h), view = list().viewRect(); std::printf("  FOLD heading at %.0f..%.0f of view %.0f..%.0f, fold %d", at.y, at.bottom(), view.y, view.bottom(), isFolded());
+        rig.host->click(at.x + 30, at.centreY()); rig.host->tick(20); std::printf(", clicked: %d;", isFolded());
+        const auto countRow = [&] { return rowOf(Row::Kind::action, "count.2"); }; int notches = 0; const auto inView = [&] { const int k = countRow(); if (k < 0) return false; const funkgui::Rect r = list().rowRect(k), v = list().viewRect(); return r.y >= v.y && r.bottom() <= v.bottom(); };
+        while (!inView() && notches < 60) { rig.host->wheel(view.x + 4, view.centreY(), -0.25f); rig.host->tick(40); ++notches; }
+        const funkgui::Rect r = list().rowRect(countRow()); std::printf(" the counts in view %d after %d quarter notches at %.0f..%.0f; LAYOUT's word drawn %d, Runs' line %d\n", inView(), notches, r.y, r.bottom(), drawn("LAYOUT"), drawn("V6, 60 deg, 3.46 L"));
+        TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/fold-open.png"));
+        const std::string saved = rig.build->save(); const float w7 = r.w / 7.0f; rig.host->click(r.x + 3.5f * w7, r.centreY()); rig.host->tick(20);
+        const auto say = [&](const char* what) { std::printf("  FOLD %s: %s, fold %d, counts in view %d\n", what, beside(pageOf(rig), "Runs").c_str(), isFolded(), inView()); };
+        say("the fourth count pressed by the mouse"); f.edit(tee::ui::EditCommand::undo); rig.host->tick(20); say("undo"); std::printf("  FOLD undone to the byte %d\n", rig.build->save() == saved); f.edit(tee::ui::EditCommand::redo); rig.host->tick(20); say("redo");
+        list().fold("LAYOUT", true); rig.host->tick(5); f.edit(tee::ui::EditCommand::undo); rig.host->tick(20); say("folded by hand, then undo"); f.edit(tee::ui::EditCommand::redo); rig.host->tick(20); say("redo");
+        for (const char* q : { "layout", "inline", "cylinders", "V8" }) { list().setFilter(q); rig.host->tick(5); int acts = 0, flds = 0; for (const Row& x : list().rows()) { acts += x.kind == Row::Kind::action; flds += x.kind == Row::Kind::field; } std::printf("  FOLD a search for %s: %d button rows, %d fields\n", q, acts, flds); } list().setFilter("");
+        load(rig, "archetypes/v6-35-na.json"); rig.host->tick(20); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/fold-shut.png"));
+        return 0;
+    }
+
