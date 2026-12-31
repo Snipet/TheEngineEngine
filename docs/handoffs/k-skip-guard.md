@@ -1,6 +1,6 @@
 # The guard on the combos' skips, and the long run in two parts (the steward)
 
-Written 31 Dec 2026, about 09:40 UTC by date -u. The base is the round's 33 as IE-C's page lists them (`docs/handoffs/iec-round.md`), each sum checked, by plain `git am` on 1d41b0ad: tree 14492904.
+Written 31 Dec 2026, about 09:18 UTC by date -u. The base is the round's 33 as IE-C's page lists them (`docs/handoffs/iec-round.md`), each sum checked, by plain `git am` on 1d41b0ad: tree 14492904.
 
 ## The files
 

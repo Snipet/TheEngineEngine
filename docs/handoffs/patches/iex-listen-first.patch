@@ -1,0 +1,336 @@
+From da6cd857ce70718eadd36d750dc93c605746a818 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 08:58:43 +0000
+Subject: [PATCH] tests/ui/build: the first write listened to at every moment
+ of the cycle; the V8's bound from 1.0 to 0.5
+
+What a typed pipe size leaves in the engine's next pulse can be there for writes in 60 samples of a cycle of 6000 and gone 8
+samples on, and it moves with every change of the simulator. ui.build.exhaustnightly.listen plays most rows at one moment of the
+cycle: on 1d41b0ad's simulator it read first.json's primaries at 0.003 of the idle's own thump, where the worst is 0.688, for a
+bound of 0.5; a scan at every 80 samples has stepped over such a place too. No moment picked by hand will do.
+
+ui.build.exhaustnightly.first (new, nightly): each of the eleven sizes typed at every 8 samples of a whole cycle, 750 moments, on
+the case's three engines, and the 20 ms after it held to the case's bounds. One idle is played, and the process is copied at each
+moment for each size (Listen.h, firstWrites): some 4.5 minutes. Not played on Windows, which cannot copy a process; it says so.
+With TEE_LISTEN_ROOM=0.9 it is the check before a simulator window's bake.
+
+IT LANDS WITH THE TURBO WINDOW OR AFTER IT. Green on its simulator (sim/ tree 5cba88a8). On 1d41b0ad's it is red on four rows of
+first.json and seven of the twin-turbo V8, and rightly: with nothing typed the turbine gives a pulse a third too deep now and then,
+and a write tips one onto the next firing. The V8's first thump had a bound of 1.0 for that; it is 0.5 now, as the others'.
+
+The roadster's muffler, 0.91 of the bound, is named in the case: a longer muffler is heard later, 1 to 5 samples, and nothing else.
+Listen.h's sending of the fields is one function now, for both ways of playing.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/ExhaustListenTests.cpp |  54 ++++++--
+ tests/ui/build/Listen.h               | 174 +++++++++++++++++++++++---
+ 2 files changed, 201 insertions(+), 27 deletions(-)
+
+diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
+index 922d9102..c5ed619b 100644
+--- a/tests/ui/build/ExhaustListenTests.cpp
++++ b/tests/ui/build/ExhaustListenTests.cpp
+@@ -5,6 +5,8 @@
+ //   ui.build.exhaustnightly.listen   nightly: the primaries', the collectors', the main pipe's, the muffler's and the tail's sizes and the
+ //                                    intake runners', each moved for a second as a row's slider moves it, then written at once
+ //                                    as a typed number is, the engine idling. The listener is Listen.h, every stage's
++//   ui.build.exhaustnightly.first    nightly: each of those sizes typed at every 8 samples of a whole cycle, and the 20 ms after it: what
++//                                    the first write leaves in the next pulse. Not played on Windows (Listen.h, firstWrites)
+ //   ui.build.exhauststill            the hand dragged over the whole of each stage changes no field. A stage that gets handles
+ //                                    fails it, and is due a case that listens to them
+ //
+@@ -72,14 +74,42 @@ namespace
+         }
+     }
+ 
+-    BUILD_TEST(exhaustListenTest, "build.exhaustnightly.listen")
++    // every size stated at the start, in every run alike: the hand moves one of them on
++    listen::Stage allStated()
+     {
+-        // every size stated at the start, in every run alike: the hand moves one of them on
+         listen::Stage bare;
+         bare.prepare = [](tee::ui::BuildDoc& doc) {
+             for (const Row& r : kRows)
+                 state(doc, r, r.from);
+         };
++        return bare;
++    }
++
++    BUILD_TEST(exhaustFirstTest, "build.exhaustnightly.first")
++    {
++        std::vector<listen::Hand> hands;
++        for (const Row& r : kRows)
++        {
++            listen::Hand h;
++            h.name = std::string(r.name) + ", typed";
++            h.write = [&r](tee::ui::BuildDoc& doc, int) { state(doc, r, r.to); };
++            hands.push_back(h);
++        }
++        // The bounds are the idle's own thump by half: read on the turbo window's simulator (sim/ tree 5cba88a8), every row at all 750
++        // moments, the most is 0.453 on the roadster, 0.205 on first.json and 0.332 on the V8. THE ROADSTER's ROW IS NAMED: a longer
++        // muffler is heard later, and nothing else: its next pulse is the idle's own, 1 sample late growing to 5; the idle against itself
++        // 4 samples later reads 0.455, for its pulses have steep sides.
++        // Before that window (1d41b0ad) four rows of first.json read 1.10 to 1.38 of this bound and seven of the V8 1.08 to 1.14: with
++        // nothing typed the turbine gave a pulse a third too deep now and then, and a write tipped one onto the next firing.
++        const std::vector<listen::Filed> filed{ { "archetypes/twin-cam-roadster-18.json", "the muffler's length out, typed", "thump in 20 ms", 0.91, 1776 } };
++        for (const char* file : { "archetypes/twin-cam-roadster-18.json", "first.json", "archetypes/twin-turbo-hot-vee-v8-40.json" })
++            listen::firstWrites(rig, allStated(), hands, file, { 20, 6.0, 0.5 }, filed);
++        return 0;
++    }
++
++    BUILD_TEST(exhaustListenTest, "build.exhaustnightly.listen")
++    {
++        const listen::Stage bare = allStated();
+         std::vector<std::string> fields;                  // (a hand keeps a pointer to its field's name)
+         for (const Row& r : kRows)
+             fields.push_back(first(r));
+@@ -103,16 +133,14 @@ namespace
+         // its runners' bore typed, 0.92 of the thump's bound at 5440 samples before, is 0.72 at the most over all 75 starts (the
+         // reviewer's), and the tail's own row 0.70. Nothing is heard in the first 180 samples: a pipe's change takes that long to
+         // reach the tail. The rows that go furthest are typed at every moment below, the engine's worst among them.
+-        // WHAT THE FIRST WRITE'S THUMP CAN HEAR. It is held in times of the idle's own thump, each engine to a bound of its own, for
+-        // what it reads there with nothing wrong, every row typed at all 75 starts, is 0.41 at the most on the roadster (2160, the
+-        // muffler's length), 0.43 on first.json (5600, the primaries' bore) and 0.78 on the V8 (3840, the main pipe's bore). A bump
+-        // at the write itself is refused whatever its size (`silent`). A half sine 2 ms long that comes 300 samples later is
+-        // red at every row played from 0.0025 high on first.json, 0.005 on the roadster and 0.01 on the V8; not at 0.0025 on the
+-        // roadster nor at 0.0075 on the V8, whose loudest sample at idle is 0.06: an eighth of that passes there.
+-        const struct { const char* file; std::vector<int> moments; double begunThump; } engines[] = {
+-            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 }, 0.5 },
+-            { "first.json", { 5600, 1920, 960 }, 0.5 },
+-            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 }, 1.0 } };
++        // THE FIRST WRITE'S THUMP is held here at these moments alone, and at every moment of the cycle by build.exhaustnightly.first,
++        // which has its readings and why no moment picked by hand will do. A bump at the write itself is refused whatever its size
++        // (`silent`). A half sine 2 ms long, later on, is red where it is higher than a quarter of the idle's own thump, less what the
++        // row leaves by itself: some 0.002 on first.json and the V8, 0.003 on the roadster.
++        const struct { const char* file; std::vector<int> moments; } engines[] = {
++            { "archetypes/twin-cam-roadster-18.json", { 2160, 960, 0 } },
++            { "first.json", { 5600, 1920, 960 } },
++            { "archetypes/twin-turbo-hot-vee-v8-40.json", { 3840, 960, 3360, 5440 } } };
+         for (const auto& e : engines)
+         {
+             std::vector<listen::Turn> turns;
+@@ -122,7 +150,7 @@ namespace
+             bounds.tick = 3.0;
+             bounds.tickOfPeak = 0.03;
+             bounds.thump = 1.7;
+-            bounds.begun = { { 20, 6.0, e.begunThump } };
++            bounds.begun = { { 20, 6.0, 0.5 } };
+             bounds.silent = 96;
+             bounds.there = true;                          // another pipe is another sound, for good
+             listen::play(rig, bare, hands, turns, bounds);
+diff --git a/tests/ui/build/Listen.h b/tests/ui/build/Listen.h
+index 6c1df804..fd0938fb 100644
+--- a/tests/ui/build/Listen.h
++++ b/tests/ui/build/Listen.h
+@@ -37,6 +37,9 @@
+ // for it when it rises by more than 0.03 over what was filed, or reaches the bound, and prints it each time. Over the whole cycle, at
+ // every 80, it is red too when the row reads within the room: the name is to be taken out, or it keeps its leave for nothing.
+ // (At fewer moments it may be under by chance: that is only said.)
++//
++// THE FIRST WRITE ALONE IS ANOTHER MATTER: 75 moments can step over what it does. A case whose hands write by themselves plays it at
++// 750 with firstWrites(), every night and before every simulator window's bake, with the same TEE_LISTEN_ROOM=0.9.
+ #pragma once
+ 
+ #include "build/BuildKit.h"
+@@ -51,6 +54,12 @@
+ #include <map>
+ #include <set>
+ 
++#ifndef _WIN32
++#include <sys/mman.h>
++#include <sys/wait.h>
++#include <unistd.h>
++#endif
++
+ namespace tee::test::listen
+ {
+     constexpr int kFrame = 800;       // samples a frame of the stage, 1/60 s
+@@ -214,6 +223,25 @@ namespace tee::test::listen
+         std::vector<Filed> filed = {};
+     };
+ 
++    // Sends the engine what the build has and it has not: how many fields.
++    inline int send(tee::EnginePlayer& player, const ui::BuildDoc& doc, std::vector<double>& sent)
++    {
++        int fields = 0;
++        for (int i = 0; i < doc.count(); ++i)
++            if (const double v = doc.get(i); v != sent[static_cast<std::size_t>(i)])
++            {
++                sent[static_cast<std::size_t>(i)] = v;
++                const std::string& path = doc.info(i).path;
++                const std::size_t bracket = path.find('[');   // (an array's element is sent by its number)
++                const int spec = player.specIndex(path.substr(0, bracket));
++                CHECK_MSG(spec >= 0, path + " is no field of the simulator's");
++                ++fields;
++                if (spec >= 0)
++                    player.setSpec(static_cast<std::size_t>(spec), v, bracket == std::string::npos ? 0 : std::stoul(path.substr(bracket + 1)));
++            }
++        return fields;
++    }
++
+     inline Heard play(build::Rig& rig, tee::EnginePlayer& player, const Stage& stage, const Turn& turn, const Hand* hand, const std::vector<std::pair<int, double>>& stated = {})
+     {
+         Heard heard;
+@@ -261,20 +289,11 @@ namespace tee::test::listen
+                     doc.set(field, from + hand->typed);
+                 if (page != nullptr)
+                     page->step(*hand, step);
+-                for (int i = 0; i < doc.count(); ++i)
+-                    if (const double v = doc.get(i); v != sent[static_cast<std::size_t>(i)])
+-                    {
+-                        sent[static_cast<std::size_t>(i)] = v;
+-                        const std::string& path = doc.info(i).path;
+-                        const std::size_t bracket = path.find('[');   // (an array's element is sent by its number)
+-                        const int spec = player.specIndex(path.substr(0, bracket));
+-                        CHECK_MSG(spec >= 0, path + " is no field of the simulator's");
+-                        if (!heard.written)
+-                            heard.wrote = heard.sound[0].size();
+-                        heard.written = true;
+-                        if (spec >= 0)
+-                            player.setSpec(static_cast<std::size_t>(spec), v, bracket == std::string::npos ? 0 : std::stoul(path.substr(bracket + 1)));
+-                    }
++                if (send(player, doc, sent) > 0 && !heard.written)
++                {
++                    heard.wrote = heard.sound[0].size();
++                    heard.written = true;
++                }
+             }
+             player.process(buffer[0], buffer[1], kFrame);
+             if (f < kHand)
+@@ -446,4 +465,131 @@ namespace tee::test::listen
+         for (const auto& [meter, m] : most)
+             std::printf("  the most of its bound: %s %.2f, %s\n", meter.c_str(), m.first, m.second.c_str());
+     }
++
++    // THE FIRST WRITE AT EVERY MOMENT OF A CYCLE, every kEvery samples: its tick and its thump in the window's milliseconds, less the
++    // engine left alone, against `window`. No moment picked by hand will do for these: what a write leaves in the next pulse can be there
++    // for writes in 60 samples of 6000 and gone 8 samples on, somewhere else in the cycle after every change of the simulator. first.json
++    // stood at 1.38 of its bound so, unplayed, before its turbine was mended, and a scan at every 80 had stepped over such a place.
++    // Holding the starter longer only moves the same idle (Turn), so ONE idle is played through one cycle, and at each moment the
++    // process is copied for each hand: the copy writes, plays the window and is gone. (The engine's own block copied would not do: its
++    // pipes are allocated apart. Windows has no such copy: nothing is played there, and it says so. The long run is Linux's.)
++    // For hands that write by themselves, their step 0. `filed`: rows over the room, as Bounds::filed, their meter "thump in 20 ms".
++    constexpr int kEvery = 8;
++#ifdef _WIN32
++    inline void firstWrites(build::Rig&, const Stage&, const std::vector<Hand>&, const char* file, const Window&, const std::vector<Filed>& = {})
++    {
++        std::printf("  %s: NOT PLAYED: the first write at every moment needs the process copied, which Windows cannot\n", file);
++    }
++#else
++    inline void firstWrites(build::Rig& rig, const Stage& stage, const std::vector<Hand>& hands, const char* file, const Window& window, const std::vector<Filed>& filed = {})
++    {
++        std::string error, warnings;
++        const auto player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++        CHECK_MSG(player != nullptr, error);
++        const char* some = std::getenv("TEE_LISTEN_ROOM");
++        const double room = some != nullptr ? std::atof(some) : 1.0;
++        CHECK_MSG(room > 0.0 && room <= 1.0, "TEE_LISTEN_ROOM: a share of every bound, over 0 and 1 at the most");
++        const std::size_t frames = 48 * window.ms, bytes = 2 * frames * sizeof(float);
++        void* const shared = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
++        CHECK_MSG(shared != MAP_FAILED, "no memory shared with the copies");
++        if (player == nullptr || shared == MAP_FAILED)
++            return;
++        float* const played = static_cast<float*>(shared);
++        const Heard alone = play(rig, *player, stage, { file, 0 }, nullptr);
++        const double tickAlone = alone.corner(1).first, thumpAlone = alone.corner(48).first;
++        CHECK_MSG(alone.peak() > 0.005, std::string(file) + " is not heard");
++        std::vector<std::string> notes;
++        tee::Build b(rig.sim->fields());
++        CHECK_MSG(b.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, notes, error), error);
++        ui::BuildDoc doc(b);
++        if (stage.prepare)
++            stage.prepare(doc);
++        tee::EngineBuild engine;
++        CHECK_MSG(tee::parseBuild(*player, b.save(), "doc", engine, error, warnings, false), std::string(file) + ": " + error);
++        std::vector<double> stated;
++        for (int i = 0; i < doc.count(); ++i)
++            stated.push_back(doc.get(i));
++        player->reset();
++        tee::applyBuild(*player, engine);
++        float buffer[2][kFrame];
++        for (int f = 0; f < kHand; ++f)
++        {
++            player->controls().ignition = f < 30 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++            player->process(buffer[0], buffer[1], kFrame);
++        }
++        struct Most
++        {
++            double thump = 0.0, tick = 0.0;
++            int thumpAt = 0, tickAt = 0, heard = 0;
++        };
++        std::vector<Most> most(hands.size());
++        for (int later = 0; later < kCycle; later += kEvery)
++        {
++            Heard left;                                       // the idle from this moment on
++            for (int ear = 0; ear < 2; ++ear)
++                left.sound[ear].assign(alone.sound[ear].begin() + later, alone.sound[ear].begin() + later + static_cast<std::ptrdiff_t>(frames));
++            for (std::size_t k = 0; k < hands.size(); ++k)
++            {
++                std::fflush(nullptr);
++                const pid_t copy = fork();
++                if (copy == 0)
++                {
++                    hands[k].write(doc, 0);
++                    const int fields = send(*player, doc, stated);
++                    player->process(played, played + frames, static_cast<int>(frames));
++                    _exit(fields > 0 ? 0 : 1);
++                }
++                int how = -1;
++                CHECK_MSG(copy > 0 && waitpid(copy, &how, 0) == copy && how == 0, std::string(file) + ", " + hands[k].name + ": the copy did not write and play: " + std::to_string(how));
++                Heard h;
++                h.sound[0].assign(played, played + frames);
++                h.sound[1].assign(played + frames, played + 2 * frames);
++                const Heard less = h.begun(left, window.ms);
++                const double tick = less.corner(1).first / tickAlone, thump = less.corner(48).first / thumpAlone;
++                Most& m = most[k];
++                m.heard += h.reached(left) < frames;
++                if (thump > m.thump)
++                {
++                    m.thump = thump;
++                    m.thumpAt = later;
++                }
++                if (tick > m.tick)
++                {
++                    m.tick = tick;
++                    m.tickAt = later;
++                }
++            }
++            player->process(buffer[0], buffer[1], kEvery);
++            CHECK_MSG(std::equal(buffer[0], buffer[0] + kEvery, alone.sound[0].begin() + later) && std::equal(buffer[1], buffer[1] + kEvery, alone.sound[1].begin() + later),
++                      std::string(file) + ": the idle played on is not the idle left alone, " + std::to_string(later) + " samples on");
++        }
++        munmap(shared, bytes);
++        for (std::size_t k = 0; k < hands.size(); ++k)
++        {
++            const Most& m = most[k];
++            const std::string what = std::string(file) + ", " + hands[k].name;
++            CHECK_MSG(m.heard == kCycle / kEvery, what + ": heard at " + std::to_string(m.heard) + " moments only");
++            const auto hold = [&](const std::string& meter, double read, double bound, int at) {
++                double share = room;
++                for (const Filed& f : filed)
++                    if (f.file == file && f.hand == hands[k].name && f.meter == meter)
++                    {
++                        std::printf("  FILED OVER THE ROOM: %s, %s: %.2f of its bound at %d samples on; read now %.2f at %d\n", what.c_str(), meter.c_str(), f.share, f.later, read / bound, at);
++                        if (room < 1.0)
++                        {
++                            share = std::max(room, std::min(1.0, f.share + kFiledStep));
++                            CHECK_MSG(read / bound >= room, what + ", " + meter + ": filed over the room and within it at every moment now, " + std::to_string(read / bound) + " of its bound: take it out");
++                        }
++                    }
++                CHECK_MSG(read < share * bound, what + ": the first write's " + meter + ", " + std::to_string(read) + " of the idle's own, " + std::to_string(at) + " samples on, for " + std::to_string(share * bound) + " at the most");
++            };
++            std::printf("  %s: in %zu ms a thump of %.3f of the idle's own at %d samples on, %.2f of its bound; a tick of %.3f at %d, %.2f\n", what.c_str(), window.ms, m.thump, m.thumpAt, m.thump / window.thump,
++                        m.tick, m.tickAt, m.tick / window.tick);
++            hold("thump in " + std::to_string(window.ms) + " ms", m.thump, window.thump, m.thumpAt);
++            hold("tick in " + std::to_string(window.ms) + " ms", m.tick, window.tick, m.tickAt);
++        }
++        for (const Filed& f : filed)
++            CHECK_MSG(f.file != file || std::any_of(hands.begin(), hands.end(), [&](const Hand& h) { return h.name == f.hand; }), "filed over the room, and no row of this case: " + f.file + ", " + f.hand);
++    }
++#endif
+ }
+-- 
+2.43.0
+
