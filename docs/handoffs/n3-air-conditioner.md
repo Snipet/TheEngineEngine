@@ -247,3 +247,37 @@ Not under their targets but settled above: `v10` 1236 on 964 and `combo/turbo-v8
 - **Four builds did not start again in the on-and-off row** (`ref-00` to `ref-03`): the light engines' restart on the bench (`n3-idle-law.md`, section 11), with and without this patch. With it on, two of them failed
   more often (6 of 18 for 1, and 6 for 3); I take that for another resting angle and have not shown it.
 - **Not read:** a diesel beyond its place among the 31, 253 K and a gear on the window's tree, a listening.
+
+## 9. H2's sized form read: `h2-air-conditioner-v2.patch` (df753b30)
+31 Dec, 19:33 to 20:05 UTC. **Agree.** Laid by my own hands over `h2-redline-at-rest-v2`: `sim` 3b0e299f, `tests` 58baf453, `ui` f9836603, as H2 states.
+Warm, 288 K, 96 kHz; 10 s of idle, on for 8 s, off for 6 s; one run each. Its tests, tier and panel were read, not run.
+
+| Row | Runs | Stops | |
+|---|---|---|---|
+| The 43 own piston geometries, four instants, bench | 172 | **0** | the least 0.87 of the idle (`bike-i4-600`, `bike-triple`); 0.84 under the one size |
+| The 31 archetypes, two instants, driving, neutral | 62 | **0** | the least 0.94, the kei; the mean within 1 rpm of the idle |
+| The own rotaries, four instants, without `h2-rotary-idle` | 12 | no new one | rotary-4 had stopped before the switch in all four; rotary-3 fell to 0.20 of its idle and lived |
+
+- **The law is what the page says:** 13.3 N m times litres to the 0.184 on all 77 builds; another displacement written while it runs moves it at once (18.4 to 15.1 for 5.76 to 2 litres).
+- **None on a two-stroke and none on a motorcycle:** no torque, no valve, also when `car.kind` is written while it runs, and it comes back with it. After a key off and on, asked for throughout, the clutch was open at 1 s and closed at 6 s.
+- **The smallest two sit a little low:** `bike-i4-600` 33 to 38 rpm under its idle (72 to 85 before), `bike-single` up to 29 (48 to 70 before).
+
+**The limit found: thin air, on the two smallest engines.** `spec.env.pressure` lowered, two instants each:
+
+| | 101 kPa | 95 | 90 | 85 (some 1450 m) | 75 (some 2450 m) |
+|---|---|---|---|---|---|
+| `bike-single`, 373 cc, 11.1 N m | lives | 2 of 2 live | 2 of 2 live | **1 of 2 stops,** the other falls to 0.71 | **2 of 2 stop** |
+| `bike-i4-600`, 12.1 N m | lives | 2 of 2 | 2 of 2 | 2 of 2 live, 88 rpm low | **2 of 2 stop** |
+| the eleven other bike engines | live | – | – | 22 of 22 live | 22 of 22 live, the least 0.79 |
+| the kei 660, the 1.0 triple, the 1.5 and 1.6 fours (driving) | live | – | – | 8 of 8 live | 8 of 8 live, the least 0.94 |
+
+Without it both idle at 75 kPa (one run each). The valve's reserve falls with the air and the compressor's torque does not. Both are motorcycle engines in files without a vehicle; put in a motorcycle they have none. No small car's engine read here is near it. **I would not hold the file for it.**
+
+**On the sources (READ, a search's extracts, not whole):** something was found under 125 cc. Sanden's scroll family TRSA has 53.9, 85.7 and 120 cc (its own table), and its replacement guide has a TRS090 on 1.5 to 2.0 litre
+Hondas of 1994 to 2001; that the TRS090 is the 85.7 cc one is my inference from its number. The law gives a 1.5 litre 128 cc. So its small end may be heavy by about a third: the safe side for a stall test. No kei car's compressor was found.
+The law's own spread: with the compact car at 1.0 or 1.6 litres for 1.3, the 373 cc single gets 12.0 or 10.3 N m for 11.1. The pulleys' 1.2 is under both owners' figures (1.27 and 1.9).
+
+**One comment misquotes section 1** (`sim/ecu/ecu.fm`, at `AIR_CON_LEAD`): "stepped together four engines still stopped, 0.2 s before none of 18". At a constant 18 N m it was **one** stepped together (`ref-16-rotary-2`, 1 of 2), and none 0.2 s before.
+The four are of the old load, with the valve 0.2 s early. The 0.2 s itself stands.
+
+**Not read here:** a cold engine, a gear, a diesel beyond the archetypes', a listening (section 8 has the first two for the one size).
