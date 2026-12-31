@@ -1201,7 +1201,7 @@ Linux, over `heat-one-road-v2` on the round's tree. Code and a sample of the fil
 | `engines/bike-v4-screamer`, `-vtwin-90`, `-triple` | 86.7, 65.8, 59.9 | 92.3, 69.9, 63.4 | +5.8 to +6.5 % |
 | `engines/bike-boxer-twin`, `-twin-180`, `-twin-270` | 71.2, 41.9, 40.8 | 75.2, 44.2, 42.9 | +5.1 to +5.6 % |
 
-  **It is power they had and lost.** In the first pull the same builds differ by 0.4 to 2.1 %, the inline-four screamer by 3.4 %. With the patch the hot figure is the first pull's within 2 %; before, it fell by 2 to 7 % as the coolant climbed. The Default +0.6 %, the V8 +1.1, the V10 +0.3, the large diesel +0.1.
+  **It is power they had and lost.** In the first pull the same builds differ by 0.5 to 2.1 %, the inline-four screamer by 3.4 %. With the patch the hot figure is the first pull's within 2 %; before, it fell by 2 to 7 % as the coolant climbed. The Default +0.6 %, the V8 +1.1, the V10 +0.3, the large diesel +0.1.
 - **From cold it is a slower warm-up** (HEAT's figures, not run by me): the V8 799 s for 166. The owner's to know.
 - **WITH: a night on it.** None has been run, and the nightly rows play files it changes: `v8` and `large-diesel` in the combinations' suite among them (READ). Their references are drawn again, and their rows with them.
 - **As it should be:** another engine taken into a build brings its own cooling, whichever the person had; so does a cam's or an exhaust's file taken as the engine.
