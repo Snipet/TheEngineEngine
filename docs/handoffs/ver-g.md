@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (31 Dec):** `ie3-layout`; H2's `h2-two-stroke-start` by sound; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** `ie3-layout`; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -89,6 +89,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iex-air-named.patch` `bda796a9` | **GO**; three LOWs (section 50) |
 | `ie1-gear-says.patch` `617daba7` | **GO WITH** D's mend of reverse (`sim/vehicle`) before it or beside it; one case asked for (MEDIUM), which may follow (section 51) |
 | `iex-air-named-2.patch` `b4c6b462` | **GO**; one LOW (section 52) |
+| `h2-two-stroke-start.patch` `b2b005b6` | By its sound alone: nothing that would hold it (section 53); no verdict on the rest |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1530,7 +1531,23 @@ The breaks were run over the gearbox's, the Controls' and the picture's cases, n
 - **LOW: a name leaps oftener where the points tremble** (the price of my own LOW 1): between a ring's place and one of the eight that comes free for a frame. My tremble is a made one, not an engine's. At 900 x 700 there is no difference (6137 for 6114). A cure if anyone minds: back to the eight only once one has been free for some frames.
 - **Breaks:** a ring place kept though nearer the other point; the other point taken for itself: `ui.build.overprint` red, each. A ring place never kept; the first of its own side, not the roomiest: nothing red (LOW, nothing a person would meet in the places tried).
 
-## 53. Not shown
+## 53. The starter's help on a two-stroke, by its sound
+
+**H2's `h2-two-stroke-start` `b2b005b6`: not heard as the key turned twice, and no click.** The sound alone. MEASURED, 31 Dec 13:56 UTC, Linux, over `1d41b0ad` with `h2-starter-back-v2`; warm, 1.5 to 4.5 s of idle, off 3 s, START let go at the catch; the starter split from the engine by a twin with it silenced; no ear. From the engine bay (Places, Voices on), against the starter's own cranking:
+
+| | cranks | the break | the help | its level | the engine meanwhile | its peak |
+|---|---|---|---|---|---|---|
+| kart, bench | 16, 23 ms | 36, 53 ms | **91, 71** | +4.7, +2.2 dB | +6.4, +5.9 | 1.19, 1.02 |
+| mx125, drive, first start | 259 | 75 | 25 | +2.9 | -8.7 | 0.97 |
+| road-twin, drive, a first start and three second | 70 to 180 | 9 to 28 | 14 to 33 | -3.8 to +1.2 | +1.2 to +5.7 | up to 1.01 |
+| triple, drive, three | 181 to 185 | 17, 18 | 6 | -9 | -0.6 to +0.9 | 0.65 |
+
+- **No click:** the edge as the help goes off is as the edge of the first let-go of the same start (2.05 for 2.56 on the kart, 2.12 for 1.97 on the mx125, times the cranking's own); as it comes on it is under the cranking's.
+- **From the tailpipe** nothing of it: the engine is 27 to 57 dB over it.
+- *My judgement:* on the kart, from the bay, the first go is so short that the help IS the cranking: a tick, a gap of a twentieth of a second, a short whirr, the engine; 150 ms in all. Where the help is 6 to 33 ms it is a flutter at most.
+- **Not met:** the mx125's 150 to 160 ms on the bench, in none of its 75 second starts there by my sequence; nor the kart's in drive (75). No second start stood dead.
+
+## 54. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
