@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 08:51 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 08:59 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **ON THE STACK, by the lead's word: every file of the table but `d-clutch-closing`: 33 files, 34 commits, tree `b194186b`** (08:51 UTC). With it too, tried: 34 files, nothing refused, tree `2261edf7`.
 
@@ -13,15 +13,17 @@
 
 B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`; with K's guard also `scripts/` and ten lines of `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
-**`d-clutch-closing`:** waits for VER-E. With it on, `host.sim.bakes` and `ui.build` are red until P's keys (D's own tier: 1102 of 1104).
-**`k-skip-guard` cb39920c:** with VER3. Tried behind the table with `d-clutch-closing`: plain, tree `12cb99ae`.
-**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case (N4's red); P's keys; K's split (held for the owner's word).
+**`d-clutch-closing` 4f703d30 is not to land as it is:** VER-E's GO had one MEDIUM, and the lead ruled the cure into a refile (08:52 UTC). The trees "with it" change then, and the bench's sounds are hashed again on the new `sim`. With it on, `host.sim.bakes` and `ui.build` are red until P's keys.
+**`k-skip-guard` cb39920c is not to land as it is:** VER3's GO had three LOWs, and the first is mended in a refile. Tried behind the table with `d-clutch-closing`: plain, tree `12cb99ae`.
+**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case, for A (being measured; VER3 reads); P's keys on the final `sim`; K's split (held for the owner's word).
+**When A goes:** at the lead's word, and only after the day's scheduled night has begun on the old head (between 09:26 and 11:53 UTC on the last twelve nights), or that night would play A with the old judge.
 
 **What has run, Linux, by tree**
 - `a3506815` (`heat-ref-staged` and the 23 from `c-economy-keys-classes-v2` to `iec-second-event-2`): the default tier 1120 of 1120.
 - `14384999` (that, `heat-ref-staged-2`, `x-judge-copies`, IE-1's, FP's two, IE-X's): the default tier 1121 of 1121.
 - `00156230` (that and `m3-valve-waits`): the interface by day 502 of 502, eleven of its nights 11 of 11 (`overprint.near` and `text.over.1` among them), the window's 30 of 30, asan 502 of 502.
 - `8b015834` (that and `x-combo-lock`): built, no warning, lint ok, the combos' entries by day 4 of 4.
+- `b194186b` (that and `m3-stage-speed`; the stack): the window's 30 of 30.
 
 **The clutch is not heard on the bench: shown (31 Dec, ended 08:16 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, on `sim` 4426ef63 and with `d-clutch-closing`'s `vehicle.fm`: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for that file alone; for any other change of `sim/` it is.
 
