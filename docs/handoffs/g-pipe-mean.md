@@ -58,3 +58,42 @@
 - **The switch holds:** an unblown engine is the same to the digit here. The census is owed.
 
 *Not yet:* the valve's gain (the lent line asked); the census; the cases; the turbine's loss at the firing tone by N3's measure; the stack.
+
+## 2. The whole mend, and its census (11:24Z; scratch on 1d41b0ad, not filed)
+
+**The lead's rulings (11:13, 11:15, 11:22):**
+- the seven points as put in section 0;
+- the one lent line in `sim/engine.fm` given;
+- the intake's valves (`vI`) not touched: the intake's half is N1's, later;
+- the level's fixed gain is not touched to hide what moves.
+
+**The change, all of it:**
+1. `Duct::pMean` and `Duct::set` (section 1).
+2. `XBuild::shape` gives each pipe its mean where a housing stands (section 1).
+3. `Valve::pMean`, and `Valve::gkOf` takes the finite-wave gain at it: `0.59 z / (1.4 pm)`, pm = `pMean` or the outside's. So the gain and the port's z are at one mean and cannot be changed apart.
+4. `Exhaust::portMean[]`, the builder's port pipes' means each sample (`XNet::portMean`), and 0 under model 0.
+5. **The one lent line, `sim/engine.fm`,** in the engine's sample, just before the cylinders' valves are solved (before the `if (np < lay.n)` pass of shared ports):
+   `for (int c = 0; c < lay.n; ++c) cyl[c].vE.pMean = exh.portMean[lay.port[c]];   // (G's lent line: g-pipe-mean)`
+   - Not beside where `pAmb` is handed (`airToParts`): that runs only when the outside's pressure is handed, and the port's mean moves every 16 samples as boost builds.
+   - An unblown engine hands 0 there (the builder sets no mean without a housing; model 0 sets 0), so its valve is as it was.
+   - **The intake's would want the same line for `vI` from its runners' mean** (`intk.run[pi]`), once N1's `intake.fm` takes a mean. Not in this file.
+
+**first.json floored, the output's left ear (dB), the probe of `g-turbo-hiss.md`:**
+
+| | 125 Hz | 250 | 500 | 1 k | 2 k | torque |
+|---|---|---|---|---|---|---|
+| 3000 turbo, 1d41b0ad | -30.02 | -40.11 | -42.87 | -41.09 | -39.61 | 353 N m |
+| 3000 turbo, the whole mend | **-27.10** | **-33.73** | -43.86 | -39.42 | -40.50 | 354 N m |
+| 6000 turbo, 1d41b0ad | -57.05 | -37.83 | -38.96 | -35.63 | -31.61 | 287 N m |
+| 6000 turbo, the whole mend | -55.01 | **-29.10** | **-31.63** | -33.05 | -31.94 | 292 N m |
+| unblown | the same to the digit | | | | | |
+
+**The census** (`[.simhash]` with parts, 305 builds, against 1d41b0ad, the same content): **50 of 305 move, every one with a turbine on the builder's exhaust.** None is unblown, none supercharged (`boost/roots-v8` and the supercharged V8 do not move), none of exhaust model 0. The 50:
+
+archetypes/boxer-four-turbo-unequal archetypes/diesel-20-common-rail archetypes/flat-plane-v8-39-twin-turbo archetypes/inline-five-turbo-rally archetypes/kei-660-triple-turbo archetypes/pickup-diesel-67-inline-six archetypes/rotary-twin-13 archetypes/straight-six-twin-turbo-30 archetypes/three-cylinder-10-turbo archetypes/tractor-15-inline-six archetypes/turbo-four-20-gdi archetypes/twin-turbo-hot-vee-v8-40 archetypes/v6-35-twin-turbo-pickup boost/turbo-four boost/twin-turbo-v8 combo/findings/x004-six-launch combo/findings/x021-diesel-boost-vehicle combo/findings/x024-tiny-engine-huge-inducer combo/findings/x036-random103 combo/pack/large-diesel-all combo/pack/turbo-six-all combo/pack/turbo-six-boost combo/pack/turbo-v8-dual-all first parts/engines/boxer-four-turbo-unequal parts/engines/diesel-20-common-rail parts/engines/flat-plane-v8-39-twin-turbo parts/engines/inline-five-turbo-rally parts/engines/kei-660-triple-turbo parts/engines/pickup-diesel-67-inline-six parts/engines/rotary-twin-13 parts/engines/straight-six-twin-turbo-30 parts/engines/three-cylinder-10-turbo parts/engines/tractor-15-inline-six parts/engines/turbo-four-20-gdi parts/engines/twin-turbo-hot-vee-v8-40 parts/engines/v6-35-twin-turbo-pickup parts/turbos/boxer-four-turbo-unequal parts/turbos/diesel-20-common-rail parts/turbos/flat-plane-v8-39-twin-turbo parts/turbos/inline-five-turbo-rally parts/turbos/kei-660-triple-turbo parts/turbos/pickup-diesel-67-inline-six parts/turbos/rotary-twin-13 parts/turbos/straight-six-twin-turbo-30 parts/turbos/three-cylinder-10-turbo parts/turbos/tractor-15-inline-six parts/turbos/turbo-four-20-gdi parts/turbos/twin-turbo-hot-vee-v8-40 parts/turbos/v6-35-twin-turbo-pickup 
+
+**From N3 (the lead's 11:22):**
+- In the driver's seat this half raises the exhaust itself 4 to 9 dB(A) on a boosted build, so every one of the 50 moves its level by about that.
+- "An unblown engine the same to the bit" is a choice, not physics: the unblown first.json stands at 116 to 136 kPa in its manifold, and the fault moves its tone at the tail by up to 2.6 dB. Kept so for this window; figure (4) below says what it costs.
+
+*Still owed:* the cases (a known pulse at 100 and 250 kPa against c m / A; the valve's gain and z together; the drift with waves in flight; the turbine's loss at the tone inside 6 to 13 dB on the four); the housing's two sides read (e); the stack; each moved build's measured reason and the pinned figures that move; figure (4); the tier.
