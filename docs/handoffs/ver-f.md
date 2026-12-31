@@ -81,6 +81,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-starter-back-cases.patch` (`5aa3ce4b…`), over it | **GO** (section 83) |
 | `m3-valve-waits.patch` (`c742e921…`, for e2efc1ff), over the application's round | **GO** (section 84) |
 | `m3-stage-speed.patch` (`639be684…`), over it | **GO** (section 85) |
+| The turbo window's landing edition, N4's fourteen files (`n4.md` section 40), over 1d41b0ad; run on A/R 0.45 with the vee at 0.80 | **GO WITH** three conditions, all in tests and the four's content (section 86) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2185,3 +2186,61 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **LOW, a thing to know:** the bands stand on the file's own change, 324.6 rad/s, lying between 290 and 370. Moved outside them (N4 may move it for the turbo four), one of the two rows would pass without its edit again, and silently. A check of the file's figure at the script's head (`expect param valve.stageSpeed > 300`, `< 360`) would say so. Not for the round.
 
 **Not run:** the round's later patches under it, `two-stage-cams` (unchanged), the whole window set, macOS, Windows.
+
+## 86. The turbo window's landing edition, the whole stack: GO WITH three conditions
+
+*31 December, 05:46 to 08:53 UTC. N4's files of `n4.md` section 40 by plain `git am` over 1d41b0ad: the diesels' three, N2's five (the fifth as `n2-scroll-feed-apply-on-n4` 80233037), `n4-feed-second-house`, `n4-one-collector-case` 3e3a5a03, `n4-turbo-builds` f9d2077f, `n4-four-housing-45` ee405322, `n4-vee-size-80` 408e44db, `n4-first-held-figures-45` aea680c0; then the values bake by `cams.py`, my own. READ AS CODE AND LANDING STEPS: the four's housing, its stage's speed and the three's turbo are still moving.*
+
+**The code: GO. The conditions:**
+
+1. **The four on 0.45 breaks `calibration.boost.rest` (`GateTest:82`):** back pressure over boost at 6500 rpm 1.71 for a bound of 1.70 (today 1.65; N2's five on today's content 1.62; A/R 0.50 1.64). Not the bake's doing. The lead has ruled that the bound stays; N4 has it.
+2. **`calibration.boost.gate` fails unheard, on 0.45 and on 0.50 (`GateTest:130` to `:132`):** it is marked `[!mayfail]`. Its 18 mm gate, too small today (219 kPa, 173 with the cut), holds 106 kPa under N2's law, and the over-boost cut never acts. No fault of the law; the case has lost its subject. At 12 mm, on 0.45: 255 kPa without the cut, 223 with it, all green, and the mark can go. **I missed this in sections 80 and 81: it is red with N2's five alone.**
+3. **A nightly case fails, on both housings (`EngineTest:1019`): the predicted point against a 90 s hold,** the four at 6000 rpm, bound 1.5 %: **+2.1 % on 0.45 (286.9 for 281.0), +2.9 % on 0.50;** today -0.1, N2's five on today's content -0.1. So it is the four's new content. The hold is the steady one: 280 to 281 N m from 10 s to 140 s, no knock, the boost held. **It is the prediction that reads high,** so the application's curve would too. Cause not found; not to be loosened. N4 had not run it.
+
+**The landing steps**
+- **All four choices go on plainly. Diesels first or N2's five first: one tree** (e054f2e9). `sim` 5cba88a8 in all.
+- **`n2-scroll-feed-apply-on-n4` is N2's fifth to the character** in every changed line, and N4's loop is whole beside it.
+- **The content is what the page names and nothing else,** by every field of every changed file: the pipes of seven builds, the scrolls, A/R and efficiency of the four and the six, the four's gate, the vee's size, the flat-plane's pairs and efficiency. `generate.py` gives the files back exactly, all four choices.
+- **Bake:** 31 of 31 idle before and after. `host.sim.bakes` and `ui.build` green on it. "Try first" held at 1503 and 1796 rpm (375.8 for 374.8) holds on my bake as on N4's: two bakes.
+- **The default tier, 1102 of 1104:** condition 1, and G's stated lengths (`EngineTest:867`, `:934`), whose mend stands in the next `sim` window. Nightlies: boost, the boost calibration's, nine diesel: green; the engine dyno's, four of five.
+
+**The pickup floored near 1600 rpm: A NAMED PRICE, NOT A NO-GO.** Three moments a speed, floored from a shut pedal, 0.1 s means; over its settled boost:
+
+| rpm | today | N2's five | the stack |
+|---|---|---|---|
+| 1550 | 4 to 5 % | 3 to 4 % | **12 to 13 %** |
+| 1600 | 5 % | 4 to 5 % | **11 %; the air turns back once, 0.06 s, at 8 s; today never** |
+| 1650; 1700 | 5 to 6; 6 to 7 | 5; 6 | **8; 7 to 8** |
+| 1800 | 6 to 7 | 6 to 7 | 4 to 5 |
+
+- It is wider than the one speed N4 names, and is the three's, with or without N2's. Inside the 16 % bar; later inside 5 %. My peaks are above N4's 7.1 % at 1600; how the engine is warmed and what counts as settled differ, and I have not taken it apart.
+- For it: at 1600 2 % more torque from 2 to 5 s and the same after; at 1500, where today flutters as long as I held it, the stack is quiet after one short burst in two moments of three; the 2.0 at 3000 10 % over for 19.
+
+**The automatics' lock-up,** own box, from 70, 100 and 140 km/h, pedal 0.8, 0.89 and 1 (0.05 s means): **none makes more than `lockCap` holds.** V6 pickup 640 N m of 648 (today 633), in ninth at 0.8 it slips 3.8 rad/s, over 2 for 4.2 s (today 3.3 and 2.9 s). Hot vee 724 of 808, either size. Pickup diesel 1065 of 1463. D's line is wanted for the V6, this window or not.
+
+**The five `[!mayfail]` cases, each run by itself:**
+
+| | 1d41b0ad | the stack |
+|---|---|---|
+| `GateTest:107`, the over-boost cut | passes | **fails** |
+| `LayoutTest:142`, the vanes' back-pressure limit | passes | passes |
+| `RedlineTest:130`, the diesels' redlines | passes | passes |
+| `IntegratedTest:91`, H6 (5.78 degrees for 6 to 12) | fails | fails, the same |
+| `IntegratedTest:131`, H7 | fails | fails, the same |
+
+**My breaks** (`boost`, `calib-boost`, `diesel`, the host's dyno cases, all without nightlies, on the baked stack):
+
+| Break | What fails |
+|---|---|
+| N2's line lost where the two files meet | `TurboTest:440`, `:441` |
+| N4's place for the vanes lost (`base` 0) | nine lines more in `GateTest`, `GovernorTest`, `TurboTest` |
+| One turbo never fed as one | `ScrollTest:80`, `:81`; `TurboTest:440`, `:441` |
+| The four at A/R 0.9 | `EngineTest:1078` |
+| **The flat-plane's two scrolls on one collector again; its cylinders paired wrongly** | **NO TEST FAILS** |
+| **The vee's turbos at 1.0 again; the six at A/R 0.9** | **NO TEST FAILS** |
+| **The four on its old long pipes; the V6's at a tenth** | **NO TEST FAILS** |
+
+- **MEDIUM, a card, worth having with the content:** the half turbine N2 found stood in four shipped builds unseen, and the first of these puts it back in one, unseen. A case that opens every shipped build with twin scrolls and asks that bit 256 is not set would hold it. The others are figures of choice: LOW.
+- **LOW:** M3's window scripts stand on the four's stage changing between 290 and 370 rad/s. If `valve.stageSpeed` moves out of that, one of their checks goes quiet (section 85).
+
+**Not run:** the tier on 0.50 or on the vee at 0.75 (N4 ran 0.50 with 0.80); the census; the sound, and nobody has listened; the flutter's rows on the petrols (N4's and VER-E's); the stack on the next `sim` window's patches; macOS, Windows.
