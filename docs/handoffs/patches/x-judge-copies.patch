@@ -1,4 +1,4 @@
-From 38ae5e527b9a738ed368740b7c777ec88e139263 Mon Sep 17 00:00:00 2001
+From 6c267956ea229efa43d3968813da9342966b8ab1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:57:14 +0000
 Subject: [PATCH] tests/sim/combo: the nightly's combinations judged over
@@ -48,9 +48,15 @@ event that reaches the third stage, printed, never red.
 VER-S's reading (30 Dec 23:56), mended: the third stage is read by the count of copies the row has (copyInterval,
 stageOf: the 14th and 27th of 40, else the 4th and 12th of 15), never by the stage the event is in, since an earlier
 event may have taken the row to 40 (it passed rows over their bound); a bimodal record's share is of the first 15
-copies; a row whose copies all read as copy 0 to the bit fails (copiesAreDraws); a fault (not finite, a peak, the
+copies (bimodalShare); a row whose copies all read as copy 0 to the bit fails (copiesAreDraws); a fault (not finite, a peak, the
 guard, telemetry not finite) in any copy, or in an engine off the line, fails the row, named with its copy
-(faultsInCopies). Fast cases on each from given figures.
+(faultsInCopies; on an engine off the line not a peak, which is its loudness, a figure). Fast cases on each
+from given figures, and through judgeCopies itself (a hook, setCopyHook, sets a copy's figures or puts a fault in one,
+for the cases only): copies all copy 0, a fault in copy 3, an event over its bound taken to red, and VER-S's trap (an
+event read after another took the row to 40), each red with its rule taken out of judgeCopies; the two of 15 and
+40 copies run in the night, their rules held by day by the functions' cases. A clipped block on an engine of the line
+is a fault, named with its count (clipFault: the host's guard clamps a sample beyond full scale to 1.0, so the audio
+never shows it; HostStats::clippedBlocks is read on the row and on every copy); off the line, a figure.
 
 The smallest excess caught 19 times in 20: about 1.09 x its bound on a row of the references' spread, about
 1.45 x on a row as wide as the mild six's cut. Proofs and figures: docs/handoffs/x-combo-copies.md.
@@ -61,16 +67,16 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
  content/scenarios/combo/warm.json  |  24 +
  host/include/tee/test/Scenario.h   |   5 +
  host/test/Scenario.cpp             |   3 +
- tests/sim/combo/BoundRulesTest.cpp | 101 ++++-
- tests/sim/combo/Combo.cpp          | 680 ++++++++++++++++++++++++++++-
- tests/sim/combo/Combo.h            | 164 +++++++
+ tests/sim/combo/BoundRulesTest.cpp | 291 +++++++++++-
+ tests/sim/combo/Combo.cpp          | 726 ++++++++++++++++++++++++++++-
+ tests/sim/combo/Combo.h            | 178 +++++++
  tests/sim/combo/ComboTest.cpp      | 139 +++++-
  tests/sim/combo/Filed.h            |  91 ++++
  tests/sim/combo/Report.cpp         | 208 ++++++++-
  tests/sim/combo/SwitchTest.cpp     |  14 +-
  tests/sim/combo/TargetsTest.cpp    |  10 +-
  tools/tee-fuzz/main.cc             |   4 +-
- 12 files changed, 1387 insertions(+), 56 deletions(-)
+ 12 files changed, 1637 insertions(+), 56 deletions(-)
  create mode 100644 content/scenarios/combo/warm.json
  create mode 100644 tests/sim/combo/Filed.h
 
@@ -142,7 +148,7 @@ index cc5bb457..6ab70681 100644
          {
              run.error_ = errors;
 diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
-index 1270afca..247c7af0 100644
+index 1270afca..cfc4dc0e 100644
 --- a/tests/sim/combo/BoundRulesTest.cpp
 +++ b/tests/sim/combo/BoundRulesTest.cpp
 @@ -15,6 +15,7 @@
@@ -185,7 +191,7 @@ index 1270afca..247c7af0 100644
      CHECK(single == std::vector<double>{0.0});
      Times times;
      times.end = 9.0;
-@@ -168,10 +174,95 @@ TEST_CASE("a targeted case's reference has the copies every reference has: five
+@@ -168,10 +174,285 @@ TEST_CASE("a targeted case's reference has the copies every reference has: five
              INFO("pops " << pops << ", dT " << dT);
              Times got;
              const tee::test::Scenario s = baselineCopy(off, times, pops)(dT, got);
@@ -281,9 +287,199 @@ index 1270afca..247c7af0 100644
 +    CHECK(faultsInCopies({a, a, nan, click}).size() == 1);
 +    CHECK(faultsInCopies({nan, a}).empty());   // copy 0's own faults are the row's already
 +    CHECK(faultsInCopies({a, a, nan}).front().detail.find("copy 3 of 3") != std::string::npos);
++    Verdict loud = a;
++    loud.failures.push_back({"peak", "peak 1.4 over full scale"});
++    CHECK(faultsInCopies({a, loud}).size() == 1);
++    CHECK(faultsInCopies({a, loud}, false).empty());   // an engine off the line: its peak is a figure
++    CHECK(faultsInCopies({a, nan}, false).size() == 1);
++}
++
++// A bimodal record's "4 or more of 15" is read on the first 15 copies (VER-S, 30 Dec 23:56): a row another event took to
++// 40 is not read on 40 (this case is red with the loop's bound of 15 taken out)
++TEST_CASE("a bimodal record's share is of the first 15 copies", "[fast][fast-1][combo]")
++{
++    Verdict under, over;
++    under.windows.push_back({});
++    under.windows.back().event = "cut";
++    under.windows.back().excess = 0.5;
++    under.windows.back().bound = 1.0;
++    over = under;
++    over.windows.back().excess = 1.5;
++    std::vector<Verdict> copies;
++    for (int i = 0; i < 15; ++i)
++        copies.push_back(i < 3 ? over : under);   // 3 of the first 15 over: under kBimodalRed
++    for (int i = 15; i < 40; ++i)
++        copies.push_back(over);                   // the 25 after them all over: 28 of 40
++    CHECK(bimodalShare(copies, "cut") == std::pair<int, int>{3, 15});
++    CHECK(bimodalShare(copies, "cut").first < kBimodalRed);
++    CHECK(bimodalShare(copies, "lift") == std::pair<int, int>{0, 0});
++}
++
++// The three rules held THROUGH judgeCopies, not only in their functions (VER-S, 31 Dec 01:01: with all three taken out of
++// the judge itself every day case stayed green). A reference made by hand, the row forced into its copies.
++namespace
++{
++    struct NightlyFor
++    {
++        bool was = nightlyCase();
++        NightlyFor() { setNightlyCase(true); }
++        ~NightlyFor() { setNightlyCase(was); }
++    };
++    ReferenceBound tinyBounds()
++    {
++        ReferenceBound rb;
++        rb.step = 1.0;
++        rb.whole = rb.wholeHigh = 0.01;
++        for (const char* e : {"start", "the rest", "limiter", "cut", "lift"})
++            rb.byName[e] = rb.byNameHigh[e] = 0.01;   // a bound of 0.02: every window over it
++        rb.script = "tour";
++        return rb;
++    }
++    ReferenceBound noBounds()
++    {
++        ReferenceBound rb;
++        rb.step = 1e9;
++        rb.script = "tour";
++        return rb;
++    }
++    // the tour cut to 4 s (the start and its idle): a day case's copies within section 3's 30 s on the slowest runners
++    tee::test::Scenario shortTour(double dT, Times& t, bool seeded = true)
++    {
++        tee::test::Scenario sc = scenario(Kind::Tour, "v8", 0u, t);
++        if (seeded)
++            sc.seedAfterFirst(afterSeed(dT));
++        t.end = 4.0;
++        t.idleTo = 3.8;
++        t.revFrom = t.revTo = -1.0;
++        t.off = -1.0;
++        return sc;
++    }
++    bool hasFailure(const Verdict& v, const std::string& check, const std::string& text)
++    {
++        for (const Failure& f : v.failures)
++            if (f.check == check && f.detail.find(text) != std::string::npos)
++                return true;
++        return false;
++    }
++} // namespace
++
++TEST_CASE("the judge fails copies that are all copy 0", "[fast][fast-1][combo]")
++{
++    const NightlyFor nightly;
++    const Verdict v = judgeCopies([](double dT, Times& t) { return shortTour(dT, t, false); },   // no seed
++                                  archetype("v8"), true, noBounds(), true);
++    CHECK(hasFailure(v, "copies", "not draws"));
++}
++
++TEST_CASE("the judge names a fault in a copy but the first", "[fast][fast-1][combo]")
++{
++    // no spec makes the simulator fault (its fields are clamped: a level of 1000 dB plays 0.86 of full scale), so the
++    // fault is put into copy 3's verdict as it is judged (setCopyHook), and the case holds judgeCopies' wiring
++    const NightlyFor nightly;
++    setCopyHook([](std::size_t i, Verdict& c) {
++        if (i == 2)
++            c.failures.push_back({"guard", "a fault put in by the case"});
++    });
++    const Verdict v = judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, noBounds(), true);
++    bool named = false;
++    for (const Failure& f : v.failures)
++        named = named || f.detail.find("[in copy 3 of") != std::string::npos;
++    setCopyHook(nullptr);
++    CHECK(named);
++}
++
++TEST_CASE("the judge takes an event over its bound through its third stage to red", "[nightly][combo]")   // 15 copies: the night (its rule by day: stageOf's case)
++{
++    const NightlyFor nightly;
++    const Verdict v = judgeCopies(
++        [](double dT, Times& t) {
++            tee::test::Scenario sc = scenario(Kind::Tour, "v8", 0u, t);
++            sc.seedAfterFirst(afterSeed(dT));
++            return sc;
++        },
++        archetype("v8"), true, tinyBounds(), true);
++    bool red = false;
++    for (const Failure& f : v.failures)
++        red = red || f.detail.find("over its bound over 15 copies") != std::string::npos ||
++              f.detail.find("over its bound over 40 copies") != std::string::npos;
++    CHECK(red);
++    CHECK(v.copiesTaken >= 15);
++}
++
++// VER-S's fault through the whole judge (31 Dec 01:01): "start" straddles its bound, so the row goes to 40 copies; "the
++// rest", read after it, has its first 12 copies at 0.8 of its bound and the other 28 at 1.1: by the count it has (the
++// 14th and 27th of 40) it is red; read at the places for 15 (the 4th and 12th) it said "under". The figures are set on
++// each copy's verdict as it is judged (setCopyHook). Red with the read by count taken out of judgeCopies.
++TEST_CASE("the judge reads an event after the copies have grown by the count they have", "[nightly][combo]")   // 40 copies: the night (by day: stageOf's case)
++{
++    const NightlyFor nightly;
++    setCopyHook([](std::size_t i, Verdict& c) {
++        for (Verdict::Window& w : c.windows)
++        {
++            if (w.bound <= 0.0)
++                continue;
++            if (w.event == "start")
++                w.excess = w.bound * (i % 2 == 0 ? 0.97 : 1.03);   // straddles 1 at 15 and at 40: NEAR
++            else if (w.event == "the rest")
++                w.excess = w.bound * (i < 12 ? 0.80 : 1.10);
++        }
++    });
++    const Verdict v = judgeCopies(
++        [](double dT, Times& t) {
++            tee::test::Scenario sc = scenario(Kind::Tour, "v8", 0u, t);
++            sc.seedAfterFirst(afterSeed(dT));
++            return sc;
++        },
++        archetype("v8"), true, tinyBounds(), true);
++    setCopyHook(nullptr);
++    bool restRed = false, startNear = false;
++    for (const Failure& f : v.failures)
++        restRed = restRed || (f.event == "the rest" && f.detail.find("over its bound over 40 copies") != std::string::npos);
++    for (const Verdict::Near& nr : v.nearRows)
++        startNear = startNear || nr.event == "start";
++    CHECK(v.copiesTaken == 40);
++    CHECK(startNear);
++    CHECK(restRed);
++}
++
++// A clipped block on an engine of the line is a fault (the lead's ruling, 31 Dec 01:36): the host's guard clamps a sample
++// beyond full scale to 1.0, so the audio never shows it; the judge reads the host's count
++TEST_CASE("a clipped block is a fault on an engine of the line and a figure off it", "[fast][fast-1][combo]")
++{
++    Verdict v;
++    v.clippedBlocks = 3;
++    clipFault(v);
++    clipFault(v);   // once
++    REQUIRE(v.failures.size() == 1);
++    CHECK(v.failures.front().check == "clip");
++    CHECK(v.failures.front().detail.find("3 blocks") != std::string::npos);
++    Verdict quiet;
++    clipFault(quiet);
++    CHECK(quiet.failures.empty());
++    CHECK(faultsInCopies({quiet, v}).size() == 1);
++    CHECK(faultsInCopies({quiet, v}, false).empty());   // off the line: its loudness, a figure
++}
++
++TEST_CASE("the judge reads a clipped block in copy 0 and in copy 3", "[fast][fast-1][combo]")
++{
++    const NightlyFor nightly;
++    setCopyHook([](std::size_t i, Verdict& c) {
++        if (i == 0 || i == 2)
++            c.clippedBlocks = 2;   // as the host would count them
++    });
++    const Verdict v = judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, noBounds(), true);
++    setCopyHook(nullptr);
++    bool row = false, copy3 = false;
++    for (const Failure& f : v.failures)
++    {
++        row = row || (f.check == "clip" && f.detail.find("[in copy") == std::string::npos);
++        copy3 = copy3 || (f.check == "clip" && f.detail.find("[in copy 3 of") != std::string::npos);
++    }
++    CHECK(row);
++    CHECK(copy3);
  }
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index ecf6fc05..cd01315e 100644
+index ecf6fc05..366dfb01 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
 @@ -5,6 +5,9 @@
@@ -598,7 +794,7 @@ index ecf6fc05..cd01315e 100644
              for (const auto& [e, x] : ref.byName)
              {
                  const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
-@@ -1119,11 +1271,93 @@ namespace combo
+@@ -1119,11 +1271,138 @@ namespace combo
          return (*cache)[key] = ref;
      }
  
@@ -623,6 +819,50 @@ index ecf6fc05..cd01315e 100644
 +        if (sorted.size() >= 15)
 +            return {sorted[3], sorted[11]};    // the 4th and 12th of 15, about 96 %
 +        return {-1.0, -1.0};
++    }
++
++    namespace
++    {
++        std::function<void(std::size_t, Verdict&)>& copyHook()
++        {
++            static std::function<void(std::size_t, Verdict&)> hook;
++            return hook;
++        }
++    } // namespace
++
++    void setCopyHook(std::function<void(std::size_t, Verdict&)> hook)
++    {
++        copyHook() = std::move(hook);
++    }
++
++    void clipFault(Verdict& v)
++    {
++        if (v.clippedBlocks == 0)
++            return;
++        for (const Failure& f : v.failures)
++            if (f.check == "clip")
++                return;
++        char b[128];
++        std::snprintf(b, sizeof b, "%u blocks with a sample beyond full scale, clamped by the host's guard", v.clippedBlocks);
++        v.failures.push_back({"clip", b});
++    }
++
++    std::pair<int, int> bimodalShare(const std::vector<Verdict>& copies, const std::string& event)
++    {
++        // of the first 15 copies, whatever another event took the row to (VER-S, 30 Dec 23:56)
++        int over = 0, of = 0;
++        for (std::size_t i = 0; i < copies.size() && i < 15; ++i)
++        {
++            double best = -1.0;
++            for (const Verdict::Window& w : copies[i].windows)
++                if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
++                    best = std::max(best, w.excess / w.bound);
++            if (best < 0.0)
++                continue;
++            ++of;
++            over += best > 1.0 ? 1 : 0;
++        }
++        return {over, of};
 +    }
 +
 +    Stage stageOf(const std::vector<double>& sorted, double width)
@@ -654,12 +894,13 @@ index ecf6fc05..cd01315e 100644
 +        return false;
 +    }
 +
-+    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies)
++    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies, bool peaks)
 +    {
 +        std::vector<Failure> out;
 +        for (std::size_t i = 1; i < copies.size(); ++i)
 +            for (const Failure& f : copies[i].failures)
-+                if (f.check == "finite" || f.check == "peak" || f.check == "guard" || f.check == "tel-finite")
++                if (f.check == "finite" || (peaks && (f.check == "peak" || f.check == "clip")) || f.check == "guard" ||
++                    f.check == "tel-finite")
 +                {
 +                    char b[48];
 +                    std::snprintf(b, sizeof b, " [in copy %zu of %zu]", i + 1, copies.size());
@@ -693,7 +934,7 @@ index ecf6fc05..cd01315e 100644
      }
  
      ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops)
-@@ -1133,18 +1367,20 @@ namespace combo
+@@ -1133,18 +1412,20 @@ namespace combo
              tee::test::Scenario s = off();
              if (pops)
                  s.at(0.0).spec("ecu.pops", 0.3);
@@ -716,7 +957,7 @@ index ecf6fc05..cd01315e 100644
                                    return sc;
                                },
                                build, kindName(kind));
-@@ -1225,7 +1461,7 @@ namespace combo
+@@ -1225,7 +1506,7 @@ namespace combo
          // test off); the scenarios on a timeline of their own, each with a reference of that timeline; "none" where no
          // per-event reference judges the row (the step alone, or no click check)
          static const std::map<std::string, std::string> table = {
@@ -725,7 +966,7 @@ index ecf6fc05..cd01315e 100644
              {"X-003", "cold"},
              {"flip", "flip"}, {"dyno", "dyno"}, {"short-key", "short-key"}, {"step", "step"},
              {"boost-extras", "boost-extras"}, {"X-001", "X-001"}, {"X-007", "X-007"},
-@@ -1257,7 +1493,7 @@ namespace combo
+@@ -1257,7 +1538,7 @@ namespace combo
          {
              Times tm;
              tee::test::Scenario sc = referenceScenario(kind, build, tm);
@@ -734,7 +975,7 @@ index ecf6fc05..cd01315e 100644
              const tee::test::Run r = sc.run(tm.end);
              requireReferenceRuns(r, tm, build + " " + kindName(kind) + " (pops)");
              const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-@@ -1314,6 +1550,288 @@ namespace combo
+@@ -1314,6 +1595,287 @@ namespace combo
          return v;
      }
  
@@ -744,6 +985,9 @@ index ecf6fc05..cd01315e 100644
 +        Times tm;
 +        const tee::test::Run r0 = make(0.0, tm).run(tm.end);
 +        Verdict v0 = judge(r0, tm, a, expectRunning, reference);
++        if (copyHook())
++            copyHook()(0, v0);
++        clipFault(v0);
 +        const auto isClick = [](const Failure& f) { return f.check == "click" || f.check == "click-shift-cut"; };
 +        bool near = v0.dcMax > 0.0035;
 +        for (const Failure& f : v0.failures)
@@ -761,6 +1005,9 @@ index ecf6fc05..cd01315e 100644
 +            Times t;
 +            const tee::test::Run r = make(dT, t).run(t.end);
 +            copies.push_back(judge(r, t, a, expectRunning, reference));
++            if (copyHook())
++                copyHook()(copies.size() - 1, copies.back());
++            clipFault(copies.back());
 +        }
 +        const int n = static_cast<int>(copies.size());
 +        // copies that are all copy 0 are no copies (VER-S, 30 Dec 23:56: a seed lost reads "1.20 to 1.20" for a true 0.50)
@@ -833,6 +1080,12 @@ index ecf6fc05..cd01315e 100644
 +                Times t;
 +                const tee::test::Run r = make(dT, t).run(t.end);
 +                copies.push_back(judge(r, t, a, expectRunning, reference));
++                if (copyHook())
++                    copyHook()(copies.size() - 1, copies.back());
++                clipFault(copies.back());
++            if (copyHook())
++                copyHook()(copies.size() - 1, copies.back());
++            clipFault(copies.back());
 +            }
 +        };
 +        // the gap test on the first five copies, every event the run has (a warning only: the lead's ruling, 13:36)
@@ -902,6 +1155,7 @@ index ecf6fc05..cd01315e 100644
 +            // the bound comes 10.6 % of the time at 0.95 of it; every red is the interval's, at 15 copies or 40)
 +            if (m5 <= kNearLow)
 +            {
++                // (a print only: no verdict reads this count; k is of every copy the row has, as is its n)
 +                std::printf("copies: %s at %s: over its bound in %d of %d copies, not a failure (their median %.2f of it)\n",
 +                            f.check.c_str(), f.event.c_str(), k, static_cast<int>(copies.size()), m5);
 +                continue;
@@ -969,12 +1223,12 @@ index ecf6fc05..cd01315e 100644
 +        v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
 +        for (const Failure& f : faultsInCopies(copies))   // a fault in any copy is red, named with its copy (VER-S, 30 Dec)
 +            v.failures.push_back(f);
-+        // and in any engine off the line: its figures are a second line, never red, but a NaN or a peak is no figure
-+        // (the lead asked, 30 Dec 23:57; X's view, open to the lead's ruling)
++        // and in any engine off the line, not finite or the guard (the simulator's faults on any engine); a PEAK there is
++        // that other engine's loudness, a figure: said, never red (the lead's rulings, 31 Dec 00:53 and 01:01)
 +        {
 +            std::vector<Verdict> off{v0};
 +            off.insert(off.end(), offCopies.begin(), offCopies.end());
-+            for (Failure f : faultsInCopies(off))
++            for (Failure f : faultsInCopies(off, false))
 +            {
 +                f.detail += " (an engine off the line)";
 +                v.failures.push_back(f);
@@ -983,21 +1237,7 @@ index ecf6fc05..cd01315e 100644
 +        v.bimodalWarn = gapWarn;
 +        for (const std::string& e : bimodal)
 +        {
-+            // the share is of the first 15 copies, whatever another event took the row to (VER-S, 30 Dec 23:56)
-+            int over = 0, of = 0;
-+            for (std::size_t i = 0; i < copies.size() && i < 15; ++i)
-+            {
-+                const Verdict& c = copies[i];
-+                double best = -1.0;
-+                for (const Verdict::Window& w : c.windows)
-+                    if (w.event == e && w.bound > 0.0 && w.excess >= 0.0)
-+                        best = std::max(best, w.excess / w.bound);
-+                if (best < 0.0)
-+                    continue;
-+                ++of;
-+                over += best > 1.0 ? 1 : 0;
-+            }
-+            v.shareOver[e] = {over, of};
++            v.shareOver[e] = bimodalShare(copies, e);
 +        }
 +        // each event's figure in a copy is its worst window of that name (a run cuts or meets its limiter more than once)
 +        std::map<std::string, std::vector<double>> byEvent;
@@ -1023,7 +1263,16 @@ index ecf6fc05..cd01315e 100644
      namespace
      {
      Verdict judgeWith(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning, double refStep,
-@@ -1433,6 +1951,20 @@ namespace combo
+@@ -1327,6 +1889,8 @@ namespace combo
+             return v;
+         }
+         const tee::HostStats& h = run.host();
++        v.clippedBlocks = h.clippedBlocks;
++        clipFault(v);
+         if (h.guardTrips != 0 || h.stops != 0 || h.restarts != 0 || !run.stopReason().empty())
+         {
+             std::snprintf(b, sizeof b, "guard trips %u, stops %u, restarts %u: %s", h.guardTrips, h.stops, h.restarts,
+@@ -1433,6 +1997,20 @@ namespace combo
                  worstLeft[static_cast<std::size_t>(e)] = left;
              }
          }
@@ -1044,7 +1293,7 @@ index ecf6fc05..cd01315e 100644
          for (std::size_t e = 0; e < evs.size(); ++e)
          {
              if (worstR[e] < 0.0f)
-@@ -1492,6 +2024,55 @@ namespace combo
+@@ -1492,6 +2070,55 @@ namespace combo
                  bound = wb.bound;
                  basis = wb.basis;
                  raised = wb.raised;
@@ -1100,7 +1349,7 @@ index ecf6fc05..cd01315e 100644
              }
              v.windows.push_back({evs[e].name, excess, step, at, bound, basis, raised});
              const bool byExcess = bound >= 0.0 && excess >= 0.0;
-@@ -1619,6 +2200,7 @@ namespace combo
+@@ -1619,6 +2246,7 @@ namespace combo
      namespace
      {
  #include "Known.h"
@@ -1108,7 +1357,7 @@ index ecf6fc05..cd01315e 100644
  
          bool matches(const char* pattern, const std::string& s)
          {
-@@ -1650,6 +2232,60 @@ namespace combo
+@@ -1650,6 +2278,60 @@ namespace combo
          }
      } // namespace
  
@@ -1170,7 +1419,7 @@ index ecf6fc05..cd01315e 100644
      {
          std::vector<const Known*> out;
 diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
-index 39e02a46..1d256410 100644
+index 39e02a46..d6e1683f 100644
 --- a/tests/sim/combo/Combo.h
 +++ b/tests/sim/combo/Combo.h
 @@ -21,6 +21,7 @@
@@ -1195,7 +1444,7 @@ index 39e02a46..1d256410 100644
      // The scenario on a build with a set of switches on from the start. `times` gets its times.
      // shiftPhase: seconds added to every upshift after the pull-away (a shift cut's phase among the firings)
      tee::test::Scenario scenario(Kind kind, const std::string& build, std::uint32_t mask, Times& times,
-@@ -133,6 +138,31 @@ namespace combo
+@@ -133,8 +138,36 @@ namespace combo
              bool raised = false;
          };
          std::vector<Window> windows;
@@ -1226,8 +1475,13 @@ index 39e02a46..1d256410 100644
 +        std::map<std::string, std::pair<int, int>> windowCount;
          double stepMax = 0.0;       // the largest step over the local level while running
          double dcMax = 0.0;         // the running stretch's mean, as a magnitude
++        // the host's count of blocks with a sample beyond full scale, clamped by its guard (HostStats::clippedBlocks):
++        // the audio the judge reads never passes 1.0, so a peak over full scale is seen only here (31 Dec)
++        unsigned clippedBlocks = 0;
          double idle = 0.0;          // rad/s, mean over the idle stretch
-@@ -175,6 +205,10 @@ namespace combo
+         double revMax = 0.0;        // rad/s
+         // The step's excess over its neighbouring firing periods: the worst step's own measure in one firing period
+@@ -175,6 +208,10 @@ namespace combo
          double wholeHigh = -1.0;                // the highest whole-run excess over the copies
          std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
          std::map<std::string, double> byNameHigh;   // event -> the highest of the same
@@ -1238,7 +1492,7 @@ index 39e02a46..1d256410 100644
          // the lowest (byTimeHigh: the highest) over the copies of the reference's excess at its worst step in [a, b]
          // (absolute seconds); -1 where no copy runs there. Lazy: the copies are played again the first time a case asks
          // (the kept store holds the by-name figures, not the runs), so it reads the same with the store and without it
-@@ -211,6 +245,41 @@ namespace combo
+@@ -211,6 +248,41 @@ namespace combo
                    const ReferenceBound& reference);
      // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
      using ReferenceCopy = std::function<tee::test::Scenario(double dT, Times& times)>;
@@ -1280,7 +1534,7 @@ index 39e02a46..1d256410 100644
      // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
      // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
      // error and the printed reference line
-@@ -218,6 +287,39 @@ namespace combo
+@@ -218,6 +290,50 @@ namespace combo
                                           const ReferenceCopy& copy, const std::string& what, const std::string& script);
      // The nudges a reference's copies are drawn at: kBoundNudges in a [nightly] case, the 293.15 K copy alone otherwise
      std::vector<double> referenceNudges(bool nightly);
@@ -1302,7 +1556,18 @@ index 39e02a46..1d256410 100644
 +    bool copiesAreDraws(const std::vector<Verdict>& copies);
 +    // A fault in any copy but the first (not finite, a peak over full scale, the guard, telemetry not finite): each
 +    // named with its copy's place (VER-S, 30 Dec: they were silent; a fault is never chance)
-+    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies);
++    // peaks false: a peak over full scale is not a fault (an engine off the line: its loudness is a figure)
++    std::vector<Failure> faultsInCopies(const std::vector<Verdict>& copies, bool peaks = true);
++    // A clipped block on an engine of the line is a fault, named with its count (the lead's ruling, 31 Dec 01:36): adds a
++    // "clip" failure to v once when v.clippedBlocks > 0. Called by judge() and again by judgeCopies on every copy as
++    // judged; off the line a clip is that engine's loudness, a figure (faultsInCopies' peaks false)
++    void clipFault(Verdict& v);
++    // A bimodal record's share at an event: {copies over its bound, copies with the event}, of the FIRST 15 copies only
++    // (kBimodalRed and kBimodalStale are counts of 15), whatever another event of the row took it to (VER-S, 30 Dec)
++    std::pair<int, int> bimodalShare(const std::vector<Verdict>& copies, const std::string& event);
++    // For the fast cases only: called on each copy's verdict as judgeCopies judges it (its place, from 0), so a case can
++    // put a fault into one copy; empty in every run of the judge itself
++    void setCopyHook(std::function<void(std::size_t, Verdict&)> hook);
 +    // Which kind a copy is (the lead's ruling, 30 Dec 17:24): 2, the played engine at another moment (copySeed written
 +    // after the first block: LoadOptions::afterFirst, C's, so the cylinders' biases are the default's); 3, another
 +    // engine off the line (copySeed written at load: the first block's configure() draws the biases from it,
@@ -1320,7 +1585,7 @@ index 39e02a46..1d256410 100644
      // A targeted case's reference copy (TargetsTest; the lead's ruling, 29 Nov 02:55: one construction for every
      // reference): the case's own timeline with the switches under test off, `off()`, with ecu.pops 0.3 where the case
      // sends fuel to the pipe (`pops`: card H's ruling, 15:26), its air at 293.15 + dT, its times `times`. Played through
-@@ -243,6 +345,23 @@ namespace combo
+@@ -243,6 +359,23 @@ namespace combo
      // The air temperatures' offsets (K, from 293.15) of the nightly bound's reference copies: fixed, so the bound is one
      // number on a given tree and anyone can recompute it (tests/sim/combo/spread.sh with SPREAD_DT set to these)
      inline constexpr double kBoundNudges[5] = {0.0, -0.07, -0.03, 0.03, 0.07};
@@ -1344,7 +1609,7 @@ index 39e02a46..1d256410 100644
      // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
      double lowestExcess(const std::vector<double>& excess);
      // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in
-@@ -292,6 +411,51 @@ namespace combo
+@@ -292,6 +425,51 @@ namespace combo
      double costOfRIfMeasured();
  
      // The known failures: reported, not failed (Known.h holds the list).
