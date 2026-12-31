@@ -56,6 +56,19 @@ by time.
 Numbers 2, 6 and 9 first ran nothing: their names hold commas, which Catch reads as separators. They were run again
 with the commas escaped.
 
+**X-097's watch, filed from 200 copies** (the lead, 20:57, on VER-S's read): the record is itself a draw. Resampling
+the 200 for the record and for the night's 40 and 80, no N gives 1.19 x under 1 in 100. By that law the ceiling is
+1.24 x the 200's median (1.966), 2.438: false reds 0.5 to 0.7 %, and red on 23, 58 and 93 % of nights for a click
+grown 1.19, 1.3 and 1.5 x (x-timing-nudge.md).
+
+**The other filed rows' ceilings**, one line each, as the lead asked:
+- X-092's three (3.33, 3.47 and 3.49 over medians 2.68, 2.43 and 2.37) were set on 23 Dec as the 99.5th percentile of
+  a median of five over their 40 copies: the record taken as the truth too. They are gates on a failing row, now met by
+  a median of 40, which makes them looser, not falsely red.
+- X-096 is bimodal, judged by its share of 15 copies over the bound; its ceiling is not read.
+
+**report()** fails the night on a watch's red by its word (`filedLines`), not by the line's text (VER-S, 20:57).
+
 **Its nightly entries new over main** (a full parse of every combo .cpp; sent to K first, just before a clock read of 21:03:51): nine. They are v4's
 three, and the six night forms above.
 

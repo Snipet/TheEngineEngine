@@ -171,6 +171,13 @@ nudge as without it, and its reference too:
   - The law, by resampling the 40 measured nudged copies, 3 x 50,000: a false red 0.91 to 0.98 % of the times nothing
     moved (under 1 in 100, with a thin margin). The 40 alone would give 6.5 %, and 2.203 (my 8.5 %) 29 %.
   - Its power, every copy scaled: a click grown 1.19, 1.3 and 1.5 x is red on 34, 70 and 88 % of nights.
+  - **SUPERSEDED (the lead, 20:57, on VER-S's read):** the 0.91 to 0.98 % takes the 40 filed copies as the whole
+    truth. The record is itself a draw: allowing for it, VER-S gets 7.7 % on average at 2.416, and over 26 % in one
+    draw of ten. So X-097 is filed again from 200 nudged copies (21:19 to 21:28; `probes/x-known-x097/nudged-200.txt`:
+    median 1.966, 82 of 200 over). Resampling the 200 for the record AND for the night's 40 and 80, no N gives 1.19 x
+    under 1 in 100: it is 1.5 % with the record exact and 1.8 % from 200. The least ceiling that does, by that law, is
+    **1.24 x, 2.438**: a false red on 0.5 to 0.7 % of nights nothing moved, and red on 23, 58 and 93 % of nights for a
+    click grown 1.19, 1.3 and 1.5 x.
   - **What that makes it (the lead, 19:28):** at 1.19 x the watch sees one night in three. It is a watch for a click that
     GROWS, not a tripwire: a growth of a fifth will be found within some three nights, not on the first.
   - The false-red figure is an estimate of a re-drawn night by resampling, not a measured night.
