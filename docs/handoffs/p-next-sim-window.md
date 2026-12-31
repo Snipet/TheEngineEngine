@@ -162,4 +162,4 @@ WHOLE NIGHT (the 270, the application's night entries with them) on its assemble
 b8aa4a4's asked 6.0. The bake's printout (probes/p-first-cam-6700.txt, re-run on 4426ef63) gives the full-load torque at
 6500 rpm as 281.6, 280.4 and 280.6 N m at 0, 5 and 10 deg: a tie inside the cell's scatter, falling only from 20 deg.
 The map's 0 is a measured choice inside a tie. Whether the test or a tie-break moves is C's and IE-C's to say. A
-tie-break is a bake-version change, so it would come in the values-bake window.
+tie-break is a bake-version change, so it would come in the values-bake window. C (05:57) confirmed the 0: on its stepped dyno, floored, second lobe, 6 deg against 0 gives +0.5 % at 6000 and 6500 rpm and -1.8 % at 6700, within the spread. The map holds; the script is stale, and M3 mends it.
