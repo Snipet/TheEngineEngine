@@ -72,6 +72,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
 | `h2-idle-cold-start.patch` (`768b081d…`) | no verdict; superseded. **I looked no further than 140 s of idle; after 300 s and more the window's tree does lose cranks (N3)** (section 71) |
 | `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
+| `h2-idle-cold-start.patch` (`701f00ce…`), over the window's 23 and `h2-idle-nights` `1dad8e6e…` | **GO** (section 77) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -146,7 +147,6 @@ Findings 1 and 2 are answered in `iex-title-by-firing.patch`: the packing is ask
 | The banks not compared | `ExhaustCustomTests.cpp:117`, `:145` |
 | A gap 40 degrees off taken as the same; only one way round; the first cylinder fixed | **NO TEST FAILS** (each). MEASURED: none changes a shipped name |
 | A custom twin rotor called "2 rotors"; a crossplane four not found under another layout's dial | **NO TEST FAILS** (each) |
-| `h2-idle-cold-start.patch` (`701f00ce…`), over the window's 23 and `h2-idle-nights` `1dad8e6e…` | **GO** (section 77) |
 
 - LOW: those five. The author has the list and is adding cases.
 
