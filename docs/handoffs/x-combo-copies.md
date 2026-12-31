@@ -70,6 +70,45 @@ Written by X after 08:46:20 by `date -u`.
       width.
   - **Card (c),** re-keying the references on sim + content + source and caching them in CI, makes them free on any
     night whose simulator did not change. Halving matters only on the nights it did.
+- **The lead's ruling (08:46:43):**
+  - No sound form of v4 fits one job with room.
+  - If the owner says no to two jobs, they are offered this table as the weaker thing it is. It is not prepared as a
+    file.
+  - Card (c) stands for after the round, with K.
+- **VER-S's planted clicks with the bound drawn** (08:47 by its message). The lead had held this until an owner's no;
+  VER-S ran it before that ruling reached it.
+  - Its draws: 80 a size, 40,000 resamples. The bound is drawn each resample from a t of 4 degrees, scale 2.16 % at 80
+    reference copies and 3.24 % at 40 (median 1.6 and 2.4 %, 95th 6.0 and 9.0 %). The scatter is X's figures, not
+    VER-S's measure.
+  - Red, %. What is not red is NEAR; a click read "under" is at most 0.03 %.
+
+| | cap, 80 refs | cap, 40 refs | middle, 80 | middle, 40 | v4, 80 | v4, 40 |
+|---|---|---|---|---|---|---|
+| click 1.31, width 0.02 | 40.3 | 40.1 | 83.9 | 82.2 | 84.3 | 82.6 |
+| click 1.31, width 0.045 | 35.8 | 34.7 | 78.7 | 75.7 | 79.1 | 76.1 |
+| click 1.51, width 0.02 | 78.9 | 78.4 | 99.4 | 98.9 | 99.5 | 98.9 |
+| click 1.51, width 0.045 | 71.6 | 70.5 | 98.6 | 98.0 | 98.6 | 98.1 |
+| no click at 0.90, width 0.02 | 0.05 | 0.20 | 0.09 | 0.34 | 0.09 | 0.34 |
+| no click at 0.95, width 0.02 | 0.24 | 0.76 | 0.46 | 1.57 | 0.46 | 1.58 |
+| no click at 1.00, width 0.02 | 2.1 | 3.9 | 4.5 | 8.1 | 4.6 | 8.2 |
+| no click at 0.95, width 0.045 | 0.10 | 0.42 | 0.17 | 0.80 | 0.17 | 0.80 |
+| no click at 1.00, width 0.045 | 0.74 | 1.8 | 1.5 | 3.6 | 1.5 | 3.6 |
+
+  - **VER-S's reading:**
+    - Halving the references costs the catch 1 to 3 points at most. It costs false reds: two to four times as many on
+      rows near their bound.
+    - Width 0.045 brings those back to about the full references' figures at 0.02, for 5 to 7 points of catch at 1.31
+      and 1 at 1.51 (8 under the cap).
+    - The middle way with halved references at 0.045 (75.7 % and 98.0 %) catches far more than the cap with full
+      references (40.3 % and 78.9 %): if runs must be saved, save them on the references first.
+    - With the bound drawn, its earlier 82 to 83 % for the cap at 1.51 is 79.
+  - **X's reading, beside it:**
+    - With the bound drawn, a row at exactly its bound is red 4.6 % of nights under v4 itself at width 0.02 (against
+      0.65 % with the bound held).
+    - That figure rests on the heavy tail fitted to my two quantiles. My own bootstrap, with no fitted tail, gives
+      1.10 % for the cap there.
+    - Either way, a row that sits on its bound is red some nights under every form. It is a row to file, not a false
+      red to count against a judge.
 
 ## THREE FILES OVER v4: x-combo-lock, x-judge-night-mid, x-judge-night-15 (the lead's rulings, 31 Dec 07:44 and 07:54)
 
