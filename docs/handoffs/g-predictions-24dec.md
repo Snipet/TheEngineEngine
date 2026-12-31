@@ -2621,3 +2621,12 @@ at 0.3 at 1.23. The [.gbrake] fixture, the shaft (of its limit) at 2 and at 12 s
       0.88, 0 -> 0.85 to 0.90 (the steepening off held 0.886);
   (b) at the clamp 0 the cut's reader gives within 0.03 of the linear line's 0.886.
 If (a) holds, the brake is lost to how much sooner the release pulses' high parts arrive, not to mass or energy.
+
+Read (14:45Z), (iii) the clamps (the [.gbrake] fixture's shaft, of its limit, at 12 s; the clamps' trees copies of the
+law's, TEE_CORE_SIM): the clamp at 4 (5b) 0.388; at 1 0.391; at 0.3 0.400; at 0 (no steepening either way) 0.895.
+  (a) rising as the clamp falls, monotonically, 0.55 to 0.80 at 1 and 0.75 to 0.88 at 0.3: MISSED: flat at 0.39 to
+      0.40 until the steepening is gone. (b) the clamp 0 within 0.03 of the linear line's 0.886: HELD (0.895).
+  So it is not how much sooner the high parts arrive. But my clamps capped the high side alone; the rarefactions
+  (pi to -0.69, slower) steepened in all three. So:
+Prediction (14:45Z), (iii) by sides: (c) only the compressions steepen (pi 0 to 4): the shaft at 12 s 0.80 or more;
+  (d) only the rarefactions (pi -0.69 to 0): 0.45 or less. That is, the brake is lost to its rarefactions slowed.
