@@ -4,6 +4,38 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## FILED v4, 31 Dec 05:0x: the night on it is in
+
+Written by X after a `date -u` read of 05:06:01.
+
+- **The file:** `docs/handoffs/patches/x-judge-copies.patch` is now v4: sha256
+  35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267, one signed commit 6c267956, author noreply.
+  - Its base, by plain `git am`: b8aa4a4 + `c-economy-keys-classes-v2` + `c-prepare-lock-v2` + `c-after-first-v2`.
+    `sim` 45adf5c7.
+  - It replaces the v2 (7d9e7d36), which VER-S did not read as final.
+- **Its tier: 1092 of 1092 green**, 01:58:01 to 02:16:12 at 4 lanes. Predicted: green, 20 to 35 min. It held.
+- **Its night: 141 of 141 green** (the 139 entries and the two moved from the day), 02:16:13 to 05:05:47 at 4 lanes.
+  Against the prediction of 01:57:54:
+  - red unheld 0: held;
+  - no row red by a copy's fault: held. No "[in copy" fault and no "not draws" anywhere in the night;
+  - **no row clips:** held. No clip fault on any engine of the line;
+  - the three held reds held: held.
+    - engine.custom+exhaust.model+ecu.model / small-four / pull / shift 2-3: the lead's ruling of 23:15, median 1.15
+      over 40, interval 1.06 to 1.18;
+    - boost.model+fuel.model+sound.model / mild / pull: held by X-048;
+    - engine.custom+fuel.model+ecu.model / small-four / pull: held by X-030;
+  - NEAR 25 to 40: held, 32. Of them, 22 are the mild six with boost.model (N4's card) and 10 are others;
+  - X-096 held: held, 10 of 15;
+  - 3 to 4 h: **MISSED**, 2 h 49 min.
+  - 164 rows read "known findings only", each held by its Known.h record.
+- **C's word on late blocks** (the lead, 02:37; a card for after the round):
+  - The host counts a block late (`HostStats::lateCallbacks`) when its processing took at least its own audio
+    duration in wall time (SimHost.cpp, at "if (load >= 1.0)"). That counts in an offline Scenario run too, so it
+    would say which rows cost more than real time.
+  - **This night's machine is not quiet enough for that figure to mean anything.** Four lanes ran on four cores, each
+    row's wall time is contended by the other three, and a late count there carries load the engine did not cause.
+  - The card's figure wants a quiet run: one lane, nothing else on the machine.
+
 ## v4 IN PROOF, 31 Dec 01:57 (v3's run stopped by me at 01:47:15, before its night)
 
 Written by X; times are `date -u` reads. The lead ruled two changes at 01:36, before a night was spent on v3.
