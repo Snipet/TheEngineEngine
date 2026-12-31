@@ -3,7 +3,7 @@ TEST_CASE("n1 turns", "[.n1turns]")
 {
     const auto env = [](const char* n, const char* d) { const char* e = std::getenv(n); return std::string(e ? e : d); };
     const double k = 9.5492966;
-    std::map<std::string, double> set{{"intake.model", std::stod(env("N1T_INTAKE", "1"))}};
+    std::map<std::string, double> set{{"intake.model", std::stod(env("N1T_INTAKE", "1"))}}; if (env("N1T_WALLS", "0") == "1") set["engine.wallHeat"] = 1; { std::istringstream in(env("N1T_SET", "")); std::string f; double v; while (in >> f >> v) set[f] = v; }
     std::istringstream vs(env("N1T_VALVES", "0.6"));
     std::vector<double> valves; double q; while (vs >> q) valves.push_back(q);
     std::istringstream rs(env("N1T_RPMS", "700"));
@@ -16,12 +16,13 @@ TEST_CASE("n1 turns", "[.n1turns]")
         b.ctl().mode = 2; b.ctl().throttle = 0.0f; b.ctl().dynoSpeed = float(rpm / k);
         b.write("n1Pin", valve); b.write("comb.n1PinT", 1.0);
         b.play(8.0);
+        if (const double kill = std::stod(env("N1T_KILL", "0")); kill > 0) { b.write("comb.n1PinT", 1e-6); b.play(kill); b.write("comb.n1PinT", 1.0); b.play(4.0); }
         if (freed) { b.ctl().mode = 0; b.play(4.0); }
         double cut = 0;
         const int n = int(b.field("lay.n"));
         std::vector<double> last(std::size_t(n), 0.0), prev(std::size_t(n), -1.0);
         for (int c = 0; c < n; ++c) last[std::size_t(c)] = b.field("comb.dilution[" + std::to_string(c) + "]");
-        std::vector<double> dil, burn, air; double sxy = 0, sx = 0, sy = 0, sxx = 0, syy = 0, np = 0;
+        std::vector<double> dil, burn, gas; double sxy = 0, sx = 0, sy = 0, sxx = 0, syy = 0, np = 0;
         const double at = b.field("airThrottle"), av = b.field("airValves");
         double tq = 0, nb = 0, pl = 0, w = 0, lo = 1e9, hi = 0; const double T = freed ? 20.0 : 10.0;
         b.play(T, [&] {
@@ -29,8 +30,9 @@ TEST_CASE("n1 turns", "[.n1turns]")
             for (int c = 0; c < n; ++c) {
                 const std::string s = std::to_string(c); const double d = b.field("comb.dilution[" + s + "]");
                 if (d == last[std::size_t(c)]) continue;
-                last[std::size_t(c)] = d; dil.push_back(d);
+                last[std::size_t(c)] = d; dil.push_back(d); gas.push_back(b.field("cyl[" + s + "].m") * 1e6);
                 const double cb = b.field("cyl[" + s + "].cBurn"); burn.push_back(cb);
+                if (std::getenv("N1T_DUMP") && dil.size() > 200 && dil.size() <= 260) std::printf("CH %3zu face %2d port %.0f share %.3f gas %.1f mg burns %.2f plenum %.1f kPa, pushed back in store %.2f mg\n", dil.size(), c, b.field("lay.port[" + s + "]"), d, b.field("cyl[" + s + "].m") * 1e6, cb, b.field("intk.pPlenum") / 1000, b.field("cyl[" + s + "].rvMass") * 1e6);
                 double& p = prev[std::size_t(c)];
                 if (p >= 0) { sxy += p * cb; sx += p; sy += cb; sxx += p * p; syy += cb * cb; ++np; }
                 p = cb;
@@ -39,8 +41,48 @@ TEST_CASE("n1 turns", "[.n1turns]")
         const auto [dm, ds] = st(dil); const auto [bm, bs] = st(burn);
         double miss = 0; for (double x : burn) miss += x < 0.2;
         const double corr = (np * sxy - sx * sy) / std::sqrt(std::fmax((np * sxx - sx * sx) * (np * syy - sy * sy), 1e-30));
+        const auto [gm, gs] = st(gas); std::printf("gas a charge %.0f mg sd %.0f | ", gm, gs);
         std::printf("TURNS valve %.2f %4.0f rpm (%.0f, %.0f to %.0f): torque %6.1f N m, plenum %5.1f kPa, throttle %5.2f g/s, valves %5.2f g/s | charges %zu: burned share %.3f sd %.3f, what burns %.3f sd %.3f, under a fifth %.0f %%, with the same face's last %.2f; fuel cut %.0f %% of the time, ends at %.0f rpm\n",
                     valve, rpm, w / nb, lo, hi, tq / nb, pl / nb / 1000, (b.field("airThrottle") - at) / T * 1000, (b.field("airValves") - av) / T * 1000, dil.size(), dm, ds, bm, bs, 100 * miss / double(burn.size()), corr, 100 * cut / nb, b.tel("engine.speed") * k);
+        std::fflush(stdout);
+    }
+}
+
+// N1 SCRATCH: free idle over many starts (N1F_BUILD, N1F_SET)
+TEST_CASE("n1 frees", "[.n1frees]")
+{
+    const auto env = [](const char* n, const char* d) { const char* e = std::getenv(n); return std::string(e ? e : d); };
+    for (double air : env("N1F_AIRS", "cold") == "one" ? std::vector<double>{300} : env("N1F_AIRS", "cold") == "hot" ? std::vector<double>{294, 300, 306, 312} : std::vector<double>{253, 273, 288, 300}) for (double key : {0.8, 1.0, 1.3, 1.7})
+    {
+        std::map<std::string, double> set{{"intake.model", 1}, {"env.temperature", air}};
+        std::istringstream in(env("N1F_SET", "")); std::string f; double v; while (in >> f >> v) set[f] = v;
+        Bench b("engines/" + env("N1F_BUILD", "rotary-4"), set);
+        if (env("N1F_WARM", "1") == "1") b.warm();
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart; b.play(key);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn; b.play(30.0);
+        double lo = 1e9, hi = 0, s = 0, s2 = 0, n = 0;
+        double at = b.field("airThrottle"), av = b.field("airValves"), T = 0, V = 0, over[4] = {0, 0, 0, 0}, plo = 1e9, vlo = 1, vhi = 0;
+        b.play(30.0, [&] { const double a1 = b.field("airThrottle"), a2 = b.field("airValves"), sp = b.tel("engine.speed") * 9.5492966; T += a1 - at; V += a2 - av; const int q = sp < 700 ? 0 : sp < 850 ? 1 : sp < 1000 ? 2 : 3; over[q] += (a2 - av) - (a1 - at); at = a1; av = a2; plo = std::fmin(plo, b.field("intk.pPlenum")); const double by = b.field("ecu.bypass"); vlo = std::fmin(vlo, by); vhi = std::fmax(vhi, by);
+            const double r = b.tel("engine.speed") * 9.5492966; lo = std::fmin(lo, r); hi = std::fmax(hi, r); s += r; s2 += r * r; ++n; });
+        std::printf("FREE %.0f K key %.1f: %.0f to %.0f sd %.1f%s\n", air, key, lo, hi, std::sqrt(std::fmax(s2 / n - s / n * s / n, 0)), lo < 100 ? " STOPS" : "");
+        { double x = 0, y = 0; std::string e; if (b.player().read("nJoint", x, e) && b.player().read("nAll", y, e)) std::printf("  solved %.0f of %.0f\n", x, y); }
+        std::printf("  throttle %.1f g, valves %.1f g (%+.2f %%); beyond the throttle, g, by speed under 700, 850, 1000, over: %.2f %.2f %.2f %.2f; least plenum %.1f kPa; idle valve %.3f to %.3f\n", T * 1000, V * 1000, 100 * (V / T - 1), over[0] * 1000, over[1] * 1000, over[2] * 1000, over[3] * 1000, plo / 1000, vlo, vhi);
+        std::fflush(stdout);
+    }
+}
+
+// N1 SCRATCH: a tick on the lift? the sharpest corner (second difference) in each 0.1 s after the pedal's lift, over that window's rms
+TEST_CASE("n1 tick", "[.n1tick]")
+{
+    for (const char* build : {"archetypes/rotary-twin-13", "archetypes/rotary-twin-na-side-port", "engines/rotary-4"}) for (double rpm : {4000.0, 5500.0, 7500.0})
+    {
+        Bench b(build, {{"intake.model", 1}});
+        b.start(); b.warm(); b.ctl().mode = 2; b.ctl().throttle = 1.0f; b.ctl().dynoSpeed = float(rpm / 9.5492966); b.play(4.0);
+        b.ctl().throttle = 0.0f;
+        std::vector<double> x; b.play(6.0, [&] { for (float s : b.left()) x.push_back(s); });
+        double worst = 0, at = 0, lvl = 0; const std::size_t w = 4800;
+        for (std::size_t i = 0; i + w <= x.size(); i += w) { double m = 0, s = 0; for (std::size_t j = i + 2; j < i + w; ++j) { const double d = x[j] - 2 * x[j - 1] + x[j - 2]; m = std::fmax(m, std::fabs(d)); s += d * d; } s = std::sqrt(s / double(w)); lvl += s; if (m / s > worst) { worst = m / s; at = double(i) / 48000; } }
+        std::printf("TICK %-38s %4.0f: sharpest corner %.1f of its window's rms, at %.1f s; mean rms %.2e; solves %.0f\n", build, rpm, worst, at, lvl / double(x.size() / w), [&] { double v = 0; std::string e; return b.player().read("nPortSolve", v, e) ? v : 0.0; }());
         std::fflush(stdout);
     }
 }

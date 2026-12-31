@@ -1,0 +1,757 @@
+What -4 stands on, 31 Dec, 18:50 to 20:05. base: sim 4426ef63. onlyI: -3's (94b2cc6f). f8: -3 with the floor at 8 kPa; nh: -3 without the hold; f1: today's half-shift, floor 1 kPa. iS: -3, one store a port. iL8000 to 1000: -3, only where the port's pressure under its faces' guessed flow is under so many Pa. R8, R3: only where the port's at rest is under 8, 3 kPa. P8: only where the plenum is under 8 kPa: -4 (25723dd9).
+
+== rotary-4, intake.model 1 and wallHeat 1, held, base
+TURNS valve 0.30  800 rpm (800, 797 to 803): torque   -2.3 N m, plenum  23.7 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 533: burned share 0.440 sd 0.004, what burns 0.994 sd 0.002, under a fifth 0 %, with the same face's last 0.15; fuel cut 0 % of the time, ends at 799 rpm
+TURNS valve 0.30 1000 rpm (1000, 998 to 1002): torque  -42.8 N m, plenum  16.3 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 667: burned share 0.449 sd 0.006, what burns 0.992 sd 0.002, under a fifth 0 %, with the same face's last 0.19; fuel cut 0 % of the time, ends at 1000 rpm
+TURNS valve 0.30 1100 rpm (1100, 1099 to 1102): torque  -53.8 N m, plenum  16.3 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 734: burned share 0.462 sd 0.005, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1100 rpm
+TURNS valve 0.30 1200 rpm (1200, 1199 to 1202): torque  -65.7 N m, plenum  15.5 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 800: burned share 0.462 sd 0.006, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1200 rpm
+TURNS valve 0.35  800 rpm (800, 797 to 803): torque   27.2 N m, plenum  26.0 kPa, throttle 17.33 g/s, valves 17.33 g/s | charges 533: burned share 0.413 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.09; fuel cut 0 % of the time, ends at 798 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1003): torque  -19.4 N m, plenum  17.7 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 667: burned share 0.414 sd 0.005, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 999 rpm
+TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -32.9 N m, plenum  17.0 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 733: burned share 0.421 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.10; fuel cut 0 % of the time, ends at 1099 rpm
+TURNS valve 0.35 1200 rpm (1200, 1199 to 1201): torque  -45.2 N m, plenum  16.5 kPa, throttle 17.33 g/s, valves 17.34 g/s | charges 800: burned share 0.428 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1199 rpm
+TURNS valve 0.40  800 rpm (800, 797 to 804): torque   55.0 N m, plenum  27.6 kPa, throttle 19.72 g/s, valves 19.71 g/s | charges 533: burned share 0.390 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.02; fuel cut 0 % of the time, ends at 799 rpm
+TURNS valve 0.40 1000 rpm (1000, 998 to 1003): torque    3.4 N m, plenum  19.1 kPa, throttle 19.72 g/s, valves 19.75 g/s | charges 667: burned share 0.386 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 998 rpm
+TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque  -12.4 N m, plenum  17.8 kPa, throttle 19.72 g/s, valves 19.75 g/s | charges 733: burned share 0.389 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last -0.01; fuel cut 0 % of the time, ends at 1100 rpm
+TURNS valve 0.40 1200 rpm (1200, 1198 to 1202): torque  -25.8 N m, plenum  17.2 kPa, throttle 19.72 g/s, valves 19.73 g/s | charges 800: burned share 0.397 sd 0.003, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 1199 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, onlyI
+TURNS valve 0.30  800 rpm (800, 797 to 803): torque   -1.8 N m, plenum  24.8 kPa, throttle 14.93 g/s, valves 14.94 g/s | charges 534: burned share 0.452 sd 0.005, what burns 0.991 sd 0.003, under a fifth 0 %, with the same face's last 0.19; fuel cut 0 % of the time, ends at 799 rpm
+TURNS valve 0.30 1000 rpm (1000, 988 to 1018): torque  -49.0 N m, plenum  18.7 kPa, throttle 14.93 g/s, valves 15.24 g/s | charges 667: burned share 0.471 sd 0.119, what burns 0.840 sd 0.283, under a fifth 8 %, with the same face's last -0.27; fuel cut 0 % of the time, ends at 1010 rpm
+TURNS valve 0.30 1100 rpm (1100, 1074 to 1128): torque  -77.6 N m, plenum  13.5 kPa, throttle 14.93 g/s, valves 15.02 g/s | charges 734: burned share 0.469 sd 0.180, what burns 0.761 sd 0.380, under a fifth 18 %, with the same face's last 0.35; fuel cut 0 % of the time, ends at 1107 rpm
+TURNS valve 0.30 1200 rpm (1200, 1185 to 1215): torque  -80.7 N m, plenum  14.2 kPa, throttle 14.93 g/s, valves 14.98 g/s | charges 800: burned share 0.440 sd 0.130, what burns 0.907 sd 0.180, under a fifth 1 %, with the same face's last -0.21; fuel cut 0 % of the time, ends at 1191 rpm
+TURNS valve 0.35  800 rpm (800, 797 to 804): torque   24.3 N m, plenum  25.6 kPa, throttle 17.33 g/s, valves 17.31 g/s | charges 533: burned share 0.422 sd 0.007, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.21; fuel cut 0 % of the time, ends at 797 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque   -3.2 N m, plenum  25.8 kPa, throttle 17.33 g/s, valves 17.48 g/s | charges 667: burned share 0.426 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 999 rpm
+TURNS valve 0.35 1100 rpm (1100, 1068 to 1117): torque  -52.1 N m, plenum  14.3 kPa, throttle 17.33 g/s, valves 17.41 g/s | charges 734: burned share 0.439 sd 0.114, what burns 0.888 sd 0.266, under a fifth 7 %, with the same face's last 0.00; fuel cut 0 % of the time, ends at 1093 rpm
+TURNS valve 0.35 1200 rpm (1200, 1180 to 1225): torque  -63.9 N m, plenum  14.8 kPa, throttle 17.33 g/s, valves 17.39 g/s | charges 800: burned share 0.427 sd 0.141, what burns 0.903 sd 0.186, under a fifth 2 %, with the same face's last -0.12; fuel cut 0 % of the time, ends at 1206 rpm
+TURNS valve 0.40  800 rpm (800, 796 to 804): torque   50.0 N m, plenum  26.6 kPa, throttle 19.72 g/s, valves 19.68 g/s | charges 533: burned share 0.402 sd 0.007, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.09; fuel cut 0 % of the time, ends at 797 rpm
+TURNS valve 0.40 1000 rpm (1000, 998 to 1002): torque   20.6 N m, plenum  27.3 kPa, throttle 19.72 g/s, valves 19.85 g/s | charges 667: burned share 0.395 sd 0.004, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.08; fuel cut 0 % of the time, ends at 999 rpm
+TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque   -5.0 N m, plenum  21.2 kPa, throttle 19.72 g/s, valves 20.17 g/s | charges 733: burned share 0.402 sd 0.004, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.12; fuel cut 0 % of the time, ends at 1100 rpm
+TURNS valve 0.40 1200 rpm (1200, 1174 to 1229): torque  -47.9 N m, plenum  15.3 kPa, throttle 19.72 g/s, valves 19.80 g/s | charges 800: burned share 0.417 sd 0.163, what burns 0.847 sd 0.310, under a fifth 10 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 1199 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, f8
+TURNS valve 0.30  800 rpm (800, 791 to 814): torque   -7.9 N m, plenum  21.8 kPa, throttle 14.93 g/s, valves 15.04 g/s | charges 533: burned share 0.459 sd 0.021, what burns 0.984 sd 0.046, under a fifth 0 %, with the same face's last -0.03; fuel cut 0 % of the time, ends at 798 rpm
+TURNS valve 0.30 1000 rpm (1000, 973 to 1042): torque  -54.4 N m, plenum  17.1 kPa, throttle 14.93 g/s, valves 15.12 g/s | charges 667: burned share 0.473 sd 0.176, what burns 0.760 sd 0.368, under a fifth 17 %, with the same face's last 0.47; fuel cut 0 % of the time, ends at 993 rpm
+TURNS valve 0.30 1100 rpm (1100, 1075 to 1126): torque  -62.0 N m, plenum  14.1 kPa, throttle 14.93 g/s, valves 15.01 g/s | charges 733: burned share 0.457 sd 0.160, what burns 0.811 sd 0.327, under a fifth 12 %, with the same face's last 0.41; fuel cut 0 % of the time, ends at 1084 rpm
+TURNS valve 0.30 1200 rpm (1200, 1095 to 1334): torque   29.2 N m, plenum  11.3 kPa, throttle 14.93 g/s, valves 27.04 g/s | charges 800: burned share 0.398 sd 0.176, what burns 0.858 sd 0.292, under a fifth 9 %, with the same face's last 0.72; fuel cut 0 % of the time, ends at 1206 rpm
+TURNS valve 0.35  800 rpm (800, 797 to 804): torque   21.2 N m, plenum  23.7 kPa, throttle 17.33 g/s, valves 17.40 g/s | charges 533: burned share 0.427 sd 0.006, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last -0.02; fuel cut 0 % of the time, ends at 798 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque   -3.5 N m, plenum  25.7 kPa, throttle 17.33 g/s, valves 17.48 g/s | charges 667: burned share 0.427 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 999 rpm
+TURNS valve 0.35 1100 rpm (1100, 1071 to 1123): torque  -37.9 N m, plenum  15.8 kPa, throttle 17.33 g/s, valves 17.48 g/s | charges 733: burned share 0.434 sd 0.132, what burns 0.882 sd 0.251, under a fifth 6 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1100 rpm
+TURNS valve 0.35 1200 rpm (1200, 1055 to 1379): torque  -35.6 N m, plenum  15.6 kPa, throttle 17.33 g/s, valves 20.15 g/s | charges 800: burned share 0.443 sd 0.184, what burns 0.782 sd 0.366, under a fifth 17 %, with the same face's last 0.77; fuel cut 0 % of the time, ends at 1204 rpm
+TURNS valve 0.40  800 rpm (800, 796 to 804): torque   49.3 N m, plenum  26.0 kPa, throttle 19.72 g/s, valves 19.78 g/s | charges 533: burned share 0.406 sd 0.007, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last -0.06; fuel cut 0 % of the time, ends at 797 rpm
+TURNS valve 0.40 1000 rpm (1000, 997 to 1003): torque   20.7 N m, plenum  27.3 kPa, throttle 19.72 g/s, valves 19.85 g/s | charges 667: burned share 0.396 sd 0.004, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.12; fuel cut 0 % of the time, ends at 1000 rpm
+TURNS valve 0.40 1100 rpm (1100, 1077 to 1119): torque  -12.9 N m, plenum  17.0 kPa, throttle 19.72 g/s, valves 19.94 g/s | charges 733: burned share 0.409 sd 0.093, what burns 0.952 sd 0.158, under a fifth 2 %, with the same face's last 0.02; fuel cut 0 % of the time, ends at 1099 rpm
+TURNS valve 0.40 1200 rpm (1200, 1183 to 1216): torque  -28.5 N m, plenum  17.6 kPa, throttle 19.72 g/s, valves 19.87 g/s | charges 800: burned share 0.425 sd 0.154, what burns 0.846 sd 0.312, under a fifth 10 %, with the same face's last 0.55; fuel cut 0 % of the time, ends at 1196 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, nh
+TURNS valve 0.30  800 rpm (800, 797 to 803): torque   -2.1 N m, plenum  24.8 kPa, throttle 14.93 g/s, valves 14.98 g/s | charges 534: burned share 0.452 sd 0.006, what burns 0.991 sd 0.002, under a fifth 0 %, with the same face's last 0.21; fuel cut 0 % of the time, ends at 801 rpm
+TURNS valve 0.30 1000 rpm (1000, 987 to 1018): torque  -48.7 N m, plenum  18.7 kPa, throttle 14.93 g/s, valves 15.27 g/s | charges 667: burned share 0.471 sd 0.118, what burns 0.842 sd 0.281, under a fifth 8 %, with the same face's last -0.26; fuel cut 0 % of the time, ends at 995 rpm
+TURNS valve 0.30 1100 rpm (1100, 1074 to 1130): torque  -77.5 N m, plenum  13.6 kPa, throttle 14.93 g/s, valves 14.99 g/s | charges 734: burned share 0.469 sd 0.181, what burns 0.757 sd 0.385, under a fifth 19 %, with the same face's last 0.35; fuel cut 0 % of the time, ends at 1089 rpm
+TURNS valve 0.30 1200 rpm (1200, 1186 to 1220): torque  -82.1 N m, plenum  14.2 kPa, throttle 14.93 g/s, valves 14.97 g/s | charges 801: burned share 0.440 sd 0.136, what burns 0.904 sd 0.169, under a fifth 1 %, with the same face's last -0.24; fuel cut 0 % of the time, ends at 1203 rpm
+TURNS valve 0.35  800 rpm (800, 797 to 804): torque   24.2 N m, plenum  25.6 kPa, throttle 17.33 g/s, valves 17.36 g/s | charges 534: burned share 0.422 sd 0.006, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 800 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque   -3.2 N m, plenum  25.8 kPa, throttle 17.33 g/s, valves 17.48 g/s | charges 667: burned share 0.426 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1000 rpm
+TURNS valve 0.35 1100 rpm (1100, 1071 to 1117): torque  -51.4 N m, plenum  14.3 kPa, throttle 17.33 g/s, valves 17.39 g/s | charges 734: burned share 0.439 sd 0.111, what burns 0.895 sd 0.255, under a fifth 6 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 1091 rpm
+TURNS valve 0.35 1200 rpm (1200, 1181 to 1224): torque  -62.8 N m, plenum  14.8 kPa, throttle 17.33 g/s, valves 17.42 g/s | charges 801: burned share 0.426 sd 0.137, what burns 0.919 sd 0.142, under a fifth 1 %, with the same face's last -0.16; fuel cut 0 % of the time, ends at 1188 rpm
+TURNS valve 0.40  800 rpm (800, 796 to 804): torque   50.1 N m, plenum  26.6 kPa, throttle 19.72 g/s, valves 19.75 g/s | charges 534: burned share 0.402 sd 0.007, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.12; fuel cut 0 % of the time, ends at 801 rpm
+TURNS valve 0.40 1000 rpm (1000, 997 to 1002): torque   20.8 N m, plenum  27.3 kPa, throttle 19.72 g/s, valves 19.85 g/s | charges 667: burned share 0.395 sd 0.004, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 1000 rpm
+TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque   -5.1 N m, plenum  21.2 kPa, throttle 19.72 g/s, valves 20.11 g/s | charges 734: burned share 0.402 sd 0.004, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 1099 rpm
+TURNS valve 0.40 1200 rpm (1200, 1174 to 1229): torque  -47.7 N m, plenum  15.3 kPa, throttle 19.72 g/s, valves 19.82 g/s | charges 801: burned share 0.418 sd 0.165, what burns 0.842 sd 0.314, under a fifth 11 %, with the same face's last 0.04; fuel cut 0 % of the time, ends at 1186 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, f1
+TURNS valve 0.30  800 rpm (800, 797 to 803): torque   -2.2 N m, plenum  23.7 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 534: burned share 0.440 sd 0.004, what burns 0.994 sd 0.002, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 802 rpm
+TURNS valve 0.30 1000 rpm (1000, 998 to 1002): torque  -42.7 N m, plenum  16.0 kPa, throttle 14.93 g/s, valves 14.94 g/s | charges 667: burned share 0.446 sd 0.006, what burns 0.993 sd 0.002, under a fifth 0 %, with the same face's last 0.23; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.30 1100 rpm (1100, 1099 to 1102): torque  -53.6 N m, plenum  16.1 kPa, throttle 14.93 g/s, valves 14.93 g/s | charges 734: burned share 0.460 sd 0.005, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.12; fuel cut 0 % of the time, ends at 1101 rpm
+TURNS valve 0.30 1200 rpm (1200, 1199 to 1202): torque  -64.8 N m, plenum  15.6 kPa, throttle 14.93 g/s, valves 14.93 g/s | charges 801: burned share 0.460 sd 0.005, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 1200 rpm
+TURNS valve 0.35  800 rpm (800, 797 to 803): torque   27.3 N m, plenum  26.0 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 534: burned share 0.413 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 801 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque  -20.2 N m, plenum  17.0 kPa, throttle 17.33 g/s, valves 17.34 g/s | charges 667: burned share 0.410 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.19; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -33.2 N m, plenum  16.8 kPa, throttle 17.33 g/s, valves 17.33 g/s | charges 734: burned share 0.420 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 1101 rpm
+TURNS valve 0.35 1200 rpm (1200, 1199 to 1201): torque  -44.5 N m, plenum  16.6 kPa, throttle 17.33 g/s, valves 17.33 g/s | charges 801: burned share 0.427 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.10; fuel cut 0 % of the time, ends at 1201 rpm
+TURNS valve 0.40  800 rpm (800, 796 to 804): torque   55.0 N m, plenum  27.6 kPa, throttle 19.72 g/s, valves 19.74 g/s | charges 534: burned share 0.390 sd 0.005, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 802 rpm
+TURNS valve 0.40 1000 rpm (1000, 997 to 1002): torque    2.3 N m, plenum  18.6 kPa, throttle 19.72 g/s, valves 19.74 g/s | charges 667: burned share 0.384 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1002 rpm
+TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque  -13.0 N m, plenum  17.5 kPa, throttle 19.72 g/s, valves 19.73 g/s | charges 734: burned share 0.388 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1101 rpm
+TURNS valve 0.40 1200 rpm (1200, 1198 to 1202): torque  -25.5 N m, plenum  17.3 kPa, throttle 19.72 g/s, valves 19.73 g/s | charges 801: burned share 0.395 sd 0.003, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1200 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, iS
+TURNS valve 0.30  700 rpm (700, 695 to 706): torque    8.5 N m, plenum  23.1 kPa, throttle 14.93 g/s, valves 14.92 g/s | charges 467: burned share 0.456 sd 0.013, what burns 0.990 sd 0.005, under a fifth 0 %, with the same face's last 0.40; fuel cut 0 % of the time, ends at 702 rpm
+TURNS valve 0.30 1000 rpm (1000, 979 to 1020): torque  -45.9 N m, plenum  18.8 kPa, throttle 14.93 g/s, valves 15.26 g/s | charges 667: burned share 0.468 sd 0.096, what burns 0.888 sd 0.221, under a fifth 3 %, with the same face's last -0.21; fuel cut 0 % of the time, ends at 1013 rpm
+TURNS valve 0.30 1100 rpm (1100, 1079 to 1121): torque  -74.3 N m, plenum  13.7 kPa, throttle 14.93 g/s, valves 15.02 g/s | charges 734: burned share 0.457 sd 0.129, what burns 0.847 sd 0.276, under a fifth 8 %, with the same face's last -0.16; fuel cut 0 % of the time, ends at 1098 rpm
+TURNS valve 0.30 1200 rpm (1200, 1184 to 1217): torque  -81.1 N m, plenum  14.1 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 801: burned share 0.440 sd 0.127, what burns 0.890 sd 0.183, under a fifth 0 %, with the same face's last -0.33; fuel cut 0 % of the time, ends at 1213 rpm
+TURNS valve 0.35  700 rpm (700, 696 to 705): torque   57.6 N m, plenum  31.4 kPa, throttle 17.33 g/s, valves 17.44 g/s | charges 467: burned share 0.429 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 702 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque   -3.2 N m, plenum  25.8 kPa, throttle 17.33 g/s, valves 17.47 g/s | charges 667: burned share 0.426 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.09; fuel cut 0 % of the time, ends at 1000 rpm
+TURNS valve 0.35 1100 rpm (1100, 1088 to 1111): torque  -46.0 N m, plenum  14.5 kPa, throttle 17.33 g/s, valves 17.41 g/s | charges 734: burned share 0.442 sd 0.051, what burns 0.985 sd 0.020, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1093 rpm
+TURNS valve 0.35 1200 rpm (1200, 1181 to 1219): torque  -63.6 N m, plenum  14.8 kPa, throttle 17.33 g/s, valves 17.39 g/s | charges 801: burned share 0.421 sd 0.137, what burns 0.884 sd 0.227, under a fifth 4 %, with the same face's last -0.25; fuel cut 0 % of the time, ends at 1191 rpm
+TURNS valve 0.40  700 rpm (700, 695 to 705): torque   87.4 N m, plenum  33.0 kPa, throttle 19.72 g/s, valves 19.88 g/s | charges 467: burned share 0.414 sd 0.006, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.02; fuel cut 0 % of the time, ends at 702 rpm
+TURNS valve 0.40 1000 rpm (1000, 998 to 1003): torque   20.8 N m, plenum  27.3 kPa, throttle 19.72 g/s, valves 19.85 g/s | charges 667: burned share 0.395 sd 0.003, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last -0.04; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.40 1100 rpm (1100, 1095 to 1105): torque  -25.7 N m, plenum  14.7 kPa, throttle 19.72 g/s, valves 19.82 g/s | charges 734: burned share 0.405 sd 0.013, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.04; fuel cut 0 % of the time, ends at 1104 rpm
+TURNS valve 0.40 1200 rpm (1200, 1177 to 1218): torque  -44.0 N m, plenum  15.4 kPa, throttle 19.72 g/s, valves 19.81 g/s | charges 801: burned share 0.410 sd 0.129, what burns 0.917 sd 0.176, under a fifth 1 %, with the same face's last -0.19; fuel cut 0 % of the time, ends at 1194 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, base
+gas a charge 344 mg sd 3 | TURNS valve 0.25 1100 rpm (1100, 1099 to 1102): torque  -76.1 N m, plenum  15.1 kPa, throttle 12.54 g/s, valves 12.56 g/s | charges 734: burned share 0.495 sd 0.008, what burns 0.971 sd 0.010, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 312 mg sd 3 | TURNS valve 0.25 1200 rpm (1200, 1198 to 1202): torque  -96.2 N m, plenum  10.7 kPa, throttle 12.54 g/s, valves 12.55 g/s | charges 800: burned share 0.490 sd 0.012, what burns 0.974 sd 0.011, under a fifth 0 %, with the same face's last 0.15; fuel cut 0 % of the time, ends at 1200 rpm
+gas a charge 289 mg sd 4 | TURNS valve 0.25 1300 rpm (1300, 1298 to 1301): torque -110.1 N m, plenum   8.7 kPa, throttle 12.54 g/s, valves 12.54 g/s | charges 867: burned share 0.492 sd 0.014, what burns 0.972 sd 0.014, under a fifth 0 %, with the same face's last 0.11; fuel cut 0 % of the time, ends at 1301 rpm
+gas a charge 380 mg sd 2 | TURNS valve 0.30 1100 rpm (1100, 1099 to 1102): torque  -53.8 N m, plenum  16.3 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 734: burned share 0.462 sd 0.005, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 349 mg sd 2 | TURNS valve 0.30 1200 rpm (1200, 1199 to 1202): torque  -65.7 N m, plenum  15.5 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 800: burned share 0.462 sd 0.006, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1200 rpm
+gas a charge 322 mg sd 3 | TURNS valve 0.30 1300 rpm (1300, 1299 to 1302): torque  -88.2 N m, plenum  10.4 kPa, throttle 14.93 g/s, valves 14.94 g/s | charges 867: burned share 0.463 sd 0.013, what burns 0.988 sd 0.005, under a fifth 0 %, with the same face's last 0.22; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 409 mg sd 2 | TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -32.9 N m, plenum  17.0 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 733: burned share 0.421 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.10; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 380 mg sd 2 | TURNS valve 0.35 1200 rpm (1200, 1199 to 1201): torque  -45.2 N m, plenum  16.5 kPa, throttle 17.33 g/s, valves 17.34 g/s | charges 800: burned share 0.428 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1199 rpm
+gas a charge 356 mg sd 3 | TURNS valve 0.35 1300 rpm (1300, 1299 to 1302): torque  -57.3 N m, plenum  15.9 kPa, throttle 17.33 g/s, valves 17.33 g/s | charges 867: burned share 0.437 sd 0.007, what burns 0.994 sd 0.002, under a fifth 0 %, with the same face's last 0.27; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 440 mg sd 2 | TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque  -12.4 N m, plenum  17.8 kPa, throttle 19.72 g/s, valves 19.75 g/s | charges 733: burned share 0.389 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last -0.01; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 409 mg sd 2 | TURNS valve 0.40 1200 rpm (1200, 1198 to 1202): torque  -25.8 N m, plenum  17.2 kPa, throttle 19.72 g/s, valves 19.73 g/s | charges 800: burned share 0.397 sd 0.003, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 1199 rpm
+gas a charge 383 mg sd 2 | TURNS valve 0.40 1300 rpm (1300, 1299 to 1302): torque  -38.4 N m, plenum  16.8 kPa, throttle 19.72 g/s, valves 19.72 g/s | charges 867: burned share 0.406 sd 0.004, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1300 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, onlyI
+gas a charge 341 mg sd 101 | TURNS valve 0.25 1100 rpm (1100, 1082 to 1123): torque  -98.0 N m, plenum  12.9 kPa, throttle 12.54 g/s, valves 12.58 g/s | charges 734: burned share 0.478 sd 0.173, what burns 0.766 sd 0.344, under a fifth 14 %, with the same face's last -0.12; fuel cut 0 % of the time, ends at 1101 rpm
+gas a charge 306 mg sd 119 | TURNS valve 0.25 1200 rpm (1200, 1174 to 1228): torque -113.0 N m, plenum  13.1 kPa, throttle 12.54 g/s, valves 12.58 g/s | charges 800: burned share 0.537 sd 0.260, what burns 0.554 sd 0.464, under a fifth 40 %, with the same face's last 0.61; fuel cut 0 % of the time, ends at 1180 rpm
+gas a charge 284 mg sd 79 | TURNS valve 0.25 1300 rpm (1300, 1280 to 1320): torque -114.0 N m, plenum  13.9 kPa, throttle 12.54 g/s, valves 12.55 g/s | charges 867: burned share 0.505 sd 0.203, what burns 0.664 sd 0.430, under a fifth 29 %, with the same face's last 0.64; fuel cut 0 % of the time, ends at 1315 rpm
+gas a charge 381 mg sd 93 | TURNS valve 0.30 1100 rpm (1100, 1074 to 1128): torque  -77.6 N m, plenum  13.5 kPa, throttle 14.93 g/s, valves 15.02 g/s | charges 734: burned share 0.469 sd 0.180, what burns 0.761 sd 0.380, under a fifth 18 %, with the same face's last 0.35; fuel cut 0 % of the time, ends at 1107 rpm
+gas a charge 351 mg sd 102 | TURNS valve 0.30 1200 rpm (1200, 1185 to 1215): torque  -80.7 N m, plenum  14.2 kPa, throttle 14.93 g/s, valves 14.98 g/s | charges 800: burned share 0.440 sd 0.130, what burns 0.907 sd 0.180, under a fifth 1 %, with the same face's last -0.21; fuel cut 0 % of the time, ends at 1191 rpm
+gas a charge 316 mg sd 103 | TURNS valve 0.30 1300 rpm (1300, 1274 to 1325): torque  -99.2 N m, plenum  14.4 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 867: burned share 0.483 sd 0.219, what burns 0.669 sd 0.426, under a fifth 29 %, with the same face's last 0.59; fuel cut 0 % of the time, ends at 1281 rpm
+gas a charge 422 mg sd 69 | TURNS valve 0.35 1100 rpm (1100, 1068 to 1117): torque  -52.1 N m, plenum  14.3 kPa, throttle 17.33 g/s, valves 17.41 g/s | charges 734: burned share 0.439 sd 0.114, what burns 0.888 sd 0.266, under a fifth 7 %, with the same face's last 0.00; fuel cut 0 % of the time, ends at 1093 rpm
+gas a charge 387 mg sd 107 | TURNS valve 0.35 1200 rpm (1200, 1180 to 1225): torque  -63.9 N m, plenum  14.8 kPa, throttle 17.33 g/s, valves 17.39 g/s | charges 800: burned share 0.427 sd 0.141, what burns 0.903 sd 0.186, under a fifth 2 %, with the same face's last -0.12; fuel cut 0 % of the time, ends at 1206 rpm
+gas a charge 355 mg sd 100 | TURNS valve 0.35 1300 rpm (1300, 1287 to 1317): torque  -66.7 N m, plenum  15.4 kPa, throttle 17.33 g/s, valves 17.34 g/s | charges 867: burned share 0.422 sd 0.111, what burns 0.953 sd 0.090, under a fifth 0 %, with the same face's last -0.26; fuel cut 0 % of the time, ends at 1301 rpm
+gas a charge 459 mg sd 3 | TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque   -5.0 N m, plenum  21.2 kPa, throttle 19.72 g/s, valves 20.17 g/s | charges 733: burned share 0.402 sd 0.004, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.12; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 421 mg sd 113 | TURNS valve 0.40 1200 rpm (1200, 1174 to 1229): torque  -47.9 N m, plenum  15.3 kPa, throttle 19.72 g/s, valves 19.80 g/s | charges 800: burned share 0.417 sd 0.163, what burns 0.847 sd 0.310, under a fifth 10 %, with the same face's last 0.03; fuel cut 0 % of the time, ends at 1199 rpm
+gas a charge 387 mg sd 107 | TURNS valve 0.40 1300 rpm (1300, 1285 to 1318): torque  -49.4 N m, plenum  16.0 kPa, throttle 19.72 g/s, valves 19.79 g/s | charges 867: burned share 0.398 sd 0.118, what burns 0.971 sd 0.061, under a fifth 0 %, with the same face's last -0.20; fuel cut 0 % of the time, ends at 1290 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, iL8000
+gas a charge 345 mg sd 66 | TURNS valve 0.25 1100 rpm (1100, 1077 to 1123): torque  -97.4 N m, plenum  13.0 kPa, throttle 12.54 g/s, valves 12.60 g/s | charges 734: burned share 0.504 sd 0.158, what burns 0.761 sd 0.355, under a fifth 16 %, with the same face's last 0.10; fuel cut 0 % of the time, ends at 1098 rpm
+gas a charge 310 mg sd 82 | TURNS valve 0.25 1200 rpm (1200, 1177 to 1221): torque -111.7 N m, plenum  13.1 kPa, throttle 12.54 g/s, valves 12.58 g/s | charges 801: burned share 0.514 sd 0.224, what burns 0.618 sd 0.445, under a fifth 32 %, with the same face's last 0.48; fuel cut 0 % of the time, ends at 1208 rpm
+gas a charge 293 mg sd 3 | TURNS valve 0.25 1300 rpm (1300, 1299 to 1301): torque -101.8 N m, plenum  14.2 kPa, throttle 12.54 g/s, valves 12.57 g/s | charges 867: burned share 0.497 sd 0.010, what burns 0.969 sd 0.011, under a fifth 0 %, with the same face's last 0.41; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 392 mg sd 20 | TURNS valve 0.30 1100 rpm (1100, 1094 to 1106): torque  -66.7 N m, plenum  14.2 kPa, throttle 14.93 g/s, valves 15.01 g/s | charges 734: burned share 0.475 sd 0.020, what burns 0.981 sd 0.014, under a fifth 0 %, with the same face's last -0.39; fuel cut 0 % of the time, ends at 1097 rpm
+gas a charge 350 mg sd 71 | TURNS valve 0.30 1200 rpm (1200, 1176 to 1220): torque  -87.3 N m, plenum  14.0 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 801: burned share 0.472 sd 0.171, what burns 0.760 sd 0.393, under a fifth 21 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1209 rpm
+gas a charge 320 mg sd 69 | TURNS valve 0.30 1300 rpm (1300, 1280 to 1319): torque  -96.6 N m, plenum  14.5 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 867: burned share 0.463 sd 0.168, what burns 0.769 sd 0.351, under a fifth 15 %, with the same face's last 0.36; fuel cut 0 % of the time, ends at 1316 rpm
+gas a charge 421 mg sd 9 | TURNS valve 0.35 1100 rpm (1100, 1096 to 1104): torque  -46.2 N m, plenum  14.6 kPa, throttle 17.33 g/s, valves 17.42 g/s | charges 734: burned share 0.435 sd 0.008, what burns 0.995 sd 0.002, under a fifth 0 %, with the same face's last -0.25; fuel cut 0 % of the time, ends at 1101 rpm
+gas a charge 391 mg sd 3 | TURNS valve 0.35 1200 rpm (1200, 1198 to 1202): torque  -55.8 N m, plenum  15.1 kPa, throttle 17.33 g/s, valves 17.40 g/s | charges 801: burned share 0.443 sd 0.005, what burns 0.993 sd 0.002, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1200 rpm
+gas a charge 357 mg sd 60 | TURNS valve 0.35 1300 rpm (1300, 1286 to 1315): torque  -69.6 N m, plenum  15.3 kPa, throttle 17.33 g/s, valves 17.38 g/s | charges 867: burned share 0.433 sd 0.102, what burns 0.936 sd 0.130, under a fifth 0 %, with the same face's last -0.22; fuel cut 0 % of the time, ends at 1294 rpm
+gas a charge 456 mg sd 3 | TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque   -8.5 N m, plenum  21.1 kPa, throttle 19.72 g/s, valves 20.03 g/s | charges 734: burned share 0.401 sd 0.004, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 421 mg sd 13 | TURNS valve 0.40 1200 rpm (1200, 1196 to 1204): torque  -37.2 N m, plenum  15.5 kPa, throttle 19.72 g/s, valves 19.80 g/s | charges 801: burned share 0.412 sd 0.016, what burns 0.997 sd 0.002, under a fifth 0 %, with the same face's last -0.28; fuel cut 0 % of the time, ends at 1202 rpm
+gas a charge 388 mg sd 69 | TURNS valve 0.40 1300 rpm (1300, 1282 to 1319): torque  -52.6 N m, plenum  15.8 kPa, throttle 19.72 g/s, valves 19.78 g/s | charges 867: burned share 0.411 sd 0.103, what burns 0.936 sd 0.158, under a fifth 1 %, with the same face's last -0.16; fuel cut 0 % of the time, ends at 1296 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, iL5000
+gas a charge 348 mg sd 46 | TURNS valve 0.25 1100 rpm (1100, 1080 to 1117): torque  -94.7 N m, plenum  13.2 kPa, throttle 12.54 g/s, valves 12.60 g/s | charges 734: burned share 0.494 sd 0.112, what burns 0.828 sd 0.250, under a fifth 5 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1088 rpm
+gas a charge 310 mg sd 78 | TURNS valve 0.25 1200 rpm (1200, 1179 to 1220): torque -111.3 N m, plenum  13.1 kPa, throttle 12.54 g/s, valves 12.57 g/s | charges 801: burned share 0.518 sd 0.227, what burns 0.624 sd 0.449, under a fifth 33 %, with the same face's last 0.47; fuel cut 0 % of the time, ends at 1218 rpm
+gas a charge 292 mg sd 3 | TURNS valve 0.25 1300 rpm (1300, 1299 to 1301): torque -102.9 N m, plenum  14.1 kPa, throttle 12.54 g/s, valves 12.58 g/s | charges 867: burned share 0.497 sd 0.010, what burns 0.970 sd 0.010, under a fifth 0 %, with the same face's last 0.40; fuel cut 0 % of the time, ends at 1301 rpm
+gas a charge 393 mg sd 10 | TURNS valve 0.30 1100 rpm (1100, 1096 to 1105): torque  -66.2 N m, plenum  14.3 kPa, throttle 14.93 g/s, valves 15.02 g/s | charges 734: burned share 0.475 sd 0.012, what burns 0.983 sd 0.007, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 357 mg sd 31 | TURNS valve 0.30 1200 rpm (1200, 1179 to 1219): torque  -78.1 N m, plenum  14.5 kPa, throttle 14.93 g/s, valves 14.99 g/s | charges 801: burned share 0.471 sd 0.072, what burns 0.942 sd 0.162, under a fifth 2 %, with the same face's last 0.30; fuel cut 0 % of the time, ends at 1201 rpm
+gas a charge 325 mg sd 42 | TURNS valve 0.30 1300 rpm (1300, 1286 to 1312): torque  -89.9 N m, plenum  14.7 kPa, throttle 14.93 g/s, valves 14.97 g/s | charges 867: burned share 0.464 sd 0.109, what burns 0.884 sd 0.197, under a fifth 1 %, with the same face's last 0.30; fuel cut 0 % of the time, ends at 1294 rpm
+gas a charge 419 mg sd 2 | TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -44.7 N m, plenum  15.1 kPa, throttle 17.33 g/s, valves 17.42 g/s | charges 734: burned share 0.432 sd 0.005, what burns 0.995 sd 0.001, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1101 rpm
+gas a charge 389 mg sd 35 | TURNS valve 0.35 1200 rpm (1200, 1191 to 1210): torque  -55.8 N m, plenum  15.1 kPa, throttle 17.33 g/s, valves 17.40 g/s | charges 801: burned share 0.442 sd 0.026, what burns 0.992 sd 0.008, under a fifth 0 %, with the same face's last -0.32; fuel cut 0 % of the time, ends at 1196 rpm
+gas a charge 360 mg sd 32 | TURNS valve 0.35 1300 rpm (1300, 1292 to 1309): torque  -65.9 N m, plenum  15.5 kPa, throttle 17.33 g/s, valves 17.39 g/s | charges 867: burned share 0.437 sd 0.048, what burns 0.987 sd 0.022, under a fifth 0 %, with the same face's last -0.25; fuel cut 0 % of the time, ends at 1296 rpm
+gas a charge 456 mg sd 3 | TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque   -8.7 N m, plenum  21.0 kPa, throttle 19.72 g/s, valves 19.98 g/s | charges 734: burned share 0.401 sd 0.005, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1101 rpm
+gas a charge 420 mg sd 23 | TURNS valve 0.40 1200 rpm (1200, 1189 to 1212): torque  -37.1 N m, plenum  15.6 kPa, throttle 19.72 g/s, valves 19.81 g/s | charges 801: burned share 0.412 sd 0.017, what burns 0.997 sd 0.003, under a fifth 0 %, with the same face's last -0.22; fuel cut 0 % of the time, ends at 1201 rpm
+gas a charge 389 mg sd 31 | TURNS valve 0.40 1300 rpm (1300, 1293 to 1308): torque  -46.9 N m, plenum  16.0 kPa, throttle 19.72 g/s, valves 19.78 g/s | charges 867: burned share 0.413 sd 0.018, what burns 0.997 sd 0.002, under a fifth 0 %, with the same face's last -0.07; fuel cut 0 % of the time, ends at 1301 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, iL3000
+gas a charge 349 mg sd 36 | TURNS valve 0.25 1100 rpm (1100, 1087 to 1112): torque  -91.9 N m, plenum  13.4 kPa, throttle 12.54 g/s, valves 12.60 g/s | charges 734: burned share 0.496 sd 0.086, what burns 0.875 sd 0.172, under a fifth 0 %, with the same face's last -0.09; fuel cut 0 % of the time, ends at 1108 rpm
+gas a charge 311 mg sd 68 | TURNS valve 0.25 1200 rpm (1200, 1180 to 1218): torque -110.1 N m, plenum  13.1 kPa, throttle 12.54 g/s, valves 12.56 g/s | charges 800: burned share 0.509 sd 0.216, what burns 0.651 sd 0.436, under a fifth 30 %, with the same face's last 0.47; fuel cut 0 % of the time, ends at 1182 rpm
+gas a charge 293 mg sd 4 | TURNS valve 0.25 1300 rpm (1300, 1299 to 1302): torque -103.1 N m, plenum  14.0 kPa, throttle 12.54 g/s, valves 12.57 g/s | charges 867: burned share 0.497 sd 0.010, what burns 0.969 sd 0.011, under a fifth 0 %, with the same face's last 0.41; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 391 mg sd 3 | TURNS valve 0.30 1100 rpm (1100, 1098 to 1102): torque  -65.1 N m, plenum  14.6 kPa, throttle 14.93 g/s, valves 15.01 g/s | charges 734: burned share 0.473 sd 0.005, what burns 0.984 sd 0.005, under a fifth 0 %, with the same face's last 0.04; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 358 mg sd 6 | TURNS valve 0.30 1200 rpm (1200, 1198 to 1202): torque  -74.9 N m, plenum  14.7 kPa, throttle 14.93 g/s, valves 14.99 g/s | charges 800: burned share 0.473 sd 0.013, what burns 0.984 sd 0.008, under a fifth 0 %, with the same face's last 0.25; fuel cut 0 % of the time, ends at 1201 rpm
+gas a charge 328 mg sd 4 | TURNS valve 0.30 1300 rpm (1300, 1298 to 1302): torque  -84.1 N m, plenum  14.8 kPa, throttle 14.93 g/s, valves 14.98 g/s | charges 867: burned share 0.469 sd 0.012, what burns 0.985 sd 0.006, under a fifth 0 %, with the same face's last 0.45; fuel cut 0 % of the time, ends at 1299 rpm
+gas a charge 419 mg sd 3 | TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -44.4 N m, plenum  15.1 kPa, throttle 17.33 g/s, valves 17.43 g/s | charges 734: burned share 0.432 sd 0.005, what burns 0.995 sd 0.001, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 390 mg sd 3 | TURNS valve 0.35 1200 rpm (1200, 1198 to 1202): torque  -54.9 N m, plenum  15.3 kPa, throttle 17.33 g/s, valves 17.40 g/s | charges 800: burned share 0.442 sd 0.006, what burns 0.994 sd 0.002, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1200 rpm
+gas a charge 361 mg sd 9 | TURNS valve 0.35 1300 rpm (1300, 1296 to 1305): torque  -64.8 N m, plenum  15.6 kPa, throttle 17.33 g/s, valves 17.38 g/s | charges 867: burned share 0.443 sd 0.024, what burns 0.992 sd 0.007, under a fifth 0 %, with the same face's last 0.27; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 456 mg sd 7 | TURNS valve 0.40 1100 rpm (1100, 1097 to 1104): torque   -8.6 N m, plenum  21.0 kPa, throttle 19.72 g/s, valves 20.05 g/s | charges 734: burned share 0.401 sd 0.009, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.34; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 420 mg sd 2 | TURNS valve 0.40 1200 rpm (1200, 1198 to 1202): torque  -36.0 N m, plenum  15.9 kPa, throttle 19.72 g/s, valves 19.79 g/s | charges 800: burned share 0.410 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 1199 rpm
+gas a charge 390 mg sd 3 | TURNS valve 0.40 1300 rpm (1300, 1298 to 1302): torque  -45.9 N m, plenum  16.2 kPa, throttle 19.72 g/s, valves 19.79 g/s | charges 867: burned share 0.413 sd 0.006, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.30; fuel cut 0 % of the time, ends at 1300 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, iL1500
+gas a charge 351 mg sd 24 | TURNS valve 0.25 1100 rpm (1100, 1090 to 1110): torque  -88.7 N m, plenum  13.7 kPa, throttle 12.54 g/s, valves 12.59 g/s | charges 734: burned share 0.499 sd 0.063, what burns 0.917 sd 0.111, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1094 rpm
+gas a charge 315 mg sd 43 | TURNS valve 0.25 1200 rpm (1200, 1184 to 1214): torque -106.5 N m, plenum  13.3 kPa, throttle 12.54 g/s, valves 12.56 g/s | charges 800: burned share 0.486 sd 0.140, what burns 0.762 sd 0.312, under a fifth 8 %, with the same face's last 0.46; fuel cut 0 % of the time, ends at 1207 rpm
+gas a charge 290 mg sd 36 | TURNS valve 0.25 1300 rpm (1300, 1286 to 1312): torque -113.7 N m, plenum  13.2 kPa, throttle 12.54 g/s, valves 12.56 g/s | charges 867: burned share 0.485 sd 0.127, what burns 0.794 sd 0.292, under a fifth 6 %, with the same face's last 0.56; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 391 mg sd 3 | TURNS valve 0.30 1100 rpm (1100, 1098 to 1102): torque  -64.4 N m, plenum  14.8 kPa, throttle 14.93 g/s, valves 15.02 g/s | charges 734: burned share 0.473 sd 0.005, what burns 0.984 sd 0.005, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 358 mg sd 7 | TURNS valve 0.30 1200 rpm (1200, 1197 to 1203): torque  -74.6 N m, plenum  14.7 kPa, throttle 14.93 g/s, valves 14.98 g/s | charges 800: burned share 0.473 sd 0.016, what burns 0.983 sd 0.009, under a fifth 0 %, with the same face's last 0.22; fuel cut 0 % of the time, ends at 1200 rpm
+gas a charge 328 mg sd 4 | TURNS valve 0.30 1300 rpm (1300, 1299 to 1302): torque  -84.3 N m, plenum  14.7 kPa, throttle 14.93 g/s, valves 14.96 g/s | charges 867: burned share 0.471 sd 0.011, what burns 0.985 sd 0.006, under a fifth 0 %, with the same face's last 0.43; fuel cut 0 % of the time, ends at 1300 rpm
+gas a charge 419 mg sd 2 | TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -43.6 N m, plenum  15.4 kPa, throttle 17.33 g/s, valves 17.45 g/s | charges 734: burned share 0.432 sd 0.004, what burns 0.995 sd 0.001, under a fifth 0 %, with the same face's last 0.15; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 390 mg sd 3 | TURNS valve 0.35 1200 rpm (1200, 1198 to 1201): torque  -54.1 N m, plenum  15.5 kPa, throttle 17.33 g/s, valves 17.39 g/s | charges 800: burned share 0.441 sd 0.005, what burns 0.994 sd 0.002, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1200 rpm
+gas a charge 361 mg sd 7 | TURNS valve 0.35 1300 rpm (1300, 1298 to 1303): torque  -64.5 N m, plenum  15.6 kPa, throttle 17.33 g/s, valves 17.37 g/s | charges 867: burned share 0.443 sd 0.017, what burns 0.993 sd 0.004, under a fifth 0 %, with the same face's last 0.23; fuel cut 0 % of the time, ends at 1299 rpm
+gas a charge 455 mg sd 17 | TURNS valve 0.40 1100 rpm (1100, 1095 to 1107): torque   -9.4 N m, plenum  20.6 kPa, throttle 19.72 g/s, valves 20.02 g/s | charges 734: burned share 0.402 sd 0.023, what burns 0.998 sd 0.002, under a fifth 0 %, with the same face's last 0.61; fuel cut 0 % of the time, ends at 1100 rpm
+gas a charge 420 mg sd 3 | TURNS valve 0.40 1200 rpm (1200, 1198 to 1202): torque  -35.3 N m, plenum  16.0 kPa, throttle 19.72 g/s, valves 19.80 g/s | charges 800: burned share 0.410 sd 0.005, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1199 rpm
+gas a charge 389 mg sd 5 | TURNS valve 0.40 1300 rpm (1300, 1298 to 1302): torque  -45.7 N m, plenum  16.3 kPa, throttle 19.72 g/s, valves 19.78 g/s | charges 867: burned share 0.414 sd 0.009, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.34; fuel cut 0 % of the time, ends at 1300 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, onlyI at 48 kHz inside
+gas a charge 456 mg sd 2 | TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque   -3.4 N m, plenum  25.7 kPa, throttle 17.33 g/s, valves 17.47 g/s | charges 667: burned share 0.425 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.08; fuel cut 0 % of the time, ends at 1000 rpm
+gas a charge 424 mg sd 2 | TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -25.7 N m, plenum  20.6 kPa, throttle 17.33 g/s, valves 17.66 g/s | charges 734: burned share 0.431 sd 0.004, what burns 0.995 sd 0.001, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 386 mg sd 108 | TURNS valve 0.35 1200 rpm (1200, 1179 to 1225): torque  -63.8 N m, plenum  14.8 kPa, throttle 17.33 g/s, valves 17.37 g/s | charges 800: burned share 0.426 sd 0.142, what burns 0.902 sd 0.192, under a fifth 3 %, with the same face's last -0.13; fuel cut 0 % of the time, ends at 1207 rpm
+gas a charge 492 mg sd 2 | TURNS valve 0.40 1000 rpm (1000, 997 to 1002): torque   20.4 N m, plenum  27.3 kPa, throttle 19.72 g/s, valves 19.84 g/s | charges 667: burned share 0.395 sd 0.004, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 999 rpm
+gas a charge 458 mg sd 3 | TURNS valve 0.40 1100 rpm (1100, 1098 to 1102): torque   -5.3 N m, plenum  21.2 kPa, throttle 19.72 g/s, valves 20.13 g/s | charges 734: burned share 0.401 sd 0.004, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 1099 rpm
+gas a charge 421 mg sd 113 | TURNS valve 0.40 1200 rpm (1200, 1175 to 1231): torque  -47.7 N m, plenum  15.3 kPa, throttle 19.72 g/s, valves 19.82 g/s | charges 800: burned share 0.417 sd 0.160, what burns 0.854 sd 0.298, under a fifth 9 %, with the same face's last 0.02; fuel cut 0 % of the time, ends at 1203 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, base, burning stopped 0.3 s first
+TURNS valve 0.30  700 rpm (700, 696 to 704): torque   17.1 N m, plenum  24.6 kPa, throttle 14.93 g/s, valves 14.94 g/s | charges 467: burned share 0.432 sd 0.004, what burns 0.995 sd 0.001, under a fifth 0 %, with the same face's last 0.08; fuel cut 0 % of the time, ends at 701 rpm
+TURNS valve 0.30  900 rpm (900, 898 to 902): torque  -28.2 N m, plenum  18.3 kPa, throttle 14.93 g/s, valves 14.94 g/s | charges 599: burned share 0.444 sd 0.005, what burns 0.993 sd 0.002, under a fifth 0 %, with the same face's last 0.23; fuel cut 0 % of the time, ends at 899 rpm
+TURNS valve 0.30 1000 rpm (1000, 998 to 1002): torque  -42.8 N m, plenum  16.4 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 667: burned share 0.447 sd 0.006, what burns 0.992 sd 0.002, under a fifth 0 %, with the same face's last 0.24; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.30 1100 rpm (1100, 1099 to 1102): torque  -53.8 N m, plenum  16.3 kPa, throttle 14.93 g/s, valves 14.94 g/s | charges 733: burned share 0.459 sd 0.005, what burns 0.990 sd 0.003, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1100 rpm
+TURNS valve 0.30 1200 rpm (1200, 1199 to 1201): torque  -65.4 N m, plenum  15.5 kPa, throttle 14.93 g/s, valves 14.95 g/s | charges 800: burned share 0.460 sd 0.006, what burns 0.989 sd 0.003, under a fifth 0 %, with the same face's last 0.18; fuel cut 0 % of the time, ends at 1201 rpm
+TURNS valve 0.35  700 rpm (700, 696 to 704): torque   46.6 N m, plenum  26.0 kPa, throttle 17.33 g/s, valves 17.33 g/s | charges 467: burned share 0.407 sd 0.005, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.15; fuel cut 0 % of the time, ends at 701 rpm
+TURNS valve 0.35  900 rpm (900, 897 to 903): torque   -0.0 N m, plenum  21.1 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 600: burned share 0.410 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.04; fuel cut 0 % of the time, ends at 898 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque  -19.6 N m, plenum  17.7 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 667: burned share 0.413 sd 0.005, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.35 1100 rpm (1100, 1098 to 1102): torque  -33.0 N m, plenum  17.0 kPa, throttle 17.33 g/s, valves 17.34 g/s | charges 734: burned share 0.419 sd 0.004, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1100 rpm
+TURNS valve 0.35 1200 rpm (1200, 1198 to 1202): torque  -45.1 N m, plenum  16.5 kPa, throttle 17.33 g/s, valves 17.35 g/s | charges 800: burned share 0.427 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.01; fuel cut 0 % of the time, ends at 1200 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, base, the same
+TURNS valve 0.40  700 rpm (700, 694 to 705): torque   88.9 N m, plenum  32.7 kPa, throttle 19.72 g/s, valves 19.78 g/s | charges 467: burned share 0.390 sd 0.005, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.07; fuel cut 0 % of the time, ends at 701 rpm
+TURNS valve 0.40  900 rpm (900, 897 to 903): torque   27.8 N m, plenum  23.8 kPa, throttle 19.72 g/s, valves 19.74 g/s | charges 600: burned share 0.386 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.08; fuel cut 0 % of the time, ends at 898 rpm
+TURNS valve 0.40 1000 rpm (1000, 997 to 1003): torque    3.0 N m, plenum  19.1 kPa, throttle 19.72 g/s, valves 19.75 g/s | charges 667: burned share 0.385 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.08; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.40 1100 rpm (1100, 1098 to 1103): torque  -12.6 N m, plenum  17.8 kPa, throttle 19.72 g/s, valves 19.73 g/s | charges 734: burned share 0.387 sd 0.003, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last -0.01; fuel cut 0 % of the time, ends at 1102 rpm
+TURNS valve 0.40 1200 rpm (1200, 1198 to 1202): torque  -26.2 N m, plenum  17.2 kPa, throttle 19.72 g/s, valves 19.74 g/s | charges 800: burned share 0.395 sd 0.003, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.09; fuel cut 0 % of the time, ends at 1199 rpm
+TURNS valve 0.50  700 rpm (700, 693 to 708): torque  161.7 N m, plenum  41.5 kPa, throttle 24.51 g/s, valves 24.65 g/s | charges 467: burned share 0.374 sd 0.010, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.15; fuel cut 0 % of the time, ends at 699 rpm
+TURNS valve 0.50  900 rpm (900, 896 to 904): torque   83.8 N m, plenum  29.5 kPa, throttle 24.51 g/s, valves 24.52 g/s | charges 600: burned share 0.353 sd 0.004, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 897 rpm
+TURNS valve 0.50 1000 rpm (1000, 996 to 1003): torque   49.7 N m, plenum  22.8 kPa, throttle 24.51 g/s, valves 24.56 g/s | charges 667: burned share 0.350 sd 0.004, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.09; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.50 1100 rpm (1100, 1097 to 1103): torque   28.9 N m, plenum  20.1 kPa, throttle 24.51 g/s, valves 24.54 g/s | charges 734: burned share 0.344 sd 0.004, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.02; fuel cut 0 % of the time, ends at 1101 rpm
+TURNS valve 0.50 1200 rpm (1200, 1197 to 1202): torque   11.6 N m, plenum  19.0 kPa, throttle 24.51 g/s, valves 24.54 g/s | charges 800: burned share 0.350 sd 0.004, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1199 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, onlyI, the same
+TURNS valve 0.30  700 rpm (700, 696 to 704): torque   26.6 N m, plenum  29.9 kPa, throttle 14.93 g/s, valves 15.02 g/s | charges 467: burned share 0.452 sd 0.005, what burns 0.991 sd 0.002, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 702 rpm
+TURNS valve 0.30  900 rpm (900, 898 to 902): torque  -11.9 N m, plenum  26.0 kPa, throttle 14.93 g/s, valves 14.99 g/s | charges 600: burned share 0.456 sd 0.005, what burns 0.991 sd 0.003, under a fifth 0 %, with the same face's last 0.23; fuel cut 0 % of the time, ends at 899 rpm
+TURNS valve 0.30 1000 rpm (1000, 996 to 1004): torque  -39.1 N m, plenum  19.0 kPa, throttle 14.93 g/s, valves 15.29 g/s | charges 667: burned share 0.466 sd 0.011, what burns 0.987 sd 0.006, under a fifth 0 %, with the same face's last -0.25; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.30 1100 rpm (1100, 1075 to 1130): torque  -77.4 N m, plenum  13.6 kPa, throttle 14.93 g/s, valves 15.00 g/s | charges 733: burned share 0.469 sd 0.184, what burns 0.753 sd 0.390, under a fifth 20 %, with the same face's last 0.37; fuel cut 0 % of the time, ends at 1097 rpm
+TURNS valve 0.30 1200 rpm (1200, 1187 to 1217): torque  -80.9 N m, plenum  14.2 kPa, throttle 14.93 g/s, valves 15.01 g/s | charges 800: burned share 0.439 sd 0.132, what burns 0.919 sd 0.127, under a fifth 0 %, with the same face's last -0.27; fuel cut 0 % of the time, ends at 1209 rpm
+TURNS valve 0.35  700 rpm (700, 696 to 704): torque   57.4 N m, plenum  31.4 kPa, throttle 17.33 g/s, valves 17.46 g/s | charges 467: burned share 0.429 sd 0.005, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.16; fuel cut 0 % of the time, ends at 703 rpm
+TURNS valve 0.35  900 rpm (900, 898 to 902): torque   12.9 N m, plenum  27.1 kPa, throttle 17.33 g/s, valves 17.37 g/s | charges 600: burned share 0.423 sd 0.005, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.17; fuel cut 0 % of the time, ends at 898 rpm
+TURNS valve 0.35 1000 rpm (1000, 998 to 1002): torque   -3.3 N m, plenum  25.8 kPa, throttle 17.33 g/s, valves 17.48 g/s | charges 667: burned share 0.425 sd 0.004, what burns 0.996 sd 0.001, under a fifth 0 %, with the same face's last 0.10; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.35 1100 rpm (1100, 1075 to 1116): torque  -49.9 N m, plenum  14.4 kPa, throttle 17.33 g/s, valves 17.42 g/s | charges 733: burned share 0.438 sd 0.092, what burns 0.924 sd 0.204, under a fifth 4 %, with the same face's last -0.08; fuel cut 0 % of the time, ends at 1099 rpm
+TURNS valve 0.35 1200 rpm (1200, 1179 to 1227): torque  -65.0 N m, plenum  14.8 kPa, throttle 17.33 g/s, valves 17.41 g/s | charges 800: burned share 0.426 sd 0.147, what burns 0.887 sd 0.221, under a fifth 4 %, with the same face's last -0.11; fuel cut 0 % of the time, ends at 1197 rpm
+
+== rotary-4, intake.model 1 and wallHeat 1, held, onlyI, the same
+TURNS valve 0.40  700 rpm (700, 695 to 705): torque   87.7 N m, plenum  33.1 kPa, throttle 19.72 g/s, valves 19.90 g/s | charges 467: burned share 0.413 sd 0.006, what burns 0.997 sd 0.001, under a fifth 0 %, with the same face's last 0.08; fuel cut 0 % of the time, ends at 702 rpm
+TURNS valve 0.40  900 rpm (900, 897 to 903): torque   37.2 N m, plenum  28.3 kPa, throttle 19.72 g/s, valves 19.75 g/s | charges 600: burned share 0.399 sd 0.005, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.17; fuel cut 0 % of the time, ends at 897 rpm
+TURNS valve 0.40 1000 rpm (1000, 997 to 1002): torque   20.7 N m, plenum  27.4 kPa, throttle 19.72 g/s, valves 19.85 g/s | charges 667: burned share 0.394 sd 0.004, what burns 0.998 sd 0.000, under a fifth 0 %, with the same face's last 0.17; fuel cut 0 % of the time, ends at 1001 rpm
+TURNS valve 0.40 1100 rpm (1100, 1096 to 1105): torque  -26.1 N m, plenum  14.8 kPa, throttle 19.72 g/s, valves 19.81 g/s | charges 733: burned share 0.404 sd 0.012, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.05; fuel cut 0 % of the time, ends at 1102 rpm
+TURNS valve 0.40 1200 rpm (1200, 1177 to 1221): torque  -44.4 N m, plenum  15.5 kPa, throttle 19.72 g/s, valves 19.80 g/s | charges 800: burned share 0.413 sd 0.137, what burns 0.907 sd 0.167, under a fifth 0 %, with the same face's last -0.29; fuel cut 0 % of the time, ends at 1219 rpm
+TURNS valve 0.50  700 rpm (700, 692 to 709): torque  163.4 N m, plenum  42.9 kPa, throttle 24.51 g/s, valves 24.67 g/s | charges 467: burned share 0.390 sd 0.014, what burns 0.998 sd 0.001, under a fifth 0 %, with the same face's last 0.13; fuel cut 0 % of the time, ends at 703 rpm
+TURNS valve 0.50  900 rpm (900, 896 to 904): torque   84.8 N m, plenum  30.6 kPa, throttle 24.51 g/s, valves 24.51 g/s | charges 600: burned share 0.369 sd 0.006, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.14; fuel cut 0 % of the time, ends at 897 rpm
+TURNS valve 0.50 1000 rpm (1000, 997 to 1003): torque   67.6 N m, plenum  30.3 kPa, throttle 24.51 g/s, valves 24.61 g/s | charges 667: burned share 0.352 sd 0.005, what burns 1.000 sd 0.000, under a fifth 0 %, with the same face's last 0.19; fuel cut 0 % of the time, ends at 1000 rpm
+TURNS valve 0.50 1100 rpm (1100, 1097 to 1103): torque   34.6 N m, plenum  22.6 kPa, throttle 24.51 g/s, valves 25.00 g/s | charges 733: burned share 0.361 sd 0.006, what burns 0.999 sd 0.000, under a fifth 0 %, with the same face's last 0.06; fuel cut 0 % of the time, ends at 1102 rpm
+TURNS valve 0.50 1200 rpm (1200, 1185 to 1214): torque   -0.4 N m, plenum  16.4 kPa, throttle 24.51 g/s, valves 24.60 g/s | charges 800: burned share 0.374 sd 0.049, what burns 0.997 sd 0.004, under a fifth 0 %, with the same face's last -0.25; fuel cut 0 % of the time, ends at 1204 rpm
+
+== the charges one by one, valve 0.4, 1200 rpm: base, then onlyI's port 0
+CH 201 face  4 port 1 share 0.401 gas 409.5 mg burns 1.00 plenum 15.8 kPa, pushed back in store 4.85 mg
+CH 202 face 10 port 3 share 0.392 gas 412.1 mg burns 1.00 plenum 16.2 kPa, pushed back in store 4.97 mg
+CH 203 face  2 port 0 share 0.402 gas 408.4 mg burns 1.00 plenum 16.9 kPa, pushed back in store 4.77 mg
+CH 204 face  8 port 2 share 0.402 gas 407.9 mg burns 1.00 plenum 17.8 kPa, pushed back in store 4.46 mg
+CH 205 face  5 port 1 share 0.392 gas 410.6 mg burns 1.00 plenum 18.6 kPa, pushed back in store 4.71 mg
+CH 206 face 11 port 3 share 0.394 gas 412.4 mg burns 1.00 plenum 17.1 kPa, pushed back in store 4.76 mg
+CH 207 face  0 port 0 share 0.402 gas 408.0 mg burns 1.00 plenum 15.7 kPa, pushed back in store 4.72 mg
+CH 208 face  6 port 2 share 0.399 gas 407.9 mg burns 1.00 plenum 16.2 kPa, pushed back in store 5.01 mg
+CH 209 face  3 port 1 share 0.395 gas 411.0 mg burns 1.00 plenum 17.0 kPa, pushed back in store 5.15 mg
+CH 210 face  9 port 3 share 0.397 gas 410.8 mg burns 1.00 plenum 17.8 kPa, pushed back in store 4.94 mg
+CH 211 face  1 port 0 share 0.399 gas 408.8 mg burns 1.00 plenum 18.6 kPa, pushed back in store 4.82 mg
+CH 212 face  7 port 2 share 0.401 gas 408.3 mg burns 1.00 plenum 16.8 kPa, pushed back in store 4.60 mg
+CH 213 face  4 port 1 share 0.401 gas 408.7 mg burns 1.00 plenum 15.7 kPa, pushed back in store 4.69 mg
+CH 214 face 10 port 3 share 0.394 gas 412.0 mg burns 1.00 plenum 16.1 kPa, pushed back in store 5.20 mg
+CH 203 face  0 port 0 share 0.613 gas 283.4 mg burns 0.59 plenum 14.6 kPa, pushed back in store 86.82 mg
+CH 207 face  1 port 0 share 0.344 gas 586.9 mg burns 1.00 plenum 13.9 kPa, pushed back in store 13.75 mg
+CH 211 face  2 port 0 share 0.334 gas 313.7 mg burns 1.00 plenum 16.8 kPa, pushed back in store 164.13 mg
+CH 215 face  0 port 0 share 0.690 gas 390.6 mg burns 0.11 plenum 15.0 kPa, pushed back in store 2.10 mg
+CH 219 face  1 port 0 share 0.275 gas 323.1 mg burns 1.00 plenum 18.0 kPa, pushed back in store 230.96 mg
+CH 223 face  2 port 0 share 0.368 gas 512.1 mg burns 1.00 plenum 12.7 kPa, pushed back in store 17.62 mg
+CH 227 face  0 port 0 share 0.264 gas 552.1 mg burns 1.00 plenum 19.9 kPa, pushed back in store 55.61 mg
+CH 231 face  1 port 0 share 0.600 gas 256.9 mg burns 0.59 plenum 13.7 kPa, pushed back in store 163.99 mg
+CH 235 face  2 port 0 share 0.329 gas 603.1 mg burns 1.00 plenum 11.8 kPa, pushed back in store 13.72 mg
+CH 239 face  0 port 0 share 0.329 gas 309.8 mg burns 1.00 plenum 16.8 kPa, pushed back in store 123.86 mg
+CH 243 face  1 port 0 share 0.798 gas 390.0 mg burns 0.01 plenum 13.6 kPa, pushed back in store 8.32 mg
+CH 247 face  2 port 0 share 0.274 gas 304.6 mg burns 1.00 plenum 16.0 kPa, pushed back in store 245.29 mg
+CH 251 face  0 port 0 share 0.313 gas 543.4 mg burns 1.00 plenum 12.3 kPa, pushed back in store 19.35 mg
+CH 255 face  1 port 0 share 0.277 gas 542.2 mg burns 1.00 plenum 18.5 kPa, pushed back in store 52.49 mg
+CH 259 face  2 port 0 share 0.598 gas 254.4 mg burns 0.57 plenum 13.1 kPa, pushed back in store 189.85 mg
+
+== free idle under H2's law, rotary-4, both switches, 60 s, the last 30 read (free-both, cold: 253 to 300 K; hot: 294 to 312; books, one: 300)
+free-both-base.txt: 16 starts, stops 0; extremes 498 to 1215; width median 328, worst 448, least 250; sd median 80
+free-both-iL1500.txt: 16 starts, stops 0; extremes 426 to 1266; width median 256, worst 589, least 68; sd median 42
+free-both-iL3000.txt: 16 starts, stops 0; extremes 399 to 1264; width median 276, worst 652, least 68; sd median 49
+free-both-iL8000.txt: 16 starts, stops 0; extremes 355 to 1265; width median 268, worst 783, least 66; sd median 64
+free-both-onlyI.txt: 16 starts, stops 0; extremes 297 to 1242; width median 224, worst 945, least 68; sd median 41
+free-cold-P8.txt: 16 starts, stops 0; extremes 512 to 1214; width median 328, worst 422, least 261; sd median 82
+free-hot-base.txt: 16 starts, stops 0; extremes 498 to 968; width median 224, worst 448, least 66; sd median 45
+free-hot-f1.txt: 16 starts, stops 0; extremes 490 to 973; width median 217, worst 466, least 69; sd median 44
+free-hot-iL1000.txt: 16 starts, stops 0; extremes 371 to 1181; width median 509, worst 810, least 81; sd median 66
+free-hot-iL3000.txt: 16 starts, stops 0; extremes 265 to 1341; width median 566, worst 1076, least 70; sd median 77
+free-intake-base.txt: 16 starts, stops 0; extremes 616 to 1246; width median 264, worst 449, least 184; sd median 59
+free-intake-iL3000.txt: 16 starts, stops 0; extremes 616 to 1156; width median 273, worst 339, least 187; sd median 56
+free-both-base.txt:FREE 253 K key 0.8: 887 to 1209 sd 89.8
+free-both-base.txt:FREE 253 K key 1.0: 883 to 1215 sd 92.5
+free-both-base.txt:FREE 253 K key 1.3: 879 to 1213 sd 92.9
+free-both-base.txt:FREE 253 K key 1.7: 886 to 1210 sd 91.3
+free-both-base.txt:FREE 273 K key 0.8: 781 to 1130 sd 100.1
+free-both-base.txt:FREE 273 K key 1.0: 785 to 1125 sd 99.6
+free-both-base.txt:FREE 273 K key 1.3: 784 to 1125 sd 99.6
+free-both-base.txt:FREE 273 K key 1.7: 779 to 1125 sd 99.7
+free-both-base.txt:FREE 288 K key 0.8: 765 to 1028 sd 70.6
+free-both-base.txt:FREE 288 K key 1.0: 767 to 1031 sd 71.2
+free-both-base.txt:FREE 288 K key 1.3: 766 to 1030 sd 70.5
+free-both-base.txt:FREE 288 K key 1.7: 767 to 1023 sd 69.7
+free-both-base.txt:FREE 300 K key 0.8: 498 to 946 sd 51.1
+free-both-base.txt:FREE 300 K key 1.0: 531 to 899 sd 51.3
+free-both-base.txt:FREE 300 K key 1.3: 559 to 841 sd 49.3
+free-both-base.txt:FREE 300 K key 1.7: 583 to 833 sd 49.7
+free-both-iL1500.txt:FREE 253 K key 0.8: 893 to 1265 sd 103.9
+free-both-iL1500.txt:FREE 253 K key 1.0: 889 to 1261 sd 104.0
+free-both-iL1500.txt:FREE 253 K key 1.3: 889 to 1260 sd 104.3
+free-both-iL1500.txt:FREE 253 K key 1.7: 886 to 1266 sd 104.7
+free-both-iL1500.txt:FREE 273 K key 0.8: 916 to 1101 sd 35.3
+free-both-iL1500.txt:FREE 273 K key 1.0: 920 to 1096 sd 33.3
+free-both-iL1500.txt:FREE 273 K key 1.3: 919 to 1096 sd 33.1
+free-both-iL1500.txt:FREE 273 K key 1.7: 922 to 1088 sd 31.9
+free-both-iL1500.txt:FREE 288 K key 0.8: 840 to 914 sd 17.3
+free-both-iL1500.txt:FREE 288 K key 1.0: 843 to 911 sd 17.4
+free-both-iL1500.txt:FREE 288 K key 1.3: 841 to 911 sd 17.3
+free-both-iL1500.txt:FREE 288 K key 1.7: 840 to 911 sd 17.2
+free-both-iL1500.txt:FREE 300 K key 0.8: 538 to 866 sd 49.1
+free-both-iL1500.txt:FREE 300 K key 1.0: 484 to 1020 sd 56.7
+free-both-iL1500.txt:FREE 300 K key 1.3: 426 to 1013 sd 58.7
+free-both-iL1500.txt:FREE 300 K key 1.7: 441 to 1030 sd 59.7
+free-both-iL3000.txt:FREE 253 K key 0.8: 891 to 1264 sd 103.7
+free-both-iL3000.txt:FREE 253 K key 1.0: 891 to 1264 sd 103.9
+free-both-iL3000.txt:FREE 253 K key 1.3: 889 to 1263 sd 103.8
+free-both-iL3000.txt:FREE 253 K key 1.7: 885 to 1259 sd 104.0
+free-both-iL3000.txt:FREE 273 K key 0.8: 918 to 1096 sd 31.0
+free-both-iL3000.txt:FREE 273 K key 1.0: 926 to 1087 sd 29.9
+free-both-iL3000.txt:FREE 273 K key 1.3: 925 to 1089 sd 29.8
+free-both-iL3000.txt:FREE 273 K key 1.7: 924 to 1082 sd 28.5
+free-both-iL3000.txt:FREE 288 K key 0.8: 843 to 912 sd 17.4
+free-both-iL3000.txt:FREE 288 K key 1.0: 840 to 912 sd 17.3
+free-both-iL3000.txt:FREE 288 K key 1.3: 840 to 911 sd 17.3
+free-both-iL3000.txt:FREE 288 K key 1.7: 842 to 910 sd 17.2
+free-both-iL3000.txt:FREE 300 K key 0.8: 399 to 1051 sd 73.9
+free-both-iL3000.txt:FREE 300 K key 1.0: 474 to 1020 sd 68.7
+free-both-iL3000.txt:FREE 300 K key 1.3: 475 to 1012 sd 66.9
+free-both-iL3000.txt:FREE 300 K key 1.7: 439 to 1031 sd 70.6
+free-both-iL8000.txt:FREE 253 K key 0.8: 887 to 1263 sd 102.8
+free-both-iL8000.txt:FREE 253 K key 1.0: 890 to 1265 sd 103.1
+free-both-iL8000.txt:FREE 253 K key 1.3: 888 to 1257 sd 103.1
+free-both-iL8000.txt:FREE 253 K key 1.7: 889 to 1260 sd 103.1
+free-both-iL8000.txt:FREE 273 K key 0.8: 926 to 1092 sd 29.8
+free-both-iL8000.txt:FREE 273 K key 1.0: 924 to 1085 sd 28.7
+free-both-iL8000.txt:FREE 273 K key 1.3: 925 to 1088 sd 29.1
+free-both-iL8000.txt:FREE 273 K key 1.7: 924 to 1088 sd 28.2
+free-both-iL8000.txt:FREE 288 K key 0.8: 840 to 915 sd 17.4
+free-both-iL8000.txt:FREE 288 K key 1.0: 841 to 914 sd 17.2
+free-both-iL8000.txt:FREE 288 K key 1.3: 842 to 912 sd 17.3
+free-both-iL8000.txt:FREE 288 K key 1.7: 843 to 909 sd 17.2
+free-both-iL8000.txt:FREE 300 K key 0.8: 360 to 1143 sd 113.4
+free-both-iL8000.txt:FREE 300 K key 1.0: 374 to 1086 sd 108.4
+free-both-iL8000.txt:FREE 300 K key 1.3: 355 to 1128 sd 105.9
+free-both-iL8000.txt:FREE 300 K key 1.7: 422 to 1069 sd 97.6
+free-both-onlyI.txt:FREE 253 K key 0.8: 893 to 1186 sd 53.2
+free-both-onlyI.txt:FREE 253 K key 1.0: 889 to 1190 sd 55.9
+free-both-onlyI.txt:FREE 253 K key 1.3: 874 to 1188 sd 56.5
+free-both-onlyI.txt:FREE 253 K key 1.7: 884 to 1191 sd 57.4
+free-both-onlyI.txt:FREE 273 K key 0.8: 927 to 1080 sd 27.0
+free-both-onlyI.txt:FREE 273 K key 1.0: 928 to 1084 sd 27.9
+free-both-onlyI.txt:FREE 273 K key 1.3: 925 to 1072 sd 27.2
+free-both-onlyI.txt:FREE 273 K key 1.7: 927 to 1018 sd 23.4
+free-both-onlyI.txt:FREE 288 K key 0.8: 842 to 914 sd 17.2
+free-both-onlyI.txt:FREE 288 K key 1.0: 841 to 913 sd 17.2
+free-both-onlyI.txt:FREE 288 K key 1.3: 841 to 913 sd 17.1
+free-both-onlyI.txt:FREE 288 K key 1.7: 844 to 912 sd 17.1
+free-both-onlyI.txt:FREE 300 K key 0.8: 325 to 1174 sd 116.9
+free-both-onlyI.txt:FREE 300 K key 1.0: 342 to 1198 sd 111.7
+free-both-onlyI.txt:FREE 300 K key 1.3: 297 to 1242 sd 128.9
+free-both-onlyI.txt:FREE 300 K key 1.7: 297 to 1242 sd 129.2
+free-cold-P8.txt:FREE 253 K key 0.8: 887 to 1214 sd 92.5
+free-cold-P8.txt:  solved 49760 of 23351488
+free-cold-P8.txt:  throttle 791.6 g, valves 793.3 g (+0.20 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 0.00 11.40 -9.78; least plenum 16.2 kPa; idle valve 0.447 to 0.539
+free-cold-P8.txt:FREE 253 K key 1.0: 887 to 1212 sd 92.8
+free-cold-P8.txt:  solved 49760 of 23429312
+free-cold-P8.txt:  throttle 791.5 g, valves 793.0 g (+0.19 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 0.00 12.18 -10.67; least plenum 16.3 kPa; idle valve 0.448 to 0.538
+free-cold-P8.txt:FREE 253 K key 1.3: 881 to 1211 sd 93.3
+free-cold-P8.txt:  solved 49760 of 23544000
+free-cold-P8.txt:  throttle 791.1 g, valves 792.8 g (+0.21 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 0.00 12.62 -10.93; least plenum 16.3 kPa; idle valve 0.446 to 0.542
+free-cold-P8.txt:FREE 253 K key 1.7: 881 to 1212 sd 91.9
+free-cold-P8.txt:  solved 49760 of 23695552
+free-cold-P8.txt:  throttle 787.7 g, valves 789.2 g (+0.18 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 0.00 12.73 -11.32; least plenum 16.0 kPa; idle valve 0.444 to 0.543
+free-cold-P8.txt:FREE 273 K key 0.8: 783 to 1129 sd 99.6
+free-cold-P8.txt:  solved 43012 of 23351488
+free-cold-P8.txt:  throttle 686.2 g, valves 687.8 g (+0.22 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -6.86 12.35 -3.96; least plenum 16.4 kPa; idle valve 0.389 to 0.514
+free-cold-P8.txt:FREE 273 K key 1.0: 782 to 1128 sd 99.6
+free-cold-P8.txt:  solved 43012 of 23429312
+free-cold-P8.txt:  throttle 685.7 g, valves 687.1 g (+0.21 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -8.66 13.56 -3.47; least plenum 16.4 kPa; idle valve 0.388 to 0.512
+free-cold-P8.txt:FREE 273 K key 1.3: 782 to 1128 sd 99.6
+free-cold-P8.txt:  solved 43012 of 23544000
+free-cold-P8.txt:  throttle 685.2 g, valves 686.5 g (+0.19 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -8.90 13.69 -3.47; least plenum 16.4 kPa; idle valve 0.388 to 0.512
+free-cold-P8.txt:FREE 273 K key 1.7: 782 to 1128 sd 99.7
+free-cold-P8.txt:  solved 43012 of 23695552
+free-cold-P8.txt:  throttle 684.8 g, valves 685.9 g (+0.16 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -9.12 13.41 -3.17; least plenum 16.4 kPa; idle valve 0.388 to 0.512
+free-cold-P8.txt:FREE 288 K key 0.8: 768 to 1033 sd 71.2
+free-cold-P8.txt:  solved 45484 of 23351488
+free-cold-P8.txt:  throttle 588.1 g, valves 589.1 g (+0.18 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -18.88 18.53 1.43; least plenum 17.5 kPa; idle valve 0.348 to 0.460
+free-cold-P8.txt:FREE 288 K key 1.0: 764 to 1026 sd 71.3
+free-cold-P8.txt:  solved 45484 of 23429312
+free-cold-P8.txt:  throttle 588.3 g, valves 589.4 g (+0.19 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -17.23 17.99 0.33; least plenum 17.7 kPa; idle valve 0.347 to 0.453
+free-cold-P8.txt:FREE 288 K key 1.3: 766 to 1031 sd 70.8
+free-cold-P8.txt:  solved 45484 of 23544000
+free-cold-P8.txt:  throttle 588.1 g, valves 589.2 g (+0.18 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -20.08 19.60 1.53; least plenum 17.8 kPa; idle valve 0.348 to 0.455
+free-cold-P8.txt:FREE 288 K key 1.7: 766 to 1027 sd 70.4
+free-cold-P8.txt:  solved 45484 of 23695552
+free-cold-P8.txt:  throttle 587.2 g, valves 588.2 g (+0.17 %); beyond the throttle, g, by speed under 700, 850, 1000, over: 0.00 -19.99 20.54 0.44; least plenum 17.8 kPa; idle valve 0.347 to 0.457
+free-cold-P8.txt:FREE 300 K key 0.8: 546 to 871 sd 51.3
+free-cold-P8.txt:  solved 63964 of 23351488
+free-cold-P8.txt:  throttle 440.8 g, valves 441.1 g (+0.07 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -13.28 13.39 0.20 0.00; least plenum 19.9 kPa; idle valve 0.278 to 0.350
+free-cold-P8.txt:FREE 300 K key 1.0: 553 to 843 sd 52.0
+free-cold-P8.txt:  solved 63964 of 23429312
+free-cold-P8.txt:  throttle 438.9 g, valves 438.9 g (-0.00 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -12.33 12.32 0.00 0.00; least plenum 19.9 kPa; idle valve 0.280 to 0.341
+free-cold-P8.txt:FREE 300 K key 1.3: 512 to 934 sd 53.9
+free-cold-P8.txt:  solved 63964 of 23544000
+free-cold-P8.txt:  throttle 448.0 g, valves 448.1 g (+0.03 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -10.42 9.85 0.69 0.00; least plenum 19.9 kPa; idle valve 0.285 to 0.394
+free-cold-P8.txt:FREE 300 K key 1.7: 538 to 875 sd 52.7
+free-cold-P8.txt:  solved 63964 of 23695552
+free-cold-P8.txt:  throttle 444.2 g, valves 444.6 g (+0.09 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -11.94 11.88 0.47 0.00; least plenum 20.2 kPa; idle valve 0.282 to 0.355
+free-hot-base.txt:FREE 294 K key 0.8: 761 to 967 sd 54.3
+free-hot-base.txt:FREE 294 K key 1.0: 759 to 968 sd 54.1
+free-hot-base.txt:FREE 294 K key 1.3: 760 to 968 sd 54.3
+free-hot-base.txt:FREE 294 K key 1.7: 761 to 967 sd 53.0
+free-hot-base.txt:FREE 300 K key 0.8: 498 to 946 sd 51.1
+free-hot-base.txt:FREE 300 K key 1.0: 531 to 899 sd 51.3
+free-hot-base.txt:FREE 300 K key 1.3: 559 to 841 sd 49.3
+free-hot-base.txt:FREE 300 K key 1.7: 583 to 833 sd 49.7
+free-hot-base.txt:FREE 306 K key 0.8: 726 to 803 sd 16.6
+free-hot-base.txt:FREE 306 K key 1.0: 730 to 801 sd 16.6
+free-hot-base.txt:FREE 306 K key 1.3: 734 to 800 sd 16.4
+free-hot-base.txt:FREE 306 K key 1.7: 724 to 798 sd 16.7
+free-hot-base.txt:FREE 312 K key 0.8: 579 to 818 sd 35.2
+free-hot-base.txt:FREE 312 K key 1.0: 533 to 920 sd 41.4
+free-hot-base.txt:FREE 312 K key 1.3: 559 to 860 sd 40.2
+free-hot-base.txt:FREE 312 K key 1.7: 572 to 858 sd 39.4
+free-hot-f1.txt:FREE 294 K key 0.8: 759 to 973 sd 55.6
+free-hot-f1.txt:FREE 294 K key 1.0: 762 to 971 sd 55.2
+free-hot-f1.txt:FREE 294 K key 1.3: 762 to 972 sd 55.1
+free-hot-f1.txt:FREE 294 K key 1.7: 759 to 970 sd 54.4
+free-hot-f1.txt:FREE 300 K key 0.8: 490 to 956 sd 51.6
+free-hot-f1.txt:FREE 300 K key 1.0: 553 to 839 sd 49.6
+free-hot-f1.txt:FREE 300 K key 1.3: 548 to 860 sd 50.4
+free-hot-f1.txt:FREE 300 K key 1.7: 545 to 859 sd 49.9
+free-hot-f1.txt:FREE 306 K key 0.8: 732 to 803 sd 16.5
+free-hot-f1.txt:FREE 306 K key 1.0: 731 to 803 sd 16.5
+free-hot-f1.txt:FREE 306 K key 1.3: 731 to 800 sd 16.5
+free-hot-f1.txt:FREE 306 K key 1.7: 727 to 802 sd 16.6
+free-hot-f1.txt:FREE 312 K key 0.8: 582 to 831 sd 38.0
+free-hot-f1.txt:FREE 312 K key 1.0: 600 to 820 sd 33.0
+free-hot-f1.txt:FREE 312 K key 1.3: 575 to 842 sd 37.8
+free-hot-f1.txt:FREE 312 K key 1.7: 569 to 864 sd 38.2
+free-hot-iL1000.txt:FREE 294 K key 0.8: 789 to 874 sd 17.8
+free-hot-iL1000.txt:FREE 294 K key 1.0: 789 to 873 sd 17.4
+free-hot-iL1000.txt:FREE 294 K key 1.3: 793 to 874 sd 16.9
+free-hot-iL1000.txt:FREE 294 K key 1.7: 765 to 872 sd 18.4
+free-hot-iL1000.txt:FREE 300 K key 0.8: 521 to 904 sd 48.0
+free-hot-iL1000.txt:FREE 300 K key 1.0: 513 to 997 sd 55.0
+free-hot-iL1000.txt:FREE 300 K key 1.3: 546 to 877 sd 47.7
+free-hot-iL1000.txt:FREE 300 K key 1.7: 454 to 1000 sd 56.4
+free-hot-iL1000.txt:FREE 306 K key 0.8: 468 to 1068 sd 74.9
+free-hot-iL1000.txt:FREE 306 K key 1.0: 537 to 1043 sd 75.4
+free-hot-iL1000.txt:FREE 306 K key 1.3: 371 to 1181 sd 88.2
+free-hot-iL1000.txt:FREE 306 K key 1.7: 530 to 1042 sd 76.1
+free-hot-iL1000.txt:FREE 312 K key 0.8: 454 to 1067 sd 86.6
+free-hot-iL1000.txt:FREE 312 K key 1.0: 450 to 1081 sd 90.6
+free-hot-iL1000.txt:FREE 312 K key 1.3: 446 to 1075 sd 92.6
+free-hot-iL1000.txt:FREE 312 K key 1.7: 491 to 1031 sd 78.7
+free-hot-iL3000.txt:FREE 294 K key 0.8: 803 to 875 sd 16.9
+free-hot-iL3000.txt:FREE 294 K key 1.0: 805 to 876 sd 16.7
+free-hot-iL3000.txt:FREE 294 K key 1.3: 797 to 874 sd 17.2
+free-hot-iL3000.txt:FREE 294 K key 1.7: 802 to 872 sd 16.7
+free-hot-iL3000.txt:FREE 300 K key 0.8: 399 to 1051 sd 73.9
+free-hot-iL3000.txt:FREE 300 K key 1.0: 474 to 1020 sd 68.7
+free-hot-iL3000.txt:FREE 300 K key 1.3: 475 to 1012 sd 66.9
+free-hot-iL3000.txt:FREE 300 K key 1.7: 439 to 1031 sd 70.6
+free-hot-iL3000.txt:FREE 306 K key 0.8: 500 to 1070 sd 82.9
+free-hot-iL3000.txt:FREE 306 K key 1.0: 544 to 1041 sd 80.2
+free-hot-iL3000.txt:FREE 306 K key 1.3: 331 to 1261 sd 86.3
+free-hot-iL3000.txt:FREE 306 K key 1.7: 265 to 1341 sd 97.5
+free-hot-iL3000.txt:FREE 312 K key 0.8: 435 to 1099 sd 103.5
+free-hot-iL3000.txt:FREE 312 K key 1.0: 497 to 1060 sd 96.0
+free-hot-iL3000.txt:FREE 312 K key 1.3: 419 to 1106 sd 98.0
+free-hot-iL3000.txt:FREE 312 K key 1.7: 436 to 1092 sd 93.5
+free-books-base.txt:FREE 300 K key 0.8: 498 to 946 sd 51.1
+free-books-base.txt:  throttle 445.8 g, valves 445.8 g (+0.01 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -11.09 10.50 0.61 0.00; least plenum 19.2 kPa; idle valve 0.282 to 0.410
+free-books-base.txt:FREE 300 K key 1.0: 531 to 899 sd 51.3
+free-books-base.txt:  throttle 443.4 g, valves 443.8 g (+0.08 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -11.76 11.75 0.36 0.00; least plenum 20.1 kPa; idle valve 0.279 to 0.364
+free-books-base.txt:FREE 300 K key 1.3: 559 to 841 sd 49.3
+free-books-base.txt:  throttle 438.1 g, valves 438.5 g (+0.11 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -11.88 12.35 0.00 0.00; least plenum 20.0 kPa; idle valve 0.280 to 0.346
+free-books-base.txt:FREE 300 K key 1.7: 583 to 833 sd 49.7
+free-books-base.txt:  throttle 442.0 g, valves 442.5 g (+0.09 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -11.65 12.07 0.00 0.00; least plenum 19.8 kPa; idle valve 0.286 to 0.345
+free-books-iL1000.txt:FREE 300 K key 0.8: 521 to 904 sd 48.0
+free-books-iL1000.txt:  throttle 457.1 g, valves 457.7 g (+0.13 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -13.92 14.12 0.41 0.00; least plenum 19.8 kPa; idle valve 0.290 to 0.400
+free-books-iL1000.txt:FREE 300 K key 1.0: 513 to 997 sd 55.0
+free-books-iL1000.txt:  throttle 466.2 g, valves 466.7 g (+0.13 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -14.13 11.99 2.73 0.00; least plenum 20.0 kPa; idle valve 0.289 to 0.449
+free-books-iL1000.txt:FREE 300 K key 1.3: 546 to 877 sd 47.7
+free-books-iL1000.txt:  throttle 459.1 g, valves 460.0 g (+0.22 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -12.31 12.89 0.41 0.00; least plenum 19.7 kPa; idle valve 0.294 to 0.416
+free-books-iL1000.txt:FREE 300 K key 1.7: 454 to 1000 sd 56.4
+free-books-iL1000.txt:  throttle 470.7 g, valves 471.3 g (+0.13 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -13.81 12.14 2.27 0.00; least plenum 19.7 kPa; idle valve 0.293 to 0.535
+free-books-onlyI.txt:FREE 300 K key 0.8: 325 to 1174 sd 116.9
+free-books-onlyI.txt:  throttle 564.5 g, valves 565.5 g (+0.18 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -17.77 5.48 3.11 10.20; least plenum 13.9 kPa; idle valve 0.321 to 0.717
+free-books-onlyI.txt:FREE 300 K key 1.0: 342 to 1198 sd 111.7
+free-books-onlyI.txt:  throttle 563.5 g, valves 563.7 g (+0.04 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -18.78 7.25 3.68 8.06; least plenum 13.6 kPa; idle valve 0.332 to 0.711
+free-books-onlyI.txt:FREE 300 K key 1.3: 297 to 1242 sd 128.9
+free-books-onlyI.txt:  throttle 576.7 g, valves 578.1 g (+0.24 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -19.11 0.88 7.91 11.73; least plenum 14.1 kPa; idle valve 0.335 to 0.746
+free-books-onlyI.txt:FREE 300 K key 1.7: 297 to 1242 sd 129.2
+free-books-onlyI.txt:  throttle 577.1 g, valves 578.0 g (+0.16 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -19.62 0.60 8.24 11.73; least plenum 14.1 kPa; idle valve 0.335 to 0.746
+free-one-P8.txt:FREE 300 K key 0.8: 546 to 871 sd 51.3
+free-one-P8.txt:  solved 63964 of 23351488
+free-one-P8.txt:  throttle 440.8 g, valves 441.1 g (+0.07 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -13.28 13.39 0.20 0.00; least plenum 19.9 kPa; idle valve 0.278 to 0.350
+free-one-P8.txt:FREE 300 K key 1.0: 553 to 843 sd 52.0
+free-one-P8.txt:  solved 63964 of 23429312
+free-one-P8.txt:  throttle 438.9 g, valves 438.9 g (-0.00 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -12.33 12.32 0.00 0.00; least plenum 19.9 kPa; idle valve 0.280 to 0.341
+free-one-P8.txt:FREE 300 K key 1.3: 512 to 934 sd 53.9
+free-one-P8.txt:  solved 63964 of 23544000
+free-one-P8.txt:  throttle 448.0 g, valves 448.1 g (+0.03 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -10.42 9.85 0.69 0.00; least plenum 19.9 kPa; idle valve 0.285 to 0.394
+free-one-P8.txt:FREE 300 K key 1.7: 538 to 875 sd 52.7
+free-one-P8.txt:  solved 63964 of 23695552
+free-one-P8.txt:  throttle 444.2 g, valves 444.6 g (+0.09 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -11.94 11.88 0.47 0.00; least plenum 20.2 kPa; idle valve 0.282 to 0.355
+free-one-R3.txt:FREE 300 K key 0.8: 537 to 878 sd 49.5
+free-one-R3.txt:  solved 3141204 of 23351488
+free-one-R3.txt:  throttle 458.0 g, valves 458.4 g (+0.08 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -16.46 16.52 0.31 0.00; least plenum 19.9 kPa; idle valve 0.291 to 0.382
+free-one-R3.txt:FREE 300 K key 1.0: 468 to 995 sd 63.9
+free-one-R3.txt:  solved 3204693 of 23429312
+free-one-R3.txt:  throttle 478.4 g, valves 479.2 g (+0.15 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -15.44 11.84 4.31 0.00; least plenum 20.2 kPa; idle valve 0.292 to 0.503
+free-one-R3.txt:FREE 300 K key 1.3: 430 to 1043 sd 74.6
+free-one-R3.txt:  solved 3238557 of 23544000
+free-one-R3.txt:  throttle 492.7 g, valves 493.6 g (+0.19 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -17.30 11.18 5.19 1.89; least plenum 20.1 kPa; idle valve 0.301 to 0.554
+free-one-R3.txt:FREE 300 K key 1.7: 495 to 1017 sd 64.5
+free-one-R3.txt:  solved 3211569 of 23695552
+free-one-R3.txt:  throttle 476.4 g, valves 477.4 g (+0.22 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -16.28 13.06 4.16 0.09; least plenum 19.5 kPa; idle valve 0.294 to 0.472
+free-one-R8.txt:FREE 300 K key 0.8: 428 to 1044 sd 86.1
+free-one-R8.txt:  solved 3843106 of 23351488
+free-one-R8.txt:  throttle 510.6 g, valves 511.9 g (+0.25 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -19.86 12.91 6.61 1.63; least plenum 20.1 kPa; idle valve 0.304 to 0.556
+free-one-R8.txt:FREE 300 K key 1.0: 334 to 1208 sd 111.3
+free-one-R8.txt:  solved 3848380 of 23429312
+free-one-R8.txt:  throttle 539.3 g, valves 539.7 g (+0.09 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -18.38 3.46 10.99 4.39; least plenum 14.4 kPa; idle valve 0.320 to 0.717
+free-one-R8.txt:FREE 300 K key 1.3: 382 to 1105 sd 97.1
+free-one-R8.txt:  solved 3880136 of 23544000
+free-one-R8.txt:  throttle 521.8 g, valves 523.4 g (+0.32 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -19.54 5.53 11.57 4.09; least plenum 17.4 kPa; idle valve 0.304 to 0.646
+free-one-R8.txt:FREE 300 K key 1.7: 408 to 1053 sd 96.1
+free-one-R8.txt:  solved 3913616 of 23695552
+free-one-R8.txt:  throttle 520.1 g, valves 521.0 g (+0.17 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -15.09 2.47 10.65 2.86; least plenum 19.5 kPa; idle valve 0.303 to 0.618
+free-one-iL1000.txt:FREE 300 K key 0.8: 521 to 904 sd 48.0
+free-one-iL1000.txt:  solved 2859715 of 23351488
+free-one-iL1000.txt:  throttle 457.1 g, valves 457.7 g (+0.13 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -13.92 14.12 0.41 0.00; least plenum 19.8 kPa; idle valve 0.290 to 0.400
+free-one-iL1000.txt:FREE 300 K key 1.0: 513 to 997 sd 55.0
+free-one-iL1000.txt:  solved 2877143 of 23429312
+free-one-iL1000.txt:  throttle 466.2 g, valves 466.7 g (+0.13 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -14.13 11.99 2.73 0.00; least plenum 20.0 kPa; idle valve 0.289 to 0.449
+free-one-iL1000.txt:FREE 300 K key 1.3: 546 to 877 sd 47.7
+free-one-iL1000.txt:  solved 2879853 of 23544000
+free-one-iL1000.txt:  throttle 459.1 g, valves 460.0 g (+0.22 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -12.31 12.89 0.41 0.00; least plenum 19.7 kPa; idle valve 0.294 to 0.416
+free-one-iL1000.txt:FREE 300 K key 1.7: 454 to 1000 sd 56.4
+free-one-iL1000.txt:  solved 2935805 of 23695552
+free-one-iL1000.txt:  throttle 470.7 g, valves 471.3 g (+0.13 %); beyond the throttle, g, by speed under 700, 850, 1000, over: -13.81 12.14 2.27 0.00; least plenum 19.7 kPa; idle valve 0.293 to 0.535
+
+== lifted
+f1 both 5000 LIFT engines/ref-16-rotary-2                full 687 N m, plenum 94.4 kPa; lifted: -200 (4.8) -199 (3.6) -198 (2.8) -198 (2.5); at 11 s -187 (2.6)
+f1 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.70; bypass 0.000, plate 0.0000, 4999 rpm
+f1 intake 5000 LIFT engines/ref-16-rotary-2                full 850 N m, plenum 92.7 kPa; lifted: -209 (4.7) -209 (2.5) -208 (1.0) -209 (0.2); at 11 s -209 (0.0)
+f1 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.84, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5001 rpm
+f1 both 5000 LIFT engines/rotary-3                       full 1077 N m, plenum 88.4 kPa; lifted: -271 (3.3) -273 (1.9) -275 (1.0) -277 (0.1); at 11 s -275 (0.0)
+f1 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.93, out at the exhaust valves 0.92; bypass 0.000, plate 0.0000, 5000 rpm
+f1 intake 5000 LIFT engines/rotary-3                       full 1319 N m, plenum 85.7 kPa; lifted: -249 (0.0) -250 (0.0) -251 (0.0) -252 (0.0); at 11 s -251 (0.0)
+f1 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 54.70, out at the exhaust valves 54.49; bypass 0.000, plate 0.0000, 5000 rpm
+f1 both 5000 LIFT engines/rotary-4                       full 1339 N m, plenum 83.5 kPa; lifted: -324 (2.7) -327 (1.5) -330 (0.4) -333 (0.0); at 11 s -332 (0.0)
+f1 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 1.36, out at the exhaust valves 1.31; bypass 0.000, plate 0.0000, 5000 rpm
+f1 intake 5000 LIFT engines/rotary-4                       full 1552 N m, plenum 77.9 kPa; lifted: -300 (0.0) -304 (0.0) -305 (0.0) -305 (0.0); at 11 s -304 (0.0)
+f1 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 72.15, out at the exhaust valves 72.32; bypass 0.000, plate 0.0000, 5000 rpm
+f1 plain 1100 LIFT archetypes/rotary-twin-13              full 146 N m, plenum 105.6 kPa; lifted: -23 (17.1) -23 (17.0) -23 (17.0) -23 (16.9); at 11 s -23 (16.8)
+f1 plain 1100    books, g/s: through the throttle 1.26, in at the intake valves 1.28, out at the exhaust valves 1.14; bypass 0.043, plate 0.0000, 1095 rpm
+f1 plain 2000 LIFT archetypes/rotary-twin-13              full 218 N m, plenum 125.5 kPa; lifted: -28 (8.8) -28 (7.5) -28 (7.2) -28 (7.1); at 11 s -28 (7.0)
+f1 plain 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.13; bypass 0.000, plate 0.0000, 2002 rpm
+f1 plain 3500 LIFT archetypes/rotary-twin-13              full 309 N m, plenum 169.5 kPa; lifted: -30 (7.6) -30 (5.9) -30 (4.6) -30 (4.0); at 11 s -30 (3.0)
+f1 plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.19; bypass 0.000, plate 0.0000, 3500 rpm
+f1 plain 5500 LIFT archetypes/rotary-twin-13              full 278 N m, plenum 142.3 kPa; lifted: -34 (0.2) -34 (0.1) -34 (0.1) -34 (0.1); at 11 s -35 (0.1)
+f1 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 1.24, out at the exhaust valves 1.13; bypass 0.000, plate 0.0000, 5501 rpm
+f1 plain 7500 LIFT archetypes/rotary-twin-13              full 250 N m, plenum 139.4 kPa; lifted: -35 (0.3) -35 (0.1) -34 (0.1) -34 (0.1); at 11 s -34 (0.1)
+f1 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 1.10, out at the exhaust valves 1.08; bypass 0.000, plate 0.0000, 7500 rpm
+f1 plain 1100 LIFT archetypes/rotary-twin-na-side-port    full 151 N m, plenum 100.3 kPa; lifted: -24 (14.6) -24 (14.2) -24 (14.1) -24 (14.0); at 11 s -24 (14.2)
+f1 plain 1100    books, g/s: through the throttle 1.48, in at the intake valves 1.48, out at the exhaust valves 1.34; bypass 0.051, plate 0.0000, 1095 rpm
+f1 plain 2000 LIFT archetypes/rotary-twin-na-side-port    full 191 N m, plenum 99.4 kPa; lifted: -30 (8.0) -30 (7.0) -30 (5.9) -30 (5.0); at 11 s -30 (4.2)
+f1 plain 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 2000 rpm
+f1 plain 3500 LIFT archetypes/rotary-twin-na-side-port    full 214 N m, plenum 97.6 kPa; lifted: -32 (0.1) -32 (0.1) -32 (0.1) -33 (0.1); at 11 s -33 (0.1)
+f1 plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 1.85, out at the exhaust valves 1.66; bypass 0.000, plate 0.0000, 3499 rpm
+f1 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -38 (0.1) -38 (0.1) -38 (0.1) -38 (0.1); at 11 s -38 (0.1)
+f1 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 1.93, out at the exhaust valves 1.84; bypass 0.000, plate 0.0000, 5500 rpm
+f1 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.0 kPa; lifted: -44 (0.1) -44 (0.1) -44 (0.1) -45 (0.1); at 11 s -45 (0.1)
+f1 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 3.75, out at the exhaust valves 3.67; bypass 0.000, plate 0.0000, 7500 rpm
+iL both 5000 LIFT engines/ref-16-rotary-2                full 688 N m, plenum 94.6 kPa; lifted: -205 (14.7) -204 (14.6) -203 (14.5) -202 (14.6); at 11 s -192 (15.4)
+iL both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.71, out at the exhaust valves 0.60; bypass 0.000, plate 0.0000, 5001 rpm
+iL intake 5000 LIFT engines/ref-16-rotary-2                full 851 N m, plenum 92.5 kPa; lifted: -211 (13.7) -211 (13.4) -211 (13.3) -211 (13.2); at 11 s -211 (12.9)
+iL intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.65, out at the exhaust valves 0.47; bypass 0.000, plate 0.0000, 5001 rpm
+iL both 5000 LIFT engines/rotary-3                       full 1083 N m, plenum 89.1 kPa; lifted: -277 (13.2) -278 (12.4) -279 (11.9) -279 (11.7); at 11 s -277 (11.6)
+iL both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.62, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5000 rpm
+iL intake 5000 LIFT engines/rotary-3                       full 1340 N m, plenum 85.0 kPa; lifted: -242 (15.9) -241 (15.8) -240 (15.7) -240 (15.6); at 11 s -241 (14.9)
+iL intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.59; bypass 0.000, plate 0.0000, 5000 rpm
+iL both 5000 LIFT engines/rotary-4                       full 1347 N m, plenum 83.4 kPa; lifted: -331 (13.3) -333 (12.7) -334 (12.3) -335 (12.0); at 11 s -334 (11.3)
+iL both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.64, out at the exhaust valves 0.64; bypass 0.000, plate 0.0000, 5000 rpm
+iL intake 5000 LIFT engines/rotary-4                       full 1580 N m, plenum 77.0 kPa; lifted: -287 (16.0) -286 (15.9) -285 (15.8) -284 (15.8); at 11 s -286 (15.0)
+iL intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.66, out at the exhaust valves 0.65; bypass 0.000, plate 0.0000, 5000 rpm
+iL plain 1100 LIFT archetypes/rotary-twin-13              full 147 N m, plenum 105.5 kPa; lifted: -22 (18.2) -22 (18.3) -22 (18.1) -22 (18.1); at 11 s -22 (18.1)
+iL plain 1100    books, g/s: through the throttle 1.26, in at the intake valves 1.29, out at the exhaust valves 1.17; bypass 0.041, plate 0.0000, 1094 rpm
+iL plain 2000 LIFT archetypes/rotary-twin-13              full 218 N m, plenum 125.6 kPa; lifted: -29 (8.7) -29 (8.6) -29 (8.4) -29 (8.6); at 11 s -29 (8.5)
+iL plain 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.11; bypass 0.000, plate 0.0000, 2002 rpm
+iL plain 3500 LIFT archetypes/rotary-twin-13              full 310 N m, plenum 169.4 kPa; lifted: -32 (9.3) -32 (9.3) -32 (9.2) -32 (9.2); at 11 s -32 (9.0)
+iL plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.33, out at the exhaust valves 0.19; bypass 0.000, plate 0.0000, 3500 rpm
+iL plain 5500 LIFT archetypes/rotary-twin-13              full 278 N m, plenum 142.5 kPa; lifted: -34 (13.2) -34 (13.1) -34 (13.0) -34 (13.0); at 11 s -35 (12.7)
+iL plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.23; bypass 0.000, plate 0.0000, 5500 rpm
+iL plain 7500 LIFT archetypes/rotary-twin-13              full 250 N m, plenum 140.2 kPa; lifted: -35 (9.1) -35 (8.2) -35 (7.8) -35 (7.7); at 11 s -34 (8.7)
+iL plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 7500 rpm
+iL plain 1100 LIFT archetypes/rotary-twin-na-side-port    full 152 N m, plenum 100.3 kPa; lifted: -24 (12.7) -24 (12.6) -24 (12.7) -24 (12.7); at 11 s -24 (12.7)
+iL plain 1100    books, g/s: through the throttle 1.47, in at the intake valves 1.48, out at the exhaust valves 1.38; bypass 0.051, plate 0.0000, 1095 rpm
+iL plain 2000 LIFT archetypes/rotary-twin-na-side-port    full 190 N m, plenum 99.4 kPa; lifted: -31 (8.7) -31 (8.5) -31 (8.3) -31 (8.4); at 11 s -31 (8.3)
+iL plain 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.22; bypass 0.000, plate 0.0000, 2001 rpm
+iL plain 3500 LIFT archetypes/rotary-twin-na-side-port    full 214 N m, plenum 97.6 kPa; lifted: -35 (8.2) -35 (8.1) -35 (8.1) -35 (8.0); at 11 s -35 (8.1)
+iL plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.27, out at the exhaust valves 0.10; bypass 0.000, plate 0.0000, 3499 rpm
+iL plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (10.8) -40 (10.7) -40 (10.7) -40 (10.6); at 11 s -40 (10.8)
+iL plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 5500 rpm
+iL plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 91.8 kPa; lifted: -45 (15.4) -45 (15.3) -45 (15.1) -45 (15.1); at 11 s -45 (15.0)
+iL plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.33, out at the exhaust valves 0.28; bypass 0.000, plate 0.0000, 7500 rpm
+iL5000 intake 5000 LIFT engines/rotary-3                       full 1345 N m, plenum 85.0 kPa; lifted: -242 (15.7) -241 (15.6) -241 (15.4) -241 (15.3); at 11 s -241 (14.7)
+iL5000 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.62, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5000 rpm
+iL5000 both 5000 LIFT engines/rotary-4                       full 1344 N m, plenum 83.3 kPa; lifted: -331 (13.1) -333 (12.5) -334 (12.2) -335 (11.9); at 11 s -334 (11.3)
+iL5000 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.64, out at the exhaust valves 0.62; bypass 0.000, plate 0.0000, 5000 rpm
+iL5000 intake 5000 LIFT engines/rotary-4                       full 1579 N m, plenum 76.9 kPa; lifted: -288 (15.7) -286 (15.7) -285 (15.5) -285 (15.5); at 11 s -286 (14.7)
+iL5000 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.66, out at the exhaust valves 0.63; bypass 0.000, plate 0.0000, 5000 rpm
+iL5000 plain 7500 LIFT archetypes/rotary-twin-13              full 250 N m, plenum 140.0 kPa; lifted: -35 (9.1) -35 (8.1) -35 (7.8) -35 (7.7); at 11 s -34 (8.7)
+iL5000 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 7500 rpm
+iL5000 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (10.7) -40 (10.7) -40 (10.6) -40 (10.6); at 11 s -40 (10.8)
+iL5000 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.25; bypass 0.000, plate 0.0000, 5500 rpm
+iL5000 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.0 kPa; lifted: -45 (15.3) -45 (15.2) -45 (15.1) -45 (15.0); at 11 s -45 (14.9)
+iL5000 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.28; bypass 0.000, plate 0.0000, 7500 rpm
+iL3000 intake 5000 LIFT engines/rotary-3                       full 1342 N m, plenum 85.3 kPa; lifted: -242 (14.4) -240 (14.2) -240 (14.0) -240 (14.0); at 11 s -240 (13.1)
+iL3000 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.61, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5000 rpm
+iL3000 both 5000 LIFT engines/rotary-4                       full 1344 N m, plenum 83.3 kPa; lifted: -332 (11.7) -331 (11.2) -334 (10.7) -336 (10.5); at 11 s -334 (10.0)
+iL3000 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.68; bypass 0.000, plate 0.0000, 5000 rpm
+iL3000 intake 5000 LIFT engines/rotary-4                       full 1573 N m, plenum 77.0 kPa; lifted: -286 (14.5) -285 (14.3) -285 (14.2) -284 (14.1); at 11 s -286 (13.1)
+iL3000 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.64, out at the exhaust valves 0.62; bypass 0.000, plate 0.0000, 5000 rpm
+iL3000 plain 7500 LIFT archetypes/rotary-twin-13              full 249 N m, plenum 140.1 kPa; lifted: -35 (8.2) -35 (7.6) -35 (7.4) -35 (7.3); at 11 s -34 (8.2)
+iL3000 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 7500 rpm
+iL3000 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (10.5) -40 (10.4) -40 (10.4) -40 (10.4); at 11 s -40 (10.6)
+iL3000 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.23; bypass 0.000, plate 0.0000, 5500 rpm
+iL3000 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.1 kPa; lifted: -45 (14.6) -45 (14.5) -45 (14.4) -45 (14.3); at 11 s -45 (14.2)
+iL3000 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 7500 rpm
+iL1500 intake 5000 LIFT engines/rotary-3                       full 1342 N m, plenum 84.0 kPa; lifted: -241 (13.4) -240 (13.1) -239 (12.9) -240 (12.8); at 11 s -240 (11.6)
+iL1500 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.60, out at the exhaust valves 0.57; bypass 0.000, plate 0.0000, 5000 rpm
+iL1500 both 5000 LIFT engines/rotary-4                       full 1344 N m, plenum 83.4 kPa; lifted: -330 (8.7) -331 (7.9) -333 (7.4) -335 (7.0); at 11 s -334 (6.1)
+iL1500 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.67; bypass 0.000, plate 0.0000, 5000 rpm
+iL1500 intake 5000 LIFT engines/rotary-4                       full 1576 N m, plenum 77.0 kPa; lifted: -286 (13.3) -285 (13.1) -284 (13.0) -283 (12.8); at 11 s -285 (11.6)
+iL1500 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.64, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5000 rpm
+iL1500 plain 7500 LIFT archetypes/rotary-twin-13              full 250 N m, plenum 140.0 kPa; lifted: -35 (6.2) -35 (5.4) -35 (5.1) -35 (5.0); at 11 s -34 (5.7)
+iL1500 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.28; bypass 0.000, plate 0.0000, 7500 rpm
+iL1500 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (9.6) -39 (9.5) -39 (9.5) -40 (9.5); at 11 s -40 (9.6)
+iL1500 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.21; bypass 0.000, plate 0.0000, 5500 rpm
+iL1500 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.2 kPa; lifted: -44 (12.7) -45 (12.6) -45 (12.5) -45 (12.5); at 11 s -45 (12.3)
+iL1500 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.24; bypass 0.000, plate 0.0000, 7500 rpm
+iL1000 intake 5000 LIFT engines/rotary-3                       full 1339 N m, plenum 84.0 kPa; lifted: -241 (13.3) -240 (13.0) -240 (12.9) -239 (12.8); at 11 s -240 (11.5)
+iL1000 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.60, out at the exhaust valves 0.57; bypass 0.000, plate 0.0000, 5000 rpm
+iL1000 both 5000 LIFT engines/rotary-4                       full 1343 N m, plenum 83.4 kPa; lifted: -329 (8.7) -332 (7.9) -333 (7.2) -335 (6.9); at 11 s -334 (6.0)
+iL1000 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.69; bypass 0.000, plate 0.0000, 5000 rpm
+iL1000 intake 5000 LIFT engines/rotary-4                       full 1574 N m, plenum 77.0 kPa; lifted: -286 (13.3) -285 (13.1) -283 (12.9) -283 (12.8); at 11 s -285 (11.6)
+iL1000 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.65, out at the exhaust valves 0.63; bypass 0.000, plate 0.0000, 5000 rpm
+iL1000 plain 7500 LIFT archetypes/rotary-twin-13              full 250 N m, plenum 139.7 kPa; lifted: -35 (6.0) -35 (5.3) -35 (4.9) -35 (4.9); at 11 s -34 (5.6)
+iL1000 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.28; bypass 0.000, plate 0.0000, 7500 rpm
+iL1000 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (9.6) -39 (9.5) -39 (9.5) -40 (9.5); at 11 s -40 (9.6)
+iL1000 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.21; bypass 0.000, plate 0.0000, 5500 rpm
+iL1000 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.2 kPa; lifted: -44 (12.7) -45 (12.6) -45 (12.5) -45 (12.4); at 11 s -45 (12.3)
+iL1000 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.24; bypass 0.000, plate 0.0000, 7500 rpm
+R8 intake 5000 LIFT engines/ref-16-rotary-2                full 851 N m, plenum 92.8 kPa; lifted: -211 (9.9) -211 (9.7) -211 (9.5) -211 (9.5); at 11 s -210 (9.2)
+R8 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.51; bypass 0.000, plate 0.0000, 5000 rpm
+R8 both 5000 LIFT engines/rotary-3                       full 1084 N m, plenum 89.0 kPa; lifted: -275 (8.8) -276 (8.1) -278 (7.6) -279 (7.3); at 11 s -276 (7.2)
+R8 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.63; bypass 0.000, plate 0.0000, 5000 rpm
+R8 intake 5000 LIFT engines/rotary-3                       full 1342 N m, plenum 85.1 kPa; lifted: -241 (11.7) -239 (11.7) -239 (11.6) -239 (11.6); at 11 s -240 (11.1)
+R8 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.58, out at the exhaust valves 0.57; bypass 0.000, plate 0.0000, 5000 rpm
+R8 both 5000 LIFT engines/rotary-4                       full 1344 N m, plenum 83.4 kPa; lifted: -329 (8.9) -331 (8.1) -333 (7.8) -335 (7.5); at 11 s -334 (6.8)
+R8 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.59; bypass 0.000, plate 0.0000, 5000 rpm
+R8 intake 5000 LIFT engines/rotary-4                       full 1578 N m, plenum 76.9 kPa; lifted: -286 (11.4) -284 (11.1) -281 (10.5) -282 (10.4); at 11 s -284 (10.5)
+R8 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.67, out at the exhaust valves 0.67; bypass 0.000, plate 0.0000, 5001 rpm
+R8 plain 5500 LIFT archetypes/rotary-twin-13              full 278 N m, plenum 142.4 kPa; lifted: -34 (12.1) -34 (12.0) -35 (12.0) -35 (11.9); at 11 s -35 (11.7)
+R8 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.26, out at the exhaust valves 0.18; bypass 0.000, plate 0.0000, 5500 rpm
+R8 plain 7500 LIFT archetypes/rotary-twin-13              full 250 N m, plenum 140.1 kPa; lifted: -35 (6.3) -35 (5.6) -35 (5.3) -35 (5.3); at 11 s -34 (5.9)
+R8 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.28; bypass 0.000, plate 0.0000, 7500 rpm
+R8 plain 3500 LIFT archetypes/rotary-twin-na-side-port    full 214 N m, plenum 97.6 kPa; lifted: -34 (8.0) -34 (7.8) -34 (7.7) -35 (7.7); at 11 s -35 (7.9)
+R8 plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.26, out at the exhaust valves 0.09; bypass 0.000, plate 0.0000, 3499 rpm
+R8 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (9.6) -39 (9.5) -39 (9.5) -40 (9.5); at 11 s -40 (9.6)
+R8 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.23; bypass 0.000, plate 0.0000, 5500 rpm
+R8 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 91.9 kPa; lifted: -44 (12.7) -45 (12.6) -45 (12.5) -45 (12.4); at 11 s -45 (12.3)
+R8 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.24; bypass 0.000, plate 0.0000, 7500 rpm
+R3 intake 5000 LIFT engines/ref-16-rotary-2                full 849 N m, plenum 92.9 kPa; lifted: -211 (9.8) -211 (9.5) -211 (9.3) -211 (9.2); at 11 s -210 (8.8)
+R3 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.78; bypass 0.000, plate 0.0000, 4998 rpm
+R3 both 5000 LIFT engines/rotary-3                       full 1083 N m, plenum 88.3 kPa; lifted: -276 (8.7) -276 (7.8) -277 (7.1) -279 (6.4); at 11 s -276 (6.2)
+R3 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.62; bypass 0.000, plate 0.0000, 5000 rpm
+R3 intake 5000 LIFT engines/rotary-3                       full 1341 N m, plenum 84.9 kPa; lifted: -241 (11.7) -240 (11.6) -239 (11.5) -239 (11.4); at 11 s -240 (11.0)
+R3 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.62, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5000 rpm
+R3 both 5000 LIFT engines/rotary-4                       full 1345 N m, plenum 83.4 kPa; lifted: -330 (8.5) -331 (7.9) -333 (7.3) -335 (6.8); at 11 s -334 (5.6)
+R3 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.61; bypass 0.000, plate 0.0000, 5000 rpm
+R3 intake 5000 LIFT engines/rotary-4                       full 1574 N m, plenum 77.0 kPa; lifted: -284 (10.4) -282 (10.5) -283 (10.8) -283 (10.8); at 11 s -285 (10.7)
+R3 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.63; bypass 0.000, plate 0.0000, 4999 rpm
+R3 plain 5500 LIFT archetypes/rotary-twin-13              full 278 N m, plenum 142.4 kPa; lifted: -34 (12.1) -34 (12.0) -35 (12.0) -35 (11.9); at 11 s -35 (11.7)
+R3 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.27, out at the exhaust valves 0.19; bypass 0.000, plate 0.0000, 5500 rpm
+R3 plain 7500 LIFT archetypes/rotary-twin-13              full 249 N m, plenum 140.1 kPa; lifted: -35 (4.6) -35 (0.1) -34 (0.1) -34 (0.1); at 11 s -34 (0.1)
+R3 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 1.14, out at the exhaust valves 1.10; bypass 0.000, plate 0.0000, 7500 rpm
+R3 plain 3500 LIFT archetypes/rotary-twin-na-side-port    full 215 N m, plenum 97.6 kPa; lifted: -34 (7.9) -34 (7.7) -34 (7.6) -35 (7.6); at 11 s -35 (7.7)
+R3 plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.26, out at the exhaust valves 0.09; bypass 0.000, plate 0.0000, 3499 rpm
+R3 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (9.4) -39 (9.4) -39 (9.3) -40 (9.3); at 11 s -40 (9.5)
+R3 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.21; bypass 0.000, plate 0.0000, 5500 rpm
+R3 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.2 kPa; lifted: -44 (12.7) -45 (12.6) -45 (12.0) -45 (11.8); at 11 s -45 (11.6)
+R3 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.24; bypass 0.000, plate 0.0000, 7499 rpm
+P8 both 5000 LIFT engines/ref-16-rotary-2                full 685 N m, plenum 94.3 kPa; lifted: -205 (7.2) -203 (7.2) -202 (7.1) -201 (7.2); at 11 s -192 (7.1)
+P8 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.67, out at the exhaust valves 0.76; bypass 0.000, plate 0.0000, 4999 rpm
+P8 intake 5000 LIFT engines/ref-16-rotary-2                full 849 N m, plenum 92.6 kPa; lifted: -211 (7.3) -211 (7.2) -210 (7.2) -211 (7.1); at 11 s -211 (7.2)
+P8 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.64, out at the exhaust valves 0.83; bypass 0.000, plate 0.0000, 4999 rpm
+P8 both 5000 LIFT engines/rotary-3                       full 1079 N m, plenum 89.2 kPa; lifted: -275 (7.2) -275 (7.1) -277 (7.1) -279 (7.1); at 11 s -276 (7.1)
+P8 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.58, out at the exhaust valves 0.64; bypass 0.000, plate 0.0000, 5000 rpm
+P8 intake 5000 LIFT engines/rotary-3                       full 1318 N m, plenum 84.8 kPa; lifted: -238 (6.9) -236 (6.6) -235 (6.7) -235 (6.7); at 11 s -237 (6.8)
+P8 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.71, out at the exhaust valves 0.59; bypass 0.000, plate 0.0000, 5000 rpm
+P8 both 5000 LIFT engines/rotary-4                       full 1338 N m, plenum 83.6 kPa; lifted: -327 (6.8) -330 (7.2) -331 (7.0) -334 (6.9); at 11 s -333 (7.0)
+P8 both 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.63, out at the exhaust valves 0.69; bypass 0.000, plate 0.0000, 5000 rpm
+P8 intake 5000 LIFT engines/rotary-4                       full 1548 N m, plenum 77.8 kPa; lifted: -281 (6.4) -279 (6.6) -278 (6.6) -278 (6.6); at 11 s -279 (7.0)
+P8 intake 5000    books, g/s: through the throttle 0.63, in at the intake valves 0.62, out at the exhaust valves 0.75; bypass 0.000, plate 0.0000, 4998 rpm
+P8 plain 1100 LIFT archetypes/rotary-twin-13              full 146 N m, plenum 105.6 kPa; lifted: -23 (17.1) -23 (17.0) -23 (17.0) -23 (17.0); at 11 s -23 (16.8)
+P8 plain 1100    books, g/s: through the throttle 1.26, in at the intake valves 1.29, out at the exhaust valves 1.15; bypass 0.043, plate 0.0000, 1096 rpm
+P8 plain 2000 LIFT archetypes/rotary-twin-13              full 218 N m, plenum 125.6 kPa; lifted: -28 (9.0) -28 (7.6) -28 (6.4) -30 (5.8); at 11 s -30 (5.7)
+P8 plain 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.12; bypass 0.000, plate 0.0000, 2001 rpm
+P8 plain 3500 LIFT archetypes/rotary-twin-13              full 309 N m, plenum 169.4 kPa; lifted: -30 (6.7) -30 (6.1) -30 (6.0) -30 (5.9); at 11 s -32 (7.1)
+P8 plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.34, out at the exhaust valves 0.20; bypass 0.000, plate 0.0000, 3501 rpm
+P8 plain 5500 LIFT archetypes/rotary-twin-13              full 279 N m, plenum 142.3 kPa; lifted: -35 (7.4) -35 (7.4) -35 (7.6) -35 (7.7); at 11 s -35 (7.5)
+P8 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.20; bypass 0.000, plate 0.0000, 5501 rpm
+P8 plain 7500 LIFT archetypes/rotary-twin-13              full 249 N m, plenum 138.7 kPa; lifted: -35 (7.0) -35 (7.2) -35 (7.3) -35 (7.4); at 11 s -34 (7.0)
+P8 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.30; bypass 0.000, plate 0.0000, 7500 rpm
+P8 plain 1100 LIFT archetypes/rotary-twin-na-side-port    full 151 N m, plenum 100.3 kPa; lifted: -24 (14.5) -24 (14.2) -24 (14.2) -24 (14.1); at 11 s -24 (14.3)
+P8 plain 1100    books, g/s: through the throttle 1.48, in at the intake valves 1.48, out at the exhaust valves 1.34; bypass 0.051, plate 0.0000, 1095 rpm
+P8 plain 2000 LIFT archetypes/rotary-twin-na-side-port    full 191 N m, plenum 99.4 kPa; lifted: -30 (7.7) -31 (5.7) -32 (5.9) -32 (5.4); at 11 s -32 (5.6)
+P8 plain 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 2001 rpm
+P8 plain 3500 LIFT archetypes/rotary-twin-na-side-port    full 215 N m, plenum 97.6 kPa; lifted: -34 (6.4) -34 (6.2) -34 (5.8) -35 (5.8); at 11 s -35 (6.2)
+P8 plain 3500    books, g/s: through the throttle 0.31, in at the intake valves 0.35, out at the exhaust valves 0.16; bypass 0.000, plate 0.0000, 3498 rpm
+P8 plain 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (6.1) -39 (6.3) -39 (6.2) -39 (6.2); at 11 s -39 (6.2)
+P8 plain 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.35, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 5499 rpm
+P8 plain 7500 LIFT archetypes/rotary-twin-na-side-port    full 224 N m, plenum 92.0 kPa; lifted: -44 (6.4) -45 (6.8) -45 (6.7) -45 (6.6); at 11 s -45 (6.6)
+P8 plain 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.38, out at the exhaust valves 0.33; bypass 0.000, plate 0.0000, 7500 rpm
+base itb 5500 LIFT archetypes/rotary-twin-na-side-port    full 226 N m, plenum 95.1 kPa; lifted: -37 (8.0) -37 (8.0) -37 (8.0) -37 (8.0); at 11 s -37 (8.0)
+base itb 5500    books, g/s: through the throttle 1.14, in at the intake valves 1.04, out at the exhaust valves 0.89; bypass 0.000, plate 0.0000, 5500 rpm
+base itb 7500 LIFT archetypes/rotary-twin-na-side-port    full 237 N m, plenum 91.2 kPa; lifted: -43 (8.0) -43 (8.0) -43 (8.0) -43 (8.0); at 11 s -43 (8.0)
+base itb 7500    books, g/s: through the throttle 1.14, in at the intake valves 1.13, out at the exhaust valves 1.05; bypass 0.000, plate 0.0000, 7500 rpm
+four itb 7500 LIFT archetypes/rotary-twin-na-side-port    full 237 N m, plenum 91.2 kPa; lifted: -43 (8.0) -43 (8.0) -43 (8.0) -43 (8.0); at 11 s -43 (8.0)
+four itb 7500    books, g/s: through the throttle 1.14, in at the intake valves 1.13, out at the exhaust valves 1.05; bypass 0.000, plate 0.0000, 7500 rpm
+onlyI itb 7500 LIFT archetypes/rotary-twin-na-side-port    full 236 N m, plenum 91.2 kPa; lifted: -43 (8.0) -43 (8.0) -43 (8.0) -43 (8.0); at 11 s -43 (8.0)
+onlyI itb 7500    books, g/s: through the throttle 1.04, in at the intake valves 0.27, out at the exhaust valves 0.23; bypass 0.000, plate 0.0000, 7500 rpm
+
+== a tick on the lift?
+base TICK archetypes/rotary-twin-13              4000: sharpest corner 17.4 of its window's rms, at 4.9 s; mean rms 1.91e-04; solves 0
+base TICK archetypes/rotary-twin-13              5500: sharpest corner 10.1 of its window's rms, at 1.9 s; mean rms 3.11e-04; solves 0
+base TICK archetypes/rotary-twin-13              7500: sharpest corner 7.2 of its window's rms, at 0.4 s; mean rms 2.10e-04; solves 0
+base TICK archetypes/rotary-twin-na-side-port    4000: sharpest corner 12.2 of its window's rms, at 0.0 s; mean rms 1.15e-02; solves 0
+base TICK archetypes/rotary-twin-na-side-port    5500: sharpest corner 12.7 of its window's rms, at 0.0 s; mean rms 1.36e-02; solves 0
+base TICK archetypes/rotary-twin-na-side-port    7500: sharpest corner 15.6 of its window's rms, at 0.0 s; mean rms 1.38e-02; solves 0
+base TICK engines/rotary-4                       4000: sharpest corner 23.6 of its window's rms, at 1.3 s; mean rms 2.08e-02; solves 0
+base TICK engines/rotary-4                       5500: sharpest corner 23.4 of its window's rms, at 0.5 s; mean rms 1.24e-02; solves 0
+base TICK engines/rotary-4                       7500: sharpest corner 18.8 of its window's rms, at 5.5 s; mean rms 9.84e-03; solves 0
+four TICK archetypes/rotary-twin-13              4000: sharpest corner 16.4 of its window's rms, at 2.6 s; mean rms 1.88e-04; solves 900262
+four TICK archetypes/rotary-twin-13              5500: sharpest corner 9.9 of its window's rms, at 1.0 s; mean rms 3.13e-04; solves 782226
+four TICK archetypes/rotary-twin-13              7500: sharpest corner 7.0 of its window's rms, at 0.3 s; mean rms 2.04e-04; solves 1065498
+four TICK archetypes/rotary-twin-na-side-port    4000: sharpest corner 12.2 of its window's rms, at 0.0 s; mean rms 1.14e-02; solves 849338
+four TICK archetypes/rotary-twin-na-side-port    5500: sharpest corner 12.7 of its window's rms, at 0.0 s; mean rms 1.37e-02; solves 991126
+four TICK archetypes/rotary-twin-na-side-port    7500: sharpest corner 15.6 of its window's rms, at 0.0 s; mean rms 1.39e-02; solves 892148
+four TICK engines/rotary-4                       4000: sharpest corner 15.4 of its window's rms, at 0.9 s; mean rms 2.01e-02; solves 2400884
+four TICK engines/rotary-4                       5500: sharpest corner 20.3 of its window's rms, at 4.2 s; mean rms 1.60e-02; solves 1942040
+four TICK engines/rotary-4                       7500: sharpest corner 18.3 of its window's rms, at 3.3 s; mean rms 1.17e-02; solves 1798968
+onlyI TICK archetypes/rotary-twin-13              4000: sharpest corner 19.8 of its window's rms, at 2.3 s; mean rms 1.90e-04; solves 2402400
+onlyI TICK archetypes/rotary-twin-13              5500: sharpest corner 11.0 of its window's rms, at 3.0 s; mean rms 3.12e-04; solves 2402400
+onlyI TICK archetypes/rotary-twin-13              7500: sharpest corner 9.5 of its window's rms, at 0.4 s; mean rms 2.19e-04; solves 2402400
+onlyI TICK archetypes/rotary-twin-na-side-port    4000: sharpest corner 13.1 of its window's rms, at 0.0 s; mean rms 1.13e-02; solves 2402400
+onlyI TICK archetypes/rotary-twin-na-side-port    5500: sharpest corner 13.6 of its window's rms, at 0.0 s; mean rms 1.38e-02; solves 2402400
+onlyI TICK archetypes/rotary-twin-na-side-port    7500: sharpest corner 13.7 of its window's rms, at 0.0 s; mean rms 1.39e-02; solves 2402400
+onlyI TICK engines/rotary-4                       4000: sharpest corner 14.0 of its window's rms, at 0.2 s; mean rms 1.95e-02; solves 4804800
+onlyI TICK engines/rotary-4                       5500: sharpest corner 16.7 of its window's rms, at 2.1 s; mean rms 1.35e-02; solves 4804800
+onlyI TICK engines/rotary-4                       7500: sharpest corner 19.1 of its window's rms, at 4.4 s; mean rms 1.17e-02; solves 4804800
