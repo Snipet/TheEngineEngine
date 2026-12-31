@@ -2135,3 +2135,8 @@ g-rebuild-seeds: the day case at one moment (3600) on the application's engine, 
 (was 35.1 s at five); 1.490 green; red under b11 3.372, b12 2.837, b13 2.973. The entry
 exhaust.engine-2 alone 148 s (was 169). Its cases sum to 148.0 s: the six largest 92.7
 (N1 17.7 and 14.8; mine 16.5, 15.9, 13.7; g-solve-open 14.1), eight others 55.3.
+
+(00:15Z, 31 Dec) g-night-costs filed (b739cecb, patch 6837602c…): CMake alone, the night's two longest
+in entries of their own (the whole cycle TIMEOUT 5400 COST 2000; the switches TIMEOUT 3600 COST
+1500). Checked by ctest -N and --show-only: 18 exhaust nightly entries before and after; each
+named once; properties as written; each command selects its one case. The two cases not run.

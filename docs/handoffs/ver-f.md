@@ -72,6 +72,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n1-pipes-ramp-law.patch` (`40d9d7c8…`, the rate 0.30), `n1-pipes-ramp-law-rows.patch` (`9303d706…`, replacing 47a2e195) | **GO** for both (sections 68, 69) |
 | `h2-idle-cold-start.patch` (`768b081d…`) | no verdict; superseded. **I looked no further than 140 s of idle; after 300 s and more the window's tree does lose cranks (N3)** (section 71) |
 | `h2-idle-nights.patch` (`1dad8e6e…`, the same as the 22c4ef8e I ran but for three TIMEOUTs, 2400 for 2100, and their comment), tests only | **GO** (section 73) |
+| `h2-idle-cold-start.patch` (`701f00ce…`), over the window's 23 and `h2-idle-nights` `1dad8e6e…` | **GO** (section 77) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -1880,3 +1881,33 @@ The one-litre turbo three starts, but on today's code dies at 22 s; the 23 and a
 - **LOW: a bench load is not something that "holds" it.** Thrown from none to full at 0.7 s and off at 1.4 s, all five builds feel the winding: least speeds higher, tops higher (supercharged V8 1815 rpm for 1532, 2.6 s over 200 for 0.7). At half load only the supercharged V8. The 23 itself flares by 800 rpm there. Part 6's bench load was held steady on a race cam.
 
 **9. The cold column at 60 s:** the race-cam V6 at 253 K, idled 280 to 302 s, stalled 3 s, cranked, 60 s, twelve times over: 48 cranks a tree, the coolant 297 to 365 K. F13, whose memory is F14's: 0 dead, least 522. F9: 0, 537. The 23: **2 dead**, both alive on the second crank, least 219. Today: 0, 543.
+
+## 77. `h2-idle-cold-start.patch` (`701f00ce…`), as filed: GO
+
+*30 December, 23:32 to 31 December, 00:34 UTC. Over the twenty-three and `h2-idle-nights` `1dad8e6e…`, plain `git am`, no hunk moved. `sim` c28f1300: file for file the F14 of section 76, so every row there marked F14 is this patch's. Every line read, the tests and H2's page 13e too.*
+
+- **Build** without a warning, lint ok. **The whole default tier: 1101 of 1103.** `host.sim.bakes` and `ui.build` fail, both on the stored tables' keys (`EngineTest.cpp:1606`, `knockLimitCurrent`; "waiting to bake"), as after any `sim/` edit until P bakes.
+- **The nightlies of `core`, by ctest: 13 of 13**, the new cold entry in 251 s of its 1800. Its row is red on the 23: 2 of 9 cranks die, at 308 and 317 K.
+- **The lead's marks:** none dead with the cam fitted at a stand, bench and drive, 60 s; nothing under 341 rpm; in gear the 23's figures; the cold column clean. Section 76, parts 8 and 9.
+
+**My breaks, none on H2's list:**
+
+| Break | What fails |
+|---|---|
+| The memory only ever goes up | `EcuTest:351`, `:354`, `:355` |
+| It learns ten times as fast | the same three |
+| The help 5 times for 8 | `EcuTest:385` |
+| The help from 0.9 s for 0.5 | `OwnIdleTest:740`, `:741` |
+| The crank winds on top of the memory | `EcuTest:347`, `OwnIdleTest:159` |
+| **`pulled` never cleared:** after the first gear engaged, no help until a reset | **NO TEST FAILS** |
+| **The forgetting without the size; without the fuel and aspiration** | **NO TEST FAILS**, either |
+| **Learned within 90 rpm for 50** | **NO TEST FAILS** |
+| **The valve at once from 200 rpm for 300** | **NO TEST FAILS** (from 100 it kicked ordinary cold starts, VER3) |
+
+**Findings, all LOW, none to hold it:**
+
+1. **No case holds `pulled`'s clearing.** It does clear: driven in first for 4 s, stopped, the race cam fitted, started: the kei, the V6, the pickup and the hot vee run, least 830, 482, 480, 437 rpm. Worth a case, for a car that has been driven is the ordinary one.
+2. **The nightly cold row passes without the memory** (9 of 9, least 461), the quick winding alone carrying its nine cranks. The memory is held by the ECU's own unit case, which is red without it (H2's break). H2's count is that the winding alone lost 1 crank of 32; nine are too few to see that. The row's words credit neither, so nothing is wrong in it.
+3. From section 76: an engine alike and within a tenth of the size inherits the memory; a bench load thrown on and off within 1.4 s of the catch sets the winding off; the economy four with the race cam and the air conditioner lopes more.
+
+**Not run:** a two-stroke, a rotary or a diesel by hand; the reference's ECU, whose fault on `ref-01-twin-360` the lead has with H2 and N3 (it is on `main` too, and this patch does not reach that ECU: READ); the application's window.

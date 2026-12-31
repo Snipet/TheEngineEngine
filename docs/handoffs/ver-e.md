@@ -67,6 +67,7 @@
 | `iec-second-event.patch`, `-2`: the golden `valves.lab` only | `62429f7e…`, `37940679…` | **GO** for the moved golden (section 40) |
 | `iec-listen-due.patch` | `d1c01eef…` | **GO** (section 41); it closes section 39's LOW |
 | `fp-cam-refused-v3.patch` (its `ui/`) | `e48cdd0d…` | **GO**, two LOWs (section 43); in place of v2 |
+| `d-clutch-hold.patch` | `ad473481…` | the law **GO** on the tables' window; **the file is to be refiled**: it does not apply after `h2-idle-cold-start` (section 46) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1366,3 +1367,72 @@ MEASURED, by my own probe as above, one run each; N m at 3 / 5 / 10 s, s to 90 %
 
 - **The vee's seconds overstate its wait:** it has 90 % of its settled TORQUE in 5.0 s, for 18 today.
 - To watch at the bake, HEAT's figure and not mine: the four loses 8 to 12 % at 3000 rpm on the old tables, by knock.
+
+### HEAT's other eight, and the boxer (00:05 UTC, 31 Dec; `heat-headers.md` section 7)
+
+Laid against the table above, which I wrote before I had seen any of HEAT's. **Seven yes, one no.** Geometry alone: nothing of it run by me, and two rules agreeing is no measurement. For the diesels the yes says nothing of their loop.
+
+| build | HEAT's whole, m | my range (middle), m | |
+|---|---|---|---|
+| 2.0 diesel | 0.20 + 0.06 = 0.26 | 0.16 to 0.29 (0.22) | yes |
+| pickup 6.7 | 0.32 + 0.06 = 0.38 | 0.26 to 0.43 (0.34) | yes |
+| tractor 15 | 0.42 + 0.07 = 0.49 | 0.35 to 0.56 (0.45) | yes |
+| V6 pickup | 0.185 + 0.06 = 0.245 | 0.16 to 0.28 (0.21) | yes |
+| inline five | 0.22 + 0.06 = 0.28 | 0.19 to 0.32 (0.25) | yes |
+| kei three | 0.14 + 0.06 = 0.20 | 0.12 to 0.22 (0.17) | yes |
+| rotary | 0.17 + 0.06 = 0.23 | 0.15 to 0.35 (0.25) | yes; mine is a guess of the class, no rule |
+| **three 1.0** | 0.155 + 0.06 = 0.215 | 0.11 to 0.20 (0.15) | **NO: 0.10 + 0.06 = 0.16** |
+
+- **The three:** an engine of this kind has its manifold cast in the head (recalled of both makers' 1.0, no source opened), like the turbo four's. HEAT took the run out from the head's face, and part of the port, off the four and not off the three. By its own rule for the four (0.14 less one spacing of 0.09) the three is 0.05 + 0.053, 0.10. It is over a quarter off my middle for that alone.
+- **HEAT's lean to the long side on every row of cylinders,** by 0.03 to 0.04 m: its port and run out are my upper middle. Of no weight: section 45's runs hardly feel it.
+
+**The boxer: LEAVE IT, yes.**
+- **It is not 0.66 m but 0.66 and 0.86:** the flat four's second bank has 1.75 times the length (`layouts.fm` `hdrBank1`, `slots.fm` `shape()`), so primaries of 0.28 and 0.48 m, spread further by the build's `primSpread` of 0.25; then the 0.38.
+- **Its real manifold is unequal** (published of the EJ257). The turbo of that engine stands high at the back on one side, not low at the front: low at the front is the later FA20's. RECALLED, both; two searches gave no page that says where. The far bank's gas crosses under the engine, the two meet, and one up-pipe climbs to the turbo.
+- **So here the second pipe IS a real part, the up-pipe,** and 0.38 m is a fair length for one. The whole by judgement 0.6 to 1.1 m; no length published that I could find. Today's stands within it. What may be short is the difference between the banks: 0.2 m, where the crossing pipe is more by the look of it. A question for the burble, not for the boost.
+- READ, small: the walls' heat takes one length for all the primaries and leaves the 1.75 out (`sections()`), so the long bank's extra pipe loses no more heat than the short one's.
+
+## 46. A clutch that holds its engine, on the tables' window (verdict 00:32 UTC, 31 Dec)
+
+**GO WITH, for `d-clutch-hold` `ad473481921033ed…`: the law is right and wanted here; THE FILE MUST BE REFILED, for in the lead's order it does not apply.** Three LOWs in its cases, one worth a line.
+
+- **It does not go on.** Over the 23 and `g-rebuild-seeds` alone: plain. After `h2-idle-nights` `1dad8e6e…` and `h2-idle-cold-start` `701f00ce…` (`sim` c28f1300): `git am` stops at `sim/engine.fm:578`; both write the first lines of `configure()`. The two touch nothing in common, so either order does the same. All below is on a merge of MY OWN, both kept (`sim` d5a264f6): not a thing to land; the refile's sum is to be compared with it.
+- **The law is what VER2 passed:** the patch-id of its `sim/` part is the same in 5a973761 and ad473481 (8e684dfa0304); between them only tests moved. READ, no fault: the mean is by angle over the engine's own cycle; the capacity is never under 1.35 times the last whole cycle's mean; a hand-set clutch and the lock-up are as they were.
+
+**1. The fault.** MEASURED, my own probe, floored from a settled 1500 rpm, 60 s, heat free, P's held tables; the most slip, rad/s, and where it is over 5:
+
+| | `main` | the window without it | with it |
+|---|---|---|---|
+| the six, own box (dual clutch), seventh | 5.9, 2386 to 2519 rpm | **20.6, 2344 to 2853, 3.4 s** | 0.0 |
+| the six, box Manual, seventh | 11.1, 2386 to 2562 | **21.0, 2340 to 2843, 3.7 s** | 0.0 |
+| the six, own box, sixth, three moments | not run | 6.9, 8.2, 14.2 | 0.0 each |
+| "Try first", own box, sixth | 7.7, 2293 to 2802 | 8.0, 2259 to 2829, 1.7 s; two more moments 7.9, 8.0 | 2.4 |
+| "Try first", box Manual, sixth | 7.9 | 8.2 | 2.6 |
+| the rotary, box as shipped, fifth | not run | **530, still growing when the run ended at 7365 rpm** | 1.0 |
+
+  The clutch over the most torque: the six 0.96 to 0.97 without, 1.33 to 1.35 with; "Try first" 0.98 and 1.31 to 1.32; the rotary 0.67 and 1.38. **D's finding stands: both slip in every pull I made. It is smaller by my hand:** D has 45 rad/s on the six and 17 on "Try first"; I make 575 N m at the most for D's 594, and 409 for 425. The way the cruise before it was settled differs; I have not taken it apart. The box is not the cause: own and Manual read alike.
+
+**2. The breaks.** The five day cases and the four night ones green unbroken. Nine breaks:
+- Caught by day: never learned; learned from the 16-sample pulse; learned three times too large (a spike); never forgotten when the engine is remade. By night: never fading.
+- **NO TEST FAILS, each followed to its line:**
+  - LOW, worth a case: **a hand-set clutch ignored** (`dryCap()` without `car.clutchTorque`). The line is right as filed, but the field is a person's, and the unblown rotary ships with 350 N m in it.
+  - LOW: the estimate halved: a cold clutch before its first cycle.
+  - LOW: the torque seen not put back at a reset of the car.
+  - Fading in 6 s for 60: harmless by the law's own floor, the last whole cycle's mean.
+- **A spike in life:** the capacity takes the single strongest cycle. In my launches, drops and pulls it never came to more than 1.38 times the engine's most torque: no cycle stood out.
+
+**3. What a person will feel: next to nothing, but in the pull.** Without / with it on the window:
+
+| | 0 to 100 km/h | the clutch slips in first |
+|---|---|---|
+| "Try first", launched floored from idle | 7.38 / 7.38 s | 1.09 / 1.09 s |
+| "Try first", dropped at 4000 rpm | 7.09 / 7.09 | 0.09 / 0.09 |
+| the roadster (unblown, manual), launched | 8.79 / 8.66 | 1.16 / 1.14 |
+| the roadster, dropped at 4000 | 8.08 / 7.88 | **0.68 / 0.27** |
+| the six, launched; dropped | 6.94 / 6.93; 7.85 / 7.86 | 0.78 / 0.78; 0.05 / 0.05 |
+
+  Dropped in third at 40 to 44 km/h with the engine at 5000: "Try first" slips 0.40 s, the six 0.45, the same with and without; **the roadster 1.07 s for 2.70.** So it still slips when it should. An unblown engine's clutch bites harder than today's (the roadster's estimate is 141 N m, and it makes 181 in its best cycle): the one thing a person who knows that car may notice.
+
+**4. The automatics' lock-up does not slip on this window.** In its own box, floored: the box kicks down, and the lock-up carries 591 N m of its 648 on the V6 pickup (most slip 0.4 rad/s), 703 of 808 on the hot vee (0.0), 1071 of 1463 on the pickup diesel (0.0). The worst I could make is a pedal just short of the kickdown, 0.89, from 100 km/h in seventh: the V6 pickup 634 of 648, **2.5 rad/s for a moment; `main` has 2.8 there.** No work for this window; it wants its line before the turbo window.
+
+- **Run** (`76477d31`, my merge): the `vehicle.` entries of the default tier 41 of 41; `vehicle.clutch.nightly` passed. No whole tier: the last gate's. One run a figure but where three moments are given. Not run: macOS, Windows, other seeds.
