@@ -751,6 +751,7 @@ module XBuild
         sections();
         if (atRest != 0)
             heat.rest(eng.tAmb, warm, eng.mdotSlow, eng.vAir);
+        net.newLines = statesLength();
         net.clear();
         tickPass = 0;
         shape();
@@ -892,6 +893,22 @@ module XBuild
             scopeP[n] = p->fw[jf] + p->bw[jb];
             scopeX[n] = x;
         }
+    }
+
+    // 1: the description states a pipe's length the layout would otherwise imply (primaries, collectors, mains, mufflers,
+    // tails): the builder is then not laid out as the reference
+    int statesLength()
+    {
+        for (int i = 0; i < MAX_PORTS; ++i)
+            if (sp->primLen[i] > 0.0f)
+                return 1;
+        for (int c = 0; c < MAX_COLLECTORS; ++c)
+            if (sp->colLen[c] > 0.0f)
+                return 1;
+        for (int s = 0; s < MAX_SIDES; ++s)
+            if (sp->mainLen[s] > 0.0f || sp->mufLen[s] > 0.0f || sp->tailLen[s] > 0.0f)
+                return 1;
+        return 0;
     }
 
     // ---- the sizes: the reference's pipes(), over the chain as built ----

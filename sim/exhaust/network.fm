@@ -173,6 +173,7 @@ module XNet
     Noise* noiseSrc;        // a shared stream to draw from (the engine's, as the reference's exhaust does), when shared
     int shared;             // is 1; else its own (rs)
     int drawOrder[XN_BANDS];    // the bands in the order their noise is drawn (the reference's, for its topology)
+    int newLines;           // 1: clear() times the steepening lines for a new pipe's 4 samples (a build that states a length)
     int popExt;             // 1: the pops' gas comes from popIn (the owner's Pops, which others fire), not from pop[]
     float popIn[XN_POPS];
     int popQOn;             // exhaust.bang 1: popQ adds to a collector's source
@@ -382,7 +383,17 @@ module XNet
         for (int i = 0; i < XN_DUCTS; ++i)
         {
             if (dUse[i] != 0)
+            {
                 d[i].clear();
+                // (and, for a build that states a pipe's length, its steepening line timed for a new pipe's delay, 4
+                // samples, as after an init: Duct::clear times it for the delay the pipe had, and the builder clears
+                // before it sizes, so that was the last engine's. A line timed longer than its pipe lets the first pulse
+                // out as a ramp, so such a build's start followed what was loaded before it. A build that states none is
+                // laid out as the reference and keeps the reference's timing, history and all: model 1 at its defaults
+                // is model 0 to the bit, exhaust/EngineTest.cpp)
+                if (newLines != 0)
+                    timeLine(i, 4.0f);
+            }
             nearIn[i] = 0.0f;
             farIn[i] = 0.0f;
         }
@@ -417,15 +428,21 @@ module XNet
         {
             if (dUse[i] == 0 || d[i].steep <= 0.0f)
                 continue;
-            Duct* p = &d[i];
-            const float d0 = fminf(fmaxf(p->dNom, 4.0f), (float)(p->cap - 4));
-            for (int j = 0; j < p->cap; ++j)
-                p->fd[j] = d0;
-            const int i0 = (int)d0;
-            p->rF = (p->w - i0 - 1 + 2 * p->cap) % p->cap;
-            p->ageF = i0 + 1;
-            p->dPrevF = d0;
+            timeLine(i, d[i].dNom);
         }
+    }
+
+    // Pipe i's steepening line timed for a delay of dd samples: every arrival at it, the reader where it falls
+    void timeLine(int i, float dd)
+    {
+        Duct* p = &d[i];
+        const float d0 = fminf(fmaxf(dd, 4.0f), (float)(p->cap - 4));
+        for (int j = 0; j < p->cap; ++j)
+            p->fd[j] = d0;
+        const int i0 = (int)d0;
+        p->rF = (p->w - i0 - 1 + 2 * p->cap) % p->cap;
+        p->ageF = i0 + 1;
+        p->dPrevF = d0;
     }
 
     // The pipes in use, as a list the sample's loops walk
