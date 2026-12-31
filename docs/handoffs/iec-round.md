@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 15:49 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 16:21 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -10,7 +10,7 @@
 | **A and B** | 1 to 47, 48 commits | **`70868cfd`** | B's content is final (the lead, 15:41 UTC); K pushes it at the lead's word |
 
 - **`main` moves on B's long run alone.** B asks it; none of B's eight messages holds the line that asks (looked for: none), so K's push must.
-- **B awaits** N3's two night entries on `132fb456` (triples 12 of 16, `vehicle.clutch.nightly`), then the lead's word.
+- **B awaits** the lead's word alone. N3's entries are in, green (below).
 - **B lies plain on the branch's head** with A in it, and the result outside `docs/` is `70868cfd` (tried 15:42 UTC).
 
 ## B's eight files
@@ -34,17 +34,18 @@ B changes, over A, 28 files: `tests/sim/combo`, `tests/sim/vehicle/ClutchHoldTes
 - **They stand for `70868cfd`:** row 47 is `build.yml`, `bootstrap-cloud.sh`, `lint.sh`, `test-xvfb-run.sh` and `xvfb-run.sh` and no more: no source, no CMake. What it does touch is run on `70868cfd` itself:
 - **On `70868cfd`, here:** lint ok (777) with the wrapper's own test in it, 8 cases of 8; **the window's 30 of 30** under it, 21 by day and nine by night (15:38 UTC); the application built, no warning.
 - **The gate's night on `ebad0742`** (rows 40, 41, 43 to 45 over A), in four shards by other hands: 262 passed, 1 failed, 14 skipped of 277. **The red**, `combo.nightly` triples 12 of 16, is row 42's click: old, by N3's and D's many timings of the shift; D's file moved the one timing this entry plays, its three forms alike ([iec-gate-red-forms.md](iec-gate-red-forms.md)). The night is still 277 entries, 139 and 138 (K).
+- **N3, on `132fb456` laid by its own hand (16:21 UTC by its message):** `combo.nightly` triples 12 of 16 green, 3996 s, the red row held by row 42's record (median 2.920, ceiling 3.382), the other 119 rows as on `ebad0742`; `vehicle.clutch.nightly` green, 184.6 s; `vehicle.clutch` by day green, 24.9 s. It holds for `70868cfd`: `sim/`, `tests/` and `content/` are the same trees there.
 
 ## NOT run
 
-- **The whole night on `132fb456` or `70868cfd`.** Of its 277, N3 plays the two that rows 42 and 46 touch, and the window's nine ran here on `70868cfd`; the rest stand by the gate's run on `ebad0742`. B's long run on CI is the first whole night on the last tree.
+- **The whole night on `132fb456` or `70868cfd`.** Of its 277, N3 played the two that rows 42 and 46 touch, and the window's nine ran here on `70868cfd`; the rest stand by the gate's run on `ebad0742`. B's long run on CI is the first whole night on the last tree.
 - **The tier and asan on `70868cfd` itself**, for the reason above.
 - **The sanitizer over anything but the interface's entries** (that is what the preset holds), and **Windows and macOS on B:** CI's alone. A's were green there.
 - **A whole listening check:** not called, since the bench's sounds are the same to the bit (below).
 
 ## Open
 
-- **THE CRASH, with no mend.** `shell.window.fullscreen` fell once with a segmentation fault in A's run on the Linux runner. M3 could not make it fall: 0 of 200 on its own build, 0 of 157 on CI's binary on two cores, 1,600 full-screen changes 0, asan silent (from the lead). The cause is not known. Row 47 is there to say more if it falls again.
+- **THE CRASH, with no mend in the round.** `shell.window.fullscreen` fell once with a segmentation fault in A's run on the Linux runner. M3 has found a fault that falls the same way (16:21 UTC by its message; [m3-fullscreen-crash.md](m3-fullscreen-crash.md)): old, in bgfx, not in a patch of the round, and the CI binary of `1d41b0ad` falls by it too: around a change to or from full screen one frame draws 1920x1080 into a 1280x800 image. That it is the fault CI met is very probable, not proven: no core was kept. Row 47 keeps the stacks if it falls again.
 - **The bake at ECONOMY:** after an edit there it takes 55 to 59 s where it took 10 to 11, on one lowered thread; the full rate stays. The mend is second after the round.
 - **A scheduled night that fires after B's push and before `main` moves** may play B's long run a second time: `main`'s old copy does not see the two parts (`k-soak-gather`, which would have told it, is off by VER3's NO GO).
 
