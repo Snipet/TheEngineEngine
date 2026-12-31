@@ -124,8 +124,22 @@ Up the paddles at 95 % of the redline, one shift at least 0.6 s after the last.
 - **The bake's rigs:** on the dyno (`set.drive` 0) `crankStep` steps the crank on the bench or the absorber, and
   never calls `car.step`. So no cell can move. P says the chain's engines are on the dyno.
 
+- **The census, run** (TEE_SIMHASH_PARTS=1, one binary, sim c28f1300 against 4426ef63, 01:29 to 01:36 UTC): **0 of
+  305 differ**, a lower bound (the hash's window). VER3 runs it too.
+
+## A correction (VER-E's word, 00:58)
+
+The commit says every break is red by day. **One is red by night only: the torque seen never fading**
+(`ClutchHoldTest.cpp:107`, the rotary eased off and floored, in `vehicle.clutch.nightly`). The rest are red by day.
+No refile for it, by VER-E's word.
+
+## Why my pulls read more than VER-E's (its question, 00:58)
+
+- **My cruise:** up the gears at 0.45 pedal, then a governor to 1,500 rpm, floored some 5 s later; the heat free.
+- **VER-E's:** 1,500 rpm held 60 s, the exhaust's and the boost's heat settled at 25 and 40 s.
+- So my engine is floored with its exhaust and turbos still warm from the climb. I expect that is the 3 to 4 %; I
+  have not measured it.
+
 ## Still owed
 
-- The census run again on this tree (by the code it is 0).
-- The neutral entry's time on v2.
-- The automatics in drive, a card for the turbo window.
+- The automatics in drive: a card for the turbo window.
