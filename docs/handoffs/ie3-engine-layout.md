@@ -87,11 +87,32 @@ The owner's three answers are in: rows; each cylinder kept; counts with no crank
 
 | File (`patches/`) | What |
 |---|---|
-| `ie3-layout.patch` `81fabfc0` | the page, the kit's flag, the cases. Made on `b523561e` |
+| **`ie3-layout-2.patch` `16f344da`** | the page, the kit's flag, the cases: whole, in place of the next. Made on `b523561e` |
+| `ie3-layout.patch` `81fabfc0` | the one VER-G read ([ver-g.md](ver-g.md), 54), kept to compare |
+| `ie3-layout-cases.patch` `a0ed108d` | tests only, over v2: what VER-G's breaks found held by nothing |
 | `ie3-layout-folded.diff` `caf87a3d` | over it: the rows under LAYOUT, a heading that starts folded. For the owner's choice: its cases are not made. The heading says LAYOUT alone (its words are what its fold goes by); the line over it says what is chosen, with the angle or the crank where the name lacks it ("V6, 60 deg, 3.46 L"), and "By hand, from ..." stands under that, out of the fold (seen on five builds) |
 | `ie3-duck-probe.patch` `75d08da5`, `ie3-duck-probe.py` `35ceca52` | for HEAT, **not to land** |
 
 **Measured:** the interface's default tier 498 of 498, lint 0; nightly 25 of 27, the two (`ui.build.overprint.near.pictures`, `ui.frame.text.over.1.pictures`) red in the same words without the change; the simulator's and the host's tests not run (no line of theirs is touched). 31 choices on four builds: the engine the simulator runs is the one named, each cylinder kept. 115 builds with a four-stroke or rotary crank of their own: all but five read as a choice (`bike-v4-bigbang`, `ref-14-v10-72`, `triple-tplane`, `v4-65`, `v6-90-common`). 20 breaks, all red; two stayed green at first (a rotary turned back to pistons; the kit's search) until their cases were made to try them. **No golden moved, ENGINE's own included:** none went red, and none was made again.
+
+### v2: what VER-G's reading changed
+
+- **MEDIUM 1, a fault, cured:** a pick wrote Cycle on a listed engine alone. A rotary reads no Cycle, so one that said two-stroke became a two-stroke twin when V and 6 were pressed. Every pick now writes four-stroke. The case tries a two-stroke twin given two rotors by hand, `x025-two-stroke-rotary-silent` and a listed four; it is red on `81fabfc0`.
+- **MEDIUM 2, a case:** `exhaust.sides` and `collectorTo` go back to the layout's, and a collector's length stays.
+- Four breaks, each red in `build.engine.choice` (24 in all). The default tier 498 of 498 again, lint 0; the nightly not run again.
+- **LOW, as it is (ruled):** on a crank set by hand the shape and count that run are lit, and pressing a lit one writes the choice over the crank (`ref-14-v10-72`: 90 degrees for its 72). The button's help does not say so. Undo brings it back.
+- **VER-G's six breaks that failed nothing**, held by `ie3-layout-cases.patch` `a0ed108d` (tests only, over v2, not holding it up; case `build.engine.choice.says`; four breaks red; 498 of 498):
+
+| Break | Held now by |
+|---|---|
+| the cycle of a listed engine not written | v2's own case, `build.engine.choice` |
+| the place along the crank not written | `.says`: every cylinder of the 31, and none left of a longer engine |
+| a shape's nearest count the smaller | `.says`: an inline five made a V is a six, an inline three made flat a four |
+| the help silent of the headers | `.says`: every button of the rows |
+| the refusal always "two fire together" | **no behaviour:** the other wording, "one has no bank", cannot be reached. A bank of 9 is held to 3 when it is set and when a file is opened (both tried). The words that can be reached are held by `.says` |
+| the page's key blind to the choice | **no behaviour (READ):** the choice is worked out from the layout, count, rotors, bank angles, banks, pins and firing, each of which is in the key by itself. The word is spare; the bank angles' part is held by `.hand` |
+
+- **To do:** VER-G's count of picks that stop an idling engine (7 of 90 on three builds) again, once `h2-opened-live` and HEAT's duck are filed. Wanted: 0.
 
 ### The kit's flag
 

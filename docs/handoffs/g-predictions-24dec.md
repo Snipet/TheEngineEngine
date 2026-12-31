@@ -2621,3 +2621,57 @@ at 0.3 at 1.23. The [.gbrake] fixture, the shaft (of its limit) at 2 and at 12 s
       0.88, 0 -> 0.85 to 0.90 (the steepening off held 0.886);
   (b) at the clamp 0 the cut's reader gives within 0.03 of the linear line's 0.886.
 If (a) holds, the brake is lost to how much sooner the release pulses' high parts arrive, not to mass or energy.
+
+Read (14:45Z), (iii) the clamps (the [.gbrake] fixture's shaft, of its limit, at 12 s; the clamps' trees copies of the
+law's, TEE_CORE_SIM): the clamp at 4 (5b) 0.388; at 1 0.391; at 0.3 0.400; at 0 (no steepening either way) 0.895.
+  (a) rising as the clamp falls, monotonically, 0.55 to 0.80 at 1 and 0.75 to 0.88 at 0.3: MISSED: flat at 0.39 to
+      0.40 until the steepening is gone. (b) the clamp 0 within 0.03 of the linear line's 0.886: HELD (0.895).
+  So it is not how much sooner the high parts arrive. But my clamps capped the high side alone; the rarefactions
+  (pi to -0.69, slower) steepened in all three. So:
+Prediction (14:45Z), (iii) by sides: (c) only the compressions steepen (pi 0 to 4): the shaft at 12 s 0.80 or more;
+  (d) only the rarefactions (pi -0.69 to 0): 0.45 or less. That is, the brake is lost to its rarefactions slowed.
+
+Read (14:46Z), (iii) by sides: (c) the compressions alone (pi 0 to 4): 0.745 at 1 s, 0.864 at 2, 0.819 at 6, 0.844 at
+12: HELD (0.80 or more). (d) the rarefactions alone (pi -0.69 to 0): 0.570, 0.496, 0.430, 0.409: HELD (0.45 or less).
+  So the brake is lost to its RAREFACTIONS slowed, not to the compressions' timing. At the clamp -0.69 the exact
+  simple wave's speed is 6 (0.31)^(1/7) - 5 = 0.08 a0: a deep trough stalls in the pipe, at up to 13 times its delay
+  (the wave's c + u goes to 0 at pi = (5/6)^7 - 1 = -0.72, the flow back at the speed of sound); the old fit's clamp
+  -0.6 gave 0.24 a0 (4 times). Under the mend the reference P is the pipe's (up to 3 bar fired), so a braking
+  engine's waves read as deep rarefactions against a mean that falls at 0.5 Hz. My reading, not shown.
+
+Read (14:46Z), (iv) the steepening off under the key:
+  (a) diesel.brakes: GREEN, 12 of 12 cases (104,997 assertions), unloosened: the matched wheel 324 kPa and 462 kW at
+      2000 rpm, 283 / 287 at 1500, 247 / 438 at 2400; the small wheel 260 kPa, 334 kW, five cylinders at the fewest.
+      Green: HELD; the manifold 255 to 285: MISSED (324, over); over 330 kW: HELD.
+  (b) the sound (probes/g-iv-levels.txt; the left channel, 1 s after 4 s settled, dB of full scale). The combo turbo six
+      is the reference's turbo and exhaust (the key off): the same to the digit in all three trees, so the six read is
+      archetypes/straight-six-twin-turbo-30 (the builder, twin machine turbos), rendered after the prediction, said.
+      Off against today, above 2 kHz: the four -0.4 / -0.9 (full, 2500 / red), -0.3 / -1.2 (0.3); the V8 -0.2 / -1.5,
+      +0.1 / -1.3; the six +1.6 / -0.6, +0.4 / -2.3. Down 2 to 6 dB at full at the redline: MISSED (0.6 to 1.5). Down 0
+      to 3 at 0.3 and at 2500: HELD but in three rows it is up (+0.1, +0.4, +1.6): MISSED there.
+      The whole level against today: the four +1.0 / -0.3, +1.0 / +0.6; the V8 +1.0 / +1.1, +0.8 / +1.3; the six +3.1 /
+      +4.4, +0.5 / +5.0. Within 1.5 dB: HELD for the four and the V8, MISSED for the six (the law reads the same as
+      off there, so the six's rise is the pipe-mean mend's, not the steepening's).
+      Off against the law: within 0.6 dB in every row of the four and the six; the V8 at full at its redline LOUDER
+      off, +2.4 whole and +4.2 above 2 kHz (the law takes 5.6 dB above 2 kHz from today's there), at 0.3 at the redline
+      -1.9 above 2 kHz. The same signs as against today, smaller: MISSED.
+  (c) the turbo nightlies: running (34 tests).
+
+Read (14:55Z), (iv) (c), the 34 turbo nightlies on the off tree (14:43:18 to 14:54:45, 11.5 min, --parallel 3, nothing
+else running): 27 passed, 4 failed, 3 skipped of 34 (the skips: combo.switch 11, 12, 13, "the program has 11
+switches"). The four:
+  combo.switch 10 (flip voices.model / turbo-six): click, excess 2.66 of 2.46;
+  combo.switch 6 (flip fuel.model / turbo-six): click, excess 2.52 of 2.46;
+  combo.targets, the new turbo (boost.model / turbo-six / boost-extras, ecu.model 0): click at the 2-3 shift, excess 3.03
+      of 2.35;
+  exhaust X-051 (ValveTest.cpp:476, no valve chatter on the shipped boosted builds): the valve solve's floor reached
+      (c.floored, to be 0) on turbo-four-20-gdi pull 55, straight-six-twin-turbo-30 pull 209, inline-five-turbo-rally
+      pull 4944, flat-plane-v8-39-twin-turbo pull 11979, twin-turbo-hot-vee-v8-40 pull 2392 and lug 1805.
+  My (c), "the same reds as the mend on today's floor and none new": NOT YET READ: the mend's own run is below.
+Prediction (14:55Z), those four, and the brake's nightly at 1500 / 2000 / 2400 rpm, on three trees (the scratch tree's sim/
+swapped, each in turn, the off tree put back after):
+  pristine 1d41b0ad: the two switch rows red as here (combo/turbo-six: the reference's exhaust and turbo, off the key,
+      the same to the bit); combo.targets and X-051 GREEN; the brake rising with speed from 1500 to 2000 and falling or
+      flat to 2400 (25 Nov's 288 / 359 / 331 on the package: the fall at 2400 is old, the brake giving its shaft room);
+  the mend on today's floor: X-051 red (the mend's true-height waves into the valve solve), combo.targets red;
+  the law: X-051 red, combo.targets red.
