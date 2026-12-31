@@ -673,3 +673,38 @@ hide: a state that leaks from one case into the next is what a fresh launch caug
 
 (Stamp note, by `date -u` at 12:10:20: my messages to the lead stamped 12:08, 12:20 and 12:23 were written without
 reading the clock; the lead's clock read 12:07, 12:09 and 12:09 as they arrived. The page's 12:05 stamps were read.)
+
+## `b-quality-hold.patch`: (iv) and (vi) hold the old bake open by their own hand (31 Dec, 18:52 UTC): FILED
+
+The lead's order of 31 Dec 14:38 and its (vi) of 16:47. It lands first in the push after the round. File
+`patches/b-quality-hold.patch` (sha256 9be72439), one commit, f3f8ae69 (tree 93acfb61), over the branch at
+7a06c818. Plain `git am` applies it with no `-3`. It also applies plain on 1eed1351, where neither
+`QualityBakeTest.cpp` nor `app/FrameSources.cpp` has changed. Tests only: `tests/shell/app/QualityBakeTest.cpp`, +48 -7.
+
+- **Why.** (iv)'s premise, the edit's bake still under way when the QUALITY switch ends, was a race between the mild
+  six's bake and the switch's compile. IE-1 saw it missed 11 of 12 times. On this machine the count on A's commit
+  missed 0 of 40 quiet and 0 of 35 beside four busy loops, where I had predicted 2 of 40. Here the compile is the
+  shorter of the two. So counts on one machine can't show the miss, and the mend meets the premise by construction.
+- **What it does.** Once the switch has begun, the case edits `spec.engine.compression` at once and then every half
+  second until the switch ends. Each edit starts the old service's bake again, and its debounce is at least 1.5 s. So
+  the bake is under way when the switch ends on any machine, and the new program has the last edit's bake to do. The
+  premise stays a REQUIRE, and `REQUIRE(edits >= 1)` is added: a miss still says FAILED.
+  - (iv) takes the hold.
+  - (vi) takes it too (`switchToEconomyReading(preparing, true)`): the reason it checks is its own edit's, so the hold
+    costs it nothing.
+  - (v) can't take it: an edit would replace the simulator's reason, which is what (v) checks. Its comment now says it
+    holds by margin only (the roadster's bake of a minute and more against a switch of some 6 s), and what to read if
+    it ever says FAILED there.
+- **Breaks.** The break is v1's rule, the mark set for every new program (`if (made_ != nullptr)` in `LateBake::tick`).
+  - (iv) under it: red 3 of 3 at the rule's own check, `CHECK_FALSE(sawSimulator)`, never at the premise. Green 3 of 3
+    restored.
+  - (v) and (vi) under it: red at (vi)'s rule checks, "restarted: compression changed" missing and the simulator named
+    ("Preparing to bake   restarted: the simulator changed"). Green 2 of 2 restored, about 62 s.
+- **The tier on f3f8ae69**, every tree from empty, 16:52 to 17:37 UTC:
+  - lint ok (777 sources);
+  - the `dev` tree with no warning of ours, `ctest -LE nightly` passed 1122, failed 0, skipped 0 of 1122;
+  - the app tree with no warning of ours, the window step passed 21, failed 0, skipped 0 of 21, its other `shell.`
+    entries passed 43, failed 0, skipped 0 of 43.
+- **The count on that build**, (iv) by name, 17:37 to 18:52 UTC:
+  - quiet: passed 20 of 20, 35 to 45 s;
+  - beside four busy loops: passed 20 of 20, 71 to 115 s.
