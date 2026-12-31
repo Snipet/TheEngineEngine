@@ -34,6 +34,8 @@ Machine: a 4-core Linux session. Tool for the gate: the release build's `ctest`.
 
 On 4426ef63 at the same timing the lift finds the housing at 113 kPa and the gate stays under 0.1: no click.
 
+To run the timings again: `docs/handoffs/probes/n3-lift-click/`.
+
 **Taken apart** (the seven timings where B is worst, three copies each, 21 plays; bound 2.4772):
 
 | | over | median | largest |
