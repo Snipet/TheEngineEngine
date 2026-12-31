@@ -404,7 +404,26 @@ TEST_CASE("app (nightly): an edit's bake that a QUALITY change interrupts never 
     REQUIRE(rig.byProgress([&] { return rig.shown.bakeWords().rfind("Preparing", 0) == 0; }, edit));
     rig.engine.sim->requestQuality(0);
     REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0, edit) >= 0.0);
-    REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0, edit) >= 0.0);
+    // THE HOLD, by the case's own hand (the lead, 31 Dec: IE-1 saw the premise missed 11 of 12 times, the mild six's
+    // bake over before the switch's compile): an edit at once and every half second until the switch has ended. Each
+    // starts the old service's bake again and its debounce is 1.5 s at least, so that bake is still under way when the
+    // switch ends, whatever the machine, and the new program has the last edit's bake to do
+    int edits = 0;
+    auto lastEdit = Clock::now() - std::chrono::seconds(1);
+    REQUIRE(rig.until(
+                [&] {
+                    if (!rig.engine.sim->qualitySwitching())
+                        return true;
+                    if (Clock::now() - lastEdit >= std::chrono::milliseconds(500))
+                    {
+                        REQUIRE(b.set("spec.engine.compression", was + (++edits % 2 == 1 ? 0.4 : 0.3)));
+                        lastEdit = Clock::now();
+                    }
+                    return false;
+                },
+                300.0, edit) >= 0.0);
+    INFO("edits made while the switch ran: " << edits);
+    REQUIRE(edits >= 1);
     // THE PREMISE: the edit's bake still under way when the switch ends (the old service's words, before the new one is
     // made). Without it the new program has nothing to bake and the step proves nothing: it says so, not that the rule held
     INFO("the words as the switch ended: " << rig.shown.bakeWords());
@@ -438,9 +457,13 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
     Build& b = rig.shown.document->build();
     rig.host->resize(1100, 760);
     rig.host->tick(2);
+    const double was = b.get("spec.engine.compression");
     // the words of the new program's own bake alone: a bake at ECONOMY prepares the full-rate program first ("Preparing
     // to bake"), which a bake at FULL never says, so a frame of the old service's words cannot pass for it
-    const auto switchToEconomyReading = [&](std::string& preparing) {
+    // `hold`: the case's own hand keeps the old bake under way until the switch has ended (as (iv)'s: an edit at once
+    // and every half second, each starting that bake again, its debounce 1.5 s at least); for (vi) alone, whose own
+    // edit's reason is what it checks. (v) cannot take it: an edit would replace the simulator's reason it checks
+    const auto switchToEconomyReading = [&](std::string& preparing, bool hold) {
         bool prepared = false;
         const auto across = [&](const std::string& w) {
             if (w.rfind("Preparing", 0) != 0)
@@ -451,10 +474,29 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
         };
         rig.engine.sim->requestQuality(1);
         REQUIRE(rig.until([&] { return rig.engine.sim->qualitySwitching(); }, 30.0, across) >= 0.0);
-        REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0, across) >= 0.0);
+        int edits = 0;
+        auto lastEdit = Clock::now() - std::chrono::seconds(1);
+        REQUIRE(rig.until(
+                    [&] {
+                        if (!rig.engine.sim->qualitySwitching())
+                            return true;
+                        if (hold && Clock::now() - lastEdit >= std::chrono::milliseconds(500))
+                        {
+                            REQUIRE(b.set("spec.engine.compression", was + (++edits % 2 == 1 ? 0.4 : 0.3)));
+                            lastEdit = Clock::now();
+                        }
+                        return false;
+                    },
+                    300.0, across) >= 0.0);
+        INFO("edits made while the switch ran: " << edits);
+        REQUIRE((!hold || edits >= 1));
         // THE PREMISE: the old bake still under way when the switch ends (the old service's words, before the new one is
         // made). A machine whose compile outlasts the bake leaves the new program nothing to bake: the step then says
-        // its premise failed, not that the rule held (K, 30 Dec: red once at the wait below, no "Preparing" in 60 s)
+        // its premise failed, not that the rule held (K, 30 Dec: red once at the wait below, no "Preparing" in 60 s).
+        // Held, (vi), it is met by construction. Unheld, (v), it holds BY MARGIN ONLY: the roadster's bake, a minute
+        // and more, against a switch of some 6 s. If (v) ever says FAILED here, look first at the switch's length and
+        // the bake's words as it ended (the INFO above and below): a switch that outlasted the bake (a slow compile, a
+        // loaded runner) is this premise missed, not the rule broken; the rule's own check is the CHECK after it
         INFO("the words as the switch ended: " << rig.shown.bakeWords());
         REQUIRE_FALSE(rig.shown.bakeWords().empty());
         // the new program's first words are what the rule is about: its preparing, then two seconds more; no step
@@ -469,7 +511,6 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
         REQUIRE(rig.until([&] { return !rig.engine.sim->qualitySwitching(); }, 300.0) >= 0.0);
         rig.tick();   // the new service made: the next step starts on it
     };
-    const double was = b.get("spec.engine.compression");
 
     // (v) a changed sim/, its bake under way (the words name the simulator), then QUALITY: the reason is carried to the
     // new program
@@ -481,7 +522,7 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
         REQUIRE(rig.engine.sim->host().reload(next, errors));
         REQUIRE(rig.byProgress([&] { return has(rig.shown.bakeWords(), kSimulator); }));
         std::string preparing;
-        switchToEconomyReading(preparing);
+        switchToEconomyReading(preparing, false);   // by margin (above)
         INFO("the new program's preparing words: " << preparing);
         CHECK(has(preparing, kSimulator));
     }
@@ -514,7 +555,7 @@ TEST_CASE("app (nightly): across a QUALITY change mid-bake the reason is carried
             UNSCOPED_INFO("after the edit: " << w);
         REQUIRE(restarted);
         std::string preparing;
-        switchToEconomyReading(preparing);
+        switchToEconomyReading(preparing, true);    // held by the case's own hand (above)
         INFO("the new program's preparing words: " << preparing);
         CHECK(has(preparing, "restarted: compression changed"));
         CHECK_FALSE(has(preparing, "simulator"));
