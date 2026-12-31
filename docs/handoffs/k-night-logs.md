@@ -146,3 +146,4 @@ B's tail is: X's judge v4, the lock, the guard v2, the two parts v5 (with C's en
   - The words are mended: build.yml's skipped-job comment, and night-parts.py's first lines.
   - THE CONDITION, said in its message: it lands only with x-known-ceiling and b-full-rate-cards v2, whose four entries its lists name. On the branch alone every part stops at the check. Lay it when no two-part soak is running.
   - Not in its weights yet: C's c-economy-threads v3, two cases in host.sim.nightly (some 170 to 190 s on VER3's machine).
+- v6, on X's count (19:47: x-known-ceiling v4 brings two new nightly entries, not three; X-097's row plays 39 more copies at 10.3 s each): `patches/k-soak-three-parts-v6.patch` (sha256 e030dc06047d82e16ec8bba81b0592d4b260e3136c937442066cf10b74939e52). The lists are dealt again over 280 entries (94 + 93 + 93). The commit message's two sentences are mended, as VER3 asked. The code is v5's. It replaces v5.
