@@ -190,14 +190,14 @@ So the first block reads state the last engine left in several units before it i
 
 ## The filing
 
-**`docs/handoffs/patches/g-stated-lengths-v3.patch`, over 1d41b0ad** (commit d4b8fc05 there), sha256 20cc99f6678798e7af5c7d3c28acd54551d4ec804c722686fdde6f13ce2cf07b, filed 06:06Z.
-- It is v2 (3788df1a, taken at 06:02) with one comment added: the case's `"noise.rs"` line ends `// lint: moment (each route at one moment, paired)`, for HEAT's lint rule 14. `git diff` from v2: one line. Nothing else moves.
-- The figures below were read on v2's commit f446e2da, whose binaries are the same.
-- **Default tier, clean tree: 1102 passed, 2 failed, 0 skipped of 1104.** The two reds are the tables' key, which holds the simulator's source hash: `host.sim.bakes` (five `REQUIRE(knockLimitCurrent)` at EngineTest.cpp:1606, nothing else) and `ui.build` (BakeTablesTests.cpp:90, 156 and 157: bake state). Every `sim` step has them until the window's bake.
-- **The census: 0 of 305 move.**
-- **The exhaust's 17 nightlies** (`ctest -L nightly -L exhaust`, three at a time, on f446e2da): **17 passed, 0 failed, 0 skipped of 17**, 985 s. The longest: the tail bore's whole cycle 973 s, a rebuild's switches 603 s, the shipped builds' rule 337 s, the load's flags 279 s. The nightlies of other labels were not run.
-- **It stacks plainly:**
-  - over N1's `n1-pipes-ramp-law-v2` (89dc251f) on 1d41b0ad: no file in common, and `git am` is clean either way. On that stack, measured: the case 162 of 162; "model 1 at its defaults is model 0" identical to the bit; the core `[models]` cases 511 of 511, with and without a stated primLen.
-  - over `c-after-first-v2` and HEAT's form A (`heat-same-engine-v2`; tree 5a3308ec as the lead names it): `git am -3` is clean, and HEAT's `scripts/lint-seed.py` passes on the case's file there.
-- **Its place, ruled (06:02):** the next `sim` window, behind N1's `n1-pipes-ramp-law-v2`.
-- **Withdrawn:** v1 `g-stated-lengths.patch` 69a72980. **Replaced:** v2 `g-stated-lengths-v2.patch` 3788df1a, by v3's comment.
+**`docs/handoffs/patches/g-stated-lengths-v4.patch`, over 1d41b0ad**, two commits (d4b8fc05, v3's, then 95f0a940), sha256 b4527add120531c2ef1373980acd7729e70d137a8ee5dbebbcfb092d409872aa, filed 06:28Z. Ruled by the lead at 06:25.
+- **v4 is v3 with one row more, tests only.** **The `sim` tree is ad54db94 in both v3's commit and v4's**: the `sim` diff is empty, so VER-G's GO on v3 carries for the code.
+- **The row** (VER-G's low 1): first with `mufLen`, and with `tailLen`, stated 0.2 m, written over `engines/ref-00-single`.
+  - With the clause `mufLen` / `tailLen` taken out of `statesLength()`, exactly those two rows go red (193 of 194). Put back, 194 of 194; the case takes 20.5 s.
+  - `exhaust.engine-1`: passed, 59.0 s. `exhaust.engine-all`: passed. `scripts/lint.sh`: clean.
+  - Over form A it applies by `git am -3`, and HEAT's `scripts/lint-seed.py` passes on the file there. On 1d41b0ad that lint flags only line 117, the older seeded helper, which HEAT's patch rewrites.
+- **VER-G's other two lows:**
+  - (2) 40 samples in place of 4 passes too. Not a fault, and no card: a cleared line timed at or under its pipe's delay only catches up, so any timing up to the shortest pipe's delay is the same sound. The case holds "never longer than the pipe"; 4 is the reference's own after an init.
+  - (3) the words on x038: closed on this page (section 6b and VER-G's lows, above).
+- **The figures read on v3's sim, which v4's is, byte for byte:** the default tier on f446e2da, 1102 passed, 2 failed (the tables' key: `host.sim.bakes`, `ui.build`), 0 skipped of 1104; the census 0 of 305; the exhaust's 17 nightlies 17 of 17. The tier was not run again for the row.
+- **Replaced:** v3 (20cc99f6) by v4; v2 (3788df1a) by v3. **Withdrawn:** v1 (69a72980).
