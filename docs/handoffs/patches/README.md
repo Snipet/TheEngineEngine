@@ -1,3 +1,5 @@
+s1-wall-carry.patch: S1, 31 Dec, sha256 8ec59715, for the next `sim` window (an eleventh file, if G and VER3 have read it) over 1d41b0ad or over that window's stack: an idling engine's exhaust ticked each time its pipes' walls were designed again; the wave is now carried over (`sim/exhaust/duct.fm`, one word in three more, two of G's cases, three new). The bypass row 24 of 24 on VER3's seeds, its bound unchanged. 111 census builds move, none beyond its scatter. Page: docs/handoffs/s1-wall-carry.md.
+
 s1-dials-ninth-case.patch: S1, 31 Dec, sha256 8cae7544, tests only, right after s1-dials-at-rest c9d7b34b: the turbo's size in its case (VER3's LOW). Page: docs/handoffs/s1-dials-at-rest.md.
 
 s1-dials-at-rest.patch: S1, 31 Dec, sha256 c9d7b34b, for the `sim` window BEHIND heat-same-engine-v2 d43d7721, which it needs: a stopped engine takes the nine dials that ease at once, not 0.3 s into the start (`sim/engine.fm`, one new test file). Tier 1103 passed, 2 failed (the keys; one check HEAT's), 0 skipped of 1105. Moves 6 of 305 builds, exhaust parts. Page: docs/handoffs/s1-dials-at-rest.md.
