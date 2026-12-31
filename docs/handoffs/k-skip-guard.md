@@ -35,6 +35,21 @@ The step's `run:` text was taken out of the YAML as the runner gets it and run u
 | (f) a fifteenth skip with ctest red 8 | 8 | the step's ::error:: and the script's |
 | (g) the script failing otherwise with ctest red 8 | 8 | the warning |
 
+## The two-part Test step's own shell, run here (split v3 over the guard's v2)
+
+The same way: the step's `run:` text out of the YAML under `bash --noprofile --norc -eo pipefail`, in the tree 32de1472, with `ctest` stubbed (with `-N` it prints the round's real 275 names; otherwise a log and an exit code, and it notes its arguments). Each part's log is that part's share of my night on 1d41b0ad.
+
+| Case | The step's exit | ctest run with | What it printed |
+|---|---:|---|---|
+| (a) part 1, ctest 8 | 8 | `--tests-from-file .../part-1.txt` | the check's line (275 = 137 + 138), the Skipped section |
+| (b) part 2, ctest 8 | 8 | `.../part-2.txt` | the same |
+| (c) part 1, the night with an entry in neither list | 1 | not run | ::error:: naming the entry |
+| (d) part 2 with a fifteenth skip of its own, ctest 0 | 1 | `.../part-2.txt` | the script's ::error:: naming it, and the step's |
+| (e) part 1, ctest 0 | 0 | `.../part-1.txt` | the check's line, the Skipped section |
+| (f) no part (a single soak, the Mac's or Windows'), ctest 0 | 0 | no list | the Skipped section |
+
+No case printed "::warning::soak-summary.py did not run".
+
 ## Not run
 
 The workflow itself on GitHub, and the whole day tier on the guard's tree (IE-C's, at the end of the stack). VER3's lows 2 (an entry switched off by ctest's DISABLED) and 3 (the window's own nightly step, and the day's skips) are cards after the round, with the `[!mayfail]` card.
