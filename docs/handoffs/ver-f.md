@@ -78,6 +78,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | N2's five for the twin scroll: `n2-stage-law` `010529dc…`, `n2-scroll-feed` `a5d419af…`, `n2-stage-split-case` `6b9be387…`, `n2-scroll-feed-ui` `701b7a6d…`, `n2-scroll-feed-apply` `b3d36e13…`, over the window's 23 | **GO WITH** one line and N2's own two landing steps (section 80) |
 | `n4-feed-second-house.patch` (`1a062b1e…`), over N2's five | **GO** (section 81); with it section 80's one line is done |
 | `h2-starter-back-v2.patch` (`1fc8ac2c…`), over 1d41b0ad | **GO** (section 82) |
+| `h2-starter-back-cases.patch` (`5aa3ce4b…`), over it | **GO** (section 83) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2124,3 +2125,12 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **LOW:** `sim/README.md:164` and `:421` still give `tickStarter` two arguments; it takes a third, the key.
 
 **Not run:** heat held against free; other moments; half warm (N3 has it, 153 of 154); no one has listened.
+
+## 83. `h2-starter-back-cases` (`5aa3ce4b…`): a case for each of section 82's three breaks: GO
+
+*31 December, 06:12 to 06:47 UTC. Over 1d41b0ad and `h2-starter-back-v2` `1fc8ac2c…`, plain. Tests and `sim/README.md`; no line of the simulator's code. Every line read.*
+
+- **My three breaks are caught:** the key told as always on, in `engine.fm` (`OwnIdleTest:772`); the solenoid back after the help (`EngineBayTest:229`); no stall for 3 s (`OwnIdleTest:741`). `sim/README.md` gives the third argument in both places.
+- **Of my own:** the key told as never on, `:757`; the stall's clock waiting its half second on every ECU, `:741` (the kei); the stall seen after 1 s, `:741`.
+- **NO TEST FAILS** for two, both LOW and nothing to do: the stall seen after 0.2 s for 0.08; and the other `tickStarter` call, the two-stroke's, told always or never on (no two-stroke gets the help).
+- Run: `core` `[engine][idle]` without its nightlies, `sound` `[starter]`; lint ok (756). **Not run by me:** the whole tier (H2: 1103 of 1105, the keys' pair).

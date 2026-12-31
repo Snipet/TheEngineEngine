@@ -255,16 +255,17 @@ sha256 `1fc5043fc49a688348b58ba6b1268f0bda6d149815a67d6b654cb739371ceef4`, over 
 
 sha256 `edab493ce175818f5eef53a2a887fd712cdd7aec6efaaea5da5779304daf6301`. One case, `frame.settings.rest`: a notch every 0.3 s for some five seconds writes nothing it passes; 0.4 s after a scroll a notch scrolls, 0.6 s after it steps the unit. Six breaks, each caught: a rest of 0.1, 0.3, 0.4 and 0.7 s; its clock doubled; the rest counted from the roll's beginning. `ui.*` all pass, lint 0.
 
-## TUNE's notice known by its box: `ie1-notice-by-box.patch`, filed 31 Dec, 06:17 UTC, for VER-E, after the application round's 24
+## TUNE's notice known by its box: `ie1-notice-by-box.patch`, REFILED 31 Dec, 06:57 UTC (before it 9b97401c, not to be used), for VER-E, after the application round's 24
 
-sha256 `9b97401c19bd011d786e5c5bd3eb09bd477aa77e491db89778460d531e076328`. One test file (`TextOverTests.cpp`); needs `fp-text-past-v2` under it. It mends the red `ui.frame.text.over.1.pictures` of the tables' window's long run (found out by IE-C).
+sha256 `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4`. One test file (`TextOverTests.cpp`); needs `fp-text-past-v2` under it. It mends the red `ui.frame.text.over.1.pictures` of the tables' window's long run (found out by IE-C).
 
 - **The fault is the check's, no page's.** TUNE's opaque notice over a map not baked yet is meant to hide the map's numbers. The check knew it by two phrases of its words; at 1280x800 its second line is "map)." alone, and the V6 pickup has "11.8" under that.
-- **The mend:** the notice is known by the words it begins with, and every word on its box is its own. A pair is let pass only if it is hidden, lies in the box, and the word above is the notice's and the one under is not.
-- **MEASURED, that pickup, TUNE, on 42 widths from 1100 to 1920,** the buttons pressed at each: the old check red at a dozen or more ("stateisoverthemap).", "overthemap)." and so on), the new at none. So a longer list of phrases would not have done.
-- **Breaks, each red:** the box clear; the box ending above its second line; a number drawn over the notice.
-- **And by the lead's rule of 05:59 (31 Dec), run after filing, each red:** two other words on TUNE, one over the other; the same with one hidden by another opaque box; the notice's own words hidden by another box and its word.
-- **Run, Linux, on the 24 over 1d41b0ad (last tree a3506815):** the whole tree builds, no warning; lint 0; `ui.*` and `docs.*` by day 503 of 503; the six nightly parts 6 of 6; under `asan` that pickup's TUNE and `ui.frame.text.over`, no report. The rest of the tier not: one test file moves.
+- **The mend:** the notice is known by the words it begins with, its box, and its lines by their style and place, wherever they break.
+- **In the refile, VER-E's two:** (b) it may hide NUMBERS alone, so the notice moved over other words is a find (the old phrases let it pass too); (c) only its own lines count as its words, so a stray number or word on its empty ground, over a hidden number, is a find. A row of numbers close together reads as one word and counts as numbers.
+- **A new case by day, `frame.text.over.notice`** (inside `ui.build`, no time to speak of): eleven frames drawn there, two that must pass, nine that must not.
+- **Breaks of the check, each red in that case:** any word may be hidden; any word on the box is the notice's; hidden not asked; the box not asked. **Of the page, each red on the V6 pickup:** the notice moved up over the map's head; a number on its empty ground. On the first filing, not repeated: the box clear on the page (it is in the case now), the box ending above its second line, a number over its words, two other words one over the other, one hidden by another box, the notice's words hidden by another box.
+- **MEASURED, that pickup, TUNE, on 42 widths from 1100 to 1920,** the buttons pressed at each: the old check red at a dozen or more, this one at none.
+- **Run, Linux, on the 24 over 1d41b0ad (last tree a3506815):** the whole tree builds, no warning; lint 0; `ui.*` and `docs.*` by day 503 of 503; the six nightly parts 6 of 6; under `asan` the new case, `ui.frame.text.over` and that pickup on every page, no report. **With FP's `fp-tune-notice` 27469fce on it:** 503 of 503 and 6 of 6 again, no warning. The rest of the tier not: one test file moves.
 
 ## One long drag by day, the rest by night: `ie1-held-by-day.patch`, filed 30 Dec, 15:00 UTC, for VER-E and K, over b8aa4a4 alone; for the next application round
 

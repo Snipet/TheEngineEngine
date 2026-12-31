@@ -486,10 +486,53 @@ The three moments agree within 1 dB. The efficiency adds nothing at idle.
 
 ## 15. `heat-ref-staged-2`: VER-E's two LOWs on the mended reference (filed 31 Dec, 06:18 UTC)
 
-`patches/heat-ref-staged-2.patch`, sha256 `1577f776eee8a07c43c89c28c28893f1d04ddf0b785c61f2e30a2cdfe9356eec`, tests only, over 1d41b0ad and `heat-ref-staged`; tree 514746da. Reader: VER-E.
+`patches/heat-ref-staged-2.patch`, sha256 `d12b03959f8c315aab89eb771a3f9350e64c8d48a079a0378b8d458cc4b4f090`, tests only, over 1d41b0ad and `heat-ref-staged`; tree c8dcbf64. Reader: VER-E. **Refiled 31 Dec, 06:40 UTC (it was 1577f776):** the new case wanted the copy under its content's name, and would have been red on Windows for a scanner's one refused rename (VER-E). It asks now that the copy is whole; and it plants in a second directory, so that it deletes nothing it needs again. Every rename refused: green. `Ref.h` the same to the letter.
 
 - **(7) The case emptied another run's directory.** Each case now has one of its own, by random numbers. Two at once in one build tree, 20 times: 0 of 40 red (VER-E had 17 of 20).
 - **(8) No case failed on a name two processes could share.** So the name is random no more: a copy goes into the first numbered directory the process is ITSELF the one to make, which the system grants once whoever asks. A new case: four hundred directories half written by others stay as they are, and what is given is whole; and a letter changed in one file is another copy.
 - **Broken and red:** the name by the process's own count alone; the key without the contents. (My first form of the case planted two directories, not 400, and was GREEN on the first of these.)
-- **80 starts, eight at a time from an empty copy: 0 red. The whole default tier on this tree: 1106 passed, 0 failed, 0 skipped of 1106.**
+- **80 starts, eight at a time from an empty copy: 0 red. The whole default tier on 514746da, before the case's few lines changed: 1106 passed, 0 failed, 0 skipped of 1106.**
 - **Left (VER-E's 9):** a finished copy damaged later stays until `ref-mended` is deleted; killed runs leave directories. Windows: read, not run.
+
+## 16. For the owner's ear: the three-cylinder 1.0, and whether its flutter is heard (31 Dec, 06:33 UTC)
+
+`three-10.wav` (HEAT's session, never committed): at 0 s today (1d41b0ad), at 22 s turbo size 0.70 on the short manifold (N4's `m.three.z70.json` adb978a5 on N4's whole stack, `sim` 5cba88a8). Each: held floored at 1700 rpm for ten seconds, settled as N4 settles it; then pulled on the engine dyno from 1500 to 3000 in ten. The tailpipe; one gain, +21.7 dB. One run each; the tables not baked again; no fault.
+
+**IS THE FLUTTER HEARD AT THE TAILPIPE? TODAY's, NO. THE 0.70's, YES, at 1700:** one firing in three comes out different, 14 times a second: by the spectrum a limp in the note, not a chirp.
+
+| held floored | air running back | N m | the note once a cycle; twice; four times; five times, dB under the firing's own |
+|---|---|---|---|
+| 1700 today | 12 % | 105 | 41, 39, 44, 41 |
+| **1700, 0.70** | **36 %** | 157 | **10, 13, 16, 21** |
+| 1900 today | 11 % | 109 | 40, 39, 43, 40 |
+| 1900, 0.70 | 13 % | 167 | 30, 34, 33, 41 |
+| 2000 today; 0.70 | 10 %; none | 112; 170 | 42, 41, 45, 41; 43, 44, 41, 44 |
+| 2200 today; 0.70 | none; none | 121; 172 | 43, 41, 46, 41; 44, 44, 41, 43 |
+
+- **Why today's is not heard:** its air runs back at every firing alike (42.5 Hz), so it only shapes each pulse. The 0.70's runs back once an engine cycle (14.2 Hz), so one cylinder of the three is served otherwise.
+- **It is the flutter and not the manifold:** from 2000 up, the same build with no air running back, the limp is gone to the last few dB of today's.
+- Whether a real three does this there is not claimed: N4 and VER-F judge the model's running back too deep at the firing pulse (`n4.md`, 20 in its list).
+
+**The rest, 0.70 less today, dB by octave, the last A-weighted:**
+
+| | 31 | 63 | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k | A |
+|---|---|---|---|---|---|---|---|---|---|---|
+| held at 1700 | -3.2 | -1.2 | +1.7 | +5.5 | +12.1 | +6.2 | +6.1 | +10.2 | +8.7 | **+4.5** |
+| the pull | -2.9 | -1.5 | +1.0 | -0.6 | +4.5 | +6.4 | +8.0 | +10.4 | +11.3 | **+6.1** |
+
+Floored from 25 to 98 % of the redline, LU: its own camera -29.8 to -29.0, the driver's seat -32.2 to **-34.8, quieter;** the peak there 0.07 to 0.16, one reading, not looked into. The output's limiter never acts. So: louder low down, where it now makes its torque, and as loud as today over the whole pull.
+
+**IN THE ENGINE BAY IT IS THE LOUDEST THING THERE** (31 Dec, 06:37 UTC; the same holds, the camera in the bay; one run each; `three-10-engine-bay.wav`, the same order, raised 7.0 dB):
+
+| held floored | the note once a cycle; twice; four times; five times, against the firing's own, dB | how much the 100 to 500 Hz swings once a cycle; 500 to 2000 |
+|---|---|---|
+| 1700 today | -54, -45, -60, -56 | 2 %; 1 % |
+| **1700, 0.70** | **+4, 0, 0, -4** | **58 %; 55 %** |
+| 2200 today | -43, -56, -50, -60 | 1 %; 0 % |
+| 2200, 0.70 | -40, -58, -40, -54 | 1 %; 2 % |
+
+- At 1700 the once-a-cycle tone stands OVER the firing's, and the hold is **+10.7 dB(A)** over today's there (+20 dB in the octave at 500 Hz, +19 at 250): a chuffing, 14 a second. At 2200, no air running back, no trace of it (+4.8 dB(A), another turbo's sound).
+- Today's flutter in the bay: not heard as one either; it stays at the firing's own beat.
+- **So for the owner's choice: from the tailpipe a limp; under the bonnet, below some 1900 rpm floored, plain to hear.** The driver's seat at this hold: not run.
+
+*Not run:* the hold from a pull or a cruise; the driver's seat and the other cameras at the hold.

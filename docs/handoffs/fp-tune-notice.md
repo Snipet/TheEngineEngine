@@ -7,3 +7,5 @@ sha256 `27469fced4019f0298a84879b9f8d80b459385ea1b89f7bc801b91af85e67b62`. Over 
 - **The soak's text check** (IE-1's) knows the notice's last line as "its state is over the map", so it knows it again with no change of its own: `v6-35-twin-turbo-pickup`, TUNE, at all five sizes, idling, floored and in imperial units: 0 places. MEASURED, Linux, that build and page alone: the soak's red was one frame of 8022.
 - *Case:* `build.tune.notice`: every map at 42 widths from 1100 to 1920, 336 notices, read from the frame's ink: whole, and never one word alone on the last line. Two breaks red (a break where the line is full; two lines at most).
 - `ui/views/dyno/Chart.h`: `wrap` is now drawn from `linesOf`, the same lines as before; `phraseLinesOf` is new and TUNE's notice alone uses it.
+
+**VER-G: GO, no condition** (31 Dec, 06:47 UTC; [ver-g.md](ver-g.md), section 48): 10,400 notices, 640 to 2560 wide, all whole, none ending on one word. One LOW for the next change to the case: it stays green with the box one line short, or the lines 25 px too wide for it; the nightly text look is red on both.

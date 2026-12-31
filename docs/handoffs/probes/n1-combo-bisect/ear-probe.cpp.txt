@@ -1,0 +1,105 @@
+
+// N1 SCRATCH (not filed): a corpus build through a scenario at copies dT, its audio around one gear change written out
+// and the change measured. EAR_STEM, EAR_KIND (pull), EAR_DT ("0 -0.07 -0.03 0.03 0.07"), EAR_FROM / EAR_TO (the gear,
+TEST_CASE("n1 ear: one gear change, its audio and its measures", "[.n1ear]")
+{
+    const auto env = [](const char* k, const char* d) { const char* v = std::getenv(k); return std::string(v ? v : d); };
+    const std::string file = (corpusDir() / (env("EAR_STEM", "flat-plane-v8-39-twin-turbo") + ".json")).string();
+    Kind kind = Kind::Pull;
+    for (Kind k : allKinds())
+        if (env("EAR_KIND", "pull") == kindName(k))
+            kind = k;
+    const int gFrom = std::stoi(env("EAR_FROM", "2")), gTo = std::stoi(env("EAR_TO", "3"));
+    std::istringstream list(env("EAR_DT", "0"));
+    double dT = 0.0;
+    while (list >> dT)
+    {
+        Times tm;
+        tee::test::Scenario sc = scenario(kind, file, 0u, tm);
+        sc.at(0.0).spec("env.temperature", 293.15 + dT);
+        const tee::test::Run r = sc.run(tm.end);
+        REQUIRE(r.ok());
+        const tee::test::Series gear = r.tel("car.gear");
+        double tChange = -1.0;
+        for (std::size_t i = 1; i < gear.size(); ++i)
+            if (gear.values()[i - 1] == gFrom && gear.values()[i] == gTo)
+            {
+                tChange = gear.times()[i];
+                break;
+            }
+        REQUIRE(tChange > 0.0);
+        // the clutch's closing after the change: the first time its slip falls under 2 % of the engine's speed and stays
+        const tee::test::Series slip = r.tel("car.clutchSlip"), w = r.tel("engine.speed");
+        double tClosed = -1.0, slipMost = 0.0;
+        for (std::size_t i = 0; i < slip.size(); ++i)
+        {
+            const double t = slip.times()[i];
+            if (t < tChange - 0.5 || t > tChange + 1.5)
+                continue;
+            slipMost = std::fmax(slipMost, std::fabs(slip.values()[i]));
+            if (t > tChange && tClosed < 0.0 && std::fabs(slip.values()[i]) < 0.02 * std::fmax(w.values()[std::min(i, w.size() - 1)], 1.0))
+                tClosed = t;
+        }
+        const tee::test::Series tq = r.tel("car.shaftTorque").during(tChange - 0.3, tChange + 1.0);
+        const tee::test::Series et = r.tel("engine.torque").during(tChange - 0.3, tChange + 1.0);
+        const tee::test::Series ws = w.during(tChange - 0.3, tChange + 1.0);
+        // the audio: the largest sample-to-sample step and the rms in 20 ms round the closing and round the change, and
+        // the rms of the 0.3 s before the change (the level the shift is heard against)
+        const tee::test::Signal L = r.left(), R = r.right();
+        const std::span<const float> lv = L.samples(), rv = R.samples();
+        const double rate = 48000.0;
+        const auto at = [&](double t) { return static_cast<std::size_t>(std::fmax(0.0, t) * rate); };
+        const auto rms = [&](double a, double b) {
+            double s = 0.0; std::size_t n = 0;
+            for (std::size_t i = at(a); i < at(b) && i < lv.size(); ++i, ++n) s += 0.5 * (double(lv[i]) * lv[i] + double(rv[i]) * rv[i]);
+            return n ? std::sqrt(s / n) : 0.0;
+        };
+        const auto step = [&](double a, double b) {
+            double m = 0.0;
+            for (std::size_t i = at(a) + 1; i < at(b) && i < lv.size(); ++i)
+                m = std::fmax(m, std::fmax(std::fabs(double(lv[i]) - lv[i - 1]), std::fabs(double(rv[i]) - rv[i - 1])));
+            return m;
+        };
+        const double tc = tClosed > 0.0 ? tClosed : tChange;
+        std::printf("EAR | dT %+.2f | change %.3f s | closed %.3f s (the shift %.3f s) | slip most %.1f | shaft torque %.0f to %.0f N m"
+                    " | engine torque %.0f to %.0f | speed %.0f to %.0f rad/s | rms before %.4f | rms 20 ms at the change %.4f, at the"
+                    " closing %.4f | step most at the change %.4f, at the closing %.4f, before %.4f\n",
+                    dT, tChange, tClosed, tClosed > 0.0 ? tClosed - tChange : -1.0, slipMost, tq.min(), tq.max(), et.min(), et.max(),
+                    ws.min(), ws.max(), rms(tChange - 0.3, tChange), rms(tChange - 0.01, tChange + 0.01), rms(tc - 0.01, tc + 0.01),
+                    step(tChange - 0.02, tChange + 0.02), step(tc - 0.02, tc + 0.02), step(tChange - 0.3, tChange - 0.02));
+        {
+            const tee::test::Series kr = r.tel("ecu.knockRetard").during(tChange - 0.5, tChange + 0.5);
+            const tee::test::Series kt = r.tel("ecu.knockTable").during(tChange - 0.5, tChange + 0.5);
+            const tee::test::Series adv = r.tel("ecu.advance").during(tChange - 0.5, tChange + 0.5);
+            std::printf("SPARK | dT %+.2f | knock table in force %.0f to %.0f | knock retard %.2f to %.2f, mean %.2f deg | advance %.1f to %.1f, mean %.1f deg\n",
+                        dT, kt.min(), kt.max(), kr.min(), kr.max(), kr.mean(), adv.min(), adv.max(), adv.mean());
+        }
+        {
+            // PRE: the largest step 0.55 to 0.30 s before the change, and what the engine does round it
+            double m = 0.0, tStep = -1.0;
+            for (std::size_t i = at(tChange - 0.55) + 1; i < at(tChange - 0.30) && i < lv.size(); ++i)
+            {
+                const double d = std::fmax(std::fabs(double(lv[i]) - lv[i - 1]), std::fabs(double(rv[i]) - rv[i - 1]));
+                if (d > m) { m = d; tStep = double(i) / rate; }
+            }
+            const auto show = [&](const char* name) {
+                const tee::test::Series x = r.tel(name);
+                std::printf("PRE | dT %+.2f | %s:", dT, name);
+                for (std::size_t i = 0; i < x.size(); ++i)
+                    if (x.times()[i] >= tStep - 0.02 && x.times()[i] <= tStep + 0.02)
+                        std::printf(" %.4f=%.3f", x.times()[i] - tStep, x.values()[i]);
+                std::printf("\n");
+            };
+            std::printf("PRE | dT %+.2f | step most %.4f at %.4f s (%.3f s before the change)\n", dT, m, tStep, tChange - tStep);
+            for (const char* n : {"engine.flags", "ecu.flags", "engine.speed", "engine.throttle", "ecu.advance", "ecu.knockRetard", "engine.torque"})
+                show(n);
+        }
+        std::FILE* out = std::fopen((env("EAR_OUT", "/tmp/ear") + "_" + std::to_string(dT) + ".raw").c_str(), "wb");
+        for (std::size_t i = at(tChange - 0.5); i < at(tChange + 1.0) && i < lv.size(); ++i)
+        {
+            std::fwrite(&lv[i], 4, 1, out);
+            std::fwrite(&rv[i], 4, 1, out);
+        }
+        std::fclose(out);
+    }
+}

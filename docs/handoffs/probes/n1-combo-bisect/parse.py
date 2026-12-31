@@ -1,5 +1,5 @@
 import re,sys,os
-B='/tmp/claude-0/s/882565191540/scratchpad/bis'
+B=os.environ['B']  # the points' directory, as for one.sh
 def row(p,r):
     f=f'{B}/out/{p}-r{r}.log'
     if not os.path.exists(f): return None
