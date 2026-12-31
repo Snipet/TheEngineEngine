@@ -8,8 +8,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <random>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace combo;
@@ -302,4 +304,61 @@ TEST_CASE("the steady reference's factor is drawn by the event's basis: its own,
     CHECK(steadyBoundFactor(night, steady, "flip", "time") < 1.2001);
     ReferenceBound none;
     CHECK(steadyBoundFactor(none, steady, "cut", "event") < 0.0);
+}
+
+// VER-S, 31 Dec 18:48: a filed record's row plays its 40 before the gap test, which is a test of FIVE copies: read on
+// all 40 it warned "bimodal" on every filed row every night. Five quiet first copies and 35 split ones: no warning
+TEST_CASE("the gap test reads the first five copies, also on a row that has its 40 at once", "[fast][fast-2][combo]")
+{
+    const NightlyFor nightly;
+    setCopyHook([](std::size_t i, Verdict& c) {
+        const double at = i < 5 ? 0.9 + 1e-5 * static_cast<double>(i) : (i % 2 == 0 ? 0.3 : 1.5) + 1e-5 * static_cast<double>(i);
+        for (Verdict::Window& w : c.windows)
+            if (w.bound > 0.0)
+                w.excess = w.bound * (w.event == "start" ? at : 0.5);
+    });
+    const Verdict v = judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, tinyBounds(),
+                                  true, {}, {}, {"start"});
+    setCopyHook(nullptr);
+    CHECK(v.copiesTaken == 40);
+    CHECK(v.bimodalWarn.empty());
+}
+
+// VER-S, 31 Dec 18:48: nothing guarded the nudge in the judge (all five scopes out, every day group green). Each place
+// a copy is played builds it under its own offset: the night's copies 1 to 4 and playTo, the confirming draws, the
+// reference's copies and its by-time ones; copy 0 alone at none
+TEST_CASE("every copy the judge plays is built under its own shift offset", "[fast][fast-2][combo]")
+{
+    const NightlyFor nightly;
+    std::vector<std::pair<double, double>> got;   // the scope's offset at make(), and shiftNudgeFor(dT) there
+    const auto make = [&](double dT, Times& t) {
+        got.emplace_back(shiftNudgeNow(), shiftNudgeFor(dT));
+        return shortTour(dT, t);
+    };
+    const auto allTheirOwn = [&](std::size_t from) {
+        int moved = 0;
+        for (std::size_t i = from; i < got.size(); ++i)
+        {
+            CHECK(got[i].first == got[i].second);
+            moved += got[i].first != 0.0 ? 1 : 0;
+        }
+        return moved;
+    };
+    // the night's 40 (a filed event's row), red at 1.10: its 40 confirming draws and the second line's 5 engines off
+    // the line
+    startAt(1.10);
+    (void)judgeCopies(make, archetype("v8"), true, withSteady(1.0), true, {}, {}, {"start"});
+    setCopyHook(nullptr);
+    CHECK(got.size() == 85);
+    CHECK(got[0].first == 0.0);   // copy 0 unmoved
+    CHECK(allTheirOwn(0) >= 75);   // (the copies whose own offset is 0: copy 0, and some of the second line)
+    // a reference's copies and its by-time ones (a name of this run's own, so no kept set is read for it)
+    got.clear();
+    const std::string name = "x: the nudge's guard " + std::to_string(std::random_device{}());
+    const ReferenceBound& ref = ownReference(name, archetype("v8"), make, "tour", 5, 3);
+    const std::size_t drawn = got.size();
+    CHECK(drawn == 5);
+    (void)ref.byTime(0.5, 3.5);
+    CHECK(got.size() == drawn + 3);
+    CHECK(allTheirOwn(0) >= 6);
 }

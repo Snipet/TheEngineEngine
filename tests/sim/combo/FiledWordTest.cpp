@@ -78,3 +78,26 @@ TEST_CASE("a watch never holds a red: the click grown at the unmoved copy is red
     // no record: none
     CHECK(filedWord(grown, "boost.model+fuel.model", "turbo-six-mild", "pull", "lift", true) == FiledWord::None);
 }
+
+// VER-S, 31 Dec 18:48: X-097's row is NEAR (its median 0.882 of the bound over 40), and the watch line was not printed
+// on the night it was made for: a NEAR event is said with its copies over the bound and copy 0 like any other
+TEST_CASE("a watch is said on its row's NEAR night too: its copies over the bound and copy 0", "[fast][fast-1][combo]")
+{
+    Verdict nearNight = row(2.302, 2.030, 4.43);
+    Verdict::Near nr;
+    nr.event = "lift";
+    nr.median = 0.882;
+    nr.copies = 40;
+    nearNight.nearRows.push_back(nr);
+    const std::vector<std::string> said = filedSaid(nearNight, kRow, "turbo-six-mild", "pull");
+    REQUIRE(said.size() == 1);
+    CHECK(said[0].find("filed X-097:") == 0);
+    CHECK(said[0].find("NEAR,") != std::string::npos);
+    CHECK(said[0].find("over its bound 2.302 in") != std::string::npos);
+    CHECK(said[0].find("copy 0 at 4.430") != std::string::npos);
+    CHECK(said[0].find("held, said") != std::string::npos);
+    // a row that fails at the event by a click says nothing here (report() names it beside the red)
+    Verdict red = row(2.302, 2.6, 6.0);
+    red.failures.push_back({"click", "a click", "lift"});
+    CHECK(filedSaid(red, kRow, "turbo-six-mild", "pull").empty());
+}

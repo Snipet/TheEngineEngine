@@ -415,6 +415,9 @@ namespace combo
     // ratio's fraction and m = k + 1000 x family. kShiftNudge 0 turns it off.
     inline constexpr double kShiftNudge = 0.15;   // s: the span (x-timing-nudge.md, "The span")
     double shiftNudgeFor(double dT);
+    // The offset the nudge's scope now gives every upshift after the pull-away (0 outside a scope): what a copy's
+    // make(dT, ...) is built under (NudgeTest holds that each place a copy is played sets it)
+    double shiftNudgeNow();
     // Every scenario built inside the scope (scenario(), referenceScenario()) has its upshifts after the pull-away
     // moved by shiftNudgeFor(dT) beside the caller's own shiftPhase: set around each copy's make(dT, ...)
     struct ShiftNudgeScope
@@ -682,6 +685,11 @@ namespace combo
     };
     FiledWord filedWord(const Verdict& v, const std::string& comboName, const std::string& build, const std::string& scenario,
                         const std::string& event, bool rowFails);
+    // The lines a row's filed records say on a night (report() prints them): for each filed event the row does not fail
+    // by a click, NEAR or not, its median, its copies over the bound and copy 0, held and said, or stale and said
+    // (VER-S, 31 Dec 18:48: X-097's row is NEAR, and its watch line was not printed on the night it was made for)
+    std::vector<std::string> filedSaid(const Verdict& v, const std::string& comboName, const std::string& build,
+                                       const std::string& scenario);
 
     // ---- fuzzing (FuzzTest.cpp, tools/tee-fuzz) ----
 

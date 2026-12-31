@@ -824,6 +824,10 @@ namespace combo
         const double u = m * 0.6180339887498949 - std::floor(m * 0.6180339887498949);
         return kShiftNudge * (2.0 * u - 1.0);
     }
+    double shiftNudgeNow()
+    {
+        return gShiftNudgeNow;
+    }
     ShiftNudgeScope::ShiftNudgeScope(double dT) : was(gShiftNudgeNow)
     {
         gShiftNudgeNow = shiftNudgeFor(dT);
@@ -1858,10 +1862,11 @@ namespace combo
         // the third stage (the lead's ruling, 23 Dec 22:57): an event's figure in a copy is its worst window's excess over
         // that window's bound; a median of five at or under kNearLow passes; over it the row takes copies to 15, then to 40, and is red or passed when the median's interval (order statistics 4 and 12 of 15,
         // about 96 %; 14 and 27 of 40, about 95 %) clears the bound; still undecided at 40 it is NEAR: said, not red
-        const auto ratiosAt = [&](const std::string& event) {
+        const auto ratiosAt = [&](const std::string& event, std::size_t first = 0) {   // (0: every copy)
             std::vector<double> r;
-            for (const Verdict& c : copies)
+            for (std::size_t i = 0; i < copies.size() && (first == 0 || i < first); ++i)
             {
+                const Verdict& c = copies[i];
                 double best = 0.0;
                 for (const Verdict::Window& w : c.windows)
                     if (w.event == event && w.bound > 0.0 && w.excess >= 0.0)
@@ -1987,7 +1992,8 @@ namespace combo
             {
                 if (!seen.insert(w0.event).second || isBimodal(w0.event))
                     continue;
-                const std::vector<double> r = ratiosAt(w0.event);
+                // (the FIRST five: a filed record's row has its 40 by now, and the test is of five: VER-S, 31 Dec 18:48)
+                std::vector<double> r = ratiosAt(w0.event, 5);
                 const double m = r[r.size() / 2];
                 int low = 0, high = 0;
                 for (double x : r)

@@ -380,8 +380,16 @@ namespace combo
                             h.id.c_str(), kHeldBackUnder, c.c_str(), build.c_str(), scenario.c_str(), h.event.c_str(),
                             h.ofBound, h.copies);
         }
-        // a filed record whose event the row no longer fails: stale once the median is under the record's floor and the
-        // all-off bound, and said (judged only over copies; over the floor: held, and said)
+        // a filed record whose event the row no longer fails by a click (NEAR or not): its lines (filedSaid)
+        for (const std::string& line : filedSaid(v, c, build, scenario))
+            std::printf("%s\n", line.c_str());
+        return knownCount;
+    }
+
+    std::vector<std::string> filedSaid(const Verdict& v, const std::string& c, const std::string& build,
+                                       const std::string& scenario)
+    {
+        std::vector<std::string> out;
         std::set<std::string> seenEvents;
         for (const auto& w : v.windows)
         {
@@ -393,25 +401,28 @@ namespace combo
             bool failed = false;
             for (const Failure& f : v.failures)
                 failed = failed || (isClickCheck(f) && f.event == w.event);
-            for (const Verdict::Near& nr : v.nearRows)
-                failed = failed || nr.event == w.event;
             if (failed)
                 continue;
+            bool nearRow = false;
+            for (const Verdict::Near& nr : v.nearRows)
+                nearRow = nearRow || nr.event == w.event;
             double b = -1.0;
             const double m = eventFigure(v, w.event, &b);
+            char line[640];
             // (stale is SAID, not red: the lead's ruling, 31 Dec 14:44: a record whose click went away, as X-097's would
             // if g-pipe-mean lands, comes out by the floor's own rule in the next file, and the night is not red for it)
             if (filedWord(v, c, build, scenario, w.event, false) == FiledWord::Stale)
-                std::printf("filed %s STALE: %s / %s / %s: %s: median %.2f over %d copies, under its floor %.2f and its all-off "
-                            "bound %.2f: said, not red: take the record out (filed at %.3f, %s)\n",
-                            fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, fr->floor, b,
-                            fr->median, fr->owner);
+                std::snprintf(line, sizeof line, "filed %s STALE: %s / %s / %s: %s: median %.2f over %d copies, under its floor %.2f "
+                              "and its all-off bound %.2f: said, not red: take the record out (filed at %.3f, %s)",
+                              fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m, v.copiesTaken, fr->floor, b,
+                              fr->median, fr->owner);
             else
-                std::printf("filed %s: %s / %s / %s: %s: median %.2f over %d copies, under its bound %.2f, over its floor %.2f; "
-                            "%s: held, said\n", fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(), m,
-                            v.copiesTaken, b, fr->floor, watchLine(v, w.event, b).c_str());
+                std::snprintf(line, sizeof line, "filed %s: %s / %s / %s: %s:%s median %.2f over %d copies, its bound %.2f, over its "
+                              "floor %.2f; %s: held, said", fr->id, c.c_str(), build.c_str(), scenario.c_str(), w.event.c_str(),
+                              nearRow ? " NEAR," : "", m, v.copiesTaken, b, fr->floor, watchLine(v, w.event, b).c_str());
+            out.push_back(line);
         }
-        return knownCount;
+        return out;
     }
 
     FiledWord filedWord(const Verdict& v, const std::string& c, const std::string& build, const std::string& scenario,
