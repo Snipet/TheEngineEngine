@@ -1,8 +1,10 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 06:58 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 07:04 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **The trial: 30 files, 31 commits, nothing refused, tree `5041a375488c745fb74bcc1b89d9a3069c52afe4`. Not built.** Built and run whole: 1 and 3 to 25 (tree `a3506815`), `ctest --preset dev` 1120 of 1120.
+
+**ON THE STACK, by the lead's word:** 1 and 3 to 26, tree `52b2890f` (26, X's judge, 07:03: built, no warning, lint ok, its eleven entries by day 11 of 11). The others wait for their readers.
 
 **Known not to land as they are:** 30 (M3: `shell.window.edits` red at line 80, 4 runs of 4 here; it is being refiled).
 **Not filed yet, and their places:** `d-clutch-closing` (D) after 2; IE-X's mend of AIR's nameless frame after 30; K's guard for the combos' skips after that, written over 26; P's keys bake last, because D's file changes `sim/`.
