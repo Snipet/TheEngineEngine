@@ -2527,3 +2527,17 @@ Read (13:59Z), the census (probes/g-floor-census-1d41b0ad.txt, its probe probes/
   sample whatever the delay, so a long delay's own swing over a wave passes it far more often.
   So: the new law, wherever it differs from today's in a write the floor binds, moves 68 of the 70; to keep them and
   model 0 to the bit (the lead's condition 2) it must be switched by the build, not left to a "never binds".
+
+Read (14:05Z), the census's two rows not read (the lead: find out why before the census is called whole). Both were
+not running: Bench::start cranks 1 s, and neither fires in 1 s.
+  large-diesel: its plugs first: it fires after 12.5 s of cranking (CarRowsTests waits for it the same way), then holds
+      both dyno speeds (1265 and 2361 rpm). Read so: the floor binds on 23.3 % of all its writes at 0.45 and 37.1 % at
+      0.85; its headers 24 to 28 % and 41 to 45 %, sec 15 and 25 %, pipe 22 and 25 %.
+  combo/findings/x036-random103: cranked 20 s it stays cranking (142 rpm) and never fires; off when the key comes
+      back. It is one of the four combo fixtures known never to start (v-cams-start.md), a free main intake valve. Its
+      counts were the ducts settling with no engine. It is model 0 with a turbo, so the ruled key holds its law off
+      whatever it does. Not a "never binds": no engine to bind on.
+  So the census whole: the floor binds in 69 of the 70 at both speeds; the 70th does not run.
+  And sim/ref, by reading: the same floor, sim/ref/pipes.fm:476, df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)),
+  cap - 4), its comment at 91 to 93 the same ("none may arrive sooner than half a sample after the one before"). The
+  floor is the original's.

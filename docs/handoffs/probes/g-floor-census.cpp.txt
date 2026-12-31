@@ -1,4 +1,5 @@
 // SCRATCH (G, 31 Dec) [.gcensus], in tests/sim/core/EngineExplore.cpp of a scratch tree; run with TEE_CORE_SIM on 1d41b0ad sim + counters
+// (the first 140 rows were read with b.start(), 1 s of cranking; the crank-until-running start below was added after, for large-diesel and x036)
 // SCRATCH (G, 31 Dec): the census of where the steepening's floor binds (unblown and model 0), PROBE_LIST, PROBE_SHARD of 4
 TEST_CASE("scratch g floor census", "[.gcensus]")
 {
@@ -14,7 +15,16 @@ TEST_CASE("scratch g floor census", "[.gcensus]")
         {
             Bench b(rel);
             b.warm();
-            b.start();
+            // (cranked until it runs, up to 12 s, the ignition on 0.25 s first: a diesel's plugs; CarRowsTests' start)
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+            b.play(0.25);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+            int ic = 0;
+            for (; ic < 160 && std::lround(b.tel("engine.state")) != 2; ++ic) b.play(0.125);
+            std::printf("CRANK %s: %.3f s, state %.0f speed %.0f\n", rel.c_str(), 0.125 * ic, b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
+            b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+            b.play(1.5);
+            std::printf("ON %s: state %.0f speed %.0f\n", rel.c_str(), b.tel("engine.state"), b.tel("engine.speed") * 9.5492966);
             const double red = b.tel("engine.redline");
             b.ctl().mode = 2;
             b.ctl().throttle = 1.0f;
@@ -39,9 +49,11 @@ TEST_CASE("scratch g floor census", "[.gcensus]")
                 std::snprintf(buf, sizeof buf, " %s %.2f", d.p.substr(4).c_str(), 100 * f / w);
                 line += buf;
             }
+            std::printf("STATE %s @%.2f: state %.0f speed %.1f rpm redline %.1f rpm dyno %.1f rpm\n", rel.c_str(), frac, b.tel("engine.state"), b.tel("engine.speed") * 9.5492966, red * 9.5492966, double(b.ctl().dynoSpeed) * 9.5492966);
             std::printf("CENSUS %s @%.2f (%.0f rpm) ducts %zu: floor all %.3f %%, most %.2f %% |%s\n", rel.c_str(), frac,
                         frac * red * 9.5492966, ds.size(), totw > 0 ? 100 * tot / totw : -1.0, 100 * mx, line.c_str());
             std::fflush(stdout);
         }
     }
 }
+
