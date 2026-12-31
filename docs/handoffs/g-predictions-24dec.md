@@ -2140,3 +2140,15 @@ exhaust.engine-2 alone 148 s (was 169). Its cases sum to 148.0 s: the six larges
 in entries of their own (the whole cycle TIMEOUT 5400 COST 2000; the switches TIMEOUT 3600 COST
 1500). Checked by ctest -N and --show-only: 18 exhaust nightly entries before and after; each
 named once; properties as written; each command selects its one case. The two cases not run.
+
+## 03:52Z, 31 Dec: HEAT's finding (heat-headers.md section 13): a stated pipe length runs a hair apart by how it was loaded
+
+The lead's ask: reproduce on 1d41b0ad with one build stating primLen, find what carries over, the
+smallest mend, its census, and a case. Scratch first: first.json given exhaust.primLen in a
+scratch worktree (wtTW), the core cases "first.json's two routes after the key" (every field)
+and "the application's first build ... runs as an init with it would" (the torque, to the bit).
+Prediction, before the run: the field case lists the builder's pipes' running means (mInF and
+its kin) apart in the first block, and no wall temperature (HEAT's walls are set at the rest,
+the same on both routes). The carrier is in Duct (sim/exhaust/duct.fm, mine): a state that
+clear() empties but a resize with a new length leaves, so a route that sized the pipes for the
+default's lengths first keeps a trace.
