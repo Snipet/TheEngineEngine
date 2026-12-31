@@ -118,6 +118,7 @@ module ValveLab
     void setup(float boreIn, int n, float cycIn)
     {
         bore = boreIn;
+        resized = 0;
         nCyl = n > VT_MAXCYL ? VT_MAXCYL : n;
         cyc = cycIn;
     }
@@ -230,6 +231,34 @@ module ValveLab
             }
         }
         bench.measure(&head);
+    }
+
+    // The bore on its way (Engine::shapeInPlace, 3000 times a second): the head's valves by it, and the tables in use
+    // filled again from the cams as they are solved: a bore moves no lobe. setup() and apply(s, 1) solved every cam and
+    // built every table each time, and a block took five times as long as it lasts (VER3, 31 Dec). What is not in use
+    // waits for the landing, which makes all of it
+    // 1: on the way, not all made. 2: landed (or the engine is configured): the next events() makes it whole, whatever the
+    // bore it lands on; any other call of events() on the way (the cam dial's, 3000 times a second, too) leaves it at 1
+    int resized;
+    void resize(float boreIn)
+    {
+        resized = 1;
+        bore = boreIn;
+        head.setup(valves, bore, dInAsk, dExAsk, qInAsk, qExAsk);
+        for (int i = 0; i < VT_PROFILES; ++i)
+        {
+            const int t = newest(i);
+            const int used = i == VT_IN_A || i == VT_EX_A || inUse(t) != 0 || (i < VT_AUX && stagesOn != 0) || (i == VT_AUX && auxOn != 0)
+                             || (i >= VT_LIFT0 && liftOn != 0) ? 1 : 0;
+            if (used != 0 && (dirty & (1 << i)) == 0)
+            {
+                tab[t].build(&cam[i], &head, i >= VT_EX_A && i <= VT_AUX ? 1 : 0);
+                tab[t].place(shiftOf(i), cyc);
+                if (i <= VT_EX_B)
+                    sevMade[i] = -1.0f;
+            }
+        }
+        liftMade = -1.0f;
     }
 
     // Is copy t of a profile read by a cylinder now?

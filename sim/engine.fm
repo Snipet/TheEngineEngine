@@ -625,6 +625,7 @@ module Engine
         boost.smTb = set.turbo;
         boost.smTs = boost.tsOf(set.tsize);
         vt.smCam = set.cam;
+        vt.landed();
         sizeSeen = set.size;
         sizeRest = 0.0f;
         // the size dial: the engine's displacement in litres (a rotary's: its two rotors' chambers), each cylinder kept
@@ -893,7 +894,11 @@ module Engine
             for (int c = 0; c < lay.n; ++c)
                 cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
             // (the valves' areas go with the bore: a rod alone moves none of them)
-            if (moved != 0)
+            // (on the way by the bore alone; where the size has landed, whole, as a fresh start makes them)
+            const int there = smSwept == sweptOf() && smBs == bs ? 1 : 0;
+            if (moved != 0 && there != 0)
+                vt.landed();
+            if (moved != 0 && (there != 0 || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
                 valves();
             massesInPlace();
         }
@@ -1686,7 +1691,9 @@ module Engine
         if (fabsf(smBs - lastBs) > 0.0005f)
         {
             boreStroke();
-            valves();
+            // (in place it is on its way: whole where it lands, shapeInPlace)
+            if (!shapeInPlaceOk() || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0)
+                valves();
         }
         // (card N1: a custom four-stroke's shape and masses in the running engine)
         if (shapeInPlaceOk())

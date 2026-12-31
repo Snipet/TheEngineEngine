@@ -130,7 +130,7 @@ module Valvetrain
         }
         // the lab: taken here, where the engine makes its events (configure, under the fade)
         const int want = haveSpec != 0 && rotaryIn == 0 && spec->model == 1 ? 1 : 0;
-        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl))
+        if (want == 1 && (model == 0 || bore != lab.bore || n != lab.nCyl || lab.resized == 2))
         {
             lab.setup(bore, n, cyc);
             if (model == 0)
@@ -140,6 +140,32 @@ module Valvetrain
         model = want;
         if (model == 1)
             place();
+    }
+
+    // The size is where it is going: what resize() left is owed to the next events()
+    void landed()
+    {
+        if (lab.resized != 0)
+            lab.resized = 2;
+    }
+
+    // The bore on its way in the running engine: the valves' areas alone, the events as they are. 0: not to be had so (a
+    // rotary, or another model than the one running), events() is to be called
+    int resize(Cylinder* cylIn, int n, int rotaryIn, float bore)
+    {
+        const int want = haveSpec != 0 && rotaryIn == 0 && spec->model == 1 ? 1 : 0;
+        if (rotaryIn != 0 || want != model || n != nCyl)
+            return 0;
+        boreNow = bore;
+        const float ap = 0.785398f * bore * bore;
+        for (int k = 0; k < n; ++k)
+        {
+            cylIn[k].aE = 0.091f * ap;
+            cylIn[k].aI = 0.118f * ap;
+        }
+        if (model == 1)
+            lab.resize(bore);
+        return 1;
     }
 
     // The lab's events into the cylinders: the main events of the tables each reads (they detect their events by
