@@ -210,3 +210,14 @@ taken by reading.
 
 Still owed before it is ordered: G's 17 exhaust nightlies on it, and VER-G's read. Nothing is assembled while the
 window's red soak stands (N1's bisect is naming the patch).
+
+## H2's follow-up behind the starter (06:12), and whether a README under sim/ moves the keys
+
+`h2-starter-back-cases` (5aa3ce4b, over `h2-starter-back-v2` 1fc8ac2c) stands directly behind v2, first in the window.
+It adds VER-F's three breaks as a case each, plus `sim/README.md`'s two calls; no line of code. VER-F reads it.
+
+**A README under `sim/` does NOT move the bake's keys.** The keys hash the program's source as Sim::sourceHash, which
+(host/src/Sim.cpp, `sourcesOf`) reads only the `.fm` files under the directory. Measured: the economy four's spark bake on
+the window's sim gives key 234370424; on a copy of that sim with a line added to README.md, the same 234370424. So the
+`sim` TREE's hash moves (76751c98 to 12768cf3) and the tables' keys do not. A docs-only edit under `sim/` needs no chain.
+The tree hash and the key are two different things, and the window's checks name both.
