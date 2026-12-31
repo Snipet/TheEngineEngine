@@ -246,3 +246,9 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
 - **The collapse is in the brake's first second:** the shaft falls 0.94 to 0.40 and `pTurb` 286 to 55 kPa, where on 1d41b0ad `pTurb` rises to 325. So the turbine's power from the compression releases fails at once when the firing stops. It is not a slow drift of the mean.
 - **Not the vane command:** `heavy.fm`'s `vaneCommand` reads engine speed and the shaft only, no pressure.
 - **What is left:** how the compression release's pulses (cold air from about 30 to 40 bar near top centre) are solved into a pipe whose z was set for the fired gas's mean a moment before. The valve solve, the exhaust hold (`heldFlowE`) and the steepening are each the next to cut. Not done.
+
+**The first cut that answers (12:13Z): the primaries not steepening (`steep` 0, scratch, on the mend).** The brake holds again: shaft 0.622 at 1 s, 0.811 at 2, 0.848 at 3, 0.886 at 12; `pTurb` 293 kPa over at 12 s (1d41b0ad: 0.870 and 286). **So the collapse is where the mend meets the steepening.**
+- `Duct::write`'s steepening takes the arrival's speed from x = steep (p - mean) 101325 / (outside + 2 mean), clamped to -0.6 and +1. It was fitted "within 4 % of exact to 0.7 bar".
+- Under the mend the primaries' waves are born at their true height at a mean of up to 3.9 bar.
+- **My reading, not shown:** a compression release's pulse and the rarefaction behind it now reach the clamps and the shock floor (section 1 of `g-typed-primaries.md`: the floor binds thousands of times at idle already), and the line loses or delays what it carries.
+- *Next, before any file:* the steepening's own terms read at the pipe's mean (its pressure reference is the outside's plus twice its running mean, which should now be the pipe's mean), and the clamps' hits counted with and without the mend.
