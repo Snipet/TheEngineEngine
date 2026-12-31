@@ -1579,8 +1579,10 @@ module Engine
             ecu.offArmed = true;
         if (set.drive != 0)
             car.followLever(set.drive, set.lever);
-        // driven, in gear it cranks only with the clutch's pedal down (as a car's clutch switch has it)
-        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f;
+        // driven, in gear it cranks only with the clutch's pedal down (as a car's clutch switch has it), or where the box
+        // works its own clutch, open at a stand: a dual clutch or paddles have no pedal to ask (a gear asked before START
+        // left the default car dead; M3's finding, card D's mend, the lead's ruling, 31 Dec)
+        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f || car.ownClutch();
         if ((ecu.state == 0 || ecu.state == 3) && may)
         {
             if (set.starter != 0 && crank.omega < 60.0f)
@@ -1707,6 +1709,7 @@ module Engine
         else
             car.lastDrive = 0;
         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
+        ecu.ownClutch = car.ownClutch() ? 1 : 0;
         if (ecu.control(d16, ped, set.drive, set.modwheel, set.pressure, crank.rpm, fuelUse, heat.warm, car.shiftCut, car.gear,
                         set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf((float)car.v) : 0.0f, exh.gasTemperature(0)))
             crank.omega = 0.0f;
@@ -2781,6 +2784,7 @@ module Engine
             tel.car.clutchState = VEH_CLUTCH_OPEN;
             tel.car.shiftWhy = VEH_WHY_NONE;
         }
+        tel.car.starterHeld = driven && ctl.ignition == IGN_START && ecu.state == 0 && car.gear != 0 && set.clutch <= 0.75f && !car.ownClutch() ? 1 : 0;
         tel.car.brake = fminf(fmaxf(set.brake, 0.0f), 1.0f);
         tel.car.clutch = fminf(fmaxf(set.clutch, 0.0f), 1.0f);
         tel.sound.peak = peak;

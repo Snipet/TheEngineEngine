@@ -867,6 +867,20 @@ module Car
         return cs->model == 1 ? m1.speedNow() : (float)v;
     }
 
+    // Whether the gearbox works its own clutch now (open at a stand, closing with the revs): the vehicle model's dual
+    // clutch and sequential, its manual on the paddles, the motorcycle's helper. Not a manual by the lever, an
+    // eighteen-speed (the pedal is the driver's), nor a converter's (a real one starts in P or N alone)
+    bool ownClutch()
+    {
+        // the reference's car on its paddles too: A DEPARTURE FROM THE REFERENCE, stated in
+        // tests/sim/ref-starter-paddles.patch (to take it out: `return false` here, and that patch)
+        if (model != 1)
+            return lastLever == 0;
+        if (bikeOn != 0)
+            return true;
+        return m1.box.kind == VEH_DUALCLUTCH || m1.box.kind == VEH_SEQUENTIAL || (m1.box.kind == VEH_MANUAL && m1.box.paddles);
+    }
+
     int gearNow()           // -1 R, 0 N, 1 up
     {
         if (model == 1 && bikeOn != 0)

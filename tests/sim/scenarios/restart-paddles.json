@@ -1,0 +1,57 @@
+{
+  "format": "tee-engine-scenario/1",
+  "name": "restart-paddles",
+  "description": "A car on the paddles put in first at rest, switched off, and started again with the gear in.",
+  "seconds": 10,
+  "events": [
+    {
+      "t": 0.0,
+      "spec": {
+        "env.temperature": 300,
+        "car.kind": 0
+      },
+      "ctl": {
+        "mode": 1,
+        "lever": 0,
+        "clutch": 0,
+        "brake": 0,
+        "throttle": 0,
+        "ignition": 1
+      }
+    },
+    {
+      "t": 0.25,
+      "ctl": {
+        "ignition": 2
+      }
+    },
+    {
+      "t": 2.5,
+      "ctl": {
+        "ignition": 1
+      }
+    },
+    {
+      "t": 3.0,
+      "press": "shiftUp"
+    },
+    {
+      "t": 3.5,
+      "ctl": {
+        "ignition": 0
+      }
+    },
+    {
+      "t": 6.0,
+      "ctl": {
+        "ignition": 2
+      }
+    },
+    {
+      "t": 8.0,
+      "ctl": {
+        "ignition": 1
+      }
+    }
+  ]
+}

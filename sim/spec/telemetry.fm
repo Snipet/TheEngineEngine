@@ -304,6 +304,7 @@ module CarTel
     int shiftWhy [[ui::label("Why a shift was refused")]]
         [[ui::choices("Not refused", "The speeds do not match", "It would over-rev", "Reverse while moving")]]
         [[ui::help("Held for a second, or until a gear is taken")]];
+    int starterHeld [[ui::label("Starter held off")]] [[ui::help("1 while the key asks for a start with a gear in and the clutch up: the clutch down, or neutral")]];
 };
 
 module SoundTel

@@ -72,6 +72,45 @@ TEST_CASE("null: every preset: a truck pulling away", "[sim][null]")
         nullOf(build, "truck", 48000.0, 512);
 }
 
+TEST_CASE("null: a car switched off in gear and started again, on the paddles and by the shifter", "[sim][null]")
+{
+    for (const char* build : {"default", "v8"})
+        for (const char* scenario : {"restart-paddles", "restart-lever"})
+            nullOf(build, scenario, 48000.0, 512);
+}
+
+// The record of tests/sim/ref-starter-paddles.patch: where the simulator departs from the original, and that it does
+// nowhere else. Switched off in gear on the paddles, the original stays dead at the key and the simulator starts; by the
+// shifter both keep the switch, and start with the pedal down
+TEST_CASE("the record: the original's starter stays off in gear on the paddles, where there is no pedal to press", "[sim][null][record]")
+{
+    static auto& original = *new std::unique_ptr<RefPlayer>(test::refPlayer(48000.0));
+    Players& p = players(48000.0);
+    for (const char* scenario : {"restart-paddles", "restart-lever"})
+    {
+        EngineBuild b = test::engineBuild(*p.engine, "v8");
+        test::twin(*p.engine, *original, b, test::engineScenario(scenario), 512, 0.0);
+        std::string e;
+        double rpm = 0.0;
+        REQUIRE(original->shared().read(original->sharedSchema(), "rpm", rpm, e));
+        const int at = p.engine->telemetryIndex("engine.speed");
+        REQUIRE(at >= 0);
+        const double ours = p.engine->telemetry(std::size_t(at)) * 9.5492966;
+        std::printf("record: %s: at the end the original at %.0f rpm, the simulator at %.0f\n", scenario, rpm, ours);
+        INFO(scenario);
+        if (std::string(scenario) == "restart-paddles")
+        {
+            CHECK(rpm < 1.0);
+            CHECK(ours > 400.0);
+        }
+        else
+        {
+            CHECK(rpm > 400.0);     // (both, once the pedal is down; to the bit by the null's row above: this original
+            CHECK(ours > 400.0);    // has not the other stated departures)
+        }
+    }
+}
+
 TEST_CASE("null: every preset: on the bench by the throttle", "[sim][null]")
 {
     for (const char* build : {"default", "v8", "v10", "large-diesel"})

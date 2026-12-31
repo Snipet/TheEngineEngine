@@ -77,6 +77,7 @@ module Ecu
     float sinceLift;    // seconds since the throttle shut
     float holdLeft;     // seconds of idle left before the engine stops by itself
     float starterOn;
+    int ownClutch;      // 1: the gearbox works its own clutch (Car::ownClutch): the starter's switch does not ask the pedal
     int keyCount;
     float keyNote[16];
     float keyVel[16];
@@ -355,10 +356,10 @@ module Ecu
                 state = 3;
         }
         // driven: it stalls when the crank is dragged under its stall speed; the start key held a second switches it off;
-        // the clutch let up in gear stops the starter (its switch)
+        // the clutch let up in gear stops the starter (its switch; a box that works its own clutch has it open at a stand)
         if (drive != 0)
         {
-            if (state == 1 && gear != 0 && clutch <= 0.75f)
+            if (state == 1 && gear != 0 && clutch <= 0.75f && ownClutch == 0)
                 state = 0;
             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
             stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;

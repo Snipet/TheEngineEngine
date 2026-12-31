@@ -45,6 +45,7 @@ namespace tee::test
         static const std::vector<std::string> list = {
             "ref-car-speed.patch",      // the car's speed and its wheels' doubles (card D, 24 Dec)
             "ref-exhaust-walls.patch",  // the exhaust's five walls doubles (HEAT, 25 Dec)
+            "ref-starter-paddles.patch",    // the starter in gear on the paddles (card D, 31 Dec)
         };
         return list;
     }

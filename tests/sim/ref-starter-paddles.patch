@@ -1,0 +1,31 @@
+# tests/sim/ref-starter-paddles.patch: a stated departure of the null test's reference from sim/ref (card D, 31 Dec).
+#
+# sim/ref is the owner's original program, copied byte for byte and never edited (docs/plan/01-rules.md rule 1). Its
+# starter has a clutch switch: driven, with a gear in, it cranks only with the clutch pedal down. It asks the pedal on the
+# paddles too, whose clutch is the car's own and stands open at rest: a car switched off in gear stays dead until
+# neutral, and a person on the paddles has no pedal to press. The owner's report (31 Dec: "I cannot get out of neutral")
+# led M3 to it, and the lead ruled the mend for the reference's car as for the vehicle model's (31 Dec 12:02): on the
+# paddles (the shifter in neutral) the switch asks nothing; by the shifter it is the original's. It differs from the
+# original only where the original stays dead (tests/sim/RefCarTest.cpp keeps the record; the null's rows without this
+# patch are the same). To take it out: Car::ownClutch's line for model 0 and this file with its name in Ref.h.
+# The null test's reference is a copy of sim/ref built in the build tree with this patch applied after the others.
+--- a/engine.fm
++++ b/engine.fm
+@@ -1243,7 +1243,7 @@
+         if (set.drive != 0)
+             followLever();
+         // driven, in gear it cranks only with the clutch's pedal down (as a car's clutch switch has it)
+-        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f;
++        const bool may = set.drive == 0 || car.gear == 0 || set.clutch > 0.75f || lastLever == 0;
+         if ((state == 0 || state == 3) && may)
+         {
+             if (set.starter != 0 && omega < 60.0f)
+@@ -1452,7 +1452,7 @@
+         // the clutch let up in gear stops the starter (its switch)
+         if (set.drive != 0)
+         {
+-            if (state == 1 && car.gear != 0 && set.clutch <= 0.75f)
++            if (state == 1 && car.gear != 0 && set.clutch <= 0.75f && lastLever != 0)
+                 state = 0;
+             const float stallRpm = fminf(fmaxf(0.3f * idleRpm, 250.0f), 450.0f);
+             stallT = state == 2 && rpm < stallRpm ? stallT + d16 : 0.0f;
