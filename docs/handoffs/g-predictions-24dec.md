@@ -2722,3 +2722,14 @@ probes/g-x097-72-<form>.txt, columns as N3's):
   of the pipes' own pressure (the pipes before the turbine only, by the collectors' mean, with the valve's gain) gives
   0 of 72, largest 2.48. Mine sets the pipes after the turbine at their side's mean too; whether that part is the
   difference is not measured.
+
+Prediction (15:36Z), the lead's order (15:33 and 15:35): N3's trial as it is (probes/n3-lift-click/pipe-mean-trial.diff.txt
+over d872f13f) as the control, on X-051 and on the 72. Read against my off form, N3's differs in MORE than the two
+suspects named: (i) only the pipes before the turbine (XD_SIDE) take the mean, mine the pipes after it at their side's
+too; (ii) N3 scales z alone, rho stays the outside's, mine takes rho at the mean as well; (iii) N3 keeps today's
+steepening (the floor) on, mine is off under the key; (iv) its valve's gain is the primary's pMul, mine the port's
+mean (the same figure, read differently); (v) its base is d872f13f (ebad0742's 44 patches), mine 1d41b0ad.
+  (a) the 72 on N3's form: N3's own 0 of 72, largest 2.48;
+  (b) X-051 on N3's form: RED, floors of the same order as mine (the troughs that reach vacuum are in the primaries,
+      before the turbine, which both forms set at the collectors' mean: my reading of 15:35);
+  if (b) holds, the after-turbine means are not X-051's cause, and the cuts below are read for X-097 alone.
