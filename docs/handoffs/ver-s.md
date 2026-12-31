@@ -1244,3 +1244,26 @@ The first two are the everyday case: the `dev` build tree has no app, so a chang
 **5. Its head** says Microsoft's headers, the flags, the link and the run. It should also say: a source or a header's includer that the build tree does not have.
 
 **The mend I would ask for:** treat `.inc` as a header; a changed header none of whose includers was read is NOT READ; a tracked source outside the build tree that names a changed header is NOT READ, by name; `--all` names every tracked source it has no flags for; a "Linux only" source is named, and passes only when that is its one error. A case for each.
+
+## N1's `n1-shared-port-3` (2d90b42a): GO as code, WITH one line moved; it lands with or after H2's rotary file (31 December, 18:03 UTC)
+
+It replaces `-2` (withdrawn): the joint solve on the shared INTAKE ports alone. Read as a new file, whole; Linux, over `sim` 4426ef63, my own probe. MEASURED unless marked.
+
+1. **The exhaust is today's.** No line of the exhaust's solve or its half-shift is changed (READ). All 305 shipped files hashed: the two rotary archetypes and their two engine parts move, by their intakes; the other 301 are the same to the bit. The null: 10 of 10. G's rotary case stands as it was: 46 samples held in 40 cycles.
+2. **The place N1 asked me to look at hardest is sound.** The half-shift does not touch the solved flow (READ: its intake guess is 0 and not called); a counter in a scratch copy found 0 flows that missed the hand-over, in 23 rows.
+3. **`-2`'s cures are kept.** Lifted at speed the twins take in 0.27 to 0.37 g/s for the throttle's 0.31 (up to 6.55 before). Torque at full pedal, 2000 to 8500 rpm: within 0.5 % of today's. Idle and eight blips: as today. The bare `rotary-4` on `intake.model` 1, lifted at 5000 rpm: 0.65 for 0.63.
+4. **The case that may fail:** the mark is on that case alone; it prints 24.72 for its bound of 2, and the run exits 0.
+
+**WITH: the check that no solve ran out (`nPortOut` 0) now stands only in the case that may fail,** so it guards nothing. It should stand in one that must pass: the lifted twin's, or the switch's. In my runs it was 0 throughout.
+
+**What still binds from `-2`:** the bake by P. And the order: MEASURED, without H2's law `rotary-4` with `intake.model` 1 and the walls still stops within a minute (it idles today, 354 to 1396 rpm); `rotary-3` runs, 665 to 1031.
+
+Not run by me: H2's law over it, ECONOMY's rate, the tier, the nights.
+
+**Refiled as 172216f1: GO as code, the WITH met.** The simulator is the same tree (94b2cc6f); the only difference is that the lifted twin's case, which must pass, now asks for `nPortSolve` over 0 and `nPortOut` 0 as well. MEASURED: green, and red with the solve cut to two steps. The order and P's bake still bind.
+
+**`iec-windows-look-v2` (a2ff2fe5): GO WITH one more hole closed (31 December, 18:04 UTC).** READ whole; its twelve cases green; my six holes each red or NOT READ, by name, none a pass. The flags borrowed for `RacingWheelWin.cpp` are right: its target links what `SdlInput.cpp`'s has, and SDL (READ); `WIN32_LEAN_AND_MEAN` is the application's targets' alone, not the shell's.
+
+**The hole, mine to have seen the first time.** MEASURED: a source with an unguarded `#include <unistd.h>` and `::getpid()` is a pass, exit 0. MinGW ships headers that Microsoft does not: `unistd.h`, `dirent.h`, `sys/time.h`, `strings.h`, `pthread.h`, `getopt.h`, `libgen.h`, `sys/param.h`, `semaphore.h`, `sched.h`, `sys/file.h`. This is the commonest fault of its kind. None stands in our tree today: all sixteen places are behind a platform's branch, or in a source that is Linux's own (READ). **The mend:** a source or header of ours that enters one of these, as the preprocessor goes for Windows, is red. Their own headers may enter them.
+
+**The judgement asked for: pass the four over by name, each with its reason,** so that exit 0 means "everything Windows builds was read". `RacingWheelMac.cpp` and `WheelDump.cpp` are the Mac's, `RacingWheelNone.cpp` is for a system that is none of the three, `PlaceholderMain.cpp` is for a build with no `ui/`. A name in that list that is no longer in the tree should be said, so the list cannot rot.

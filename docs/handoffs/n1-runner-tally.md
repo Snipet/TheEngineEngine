@@ -546,8 +546,8 @@ H2's new cases are red on this patch in every `intake.model` 1 row (`rotary-3`, 
 
 ## 12. `n1-shared-port-3`: the intake alone (filed 31 Dec, 17:42; its runs below are going)
 
-**`patches/n1-shared-port-3.patch`, sha256 `2d90b42a5a1a50bc8c8e563e7f7568bc5c1a272121ddc46de4c11db11833e59e`.** It takes the place of `-2` (535fb2d8, commit 8a922993), whose file is removed.
-Base `sim` 4426ef63; with it `sim` 94b2cc6f, `tests` 39c8dc8c, tree 8f3a8eb7. It applies clean on the branch (`sim` d872f13f), where nothing was run.
+**`patches/n1-shared-port-3.patch`, sha256 `172216f1d99702b283279ad29dc98f4a4bdb106516b183da0a4866cf1e0f6ca6`** (18:04; first filed as 2d90b42a, f1f79c3d: `sim` the same, one check more in a test). It takes the place of `-2` (535fb2d8, commit 8a922993), whose file is removed.
+Base `sim` 4426ef63; with it `sim` 94b2cc6f, `tests` b8f0ed79, tree e1517da0. It applies clean on the branch (`sim` d872f13f), where nothing was run.
 
 **THE ORDER: it lands WITH H2's rotary file or AFTER it, never before.** Without H2's law `rotary-4` and `ref-16`, given `intake.model` 1, still stop after some 35 s (11.1).
 
@@ -568,4 +568,12 @@ Base `sim` 4426ef63; with it `sim` 94b2cc6f, `tests` 39c8dc8c, tree 8f3a8eb7. It
 **CARD: the exhaust's half.** The code is in `-2` (8a922993). With it that case reads 1.15, and a bare rotary's idle on `intake.model` 1 holds 0.09 to 0.15 more burned gas and stalls. It waits for a measured burned share of a rotary
 with port overlap at idle (Yamamoto's book; Turner, SAE 2020-01-0280, unread): that says whether the misfire's 0.62 is wrong, or the solve's exhaust.
 
-**Runs:** the default tier and the census since 17:35; then Economy's rate and the nights. H2: the two rotary cars under the Maps ECU, the air conditioner, drive. To read again: VER-S, G.
+**Runs** (on 2d90b42a, whose `sim` this is):
+- **The default tier** (17:36 to 18:03): 1102 of 1104, no warning. The two red are the stale tables: `host.sim.bakes` (5, `knockLimitCurrent`) and `ui.build` (3, `BakeTablesTests.cpp`). They wait for P's bake.
+- **The census:** 305 files; the two rotary archetypes and their two engine parts move, 301 to the bit.
+- **Read again: G: GO** (18:04; `flowAt` is `flowConv`'s law; the rotary's hold case green, 46 samples in 40 cycles for 49 in 43). **VER-S: GO as code, with one check moved** (18:03): `nPortOut == 0` stood only in the case that may fail.
+  Done in this refile: it stands in the lifted twin's too, green; with the solve cut to two steps that check is red.
+- **Going since 18:04:** Economy's rate, then the nights. 
+- **H2, on this `sim` put over its own stack** (18:05; `intake.model` 1, 253, 288 and 300 K, 25 s, one run each): `rotary-3`, `rotary-4`, `ref-16` and the two rotary cars, on the bench, in neutral, the air conditioner on, two blips: 75 runs, none stops.
+  Idle: `rotary-3` 648 to 770, `rotary-4` 629 to 798 (700 asked), `ref-16` 833 to 1001 (900), the cars 784 to 814 (800). Its cases green on both intakes.
+- **Not run by anyone:** `engine.wallHeat` with `intake.model` 1 under H2's law (without the law `rotary-4` stops there: VER-S); in gear; the whole tier with both files.

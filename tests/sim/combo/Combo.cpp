@@ -979,7 +979,7 @@ namespace combo
 
     namespace
     {
-        std::string bootId()   // empty: not Linux, or unread
+        [[maybe_unused]] std::string bootId()   // empty: not Linux, or unread
         {
             std::ifstream in("/proc/sys/kernel/random/boot_id");
             std::string id;

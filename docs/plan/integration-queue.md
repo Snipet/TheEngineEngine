@@ -3093,6 +3093,22 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**31 Dec, 17:55 UTC (the lead, by `date -u`). THE OWNER's WORD AT 17:55: "Allow one re-run": one failed job may be
+started once again where its stack shows exactly the known bgfx crash (D-12). `main` still at b8aa4a4a.**
+
+- **THE QUESTION AS ASKED:** "May one failed build job be re-run when its stack shows exactly the known
+  graphics-library crash?" **THE ANSWER, the owner's own words:** "Allow one re-run". **THE RULE AS THE LEAD TAKES IT,
+  narrowly:** (1) ONE re-run of ONE failed job, only where its only failure is a window entry (`shell.window.*`) dead
+  by a signal AND K's wrapper printed a stack that shows this crash and no other (lavapipe's thread writing past the
+  image; the main thread in the Vulkan renderer's flip or at the render pass's begin:
+  `docs/handoffs/m3-fullscreen-crash.md`); (2) the lead reads that stack in the job's log itself first; (3) the lead
+  alone starts it, once the run has ended, and records it here with the stack; (4) if that job fails again, for any
+  reason, it stays red; a second job that falls the same way is asked of the owner afresh; (5) it covers nothing else:
+  no `QualityBakeTest` premise, no click's row, no timeout, no job without a printed stack. This is the second
+  recorded exception to "never re-run a failed job to get green"; the first (a job GitHub cancelled unacquired with no
+  step run) is unchanged. It ends when `m3-bgfx-render-area` (second form 60839a83; de5d1c55 void) has landed: after
+  that a crash with this stack is a new fault and no re-run is allowed for it.
+
 **31 Dec, 17:43 UTC (the lead, by `date -u`). B's RUN 52998804837 IS RED ON WINDOWS AT THE COMPILE; LINUX GREEN; macOS
 NOT ACQUIRED; BOTH SOAK PARTS RUN ON. A ONE-LINE MEND WAITS ON A PROOF OF BYTES. `main` still at b8aa4a4a.**
 
