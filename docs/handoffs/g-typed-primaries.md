@@ -32,6 +32,14 @@ My prediction named the steepening primaries under a glide and the reader bunchi
 
 The steepening then wants an arrival sooner than the floor allows. The floor holds it back, so part of the pulse's front stacks up behind it and leaves the pipe as a step: the cliff is whether the front has been written when that happens. Neither cut A nor cut C is a mend: both change every shock at load.
 
+## 1b. CORRECTION (07:00): the cuts at three moments do not show the cause
+
+A scratch counter of the floor's binds (each sample whose arrival the floor held back), read per primary after each run, gives the same counts with the typed write as without it: d0 1455, d1 1937, d2 2340, d3 1908, at 960 and at 1040, for both rows. So:
+- **the write does not make the floor bind more**, by this count over the run;
+- **the floor binds thousands of times at idle anyway.** Cuts A and C change the whole engine's sound, not only what follows the write.
+
+So a row gone at 960, 1040 and 1120 under a cut may only mean the hill moved to another moment of the cycle, as HEAT's coolant moved the roadster's. **Section 1's "what the cuts say" is not shown and is withdrawn as a finding;** its table stands as measured. Whole-cycle scans (every 80 samples, 75 starts) of 1d41b0ad, cut A and cut C are running.
+
 ## 2. Next, before any mend
 - **Shown, not read:** where the floor binds. I'll count in each primary, sample by sample, with and without the write, over the 20 ms.
 - **Heard?** The row's level against the idle's own, by band, at 1040.
