@@ -252,3 +252,15 @@ The mend's five `sim` files apply over N4's stack as I rebuilt it (`sim` 5cba88a
 - Under the mend the primaries' waves are born at their true height at a mean of up to 3.9 bar.
 - **My reading, not shown:** a compression release's pulse and the rarefaction behind it now reach the clamps and the shock floor (section 1 of `g-typed-primaries.md`: the floor binds thousands of times at idle already), and the line loses or delays what it carries.
 - *Next, before any file:* the steepening's own terms read at the pipe's mean (its pressure reference is the outside's plus twice its running mean, which should now be the pipe's mean), and the clamps' hits counted with and without the mend.
+
+**Counted (12:15Z; scratch counters in `Duct::write`, summed over the six primaries, the brake's first 2 s = 576,000 pipe-samples):**
+
+| | x at its +1 clamp | x at its -0.6 clamp | the shock floor binding |
+|---|---|---|---|
+| 1d41b0ad | 0 | 0 | 35,529 (6 %) |
+| **the mend** | **7,184** | **4,497** | **462,959 (80 %)** |
+
+**So under the mend the brake's release pulses drive the primaries' steepening outside the range it was fitted on.** The clamps are hit, and the floor (an arrival no more than half a sample before the one before: "a shock's front, as steep as the sampling allows") holds four samples in five. The line then no longer passes the pulse's energy to the turbine, the shaft falls, and the brake loses its air.
+- This is a limit of the steepening's model, which the mend reaches by making the waves as strong as they are. It is not a fault of the mean as such.
+- A file of this mend therefore needs the steepening to carry true-height waves at a high mean: its law beyond 0.7 bar, or a shock that conserves what it carries. That is a model change of its own, with its own sources and cases.
+- I have not written it, and I will not file the mend over a broken brake, nor loosen the brake's case.
