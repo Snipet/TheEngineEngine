@@ -206,6 +206,28 @@ No case passes only in a window taller than the application opens in. `build.out
 
 **The openings and picks over 1.36 under that duck** (times the louder idle's thump, and when after the change): the V6 at 90 degrees, 1.43 to 1.52 at 0.64 s; the four-rotor in two of three, 1.47 and 1.59 at 1.2 s; `boost/turbo-four` opened, 1.50 to 1.57 at 0.8 s. Each is after the sound is back or while it rises. That they are the new engine settling is judgement: nothing was changed to test it.
 
+### A pick over a playing engine, through the host with HEAT's duck (31 Dec, 21:33 to 22:00 UTC)
+
+Laid in this order: `heat-same-engine-v2`, `heat-predict-start`, `heat-one-road-v2`, H2's six as v5 lays them (the air conditioner's in its place), `heat-open-duck` `07fb1036`, `ie3-layout-5`. The first one's `scripts/lint.sh` did not go on over the tip's rules 14 and 15: the tip's was kept.
+
+**Asked:** each other choice picked at three moments of the idle: does it stop, is it silent in between. Then, at the first moment and for tick and thump, HEAT's bounds: the first 100 ms within 1.25 of an idle; the 2 s after no louder than that engine's own start by the key (nor than 1.5, or 1.2 times its own idle's swing).
+
+| Build | Picks | Stop | Not silent between | Switch over 1.25 (most) | The 2 s over the bound (nearest, 1 is the bound) |
+|---|---|---|---|---|---|
+| default, `rwd-v8-coupe`, `awd-turbo-six` | 90 each | 0 | 0 | 0 of 60 each (0.73) | 0 of 60 each (0.38) |
+| `large-diesel` | 90 | 0 | 0 | 0 of 60 (0.56) | 0 of 60 (0.79) |
+| `v10` | 90 | 0 | 0 | 0 of 60 (0.47) | 0 of 60 (0.75) |
+| `first` | 90 | 0 | 0 | 0 of 60 (0.54) | **1 of 60** |
+| `bike-superbike` | 90 | 0 | 0 | 0 of 60 (0.72) | **1 of 60** |
+| `v6-35-na` | 90 | **3** | 0 | 0 of 58 (0.56) | 0 of 58 (0.77) |
+| `v6-35-na`, the duck taken out | 90 | 3 | 90 | **58 of 58** (6.62) | 0 of 58 (0.92) |
+
+The four asked for are the first two rows: none stops, none over. **The first three told the same figures to the last digit: they count as one engine, not three.** The last row is the control: the probe hears the thump the duck takes away.
+
+- **The three stops are not the pick's.** Each is `v6-35-na` made a four-rotor. Picked at rest and started by the key it stops too, 0.6 s after, 4 of 4. (`first` and the default made a four-rotor run, 4 of 4 each.)
+- **`first` made a four-rotor, tick:** one tick 0.8 to 1.0 s after the pick, 9.0 and 7.0 times its idle in two of four moments, none in the other two; its start by the key 2.2 to 2.7. The duck is over by then. That it is a misfire caught late is judgement.
+- **`bike-superbike` made an ordinary inline four, thump:** 1.3 to 3.0 times its idle over four moments, as the sound comes back (0.4 to 0.6 s); its start by the key 2.0. Two of four over.
+
 ### The probe
 
 Apply `ie3-layout.patch`, then `ie3-duck-probe.patch`; build `tee-ui-build-tests`; its first lines say how to run it. It writes 123 recordings (some 240 MB); in four parts on four cores it took under two minutes, its build among them, and `ie3-duck-probe.py` prints the table above from them. The change is at sample 48,128 of each. It drives the engine player: the host's own road is not in it.
