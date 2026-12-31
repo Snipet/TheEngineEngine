@@ -121,3 +121,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (31 Dec 22:58) N1: -4 solves at 4 of 60 dyno points (side-port, zero torque only); loaded cells expected keys only; nPortSolve to attribute; no Spec field.
 (31 Dec 23:08) VER-E first word (no finding above LOW; final ~23:50). d-signed-speed at 21a: sim faccf7a1; wall after a4aa026b; D's lay c9aec5a3: all consistent.
 (31 Dec 23:09) ie3-layout-6 a924afc6 laid at 20a plain (9ed65767); wall over it 0f9dbafd tree 310381b6 = IE-3's; with signed-speed a4aa026b tree ad9cfbc8.
+(31 Dec 23:10) Lead 23:08: layout-6 VER-G GO (joins at 20a on its night's green); d-truck-sounds-words at 5a (words only); signed-speed D's answer, VER-E final ~23:50; IE-C tier on the 22.

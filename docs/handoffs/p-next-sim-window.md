@@ -536,6 +536,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 3 | `d-truck-sounds-v4` | 2ddec866 | plain; only with 5 | c32df4bc |
 | 4 | `d-reverse-stays` | cb741302 | plain | 4eb22308 |
 | 5 | `d-window-cases` | 70d8deae | plain, tests only | 4eb22308 |
+| 5a | `d-truck-sounds-words` (D, being filed) | — | words only, straight behind 5 | 4eb22308 |
 | **H2's starter** | | | | |
 | 6 | `h2-starter-back-v3` (OWED; v2 1fc8ac2c by three-way) | — | refused plain at `sim/ecu/ecu.fm:361` | 05293e93 if v3 is the merge |
 | 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind 6 | 4f71e0e4 |
@@ -685,3 +686,15 @@ decision, 17:58) has no `sim`, and it must not wait behind a rotary bake.
 - With `d-signed-speed` at 21a: faccf7a1, then the wall, `sim` a4aa026b, tree ad9cfbc8.
 - IE-3's measures: ui's day tier 506 of 506 and lint 0 on that tree; its night is running.
 - VER-G's word on what differs from -5 is owed.
+
+**Rows from the lead (23:08):**
+- `ie3-layout-6` a924afc6: **VER-G: GO, as for -5.** VER-G read it by its difference: every added and removed line is
+  -5's, in the same order and the same files; only the context differs. VER-G did not build it on this stack. **It
+  joins at 20a on its night's green.** IE-C's trial gives the same tree, 310381b6.
+- `d-truck-sounds-words` (D, words only, to be filed in about twenty minutes): goes at **5a, straight behind
+  `d-window-cases`**. It has no `sim` and touches neither 2ddec866 nor 70d8deae. The withdrawn "2 to 5 dB(A)" comment
+  stands in `d-window-cases`' file, so the hash after 5a stays 4eb22308. P lays it when it is filed.
+- `d-signed-speed`: D's answer to VER-E's fourth break is that no car has `car.v` and `speedNow()` differ, by
+  construction (`car.fm:567`, `:573`, `:427`, `:475`). VER-E's final word is due about 23:50.
+- IE-C is running the day's tier on this page's 22 (1150 day entries against 1127; built, no warning). It lays the
+  joiners by trial afterwards.
