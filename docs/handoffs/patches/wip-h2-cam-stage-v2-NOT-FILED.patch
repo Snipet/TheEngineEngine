@@ -1,4 +1,4 @@
-From 16fbac41acbdaff7f4b9d8a759425a79911c6483 Mon Sep 17 00:00:00 2001
+From 8e78ec6b839d505777223ae376c041dfc6d4f154 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 06:32:31 +0000
 Subject: [PATCH] ecu: between the speeds a two-stage cam changes at, the cams'
@@ -26,20 +26,20 @@ The engine tells the ECU the lobe, the two speeds, and that lobe's closing
 in place of the first's (the bound on an intake that closes too late).
 
 Cases: each lobe its own row on the ECU alone, both cams, the late bound
-too, the change foreseen up and down, once on a slow climb whose rate ripples; the default engine held on each lobe.
+too, the change foreseen up and down, once at every rate of climb; the default engine held on each lobe.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- sim/ecu/ecu.fm                   |  6 ++
- sim/ecu/ecu1.fm                  | 34 +++++++++++-
- sim/ecu/maps.fm                  | 23 ++++++++
- sim/engine.fm                    |  5 +-
- sim/valvetrain/lab.fm            |  8 +--
- tests/sim/core/CamStageTest.cpp  | 59 ++++++++++++++++++++
- tests/sim/ecu/CamRestEcuTest.cpp | 95 ++++++++++++++++++++++++++++++++
- tests/sim/ecu/oneline.fm         |  6 +-
- 8 files changed, 227 insertions(+), 9 deletions(-)
+ sim/ecu/ecu.fm                   |   6 ++
+ sim/ecu/ecu1.fm                  |  34 +++++++++-
+ sim/ecu/maps.fm                  |  23 +++++++
+ sim/engine.fm                    |   5 +-
+ sim/valvetrain/lab.fm            |   8 +--
+ tests/sim/core/CamStageTest.cpp  |  59 ++++++++++++++++
+ tests/sim/ecu/CamRestEcuTest.cpp | 113 +++++++++++++++++++++++++++++++
+ tests/sim/ecu/oneline.fm         |   6 +-
+ 8 files changed, 245 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/core/CamStageTest.cpp
 
 diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
@@ -294,7 +294,7 @@ index 00000000..803577a9
 +    heldAt("first", 3500.0, 3000.0, 1.0, 15.0);
 +}
 diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
-index 7261719c..5d320bc4 100644
+index 7261719c..a413d270 100644
 --- a/tests/sim/ecu/CamRestEcuTest.cpp
 +++ b/tests/sim/ecu/CamRestEcuTest.cpp
 @@ -6,6 +6,8 @@
@@ -306,7 +306,7 @@ index 7261719c..5d320bc4 100644
  
  using tee::test::h::Fm;
  
-@@ -64,3 +66,96 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
+@@ -64,3 +66,114 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
      fm.set("in.intakeShuts", 130.0);
      CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));
  }
@@ -369,6 +369,24 @@ index 7261719c..5d320bc4 100644
 +    asked(3000.0, 0);
 +    fm.call<void>("OneLine::camSweep", 3000.0f, 3090.0f, 3.0f, 1.0f);           // 30 rpm a second
 +    CHECK(fm.get("camTurns") == 0);
++    // From the slowest climb to a free engine's, and as fast down again, through the change itself: the phase asked for turns once
++    for (const double rate : {20.0, 35.0, 50.0, 52.0, 75.0, 150.0, 400.0, 1000.0, 2000.0})
++    {
++        INFO(rate << " rpm a second");
++        const auto through = [&](double from, double change, double to, int stage) {
++            asked(from, stage);
++            const auto run = [&](double a, double b) {
++                fm.call<void>("OneLine::camSweep", static_cast<float>(a), static_cast<float>(b),
++                              static_cast<float>(std::abs(b - a) / rate), 1.0f);
++                return static_cast<int>(fm.get("camTurns"));
++            };
++            const int before = run(from, change);
++            fm.set("in.stage", 1 - stage);
++            return before + run(change, to);
++        };
++        CHECK(through(2900.0, 3085.0, 3110.0, 0) == 1);                         // (the ripple's peaks at 3100, at 2800)
++        CHECK(through(3000.0, 2815.0, 2790.0, 1) == 1);
++    }
 +    fm.set("camRipple", 0.0);
 +    // the change come, that phase stays, whichever way the speed then goes
 +    CHECK(sweeps(3095.0, 2950.0, 1) == Catch::Approx(15.0).margin(1e-3));
