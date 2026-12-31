@@ -6,6 +6,117 @@ given where it missed.
 
 ## THE WINDOW's 52, READ (31 Dec, from 06:02): the excess before and on the window
 
+**(b) THE TREE's JUDGE's COIN, counted (06:33:58, prediction first; the lead's threshold before any count: more than 1
+draw in 100 over the five-copy bound condemns it).**
+- The tree's own judge (1d41b0ad's tests/sim/combo, untouched) played its combination references on the old simulator,
+  giving each event's five-copy bound.
+- Against those bounds: v4's old-simulator night's copies 1 and on, which are other moments of the same engine.
+- Start, lift and flip are left out: the tree's judge reads those by time.
+```
+draws: 13045 on 1303 row-events (copies 1 and on; start, lift and flip left out, read by time); over the five-copy bound: 1045 = 8.0 %
+  large-diesel / pull: 6 of 580 = 1.0 %
+  large-diesel / tour: 0 of 48 = 0.0 %
+  small-four / pull: 123 of 1465 = 8.4 %
+  small-four / tour: 0 of 24 = 0.0 %
+  turbo-six / pull: 102 of 1788 = 5.7 %
+  turbo-six / tour: 8 of 261 = 3.1 %
+  turbo-six-mild / pull: 569 of 5750 = 9.9 %
+  turbo-six-mild / tour: 50 of 516 = 9.7 %
+  turbo-v8-dual / pull: 61 of 681 = 9.0 %
+  turbo-v8-dual / tour: 33 of 426 = 7.7 %
+  v8 / pull: 85 of 1320 = 6.4 %
+  v8 / tour: 8 of 186 = 4.3 %
+skipped copies lines (no five-copy bound by name): 743
+
+ROWS THE TREE'S JUDGE PASSED on the old simulator (copy 0 under the five-copy bound): 1221 row-events, 11652 other draws; over the five-copy bound: 582 = 5.0 %; row-events with at least one draw over: 163
+  large-diesel / pull: 6 of 580 = 1.0 %
+  large-diesel / tour: 0 of 48 = 0.0 %
+  small-four / pull: 56 of 1312 = 4.3 %
+  small-four / tour: 0 of 20 = 0.0 %
+  turbo-six / pull: 74 of 1686 = 4.4 %
+  turbo-six / tour: 1 of 222 = 0.5 %
+  turbo-six-mild / pull: 328 of 5075 = 6.5 %
+  turbo-six-mild / tour: 11 of 441 = 2.5 %
+  turbo-v8-dual / pull: 43 of 617 = 7.0 %
+  turbo-v8-dual / tour: 5 of 344 = 1.5 %
+  v8 / pull: 56 of 1163 = 4.8 %
+  v8 / tour: 2 of 144 = 1.4 %
+```
+- **The rows the tree's judge PASSED on the old simulator: 5.0 % of their other draws lie over its five-copy bound**
+  (582 of 11,652, on 1,221 row-events; 163 row-events with at least one over). That is five times the threshold, so
+  the tree's judge is condemned: it reds an engine that has not changed.
+  - The count rests on rows v4 took into copies, which are its higher ones, so over every row the rate would be lower.
+  - Predicted: 5 to 20 %. It held.
+
+**(c) v4 ON THE WINDOW** (b4e2f4f6; the 49 mask rows of K's table, played as the nightly plays them; prediction
+06:12:42):
+- **0 red, 7 NEAR, 42 clean.** Predicted: red unheld 5 to 20 (**missed**: 0); NEAR 10 to 30 (**missed**: 7).
+- **The dc row passes under v4:** the played engine 0.0052, but 2 of 5 copies over, median 0.0049. That is the ruled
+  form (the verdict on the copies' median, 17:24). My prediction "red on copy 0" applied the earlier interim rule: a
+  miss of mine.
+- **Medians, old against new:** of the 22 rows with copies on both simulators, none grew by more than a third. The
+  most is engine.custom+intake.model+boost.model / turbo-six / pull / shift 2-3, +33 %. The other 27 had no copies on
+  the old simulator: their draw there was under 0.80 of v4's bound.
+- **v4's BLIND SIDE, its reader's condition (VER-S, the lead, 06:23): v4 judges LEVEL, not growth.** A row that grows
+  but stays under its bound passes. The flat-plane as built at its 2-3 went from 0.58 to 0.97 of v4's bound, a NEAR
+  at most, and VER-S's medians say it truly grew 63 %. Growth is for a comparison of nights, not for one night's
+  verdict.
+
+| Row | Event | v4 on the window (row line) | v4 median of its bound (window) | median excess old | median excess window | grew |
+|---|---|---|---:|---:|---:|---:|
+| valve.model+intake.model+boost.model / turbo-six / pull | shift 2-3 | excess 2.64 of 2.52 | 0.86 | - (0) | 2.17 (40) | - |
+| valve.model+intake.model+boost.model / turbo-six-mild / pull | shift 2-3 | excess 2.86 of 3.00 | 0.72 | 2.51 (15) | 2.17 (5) | -14 % |
+| engine.custom+valve.model+car.model / turbo-v8-dual / tour | dc | excess 2.48 of 2.80 | - | - (0) | - (0) | - |
+| valve.model+fuel.model+car.model / turbo-v8-dual / pull | limiter | excess 3.37 of 4.23 | 0.70 | 3.23 (5) | 2.96 (5) | -8 % |
+| engine.custom+engine.wallHeat+exhaust.model / turbo-v8-dual / pull | lift | excess 2.52 of 2.61 | 0.70 | 1.58 (5) | 1.83 (5) | +16 % |
+| fuel.model+car.model+voices.model / turbo-six-mild / pull | the rest | excess 2.83 of 2.98 | 0.54 | - (0) | 1.62 (5) | - |
+| valve.model+exhaust.model+fuel.model / large-diesel / pull | shift 2-3 | excess 2.79 of 3.09 | 0.87 | 1.98 (5) | 2.35 (5) | +19 % |
+| valve.model+boost.model+car.model / turbo-six-mild / pull | shift 2-3 | excess 2.76 of 3.00 | 0.70 | 2.11 (5) | 2.10 (5) | -0 % |
+| valve.model+boost.model+voices.model / turbo-six-mild / tour | cut | excess 3.09 of 2.94 | 0.75 | - (0) | 2.21 (5) | - |
+| engine.wallHeat+boost.model+fuel.model / large-diesel / pull | shift 2-3 | excess 2.32 of 2.69 | 0.65 | 1.64 (5) | 1.76 (5) | +8 % |
+| engine.wallHeat+boost.model+fuel.model / turbo-six-mild / pull | ? | excess 3.35 of 3.00 | - | - (0) | - (0) | - |
+| engine.custom+intake.model+voices.model / turbo-six / tour | the rest | excess 2.92 of 3.02 | 0.72 | - (0) | 2.16 (5) | - |
+| boost.model+fuel.model+voices.model / large-diesel / pull | shift 2-3 | excess 2.40 of 2.69 | 0.72 | 1.83 (5) | 1.94 (5) | +6 % |
+| boost.model+fuel.model+voices.model / turbo-six-mild / pull | shift 2-3 | excess 3.34 of 3.00 | 0.82 | 2.31 (40) | 2.47 (40) | +7 % |
+| engine.wallHeat+intake.model+car.model / small-four / tour | the rest | excess 2.39 of 2.77 | 0.67 | - (0) | 1.87 (5) | - |
+| exhaust.model+fuel.model+car.model / turbo-v8-dual / pull | limiter | excess 3.21 of 4.26 | - | - (0) | - (0) | - |
+| valve.model+boost.model+sound.model / turbo-six-mild / tour | cut | excess 3.40 of 2.94 | 0.87 | - (0) | 2.57 (15) | - |
+| exhaust.model+fuel.model+voices.model / v8 / pull | shift 1-2 | excess 3.07 of 3.50 | 0.75 | - (0) | 2.62 (5) | - |
+| engine.custom+intake.model+exhaust.model / turbo-v8-dual / pull | lift | excess 2.80 of 2.61 | 0.71 | - (0) | 1.86 (5) | - |
+| engine.custom+boost.model+car.model / turbo-six-mild / tour | lift | excess 3.69 of 2.53 / NEAR | 1.04 | 2.65 (40) | 2.62 (40) | -1 % |
+| engine.wallHeat+exhaust.model+fuel.model / v8 / pull | shift 1-2 | excess 3.07 of 3.50 | 0.75 | - (0) | 2.62 (5) | - |
+| valve.model+ecu.model+car.model / turbo-v8-dual / pull | limiter | excess 3.17 of 4.28 | 0.74 | 3.05 (5) | 3.17 (5) | +4 % |
+| engine.wallHeat+boost.model+voices.model / v8 / pull | shift 1-2 | excess 3.39 of 3.50 | 0.72 | - (0) | 2.53 (5) | - |
+| valve.model+boost.model+exhaust.model / turbo-six-mild / tour | cut | excess 3.09 of 2.94 | 0.76 | - (0) | 2.22 (5) | - |
+| boost.model+exhaust.model+fuel.model / large-diesel / pull | shift 2-3 | excess 2.32 of 2.69 | 0.65 | 1.64 (5) | 1.76 (5) | +8 % |
+| boost.model+exhaust.model+fuel.model / turbo-six-mild / pull | shift 2-3 | excess 3.35 of 3.00 | 0.82 | 2.33 (40) | 2.47 (40) | +6 % |
+| engine.custom+fuel.model+ecu.model / v8 / tour | cut | excess 4.83 of 3.22 | 0.71 | 2.59 (5) | 2.29 (5) | -11 % |
+| fuel.model+sound.model+voices.model / small-four / tour | the rest | excess 2.58 of 2.77 | 0.69 | - (0) | 1.91 (5) | - |
+| engine.wallHeat+boost.model+exhaust.model / v8 / pull | shift 1-2 | excess 3.38 of 3.50 | 0.72 | - (0) | 2.50 (5) | - |
+| boost.model+exhaust.model+ecu.model / turbo-six-mild / tour | cut | excess 3.23 of 3.00 | 0.79 | - (0) | 2.38 (15) | - |
+| engine.wallHeat+car.model+sound.model / large-diesel / pull | ? | excess 2.62 of 2.80 | - | - (0) | - (0) | - |
+| intake.model+boost.model+voices.model / turbo-six / pull | shift 2-3 | excess 2.49 of 2.52 | 0.90 | 1.89 (5) | 2.27 (15) | +20 % |
+| boost.model+ecu.model+voices.model / turbo-six-mild / tour | cut | excess 3.22 of 3.00 | 0.82 | - (0) | 2.46 (15) | - |
+| intake.model+boost.model+exhaust.model / turbo-six / pull | shift 2-3 | excess 2.48 of 2.52 | 0.88 | 1.89 (5) | 2.23 (15) | +18 % |
+| engine.wallHeat+fuel.model+ecu.model / small-four / tour | cut | excess 2.71 of 2.93 | 0.83 | - (0) | 2.42 (5) | - |
+| engine.wallHeat+exhaust.model+car.model / large-diesel / pull | ? | excess 2.71 of 2.80 | - | - (0) | - (0) | - |
+| fuel.model+ecu.model+voices.model / small-four / tour | cut | excess 2.70 of 2.93 | 0.82 | - (0) | 2.41 (5) | - |
+| engine.custom+engine.wallHeat+boost.model / large-diesel / pull | ? | excess 2.69 of 2.57 | - | - (0) | - (0) | - |
+| valve.model+fuel.model+ecu.model / small-four / pull | shift 3-2 | excess 3.57 of 2.50 | 0.89 | 2.02 (5) | 2.23 (40) | +10 % |
+| engine.wallHeat+fuel.model+sound.model / small-four / tour | the rest | excess 2.56 of 2.77 | 0.70 | - (0) | 1.93 (5) | - |
+| intake.model+fuel.model+ecu.model / small-four / pull | shift 3-2 | excess 2.84 of 2.50 / NEAR | 0.94 | - (0) | 2.34 (40) | - |
+| intake.model+fuel.model+ecu.model / turbo-six / pull | cut | excess 2.45 of 2.59 / NEAR | 0.98 | 2.23 (5) | 2.54 (40) | +14 % |
+| intake.model+fuel.model+ecu.model / turbo-v8-dual / pull | cut | excess 3.65 of 3.46 | 0.78 | 2.83 (5) | 2.71 (5) | -4 % |
+| engine.wallHeat+car.model+voices.model / turbo-v8-dual / tour | the rest | excess 3.25 of 2.80 | 0.63 | - (0) | 1.77 (5) | - |
+| fuel.model+car.model+sound.model / large-diesel / pull | lift | excess 2.12 of 2.41 | 0.60 | - (0) | 1.45 (5) | - |
+| engine.custom+intake.model+boost.model / turbo-six / pull | shift 2-3 | excess 2.71 of 2.52 | 0.82 | 1.56 (5) | 2.08 (40) | +33 % |
+| boost.model+fuel.model+sound.model / turbo-six-mild / pull | lift | excess 3.06 of 2.47 | 0.77 | 1.92 (40) | 1.91 (40) | -1 % |
+| engine.wallHeat+fuel.model+car.model / turbo-six-mild / pull | the rest | excess 2.82 of 2.98 | 0.54 | - (0) | 1.62 (5) | - |
+| intake.model+boost.model / turbo-six / pull | shift 2-3 | excess 2.48 of 2.52 | 0.88 | 1.89 (5) | 2.23 (15) | +18 % |
+
+ROWS WHOSE MEDIAN GREW BY MORE THAN A THIRD (old and window both with copies): 0
+
+
 Written by X; times are `date -u` reads. The lead's questions of 05:50 and 05:54. The tables' window's long run (run
 52887013483 on 1d41b0ad) reds 52 combo rows by event and one by dc, under the tree's own five-copy judge. That judge's
 code is the same to the byte as at 2ad8e81, whose long run was green (K's page, `k-soak-1d41b0ad.md`).
@@ -24,8 +135,10 @@ code is the same to the byte as at 2ad8e81, whose long run was green (K's page, 
   - Predicted: grown on at least 35 of 50 (held); a median of 5 to 15 % (**missed**: +40.9 %).
   - The dc row: 0.0048 before, 0.0052 on the window (predicted so).
   - Also seen: on the window the large diesel's pulls have a "cut" event that they do not have on the old simulator.
-  - **So the 52 are not scatter of a strict bound. The window's simulator raised the rows' own excess** (K's bound is
-    the window's; the old judge's bound on the old simulator is in the 2ad8e81 run's log).
+  - **The lead's correction (06:23), which I should have made myself:** the 49 are the rows RED on the window, chosen
+  for a high played draw there. Laid against their draw on the old simulator, nearly all must read lower, so the
+  table overstates growth. VER-S's 40 draws a row: the flat-plane as built at its 2-3 GREW (median 1.39 to 2.26);
+  valve+fuel+ecu / small four / pull and custom+fuel+ecu / V8 / tour did not.
 
 | Row | Event | Excess before the window | Excess on the window | Change | K's bound on the window |
 |---|---|---:|---:|---:|---:|
