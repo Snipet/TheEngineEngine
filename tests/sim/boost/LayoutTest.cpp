@@ -138,8 +138,10 @@ TEST_CASE("boost: electric assist spools the shaft sooner", "[boost][layout]")
 // the limit): the limit opens all it can and the fully open nozzle cannot pass that flow lower. The smaller nozzle is what
 // moved it: the case passed on the corrected map with the sizing before the design flow took the charge's temperature.
 // It goes with the vane loop's work; to the lead)
+// (the mark came off on 31 Dec 2026: the limit holds the inlet at 1.40 of the boost for the case's 1.55, without it 3.23
+// for its 1.5; twenty runs, one result: N4, docs/handoffs/n4.md section 48)
 TEST_CASE("boost: a variable nozzle's back-pressure limit holds the turbine's inlet and leaves a loop that holds its target alone",
-          "[boost][layout][!mayfail]")
+          "[boost][layout]")
 {
     // (card N2) At a target the turbo can make the vanes are the boost loop's: the limit (spec.backPressure, p3 over p2,
     // absolute) changes nothing. Asked for more than the compressor gives, the loop shuts the vanes and the housing's
