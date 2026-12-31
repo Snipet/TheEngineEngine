@@ -1,0 +1,77 @@
+From 8cea6c8f2ab4d1564e39a1bd2266a85d615fb1ec Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 10:39:13 +0000
+Subject: [PATCH] content: the hot vee says the single scrolls its one
+ collector a bank feeds
+
+It asked for twin scrolls and has one collector a bank, so the simulator ran each turbo as one scroll and the AIR page
+warned of it (mismatch bit 256). Its size was measured and chosen so (n4.md section 32); the engine stays the same.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/generate.py                      | 6 ++++--
+ content/builds/archetypes/twin-turbo-hot-vee-v8-40.json    | 2 +-
+ content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json | 2 +-
+ content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json  | 2 +-
+ 4 files changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index aff592d5..96a59242 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -466,8 +466,10 @@ arch(slug="pickup-diesel-67-inline-six", governor=(2900, 106000), runner=0.35, n
+ arch(slug="twin-turbo-hot-vee-v8-40", runner=0.25, name="Twin-turbo 4.0 L hot-vee V8", geo="ref-12-v8-cross",
+      layout="V8 crossplane", bore=86.0, stroke=86.0, rod=143.0, cr=10.5, valves=4, dIn=33.0, dEx=28.0,
+      cam=(244, 212, 10.5, 110, 240, 208, 9.5, 112), train="Finger", phase=(42, 42), redline=6800, idle=650,
+-     # the turbos 0.80 of the model's own match, CHOSEN of 1.0, 0.80, 0.75 and 0.70 by how it pulls (n4.md section 32)
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.2, spring=0.6, scrolls="Twin scroll",
++     # the turbos 0.80 of the model's own match, CHOSEN of 1.0, 0.80, 0.75 and 0.70 by how it pulls (n4.md section 32).
++     # Engines of the kind have twin scrolls on divided manifolds; ours has one collector a bank, which feeds a twin
++     # scroll as one, and it was sized and chosen so: said here as the single scroll it is
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.2, spring=0.6, scrolls="Single scroll",
+                 size=0.80),
+      direct=True, grade="Premium (91)", car="awd-autobahn", timing="Chain",
+      notes="A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct "
+diff --git a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+index e525bf9a..e60ede8d 100644
+--- a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -98,7 +98,7 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "icFlow": 0.538,
+       "chargeVolume": 0.008
+diff --git a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+index f9315007..5dad36eb 100644
+--- a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+@@ -99,7 +99,7 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "icFlow": 0.538,
+       "chargeVolume": 0.008
+diff --git a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+index 229dd22f..dbe3afb2 100644
+--- a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+@@ -14,7 +14,7 @@
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "icFlow": 0.538,
+       "chargeVolume": 0.008
+-- 
+2.43.0
+

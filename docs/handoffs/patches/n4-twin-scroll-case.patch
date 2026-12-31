@@ -1,4 +1,4 @@
-From bd6a359f86c80e99a4b2404aefe2629505b74ad8 Mon Sep 17 00:00:00 2001
+From 21bbb7a0319642362b14fe0ff01f5eb584759ce3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 09:10:58 +0000
 Subject: [PATCH] boost tests: every shipped twin-scroll build feeds both its
@@ -11,7 +11,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
  1 file changed, 31 insertions(+)
 
 diff --git a/tests/sim/calibration/boost/ScrollTest.cpp b/tests/sim/calibration/boost/ScrollTest.cpp
-index 23fc96ab..86d44c50 100644
+index 23fc96ab..b9caa3bf 100644
 --- a/tests/sim/calibration/boost/ScrollTest.cpp
 +++ b/tests/sim/calibration/boost/ScrollTest.cpp
 @@ -6,6 +6,7 @@
@@ -29,7 +29,7 @@ index 23fc96ab..86d44c50 100644
 +
 +TEST_CASE("calibration boost: every shipped build with twin scrolls feeds them both", "[calibration][boost]")
 +{
-+    // Until the turbo window four shipped builds had twin-scroll housings on one collector, half of each turbine unfed
++    // Until the turbo window four shipped builds had twin-scroll housings on one collector a turbo, half of each turbine unfed
 +    // (docs/handoffs/twin-scroll-feed.md), and with the flat-plane put back so no test failed (VER-F, 31 Dec). So the
 +    // content itself: every build file whose turbos ask for twin scrolls, none running as single ones. The builds are
 +    // found, not named; the case fails if it finds none.

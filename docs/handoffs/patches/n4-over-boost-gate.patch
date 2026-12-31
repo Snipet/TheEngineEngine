@@ -1,0 +1,52 @@
+From 78e6890ba7855ca6daaea17a76d277ca4ca54a62 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 10:39:14 +0000
+Subject: [PATCH] boost tests: the over-boost cut's case runs away again: a 13
+ mm gate, its mayfail mark off
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/sim/calibration/boost/GateTest.cpp | 19 +++++++++----------
+ 1 file changed, 9 insertions(+), 10 deletions(-)
+
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index ac1e56ce..1b5f9f3b 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -103,23 +103,22 @@ TEST_CASE("calibration boost: one state: stepped up from 1500 rpm or spooled at
+     CHECK(a < 1.1 * 120000.0);
+ }
+ 
+-// (marked [!mayfail] by N2: on real exhaust mass (G's closing by mass at the housings) the 18 mm gate runs only to 168 kPa; N2 re-derives the
+-// gate too small)
+-TEST_CASE("calibration boost: the ECU's over-boost cut is the net under a gate too small", "[calibration][boost][gate][!mayfail]")
++TEST_CASE("calibration boost: the ECU's over-boost cut is the net under a gate too small", "[calibration][boost][gate]")
+ {
+-    // ecu.model 1 (every archetype): the 2 L four with a gate too small (18 mm) runs away spooled at 5271 rpm (251 kPa,
+-    // 409 N m) with the cut off (the gate it had before, 26.3 mm, ran away only on the exhaust's phantom fifth of flow:
+-    // closed, G's 8bb2c80f, it holds 105 kPa); with the cut at 150 kPa the fuel is cut each time the boost has stood over
+-    // it for a second, and the mean torque falls (the cut cycles, as a production ECU's does). With the matched gate the
+-    // boost never reaches the cut (the build's own target map, 105 kPa at 5300 rpm, P's taper).
++    // ecu.model 1 (every archetype): the 2 L four with a gate too small (13 mm) runs away spooled at 5271 rpm (246 kPa,
++    // 419 N m) with the cut off; with the cut at 150 kPa the fuel is cut each time the boost has stood over it for a
++    // second, and the mean torque and boost fall (213 kPa, 336 N m: the cut cycles, as a production ECU's does). With
++    // the build's own gate the boost never reaches the cut (106 kPa). 13 mm is chosen with room on both sides (N4, 31
++    // Dec, the four at A/R 0.47; at 0.50 within 5 kPa): 10 to 14 mm run away over 200 kPa on both, 15 does not at
++    // 0.50, and 18, the gate this case had, holds 106 kPa under the turbine's stage law, so the cut never acted.
+     Sims s;
+     const char* build = "content/builds/archetypes/turbo-four-20-gdi.json";
+     std::vector<Row> off, cut, matched;
+     std::string error;
+-    REQUIRE(tee::calib::dyno(s.sim, build, {5271.0}, {{"boost.gateDiameter", 0.018}, {"ecu.overBoost", -1.0}},
++    REQUIRE(tee::calib::dyno(s.sim, build, {5271.0}, {{"boost.gateDiameter", 0.013}, {"ecu.overBoost", -1.0}},
+                              {"boost.pressure", "engine.torque"}, off, error, 3.0, 3.0, 4.0));
+     INFO(error);
+-    REQUIRE(tee::calib::dyno(s.sim, build, {5271.0}, {{"boost.gateDiameter", 0.018}, {"ecu.overBoost", 150000.0}},
++    REQUIRE(tee::calib::dyno(s.sim, build, {5271.0}, {{"boost.gateDiameter", 0.013}, {"ecu.overBoost", 150000.0}},
+                              {"boost.pressure", "engine.torque"}, cut, error, 3.0, 3.0, 4.0));
+     REQUIRE(tee::calib::dyno(s.sim, build, {5271.0}, {{"ecu.overBoost", 150000.0}}, {"boost.pressure", "engine.torque"},
+                              matched, error, 3.0, 1.0, 4.0));
+-- 
+2.43.0
+
