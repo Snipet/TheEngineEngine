@@ -114,3 +114,10 @@ way is red.
 `ctest -LE nightly -j4`, nothing else on the machine, 13:05:22 to 13:23:55 UTC: **1103 passed, 2 failed, 0 skipped of 1105.** The two
 are the stale tables every tier over this base has: `host.sim.bakes` and `ui.build`. `vehicle.clutch` 152 s in it (128 s alone),
 limit 900. No line exists for the first three filings. Lint exit 0.
+
+## Driven, the four files of this window against d872f13f (MEASURED, 31 Dec 15:12 UTC)
+
+The combination's six archetypes, the pull and the launch, with every switch off, with car.model on, and with car.model, boost.model and fuel.model:
+36 runs, both channels hashed whole. This file, `d-starter-own-clutch`, `d-truck-sounds-v2` and `d-reverse-stays` over it: **36 of 36 the same to the
+bit on each of the four.** So none of them moves a forward shift, and the lift's coin is not drawn again by them. No truck with an eighteen-speed
+is among the six: a truck's own sounds differ, as meant.

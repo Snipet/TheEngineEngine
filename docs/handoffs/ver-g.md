@@ -92,6 +92,10 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `h2-two-stroke-start.patch` `b2b005b6` | By its sound alone: nothing that would hold it (section 53); no verdict on the rest |
 | `ie3-layout.patch` `81fabfc0` (the rows open) | **GO WITH** one line, the cycle written by every pick, before it lands; one case asked for (MEDIUM), which may follow (section 54) |
 | `l-one-intake-voice-v2.patch` `405554e0` | By its sound: **GO WITH** the exhaust's mend for a turbo in the same push, heard again on that stack; **NO alone** (section 55) |
+| G's form (iv): the pipes' mean pressure mended and the steepening off, for a turbo (scratch, no file yet) | By its sound: **yes, and with L's `l-one-intake-voice-v2`** (section 56); no verdict on the file |
+| `ie1-gear-says-v2.patch` `f42e5efc`, over section 51's | **GO WITH** D's mend of reverse, as before; my MEDIUM is held: the wait taken out is red now, 6 checks |
+| `ie3-layout-2.patch` `16f344da` and `ie3-layout-cases.patch` `a0ed108d`, over section 54's | **GO** both: the interface's 498 by day green; the cycle for a listed engine alone, `sides` kept and `collectorTo` kept, red each (section 54's two MEDIUMs) |
+| X-097, a click at a lift | Heard, if at all, as a crack of the overrun, not a fault (section 57) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1627,7 +1631,69 @@ A floored pull, today to v2 in its last five eighths (LU), and what is left:
 
 Probe: `docs/handoffs/probes/verg-dyno-script.cpp.txt`.
 
-## 56. Not shown
+## 56. A turbo's exhaust with its mean pressure mended, and the engine over its air
+
+**G's form (iv) by its sound: the engine is heard over its air, the rasp is there, and the V8 is right. With L's one intake voice over it, section 55's hole is closed: the two belong in one push.** MEASURED, 31 Dec 15:03 UTC, Linux, over `1d41b0ad`: today, the law, (iv) (`g-iv-off-scratch`), and (iv) with `l-one-intake-voice-v2`; warm, on the dyno; the exhaust split from the rest by a twin with it silenced; no ear; one run each. LU, K-weighted; bands in dB.
+
+**(a) The builder's twin-turbo six, floored, held at 0.97 of its redline**
+
+| from | | today | (iv) | (iv) with L's |
+|---|---|---|---|---|
+| the seat | whole | -30.2 | -25.5 | -25.9 |
+| | the exhaust over all the rest | **+0.3** | **+10.4** | **+18.0** |
+| the tailpipe | whole | -26.1 | -22.1 | -22.1 |
+| | under 250 Hz | -30.1 | -23.3 | -23.3 |
+| | 2 to 4 kHz; 4 to 8 kHz | -36.0; -40.3 | -37.2; -42.0 | the same |
+| the engine bay | the exhaust over the rest | -13.9 | -7.4 | -7.0 |
+
+- **Heard over its air: yes, from the seat.** Today the two are level there; that is the owner's report.
+- **The rasp is not lost:** it is 1 to 2 dB down, with the same swing at each firing. But the note under it is 7 dB up, so it stands less in front. *My judgement:* a fuller, rounder engine with its edge still on; a person who liked the thin rasp will hear less of it.
+
+**(b) The V8 of `boost/`, as it opens, the same way**
+
+| | today | the law | (iv) |
+|---|---|---|---|
+| whole | -9.4 | -12.3 | -9.7 |
+| under 250 Hz | -24.6 | -23.6 | -19.1 |
+| 2 to 4; 4 to 8 kHz | -17.3; -21.7 | -22.6; -27.3 | -18.8; -23.3 |
+
+- **Right, not harsh.** It is 4 dB brighter than the law and 4.5 dB fuller below as well: the same balance, louder. Against today it is 1.5 dB less bright. The law is the odd one out: it takes 3 LU off the engine at its redline.
+
+**Section 55's five from the seat, floored: the exhaust over all the rest,** through the eighths of the pull to 0.97 of the redline:
+
+| Build | today | (iv) alone | (iv) with L's | the whole with both, today's |
+|---|---|---|---|---|
+| turbo four | -11 to +6 | -4 to +7 | **0 to +15** | -27 to -32; today -28 to -35 |
+| boxer four | -10 to +5 | -5 to +6 | **+5 to +12** | -27 to -33; today -23 to -32 |
+| kei | -9 to +1 | -5 to +2 | **-2 to +9** | -30 to -37; today -31 to -37 |
+| three | -14 to +1 | -5 to +2 | **-4 to +1** | -28 to -33; today -31 to -34 |
+| rotary | -12 to -7 | -6 to -2 | **-1 to +7** | -29 to -35; today -29 to -35 |
+
+- **The turbo four's -36 to -41 over 3200 rpm is now -30 to -32.** L's file alone still has the hole; (iv) alone still has the air in front on these five.
+- What stays: the boxer is 1 to 7 LU quieter than today through the pull, as much of what a person hears there today is air; the kei, held at its redline, falls from -30.7 to -37.0; they are still under an unblown four's (-23 to -33).
+- **To hear again on the window's own stack,** with N4's and N3's files in it. Not run: the 0.3 pedal, the lift, the idle with both.
+
+## 57. The click at a lift (X-097)
+
+**Is it heard?** *My judgement: at most as one crack among the crackle of a turbo coming off the pedal; not as a click of the program's.* MEASURED, 31 Dec 15:05 UTC, Linux: `turbo-six-mild`, `pull.json`, the three switches on, `sim` d872f13f and 4426ef63, with the upshifts as they are and 62, 87, 112 and 487 ms later; no ear. 4 ms windows, the click against the 80 ms each side:
+
+| Upshifts later by | `sim` | the step, at | dB(A) over the median, over the next loudest | 0.5 to 2 kHz, the same |
+|---|---|---|---|---|
+| 0 | d872f13f | **0.56, 10.590 s** | +4.0, +0.8 | +7.4, +2.8 |
+| 0 | 4426ef63 | no click | | |
+| 62 ms | d872f13f | 0.64 | +5.0, +0.1 | +6.7, +1.7 |
+| 62 | 4426ef63 | 0.56 | +4.5, +1.8 | +7.5, +2.9 |
+| 87 | d872f13f | 0.56 | +5.6, +2.1 | **+8.3, +3.4** |
+| 87 | 4426ef63 | 0.67 | +5.1, -0.2 | +7.1, -0.4 |
+| 112 | both | 0.51, 0.56 | +2.9 and +4.7, under it | +4.7 and +4.6, +0.6 and -1.2 |
+| 487 | both | no click | | |
+
+- **It is there on both, at other timings:** the window did not make it. The step is larger than any in the pull before (0.48 to 0.57 there, 0.62 once).
+- **What an ear has to go by is less than the step:** it is as loud as the next loudest 4 ms beside it, within 2 dB(A), and 2 to 4 dB under the loudest of the pull that ended 90 ms before. In the middle band alone it stands out by 3 dB in the worst.
+- **The lift is not smooth anyway:** four or five more moments, 4 to 7 dB over their surroundings between 2 and 5 kHz, come in the next 0.3 s on either `sim`.
+- **It reads as a turbo's own noise:** one dull crack, strongest from 500 Hz to 2 kHz, where a gate opens. It would read as a fault if it came again and again at one pedal. *So: the cure need not hold a window.* G's pressure in the pipes is said to take it down on the way (N3's trial).
+
+## 58. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
