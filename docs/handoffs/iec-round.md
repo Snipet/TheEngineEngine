@@ -1,26 +1,29 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 08:49 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 08:51 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
-**ON THE STACK, by the lead's word: all but 3; 32 files, 33 commits, tree `8b015834`** (08:45 UTC). With 3 as well, tried: 33 files, nothing refused, tree `14492904`.
+**ON THE STACK, by the lead's word: every file of the table but `d-clutch-closing`: 33 files, 34 commits, tree `b194186b`** (08:51 UTC). With it too, tried: 34 files, nothing refused, tree `2261edf7`.
 
-**THE CUT (the lead, 08:41 UTC): the round can go in two pushes.** Moving the judge and its lock to the end changes no tree.
+**THE CUT (the lead, 08:41 UTC): the round can go in two pushes.** The judge and its lock stand at the end; that changes no tree.
 
-| | Files | Tree without 3 | Tree with 3 |
+| | Files | Tree without `d-clutch-closing` | Tree with it |
 |---|---|---|---|
-| **A**, everything but the judge; the day's jobs, no soak asked | 1 to 31, then M3's small one, C's mend of its timing case, P's keys, as each has its word | `bbd4c800` | `1e20bc22` |
-| **B**, the tail; asks the soak, at the owner's word on its cost | 32 and 33, then K's guard and K's split of the long run | `8b015834` | `14492904` |
+| **A**, everything but the judge; the day's jobs, no soak asked | the table to `m3-stage-speed`; then C's mend of its timing case and P's keys, as each has its word | `6762f68e` | `b55226d2` |
+| **B**, the tail; asks the soak, at the owner's word on its cost | `x-judge-copies`, `x-combo-lock`; then `k-skip-guard`, and K's split of the long run | `b194186b` | `2261edf7` |
 
-B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
+B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host/test/Scenario.cpp` and its header, `tools/tee-fuzz/main.cc`; with K's guard also `scripts/` and ten lines of `.github/workflows/build.yml`. Nothing under `sim/`, `ui/`, `app/`, `shell/` or `content/builds`.
 
-**3, D's:** waits for VER-E. With it on, `host.sim.bakes` and `ui.build` are red until P's keys (D's own tier: 1102 of 1104).
-**M3's `m3-stage-speed` 639be684**, behind 31: with VER-F. Tried here: plain, its four scripts green (78, 15, 13 and 28 checks).
-**K's `k-skip-guard` cb39920c**, B's next behind 33: with VER3. Tried: plain, tree `abb2a17f` with 3 (K's own number); it changes ten lines of `.github/workflows/build.yml`.
-**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case (N4's red); P's keys; K's split of the long run (held for the owner's word).
+**`d-clutch-closing`:** waits for VER-E. With it on, `host.sim.bakes` and `ui.build` are red until P's keys (D's own tier: 1102 of 1104).
+**`k-skip-guard` cb39920c:** with VER3. Tried behind the table with `d-clutch-closing`: plain, tree `12cb99ae`.
+**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case (N4's red); P's keys; K's split (held for the owner's word).
 
-**What has run, Linux, by tree.** (Numbers of the table as it stands now.) `a3506815` (1, 4 to 26): the default tier 1120 of 1120. `14384999` (that, 2, 27 to 30 and 32): 1121 of 1121. `00156230` (that and 31): the interface by day 502 of 502; eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them; the window's 30 of 30, the nine of the night among them; asan 502 of 502. `8b015834` (all but 3): built, no warning, lint ok, the combos' entries by day 4 of 4.
+**What has run, Linux, by tree**
+- `a3506815` (`heat-ref-staged` and the 23 from `c-economy-keys-classes-v2` to `iec-second-event-2`): the default tier 1120 of 1120.
+- `14384999` (that, `heat-ref-staged-2`, `x-judge-copies`, IE-1's, FP's two, IE-X's): the default tier 1121 of 1121.
+- `00156230` (that and `m3-valve-waits`): the interface by day 502 of 502, eleven of its nights 11 of 11 (`overprint.near` and `text.over.1` among them), the window's 30 of 30, asan 502 of 502.
+- `8b015834` (that and `x-combo-lock`): built, no warning, lint ok, the combos' entries by day 4 of 4.
 
-**The clutch is not heard on the bench: shown (31 Dec, ended 08:16 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, on `sim` 4426ef63 and with 3's `vehicle.fm`: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for 3 alone; for any other change of `sim/` it is.
+**The clutch is not heard on the bench: shown (31 Dec, ended 08:16 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, on `sim` 4426ef63 and with `d-clutch-closing`'s `vehicle.fm`: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for that file alone; for any other change of `sim/` it is.
 
 | | File (`docs/handoffs/patches/`) | sha256 | `git patch-id --stable` |
 |---|---|---|---|
@@ -55,5 +58,6 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 | 29 | fp-gears-road-v8.patch | `58d1d0a8b6455eb6fa1603458647577153c6f28c485cc0ac8ed742ce87ab5ef7` | `88a9f050a243f1b93553f1cff447b9eaa343f6c4` |
 | 30 | iex-air-named.patch | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` | `5f53cd0f903bef2396e4acaf80004ee98ac2467f` |
 | 31 | m3-valve-waits.patch | `c742e9212640959f5870908af26631f77614f2190229110fe4059557337e5821` | `04532a4d8c303f521cf56575822b8a76229634b0` |
-| 32 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
-| 33 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
+| 32 | m3-stage-speed.patch | `639be684fbd403dec6d35ebcee2ccf74adc43a7c605a7ad17857b4830fcb4704` | `a090ce1927e70e05a0e35fa138af066354110226` |
+| 33 | x-judge-copies.patch | `35986ce11d2267ce4f515bd3617560649977acdd8f087ac01455161373524267` | `f4b9d9665ec332cbf9172c3e942e5749049028c6` |
+| 34 | x-combo-lock.patch | `d7cf66eb78eac745d8256dc5591901528fcb7fd490271ef73643e27cd1a1745c` | `d548d988f7bb9534d7957ae483f644840a3ccea3` |
