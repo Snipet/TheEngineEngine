@@ -161,7 +161,7 @@ engine's change at the fade's quiet, where `configure` runs; `Listen::block`; th
    `mm.torque(...)` added when driven; else `crank.bench(...)` (the dyno's torque and inertia in place of the load
    dial's while `dynoOn`) or `car.step(...)`; `crank.ripple(torque)`; the brake torque's mean and the cycle's speed
    spread (reports only).
-7. `ex.tick(qThr, drop, crankHz, dps)`, `boost.sound(crankHz, mdot, bov)`, `ex.tickStarter(crankHz, starterOn)`.
+7. `ex.tick(qThr, drop, crankHz, dps)`, `boost.sound(crankHz, mdot, bov)`, `ex.tickStarter(crankHz, starterOn, key)` (key: it cranks by the key; the ECU's help after the catch throws no solenoid).
 
 **A two-stroke** (`spec.engine.cycle` 1 on a custom engine: `cycleUse`, card T, docs/models/twostroke.md): after step 2,
 `twoStrokeTick(dDeg)` in place of steps 3 to 7: `two.step(...)` (each cylinder with its crankcase and its own expansion
@@ -418,7 +418,7 @@ between dogs), all 0 without the motorcycle.
 rate, float boxHz, VoicesSpec* voices)`; `setClatter(int diesel, float swept)` and `pumpOn` in configure; the clicks at
 the cylinders' events (`valveClick(amp, intake)`: 1 at intake closing, 0 at exhaust closing); `void tick(float qThrottle,
 float dropRatio, float crankHz, float dpdt, int intakeModel, float intakeSound, float lashStrike)` (lashStrike: card B2's `Car::lashStrike()`; with `spec.intake.model` 1, card E's
-`intk.sound` is the intake's voice in place of the box filter) then `void tickStarter(float crankHz, float starterOn)` each sample;
+`intk.sound` is the intake's voice in place of the box filter) then `void tickStarter(float crankHz, float starterOn, bool key)` each sample;
 `control16(...)` last in `Engine::control16`, only while `spec.voices.model` is 1 or the voices glide out (card M: the
 car's gearbox, the torque, the coolant, the key, the boost and gate, `vt.clatter`); `busy()` (the pump's prime, a fan,
 the starter running down); out: `intake`, `mech`, `block`, `comb`, `starter`, `mouth` (the intake's mouth alone, before the throttle's hiss), and with model 1 each voice's own:

@@ -207,6 +207,26 @@ TEST_CASE("starter: on again after the catch it does not strike anew, and by the
     };
     CHECK(again(0) > 3.0);
     CHECK(again(1) < 1.5);
+    // nor does the solenoid fall back again as the help ends: its clack's own ring, 1 ms after (under the motor's run-down in the sound)
+    const auto back = [](int helps) {
+        Rig rig;
+        rig.set("crankHz", 3.33);
+        rig.set("starterOn", 1.0);
+        rig.run(0.5, Starter);
+        if (helps != 0)
+        {
+            rig.set("starterOn", 0.0);
+            rig.run(0.05, Starter);
+            rig.set("starterHelps", 1);
+            rig.set("starterOn", 1.0);
+            rig.run(0.5, Starter);
+        }
+        rig.set("starterOn", 0.0);
+        rig.run(0.001, Starter);
+        return std::fabs(rig.get("vo.start.clack.z1")) + std::fabs(rig.get("vo.start.clack.z2"));
+    };
+    CHECK(back(0) > 1.0e-3);
+    CHECK(back(1) < 1.0e-6);
 }
 
 TEST_CASE("clicks: no voice steps when it starts or stops", "[sound][clicks]")

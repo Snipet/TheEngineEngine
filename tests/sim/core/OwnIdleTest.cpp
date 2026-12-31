@@ -713,6 +713,65 @@ TEST_CASE("the starter helps again only a light start on its own", "[core][engin
     CHECK(helps("engines/ref-01-twin-360", 350.0, 0.1, 0.4, Bay, false) == 0.0); // (the starter's dial off)
 }
 
+// The stall's clock waits for the help and no longer: driving, an engine dragged under its stall speed is taken as stopped once the
+// half second is over; one that gets no help, at once
+TEST_CASE("an engine dragged under its stall speed on the road is taken as stopped", "[core][engine][idle]")
+{
+    for (const auto& [build, by] : {std::pair<const char*, double>{"engines/ref-01-twin-360", 0.75}, {"archetypes/kei-660-triple-turbo", 0.25}})
+    {
+        INFO(build);
+        Bench b(build);
+        std::string error;
+        for (const tee::HeldValue& h : tee::warmEngine())
+            b.player().instance().write(b.player().schema(), h.path, h.value, error);
+        b.ctl().mode = 1;
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
+            b.play(double(Bench::kBlock) / Bench::kRate);
+        REQUIRE(b.tel("engine.state") == 2.0);
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        double t = 0.0;
+        while (t < 2.0 && b.tel("engine.state") == 2.0)
+        {
+            b.write("crank.omega", 150.0 * 3.14159265358979 / 30.0);
+            b.play(double(Bench::kBlock) / Bench::kRate);
+            t += double(Bench::kBlock) / Bench::kRate;
+        }
+        std::printf("%s held at 150 rpm, driving: taken as stopped %.2f s after its catch\n", build, t);
+        CHECK(t < by);
+    }
+}
+
+// The engine tells the starter's voice what is the key's: only then does its solenoid go home
+TEST_CASE("the starter's solenoid goes home by the key, not by the ECU's help", "[core][engine][idle]")
+{
+    Bench b("engines/ref-01-twin-360");
+    std::string error;
+    REQUIRE(b.player().setSpec("voices.model", 1.0, error));
+    for (const tee::HeldValue& h : tee::warmEngine())
+        b.player().instance().write(b.player().schema(), h.path, h.value, error);
+    b.ctl().mode = 0;
+    b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+    b.play(0.03);
+    CHECK(b.tel("engine.state") == 1.0);
+    CHECK(b.field("ex.vo.start.struck") == 1.0);
+    for (int i = 0; i < 300 && b.tel("engine.state") != 2.0; ++i)
+        b.play(double(Bench::kBlock) / Bench::kRate);
+    b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+    int helped = 0, home = 0;
+    for (int i = 0; i < 30; ++i)
+    {
+        b.write("crank.omega", (i < 5 ? 900.0 : 300.0) * 3.14159265358979 / 30.0);     // (it lets go, then helps)
+        b.play(double(Bench::kBlock) / Bench::kRate);
+        if (i < 5)
+            continue;
+        helped += b.field("ecu.starterOn") != 0.0;
+        home += b.field("ex.vo.start.struck") != 0.0;
+    }
+    CHECK(helped > 10);
+    CHECK(home == 0);
+}
+
 // And from a key flicked while it runs down: it is taken as running at once, so the half second is counted from there
 TEST_CASE("a key flicked for a fifth of a second does not stop a small twin", "[core][engine][idle]")
 {
