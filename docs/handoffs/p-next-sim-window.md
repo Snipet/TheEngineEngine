@@ -555,7 +555,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | **FP's light** | | | | |
 | 19 | `fp-clutch-light-v2` | c571a4d1 | plain, no `sim` | 9ed65767 |
 | 20 | `fp-clutch-light-warm-v2` | 1147e98e | plain, no `sim` | 9ed65767 |
-| 20a | `ie3-layout-6` (to be filed by IE-3 over this table's 22, without the air conditioner's) | — | the pages' place, no `sim` | 9ed65767 |
+| 20a | `ie3-layout-6` (IE-3, filed 23:08) | a924afc6 | plain, no `sim` | 9ed65767 |
 | **S1's wall** | | | | |
 | 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
 | 22 | P's keys commit, after stage 1 | | `content/builds` only | 0f9dbafd |
@@ -678,3 +678,10 @@ decision, 17:58) has no `sim`, and it must not wait behind a rotary bake.
   rotary idle, and N1's two) stay as above: (i) to (iii). If they are not in when K's push is green, they go to the
   window after together.
 - K is asked for the night seconds by file (K: `session_01LFAGgPuDhrgAnggttDA8nH`).
+
+**`ie3-layout-6` FILED (IE-3, 23:08): a924afc6, a git am file.** P laid it at 23:08:
+- It goes on plain at 20a; the hash stays 9ed65767.
+- The wall goes on plain over it: `sim` 0f9dbafd, tree **310381b6**, IE-3's tree to the hash.
+- With `d-signed-speed` at 21a: faccf7a1, then the wall, `sim` a4aa026b, tree ad9cfbc8.
+- IE-3's measures: ui's day tier 506 of 506 and lint 0 on that tree; its night is running.
+- VER-G's word on what differs from -5 is owed.
