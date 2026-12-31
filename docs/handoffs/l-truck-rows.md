@@ -1,5 +1,22 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**`d-truck-sounds-v3` (60529e3e) CHECKED BY D's PROTOCOL: AGREED (17:46 UTC by `date -u`).**
+- **The reading:** a scratch tree, the head + v3, PROBE switches for level −50, a purge at 12 s, the source at a tenth.
+  Warm, idled 10 s, the act at 12 s, the loudest tenth within 0.64 s, both channels' energy. 170 renders.
+- **Straight:** the whole over the tenth is 0.00 dB, the litre six's purge, both listeners, all five views.
+- **Older less newer, the fit trucks' mean (their spread), Exhaust / Rear / Side / Engine / Cabin:**
+  - grind 0.0 (4.0) / −0.2 (6.7) / −0.2 (6.0) / −0.3 (0.7) / **+2.4** (9.6). The cabin is the lead's 1.00 over the
+    mean. The litre six +1.9, the V8 truck +7.4, **the classic −2.2: just over "no truck more than some 2 dB
+    quieter"**, for VER-G's ear.
+  - valves +0.3 (4.3) / −0.1 (6.8) / +0.2 (5.9) / −0.3 (0.6) / +0.1 (8.9)
+  - purge −0.5 (4.1) / −0.5 (6.8) / −0.4 (5.9) / −0.3 (0.5) / −0.2 (8.9)
+- **The tractor, the sound alone in absolute level at model 0, less the litre six's:** within 0.2 dB at four views,
+  the grind −0.8 in the cabin. That agrees with D's "within 0.7 at Exhaust and Cabin". Over its own idle it still reads
+  +19 to +23 in the cabin: card (3), its idle.
+- Prediction (17:40:00): straight; the means within 1 dB but the grind's cabin (+1 to +3); the tractor within 1 dB in
+  absolute: **all right.**
+
+
 **MY ENGINE VIEW's 2 dB: FOUND, BY VER-E; CONFIRMED (17:02 UTC by `date -u`).** It is my run's idle, read 1 s after the
 starter let go, while the engine was still coming down.
 - The litre six at the Engine view, −50, warm: the idle at 3 to 4 s is −66.6 / −70.2 (older / newer). At 12 to 13 s
