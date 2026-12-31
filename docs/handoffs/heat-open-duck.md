@@ -60,3 +60,9 @@ In `Build` as ruled (`nextDocument`, `undo`, `redo`) and `SimHost::process`; `te
 - A single and two twins (`engines/ref-00`, `-01`, `-02`) die outright: H2's too.
 
 **Proposed:** 0.7 s, read again over H2's file, then settled. The bound then: over it only what the case names.
+
+## 6. Ruled by the lead (12:39 UTC, 31 Dec; written 31 Dec, 12:40 UTC)
+
+1. The 56 read again over H2's `h2-opened-live`; then the SHORTEST silence that does it, 0.4 s if it will.
+2. Over the engine's own largest step: only builds the case names, each with its figure and reason. Still a third of them: back to the lead.
+3. The switch's own tick and thump, in the first 100 ms after the duck lets go, measured apart: no named exceptions there. **Not yet measured.**
