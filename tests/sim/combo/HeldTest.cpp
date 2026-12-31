@@ -388,3 +388,27 @@ TEST_CASE("a watch's event over its red ceiling at 40 draws its confirming copie
     CHECK(notConfirmed.watchPooled.at("start") < 0.021);
     CHECK(under.watchPooled.empty());
 }
+
+// The gate (kCopyGate, one number in one place; its value set at the push by K's reckoning: the lead, 31 Dec 19:29):
+// copy 0's worst event just over it takes the row's copies; just under it, the row is its one draw
+TEST_CASE("a row takes its copies when copy 0 is over kCopyGate of a bound, and only then", "[fast][fast-2][combo]")
+{
+    const NightlyFor nightly;
+    REQUIRE(kCopyGate >= 0.70);
+    REQUIRE(kCopyGate <= 0.80);
+    // bounds of 10 at every event: no real window comes near them (no click of its own), so the hook's figures decide
+    ReferenceBound wide = tinyBounds();
+    wide.whole = wide.wholeHigh = 10.0;
+    wide.byName["start"] = wide.byNameHigh["start"] = 10.0;
+    wide.step = 1e9;
+    const auto play = [&wide] {
+        return judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true, wide, false);
+    };
+    startAt(kCopyGate + 0.02);
+    const Verdict over = play();
+    startAt(kCopyGate - 0.01);
+    const Verdict under = play();
+    setCopyHook(nullptr);
+    CHECK(over.copiesTaken >= 5);
+    CHECK(under.copiesTaken == 1);
+}

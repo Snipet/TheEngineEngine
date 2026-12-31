@@ -517,6 +517,14 @@ namespace combo
     // The third stage (the lead's ruling, 23 Dec 22:57): a median of five at or under kNearLow of an event's bound passes;
     // over it the row takes copies to 15, then 40, and only the median's interval makes it red
     inline constexpr double kNearLow = 0.85;
+    // THE GATE: a row takes its copies when its unmoved copy 0's worst event is over kCopyGate of its bound (or it has a
+    // click, a dc fault, or a record). On the phase probe's 17 row-events at their bound (+-0.15 s, 425 plays):
+    //   0.80: 4.5 % of plays miss their copies (one night in 22)
+    //   0.75: 1.6 % (one in 60), at 203 more rows of 5 copies a night (812 runs, some 2.3 core-hours: the window night)
+    //   0.70: none of 425, at 553 more rows (2212 runs, some 6 core-hours), only with the night in three parts
+    // THE VALUE IS SET AT THE PUSH by K's reckoning of the night's parts (each under 233 min: the lead, 31 Dec 19:29);
+    // the file keeps 0.80 until then
+    inline constexpr double kCopyGate = 0.80;
     // The lowest of `excess` over a reference's copies (-1 where none had a period): the nightly bound's make-up
     double lowestExcess(const std::vector<double>& excess);
     // Whether the running Catch case is tagged [nightly] (ComboTest.cpp's listener sets it at each case's start; false in

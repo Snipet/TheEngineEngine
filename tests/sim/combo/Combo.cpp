@@ -1793,7 +1793,7 @@ namespace combo
         for (const Failure& f : v0.failures)
             near = near || isClick(f) || f.check == "dc";
         for (const Verdict::Window& w : v0.windows)
-            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > 0.80 * w.bound);
+            near = near || (w.bound > 0.0 && w.excess >= 0.0 && w.excess > kCopyGate * w.bound);
         // (x-known-ceiling: a held row always takes its copies; in the list mode every row takes 5, its candidates read
         // from them)
         near = near || force || !bimodal.empty() || !held.empty() || !forty.empty() || listMode();
