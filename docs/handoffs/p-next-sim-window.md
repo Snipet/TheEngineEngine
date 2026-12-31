@@ -95,3 +95,29 @@ The chain runs in two stages, so that a moved cell can be laid at one door:
 
 When (A) is `main` and (B) is pushed, the trial is run again over the round's head with C's v5 and FP's in their places.
 The refiles owed, if any, are known then.
+
+## The state at 05:44 (the lead): what changed since the trial; nothing to assemble yet
+
+- **The round** (IE-C's) now has 24 files: HEAT's `heat-ref-staged` (c38c359a) has left this window for the round and
+  goes first, then the 23. X's judge v4 is the 25th if VER-S's GO is in.
+- **This window's order**, over the round's head:
+  1. `h2-starter-back-v2` (1fc8ac2c): GO from N3 and VER-F. H2's follow-up of cases (tests, README) lands behind it.
+  2. `s1-valves-in-place`: PENDING its final sum (0bea9ee1's `sim` unchanged; a class case added).
+  3. `s1-cam-rest` (6d2278b0): GO from VER3.
+  4. `v-cam-write`: PENDING a third form. 9f57e7d4 is NO GO (a second-stage cam field written alone ran over real
+     time), and 9fd58f18 does not land either. The third form goes over both of S1's first two.
+  5. `n1-pipes-ramp-law-v2` (89dc251f): GO from VER-G.
+  6. `s1-volume-clock`: PENDING its final sum (e8b2df4f's `sim` unchanged).
+  7. C's `c-idle-gate-v5`; FP's `fp-cam-refused-v3` (e48cdd0d).
+  8. HEAT's `heat-same-engine-v2` (4a961ed2): it changes what a seed means (lint rule 14), so it goes before the values
+     bake, making the bake one of the application's engine. It is gated on C restating its case at `EngineTest.cpp:642`
+     and on VER-S, and HEAT refiles it over this stack with the lint's marks for S1's and V's files.
+  9. Behind it: N1's rows (refiled over HEAT's, with `line`) and X's line for its judge.
+  10. P's values bake, the chain in two stages.
+- **Not in this window:** N4's three diesels (they ride the turbo window, on the owner's yes); G's stated lengths
+  (69a72980 withdrawn; a narrower v2 comes for the turbo window).
+- **When the round's head is known and the PENDING sums are in:** the trial again over that head, and the line by itself.
+
+HEAT's `heat-same-engine-v2` matters to the bake beyond its keys. If a seed then means the application's engine, the
+seven copies' nudges (the "cells that move under a nudge of the start") would have to be made again on that engine.
+That is a question for the values bake, to be measured then.
