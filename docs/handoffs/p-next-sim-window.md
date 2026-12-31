@@ -201,5 +201,12 @@ G measured on that stack:
 - the core [models] cases 511 of 511.
 
 The exhaust is in every build. So the chain's stage 1 must say, cell by cell, that no table moves by it; it is not
-taken by reading. (At 05:44 the lead had sent G's lengths to the turbo window. This is G's word of the lead's newer
-ask, put to the lead to confirm.)
+taken by reading.
+
+**CONFIRMED BY THE LEAD (06:07):** moved at 06:02 from the turbo window into this one, behind N1's ramp law.
+- The first form moved 54 shipped builds and is withdrawn. This one moves none (G's census 0 of 305).
+- It mends what a person makes today by typing a pipe's length.
+- N4's turbo stack is red without it (`EngineTest:867, :934`).
+
+Still owed before it is ordered: G's 17 exhaust nightlies on it, and VER-G's read. Nothing is assembled while the
+window's red soak stands (N1's bisect is naming the patch).
