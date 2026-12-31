@@ -2,8 +2,10 @@
 
 **FOR B, NOW** (the lead's order of 14:12, on K's read of run 52969687987). Reader: VER-E.
 
-**The patch:** `patches/d-clutch-case-day.patch`, sha256 297bc2d208934aaca9466c409b51bfe7e042625ca01b6a36ce92ac4ae06ea59d, commit 69b88ab8, over the
-branch's tree of 14:27 UTC (sim d872f13f, tests ebf4ac5f). It gives tests f614724b; `sim` unchanged. One file, `ClutchHoldTest.cpp`.
+**The patch (SECOND FILING, 14:36 UTC):** `patches/d-clutch-case-day-v2.patch`, sha256
+0e470220464ee72c44b9837ff943fae987e7400490c76da53f4b6cde9ba30b03, commit 127a6278, over the branch's tree of 14:27 UTC (sim
+d872f13f, tests ebf4ac5f). It gives tests 06f42fb0; `sim` unchanged. One file, `ClutchHoldTest.cpp`. It replaces the first (297bc2d2, 69b88ab8):
+one more case goes to the night, since the first stood on the lead's 45 s and not under it (K). The first's file is taken out.
 
 ## The miss
 
@@ -15,7 +17,8 @@ nobody held it against the rule: I did not, nor did VER-E, IE-C or the lead. A T
 
 - **To the night, their tags alone changed** (`[nightly]` added; the bodies byte for byte), under the EXISTING entry `vehicle.clutch.nightly`:
   the six's three upshifts against its twin (41 s here); the rotary's upshifts; the pull-aways after a stop; the quick chains; the
-  rotary's launch to 100 km/h; the guard's and the lock's times.
+  rotary's launch to 100 km/h; the guard's and the lock's times; the helper's launch on the roadster (the short launch case holds its
+  law by day: red with the helper on the estimate alone, below).
 - **By day, four short cases, new:** the six's 1-2; the rotary's guard, change of gear and lock; a stand in first; the launch helper. The
   pedal's case stays by day, as it was.
 - **No ctest entry added, taken or renamed,** so K's nightly count and its two parts do not move by this file.
@@ -24,13 +27,13 @@ nobody held it against the rule: I did not, nor did VER-E, IE-C or the lead. A T
 
 | | before | after | Linux on the runner, by the ratio 150.2 / 82.7 | Windows, by 253.3 / 82.7 |
 |---|---|---|---|---|
-| `vehicle.clutch` | 82.7 s | 24.9 s | some 45 s | some 76 s |
-| `vehicle.clutch.nightly` | 113 s (the sum of its cases) | 176.7 s | some 321 s | some 541 s |
+| `vehicle.clutch` | 82.7 s | 22.9 to 23.9 s, three runs | some 42 s | some 71 s |
+| `vehicle.clutch.nightly` | 114 s (the sum of its cases) | 179 s | some 325 s | not run there |
 
-The runner's figures are ESTIMATES. Under 45 on Linux is met only to within the estimate. The night's stays under two thirds of its TIMEOUT
-(600 of 900), on Windows with little to spare: K should read the first night's.
+The runner's figures are ESTIMATES. The soak runs on Linux alone (K). Its 88 s of 1d41b0ad's soak was without the V8's and the V12's case (74 s here),
+which came with the closing: 40 s here then, so that ratio is 2.2 and the night's perhaps 390 s; under 600 of 900 by either.
 
-## By day, red on each (MEASURED: a copy of the sim each, `vehicle.clutch`'s eleven cases)
+## By day, red on each (MEASURED: a copy of the sim each, on the first filing's eleven day cases, of which ten remain; the last row on the second)
 
 | the break | red by day |
 |---|---|
@@ -45,9 +48,10 @@ The runner's figures are ESTIMATES. Under 45 on Linux is met only to within the 
 | the pedal not an opening | the pedal's premise |
 | the guard's seconds carried over a gear change | the short rotary (177 N m) and the pedal's |
 | a stand counted | the short stand |
+| the helper on the estimate alone | the short launch |
 
 Where a premise is what fails (a REQUIRE), the case is red but its words name the premise, not the law.
 
 ## The tier
 
-RUNNING, from 14:30 UTC: the line follows. Lint exit 0.
+RUNNING, from 14:36 UTC: the line follows. Lint exit 0.
