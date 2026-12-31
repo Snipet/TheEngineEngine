@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 18:03 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 18:14 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -13,6 +13,8 @@
 - **The red:** `tests/sim/combo/Combo.cpp(982,21): unused function 'bootId'`, an error under `-Werror`: row 41's function is used on POSIX alone. Linux (1122 of 1122, the window's 21 of 21) and asan are green, macOS had no runner, both parts of the long run still play (the lead, 17:17 UTC).
 - **The mend:** X's `x-combo-lock-win` e9f488f1, one attribute on that one line, plain over `9c851746`; the combination's day groups and lint green on it (X, 17:29 UTC). With `docs/` taken out the tree is `c8ed3c71` (K's lay and mine the same).
 - **THE SAME BYTES (18:01 UTC).** The release trees of the mend and of `9c851746`, each built from clean without the compiler cache: all 65 programs and libraries the same by sha256 (41 and 24; every sum in [data/iec-same-bytes/release.txt](data/iec-same-bytes/release.txt)), `tee-tests-combo` among them, and `Combo.cpp.o` itself. So by the lead's rule the long run playing on `9c851746` stands for the mend, and its push asks no other. The application's trees, and the base a second time, follow here.
+- **The mend is pushed** (K, 18:03 UTC, `fd8c6827`, run 53013481408): **RED ON macOS**, a second compile error of row 41: `tests/sim/combo/ReferenceCacheTest.cpp:171` compares a file's age inside a `CHECK`; Apple's library counts that time in `__int128`, which Catch cannot print. B's first run had no Mac. Asan green; Linux and Windows still running at 18:13. Seen here too, with clang and LLVM's libc++, the library Apple's comes from: the same error word for word, and no other in B's other C++ sources.
+- **The second mend**, X's to write: brackets round that one comparison. It changes one object of Linux's, whose two cases are the day's, none of the night's: whether the long run stands for it is the lead's to rule.
 - **B lies plain on the branch's head** with A in it, and the result outside `docs/` is `70868cfd` (tried 15:42 UTC).
 
 ## B's eight files
@@ -42,7 +44,7 @@ B changes, over A, 28 files: `tests/sim/combo`, `tests/sim/vehicle/ClutchHoldTes
 
 - **The whole night on `132fb456` or `70868cfd`.** Of its 277, N3 played the two that rows 42 and 46 touch, and the window's nine ran here on `70868cfd`; the rest stand by the gate's run on `ebad0742`. B's long run on CI is the first whole night on the last tree.
 - **The tier and asan on `70868cfd` itself**, for the reason above.
-- **The sanitizer over anything but the interface's entries** (that is what the preset holds), and macOS on B: CI's alone.
+- **The sanitizer over anything but the interface's entries** (that is what the preset holds), and macOS on B: CI's alone, and it bit as Windows did (above). A part of it can be seen here with libc++; nobody had looked.
 - **THE WINDOWS BUILD, AND IT BIT.** Nobody built B for Windows before the push, and this page said only that it was CI's alone. A part of it can be seen here: clang with the MinGW headers, set to Windows, warnings only, names the same error in a minute. Run after the fact on every C++ source B changes, and all of `tests/sim/combo` (CI stopped before most of them): no other error, no other warning; VER-S found the same by its own hand. Over the whole tree with the mend, the application with it: 488 sources read, none; four not read, by name in the script's commit. Microsoft's own headers, the link and the tests' running it cannot show.
 - **A whole listening check:** not called, since the bench's sounds are the same to the bit (below).
 
@@ -68,7 +70,7 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
-6. IE-C's `iec-windows-look-v2` a2ff2fe5 (3b02108a is void: it could pass what it had not read, VER-S): FILED, VER-S reads. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC).
+6. IE-C's `iec-windows-look-v3` fd14c51e (the first two forms are void): FILED, VER-S reads the difference. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC). On the tree with the first mend: 488 sources read, nothing found, seven that Windows does not build passed over by name.
 
 ## What has run, Linux, by tree
 
