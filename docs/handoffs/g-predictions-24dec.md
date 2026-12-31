@@ -2314,3 +2314,7 @@ Read (07:27Z), by IE-X's measure (its message, 07:27): NOT A SHIFT IN TIME. My p
 So the meter reads "outsized less ordinary". Next, mine: what makes the outsized pulse in the untouched
 idle. Prediction (07:27Z), before it runs: the outsized pulses are the steepening primaries' (with the
 primaries not steepening, or no floor, the untouched idle has none over 1.15 of the median in 2 s).
+
+Read (07:41Z): the outsized pulses are NOT the steepening's: without it 4 of 68 over 1.15 (up to 1.32); without the
+floor 5 (1.37); against 2 (1.22) on 1d41b0ad. My prediction MISSED. Nor the cylinders' work (IMEP 0.95 to 1.04),
+the flow noise (5, 1.33) or the mechanical voices (2, 1.22). Page g-typed-primaries.md section 1c.

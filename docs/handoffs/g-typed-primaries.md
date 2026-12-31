@@ -40,6 +40,42 @@ A scratch counter of the floor's binds (each sample whose arrival the floor held
 
 So a row gone at 960, 1040 and 1120 under a cut may only mean the hill moved to another moment of the cycle, as HEAT's coolant moved the roadster's. **Section 1's "what the cuts say" is not shown and is withdrawn as a finding;** its table stands as measured. Whole-cycle scans (every 80 samples, 75 starts) of 1d41b0ad, cut A and cut C are running.
 
+## 1c. The whole cycle, and what makes the outsized pulse (07:41Z)
+
+**The cuts over the whole cycle** (75 starts, every 80 samples, the first write's thump in 20 ms of the idle's own):
+
+| sim | bore out: worst (start), starts at 0.5 or over | length out: worst (start), starts at 0.5 or over |
+|---|---|---|
+| 1d41b0ad | 0.69 (1040), 1 | 0.60 (1040), 1 |
+| A: the primaries do not steepen | 0.09 (2480), 0 | **0.58 (2320), 1** |
+| C: no floor on how fast arrivals bunch | **0.63 (3760), 1** | **0.67 (3760), 1** |
+
+So section 1b's doubt was right: **the cuts move the hill; they do not end it.** Cut A happens to leave the bore's under; the length's is over at another start.
+
+**IE-X's measure (07:27):** the typed run's next pulse is 1.30 times the ordinary one; the idle alone makes such pulses by itself (5 of 66 over 1.15 of the median in 2 s); a pulse merely moved reads only 0.03 to 0.23. So the meter reads "outsized less ordinary". The lead's question is then what makes the outsized pulse in the untouched idle.
+
+**Measured here, the untouched idle, 2 s from the hand's moment.** Pulses are the left ear's troughs at least 1000 samples apart; depths are shares of the median:
+
+| sim | pulses | over 1.15 of the median | the largest |
+|---|---|---|---|
+| 1d41b0ad | 68 | 2 | 1.22 |
+| A: the primaries do not steepen | 68 | 4 | 1.32 |
+| C: no bunching floor | 68 | 5 | 1.37 |
+| D: the builder's flow and jet noise off (`noiseTrim` 0) | 67 | 5 | 1.33 |
+| the mechanical voices at -60 dB (`voices.level`) | 68 | 2 | 1.22 |
+
+- **The cylinders do not make them.** Each cylinder's last whole cycle, read as each completes (134 readings in the 2 s, on 1d41b0ad):
+  - IMEP 0.95 to 1.04 of its median (1.8 % spread);
+  - peak pressure 0.96 to 1.03;
+  - trapped mass 0.99 to 1.01;
+  - none over 1.15. Without the primaries steepening, the same.
+- **Nor the steepening, its floor, the flow's noise or the mechanical voices:** with each taken away, outsized pulses remain, as many or more.
+- **They come at no regular place.** On 1d41b0ad: the 5th (1.17), the 20th (1.22), the 31st, 35th and 54th (1.08 to 1.10) of 68. No beat shows in 2 s.
+
+**My reading, not shown:** the cylinders' pulses are even within 5 %, and the gas sound leaving the tail is not. So the unevenness is made between the valves and the tail, by the exhaust's waves adding now constructively, now not: the reflections' timing drifts against the firing as the idle's speed wanders. That is the pipes' acoustics working as meant, not a fault of a pipe. A typed size changes those reflections at once, so it can tip one of those pulses onto the next firing, which fits IE-X's "whatever was typed".
+**The cut that would show it, tried and not working:** the speed held fixed over the idle. The rig's frame loop did not take my scratch `holdSpeed` (the same 994 to 1024 rpm with it and without).
+*Not tried:* the turbine's part (IE-X's `pTurbine` is the first to part).
+
 ## 2. Next, before any mend
 - **Shown, not read:** where the floor binds. I'll count in each primary, sample by sample, with and without the write, over the 20 ms.
 - **Heard?** The row's level against the idle's own, by band, at 1040.
