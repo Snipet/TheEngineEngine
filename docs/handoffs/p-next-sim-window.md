@@ -579,14 +579,26 @@ one push with C's rows by load and C's host case". So it waits for the values ba
   every key) and the duck's v2 (not filed; `heat-open-duck` 07fb1036 is v1). Then S1's dials, N1's rows with X's line,
   `h2-cam-stage-v3` with its cases and C's rows (`kCamBakeVersion` 8), and P's values bake in stages.
 - **`h2-air-conditioner-v2`** (df753b30) only with H2's rotary file (`h2-rotary-idle`, not filed): without it the
-  rotaries do not hold their idle. Behind them come `n1-shared-port-4` (2f02c89f), whose rows are red until they are
-  green or ruled, and `ie3-layout-5` (2d357fcb, refused without the air conditioner's). All four go to the window after.
+  rotaries do not hold their idle. Behind them come `n1-shared-port-4` (2f02c89f) with its count, and `ie3-layout-5`
+  (2d357fcb, refused without the air conditioner's). **They join this window if they are filed and read before it is
+  laid (the lead, 22:52); see "The four that may join" below.** CORRECTED: P had written that `n1-shared-port-4`'s rows
+  are red. That was h2.md's reading of N1's SECOND form (852d0395) under the old law, not of `-4`. On H2's re-centred law
+  (N1's section 13.2, 22:06) `-4` gives the same idle to the rpm, and its count case is green.
 - **Not filed, so not this window:** `h2-opened-parts` (only a WIP on the branch; it is to carry `stepIs`, which HEAT's
   `heat-switch-keeps` v2 and the glide ask for), `ie3-bank-drag` v2 (v1 only on the branch), and `ie1-gear-says` v3
   over the truck hands (v2 only).
 
-**(c) The night:** if the owner gives no third soak part, K and P cut to what fits. P's cut, in order of what leaves
-first: H2's three (16 to 18), then FP's light, then S1's wall. D's five, the starter's three and the page's six stay.
+**(c) The night, the cut DEALT AGAIN (the lead, 22:52): by what the owner asked for.** If there is no third soak part:
+- **They stay, as the owner's own asks:**
+  - FP's clutch light (19, 20): "I do want a clutch slip indicator". It is cut last.
+  - The trucks out of neutral: D's `d-reverse-stays` (4), and IE-1's `ie1-gear-says` v3 when it is filed.
+  - The truck sounds: `d-truck-sounds-v4` with `d-window-cases` (3, 5).
+- **They leave first, as nobody outside asked for them by name:**
+  1. S1's wall (21);
+  2. H2's three (16 to 18);
+  3. then the page's six, by their night weight, heaviest first.
+- The night seconds by file are K's reckoning and are not on any page P can find. P has asked K for them, and the
+  list by weight goes here when they come.
 
 **Readers' words brought to today (the lead, 22:50):**
 - `s1-volume-clock` 9bc5a69d: **VER3, GO WITH 2 LOW** (10:31:55). Its base was 1d41b0ad, the starter v2, 437a2d2a,
@@ -607,3 +619,36 @@ first: H2's three (16 to 18), then FP's light, then S1's wall. D's five, the sta
 - So the turbo window's real moves are the flat-plane's 5786 top, the vee's 6500 at middling load, and the rotary's
   5786 top load, which is small. The turbo four is to be read on P's bake with its new spring.
 - Not nudged: the straight six's 4257, the boxer's 3443, and the vee's 1000 and 1786.
+
+## The four that may join (the lead, 22:52): what would stop them if H2 files tonight
+
+The window is laid only once K's push is green (its soak parts end about 02:30 UTC). Measured over this page's trial
+head (`sim` 0f9dbafd) at 22:55:
+- `h2-air-conditioner-v2` df753b30: **REFUSED** at `sim/engine.fm:1709`. The three-way merge cannot be built either: its
+  base blobs for `sim/ecu/ecu.fm` are not here (it was filed over H2's own item 19, not this order).
+  **H2 owes a refile over this window's order** (behind 18), or its rotary file carries it over that order.
+- `n1-shared-port-4` 2f02c89f and `n1-shared-port-idle-count` 2f96c9e1: both go on PLAIN over 0f9dbafd, giving `sim`
+  c9b1225b. This is without the air conditioner, so it is only a hash and not a place.
+- `ie3-layout-5` 2d357fcb: refused here at `EnginePagesTests.cpp:58` and `EngineSidebar.cpp:227`, as IE-C found. It
+  goes on behind the air conditioner's file.
+
+What would stop them, in order:
+1. **The air conditioner's refile, with `h2-rotary-idle` filed over it**, both over this window's order. Then the
+   readers' GO on the rotary file (it is not filed), and on the refile if it changes more than context.
+2. **N1's whole tier with both of its files, and H2's new night entry** (N1's section 13.2, "Left"). Both wait for H2's
+   file. The count case takes 174 s of one core.
+3. **The bake.** By N1's census, `n1-shared-port-4` moves the two rotary cars and their two engine parts. A rotary table
+   is likely to move with them, which a keys window does not allow. The lead ruled at 22:11 that they come "with P's
+   bake; the owner's table before anything lands". So if they join, stage 1 names each rotary cell that moves to
+   `n1-shared-port-4` and `h2-rotary-idle`. Each is judged by the tie rule against its scatter, not shipped as keys. The
+   gate's readout on the rotaries is run in the car with the air conditioner off, as the gate asks. Also owed:
+   - the owner's table;
+   - the night's room for N1's and H2's entries.
+4. **`ie3-layout-5`** has nothing of its own in `sim`. Once the air conditioner's refile is in, it needs only its own
+   lay. IE-C or IE3 checks that it goes on plain behind it, and the tier.
+
+If 1 is not in by the time K's push is green, the four go together to the window after. None of them goes without
+the others.
+
+`d-signed-speed`: VER-E has been asked for its word (the lead, 22:52). When H2's starter v3 is filed, P matches it to
+05293e93 and tells IE-C.
