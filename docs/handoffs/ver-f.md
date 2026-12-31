@@ -2381,7 +2381,7 @@ It is no worse than before the patch, and the new amber line would speak. So: th
 
 - **(1) Who hears it, and the other pages.** Two inspectors are listened to: every page of rows, and the part card's list. Both hand it to the workspace shown; the engine's alone does anything. The eight pages of two builds, their visible values wheeled, dragged, and dragged out and home, before and after: document, steps of undo, redo, to the bit the same (16 hashes of 16; the banks and pins left out).
 - **(2) The law of `stands.roll`.** Read: every field compared exactly, the companions' values too, asked of the document as it was. For any field but an angle it is as strict as it was. Both ways, by my hand: a bank's move also writing a place: `PageStandsTests:705`; any other field's doing it: `:705`, `:151`, `:161`, `:724`; the revolution not carried: `:705`; carried to the wrong value: `:705`. It asks the product's own function what should go along; that function is held by `BankDragTests:102`.
-- **(3) Undo and redo.** Both banks, 21 ways of the hand each: always one undo to the saved bytes and the same step, redo right, no empty step left.
+- **(3) Undo and redo.** Both banks, 20 ways of the hand each: always one undo to the saved bytes and the same step, redo right, no empty step left.
 - **(4) Faster than the frames.** 40 moves with no frame between, one jump, nine times there and back, twelve notches with and without frames: the same revolutions for the same angle, each time.
 - **The rule itself:** 42,000 random moves over every layout with revolutions set by hand between: 8,503 carried, 0 wrong, worst 0.0001 degrees.
 
