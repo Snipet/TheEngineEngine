@@ -1,0 +1,46 @@
+// N1 SCRATCH: the charge of each firing of a rotary held at a speed, its idle valve pinned (pin-*/sim's n1Pin)
+TEST_CASE("n1 turns", "[.n1turns]")
+{
+    const auto env = [](const char* n, const char* d) { const char* e = std::getenv(n); return std::string(e ? e : d); };
+    const double k = 9.5492966;
+    std::map<std::string, double> set{{"intake.model", std::stod(env("N1T_INTAKE", "1"))}};
+    std::istringstream vs(env("N1T_VALVES", "0.6"));
+    std::vector<double> valves; double q; while (vs >> q) valves.push_back(q);
+    std::istringstream rs(env("N1T_RPMS", "700"));
+    std::vector<double> rpms; while (rs >> q) rpms.push_back(q);
+    const bool freed = env("N1T_FREE", "0") == "1";
+    for (double valve : valves) for (double rpm : rpms)
+    {
+        Bench b("engines/" + env("N1T_BUILD", "rotary-4"), set);
+        b.start(2.0); b.warm();
+        b.ctl().mode = 2; b.ctl().throttle = 0.0f; b.ctl().dynoSpeed = float(rpm / k);
+        b.write("n1Pin", valve); b.write("comb.n1PinT", 1.0);
+        b.play(8.0);
+        if (freed) { b.ctl().mode = 0; b.play(4.0); }
+        double cut = 0;
+        const int n = int(b.field("lay.n"));
+        std::vector<double> last(std::size_t(n), 0.0), prev(std::size_t(n), -1.0);
+        for (int c = 0; c < n; ++c) last[std::size_t(c)] = b.field("comb.dilution[" + std::to_string(c) + "]");
+        std::vector<double> dil, burn, air; double sxy = 0, sx = 0, sy = 0, sxx = 0, syy = 0, np = 0;
+        const double at = b.field("airThrottle"), av = b.field("airValves");
+        double tq = 0, nb = 0, pl = 0, w = 0, lo = 1e9, hi = 0; const double T = freed ? 20.0 : 10.0;
+        b.play(T, [&] {
+            tq += b.tel("engine.dynoTorque"); cut += b.field("ecu.fuelCut") != 0; pl += b.field("intk.pPlenum"); const double r = b.tel("engine.speed") * k; w += r; lo = std::fmin(lo, r); hi = std::fmax(hi, r); ++nb;
+            for (int c = 0; c < n; ++c) {
+                const std::string s = std::to_string(c); const double d = b.field("comb.dilution[" + s + "]");
+                if (d == last[std::size_t(c)]) continue;
+                last[std::size_t(c)] = d; dil.push_back(d);
+                const double cb = b.field("cyl[" + s + "].cBurn"); burn.push_back(cb);
+                double& p = prev[std::size_t(c)];
+                if (p >= 0) { sxy += p * cb; sx += p; sy += cb; sxx += p * p; syy += cb * cb; ++np; }
+                p = cb;
+            } });
+        const auto st = [](const std::vector<double>& v) { double m = 0, s = 0; for (double x : v) m += x; m /= double(v.size()); for (double x : v) s += (x - m) * (x - m); return std::pair{m, std::sqrt(s / double(v.size()))}; };
+        const auto [dm, ds] = st(dil); const auto [bm, bs] = st(burn);
+        double miss = 0; for (double x : burn) miss += x < 0.2;
+        const double corr = (np * sxy - sx * sy) / std::sqrt(std::fmax((np * sxx - sx * sx) * (np * syy - sy * sy), 1e-30));
+        std::printf("TURNS valve %.2f %4.0f rpm (%.0f, %.0f to %.0f): torque %6.1f N m, plenum %5.1f kPa, throttle %5.2f g/s, valves %5.2f g/s | charges %zu: burned share %.3f sd %.3f, what burns %.3f sd %.3f, under a fifth %.0f %%, with the same face's last %.2f; fuel cut %.0f %% of the time, ends at %.0f rpm\n",
+                    valve, rpm, w / nb, lo, hi, tq / nb, pl / nb / 1000, (b.field("airThrottle") - at) / T * 1000, (b.field("airValves") - av) / T * 1000, dil.size(), dm, ds, bm, bs, 100 * miss / double(burn.size()), corr, 100 * cut / nb, b.tel("engine.speed") * k);
+        std::fflush(stdout);
+    }
+}

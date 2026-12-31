@@ -22,3 +22,16 @@
 
 2026-12-31T14:49:03Z before the runs on today's sim (4426ef63): the 21 combo entries print the same rows to the digit, same 53 failed (no shared port on a piston build);
 the two text entries: text.over red the same; overprint.near on rotary-twin-13: not known, it may be this patch's.
+
+2026-12-31T16:36:41Z H2's rotary-4 (intake.model 1, valve pinned, dyno-held 700 rpm), before any run:
+(a) today's tree takes in more at the valves than through throttle+idle valve (gas made), the joint tree the same within 5 %: that is why one wants 0.4 and the other 0.6;
+(b) burned share per charge higher and more scattered on the joint tree at equal valve, mean over 0.6; at equal AIR through the throttle the two alike;
+(c) mean torque at a pinned valve rises with speed 500 to 1100 on the joint tree (unstable by itself); less so on today's.
+2026-12-31T16:39:37Z result: (a) WRONG (valves = throttle within 1.5 % on both), (b) right (0.55-0.61 burned for 0.41-0.52), (c) WRONG (torque falls with speed on both).
+next, before the runs: joint at half the inner rate reads the same burned share within 0.02 (not a step artifact); free at pinned valve 0.6-0.7 swings, at 1.0 steadier;
+the late misfires sit in one band of speed near 900; rotary-3 reads the same kind, less.
+2026-12-31T16:42:04Z result: step size no (eco reads the same within 0.005): right; free at 1.0 steadier: WRONG (667 to 1913 with every charge burning); one band near 900 to 950: right; rotary-3 less: right.
+next, before the run: the free swing at a pinned 0.6 and over is the overrun fuel cut going on and off (some of the blocks cut); with the cut held off (scratch) it settles; at 0.4 free it lives near 780 or stops by misfire, no cut.
+2026-12-31T16:43:58Z result: the cut is on 33 to 60 % of the time at 0.6 to 1.0, 2 % at 0.55 (swings there too: not the cut alone); 0.3 to 0.5 stop (at 0.4: "lives or stops by misfire").
+next, before the run: cut off: steady at 0.7 and 1.0, still swinging at 0.55; the dilution's toll moved out of reach (0.62 to 0.90), cut as is: lives and steady at 0.4 to 0.6, as today's tree.
+2026-12-31T16:46:30Z result: cut off: 1.0 steady, 0.55 swings: right; 0.7 steady: WRONG (1055 to 1493). Toll away: 0.5 steady: right; 0.4 (148 to 1658) and 0.6 (the cut) steady: WRONG.

@@ -1,5 +1,60 @@
 # L: the truck sounds' rows at listener model 0, set by the output (31 Dec 2026)
 
+**MY ENGINE VIEW's 2 dB: FOUND, BY VER-E; CONFIRMED (17:02 UTC by `date -u`).** It is my run's idle, read 1 s after the
+starter let go, while the engine was still coming down.
+- The litre six at the Engine view, −50, warm: the idle at 3 to 4 s is −66.6 / −70.2 (older / newer). At 12 to 13 s
+  it is **−71.9 / −77.8**, VER-E's −71.5 / −77.6 within 0.4.
+- The sounds agree with VER-E's in absolute level at both listeners.
+- So every row I read with an idle at 3 s (all of this page's) is off by the idle's fall. The protocol's 10 s of idle
+  is right.
+- Prediction (17:02:30): the idle falls 4 to 6 / 6 to 8 dB, to within 1 dB of VER-E's: **right** (5.3 / 7.6; 0.4).
+
+
+**AT −50, BY ENERGY (16:46 UTC by `date -u`, the lead's 16:42 ruling).**
+- **The reading:** −50 forced in the listener (a PROBE define in scratch), the source whole, both channels' energy, the
+  three fit trucks. Straight: the whole over the tenth is 20.0 dB for all three sounds.
+- **Side AGREES with D within 1 dB:** grind 0.88, valves 0.90, purge 0.96, against 0.91 / 0.99.
+- **Engine PARTS by 2.0 to 2.3 dB:** grind 0.76, valves 0.56, purge 0.55, against D's and VER-E's 0.96 / 0.72. So my
+  16:43 note below ("my −24 squeezes the idle") is WRONG: it is not the squeeze.
+- **One untested difference:** my runs start warm. If the gap stays, the lead's 16:42 ruling gives D the midpoint
+  there, grind 0.86 and the two others 0.64: the Engine view is known to 2 dB.
+
+
+**THE ROWS D CODES (16:43 UTC, my word to D; the lead's 16:42 ruling):**
+- **grind:** 0.80 / 0.65 / 0.91 / 0.96 / 1.27 (the cabin the litre six's own, the lead's condition);
+- **valves and purge as one row:** 1.65 / 0.80 / 0.99 / 0.72 / 0.17.
+- Read by D at `sound.level` −50 written into the instance, the source whole, by the **energy of both channels**. Twice
+  the gain reads +6.0 to +6.1 at every view, and −80 reads the same.
+- **My two errors in the 16:41 check:**
+  - I averaged the two channels' dB readings, which is not their energy where model 0 pans the engine (0.35 to 0.65 at
+    Side). By energy my Side moves 1.0 to 1.7 dB, to D's.
+  - My Engine view stands 2 dB from D's and VER-E's. My −24 reading most likely still squeezes the idle itself there.
+    Read, not proved.
+
+
+**READ AT −24 WITH THE SOURCE AT A TENTH (the lead's 16:34 ruling, VER-E's straight reading): VER-E's rows checked,
+16:41 UTC by `date -u`.**
+- **Every earlier figure on this page is SQUEEZED:** read at full level, or at −24 with the source at full strength.
+  None of them stands as a row.
+- **The reading:** VER-E's rows coded by view and place in a scratch tree (grind 0.81 / 0.64 / 0.72 / 0.96 / 1.27;
+  valves and purge 1.67 / 0.80 / 0.80 / 0.72 / 0.17), with the three sources at a tenth at the engine for both
+  listeners, +20. 160 renders.
+- **Older less newer, each over its own idle, the fit trucks' mean (their spread), Exhaust / Rear / Side / Engine /
+  Cabin:**
+  - grind +0.3 (4.7) / +0.3 (5.9) / −0.4 (5.8) / **+1.9** (3.3) / +3.7 (8.2)
+  - valves +1.2 (4.9) / +0.5 (6.1) / +0.2 (5.9) / **+2.0** (3.6) / +0.5 (8.9)
+  - purge +0.2 (4.6) / +0.4 (5.9) / −0.4 (5.9) / **+2.2** (3.6) / +0.5 (8.8)
+  - The V8 truck is over at every view.
+- **AGREED but for two figures:**
+  - the Engine rows read some 2 dB high (grind about 0.77, valves and purge about 0.57);
+  - the cabin grind at 1.27 leaves the litre six +0.8 over (its own about 1.16).
+- **The tractor, at the same reading:**
+  - its three sounds at model 0 agree with the litre six's absolute within 0.4 dB at four views (+2.0 to +2.5 at
+    Exhaust);
+  - **its cabin idle at model 0 is 20.2 dB under the litre six's, where model 1 has the two within 1.6**;
+  - at the other four views both listeners have its idle 13 to 29 dB under alike.
+
+
 **WITHDRAWN (16:21 UTC by `date -u`): THESE ROWS ARE SQUEEZED. Take D's v3 rows (D, 16:17), read at `sound.level` −24.**
 - My readings were at the trucks' own level. Wherever a sound stands over the idle, the listener's compressor turns it
   down, at every view, not only at Engine.

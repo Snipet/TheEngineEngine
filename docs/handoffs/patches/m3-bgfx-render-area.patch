@@ -1,0 +1,158 @@
+From faba070fca04189370002f0e6ee5dd72262d2bb2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 17:14:04 +0000
+Subject: [PATCH] build: bgfx's Vulkan draw area is held inside the image it
+ draws to: upstream's lines, laid over the pin
+
+Going into or out of full screen, bgfx could draw a 1920x1080 frame into a 1280x800 image, and Mesa's software driver
+wrote past it: shell.window.fullscreen died by SIGSEGV (docs/handoffs/m3-fullscreen-crash.md). The lines are bgfx's own,
+from aa736d56, three days after FunkGui's pin. The clone is left clean; the mended file is made in the build tree, its
+sum checked before and after, and the configure stops at any other bgfx.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ cmake/TeePins.cmake                        |  2 +
+ shell/cmake/TeeGpu.cmake                   | 65 ++++++++++++++++++++++
+ shell/cmake/patches/bgfx-render-area.patch | 40 +++++++++++++
+ 3 files changed, 107 insertions(+)
+ create mode 100644 shell/cmake/patches/bgfx-render-area.patch
+
+diff --git a/cmake/TeePins.cmake b/cmake/TeePins.cmake
+index e194a45e..5f3d0abf 100644
+--- a/cmake/TeePins.cmake
++++ b/cmake/TeePins.cmake
+@@ -71,6 +71,8 @@ tee_pin(inter
+ # each cloned at the commit FunkGui pins (its cmake/FunkGuiDeps.cmake: FUNKGUI_BGFX_SHA and FUNKGUI_BGFX_SUB_SHAS),
+ # the three inside the first's directory, where bgfx.cmake looks for them (shell/cmake/TeeGpu.cmake). The version is
+ # bgfx.cmake's tag, which also names the prebuilt shader compiler's folder: tools/shaderc-<version>.
++# One mend of bgfx's own, from after this pin, is laid over it as it is built: shell/cmake/patches/bgfx-render-area.patch
++# (applied by shell/cmake/TeeGpu.cmake, which stops the build at any other bgfx: moving this pin means looking at it).
+ tee_pin(bgfx_cmake
+   REPOSITORY "https://github.com/bkaradzic/bgfx.cmake.git"
+   COMMIT 99752df38e40179cf998bb880fe4c16c0b3d60ca      # v1.153.9385-561
+diff --git a/shell/cmake/TeeGpu.cmake b/shell/cmake/TeeGpu.cmake
+index b434cb5e..339aa595 100644
+--- a/shell/cmake/TeeGpu.cmake
++++ b/shell/cmake/TeeGpu.cmake
+@@ -35,6 +35,71 @@ if(NOT FETCHCONTENT_SOURCE_DIR_BGFX)
+   set(FETCHCONTENT_SOURCE_DIR_BGFX "${_tee_bgfx_dir}")
+ endif()
+ 
++# ---- a mend of bgfx's laid over the pin; out again when the pin moves (patches/bgfx-render-area.patch says what) ----
++# The clone is left as it is (the dependency cache holds the pin, clean): the one file is written, mended, into the
++# build tree, and bgfx compiles it in place of its own. Both sums are checked, of the committed bytes (git show: a
++# Windows checkout may hold CRLF), so a moved pin stops here instead of being patched blindly. A bgfx of one's own
++# (FETCHCONTENT_SOURCE_DIR_BGFX, which FetchContent also sets, to the clone, from the second configure on) is not touched.
++# (the two as one spelling: a path given with backslashes comes back from the cache with none)
++file(REAL_PATH "${TEE_DEPS_DIR}/src/${TEE_BGFX_CMAKE_SOURCE_NAME}" _tee_bgfx_pinned)
++file(REAL_PATH "${FETCHCONTENT_SOURCE_DIR_BGFX}" _tee_bgfx_used)
++if(NOT _tee_bgfx_used STREQUAL _tee_bgfx_pinned)
++  message(STATUS "TheEngineEngine: bgfx is ${FETCHCONTENT_SOURCE_DIR_BGFX}, not the pin's clone: built as it is, "
++                 "without bgfx-render-area.patch")
++else()
++  set(_tee_vk_before 8d5a8361ab86ac6cf88886d40673a289e4a7d7c573ac5623b5e4c8b877b78847)
++  set(_tee_vk_after 8b0de71548c6d122a59bc7508170bf496960f33987d186025d4008cc8ebfc22d)
++  set(_tee_vk_patch "${CMAKE_CURRENT_LIST_DIR}/patches/bgfx-render-area.patch")
++  set(_tee_vk_dir "${PROJECT_BINARY_DIR}/_deps/bgfx-mended")
++  set(_tee_vk_file "${_tee_vk_dir}/src/renderer_vk.cpp")
++  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_tee_vk_patch}")
++  set(_tee_vk_have "")
++  if(EXISTS "${_tee_vk_file}")
++    file(SHA256 "${_tee_vk_file}" _tee_vk_have)
++  endif()
++  if(NOT _tee_vk_have STREQUAL _tee_vk_after)        # (else as it is: nothing compiled again)
++    find_package(Git REQUIRED)
++    file(REMOVE_RECURSE "${_tee_vk_dir}")
++    file(MAKE_DIRECTORY "${_tee_vk_dir}/src")
++    execute_process(COMMAND "${GIT_EXECUTABLE}" show "HEAD:src/renderer_vk.cpp"
++                    WORKING_DIRECTORY "${_tee_bgfx_pinned}/bgfx" OUTPUT_FILE "${_tee_vk_file}" RESULT_VARIABLE _tee_rc)
++    file(SHA256 "${_tee_vk_file}" _tee_vk_have)
++    if(NOT _tee_rc EQUAL 0 OR NOT _tee_vk_have STREQUAL _tee_vk_before)
++      message(FATAL_ERROR "TheEngineEngine: bgfx's src/renderer_vk.cpp is not the file ${_tee_vk_patch} is for "
++                          "(sha256 ${_tee_vk_have}, wanted ${_tee_vk_before}): if bgfx's pin has moved, see whether it "
++                          "holds the mend, and take the patch and its block in shell/cmake/TeeGpu.cmake out")
++    endif()
++    # (the ceiling: the build tree may lie in our own checkout, where git apply would look for the file in the index)
++    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${PROJECT_BINARY_DIR}/_deps"
++                            "${GIT_EXECUTABLE}" -c core.autocrlf=false apply --whitespace=nowarn "${_tee_vk_patch}"
++                    WORKING_DIRECTORY "${_tee_vk_dir}" RESULT_VARIABLE _tee_rc ERROR_VARIABLE _tee_err)
++    file(SHA256 "${_tee_vk_file}" _tee_vk_have)
++    if(NOT _tee_rc EQUAL 0 OR NOT _tee_vk_have STREQUAL _tee_vk_after)
++      file(REMOVE_RECURSE "${_tee_vk_dir}")
++      message(FATAL_ERROR "TheEngineEngine: ${_tee_vk_patch} did not give the file it should "
++                          "(sha256 ${_tee_vk_have}, wanted ${_tee_vk_after}):\n${_tee_err}")
++    endif()
++    message(STATUS "TheEngineEngine: bgfx's renderer_vk.cpp mended (bgfx-render-area.patch)")
++  endif()
++  # bgfx's target is made later (FunkGui adds it): its source is exchanged once every directory has been read
++  function(_tee_bgfx_exchange mended)
++    get_target_property(_sources bgfx SOURCES)
++    set(_own "${_sources}")
++    list(FILTER _own INCLUDE REGEX "/src/renderer_vk\\.cpp$")
++    list(LENGTH _own _count)
++    if(NOT _count EQUAL 1 OR BGFX_AMALGAMATED)       # (amalgamated: one source that includes its own copy)
++      message(FATAL_ERROR "TheEngineEngine: bgfx does not compile renderer_vk.cpp as one source of its own (${_own}): "
++                          "bgfx-render-area.patch would not be in it")
++    endif()
++    list(REMOVE_ITEM _sources "${_own}")
++    set_target_properties(bgfx PROPERTIES SOURCES "${_sources};${mended}")
++    cmake_path(GET _own PARENT_PATH _own_dir)
++    target_include_directories(bgfx PRIVATE "${_own_dir}")
++  endfunction()
++  cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL _tee_bgfx_exchange [[${_tee_vk_file}]])")
++endif()
++# ---- (the end of the mend) ----
++
+ set(TEE_SHADERC "" CACHE FILEPATH
+     "A prebuilt shaderc of the pinned bgfx, its shaderc.stamp beside it; empty: the dependency cache's, else built here")
+ if(TEE_SHADERC)
+diff --git a/shell/cmake/patches/bgfx-render-area.patch b/shell/cmake/patches/bgfx-render-area.patch
+new file mode 100644
+index 00000000..aabe0a33
+--- /dev/null
++++ b/shell/cmake/patches/bgfx-render-area.patch
+@@ -0,0 +1,40 @@
++bgfx, Vulkan: a view's render area is held inside the framebuffer it is drawn to.
++
++While a window goes into or out of full screen the swap chain's image can be smaller, for a frame, than the size the
++frame was laid out for: bgfx clamps the image to the window's size of the moment and did not clamp the area, which Vulkan
++forbids; Mesa's software driver then writes past the image and the application dies (docs/handoffs/m3-fullscreen-crash.md;
++docs/handoffs/funkgui-0.29-findings.md, D-12).
++
++Upstream's own lines, and nothing else of that commit: github.com/bkaradzic/bgfx, aa736d56918f1e76f3362144aa9ce4a4ca10c058
++(2 Aug 2026, "VK: Fixed device memory leaks, pipeline layout lifetime, compressed blit extent, and view rect clipping",
++#3865). Licence: bgfx's (BSD-2-Clause).
++
++For bgfx c7684e20da1e385edc439ef39cdb42b8c661016f only (cmake/TeePins.cmake); applied by shell/cmake/TeeGpu.cmake, which
++checks these, of the file's bytes as committed:
++  src/renderer_vk.cpp before  sha256 8d5a8361ab86ac6cf88886d40673a289e4a7d7c573ac5623b5e4c8b877b78847
++  src/renderer_vk.cpp after   sha256 8b0de71548c6d122a59bc7508170bf496960f33987d186025d4008cc8ebfc22d
++To take it out, once the pin is at or past that commit: delete this file and its block in TeeGpu.cmake.
++
++--- a/src/renderer_vk.cpp
+++++ b/src/renderer_vk.cpp
++@@ -9778,8 +9778,18 @@
++ 						VkRenderPass renderPass = fb.getRenderPass(_render->m_view[view].m_clear.m_flags);
++ 
++ 						viewState.m_rect = _render->m_view[view].m_rect;
++-						const Rect& rect        = _render->m_view[view].m_rect;
++-						const Rect& renderArea  = _render->m_view[view].m_clippedRect;
+++						const Rect& rect = _render->m_view[view].m_rect;
+++
+++						const Rect framebufferRect(
+++							  0
+++							, 0
+++							, bx::narrowCast<uint16_t>(fb.m_width)
+++							, bx::narrowCast<uint16_t>(fb.m_height)
+++							);
+++
+++						Rect renderArea;
+++						renderArea.setIntersect(_render->m_view[view].m_clippedRect, framebufferRect);
+++
++ 						Rect scissorRect = _render->m_view[view].m_scissor;
++ 						viewHasScissor  = !scissorRect.isZero();
++ 						viewScissorRect = viewHasScissor ? scissorRect : renderArea;
+-- 
+2.43.0
+

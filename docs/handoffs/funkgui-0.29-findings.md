@@ -184,23 +184,32 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
 
 - **D-12 (bgfx as FunkGui pins it, the Vulkan renderer, at a change of the window's size; from M3, 31 Dec; FunkGui
   `517c1de`, bgfx `c7684e2` (v1.153.9385-561); Linux x64, Xvfb with openbox and Mesa 25.2.8's software Vulkan;
-  MEASURED, and the source read by M3; whether 0.28.0's pin had it was not read; Metal's and Direct3D's renderers were
-  not looked at):** while a window goes into or out of full screen, bgfx for one frame begins a render pass whose area
-  is the size the application laid the frame out for (1920 x 1080) on a swap chain image of the size X gave at that
-  moment (1280 x 800). In bgfx's `src/renderer_vk.cpp`, `createSwapChain` clamps the image, and line 9782 hands
-  `m_view[view].m_clippedRect` to `vkCmdBeginRenderPass` with nothing holding it inside the framebuffer, which Vulkan
-  forbids; lavapipe then writes past the image and the process dies (SIGSEGV or SIGILL) or its memory is spoilt.
-  bgfx's master has the mend at that line (`renderArea.setIntersect(renderView->m_clippedRect, framebufferRect)`, read
-  31 Dec). **Shown:** a Vulkan layer that compares the two sizes at every pass
-  (`docs/handoffs/m3-fullscreen-crash.md`), under a script of 200 F11 presses a run: one mismatch in three runs on
-  this repository's a806ea1a and one in two on 1d41b0ad's CI binary, each followed at once by the crash; no run
-  without a mismatch fell; a core gives llvmpipe's thread clearing row 800 of an 800-row image, the scene 1920 x 1080,
-  the main thread in `RendererContextVK::flip`. **Where it bit:** CI run 52969687987 (a806ea1a),
+  MEASURED, and the source read by M3; whether 0.28.0's pin had it was not read; Metal's and Direct3D's renderers READ
+  at the same pin and not run: see the end of this finding):** while a window goes into or out of full screen, bgfx
+  for one frame begins a render pass whose area is the size the application laid the frame out for (1920 x 1080) on a
+  swap chain image of the size X gave at that moment (1280 x 800). In bgfx's `src/renderer_vk.cpp`, `createSwapChain`
+  clamps the image, and line 9782 hands `m_view[view].m_clippedRect` to `vkCmdBeginRenderPass` with nothing holding it
+  inside the framebuffer, which Vulkan forbids; lavapipe then writes past the image and the process dies (SIGSEGV or
+  SIGILL) or its memory is spoilt. Upstream has the mend at that line
+  (`renderArea.setIntersect(renderView->m_clippedRect, framebufferRect)`; bgfx commit `aa736d56`, 2 Aug 2026, three
+  days after the pin). **Shown:** a Vulkan layer that compares the two sizes at every pass
+  (`docs/handoffs/m3-fullscreen-crash.md`), under a script of 200 F11 presses a run: a mismatch on this repository's
+  a806ea1a and on 1d41b0ad's CI binary, each followed at once by the crash; no run without a mismatch fell; over 20
+  runs, 8 with a mismatch and 7 crashed; a core gives llvmpipe's thread clearing row 800 of an 800-row image, the
+  scene 1920 x 1080, the main thread in `RendererContextVK::flip`. **Where it bit:** CI run 52969687987 (a806ea1a),
   `shell.window.fullscreen`, once: the first death by a signal in 60 runs; the entry alone never fell in 550 local
-  runs. That the runner's crash is this one is very probable and not proven (no core was kept there). **Workaround
-  here:** none yet; the lead has asked for that one line to be laid over bgfx's source in this repository's own build,
-  as a file that can be taken out when the pin moves (it will be named here when it lands). **Asked of FunkGui's
-  owner:** a pin of bgfx at or past the mend, or that line carried with the pin.
+  runs. That the runner's crash is this one is very probable and not proven (no core was kept there). **The other
+  renderers at the pin (read, not run):** neither holds the area. Direct3D 11: it is a viewport and a scissor there,
+  cut at the target: no road to this fault was seen. Metal: the unheld area goes into `setScissorRect`, which Metal
+  wants inside its target; bgfx sizes the layer itself to what was asked, so the fault would need a picture of the old
+  size handed out late, and whether that happens was not settled; upstream's master holds the area on Metal too.
+  **Workaround here, FILED AND NOT YET LANDED** (`docs/handoffs/patches/m3-bgfx-render-area.patch`): upstream's own
+  lines laid over `renderer_vk.cpp` in the build tree, the clone left clean:
+  `shell/cmake/patches/bgfx-render-area.patch` and one marked block in `shell/cmake/TeeGpu.cmake`; the configure stops
+  on another bgfx file than the pinned one. Under the layer, with it: 0 of 32 runs crashed and no pass was larger than
+  its image, the race still met in 7 of the last 16. To take it out: delete the patch file and the block. **Asked of
+  FunkGui's owner:** a pin of bgfx at or past `aa736d56`, or those lines carried with the pin, for Vulkan and for
+  Metal.
 
 ## M: missing pieces that made us keep or write code of our own
 
