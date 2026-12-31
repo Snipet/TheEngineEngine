@@ -1,0 +1,41 @@
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+// jobs on stdin-like env VG_JOBS (a file): build mode warm idle_s off_s n name ; first start and one restart; START let go at the catch (VG_HELD=1: 1 s). Audio (VG_AUDIO=1) from 0.25 s before each START, 2.25 s; log a line a ms
+TEST_CASE("vg h", "[.vgh]")
+{
+    std::string e; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf != nullptr); char line[400]; const bool audio = std::getenv("VG_AUDIO") != nullptr, held = std::getenv("VG_HELD") != nullptr; std::string w;
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string b, name; int mode = 0, warm = 0; double idle = 0, off = 0; if (!(in >> b >> mode >> warm >> idle >> off >> name)) continue;
+        tee::EngineBuild eb; if (!tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (b + ".json"), eb, e, w, false)) { std::printf("X %s %s\n", b.c_str(), e.c_str()); continue; }
+        { std::istringstream z(std::getenv("VG_SETS") ? std::getenv("VG_SETS") : ""); std::string q; while (z >> q) { const auto i = q.find('='); eb.values[q.substr(0, i)] = { std::atof(q.c_str() + i + 1) }; } }
+        p->reset(48000.0); tee::applyBuild(*p, eb); if (warm) for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        auto& c = p->controls(); c.mode = mode; c.throttle = 0; c.clutch = 0; float l[48], r[48];
+        const int s0 = 300, off0 = s0 + int(idle * 1000), s1 = off0 + int(off * 1000), end = s1 + 2000; std::string out; bool was = false; int returns[2] = {}, ms[2] = {}, firstOn[2] = {}, at = 0; double alive[2] = {}, cool = 0; bool caught = false; int since = 0;
+        std::FILE* a = nullptr; std::FILE* g = nullptr;
+        for (int k = 0; k < end; ++k)
+        {
+            const int ph = k < off0 ? 0 : 1; const int t = k - (ph ? s1 : s0);
+            if (t == 0) { caught = false; since = 0; }
+            double st = 0, on = 0, om = 0; 
+            const bool press = t >= 0 && t < 1000 && (held ? true : !caught);
+            c.ignition = t < 0 ? 0 : press ? 2 : 1;
+            if (audio && t == -250) { a = std::fopen((std::string(std::getenv("VG_OUT")) + name + "_" + std::to_string(ph) + ".raw").c_str(), "wb"); g = std::fopen((std::string(std::getenv("VG_OUT")) + name + "_" + std::to_string(ph) + ".log").c_str(), "w"); }
+            p->process(l, r, 48);
+            p->instance().read(p->schema(), "ecu.state", st, w); p->instance().read(p->schema(), "ecu.starterOn", on, w); p->instance().read(p->schema(), "crank.omega", om, w);
+            if (t >= 0 && st == 2) caught = true;
+            if (t >= 0 && t < 2000) { if (on > 0 && !was) { if (since++ == 0) firstOn[ph] = t; else ++returns[ph]; } if (on > 0 && since > 1) ++ms[ph]; was = on > 0; }
+            if (t == 1999) alive[ph] = om * 9.5492966; if (k == s1) p->instance().read(p->schema(), "heat.tCool", cool, w);
+            if (a != nullptr) { std::fwrite(l, 4, 48, a); std::fwrite(r, 4, 48, a); std::fprintf(g, "%d %.0f %.0f %.1f\n", t, on, st, om * 9.5492966); if (t == 1999) { std::fclose(a); std::fclose(g); a = nullptr; } }
+            at = k;
+        }
+        std::printf("R %s mode %d cool %.0f off %.1f %s | first: returns %d %d ms rpm %.0f | restart: returns %d %d ms rpm %.0f\n", b.c_str(), mode, cool, off, name.c_str(), returns[0], ms[0], alive[0], returns[1], ms[1], alive[1]); std::fflush(stdout); (void)at;
+    }
+}
