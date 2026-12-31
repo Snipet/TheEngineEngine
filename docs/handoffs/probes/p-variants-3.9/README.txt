@@ -8,3 +8,4 @@ Nothing else in the files differs from 1d41b0ad's (checked by parsed JSON; the f
 The keys are left as shipped, so a bake service would read these tables stale; the combo harness does not run one and
 plays a table as it stands, its use set by the Auto switches alone (ecu.fm:478; telemetry ecu.knockTable: 1 when the
 knock table is in force).
+  flat-plane-45-cam-rows-45: flat-plane-v8-45's camIn at 2100, 5400 and 6500 rpm, full load (y 0.95 and 3.0), set to 45 (the 4.5, if that is the build meant); all else 1d41b0ad's.
