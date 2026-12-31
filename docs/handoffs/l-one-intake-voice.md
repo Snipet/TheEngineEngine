@@ -18,6 +18,15 @@ The 11:29 and 11:39 rulings reached this session only at 12:23, after v1 had bee
 window's stack when it is assembled, over G's files** (the lead, 13:05). The head's `sim` has since moved to d872f13f,
 by `sim/vehicle/vehicle.fm` alone; v2 applies there.
 
+**THE LEAD's RULING (14:58), after VER-G's NO alone:**
+1. This file lands only in the turbo window, and only over G's `g-pipe-mean`: never before it, never in a push without
+   it.
+2. On the assembled stack (G's file, this one, N4's), the five builds floored (the turbo four, the boxer, the kei, the
+   three, the turbo rotary), by **eighths of the pull**, from the seat: today, with G's alone, with both. No eighth of
+   any of the five may be more than 3 LU under today's unless VER-G hears it as right. **That table goes here once G's
+   file is filed** (not yet at 14:59).
+3. From now on the census gives the **worst eighth** beside the pull's mean.
+
 ## THE FILE TO LAND: `docs/handoffs/patches/l-one-intake-voice-v2.patch`
 
 - **It replaces `l-one-intake-voice.patch` (v1, the gate alone, 5a907f49), which does not land.**
@@ -165,6 +174,30 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
     this window.
   - **So the INTAKE dial is NOT given back on a supercharger on the machine.** A Roots's inlet pulses hard in life;
     it is N4's card, and this file is not held by it.
+
+**The floored pull: its mean and its WORST EIGHTH, v2 against today, on 4426ef63 (v2 alone, without G's file)**
+(eighths of 1.25 s, 25 to 98 % of the redline; LU):
+
+| build | seat: mean / worst eighth | bay | tailpipe |
+|---|---|---|---|
+| turbo four | −3.0 / **−11.9** (6th) | −0.4 / −1.8 | 0.0 / −0.5 |
+| boxer four | −8.3 / **−12.1** (6th) | −1.0 / −3.4 | −0.1 / −0.6 |
+| kei | −0.5 / **−9.8** (8th) | −0.9 / −3.6 | 0.0 / −0.7 |
+| three | +0.3 / −4.1 (8th) | −0.9 / −3.7 | +0.1 / 0.0 |
+| rotary (turbo) | −3.1 / −7.0 (4th) | +0.1 / −1.2 | 0.0 / −0.1 |
+| diesel 2.0 | −1.4 / −6.1 (2nd) | +0.1 / −0.2 | 0.0 / −1.3 |
+| straight six | −0.4 / −3.0 (8th) | −0.1 / −1.0 | 0.0 / 0.0 |
+| hot vee | −0.4 / −1.1 | −0.4 / −1.1 | 0.0 / −0.1 |
+| pickup V6 | −0.3 / −1.0 | −0.1 / −3.1 | 0.0 / 0.0 |
+| pickup diesel | +0.4 / −0.9 | +0.1 / 0.0 | 0.0 / −0.1 |
+| tractor | +0.1 / −0.4 | +0.1 / −0.1 | 0.0 / −0.3 |
+| supercharged V8 | +0.1 / −0.2 | −1.0 / −2.1 | 0.0 / 0.0 |
+| flat-plane 3.9 | −0.1 / −0.6 | −0.1 / −0.4 | 0.0 / 0.0 |
+| rally five | −0.1 / −0.6 | −0.1 / −1.0 | 0.0 / 0.0 |
+| combo x004 | −0.1 / −0.4 | −0.2 / −0.7 | 0.0 / 0.0 |
+| combo x024 | −10.7 / **−19.4** (5th) | −2.7 / −7.9 | −0.4 / −2.7 |
+
+The holes are in the seat, at the top of the pull; at the tailpipe nothing moves past 2.7.
 
 **THE FLOORED PULL BY PARTS, in the seat** (VER-G's ask, 14:58: the pull's mean hides its top; the same renders, 2 s
 parts; rpm at the part: LU today, v1 / v2 against today):
