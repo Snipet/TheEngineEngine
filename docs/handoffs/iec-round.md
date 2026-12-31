@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 18:14 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 18:40 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -14,7 +14,8 @@
 - **The mend:** X's `x-combo-lock-win` e9f488f1, one attribute on that one line, plain over `9c851746`; the combination's day groups and lint green on it (X, 17:29 UTC). With `docs/` taken out the tree is `c8ed3c71` (K's lay and mine the same).
 - **THE SAME BYTES (18:01 UTC).** The release trees of the mend and of `9c851746`, each built from clean without the compiler cache: all 65 programs and libraries the same by sha256 (41 and 24; every sum in [data/iec-same-bytes/release.txt](data/iec-same-bytes/release.txt)), `tee-tests-combo` among them, and `Combo.cpp.o` itself. So by the lead's rule the long run playing on `9c851746` stands for the mend, and its push asks no other. The application's trees, and the base a second time, follow here.
 - **The mend is pushed** (K, 18:03 UTC, `fd8c6827`, run 53013481408): **RED ON macOS**, a second compile error of row 41: `tests/sim/combo/ReferenceCacheTest.cpp:171` compares a file's age inside a `CHECK`; Apple's library counts that time in `__int128`, which Catch cannot print. B's first run had no Mac. Asan green; Linux and Windows still running at 18:13. Seen here too, with clang and LLVM's libc++, the library Apple's comes from: the same error word for word, and no other in B's other C++ sources.
-- **The second mend**, X's to write: brackets round that one comparison. It changes one object of Linux's, whose two cases are the day's, none of the night's: whether the long run stands for it is the lead's to rule.
+- **The second mend:** `iec-file-clock-text` 49ad5923 over the first (VER-S: GO; X: taken; the lead's leave for these two files in X's folder): a small header, `tests/sim/combo/FileClockText.h`, that gives Catch the text of such a time for LLVM's library alone, its `#include` on a blank line, so that no line moves. **65 of 65 programs and libraries the same bytes as `9c851746`'s** (from clean, 18:28 UTC), and all 1145 objects the same as the first mend's: the long run stands for it. Without `docs/` the tree is `d8608e21`. **PUSHED** (18:29 UTC, `0429792f`, run 53017223613); lint and the day's combination groups green on it here (18:31).
+- **Looked at for a third such line:** Windows' own Build step is green on `fd8c6827`; the whole tree read here with libc++, 490 sources, the application's among them: line 171 and no other. (The application's tree of the first mend and the base's second build were set aside for this.)
 - **B lies plain on the branch's head** with A in it, and the result outside `docs/` is `70868cfd` (tried 15:42 UTC).
 
 ## B's eight files
@@ -70,7 +71,8 @@ The lead's rule of 14:20 UTC, by [probes/iec-grew.py](probes/iec-grew.py): `132f
 3. B's `b-full-rate-cards` v2: awaited.
 4. X's `x-known-ceiling` v3 with K's three parts: only at the owner's yes.
 5. HEAT's `heat-one-road-v2` 7c598e52 (over form A and `heat-predict-start`): the bench's 252 sounds are read on it first.
-6. IE-C's `iec-windows-look-v3` fd14c51e (the first two forms are void): FILED, VER-S reads the difference. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC). On the tree with the first mend: 488 sources read, nothing found, seven that Windows does not build passed over by name.
+6. IE-C's `iec-windows-look-v4` 18204c87: READY, VER-S's GO on v3 (18:24 UTC), and one limit more in its head as VER-S asked; the earlier forms are void. Our C++ as Windows would see it, and its test. By hand a part of every round's report from now (the lead, 17:21 UTC). On the tree with the first mend: 488 sources read, nothing found, seven that Windows does not build passed over by name.
+7. IE-C's `iec-mac-look` 2690755f, behind 6: the same script's `--libcxx`, our C++ with the library Apple's comes from. FILED, to be read (VER-S). With both mends in: 490 sources read, nothing found, two that want Apple's IOKit not read, by name; the Windows look on the same tree: 488 read, nothing found, none unread.
 
 ## What has run, Linux, by tree
 

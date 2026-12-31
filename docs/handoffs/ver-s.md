@@ -1283,4 +1283,30 @@ B's first mend stopped on macOS at `ReferenceCacheTest.cpp:171`. Linux, clang 18
 
 ## `iec-windows-look-v3` (fd14c51e): GO (31 December, 18:24 UTC)
 
-The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. Every use in our tree is in a branch or a source for the other systems (READ).
+The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. None stands in our tree today in a way that matters: the Windows build step was green on it (the lead's word on run 53013481408).
+
+## X's `x-known-ceiling-v3` (d1d689b9), the file after the round: GO WITH three small mends and a whole night on it (31 December, 18:48 UTC)
+
+Seven commits over B with both mends; only `tests/sim/combo` changes. The code since v2 READ whole. Linux, `sim` d872f13f. MEASURED unless marked.
+
+**What holds.**
+
+- My condition on v2 is met: the flips' by-time bound is played from 40 copies, and its nightly case is green. My model put that at 1.5 to 1.6 % of nights red with nothing moved.
+- A filed record's row plays its 40 copies: its nightly case is green. fast-1 green, 31 cases. The 19 sources of the two folders, the new ones among them, are clean for a Windows target and with LLVM's library.
+- X-097's row through the judge: median 0.882 of its bound 2.302 over 40 copies, its 14th 0.662: X's figures to the digit.
+
+**To mend before it lands.**
+
+1. **X-097 is not "said every night" on its own row.** Its row comes out NEAR, and a NEAR event skips the record's line. So the count of copies over the bound and copy 0's figure, which the watch exists to print, never appear; the NEAR line only names the record.
+2. **A false warning every night on every filed row.** The gap test on "the five copies" now runs after the row has its 40, reads all 40 and says `bimodal`. It should read the first five.
+3. **Nothing guards the nudge in the judge.** With all five scopes taken out of `Combo.cpp`, fast-1, fast-2 and fast-3 are green. `NudgeTest` holds the function and the scenario, not that the night's copies, the confirming draws and the reference use them. The nightly cases drive a tour, which has no upshift (READ).
+
+**Before it lands: a whole night.** The nudge changes every pull and launch row and its reference, and X's tier is the default one.
+
+**For the lead to know.**
+
+- **X-097's row now lets a click grow by half unseen.** Its lift raised 1.5 times: median 1.32 of the bound, its 14th of 40 at 0.993: NEAR, green. It would need about 1.55 times. With the record as it lands in the round, 1.19 times was red. That follows from the ruling that it is a watch; mend 1 would at least print it.
+- **The nudge reaches a row only once its first run, which is never moved, is over 0.80 of the bound.** In X's own probe, of the 17 row-events that pool at 0.95 or over within the span, a single play is at or under 0.80 in 103 of 765, 13 %. Such a row takes no copies that time. So the page's "red at any window" is too strong; a held row always takes its copies.
+- The page says each nudged row prints its worst timing and its share of copies over 1. The patch prints that for filed rows alone (READ).
+
+Not run by me: the tier, a night, the list mode under the nudge.

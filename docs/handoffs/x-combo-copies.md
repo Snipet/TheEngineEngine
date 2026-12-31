@@ -4,6 +4,31 @@ Written by X, 23 Dec 2026 (first written at 15:57:13 UTC; rewritten to the lead'
 below was measured unless it is marked as a reckoning. Each run's prediction was written before the run, and its miss is
 given where it missed.
 
+## THE FILE AFTER THE ROUND: x-known-ceiling v3 with the timing nudge (31 Dec, its tier read at 18:31:59)
+
+`docs/handoffs/patches/x-known-ceiling-v3.patch`, sha256
+d1d689b991c2341486f54f58f5c6b9bc644dd491e5a02c27911a038992dc0e12: seven commits over B (9c851746) with both of
+x-combo-lock's mends (fd8c6827, the Windows one; IE-C's iec-file-clock-text, the macOS one). It is not to be laid
+before the round ends. Its parts:
+
+- x-known-ceiling v2 and v3 (a row over its bound is a finding held by its own interval; every red confirmed by fresh
+  draws; the list mode; the flips' by-time bound from 40 copies).
+- The timing nudge, A = 0.15 s as ruled (x-timing-nudge.md).
+- A filed record's row plays its 40 copies at once (VER-S's first road). The floor's staleness is said, not red.
+- A record whose ceiling is under the row's bound is a watch: it holds nothing and is said every night (X-097 under
+  the nudge).
+- X-097's text set right: N4 as owner, N3's trace named, the figures over timings and temperatures, and the floor from
+  medians of five neighbouring timings (VER-S's second road).
+- BoundRulesTest names `<cmath>` (VER-S).
+
+**Its proof:**
+- The whole tier on the same chain over B and the Windows mend (c821b1a3): 1122 of 1122, 1710 s, ending 18:31:59.
+- Replayed over the macOS mend, only `ReferenceCacheTest.cpp.o` is rebuilt. Stripped of debug information it is the
+  same to the byte, and the code is the same, so that tier stands for the file.
+- lint ok (783 sources). The new cases: NudgeTest's two and FiledWordTest's two (fast-1), and the forty case
+  (nightly, run by hand: 5 copies without a record, 40 with).
+- Two mutations bite: comparing a watch's ceiling, and dropping the forty rule.
+
 ## x-combo-lock's Windows mend: the attribute form; 29f430e1 WITHDRAWN (31 Dec, from the lead's word read at 17:17:19)
 
 B (9c851746, run 52998804837) was red on Windows at the compile:

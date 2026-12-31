@@ -41,3 +41,37 @@ joint 5500    solves 3940352, evaluations 8.21 a solve, ran out 0
 joint 7500 LIFT archetypes/rotary-twin-na-side-port    full 223 N m, plenum 92.1 kPa; lifted: -45 (15.4) -45 (15.2) -45 (15.1) -45 (15.1); at 11 s -45 (14.9)
 joint 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.25; bypass 0.000, plate 0.0000, 7500 rpm
 joint 7500    solves 3940352, evaluations 7.83 a solve, ran out 0
+
+== -3 (sim 94b2cc6f) at 48 kHz inside, 31 Dec 18:05, one run a row; ecobase: today's
+eco3 0 ALONE archetypes/rotary-twin-13              60 s: 917 to 1058 rpm, mean 987, sd 37.2, runs
+eco3 0 ALONE parts/engines/rotary-twin-13           60 s: 1042 to 1180 rpm, mean 1115, sd 37.9, runs
+eco3 0 ALONE archetypes/rotary-twin-na-side-port    60 s: 905 to 1057 rpm, mean 981, sd 39.8, runs
+eco3 0 ALONE parts/engines/rotary-twin-na-side-port 60 s: 913 to 1089 rpm, mean 996, sd 44.2, runs
+eco3 5000 HELD archetypes/rotary-twin-13               5000 rpm ( 5000):   300.7 N m,  157.5 kW, plenum 144.8 kPa, boost 46 kPa, level -33.4 dB, swept 654 cc x 6
+eco3 5000    solves 1104896, evaluations 4.96 a solve, ran out 0
+eco3 5000 HELD parts/engines/rotary-twin-13            5000 rpm ( 5000):   274.6 N m,  143.8 kW, plenum 143.7 kPa, boost 45 kPa, level -27.4 dB, swept 654 cc x 6
+eco3 5000    solves 1104896, evaluations 4.92 a solve, ran out 0
+eco3 5500 HELD archetypes/rotary-twin-na-side-port     5500 rpm ( 5499):   221.0 N m,  127.2 kW, plenum 95.0 kPa, boost 0 kPa, level -17.5 dB, swept 654 cc x 6
+eco3 5500    solves 1104896, evaluations 5.40 a solve, ran out 0
+eco3 2000 LIFT archetypes/rotary-twin-13              full 222 N m, plenum 127.3 kPa; lifted: -29 (8.8) -29 (8.6) -29 (8.4) -29 (8.6); at 11 s -29 (8.5)
+eco3 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.11; bypass 0.000, plate 0.0000, 2002 rpm
+eco3 2000    solves 1970176, evaluations 7.30 a solve, ran out 0
+eco3 5500 LIFT archetypes/rotary-twin-13              full 278 N m, plenum 143.5 kPa; lifted: -34 (13.0) -34 (13.0) -34 (13.0) -34 (12.9); at 11 s -35 (12.7)
+eco3 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.22, out at the exhaust valves 0.14; bypass 0.000, plate 0.0000, 5500 rpm
+eco3 5500    solves 1970176, evaluations 7.82 a solve, ran out 0
+eco3 7500 LIFT archetypes/rotary-twin-13              full 248 N m, plenum 141.7 kPa; lifted: -35 (9.3) -35 (8.1) -35 (7.7) -34 (7.5); at 11 s -34 (8.0)
+eco3 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.30, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 7500 rpm
+eco3 7500    solves 1970176, evaluations 8.36 a solve, ran out 0
+eco3 2000 LIFT archetypes/rotary-twin-na-side-port    full 191 N m, plenum 99.3 kPa; lifted: -31 (8.7) -31 (8.6) -31 (8.3) -31 (8.5); at 11 s -31 (8.4)
+eco3 2000    books, g/s: through the throttle 0.31, in at the intake valves 0.29, out at the exhaust valves 0.27; bypass 0.000, plate 0.0000, 2000 rpm
+eco3 2000    solves 1970176, evaluations 7.63 a solve, ran out 0
+eco3 5500 LIFT archetypes/rotary-twin-na-side-port    full 221 N m, plenum 95.1 kPa; lifted: -39 (10.8) -39 (10.7) -39 (10.6) -40 (10.6); at 11 s -40 (10.8)
+eco3 5500    books, g/s: through the throttle 0.31, in at the intake valves 0.32, out at the exhaust valves 0.20; bypass 0.000, plate 0.0000, 5499 rpm
+eco3 5500    solves 1970176, evaluations 10.03 a solve, ran out 0
+eco3 7500 LIFT archetypes/rotary-twin-na-side-port    full 225 N m, plenum 91.9 kPa; lifted: -44 (15.3) -44 (15.2) -45 (15.1) -45 (15.0); at 11 s -44 (14.9)
+eco3 7500    books, g/s: through the throttle 0.31, in at the intake valves 0.31, out at the exhaust valves 0.26; bypass 0.000, plate 0.0000, 7500 rpm
+eco3 7500    solves 1970176, evaluations 9.03 a solve, ran out 0
+ecobase 0 ALONE archetypes/rotary-twin-na-side-port    60 s: 905 to 1056 rpm, mean 981, sd 39.7, runs
+ecobase 0 ALONE parts/engines/rotary-twin-na-side-port 60 s: 911 to 1089 rpm, mean 996, sd 44.2, runs
+ecobase 0 ALONE archetypes/rotary-twin-13              60 s: 916 to 1059 rpm, mean 987, sd 37.0, runs
+ecobase 0 ALONE parts/engines/rotary-twin-13           60 s: 1046 to 1182 rpm, mean 1117, sd 38.1, runs
