@@ -546,7 +546,7 @@ H2's new cases are red on this patch in every `intake.model` 1 row (`rotary-3`, 
 
 ## 12. `n1-shared-port-3`: the intake alone (filed 31 Dec, 17:42; its runs below are going)
 
-**`patches/n1-shared-port-3.patch`, sha256 `56b43288c09645d2f1d39d422454d6aa29677d1403fc2ab04b4e88f4ee432b7c`.** It takes the place of `-2` (535fb2d8, commit 8a922993), whose file is removed.
+**`patches/n1-shared-port-3.patch`, sha256 `2d90b42a5a1a50bc8c8e563e7f7568bc5c1a272121ddc46de4c11db11833e59e`.** It takes the place of `-2` (535fb2d8, commit 8a922993), whose file is removed.
 Base `sim` 4426ef63; with it `sim` 94b2cc6f, `tests` 39c8dc8c, tree 8f3a8eb7. It applies clean on the branch (`sim` d872f13f), where nothing was run.
 
 **THE ORDER: it lands WITH H2's rotary file or AFTER it, never before.** Without H2's law `rotary-4` and `ref-16`, given `intake.model` 1, still stop after some 35 s (11.1).
