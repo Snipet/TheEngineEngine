@@ -82,6 +82,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `m3-valve-waits.patch` (`c742e921…`, for e2efc1ff), over the application's round | **GO** (section 84) |
 | `m3-stage-speed.patch` (`639be684…`), over it | **GO** (section 85) |
 | The turbo window's landing edition, N4's fourteen files (`n4.md` section 40), over 1d41b0ad; run on A/R 0.45 with the vee at 0.80 | **GO WITH** three conditions; the first is met on N4's 0.47 (section 86, its end) |
+| `n4-marks-off.patch` (`7dd79824…`), over 1d41b0ad or the turbo window | **GO** (section 87) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2251,3 +2252,12 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 - **Condition 3 on it: +4.5 %** (296.5 predicted, 283.7 held). By taking the four's changes back one at a time: with today's gate for the 22.3 mm one, +0.2 %; the pipes, the A/R and the scroll leave it at 3.4 to 5.0 %; the efficiency at 2.4.
 - **But the gate only turns a coin that is there today.** The predictor takes a point as settled after some 17 to 20 cycles, with the boost still away from where a hold leaves it, 85 kPa at 5982 rpm. Its fourteen points from 5781 to 6303 rpm, today: 78 to 95 kPa and up to 3 % from one point to the next (287.8 at 6062 rpm, 279.9 at 6102, 283.8 at 6142). On the stack: the same, 80 to 99 kPa. Held 15 s the same engine draws a smooth line, 295.9 falling to 276.8. The case reads ONE point, and today's happens to fall right.
 - **So it is the predictor's, older than this window, and neither N2's nor N4's fault.** On the stack its points stand up to 3 % over the hold, most of them over. What a person sees: a ripple of 2 to 3 % on the four's curve near its top, today too. JUDGEMENT: the mend is the predictor's test of "settled" asking the boost as well, or the case reading several points; a ruling is wanted, for the red stands in the night until then.
+
+## 87. `n4-marks-off` (`7dd79824…`): two `[!mayfail]` marks come off: GO
+
+*31 December, 10:55 to 10:59 UTC. Tests and their comments only; every line read. Plain over 1d41b0ad and over the turbo window's 17. The two cases run; not the whole tier.*
+
+- **Green** on 1d41b0ad and on the turbo stack, unmarked. No warning, lint ok (756).
+- **They speak now, each break red:** the vanes' limit gone, `LayoutTest:180`, on both trees; the limit 15 % loose, `:180`; the limit always in, `:179`; a governed engine's redline not held to its high idle, `RedlineTest:145`.
+- **LOW:** the new comment's "without it 3.23 for its 1.5" is today's; on the turbo window it is **1.92**. Still over the 1.5, with much less room, and the comment is then stale.
+- **Not run:** the twenty runs (N4's; I have four of the redline's and five of the vanes', all alike), H6 and H7, whose marks and code are untouched, macOS, Windows.
