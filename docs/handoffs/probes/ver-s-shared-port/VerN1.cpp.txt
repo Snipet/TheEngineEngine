@@ -1,0 +1,41 @@
+#include "Engine.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+#include <string>
+using tee::EnginePlayer;
+using tee::test::core::Bench;
+namespace {
+    std::string env(const char* n, const char* d) { const char* v = std::getenv(n); return v ? v : d; }
+    std::map<std::string, double> sets() { std::map<std::string, double> m; std::stringstream ss(env("VN_SET", "")); for (std::string s; std::getline(ss, s, ',');) if (auto q = s.find('='); q != std::string::npos) m[s.substr(0, q)] = std::atof(s.c_str() + q + 1); return m; }
+    double fld(Bench& b, const char* p) { double v = -1; std::string e; b.player().read(p, v, e); return v; }
+}
+static double miss(Bench& b) { double t = 0; for (int c = 0; c < 12; ++c) t += std::fmax(0.0, fld(b, ("cyl[" + std::to_string(c) + "].vnMiss").c_str())); return t; }
+TEST_CASE("vn row", "[.vn]")
+{
+    const std::string build = env("VN_BUILD", "archetypes/rotary-twin-13"), what = env("VN_WHAT", "pull"), tag = env("VN_TAG", "?");
+    Bench b(build, sets());
+    if (what == "idle") {
+        b.start(); double lo = 1e9, hi = 0; double end = 0;
+        b.play(4.0);
+        b.play(60.0, [&] { const double r = b.tel("engine.speed") * 9.5492966; lo = std::fmin(lo, r); hi = std::fmax(hi, r); end = r; });
+        std::printf("VN %s %s idle %.0f to %.0f, last %.0f\n", tag.c_str(), build.c_str(), lo, hi, end);
+    } else if (what == "blip") {
+        b.start(); b.play(6.0); 
+        for (int i = 0; i < 8; ++i) { b.ctl().throttle = 1.0f; b.play(0.25 + 0.1 * i); b.ctl().throttle = 0.0f; double lo = 1e9, hi = 0; b.play(5.0, [&] { const double r = b.tel("engine.speed") * 9.5492966; lo = std::fmin(lo, r); hi = std::fmax(hi, r); });
+            std::printf("VN %s %s blip %d: high %.0f least %.0f\n", tag.c_str(), build.c_str(), i, hi, lo); }
+    } else {
+        b.start(); b.warm(); b.ctl().mode = 2;
+        std::stringstream ss(env("VN_RPM", "3000")); 
+        for (std::string s; std::getline(ss, s, ',');) {
+            const double rpm = std::atof(s.c_str()), thr = std::atof(env("VN_THR", "1").c_str());
+            b.ctl().throttle = float(thr); b.ctl().dynoSpeed = float(rpm / 9.5492966); b.play(5.0);
+            double tq = 0; int n = 0; const double t0 = b.field("airThrottle"), v0 = b.field("airValves"), e0 = fld(b, "nPortEval"), s0 = fld(b, "nPortSolve"), m0 = miss(b);
+            b.play(1.0, [&] { tq += b.tel("engine.torque"); ++n; });
+            std::printf("VN %s %s %.0f rpm full: %.1f N m; throttle %.2f valves %.2f g/s; evals a solve %.2f out %.0f misses %.0f", tag.c_str(), build.c_str(), rpm, tq / n, 1e3 * (b.field("airThrottle") - t0), 1e3 * (b.field("airValves") - v0), (fld(b, "nPortEval") - e0) / std::fmax(1.0, fld(b, "nPortSolve") - s0), fld(b, "nPortOut"), miss(b) - m0);
+            b.ctl().throttle = 0.0f; b.play(9.0); const double t1 = b.field("airThrottle"), v1 = b.field("airValves"); b.play(2.0);
+            std::printf(" | lifted: throttle %.2f valves %.2f g/s, plenum %.1f kPa\n", 500 * (b.field("airThrottle") - t1), 500 * (b.field("airValves") - v1), b.field("intk.pPlenum") / 1e3);
+        }
+    }
+}
