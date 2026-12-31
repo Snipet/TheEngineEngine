@@ -1,0 +1,154 @@
+From 63365cf67feb2d4e957ecb02a49b375f2b0a6d32 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 08:40:54 +0000
+Subject: [PATCH] ui: a list at its very top, with no hand on it, stays at its
+ top when lines come in above its rows
+
+A page made again stands as it stood: the row nearest the hand at the height it
+had. With no hand on the list that pushed whatever was new above the rows out of
+sight: CAR's button after an undo came back 83 px up (VER-E), or a line that comes with the predicted curve.
+A list at its top, with no pointer over its rows, no focus and nothing typed, now
+stands at its top.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ tests/ui/build/PageStandsTests.cpp | 79 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                |  3 ++
+ ui/kit/inspect/FieldInspector.cpp  |  2 +-
+ ui/kit/inspect/FieldInspector.h    |  2 +
+ 4 files changed, 85 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/build/PageStandsTests.cpp b/tests/ui/build/PageStandsTests.cpp
+index 697cc19..e571f05 100644
+--- a/tests/ui/build/PageStandsTests.cpp
++++ b/tests/ui/build/PageStandsTests.cpp
+@@ -477,6 +477,85 @@ namespace
+         return 0;
+     }
+ 
++    // A list at its very top, with the pointer elsewhere, stays at its top when lines come in above its rows (CAR's head, gone with the
++    // press and back with an undo: its button came back just above what is in sight, VER-E); with the pointer on a row, a value
++    // focused, the keyboard in the search or the list scrolled, the row stands.
++    // Fails under: the top not kept; kept under the hand, over a focus, over a search.
++    BUILD_TEST(pageStandsTop, "build.page.stands.top")
++    {
++        // The button pressed by the pointer, then away with it, and undone: the button is there again to be seen.
++        rig.reset();
++        std::vector<std::string> said;
++        std::string why;
++        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "v8.json", tee::BuildPart::Whole, said, why), why);
++        rig.host->resize(1100, 700);
++        rig.frame->show(rig.frame->find("car"));
++        rig.host->move(500.0f, 400.0f);
++        rest(rig);
++        const auto button = [&] {
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.title.find("USE THE VEHICLE") != std::string::npos && it.visible)
++                    return it.bounds;
++            return funkgui::Rect{};
++        };
++        const funkgui::Rect first = button();
++        CHECK(!first.isEmpty());
++        rig.host->click(first.centreX(), first.centreY());
++        rest(rig);
++        CHECK(rig.build->get("car.model") == 1.0 && button().isEmpty());
++        rig.host->move(500.0f, 400.0f);
++        rest(rig);
++        CHECK(rig.build->undo());
++        rest(rig);
++        CHECK_MSG(std::fabs(button().y - first.y) < 1.0f, "the button from " + std::to_string(first.y) + " to " + std::to_string(button().y) + ", the list at " + std::to_string(rowsOf(rig).scroll()));
++
++        enum Hand { none, pointer, focus, search, scrolled };
++        for (const Hand hand : { none, pointer, focus, search, scrolled })
++        {
++            rig.reset();
++            std::vector<std::string> notes;
++            std::string error;
++            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "v8.json", tee::BuildPart::Whole, notes, error), error);
++            const int model = rig.doc->find("car.model"), mass = rig.doc->find("car.mass");
++            rig.doc->set(model, 1.0);
++            rig.host->resize(1100, 700);
++            rig.frame->show(rig.frame->find("car"));
++            rig.host->move(500.0f, 400.0f);
++            rest(rig);
++            funkgui::Rect row, value;
++            CHECK(rowsOf(rig).scroll() == 0.0f && rowsOf(rig).fieldRect(mass, row, value));
++            const auto pressed = [&](const funkgui::Rect& at) {   // and the pointer away again
++                rig.host->click(at.centreX(), at.centreY());
++                rig.host->move(500.0f, 400.0f);
++                rig.host->tick(2);
++            };
++            if (hand == pointer)
++                rig.host->move(row.x + 40.0f, row.centreY());
++            if (hand == focus)
++                pressed(value);
++            if (hand == search)
++                pressed(rowsOf(rig).filterRect());
++            CHECK(rowsOf(rig).scroll() == 0.0f && (rowsOf(rig).focusedField() >= 0) == (hand == focus));
++            if (hand == scrolled)
++            {
++                funkgui::WheelEvent w;
++                w.x = row.x + 4.0f, w.y = row.centreY(), w.dy = -0.05f, w.smooth = true;
++                rig.host->wheel(w);
++                rig.host->move(500.0f, 400.0f);
++                rest(rig);
++                CHECK(rowsOf(rig).scroll() > 0.0f && rowsOf(rig).fieldRect(mass, row, value));
++            }
++            const float was = row.y;
++            rig.doc->set(model, 0.0);   // the head comes, above the rows
++            rest(rig);
++            CHECK(rowsOf(rig).fieldRect(mass, row, value));
++            // (scrolled: as near as the shorter page lets it)
++            CHECK_MSG(hand != none ? (hand == scrolled || std::fabs(row.y - was) < 1.0f) && rowsOf(rig).scroll() > 0.0f : rowsOf(rig).scroll() == 0.0f && row.y > was + 20.0f,
++                      "hand " + std::to_string(hand) + ": the row from " + std::to_string(was) + " to " + std::to_string(row.y) + ", the list at " + std::to_string(rowsOf(rig).scroll()));
++        }
++        return 0;
++    }
++
+     // The rows move within the list, the pointer still: a search typed, a fold, the focus brought into view by the keys. The wheel
+     // writes to no row that came under the pointer so. Fails under: FieldInspector::wheel without `under_`, or without letting it go; a press without setting it.
+     BUILD_TEST(pageStandsRows, "build.page.stands.rows")
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index a135f74..a15c0dc 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1162,6 +1162,9 @@ namespace tee::ui
+         if (const RowsPage* rows = inspectorRows())
+         {
+             k.list = rows->rows().stand();
++            // At its very top with no hand on it (the frame's pointer: the list is not told when it leaves; what is typed in has the
++            // focus), it stands at its top again: what comes in above its rows is seen.
++            k.list->atTop = rows->rows().scroll() <= 0.0f && !rows->rows().contentRect().contains(pointer_) && k.list->focus < 0 && !k.list->searching;
+             k.focused = rows->focus() >= 0;
+             k.keys = panes_->hasKeys(rows);
+         }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 7e9b0d3..837e91b 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -679,7 +679,7 @@ namespace tee::ui
+             layout();                        // (a refused row holds its sentence)
+         }
+         filtering_ = was.searching;
+-        for (const auto& [field, top] : was.seen)
++        for (const auto& [field, top] : was.atTop ? std::vector<std::pair<int, float>>{} : was.seen)
+             if (const int i = rowOf(field); i >= 0)
+             {
+                 scrollTo(contentRect().y + rows_[static_cast<std::size_t>(i)].rect.y - top);
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 6c0f2ff..a801fee 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -111,6 +111,8 @@ namespace tee::ui
+             funkgui::Point pointer{ -1.0f, -1.0f };         // where it was last
+             int under = -1;                                 // the field it went to there: the wheel's; -1: none
+             std::vector<std::pair<int, float>> seen;        // the fields on screen and their tops, the nearest the pointer first
++            bool atTop = false;                             // to stand at its very top, whatever was put in there: said by the page
++                                                            // that saw it so, with no hand on it (AppFrame::keepPage)
+             float swipeRest = 1.0f;                         // s since the wheel or a swipe scrolled it
+             bool searching = false;                         // the keyboard is in the search
+             int typed = -1;                                 // the field being typed, -1: none
+-- 
+2.43.0
+

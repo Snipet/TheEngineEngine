@@ -17,7 +17,7 @@ By the lead's rulings of 30 Dec, 12:28 to 12:31, on what VER-E found:
 - **Five holes VER-E found in the daily cases are closed,** each of its breaks now red: the press not writing the brakes, the wheels' inertia or the efficiency; writing the gears into a gearbox of the build's own; the service calling a late answer current; the hover left
   out of the page's key; the reference's grip curve drawn by another law. The last by a new case, `build.car.tyre`: the push the simulated tyres give, from how fast the car gathers speed, is the curve's within 3 % of its peak at 42 moments of two cars.
 
-**VER-E on v5: GO, no fault** (30 Dec); before the owner since 15:06 UTC. Two LOWs for the next patch on this page, or the card's below: (7) at 1100 px, after the press and an undo, the button comes back just above what is in sight; (8) two comments: "the kit draws none that
+**VER-E on v5: GO, no fault** (30 Dec); before the owner since 15:06 UTC. Two LOWs, both mended on 31 Dec by `fp-page-top` and `fp-car-clutch`: (7) at 1100 px, after the press and an undo, the button comes back just above what is in sight; (8) two comments: "the kit draws none that
 cannot be pressed" (it does: `Button::setEnabled`), and `Outline.h:55` says 240 characters where the bound is 480.
 
 ## A card for the kit: a dimmed button on a page (after this patch, a patch of its own; the lead, 12:31)
@@ -109,12 +109,42 @@ MEASURED, Linux, the same 159 (158: `cams/compression-brake` has left the folder
 
 - **The two rotaries are new, and the reason is SHOWN: the reference's car's clutch slips on them.** `rotary-4` holds 6,300 to 6,650 rpm through the whole pull while the car gathers speed at one rate in every gear. Its clutch passes 1.35 times an estimate of the torque made for a four-stroke
   (`car.fm:201`). The vehicle model's had the same fault, and the two times agreed (5.55, 5.35); D's `d-clutch-hold` mended the vehicle model's, landed in this window. Among the files of parts it is worst: `rotary-twin-na-side-port` 18.49 to 6.11 s.
-- So on a rotary the press gives a car whose clutch holds: quicker, and right. **The page will say so (the lead, 31 Dec), in a small patch after v5:** `patches/wip-fp-car-clutch-NOT-FILED.patch`: "On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker."
-  By the build's own figures and no list: its predicted torque over the upper half of its speeds, on the average over 1.1 times what the reference's clutch passes. MEASURED on all 220 files: five so (3.47, 2.64, 1.94, 1.50, 1.20), and those five slip for 0.83 to 1.00 of the pull; the
-  next is 1.00, and slips for none of it. NOT FILED: it waits for D's `d-clutch-closing`, and the 158 on it.
-- **`build.carnightly.press` IS RED on the tables' window, on one build:** `engines/w16` 3.31 s, pressed 3.64: 1.102 for the bound of 1.1 (`v16-45` the same; before the window 3.31 and 3.30). The reference's car did not move; the vehicle model pulls away slower since its launch sizes the clutch on the
-  cycle's mean torque and not on the firing's pulse (`d-clutch-hold`: READ, not bisected). The bound is not moved. It lands only with `fp-car-rows-v5`, which the owner holds; D's mend is to be measured on it first.
+- So on a rotary the press gives a car whose clutch holds: quicker, and right. The page says so: `fp-car-clutch`, below.
+- **On that window `build.carnightly.press` was red on `engines/w16`:** 3.31 s, pressed 3.64, 1.102 for a bound of 1.1: the pull-away's clutch had been sized down with `d-clutch-hold`. D's `d-clutch-closing` brings it back: 3.31 and 3.31.
 - "At most 15 %" for a truck stands on shipped builds (the most: 13).
+
+## On D's `d-clutch-closing` (4f703d30, `sim` 45684c2d), and the two small patches after v5 (31 Dec)
+
+MEASURED, Linux, the 158 again, 60 s each:
+
+| | as a car | as a truck |
+|---|---|---|
+| reach 100 km/h before and after | 146 | 126 |
+| within a tenth | **142** (138 within 5 %) | **123** |
+| the median | 1.005 | 0.941 |
+| over it | slower: `turbo-v8-dual` 2.86 to 3.62 s, `v8-custom` 4.42 to 5.11; quicker: **`rotary-4` 5.87 to 3.88, `rotary-3` 5.79 to 3.87: a third** | quicker: `bike-v4-bigbang` 0.866, `large-diesel` 0.888, `combo/large-diesel` 0.894 |
+
+`build.carnightly.press` is green there (`w16` 3.31, 3.31), `build.gearsnightly.road` not run on it.
+
+**1. `patches/fp-page-top.patch`, sha256 14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22.** A page's list at its very top, with no hand on it (the pointer elsewhere, nothing focused, nothing searched), stays at its top when lines come in above its rows. Before, the rows stood and what was new went
+out of sight. It mends VER-E's (7): after the press and an undo the button came back 83 px up. And the next patch needs it: its line comes with the predicted curve, a moment after the page is shown. IE-1's rule stands: with a hand on a row the row stands. `ui/app/AppFrame.cpp` (keepPage), `FieldInspector`'s `Stand::atTop`.
+Case `build.page.stands.top`; five breaks red; the other page cases as they were.
+
+**2. `patches/fp-car-clutch.patch`, sha256 d9159ce7dc809b0addc5f965e9b6afd240a48a6f1a79de103bfd6b58964fda8a, after it.** Under the button and in the hover: **"On this engine the reference's clutch slips; the vehicle model's holds, so it is quicker."** By the build's own figures and no list: its predicted torque over the
+upper half of its speeds, on the average over 1.1 times what the reference's clutch passes (`PlayedCar::clutch`, asked of the simulator).
+MEASURED on all 220 files, the same five on both forms of D's law, all rotaries:
+
+| | torque over the clutch | the clutch slips for | 0 to 100, before and after the press |
+|---|---|---|---|
+| `engines/rotary-4` | 3.47 | 1.00 of the pull | 5.87, 3.88 s |
+| `engines/rotary-3` | 2.64 | 1.00 | 5.79, 3.87 |
+| `engines/ref-16-rotary-2` | 1.94 | 0.96 | 4.01, 3.62 |
+| `parts/engines/rotary-twin-na-side-port` | 1.50 | 1.00 | 18.49, 6.71 |
+| `parts/engines/rotary-twin-13` | 1.20 | 0.83 | 7.67, 6.67 |
+| the next, `parts/engines/tractor-15-inline-six` | 1.00 | none | 3.65, 3.82 |
+
+No figure stands in the sentence: it would be a tenth on one of them and two thirds on another. On a truck with such an engine it stands in place of the truck's sentence (there: 16.17 to 14.84 s, `rotary-4`). Cases: by day in `build.car.press`, nightly by real curves and drives in `build.carnightly.press`; seven breaks red.
+The fullest hover is 470 characters of 480. VER-E's (8), the two comments, are put right here.
 
 ## The cases
 

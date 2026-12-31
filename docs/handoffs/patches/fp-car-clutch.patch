@@ -1,4 +1,4 @@
-From 944d3b13db2ff9cd2b0a6a2c6cc5324b1d75ff5f Mon Sep 17 00:00:00 2001
+From a2512476110d34b5d9967fd0c2915272422453ad Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 07:21:14 +0000
 Subject: [PATCH] ui: CAR says where the reference's clutch slips and the
@@ -13,16 +13,17 @@ against what that clutch passes), as they say a truck's quicker shifts.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
 ---
- tests/ui/build/CarRowsTests.cpp | 60 +++++++++++++++++++++++++++++++++
+ tests/ui/build/CarRowsTests.cpp | 69 ++++++++++++++++++++++++++++++++-
  ui/app/PlayedCar.h              |  1 +
  ui/app/host/PlayedCar.cpp       |  1 +
+ ui/kit/inspect/Outline.h        |  2 +-
  ui/views/car/CarRows.cpp        |  9 +++++
  ui/views/car/CarRows.h          |  7 ++++
- ui/views/car/CarWorkspace.cpp   | 11 ++++--
- 6 files changed, 86 insertions(+), 3 deletions(-)
+ ui/views/car/CarWorkspace.cpp   | 13 +++++--
+ 7 files changed, 95 insertions(+), 7 deletions(-)
 
 diff --git a/tests/ui/build/CarRowsTests.cpp b/tests/ui/build/CarRowsTests.cpp
-index b9ec1ad..d3a4aee 100644
+index b9ec1ad..3d4263e 100644
 --- a/tests/ui/build/CarRowsTests.cpp
 +++ b/tests/ui/build/CarRowsTests.cpp
 @@ -12,9 +12,13 @@
@@ -79,7 +80,34 @@ index b9ec1ad..d3a4aee 100644
          // Before the simulator has answered for the build as it is, the press writes nothing, and the page says so.
          std::vector<std::string> notes;
          std::string error;
-@@ -455,6 +492,29 @@ namespace
+@@ -416,7 +453,7 @@ namespace
+     BUILD_TEST(carPressAll, "build.carnightly.press")
+     {
+         int builds = 0, notOffered = 0, limits = 0;
+-        std::size_t longest = 0;
++        std::size_t longest = 0, fullest = 0;
+         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+         {
+             std::vector<std::string> notes;
+@@ -436,11 +473,16 @@ namespace
+                 limits += std::any_of(writes.begin(), writes.end(), [](const car::Write& w) { return w.held; }) ? 1 : 0;
+                 longest = std::max(longest, says.size());
+                 CHECK_MSG(says.find(" more") == std::string::npos, e.path().stem().string() + ": " + says);
++                // with how it differs after it, the whole hover inside an action's help (GuiSpec.h, 480)
++                const bool rotary = e.path().stem().string().find("rotary") != std::string::npos;
++                const std::size_t whole = std::strlen("Sets, over (what is there): ") + says.size() + 1 + std::strlen(rotary ? car::kClutchDiffers : car::kTruckDiffers);
++                CHECK_MSG(whole <= 480, e.path().stem().string() + ": a hover of " + std::to_string(whole));
++                fullest = std::max(fullest, whole);
+             }
+             const std::string why = pressed(rig, build);
+             CHECK_MSG(why.empty(), e.path().stem().string() + ": " + why);
+         }
+-        std::printf("  the hover's longest: %zu characters; %d are not offered as a truck; %d hold a value at its limit\n", longest, notOffered, limits);
++        std::printf("  the hover's longest: %zu characters; %d are not offered as a truck; %d hold a value at its limit; the fullest hover %zu\n", longest, notOffered, limits, fullest);
+         CHECK_MSG(builds >= 159, std::to_string(builds));
+         for (const char* const name : { "v8", "default", "diesel-marine-v12", "large-diesel", "combo/turbo-six", "combo/small-four", "engines/ref-04-inline-3", "engines/w16" })
+         {
+@@ -455,6 +497,29 @@ namespace
              std::printf("  %s: 0 to 100 in %.2f s, pressed %.2f\n", name, before, after);
              CHECK_MSG(before > 0.0 && after > 0.0 && std::fabs(after / before - 1.0) < 0.1, std::string(name) + ": " + std::to_string(before) + " s, pressed " + std::to_string(after));
          }
@@ -133,6 +161,19 @@ index fde6c48..8395140 100644
                  car.wheelInertia = 0.25 * p.get("car.jW");
                  car.braking = p.get("car.brakeMax") / (weight * car.radius);
                  car.air = p.get("spec.env.pressure") / (287.05 * p.get("spec.env.temperature"));   // (Car::takeSpec)
+diff --git a/ui/kit/inspect/Outline.h b/ui/kit/inspect/Outline.h
+index 16c613e..c18f6a7 100644
+--- a/ui/kit/inspect/Outline.h
++++ b/ui/kit/inspect/Outline.h
+@@ -52,7 +52,7 @@ namespace tee::ui
+         OutlineEntry table(const FieldDoc& doc, int f);          // a map or a curve, titled by its label, else its path
+         OutlineEntry array(const FieldDoc& doc, const std::string& path);   // an array's elements as one table; none there: no table
+         OutlineEntry result(const std::string& label, const std::string& value);   // 48 characters each; a label may be ""
+-        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help);   // 48; 240
++        OutlineEntry action(const std::string& id, const std::string& label, bool lit, const std::string& help);   // 48; 480
+         OutlineEntry absent(const FieldDoc& doc, const std::string& path, const std::string& reason);   // a reason: 160
+         // Words in lines of at most 46 characters, broken at spaces.
+         std::vector<std::string> lines(const std::string& text);
 diff --git a/ui/views/car/CarRows.cpp b/ui/views/car/CarRows.cpp
 index 00cc06b..c2838fd 100644
 --- a/ui/views/car/CarRows.cpp
@@ -179,9 +220,18 @@ index e38d6df..7408438 100644
      // has; the ratios together. In at most `most` characters: whole, or its last fields counted.
      std::string changesSaid(const FieldDoc& doc, const std::vector<Write>& writes, const Units& units, std::size_t most);
 diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
-index 5c827d5..b407c1d 100644
+index 5c827d5..fcd5d4e 100644
 --- a/ui/views/car/CarWorkspace.cpp
 +++ b/ui/views/car/CarWorkspace.cpp
+@@ -231,7 +231,7 @@ namespace tee::ui
+             for (const char* const line : { "The reference's car: it has its own gears,", "tyres, brakes and drag. Only its mass is set." })
+                 head.push_back(outline::result("", line));   // (words, not a warning: nothing is wrong with the build)
+             const PlayedCar car = played();
+-            // Where the press would give another vehicle there is no button (the kit draws none that cannot be pressed): why, in its place.
++            // Where the press would give another vehicle there is no button (a page's button has no dimmed state yet): why, in its place.
+             if (const std::string why = car::whyNoPress(ctx_.doc, car); !why.empty())
+             {
+                 for (const std::string& line : outline::lines(why))
 @@ -243,8 +243,8 @@ namespace tee::ui
                      head.push_back(outline::note(line));
              head.push_back(outline::action(kVehicleModel, "USE THE VEHICLE MODEL", false, pressSays()));
