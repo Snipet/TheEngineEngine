@@ -463,7 +463,9 @@ Loudness, LU (K-weighted), as in section 12:
 - **The output's limiter:** in its pull at the tailpipe never, before or after (0.70 is where it works). ON THE ENGINE'S REV LIMITER, pedal down, always: today 5.7 dB at the deepest, fed 8.1. So there it is squashed, and a little more than today. In the driver's seat today's pull touches it once (12 % of the pull, 3.5 dB), fed never: one reading, not looked into.
 - **Among the 31, floored:** seventh loudest today, sixth fed: past the unblown rotary (-14.2), behind the V12, the high-revving six, the flat-plane 4.5, the big-bore V8, the two-stage 2.0.
 - **NOT TO BE MIXED UP: the flat-plane 4.5 is another build,** unblown: -11.6 LU floored, the limiter at work through the whole pull, 14.4 dB at the deepest. Nothing here touches it.
-- *Not run:* the other cameras, the tunnel, Economy; the census of the whole stack.
+- *Not run:* the other cameras, the tunnel, Economy.
+
+**The census of N4's whole stack (31 Dec, 06:19 UTC; simulator and content, vee 0.80, four 0.45, not baked again): the sound of 50 of the 305 shipped builds changes, 4 s with a start and a rev; the other 255 are the same to the bit.** All 50 have a turbo: the 13 turbo archetypes with their engine part and their turbo part (39), `first`, the two of `boost/`, four of `combo/pack/` and four findings (X-004, X-021, X-024, X-036). The three diesels are among them, by N4's own three patches. 25 files' text changes. After the bake the turbo builds' tables move too: not in this count.
 
 ### What the flat-plane's idle is (the lead's question, 31 Dec, 06:05 UTC)
 
