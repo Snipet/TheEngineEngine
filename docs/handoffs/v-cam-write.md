@@ -177,7 +177,7 @@ What would cure it is an idle that does not hunt on `cams/hot-street`. A finding
 | *a bore typed 30 % up, `first` (VER3's finding)* | *25 over, 617 to 644 ms behind* | *25; 621* | *22; 443* |
 
 - **No block of any cam's travel is over real time.** Most of the spread between trees is the machine's: the idle before the write moves by as much (1.8 to 2.8 on `first`). One row stood 2 ms up through its travel, `four-cam-v8-50`'s centre to 60 (3.7 before, 5.7 through it); another row of the same engine idled at 5.6 with nothing moving, so I cannot say whose those 2 ms are.
-- **Why (read):** a lab cam's travel does not go through `valves()`. It asks for new tables only when the last are made, one table a tick, and each only into a copy no cylinder is reading. The *Cam* control does go through `valves()`, which without a changed bore makes no table.
+- **Why (read):** a lab cam's travel does not go through `valves()`. It asks for new tables only when the last are made, one table a tick, and each only into a copy no cylinder is reading. (**That held only for the stage a cylinder reads:** the third form's mend, at the head of this page.) The *Cam* control does go through `valves()`, which without a changed bore makes no table.
 - **The typed bore stays as slow as on `main`,** with a cam on its way or without. That is S1's to mend in `valves()`; nothing here stands on it.
 
 
