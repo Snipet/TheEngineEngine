@@ -1,4 +1,4 @@
-From 01d4630eb0100d069bb53f966f494d06adf7ce9b Mon Sep 17 00:00:00 2001
+From b79fab5fb09f3ac8e176f30fb0387f3aa0116839 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 14:17:48 +0000
 Subject: [PATCH] exhaust: a pipe's wall remade as its gas drifts carries the
@@ -23,10 +23,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  sim/exhaust/slots.fm                 |   2 +-
  sim/intake/intake.fm                 |   2 +-
  tests/sim/exhaust/EngineTest.cpp     |   9 ++-
- tests/sim/exhaust/ExhaustTest.cpp    |  85 +++++++++++++++++++++
+ tests/sim/exhaust/ExhaustTest.cpp    |  79 +++++++++++++++++++
  tests/sim/exhaust/WallRemakeTest.cpp | 110 +++++++++++++++++++++++++++
  tests/sim/exhaust/harness.fm         |  50 ++++++++++++
- 9 files changed, 294 insertions(+), 9 deletions(-)
+ 9 files changed, 288 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/exhaust/WallRemakeTest.cpp
 
 diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
@@ -237,7 +237,7 @@ index f797ca55..1e089175 100644
          const double dr = test::nullDepth(a.right, m.right);
          worst = std::min(worst, std::min(dl, dr));
 diff --git a/tests/sim/exhaust/ExhaustTest.cpp b/tests/sim/exhaust/ExhaustTest.cpp
-index 379d05de..2fe650dd 100644
+index 379d05de..408ff2aa 100644
 --- a/tests/sim/exhaust/ExhaustTest.cpp
 +++ b/tests/sim/exhaust/ExhaustTest.cpp
 @@ -38,6 +38,10 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
@@ -251,15 +251,17 @@ index 379d05de..2fe650dd 100644
              rig.dials(dialSets[ds][0], dialSets[ds][1], dialSets[ds][2], dialSets[ds][3]);
              rig.configure();
              std::vector<float> q = pulses(rig, 3000.0, 1.0, 0.15, 0.01);
-@@ -62,6 +66,87 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
+@@ -62,6 +66,81 @@ TEST_CASE("model 1 at its defaults is the reference's exhaust", "[exhaust][refer
      }
  }
  
 +// The builder as it ships (its walls' shelves carried over each design) at the same defaults, every layout: the reference
 +// to the bit until the first wall is designed again, then within what the carry takes away, the reference's own steps.
-+// Without it a drift of the shipped builder would go unseen, the case above staying green (G, 31 Dec). The bounds were
-+// written down before the case first ran; the 2 % was then passed on layouts 3 and 4 (5.2 and 2.5 %), by the
-+// reference's own tick at that sample: so over 2 % it must be the reference that steps, three times the builder's
++// Without it a drift of the shipped builder would go unseen, the case above staying green (G, 31 Dec). And the carry adds
++// no tick of its own: over the whole run, each side, the builder's sharpest second difference is no larger than the
++// reference's, a twentieth allowed (G's measure and factor). Every bound was written down before it first ran; one
++// failed and is gone, the largest single difference under 2 % of the loudest (layouts 3 and 4 read 5.2 and 2.5 %): it
++// read the reference's own tick as the builder's
 +TEST_CASE("the shipped builder at its defaults is the reference's exhaust until a wall is designed again, and close after",
 +          "[exhaust][reference][wall]")
 +{
@@ -297,42 +299,34 @@ index 379d05de..2fe650dd 100644
 +                remade = t;
 +            t += m;
 +        }
-+        std::size_t first = all, at = 0, side = 0;
-+        double es = 0.0, ss = 0.0, most = 0.0, loud = 0.0;
++        std::size_t first = all;
++        double es = 0.0, ss = 0.0;
 +        for (std::size_t c = 0; c < 2; ++c)
 +            for (std::size_t i = 0; i < all; ++i)
 +            {
-+                const double x = ref[c][i], d = std::fabs(static_cast<double>(ship[c][i]) - x);
-+                if (d > 0.0)
++                const double x = ref[c][i], d = static_cast<double>(ship[c][i]) - x;
++                if (d != 0.0)
 +                    first = std::min(first, i);
-+                if (d > most)
-+                {
-+                    most = d;
-+                    at = i;
-+                    side = c;
-+                }
-+                loud = std::max(loud, std::fabs(x));
 +                es += d * d;
 +                ss += x * x;
 +            }
-+        // the sharpest step of the few samples up to where they part most
-+        const auto step = [&](const std::vector<float>& s) {
-+            double most3 = 0.0;
-+            for (std::size_t i = at < 5 ? 2 : at - 3; i <= at; ++i)
-+                most3 = std::max(most3, std::fabs(static_cast<double>(s[i]) - 2.0 * s[i - 1] + s[i - 2]));
-+            return most3;
++        const auto sharpest = [](const std::vector<float>& s) {
++            double most = 0.0;
++            for (std::size_t i = 2; i < s.size(); ++i)
++                most = std::max(most, std::fabs(static_cast<double>(s[i]) - 2.0 * s[i - 1] + s[i - 2]));
++            return most;
 +        };
-+        const double refStep = step(ref[side]), shipStep = step(ship[side]);
-+        std::printf("shipped, layout %2d: a wall first designed again at %zu, the first difference at %zu; then %.1f dB, the "
-+                    "largest %.2f %% of the loudest, where the reference steps %.4f and the builder %.4f\n", layout, remade,
-+                    first, db(es / ss), 100.0 * most / loud, refStep, shipStep);
++        const double shipL = sharpest(ship[0]), shipR = sharpest(ship[1]), refL = sharpest(ref[0]), refR = sharpest(ref[1]);
++        std::printf("shipped, layout %2d: a wall first designed again at %zu, the first difference at %zu; then %.1f dB; the "
++                    "sharpest second difference, builder / reference: left %.4f / %.4f, right %.4f / %.4f\n", layout, remade,
++                    first, db(es / ss), shipL, refL, shipR, refR);
 +        INFO("layout " << layout);
 +        CHECK(remade < all);            // a wall is designed again: the case is not idle
 +        CHECK(first >= remade);         // to the bit until then
 +        CHECK(first < all);             // and the carry is on
 +        CHECK(db(es / ss) < -45.0);
-+        if (most >= 0.02 * loud)
-+            CHECK(refStep > 3.0 * shipStep);
++        CHECK(shipL <= 1.05 * refL);
++        CHECK(shipR <= 1.05 * refR);
 +    }
 +}
 +
