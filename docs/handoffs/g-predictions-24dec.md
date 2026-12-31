@@ -2675,3 +2675,23 @@ swapped, each in turn, the off tree put back after):
       flat to 2400 (25 Nov's 288 / 359 / 331 on the package: the fall at 2400 is old, the brake giving its shaft room);
   the mend on today's floor: X-051 red (the mend's true-height waves into the valve solve), combo.targets red;
   the law: X-051 red, combo.targets red.
+
+VOID, said (15:02Z): my first run of the three trees (14:55) swapped sim/ with rsync, which is not installed here: all
+three ran on the off tree. Its "pristine" reading was the off tree again and is not used. Stopped; run again with cp
+and a diff check before each tree.
+
+Read (15:16Z), the four nightly reds and the brake's nightly on three trees (15:02:52 to 15:15:53, --parallel 3, each
+swap checked, the off tree put back and checked):
+  | | pristine 1d41b0ad | the mend, today's floor | the mend, the law | the mend, off (14:43) |
+  | combo.switch 10 / 6 (flip voices / fuel, turbo-six) | red / red | red / red | red / red | red / red |
+  | combo.targets, the new turbo (boost.model / turbo-six) | pass, 2.01 of 2.35 | pass, 2.27 of 2.76 | pass, 2.59 of 2.77 | RED, 3.03 of 2.35 |
+  | X-051, the valve solve's floor (to be 0) | pass | red: 49 / 1112 / 10896 / 16148 / 2648 / 2531 | red: 142 / 958 / 8376 / 15089 / 2927 / 2835 | red: 55 / 209 / 4944 / 11979 / 2392 / 1805 |
+  | the brake's nightly, matched wheel 1500 / 2000 / 2400 | pass: 289 / 361 / 326 kW | red: 155 / 188 / 227 | red: 171 / 206 / 276 | pass (12 of 12, 14:40) |
+  (X-051's rows: turbo-four-20-gdi pull, straight-six-twin-turbo-30 pull, inline-five-turbo-rally pull,
+  flat-plane-v8-39-twin-turbo pull, twin-turbo-hot-vee-v8-40 pull and lug. The new turbo's bound is the judge's own,
+  from its reference copies on each tree, and moves with the tree.)
+  Against the prediction: pristine: the switch rows red: HELD (old reds); combo.targets and X-051 green: HELD; the
+  brake rising 1500 to 2000 and falling to 2400: HELD (289 / 361 / 326: THE FALL IS OLD). The mend on today's floor:
+  X-051 red: HELD; combo.targets red: MISSED (it passes). The law: X-051 red: HELD; combo.targets red: MISSED.
+  So against pristine the off tree has TWO NEW REDS: X-051 (the mend's, red in all three of its forms, the floors
+  of the same order) and combo.targets (the off form's own: it passes on the floor and on the law).
