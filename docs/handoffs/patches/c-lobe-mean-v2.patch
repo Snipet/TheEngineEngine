@@ -1,0 +1,163 @@
+From 54de66c9af8eab00e2e8920f9914cde2155ec62a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 05:50:39 +0000
+Subject: [PATCH] tests: the second lobe's case reads nine speeds about 4500
+ rpm and bounds each check's mean by its own spread
+
+HEAT (31 Dec): the case's control ("the first lobe moved alone changes nothing", within 0.5 % at one point) was one
+reading at 4500 rpm, a short knock-limited one: over 0.5 % alone at 2 of 9 speeds 0.4 % apart on today's code, and
+-1.26 % at 4500 itself with heat-same-engine's cylinders. The lead's ruling (05:54): each check reads nine speeds 0.4 %
+apart about 4500, all above the stage (required), and bounds the MEAN of its difference. The control's bound is set by
+how far that mean moves from one simulator to the next (the lead, 06:35): five times that spread, rounded up to a tenth
+of a per cent, not under 0.5 % nor over 1.0 %. On six simulators that differ (2ad8e81, 1baca04f, 1332a0d4, c6c43146,
+1d41b0ad, heat-same-engine's form A) the mean reads -0.10 to +0.04 %, its spread 0.047 %: so 0.5 %. (The nine points of
+one curve move together, each approached from the one before, so the scatter inside one run, se 0.03 %, is not the
+scatter between simulators.)
+- The control: mean within 0.5 % (EngineTest.cpp:674). Its break, the nine about 2500 rpm (below the stage, the first
+  lobe the cam in use): +18.3 %, red on 1d41b0ad and on heat-same-engine's tree.
+- The bake's cells at the nine; the row check at 4500 as before (40 degrees under 95 % of 0).
+- The phaser check: the mean of the bake's 40 degree cells against the engine held at 40, within P's meter, 0.77 %
+  (EngineTest.cpp:717): its own five standard errors are narrower (0.16 % here, 0.26 % on heat-same-engine's tree).
+- Each check prints its mean and standard error. Measured: 1d41b0ad control +0.04 % (se 0.03), phaser +0.01 % (se
+  0.03); heat-same-engine's tree control -0.04 % (se 0.03), phaser -0.11 % (se 0.05). The case: 13 s before, 25 s now.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/EngineTest.cpp | 93 +++++++++++++++++++++++++++------------
+ 1 file changed, 65 insertions(+), 28 deletions(-)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 1403887f..3ae17a33 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -622,33 +622,64 @@ TEST_CASE("the cam bake moves both intake lobes: above a two-stage cam's stage s
+     REQUIRE(build.get("valve.stages") != 0.0);
+     REQUIRE(w > build.get("valve.stageSpeed") + build.get("valve.stageHyst"));   // the second lobe's, beyond doubt
+ 
+-    // the control: the phaser held, the first lobe's centreline moved 40 degrees: the torque as it was
+-    PredictOptions po;
+-    po.speeds = {w};
+-    po.topPointRpm = 0.0;
+-    const auto torqueOf = [&](double firstLobeAdvance) {
++    // Each check below reads nine speeds 0.4 % apart about 4500 rpm, all above the stage, and bounds the MEAN of its
++    // difference (HEAT and the lead, 31 Dec: one reading there is a short knock-limited one, a coin of some 0.4 to 0.6 %
++    // sd: the old 0.5 % on one point at 4500 was over itself at 2 of these 9 speeds on today's code, and with
++    // heat-same-engine's cylinders 4500 itself read -1.26 %). The control's bound is set by how far the nine's mean moves
++    // from one simulator to the next (the lead, 31 Dec, 06:35): five times that spread, rounded up to a tenth of a per
++    // cent, not under 0.5 % nor over 1.0 %. Measured on six simulators that differ (2ad8e81, four of the tables'
++    // window's commits, 1d41b0ad, heat-same-engine's form A): the mean -0.10 to +0.04 %, its spread 0.047 %: so 0.5 %.
++    // (The nine points of one curve move together, each approached from the one before: the scatter inside a run,
++    // its standard error 0.03 %, is not the scatter between simulators.) Each check says its own standard error.
++    PredictOptions around;
++    for (int k = -4; k <= 4; ++k)
++        around.speeds.push_back(w * (1.0 + 0.004 * k));
++    around.topPointRpm = 0.0;
++    REQUIRE(around.speeds.front() > build.get("valve.stageSpeed") + build.get("valve.stageHyst"));
++    // the mean of (a - b) / b over the nine, and its standard error
++    const auto meanAndError = [](const std::vector<double>& a, const std::vector<double>& b) {
++        REQUIRE(a.size() == b.size());
++        const double n = static_cast<double>(a.size());
++        double mean = 0.0, square = 0.0;
++        for (std::size_t i = 0; i < a.size(); ++i)
++            mean += (a[i] - b[i]) / b[i] / n;
++        for (std::size_t i = 0; i < a.size(); ++i)
++            square += std::pow((a[i] - b[i]) / b[i] - mean, 2.0);
++        return std::pair<double, double>{mean, std::sqrt(square / (n - 1.0) / n)};
++    };
++    const auto torques = [](const PredictCurve& c) {
++        std::vector<double> t;
++        for (const PredictPoint& p : c.points)
++            t.push_back(p.torque);
++        return t;
++    };
++
++    // the control: the phaser held, the first lobe's centreline moved 40 degrees: the torque as it was (a mean within
++    // 0.5 %). Its break: the nine below the stage (about 2500 rpm), where the first lobe is the cam in use: +18.3 %.
++    const auto torquesOf = [&](double firstLobeAdvance) {
+         Build b(sim->fields());
+         std::vector<std::string> said;
+         REQUIRE(b.load(build.save(), BuildPart::Whole, said, error));
+         REQUIRE(b.set("valve.inPhaseRange", 0.0));
+         REQUIRE(b.set("valve.inCentre", build.get("valve.inCentre") - firstLobeAdvance));
+         PredictCurve c;
+-        REQUIRE(predictCurve(sim, b, po, c, error));
+-        REQUIRE(c.points.size() == 1);
+-        return c.points[0].torque;
++        REQUIRE(predictCurve(sim, b, around, c, error));
++        REQUIRE(c.points.size() == around.speeds.size());
++        return torques(c);
+     };
+-    const double parked = torqueOf(0.0), firstAlone = torqueOf(40.0);
+-    CAPTURE(parked, firstAlone);
+-    CHECK(std::fabs(firstAlone - parked) < 0.005 * parked);
+-
+-    // the bake, two cells (0 and 40 degrees) at that speed: the second lobe moves with the first, and 40 degrees there
+-    // costs what it does on the engine (some 11 % at 4143 rpm, 18 % at 6500)
++    const std::vector<double> parked = torquesOf(0.0), firstAlone = torquesOf(40.0);
++    const auto [control, controlError] = meanAndError(firstAlone, parked);
++    CAPTURE(parked, firstAlone, control, controlError);
++    UNSCOPED_INFO("the control's mean " << control << ", its standard error " << controlError);
++    CHECK(std::fabs(control) < 0.005);
++
++    // the bake, two cells (0 and 40 degrees) at the nine: the second lobe moves with the first, and 40 degrees there
++    // costs what it does on the engine (some 11 % at 4143 rpm, 18 % at 6500): at 4500 more than 5 %
+     CamBakeOptions o;
+     o.step = 40.0;
+     o.halfSteps = false;
+     o.accept = false;
+-    o.predict.speeds = {w};
+-    o.predict.topPointRpm = 0.0;
++    o.predict = around;
+     CamBakeResult r;
+     REQUIRE(bakeIntakeCam(sim, build, o, r, error));
+     INFO(error);
+@@ -657,16 +688,20 @@ TEST_CASE("the cam bake moves both intake lobes: above a two-stage cam's stage s
+     };
+     REQUIRE(at(0.0) < r.advances.size());
+     REQUIRE(at(40.0) < r.advances.size());
+-    const auto s = static_cast<std::size_t>(std::min_element(r.speeds.begin(), r.speeds.end(), [&](double a, double b) {
+-                                                return std::fabs(a - w) < std::fabs(b - w);
+-                                            }) - r.speeds.begin());
+-    REQUIRE(std::fabs(r.speeds[s] - w) < 1e-6);
+-    CAPTURE(r.torque[at(0.0)][s], r.torque[at(40.0)][s]);
+-    CHECK(r.torque[at(40.0)][s] < 0.95 * r.torque[at(0.0)][s]);
++    REQUIRE(r.speeds.size() == around.speeds.size());
++    std::vector<double> cell0, cell40;
++    for (std::size_t i = 0; i < around.speeds.size(); ++i)
++    {
++        REQUIRE(std::fabs(r.speeds[i] - around.speeds[i]) < 1e-6);
++        cell0.push_back(r.torque[at(0.0)][i]);
++        cell40.push_back(r.torque[at(40.0)][i]);
++    }
++    CAPTURE(cell0, cell40);
++    CHECK(cell40[4] < 0.95 * cell0[4]);
+ 
+     // and it moves as the phaser does (VER, 24 Dec: the second lobe moved the wrong way passed the check above): the
+-    // bake's 40 degree cell against the engine with its own phaser, the range as built, held at 40 by the cam map (the
+-    // ECU's own way), within P's meter (the nudges' 95th percentile, 0.77 %: p-bake-steady.md 3j)
++    // bake's 40 degree cells against the engine with its own phaser, the range as built, held at 40 by the cam map (the
++    // ECU's own way): the mean within P's meter (the nudges' 95th percentile, 0.77 %: p-bake-steady.md 3j)
+     CamBakeResult forty = r;
+     for (double& a : forty.best)
+         a = 40.0;
+@@ -674,10 +709,12 @@ TEST_CASE("the cam bake moves both intake lobes: above a two-stage cam's stage s
+     REQUIRE(phased.load(build.save(), BuildPart::Whole, warnings, error));
+     REQUIRE(applyIntakeCam(phased, forty, error));
+     PredictCurve c;
+-    REQUIRE(predictCurve(sim, phased, po, c, error));
+-    REQUIRE(c.points.size() == 1);
+-    CAPTURE(c.points[0].torque);
+-    CHECK(std::fabs(c.points[0].torque - r.torque[at(40.0)][s]) < 0.0077 * r.torque[at(40.0)][s]);
++    REQUIRE(predictCurve(sim, phased, around, c, error));
++    REQUIRE(c.points.size() == around.speeds.size());
++    const auto [phaser, phaserError] = meanAndError(torques(c), cell40);
++    CAPTURE(torques(c), phaser, phaserError);
++    UNSCOPED_INFO("the phaser check's mean " << phaser << ", its standard error " << phaserError);
++    CHECK(std::fabs(phaser) < 0.0077);
+ }
+ 
+ namespace
+-- 
+2.43.0
+
