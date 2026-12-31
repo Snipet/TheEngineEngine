@@ -1,31 +1,40 @@
-From 69b88ab83515cab26a01320944d4a81ad342dc66 Mon Sep 17 00:00:00 2001
+From 127a62781817df8d2180a296835f4f9c17afd77b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 14:29:13 +0000
 Subject: [PATCH] tests: vehicle: the clutch's day entry back to seconds: the
  long drives to the night, a short case of each law by day
 
 vehicle.clutch went from 27.8 to 150 s on Linux (253 on Windows) with d-clutch-closing and its LOWs: over the 90 s a grouped
-entry may take (docs/plan/01-rules.md section 3); K's read of 31 Dec. Six cases go to vehicle.clutch.nightly, their tags
+entry may take (docs/plan/01-rules.md section 3); K's read of 31 Dec. Seven cases go to vehicle.clutch.nightly, their tags
 alone changed: the six's three upshifts against its twin, the rotary's upshifts, the pull-aways after a stop, the
-quick chains, the rotary's launch to 100 km/h, the guard's and the lock's times.
+quick chains, the launch helper's on the roadster and on the rotary to 100 km/h, the guard's and the lock's times.
 
 Four short ones stay by day: the six's 1-2 on the estimate until shut, then up over 0.25 s; the rotary's guard from
 0.6 s, a gear change that starts it afresh, no fall at the lock; a stand in first not counted; the launch helper on the
 full capacity. The pedal's case stays as it was. Red by day on both earlier filings, on the law before them, and on
-each law's own break.
+each law's own break, the helper on the estimate alone among them.
 
 No ctest entry added or taken. Card D, the lead's order of 31 Dec 14:12.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
- tests/sim/vehicle/ClutchHoldTest.cpp | 198 ++++++++++++++++++++++++++-
- 1 file changed, 192 insertions(+), 6 deletions(-)
+ tests/sim/vehicle/ClutchHoldTest.cpp | 200 ++++++++++++++++++++++++++-
+ 1 file changed, 193 insertions(+), 7 deletions(-)
 
 diff --git a/tests/sim/vehicle/ClutchHoldTest.cpp b/tests/sim/vehicle/ClutchHoldTest.cpp
-index d9e7ddca..c77774bc 100644
+index d9e7ddca..7043fa90 100644
 --- a/tests/sim/vehicle/ClutchHoldTest.cpp
 +++ b/tests/sim/vehicle/ClutchHoldTest.cpp
+@@ -247,7 +247,7 @@ namespace
+ // four by night. The helper sizes on the full capacity (fullCap()), not the closing's: so this case tells the helper
+ // from the estimate alone by itself, the guard taken out or not (on the refile it passed only because the guard came
+ // in, VER-E's read).
+-TEST_CASE("clutch: the launch helper sizes its clutch on the same law: on drag slicks the roadster's passes more than 1.35 times the estimate", "[vehicle][clutch]")
++TEST_CASE("clutch: the launch helper sizes its clutch on the same law: on drag slicks the roadster's passes more than 1.35 times the estimate", "[vehicle][clutch][nightly]")
+ {
+     for (int k = 0; k < 2; ++k)
+         helperLaunch(k);
 @@ -513,7 +513,7 @@ namespace
      }
  }
