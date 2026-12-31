@@ -76,6 +76,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | N4's three together over the window's 23: `n4-surge-margin` `2991773a…`, `n4-diesel-peak` `0743e562…`, `n4-vanes-loop-2` `78d6a151…` | **GO** for the three (section 78) |
 | `h2-starter-back-NOT-FILED.patch` (`3edabab1…`), over the window's assembled head | **GO WITH** one clause (section 79) |
 | N2's five for the twin scroll: `n2-stage-law` `010529dc…`, `n2-scroll-feed` `a5d419af…`, `n2-stage-split-case` `6b9be387…`, `n2-scroll-feed-ui` `701b7a6d…`, `n2-scroll-feed-apply` `b3d36e13…`, over the window's 23 | **GO WITH** one line and N2's own two landing steps (section 80) |
+| `n4-feed-second-house.patch` (`1a062b1e…`), over N2's five | **GO** (section 81); with it section 80's one line is done |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2068,3 +2069,21 @@ The engine a person opens fresh, warm written once, heat free, one run each.*
 LOW, all four. The third is worth a case: it is a whole patch that nothing holds.
 
 **Not run:** the five on the shorter pipes, or with N4's loop on them; the application's AIR view (its line of words is read only); the sound; P's bake.
+
+## 81. `n4-feed-second-house` (`1a062b1e…`): section 80's line, and cases for my four breaks: GO
+
+*31 December, 03:03 to 03:29 UTC. Over N2's five over the 23, plain `git am`: `sim` e79fb3c3. Every line read. Not run on the pushed tree.*
+
+- **Build** without a warning, lint ok. **The whole tier 1096 of 1100: the same four as without it** (section 80), no other.
+- **The fault is gone on the engine itself:** my act on `first` (fed as one, a small edit, divided) now gives 0.080 and 0.080 L for 0.080 and 0.160.
+- **No first start moves** against N2's five: 167 hashes alike.
+
+| Break | What fails |
+|---|---|
+| The first housing alone sized; the second alone; both left whole | `TurboTest:443`; `:441`; both |
+| The fifth patch undone | `TurboTest:440`, `:441` |
+| The law at 0.7 of its depth | `TurboTest:307`, `:308`, `:494` |
+| A compound pair's ratio not kept | `TurboTest:494` |
+| **The law at 1.15 of its depth** | **NO TEST FAILS.** LOW: the bounds are 0.012 either way, and that is inside them; a figure to its fit is held well enough |
+
+**N2's five and this one: what is left before they land is N2's two steps,** the figure at 1503 rpm measured again and the four's content.
