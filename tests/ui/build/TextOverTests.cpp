@@ -8,6 +8,7 @@
 //       two sizes; LISTEN from seven of its cameras, each build in one of the places, the engine heard from there; on some of
 //       the builds each small button of a stage pressed, at two sizes.
 //   frame.text.over              ui.build's: the builds that showed the most, at full throttle in the smallest window.
+//   frame.text.over.notice       ui.build's: what the notice over a map lets pass and what it does not, on frames drawn there.
 //
 // And no word lies across the edge of a card or a small box (FP and VER-E, 24 Dec; TextInk.h's textPast), but those kAcross names.
 // What counts is tests/ui/TextInk.h's: more than the glyphs' antialiased edge. A word that something opaque hides counts too
@@ -23,7 +24,9 @@
 #include "TextInk.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -35,10 +38,74 @@ namespace
     struct Size { int w, h; };
     constexpr Size kSizes[] = { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } };
 
-    // Words meant to hide others: TUNE's notice over a map not baked yet, opaque, over the map's numbers (its lines, as they
-    // break at each width). Only where they do hide them.
-    struct Meant { const char* page; const char* words; };
-    constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" }, { "tune", "itsstateisoverthemap" } };
+    // Boxes meant to hide the numbers under them: TUNE's notice over a map not baked yet, opaque, over the map's cells. Each by
+    // the words it begins with, and so all of it, wherever its lines break: at 1280 the second was "map)." alone (31 Dec).
+    // Only a number, only under the notice's own words, and only one it does hide: words under it are a find (moved up over the
+    // map's head it hid "Smoothed # cells", VER-E's), and so is anything else drawn on its box, and one of its own under another.
+    struct Meant { const char* page; const char* begins; };
+    constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" } };
+    struct Notice
+    {
+        funkgui::Rect box;
+        std::set<std::string> words;
+        bool hides(const tee::test::InkOver& o) const { return o.hidden && box.contains({ o.x, o.y }) && number(o.a) && words.count(o.b) == 1; }
+        static bool number(const std::string& s)   // (or a row of them: cells close together read as one word)
+        {
+            return s.find_first_of("0123456789") != std::string::npos && s.find_first_not_of(" 0123456789.,+-\u2212") == std::string::npos;
+        }
+    };
+
+    // Those of `page` in this frame: each box is the last opaque one drawn before its first word and round it.
+    std::vector<Notice> notices(const funkgui::PrimList& list, const std::string& page)
+    {
+        std::vector<Notice> out;
+        for (const Meant& m : kMeant)
+        {
+            if (page.rfind(m.page, 0) != 0)
+                continue;
+            const std::vector<tee::test::InkWord> words = tee::test::inkWords(list);
+            const auto on = [&](const tee::test::InkWord& w, std::size_t i) {
+                const funkgui::Prim& p = list.prims[i];
+                return i < w.ink.front().at && p.x0 <= w.x0 && p.y0 <= w.y0 && p.x1 >= w.x1 && p.y1 >= w.y1;
+            };
+            for (std::size_t k = 0; k < words.size(); ++k)
+            {
+                const tee::test::InkWord& first = words[k];
+                if (first.text.rfind(m.begins, 0) != 0)
+                    continue;
+                std::size_t i = first.ink.front().at;
+                const auto opaque = [&](const funkgui::Prim& p) {
+                    return tee::test::primKind(p) == static_cast<int>(funkgui::PrimKind::rrect) && p.c0 >> 24 >= 245;
+                };
+                while (i > 0 && !(opaque(list.prims[i - 1]) && on(first, i - 1)))
+                    --i;
+                if (i == 0)
+                    continue;
+                const funkgui::Prim& p = list.prims[i - 1];
+                Notice n{ { p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0 }, {} };
+                // its lines: each drawn right after the last, in one style, from one left edge
+                for (std::size_t j = k; j < words.size(); ++j)
+                {
+                    const tee::test::InkWord& w = words[j];
+                    if (!on(w, i - 1) || Notice::number(w.text) || w.colour != first.colour || std::fabs(w.size - first.size) > 0.05f
+                        || std::fabs(w.x0 - first.x0) > 4.0f || (j > k && w.ink.front().at != words[j - 1].ink.back().at + 1))
+                        break;
+                    n.words.insert(w.text);
+                }
+                out.push_back(std::move(n));
+            }
+        }
+        return out;
+    }
+
+    // Every word over another of a frame of `page`, but those a notice is meant to hide.
+    std::vector<tee::test::InkOver> overs(const funkgui::PrimList& list, const std::string& page)
+    {
+        const std::vector<Notice> meant = notices(list, page);
+        std::vector<tee::test::InkOver> out = tee::test::textOver(list, true);
+        std::erase_if(out, [&](const tee::test::InkOver& o) { return std::any_of(meant.begin(), meant.end(), [&](const Notice& n) { return n.hides(o); }); });
+        return out;
+    }
 
     // Words meant to lie across a box's edge, each by its page and its name, its digits apart: another is a find. LISTEN's
     // names and levels of the sources over the car seen from above, which is drawn as a box; ENGINE's spark, by its plug and
@@ -78,12 +145,8 @@ namespace
         int frames = 0, builds = 0, others = 0;
         const auto see = [&](const funkgui::PrimList& list, const std::string& page, const std::string& build) {
             ++frames;
-            for (const tee::test::InkOver& o : tee::test::textOver(list, true))
+            for (const tee::test::InkOver& o : overs(list, page))
             {
-                if (o.hidden && std::any_of(std::begin(kMeant), std::end(kMeant), [&](const Meant& m) {
-                        return page.rfind(m.page, 0) == 0 && (o.a.find(m.words) != std::string::npos || o.b.find(m.words) != std::string::npos);
-                    }))
-                    continue;
                 std::string key = page + ": ";
                 for (const char c : o.a + "|" + o.b)
                     if (c < '0' || c > '9')
@@ -263,6 +326,59 @@ namespace
     BUILD_TEST(textOver4, "frame.text.over.4.pictures") { lookAtSixth(rig, 4); return 0; }
     BUILD_TEST(textOver5, "frame.text.over.5.pictures") { lookAtSixth(rig, 5); return 0; }
     BUILD_TEST(textOver6, "frame.text.over.6.pictures") { lookAtSixth(rig, 6); return 0; }
+
+    // What a notice lets pass and what it does not, on frames drawn here: a row of a map's numbers, the notice's box and its lines.
+    // Fails under: any word hidden let pass; any on the box taken for the notice's; a number seen, or one hidden elsewhere, let pass.
+    BUILD_TEST(textOverNotice, "frame.text.over.notice")
+    {
+        namespace look = tee::ui::look;
+        const funkgui::Col ink{ 255, 255, 255, 255 }, dim{ 160, 160, 160, 255 }, ground{ 30, 30, 30, 255 };
+        const std::vector<std::string> broken = { "NOT BAKED: best-torque spark, a dyno sweep bakes this (its state is over the", "map)." };
+        using Draw = std::function<void(funkgui::Canvas&)>;
+        const auto found = [&](const std::string& under, funkgui::Col box, const std::vector<std::string>& lines, const Draw& after, const Draw& between = {}) {
+            funkgui::Canvas c(funkgui::FontService::get().atlas());
+            funkgui::FrameInfo info;
+            info.logicalW = 800;
+            info.logicalH = 400;
+            c.begin(info);
+            for (const float y : { 106.0f, 121.0f })
+                for (float x = 104.0f; x < 560.0f; x += under.size() < 6 ? 40.0f : 200.0f)
+                    c.text(under.c_str(), x, y + 1.0f, look::kBody, dim);
+            c.rrect(90.0f, 98.0f, 600.0f, 44.0f, 4.0f, box);
+            if (between)
+                between(c);
+            for (std::size_t i = 0; i < lines.size(); ++i)
+                c.text(lines[i].c_str(), 100.0f, 106.0f + 15.0f * static_cast<float>(i), look::kBody, ink);
+            if (after)
+                after(c);
+            const funkgui::PrimList& list = c.end();
+            CHECK_MSG(tee::test::textOver(list, true).size() >= 2, "nothing lies under the notice");
+            return overs(list, "tune 1280x800").size();
+        };
+        CHECK(found("11.8", ground, broken, {}) == 0);
+        CHECK(found("-11.8", ground, { "NOT BAKED: best-torque spark, a dyno sweep", "bakes this (its state is over the map)." }, {}) == 0);
+        // the box clear, and words under it
+        CHECK(found("11.8", funkgui::Col{ 30, 30, 30, 100 }, broken, {}) > 0);
+        CHECK(found("Smoothed 4 cells", ground, broken, {}) > 0);
+        CHECK(found("Knock limit: -; not in use", ground, broken, {}) > 0);
+        // a number on the box and under its words: seen (between two of the hidden ones, clear of both)
+        CHECK(found("11.8", ground, broken, {}, [&](funkgui::Canvas& c) { c.text("8", 170.0f, 107.0f, look::kBody, dim); }) > 0);
+        // on the box's empty ground, over a hidden number: another number, and a word in the notice's own style
+        CHECK(found("11.8", ground, broken, [&](funkgui::Canvas& c) { c.text("12.5", 266.0f, 122.0f, look::kBody, dim); }) > 0);
+        CHECK(found("11.8", ground, broken, [&](funkgui::Canvas& c) { c.text("12.5", 266.0f, 122.0f, look::kBody, ink); }) > 0);
+        CHECK(found("11.8", ground, broken, [&](funkgui::Canvas& c) { c.text("kPa", 266.0f, 122.0f, look::kBody, ink); }) > 0);
+        // away from it: a word over another, and one hidden by another box
+        CHECK(found("11.8", ground, broken, [&](funkgui::Canvas& c) {
+            c.text("11.8", 300.0f, 200.0f, look::kBody, dim);
+            c.text("map).", 303.0f, 201.0f, look::kBody, ink);
+        }) > 0);
+        CHECK(found("11.8", ground, broken, [&](funkgui::Canvas& c) {
+            c.text("11.8", 300.0f, 200.0f, look::kBody, dim);
+            c.rrect(290.0f, 190.0f, 80.0f, 30.0f, 4.0f, ground);
+            c.text("map).", 303.0f, 201.0f, look::kBody, ink);
+        }) > 0);
+        return 0;
+    }
 
     BUILD_TEST(textOverQuick, "frame.text.over")
     {
