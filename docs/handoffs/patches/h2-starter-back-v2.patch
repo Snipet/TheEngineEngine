@@ -1,4 +1,4 @@
-From 1397dba8ea06412f4293cbfc75b70e58c3063c16 Mon Sep 17 00:00:00 2001
+From b0af9edc650438ec6637e1f5ce946a4813b3918a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 01:30:41 +0000
 Subject: [PATCH] ecu: the starter helps a light engine again for half a second
@@ -138,7 +138,7 @@ index 4b3cfb3f..e541fac7 100644
                  vo.start.clear();
              vo.starter = vo.start.out;
 diff --git a/sim/sound/starter.fm b/sim/sound/starter.fm
-index 01f5bbdb..73d2294f 100644
+index 01f5bbdb..f1fdad77 100644
 --- a/sim/sound/starter.fm
 +++ b/sim/sound/starter.fm
 @@ -39,6 +39,7 @@ module StarterVoice
@@ -163,8 +163,8 @@ index 01f5bbdb..73d2294f 100644
  
 -    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1)
 -    void tick(float crankHz, float on)
-+    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1); key: on by the key (a help after the catch throws
-+    // no solenoid again: struck anew each time, a twin's start peaked at 0.84 of full scale, N3)
++    // One sample. crankHz; on: the starter's current (the ECU's starterOn, 0 or 1); key: on by the key (the ECU's help after the
++    // catch throws no solenoid again: it is the same engagement. Struck anew it was some 30 dB under the cranking's whine, VER-G)
 +    void tick(float crankHz, float on, bool key)
      {
          out = 0.0f;
@@ -303,14 +303,14 @@ index 92e067b7..5116107f 100644
  // over an idle of 850 and stood 200 over it for 6.8 s, put down as it bogged or after (VER-F)
  TEST_CASE("a clutch let up in first just after a start and put down again does not send the engine up", "[core][engine][idle]")
 diff --git a/tests/sim/sound/EngineBayTest.cpp b/tests/sim/sound/EngineBayTest.cpp
-index 80a3b8b2..80fecb26 100644
+index 80a3b8b2..a980f22c 100644
 --- a/tests/sim/sound/EngineBayTest.cpp
 +++ b/tests/sim/sound/EngineBayTest.cpp
 @@ -187,6 +187,28 @@ TEST_CASE("starter: the solenoid's knock and the pinion's strike at the key; a r
      CHECK(rms(off, off.size() - 9600) < rms(off, 0, 9600) * 1e-2);
  }
  
-+// The ECU helps a light engine again after its catch: each time heard as a new key, a twin's start peaked at 0.84 of full scale (N3)
++// The ECU helps a light engine again after its catch: the same engagement, and no new key
 +TEST_CASE("starter: on again after the catch it does not strike anew, and by the key it does", "[sound][starter]")
 +{
 +    // the strike's ring at 2.6 kHz in the 20 ms after it comes on again, 50 ms after it let go

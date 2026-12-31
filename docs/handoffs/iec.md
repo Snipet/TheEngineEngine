@@ -122,6 +122,20 @@ bounds.filed = { { "archetypes/twin-turbo-hot-vee-v8-40.json", "the runners' bor
 **Refiled under its name on the lead's ruling of 14:01** (it replaces 4673f4c5, which had VER-G's GO, and `iec-listen-filed-2`, taken away): over a whole cycle at every 80 a named row that reads within the room is red, "this filing is no longer needed, take it out"; a row named twice is refused; a named row is printed at night too. VER-G confirms the two; it lands when `main` has moved, ahead of `iex-listen-moved`.
 
 **The record.** Third window (sim tree `5a71fa80`, `main`'s tables of `56280731`), 23 Dec: `TEE_LISTEN_EVERY=80 TEE_LISTEN_ROOM=0.9`, VALVES' 900 sounds and ENGINE's 750, **none red**; the nearest VALVES' thump 0.82 (the roadster, the intake lobe's top, 5760 samples on), ENGINE's tick 0.71 (the roadster, the bore written at once, 5120 on). The other bounds are in the table above.
+**The tables' window** (`1d41b0ad`: sim `4426ef63`, content `d18d2a50`, nothing of the application's round on it), 31 Dec, ended 03:28 UTC: the same two commands. VALVES' 900 sounds and ENGINE's 750 at 75 moments, **none red**. Run AFTER the window's bake and push, not before: nobody had been asked. Of each bound, the most, and the third window's in brackets:
+
+| | VALVES | ENGINE |
+|---|---|---|
+| The loudest sample | 0.63 (0.64) | 0.63 (0.59) |
+| Tick | 0.44 (0.40) | 0.24 (0.71) |
+| Thump | 0.79 (0.82) | 0.75 (0.65) |
+| The first write, 10 ms: tick, thump | 0.09, 0.01 (0.07, 0.02) | 0.14, 0.02 (0.11, 0.01) |
+| The first write, 50 ms: tick, thump | 0.67, 0.53 (0.71, 0.45) | 0.61, 0.73 (0.61, 0.66) |
+| The idle's speed | 0.14 | 0.22 |
+| Heard after, at the soonest (held at 96 samples) | 200 (193) | 191 (191) |
+
+The nearest: VALVES' thump, the roadster, the intake lobe's top, 4960 samples on; ENGINE's thump, `first.json`, the compression dragged, 3280 on. EXHAUST's case is not part of this check.
+**Not measured: which patch moved ENGINE's figures** (its tick from 0.71 to 0.24; its thump from 0.65 to 0.75 and the first write's from 0.66 to 0.73, on `first.json`, the compression dragged and the bore written at once). A card for N1 and S1, by the lead.
 **`iec-listen-room`: VER-G: GO** (09:42); **`iec-listen-there`: VER-G: GO** (09:55).
 
 ### A nightly that sweeps the cycle by itself (the lead, 09:06): its cost, before it is written

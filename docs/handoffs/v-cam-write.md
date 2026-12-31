@@ -1,6 +1,163 @@
 # A cam written across its range in one step (V, 24 Dec 2026)
 
-## FILED, 30 Dec, the fourth time: `patches/v-cam-write.patch`: held either way, 15 degrees a second
+## FILED, 31 Dec, the fifth time: `patches/v-cam-write.patch`: over S1's cam at rest, 18 degrees a second
+
+sha256 `9f57e7d4d0b475efaf4c06cba3b1f237a3c9a2fc03c42f335428f2ae5b1b0c60`, one commit (71778111), over the tables' window's twenty-three **and then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
+
+**The rule** (the lead's, 30 Dec): *the furthest of the overlap's growth, the intake's closing, the exhaust's opening (sooner or later) and a free valve's flank is held to 18 degrees a second, each degree of the flank counted for one and a half* (the last by its ruling of 31 Dec 00:59). Every field of the write travels with it. The *Cam* control is held to 0.55 of its range a second upwards.
+At once, as before: a lift, a shape, ports and valves alone; an edge that adds no overlap and moves neither of the two; a standing engine; a configure; a fresh start.
+
+### VER3's list, each answered
+
+| | What | Answer |
+|---|---|---|
+| HIGH | A bore, a stroke or the *Cam* control written while a cam was on its way put the whole throw in at once, and the engine died as without the patch | **Mended as VER3 tried it.** `settle()` ("there at once") stood in `valvesMade()`, which the running engine calls too; it stands at `configure()`'s own call now. Two cases |
+| MEDIUM 1 | 15 on the edge: 1 dead of 31 moments of the four-cam's free intake | **The cam map's, not the rate's:** over S1's cam at rest none of 32 at 15, 18 or 22. VER3 has since read that one run as an engine that caught itself |
+| MEDIUM 2 | A free valve's flank, 40 degrees to 20, taken at once, kills | **It travels now,** at 12 degrees a second. A case |
+| LOW 1 | A cam's 1 mm duration and fatness at the same seat angles are at once | A sentence in `lobes.fm` says so and why: they move no event, and stop an engine only at the ends of their ranges |
+| LOW 2 | A free angle written across 720/0 went the long way round | **The short way now,** all four angles. A case |
+| LOW 3 | Which seeds were mine | Below, and they do not explain the difference |
+
+**My own case had leaned on the HIGH's fault.** "Lobes on their way when the engine is configured again" changed the displacement, which on that engine goes in place and configures nothing. It changes the layout now, and checks that another engine stands there.
+
+### The rate: 18, by the lead's ruling of 30 Dec 22:12
+
+*Measured on this patch over S1's: the application's engine, 8 s of idle, one write, each run read for 60 s; dead of moments, then the least rpm of them all. The first moment has no seed; moment k (1 and up) has `noise.rs` = k + 1 + 1000003 k, written after the first block.*
+
+| Throw | 15 (read 9 s) | **18** | 22 | 25 | 30 |
+|---|---:|---:|---:|---:|---:|
+| `four-cam-v8-50`, a free intake 325 to 643 (**mark: none dead, least over 250**) | 0 of 32; 516 | **0 of 32; 419** | 0 of 32; 270 | 0 of 32; 150 | **32 of 32** |
+| `straight-six-twin-turbo-30`, exhaust centre to 60 (**mark: none dead,** and the next three) | 0 of 8; 531 | **0 of 8; 484** | 0; 401 | | 0; 205 |
+| `v6-35-na`, exhaust centre to 60; intake centre to 60 | 0; 606. 0; 586 | **0; 573. 0; 601** | 0; 525. 0; 550 | | 0; 349. 0; 389 |
+| `first`, intake centre to 60 | 0; 601 | **0; 602** | 0; 599 | | 0; 605 |
+| `four-cam-v8-50`, both lobes sooner; both later | | **0; 614. 0; 654** | 0; 606. 0; 621 | | 0; 595. not run |
+
+- **22 is what the marks as first written gave, the fastest that holds both. It was not taken.** The free intake's row stands on a cliff: 419, 270, 150, and every one dead at 30. At 22 the engine nearly stalls, and an owner's build a little weaker than this one would be over the edge. The 250 was written before anyone knew the fall was that steep. The lead moved the choice the cautious way.
+- **`archetypes/two-stage-cam-20`'s wild cam is no reason either way, and is out of the nightly.** It is the cam's own: started on it, the engine stops once in six as well (VER3).
+- **S1's and VER3's own runs agree at 15 and 12:** S1's 180 throws, none dead; VER3's 31 moments of the free intake, none dead, 519 the least.
+- **IT MUST NOT LAND WITHOUT S1's.** On the window's twenty-three alone, at 15: the straight six dies in 5 of 8 with the flank to 20, the four-cam in 8 of 8 with the flank to 10 (it does not idle on that flank at all there). Traced on the four-cam: the flank is there at 2.0 s, the engine lives on for six seconds in
+  a hunt between 340 and 960 rpm, and dies when the cam map throws its phaser 20 degrees. At 4 degrees a second it dies too, 6 of 8.
+- **The straight six, VER3's 0 of 7 against my 5 of 7, stays unexplained.** The seeds were as above. That row was on the window alone; over S1's neither of us sees a death in it.
+- **VER3's trap in the probe, read:** it says DEAD of an engine that fell under 60 rpm and caught itself. In the 15 and 18 tables here none did. In the old list of 44 one had (`v6-35-twin-turbo-pickup`'s wild cam: 546 at the end), so it was 43.
+
+### The flank: a degree of it counts for one and a half
+
+*Measured, both valves made free beforehand, one write at 8 s of idle; dead of moments, least rpm. The column "18" is the flank at the events' own rate; read 60 s but for the v6 at 18 (10 s).*
+
+| Flank 40 to 10 | at once, S1's alone | 15 | 16 | 17 | 18 | **as filed: 12** |
+|---|---:|---:|---:|---:|---:|---:|
+| `v6-35-na` | 8 of 8 | 0 of 8; 222 | 1 of 8 | 3 of 8 | **8 of 8** | **0 of 8; 318** |
+| `four-cam-v8-50` | 8 of 8 | 0 of 8; 409 | 0 of 8; 422 | 0 of 8; 308 | 1 of 8 | **0 of 8; 295** |
+| `straight-six-twin-turbo-30` | 4 of 4 | 0 of 4; 423 | 0 of 4; 397 | 0 of 4; 368 | 0 of 4; 333 | **0 of 8; 470** |
+
+Flank 40 to 20 as filed: none of 8 dead on each, least 505 (`four-cam-v8-50`), 485 (`straight-six-twin-turbo-30`), 378 (`v6-35-na`; 255 at 18). **The price:** 40 to 20 takes 1.7 s where it would take 1.1. It touches nothing else: all 1,021 throws of the sweep give the same sound with it and without, to the bit, from the start to 6 s after the write.
+
+### The waits at 18
+
+| Field, alone in its write | The throw | Seconds |
+|---|---|---:|
+| Intake or exhaust duration | 231 to 360; 231 to 140 | 3.6; 2.5 |
+| Intake or exhaust centre, in or out | 110 to 60; 110 to 160 | 2.8; 2.8 |
+| the same, 10 degrees; 5 degrees | | 0.6; 0.3 |
+| A free valve's flank | 40 to 20; 40 to 10 | 1.7; 2.5 |
+| A whole range in one write | a duration 140 to 360; a centre 60 to 160 | 6.1; 5.6 |
+| Lift, shape, 1 mm duration, ports, valves | any | at once |
+| The *Cam* control | 0.35 to 0.9; 0 to 1; down | 1; 1.8; at once |
+
+### What else in the running engine calls what was written for a configure (READ, every caller)
+
+| What takes a cam at once | Who calls it | |
+|---|---|---|
+| `Valvetrain::settle()` | `configure()`, its only caller now | by design |
+| `configure()` | init and reset; a stopped engine (twice: a load, a key); `renderAt` under the fade, for another layout, size, fuel or air | by design: another engine |
+| `ValveLab::apply(.., 1)`, all tables made at once | `settle()`; `events()` when the bore or the cylinders differ or the lab is taken up; `control16()` when the lab is taken up | **on a bore written while it runs it is called, and the lobes stay on their way:** the 1 says how the tables are made, not where the lobes stand |
+| `haveLobes = 0` | `settle()`; `ValveLab::reset()`, whose only callers take the lab up from the reference's model | by design |
+| `turning == 0` | the crank under 1 rad/s at the last tick | by design: a standing engine |
+| `events()` on a rotary with free ports | reads the Spec's angles itself, whenever the valves are made | **outside:** a rotary has no lab; its free ports jump, as before the patch. Not measured |
+| the second exhaust event (`auxOn` and its angles) | `apply()` | **outside:** a switch, at once, as before the patch; VER3 saw it kill, and its own help says the engine cannot start on it |
+
+- **As before the patch, and not mended here:** where a bore is written on a running engine, the tables are made at once and every cylinder is put on the new one, its valve shut or not. VER3 names it as a possible click. It is older than this patch.
+- **The other way: does a drag disturb the travel?** No. A bore or a stroke dragged by 3 % over 2 s, a write each block: the lobe is there when the rate says, within 0.03 s, and no block of it is faster than the rate. The lobe steps on the control's own tick; a write only says where to.
+- **A reading, older than the patch, that shows for longer now:** the lab's shown 1 mm duration and overlap pair the table cylinder 0 uses with the cam built last. While a cam travels those are two cams, and the number is off by some 24 degrees, once by 110 for two blocks. The engine does not read it. A finding, not mended here.
+- **S1's new term reads the cam as it stands** (`parkedClosing()`), so a cam on its way moves it with it; nothing there writes the lobes.
+
+### The new cases
+
+- The exhaust's centre to 60 on `archetypes/small-block-57-carb`, with the bore at the throw, the stroke and the *Cam* control half a second after, and the bore dragged: the lobe's own speed, its arrival and the engine's life. **Red on 2420dec0.** By night three builds, 1 % and 0.1 % of bore, stroke, control, at both times, and both dragged.
+- The flank 40 to 20 on `four-cam-v8-50` and `straight-six-twin-turbo-30`, 40 to 10 on `v6-35-na`: speed, arrival, life. Red with the flank at the events' own rate.
+- **What a travel costs, counted and not timed:** the lab's tables made in a block and over a travel, on `first`, `four-cam-v8-50` and `cams/continuous-lift`. 11 a block at most, 90 to 150 a second. Red (704 a block) where every step makes them all. The lab has a counter for it, `tablesMade`.
+- Each of the four free angles across 720/0, there and back, on the dyno: never the long way, there in 2.2 s, or at once where it adds no overlap.
+- A kind change on top of a write on its way goes on from where the cam stands.
+- They run in two groups of their own (`valvetrain.integrated-4` and `-5`, 64 and 49 s here): the first group had grown past its 90 s.
+
+### The sweep at 18: 1,021 throws, each read for 60 s
+
+*66 Lab builds, 16 throws each (15 but on the archetypes), the application's engine, one write at 8 s of idle.* **39 stop.** The list at 15 further down was read for 10 s, so its counts and these do not compare: **"none on an archetype", said from it, is withdrawn.**
+
+**31 of the 39 were in the old lists.** 28 of them do not start, or stand still, at every one of three starts on the cam; `cams/two-stage`'s exhaust centre to 60 at two of three; `cams/hot-street`'s two are below.
+**Eight are new to it.** Each at 8 moments, 60 s:
+
+| | dead at 15 | at 18 | started on the cam | what it is |
+|---|---:|---:|---:|---|
+| `archetypes/big-bore-70-pushrod-v8`, the wild cam | 8 of 8 | 8 of 8 | 8 of 8 | the cam's own: at 12 to 14 s, past the old reading's end |
+| `archetypes/v12-65`, the wild cam | 8 | 8 | 6 | the cam's own |
+| `archetypes/two-stage-cam-20`, the wild cam | 7 | 7 | 1 | stops at 10 to 12 s; also at once without this patch, 4 of 4. It mostly stands when started on it |
+| `cams/stock-v8` and `cams/two-stage`, the exhaust's duration to 360 | 8; 8 | 8; 8 | 8; 8 | the cam's own |
+| `archetypes/flat-plane-v8-45`, the wild cam | 2 | **6** | 1 | **the rate matters;** at once 3 of 4. Most stop 35 to 45 s after |
+| `engines/bike-triple`, both lobes later | 0 | **8** | 8 | **the rate matters,** but it does not stand on that cam |
+| `cams/race`, the intake's duration to 150 | 4 | **6** | 0 | **the rate matters:** next |
+
+### Three throws that lived written at once and stop when they travel
+
+*36 of the 39 stop written at once too (S1's patch alone, 1 to 4 moments). The other three, traced and tried on `main` (b8aa4a4a) with a slow hand: the field dragged evenly over the time given, 8 moments, 60 s.*
+
+| | at once | travelling at 18 | a slow hand on `main` | |
+|---|---:|---:|---|---|
+| `cams/race`, intake duration 310 to 150 | 0 of 4 | 6 of 8 | over 4.4 s: 2 of 8; 15 s: **8 of 8**; 40 s: **8 of 8** | **the cam's.** Started on them it idles at 150, 165 and 240 up, and on none of 180, 195, 210, 225. Whatever goes through goes through that |
+| `cams/hot-street`, both lobes 40 later | 0 of 2 | 8 of 8 | 2 s: **8 of 8**; 8 s: **7 of 8**; 30 s: **8 of 8** | **the cam's.** Written at once to 5, 10 or 15 later, 8 of 8 stop; to 25 later, 3 of 8 |
+| `cams/hot-street`, exhaust duration 288 to 360 | 0 of 8 | 6 of 8 | 0.5 s: 0; 1 s: 5; 2 s: 5; 3 s: 5; 4 s: 4; 5 s: 0; 6 s: 1; 8 s and 30 s: 0 | **the moment's, not the travel's:** below |
+
+**The last one, traced.** This engine hunts on its own cam, nobody touching it: from some 490 to 1600 rpm about once a second, down to 197 in 60 s. Each swing shuts the idle valve (0.00, its integral at 0.02) and draws the manifold down. At 8.0 s the write lands as the revs peak at 1606.
+Written at once, the cam now has 104 degrees of overlap and the manifold falls only to 61 kPa: the swing is caught at 800 rpm. Travelling, the engine has nearly its old cam for that fall, the manifold goes to 50 kPa, and the trough half a second later meets 80 degrees of overlap with 156 mg trapped where it had 238 before the write. The idle valve is at 0.2 only when the revs are already at 641.
+**So it is where in the hunt the write falls.** My 8 moments all wrote at 8.0 s, near the same peak (the seed moves the hunt little). With the write put at 8.0, 8.1 .. 8.9 s, one swing's length: **at once stops 5 of 10, travelling 5 of 10.** Neither is the better. Not S1's cam at rest (this build has no cam map, and the trace shows no phaser), and not the idle valve wound for the old cam: its integral is empty.
+What would cure it is an idle that does not hunt on `cams/hot-street`. A finding for the idle's owner, not mended here.
+**And the limit it shows of every row here:** a moment by seed alone is not a moment of a hunt. The marks' engines do not hunt so; I have not put their writes at other instants, but the nightly's dial cases do (14 instants, five builds).
+
+### What a travel costs in processor time
+
+*Measured, 31 Dec 01:44, for the lead: the thread's own CPU a block of 512 samples (10.67 ms of sound), warm idle, one write, the 3.2 s after it; nothing else of mine running; the filed rule before its counter was added. Milliseconds: mean; the worst block. `main` and S1's alone take the write at once.*
+
+| | `main` b8aa4a4a | S1's alone | as filed |
+|---|---:|---:|---:|
+| `first`: centre to 60 | 2.5; 3.3 | 2.3; 2.7 | 1.9; 2.9 |
+| `first`: centre by 10; duration by 10; by 50 | 2.4; 2.8. 2.7; 4.0. 2.3; 3.0 | 2.5; 3.6. 2.3; 2.9. 3.4; 4.3 | 2.5; 2.9. 1.8; 2.1. 1.9; 2.1 |
+| `first`: flank 40 to 20 | 2.4; 2.9 | 3.5; 6.6 | 2.9; 5.4 |
+| `four-cam-v8-50`: centre to 60 | 3.9; 6.6 | 3.6; 5.0 | 5.7; 6.2 |
+| `four-cam-v8-50`: centre by 10; duration by 10; by 50; flank | worst 5.5; 5.1; 4.9; 3.7 | worst 4.0; 3.8; 3.9; 3.7 | worst 5.6; 6.9; 5.3; 4.5 |
+| `small-block-57-carb`: the same five | worst 3.9 | worst 5.5 | worst 5.0 |
+| the *Cam* control 0.35 to 0.9: `first`, `v16-45`, `small-block-57-carb` | worst 4.2 | worst 5.3 | worst 4.4 |
+| **blocks over 10.67 ms, all of the above** | **0** | **0** | **0** |
+| *a bore typed 30 % up, `first` (VER3's finding)* | *25 over, 617 to 644 ms behind* | *25; 621* | *22; 443* |
+
+- **No block of any cam's travel is over real time.** Most of the spread between trees is the machine's: the idle before the write moves by as much (1.8 to 2.8 on `first`). One row stood 2 ms up through its travel, `four-cam-v8-50`'s centre to 60 (3.7 before, 5.7 through it); another row of the same engine idled at 5.6 with nothing moving, so I cannot say whose those 2 ms are.
+- **Why (read):** a lab cam's travel does not go through `valves()`. It asks for new tables only when the last are made, one table a tick, and each only into a copy no cylinder is reading. The *Cam* control does go through `valves()`, which without a changed bore makes no table.
+- **The typed bore stays as slow as on `main`,** with a cam on its way or without. That is S1's to mend in `valves()`; nothing here stands on it.
+
+
+### The checks
+
+*On the filed commit unless said.*
+
+- Whole tier: 1101 of 1103; red are `host.sim.bakes` and `ui.build`, the simulator's text having moved, as before every bake. (An earlier form of the counter `tablesMade` ran on for good and turned three of core's geometry cases red: a bore or a stroke changed, or put back, must land on the fresh start's engine to the bit. It goes back to 0 when no cam is on its way.)
+- The nightly: green (624 s).
+- 21 breaks, each red, the simulator's files back as they were after each: 18 of the first 19 with the flank at 18 (the control's rate; the lab's; the overlap; the closing sooner, and either way; the opening sooner, and either way; the sum for the furthest; the kinds; a standing engine; `reset()`; `settle()` left out, and in `valvesMade()`; the control downwards; the second stage; the requests held to the end; the long way round, twice); the overlap again, the flank at once, the flank at the events' own rate, and every table each step on the rule as filed, before the counter's last form (every table each step: after it).
+- The 166 builds of the simulator's hash, nobody touching a cam: equal with the patch and without (over S1's).
+- Applied by plain `git am` to the window's twenty-three (3adf7b62) and S1's 6d2278b0: the filed commit's tree. It applies on the branch's tip of 31 Dec 03:23 (50272c90, the window pushed and baked) as well; **no test was run there.**
+- **Not done:** no reading by ear. The key's bake is P's, after the window's.
+
+---
+
+## VOID, replaced by the fifth above (was filed 30 Dec, the fourth time, 2420dec0): held either way, 15 degrees a second
 
 sha256 `2420dec0c181fdfa7cf223c47c5ec4d700ce9e412e2a1147f93a8797eb6fd9dc`, one commit (2ccb1b31) over the tables' window's twenty with H2's three after `h2-continuous-lift` (twenty-three, on 2ad8e81's code), by plain `git am`. **It replaces 0ce58c5b, 0e3980a3 and 4033bf31, all void.** For VER3 and P.
 
