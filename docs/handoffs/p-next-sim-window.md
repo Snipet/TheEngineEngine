@@ -740,3 +740,12 @@ For the bake:
 - VER-G walked it by the keys over a V6, a two-stroke, a rotary and a listed V8, folded and open.
 - Not run by VER-G: the nights (IE-3's are 9 of 30 at 23:09, none red), macOS and Windows.
 - It joins on that night's green.
+
+**`ui.build`'s growth on the 22 is the stale keys (P, measured, 23:29).** IE-C asked: on its 22 (tree 94fc8413) the day tier
+was 1149 of 1150 (`host.sim.bakes` alone red), and `ui.build` took 191.6 s against 28.8. P's test was on round A's
+tree with P's keys commit (7086a10b), the same build, `ctest -R '^ui\.build$'`:
+- with the keys matching `sim`: 38.2 s (real 40.7 s, user 36.8 s);
+- with `content/builds` alone set back to the commit before it (193b31fe: the same tables, the keys of 1d41b0ad's
+  `sim`, 58 files), nothing rebuilt: **159.8 s (real 2 min 40 s, user 5 min 23 s)**, and still green.
+So with keys that do not match `sim`, the application's bake service bakes the tables live in `ui.build`, on its
+threads. The growth goes when P's keys commit closes the window. It is not a cost of any of the 22.
