@@ -72,6 +72,8 @@
 | THE TABLES' WINDOW: the 32 and `p-window-bake.patch` | `64934b8e…` | **GO** (section 48) |
 | `heat-ref-whole.patch` | `dd254fdf…` | withdrawn; read in section 50 |
 | `heat-ref-staged.patch` | `c38c359a…` | **GO** (section 51); three LOWs |
+| `heat-ref-staged-2.patch` | `d12b0395…` (first `1577f776…`) | **GO** (section 53) |
+| `ie1-notice-by-box.patch` | `f83f6f1a…` (first `9b97401c…`) | **GO** (section 53) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1704,3 +1706,38 @@ MEASURED, Linux, Full quality, my own probe (`EnginePlayer`, the dyno holding th
 - The boxer at 2750 still climbs when read: 346 at 20 s.
 
 **Not run:** 0.40; the kei's and the three's pulls again; other seeds and moments of the pedal; the six from above; Economy; the sound; whether a person holds one speed at full pedal for a minute (a long hill in a high gear is the case).
+
+## 53. The round's two test patches: `heat-ref-staged-2` and `ie1-notice-by-box`, both as refiled (verdict 07:20 UTC, 31 Dec)
+
+**GO for `heat-ref-staged-2` `d12b03959f8c315aab89eb771a3f9350e64c8d48a079a0378b8d458cc4b4f090` and GO for `ie1-notice-by-box` `f83f6f1a525e40f01ce9815bf0546c22941430d5f2a336e1bcecad448c331ec4`.** `1577f776` and `9b97401c`, which I read first, are void: each author mended what I found within the half hour.
+
+- **Assembled:** IE-C's 24 over `1d41b0ad`, plain, the last tree `a3506815` as IE-C has it; then these two, plain, last tree `806178bc`. Tests alone (`Ref.h`, `ReferenceTest.cpp`, `TextOverTests.cpp`); nothing the application's tree alone compiles.
+- **Built,** 0 warnings, lint ok (773).
+- **The whole default tier: 1,121 of 1,121,** 1,259 s, on the 24 with the FIRST filings; `host.sim.bakes`, `ui.build`, `vehicle.clutch`, `ui.frames.checked` by name. After the refilings, which move test files alone: `ui.`, `docs.` and `ref.` by day all pass; **the six nightly picture parts 6 of 6, 47,031 frames, no find;** the `ui.` entries under `asan` 502 of 502, no report.
+
+### HEAT's second
+
+- **My section 51's LOWs 1 and 2 are mended.** Two at once, 20 times: 0 of 40 red (17 of 20 before). The race on the copy alone: 0 of 1,600.
+- **The directory's exclusive making, READ:** the system makes a directory once and tells one asker so; a leftover's number is stepped over; a number freed by a rename or a removal is free only when its owner has done with it. Windows, by reading: a directory being deleted refuses the making, the next number is taken.
+- **Breaks, each three runs, all red:** the making not asked who made it; looked for first and then made; a name by the process's own count; the key without contents; written in place.
+- **Every rename refused: green now.** The first filing was red there: it wanted the copy under its content's name, where the function rightly gives a process its own.
+- LOW, not held by a case: the key without the files' names, or without the mark between them. Two references that differ in a file's name alone do not occur.
+
+### IE-1's notice
+
+Read on the page itself, the V6 pickup's TUNE, 31 frames at the five sizes:
+
+| break on the page | the old check | first filing | refiled |
+|---|---|---|---|
+| as it is | red at 1280 | green | green |
+| the box clear; half as wide; 8 px high; drawn after its words | red | red | red |
+| a number over the notice's words | red | red | red |
+| moved down under the map | red | red | red |
+| moved up over the map's head | red by another notice's words, but "Knock limit: -; not in use" and "Smoothed # cells" pass hidden | the same | **red by those two** |
+| one stray number on its empty ground | red | **GREEN** | **red** |
+| moved up 120 px, or left over the axis: other NUMBERS hidden | green | green | green |
+
+- **The last row is what it still does not see,** LOW: which numbers the notice hides is not asked. The axis numbers are numbers too.
+- **Breaks in the check itself:** only the notice's first line known: red; its lines' left edge not asked: red. LOW, no test fails: the colour, "not a number", "drawn right after the last" each taken out by itself, and a clear box taken for the notice's (its pairs are then not hidden and stay finds). Each is held up by the others.
+
+**Not run:** the whole tier on the refiled pair; macOS, Windows; with `fp-tune-notice` on it (IE-1 did).
