@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 08:45 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 08:49 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **ON THE STACK, by the lead's word: all but 3; 32 files, 33 commits, tree `8b015834`** (08:45 UTC). With 3 as well, tried: 33 files, nothing refused, tree `14492904`.
 
@@ -15,7 +15,8 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 
 **3, D's:** waits for VER-E. With it on, `host.sim.bakes` and `ui.build` are red until P's keys (D's own tier: 1102 of 1104).
 **M3's `m3-stage-speed` 639be684**, behind 31: with VER-F. Tried here: plain, its four scripts green (78, 15, 13 and 28 checks).
-**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case (N4's red); P's keys; K's two.
+**K's `k-skip-guard` cb39920c**, B's next behind 33: with VER3. Tried: plain, tree `abb2a17f` with 3 (K's own number); it changes ten lines of `.github/workflows/build.yml`.
+**Not filed yet:** C's mend of `host.sim.nightly`'s Economy timing case (N4's red); P's keys; K's split of the long run (held for the owner's word).
 
 **What has run, Linux, by tree.** (Numbers of the table as it stands now.) `a3506815` (1, 4 to 26): the default tier 1120 of 1120. `14384999` (that, 2, 27 to 30 and 32): 1121 of 1121. `00156230` (that and 31): the interface by day 502 of 502; eleven of its nights 11 of 11, `overprint.near` and `text.over.1` among them; the window's 30 of 30, the nine of the night among them; asan 502 of 502. `8b015834` (all but 3): built, no warning, lint ok, the combos' entries by day 4 of 4.
 
