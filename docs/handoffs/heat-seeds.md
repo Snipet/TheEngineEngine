@@ -1,5 +1,9 @@
 # Independent runs: a seed, not a nudge (HEAT, 30 Dec 2026, 13:08 UTC; the lead's question; measured on four builds)
 
+**WHEN `heat-same-engine` HAS LANDED (filed 31 Dec), KIND 3 IS WRITTEN OTHERWISE:** a seed in `noise.rs` is then always another MOMENT. Another ENGINE: write `line` and `noise.rs`, both with the seed, before the first block (or both in `initial`). In a test, a moment's line says `// lint: moment`; `scripts/lint.sh` is red otherwise.
+
+**AND TODAY, BEFORE IT LANDS, KIND 3 DOES NOT WORK ON 118 OF THE 305 SHIPPED BUILDS** (measured 31 Dec, two seeds): those on the default's own layout, size, fuel and air: `default.json`, most of `parts/`, `cams/`, some `exhausts/` and `cars/`. Nothing configures them after start-up, so the seed leaves their cylinders as they were: you ran kind 2. Read `cyl[0].bias` after the first block: -1.4079 % with a seed is the default engine still.
+
 ## READ THIS FIRST: which engine did you run? (30 Dec; the lead's and N4's catch)
 
 Each cylinder burns a little more or less than its neighbours for good (its `bias`, up to 2.5 %). **It is drawn from the same stream, at every configure.** So a seed can give you another ENGINE, not another moment. Three kinds of run; say which yours is:

@@ -2181,3 +2181,103 @@ steepening pipes' delays differ from 4 samples, which is near all of them, so 20
 306. Model 0 builds move too (the reference's pipes clear the same way in Exhaust::clear before
 refPipes). The risk I name before running it: the reference (sim/ref, never edited) clears by its
 own dNom, so a null that plays sim and sim/ref through a player with history may go red.
+
+Read (04:13Z), the census, [.simhash] with TEE_SIMHASH_PARTS=1 (it lists 305), sim 1d41b0ad against
+the mend, one binary: 105 of 305 move. Speed at the end, moved builds: median 0.97 rad/s, the
+largest 7.54 (engines/bike-i4-screamer), 6.70 (bike-i4-600), 6.12 (ref-04-inline-3). 200 do not
+move, among them the V8s near the default (big-bore, flat-plane 4.5, four-cam, supercharged,
+cams/*, boost/roots-v8). My "200 or more of 306" MISSED: 105. Why those 200 hold, not yet read.
+
+Prediction (04:13Z), before the run: a probe per build, its two routes paired as the core torque case
+pairs them (noise.rs and ex.noise.rs before the key and in its first block, the biases written
+there), then the census's 3 s (idle, floored, off), hashed. Route 0 the shared player as the
+census loads; route 1 the same then reset(rate, true). On 1d41b0ad's sim: the routes apart on
+the 105 that moved and equal on the 200 that did not. On the mend: equal on all 305, unless a
+route slip that is not the pipes' stands somewhere (then named, not mine to mend).
+
+Read (04:24Z): the trial mend in Duct::clear is WRONG. ref.null red in all ten entries (#10 to #19;
+quick: large-diesel truck 2.3 dB, v8 bench 3.2 dB deep, wanted 100). Duct::clear is the model-0
+pipes' clear too, and those must be the reference's (sim/ref clears by its own old delay, history
+and all). The census's 105 were that trial's, model 0 included: void as a figure for a mend.
+Why it moves at all, read from delays dumped at load and after the first block (base sim): a
+cleared line holds zeros, so a line timed SHORTER than its new delay only catches up and the sound
+is the same; timed LONGER, the first pulse leaks out as a ramp (network.fm's settle note). Route 1
+(initialised over the build) clears timed for the build's own cold sizes: first.json's 198.5 to
+223.9, its stated-length copy's 132.3 to 149.2. Route 0 clears timed for the default V8's 198.5 to
+223.9. The stated copy sizes to 135.0 to 152.3: shorter than route 0's, longer than route 1's.
+Mend B, the builder alone (network.fm XNet::clear: each used pipe cleared, then its line timed
+for 4 samples, a new pipe's; settle's timing put in the same helper): on first with primLen
+235.221095471 both routes; the core [models] cases 511 of 511 with and without it; ref.null quick
+green.
+Prediction (04:24Z), before they run: the census on mend B moves only exhaust model 1 builds, fewer
+than 105, perhaps 40 to 90 (those whose cold or previous timing ran longer than the sized pipe).
+The route probe on mend B: every build the same on both routes but bike-cruiser (apart on base too,
+so not the pipes); the full ref.null green.
+
+Prediction (04:26Z), before the new case runs ("every stated exhaust length is heard the same loaded alone
+and loaded after another build", RebuildKindTest.cpp, wtTW): ten lengths, each short, three routes
+(initialised over it; after the default; after the same build with that pipe long, configured by a
+block), the sound's bits from the key 1.3 s, paired. On 1d41b0ad's sim: apart for the steepening
+pipes' lengths (primLen, colLen, mainLen at least; the post pipe and the crossover's maybe), the same
+for the rest (mufLen, tailLen, resLen, linkLen, gateLen: no steepening there). On mend B: all ten
+the same. Heard: all but gateLen perhaps (first.json may have no external gate).
+
+Reads (04:39Z), on the predictions above:
+- The case on the 1d41b0ad sim: red, primLen, colLen and mainLen apart, the seven others the same.
+  Held, except crossLen and postLen, which I gave as "maybe": the same. On mend B: all ten the
+  same, 162 of 162 (after two corrections to the case: resLen needs the packed bottle; the gate's
+  pipe is heard only floored 1.5 s; and the "after another" route of a block on a running engine
+  tested another thing, apart for every length on both sims).
+- Census on mend B: 54 of 305 move (predicted 40 to 90: held). Speeds -3.6 to +4.4 rad/s.
+- The route probe: 44 of 305 apart on 1d41b0ad, 42 on mend B. My prediction ("equal on all but
+  bike-cruiser") MISSED: a wider slip, partly mine (the application's route takes the exhaust's
+  fade and apply(), a build initialised over itself configures). Not mended: the page's section 4.
+
+## 04:49Z, 31 Dec: the lead's 04:40 question: the roadster, the muffler's length out typed, the first write's thump
+
+IE-C: 0.4523 of the idle's own at 1760 samples on (bound 0.5); the case's 2160 reads 0.26 now, 0.41 on
+"the simulator of 23 Dec". The bisect: the listener's one row (scratch filters in wtTW), the roadster at
+1760 and 2160, sim/ set to each of the window's 20 sim commits from its base 45adf5c7 (51c3ec2c) to
+4426ef63 (1d41b0ad), content at 1d41b0ad; then content toggled at the end. The listener's absolute
+thump and the idle's own printed beside the share.
+Prediction, before it runs: the move at 1760 comes from 9e0f23d8 (g-rebuild-glide's first, what a
+junction and the open end see a sample at a time), since a typed muffler length is a size that glides
+and that patch changed what its first 20 ms are. The thump itself grows; the idle's own moves little
+(under 5 %). 2160 falls from 0.41 to 0.26 at the same patch (the moment moved, the hill shifted). The
+walls in double (82d6b6de) and the idle's patches move it by under 0.01.
+
+Read (04:57Z): MY PREDICTION MISSED. None of my patches moves the row: 9e0f23d8 to 7df9873c read the same
+to six digits as the tree before them at all three moments (1760, 2160, 960). It moves at two patches
+not mine, and with the content's bake (1760 thump / the idle's own, then 2160 and 960):
+  base 45adf5c7 (51c3ec2c):             0.12 (0.00159146 / 0.0128823); 0.35; 0.38
+  1332a0d4 heat, the coolant's own heat: 0.40 (0.00504422 / 0.0127269); 0.25; 0.19
+  82d6b6de the exhaust walls in double:  0.45 (0.00573716 / 0.0126856); 0.26; 0.24, to 4426ef63
+  content before 1d41b0ad's bake, sim 4426ef63: 0.42 (0.00534867 / 0.0126222); 0.27; 0.23
+The thump grows, x3.6 at 1760 over the window; the idle's own falls 1.5 %. 2160 and 960 fall as 1760
+rises. Full page: g-roadster-thump.md.
+
+Read (05:17Z), the tier on g-stated-lengths 69a72980 (clean tree, 335cad4f over 1d41b0ad): 1100 passed, 4
+failed, 0 skipped of 1104. Red: exhaust.engine-1 and exhaust.engine-all ("model 1 at its defaults is
+model 0 in the engine", depths 2.41, -0.74 and 0.69 dB on layouts 5, 10 and 12, wanted 60; identical to
+the bit on 1d41b0ad); host.sim.bakes (knockLimitCurrent; firstAlone against parked); ui.build (bake
+state). THE FILING IS WITHDRAWN: it broke a ruled property. Model 1 laid out as the reference must
+carry the reference's history, line timing and all.
+Mend C (wtTW): XNet::clear times the lines for 4 samples only when the build states one of the
+implied lengths (primLen, colLen, mainLen, mufLen, tailLen, any element); a build that states none
+keeps the reference's timing. On it: first with primLen 235.221095471 both routes; core [models] 511
+of 511 with and without; identity "identical to the bit"; the new case 162 of 162.
+Prediction (05:17Z), before they run: the census on mend C moves 0 of 305 (no shipped build states one of
+those lengths, HEAT's section 13); ref.null green; the tier 1104 of 1104 (the bakes and ui.build were
+red from the moved builds).
+
+Read (05:23Z): the census on v2 (9f005f6c over 1d41b0ad, clean tree, [.simhash] with parts): 0 of 305 move.
+Held. The tier is running on it.
+
+Read (05:43Z), v2's first tier (9f005f6c): 1101 passed, 3 failed, 0 skipped of 1104. My "1104 of 1104"
+MISSED, twice over:
+- host.sim.bakes and ui.build: the tables' key holds sim->sourceHash(), so any sim change makes them
+  stale, sound moved or not. They are every sim step's until the window's bake. (I had put v1's down
+  to its moved builds: wrong, corrected on the page.)
+- exhaust.engine-all: the new case carried [engine] but no part, which that entry refuses. Now
+  [part-1] (f446e2da, amended): engine-1 59.6 s, engine-all green, the case 18.5 s alone. The tier
+  runs again on f446e2da.

@@ -1,0 +1,71 @@
+From c226995ba0f298442395b109df15ff5716632ace Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 04:56:07 +0000
+Subject: [PATCH] host tests: first.json's held figures measured again on the
+ turbo window's build
+
+host.sim.cases (first.json at 1503 rpm) and its nightly fellow at 1796 pin the simulator's own long holds of the first
+build. The turbo window makes that build another turbine on shorter pipes, and N2's stage law another map. Measured by
+the same way (tee-dyno, holds of 20 and 40 s) on the baked build: 216.6 and 215.6 N m at 1503 (224.0 and 225.4 before),
+295.4 and 296.2 at 1796 (384.2 before: held there the boost now settles at some 63 kPa and is on its gate by 1900 rpm).
+The bounds stay 2 %.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/host/EngineTest.cpp | 17 +++++++++++------
+ 1 file changed, 11 insertions(+), 6 deletions(-)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 1403887f..5249d135 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -1024,7 +1024,9 @@ TEST_CASE("a predicted point lands where a 90 s hold without a settle lands: the
+ // (Dyno.h, DynoPlan::shaftDrift). first.json's boost comes in between 1500 and 1800 rpm, the shaft and the exhaust's heat
+ // feeding each other there: held by the default 0.6 s, 1796 rpm read 239 N m at 27 kPa where a 20 s hold reads 384 at
+ // 120 (card N1, tip 3a403d19). Measured here on d586682c's program: 1503 rpm 224.6 N m after 6.1 s held, 1796 rpm 383.4
+-// after 31.6 s; N1's long holds 224.0 / 225.4 (20 s / 40 s) and 384.2 (20 s).
++// after 31.6 s; N1's long holds 224.0 / 225.4 (20 s / 40 s) and 384.2 (20 s). On the turbo window's build (N4, 31 Dec):
++// 1503 rpm 216.5 after 6.2 s, its long holds 216.6 / 215.6; 1796 rpm 293.9 after 17 s, its long holds 295.4 / 296.2, the
++// boost there now 63 kPa and not on its gate, which it reaches by 1900 rpm.
+ namespace
+ {
+     // limiterRpm above 0: the Maps ECU with its rev limiter there (U4's setup, 10 Dec)
+@@ -1071,8 +1073,10 @@ TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.
+     CHECK_FALSE(p.limited);   // far under the limiter: no cut in its measure
+     CHECK(p.heldSeconds >= 2.0);    // two seconds of the shaft at least, where a planned step holds 0.6
+     CHECK(p.heldSeconds < 20.0);    // and no more than its rounds need: a step already steady is not held to the most
+-    // N1's 20 s and 40 s holds, 224.0 and 225.4: within 2 % of their mean
+-    CHECK(std::fabs(p.torque - 224.7) <= 0.02 * 224.7);
++    // the long holds of 20 s and 40 s, 216.6 and 215.6: within 2 % of their mean. N1's own way (tee-dyno --settle),
++    // measured again on the turbo window's build and its baked tables (N4, 31 Dec: the four a single scroll at A/R 0.50 on
++    // short pipes, sim 5cba88a8); before it 224.0 and 225.4
++    CHECK(std::fabs(p.torque - 216.1) <= 0.02 * 216.1);
+ }
+ 
+ // A held turbo step the rev limiter holds is marked limited, as a planned step's and a sweep's (DynoPoint::limited,
+@@ -1176,8 +1180,9 @@ TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads i
+ // first window's bake ba279ff6, made with item 17's converged valve solve on, moved it to 390.5 +- 1.3 (its knock-limit
+ // table +4.3 N m alone, its cam map +0.6), 1.9 % of the 2 % bound, and no case said so. The pin is made again, by name,
+ // the day that pair returns with its bake.
++// MADE AGAIN on the turbo window's build (N4, 31 Dec, sim 5cba88a8, its own bake): 295.4, the 20 s hold (40 s: 296.2).
+ TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
+-          "threshold, reads the long hold's 384 N m as the median of five copies",
++          "threshold, reads the long hold's torque as the median of five copies",
+           "[engine][sim][dyno][nightly]")
+ {
+     // the default run's guard beside it: "... first.json at 1503 rpm, already steady" (the rounds and the shaft's rule)
+@@ -1196,8 +1201,8 @@ TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.
+     const double median = torques[2];
+     std::printf("first.json held at 1796 rpm: median of five copies %.1f N m (%.1f to %.1f)\n", median, torques.front(),
+                 torques.back());
+-    // N1's 20 s hold, 384.2 N m: within 2 % (the default 0.6 s read 239, 38 % under)
+-    CHECK(std::fabs(median - 384.2) <= 0.02 * 384.2);
++    // the 20 s hold, 295.4 N m: within 2 % (3 s after the pedal it makes 226, 23 % under)
++    CHECK(std::fabs(median - 295.4) <= 0.02 * 295.4);
+ }
+ 
+ // A part with hysteresis holds its state across a band of speed (the two-stage cam: up over 612.6 rad/s, down under
+-- 
+2.43.0
+

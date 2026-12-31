@@ -1,4 +1,4 @@
-From 71778111708d919225e1432fa530ac709bfda595 Mon Sep 17 00:00:00 2001
+From 960b33fb258c0e0180f2675f938bf087aa219b82 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 20:17:48 +0000
 Subject: [PATCH] valvetrain: a cam written far in one step no longer stops an
@@ -39,9 +39,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
  sim/valvetrain/valvetrain.fm               |  14 +-
  tests/sim/valvetrain/AllGrouped.cmake      |   4 +-
  tests/sim/valvetrain/CMakeLists.txt        |   7 +-
- tests/sim/valvetrain/CamWriteTest.cpp      | 458 +++++++++++++++++++++
+ tests/sim/valvetrain/CamWriteTest.cpp      | 462 +++++++++++++++++++++
  tests/sim/valvetrain/ValvetrainLabTest.cpp | 106 ++++-
- 9 files changed, 842 insertions(+), 43 deletions(-)
+ 9 files changed, 846 insertions(+), 43 deletions(-)
  create mode 100644 sim/valvetrain/lobes.fm
  create mode 100644 tests/sim/valvetrain/CamWriteTest.cpp
 
@@ -522,10 +522,10 @@ index 799ea5ab..cdb0dbcc 100644
  set_tests_properties("valvetrain.integrated-all" PROPERTIES TIMEOUT 60 LABELS "valvetrain")
 diff --git a/tests/sim/valvetrain/CamWriteTest.cpp b/tests/sim/valvetrain/CamWriteTest.cpp
 new file mode 100644
-index 00000000..7c31ad3e
+index 00000000..2b0697d3
 --- /dev/null
 +++ b/tests/sim/valvetrain/CamWriteTest.cpp
-@@ -0,0 +1,458 @@
+@@ -0,0 +1,462 @@
 +// tests/sim/valvetrain/CamWriteTest.cpp: a cam written far in one step on an idling engine (V, 24 to 30 Dec; the lead's
 +// rulings of 24 Dec 23:19 and 30 Dec 14:21; docs/handoffs/v-cam-write.md). It asks for more air at once than the idle can
 +// give in time, and the engine stops, though it idles on that same cam given slowly. sim/valvetrain/lobes.fm holds the
@@ -585,15 +585,16 @@ index 00000000..7c31ad3e
 +    CHECK(leastAfter({"engines/w16", {{"valve.cam", 0.9}}}, 5.0, 6.0) > 200.0);
 +    CHECK(leastAfter({"archetypes/small-block-57-carb", {{"valve.inDurSeat", 360.0}}}, 5.0, 6.0) > 200.0);
 +    CHECK(leastAfter({"archetypes/small-block-57-carb", {{"valve.exCentre", 60.0}}}, 5.0, 6.0) > 200.0);
++}
++
++TEST_CASE("a cam whose events are thrown far with little overlap or none added does not stop an idling engine", "[valvetrain][integrated][part-5]")
++{
 +    // both lobes later, with little overlap added (VER's row): the intake closes 22 degrees later, the exhaust opens 38
 +    CHECK(leastAfter({"archetypes/four-cam-v8-50", {{"valve.inCentre", 150.0}, {"valve.exCentre", 74.0}}}, 5.0, 6.0) > 200.0);
 +    // a longer intake that opens where it did and closes 60 degrees later: no overlap at all
 +    CHECK(leastAfter({"archetypes/flat-plane-v8-45", {{"valve.inDurSeat", 346.0}, {"valve.inCentre", 156.0}}}, 5.0, 6.0) > 200.0);
 +    // both lobes sooner (VER2's): the intake closes 68 degrees sooner, the exhaust opens some 50
 +    CHECK(leastAfter({"archetypes/four-cam-v8-50", {{"valve.inCentre", 60.0}, {"valve.exCentre", 160.0}}}, 5.0, 6.0) > 200.0);
-+    // a cam made a free valve, its angles far from the cam's
-+    CHECK(leastAfter({"archetypes/small-block-57-carb",
-+                      {{"valve.inKind", 1.0}, {"valve.freeInOpen", 290.0}, {"valve.freeInClose", 590.0}}}, 5.0, 6.0) > 200.0);
 +}
 +
 +TEST_CASE("the CAM dial: down at once, up at its rate, and a second's drag by hand as its filter alone has it",
@@ -682,6 +683,9 @@ index 00000000..7c31ad3e
 +
 +TEST_CASE("a valve given another kind while the engine turns begins with the events it had", "[valvetrain][integrated][part-5]")
 +{
++    // an idling engine lives on with a cam made a free valve, its angles far from the cam's
++    CHECK(leastAfter({"archetypes/small-block-57-carb",
++                      {{"valve.inKind", 1.0}, {"valve.freeInOpen", 290.0}, {"valve.freeInClose", 590.0}}}, 5.0, 6.0) > 200.0);
 +    Rig r("archetypes/twin-cam-roadster-18");
 +    r.start(1.5);
 +    // the angles the intake is over 1 mm between, as its table has it (cylinder 0's)

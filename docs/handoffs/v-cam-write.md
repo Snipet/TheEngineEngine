@@ -2,7 +2,10 @@
 
 ## FILED, 31 Dec, the fifth time: `patches/v-cam-write.patch`: over S1's cam at rest, 18 degrees a second
 
-sha256 `9f57e7d4d0b475efaf4c06cba3b1f237a3c9a2fc03c42f335428f2ae5b1b0c60`, one commit (71778111), over the tables' window's twenty-three **and then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
+sha256 `9fd58f18a445a1302070a8992d67288ef0a7dd7ac1ef4c62d51b3b486008719c`, one commit (960b33fb), over the tables' window's twenty-three **and then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
+
+**This is the filing's second form, for the tests alone** (the lead, 31 Dec 04:34). The first, 9f57e7d4 (71778111), had VER3's GO WITH 1 MEDIUM: a day case of 35.6 s against 30. Between the two commits only `tests/sim/valvetrain/CamWriteTest.cpp` differs: the case is cut in two and its last row, a cam made a free valve, stands in the case of the kinds. No row is lost and none goes to the night.
+Alone on this machine: 17.2, 18.6 and 13.6 s; the groups `-4` and `-5`, 49 and 64 s. Each of the three red with the rate broken. **The tiers, nightlies, marks and hashes below were run on the first form.**
 
 **The rule** (the lead's, 30 Dec): *the furthest of the overlap's growth, the intake's closing, the exhaust's opening (sooner or later) and a free valve's flank is held to 18 degrees a second, each degree of the flank counted for one and a half* (the last by its ruling of 31 Dec 00:59). Every field of the write travels with it. The *Cam* control is held to 0.55 of its range a second upwards.
 At once, as before: a lift, a shape, ports and valves alone; an edge that adds no overlap and moves neither of the two; a standing engine; a configure; a fresh start.
@@ -37,8 +40,28 @@ At once, as before: a lift, a shape, ports and valves alone; an edge that adds n
 - **S1's and VER3's own runs agree at 15 and 12:** S1's 180 throws, none dead; VER3's 31 moments of the free intake, none dead, 519 the least.
 - **IT MUST NOT LAND WITHOUT S1's.** On the window's twenty-three alone, at 15: the straight six dies in 5 of 8 with the flank to 20, the four-cam in 8 of 8 with the flank to 10 (it does not idle on that flank at all there). Traced on the four-cam: the flank is there at 2.0 s, the engine lives on for six seconds in
   a hunt between 340 and 960 rpm, and dies when the cam map throws its phaser 20 degrees. At 4 degrees a second it dies too, 6 of 8.
-- **The straight six, VER3's 0 of 7 against my 5 of 7, stays unexplained.** The seeds were as above. That row was on the window alone; over S1's neither of us sees a death in it.
+- **The straight six, VER3's 0 of 7 against my 5 of 7: explained, to the last digit** (31 Dec 03:45, with VER3). On the window alone at 15 this row is an edge, and three small things of ours moved it:
+  my probe made a one-step write before four blocks and VER3's before two, each of us believing it was one; my seeds there were 1 + 1000003 k, not what this page said; and one of my five fell to 42 rpm and caught itself. **With one write we agree in every digit.** Of 31 moments 4 die and 4 more fall under 60 rpm and catch themselves. Over S1's neither of us saw one die.
 - **VER3's trap in the probe, read:** it says DEAD of an engine that fell under 60 rpm and caught itself. In the 15 and 18 tables here none did. In the old list of 44 one had (`v6-35-twin-turbo-pickup`'s wild cam: 546 at the end), so it was 43.
+
+**Two corrections to every one-step row on this page** (31 Dec):
+- **The write was made before four blocks, not one** (the same value each time; the lab asks for its tables again at each). The marks run both ways moved by 16 rpm at most and none died either way (next). The sweep, its 39 and the older tables were not run again.
+- **The seeds:** the columns at 18 and above are as said above the table, k + 1 + 1000003 k. The column at 15 and the older sections used 1 + 1000003 k.
+
+### On the window as pushed (50272c90, the tables baked), S1's and this over it
+
+*Measured 31 Dec: the application's engine, 8 s of idle, each run read for 60 s; dead of moments; the least rpm with one write, then with four.*
+
+| | dead | one write | four |
+|---|---:|---:|---:|
+| `four-cam-v8-50`, a free intake 325 to 643 | 0 of 32 | 421 | 425 |
+| `straight-six-twin-turbo-30`, exhaust centre to 60 | 0 of 32 | 476 | 477 |
+| `v6-35-na`, exhaust centre to 60; intake centre to 60 | 0 of 8; 0 of 8 | 572; 594 | 576; 582 |
+| `first`, intake centre to 60 | 0 of 8 | 593 | 585 |
+| flank 40 to 10: `v6-35-na`; `four-cam-v8-50`; `straight-six-twin-turbo-30` | 0 of 8 each | 341; 417; 473 | 352; 425; 465 |
+| flank 40 to 20: the same three | 0 of 8 each | 397; 502; 484 | 381; 510; 490 |
+
+The whole tier there: 1105 of 1107, red `host.sim.bakes` and `ui.build`. **VER3, 04:33: GO with one MEDIUM:** the first day case takes 35.6 s alone, over the 30 s of a day case: mended in the second form, above.
 
 ### The flank: a degree of it counts for one and a half
 
@@ -152,7 +175,7 @@ What would cure it is an idle that does not hunt on `cams/hot-street`. A finding
 - The nightly: green (624 s).
 - 21 breaks, each red, the simulator's files back as they were after each: 18 of the first 19 with the flank at 18 (the control's rate; the lab's; the overlap; the closing sooner, and either way; the opening sooner, and either way; the sum for the furthest; the kinds; a standing engine; `reset()`; `settle()` left out, and in `valvesMade()`; the control downwards; the second stage; the requests held to the end; the long way round, twice); the overlap again, the flank at once, the flank at the events' own rate, and every table each step on the rule as filed, before the counter's last form (every table each step: after it).
 - The 166 builds of the simulator's hash, nobody touching a cam: equal with the patch and without (over S1's).
-- Applied by plain `git am` to the window's twenty-three (3adf7b62) and S1's 6d2278b0: the filed commit's tree. It applies on the branch's tip of 31 Dec 03:23 (50272c90, the window pushed and baked) as well; **no test was run there.**
+- Applied by plain `git am` to the window's twenty-three (3adf7b62) and S1's 6d2278b0: the filed commit's tree. It applies on the branch's tip of 31 Dec 03:23 (50272c90, the window pushed and baked) as well; what was run there is above.
 - **Not done:** no reading by ear. The key's bake is P's, after the window's.
 
 ---

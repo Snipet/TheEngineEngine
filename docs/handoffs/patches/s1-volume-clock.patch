@@ -1,6 +1,6 @@
-From f4071ba26e1ed0306ba60e88e7d2c9b3193ae8da Mon Sep 17 00:00:00 2001
+From 5b683305164bbab90e726dc6d064dd11ef1129da Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 24 Dec 2026 22:42:04 +0000
+Date: Thu, 31 Dec 2026 02:16:12 +0000
 Subject: [PATCH] engine: a size typed on a running engine grows by its rate,
  its throttle and plenum with it
 
@@ -14,18 +14,21 @@ throttle, the idle valve and the plenum are made from the volume as it stands, a
 the boost machine are. The pipes stay on their own ramps behind it. A drag and the wheel are followed as before; a typed
 +30 % is there in half a second. A plenum the build states stays as stated.
 
-Cases: typed to the field's largest it runs on and does not tick (four builds and exhausts); the volume arrives by its
-rate; a stated plenum keeps its air; five draws by four moments, eight rows, nightly.
+Over s1-valves-in-place, without which a size on its way cost every cam table, for as long as it moved.
+
+Cases: typed to the field's largest it runs on and does not tick (first.json by day; its older exhaust, 170 mm and the
+roadster nightly); the volume arrives by its rate; a bore over stroke typed alone by its own; a stated plenum keeps its air,
+warm; no cam table built on the way to the largest; five draws by four moments, eight rows, nightly.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/engine.fm                          | 103 ++++++----
- tests/sim/core/GeometryInPlaceTest.cpp | 266 +++++++++++++++++++++++++
- 2 files changed, 334 insertions(+), 35 deletions(-)
+ sim/engine.fm                          | 105 ++++++---
+ tests/sim/core/GeometryInPlaceTest.cpp | 309 ++++++++++++++++++++++++-
+ 2 files changed, 373 insertions(+), 41 deletions(-)
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index cf7cc99a..7dfd3c89 100644
+index e6168bfc..0da9dcad 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -72,6 +72,19 @@ const float kPipesLeastOlder = 1.0f;
@@ -60,7 +63,7 @@ index cf7cc99a..7dfd3c89 100644
      float smRod;        // m: the rod's, smoothed, and as the cylinders were last set
      float tsLaySig;     // a two-stroke's fields in three parts (its cylinders and firing; its ports; its pipe): as read and
      float tsLayUsed;    // as made, each with the time since it last moved and since it first differed (as the layout's)
-@@ -682,6 +697,8 @@ module Engine
+@@ -688,6 +703,8 @@ module Engine
          // oversquare engine's bore wider, its stroke shorter; a rotary has neither)
          boreSq = lay.rotary != 0 ? 0.09f : expf(0.33333333f * logf(1.2732395f * swept));
          smBs = bsOf();
@@ -69,7 +72,7 @@ index cf7cc99a..7dfd3c89 100644
          boreStroke();
          // the rod: the reference's 3.3 crank radii, or a custom engine's own
          rodRatio = 3.3f;
-@@ -693,11 +710,7 @@ module Engine
+@@ -699,11 +716,7 @@ module Engine
          ecu.redRpm = ecu.redlineFor(redBase + set.redline);
          exh.nDuals = lay.topo == 2 ? 2 : 1;
          // the throttle and the plenum go with the engine's size
@@ -82,7 +85,7 @@ index cf7cc99a..7dfd3c89 100644
          // (a diesel's crank and flywheel are heavier, for its pressures: twice a gasoline engine's of the layout's size,
          // and more the bigger it is: some 0.85 kg m^2 for a 6.7 L six, 2.2 for a 15 L truck's)
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
-@@ -869,30 +882,44 @@ module Engine
+@@ -876,30 +889,44 @@ module Engine
          return fminf(fmaxf(litres * 0.001f / (lay.rotary != 0 ? 2.0f : (float)lay.n), 3.0e-5f), 5.0e-3f);
      }
  
@@ -145,7 +148,7 @@ index cf7cc99a..7dfd3c89 100644
          if (s->rodLength > 0.0f)
          {
              smRod = glide(smRod, s->rodLength);
-@@ -903,6 +930,14 @@ module Engine
+@@ -910,6 +937,14 @@ module Engine
              boreSq = expf(0.33333333f * logf(1.2732395f * smSwept));
              lastSwept = smSwept;
              boreStroke();
@@ -160,7 +163,16 @@ index cf7cc99a..7dfd3c89 100644
          }
          const float rr = customUse != 0 && s->rodLength > 0.0f ? fminf(fmaxf(smRod / (0.5f * strokeUse), 2.2f), 6.0f) : 3.3f;
          if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
-@@ -920,7 +955,7 @@ module Engine
+@@ -919,7 +954,7 @@ module Engine
+                 cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
+             // (the valves' areas go with the bore: a rod alone moves none of them)
+             // (on the way by the bore alone; where the size has landed, whole, as a fresh start makes them)
+-            const int there = smSwept == sweptOf() && smBs == bs ? 1 : 0;
++            const int there = smSwept == swept && smBs == bs ? 1 : 0;
+             if (moved != 0 && there != 0)
+                 vt.landed();
+             if (moved != 0 && (there != 0 || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0))
+@@ -931,7 +966,7 @@ module Engine
          shapeWait = shapeSig != shapeUsed ? shapeWait + d16 : 0.0f;
          // (made at rest once the glide has landed, so that they are the fresh start's; and at the latest 0.5 s after the
          // shape first moved, again then until it lands)
@@ -169,7 +181,7 @@ index cf7cc99a..7dfd3c89 100644
                             ? 1 : 0;
          if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
              sizesInPlace(landed);
-@@ -1066,12 +1101,6 @@ module Engine
+@@ -1077,12 +1112,6 @@ module Engine
          }
          ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
          ecu.redRpm = ecu.redlineFor(redBase + set.redline);
@@ -182,7 +194,7 @@ index cf7cc99a..7dfd3c89 100644
          clatSize = expf(0.33333333f * logf(swept / 0.0005f));
          mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
          ex.setClatter(fuelUse, swept);
-@@ -1705,11 +1734,15 @@ module Engine
+@@ -1718,13 +1747,15 @@ module Engine
              lastCR = smCR;
          }
          // the bore over the stroke: the bore, the valves (the pipes follow it, pipes())
@@ -192,18 +204,19 @@ index cf7cc99a..7dfd3c89 100644
 +        if (!shapeInPlaceOk())
          {
 -            boreStroke();
--            valves();
+-            // (in place it is on its way: whole where it lands, shapeInPlace)
+-            if (!shapeInPlaceOk() || vt.resize(&cyl[0], lay.n, lay.rotary, bore) == 0)
 +            smBs += (bsOf() - smBs) * kDial;
 +            if (fabsf(smBs - lastBs) > 0.0005f)
 +            {
 +                boreStroke();
-+                valves();
+                 valves();
 +            }
          }
          // (card N1: a custom four-stroke's shape and masses in the running engine)
          if (shapeInPlaceOk())
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
-index b95cdc0f..6d282350 100644
+index 5f8c9fac..4a34e768 100644
 --- a/tests/sim/core/GeometryInPlaceTest.cpp
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
 @@ -9,11 +9,13 @@
@@ -220,11 +233,10 @@ index b95cdc0f..6d282350 100644
  #include <cstdio>
  #include <iomanip>
  #include <map>
-@@ -1289,3 +1291,267 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
-             CHECK(apart == 0);
+@@ -1290,9 +1292,308 @@ TEST_CASE("geometry in place: the engine dyno lets go of an engine switched off
          }
  }
-+
+ 
 +namespace
 +{
 +// A size typed on a warm idling engine: whether it goes on running, its sharpest corner over the louder of the engine left
@@ -319,36 +331,50 @@ index b95cdc0f..6d282350 100644
 +// The bore to the field's largest in one write (82.5 to 250 mm on first): the cylinders were nine times the size in 80 ms,
 +// the throttle and the plenum half a second later: the engine starved and stood in 0.3 s (S1, 24 Dec,
 +// docs/handoffs/s1-large-size.md). A bore of 170 mm did not stop it, and ticked
++namespace
++{
++struct LargestRow
++{
++    const char* build;
++    bool older;
++    double bore;
++    double bound;   // (some 1.5 times the worst of twenty with the mend; before it 4.0, 3.4, 110 and 2.7, all but
++                    // the third stalled, and it at some moments)
++};
++void typedToLargest(const LargestRow& row)
++{
++    const Typed r = typedWarm(row.build, row.older, "engine.bore", row.bore, 0.0);
++    INFO(row.build << (row.older ? ", older" : "") << ", " << row.bore);
++    CHECK(r.end > 600.0);
++    CHECK(r.least > 350.0);
++    CHECK(r.corner < row.bound);
++    CHECK(r.offLaw < 1.0e-3);
++}
++}
++
 +TEST_CASE("geometry in place: a bore typed to the field's largest keeps the engine running, and does not tick", "[core][geometry]")
 +{
-+    struct Row
-+    {
-+        const char* build;
-+        bool older;
-+        double bore;
-+        double bound;   // (some 1.5 times the worst of twenty with the mend; before it 4.0, 3.4, 110 and 2.7, all but
-+                        // the third stalled, and it at some moments)
-+    };
-+    for (const Row row : {Row{"first", false, 0.25, 1.7}, Row{"first", true, 0.25, 2.9}, Row{"first", true, 0.17, 3.2},
-+                          Row{kRoadster, false, 0.25, 1.65}})
-+    {
-+        const Typed r = typedWarm(row.build, row.older, "engine.bore", row.bore, 0.0);
-+        INFO(row.build << (row.older ? ", older" : "") << ", " << row.bore);
-+        CHECK(r.end > 600.0);
-+        CHECK(r.least > 350.0);
-+        CHECK(r.corner < row.bound);
-+        CHECK(r.offLaw < 1.0e-3);
-+    }
++    typedToLargest({"first", false, 0.25, 1.7});
++}
++
++TEST_CASE("geometry in place: a bore typed to the field's largest: the older exhaust, 170 mm and the roadster", "[core][geometry][nightly]")
++{
++    typedToLargest({"first", true, 0.25, 2.9});
++    typedToLargest({"first", true, 0.17, 3.2});
++    typedToLargest({kRoadster, false, 0.25, 1.65});
 +}
 +
 +// An engine that states its plenum (two shipped ones do) keeps it, and the gas in it, while its size moves: counted twice a
-+// step, the big block's idle manifold rose from 0.50 of the air's to 0.88 at one write of its bore and to 2.5 in eight
++// step, on air without the charge's heating, the warm big block's idle manifold rose to some 90 times the air's. Its own
++// at a smaller bore stands at 0.83 (it draws less)
 +TEST_CASE("geometry in place: a stated plenum keeps its air while the size moves", "[core][geometry]")
 +{
 +    Bench b("archetypes/big-block-74-pushrod-v8");
++    std::string error;
++    for (const tee::HeldValue& h : tee::warmEngine())
++        REQUIRE(b.player().instance().write(b.player().schema(), h.path, h.value, error));
 +    b.start(1.5);
 +    b.play(2.0);
-+    std::string error;
 +    const double was = b.field("spec.engine.bore"), stated = b.field("spec.intake.plenumVolume");
 +    REQUIRE(stated > 0.0);
 +    double most = 0.0;
@@ -361,7 +387,7 @@ index b95cdc0f..6d282350 100644
 +        });
 +    }
 +    std::printf("the big block's bore to 93 mm, back, and again: its idle's manifold at most %.2f of the air's\n", most);
-+    CHECK(most < 0.75);
++    CHECK(most < 1.0);
 +    CHECK(b.tel("engine.state") == 2.0);
 +}
 +
@@ -431,6 +457,27 @@ index b95cdc0f..6d282350 100644
 +    }
 +}
 +
++// The volume and the bore over the stroke have one length, the larger change's. A listed engine's bore over stroke moves alone
++TEST_CASE("geometry in place: a bore over stroke typed alone arrives by its own change", "[core][geometry]")
++{
++    Bench b("combo/small-four");
++    b.start(1.5);
++    b.play(1.0);
++    std::string error;
++    const double was = b.field("smBs");
++    REQUIRE(b.player().setSpec("engine.boreStroke", 0.6 * was, error));
++    double t = 0.0, took = 0.0;
++    b.play(1.5, [&] {
++        t += double(Bench::kBlock) / Bench::kRate;
++        if (took == 0.0 && b.field("fBs.s") > 1.0e29)
++            took = t;
++    });
++    const double law = std::fabs(std::log(0.6));
++    INFO("took " << took << " s, the law " << law);
++    CHECK(std::fabs(took - law) < 2.0 * double(Bench::kBlock) / Bench::kRate);
++    CHECK(b.tel("engine.state") == 2.0);
++}
++
 +namespace
 +{
 +// Five streams (0 the engine as it comes) by four moments of the idle (16 blocks apart): it goes on running at every one, its corner under 1.5 times the
@@ -488,6 +535,27 @@ index b95cdc0f..6d282350 100644
 +{
 +    atEveryMoment("first", false, "engine.stroke", 0.25, 1.09);
 +}
++
+ // What a moving size costs, without a clock: every cam solved and every table built again is the landing's alone. Made at
+-// each control step, 3000 a second, a block took five times as long as it lasts for as long as the size moved (VER3,
+-// 31 Dec): the live engine fell behind and no test here, rendering offline, saw it. A mark is left in a
++// each control step, 3000 a second, a block took five times as long as it lasts for as long as the size moved, two
++// seconds to the largest (VER3, 31 Dec): the live engine fell behind and no test here, rendering offline, saw it. A mark is left in a
+ // lift step's cam, which first.json does not use and a whole build writes over: the blocks that lose it are counted
+ TEST_CASE("geometry in place: a size on its way builds no cam table again until it lands", "[core][geometry]")
+ {
+@@ -1316,9 +1617,9 @@ TEST_CASE("geometry in place: a size on its way builds no cam table again until
+         return n;
+     };
+     CHECK(wholes(0.5) == 0);
+-    for (const double factor : {1.3, 1.0, 1.6})
++    for (const double factor : {1.3, 1.0, 3.03})
+     {
+-        REQUIRE(b.player().setSpec("engine.bore", factor * was, error));
++        REQUIRE(b.player().setSpec("engine.bore", std::min(factor * was, 0.25), error));
+         const int n = wholes(3.0);
+         std::printf("first's bore typed to %.2f times its own: every cam table built in %d of 281 blocks\n", factor, n);
+         CHECK(n >= 1);          // (at the landing: a fresh start's to the bit)
 -- 
 2.43.0
 

@@ -70,6 +70,8 @@
 | `d-clutch-hold.patch` | `ad473481…` | the law **GO** on the tables' window; **the file is to be refiled**: it does not apply after `h2-idle-cold-start` (section 46) |
 | `d-clutch-hold-v2.patch` | `b7f4e33a…` | **GO** (section 46, its end); in place of `ad473481…` |
 | THE TABLES' WINDOW: the 32 and `p-window-bake.patch` | `64934b8e…` | **GO** (section 48) |
+| `heat-ref-whole.patch` | `dd254fdf…` | withdrawn; read in section 50 |
+| `heat-ref-staged.patch` | `c38c359a…` | **GO** (section 51); three LOWs |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1563,3 +1565,71 @@ N m today to then, the change, N4's change in brackets:
 - **The clutch, as it is pushed,** the most slip in the pull then: 0.0 rad/s on the five, the flat-plane, the six (595 N m), the V6, the vee at both sizes; 0.1 the boxer; 1.0 the rotary; 2.3 the kei; 2.4 the turbo four. **The three 5.8, over 5 for 0.3 s at 2509 rpm** (4.6 today): its pulse at each firing, which D names. No flare anywhere. So section 47's rows on the six, the four, the V6 and the vee come out the same without the scratch clutch, within 1 %.
 
 Not run: "Try first" by itself, other moments but the kei's, Economy, other seeds, tables baked on this very tree, the sound.
+
+## 50. `heat-ref-whole.patch` (verdict 04:27 UTC, 31 Dec)
+
+**WITHDRAWN by its author before this was written; the news reached me after. The patch to land is section 51's.**
+
+**GO as filed: `dd254fdf38cb91bad92f33cf330ab8eaa6b3453e51fef9fd11cf421eb99a5645`, over `1d41b0ad`, plain by `git am`, no hunk moved. Four lines more are recommended for Windows (finding 1).** One file, `tests/support/Ref.h`; only `tee-tests` compiles it, nothing of the application.
+
+- **The fault, my own run, MEASURED on `1d41b0ad`:** `null: quick, a pair of each kind` eight at a time, ten rounds: **14 of 80 red**, each a syntax error in a half-written file.
+- **With the patch: 0 of 80,** the shared directory REMOVED before each round. (Without that only the first round can race: the rest find the finished copy.)
+- **A harder race:** a small program that only calls `refMendedDirectory()` and compares the 16 files, eight at a time from nothing, 200 rounds: **0 of 1,600 red**, one directory left each time.
+- **Not a byte moved:** the 16 files equal those written before the patch, by hash (the list's sum 055ae5a1).
+- **The whole default tier: 1,104 of 1,104,** each once, 1,205 s; 0 warnings; lint ok (756). The build was incremental: the files that include `Ref.h`.
+- **READ:** the staging name is the content's key, a `random_device` number and the steady clock's count: a process's own, and no pid to be used twice. The files are closed and checked before the rename. A process that finds the name taken removes its own and looks again.
+
+My breaks, in the small program, red of 1,600 (no test of the tier drives the race on purpose, so none of these is sure to be seen by one green tier):
+
+| break | red |
+|---|---|
+| written in place again | 1,034 |
+| in place, but skipped if the directory is there | 149 |
+| one staging name for all | 153 |
+| no second look after a refused rename | 123 |
+| no first look | 0: right, the rename and the second look carry it; the first only saves the writing |
+| the rename always refused | 1,600, "could not name" |
+
+Findings:
+
+1. **MEDIUM, JUDGEMENT for Windows, MEASURED here for the logic.** Windows refuses to rename a directory while any handle is open on a file inside it, and a scanner may hold a file just written. Then nobody has the name, and the process goes red with "could not name", though its own copy is whole. Let it play its own instead: `if (fs::exists(made)) fs::remove_all(own, ignored); else made = own;` in place of the removal and the error. Tried: 0 of 1,600 with the rename as it is, 0 of 1,600 with it always refused. I have no Windows here: how often it happens is not known. The other case, another process reading the finished copy, is covered: the rename is refused, the second look finds it.
+2. **LOW, MEASURED.** A finished copy damaged later stays damaged: a file cut by hand in it is read as it is by every run after. Before, each run wrote it afresh. The cure is to delete `ref-mended`.
+3. **LOW, MEASURED.** A full disk is now named ("could not write"), where before the write was not checked; but the part-written directory is left, one a try. A killed process leaves one too, and each change of `sim/ref` or its two patches leaves the last one: some 340 KB each.
+
+Not run: macOS, Windows, `asan`, the nightly cases (they call neither function: K's reading, not mine).
+
+## 51. `heat-ref-staged.patch`, in place of section 50's (verdict 05:07 UTC, 31 Dec)
+
+**GO: `c38c359a6d80e2662b96ce3bef8f707cb0fe970dac547db6c7d2088c267d524e`, over `1d41b0ad`, plain by `git am`, no hunk moved.** Two files, `tests/support/Ref.h` and `tests/ReferenceTest.cpp`; only `tee-tests` compiles them. No finding stands in its way. All of this was run again on this patch; only the 14 of 80 before it is section 50's.
+
+- **My 80 runs:** 14 red before, **0 with it**, the shared directory removed before each round.
+- **The harder race** (section 50's small program): **0 red of 1,600**, one directory left each time.
+- **The 16 files byte for byte as before** (the list's sum 055ae5a1).
+- **The whole default tier: 1,105 of 1,105,** each once, 1,221 s; the one new entry is the case (0.06 s). 0 warnings, lint ok (756). Incremental build.
+- **The case** by itself: 2,640 files read, 0 cut short, 0 missing.
+
+**The two refusals on Windows, asked by the lead.** READ, and the logic MEASURED here with the rename always refused: 0 red of 1,600, and the case green.
+
+- Refused because another's stands: that one is used. "The same content by its name" is true: the name is a 64-bit hash of every file's name and every byte. An older tree's directory carries the key of its own content, so it is taken only if it was written from the same files. What the name does not promise: that the files are still as they were written (finding 3).
+- Refused with none standing: the process plays its own copy. No refusal is a red. This is what section 50 recommended.
+
+My breaks:
+
+| break | the case, three runs | the small program, red of 1,600 |
+|---|---|---|
+| written in place again | red, 420 to 440 cut short | 963 |
+| in place, skipped if the directory is there | red, 142 to 174 cut short | not run |
+| rename refused, no copy of its own used | red, all missing | not run |
+| **a process's name for its copy: the thread's count alone** | **GREEN** | **131** |
+| **the key of the names only, not the contents** | **GREEN** | not run |
+| `refMendedDirectory()` returns the old shared directory | green; the null itself is red | not run |
+| no second look: the other's taken for granted | green | 0: it matters only where a rename is refused with none standing |
+| no first look | green | 0: it only saves the writing |
+
+Findings, all LOW, none in the way:
+
+1. **MEASURED. The case shares one directory, `ref-staged-case`, among processes, and empties it each round.** Two `tee-tests` running it at once: 17 of 20 red, files missing, none cut short: the kind of fault the patch mends, in its own case. The tier starts it once, so no tier falls on it; two tiers in one build folder, or the program run by hand during one, can. Cure: a random number in that directory's name.
+2. **MEASURED. No test fails** if the copies' names stop being a process's own (the case's askers are threads of one process), or if the key stops reading the contents. The second would let an edit of `sim/ref` or its patches play the old copy without a word. Cure for it: two sets of files with one byte between them must be given two directories.
+3. **MEASURED in section 50, the same here by reading.** A finished copy damaged later stays so until `ref-mended` is deleted; a killed run or a full disk leaves a directory of up to some 340 KB.
+
+Not run: macOS, Windows, `asan`, the nightly cases.
