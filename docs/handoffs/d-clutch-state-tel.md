@@ -106,9 +106,11 @@ way is red.
 - Eight builds driven for 8 s through their gears and down again, both channels hashed sample by sample, with and
   without the patch: **8 of 8 the same to the bit.** The default engine, the rotary, the two-stage cam, the six on the
   reference's car, the pickup, the superbike, the 15 L truck, the combo's large diesel.
-- The shipped builds' census (free, not driven), on the fourth: RUNNING, after the tier.
+- The shipped builds' census (free, not driven, both channels hashed), on the fourth against sim d872f13f: MEASURED, 13:33 UTC:
+  **305 of 305 the same to the bit.**
 
 ## The tier
 
-No tier line exists for the first three: the first's log stops where the disk filled; the third's run was stopped at 12:33
-for this filing. The fourth's is RUNNING, from 13:05 UTC. Lint exit 0. The line follows here.
+`ctest -LE nightly -j4`, nothing else on the machine, 13:05:22 to 13:23:55 UTC: **1103 passed, 2 failed, 0 skipped of 1105.** The two
+are the stale tables every tier over this base has: `host.sim.bakes` and `ui.build`. `vehicle.clutch` 152 s in it (128 s alone),
+limit 900. No line exists for the first three filings. Lint exit 0.
