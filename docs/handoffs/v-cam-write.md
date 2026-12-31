@@ -17,7 +17,9 @@ sha256 `39d81c1673d25a36b6007f21eee587a6d171127711159be21914e1a29e0309d6`, one c
 
 **The marks again on this form** (one write, read 60 s; dead, least rpm): `four-cam-v8-50`'s free intake 0 of 32, 423; `straight-six-twin-turbo-30`'s exhaust centre 0 of 32, 478; `v6-35-na` 0 of 8 each: exhaust 576, intake 590, flank to 10 330, to 20 380; `first` 0 of 8, 593; the four-cam's flank to 10 and 20, 415 and 507; the six's, 472 and 496.
 **On this form:** the tier 1106 of 1108 (`host.sim.bakes`, `ui.build`); the nightly green, 607 s; the 166 hashes equal with it and without; the groups `-4` and `-5`, 55 and 61 s.
-**Not run again on it:** the sweep of 1,021, the 21 breaks and the table of processor time further down; they are the first form's.
+**The breaks on this form:** 21, each red: the 19 of the first form, the flank at the events' own rate, and the rest taken out.
+**On the whole stack** (S1's two, this, N1's 89dc251f and 44dadf0c, `s1-volume-clock` e8b2df4f; without `h2-starter-back-v2`): the valvetrain's groups and nightly green; core's geometry green but one, "a larger bore at idle makes nothing over its null in the high band", 0.00039153 against 0.00039080. **Not this patch's:** the same digits with it left out, and green without `s1-volume-clock`. Told to S1.
+**Not run again on it:** the sweep of 1,021 and the table of processor time further down; they are the first form's.
 
 **From the second form** (the lead, 31 Dec 04:34; VER3's MEDIUM, a day case of 35.6 s against 30): that case is cut in two and its last row stands in the case of the kinds. No row lost, none by night alone. Alone here: 17.2, 18.6 and 13.6 s; each red with the rate broken.
 
