@@ -213,8 +213,8 @@ The tractor and the pickup diesel are held at 0.9 of their redline where 2500 or
   - the dial's reach on it is 16.9 dB, which is (0.25 + 1.5) / 0.25;
   - the box takes 25.5 dB off a 400 Hz pulsing.
   - **Breaks:** the pulsing left in the bay's sum, red (7.93e-5 in the bay); the box bypassed, red (0.0 dB).
-- **The whole default tier at v2** (the listener's cases with it): running; its count goes here. At v1 it was 1103
-  of 1105, the bake keys' pair.
+- **The whole default tier at v2** (`ctest -LE nightly -j4` on e64d8766, 12:47 to 13:08 UTC): **1104 of 1106**, the
+  listener's cases among the passes. The two reds are the bake keys' pair, as at v1: `host.sim.bakes` and `ui.build`.
 
 ## Predictions, against the results
 
