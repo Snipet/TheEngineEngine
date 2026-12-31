@@ -2493,3 +2493,17 @@ same to the digit on the mend and on 1d41b0ad's sim (the steepening does not rea
   down half a sample a sample until they meet the natural ones, so the high samples behind the peak are packed at
   half-sample spacing: their mass is lost. The replica: 0.874 with the floor, 0.988 without it (a reader between
   arrivals). The floor, not the clamps, is what breaks; and it breaks at any mean wherever it binds.
+
+Prediction (13:55Z, 31 Dec), g-steepening-high, the census (the lead's condition 2): where today's floor binds on the
+unblown builds and on model 0, before the law. The set: every build under content/builds whose exhaust is model 0
+(the reference's) or whose aspiration is natural, parts/ left out (its engines are the archetypes' again): 70 builds.
+Each on the dyno at full throttle at 0.45 and 0.85 of its redline, 8 s settled, 1 s counted, every duct with steep on
+(model 0: prim, sec, pipe; model 1: the network's), on 1d41b0ad's sim with the counters (simbase). The count: the
+writes where the floor (no delay under the last one's less half a sample) binds, over the writes.
+  (a) no build of the 70 is without the floor binding somewhere at full throttle: the set where it never binds, and so
+      where the new law could stay to the bit unswitched, is EMPTY at full load;
+  (b) on the headers it binds 1 to 6 % of the writes in every build at both speeds; more at 0.85 than at 0.45;
+  (c) after a collector (model 0's sec and pipe, model 1's collector and downpipe) under 3 %, and in the main pipe
+      under 1 %;
+  (d) the bikes (short headers, high speeds) the most, the diesels and the truck sixes the least.
+So I predict the switch by the build is what keeps them to the bit, not a law that never acts on them.

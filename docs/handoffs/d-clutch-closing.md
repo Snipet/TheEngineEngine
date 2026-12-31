@@ -296,3 +296,35 @@ refile; the two cases' text is the same, only its place in the file moves.)
 - The lock-up's capacity (`lockCap`) on the same law: over the turbo window's stack, later.
 - LOW 2 and 3 from v2's read (`forgetTorque()` out of `Vehicle::reset()`, a comment's place) go with the next `sim/`
   change, not this one, so that this patch is the closing alone.
+
+## The click at the lift, triples 12 of 16 (N3's night on the round's tree; read and run by card D, 31 Dec 13:44 to 13:56 UTC)
+
+The row: boost.model + fuel.model + car.model / turbo-six-mild / pull; 2.48 the night's bound, 4.43 with `d-clutch-closing-v3`, 1.66 without.
+
+**The closing law does nothing at the lift; it moves the car's history, and the row's step depends on it.** MEASURED, sim 1d41b0ad
+against 02f8f852, content of 1d41b0ad, kind 1:
+
+- **Reproduced:** the lift reads 4.43 for 1.66 (dT 0), and 3 of the other 4 temperature copies are over 2.41 where none was.
+- **The clutch is shut and has been for 1.8 s.** The shift into third at 8.5 s locks some 25 ms later than it did; the capacity is the
+  full one again by 8.94 s; the lift is at 10.5. The slip is 0.000 rad/s through the lift, on both. The dual clutch opens nothing.
+- **The proof:** the same sim with the closing law switched off from 0.8 s into third gear (the full capacity, as in 1d41b0ad) plays **the
+  same to the bit to 10.99 s, at 24 of 24 shift timings,** the excess of 4.43 among them. (After 11.0 s the downshift is a closing, and
+  differs, as it should.)
+- **1d41b0ad has the same click at other timings.** Both upshifts moved together over plus and minus 0.3 s in 144 steps of 4.2 ms:
+
+| the lift's excess | without the file | with it |
+|---|---|---|
+| over 2.41 | 34 of 144 | 43 of 144 |
+| over 2.97 | 17 | 21 |
+| median; mean; the largest | 1.61; 1.89; 3.75 | 1.82; 2.01; 4.49 |
+
+  The timings are not independent draws (the figure runs in waves some tens of ms long, with the boost's swing at the lift), so 43 for
+  34 is not shown to be a difference, nor shown not to be. At the script's own timing the two trees stand on different parts of the wave.
+- **Why 40 copies do not see it:** a copy is a nudge in temperature, which hardly moves when the shift locks. 30 of 40 is the figure of one
+  timing, not of the build.
+- **What the step is:** one pressure front, 0 to 0.8 in two samples, some 40 ms after the throttle begins to shut; there in both trees.
+  With `fuel.model` off it is there too (3.08 without the file, 3.14 with it, over 24 timings). Its source I have NOT traced: boost, exhaust or
+  valves, not the driveline by the above.
+- **The other rows:** by reading, every row with `car.model` on that shifts has its history moved so. I have not run them.
+- **Could VER-E's sets have seen it?** The 12 shifts and the launches compare the shift itself. A lift after one would show this only at an
+  unlucky timing, and its twin without the file at another.
