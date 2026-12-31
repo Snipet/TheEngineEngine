@@ -110,7 +110,7 @@ Ratio typed over built, then built / typed (e-5):
 
 ## Not done
 
-- By ear: VER-G's. The recipe: `first`, `exhaust.bypass` 1, throttle 0, seed 0, 4 to 34 s, on 1d41b0ad and with the patch. On 1d41b0ad the ticks are at 7.75, 16.93 and 29.70 s.
+- By ear, by a person: nobody has listened. **VER-G judged it from levels** (`ver-g.md`, section 59; `first`, on 8ec59715, the same `sim/`): on 1d41b0ad three of the four ticks of 4 to 34 s are not heard, and the one at 29.70 s at most as a faint dry tick on headphones turned well up (2.4 dB over the idle's own loudest thousandth, between 10 and 20 kHz alone). With the patch it is gone and nothing new is heard. The recipe: `exhaust.bypass` 1, throttle 0, seed 0; the ticks at 4.66, 7.75, 16.93 and 29.70 s.
 - The baked tables' keys go stale with any edit of `sim/`: a bake follows, as always.
 
 **Corrected:** the tick figures I sent on 31 Dec before 14:57 as "on 1d41b0ad" were read on `sim` 62445ed1 (this window's stack): `tee-tests-exhaust` reads its own tree's `sim/` whatever `TEE_SIM_DIR` says. Lay another `sim/` over it with a private mount. All figures here are on the trees named.
