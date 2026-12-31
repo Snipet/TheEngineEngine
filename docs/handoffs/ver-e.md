@@ -81,6 +81,7 @@
 | `fp-car-clutch-v3.patch` | `ccb3b235…` (first `d9159ce7…`, v2 `0b652504…`, not to be used) | **GO** (section 56, its end) |
 | `d-clutch-state-tel-v4.patch` | `b9163b47…` (first `94b86441…`: NO-GO; v2, v3 replaced) | **GO** (section 57, its end); next window |
 | `fp-clutch-light-v2.patch` | `c571a4d1…` (first `9cac741a…`) | **GO** on D's (section 57); next window |
+| `fp-clutch-light-warm.patch` | `24a07732…` | **GO**, tests alone (section 57, its end) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1947,3 +1948,11 @@ Floored from rest, up at 95 % of the redline, 20 s, warm engines, 38 builds on e
 - **By night** the two sweeps pass here. LOW: the two rotaries' pull-aways are held to bands of half a second; a bake may move them.
 
 **The tier and `asan` on v3 with FP's light over the round:** 1,122 of 1,123, `host.sim.bakes` alone red, on the keys; `ui.` under `asan` 504 of 504. Not run again on v4: `vspec.fm` and `bike.fm`'s word alone differ.
+
+### `fp-clutch-light-warm` (read 13:39 UTC, 31 Dec): GO
+
+**`24a077321465262877b2c75cd1bc8595361b5322c5db9252127dad102e310839`, tests alone, over `fp-clutch-light-v2` on D's v4.** My LOW is mended: the case drives warm engines, the V8's true slip in first is in it, and by night the V12's on the reference's car (1.39 s of 14).
+
+- **Run here:** 0 warnings, lint ok (778), `ui.` and `docs.` by day 505 of 505, both cases green, the night's among them.
+- **Breaks:** D's first law red by day (hot hatch 2.11 s, roadster 1.75) and by night; D's 5 % without the second clock red by night (the V12 dark). The slip's sign on the vehicle model passes here, no lit car being on it; D's own case holds that.
+- Not run by me on it: the whole tier, `asan` (FP's run).

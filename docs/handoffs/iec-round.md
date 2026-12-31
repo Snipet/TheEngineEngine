@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 13:13 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
+*Last changed 13:46 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each by plain `git am`, in this order. The lead gives each its word; this page is a trial of the order, not the round. A file with two patch-ids holds two commits.*
 
 **A IS PUSHED: `a806ea1a`, 13:04 UTC, 31 Dec, on the lead's word; outside `docs/` it is `eb08c432` to the byte. Its run: 52969687987.** B's five go on this head.
 
@@ -27,7 +27,7 @@ B changes, over A: `tests/sim/combo`, `content/scenarios/combo/warm.json`, `host
 
 **The bake at ECONOMY** (the lead, 12:04 UTC): A goes as it is, the bake after an edit there on one lowered thread, 55 to 59 s where it took 10 to 11; the full rate stays. C's file on the bake's threads is the first after the round. The owner is told, with the figures, before the push (the lead).
 C's ten runs on two cores: no late block in ten (from the lead, 13:03).
-**B awaits** (the lead, 10:15 UTC; X's `x-known-ceiling` now comes after the round): A final; K's last refile of the split, its lists dealt on the final names (`fp-car-rows-v5` adds `ui.build.car` by day and `ui.build.carnightly` by night); the default tier and asan on the whole; the gate's whole night on B's last tree, in four shards, by hands that made none of it. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
+**B awaits:** the gate's whole night on `ebad0742`, in four shards, by hands that made none of it. Its default tier and asan are green here. Green: K pushes B on the lead's word. A red: its rows are read, and X's mechanism comes first after all.
 
 **AFTER THE ROUND, the next push, in this order as each is ready (the lead, 13:13 UTC):**
 1. IE-X's `iex-air-named-2` b4c6b462: READY, VER-G's GO; its one new LOW: a name leaps round its point some 40 % oftener in the narrowest window when the points tremble. Plain over B by trial.
@@ -48,6 +48,8 @@ C's ten runs on two cores: no late block in ten (from the lead, 13:03).
 
 - `a8827276` (the 40 of 11:11, `sim` d872f13f): built, no warning, lint ok (777); the car's and the clutch's entries by day and by night 9 of 9, `ui.build.carnightly` among them; **the default tier 1121 of 1122** (ended 11:52 UTC, 1968 s): the one red is `host.sim.bakes`, stale until P's keys are in.
 - `1859f44e` (A with D's tests and C's timing case in its first form, before P's keys): built plain and asan, no warning; asan 503 of 503 (ended 12:03 UTC, 351 s). Not the final one: that runs on A's last tree.
+- `eb08c432` (A, as pushed): the window's 30 of 30, 21 by day and nine by night (13:15 UTC), beside the tier and asan above.
+- `ebad0742` (A AND B, B's last tree): built plain and asan, no warning; lint ok (777); **the default tier 1122 of 1122** (1611 s, 13:42 UTC); **asan 503 of 503** (200 s, 13:46 UTC), no sanitizer line.
 
 **The clutch is not heard on the bench: shown on A's `sim`, d872f13f (31 Dec, ended 11:23 UTC).** Every sound of the three listening cases at their own moments, hashed over all its samples in both ears: VALVES 26, ENGINE 28, EXHAUST 198, 252 in all, against `sim` 4426ef63: **the same to the bit, all 252.** The same program twice gives the same bits (VALVES); different hands give different ones. The test compiles `sim/` where it lies: one bad line at the end of `vehicle.fm` stops it there. So by the lead's rule the whole cycle's check is not called again for `d-clutch-closing`; for any other change of `sim/` it is.
 

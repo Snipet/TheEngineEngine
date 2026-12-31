@@ -1108,3 +1108,32 @@ Linux, on the base of B's first filing, not A's final tree. MEASURED unless mark
 - **LOW, READ, not played:** the rule asks what the main window shows. A CAR or AIR page in a window of its own, the ribbon folded and DRIVE in the main window, is not a need: if `sim/` is edited and compiled anew then, its curve stays the old program's until a reader is shown in the main window. Only someone editing the simulator meets it. Asking for each detached page as well would close it.
 
 Not run: the whole tier, on A's final tree or here; a window; macOS; Windows.
+
+## N1's `n1-shared-port-2` (535fb2d8): GO as code; not to land before the bare rotaries' idle is mended and P has baked (31 December, 13:41 UTC)
+
+Linux, over the round's tree (`sim` 4426ef63), my own probe (`probes/ver-s-shared-port/`). The patch READ whole. MEASURED unless marked.
+
+**Nothing else moves.** All 305 shipped files hashed on both simulators: the two rotary archetypes and their two engine parts differ, the other 301 are the same to the bit. The null: 10 of 10.
+
+**The made gas is gone, the torque stays.** Full pedal, then lifted for 11 s, today / with it:
+
+| Build | rpm | Torque, N m | In at the valves once lifted, g/s (the throttle passes 0.31) |
+|---|---|---|---|
+| `rotary-twin-13` | 3500 | 309.1 / 310.2 | 0.30 / 0.33 |
+| | 5500 | 280.8 / 281.6 | 1.22 / 0.30 |
+| | 7500 | 248.8 / 249.1 | 4.19 / 0.30 |
+| `rotary-twin-na-side-port` | 3500 | 214.0 / 214.6 | 1.63 / 0.27 |
+| | 5500 | 220.9 / 220.9 | 3.04 / 0.32 |
+| | 8500 | 224.5 / 224.5 | 6.55 / 0.37 |
+
+The most the torque moves at full pedal is 0.4 %, over 2000 to 8500 rpm (the turbo twin at 8500 is past its limiter, and the same). It agrees with N1's 0.6 %. At 15 % pedal, and with the converged exhaust valves, the same picture.
+
+**Idle and blips.** 60 s alone: 914 to 1057 rpm / 916 to 1058, and 905 to 1056 / 906 to 1055. Eight blips of 0.25 to 0.95 s: neither stalls, the least speed within 15 rpm of today's.
+
+**The solve.** 5.2 to 8.9 evaluations each, none ran out. The flow it finds is taken by the step every time: 0 misses in a counter I put in a scratch copy, so no face is solved a second time against another pressure.
+
+**The cases.** N1's three: green, and all three red on today's `sim`. G's restated one: 8 samples in 8 cycles, green.
+
+**What holds it back, as N1 says:** MEASURED, on builds a person can make: `rotary-4` given `intake.model` 1 and the walls idles today (354 to 1396 rpm) and with it has stopped before my minute begins; `rotary-3` the same way swings 433 to 1247 rpm for today's 766 to 929. So H2's idle first, on this tree, then P's bake for the two twins.
+
+Not run: the default tier (N1: 1102 of 1104, the two red the stale tables), ECONOMY's rate, the nightlies, the cost, anyone's ears.
