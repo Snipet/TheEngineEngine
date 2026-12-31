@@ -1285,14 +1285,14 @@ B's first mend stopped on macOS at `ReferenceCacheTest.cpp:171`. Linux, clang 18
 
 The difference from v2 READ whole; its 17 cases green; my six holes as before, none a pass. The header hole is closed the right way, by what the preprocessor enters from a file of ours. **One limit more for its head, not a condition:** some POSIX names come from headers both have, and are clean here: `ssize_t`, `strcasecmp`, `S_ISDIR`, `clock_gettime`. Microsoft has none of them. None stands in our tree today in a way that matters: the Windows build step was green on it (the lead's word on run 53013481408).
 
-## X's `x-known-ceiling-v3` (d1d689b9), the file after the round: GO WITH three small mends and a whole night on it (31 December, 18:49 UTC)
+## X's `x-known-ceiling-v3` (d1d689b9), the file after the round: GO WITH three small mends and a whole night on it (31 December, 18:48 UTC)
 
 Seven commits over B with both mends; only `tests/sim/combo` changes. The code since v2 READ whole. Linux, `sim` d872f13f. MEASURED unless marked.
 
 **What holds.**
 
 - My condition on v2 is met: the flips' by-time bound is played from 40 copies, and its nightly case is green. My model put that at 1.5 to 1.6 % of nights red with nothing moved.
-- A filed record's row plays its 40 copies: its nightly case is green. fast-1 green, 31 cases. The 16 sources of the two folders and their new files are clean for a Windows target, and all 19 with LLVM's library.
+- A filed record's row plays its 40 copies: its nightly case is green. fast-1 green, 31 cases. The 19 sources of the two folders, the new ones among them, are clean for a Windows target and with LLVM's library.
 - X-097's row through the judge: median 0.882 of its bound 2.302 over 40 copies, its 14th 0.662: X's figures to the digit.
 
 **To mend before it lands.**
