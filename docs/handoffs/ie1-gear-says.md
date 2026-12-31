@@ -20,9 +20,9 @@
 - **A wheel:** where its pedals are read, "Clutch to the floor" and "Clutch, or match revs". On Windows none are read (M3), so the key is named. By reading; not run there.
 - **The start's words follow the engine, not the box:** they come only where it stays off under the key for half a second. When D's file lets a dual clutch open its own clutch for the starter, its engine turns and the words are not said, with no change here. If D's file leaves the automatic refusing in D, "Press N, then START" stays true for it.
 
-## The file: `ie1-gear-says.patch`
+## The file: `ie1-gear-says-v2.patch`
 
-Filed 31 Dec, 11:58 UTC, sha256 `617daba7a2ac00bc127f1834692f01e86e5c39375e0fcd2ff6a72b46f60d2a9d`. For VER-G (the whole) and H2 (`shell/input`). Over the round's 24, `ie1-notice-by-box`, `fp-tune-notice`, `fp-car-rows-v5` and `fp-page-top`, on 1d41b0ad. No line of `sim/` or `host/`. **The owner has the pictures and has not answered: not to land before.**
+REFILED 31 Dec, 14:20 UTC, sha256 `f42e5efce48237d8406b2ec613c7204d37f95c4a39132761f8d6b7121f813f41` (before it 617daba7, not to be used). One case more, by VER-G's MEDIUM, and the commit's message: a refusal of 0.15 s is not said, five in a row neither; red with the 0.2 s wait taken out, and with the wait counted over several. Nothing else moves; `shell:*` and `gearbox:*` 73 of 73 on it, the whole tier on 617daba7. For VER-G (GO, with D's mend of reverse before it or beside it) and H2 (GO). Over the round's 24, `ie1-notice-by-box`, `fp-tune-notice`, `fp-car-rows-v5` and `fp-page-top`, on 1d41b0ad. No line of `sim/` or `host/`. **The owner has the pictures and has not answered: not to land before.**
 
 - **Where:** a widget of the cockpit's (`GearSays`), left of GEAR, in the warning's ink with a frame, so it does not lean on colour. It takes the rpm bar's room; in a window under 1240 px the engine brake's lamps give way, and LAMBDA. The words are the shell's (`Controls::gearAsk`), for only it knows the clutch's key.
 - **Not at once:** a refusal is said after 0.2 s, so a gate passed on the way to its clutch is not one. MEASURED: driven hard through four gears by E on a manual, a dual clutch, an automatic, a sequential and a CVT, nothing was said once.
@@ -40,6 +40,6 @@ Filed 31 Dec, 11:58 UTC, sha256 `617daba7a2ac00bc127f1834692f01e86e5c39375e0fcd2
 - **Breaks, each red:** not drawn; not laid out as it comes; laid over the rpm bar; 80 px from GEAR; LAMBDA keeping its room; a wheel told of a key; an automatic told of a clutch; reverse unsaid; left standing once the gear is in; reverse at speed told the clutch; a start in gear unsaid; said of a start that turns; a cold start unsaid; a start's words left at the next press, and after N.
 - **Run, Linux:** the whole default tier 1122 of 1122 (1189 s); the application's tree, no warning of ours, its window and probe tests 21 of 21; lint 0. `shell.app.cases.7` and `.8` took 55 and 57 s beside the others, near K's 60. NOT run: `asan` (its preset has no `shell.*`), nightly, macOS, Windows, a real window by hand, a real wheel.
 
-## Next: the truck's clutch worked for the driver (the owner's choice, 10:46)
+## Next: the truck's clutch worked for the driver
 
-A second file: `shell/input/Driver`, by the lead's grant of 10:47, with H2's nine points and D's three. **Not begun.** To measure first: how the shell can know the speed the next gear wants without writing the box's ratios a second time.
+Filed: [ie1-truck-hands.md](ie1-truck-hands.md). With it these words are seen on a truck only with the automatic clutch off, or by a wheel's shifter.

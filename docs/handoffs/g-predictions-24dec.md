@@ -2493,3 +2493,131 @@ same to the digit on the mend and on 1d41b0ad's sim (the steepening does not rea
   down half a sample a sample until they meet the natural ones, so the high samples behind the peak are packed at
   half-sample spacing: their mass is lost. The replica: 0.874 with the floor, 0.988 without it (a reader between
   arrivals). The floor, not the clamps, is what breaks; and it breaks at any mean wherever it binds.
+
+Prediction (13:55Z, 31 Dec), g-steepening-high, the census (the lead's condition 2): where today's floor binds on the
+unblown builds and on model 0, before the law. The set: every build under content/builds whose exhaust is model 0
+(the reference's) or whose aspiration is natural, parts/ left out (its engines are the archetypes' again): 70 builds.
+Each on the dyno at full throttle at 0.45 and 0.85 of its redline, 8 s settled, 1 s counted, every duct with steep on
+(model 0: prim, sec, pipe; model 1: the network's), on 1d41b0ad's sim with the counters (simbase). The count: the
+writes where the floor (no delay under the last one's less half a sample) binds, over the writes.
+  (a) no build of the 70 is without the floor binding somewhere at full throttle: the set where it never binds, and so
+      where the new law could stay to the bit unswitched, is EMPTY at full load;
+  (b) on the headers it binds 1 to 6 % of the writes in every build at both speeds; more at 0.85 than at 0.45;
+  (c) after a collector (model 0's sec and pipe, model 1's collector and downpipe) under 3 %, and in the main pipe
+      under 1 %;
+  (d) the bikes (short headers, high speeds) the most, the diesels and the truck sixes the least.
+So I predict the switch by the build is what keeps them to the bit, not a law that never acts on them.
+
+Read (13:59Z), the census (probes/g-floor-census-1d41b0ad.txt, its probe probes/g-floor-census.cpp.txt; 140 rows, the
+70 builds at the two speeds, run 13:56:53 to 13:58:40 on simbase, 4 shards, nothing else running):
+  (a) the floor binds somewhere in 68 of the 70 at both speeds: HELD, the set where it never binds is empty. Two rows
+      are NOT READ, not a "never": large-diesel found its 24 ducts but none written in the counted second (an engine
+      not running on the dyno, I believe, not checked); combo/findings/x036-random103 the same to the digit at both
+      speeds (the dyno's speed not reaching it, I believe, not checked).
+  (b) on the headers 1 to 6 %: MISSED, by far. model 0's prim: median 17.0 % (4.8 to 38.0) at 0.45, 30.7 % (10.4 to
+      52.6) at 0.85. More at 0.85 than at 0.45: HELD in every row read.
+  (c) after a collector under 3 %, the main pipe under 1 %: MISSED. model 0's sec: median 5.5 % (1.0 to 10.3) at 0.45,
+      9.8 % (2.8 to 20.3) at 0.85; its pipe the most of any duct: median 45.5 % (0.4 to 50.8), 59.4 % (1.8 to 63.3).
+      model 1's network ducts: median 16.2 % (0 to 60.4), 29.5 % (0 to 75.6).
+  (d) the bikes the most, the diesels the least: MISSED, the other way for the bikes: they are the LEAST of the set (all
+      ducts 2.6 to 14.7 %), the turbos next (turbo-six-boost 4.2/4.4 %, x004 3.8/1.1 %), the diesels in the middle
+      (7 to 23 %); the most the rotary and the high-revving NA eights, sixes and twelves (33 to 47 % of all writes).
+  Why I was low: my figure was first.json's (3 to 4.6 % on its headers), a turbo, whose turbine smooths its waves;
+  the unblown engine's waves are not smoothed. The main pipe's high count is its length: the floor is a half sample a
+  sample whatever the delay, so a long delay's own swing over a wave passes it far more often.
+  So: the new law, wherever it differs from today's in a write the floor binds, moves 68 of the 70; to keep them and
+  model 0 to the bit (the lead's condition 2) it must be switched by the build, not left to a "never binds".
+
+Read (14:05Z), the census's two rows not read (the lead: find out why before the census is called whole). Both were
+not running: Bench::start cranks 1 s, and neither fires in 1 s.
+  large-diesel: its plugs first: it fires after 12.5 s of cranking (CarRowsTests waits for it the same way), then holds
+      both dyno speeds (1265 and 2361 rpm). Read so: the floor binds on 23.3 % of all its writes at 0.45 and 37.1 % at
+      0.85; its headers 24 to 28 % and 41 to 45 %, sec 15 and 25 %, pipe 22 and 25 %.
+  combo/findings/x036-random103: cranked 20 s it stays cranking (142 rpm) and never fires; off when the key comes
+      back. It is one of the four combo fixtures known never to start (v-cams-start.md), a free main intake valve. Its
+      counts were the ducts settling with no engine. It is model 0 with a turbo, so the ruled key holds its law off
+      whatever it does. Not a "never binds": no engine to bind on.
+  So the census whole: the floor binds in 69 of the 70 at both speeds; the 70th does not run.
+  And sim/ref, by reading: the same floor, sim/ref/pipes.fm:476, df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)),
+  cap - 4), its comment at 91 to 93 the same ("none may arrive sooner than half a sample after the one before"). The
+  floor is the original's.
+
+Withdrawn (14:29Z), my line in the 14:05 read that x036's law is "held off" by the key because it is model 0 with a
+turbo: WRONG. Its boost model 1 implies the builder (exhaust.fm:14, `implied`), so the key is ON for it, as for
+x004, x021 and turbo-six-boost (the hash table, g-steepening-high section 5). It never fires, so nothing of an engine
+is moved by it; but the line was wrong.
+
+Prediction (14:29Z), g-steepening-high 5c: the energy the six primaries pass (the [.gbrake] fixture, truck-15l-six with
+the vane turbo on the builder, stage 3 at 2000 rpm). Scratch counters in Duct: the forward wave's energy written,
+sum of (in - mean)^2, against read at the far end, sum of (out - mean)^2, before the wall and the gain; summed over
+the six; over 1 s fired (the last second before the brake) and over the brake's first second. Two runs: the law (the
+crossing exact, 5b) and today's floor (the cut switched off, the same tree, the pipe-mean mend in both).
+  (a) fired, the law: out/in 0.97 to 1.00 (the cuts' dissipation small at full fire);
+  (b) fired, the floor: out/in under the law's, by 2 % or more (it packs and loses);
+  (c) the brake's first second, the law: out/in 0.80 to 0.92: the cuts take 8 to 20 % of the release pulses' energy;
+  (d) the brake's first second, the floor: under the law's (it binds four writes in five there, 8b of g-pipe-mean).
+If (c) holds, the law dissipates in the brake what the case does not test; if (c) reads near 1, the energy is not
+lost in the primaries' lines and the brake's fault is elsewhere (what the turbine gets from the collectors).
+
+Read (14:31Z), 5c, the primaries' energy (scratch counters: per primary the variance over the window of the wave
+written and of the wave read at the far end, before the wall and the gain, the window's own mean common to both;
+summed over the six; a first form against the running mean read over 1 in the brake because the step from fired to
+braking moves the mean between a write and its read, and was replaced before reading):
+  the law:   fired 1 s 0.9940 (14,758 cuts, 17 fallbacks); the brake's first second 0.9659 (32,170 cuts, 312 fallbacks),
+             shaft 0.556 at its end;
+  the floor: fired 0.9629; the brake's first second 1.2182, shaft 0.511.
+  (a) the law fired 0.97 to 1.00: HELD. (b) the floor under it by 2 % or more: HELD (3.1 %).
+  (c) the law in the brake 0.80 to 0.92: MISSED: 0.966, the cuts take 3.4 %, not 8 to 20.
+  (d) the floor in the brake under the law's: MISSED, the other way: 1.218, the floor GAINS 22 % (its stretched
+      troughs, as the case's rarefaction gained 2.56 of its mass).
+  So by my own branch: the energy is not lost in the primaries' lines, and the brake's fault under the mend is
+  elsewhere. The law and the floor both collapse the brake (137 and 130 kPa) though one keeps the primaries' energy
+  to 3 % and the other adds 22 %; and the steepening off holds it (0.886). What is common to both steepening laws and
+  not to a linear line is the TIMING: a release pulse's high part arrives earlier than its own front's delay, at the
+  collector and the turbine. That is my next guess, not shown.
+
+Prediction (14:34Z), 5d, the fallbacks made to keep mass. The remaining "none found" (replayed, probes/g-steep-law-replay2:
+the fold lies on a long expansion segment of the kept curve, 343 to 79 kPa over 13.6 samples, and the pending path
+stays above it, so there is no crossing to find) and "pending too long": the pending samples still dropped, but the
+mass they carried (the chain's R at the sample kept, less the kept curve's) kept as a debt on that sample and paid
+out by the reader from its arrival, an eighth of what is left each sample. Then:
+  (a) SteepHighTest the same to 4 digits (it has no fallback);
+  (b) a new row of the scratch counters: the debt's sum over the brake's first 2 s as a share of the six primaries'
+      mass written there (sum of |wave - mean|): under 0.5 %;
+  (c) diesel.brakes: within 10 kPa and 15 kW of 5b's 137 / 209 (the fallbacks are not the brake's cause, 5c): still red.
+
+Read (14:38Z), 5d, the fallbacks' mass as a debt (probes/g-steep-law-5d-debt.diff.txt; NOT KEPT, the scratch law put
+back to 5b and checked: the case green, the brake's fixture fired at 0.939 and 0.388 at 12 s as before):
+  (a) SteepHighTest the same to 4 digits: HELD (no fallback in it).
+  (b) the debt under 0.5 % of the primaries' |mass| written: MISSED: 2.76 % since the start (the pay-out off to read
+      it: 3.98e9 of 1.44e11), from 437 fallbacks in the brake's first 2 s (410 none found, 27 pending too long).
+  (c) the brake within 10 kPa of 137: NOT READ: with the pay-out on, the truck does not start (state 0 after the probe's
+      start; the debt paid back into the lines while it cranks). With the pay-out off it fires as before.
+  So the polyline cut does not resolve these folds. In the replayed event the fold sits on a long expansion
+  segment of the kept curve (one sample to the next, 343 to 79 kPa over 13.6 samples), and the overtaking samples'
+  wave (96 kPa) is below the kept curve's there, not above it (an "inverted" loop): the segment's straight line is not
+  what the gas between those samples does. Its intermediate pressures would arrive sooner than the line puts them.
+  The fallbacks are few (0.04 % of the writes), but each carries a large share of a pulse. A law that resolves them
+  needs the curve between samples, as the case's reference has (64 points a sample), or a conservative
+  form of the transport (a finite-volume line). Neither is built.
+
+Prediction (14:39Z), g-steepening-high (iv), ruled by the lead at 14:38: under the key the steepening OFF altogether
+(the linear line), with g-pipe-mean's mean on; scratch, the same tree as the law's with the key's pipes read linearly.
+  (a) diesel.brakes, unloosened: GREEN: the matched wheel's manifold 255 to 285 kPa and over 330 kW (8b of g-pipe-mean:
+      the steepening off held the shaft at 0.886 at 12 s, 1d41b0ad 0.870);
+  (b) the sound, the turbo four (boost/turbo-four), the six (combo/turbo-six) and the V8 (boost/twin-turbo-v8) on the
+      dyno at 0.3 and full pedal, 2500 rpm and 0.97 of the redline, 1 s after 4 s settled, the left channel: against
+      today (1d41b0ad's sim) the level above 2 kHz DOWN by 2 to 6 dB at full pedal at the redline and by 0 to 3 dB at
+      0.3 and at 2500; the whole level within 1.5 dB of today's in every row; against the law the same signs, smaller;
+  (c) the boost nightlies (tee-tests-boost [nightly]): the same reds as the mend on today's floor, and none new; I
+      expect the four's boost ratio at 6500 rpm (1.76 under the mend, N4's bound) still red.
+
+Prediction (14:41Z), g-steepening-high (iii), the brake's timing. The test: the law (5b) with the wave's pi clamped lower
+than 4, so that a high pulse may outrun its delay by less: the clamp at 4 (the law as built), 1, 0.3 and 0 (no
+steepening, through the cut's own reader). A release pulse at pi 3 runs at 2.29 a0 and arrives at 0.44 of the
+primary's delay (some 43 of 76 samples sooner, 5 degrees of crank at 2000 rpm); at the clamp 1 it runs at 1.81 a0,
+at 0.3 at 1.23. The [.gbrake] fixture, the shaft (of its limit) at 2 and at 12 s after the brake comes on:
+  (a) the shaft at 12 s rises as the clamp falls, monotonically: 4 -> 0.39 (5b), 1 -> 0.55 to 0.80, 0.3 -> 0.75 to
+      0.88, 0 -> 0.85 to 0.90 (the steepening off held 0.886);
+  (b) at the clamp 0 the cut's reader gives within 0.03 of the linear line's 0.886.
+If (a) holds, the brake is lost to how much sooner the release pulses' high parts arrive, not to mass or energy.

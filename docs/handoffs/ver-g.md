@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next:** form 3 of the rebuild's click when G files it; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (31 Dec):** `ie3-layout`; L's one intake voice and G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -87,6 +87,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `fp-tune-notice.patch` `27469fce` | **GO** (section 48) |
 | `fp-gears-road-v8.patch` `58d1d0a8` (tests only) | **GO** (section 49) |
 | `iex-air-named.patch` `bda796a9` | **GO**; three LOWs (section 50) |
+| `ie1-gear-says.patch` `617daba7` | **GO WITH** D's mend of reverse (`sim/vehicle`) before it or beside it; one case asked for (MEDIUM), which may follow (section 51) |
+| `iex-air-named-2.patch` `b4c6b462` | **GO**; one LOW (section 52) |
+| `h2-two-stroke-start.patch` `b2b005b6` | By its sound alone: nothing that would hold it (section 53); no verdict on the rest |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
@@ -1471,7 +1474,80 @@ So the names are over no word. In the narrowest window, with the points within s
 
 IE-X's own three breaks, not run again. Probe: `docs/handoffs/probes/verg-air-named.cpp.txt`.
 
-## 51. Not shown
+## 51. A refused gear and a refused start, said beside GEAR
+
+**`ie1-gear-says` `617daba7`: GO WITH D's mend of reverse, before it or beside it.** MEASURED, 31 Dec, Linux, plain, over the round's 24, `ie1-notice-by-box` and FP's three. As filed: the interface's 503 by day, and the shell's and the documents' cases, none failed; no golden moved. The whole tier is IE-1's figure, not mine; no line of `sim/` or `host/`.
+
+**Ordinary driving forward: nothing said.** Ten builds, five kinds of box and two motorcycles: four gears up under the throttle, braking, four down, to a stop. Nothing once.
+
+**Ordinary reversing: something false (HIGH, its cause on `main`, not the patch's).** The 5 km/h bound is asked again while reverse is in, so the box drops it. With the throttle held:
+
+| Build | Drops out after | Top, km/h | What the patch then says |
+|---|---|---|---|
+| rwd-v8-coupe, by paddle | 0.57 s | 6.0 | nothing |
+| the same, by the shifter's lever | never | 57.8 in 6 s | nothing: right |
+| inline-five-turbo-rally | 0.40 s | 5.1 | nothing |
+| awd-turbo-six | 0.37 s | 5.4 | nothing |
+| diesel-pickup-tuned (automatic) | 1.02 s | 11.2 | "Reverse did not go in. Stop first", up to 9.7 s |
+| truck-15l-six | as the clutch comes up | 0.1 | "Clutch: hold Left Shift", which puts it in and never drives |
+
+It had gone in. With reverse kept once in, both sentences go by themselves. D has the truck's part mended and proposes the rest in the same file (D's word). By the default keys only a manual's Q reaches reverse; the others need a shifter or a key bound to it.
+
+**A start with a gear in.** Nine builds, the clutch automatic and the driver's: wherever the engine was held off, doing either thing the words say started it, 28 of 28; where the box had gone to neutral by itself, nothing was said and it started.
+**A start let go early.** large-diesel at 0.1 and 1 s: said, and holding 5 s runs it. x007-heavy-piston at 0.1 s: it stays off and **nothing is said** (LOW).
+**By a wheel**, the gate 0 to 333 ms before the clutch, three changes: nothing up to 100 ms; past that one flash of 0.02 to 0.20 s in the three.
+
+**The layout,** 1100 to 2000 px by 10, truck and car, "Left Shift" and a longer key's name: never over another word, always by GEAR. The rpm bar falls to 201 to 239 px at 26 of the places, 1200 to 1400 px, where the case's three sizes ask 240: the case's number is not the page's floor (LOW: say so in its comment).
+
+| My break | Fails |
+|---|---|
+| **the 0.2 s wait taken out** | **none: MEDIUM.** By a wheel the words then flash at every change, 3 in 3, with the clutch and the gate together, and the bar jumps each time. Asked for: a gate changed with its clutch says nothing |
+| a dual clutch, or a CVT, told of a clutch | none, each: LOW |
+| "Match the revs" and "Keep the clutch down" given for each other | none, both ways: LOW |
+| a clutch on another key still called Left Shift | none: LOW |
+| the start's words never timing out; "did not start" said at once, or of a crank that never turned | none, each: LOW |
+| the start's clutch bound 0.75 made 0.95; an automatic's reverse said at a crawl too | none, each: LOW |
+| nothing for a screen reader; the drawing's key blind to the second line | none in the shell's two sets; the interface's not run with them: LOW |
+| another gear asked for does not end the start's words | the picture's |
+| an automatic's reverse unsaid | `gearbox:` its own |
+| a truck's lamps kept beside the words | the picture's |
+
+The breaks were run over the gearbox's, the Controls' and the picture's cases, not the tier. A real wheel, Windows and macOS: not run. Probe: `docs/handoffs/probes/verg-gear-says.cpp.txt`.
+
+## 52. A name on AIR's rings comes back, and stands by its own point
+
+**`iex-air-named-2` `b4c6b462`: GO.** MEASURED, 31 Dec 13:12 UTC, Linux, plain, over `iex-air-named` and section 51's stack: the interface's 503 by day and `.near.pictures`, green; no golden moved. My probe of section 50 again, 640 x 700, 106,482 places:
+
+| | before either | the first | with the second |
+|---|---|---|---|
+| a name missing | 1190 | 8 | 8 |
+| nearer the other point than its own | 549 | 860 | **639** |
+| on the rings and nearer the other | 0 | 246 | **39** |
+| slides into the open that end past 17.6 px | none on the rings | 7 of 11 | **0 of 11** |
+| a word over a word | 0 | 0 | 0 |
+| **points trembling 1.5 px:** leaps of a name, 329,490 frames | 6451 | 7761 | **10,757** |
+| the same: a name coming or going | 2618 | 1342 | 1350 |
+
+- **LOW: a name leaps oftener where the points tremble** (the price of my own LOW 1): between a ring's place and one of the eight that comes free for a frame. My tremble is a made one, not an engine's. At 900 x 700 there is no difference (6137 for 6114). A cure if anyone minds: back to the eight only once one has been free for some frames.
+- **Breaks:** a ring place kept though nearer the other point; the other point taken for itself: `ui.build.overprint` red, each. A ring place never kept; the first of its own side, not the roomiest: nothing red (LOW, nothing a person would meet in the places tried).
+
+## 53. The starter's help on a two-stroke, by its sound
+
+**H2's `h2-two-stroke-start` `b2b005b6`: not heard as the key turned twice, and no click.** The sound alone. MEASURED, 31 Dec 13:56 UTC, Linux, over `1d41b0ad` with `h2-starter-back-v2`; warm, 1.5 to 4.5 s of idle, off 3 s, START let go at the catch; the starter split from the engine by a twin with it silenced; no ear. From the engine bay (Places, Voices on), against the starter's own cranking:
+
+| | cranks | the break | the help | its level | the engine meanwhile | its peak |
+|---|---|---|---|---|---|---|
+| kart, bench | 16, 23 ms | 36, 53 ms | **91, 71** | +4.7, +2.2 dB | +6.4, +5.9 | 1.19, 1.02 |
+| mx125, drive, first start | 259 | 75 | 25 | +2.9 | -8.7 | 0.97 |
+| road-twin, drive, a first start and three second | 70 to 180 | 9 to 28 | 14 to 33 | -3.8 to +1.2 | +1.2 to +5.7 | up to 1.01 |
+| triple, drive, three | 181 to 185 | 17, 18 | 6 | -9 | -0.6 to +0.9 | 0.65 |
+
+- **No click:** the edge as the help goes off is as the edge of the first let-go of the same start (2.05 for 2.56 on the kart, 2.12 for 1.97 on the mx125, times the cranking's own); as it comes on it is under the cranking's.
+- **From the tailpipe** nothing of it: the engine is 27 to 57 dB over it.
+- *My judgement:* on the kart, from the bay, the first go is so short that the help IS the cranking: a tick, a gap of a twentieth of a second, a short whirr, the engine; 150 ms in all. Where the help is 6 to 33 ms it is a flutter at most.
+- **Not met:** the mx125's 150 to 160 ms on the bench, in none of its 75 second starts there by my sequence; nor the kart's in drive (75). No second start stood dead.
+
+## 54. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

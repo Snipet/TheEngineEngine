@@ -46,6 +46,7 @@
 namespace tee
 {
     class SimHost;
+    struct TelemetryFrame;
     struct PredictCurve;
     class Sim;
     namespace files
@@ -82,6 +83,11 @@ namespace tee::assistant
     // frame's thread, inside a job, and none blocks. An empty `press`: no engine in this app (the others are then empty).
     // How U1's waitingOn() words begin while the window does not tick: waiting does not help then.
     inline constexpr const char* kMinimisedWords = "the window is minimised";
+
+    // The words the assistant is given for an engine its own faults stopped (SimHost::stopReason): through fileText, as
+    // every string from outside is; the program's own, but for a last reason that names a path (cut out); a reason that
+    // is not the policy's yet ("stopped: ...") is said in the policy's own words.
+    std::string faultStopWords(const std::string& reason);
 
     struct EngineHands
     {
@@ -169,6 +175,10 @@ namespace tee::assistant
         std::uint64_t pointsRun() const noexcept { return points_.load(); }
         bool curveRunning() const noexcept { return running_.load(); }
 
+        // For tests only: how the engine tool reads the host's newest telemetry (empty: SimHost::telemetry). A test makes
+        // a read fail (false), or hands back a copy a block behind the host's flag. Set before any call.
+        void setHostRead(std::function<bool(SimHost&, TelemetryFrame&)> read) { hostRead_ = std::move(read); }
+
     private:
         Result status(const nlohmann::json& a, const std::atomic<bool>* cancel);
         Result describe(const nlohmann::json& a, const std::atomic<bool>* cancel);
@@ -199,6 +209,16 @@ namespace tee::assistant
             std::uint32_t restarts = 0;
         };
         FaultBound faultBound_;
+        // The host's counts the engine tool goes by, all from one read of its telemetry (read false: none to be had)
+        struct HostCount
+        {
+            bool read = false;
+            bool stopped = false;        // HostStats::faultStopped, in the same copy as the counts
+            std::uint64_t faults = 0;    // guardTrips + engineFaults: the faults the restart policy counts
+            std::uint32_t restarts = 0;  // HostStats::restarts: the owner's START after a faults' stop is one
+        };
+        HostCount countsOf(SimHost* host) const;
+        std::function<bool(SimHost&, TelemetryFrame&)> hostRead_;
         std::atomic<std::uint64_t> points_{0};
         std::atomic<bool> running_{false};
     };

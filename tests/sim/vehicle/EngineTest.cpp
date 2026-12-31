@@ -130,8 +130,9 @@ namespace
 // clutch then holds. On a clutch sized on the pulse (the most of 16-sample means) the spin of first and second carries
 // on through third (1.45 to 1.51 s of its last 1.5): that was the clutch's size, not the tyre's. The clutch is now sized
 // on the engine's mean torque over a cycle (vehicle.fm, dryCap()), as a real dry clutch is: it hooks up, as on the
-// base. So the spin in third's hold tells the pulse's clutch from this one, and third's closing (within 0.68 s) tells
-// the base from it; ClutchHoldTest.cpp holds the rest of the law. The case after this one holds a third gear taken
+// base. So the spin in third's hold tells the pulse's clutch from this one; third's closing is the base's (a closing is
+// on the estimate's capacity, as before the torque seen: the closing's cases in ClutchHoldTest.cpp), and
+// ClutchHoldTest.cpp holds the rest of the law. The case after this one holds a third gear taken
 // without a spin.)
 namespace
 {
@@ -140,10 +141,11 @@ namespace
     // 5.5 and 7.5 s; k 0 the default engine (no seed: the application's, fresh-open, as the Bench makes it: reset(rate)
     // then applyBuild), k > 0 another engine off the line (noise.rs = 1 + 1000003 k before the first block: kind 3 of
     // docs/handoffs/heat-seeds.md). What
-    // it holds, on each: a spin in first; third's closing synchronised within 0.68 s of the shift (by 8.18 s: midway
-    // between this clutch's 8.011 to 8.064 s and the estimate's 8.299 to 8.331, six other engines each, 30 Dec; the
-    // default engine 8.064 here, 8.309 on the estimate; the pulse's 7.733); then no spin and the clutch holding over 8.5
-    // to 10 s (the pulse's clutch spins 1.45 to 1.51 s there, 1.51 on the default engine).
+    // it holds, on each: a spin in first; third's closing synchronised at the base's pace, after 8.18 s and by 8.43 (a
+    // closing on the estimate's capacity: 8.299 to 8.331 s on the six engines, as on the estimate alone; with the torque
+    // seen through the closing, v2, 8.000 to 8.064, the line midway; the pulse's 7.733; 8.43 a tenth past the base's
+    // latest; card D, the closing, 31 Dec); then no spin and the clutch holding over 8.5 to 10 s (the pulse's clutch
+    // spins 1.45 to 1.51 s there, 1.51 on the default engine).
     // The force budget per rear wheel is printed, not held: its margin is chance (sliding less drive -14 to +73 N on
     // some 3,200 over the six seeds).
     void launchSeeds(int from, int to)
@@ -206,8 +208,8 @@ namespace
             INFO("seed " << k);
             CHECK(first > 0.3);
             CHECK(int(b.tel("car.gear") + 0.5) == 3);
-            CHECK(synced > 7.5);
-            CHECK(synced < 8.18);
+            CHECK(synced > 8.18);
+            CHECK(synced < 8.43);
             CHECK(hold == 0.0);
             CHECK(slip / n < 0.5);
             CHECK(b.tel("car.speed") > 20.0);
@@ -215,8 +217,8 @@ namespace
     }
 }
 
-// Two by day, the default engine and one other: the closing's margin (8.18 s against 8.000 to 8.064 over twelve other
-// engines, VER2's six and mine, and the default's 8.064) is about twice their whole spread, and the spin and the slip
+// Two by day, the default engine and one other: the closing's margins (8.18 and 8.43 s against 8.299 to 8.331 over the
+// six engines) are three to four times their whole spread (0.032 s), and the spin and the slip
 // in third's hold read 0.00 and 0.000 on all: no draw is a coin; the other four engines by night. (Tagged [clutch]: a Bench's case, it runs in
 // vehicle.clutch with the clutch's cases on their one kept player, not in vehicle.engine beside the Scenarios.)
 TEST_CASE("engine.launch: a strong rear-drive car on street tyres spins them in first and hooks up in third, on two seeds",

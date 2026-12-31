@@ -104,13 +104,17 @@ namespace tee::app
         // `dyno`: the ribbon's, whose predictor the bake yields to (between its points while a curve is wanted).
         // `scenarios`: content/validation/scenarios (CalibrationBakeOptions::idleScenarios: the warm idle a reused cam
         // map is checked with); empty: no cam map is reused.
+        // `lowered`: the bake below our own audio and frame (CalibrationBakeOptions::lowered, C's): the application's,
+        // where an audio device plays; false where there is none (tee-headless, --no-audio): nothing of ours to yield to
         LateBake(player::SimAdapter& player, const LateDyno& dyno, std::filesystem::path cache,
-                 std::filesystem::path scenarios);
+                 std::filesystem::path scenarios, bool lowered = true);
         ~LateBake();
         void tick();
+        bool lowered() const noexcept { return lowered_; }   // the bakes it makes below our audio (a test's read)
         std::string state() const;
-        // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a change
-        // of QUALITY says so: restartedBy "QUALITY" ("restarted: QUALITY changed"), while it works.
+        // The same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting. A bake begun by a new
+        // simulator says so: restartedBy "the simulator" ("restarted: the simulator changed"), while it works; across a
+        // QUALITY change the reason shown is carried over unchanged (carried_).
         ui::BakeStatus status() const;
         std::vector<std::vector<bool>> stillKnocking() const;
         // Told of the bake's own writes into the build (ServiceBake::wrote), whichever program's bake made them.
@@ -120,14 +124,21 @@ namespace tee::app
         player::SimAdapter& player_;
         const LateDyno& dyno_;
         std::filesystem::path cache_, scenarios_;
+        bool lowered_ = true;
         std::shared_ptr<Sim> made_;
         const ui::ServiceDyno* yieldedTo_ = nullptr;
         std::unique_ptr<ui::ServiceBake> inner_;
-        // The bake begun by a change of QUALITY (the lead's 06:30 ruling, (2)(b)): the quality the service was made for,
-        // and whether this one was made because it changed. While that bake works its status names QUALITY as the reason
-        // (restartedBy); once it ends (baked, checked or failed) a later bake names its own.
-        int madeQuality_ = -1;
-        bool byQuality_ = false;
+        // The reason a new program's bake is said to have, until that bake ends (baked, checked or failed), or at once
+        // when there is none to make (the lead's rulings of 24 Dec on ECONOMY, the words settled with C and VER-S):
+        //   - a program whose tables are keyed otherwise than the last one's (Sim::bakeHash: a compile of sim/ played
+        //     anew): "the simulator" ("restarted: the simulator changed"), whatever was said before: a new event;
+        //   - a QUALITY change (the tables keyed the same: the rate is left out) while the old bake worked: the reason it
+        //     showed, carried across and never changed: QUALITY is a preference, never a bake's cause, and the newest
+        //     reason the person read is still true (a changed sim/, an edit over it, then QUALITY: the edit's words stay);
+        //     none shown, none carried (an edit's own fresh bake says no reason before or after);
+        //   - otherwise none: the first program, or a QUALITY change with nothing to bake.
+        // The service's own reason (an edit restarting its bake) is said over it, as before.
+        std::string carried_;
     };
 
     // Ticks `dyno` (this machine's time) until a predicted curve is in, it reports an error, or `seconds` pass. True:

@@ -24,6 +24,12 @@ Written by X. VER-S asked for the rows to write its own model; these are X's inp
   The width is the judge's own (widthAt): every row near its bound there has 0.02. This night and N4's half night
   share `sim` and seeds and read the same: they are one draw.
 
+- `flip-by-time-turbo-six-81.txt`, `flip-by-time-v8-81.txt` (31 Dec, measure (d), the window's sim 4426ef63): each
+  flip reference played at 81 copies by time. `XBT | <copy> | <dT> | <the flip's time> | <its worst step excess in t
+  to t + 0.3 s, %a>`; `XBW | <copy> | <dT> | <the whole run's excess, %a>`. `xbt.py` re-draws the bound (1.76 x the
+  median) from n of them by bootstrap. The probe's measure (stepExcess over the window) is not the judge's window
+  measure: it met the judge's figure for one row of three checked, so the spreads, not the absolute figures, are its use.
+
 ## Not in these rows
 
 - **Each row's width on the old night.** Its log does not print the window counts; the window night's do (above).

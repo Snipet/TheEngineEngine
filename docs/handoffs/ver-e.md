@@ -74,10 +74,14 @@
 | `heat-ref-staged.patch` | `c38c359a…` | **GO** (section 51); three LOWs |
 | `heat-ref-staged-2.patch` | `d12b0395…` (first `1577f776…`) | **GO** (section 53) |
 | `ie1-notice-by-box.patch` | `f83f6f1a…` (first `9b97401c…`) | **GO** (section 53) |
-| `d-clutch-closing.patch` | `4f703d30…` | first filing: GO, replaced; v2 `32d32ae3…`: a MEDIUM on the launch helper, ruled in; the third is to come (section 55) |
+| `d-clutch-closing.patch` | `4f703d30…` | replaced, and v2 `32d32ae3…` too (section 55) |
+| `d-clutch-closing-v3.patch`, `d-clutch-closing-lows.patch` | `0e4e66fa…`, `d074bc44…` | **GO**, both (section 55, its end); needs the tables' keys |
 | `fp-page-top.patch` | `14f33644…` | **GO** (section 56) |
 | `fp-car-clutch.patch` | `d9159ce7…` | replaced by v2 |
 | `fp-car-clutch-v3.patch` | `ccb3b235…` (first `d9159ce7…`, v2 `0b652504…`, not to be used) | **GO** (section 56, its end) |
+| `d-clutch-state-tel-v4.patch` | `b9163b47…` (first `94b86441…`: NO-GO; v2, v3 replaced) | **GO** (section 57, its end); next window |
+| `fp-clutch-light-v2.patch` | `c571a4d1…` (first `9cac741a…`) | **GO** on D's (section 57); next window |
+| `fp-clutch-light-warm.patch` | `24a07732…` | **GO**, tests alone (section 57, its end) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1843,6 +1847,16 @@ Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the
 - **Tapping up and down** every 0.5 to 1.5 s for 20 s on the rotary: shut 0 to 21 % of the time, as fast as before v2 within 3 % at the worst; held after it, locked in 1.7 to 2.0 s.
 - LOW, no test fails: "or the gear changing" taken out.
 
+### THE THIRD FORM, `d-clutch-closing-v3`: GO (31 Dec, 11:11 UTC), and its lows file: GO (11:45)
+
+**`0e4e66fae0253d1cd844f39abdbb6daa20dc51231387b12bb9e11f53212258c2` over `1d41b0ad`, plain (`sim` d872f13f, `tests` a36166a9); then `d-clutch-closing-lows` `d074bc44e9f82192ecf0b602cfb1490b8f564b1817ff545d3efedb0757c1af74` (tests alone, ae16e98b).**
+
+- **The one line:** `Vehicle::launch()` sizes on `fullCap()`, which `dryCap()` reads too. The rotary on slicks with traction control 6.97 s, on the other tyre 7.30 (7.58, 7.32 before v2; 13.99, 14.09 on the second form).
+- **The 12 paddle shifts, the pedal's to second, the V8's downshift: to the bit as before v2, the third time.** The chain begins at 1.00 throughout.
+- **"The line acts only with traction control on": TRIED, TRUE.** Seven builds, floored 15 s, stopped, floored again, with and without launch control, road tyre and slicks: traction control off, the second and third forms the same to the bit, 21 of 21. On, the third is within 0.1 s of before v2 to 100, or quicker, 21 of 21.
+- **The whole default tier, both patches in: 1,102 of 1,104** (the stale keys), 1,848 s beside my probes; `vehicle.*` by night 7 of 7.
+- **The breaks no case saw are red now, by day:** the pedal not asked, the lever's half out, the fall at the lock, the guard from 0.3 s, the guard stepped, the ramp at 0.05 and at 3 s, the helper on the estimate.
+
 ## 56. FP's two after `fp-car-rows-v5`: `fp-page-top` and `fp-car-clutch` (verdict 09:36 UTC, 31 Dec)
 
 **`fp-page-top` `14f336441145c48c9a5618c0763556734d68cd998925e782afa6b8aa8fc44f22`: GO. `fp-car-clutch` `d9159ce7dc809b0addc5f965e9b6afd240a48a6f1a79de103bfd6b58964fda8a`: GO WITH ONE CONDITION (finding 1): the sentence is false where the build states its own clutch.** They mend my LOWs (7) and (8) of section 37.
@@ -1888,3 +1902,57 @@ Red as they should be, in the day's cases: the slip's threshold at 30 rad/s; the
 
 - **LOW, MEASURED: as a TRUCK it says the lesser thing.** In a truck's low gears the reference's clutch does not slip on the three large rotaries, once a shift is over (it stands at the limiter, slip 0, up to thirteenth); the press makes them quicker by the quicker shifts, 16.1 to 14.8 s, which is the truck's sentence, and that one is not said then. On the two small rotaries it slips from about thirteenth on, and both would be true.
 - **Run on D's 32d32ae3:** 0 warnings, lint ok (776); `ui.` and `docs.` by day 504 of 504; `ui.build.carnightly` green, `w16` 3.31 and 3.31. The own clutch, whose curve it is and the limiter are v2's lines, with v2's breaks.
+
+## 57. The clutch in a word, and its light: `d-clutch-state-tel` and `fp-clutch-light` (written 12:33 UTC, 31 Dec; for the next `sim` window)
+
+**`d-clutch-state-tel-v3` `62ffc926e00ba2f4586e750910b2eb9fcdab6e808fcca7c8bdba91304cb614d3`: GO WITH one MEDIUM. `fp-clutch-light-v2` `c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096`, on it: GO.** Their first forms (`94b86441`, `9cac741a`): NO-GO, a HIGH, mended by both within minutes. The tier and `asan` on the two are running as this is written.
+
+### The first form's HIGH: an ordinary floored upshift was "slipping"
+
+Floored from rest, up at 95 % of the redline, 20 s, warm engines, 38 builds on each car model. MEASURED, my own probe. "By time alone" is the first form:
+
+| said slipping after an upshift | vehicle model | reference's car |
+|---|---|---|
+| by time alone (0.3 s) | **23 of 38** | **16 of 38** |
+| not if the slip fell by 15 % in them (my cure) | 7 | 5 |
+| not if by 5 % (D's, second and third form) | 3 | 3 |
+| the same, or 2 s of it in all (tried, below) | 3 | 4 |
+
+- **It came 0.51 s after the press and lasted as long as the closing:** the hot hatch 1.0 s, the roadster and the flat six 0.8, the V10 0.4 to 0.7. **D's 5 % is right where my 15 was not:** on the rev bar the hot hatch still showed 2.1 s of 15 at mine, 0.00 at D's.
+- **The true ones stay:** `rotary-4` on the reference's car 17.7 s; from rest, the two twin rotaries and the plain V8 near its torque's peak.
+- **A pull-away reads closing on all the others,** at full and at half pedal; a converter never says it; a bike's slipper neither.
+
+### Findings on the third form
+
+1. **MEDIUM, MEASURED: a clutch that does slip is not said.** The V12 6.5 on the reference's car slips 12.1 of the 20 s, for 1.7, 2.4, 3.5 and 5.7 s after its upshifts, and loses a little over 5 % in each 0.3 s: closing, for ever. **Cure, tried:** the seconds since it was applied in full, counted while it slips; from 2 s it is slipping whatever the slope. The V12 is then said for 5.7 s and no other build is added; an everyday closing is over in some 1.4 s. D's five cases by day green.
+2. **LOW:** the night's two cases want exact lists of names. The four-cam stands on the line; my run does not say it and says the flat six once (0.8 s). A bake may turn them red with nothing wrong.
+3. **LOW, NO TEST FAILS:** the slip's sign turned round, on either car; 5 rad/s made 50; the launch helper's exception out; the wheelie control's out; the speeds' reason said as an over-rev by a manual's lever; an automatic's and the reference car's "reverse" out; the state left as it was when nothing is driven. FP's case holds the sign on the reference's car.
+- **READ, the slip:** rad/s, the crank less the gearbox's input, on both cars; a converter's own on a converter's box. Pull-aways read positive, downshifts negative.
+- **"Read by nothing in the simulator": TRIED, TRUE.** 14 builds on both models (two bikes, three trucks, two converters among them), 20 s floored, slowed through the gears, away again: sound and engine speed the same to the bit, 28 of 28.
+
+### The light
+
+- **It asks state 3 and nothing else,** READ and MEASURED on the frame: the default, the hot hatch, the roadster and the big block's automatic dark; `rotary-4` lit 4.8 of 8 s.
+- **The hatching is the revs lost:** from the engine's speed less the simulator's slip to the engine's speed, in the bar's own scale; the gearbox's end 0.9 % from the road's speed in that gear.
+- **No golden file moves;** `ui.` and `docs.` by day 505 of 505 on the first form.
+- **The V8 that FP read dark and I read lit is one file:** FP's engine starts cold and makes too little torque; warm it slips in first from 3.8 to 5.4 s. Run cold, my probe reads 0.00 too. LOW: the case's "dark" is therefore of cold engines.
+
+### `d-clutch-state-tel-v4` (read 13:21 UTC, 31 Dec): GO
+
+**`b9163b473aa96bd91026fbf3df43b29161542f74217670128665220811063b21` (`sim` 2fd31a1f), in place of v3.** The MEDIUM and the three LOWs are mended.
+
+- **The second clock, at 2.25 s and not my 2.0:** right, the high-rev six's longest closing is 2.04 by D. My 38 on both models, warm: said after an upshift on 7 of 76: the four rotary rows of before and the side-port's, the flat six once, and now the V12. No other everyday shift.
+- **THE V12: 0.39 s OR 4.9? BOTH, AND THE ENGINE'S HEAT IS THE DIFFERENCE.** From a WARM engine my run says it for 0.15, 1.26 and 3.49 s after its shifts into third, fourth and fifth, **4.90 s in twenty.** From a COLD start 0.37 s, D's figure: cold it slips less (to 1.6 to 2.8 s after a press, for 5.7 in fifth warm). The clock is not at fault and the slip does not fall under 3. The application starts warm, so 4.9 is what a person sees. LOW: D's sweeps, like FP's case, drive cold engines, the kinder half.
+- **A superbike's rider easing the clutch for the rear's grip** is a closing (`eased`), and its case is red without it.
+- **The breaks:** seven red in the day's cases (the sign on either car, the helper's and the rider's exceptions, the manual's lever, the state left when not driven, the clock out or at 1 s), 50 for 5 rad/s red in the word's own case. Two are held by no case yet: an automatic's and the reference car's "reverse", which come with `d-reverse-stays`.
+- **By night** the two sweeps pass here. LOW: the two rotaries' pull-aways are held to bands of half a second; a bake may move them.
+
+**The tier and `asan` on v3 with FP's light over the round:** 1,122 of 1,123, `host.sim.bakes` alone red, on the keys; `ui.` under `asan` 504 of 504. Not run again on v4: `vspec.fm` and `bike.fm`'s word alone differ.
+
+### `fp-clutch-light-warm` (read 13:39 UTC, 31 Dec): GO
+
+**`24a077321465262877b2c75cd1bc8595361b5322c5db9252127dad102e310839`, tests alone, over `fp-clutch-light-v2` on D's v4.** My LOW is mended: the case drives warm engines, the V8's true slip in first is in it, and by night the V12's on the reference's car (1.39 s of 14).
+
+- **Run here:** 0 warnings, lint ok (778), `ui.` and `docs.` by day 505 of 505, both cases green, the night's among them.
+- **Breaks:** D's first law red by day (hot hatch 2.11 s, roadster 1.75) and by night; D's 5 % without the second clock red by night (the V12 dark). The slip's sign on the vehicle model passes here, no lit car being on it; D's own case holds that.
+- Not run by me on it: the whole tier, `asan` (FP's run).

@@ -39,3 +39,5 @@ TEST_CASE("vg h", "[.vgh]")
         std::printf("R %s mode %d cool %.0f off %.1f %s | first: returns %d %d ms rpm %.0f | restart: returns %d %d ms rpm %.0f\n", b.c_str(), mode, cool, off, name.c_str(), returns[0], ms[0], alive[0], returns[1], ms[1], alive[1]); std::fflush(stdout); (void)at;
     }
 }
+
+// 31 Dec, on two-strokes: jobs as 'engines/two-stroke-kart 0 1 3.20 3 name'; VG_SETS="voices.model=1 sound.model=1 sound.camera=3" for the bay; the twin's sim has ex.starter as 0.0f in engine.fm's two listen.mix calls.

@@ -1,25 +1,28 @@
 # A clutch-slip indicator: the proposal (FP, 31 Dec; the owner's words: "And I do want a clutch slip indicator.")
 
-**BUILT, 31 Dec: `docs/handoffs/patches/fp-clutch-light-v2.patch`**, sha256 c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096, commit 4ece383, over the round with `d-clutch-closing-v3`, `d-clutch-closing-lows` and **`d-clutch-state-tel-v2`** (e05d7a33), which it needs. It waits for the owner's eyes and VER-E's read. The tier and `asan` run from 12:17 UTC; their lines follow here.
+**BUILT, 31 Dec, two files, over the round with `d-clutch-closing-v3`, `d-clutch-closing-lows` and `d-clutch-state-tel-v4` (b9163b47), which they need:**
 
-**When it lights, before and after D's v2** (VER-E's finding: the first form called an ordinary shift's closing a slip). MEASURED, Linux, 20 s flat out from rest, up a gear at 95 % of the redline, then at 99 %; seconds of state 3:
+1. `docs/handoffs/patches/fp-clutch-light-v2.patch`, sha256 c571a4d1917350887ba211e40db7faecb6576d3b53ae609381519aa6f94c2096 (applies as filed; VER-E: GO).
+2. `docs/handoffs/patches/fp-clutch-light-warm-v2.patch`, sha256 1147e98e0f15b936abf53cdea8533d97891ee8054c516ebe270b15a106f94ce5, commit 31d835a6: tests only.
 
-| | D's first form | D's v2 |
+It waits for the owner's word. MEASURED, Linux, on both, 31 Dec, 13:31 to 14:04 UTC: the tier passed 1144, failed 1, skipped 0 of 1145 (`host.sim.bakes`: the shipped keys, stale until the window's bake); `asan` passed 504, failed 0, skipped 0 of 504. That run had the second file's first form, with `build.car.slip` inside `ui.build.car` (60.5 s of its 90 beside the other tests, 32.5 before). By the lead's word it has an entry of its own now, `ui.build.car.slip` (21.5 s beside two others, `ui.build.car` 33.8): one line of `tests/ui/CMakeLists.txt`, 1146 entries; the nine entries it touches or neighbours run again, 9 of 9.
+
+**What a person sees** (MEASURED, Linux, D's v4, 20 s flat out from rest, up a gear at 95 % of the redline; warm, as the application starts an engine, is the one that counts):
+
+| | warm | cold |
 |---|---|---|
-| `archetypes/hot-hatch-16-16v` | 3.06, 2.92: some 1 s at each of three shifts | 0.00, 0.00 |
-| `archetypes/twin-cam-roadster-18` | 2.42, 2.29: some 0.8 s at each | 0.00, 0.00 |
-| `default` | 0.00, 0.00 | 0.00, 0.00 |
-| `v8` (4 tonnes: 2 shifts in 20 s) | 0.00, 0.00 | 0.00, 0.00 |
-| `engines/rotary-4` | 17.05, 17.05 | 16.86, 16.86 |
-| `parts/engines/rotary-twin-13` | 14.51, 14.34 | 14.31, 13.77 |
+| `default`, the hot hatch, the roadster, the automatic big block, `engines/w16`, the air-cooled flat six on the reference's car, the V12 6.5 on its own (vehicle) model | 0.00 s each | 0.00 each |
+| `v8` | 1.52, in first from 3.83 to 5.35 s, up to 690 rpm: its torque's peak is 682 N m on a clutch of 640 | 0.00 |
+| the V12 6.5 on the reference's car | 4.92: 0.13, 1.25 and 3.54 s after its shifts into third, fourth and fifth, up to 715 rpm | 0.35 |
+| `engines/rotary-4` | 16.45 | 16.86 |
+| `parts/engines/rotary-twin-13` | 14.26 | 14.31 |
 
-The first filing of this patch (9cac741a) had a case too kind to see it: it shifted at 90 %, on the default and `v8` alone; and its "converter" was a part's build standing in first on another car. The case now shifts at 95 % on the default, the hot hatch and the roadster, and drives the big block's automatic by its lever, each past 80 km/h; over D's first form it is red on the hatch (2.09 s) and the roadster (1.69).
+D's first form lit at every ordinary shift near the redline (hot hatch 3.06 s in the twenty, roadster 2.42: VER-E's finding), and my first case was too kind to see it: shifts at 90 %, the default and a cold V8 alone, and a "converter" that was none. Now `build.car.slip` (12.6 s) is warm and holds the rotary, the V8's slip in first, and the default, hatch, roadster and automatic dark: red over D's first form, and cold. `build.carnightly.slip` holds the V12: red over D's second, and cold.
 
 - `ui/app/Cockpit.{h,cpp}` (`RpmBar::setSlip`), `ui/app/AppFrame.cpp` (the one place that asks: `car.clutchState` 3, then `car.clutchSlip` in rpm). No timer of its own: the 0.3 s is the simulator's.
 - **The words** after the scale's unit: "CLUTCH SLIPS 4213 RPM", "CLUTCH SLIPS" or "CLUTCH" by the room; LIMITER or SHIFT goes under the digits where they leave it none, as it did. A truck's bar in the smallest windows has room for one: the words take the unit's place while the slip lasts. A screen reader hears "the clutch slips 4213 rpm".
 - **On the overrun** the hatching runs from the engine's needle up to the road's speed.
-- **MEASURED, Linux, over D's v2** (`build.car.slip`): `engines/rotary-4` shows it 4.76 s of 8, 5,538 rpm at most, its lower end within 0.9 % of the road's speed in that gear; in 10 s through two shifts the default, the hot hatch, the roadster and the automatic big block show 0.00 s, though they slip 1,686, 3,003, 2,449 and 1,529 rpm at most on the way.
-- **Cases:** `over.clutch` (16 windows, car and truck, three redlines, with LIMITER and with SHIFT), `build.car.slip`. Broken and red: the state not asked; asked for more than 0; nothing wired; rad/s; the other sign; the overrun left out; the number always, and never; the unit never giving way, and always; LIMITER judged by the unit alone; no hatching; drawn from 0; the bar not drawn again when the slip alone moves.
+- **Cases:** `over.clutch` (16 windows, car and truck, three redlines, with LIMITER and with SHIFT), `build.car.slip`, `build.carnightly.slip`. Broken and red: the state not asked; asked for more than 0; nothing wired; rad/s; the other sign; the overrun left out; the number always, and never; the unit never giving way, and always; LIMITER judged by the unit alone; no hatching; drawn from 0; the bar not drawn again when the slip alone moves.
 - **Not in it:** DRIVE's own large dials and dashboards do not show it; the bar is under them on every page. Never seen in a real window, on macOS or on Windows.
 
 **CHOSEN: B** (31 Dec, 10:47 UTC, by the lead's message: the owner answered "Go with your recommendations" to a list that asked which form, and the lead takes that as B, to be corrected when they see it built). To build on D's value (`tel.car.clutchState`, and the reference's car's own `clutchSlip`), in D's file for the next `sim` window; lit by D's law below, held 0.3 s; a pull-away and a shift's closing not

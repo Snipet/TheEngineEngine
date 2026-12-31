@@ -1,4 +1,4 @@
-From db7269f13fd0653ee2d8e37e50cf3195a52d501d Mon Sep 17 00:00:00 2001
+From 104022726300a6cf64cd62918b40a970fcffd18d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 11:02:31 +0000
 Subject: [PATCH] tests/sim/combo: x-known-ceiling: a row over its bound is a
@@ -29,13 +29,21 @@ rows that stand at or over their bound are a coin per change of sim. This makes 
 - make-held.py writes Held.h from the eight shards' logs and prints its difference against the list in force; it
   fails where a row-event differs between two logs or a shard's piece did not end with one case and exit 0, and stops
   where a card has no cause.
+- VER-S's read of 31 Dec 11:12, mended: a held row's red is a check of its own ("held"), which no older record holds
+  (as a "click" X-043 took a held row grown to three times its interval as known); a fault in a confirming draw is
+  red, as in any copy; an event the steady reference does not name gets its factor by its basis (by name; else the
+  worst event's; else the whole run's, an approximation, said in the confirming note and the LIST line).
 - (The hook and the clip's check in playTo are called once each: VER-S's low of 31 Dec 06:03.)
+- The three heaviest cases (160 to 320 runs of the short tour each) are in fast-2 and fast-3: on a shared 4-core
+  machine fast-1 76 s, fast-2 356 s, fast-3 402 s, each ctest limit 900 s.
 
-The model's chance of a red on such a change of sim, the held list decided by 80 copies: 0.9 to 1.3 % of nights at
-width 0.02, 0.4 to 0.9 % at 0.065 (bootstrap, widened and t4 readings of the bound's scatter). Its cases: seed
+The model's chance of a red on such a change of sim, the held list decided by 80 copies, with the stops: on v4's
+old-simulator rows 0.9 to 1.5 % of nights at width 0.02, 0.4 to 0.9 % at 0.065; on the window's rows at their own
+widths (every row near its bound at 0.02) 1.2 to 1.8 % (bootstrap, widened and t4 readings of the bound's scatter). Its cases: seed
 families; the held list's own check; the pooled confirming (a red confirmed; a steadier bound, and a lucky 40 whose
 fresh 40 read lower, NEAR); a held row by its own interval (grew, red; lucky, not confirmed; held; back under); the
-list mode at 80 copies in two families. Each rule's case fails with that rule taken out. A real list-mode run of two
+list mode at 80 copies in two families; a held red held by no record; a fault in a confirming draw; the steady factor
+by basis. Each rule's case fails with that rule taken out. A real list-mode run of two
 pieces (the tractor's pull whole; switch 4 alone cut to v8/tour) went through the shard script to make-held.py: 6
 listed, 0 held, no fault.
 
@@ -43,15 +51,15 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
 ---
  tests/sim/combo/Cards.h        |   8 +
- tests/sim/combo/Combo.cpp      | 413 +++++++++++++++++++++++++++++----
- tests/sim/combo/Combo.h        |  98 +++++++-
+ tests/sim/combo/Combo.cpp      | 472 ++++++++++++++++++++++++++++++---
+ tests/sim/combo/Combo.h        | 105 +++++++-
  tests/sim/combo/ComboTest.cpp  |  46 +++-
  tests/sim/combo/Held.h         |  12 +
- tests/sim/combo/HeldTest.cpp   | 244 +++++++++++++++++++
+ tests/sim/combo/HeldTest.cpp   | 305 +++++++++++++++++++++
  tests/sim/combo/Report.cpp     |  30 ++-
  tests/sim/combo/SwitchTest.cpp |   5 +-
- tests/sim/combo/make-held.py   | 210 +++++++++++++++++
- 9 files changed, 1010 insertions(+), 56 deletions(-)
+ tests/sim/combo/make-held.py   | 210 +++++++++++++++
+ 9 files changed, 1137 insertions(+), 56 deletions(-)
  create mode 100644 tests/sim/combo/Cards.h
  create mode 100644 tests/sim/combo/Held.h
  create mode 100644 tests/sim/combo/HeldTest.cpp
@@ -72,7 +80,7 @@ index 00000000..89160db2
 +    {nullptr, nullptr, nullptr},   // (the end)
 +};
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index c313cba0..c0328d5b 100644
+index c313cba0..6c8930ff 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
 @@ -772,6 +772,39 @@ namespace combo
@@ -248,7 +256,7 @@ index c313cba0..c0328d5b 100644
          if (!nightlyCase() || !near)
              return v0;
          std::vector<Verdict> copies{v0};
-@@ -1777,19 +1825,98 @@ namespace combo
+@@ -1777,19 +1825,106 @@ namespace combo
          const auto playTo = [&](std::size_t want) {
              for (std::size_t j = copies.size() - 5; copies.size() < want; ++j)
              {
@@ -301,12 +309,20 @@ index c313cba0..c0328d5b 100644
 +                return -1.0;
 +            const ReferenceBound& st = reference.steady();
 +            *steadyOut = &st;
-+            const auto b0 = reference.byName.find(event), b1 = st.byName.find(event);
-+            if (b0 == reference.byName.end() || b1 == st.byName.end())
-+                return -1.0;
-+            const double night = copyBound(b0->second, reference.byNameHigh.at(event)),
-+                         steadyBound = copyBound(b1->second, st.byNameHigh.at(event));
-+            return night > 0.0 && steadyBound > 0.0 ? steadyBound / night : -1.0;
++            std::string basis = "event";
++            for (const Verdict::Window& w : v0.windows)
++                if (w.event == event)
++                {
++                    basis = w.basis;
++                    break;
++                }
++            return steadyBoundFactor(reference, st, event, basis);
++        };
++        const auto basisAt = [&](const std::string& event) {
++            for (const Verdict::Window& w : v0.windows)
++                if (w.event == event)
++                    return w.basis.empty() ? std::string("event") : w.basis;
++            return std::string("event");
 +        };
 +        // an event's figure in each of the first `n` of `from` (all where n is 0), sorted: its worst window's excess
 +        // (byExcess) or that over the window's bound
@@ -352,7 +368,7 @@ index c313cba0..c0328d5b 100644
          // the gap test on the first five copies, every event the run has (a warning only: the lead's ruling, 13:36)
          std::vector<std::string> gapWarn;
          {
-@@ -1846,9 +1973,49 @@ namespace combo
+@@ -1846,9 +1981,51 @@ namespace combo
              }
              v.offLine[event] = off;
          };
@@ -383,7 +399,9 @@ index c313cba0..c0328d5b 100644
 +                if (p[30] > h.high)
 +                {
 +                    hr.word = "red";
-+                    v.failures.push_back({"click", std::string(b) + ": confirmed: it grew", h.event});
++                    // a check of its own: no older record (Known, Filed, the shift cut's ruling) holds it (VER-S, 31 Dec
++                    // 11:12: as a "click" X-043 took a held row grown to three times its interval as known)
++                    v.failures.push_back({"held", std::string(b) + ": confirmed: it grew", h.event});
 +                }
 +                else
 +                {
@@ -403,7 +421,7 @@ index c313cba0..c0328d5b 100644
                  continue;
              std::vector<double> r = ratiosAt(f.event);
              const double m5 = r[r.size() / 2];
-@@ -1862,17 +2029,7 @@ namespace combo
+@@ -1862,17 +2039,7 @@ namespace combo
                              f.check.c_str(), f.event.c_str(), k, static_cast<int>(copies.size()), m5);
                  continue;
              }
@@ -422,7 +440,7 @@ index c313cba0..c0328d5b 100644
              playTo(15);
              r = ratiosAt(f.event);
              // (by the count the row HAS: an earlier event may have taken it to 40 already, and the 4th and 12th of 40
-@@ -1888,8 +2045,35 @@ namespace combo
+@@ -1888,8 +2055,36 @@ namespace combo
              const Stage stage = stageOf(r, width);
              if (stage == Stage::Red)
              {
@@ -442,8 +460,9 @@ index c313cba0..c0328d5b 100644
 +                        x /= s;
 +                    char conf[200];
 +                    std::snprintf(conf, sizeof conf, "the 80 pooled with %d fresh draws, against its steady reference (%d "
-+                                  "copies): median %.2f of it, its 31st and 50th %.2f to %.2f", kConfirmCopies,
-+                                  st->copiesDrawn, 0.5 * (p[39] + p[40]), p[30], p[49]);
++                                  "copies, by its %s bound): median %.2f of it, its 31st and 50th %.2f to %.2f", kConfirmCopies,
++                                  st->copiesDrawn, basisAt(f.event) == "event" ? "own" : basisAt(f.event).c_str(),
++                                  0.5 * (p[39] + p[40]), p[30], p[49]);
 +                    if (!(p[30] > 1.0 + width))
 +                    {
 +                        Verdict::Near nr{f.event, med, lo, hi, static_cast<int>(r.size()), std::string()};
@@ -460,7 +479,7 @@ index c313cba0..c0328d5b 100644
                  f.detail += note;
                  v.failures.push_back(f);
              }
-@@ -1897,7 +2081,77 @@ namespace combo
+@@ -1897,7 +2092,79 @@ namespace combo
                  std::printf("copies: %s at %s: under its bound over %zu copies, not a failure (their median %.2f of it, its "
                              "interval %.2f to %.2f)\n", f.check.c_str(), f.event.c_str(), r.size(), med, lo, hi);
              else
@@ -518,6 +537,7 @@ index c313cba0..c0328d5b 100644
 +                    l.width = widthAt(e);
 +                    l.copies = static_cast<int>(xAll.size());
 +                    l.referenceCopies = st->copiesDrawn;
++                    l.basis = basisAt(e);
 +                    v.listRows.push_back(l);
 +                    continue;
 +                }
@@ -534,12 +554,32 @@ index c313cba0..c0328d5b 100644
 +                l.width = widthAt(e);
 +                l.copies = static_cast<int>(copies.size());
 +                l.referenceCopies = st->copiesDrawn;
++                l.basis = basisAt(e);
 +                v.listRows.push_back(l);
 +            }
          }
          double dcs5[16];
          for (int i = 0; i < n; ++i)
-@@ -2333,6 +2587,8 @@ namespace combo
+@@ -1925,6 +2192,18 @@ namespace combo
+         v.copiesTaken = static_cast<int>(copies.size());   // the third stage's included
+         for (const Failure& f : faultsInCopies(copies))   // a fault in any copy is red, named with its copy (VER-S, 30 Dec)
+             v.failures.push_back(f);
++        // and in any confirming draw (VER-S, 31 Dec 11:12: they were read by no one; the lead's ruling of 30 Dec 23:57:
++        // any copy)
++        if (!fresh.empty())
++        {
++            std::vector<Verdict> withNominal{v0};
++            withNominal.insert(withNominal.end(), fresh.begin(), fresh.end());
++            for (Failure f : faultsInCopies(withNominal))
++            {
++                f.detail += " (a confirming draw: copy 1 of those is the first fresh one)";
++                v.failures.push_back(f);
++            }
++        }
+         // and in any engine off the line, not finite or the guard (the simulator's faults on any engine); a PEAK there is
+         // that other engine's loudness, a figure: said, never red (the lead's rulings, 31 Dec 00:53 and 01:01)
+         {
+@@ -2333,6 +2612,8 @@ namespace combo
      {
  #include "Known.h"
  #include "Filed.h"
@@ -548,7 +588,7 @@ index c313cba0..c0328d5b 100644
  
          bool matches(const char* pattern, const std::string& s)
          {
-@@ -2408,6 +2664,77 @@ namespace combo
+@@ -2408,6 +2689,109 @@ namespace combo
          return out;
      }
  
@@ -618,6 +658,38 @@ index c313cba0..c0328d5b 100644
 +        return out;
 +    }
 +
++    double steadyBoundFactor(const ReferenceBound& night, const ReferenceBound& steady, const std::string& event,
++                             const std::string& basis)
++    {
++        const auto bound = [](const ReferenceBound& r, const std::string& e) {
++            const auto lo = r.byName.find(e), hi = r.byNameHigh.find(e);
++            return lo != r.byName.end() && hi != r.byNameHigh.end() ? copyBound(lo->second, hi->second) : -1.0;
++        };
++        const auto worst = [&](const ReferenceBound& r) {
++            double w = -1.0;
++            for (const auto& [e, x] : r.byName)
++                w = std::max(w, bound(r, e));
++            return w;
++        };
++        double a = -1.0, b = -1.0;
++        if (basis == "event" || basis.empty())
++        {
++            a = bound(night, event);
++            b = bound(steady, event);
++        }
++        if (!(a > 0.0 && b > 0.0) && (basis == "any event" || basis == "event" || basis.empty()))
++        {
++            a = worst(night);
++            b = worst(steady);
++        }
++        if (!(a > 0.0 && b > 0.0))   // "time", "whole run", or nothing above: the whole run's bound
++        {
++            a = copyBound(night.whole, night.wholeHigh);
++            b = copyBound(steady.whole, steady.wholeHigh);
++        }
++        return a > 0.0 && b > 0.0 ? b / a : -1.0;
++    }
++
 +    std::vector<std::string> heldListFaults()
 +    {
 +        return heldListFaults(std::span<const HeldRow>(kHeld));
@@ -626,11 +698,20 @@ index c313cba0..c0328d5b 100644
      bool anyFiled(const std::string& c, const std::string& build, const std::string& scenario)
      {
          for (const Filed& f : kFiled)
+@@ -2429,6 +2813,8 @@ namespace combo
+ 
+     bool knownHolds(const Known& k, const Failure& f)
+     {
++        if (f.check == "held")   // a held row grown over its own interval: no record holds it, not even a "*" (x-known-ceiling)
++            return false;
+         if (!(k.event == nullptr || f.event == k.event))
+             return false;
+         // a record that names a SHIFT event holds a click there under either click name (the lead's ruling, 29 Nov
 diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
-index 02097e7d..07e0cf98 100644
+index 02097e7d..221e9379 100644
 --- a/tests/sim/combo/Combo.h
 +++ b/tests/sim/combo/Combo.h
-@@ -151,8 +151,31 @@ namespace combo
+@@ -151,8 +151,32 @@ namespace combo
              std::string event;
              double median = 0.0, low = 0.0, high = 0.0;   // of the bound: the median over the copies and its interval
              int copies = 0;
@@ -647,6 +728,7 @@ index 02097e7d..07e0cf98 100644
 +            double ratio40 = 0.0, ratioAll = 0.0;               // those medians of the steady bound
 +            double bound = 0.0, width = 0.02;                   // the steady bound at the event; the event's width
 +            int copies = 0, referenceCopies = 0;
++            std::string basis = "event";   // how its bound was drawn: "event", "any event", "time", "whole run"
 +        };
 +        std::vector<Listed> listRows;
 +        // Each held row tonight (x-known-ceiling): its 14th, median and 27th of 40 in excess, against the listed 27th;
@@ -662,7 +744,7 @@ index 02097e7d..07e0cf98 100644
          // the second line (kCopyKind 2): each third-stage event's figure on kOffLineEngines engines off the line (seeded
          // at load), of its bound: printed, never red
          std::map<std::string, std::vector<double>> offLine;
-@@ -220,6 +243,11 @@ namespace combo
+@@ -220,6 +244,11 @@ namespace combo
          // the script its copies played (the lead's ruling, 29 Nov 00:01: a case is judged only against a reference of
          // its own script; report() checks it against scenarioScript())
          std::string script;
@@ -674,7 +756,7 @@ index 02097e7d..07e0cf98 100644
      };
      // A window's bound from its reference copies (the lead's ruling, 29 Nov 00:39): twice the lowest, raised to the
      // highest copy where that is higher, so the reference passes its own bound by construction; -1 where none
-@@ -274,9 +302,24 @@ namespace combo
+@@ -274,9 +303,24 @@ namespace combo
      // make(dT, times): the switched run's scenario at the nudge dT (K, added to the scenario's own air)
      // force: take the copies whatever the nominal draw reads (a row with a filed record); bimodal: the events a "bimodal"
      // record names for this row, judged by the share of 15 copies over the bound and not by the median's interval
@@ -700,7 +782,7 @@ index 02097e7d..07e0cf98 100644
      // The events a "bimodal" record names for a row
      std::vector<std::string> bimodalEventsFor(const std::string& comboName, const std::string& build,
                                                const std::string& scenario);
-@@ -284,6 +327,58 @@ namespace combo
+@@ -284,6 +328,64 @@ namespace combo
      // (a click on a quarter of draws is a click), and its record stale at kBimodalStale or fewer
      inline constexpr int kBimodalRed = 4;
      inline constexpr int kBimodalStale = 1;
@@ -746,6 +828,12 @@ index 02097e7d..07e0cf98 100644
 +    // interval not low <= median <= high, a ratio under kListFrom, fewer than kListCopies copies. The second form reads
 +    // Held.h's own
 +    std::vector<std::string> heldListFaults(std::span<const HeldRow> held);
++    // An event's bound in the steady reference over its bound in the night's (x-known-ceiling): by name where both name
++    // it ("event"); else by the worst event's ("any event", or a name either lacks); else by the whole run's ("time",
++    // "whole run": the by-time bound is the copies' runs played again, so it is read through the whole run's, an
++    // approximation said where it is used). -1 where neither has one (VER-S, 31 Dec 11:12: such events were not listed)
++    double steadyBoundFactor(const ReferenceBound& night, const ReferenceBound& steady, const std::string& event,
++                             const std::string& basis);
 +    std::vector<std::string> heldListFaults();
 +    // The seed family a copy is drawn in (0: the night's own): a steady reference draws its extra copies at the same
 +    // temperatures in families 1 to kSteadyFamilies - 1, and the list mode its copies past 40 in family 1, so neither
@@ -759,7 +847,7 @@ index 02097e7d..07e0cf98 100644
      // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
      // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
      // error and the printed reference line
-@@ -475,6 +570,7 @@ namespace combo
+@@ -475,6 +577,7 @@ namespace combo
          // back between; median, ceiling and floor unused)
          const char* check = "click";
      };
@@ -887,10 +975,10 @@ index 00000000..d8b1590d
 +};
 diff --git a/tests/sim/combo/HeldTest.cpp b/tests/sim/combo/HeldTest.cpp
 new file mode 100644
-index 00000000..8863a0d2
+index 00000000..1fcc33be
 --- /dev/null
 +++ b/tests/sim/combo/HeldTest.cpp
-@@ -0,0 +1,244 @@
+@@ -0,0 +1,305 @@
 +// tests/sim/combo/HeldTest.cpp: x-known-ceiling (the lead's rulings, 31 Dec 08:56 and 08:59). A row whose median stands
 +// at 0.97 of its bound or over is a finding held by name (Held.h, made by make-held.py from a list-mode night), red only
 +// when a night's 14th of 40 is over its listed 27th; every red is confirmed by kConfirmCopies fresh draws pooled to 80
@@ -1027,8 +1115,10 @@ index 00000000..8863a0d2
 +    CHECK(faults({good, good}).size() == 2u * base + 1u);
 +}
 +
++// (fast-2 and fast-3: each of these three plays 160 to 320 runs of the short tour, 140 to 270 s on a shared 4-core
++// machine, and fast-1 has a ctest limit of 900 s: VER-S, 31 Dec 11:57)
 +TEST_CASE("a red is confirmed by 40 fresh draws pooled to 80 against its steady reference: unconfirmed it is NEAR",
-+          "[fast][fast-1][combo]")
++          "[fast][fast-2][combo]")
 +{
 +    const NightlyFor nightly;
 +    const auto play = [](const ReferenceBound& ref) {
@@ -1046,7 +1136,7 @@ index 00000000..8863a0d2
 +    startAt(1.10);
 +    const Verdict bare = play(tinyBounds());
 +    setCopyHook(nullptr);
-+    CHECK(redAt(red, "start", "confirmed: the 80 pooled with 40 fresh draws, against its steady reference (317 copies)"));
++    CHECK(redAt(red, "start", "confirmed: the 80 pooled with 40 fresh draws, against its steady reference (317 copies, by its own bound)"));
 +    const auto nearNoted = [](const Verdict& v) {
 +        for (const Verdict::Near& nr : v.nearRows)
 +            if (nr.event == "start" && nr.note.find("not confirmed: the 80 pooled with 40 fresh draws") != std::string::npos)
@@ -1063,7 +1153,7 @@ index 00000000..8863a0d2
 +// A held row by its own interval (the lead's ruling, 08:56 (C)): red only when tonight's 14th of 40 is over its listed
 +// 27th, and that confirmed by the 31st of the 80 pooled with fresh draws; under it, held; under 0.90 of its bound, said
 +TEST_CASE("a held row is judged by its own listed interval: red when its 14th of 40 grows over the listed 27th, confirmed",
-+          "[fast][fast-1][combo]")
++          "[fast][fast-3][combo]")
 +{
 +    const NightlyFor nightly;
 +    const auto play = [] {
@@ -1135,8 +1225,67 @@ index 00000000..8863a0d2
 +        same += steps[5 + j] == steps[40 + j] ? 1 : 0;
 +    CHECK(same < 5);
 +}
++
++// VER-S's two faults of 31 Dec 11:12, both of the kind that hides. (1) A held row's red is a check of its own, "held",
++// which no older record holds: as a "click" X-043 (intake+exhaust+car / turbo-six / tour, click, any event) took a held
++// row grown to three times its interval as known. (2) A fault in a confirming draw is red, as a fault in any copy is.
++TEST_CASE("a held row's red is its own check, held by no older record; a fault in a confirming draw is red",
++          "[fast][fast-3][combo]")
++{
++    // (1) the record holds a click at any event of its row, and never a held row's red
++    CHECK(known("intake.model+exhaust.model+car.model", "turbo-six", "tour", "click", "start") != nullptr);
++    CHECK(known("intake.model+exhaust.model+car.model", "turbo-six", "tour", "held", "start") == nullptr);
++    // and no record of any check, "*" among them
++    const Known any{"X-any", "2026-12-31", "a case's", "*", "*", "*", "*", "every check"};
++    CHECK(knownHolds(any, {"click", "", "start"}));
++    CHECK_FALSE(knownHolds(any, {"held", "", "start"}));
++    const NightlyFor nightly;
++    startAt(1.10);
++    const Verdict grew = judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true,
++                                     withSteady(1.0), true, {}, {heldStart()});
++    bool heldCheck = false;
++    for (const Failure& f : grew.failures)
++        heldCheck = heldCheck || (f.check == "held" && f.event == "start");
++    CHECK(heldCheck);
++    // (2) a confirming draw (copy 102: the third fresh one) that is not finite
++    setCopyHook([](std::size_t i, Verdict& c) {
++        for (Verdict::Window& w : c.windows)
++            if (w.bound > 0.0)
++                w.excess = w.bound * (w.event == "start" ? 1.10 + 1e-5 * static_cast<double>(i % 100) : 0.5);
++        if (i == 102)
++            c.failures.push_back({"finite", "a sample is not finite"});
++    });
++    const Verdict faulty = judgeCopies([](double dT, Times& t) { return shortTour(dT, t); }, archetype("v8"), true,
++                                       withSteady(1.0), true);
++    setCopyHook(nullptr);
++    bool named = false;
++    for (const Failure& f : faulty.failures)
++        named = named || (f.check == "finite" && f.detail.find("a confirming draw") != std::string::npos);
++    CHECK(named);
++}
++
++// VER-S's (3) of 31 Dec 11:12: an event the steady reference does not name (judged by time, or by any event) was
++// neither listed nor confirmed. Its factor is drawn by its basis: by name; else the worst event's; else the whole run's
++TEST_CASE("the steady reference's factor is drawn by the event's basis: its own, any event's, the whole run's",
++          "[fast][fast-1][combo]")
++{
++    ReferenceBound night, steady;
++    night.byName = night.byNameHigh = {{"cut", 1.0}, {"limiter", 2.0}};
++    steady.byName = steady.byNameHigh = {{"cut", 1.1}, {"limiter", 2.4}};
++    night.whole = night.wholeHigh = 1.5;
++    steady.whole = steady.wholeHigh = 1.8;
++    CHECK(steadyBoundFactor(night, steady, "cut", "event") > 1.0999);   // its own: 2.2 / 2.0
++    CHECK(steadyBoundFactor(night, steady, "cut", "event") < 1.1001);
++    CHECK(steadyBoundFactor(night, steady, "flip", "any event") > 1.1999);   // the worst event's: 4.8 / 4.0
++    CHECK(steadyBoundFactor(night, steady, "flip", "any event") < 1.2001);
++    CHECK(steadyBoundFactor(night, steady, "lift", "event") > 1.1999);   // named by neither: the worst event's
++    CHECK(steadyBoundFactor(night, steady, "flip", "time") > 1.1999);    // by time: the whole run's, 3.6 / 3.0
++    CHECK(steadyBoundFactor(night, steady, "flip", "time") < 1.2001);
++    ReferenceBound none;
++    CHECK(steadyBoundFactor(none, steady, "cut", "event") < 0.0);
++}
 diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
-index d6864dc7..707d2f48 100644
+index d6864dc7..7b069e9e 100644
 --- a/tests/sim/combo/Report.cpp
 +++ b/tests/sim/combo/Report.cpp
 @@ -318,9 +318,9 @@ namespace combo
@@ -1168,10 +1317,10 @@ index d6864dc7..707d2f48 100644
 +        for (const Verdict::Listed& l : v.listRows)
 +            std::printf("LIST | %s | %s | %s | %s | first 40: %a %a %a; median of %d %a; of its steady bound %a (40) %a (%d), "
 +                        "the bound %a (%d copies), width %.4f | first 40 %.3f / %.3f / %.3f, median of %d %.3f, %.4f (40) and "
-+                        "%.4f (%d) of its bound\n",
++                        "%.4f (%d) of its bound | basis %s\n",
 +                        c.c_str(), build.c_str(), scenario.c_str(), l.event.c_str(), l.low40, l.median40, l.high40, l.copies,
 +                        l.medianAll, l.ratio40, l.ratioAll, l.copies, l.bound, l.referenceCopies, l.width, l.low40,
-+                        l.median40, l.high40, l.copies, l.medianAll, l.ratio40, l.ratioAll, l.copies);
++                        l.median40, l.high40, l.copies, l.medianAll, l.ratio40, l.ratioAll, l.copies, l.basis.c_str());
 +        // the held rows (x-known-ceiling): each read tonight against its listed interval; red ones are failures above
 +        for (const Verdict::HeldRead& h : v.heldRows)
 +        {

@@ -8,7 +8,7 @@ void openingBuild() noexcept;   // before a whole build's fields are written; an
 ```
 
 - **When:** just BEFORE the fields of a build that becomes the engine are written: a file opened whole, a pick on ENGINE's page that makes another engine. Not for a dial, a part, an undo, a slider.
-- **What is heard:** the old engine goes down over 20 ms, silence for 0.4 s, up over 0.3 s in a raised cosine. IE-3's figures; they move here if measure says so, and no caller's line then changes.
+- **What is heard:** the old engine goes down over 20 ms, silence for 0.4 s (0.7 proposed: section 5), up over 0.3 s in a raised cosine. The build's fields wait until it is silent. IE-3's figures; they move here if measure says so, and no caller's line then changes.
 - **Only while the engine runs.** On a stopped or cranking engine it does nothing: a launch, and an opening over a stopped engine, stay the same to the bit.
 - **A second call while ducked** starts the 0.4 s again from where the level stands; it never jumps up. A person picking fast through a list hears silence, then the last pick.
 - **Never armed by itself:** the host cannot tell an opened build from a dial by the commands. Without the call, a build's fields are heard as today.
@@ -41,3 +41,98 @@ The opening's largest step in level is to be no more than the same engine's own 
 Then no caller can forget it, a scratch build (no host) never makes it, a part or a dial never does, and FP's and the application's files need no line for this. **ENGINE's picks are the one road left** (they write fields within the same document): IE-3's line.
 
 `Build` is C's: asked of the lead. The table of section 2 is then only who CALLS `Build`.
+
+## 5. Written, in proof, and measured (31 Dec, 12:39 UTC)
+
+In `Build` as ruled (`nextDocument`, `undo`, `redo`) and `SimHost::process`; `tests/host/OpenDuckTest.cpp`: every road ducked, no edit and no part ever, the engine beneath to the bit, nothing changed on an engine that stands or cranks: green.
+
+**56 builds opened over `first` idling:** the sharpest corner of the 2 s after, over 1 sample (a tick) and 1 ms (a thump), in times of the louder idle's own second. One opening each.
+
+| | tick: middle; 90 %; most | thump: middle; 90 %; most | over 1.5: tick; thump |
+|---|---|---|---|
+| today | 5.8; ; 474 | 3.9; ; 30 | |
+| silent 0.4 s | 1.08; 2.27; 7.5 | 1.23; 2.33; 4.3 | 14; 15 |
+| **silent 0.7 s** | **0.95; 1.32; 7.5** | **1.04; 1.69; 3.9** | **5; 8** |
+
+- **First tried, the new build came while the old one was still falling:** a tick in the first 10 ms. The fields wait now.
+- **By the lead's bound** (no more than the engine's own largest step from one second to the next, 1.05 to 1.45 for most): at 0.7 s 9 ticks and 24 thumps of 56 are over it, most by a tenth or two. **NOT MET as worded, and no duck will meet it:** what is left is the new engine running up and coming down to its idle (700 rpm taken over, 1000 to 1600 a second later), which goes on for 1 to 4 s. Not ducked, the corners over 1.5 are done within 0.55 s on three builds in four, 1.0 s on nine in ten.
+- **The seven that stand out at 0.7 s, and what they are:** `default`, `engines/w16`, `v16-45`, `v4-90`: the run up. The V12 (down to 435 rpm), the big block (256), the supercharged V8 (302): they all but die, and catch, 1 to 2.5 s after the opening. **Both are H2's card (`h2-opened-live`), not a noise to hide.**
+- A single and two twins (`engines/ref-00`, `-01`, `-02`) die outright: H2's too.
+
+**Proposed:** 0.7 s, read again over H2's file, then settled. The bound then: over it only what the case names.
+
+## 6. Ruled by the lead (12:39 UTC, 31 Dec; written 31 Dec, 12:40 UTC)
+
+1. The 56 read again over H2's `h2-opened-live`; then the SHORTEST silence that does it, 0.4 s if it will.
+2. Over the engine's own largest step: only builds the case names, each with its figure and reason. Still a third of them: back to the lead.
+3. The switch's own tick and thump, in the first 100 ms after the duck lets go, measured apart: no named exceptions there. **Not yet measured.**
+
+## 7. Over H2's draft, and the other roads (31 Dec, 14:10 UTC)
+
+**The 56 again, over H2's draft (`wip-h2-opened-live-NOT-FILED` on `h2-starter-back-v2`), one opening each.** None stops, the single and the twins included. The silence and the rise laid over one recording, so the lengths are compared on the same sound:
+
+| silent | the switch: the fall and 100 ms after the silence, most of 56: tick; thump | the 2 s: tick middle; 90 % | thump middle; 90 % | over the engine's own step; by more than a quarter |
+|---|---|---|---|---|
+| 0.3 s | 1.03; 0.59 | 1.33; 2.76 | 1.24; 2.94 | 41; 26 |
+| **0.4 s** | **0.71; 1.12** | **1.13; 2.58** | **1.17; 2.37** | **35; 19** |
+| 0.5 s | 0.44; 0.56 | 1.07; 2.33 | 1.08; 2.03 | 32; 15 |
+| 0.7 s | 0.44; 0.47 | 0.99; 1.76 | 1.04; 1.72 | 25; 11 |
+
+- **The switch's own is gone at 0.4 s on 54 of 56;** the V16 and the W16 stand at 1.12 and 1.11 of an idle against their own step of 1.10 and 1.08.
+- **What is left is the new engine's run up, and the list is a third of the builds (19): the lead's own mark for "the bound is wrong or the engine is".** The yardstick tried: the same 56 started by the key, the 2 s from their catch: tick 12.9, thump 6.4 in the middle. **No opening of the 56, at any of the four lengths, is louder than both its engine's own step and its own start by the key.**
+- **Proposed: 0.4 s; the switch's 100 ms within 1.25 of an idle, no names; the 2 s after no louder than the engine's own start by the key, no names.**
+- **Left for H2:** three big engines still all but die over `first`: the big block 281 rpm, the supercharged V8 312, the V12 321 at the least.
+
+**The other roads C names, 56 builds, 2 s, not ducked (tick; thump, in the middle; over 1.5 of 56):**
+
+| road | tick | thump | over 1.5 | ruled by the measure |
+|---|---|---|---|---|
+| nothing done | 0.98 | 0.99 | 1; 0 | |
+| `rebind`, the same values | 0.99 | 0.99 | 1; 0 | **not ducked** |
+| `attach`, another build, the host playing | 5.8 | 3.9 | 50; 51 | **ducked** (no caller does it today) |
+| an ENGINE part | 5.0 | 3.8 | 52; 50 | **ducked**, its undo and redo too: 1.09; 1.05 at 0.4 s |
+| a TUNE part | 1.3 | 1.3 | 27; 26 | **not ducked**: below |
+| a CAR part | 0.85 | 0.77 | 26; 26 | **not ducked**: below |
+| **a quality change, to Economy; back** | **6.5; 9.9** | **6.3; 14.8** | 50 to 53 | **ducked, 0.7 s:** 0.81 and 1.33; 1.05 and 0.95. At 0.4 s it does not do: 41 of 56 over 1.5 on the way back |
+
+- **A quality change thumps harder than an opening:** its engine is a stopped one that is cranked and catches, 0.2 to 0.5 s after the swap. It is no comparison by ear today either way. The better cure is one that keeps it turning; not written.
+- **A tune or a car thumps only where it flips the section's MODEL SWITCH** (25 of the 26, cars and tunes alike, are the reference engines' one value: 13.8 and 2.6; 8.3 and 2.1). The same flip by hand, one field, does the same: `ecu.model` 13.2 and 2.9, `boost.model` 9.0 and 2.7, `sound.model` 6.5 and 2.8, `car.model` 8.3 and 2.1. The simulator makes the engine again under its own fade and comes back too soon. A fault of its own, in `sim`; a duck on two parts would hide it on two roads of many.
+- **FOUND: `car.truckAir` switched on over a running engine is a blast at full level from its first sample:** peak 0.66 where the idle is 0.03, thump 189 idles, by that one field, or by the tractor's car. D2's.
+- **Two or three engine parts put on `first`'s tune run badly or down to nothing after it** (the kart pops, the V12 and the flat-plane 4.5 die away within a second): an engine without its tune, not the switch.
+
+In the proof: the silence, the roads above, the engine's undo by a mark on its step. `[open]` green (80), `[build]` and `[simhost]` green (73 cases) before the last length was set. Not filed: the lead's word on the bound first.
+
+## 8. The bound ruled (14:11 UTC), its cases, its breaks; H2's newer draft (31 Dec, 14:41 UTC)
+
+**Ruled:** 0.4 s at an opening, 0.7 s at a quality change; the switch and 100 ms after its silence within 1.25 of an idle; the 2 s no louder than the engine's own start by the key, tick and thump each; no names. VER-G listens before it lands: the V16's opening, a quality change both ways.
+
+**The 56 over H2's newer draft (8ea89912, on e2e3983a, b2b005b6 and `h2-starter-back-v2`), one opening each:** at 0.4 s the switch 0.54 (tick) and 0.37 (thump) at the most; the 2 s 1.03 and 1.09 in the middle, 1.44 and 1.36 at 90 %; **5 of 56 over their own step by a quarter, 19 before;** the lowest crank of the big three 614 rpm, 281 before.
+- **One is over the second bound: the kart, tick 1.35 of an idle where its own start is 1.22** (a two-stroke that catches as softly as it idles). To settle on H2's filed file: the bound wants a floor there, 1.5 of an idle is what I would ask.
+
+**The cases** (`OpenDuckTest.cpp`): four builds by day (55 s with a fifth), every engine and archetype in the nightly; each must run on as well; the count over their own step by a quarter printed. On a `sim` without H2's file the single stops and the case is red: **the duck goes over H2's file.**
+
+**The breaks, on H2's draft, checks red of 16:** the duck out 8; the silence 0.1 s 3; a thump put in 50 ms into the rise 3 for the switch and 1 for the 2 s; the 1.3 s after the rise six times louder 5.
+
+## 9. A CARD: any model switch flipped over an idling engine thumps (no hand on it yet)
+
+The eleven, flipped by hand and flipped back on 16 builds (`first`, `default`, twelve archetypes, the single, the kart), warm, at idle; the 2 s after, in times of the louder idle's own second. One reading each; nothing flipped: 0.97 and 1.02, 1.4 at the most.
+
+| switch | on: tick; thump (middle) | off: tick; thump | builds over 1.5 by a thump, on; off, of 16 | the worst thump |
+|---|---|---|---|---|
+| `valve.model` | 4.8; 1.5 | 10.1; 3.7 | 8; 14 | `default` 12.5 |
+| `intake.model` | 6.9; 2.5 | 6.8; 3.2 | 13; 13 | roadster 11.8 |
+| `boost.model` | 5.9; 2.3 | 6.5; 3.2 | 12; 13 | roadster 11.1 |
+| `exhaust.model` | 6.5; 2.7 | 6.6; 2.8 | 13; 13 | roadster 9.9 |
+| `fuel.model` | 5.4; 3.0 | 7.1; 2.8 | 14; 13 | roadster 7.9 |
+| `ecu.model` | 3.4; 2.2 | 6.1; 2.9 | 11; 12 | `default` 10.1 |
+| `car.model` | 6.5; 2.7 | 6.6; 2.8 | 13; 13 | roadster 9.9 |
+| `voices.model` | 6.5; 2.7 | 6.6; 2.8 | 13; 13 | roadster 9.9 |
+| `engine.wallHeat` | 6.8; 3.4 | 6.6; 2.4 | 14; 13 | `default` 10.8 |
+| `sound.model` | 3.4; 1.2 | 6.4; 2.8 | 5; 12 | roadster 10.0 |
+| `engine.cycle` | 15.1; 6.8 | 0.3; 0.5 | 15; 4 | the single 11.5 |
+
+- **It is the engine made again, not the model:** `car`, `voices` and `exhaust` give the same figures to the second digit, and the first two change nothing of an engine at a stand. The thump is 0.11 to 0.15 s after the flip: the first firings into pipes that were emptied, as the sound comes back over its 80 ms (`engine.fm`, `renderAt`, `cutUp`).
+- **Not on:** the common-rail diesel, the single and the kart (1.0 to 1.2).
+- **It is every remake:** a quality change, an opening and a layout picked are the same thing, larger. The host's duck covers those; a flip by hand, a tune part and a car part are not covered.
+- None stops. The single falls under 200 rpm on `ecu.model` off and on `engine.cycle`.
+- X's flip rows (`combo.switch N flipped on and off`) play the same remake while it pulls.

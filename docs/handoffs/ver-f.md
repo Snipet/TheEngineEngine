@@ -84,6 +84,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | The turbo window's landing edition, N4's fourteen files (`n4.md` section 40), over 1d41b0ad; run on A/R 0.45 with the vee at 0.80 | **GO WITH** three conditions; the first is met on N4's 0.47 (section 86, its end) |
 | `n4-marks-off.patch` (`7dd79824…`), over 1d41b0ad or the turbo window | **GO** (section 87) |
 | N4's three for the turbo window: `n4-vee-one-scroll` `c4e52cc4…`, `n4-over-boost-gate` `b205ca1e…`, `n4-twin-scroll-case` `c1cd0c64…`, on the owner's edition | **GO** for the three; the window's third condition still open (section 88) |
+| `n4-inlet-pulse.patch` (`b975b915…`), over 1d41b0ad or the turbo window | **GO** (section 89) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2287,3 +2288,15 @@ LOW, all four. The third is worth a case: it is a whole patch that nothing holds
 **CONDITION 3 STANDS, AND A SECOND NIGHTLY CASE IS RED WITH IT ON THIS EDITION: `EngineTest:731`,** the predicted points against the settled steps, the four at 5184 rpm: 330.1 N m predicted, 319.2 held (+3.4 %, for 3 % of the peak). Red on 0.47 baked and unbaked; green on 0.45, on N2's five and on 1d41b0ad. `EngineTest:1019` with it: +3.1 % (293.0 for 284.2). Both are the predicted curve over the held one on the same engine near its top. JUDGEMENT: the one cause of section 86's end, the predictor settled before the boost is; I have not traced this second point. **N4's mend of the predictor is to turn both green, neither bound moved.**
 
 **Not run:** the census; the sound, and no one has listened; the stack on the next `sim` window's patches; macOS, Windows.
+
+## 89. `n4-inlet-pulse` (`b975b915…`): the inlet's pulsing handed out apart: GO
+
+*31 December, 12:26 to 12:34 UTC. Four lines in `sim/boost/machine.fm`, all read, with `sound.fm` and what calls them. Plain over 1d41b0ad (`sim` fcc0fedd) and over the turbo window's 17 (`sim` f9a0f75d).*
+
+- **It changes no sound: 166 builds hashed, none moves, on either tree** (the turbo window's on my baked content). The hash can see it: the inlet's pulsing made 1 % louder in `sound.fm` moves 30.
+- **What it hands out is the pulsing alone (READ):** `snd.inLp2`, the inlet's flow by its rate of change through the two low-passes, taken before the rush and the recirculating valve's hiss are added to `inlet`; the whistle is added after, in `outInlet`; the open valve's and the purge's hiss are `vent`, the bang its own. It is set and cleared wherever `outInlet` is, all three places.
+- **LOW, for L's reader:** it is the FLOW through the filter, whatever moves it. A recirculating valve that opens, and a compressor that surges, change that flow, and their thump is in it, as it is in `outInlet` today. The noise of the valve is not.
+- **No case holds it:** nothing reads the field yet. L's file over it should bring one (that `outInlet` with the rush and the whistle at nothing is the pulse).
+- `n4.md` section 49 says by a ruling of 12:23 that it does not land in this window but waits for N1's box; my GO is for the file, whenever it lands.
+
+**Not run:** the whole tier (lint ok, 757); `l-one-intake-voice` over it, VER-G's.

@@ -24,7 +24,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -38,7 +40,8 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    fs::path faultySim()
+    // `noStart`: over the bound the program fails a bounds check in place of the flag, and so does every fresh one's init
+    fs::path faultySim(bool noStart)
     {
         const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "fault-stop-sim" / test::caseName();
         std::error_code ec;
@@ -51,8 +54,16 @@ namespace
         const std::string last = "        writeTelemetry(peak);\n";
         const std::size_t at = text.rfind(last);
         REQUIRE(at != std::string::npos);
+        const std::string outside = "            modelUse[(int)spec.engine.idleTrim] = 0;\n";
         text.insert(at + last.size(), "        if (ecu.state == 2 && spec.engine.idleTrim > 700.0f)\n"
-                                      "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n");
+                                          + (noStart ? outside : "            tel.engine.flags = tel.engine.flags | FLAG_FAULT;\n"));
+        if (noStart)
+        {
+            const std::string init = "    void init(float hostRate)\n    {\n";
+            const std::size_t body = text.find(init);
+            REQUIRE(body != std::string::npos);
+            text.insert(body + init.size(), "        if (spec.engine.idleTrim > 700.0f)\n" + outside);
+        }
         std::ofstream(out / "engine.fm", std::ios::binary) << text;
         return out;
     }
@@ -66,10 +77,11 @@ namespace
         std::unique_ptr<funkgui::HeadlessHost> host;
         std::vector<float> l = std::vector<float>(800), r = std::vector<float>(800);
 
-        Rig()
+        explicit Rig(bool noStart = false)
         {
             options.engine = "sim";
-            options.sim = faultySim().string();
+            options.sim = faultySim(noStart).string();
+            options.checks = noStart;
             engine = app::loadEngine(options, 48000.0);
             INFO(engine.error);
             REQUIRE(engine.sim != nullptr);
@@ -151,6 +163,15 @@ namespace
             return {};
         }
 
+        // any of the stop's words, whatever the host says now
+        bool saysStopped() const
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.bounds.h > 0.0f && it.bounds.y < 48.0f && it.title.find("press start") != std::string::npos)
+                    return true;
+            return false;
+        }
+
         assistant::Result call(const std::string& tool, const nlohmann::json& args)
         {
             assistant::Session* s = shown.assistant;
@@ -187,6 +208,48 @@ TEST_CASE("app: the words of an engine its faults stopped, in the room there is,
     CHECK(forms[1] == "stopped: the engine faulted 3 times in a row: press start");
     CHECK(forms[2] == "the engine stopped: press start");
     CHECK(app::stopForms("").empty());
+}
+
+// Only a build with checks (--checks) can have it: no instance to run, and neither START, an edit nor another build makes
+// one, so "press start" would be false. The frame said nothing at its smallest window (24 Dec).
+TEST_CASE("app: an engine with no instance to run is said to be stopped, and not to press start", "[shell][app]")
+{
+    Rig rig(true);
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, [&] { return rig.controls->engineState() == "running"; }));
+    CHECK(rig.engine.stopped().empty());
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    REQUIRE(rig.runUntil(8.0, [&] { return !rig.engine.stopped().empty(); }));
+    rig.run(0.2);
+    const std::string why = rig.engine.stopped();
+    INFO(why);
+    CHECK_FALSE(rig.sim().faultStopped());
+    const std::vector<std::string> forms = app::stopForms(why);
+    REQUIRE(forms.size() == 3);
+    CHECK(forms[0].find("; a fresh instance failed too: ") != std::string::npos);
+    CHECK(forms[0].find('\n') == std::string::npos);
+    CHECK(forms[1] == "Engine::process failed a bounds check: restart the application");
+    CHECK(forms[2] == "the engine stopped: restart the application");
+    for (const std::string& form : forms)
+    {
+        CHECK(form.ends_with(": restart the application"));
+        CHECK(form.find("press start") == std::string::npos);
+    }
+    CHECK(rig.said() == forms[1]);
+
+    // the words are true: the cause put right, and START, run nothing
+    REQUIRE(rig.build().set("engine.idleTrim", 0.0));
+    rig.holdStart(1.0);
+    rig.run(3.0);
+    CHECK(rig.said() == forms[1]);
+    double loudest = 0.0;
+    for (int i = 0; i < 30; ++i)
+    {
+        rig.frame();
+        for (const float v : rig.l)
+            loudest = std::max(loudest, std::fabs(static_cast<double>(v)));
+    }
+    CHECK(loudest == 0.0);
 }
 
 TEST_CASE("app: an engine its faults stopped: said on the screen, started by START, and the assistant is told", "[shell][app]")
@@ -244,7 +307,15 @@ TEST_CASE("app: an engine its faults stopped: said on the screen, started by STA
     trim(0.0);
     rig.run(0.5);
     CHECK(stopped());
-    rig.holdStart(2.0);
+    CHECK(rig.saysStopped());
+    const funkgui::Rect start = rig.startButton();   // (its words go with the stop, not a moment later: VER-E)
+    rig.host->moveTo(start.centreX(), start.centreY());
+    rig.host->press(start.centreX(), start.centreY());
+    REQUIRE(rig.runUntil(2.0, [&] { return !stopped(); }));
+    rig.run(3.0 / 60.0);
+    CHECK_FALSE(rig.saysStopped());
+    rig.run(2.0);
+    rig.host->release();
     REQUIRE(rig.runUntil(6.0, [&] { return rig.controls->engineState() == "running"; }));
     rig.run(2.0);
     CHECK(rig.controls->engineState() == "running");
@@ -388,4 +459,124 @@ TEST_CASE("app: with no audio after the assistant's start, the old stop is not s
     INFO(r.value.dump());
     CHECK_FALSE(r.value.contains("refused"));
     CHECK(r.value["pressed"] == true);
+}
+
+TEST_CASE("app: the owner takes the key from the assistant's start over a faults' stop, and the assistant is told why it had stopped", "[shell][app]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+
+    // the assistant's start, and the owner's own press of START while Claude's is down: Claude's is let go
+    assistant::Session* s = rig.shown.assistant;
+    auto f = std::async(std::launch::async, [s] { return s->tools().call("engine", { { "action", "start" } }); });
+    // (only once Claude's press is down, the first of this Controls': on a loaded machine the call's job may come late, FP)
+    for (int i = 0; i < 600 && rig.controls->pressOutcome(1) != "pressing"
+                    && f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready; ++i)
+        rig.frame();
+    REQUIRE(rig.controls->pressOutcome(1) == "pressing");
+    const funkgui::Rect b = rig.startButton();
+    rig.host->moveTo(b.centreX(), b.centreY());
+    rig.host->press(b.centreX(), b.centreY());
+    while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+        rig.frame();
+    rig.host->release();
+    rig.run(0.1);
+    const assistant::Result r = f.get();
+    INFO(r.value.dump());
+    REQUIRE_FALSE(r.isError);
+    CHECK(r.value["taken"] == true);
+    CHECK(r.value["pressed"] == true);
+    CHECK(r.value["wasStoppedByFaults"] == kReason);
+}
+
+// A copy of the host's counts read at the press that is not to be had (the audio thread writing just then) or a block
+// behind the stop (the flag is set within the block, the copy at its end): nothing is pressed until one with the stop in
+// it is read, so the old stop's faults are never taken for new ones (VER-S's and FP's, 24 Dec)
+TEST_CASE("app: the assistant's start over a faults' stop waits for a true read of the host's counts", "[shell][app]")
+{
+    for (const bool behind : { false, true })
+    {
+        INFO((behind ? "a copy a block behind" : "a read that fails"));
+        Rig rig;
+        const auto stopped = [&] { return rig.sim().faultStopped(); };
+        REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+        rig.holdStart(0.2);
+        REQUIRE(rig.runUntil(8.0, stopped));
+        rig.run(0.2);
+
+        auto left = std::make_shared<std::atomic<int>>(5);
+        rig.shown.assistant->tools().setHostRead([left, behind](SimHost& h, TelemetryFrame& t) {
+            if (left->load() <= 0)
+                return h.telemetry(t);
+            --*left;
+            if (!behind)
+                return false;
+            if (!h.telemetry(t))
+                return false;
+            t.host.faultStopped = 0;   // the stop's own block not yet in the copy
+            --t.host.engineFaults;
+            return true;
+        });
+        // the fault put right, then the call: no audio while the reads are untrue and for 30 frames after (where a
+        // press made on an untrue read would take the old stop for a new one: "its faults stopped it again"), then
+        // the audio again: the press made on a true read starts the engine, and nothing was armed
+        REQUIRE(rig.build().set("engine.idleTrim", 0.0));
+        assistant::Session* s = rig.shown.assistant;
+        auto f = std::async(std::launch::async, [s] { return s->tools().call("engine", { { "action", "start" } }); });
+        int after = 0;
+        while (f.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready)
+        {
+            if (left->load() > 0 || after < 30)
+            {
+                after += left->load() <= 0 ? 1 : 0;
+                rig.engine.frame();
+                rig.shown.frame();
+                rig.controls->tick(1.0f / 60.0f);
+                rig.host->tick(1);
+            }
+            else
+                rig.frame();
+        }
+        const assistant::Result r = f.get();
+        INFO(r.value.dump());
+        CHECK(left->load() <= 0);
+        REQUIRE_FALSE(r.isError);
+        CHECK(r.value["engine"] == "running");
+        CHECK(r.value["pressed"] == true);
+        CHECK(r.value["wasStoppedByFaults"] == kReason);
+    }
+}
+
+// The host's counts never to be had over a faults' stop (every read fails): the call ends at its limit with words that
+// say so, nothing pressed, for a start and for a stop (VER-S, 24 Dec). It asserts nothing of the clock: the answer and
+// that nothing was pressed, however long the machine takes over the 10 s. Nightly: it waits 20 s of real time, and the
+// default tier's "waits for a true read" holds the wait itself
+TEST_CASE("app: over a faults' stop, a host that cannot be read is said so and nothing is pressed", "[shell][app][nightly]")
+{
+    Rig rig;
+    const auto stopped = [&] { return rig.sim().faultStopped(); };
+    REQUIRE(rig.build().set("engine.idleTrim", 750.0));
+    rig.holdStart(0.2);
+    REQUIRE(rig.runUntil(8.0, stopped));
+    rig.run(0.2);
+    rig.shown.assistant->tools().setHostRead([](SimHost&, TelemetryFrame&) { return false; });
+    const std::uint32_t before = rig.engine.sim->hostStats().restarts;
+    for (const char* action : { "start", "stop" })
+    {
+        INFO(action);
+        const assistant::Result r = rig.call("engine", { { "action", action } });
+        INFO(r.value.dump());
+        CHECK(r.isError);
+        CHECK(r.value["error"] == "the engine's state could not be read; nothing was pressed");
+        CHECK(r.value["pressed"] == false);
+        CHECK(r.value["stoppedByFaults"] == kReason);
+        rig.run(0.5);
+        CHECK(stopped());
+        CHECK(rig.engine.sim->hostStats().restarts == before);
+    }
+    rig.shown.assistant->tools().setHostRead(nullptr);
 }

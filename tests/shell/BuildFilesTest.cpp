@@ -395,6 +395,29 @@ TEST_CASE("shell: a file whose value was cut on opening: asked of until it is wr
     doc.makeNew();
     CHECK(doc.cutIn(dir / "Over.json").empty());
     CHECK(doc.cutIn(taken, dir / "Over.json").size() == 1);
+
+    // written while the chooser was open: what was cut then is not in the file any more (VER-S)
+    open();
+    const files::BuildFile::Taken late = doc.take();
+    REQUIRE(doc.cutIn(late, dir / "Over.json").size() == 1);
+    REQUIRE(doc.save(error));
+    CHECK(doc.cutIn(late, dir / "Over.json").empty());
+
+    // a part loaded into an open build: what was cut is the part's file's, not the build's own (VER-S)
+    REQUIRE(doc.saveAs(dir / "Fine.json", BuildPart::Whole, error));
+    writeCut(build, dir / "Over.json");
+    REQUIRE(doc.open(dir / "Fine.json", BuildPart::Whole, warnings, error));
+    REQUIRE(doc.open(dir / "Over.json", BuildPart::Engine, warnings, error));
+    REQUIRE(build.get("engine.idleTrim") == 800.0);
+    REQUIRE_FALSE(build.loadNotes().empty());
+    CHECK(doc.file() == dir / "Fine.json");
+    CHECK(doc.cutIn(doc.file()).empty());
+
+    // a whole build loaded by other hands: its lines are not of the file this document has (VER-S)
+    REQUIRE(doc.open(dir / "Fine.json", BuildPart::Whole, warnings, error));
+    REQUIRE(build.loadFile(dir / "Over.json", BuildPart::Whole, warnings, error));
+    REQUIRE(build.get("engine.idleTrim") == 800.0);
+    CHECK(doc.cutIn(doc.file()).empty());
 }
 
 TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")

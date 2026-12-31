@@ -1,5 +1,64 @@
 # B: picking ECONOMY re-bakes every shipped table; the words of a bake begun by a new program
 
+## (b) FILED AGAIN (31 Dec, 14:12 UTC by `date -u`): `patches/b-full-rate-cards-v2.patch`, sha256 7cf83cd5
+
+**What it is.** One commit (60811294), over A's final tree eb08c432 (IE-C's rows 1 to 39 on 1d41b0ad, laid from the
+files, each sum checked, plain). It replaces 5588cbb5, which VER-S's read stopped: with the ribbon folded, CAR and AIR
+never got the curve.
+
+**VER-S:** GO once its tier ran on A's final tree (13:22). Its low, a reader in a window of its own, is taken.
+
+**K's placing:** the switch case by day keeps only the checks no bake can disturb (19.3 s here; about 28 s on Windows
+at K's floor factors, so CI's first run decides). Its curve to the bit and never dropped is nightly.
+
+**Its tier from empty on 60811294** (13:26 to 14:12):
+- lint ok (777 sources);
+- passed 1126, failed 0, skipped 0 of 1126;
+- window: passed 21, failed 0, skipped 0 of 21;
+- app shell: passed 47, failed 0, skipped 0 of 47.
+
+**Where it lands:** after the round, with or directly behind C's threads file. It touches no line of host/ (told to C).
+
+**The census of readers**, made by reading `app/` and `ui/` for every use of the dyno source (its `predicted()`, and
+every file that holds a DynoSource):
+- **The ribbon:** `DynoRibbon` in ui/app/Cockpit.cpp: its drawing, its peaks, its knock text.
+- **DYNO:** ui/views/dyno/DynoWorkspace.cpp.
+- **GARAGE:** the current build's card, ui/views/garage/ServicesLibrary.cpp.
+- **CAR:** its top speed, CarWorkspace.cpp:1148 and :1255.
+- **AIR:** its predicted peak, AirWorkspace.cpp:304 and :952.
+- **Outside the pages:** tee-headless's `--dyno-wait` (app/FrameSources.cpp's waitForCurve) and the tests' read
+  (`Shown::dynoPredicted`).
+- **What reads the dyno's state but no figure:** AppFrame's waitingOn (busy, current, revision).
+- **Not readers:** Demo.h and Placeholders.h are other DynoSources; Workspace.h only carries the context.
+
+**The rule now** (the lead's ruling, 10:28): the five readers are the needs, at both qualities, in the main window or
+in a window of its own (VER-S's low; FrameServices::detached). A wait for the curve
+asks at once (`LateDyno::askNow`). Not asked yet, the dyno says "No curve yet: it is made once the ribbon, DYNO,
+GARAGE, CAR or AIR is open" (FP's words to settle), not "the engine is being compiled".
+
+**The cases.** By day, `shell.app.fullrate`, 4 shards:
+- a switch FULL to ECONOMY keeps the cards on the full-rate program, the card's curve never dropped nor made again,
+  and compiles nothing: 22.0 to 23.9 s here;
+- at ECONOMY no program is asked while the card is not wanted: 17.3 s;
+- with the ribbon folded at FULL, CAR, AIR, DYNO and GARAGE each get the curve, and so does a wait for it: a case
+  each, about 7 s.
+
+Nightly, `shell.app.fullrate.nightly`: the same pages folded at ECONOMY, the curves across two launches to the bit, a
+reload, and the first need's whole walk.
+
+**Found on the way** (VER-S's low (a)): the switch case's "never dropped" watch was red 3 of 3. The launch build's own
+bake at FULL landed its knock-limit table during the switch (the case had waited only for the curve), so the build
+changed and the card rightly predicted it again. The case now settles the launch bake first, as its premise, by the
+bake's progress. That costs it some 3 s.
+
+**The breaks**, each red where it should be:
+- the old three readers: CAR red at :463 and AIR at :467;
+- no askNow: the wait red at :484;
+- the card thrown away at every QUALITY change (VER-S's): red at :245 and :246;
+- (earlier) the card on the playing program, GARAGE on the playing program, and the need ignored.
+
+All 39 app entries, by day and nightly, passed on it.
+
 ## What a person waits for at ECONOMY: before the round, the round (A), and A with (b) (31 Dec, 12:26 UTC by `date -u`)
 
 The lead's three columns (10:31). first.json at ECONOMY, the machine to itself, one run each; the 1- and 2-core card

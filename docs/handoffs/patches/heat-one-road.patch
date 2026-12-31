@@ -1,0 +1,202 @@
+From bd8cf2a08bdd484aa505cbe8c8792b777e42fcb3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 09:24:30 +0000
+Subject: [PATCH] host: a build in place when the audio starts is the engine it
+ is when opened from the library
+
+The audio's start, its device's or rate's change, a fault's restart and a change of quality make a new instance, and it
+started up on the build in place; a build opened while the sound is on is written over the program's defaults. Init leaves
+state that hangs on the Spec it finds, so one build was two engines, a hair apart. makeLive and the quality's swap start
+up on the defaults now and lay the Spec in after; a section that is other than the defaults moves its rev. The hot reload,
+which carries the whole state, is as it was.
+
+To the bit: launched with, after a device change and opened from the library, eight builds; five apart before.
+
+What a build sounds like opened from the library does not change; one the application is launched with moves to it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSLu6F6S88BzyErb2B
+---
+ host/src/SimHost.cpp       | 41 ++++++++++++----
+ tests/host/OneRoadTest.cpp | 95 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 127 insertions(+), 9 deletions(-)
+ create mode 100644 tests/host/OneRoadTest.cpp
+
+diff --git a/host/src/SimHost.cpp b/host/src/SimHost.cpp
+index 4497fb7c..1318a1ba 100644
+--- a/host/src/SimHost.cpp
++++ b/host/src/SimHost.cpp
+@@ -26,6 +26,23 @@ namespace tee
+             return std::chrono::duration<double>(b - a).count();
+         }
+ 
++
++        // Lays the Spec in `from` (a whole instance's memory) over a started instance's, and moves the rev of each section
++        // that is other than init left it: a Spec at its defaults asks for nothing, as a program just started
++        void laySpec(const Fields& fields, const unsigned char* from, unsigned char* data)
++        {
++            for (const Section& s : fields.sections())
++            {
++                const std::size_t before = s.revOffset - s.offset, after = s.revOffset + sizeof(std::int32_t);
++                const bool other = std::memcmp(data + s.offset, from + s.offset, before) != 0
++                                   || std::memcmp(data + after, from + after, s.offset + s.size - after) != 0;
++                std::int32_t rev = 0;
++                std::memcpy(&rev, data + s.revOffset, 4);
++                std::memcpy(data + s.offset, from + s.offset, s.size);
++                rev += other ? 1 : 0;
++                std::memcpy(data + s.revOffset, &rev, 4);
++            }
++        }
+     } // namespace
+ 
+     // ---- the controls by name -------------------------------------------------------------------------------------
+@@ -326,15 +343,8 @@ namespace tee
+         resolveValues(live->afterFirst, *sim, options_.afterFirst);   // (a swap's instance has none: as `initial`)
+         resolveEngineSlots(*live, fields);
+ 
+-        // the Spec: what the host has sent (its defaults and every write since), when it is of this program
+         unsigned char* data = static_cast<unsigned char*>(live->instance->data());
+-        {
+-            const std::lock_guard<std::mutex> lock(producers_);
+-            if (generation_ == live->generation && shadow_.size() == live->moduleSize)
+-                std::memcpy(data + fields.spec().offset, shadow_.data() + fields.spec().offset, fields.spec().size);
+-            else
+-                sim->writeDefaults(data);
+-        }
++        sim->writeDefaults(data);
+ 
+         fminus::Program& fm = sim->program().fminus();
+         const ScopedFlushDenormals flush;
+@@ -345,6 +355,15 @@ namespace tee
+         }
+         sim->init()(data, static_cast<float>(rate_));
+         live->begun = true;
++        // the Spec: what the host has sent (its defaults and every write since), when it is of this program. After init and
++        // not before it, so that a build in place when the audio starts, its device changes or a fault restarts it is the
++        // engine it is when it is opened over another: init leaves state that hangs on the Spec it finds
++        // (docs/handoffs/heat-routes.md; tee/Predict.h, startAtBuild: the predictor's road is the same)
++        {
++            const std::lock_guard<std::mutex> lock(producers_);
++            if (generation_ == live->generation && shadow_.size() == live->moduleSize)
++                laySpec(fields, shadow_.data(), data);
++        }
+         // LoadOptions::initial: once, now (a fresh instance: at load, at prepare, after a fault's restart)
+         for (const HeldValue& h : options_.initial)
+         {
+@@ -817,7 +836,11 @@ namespace tee
+         resolveHeld(*live, *next, options_.hold);
+         resolveEngineSlots(*live, nf);
+         unsigned char* data = static_cast<unsigned char*>(live->instance->data());
+-        std::memcpy(data + nf.spec().offset, shadow.data() + nf.spec().offset, nf.spec().size);
++        // (a swap, which carries no state, starts as makeLive does: on the defaults, the Spec laid in below)
++        if (carry)
++            std::memcpy(data + nf.spec().offset, shadow.data() + nf.spec().offset, nf.spec().size);
++        else
++            next->writeDefaults(data);
+         {
+             const ScopedFlushDenormals flush;
+             fminus::Program& fm = next->program().fminus();
+diff --git a/tests/host/OneRoadTest.cpp b/tests/host/OneRoadTest.cpp
+new file mode 100644
+index 00000000..ab72f5ef
+--- /dev/null
++++ b/tests/host/OneRoadTest.cpp
+@@ -0,0 +1,95 @@
++// tests/host/OneRoadTest.cpp: a build is one engine whether the application was launched with it or it was opened from the
++// library, and after the audio's device has changed (docs/handoffs/heat-routes.md). The audio's start makes a new instance;
++// it started up on the build in place, and a build opened while the sound is on is written over the program's defaults:
++// two engines a hair apart. One road now, SimHost::makeLive's. To the bit, a build of each kind, idling and floored.
++#include "Support.h"
++
++#include "tee/Build.h"
++#include "tee/SimHost.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++using namespace tee;
++using namespace tee::test;
++
++TEST_CASE("a build in place when the audio starts is the engine it is when opened from the library, to the bit", "[engine][sim][simhost]")
++{
++    std::string error;
++    const auto sim = compiled(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error);
++    REQUIRE(sim != nullptr);
++    enum Road { library, launched, device };
++    const auto sound = [&](const char* name, Road road) {
++        SimHost host;
++        REQUIRE(host.attach(sim, offline(48000.0, 512), error));
++        const auto lay = [&] {
++            Build build(host.fields());
++            std::vector<std::string> warnings;
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (std::string(name) + ".json"),
++                                   BuildPart::Whole, warnings, error));
++            build.attach(&host);
++            build.flush();
++        };
++        std::vector<float> left(512), right(512), out;
++        SimControls c;
++        c.mode = 0;
++        const auto play = [&](double seconds, bool keep) {
++            for (int i = 0; i < int(seconds * 48000.0 / 512.0); ++i)
++            {
++                host.setControls(c);
++                host.process(left.data(), right.data(), 512);
++                host.service();
++                if (keep)
++                {
++                    out.insert(out.end(), left.begin(), left.end());
++                    out.insert(out.end(), right.begin(), right.end());
++                }
++            }
++        };
++        lay();
++        if (road == device)         // it has run; then the device is opened again
++        {
++            c.ignition = 2;
++            play(1.0, false);
++            c.ignition = 0;
++        }
++        if (road != library)
++            host.prepare(48000.0, 512);
++        c.ignition = 1;
++        play(0.2, true);
++        c.ignition = 2;
++        play(1.3, true);
++        c.ignition = 1;
++        play(1.0, true);
++        c.throttle = 1.0f;
++        play(1.0, true);
++        return out;
++    };
++    for (const char* name : {"engines/vr6", "exhausts/straight-pipes", "bike-cruiser", "first", "archetypes/twin-turbo-hot-vee-v8-40",
++                             "archetypes/diesel-20-common-rail", "engines/two-stroke-mx125", "default"})
++    {
++        INFO(name);
++        const std::vector<float> opened = sound(name, library);
++        double loudest = 0.0;
++        for (float x : opened)
++            loudest = std::fmax(loudest, std::fabs(double(x)));
++        CHECK(loudest > 0.001);
++        for (const Road road : {launched, device})
++        {
++            const std::vector<float> other = sound(name, road);
++            REQUIRE(other.size() == opened.size());
++            long apart = 0;
++            for (std::size_t i = 0; i < opened.size(); ++i)
++                apart += std::memcmp(&opened[i], &other[i], 4) != 0 ? 1 : 0;
++            std::printf("%-42s %-26s %ld samples apart of %zu, the loudest %.3f\n", name,
++                        road == launched ? "in place at the launch" : "after a device change", apart, opened.size(), loudest);
++            CHECK(apart == 0);
++        }
++    }
++}
+-- 
+2.43.0
+

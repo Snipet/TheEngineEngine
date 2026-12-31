@@ -477,6 +477,85 @@ namespace
         return 0;
     }
 
+    // A list at its very top, with the pointer elsewhere, stays at its top when lines come in above its rows (CAR's head, gone with the
+    // press and back with an undo: its button came back just above what is in sight, VER-E); with the pointer on a row, a value
+    // focused, the keyboard in the search or the list scrolled, the row stands.
+    // Fails under: the top not kept; kept under the hand, over a focus, over a search.
+    BUILD_TEST(pageStandsTop, "build.page.stands.top")
+    {
+        // The button pressed by the pointer, then away with it, and undone: the button is there again to be seen.
+        rig.reset();
+        std::vector<std::string> said;
+        std::string why;
+        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "v8.json", tee::BuildPart::Whole, said, why), why);
+        rig.host->resize(1100, 700);
+        rig.frame->show(rig.frame->find("car"));
+        rig.host->move(500.0f, 400.0f);
+        rest(rig);
+        const auto button = [&] {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title.find("USE THE VEHICLE") != std::string::npos && it.visible)
+                    return it.bounds;
+            return funkgui::Rect{};
+        };
+        const funkgui::Rect first = button();
+        CHECK(!first.isEmpty());
+        rig.host->click(first.centreX(), first.centreY());
+        rest(rig);
+        CHECK(rig.build->get("car.model") == 1.0 && button().isEmpty());
+        rig.host->move(500.0f, 400.0f);
+        rest(rig);
+        CHECK(rig.build->undo());
+        rest(rig);
+        CHECK_MSG(std::fabs(button().y - first.y) < 1.0f, "the button from " + std::to_string(first.y) + " to " + std::to_string(button().y) + ", the list at " + std::to_string(rowsOf(rig).scroll()));
+
+        enum Hand { none, pointer, focus, search, scrolled };
+        for (const Hand hand : { none, pointer, focus, search, scrolled })
+        {
+            rig.reset();
+            std::vector<std::string> notes;
+            std::string error;
+            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "v8.json", tee::BuildPart::Whole, notes, error), error);
+            const int model = rig.doc->find("car.model"), mass = rig.doc->find("car.mass");
+            rig.doc->set(model, 1.0);
+            rig.host->resize(1100, 700);
+            rig.frame->show(rig.frame->find("car"));
+            rig.host->move(500.0f, 400.0f);
+            rest(rig);
+            funkgui::Rect row, value;
+            CHECK(rowsOf(rig).scroll() == 0.0f && rowsOf(rig).fieldRect(mass, row, value));
+            const auto pressed = [&](const funkgui::Rect& at) {   // and the pointer away again
+                rig.host->click(at.centreX(), at.centreY());
+                rig.host->move(500.0f, 400.0f);
+                rig.host->tick(2);
+            };
+            if (hand == pointer)
+                rig.host->move(row.x + 40.0f, row.centreY());
+            if (hand == focus)
+                pressed(value);
+            if (hand == search)
+                pressed(rowsOf(rig).filterRect());
+            CHECK(rowsOf(rig).scroll() == 0.0f && (rowsOf(rig).focusedField() >= 0) == (hand == focus));
+            if (hand == scrolled)
+            {
+                funkgui::WheelEvent w;
+                w.x = row.x + 4.0f, w.y = row.centreY(), w.dy = -0.05f, w.smooth = true;
+                rig.host->wheel(w);
+                rig.host->move(500.0f, 400.0f);
+                rest(rig);
+                CHECK(rowsOf(rig).scroll() > 0.0f && rowsOf(rig).fieldRect(mass, row, value));
+            }
+            const float was = row.y;
+            rig.doc->set(model, 0.0);   // the head comes, above the rows
+            rest(rig);
+            CHECK(rowsOf(rig).fieldRect(mass, row, value));
+            // (scrolled: as near as the shorter page lets it)
+            CHECK_MSG(hand != none ? (hand == scrolled || std::fabs(row.y - was) < 1.0f) && rowsOf(rig).scroll() > 0.0f : rowsOf(rig).scroll() == 0.0f && row.y > was + 20.0f,
+                      "hand " + std::to_string(hand) + ": the row from " + std::to_string(was) + " to " + std::to_string(row.y) + ", the list at " + std::to_string(rowsOf(rig).scroll()));
+        }
+        return 0;
+    }
+
     // The rows move within the list, the pointer still: a search typed, a fold, the focus brought into view by the keys. The wheel
     // writes to no row that came under the pointer so. Fails under: FieldInspector::wheel without `under_`, or without letting it go; a press without setting it.
     BUILD_TEST(pageStandsRows, "build.page.stands.rows")
