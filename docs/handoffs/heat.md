@@ -630,3 +630,107 @@ The fast idle lasts as long as the engine is cold, so it is up to 230 rpm higher
 5. **The label:** the owner said "keep the familiar sound and correct the label". Warm, that is what this does: the gauge and the long pull are put right, the sound stays.
 
 **FOR THE OWNER BEFORE IT IS WRITTEN: ONE POINT.** From cold, a slower warm-up and a longer fast idle, on the V8 and V10 some 13 minutes for 3. It is what the 31 archetypes do already. *My recommendation: take it, as part of "corrected".*
+
+### 14c. Peak torque and power, by build (31 Dec, 11:25 UTC)
+
+Warm start, 40 s floored at 0.85 of the redline, then twelve speeds from 0.97 down to 0.37 of it, 2.5 s to settle and 1.5 s read. One run each, on the file's own switch. A hot engine's figures: in a first pull from an idle there is no such difference.
+
+- **NOTHING MOVES BY A TENTH.** Peak power +0.8 % in the middle, peak torque +1.9 %.
+- **THE MOTORCYCLES GAIN, AND MORE THAN THE EIGHT I NAMED at one speed: thirteen by +4.7 to +6.5 % of power,** the screamer V4 the most (87 to 92 kW), then the 600, the triple, the crossplane four, the superbike (74 to 78). Six more by 1.4 to 3.2 %. All stood at the false 420 K.
+- The largest loss 1.5 %, `engines/ref-00-single`, whose coolant barely differs: within what one run reads.
+
+| build | torque today, N m at rpm | corrected | | power today, kW at rpm | corrected | |
+|---|---|---|---|---|---|---|
+| `bike-adventure-twin` | 96 at 3780 | 99 at 3780 | +3.1 % | 70 at 8730 | 74 at 8730 | +5.1 % |
+| `bike-cruiser` | 147 at 2613 | 149 at 2613 | +1.4 % | 64 at 5335 | 65 at 5335 | +1.4 % |
+| `bike-naked-twin` | 53 at 3650 | 54 at 6950 | +3.4 % | 42 at 9700 | 44 at 9700 | +5.5 % |
+| `bike-small-single` | 28 at 4410 | 28 at 4410 | +1.4 % | 23 at 10185 | 23 at 10185 | +3.1 % |
+| `bike-superbike` | 70 at 8960 | 74 at 8960 | +5.4 % | 74 at 12040 | 78 at 12040 | +6.3 % |
+| `bike-supersport-600` | 42 at 12000 | 44 at 12000 | +6.2 % | 60 at 15520 | 64 at 15520 | +6.4 % |
+| `boost/roots-v8` | 714 at 3445 | 715 at 3445 | +0.1 % | 389 at 6305 | 389 at 6305 | -0.0 % |
+| `boost/turbo-four` | 307 at 4480 | 310 at 4480 | +0.9 % | 176 at 6790 | 177 at 6790 | +0.1 % |
+| `boost/twin-turbo-v8` | 816 at 2730 | 828 at 2730 | +1.5 % | 385 at 6305 | 384 at 6305 | -0.1 % |
+| `cams/continuous-lift` | 504 at 3088 | 514 at 3088 | +2.0 % | 297 at 6305 | 299 at 6305 | +0.6 % |
+| `cams/cylinder-deactivation` | 482 at 3088 | 494 at 2372 | +2.4 % | 228 at 5232 | 231 at 5232 | +1.2 % |
+| `cams/dohc-vvt` | 501 at 3088 | 510 at 3088 | +2.0 % | 297 at 6305 | 298 at 6305 | +0.5 % |
+| `cams/early-intake-closing` | 460 at 2372 | 465 at 2372 | +1.2 % | 173 at 4875 | 174 at 4875 | +0.5 % |
+| `cams/hot-street` | 459 at 4160 | 467 at 4160 | +1.7 % | 240 at 6305 | 242 at 6305 | +0.6 % |
+| `cams/late-intake-closing` | 330 at 4875 | 336 at 4875 | +1.9 % | 192 at 6305 | 194 at 6305 | +0.8 % |
+| `cams/race` | 423 at 4160 | 431 at 4160 | +1.9 % | 247 at 6305 | 248 at 6305 | +0.4 % |
+| `cams/stock-v8` | 481 at 3088 | 490 at 3445 | +1.9 % | 224 at 5232 | 226 at 5232 | +1.2 % |
+| `cams/two-stage` | 494 at 3445 | 504 at 3445 | +2.1 % | 274 at 6305 | 276 at 6305 | +0.6 % |
+| `cars/awd-turbo-six` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `cars/light-fwd-four` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `cars/rwd-v8-coupe` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `default` | 480 at 3445 | 489 at 3445 | +1.9 % | 235 at 6305 | 238 at 5232 | +1.2 % |
+| `diesel-marine-v12` | 3677 at 1106 | 3678 at 1106 | +0.0 % | 649 at 1729 | 649 at 1729 | -0.0 % |
+| `engines/bike-boxer-twin` | 96 at 3780 | 99 at 3780 | +3.1 % | 72 at 8730 | 75 at 8730 | +4.7 % |
+| `engines/bike-i4-600` | 43 at 12000 | 46 at 12000 | +6.0 % | 61 at 15520 | 65 at 15520 | +6.2 % |
+| `engines/bike-i4-crossplane` | 67 at 5880 | 71 at 5880 | +5.7 % | 73 at 12810 | 78 at 12810 | +6.3 % |
+| `engines/bike-i4-screamer` | 66 at 6887 | 70 at 6090 | +6.3 % | 77 at 13267 | 82 at 13267 | +6.2 % |
+| `engines/bike-single` | 27 at 4410 | 27 at 4410 | +0.7 % | 22 at 10185 | 23 at 10185 | +3.2 % |
+| `engines/bike-triple` | 56 at 6175 | 59 at 6175 | +5.7 % | 60 at 12610 | 64 at 12610 | +6.4 % |
+| `engines/bike-twin-180` | 52 at 3832 | 54 at 5565 | +3.3 % | 42 at 9607 | 44 at 9607 | +5.5 % |
+| `engines/bike-twin-270` | 52 at 3650 | 53 at 6950 | +3.1 % | 41 at 9700 | 43 at 9700 | +5.7 % |
+| `engines/bike-twin-360` | 47 at 3360 | 48 at 3360 | +0.6 % | 33 at 7760 | 33 at 7760 | +2.1 % |
+| `engines/bike-v4-bigbang` | 82 at 9035 | 84 at 9035 | +2.9 % | 91 at 12610 | 93 at 12610 | +2.6 % |
+| `engines/bike-v4-screamer` | 72 at 6887 | 75 at 6887 | +4.9 % | 87 at 14065 | 92 at 14065 | +6.5 % |
+| `engines/bike-vtwin-45` | 147 at 2613 | 148 at 2613 | +1.1 % | 64 at 5335 | 65 at 5335 | +1.7 % |
+| `engines/bike-vtwin-90` | 82 at 4015 | 85 at 4015 | +4.0 % | 66 at 9460 | 70 at 9460 | +5.9 % |
+| `engines/inline-8` | 468 at 3243 | 477 at 2818 | +2.0 % | 230 at 6215 | 231 at 6215 | +0.8 % |
+| `engines/ref-00-single` | 346 at 2367 | 346 at 2367 | -0.2 % | 102 at 3258 | 100 at 3258 | -1.5 % |
+| `engines/ref-01-twin-360` | 462 at 2310 | 464 at 2310 | +0.5 % | 153 at 3915 | 153 at 3648 | +0.0 % |
+| `engines/ref-02-twin-270` | 458 at 2310 | 460 at 2310 | +0.5 % | 154 at 3648 | 155 at 3915 | +0.6 % |
+| `engines/ref-03-vtwin-45` | 466 at 2310 | 471 at 2310 | +1.1 % | 154 at 3915 | 154 at 3648 | +0.7 % |
+| `engines/ref-04-inline-3` | 492 at 2645 | 498 at 2338 | +1.3 % | 182 at 4176 | 184 at 4176 | +1.2 % |
+| `engines/ref-05-inline-4` | 484 at 2237 | 492 at 2574 | +1.5 % | 199 at 4933 | 200 at 4933 | +0.5 % |
+| `engines/ref-06-flat-4` | 487 at 2574 | 496 at 2574 | +2.0 % | 200 at 4933 | 201 at 4933 | +0.6 % |
+| `engines/ref-07-xplane-i4` | 472 at 2237 | 482 at 2237 | +1.9 % | 197 at 4596 | 199 at 4596 | +1.0 % |
+| `engines/ref-08-inline-5` | 480 at 2772 | 488 at 3135 | +1.6 % | 213 at 4951 | 214 at 4951 | +0.7 % |
+| `engines/ref-09-v6-60` | 489 at 2560 | 498 at 2560 | +1.7 % | 224 at 5647 | 226 at 5647 | +0.9 % |
+| `engines/ref-10-inline-6` | 477 at 2560 | 486 at 2560 | +1.8 % | 223 at 5647 | 225 at 5647 | +0.9 % |
+| `engines/ref-11-flat-6` | 488 at 3332 | 499 at 2560 | +2.2 % | 224 at 5647 | 226 at 5261 | +0.6 % |
+| `engines/ref-12-v8-cross` | 480 at 4092 | 489 at 4092 | +1.9 % | 239 at 6215 | 241 at 6215 | +0.8 % |
+| `engines/ref-13-v8-flat` | 486 at 4092 | 493 at 4092 | +1.5 % | 243 at 6215 | 245 at 6215 | +0.8 % |
+| `engines/ref-14-v10-72` | 484 at 3950 | 494 at 3950 | +2.0 % | 257 at 6238 | 260 at 6238 | +1.1 % |
+| `engines/ref-15-v12-60` | 475 at 3712 | 485 at 3712 | +2.1 % | 269 at 6628 | 270 at 6628 | +0.4 % |
+| `engines/ref-16-rotary-2` | 1468 at 8730 | 1481 at 8730 | +0.9 % | 1342 at 8730 | 1354 at 8730 | +0.9 % |
+| `engines/rotary-3` | 1805 at 6305 | 1818 at 6305 | +0.7 % | 1192 at 6305 | 1200 at 6305 | +0.7 % |
+| `engines/rotary-4` | 2415 at 3445 | 2469 at 3445 | +2.2 % | 1475 at 6305 | 1486 at 6305 | +0.8 % |
+| `engines/triple-tplane` | 491 at 2645 | 497 at 2338 | +1.2 % | 184 at 4176 | 185 at 4176 | +0.8 % |
+| `engines/twin-180` | 483 at 2578 | 487 at 2310 | +0.9 % | 158 at 3915 | 158 at 3915 | -0.1 % |
+| `engines/two-stroke-kart` | 7 at 6388 | 7 at 6388 | +0.0 % | 10 at 14088 | 10 at 14088 | +0.0 % |
+| `engines/two-stroke-mx125` | 11 at 10062 | 11 at 10062 | +0.0 % | 12 at 10750 | 12 at 10750 | +0.0 % |
+| `engines/two-stroke-road-twin` | 21 at 8600 | 21 at 8600 | -0.5 % | 20 at 9150 | 20 at 9150 | +0.0 % |
+| `engines/two-stroke-triple` | 40 at 6880 | 40 at 6880 | -0.2 % | 30 at 7760 | 30 at 7760 | +0.0 % |
+| `engines/two-stroke-utility` | 3 at 3650 | 3 at 3650 | +0.0 % | 2 at 9700 | 2 at 9700 | +0.0 % |
+| `engines/v10-90` | 485 at 3950 | 495 at 3950 | +2.1 % | 258 at 6238 | 260 at 6238 | +0.8 % |
+| `engines/v16-45` | 478 at 3550 | 491 at 3550 | +2.7 % | 296 at 8365 | 298 at 8365 | +0.5 % |
+| `engines/v4-65` | 489 at 2574 | 496 at 2574 | +1.5 % | 198 at 4596 | 200 at 4596 | +0.7 % |
+| `engines/v4-90` | 486 at 2911 | 495 at 2574 | +1.9 % | 198 at 4933 | 200 at 4259 | +0.7 % |
+| `engines/v6-90-common` | 490 at 2560 | 500 at 2560 | +2.0 % | 224 at 5261 | 226 at 5261 | +1.0 % |
+| `engines/v6-90-split` | 491 at 2560 | 499 at 2560 | +1.6 % | 225 at 5647 | 228 at 5647 | +1.1 % |
+| `engines/vr6` | 484 at 2560 | 492 at 2560 | +1.6 % | 221 at 5647 | 223 at 5647 | +0.6 % |
+| `engines/vtwin-60` | 496 at 2310 | 498 at 2310 | +0.4 % | 157 at 3648 | 158 at 3648 | +0.7 % |
+| `engines/vtwin-90` | 491 at 2043 | 496 at 2310 | +0.9 % | 157 at 3915 | 158 at 3915 | +0.3 % |
+| `engines/w12` | 478 at 3712 | 488 at 3712 | +2.2 % | 270 at 6628 | 272 at 6628 | +0.6 % |
+| `engines/w16` | 478 at 3550 | 491 at 3550 | +2.7 % | 296 at 8365 | 298 at 8365 | +0.6 % |
+| `exhausts/dual-x-resonated-valved` | 485 at 3445 | 493 at 3445 | +1.7 % | 239 at 6305 | 242 at 5232 | +1.0 % |
+| `exhausts/four-4-2-1` | 476 at 2372 | 487 at 2372 | +2.4 % | 233 at 5232 | 236 at 5232 | +1.1 % |
+| `exhausts/glasspack-straight-through` | 489 at 3445 | 498 at 3445 | +1.8 % | 244 at 6305 | 245 at 5232 | +0.7 % |
+| `exhausts/log-manifold` | 482 at 3445 | 491 at 3445 | +1.9 % | 237 at 6305 | 238 at 5232 | +0.5 % |
+| `exhausts/reference-topology` | 481 at 3445 | 490 at 3445 | +2.0 % | 236 at 6305 | 238 at 5232 | +1.0 % |
+| `exhausts/straight-pipes` | 490 at 3445 | 499 at 3445 | +1.8 % | 249 at 6305 | 251 at 6305 | +0.8 % |
+| `exhausts/v8-180-degree` | 485 at 3445 | 494 at 3445 | +1.9 % | 238 at 5232 | 241 at 5232 | +1.3 % |
+| `exhausts/zoomies` | 490 at 3088 | 501 at 3088 | +2.2 % | 246 at 5232 | 249 at 5232 | +1.2 % |
+| `large-diesel` | 2165 at 1622 | 2157 at 1622 | -0.4 % | 521 at 2319 | 521 at 2319 | +0.1 % |
+| `listeners/v8-driver` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `listeners/v8-tailpipe` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `listeners/v8-trackside` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `listeners/v8-tunnel-chase` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+| `v10` | 669 at 4505 | 682 at 4505 | +2.0 % | 363 at 6375 | 368 at 6375 | +1.2 % |
+| `v8` | 672 at 4160 | 681 at 4160 | +1.2 % | 342 at 5947 | 345 at 5947 | +0.9 % |
+
+### 14d. The file (in proof; not filed)
+
+Written as 14b has it, over `makeLive`'s. So far: the null's free revs with these files at "Reference": no difference at all; the coolant of the Default and the superbike 369 and 370 K where the original's is 420; a file without the field "Reference". Under Woschni's walls or the physical burn the row leaves the page and the search says why. 89 files: one line in 67, a section of one line in 22; `default.json`'s note put right. The whole tier runs next.
