@@ -853,3 +853,17 @@ Unscaled it shows in `flip car.model` / turbo-six: "median 0.91, its interval 0.
 - The day cases by ctest, one at a time: 64, 74 and 40 s; no case over 30 s. The new ones are about 24 s of it.
 
 Not run: X's night, the bimodal record's break, asan, macOS, Windows.
+
+**The mend tried, and the blind band** (31 December, 00:13 UTC).
+
+- MEASURED: with the places taken by the count (14th and 27th once there are 40), the eleven wrong passes at 0.53, 0.57 and 0.59 come out by the rule: two red, nine NEAR; events truly under still pass. 0.63 not repeated. X has the same mend in d5ec2c78, not yet refiled; the fault in another copy and the copies all copy 0 go into the refile by the lead's ruling, the cold reference and the folder follow as cards.
+- **The click the judge misses** (the lead's question). A click of 2 ms planted in every copy of the row above, as a share of full scale; the engine's own peak there is 0.84 to 0.86:
+
+| Moment | Passed up to | Then |
+|---|---|---|
+| idle, 2.8 s | 0.2 | red at 0.3 |
+| full pedal, 9.5 s | 0.4 | red at 0.5 |
+| full pedal, 7.6 s | 0.4 | NEAR at 0.5, red at 0.6 |
+
+  (At 0.3 to 0.4 and over, at full pedal, the peak check is red by itself, the sum passing full scale; "passed" above is the click check alone.)
+- **Is it heard?** MEASURED against the engine's own level in 5 ms, in four bands from 100 Hz to 12 kHz: at full pedal a click of 0.3 lies 5 to 13 dB under the engine's median in every band, 0.4 lies 2.5 dB higher. At idle 0.3 stands 5 dB over the median at 500 to 2000 Hz and 3 to 5 dB under it in the others; 0.2 stands some 1 dB over there. JUDGEMENT: at full pedal the missed ones are covered by the engine; at idle one just under 0.3 may be heard, so that is the band to state. Nobody has listened.
