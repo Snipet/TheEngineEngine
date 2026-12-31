@@ -1,6 +1,6 @@
 # The application's round: its files, in their order (IE-C, 31 Dec 2026)
 
-*Last changed 18:02 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
+*Last changed 18:03 UTC, 31 Dec. Base: `1d41b0ad28572d97e9e5eff10f023a7a3cf09ac9`. Each file by plain `git am`, in the table's order; every one has its reader's GO and the lead's word. A file with two patch-ids holds two commits.*
 
 ## Where it stands
 
@@ -12,7 +12,7 @@
 - **`main` moves on B's long run alone.** B asks it; none of B's eight messages holds the line that asks (looked for: none), so K's push must.
 - **The red:** `tests/sim/combo/Combo.cpp(982,21): unused function 'bootId'`, an error under `-Werror`: row 41's function is used on POSIX alone. Linux (1122 of 1122, the window's 21 of 21) and asan are green, macOS had no runner, both parts of the long run still play (the lead, 17:17 UTC).
 - **The mend:** X's `x-combo-lock-win` e9f488f1, one attribute on that one line, plain over `9c851746`; the combination's day groups and lint green on it (X, 17:29 UTC). With `docs/` taken out the tree is `c8ed3c71` (K's lay and mine the same).
-- **THE SAME BYTES (18:01 UTC).** The release trees of the mend and of `9c851746`, each built from clean without the compiler cache: all 69 programs and libraries the same by sha256, `tee-tests-combo` and `Combo.cpp.o` among them. So by the lead's rule the long run playing on `9c851746` stands for the mend, and its push asks no other. The application's trees, and the base a second time, follow here.
+- **THE SAME BYTES (18:01 UTC).** The release trees of the mend and of `9c851746`, each built from clean without the compiler cache: all 65 programs and libraries the same by sha256 (41 and 24; every sum in [data/iec-same-bytes/release.txt](data/iec-same-bytes/release.txt)), `tee-tests-combo` among them, and `Combo.cpp.o` itself. So by the lead's rule the long run playing on `9c851746` stands for the mend, and its push asks no other. The application's trees, and the base a second time, follow here.
 - **B lies plain on the branch's head** with A in it, and the result outside `docs/` is `70868cfd` (tried 15:42 UTC).
 
 ## B's eight files
