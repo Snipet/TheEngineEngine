@@ -1,25 +1,25 @@
-From d05de00187a87c909eb8b9fef685a6eadd318ea0 Mon Sep 17 00:00:00 2001
+From f742c0a5d980f9ab6dca7a2ebb8e81a3bc446228 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 11:11:46 +0000
 Subject: [PATCH] engine: a rotary's shared ports are solved with their faces
- at once, off the reference's path; no gas made there
+ at once, under intake.model 1; no gas made there
 
 The faces on one port were each solved from the others' flows guessed alone (the reference's half-shift), and two faces
-open in opposite directions made gas by it: the fuzz's corner 133 cut to four fields held 26.3 times its swept volume's.
-Now the port has one pressure, set by its faces' summed flow, found by a bracketed secant. The intake's face there sees
-the runner down to 1 kPa, not 8: over a runner with less, a face held at 8 drew gas the runner did not hold, and both
-shipped rotaries lifted at speed took in up to 15 times what their throttle passed. Only engines with a shared port
-(rotaries), and only with a custom geometry or any package's model on: the reference's path keeps its line to the bit.
+open in opposite directions made gas by it. Now, with intake.model 1, the port has one pressure, set by its faces' summed
+flow, found by a bracketed secant. The intake's face there sees the runner down to 1 kPa, not 8: over a runner with less, a
+face held at 8 drew gas the runner did not hold, and both shipped rotaries lifted at speed took in up to 15 times what
+their throttle passed. With the reference's intake, which makes gas of its own, the half-shift stays, to the bit: of the
+shipped files the two rotary archetypes and their two engine parts move, and no other.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
  sim/core/cylinder.fm              |  41 ++++++++-
- sim/engine.fm                     | 146 +++++++++++++++++++++++++++++-
+ sim/engine.fm                     | 139 +++++++++++++++++++++++++++++-
  sim/exhaust/duct.fm               |  18 ++++
- tests/sim/core/SharedPortTest.cpp | 104 +++++++++++++++++++++
- tests/sim/exhaust/ValveTest.cpp   |  25 ++---
- 5 files changed, 317 insertions(+), 17 deletions(-)
+ tests/sim/core/SharedPortTest.cpp |  85 ++++++++++++++++++
+ tests/sim/exhaust/ValveTest.cpp   |  30 ++++---
+ 5 files changed, 294 insertions(+), 19 deletions(-)
  create mode 100644 tests/sim/core/SharedPortTest.cpp
 
 diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
@@ -96,7 +96,7 @@ index cfa7d0b2..e10ad43b 100644
      float burned()
      {
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 75a78cb1..6e7f28e4 100644
+index 75a78cb1..f6e41af7 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
 @@ -296,6 +296,10 @@ module Engine
@@ -122,7 +122,7 @@ index 75a78cb1..6e7f28e4 100644
          crank.theta = 0.0f;
          ecu.keyCount = 0;
          ecu.tokenCounter = 0;
-@@ -2059,6 +2068,108 @@ module Engine
+@@ -2059,6 +2068,99 @@ module Engine
          return hd.on != 0 ? ae + hd.brakeArea(c, a) : ae;
      }
  
@@ -219,26 +219,19 @@ index 75a78cb1..6e7f28e4 100644
 +            }
 +    }
 +
-+    // 1: a shared port's faces are solved together, off the reference's path: a custom engine, or any package's model on
-+    int jointPorts()
-+    {
-+        int on = customUse;
-+        for (int k = 0; k < 11; ++k)
-+            on = on | modelUse[k];
-+        return on != 0 ? 1 : 0;
-+    }
-+
      void sampleTick()
      {
          const int np = lay.ports;
-@@ -2096,12 +2207,32 @@ module Engine
+@@ -2096,12 +2198,34 @@ module Engine
          // pressure there and the piston's speed)
          const float slapAmp = 0.4f + 0.6f * fminf(crank.rpm / 3000.0f, 2.0f);
          const float tH = exh.tUse[0];
 -        // faces that share a port (a rotary's) are solved together: each sees the pipe as the others' flows leave it
-+        // faces that share a port (a rotary's): off the reference's path, solved together with it (sharedPort); on it, the
-+        // reference's: each sees the pipe as half the others' flows, guessed alone, leave it
-+        const int joint = np < lay.n ? jointPorts() : 0;
++        // faces that share a port (a rotary's): with intake.model 1, solved together with it (sharedPort). With the
++        // reference's intake, the reference's half-shift: each sees the pipe as half the others' flows, guessed alone, leave
++        // it. That intake makes gas of its own (the reference's V8 as well), and the joint solve over it only made more
++        // torque of it (rotary-4 up 37 %, over a racing four-rotor's a litre)
++        const int joint = np < lay.n && modelUse[1] != 0 ? 1 : 0;
 +        float aEx[MAX_CYL];
 +        float aIn[MAX_CYL];
 +        float bEx[MAX_CYL];
@@ -266,7 +259,7 @@ index 75a78cb1..6e7f28e4 100644
          {
              for (int i = 0; i < np; ++i)
              {
-@@ -2125,13 +2256,20 @@ module Engine
+@@ -2125,13 +2249,20 @@ module Engine
              const int pi = lay.port[c];
              float bE = exh.prim[pi].near;
              float bI = intk.run[pi].near;
@@ -320,12 +313,12 @@ index 244b7a39..efcc9dca 100644
      float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
 diff --git a/tests/sim/core/SharedPortTest.cpp b/tests/sim/core/SharedPortTest.cpp
 new file mode 100644
-index 00000000..2d4d820e
+index 00000000..472137a2
 --- /dev/null
 +++ b/tests/sim/core/SharedPortTest.cpp
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,85 @@
 +// The rotary's shared ports (N1, docs/handoffs/n1-runner-tally.md, sections 6 to 9): the faces on one port are solved
-+// with it at once (Engine::sharedPort), off the reference's path. The reference's half-shift made gas there: two faces
++// with it at once (Engine::sharedPort) under intake.model 1. The reference's half-shift made gas there: two faces
 +// open on one port in opposite directions each saw the other's first guess.
 +#include "Engine.h"
 +
@@ -342,12 +335,13 @@ index 00000000..2d4d820e
 +    constexpr double kRpm = 9.5492966;
 +}
 +
-+// The fuzz's corner 133 cut to four fields: a free exhaust valve that shuts a cycle late, so every face breathing in is
++// The fuzz's corner 133 cut to four fields, on intake.model 1 (the joint solve's switch; on the reference's intake the corner
++// is as it was, 26.3): a free exhaust valve that shuts a cycle late, so every face breathing in is
 +// open to its exhaust too. Cranked for 3 s, no face may hold much more than its swept volume does at the outside's
-+// pressure (a piston engine 1.0 to 1.1). The half-shift: 26.3; the joint solve: 1.16
++// pressure (a piston engine 1.0 to 1.1). The half-shift there: 24.7
 +TEST_CASE("shared ports: no face makes gas while cranked, its exhaust open across its intake", "[core][engine][ports]")
 +{
-+    Bench b("default", {{"engine.layout", 16}, {"valve.model", 1}, {"valve.exKind", 1}, {"valve.freeExClose", 0}});
++    Bench b("default", {{"engine.layout", 16}, {"intake.model", 1}, {"valve.model", 1}, {"valve.exKind", 1}, {"valve.freeExClose", 0}});
 +    b.ctl().ignition = EnginePlayer::kIgnitionStart;
 +    b.play(0.05);
 +    const int n = int(b.field("lay.n"));
@@ -365,29 +359,6 @@ index 00000000..2d4d820e
 +    CHECK(most < 2.0);
 +    CHECK(plenum < 1.3 * 101325.0);
 +    CHECK(b.field("nPortSolve") > 0.0);
-+    CHECK(b.field("nPortOut") == 0.0);
-+}
-+
-+// N3's row: an unblown rotary's manifold does not climb over the outside when the pedal is lifted on the dyno (the
-+// half-shift: 175 to 180 kPa with no blower; the joint solve: 101)
-+TEST_CASE("shared ports: an unblown rotary's manifold stays at the outside's after a lift", "[core][engine][ports]")
-+{
-+    Bench b("engines/ref-16-rotary-2");
-+    b.start();
-+    b.warm();
-+    b.ctl().mode = 2;
-+    b.ctl().throttle = 1.0f;
-+    b.ctl().dynoSpeed = float(1100.0 / kRpm);
-+    b.play(5.0);
-+    b.ctl().throttle = 0.0f;
-+    b.play(1.0);
-+    double p = 0.0, n = 0.0;
-+    b.play(2.0, [&] {
-+        p += b.field("intk.pPlenum");
-+        n += 1.0;
-+    });
-+    INFO("the manifold's mean, 1 to 3 s after the lift: " << p / n << " Pa");
-+    CHECK(p / n < 1.1 * 101325.0);
 +    CHECK(b.field("nPortOut") == 0.0);
 +}
 +
@@ -414,9 +385,9 @@ index 00000000..2d4d820e
 +    CHECK(taken > 0.7 * in);
 +}
 +
-+// The switch: the table's rotary with every model the reference's keeps the reference's half-shift (ref.null holds it to
-+// the bit); any package's model takes the joint solve, and a piston engine never does
-+TEST_CASE("shared ports: solved together only off the reference's path", "[core][engine][ports]")
++// The switch: under the reference's intake the half-shift stays (ref.null holds the table's rotary to the bit), whatever else
++// is on; intake.model 1 takes the joint solve; a piston engine never does
++TEST_CASE("shared ports: solved together only with intake.model 1", "[core][engine][ports]")
 +{
 +    const auto solves = [](const char* build, const std::map<std::string, double>& set) {
 +        Bench b(build, set);
@@ -424,15 +395,18 @@ index 00000000..2d4d820e
 +        return b.field("nPortSolve");
 +    };
 +    CHECK(solves("default", {{"engine.layout", 16}}) == 0.0);
++    CHECK(solves("engines/ref-16-rotary-2", {}) == 0.0);
++    CHECK(solves("engines/rotary-4", {}) == 0.0);
++    CHECK(solves("engines/rotary-4", {{"exhaust.model", 1}, {"engine.wallHeat", 1}}) == 0.0);
 +    CHECK(solves("default", {{"engine.layout", 16}, {"intake.model", 1}}) > 0.0);
-+    CHECK(solves("engines/ref-16-rotary-2", {}) > 0.0);
++    CHECK(solves("archetypes/rotary-twin-13", {}) > 0.0);
 +    CHECK(solves("v8", {{"intake.model", 1}}) == 0.0);
 +}
 diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
-index bdae823c..4b09ca6e 100644
+index bdae823c..94a294a0 100644
 --- a/tests/sim/exhaust/ValveTest.cpp
 +++ b/tests/sim/exhaust/ValveTest.cpp
-@@ -395,16 +395,17 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
+@@ -395,16 +395,18 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
  
  // The hold's cycles count exhaust events, not jumps of crank phase (N1's read of 21 Dec 21:38: the first filing's counter
  // took a new cycle only when a hold fell 90 degrees or more from the last, so a hold at the same overlap angle cycle after
@@ -443,29 +417,30 @@ index bdae823c..4b09ca6e 100644
 -// it acts in (43 samples in 40 cycles, of 255 events, 21 Dec), so four a cycle is a margin of some four; the first
 -// filing's counter read 43 samples in 1 cycle here (and 24 in 4 on the V8's top point, against 21)
 -TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at its power point", "[exhaust][valve]")
-+// cycle counted none). The twin-turbo six held at full pedal at 3500 rpm for one second: the cycles counted can be no more
-+// than the samples held, nor than the exhaust events in that second (each cylinder's once in 720 degrees: 3 a revolution)
-+// and one more per cylinder for the window's edges. And they are at least a quarter of the samples held: a stated bound,
-+// measured, not derived (9 samples in 8 cycles, of 174 events, 31 Dec; 8 in 8 at 3400 and at 3600 rpm).
++// cycle counted none). The V12 held at full pedal at 4450 rpm for one second: the cycles counted can be no more than the
++// samples held, nor than the exhaust events in that second (each cylinder's once in 720 degrees: 6 a revolution) and one
++// more per cylinder for the window's edges. And they are at least half the samples held: a stated bound, measured, not
++// derived (31 Dec: 8 samples in 8 cycles, of 441 events; 7 in 7 at 4350 rpm and 13 in 12 at 4550. The first filing's
++// counter: 1, 2 and 4 cycles there).
 +// The case stood on the rotary twin (43 samples in 40 cycles, 21 Dec). A rotary's faces are now solved together with
 +// their port (Engine::sharedPort), which bounds their flows itself, and valveHeld stays 0 there: those holds belonged to
 +// the half-shifted wave
-+TEST_CASE("the exhaust hold's cycles are its exhaust events: the twin-turbo six at 3500 rpm", "[exhaust][valve]")
++TEST_CASE("the exhaust hold's cycles are its exhaust events: the V12 at 4450 rpm", "[exhaust][valve]")
  {
      EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
 -    EngineBuild b = tee::test::engineBuild(*p, "archetypes/rotary-twin-13");
-+    EngineBuild b = tee::test::engineBuild(*p, "archetypes/straight-six-twin-turbo-30");
++    EngineBuild b = tee::test::engineBuild(*p, "archetypes/v12-65");
      b.values["exhaust.valveSolve"] = {1.0};   // (the converged solve stated: the default is the passes, 23 Dec)
      p->reset();
      applyBuild(*p, b);
-@@ -428,16 +429,16 @@ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at
+@@ -428,21 +430,21 @@ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at
      c.ignition = EnginePlayer::kIgnitionStart;
      play(1.0, false);
      c.ignition = EnginePlayer::kIgnitionOn;
 -    c.mode = 2;                                      // the engine dyno at the power point (7700 rpm), wide open
 -    c.dynoSpeed = static_cast<float>(7700.0 * 3.14159265358979 / 30.0);
-+    c.mode = 2;                                      // the engine dyno at 3500 rpm, wide open
-+    c.dynoSpeed = static_cast<float>(3500.0 * 3.14159265358979 / 30.0);
++    c.mode = 2;                                      // the engine dyno at 4450 rpm, wide open
++    c.dynoSpeed = static_cast<float>(4450.0 * 3.14159265358979 / 30.0);
      c.dynoRate = 0.0f;
      c.throttle = 1.0f;
      play(2.0, false);
@@ -474,11 +449,18 @@ index bdae823c..4b09ca6e 100644
      const double held = tel("exhaust.valveHeld") - held0, cycles = tel("exhaust.valveHeldCycles") - cyc0;
 -    const double events = 6.0 * revs * 360.0 / 1080.0;
 -    std::printf("the rotary twin at %.0f rpm, one second: held %.0f samples in %.0f cycles; %.1f exhaust events\n",
-+    const double events = 6.0 * revs / 2.0;
-+    std::printf("the twin-turbo six at %.0f rpm, one second: held %.0f samples in %.0f cycles; %.1f exhaust events\n",
++    const double events = 12.0 * revs / 2.0;
++    std::printf("the V12 at %.0f rpm, one second: held %.0f samples in %.0f cycles; %.1f exhaust events\n",
                  tel("engine.speed") * 30.0 / 3.14159265358979, held, cycles, events);
      CHECK(held > 0.0);
      CHECK(cycles <= held);
+-    CHECK(cycles <= events + 6.0);
+-    CHECK(cycles >= 0.25 * held);
++    CHECK(cycles <= events + 12.0);
++    CHECK(cycles >= 0.5 * held);
+ }
+ 
+ // The shipped boosted builds with both valves converged (every model on, and exhaust.valveSolve 1 stated: since 23 Dec the
 -- 
 2.43.0
 
