@@ -81,7 +81,11 @@
 | `fp-car-clutch-v3.patch` | `ccb3b235…` (first `d9159ce7…`, v2 `0b652504…`, not to be used) | **GO** (section 56, its end) |
 | `d-clutch-state-tel-v4.patch` | `b9163b47…` (first `94b86441…`: NO-GO; v2, v3 replaced) | **GO** (section 57, its end); next window |
 | `fp-clutch-light-v2.patch` | `c571a4d1…` (first `9cac741a…`) | **GO** on D's (section 57); next window |
-| `fp-clutch-light-warm.patch` | `24a07732…` | **GO**, tests alone (section 57, its end) |
+| `fp-clutch-light-warm-v2.patch` | `1147e98e…` (first `24a07732…`) | **GO**, tests alone (section 57, its end) |
+| `d-clutch-case-day-v2.patch` | `0e470220…` | **GO** for B (section 58) |
+| `d-starter-own-clutch.patch` | `71ea0a19…` | **GO** (section 58); next window |
+| `d-truck-sounds.patch` | `cd7b6285…` | GO taken back: `ListenerTest.cpp:532` red; v2 to come (section 58) |
+| `d-reverse-stays.patch` | `cb741302…` | **GO** on its difference (section 58); a new sum to come |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -1956,3 +1960,29 @@ Floored from rest, up at 95 % of the redline, 20 s, warm engines, 38 builds on e
 - **Run here:** 0 warnings, lint ok (778), `ui.` and `docs.` by day 505 of 505, both cases green, the night's among them.
 - **Breaks:** D's first law red by day (hot hatch 2.11 s, roadster 1.75) and by night; D's 5 % without the second clock red by night (the V12 dark). The slip's sign on the vehicle model passes here, no lit car being on it; D's own case holds that.
 - Not run by me on it: the whole tier, `asan` (FP's run).
+
+### `fp-clutch-light-warm-v2` (31 Dec, 14:50 UTC): GO
+
+`1147e98e0f15b936abf53cdea8533d97891ee8054c516ebe270b15a106f94ce5`, in place of `24a07732`: the case byte for byte, and `build.car.slip` has an entry of its own (`ui.build.car.slip`, there in the configured list).
+
+## 58. D's starter, truck sounds and reverse, and the clutch's day entry (written 14:56 UTC, 31 Dec)
+
+### `d-clutch-case-day-v2`, for B: GO
+
+**`0e470220464ee72c44b9837ff943fae987e7400490c76da53f4b6cde9ba30b03`, over `d-clutch-closing-v3` and its lows.** `ClutchHoldTest.cpp` alone. Seven cases go to the night by their tag, their bodies unchanged; four short ones are new.
+
+- **Times here, alone:** `vehicle.clutch` 23.5 s; `vehicle.clutch.nightly` 189.5 s, green.
+- **Twelve breaks of the closing on the day's cases alone: twelve red** (the first and the second filing; v2; the law before it; the lever's half; the pedal; the fall at the lock; the guard at 0.3 s and stepped; the ramp at 0.05 and 3 s; the helper on the estimate). The third form green.
+- What the day no longer holds: the shifts the same to the sample as before v2. It asks the capacity to 0.5 N m.
+- **The entry's 90 s was my miss too:** the times stood in my tiers and I did not hold them to the rule.
+- Not run: the whole tier on it, Windows, macOS.
+
+### The three for the next `sim` window, over `d-clutch-state-tel-v4`
+
+**`d-starter-own-clutch` `71ea0a1973f86a0d6dd3cd9545e0918c5d7b06e3e33ac4f1feb83f9b2a49d44b`: GO. `d-truck-sounds` `cd7b628579200a87f2ba28774ab7437c03609849248710b4bb449a6614d34724`: MY GO OF 14:08 TAKEN BACK, it breaks a standing case. `d-reverse-stays` `cb741302958357b291e4333e3943e2ecb1d87470842f0adc7f53ccd2cf1a8b24`: GO on its difference; it is laid again over the sounds' next form.**
+
+- **THE WHOLE DEFAULT TIER on the stack with FP's light: 1,126 of 1,128.** Red: `host.sim.bakes`, on the keys; and **`listen.another package's source heard from its place: Listen::extra`** (`ListenerTest.cpp:532`, `CHECK( off < -250.0 )`): it holds "dropped in model 0", the law that the truck sounds change. The case has to be restated in the same patch. I had given the GO by reading and by breaks, before my tier, and had not looked for who else held the law.
+- **The starter:** six breaks red (the ECU's half; the bike; the sequential; an automatic let through; in the null's rows the reference's car). A start with a gear in and the pedal floored drives off at once: 29 km/h three seconds after the key.
+- **The reverse:** seven breaks red. My own drive on nine boxes: floored backwards for 8 s, a forward gear asked while it runs back at up to 89 km/h, floored, stopped, off, started: nothing stalls, nothing passes the limiter, nothing is not finite.
+- **THE TWO STATED DEPARTURES FROM `sim/ref`, each taken out alone as its page says: TRIED.** The null's six new rows stay the same to the bit either way; only the record's own lines go red.
+- **LOWs:** the reference's car refusing reverse past its redline is held by no case; `ref-starter-paddles.patch` names `RefCarTest.cpp` for the record, which is in `NullTest.cpp`; the sounds' case passes at three times the gain and with the right channel silent, and nobody has listened to the level.
