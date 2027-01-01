@@ -1,4 +1,4 @@
-From 5a168879324b49da282e8e80102caf24c1463c6b Mon Sep 17 00:00:00 2001
+From 686fc56226b2573e13ff4dc420f0b7d96d5b6cef Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:47:15 +0000
 Subject: [PATCH] engine: what a step of the Spec is to the engine, in one
@@ -13,11 +13,16 @@ nearly full, and the idle's small valve takes seven turns to fill it.
 Engine::stepIs answers once a call, before the Spec is read, what the host
 wrote since the last: nothing; a flip, model switches alone; an edit; or an
 opening, another engine: by its count, its cycle, its fuel, a tenth of its
-size, or another's cams. Those are two or more of the lifts, the durations and
-centrelines at the seat, the cam's dial, the valve model and its lift
-throttle moved at once, or one of the degrees by more than 60; one moved less
-is a hand's edit. It asks what was asked for, not whether configure ran, so
-that a file which keeps the engine through a flip can ask it too (HEAT's).
+size, or another's cams. Those move the intake's side and the exhaust's in
+one step, or either and what works them (the dial, the valve model, the lift
+throttle). A hand on the page moves one side's: a lobe's peak writes its lift
+and its place at every frame, and on the first form, which counted fields,
+the crank stood for the whole drag (VER3). One duration or place by more than
+60 degrees, and a tenth of the size, count only where no drag is on, for a
+quick hand goes further in a frame. Openings one on another hold the crank
+once in half a second.
+
+It asks what was asked for, not whether configure ran, so that a file which keeps the engine through a flip can ask it too (HEAT's).
 
 (Mended with it: an engine that comes in under the reference's ECU left its
 speed in the Maps ECU's own store too.)
@@ -28,18 +33,19 @@ as it was, eight at the most, two more where the sizes or cams glide in.
 
 Cases: every answer, with switches in the same step; VER3's three pairs and
 one more; an engine that carries itself is let go after two turns (VER3's LOW
-on the first form).
+on the first form); eight handles of the two pages dragged at a hand's fastest,
+the pedal put down half-way and coasting: none is an opening.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
 ---
- sim/core/layouts.fm                    |  10 ++-
+ sim/core/layouts.fm                    |  10 +-
  sim/ecu/ecu.fm                         |   2 +
- sim/engine.fm                          | 120 +++++++++++++++++++++++--
+ sim/engine.fm                          | 144 ++++++++++++++++-
  tests/sim/core/EngineTest.cpp          |   2 +-
  tests/sim/core/GeometryInPlaceTest.cpp |   4 +
- tests/sim/core/OpenedLiveTest.cpp      | 116 +++++++++++++++++++++++-
- 6 files changed, 243 insertions(+), 11 deletions(-)
+ tests/sim/core/OpenedLiveTest.cpp      | 205 ++++++++++++++++++++++++-
+ 6 files changed, 356 insertions(+), 11 deletions(-)
 
 diff --git a/sim/core/layouts.fm b/sim/core/layouts.fm
 index a0c85921..de8e1c82 100644
@@ -86,10 +92,10 @@ index 304b01a9..29618949 100644
          one.speed.last = rpm;
          one.speed.rate = 0.0f;
 diff --git a/sim/engine.fm b/sim/engine.fm
-index c5d4bff0..fcbf967f 100644
+index c5d4bff0..38ace6de 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -175,6 +175,18 @@ enum
+@@ -175,6 +175,19 @@ enum
  // pointers too, and rests on this: every part's buffers are allocated in its setup and only freed in releaseAll. A part
  // that allocates later must not be in here, or recover would put back a pointer that is stale. (What is in the buffers is
  // not copied: configure's clears empty them)
@@ -97,6 +103,7 @@ index c5d4bff0..fcbf967f 100644
 +// not yet carry it, eight at the most (judgement: a race cam's manifold takes seven to fill, and it does not fire before)
 +const float COMES_IN_FILLS = 12.566371f;
 +const float COMES_IN_MOST = 50.265482f;
++const float DRAGS_FOR = 0.25f;          // s: a hand that drags moves its field again within this (a slow screen's frame is a tenth)
 +const float OPENED_FOR = 0.5f;          // s: a remake this soon after an opening is its own (a size rests 0.15 s, then the fade)
 +
 +// What the host's last step made of the engine (Engine::stepIs)
@@ -108,7 +115,7 @@ index c5d4bff0..fcbf967f 100644
  module Kept
  {
      Cylinder cyl[MAX_CYL];
-@@ -390,7 +402,19 @@ module Engine
+@@ -390,7 +403,21 @@ module Engine
      // what the panel shows (its displays read these whether a key sounds or not)
      float showRpm;      // the crank's speed, rpm
      float showRed;      // the redline, rpm
@@ -126,10 +133,12 @@ index c5d4bff0..fcbf967f 100644
 +    int stepLast;       // the last one but STEP_NONE while it ran
 +    float opened;       // s left in which a remake is that opening's (0: none)
 +    int openedNow;      // 1: an opening not yet come in
++    float cameIn;       // s left in which another opening with no remake holds the crank no second time
++    float dragOn;       // s left in which a step of the size or the cams is the same drag's
      float showGear;     // driven: -1 R, 0 N, 1 to 6; -2 played from the keys
      float showKmh;      // driven: the car's speed, km/h
      float showThr;      // the throttle plate, 0 to 1
-@@ -2053,7 +2077,8 @@ module Engine
+@@ -2053,7 +2080,8 @@ module Engine
          }
          if (comingIn > 0.0f)
          {
@@ -139,7 +148,7 @@ index c5d4bff0..fcbf967f 100644
              crank.omega = was;
          }
      }
-@@ -2264,7 +2289,8 @@ module Engine
+@@ -2264,7 +2292,8 @@ module Engine
      // crank, 700 rpm of a V6's, with nothing in its cylinders, and small ones, which idle at 1200 and over, stopped (IE-3's sight);
      // and its idle valve, or the hand that caught its fall, so big ones ran up to twice their idle or all but stopped (HEAT). So
      // where nothing holds the crank it turns at its own idle's speed (a pedal down, or coasting far over it: that at the least)
@@ -149,7 +158,7 @@ index c5d4bff0..fcbf967f 100644
      void comesIn()
      {
          if (ecu.state != 2)
-@@ -2275,7 +2301,7 @@ module Engine
+@@ -2275,7 +2304,7 @@ module Engine
          ecu.standing(idleBase, set.idle, set.cam, heat.coldIdle(fuelUse), redBase, set.redline, fuelUse);
          const float own = ecu.idleRpm * 0.10471976f;
          crank.omega = ecu.pedal < 0.02f && crank.omega < 2.5f * own ? own : fmaxf(crank.omega, own);
@@ -158,7 +167,7 @@ index c5d4bff0..fcbf967f 100644
          ecu.idlesAnew(crank.omega * 9.5492966f);
      }
  
-@@ -2298,16 +2324,24 @@ module Engine
+@@ -2298,16 +2327,30 @@ module Engine
                  cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
                  if ((cutWant & 1) != 0)
                  {
@@ -177,16 +186,22 @@ index c5d4bff0..fcbf967f 100644
 +            // (what the opening moved is taken with no remake, or before it: other cams, sizes that glide in place)
 +            if (openedNow != 0 && cutWant == 0)
 +            {
-+                comesIn();
-+                if (comingIn > 0.0f)
-+                    comingIn += COMES_IN_FILLS;     // (they glide there over a turn or two, on the last engine's torque)
++                if (cameIn <= 0.0f)
++                {
++                    comesIn();
++                    if (comingIn > 0.0f)
++                        comingIn += COMES_IN_FILLS;     // (they glide there over a turn or two, on the last engine's torque)
++                    cameIn = OPENED_FOR;
++                }
 +                openedNow = 0;
 +            }
++            cameIn = fmaxf(cameIn - (float)m * dt, 0.0f);
++            dragOn = fmaxf(dragOn - (float)m * dt, 0.0f);
 +            opened = fmaxf(opened - (float)m * dt, 0.0f);
              const int v = vUse;
              listen.block(v, set.intake, set.mech, set.distance, set.room, set.level, aspUse, exTrim, gainNorm, exh.nDuals,
                           lay.bike, lay.tailD, &spec.sound, &tel.sound, car.speedNow(), set.drive != 0 ? 1 : 0, vTotal, lay.n,
-@@ -2465,10 +2499,82 @@ module Engine
+@@ -2465,10 +2508,97 @@ module Engine
          return true;
      }
  
@@ -203,10 +218,11 @@ index c5d4bff0..fcbf967f 100644
 +    }
 +
 +    // WHAT THIS STEP IS, one answer for all who ask: called once a call, before anything of the Spec is read (readSpec), so a step is
-+    // all that the host wrote since the last call. It asks what was asked for, not what the engine did about it. Another's cams: two
-+    // or more of the fields that make the idle's breathing (the lifts, the durations and places at the seat, the cam's dial, what
-+    // works them) moved at once, or one by more than 60 degrees. One moved less is a hand's edit: a street cam's duration to a race
-+    // cam's stops nothing
++    // all that the host wrote since the last call. It asks what was asked for, not what the engine did about it. ANOTHER'S CAMS move
++    // the intake's AND the exhaust's (or either and what works them: the dial, the valve model, the lift throttle) in one step, each
++    // by more than the grain. A hand on the page moves one side's, however fast: a lobe's peak writes its lift and its place at every
++    // frame (VER3), and a street cam's duration made a race cam's stops nothing. ONE DURATION OR PLACE by more than 60 degrees, and
++    // ANOTHER'S SIZE, a tenth, count where no drag is on: a quick hand goes further than that in a frame
 +    int stepIs()
 +    {
 +        const EngineSpec* e = &spec.engine;
@@ -231,19 +247,33 @@ index c5d4bff0..fcbf967f 100644
 +        const float rest = geometry() + 3.7f * (float)e->layout + (e->custom ? 71.0f : 0.0f) + 0.77f * e->compression + 1.3f * e->boreStroke
 +                           + 5.3f * (float)spec.boost.kind + 0.91f * spec.boost.level + 1.7f * spec.boost.size + 2.1f * spec.exhaust.headers
 +                           + 2.3f * spec.exhaust.pipe + 2.9f * spec.exhaust.crossover + 3.1f * spec.exhaust.muffler;
-+        int cams = modelMoved(0, spec.valve.model);
-+        int flips = cams + modelMoved(1, spec.intake.model) + modelMoved(2, spec.boost.model) + modelMoved(3, spec.exhaust.model)
++        const int valves = modelMoved(0, spec.valve.model);
++        int works = valves;     // what moved of the cams: what works them, the intake's, the exhaust's
++        int inSide = 0;
++        int exSide = 0;
++        int camsMoved = 0;
++        int flips = valves + modelMoved(1, spec.intake.model) + modelMoved(2, spec.boost.model) + modelMoved(3, spec.exhaust.model)
 +                    + modelMoved(4, spec.fuel.model) + modelMoved(5, spec.ecu.model) + modelMoved(6, spec.car.model)
 +                    + modelMoved(7, spec.voices.model) + modelMoved(8, e->wallHeat) + modelMoved(9, spec.sound.model);
 +        int edits = rest != stepRest || litres != stepSize ? 1 : 0;
 +        for (int i = 0; i < 8; ++i)
 +        {
 +            const float by = fabsf(cam[i] - stepCam[i]);
-+            cams += by == 0.0f ? 0 : (i < 4 && by > 60.0f ? 2 : 1);
-+            edits += by != 0.0f ? 1 : 0;
++            const float grain = i < 4 ? 3.0f : (i < 6 ? 0.0005f : 0.1f);
++            const int moved = by <= grain ? 0 : (i < 4 && by > 60.0f && dragOn <= 0.0f ? 2 : 1);
++            if (i > 5)
++                works = works > moved ? works : moved;
++            else if (i == 2 || i == 3 || i == 5)
++                exSide = exSide > moved ? exSide : moved;
++            else
++                inSide = inSide > moved ? inSide : moved;
++            camsMoved += by != 0.0f ? 1 : 0;
 +            stepCam[i] = cam[i];
 +        }
-+        const bool another = count != stepCount || cycle != stepCycle || fuel != stepFuel || fabsf(litres - stepSize) > 0.1f * stepSize || cams > 1;
++        const bool sized = fabsf(litres - stepSize) > 0.1f * stepSize && dragOn <= 0.0f;
++        const bool another = count != stepCount || cycle != stepCycle || fuel != stepFuel || sized || works + inSide + exSide > 1;
++        if (litres != stepSize || camsMoved != 0)
++            dragOn = DRAGS_FOR;
 +        stepCount = count;
 +        stepCycle = cycle;
 +        stepFuel = fuel;
@@ -251,7 +281,7 @@ index c5d4bff0..fcbf967f 100644
 +        stepRest = rest;
 +        if (fresh != 0)
 +            return STEP_NONE;           // (the first call: nothing before it to have moved)
-+        return another ? STEP_OPENING : (edits != 0 ? STEP_EDIT : (flips != 0 ? STEP_FLIP : STEP_NONE));
++        return another ? STEP_OPENING : (edits + camsMoved != 0 ? STEP_EDIT : (flips != 0 ? STEP_FLIP : STEP_NONE));
 +    }
 +
      // The Spec into the Dials: each section whose rev moved, units converted back to the reference's dials'
@@ -298,20 +328,21 @@ index e021804f..3c97b6e5 100644
          return "the Spec's revision counts as last seen";
      if (has(".nFloor") || has("nHeldE") || has("nCycHeldE") || has("dpHeldE") || starts("tel.exhaust.valveHeld")
 diff --git a/tests/sim/core/OpenedLiveTest.cpp b/tests/sim/core/OpenedLiveTest.cpp
-index c0a0e041..7c7be320 100644
+index c0a0e041..0b3759a9 100644
 --- a/tests/sim/core/OpenedLiveTest.cpp
 +++ b/tests/sim/core/OpenedLiveTest.cpp
-@@ -8,7 +8,9 @@
+@@ -8,7 +8,10 @@
  #include <cmath>
  #include <cstdio>
  #include <filesystem>
 +#include <initializer_list>
  #include <string>
 +#include <utility>
++#include <vector>
  
  using tee::test::core::Bench;
  
-@@ -72,7 +74,9 @@ TEST_CASE("a big engine opened over an idling V8 stands at its idle at once", "[
+@@ -72,7 +75,9 @@ TEST_CASE("a big engine opened over an idling V8 stands at its idle at once", "[
          REQUIRE(b.field("nMade") > count);
          b.play(0.02);       // (its own idle under the Maps ECU, not its layout's: the flat-plane V8's stands 300 rpm over that)
          CHECK(std::fabs(b.field("crank.rpm") - b.field("ecu.idleRpm")) < 30.0);
@@ -322,7 +353,7 @@ index c0a0e041..7c7be320 100644
          b.play(3.0, [&] {
              const double off = b.field("ecu.rpmAvg") - b.field("ecu.idleRpm");
              least = std::min(least, off);
-@@ -126,6 +130,49 @@ TEST_CASE("an engine opened at speed, the pedal down or coasting, keeps the cran
+@@ -126,6 +131,49 @@ TEST_CASE("an engine opened at speed, the pedal down or coasting, keeps the cran
      }
  }
  
@@ -351,7 +382,7 @@ index c0a0e041..7c7be320 100644
 +            std::printf("%s over %s: least %.0f rpm, then %.0f\n", p.next, p.over, least, b.field("ecu.rpmAvg"));
 +            CHECK(b.field("ecu.rpmAvg") > 200.0);
 +        }
-+    // (one field moved is a hand's edit and gets no fresh catch; two are a part, and so is one moved out of all hand's measure)
++    // (one side's lobe moved is a hand's edit and gets no fresh catch; both sides' are a part, and so is one moved out of all hand's measure)
 +    Bench b("cams/hot-street");
 +    std::string error;
 +    b.start(2.0);
@@ -360,7 +391,7 @@ index c0a0e041..7c7be320 100644
 +    CHECK(b.field("ecu.ran") > 1.0);
 +    CHECK(b.field("comingIn") == 0.0);
 +    REQUIRE(b.player().setSpec("valve.inDurSeat", 280.0, error));
-+    REQUIRE(b.player().setSpec("valve.inCentre", 108.0, error));
++    REQUIRE(b.player().setSpec("valve.exCentre", b.field("spec.valve.exCentre") + 6.0, error));
 +    b.play(0.05);
 +    CHECK(b.field("ecu.ran") < 0.1);
 +    b.play(1.5);
@@ -372,7 +403,7 @@ index c0a0e041..7c7be320 100644
  // Not where the car holds the crank, nor for the same engine made again
  TEST_CASE("an engine opened live jumps to no speed that something holds, and an edited one is not another", "[core][engine][opened]")
  {
-@@ -210,3 +257,70 @@ TEST_CASE("an engine opened live jumps to no speed that something holds, and an
+@@ -210,3 +258,158 @@ TEST_CASE("an engine opened live jumps to no speed that something holds, and an
          CHECK(b.field("ecu.ran") < 0.1);
      }
  }
@@ -406,11 +437,13 @@ index c0a0e041..7c7be320 100644
 +    CHECK(is({{"engine.compression", 9.0}}) == kEdit);
 +    CHECK(is({{"engine.bore", now("engine.bore") * 1.03}}) == kEdit);
 +    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") + 20.0}}) == kEdit);
++    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") - 8.0}, {"valve.inCentre", now("valve.inCentre") + 4.0}, {"valve.inLift", now("valve.inLift") * 1.2}}) == kEdit);
++    CHECK(is({{"valve.inCentre", now("valve.inCentre") + 1.0}, {"valve.exCentre", now("valve.exCentre") + 1.0}}) == kEdit);
 +    CHECK(is({{"boost.kind", 1.0}}) == kEdit);
 +    CHECK(is({{"engine.compression", 10.0}, {"fuel.model", 0.0}}) == kEdit);
 +    // another engine: its count, its size, its fuel, its cams, its cycle; with a switch in the same step too
 +    CHECK(is({{"engine.bore", now("engine.bore") * 1.1}}) == kOpening);
-+    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") - 8.0}, {"valve.inCentre", now("valve.inCentre") + 4.0}}) == kOpening);
++    CHECK(is({{"valve.inDurSeat", now("valve.inDurSeat") - 8.0}, {"valve.exCentre", now("valve.exCentre") + 4.0}}) == kOpening);
 +    CHECK(is({{"valve.exDurSeat", now("valve.exDurSeat") + 70.0}}) == kOpening);
 +    CHECK(is({{"engine.stroke", now("engine.stroke") * 0.8}, {"intake.model", 0.0}, {"ecu.model", 0.0}}) == kOpening);
 +    CHECK(is({{"fuel.kind", 1.0}}) == kOpening);
@@ -442,6 +475,92 @@ index c0a0e041..7c7be320 100644
 +        std::printf("first made a four-rotor: least %.0f rpm, then %.0f\n", least, b.field("ecu.rpmAvg"));
 +        CHECK(least > 550.0);
 +    }
++}
++
++// Every handle of VALVES and ENGINE that moves what stepIs reads, in a quick hand's sweeps of 200 pixels, 2000 a second at the
++// fastest: 40 degrees of a lobe's place in a frame, 80 of a duration (1.22 degrees a pixel on the smallest stage), 15 mm of a bore.
++// None is an opening, so none holds the crank: a lobe's peak writes its lift and its place at every frame, and the crank stood for
++// the whole drag (VER3)
++TEST_CASE("no handle dragged at a hand's fastest holds the crank", "[core][engine][opened]")
++{
++    struct Handle
++    {
++        const char* name;
++        std::initializer_list<std::pair<const char*, double>> moves;    // a field and what a pixel is of it
++    };
++    for (const Handle& h : {Handle{"the intake's peak", {{"valve.inLift", 2.0e-5}, {"valve.inCentre", 0.3}}},
++                            {"the exhaust's peak, on the smallest stage", {{"valve.exLift", -2.0e-5}, {"valve.exCentre", 1.22}}},
++                            {"the intake's seat", {{"valve.inDurSeat", -1.0}, {"valve.inDur1mm", -1.0}}},
++                            {"the intake's seat, on the smallest stage", {{"valve.inDurSeat", -2.44}, {"valve.inDur1mm", -2.44}}},
++                            {"the exhaust's seat", {{"valve.exDurSeat", 2.44}, {"valve.exDur1mm", 2.44}}},
++                            {"the bore", {{"engine.bore", 4.5e-4}}},
++                            {"the stroke", {{"engine.stroke", 3.0e-4}}},
++                            {"the compression", {{"engine.compression", 0.02}}}})
++        for (const bool coast : {false, true})
++        {
++            INFO(h.name << (coast ? ", coasting" : ", the pedal put down half-way"));
++            Bench b("first");
++            std::string error;
++            REQUIRE(b.field("spec.engine.custom") == 1.0);
++            b.start(2.0);
++            if (coast)
++            {
++                b.ctl().throttle = 1.0f;
++                b.play(1.0);
++                b.ctl().throttle = 0.0f;
++            }
++            b.write("stepLast", 0.0);
++            std::vector<double> was;
++            for (const auto& move : h.moves)
++                was.push_back(b.field(std::string("spec.") + move.first));
++            const double before = b.field("crank.rpm");
++            double held = 0.0, downAt = 0.0, most = 0.0;
++            for (int i = 1; i <= 90; ++i)
++            {
++                const double pixels = 100.0 * (1.0 - std::cos(20.0 * i / 60.0));    // (from rest, there and back)
++                std::size_t k = 0;
++                for (const auto& move : h.moves)
++                    REQUIRE(b.player().setSpec(move.first, was[k++] + pixels * move.second, error));
++                if (i == 45 && !coast)
++                {
++                    downAt = b.field("crank.rpm");
++                    b.ctl().throttle = 1.0f;
++                }
++                b.play(1.0 / 60.0, [&] { held = std::max(held, b.field("comingIn")); });
++                most = std::max(most, b.field("crank.rpm"));
++            }
++            std::printf("%-42s %s: %.0f, %.0f when half-way, %.0f at the end, most %.0f; step %.0f, held %.1f\n", h.name, coast ? "coast" : "pedal", before, downAt,
++                        b.field("crank.rpm"), most, b.field("stepLast"), held);
++            CHECK(held == 0.0);
++            CHECK(b.field("stepLast") == 2.0);
++            if (coast)
++                CHECK(b.field("crank.rpm") < 0.75 * before);
++            else
++                CHECK(most > downAt + 1000.0);
++        }
++}
++
++// Openings that come one on another, faster than an engine comes in, hold its crank once
++TEST_CASE("openings one on another hold the crank once", "[core][engine][opened]")
++{
++    Bench b("first");
++    b.start(2.0);
++    std::string error;
++    const double centre = b.field("spec.valve.inCentre");
++    int held = 0, blocks = 0;
++    for (int i = 0; i < 24; ++i)
++    {
++        REQUIRE(b.player().setSpec("valve.inCentre", centre + (i % 2 == 0 ? 8.0 : 0.0), error));
++        REQUIRE(b.player().setSpec("valve.exCentre", centre + (i % 2 == 0 ? 8.0 : 0.0), error));
++        b.play(1.0 / 60.0, [&] {
++            held += b.field("comingIn") > 0.0 ? 1 : 0;
++            ++blocks;
++        });
++    }
++    CHECK(b.field("ecu.ran") > 0.3);        // (it came in once, at the first)
++    b.play(0.6);
++    CHECK(held > 0);
++    CHECK(b.field("comingIn") == 0.0);
 +}
 -- 
 2.43.0
