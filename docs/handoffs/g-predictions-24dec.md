@@ -2809,3 +2809,13 @@ by the folder's swap, checked, the off tree put back and checked, 20:31 to 20:38
   (b) X-051: pristine + the stroke GREEN: HELD. The off form + the stroke RED, its floors 36 / 589 / 5672 / 12858 /
       1927 / 1715 against the off form's 55 / 209 / 4944 / 11979 / 2392 / 1805: within half and twice: HELD for five of
       the six rows, MISSED for the builder's six (2.8 times). The stroke neither makes nor cures X-051 beside the mean.
+
+Prediction (00:10Z, 1 Jan), g-pipe-mean's first debt: X-051's face pressures. Scratch counters in Valve::flow, the
+exhaust's side (ex 1), while its area is open: the face's linear pressure faceP(outside + 2 b), its lowest, and the
+share of open samples under 30 kPa absolute; the five X-051 builds (turbo-four-20-gdi, straight-six-twin-turbo-30,
+inline-five-turbo-rally, flat-plane-v8-39-twin-turbo, twin-turbo-hot-vee-v8-40) floored on the dyno at 0.85 of the
+redline, 4 s settled, 1 s counted, per cylinder; pristine 1d41b0ad against my off form:
+  (a) pristine: every cylinder's lowest over 40 kPa; none under 30;
+  (b) the off form: the lowest at or under 5 kPa on the three rows with the most floors (five, flat-plane, hot vee),
+      under 30 kPa on 0.5 to 5 % of their open samples; the four and the six higher, under 1 %.
+  (c) the mean face pressure while open higher on the off form than on pristine by about the pipes' mean (pTurb).
