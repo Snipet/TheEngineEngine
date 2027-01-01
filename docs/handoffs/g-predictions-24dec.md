@@ -3635,3 +3635,20 @@ median under 2.6 (between v2's main-off 2.33 and (B)'s 2.41, within the spread);
 (valve+boost+ecu): its median within 10 % of (B)'s; (iv) the ten cars' levels (the one-second window, held floored at
 0.85 of the redline, the engine's LU by the window's own measure): within 1 dB of v2's on each; (v) torque at the foot
 (first at 1503 rpm) within 0.5 % of v2's.
+
+Read (09:34:16Z), the first form (no steepening behind a turbine), against its prediction at 09:26:24Z:
+- (ii) the mild six's valve+intake+boost shift 2-3: 2.33 (1.55 to 2.81). AS PREDICTED (under 2.6).
+- (iii) valve+boost+ecu's cut: 2.30 against (B)'s 1.91 (+20 %): MISSED (within 10 % predicted). The same row's shift 2-3
+  rose to 3.08 (B 1.73, v2 2.08).
+- (iv) the ten cars' rms over a 10 s hold at 0.85 of the redline: within 0.8 dB of v2's (the flat-plane +0.79). AS
+  PREDICTED as a level (I had named LU; there is no LU measure in the host's library, so the rms is what was read:
+  said). Not predicted, the bands: the 500 Hz octave 1.0 to 3.9 dB under v2's on seven of ten (the six and the hot vee
+  -3.9); the kei -3.3 at 1 kHz.
+- (v) first at 1503 rpm: 235.86 against 235.86 N m. AS PREDICTED.
+- The eight copies' spread (1.2 to 3.6 on one row) is as wide as the moves; my events stopped at the drive's end, so X's
+  late cut cluster (13.3 to 13.7 s) was not in them.
+## 09:34:16Z: the next reads, before they run
+Sixteen copies (dT -0.4 to +0.4), the events over the whole pull from the drive's start, rows valve+intake+boost and
+valve+boost+ecu, on (B), v2, v2 with no steepening behind a turbine, and v2 with none before a turbine (the lead's (a)).
+Predictions: (a), none before a turbine: every event's median within 15 % of (B)'s or under it, on both rows. The first
+form: at least one event more than 15 % over (B)'s, as on eight copies.
