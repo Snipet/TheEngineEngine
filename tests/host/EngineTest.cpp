@@ -3376,7 +3376,8 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
 
     // an Economy service dropped while it prepares returns at once (VER's, 24 Dec: LateBake drops it on the frame's
     // thread when the quality changes, and the application on close; it waited out the full-rate compile, seconds):
-    // the compile goes on alone and its service does not wait for it
+    // the compile goes on alone and its service does not wait for it. By the fact, not a tenth of a second (macOS 31
+    // Dec: 0.114 s): its very compile still runs once the drop has returned; the wall line a backstop in seconds
     {
         Build edited(economy->fields());
         REQUIRE(edited.load(build.save(), BuildPart::Whole, warnings, error));
@@ -3388,21 +3389,20 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
         const auto dropWhilePreparing = [&] {
             auto bakes = std::make_unique<CalibrationBakeService>(economy, quick);
             REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
-            bool preparing = false;
             const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
-            while (!preparing && std::chrono::steady_clock::now() < until)
-            {
-                preparing = bakes->status().preparing;
+            while (!bakes->status().preparing && std::chrono::steady_clock::now() < until)
                 std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            }
-            REQUIRE(preparing);
+            REQUIRE(bakes->status().preparing);
             const auto from = std::chrono::steady_clock::now();
             bakes.reset();
             return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count();
         };
         const double seconds = dropWhilePreparing();
+        const int n = FullRateProgram::compilesStarted();   // (of() below finds the one in flight, or starts one)
+        const bool compileRanOn = !FullRateProgram::of(economy)->ready() && FullRateProgram::compilesStarted() == n;
         CAPTURE(seconds);
-        CHECK(seconds < 0.1);
+        CHECK(compileRanOn);     // it returned before the compile ended: it did not wait for it
+        CHECK(seconds < 5.0);    // (a backstop: the compile alone is 7 to 9 s)
         CHECK(FullRateProgram::compilesStarted() - compilesBefore == 1);
     }
 }

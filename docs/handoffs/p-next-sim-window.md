@@ -997,3 +997,15 @@ from a clean build at 01:41.
 - N4, for the turbo window before P's bake: `n4-outlet-heat` bccda863, over the 17, `n4-gate-stroke` and
   `n4-four-spring-45`. It can move only the flat-plane's and the rotary's cells. Those are judged by their nudges: the
   rod for the flat-plane, the displacement for the rotary.
+
+**B's wheel probe behind the keys (IE-C at the lead's word, 01:45):** `b-g29-probe-v4` 009b8235, then `-v5` 5ea06fee.
+P laid both over 5501c828 at 01:52: plain. The tree is **91b169cbf2177c9e0bc727c3507552639e183df4**, IE-C's to the hash.
+`sim` faccf7a1 and `content/builds` 8b7ab8f3 are unmoved. The probe touches `app/`, `shell/`, `docs/controls.md` and
+`tests/shell` alone. P's day tier on 90d2c8d6 stands for everything but the shell's entries; IE-C runs the whole tier on
+91b169cb.
+
+**HEAT for the values bake's push (HEAT, 01:48):** form A is `heat-same-engine-v3` dcad2310, then `heat-predict-start`
+9ca729a7 (unchanged), then `heat-one-road-v3` 7912f03d, filed over main 0429792f.
+- On this window's tree 88ff5605, form A goes on only with `git am -3`; the other two go on plain.
+- Once HEAT's duck (`heat-open-duck-v2`, the window after) lies under it, one-road does not go on: both write `SimHost.cpp`.
+- HEAT lays all three again on that push's base when it stands. P sends HEAT the base.
