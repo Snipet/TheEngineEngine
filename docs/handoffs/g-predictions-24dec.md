@@ -3690,3 +3690,19 @@ Reads (10:06:15Z), (a) as a form over (B), against 09:51:24Z:
   the hot vee -3.8 at 500.
 - Torque within 0.5 % on all eleven (first at 1503 rpm +0.46 %). AS PREDICTED.
 - X's rows and the tier: not yet run on this form.
+
+Read (10:18:06Z), X's two rows on (a) as a form, sixteen copies: every event's median the same as the scratch (a)'s, to the
+digit (the same pipes, placed by the key). AS PREDICTED. (a) is committed on top of v2 in my (B) tree (eaf81167); neither
+is cut: the lead's 09:53 rests the choice on VER-G's thirteen shipped builds and X's meaning of the bound.
+
+## 10:19:10Z, 1 Jan: our bank's trace every 15 degrees against N3's Ford trace (the lead's ask at 09:25), before it runs
+The hot vee, one scroll, target 60 kPa (N3's point: 17.2 to 17.4 bar), full pedal, 2000 rpm; 30 cycles folded by the
+first cylinder's angle; the first primary's port end and housing 0, absolute. Predictions: v2's port trace sd about
+0.3 bar and its peaks 2.1 to 2.4 (N3's 0.31 and 2.2 to 2.3); (B)'s about 0.25 and 2.1; the steepest 15-degree rise on v2
+about half Ford's in bar (Ford's 0.76 bar in 15 degrees, -105 to -90), and on (B) under v2's.
+
+Read (10:20:12Z), our bank's trace against Ford's: NOT AT N3's POINT, so no comparison is drawn. My run (the hot vee,
+boost.scrolls 1, boost.target 60000, full pedal, dyno 2000 rpm, 6 s settled, 30 cycles) read 435 to 438 N m, 13.7 bar of
+mean pressure, not 17.2; the first primary's port end ran 0.97 to 1.49 bar absolute (mean near 1.2), where N3 read a mean
+of 1.57 and peaks of 2.2 to 2.3 on my form. At my point v2 and (B) differ little (peaks 1.49 and 1.45). The predictions
+(sd about 0.3, peaks 2.1 to 2.4) cannot be judged at the wrong point: said as not met, the setting to be matched to N3's.
