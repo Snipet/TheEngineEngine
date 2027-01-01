@@ -1334,3 +1334,6 @@ as one step.
   its one plain reading, as G's comment says it must be when the wall lands.
 - VER-S's note for the order: G's case seeds by `noise.rs` alone. Under HEAT's form A it needs `line` beside it, and
   HEAT re-lays.
+- (HEAT, 04:25) Row 5 of the window after: `heat-open-duck-v2` 60d38334. It is tree 0273d02b over 88ff5605 + 2f828e73 +
+  94c04a54, with no `sim/` (it stays 283084f0). Its tier was 1157 passed, 2 failed, 0 skipped of 1159; P has asked which
+  two. The glide's sum follows, and it changes `sim`. (Recorded 04:26.)
