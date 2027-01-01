@@ -313,7 +313,7 @@ Sources: [Full-Race, F-150](https://www.full-race.com/resources/articles/inside-
 | V6 pickup, 3.5 EcoBoost | **not found** | |
 | **rally five, 3B and RS2** | **34 mm opening, 37 mm valve; one EXTERNAL gate, one for the engine** | READ, two owners with calipers on a 3B's and an ABY/ADU's, and one says an RS2's; a third measured 30, "only about 6 mm of travel" |
 
-- The five's is the best-measured gate I have. It is a valve on a stem beside the manifold, not a flap in the housing; its travel, 6 mm, is under a quarter of the bore, so it never opens fully: as a hole it passes about what a 29 mm one would (WORKED OUT: the curtain, 34 x pi x 6, is 0.71 of the port).
+- The five's is the best-measured gate I have. It is a valve on a stem beside the manifold, not a flap in the housing; if the 34 mm one travels the 6 mm that the owner of the 30 found on theirs, it never opens fully: it passes about what a 29 mm hole would (WORKED OUT: the curtain, 34 x pi x 6, is 0.71 of the port).
 - For the rest the way left is the one used for the GTI: a picture of the flap beside something of known size, or a caliper.
 
 Sources: [valve 37, opening 34](https://www.s2forum.com/forum/technical/engine-and-turbo/34657-wastegate-valve-diameter), [the same, another owner](https://www.s2forum.com/forum/technical/intake-and-exhaust/76185-wastegate-valve-seat-removal), [N54 arm](https://vargasturbo.com/product/vtt-n54-waste-gate-repair-kit-rattle-fix/).
