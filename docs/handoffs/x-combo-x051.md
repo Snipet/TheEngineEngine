@@ -150,6 +150,16 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
       flat-plane 0.881 and 0.899 / 0.882 and 0.900; vee 0.854 and 0.799 / 0.853 and 0.799.
     - Every trough sits on its outlet, and none is more than 0.05 under it (the five is 0.004 under). The two forms
       agree within 0.008, because at 6 to 22 kPa of boost the law hardly acts.
+  - **G's boosted lug (06:13:27).** The 1500 rpm lug had only 6 to 22 kPa of boost, so G read on boost too. Both
+    forms; the trough over its own mean, with the law / without it, and the outlet at the trough (both sides):
+    - vee, 2485 rpm (122 kPa): 0.745 / 0.720; outlet 0.487, 0.448 / 0.488, 0.449
+    - vee, 1981 rpm (31 kPa): 0.790 / 0.781; outlet 0.703, 0.742 / 0.697, 0.734
+    - six, 2020 rpm (100 kPa): 0.772 / 0.752; outlet 0.517, 0.497 / 0.521, 0.500
+    - six, 2532 rpm (100 kPa): 0.754 / 0.735; outlet 0.476, 0.510 / 0.505, 0.473
+
+    No trough is under its outlet on either form. At 100 to 122 kPa of boost the margin is 0.23 to 0.26 (my reckoning
+    from G's figures against the higher side; G's message says 0.23 to 0.30). At 31 kPa, the vee at 1981 rpm, it is
+    0.047 to 0.048. N3's caution on 2000 to 2500 rpm applies.
   - **RULED: the outlet tripwire stays SAID, not red.** The form without the law crosses it nowhere, at full load or
     at the lug, so the line cannot be shown to bite. The row prints each build's margin, and its one red line is the
     six's measured 0.55. N3 agreed to this branch at 06:09.
