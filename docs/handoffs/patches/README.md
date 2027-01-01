@@ -1,4 +1,4 @@
-s1-one-player.patch: S1, 1 Jan, sha256 4567d697, tests only, for the push after the window, over `s1-high-band-day` e04a84b5: one compiled player a process where a case made its own; some 208 s of the day's tier here, every line printed the same. Page: docs/handoffs/s1-one-player.md.
+s1-one-player-v2.patch: S1, 1 Jan, sha256 7baec63e, replaces 4567d697 (VER-E's LOW closed: EngineTest's proof holds the controls), tests only, for the push after the window, over `s1-high-band-day` e04a84b5: one compiled player a process where a case made its own; some 208 s of the day's tier here, every line printed the same. Page: docs/handoffs/s1-one-player.md.
 
 s1-wall-carry-v3.patch: S1, 1 Jan, sha256 983d48b3, replaces v2 cd3b40ab and 11dead43 (`sim/` the same to the byte; a typed length's case, day and night), over `s1-high-band-day` and `s1-one-player`. FOR A VALUES PUSH, BEHIND `n4-outlet-heat`, not for a keys window. Page: docs/handoffs/s1-wall-carry.md, its first section.
 
