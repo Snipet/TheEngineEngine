@@ -37,6 +37,9 @@ namespace
     double corner(const std::vector<float>& x, double from, double to, std::size_t d)
     { double m = 0.0; for (std::size_t i = std::size_t(from * kRate) + 2 * d; i < std::min(x.size(), std::size_t(to * kRate)); ++i) m = std::fmax(m, std::fabs(double(x[i]) - 2.0 * double(x[i - d]) + double(x[i - 2 * d]))); return m; }
     double peak(const std::vector<float>& x, double from, double to) { double p = 0; for (std::size_t i = std::size_t(from * kRate); i < std::min(x.size(), std::size_t(to * kRate)); ++i) p = std::fmax(p, std::fabs(double(x[i]))); return p; }
+    // the loudest 50 ms (no weighting): what an ear takes a pop by, beside its corner (HEAT)
+    double loudest(const std::vector<float>& x, double from, double to)
+    { double m = 0.0; const std::size_t n = 2400; for (std::size_t i = std::size_t(from * kRate); i + n <= std::min(x.size(), std::size_t(to * kRate)); i += n / 2) { double e = 0.0; for (std::size_t k = 0; k < n; ++k) e += double(x[i + k]) * double(x[i + k]); m = std::fmax(m, std::sqrt(e / double(n))); } return m; }
     std::string idOf(const en::Choice& c) { return std::string(en::shapeName(c.shape)) + " " + std::to_string(c.count) + " " + c.kind; }
 
     BUILD_TEST(zzPick, "zz.pick")
@@ -44,7 +47,7 @@ namespace
         const std::vector<std::string> files{ "default.json", "cars/rwd-v8-coupe.json", "cars/awd-turbo-six.json", "large-diesel.json", "first.json", "archetypes/v6-35-na.json", "bike-superbike.json", "v10.json", "archetypes/rotary-twin-13.json", "archetypes/rotary-twin-na-side-port.json" };
         const bool air = std::getenv("AIR") != nullptr;   // the air conditioner on, in every host alike
         const std::string file = files[static_cast<std::size_t>(std::atoi(std::getenv("PART")))];
-        int picks = 0, stops = 0, loud = 0, late = 0, unducked = 0, n = 0; double worstTurn = 0, worstAfter = 0; std::string a, b;
+        int picks = 0, stops = 0, loud = 0, late = 0, unducked = 0, n = 0; double worstTurn = 0, worstAfter = 0, worstLoud = 0; std::string lo; std::string a, b;
         for (const en::Choice& c : en::choices())
         {
             if (const char* only = std::getenv("ONLY"); only != nullptr && idOf(c).rfind(only, 0) != 0) continue;
@@ -63,6 +66,8 @@ namespace
                 CHECK_MSG(h.read("layoutRefused") == 0.0 && h.read("lay.n") == (c.shape == en::Shape::rotary ? 3 : 1) * c.count, idOf(c));
                 if (m > 0) continue;
                 { Host k(rig.sim); k.open(file); if (air) k.doc->set(k.doc->find("engine.airCon"), 1.0); CHECK(en::choose(*k.doc, c)); start = k.key(12.0); }
+                const double loudNow = loudest(x, 0, 2) / std::fmax(loudest(before, 0, 1), loudest(x, 5, 6));
+                if (loudNow > worstLoud) { worstLoud = loudNow; lo = idOf(c); }
                 for (const std::size_t d : { std::size_t(1), std::size_t(48) })
                 {
                     const double idle = std::fmax(corner(before, 0, 1, d), corner(x, 5, 6, d)), turn = corner(x, 0, kDown + kSilent + 0.1, d) / idle, after = corner(x, 0, 2, d) / idle;
@@ -73,12 +78,12 @@ namespace
                     ++n; if (turn >= 1.25) { ++loud; } if (after >= bound) ++late;
                     if (turn > worstTurn) { worstTurn = turn; a = idOf(c) + (d == 1 ? " tick" : " thump"); }
                     if (after / bound > worstAfter) { worstAfter = after / bound; b = idOf(c) + (d == 1 ? " tick" : " thump"); }
-                    if (turn >= 1.25 || after >= bound) std::printf("  OVER %s, %s, %s: the switch %.2f, the 2 s %.2f of an idle against %.2f (own start %.2f, swing %.2f)\n", file.c_str(), idOf(c).c_str(), d == 1 ? "tick" : "thump", turn, after, bound, own, swing);
+                    if (turn >= 1.25 || after >= bound) std::printf("  OVER %s, %s, %s: the switch %.2f, the 2 s %.2f of an idle against %.2f (own start %.2f, swing %.2f); its loudest 50 ms %.2f of an idle's\n", file.c_str(), idOf(c).c_str(), d == 1 ? "tick" : "thump", turn, after, bound, own, swing, loudNow);
                 }
                 std::fflush(stdout);
             }
         }
-        std::printf("PICK %s%s: %d picks, %d stop it, %d not ducked; of %d readings the switch over 1.25 in %d (most %.2f, %s), the 2 s over its bound in %d (nearest %.2f of it, %s)\n", file.c_str(), air ? " AIR" : "", picks, stops, unducked, n, loud, worstTurn, a.c_str(), late, worstAfter, b.c_str());
+        std::printf("PICK %s%s: %d picks, %d stop it, %d not ducked; of %d readings the switch over 1.25 in %d (most %.2f, %s), the 2 s over its bound in %d (nearest %.2f of it, %s); the loudest 50 ms of the 2 s %.2f of an idle's, %s\n", file.c_str(), air ? " AIR" : "", picks, stops, unducked, n, loud, worstTurn, a.c_str(), late, worstAfter, b.c_str(), worstLoud, lo.c_str());
         return 0;
     }
 
