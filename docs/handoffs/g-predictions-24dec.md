@@ -3368,3 +3368,13 @@ window's head, its sim swapped to law/wcleanOnC and back, checked): 7 of 8 passe
   (the stronger pulses). The turbine inlet over the intake is 1.03 to 1.08 on both. NOT LOOSENED: the case's owner's
   and the lead's to judge (the port or the turbine inlet is what the source speaks of).
   SO THE FILE DROPS THE STEEPENING'S SWITCH: the mean, N4's law, vLaw's mean, the lent line; the steepening as today.
+
+(05:44:19Z) THE FINAL FORM (law/wfinal, on the window's sim): the mean (wtPM's), N4's law, vLaw's mean, the lent line
+(convE also where exh.b.turbined: the builder sets it in shape(), at every build), the steepening as today; X's count
+(the converged floor at the root's guard; nKnee, said) and the port row's counters (pRootMin / Sum / N, read by cases).
+Cases (tests/sim/exhaust): PipeMeanTest.cpp (wtPM's three, the key's census over every shipped build, the port row
+said), and ValveTest's X-051 with its shipped arm judged.
+Prediction, before they run: the two pulse cases and the gain case GREEN (as on 1d41b0ad); the turbine's loss on the
+turbo four 6 to 13 dB GREEN (N4: 8.4 to 12.7); the key's census: on for every build with a turbine on the builder,
+off for the rest, 0 not as they should be; the boosted-by-the-machine builds with no turbine: the superchargers, some
+(named when read); the port row: the four and the vee UNDER 0.58 (said), the guard 0; X-051 both arms 0 on all 27.
