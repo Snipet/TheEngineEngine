@@ -34,7 +34,11 @@ tests/sim/combo and tests/sim/core (42), nothing in ui/, tests/ui/, shell/ or te
 are LLVM, Catch2 and fminus, and at run time it reads sim/ and content/.
 
 - **New judge (v5), lanes 1-3:** 150 of 150 combo night entries passed, 01:27:46 to 05:24:36 (3 h 57 min). Prediction
-  150 of 150: hit. Wall 7.5 to 9.5 h: MISS (K's weights are other runners' seconds; lane 4 freed its core at 03:39).
+  150 of 150: hit. Wall 7.5 to 9.5 h: MISS. Why: I took K's weights
+  (seconds on the soak's runner) as this machine's. 78169 weighted seconds ran in 3 h 57 min on 3 lanes, about 42800
+  lane-seconds, so this machine ran them some 1.8x faster than the runner (K's one reading: 1.35x on K's machine).
+  Lane 4 also freed its core at 03:39. The next such estimate divides the weights by the machine's own ratio, read
+  first on one entry.
   - 2818 combo row lines; 323 rows took copies (238 pull, 1 launch, 72 tour, 12 flip).
   - 27 NEAR lines (26 with no record, plus X-097).
   - X-097: NEAR, median 2.03 over 40 copies, against its bound 2.302 and red ceiling 2.438; 17 of 40 over the bound,

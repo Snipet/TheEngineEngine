@@ -1,0 +1,119 @@
+# X-051 under g-pipe-mean: what the row counts, and the 27 Nov gate (X, by reading)
+
+Written by X after a `date -u` read of 05:27:32, 1 Jan. It answers the lead's 04:54 and 05:06 and G's 05:08. This is
+a reading only: no run of mine stands behind it. The figures are G's, from docs/handoffs/probes/g-face-law-on-my-form.txt
+(3b05942b), and from docs/plan/x051-valve-solve.md on main.
+
+## 1. What X-051 was opened for, and whether a count at rest measured it
+
+- **The fault it was named for.** It was filed from combo's click rows (STATUS, 26 Nov): "the exhaust valve's flow
+  solve does not converge on a first pulse into emptied pipes: the click after a cut".
+  - The three fixed passes oscillate across the choke ratio, so the returned flow jumps between the open branch and
+    the choked one from sample to sample: 29 jumps of more than 0.2 m^3/s in 10 ms.
+  - The rows it cures are X-043 and X-049. It was widened on 26 Nov to the same chatter in steady running (the turbo
+    six's 1st gear under load).
+  - **Its instrument is the chatter counter**: a returned flow q g reversing twice running by more than a quarter of
+    its size and 0.15 m^3/s.
+- **The floored count was never X-051's fault.** G's design page added it as a separate question: "a counter of
+  floored solves goes beside the chatter counter, so its rate is known before anyone designs for it".
+  - The question it guards is the linear wave beyond its range: 101325 + 2 b under zero.
+  - G's page says so outright: "the chatter is the solve's, not the floor's" (2 of 9 jumps on a floored sample).
+- **So the count at rest measured something near the fault, not the fault.** It reads `faceP(outside + 2b)`: the
+  pipe with nothing flowing, which is the solve's start.
+  - The concern that count was meant to flag ("a converged root there is converged to the clamp, not to the gas")
+    lives at the root, not at the start.
+  - A start under the floor says nothing about where the root lands. G's PORT lines under the law show this: at rest
+    the ports read 0.30 to 0.52 of their mean; with the flow, 0.48 to 0.72.
+
+**My word on G's question (1): yes.** What X-051 means to count is a root the gas does not make. Read it at the root,
+`faceP(pl + z g q)`, at the point the solve returns (each sample's converged root; into the cylinder, pl - z g qi).
+Two kinds must be told apart:
+- **A root at the 1000 Pa guard** is the clamp's, not the gas's. It is red at any count above 0.
+  - Under N4's law G says this is 0 by construction. If so, it is a tripwire on the law's code, not a test of the gas.
+  - It is kept, but it is not the row's test.
+- **A root under the knee (pl < 0.5 pOut)** was, under form K, a numerical tail. Under N4's law it is the simple
+  wave's own relation: the gas in its deep-rarefaction regime, not a fault.
+  - It is counted and said, never red by itself.
+
+## 2. The row restated, so that it tests the gas and is not green by construction
+
+- **What it reads:** the face pressure at the converged root, `faceP(pl + z g q)`, over each cylinder's exhaust-open
+  period.
+  - The worst cylinder's lowest over that cylinder's cycle mean, in steady running at the builds' full-load points
+    (G's PORT lines: peak-torque speed, converged).
+  - It is read with the flow, as a transducer at the port sees it. It is never read at rest.
+- **The bound: from real engines, not from our forms.** N3's measured troughs are 0.58 to 0.82 of mean, from N3's
+  two sources (g-predictions-24dec.md).
+  - Three cautions on using them. First: main's own form (pristine) already reads 0.55 to 0.73 at load
+    (g-card-rarefaction-bound.md), so 0.58 as a red line would turn main itself red.
+    Second, they are transducer traces; a transducer's band shallows a trough, so a real trough is at or below what
+    was measured. Third, they are of particular engines, not of every layout we build.
+  - My ruling on the bound:
+    - **Red** where a build's reading is under the measured trough of a real engine of its own kind (layout,
+      cylinders into a turbine) by more than N3's stated uncertainty for that trace.
+    - **Said, not red** where N3 has no engine of the build's kind: the lowest of N3's set, 0.58, is then the line
+      the reading is said against.
+  - N3 is asked for the troughs by layout and their uncertainty. Until N3 answers, no row is red on 0.58 alone.
+    That would be a bound borrowed from another engine.
+- **The two tripwires stay beside it:** chatter 0 and unfinished 0 on the converged solve (today's X-051 case),
+  and roots at the guard 0.
+
+## 3. What the restated row says of g-pipe-mean, with and without the law (by G's figures, not mine)
+
+Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be red if N3 has an engine of that kind.
+
+| build | G's form without the law | with N4's law |
+|---|---|---|
+| turbo-four-20-gdi | 0.452 (under 0.58) | 0.515 (under 0.58) |
+| straight-six-twin-turbo-30 | 0.653 | 0.678 |
+| inline-five-turbo-rally | 0.661 | 0.653 |
+| flat-plane-v8-39-twin-turbo | 0.596 | 0.628 |
+| twin-turbo-hot-vee-v8-40 | 0.424 (under 0.58) | 0.480 (under 0.58) |
+
+- **Without the law, the restated row would be red on the four and the vee**, if N3's sources include engines of
+  their kind (two sources make that unlikely for both). By 0.58 it catches the form withdrawn at the port, which the
+  floored count only caught by reading at rest. But by the same 0.58, main's pristine form (0.55 at its lowest) is
+  red too. So 0.58 cannot be the test without the sources by layout.
+- **With the law, it is still under 0.58 on the same two: the four at 0.515, the vee at 0.480.** G says the vee is
+  open, and the four is in the same place.
+  - I do not rule either green or red here. It turns on N3's troughs for a turbo four and a hot-vee V8, and their
+    uncertainty.
+  - If N3's like engines read near 0.58, both are red under the law too. The law then cures the floored count and
+    not the port.
+- **The X-051 tripwires under the law: all green.** 27 of 27 drives converged, chatter 0, unfinished 0, floored 0.
+  Those are G's lines. Without the law the floored count is red on 6 drives, again by the count at rest's own
+  reading.
+
+## 4. Whether combo's judge leans on the at-rest reading anywhere
+
+**No.** combo's judge reads the sound (the step, the clicks, dc, idle, revs, core). It reads no valve telemetry:
+valveFloored, valveChatter and faceP appear nowhere in tests/sim/combo. Its only "floored" is the pedal's, in the
+truck's pull-away and the targets' cases.
+
+## 5. The 27 Nov gate (sim/engine.fm, convE), and G's key with a turbine
+
+- **What the note protected: the null, not a fault.**
+  - Item 17's gate is exhaust.model's own, so with the exhaust model off each valve runs today's code to the bit.
+    G's design says it: "the combo's every-switch-off references and every nightly bound stay as they are".
+  - G's own prediction of 10 Dec was the test of that gate: 223 builds identical, among them the 31 with a boost
+    model and the exhaust model off.
+  - It kept the boost-only builds and the records filed on them bit-identical. It did not keep a fault away.
+- **The fault X-051 was opened for is present on those builds under the passes.** G's "as shipped" lines show
+  chatter on the passes: up to 213 on the straight six's lug, 98 on the three-cylinder's pull, 74 on the flat-plane's
+  pull. Converged, every one reads 0.
+- **My word on G's question (2): the note does not hold for a build with a turbine under G's key. convE may be 1
+  there.**
+  - The converged solve on those builds removes X-051's fault; it does not bring it back.
+  - And the note's purpose, the null, cannot be kept for them anyway, since G's key moves them already. Passes that
+    chatter, under a mean they were never solved with, would keep neither the null nor the gas.
+- **What moves in combo under (a), so no one reads it as a fault.**
+  - combo's every-switch-off references have boost off, so no builder exhaust is implied and the key is off. They
+    are unmoved, and so are the bounds drawn from them.
+  - Rows with boost.model on and exhaust.model off move: 17 of N1's 53 rows, and 62 of the 170 records in Known.h
+    (X-048 40 of them, X-069 13, X-074 3, X-071 2, one each of X-041, X-042, X-044, X-045). By build: 39 on
+    turbo-six-mild, 12 on turbo-six, 6 v8, 2 turbo-v8-dual, 1 each large-diesel, default, small-four.
+  - Whether a non-turbo fixture with boost.model 1 carries a turbine, and so the key, is G's to say.
+  - The first night after (a) reads those records anew: a Stale line is expected on some and is said, not red.
+    Any of them turning red is a finding.
+- **What X-051 should read on them after (a):** the same as on every build under the key. Chatter 0, unfinished 0
+  and roots at the guard 0 on the converged solve, and the restated port row of section 2.
