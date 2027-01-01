@@ -1594,3 +1594,14 @@ which will have `-4` and the glide's v2.
   rotaries' included**, under H2's idle law and the air conditioner.
 - Without `n1-shared-port-4` (N1's held points say it owes the keys alone) and without the glide's v2. The real chain
   runs on (B)'s final tree.
+- **B0b, `n1-bench-guard` 251072d5 (N1, 05:53):**
+  - N1's runs are done: 149 of 149 under it alone, day and night, on `main`. With `s1-one-player-v2` over it, 112 of 112
+    by day and 24 of 24 by night (less `RadiateTest.cpp`, which does not apply on `main`).
+  - N1's "not to be laid yet" note in its commit is lifted for N1's part. **VER-E has it to read.**
+  - Its place: after `n1-one-bench`, before `s1-one-player-v2`, as laid above.
+- **`n1-shared-port-idle-count` v2 is likely.** Only its tag changes ([rotaries] added), so that its 174 s run in H2's
+  rotary entry, not in "the full forms" (1005 s of 1800). The row stays as it is until N1 sends a sum. N1's runs over H2's
+  files are going; `sim` 1323653f matches N1's.
+- **L's `l-firing-trim` (L, 05:52):** L laid P's recipe from 0e841ee6 and matched both hashes (9870ef29, and 60f4ffdd
+  after the duck). L's commit there gives `sim` 120e7a83, and the glide and bank-glide go on plain over it to `sim`
+  bcbc365e. Not filed yet.
