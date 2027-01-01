@@ -2858,3 +2858,104 @@ turbine at the outside's, my off form with the valve's gain at the outside's, N3
 NONE holds it on all five; each reads under 0.3 on the four and the hot vee. (X-051 is red on all of them: the floors
 are this trough reaching 1 kPa; z at the mean makes a swing's share of the mean what it was and its absolute size the
 mean's times, my reading at 15:35.)
+
+Read (00:20Z), the face's lowest over its mean while open, by form (the same probe; the five builds four / six / five /
+flat-plane / hot vee; lowest kPa / mean kPa -> the ratio):
+  | pristine 1d41b0ad | 0.55 / 0.71 / 0.67 / 0.73 / 0.68 |
+  | the mend, today's floor | 1.0/242.7 0.004 / 24.4/228.9 0.11 / 1.0/234.6 0.004 / 20.7/268.6 0.08 / 1.0/286.3 0.003 |
+  | the mend, the law | 0.004 / 25.2/228.1 0.11 / 3.2/233.1 0.014 / 29.8/267.9 0.11 / 0.004 |
+  | off, after the turbine at the outside's | 0.004 / 31.3/229.2 0.14 / 5.3/232.8 0.02 / 37.9/267.4 0.14 / 0.004 |
+  | off, the valve's gain at the outside's | 0.004 / 13.9/223.7 0.06 / 1.0/218.1 0.005 / 10.8/256.2 0.04 / 0.003 |
+  | N3's form (d872f13f's sim on 1d41b0ad's tests and content: said) | 0.004 / 18.3/225.3 0.08 / 0.004 / 15.3/263.7 0.06 / 0.004 |
+  | my off form | 0.004 / 0.15 / 0.03 / 0.13 / 0.004 |
+  NONE holds 0.55: HELD as predicted. Every form of the mean, N3's included, takes the four, the five and the hot vee to
+  the 1 kPa floor. The measured troughs (0.58 to 0.82 of the mean, N3's two sources) say a real pipe does not, and
+  pristine (0.55 to 0.73, no mean) does not either. So the trough's depth is not a matter of which pipes take the mean,
+  nor of the valve's gain: it is what z at the mean does to every swing at once (the same share, its absolute size
+  the mean's times), with nothing in the line to bound a rarefaction the way a real gas bounds it.
+  My reading, not shown: the honest cures are (i) the mean in z with the rarefaction bounded where the gas would reverse
+  (the law's rarefaction side, which (iii) showed breaks the brake as built: its speed stalls the trough), or (ii) z at
+  the mean with the line's waves clamped at the face to no lower than a set share of the pipe's mean (a guard with a
+  measured figure under it, 0.55). Neither is built. (ii) is a guard, not physics, and is the lead's to rule.
+
+Prediction (00:21Z, 1 Jan), road (ii) as ruled (00:20): a TRIAL, not filed. THE GUARD: each cylinder's arriving exhaust
+wave bE (after the shared port's half-shift, before stepAreas, so the valve's solve and the cylinder's ppE both see
+it) held so that the face's linear pressure outside + 2 bE is no lower than 0.55 of its port's mean (exh.portMean:
+0 under model 0 and unblown, where the guard cannot act). engine.fm beside my lent line: a second lent line if it
+lands. Counted: open-valve samples and those clamped, per build. On my off form (tree-clamp), against pristine and the
+off form:
+  (1) X-051 GREEN; the face's lowest over its mean while open 0.55 or more on all five (by construction of the
+      guard's floor against the port's mean, which stands above the face's mean: so over 0.55 of the face's);
+  (2) the guard acts on 1 to 6 % of open samples floored at 0.85 of the redline on the four and the hot vee (their
+      under-30-kPa shares were 5.1 and 2.9 %, and the guard's line is higher), under 1 % on the six and the flat-plane,
+      and 0 at a cruise (0.3 pedal, 2500 rpm); I expect the four to be over 5 % and (ii) refused by the 5 % bar;
+  (3) at the cruise (where it does not act) mass, pTurb and shaft the same as the off form to 0.1 %; at full load
+      within 1 % except the four;
+  (4), (5): read only if (1) to (3) hold.
+
+Read (00:24Z, 1 Jan), road (ii), the face guard as a trial (scratch probe [.gclampbars], TEE_CORE_SIM; the off form
+with the guard, tree-clamp; each build floored at 0.85 of the redline and at a cruise, 0.3 pedal and 2500 rpm; the
+face's lowest over its own mean while open / the guard's share of open samples):
+  | build | pristine floored, cruise | off floored, cruise | the guard floored | the guard cruise |
+  | turbo four | 0.549, 0.505 | 0.004, 0.204 | 0.576 / 32.0 % | 0.599 / 14.1 % |
+  | builder six | 0.711, 0.592 | 0.152, 0.491 | 0.609 / 24.3 % | 0.625 / 4.5 % |
+  | rally five | 0.668, 0.429 | 0.035, 0.330 | 0.598 / 36.5 % | 0.621 / 11.0 % |
+  | flat-plane | 0.733, 0.506 | 0.135, 0.442 | 0.534 / 34.4 % | 0.607 / 6.9 % |
+  | hot vee | 0.700, 0.503 | 0.004, 0.357 | 0.541 / 30.9 % | 0.570 / 6.9 % |
+  BAR 2 FAILS: the guard acts on 24 to 36 % of the open samples floored and 4.5 to 14 % at a cruise; the ruled limit
+  is 5 %: by the lead's word (ii) IS REFUSED. It is not a guard here but the model.
+  BAR 1 FAILS on two: the face's lowest over its own mean 0.534 (the flat-plane) and 0.541 (the hot vee): the guard's
+  floor is 0.55 of the PORT's mean, and the face's own mean while open stands above it: my "by construction" was
+  wrong. (X-051 not run: the trial is refused on bar 2 before it.)
+  Against my prediction: (1) MISSED (two under 0.55); (2) 1 to 6 %: MISSED by far (24 to 36 %); "the four over 5 % and
+  (ii) refused": HELD, and every build with it; (3) not read as a bar (the trial refused): at the cruise the guard
+  acts too (4.5 to 14 %), so no point of "where it does not act" was found among these.
+  Seen beside it, said: pristine's own lowest at a cruise is 0.43 to 0.59 of its mean, the five the lowest: the 0.55
+  of N3's sources is a figure at load; a light load's pipes ring deeper on pristine too.
+
+Prediction (00:26Z, 1 Jan), study (a) for a later window (a page, no file): which part of the mend gave the builder's six
+its +3 to 5 dB, each ALONE on pristine: R-after (the pipes after the turbine at their side's mean; those before it at
+the outside's, so the valve's gain reads 0; today's steepening on), R-gain (no pipe at a mean; the valves handed the
+port's mean, outside + pTurb; today's steepening on), R-steep (no mean, no gain; the key's pipes read linearly). Bars
+per remnant: the six's whole level (the bench's left channel, [.gsound], its four rows) against today; X-051 by the
+folder's swap; diesel.brakes by the swap; the face's lowest over its mean floored and at a cruise ([.gclampbars]).
+  (a) the six's rise is mostly R-gain's: at least 2 of the 3 to 5 dB at the redline rows (the valve's gain sets how
+      much each release puts into the pipe); R-after under 1 dB; R-steep under 0.5 dB (it was within 0.3 of the law);
+  (b) X-051 GREEN on all three (the floors came from z at the mean before the turbine, which none of them has);
+  (c) diesel.brakes GREEN on all three (the brake was lost to the pre-turbine mean with steepening);
+  (d) the face's lowest over its mean at 0.55 or more floored on all three, as pristine.
+
+Read (00:51Z, 1 Jan), study (a): each remnant of the mend alone on pristine (the six's sound and the face by
+TEE_CORE_SIM; X-051 and diesel.brakes by the folder's swap, checked, the off tree put back and checked at 00:50):
+  | | the six's whole level against today, 0.3/2500, 0.3/red, full/2500, full/red | X-051 | diesel.brakes (matched, 2000) | the face's lowest/mean floored, cruise (four / six / five / flat-plane / hot vee) |
+  | my off form (the whole mend) | +0.5, +5.0, +3.1, +4.4 | red | green, 462 kW | 0.004 / 0.15 / 0.03 / 0.13 / 0.004; cruise 0.20 to 0.49 |
+  | R-after (the pipes after the turbine at their mean) | +0.0, +0.0, +0.2, +0.1 | GREEN | GREEN, 360 kW 265 kPa | 0.61 / 0.72 / 0.66 / 0.74 / 0.71; cruise 0.42 to 0.59 |
+  | R-gain (the valves handed the port's mean) | -0.1, +0.2, -0.5, -0.2 | GREEN | GREEN, 365 kW 269 kPa | 0.66 / 0.76 / 0.71 / 0.78 / 0.75; cruise 0.42 to 0.61 |
+  | R-steep (the key's pipes linear) | -0.1, +0.1, -0.0, +0.0 | GREEN | GREEN, 361 kW 266 kPa | 0.60 / 0.72 / 0.66 / 0.74 / 0.71; cruise 0.42 to 0.60 |
+  (above 2 kHz each remnant within 0.4 dB of today in every row)
+  (a) the six's rise mostly R-gain's: MISSED: no remnant gives it: all three within 0.5 dB of today. THE +3 TO 5 dB
+      IS THE PIPES' MEAN BEFORE THE TURBINE (z at the mean) ITSELF: the same term that takes the face to its floor.
+  (b) X-051 green on all three: HELD. (c) diesel.brakes green on all three: HELD (at pristine's 361 / 266 within 1 %).
+  (d) the face's lowest at 0.55 or more floored on all three: HELD (0.595 to 0.779).
+  So no remnant gives the owner part of what was asked: each keeps every bar and does nothing a level shows. The
+  louder turbo engine and the floor-deep trough are one term; until a rarefaction is bounded as a gas bounds it (road
+  (i)), the one does not come without the other.
+
+Prediction (00:55Z, 1 Jan), card (c), the superbike's pop (HEAT's control: bike-superbike let fall alone from 1300 rpm to
+its idle, the loudest 20 ms at 12.6 times the idle's). By reading: bike-superbike is the reference's exhaust and ECU
+(model 0), whose pops are Combustion::charge's two: (1) a poor burn (last cycle's cBurn under 0.75: 20 kPa x (0.75 -
+cBurn) x 0.5..1), (2) the overrun's fuel cut (dfco or the limiter: 30 kPa x 0.35..1, its chance falling over 2.5 s
+from the lift), both scaled by ecu.pops (0.3). Scratch counters of each kind's firings and largest amplitude; the probe
+holds 1300 rpm on the dyno pedal up 2 s, frees it, 3 s; the idle read 1 s after:
+  (a) the loudest 20 ms at 8 to 16 times the idle's (HEAT's 12.6 within its copies' spread), and it is a kind (1)
+      pop: a poor burn as the engine falls to its idle, no fuel cut at these speeds (kind (2) 0);
+  (b) then a lift census over every shipped build (floored at half the redline, pedal up, free 3 s): the loudest 20 ms
+      over the idle's; kind (2) pops the loud ones on a lift from speed; builds at 10 times or more: the bikes and the
+      reference's V8s, a dozen or more.
+
+Read (00:56Z, 1 Jan), card (c) as I could set it (scratch probe [.gpop], TEE_CORE_SIM on pristine 1d41b0ad with pop
+counters; three runs, the same to the digit): bike-superbike as shipped IDLES AT 1352 rpm, not 860: held at 1303 and
+freed, it does not fall: the loudest 20 ms 1.57 times the idle's (3.9 dB), no pop of either kind (0 and 0).
+  (a) 8 to 16 times, a poor-burn pop: NOT READ: HEAT's fixture is not the build as shipped on 1d41b0ad ("made an inline
+      four", "its idle of 860"): the build, its set values and its tree are owed from HEAT before the figure can be
+      read again. (b) the lift census: not run before (a) stands.
