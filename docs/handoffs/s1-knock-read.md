@@ -88,6 +88,48 @@ The long hold reads 14.9 at the four's 1786 rpm and the rotary's 1957, full peda
 
 The manifold climbs with it: the four from 1.49 to 2.18 atm, the rotary from 1.35 to 1.55. READ as: later spark, hotter exhaust, more boost, more knock. The cell is written at the load the point had, so 5.4 degrees at 1.49 atm is a fair pair for that load; the table does not have the load the held engine ends at. Whether a car would hold that for a minute and a half is not this page's. N2's and N4's ground: a card, not a part of this cure.
 
+**N4's answer (06:37):** the four's climb is the engine's own loop, with no control to stop it: the gate shut, the target not reached; with knock control off it stops near 52 kPa. A real ECU would lower its target: a card. The rotary does not climb on N4's tree.
+
+## The rotary at 4829 rpm: why a pull stands at 1.62 atm and the bake lower
+
+Two states of its sequential turbos, not overshoot. Full pedal, no table:
+
+| | the second turbo's shaft, rpm | boost, kPa | knock |
+|---|---|---|---|
+| held from fresh, to 40 s | 83,000 to 94,000 | 42 to 47 | none for 20 s, 13 knocks in 40 s |
+| pulled at 1000 rpm/s, 4800 to 5200 | 9,000 to 15,000 | 56 to 65 | yes; 8.6 degrees at the most |
+| pulled at 250 rpm/s, from 4900 | 84,000 to 92,000 | 43 to 45 | stops as the second joins |
+
+The bake holds the engine after the changeover; a fast pull is still before it. **N4: not meant.** The second turbo waits for a shaft speed it never has or for 1 s past 4500 rpm; with 0.2 s it joins near 4900 and the retard there goes from 5 degrees to 0. N4 makes that file. So this is no ground for a rule of C's.
+
+## All 29 builds with a baked table
+
+The spark stage as today and with B and D, one bake each, unnudged; the full-load torque on each table, 16 speeds, one run each. Every cell: `probes/s1-knock-29-builds.txt`. VER-F's own count, by knocks, stands beside it: 94 of 487.
+
+**77 of the 511 reads of 0.5 or more (15 %) are false:** under 0.5, or never reached, with the cure.
+
+| build | reads of 0.5 or more | false | the most a false cell takes, its margin in it | engine time, s | most torque back |
+|---|---|---|---|---|---|
+| economy four | 20 | 11 | 6.7 at 3271 rpm | 116 to 74 | +0.9 % at 3120 |
+| V12 | 20 | 11 | 9.5 at 2086 | 179 to 122 | +1.2 at 4547 |
+| high-rev six 3.2 | 17 | 9 | 6.3 at 3871 | 120 to 71 | +1.3 at 3680 |
+| 1.8 roadster | 17 | 9 | 3.3 at 3443 | 108 to 70 | +1.0 at 3280 |
+| V6 3.5 | 17 | 8 | 7.1 at 3314 | 119 to 76 | +1.0 at 2440 |
+| air-cooled six | 15 | 7 | 3.2 at 3314 | 97 to 69 | +0.2 |
+| V10 | 11 | 6 | 2.9 at 4171 | 78 to 54 | +0.8 at 4453 |
+| supercharged V8 | 16 | 6 | 3.0 at 3100 | 99 to 85 | +0.4 |
+| four-cam V8 | 17 | 4 | 4.2 at 3657 | 115 to 96 | +0.8 at 3480 |
+| mild six; rotary twin; flat-plane turbo; VR6 | 46; 22; 18; 6 | 2; 2; 1; 1 | 3.0; 3.5; 2.6; 2.5 | | under the noise |
+| the other 16 | 291 | 0 | | | |
+
+- The torque is a held point's. On builds with no false cell it moves by up to 0.8 % either way, and by 3.5 to 3.8 on the hot vee and the turbo four near their spool: that is the noise to read the table by. So some 1 % back, in the middle of the range, on five or six unblown engines.
+- **Engine time in all: 4130 s to 3948.** A build with no knock pays for D: 10 to 28 s on the big-block.
+- **A pull's load against the bake's** (1000 rpm/s, shipped tables, from 1700 rpm up): over it by 10 % on the rotary (4829), 7 on the flat-plane turbo (4829), 6 on the hot vee (4929), 5 on the turbo four (4143); every other build within 3. Under it by 18 to 47 % on most of the blown near their spool, which does no harm. Why the three others stand over was not looked into.
+
+## The mild six (`straight-six-twin-turbo-30`), VER-F's four nudges
+
+No form mends it or spoils it. Its quarter pedal at 1814 rpm truly reads 0.5 to 1.0 (every form), and the next pedal down 9.7. The bake goes on to the next pedal only if the read is 0.5 or more: with B one of five draws read 0.49, and a cell of 11.9 degrees was never measured. Today and with A and C no draw of mine fell under; VER-F's did with A. It is the cascade's bar: C's 0.25 mends it, as VER-F says.
+
 ## How my predictions did
 
 1 in part (random gaps, but sd a quarter of the mean, not half). 2 missed (the spread is 0.05 to 0.07, not 0.4 to 1.5). 3 missed. 4 missed (it holds within 0.2 already). 5 right. 6 right, and it does not matter. 7 right, and it is nearly the whole. 8 not run: not needed.
