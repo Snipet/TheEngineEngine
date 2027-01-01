@@ -1,0 +1,128 @@
+From 15fea0f2ddebe94f61fe1cce115103a67457d08c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:06:17 +0000
+Subject: [PATCH] sim/boost: the outlet has the temperature of what blows out,
+ not both ways' heat over their net
+
+With one scroll, or one turbo of two, blowing out while the other draws in, the quotient was by nearly nothing and
+stood at a stop of its clamp: on the flat-plane at 2500 K for 38 % of an idle, and the gas drawn back at it was a
+thump (S1's find on first.json). Summed over the outflow alone it never leaves the gas's own range. One turbo on one
+scroll is the same to the bit.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ sim/boost/machine.fm          | 23 +++++++++---------
+ tests/sim/boost/TurboTest.cpp | 46 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 11 deletions(-)
+
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index 7e2362b7..c700e551 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -845,7 +845,8 @@ module BoostMachine
+ 
+     // One sample, for downpipe s (one a bank): the wave arriving at its near end (Pa) and its impedance. Solves every
+     // nozzle and internal gate that empties into it against that end at once; returns the end's pressure above the
+-    // outside (the pipe sends back p - a). dpMass[s] and dpTemp[s] are then what went in.
++    // outside (the pipe sends back p - a). dpMass[s] is then what went in, net, and dpTemp[s] the temperature of what last
++    // blew out: a flow back draws that in again.
+     //
+     // Each turbo is one source against the pipe (BoostEnd: exact for one); several turbos on one pipe by two
+     // Gauss-Seidel sweeps, each against the pipe with the others' flows of the sweep before. A twin scroll's two
+@@ -897,8 +898,12 @@ module BoostMachine
+                 qSrc[h] = q;
+             }
+         const float pp = pq + z * qSum;
++        // (what went in, and its heat, are summed over what blows out alone: with one scroll, or one turbo of two, blowing out while
++        // the other draws in, both ways' heat over their net mass is a quotient by nearly nothing. The flat-plane's twin scrolls
++        // stood at its 2500 K stop for 38 % of an idle, and the gas drawn back at that is a thump: S1's find, 1 Jan 2027)
+         float mSum = 0.0f;
+-        float hSum = 0.0f;
++        float mOut = 0.0f;
++        float hOut = 0.0f;
+         for (int t = 0; t < turbos; ++t)
+         {
+             if (turbOut[t] >= 0 || sideOf(t) != s)
+@@ -944,19 +949,15 @@ module BoostMachine
+                     const float w = turb[t].work(mn, house[h].t, rk, shaft[t].omega);
+                     turb[t].mNoz += mn;
+                     turb[t].mGate += m - mn;
+-                    mSum += m;
+-                    hSum += m * kBoostCpE * house[h].t - w;
+-                }
+-                else
+-                {
+-                    mSum += m;
+-                    hSum += m * kBoostCpE * dpTemp[s];
++                    mOut += m;
++                    hOut += m * kBoostCpE * house[h].t - w;
+                 }
++                mSum += m;
+             }
+         }
+         dpMass[s] = mSum;
+-        if (mSum > 1.0e-6f)
+-            dpTemp[s] = fminf(fmaxf(hSum / (mSum * kBoostCpE), 250.0f), 2500.0f);
++        if (mOut > 1.0e-6f)
++            dpTemp[s] = fminf(fmaxf(hOut / (mOut * kBoostCpE), 250.0f), 2500.0f);
+         sumMDown += (double)(mSum * dt);
+         return pp - pOut;
+     }
+diff --git a/tests/sim/boost/TurboTest.cpp b/tests/sim/boost/TurboTest.cpp
+index d6dd9182..158762cc 100644
+--- a/tests/sim/boost/TurboTest.cpp
++++ b/tests/sim/boost/TurboTest.cpp
+@@ -493,3 +493,49 @@ TEST_CASE("boost: a compound pair's first turbine swallows as a stage too", "[bo
+     std::printf("a compound pair's first turbine at 1.5: %.3f of its choked flow\n", at15);
+     CHECK(at15 == Catch::Approx(0.88).margin(0.02));
+ }
++
++TEST_CASE("boost: with one scroll blowing out and the other drawing in, the outlet has the blown gas's temperature", "[boost][turbo]")
++{
++    // The outlet's temperature was both scrolls' heat over their net mass: near no net flow it stood at either stop of its clamp,
++    // 250 or 2500 K, and the gas drawn back at it was a thump (S1, 1 Jan 2027; on the flat-plane 38 % of an idle at 2500). Here
++    // scroll 0 blows at 873 K and scroll 1 is drawn on from 0.02 to 0.2 bar under the outside, the net through nothing and past it:
++    // the outlet stands between what blows (873 K) and that less the wheel's work, which at this ratio is under 10 %
++    using tee::test::boost::Module;
++    Module rig("SwallowRig");
++    rig.defaults("spec");
++    const tee::ScopedFlushDenormals flush;
++    rig.method<void(void*)>("init")(rig.data());
++    auto* start = rig.method<void(void*)>("start");
++    auto* run = rig.method<void(void*, int)>("run");
++    rig.set("spec.kind", 1);
++    rig.set("spec.model", 1);
++    rig.set("spec.scrolls", 2);
++    rig.set("spec.turbWheel", 0.05);
++    rig.set("spec.turbAR", 0.45);
++    rig.set("spec.housingVolume", 0.003);
++    rig.set("t0", 873.0);
++    rig.set("settle", 0);
++    const double pOut = rig.get("boost.pOut");
++    double low = 1.0e9, high = 0.0, least = 1.0e9, most = -1.0e9;
++    int opposed = 0;
++    for (int i = 0; i <= 36; ++i)
++    {
++        rig.set("p0", pOut + 0.1e5);
++        rig.set("p1", pOut - 0.02e5 - 0.005e5 * i);
++        start(rig.data());
++        run(rig.data(), 400);
++        const double out = rig.get("boost.house[0].mOutPipe"), in = rig.get("boost.house[1].mOutPipe"), at = rig.get("boost.dpTemp[0]");
++        opposed += out > 1.0e-4 && in < -1.0e-4 ? 1 : 0;
++        low = std::min(low, at);
++        high = std::max(high, at);
++        least = std::min(least, out + in);
++        most = std::max(most, out + in);
++    }
++    std::printf("one scroll out, one in, %d of 37 so: the net %.4f to %.4f kg/s, the outlet %.0f to %.0f K for 873 blown\n", opposed, least,
++                most, low, high);
++    CHECK(opposed == 37);
++    CHECK(least < 0.0);
++    CHECK(most > 0.0);
++    CHECK(low > 0.9 * 873.0);
++    CHECK(high <= 873.5);
++}
+-- 
+2.43.0
+
