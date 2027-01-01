@@ -1,6 +1,6 @@
 s1-one-player.patch: S1, 1 Jan, sha256 4567d697, tests only, for the push after the window, over `s1-high-band-day` e04a84b5: one compiled player a process where a case made its own; some 208 s of the day's tier here, every line printed the same. Page: docs/handoffs/s1-one-player.md.
 
-s1-wall-carry-v2.patch: S1, 1 Jan, sha256 cd3b40ab, replaces 11dead43 (`sim/` the same to the byte; a typed length's case, day and night), over `s1-high-band-day` and `s1-one-player`. FOR A VALUES PUSH, BEHIND `n4-outlet-heat`, not for a keys window. Page: docs/handoffs/s1-wall-carry.md, v2.
+s1-wall-carry-v3.patch: S1, 1 Jan, sha256 983d48b3, replaces v2 cd3b40ab and 11dead43 (`sim/` the same to the byte; a typed length's case, day and night), over `s1-high-band-day` and `s1-one-player`. FOR A VALUES PUSH, BEHIND `n4-outlet-heat`, not for a keys window. Page: docs/handoffs/s1-wall-carry.md, its first section.
 
 s1-high-band-day.patch: S1, 31 Dec, sha256 e04a84b5, tests only (`tests/sim/core/GeometryInPlaceTest.cpp`), for the push after the next `sim` window: it needs s1-volume-clock 9bc5a69d. The high band's day case in 17 s for 62, every verdict the same on six simulators; the click's day case in 12 s for 19; a new case for the growing plenum's gas (VER3's LOW 1). Page: docs/handoffs/s1-large-size.md, its last section.
 

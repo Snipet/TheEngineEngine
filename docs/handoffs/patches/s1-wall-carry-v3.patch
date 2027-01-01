@@ -1,4 +1,4 @@
-From 476b904c7b67c942f3a4fc67401c90deac8c773e Mon Sep 17 00:00:00 2001
+From cc2f9d72782215391ec59c5f0d0bdf948f023124 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 17:23:57 +0000
 Subject: [PATCH] exhaust: a pipe's wall remade as its gas drifts carries the
@@ -15,7 +15,7 @@ difference named beside those they already turn off, and stay identical to the b
 of its own holds the builder as it ships to the reference: to the bit until the first remake, close after. Another holds which pipes
 carry (VER3).
 
-v2: the same sim/, and a length typed at every moment of a cycle (day and night).
+v3: the same sim/, and a length typed round a cycle, its walls carried against standing (day and night).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
@@ -27,9 +27,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
  sim/intake/intake.fm                 |   2 +-
  tests/sim/exhaust/EngineTest.cpp     |  50 +++++-
  tests/sim/exhaust/ExhaustTest.cpp    |  82 ++++++++++
- tests/sim/exhaust/WallRemakeTest.cpp | 218 +++++++++++++++++++++++++++
+ tests/sim/exhaust/WallRemakeTest.cpp | 217 +++++++++++++++++++++++++++
  tests/sim/exhaust/harness.fm         |  50 ++++++
- 9 files changed, 440 insertions(+), 9 deletions(-)
+ 9 files changed, 439 insertions(+), 9 deletions(-)
  create mode 100644 tests/sim/exhaust/WallRemakeTest.cpp
 
 diff --git a/docs/models/exhaust.md b/docs/models/exhaust.md
@@ -389,10 +389,10 @@ index 379d05de..9fcf958b 100644
  {
 diff --git a/tests/sim/exhaust/WallRemakeTest.cpp b/tests/sim/exhaust/WallRemakeTest.cpp
 new file mode 100644
-index 00000000..a444003b
+index 00000000..33128a72
 --- /dev/null
 +++ b/tests/sim/exhaust/WallRemakeTest.cpp
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,217 @@
 +// tests/sim/exhaust/WallRemakeTest.cpp: a pipe's wall made again as its gas drifts is not heard (sim/exhaust/duct.fm, carry).
 +#include "Rig.h"
 +#include "sim/Twin.h"
@@ -506,14 +506,14 @@ index 00000000..a444003b
 +
 +// A length typed on a running engine designs the walls of the pipes it moves again at every step of its way, the wave in
 +// them. What the first 20 ms of it make, as the exhaust page's listening case hears it (Listen.h): the engine typed less the
-+// same engine left alone, its thump (the sharpest corner, its sides 1 ms) in times of the idle's own. Two bounds. The
-+// engine's: that case's 0.5 for the two engines it listens to; 1.0 for the V6, which reads 0.82 with no wall carried, over
-+// whole stretches of its cycle: how so quiet an idle answers a longer pipe (the case's own V8, 0.78, has 1.0). And the
-+// wall's own, which no engine's answer hides: the same engine to the bit until the write, its walls carried after it or left
-+// standing (wallWhole 1), the carried's thump over the standing's by no more than 0.05 (written down before it first ran;
-+// at most 0.001 over 75 moments), held nightly. It guards a gross fault at the write: the states thrown away at each design
-+// read 0.81 on the roadster, red by day. A carry 30 times too strong passes it, its steps small beside the length's: the
-+// lone pipe's case above is red at three times
++// same engine left alone, its thump (the sharpest corner, its sides 1 ms) in times of the idle's own.
++// What is held is the wall's own part: the same engine to the bit until the write, its walls carried after it or left standing
++// (wallWhole 1), the carried's thump over the standing's by no more than 0.01. The lead's bound (1 Jan), set from 75 moments
++// on three builds that read at most +0.001. And the whole thump under 0.5, the listening case's own, for the two engines
++// that case listens to. The V6's is printed and not held: it reads 0.82 with its walls standing, over whole stretches of its
++// cycle; whether a longer muffler should thump so on that build is its exhaust's question (card G's), not the wall's.
++// Red with the shelves' states thrown away at each design: on the V6 by the difference, on the roadster by its 0.81. A carry 30
++// times too strong passes, its steps small beside the length's: the lone pipe's case above is red at three times
 +namespace
 +{
 +    std::vector<float> lengthTyped(EnginePlayer& p, const char* build, int at, int samples, bool stand = false)
@@ -553,7 +553,7 @@ index 00000000..a444003b
 +        return most;
 +    }
 +
-+    void typedRoundACycle(const char* build, int apart, double bound, bool standing)
++    void typedRoundACycle(const char* build, int apart, double bound)   // (bound 0: the whole thump printed alone)
 +    {
 +        EnginePlayer* p = test::keptPlayer();
 +        const int cycle = 6000, heard = 960;    // (a cycle of the slowest idle listened to; 20 ms)
@@ -572,12 +572,13 @@ index 00000000..a444003b
 +        };
 +        for (int at = 0; at < cycle; at += apart)
 +        {
-+            const double x = made(at, false), y = standing ? made(at, true) : x;
++            const double x = made(at, false), y = made(at, true);
 +            INFO(build << ", the muffler's length typed " << at << " samples on: " << x << " of the idle's own thump, its walls "
 +                       << "standing " << y);
 +            CHECK(x > 0.0);
-+            CHECK(x < bound);
-+            CHECK(x <= y + 0.05);
++            CHECK(x <= y + 0.01);
++            if (bound > 0.0)
++                CHECK(x < bound);
 +            if (x - y > over)
 +            {
 +                over = x - y;
@@ -590,26 +591,24 @@ index 00000000..a444003b
 +            }
 +        }
 +        std::printf("typed | %s | %.0f scroll(s) | the muffler's length 0.40 to 0.80 m, every %d samples of a cycle: the first 20 ms "
-+                    "thump at most %.3f of the idle's own, at %d", build, scrolls, apart, worst, where);
-+        if (standing)
-+            std::printf("; the walls carried over the walls standing at most %+.3f, at %d", over, overAt);
-+        std::printf("\n");
++                    "thump at most %.3f of the idle's own, at %d; the walls carried over the walls standing at most %+.4f, at %d\n",
++                    build, scrolls, apart, worst, where, over, overAt);
 +    }
 +}
 +
 +TEST_CASE("a muffler's length typed at any moment of a cycle does not thump as its walls are designed again",
 +          "[exhaust][engine][wall][part-2]")
 +{
-+    typedRoundACycle("archetypes/v6-35-na", 1200, 1.0, false);
-+    typedRoundACycle("archetypes/twin-cam-roadster-18", 1200, 0.5, false);
++    typedRoundACycle("archetypes/v6-35-na", 1200, 0.0);
++    typedRoundACycle("archetypes/twin-cam-roadster-18", 1200, 0.5);
 +}
 +
 +TEST_CASE("a muffler's length typed at any moment of a cycle does not thump, every 240 samples",
 +          "[exhaust][engine][wall][nightly]")
 +{
-+    typedRoundACycle("archetypes/v6-35-na", 240, 1.0, true);
-+    typedRoundACycle("archetypes/twin-cam-roadster-18", 240, 0.5, true);
-+    typedRoundACycle("first", 240, 0.5, true);
++    typedRoundACycle("archetypes/v6-35-na", 240, 0.0);
++    typedRoundACycle("archetypes/twin-cam-roadster-18", 240, 0.5);
++    typedRoundACycle("first", 240, 0.5);
 +}
 diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
 index 37a2a8b9..ade479dc 100644
