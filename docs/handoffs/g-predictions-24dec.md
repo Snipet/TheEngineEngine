@@ -3394,3 +3394,13 @@ Read (05:50:23Z), the final form's cases (the window's head, its sim swapped to 
 (05:53:59Z) The key-off census to the bit: every shipped build, 2 s at the bench from its key, the left channel hashed, on
 the window's sim (faccf7a1, a clean copy) and the final form's (wfinal); the builder's key printed. Prediction: every
 build with the key off the same hash on both (255); every build with it on different (50).
+
+(06:01:10Z) THE FOUR, N4's 0.78 AGAINST MY 0.515 / 0.533 (N3's and X's ask: split it on one tree first). N4 told me its way
+(05:28Z): the lowest over the mean of ALL cylinders' ports, whole cycle, read at the 48 kHz output (one inner sample
+of several). Mine: every inner solve, each cylinder over its OWN mean, open. The probe [.gtrough] reads both on one
+tree (the final form with two scratch fields: the valve's last root face, and each downpipe head's pressure), and for
+X the turbine outlet (the downpipe head) at the trough, its lowest and its mean, over the cylinder's mean; with the law
+and without it (wnolawX).
+Prediction: the four read at the output rate 0.70 to 0.80 (N4's), at every solve 0.52 to 0.55 (mine): the trough is
+shorter than an output sample, and the two figures are the same gas read two ways; the downpipe head at the trough
+0.45 to 0.60 of the cylinder's mean, so the root sits over the outlet by 0 to 0.1; without the law the root under it.
