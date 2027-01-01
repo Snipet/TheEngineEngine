@@ -96,3 +96,34 @@ the spent gas's heat and not that it slows the lighting.
 `git am` on the window's tree with s1-one-player-v2 and also over s1-wall-carry-v4. `h2-cam-stage-v3` touches the same lines
 and is laid again over it (H2). Every shipped table's key moves: the one bake.
 Readers: VER-F (the physics), VER-G (feel and sound at a light pedal), N1 (pins at a light pedal).
+
+## The lead's two conditions on what I added (10:23), and N1's question
+
+**(1) The pedal-up rule's own cases under the new line.** Its engine cases (braked, late intakes) stand as written and are
+green. Its ECU case, as it was on 24 Dec, run over the new line: 677 of 682 checks green; the 5 red are all the OLD RULE's
+LIMITS, none a thing it guarded: three ask for the full advance above 1.6 times the idle with the pedal up, two for it at once
+at a pedal of 0.05. Green: at rest near the idle, no step there or back, every late closing, the exhaust's cam.
+**A map no build ships, where the two differ:** the old rule read such a map at 0.6 near the idle and at the true load above
+it; the new one at 0.65 everywhere with the pedal up. So a map that rises between 0.6 and 0.75 is asked for a little more near the
+idle, and less above it. On the V12 with its advance drawn in from a load of 0.55 (the whole 50 degrees by 0.75), and with
+30 degrees drawn from 0.3 up, each fallen from 3000 rpm and braked from 50 km/h:
+
+| Drawn | Fall, least rpm: old, new | Braked, least: old, new |
+|---|---|---|
+| From 0.55 | 801, 790 | 557, 601 |
+| 30 degrees from 0.3 | 741, 725 | 537, 541 |
+
+It idles on in all eight. Such a map dips deeper than a shipped one (854) under either rule. One run each.
+
+**(2) No step where it lets go.** The bound is 1.0 on both sides of 0.35; only its slope changes. The turbo four at 2500 rpm,
+its map's row at a load of 3 drawn back to 20 degrees (manifold 2.1), half a second a hundredth of the pedal:
+
+| Pedal | 0.30 | 0.32 | 0.34 | 0.35 | 0.36 | 0.37 | 0.38 | 0.39 | 0.40 | 0.45 | 0.46 | 0.60 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Cam, degrees | 55.4 | 55.1 | 54.8 | 54.6 | 52.7 | 50.8 | 48.9 | 47.0 | 45.1 | 35.6 | 34.9 | 34.4 |
+
+At most 1.9 degrees a hundredth of the pedal there, for 2.8 below 0.30; the torque goes on smoothly. The patch's ECU case now
+puts the pedal down over this map too (no step over 0.1); a switch at 0.35 turns it red (`patches/` renewed).
+
+**N1's question:** `pedal` is the driver's (or the bench's for a held speed), not the throttle the ECU asks for. Under a limiter,
+traction or launch control at a full pedal the bound stays open, as before: meant.

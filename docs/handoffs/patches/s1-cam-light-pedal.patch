@@ -1,4 +1,4 @@
-From 263dc4a4411b01b4b7cae42dc35681114141bdc5 Mon Sep 17 00:00:00 2001
+From 043b36626f0246f05dfc7a7ddc782ed39d629944 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 10:11:58 +0000
 Subject: [PATCH] ecu: the cams' maps are read at no more than the pedal's
@@ -15,9 +15,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
  sim/ecu/ecu1.fm                      | 21 ++++----
  tests/sim/core/CamLightPedalTest.cpp | 77 ++++++++++++++++++++++++++++
- tests/sim/ecu/CamRestEcuTest.cpp     | 55 ++++++++++++++------
+ tests/sim/ecu/CamRestEcuTest.cpp     | 62 ++++++++++++++++------
  tests/sim/ecu/oneline.fm             | 10 +++-
- 4 files changed, 135 insertions(+), 28 deletions(-)
+ 4 files changed, 142 insertions(+), 28 deletions(-)
  create mode 100644 tests/sim/core/CamLightPedalTest.cpp
 
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
@@ -136,7 +136,7 @@ index 000000000..930f20007
 +    CHECK(t < 3.0);                 // (1.7; with its cam 65 degrees forward 4.3, and 153 knocks)
 +}
 diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
-index 7261719cf..d2d387f27 100644
+index 7261719cf..83b5ece1f 100644
 --- a/tests/sim/ecu/CamRestEcuTest.cpp
 +++ b/tests/sim/ecu/CamRestEcuTest.cpp
 @@ -6,6 +6,7 @@
@@ -161,7 +161,7 @@ index 7261719cf..d2d387f27 100644
  {
      Fm fm = engine();
      fm.call<void>("OneLine::camMap");
-@@ -36,21 +38,39 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
+@@ -36,21 +38,46 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
          return fm.get("camLast");
      };
      const double idle = 750.0;
@@ -191,13 +191,19 @@ index 7261719cf..d2d387f27 100644
 +    CHECK(fm.get("camStep") < 1e-4);
 +    // A pedal put down over a second: the cam comes with it, no step of the ECU's own (the map's steepest, 250 degrees a
 +    // unit of load, by the pedal's 0.00033 a step of the ECU's: 0.083)
-+    double most = 0.0, was = sweep(idle, idle, 1.0, 0.0);
-+    for (int i = 0; i <= 3000; ++i)
-+    {
-+        const double cam = sweep(idle, idle, 1.01 / 3000.0, i / 3000.0);
-+        most = std::max(most, std::fabs(cam - was));
-+        was = cam;
-+    }
++    double was = 0.0;
++    const auto putDown = [&] {
++        double most = 0.0;
++        was = sweep(idle, idle, 1.0, 0.0);
++        for (int i = 0; i <= 3000; ++i)
++        {
++            const double cam = sweep(idle, idle, 1.01 / 3000.0, i / 3000.0);
++            most = std::max(most, std::fabs(cam - was));
++            was = cam;
++        }
++        return most;
++    };
++    const double most = putDown();
 +    WARN("the most the cam asked for moved in a step, the pedal put down over a second: " << most << " degrees");
 +    CHECK(most < 0.1);
 +    CHECK(was == Catch::Approx(50.0));
@@ -206,6 +212,7 @@ index 7261719cf..d2d387f27 100644
 +    fm.set("fullness", 2.975);                                                 // just short of the axis' end
 +    CHECK(sweep(4000.0, 4000.0, 1.0, 1.0) == Catch::Approx(50.0 - 30.0 * (2.975 - 0.95) / 2.05).margin(1e-2));
 +    CHECK(sweep(4000.0, 4000.0, 1.0, 0.55) == Catch::Approx(50.0 - 30.0 * (2.975 - 0.95) / 2.05).margin(1e-2));
++    CHECK(putDown() < 0.1);                                                    // (no step where it lets go, at 0.35)
 +    fm.call<void>("OneLine::camMap");
      // An intake parked too late to keep a charge comes forward as far as closes it at 115 degrees, and no further (V's throws):
      // a degree for a degree from there, no step at any closing; the map's own at the most; with the pedal down the map's
@@ -214,7 +221,7 @@ index 7261719cf..d2d387f27 100644
      for (double shuts = 89.0; shuts <= 180.0; shuts += 1.0)                     // (shipped with a map: 71 to 89)
      {
          fm.set("in.intakeShuts", shuts);
-@@ -62,5 +82,6 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
+@@ -62,5 +89,6 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
          was = cam;
      }
      fm.set("in.intakeShuts", 130.0);
