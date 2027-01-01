@@ -1,0 +1,298 @@
+From 98d444b9d6079617344a2eaac1ea8ec7a7c9941e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 11:08:35 +0000
+Subject: [PATCH] tune: every live point at the cell the ECU reads: the
+ spark's, the knock limit's, the boost's and the pedal's
+
+A person edits the cell under the dot and must hear it. The spark's and the knock limit's went by the manifold over the air
+outside, where the formula and the knock table are read over 1 atm; the pedal's by the foot the application sends, where a
+held speed or a blip moves the ECU's own. Each goes by the number the ECU tells (tel.ecu); a number that is not there, and
+the reference ECU, which reads no map: no dot. The slices say "along gear" and "along pedal", not "load".
+
+Needs s1-tune-loads under it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJQmderVEccUviyW4
+---
+ docs/ui/tune.md                  |   7 +-
+ tests/ui/build/TuneDotsTests.cpp | 152 +++++++++++++++++++++++++++++++
+ ui/views/tune/TuneWorkspace.cpp  |  40 +++++---
+ 3 files changed, 182 insertions(+), 17 deletions(-)
+ create mode 100644 tests/ui/build/TuneDotsTests.cpp
+
+diff --git a/docs/ui/tune.md b/docs/ui/tune.md
+index 084134ff..1f706212 100644
+--- a/docs/ui/tune.md
++++ b/docs/ui/tune.md
+@@ -42,9 +42,10 @@ selects its part of the ECU (`ecu.limiter`, `ecu.launch`, ...); a lane its secti
+ 
+ ## What is derived
+ 
+-The live cell, trail and slices are the map read where the engine is: `engine.speed` across, `ecu.load` down
+-(the cams' maps: `ecu.camLoad`, where the ECU reads them, less than the load on a light pedal; the boost target's:
+-`car.gear`; the pedal map's: `ctl.throttle`, else the pedal as sent). BAKE asks the simulator for a bake (`FrameServices::bakeMaps`,
++The live cell, trail and slices are the map at the cell the ECU reads, never at a value the page reckons: `engine.speed`
++across, and down `ecu.load` (lambda, the lift), `ecu.camLoad` (the cams), `ecu.sparkLoad`, `ecu.knockLoad`, `ecu.pedal`, and
++`car.gear` for the boost target, neutral and reverse as first. A number the program lacks, and the reference ECU, which reads
++no map: no live cell. BAKE asks the simulator for a bake (`FrameServices::bakeMaps`,
+ `ctl.bakeMaps`) and, when the Scope's `bakeCount` moves, copies `scope.baked*` into the table and turns the formula
+ off, one step of undo; with no way to ask it copies the newest bake there is. Nothing else is computed here.
+ 
+diff --git a/tests/ui/build/TuneDotsTests.cpp b/tests/ui/build/TuneDotsTests.cpp
+new file mode 100644
+index 00000000..837874e3
+--- /dev/null
++++ b/tests/ui/build/TuneDotsTests.cpp
+@@ -0,0 +1,152 @@
++// tests/ui/build/TuneDotsTests.cpp: TUNE's live cell is the cell the ECU reads (docs/handoffs/fp-tune-dots.md; the lead's ruling, 1
++// Jan: a person edits the cell under the dot and must hear it). Held against the running ECU, not against a number: each map is laid
++// flat, the lit cell alone is raised, and what the ECU has from that map must move by its share.
++#include "build/EngineRig.h"
++
++#include "kit/widgets/Tables.h"
++#include "views/tune/Tune.h"
++
++#include "TextInk.h"
++
++#include <algorithm>
++#include <cctype>
++#include <cmath>
++
++namespace
++{
++    using namespace tee::test::build;
++
++    struct MapRead
++    {
++        int map;                  // its place on the page
++        const char* field;        // the table, and its formula's switch
++        const char* formula;
++        const char* has;          // what the ECU has from it, in the engine's state
++        double flat, raise;
++        const char* along;        // the word its slice runs along
++    };
++    constexpr MapRead kReads[] = {
++        { 0, "ecu.maps.spark", "ecu.maps.sparkAuto", "ecu.one.sparkBase", 15.0, 8.0, "LOAD" },
++        { 1, "ecu.maps.lambda", "ecu.maps.lambdaAuto", "ecu.one.lambda", 0.9, 0.2, "LOAD" },
++        { 2, "ecu.maps.boost", "ecu.maps.boostAuto", "ecu.one.boost", 20e3, 40e3, "GEAR" },
++        { 3, "ecu.maps.camIn", "ecu.maps.camInAuto", "ecu.one.camIn", 5.0, 20.0, "LOAD" },
++        { 4, "ecu.maps.camEx", "ecu.maps.camExAuto", "ecu.one.camEx", 5.0, 20.0, "LOAD" },
++        { 5, "ecu.maps.pedal", "ecu.maps.pedalAuto", "ecu.one.plate", 0.0, 0.2, "PEDAL" },   // (the plate past the pedal: below)
++        { 6, "ecu.maps.lift", "ecu.maps.liftAuto", "ecu.one.lift", 0.9, -0.5, "LOAD" },
++        { 7, "ecu.maps.knockLimit", "ecu.maps.knockLimitAuto", "ecu.askedNow", 2.0, 20.0, "LOAD" },   // (taken off the formula)
++    };
++
++    // A flat table, its breakpoints close enough that a load over 1 atm and one over thin air are cells apart, and the pedal of a
++    // held speed (some hundredths) and a foot that is up.
++    tee::ui::Map16 flatOf(const MapRead& r)
++    {
++        tee::ui::Map16 m;
++        m.nx = 3;
++        m.ny = r.map == 2 ? 6 : 16;
++        for (int i = 0; i < m.nx; ++i)
++            m.x[static_cast<std::size_t>(i)] = 100.0 + 250.0 * i;
++        for (int j = 0; j < m.ny; ++j)
++            m.y[static_cast<std::size_t>(j)] = r.map == 2 ? 1.0 + j : (r.map == 5 ? 0.01 : 0.07) * j;
++        for (std::size_t j = 0; j < m.z.size(); ++j)   // (the pedal's: the plate as the pedal, or no speed could be held)
++            m.z[j].fill(r.map == 5 ? m.y[std::min(j, static_cast<std::size_t>(m.ny - 1))] : r.flat);
++        return m;
++    }
++
++    // Fails under: any of the dots by the manifold's load; the pedal's by the foot the application sends; the knock limit's by the
++    // spark's load with a table drawn, or the other way about; a dot with the reference ECU, which reads no map; the words "along
++    // load" over a gear or a pedal.
++    BUILD_TEST(tuneDots, "build.tune.dots")
++    {
++        std::vector<std::string> notes;
++        std::string error;
++        tee::ui::FieldDoc& doc = *rig.doc;
++        const auto field = [&](const char* path) { const int f = doc.find(path); CHECK_MSG(f >= 0, path); return f; };
++        for (const double outside : { 101325.0, 80000.0 })
++        {
++            CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "archetypes/v12-65.json", tee::BuildPart::Whole, notes, error), error);
++            doc.set(field("env.pressure"), outside);
++            CHECK(doc.get(field("ecu.model")) == 1.0);
++            PlayedEngine engine(rig);
++            CHECK(engine.player != nullptr);
++            auto& ctl = engine.player->controls();
++            const auto state = [&](const char* path) { double v = 0.0; CHECK_MSG(engine.player->read(path, v, error), error); return v; };
++            tee::ui::AppFrame frame(doc, rig.units, engine.telemetry, rig.servicesOf(*rig.build), nullptr, nullptr, tee::ui::defaultSlots(), 1440, 900);
++            funkgui::HeadlessHost host(frame, 0, 1.0f);
++            frame.show(frame.find("tune"));
++            tee::ui::Workspace& tune = frame.workspace(frame.find("tune"));
++            CHECK(engine.start(*rig.build, "v12-65"));
++            for (const MapRead& r : kReads)
++            {
++                const std::string at = std::string(r.field) + ", " + std::to_string(std::lround(outside / 1000.0)) + " kPa outside: ";
++                // Held by the dynamometer (mode 2) on a full pedal; the pedal's map by a held speed, the foot up: the ECU's pedal is its own.
++                const bool foot = r.map != 5;
++                ctl.mode = foot ? 2 : tee::EnginePlayer::kModeBench;
++                ctl.dynoSpeed = 314.0f;
++                ctl.throttle = foot ? 1.0f : 0.0f;
++                ctl.holdSpeed = foot ? 0.0f : 314.0f;
++                const bool formula = doc.get(field(r.formula)) >= 0.5;
++                const tee::ui::Map16 before = doc.map(field(r.field));
++                tee::ui::Map16 m = flatOf(r);
++                doc.setMap(field(r.field), m);
++                doc.set(field(r.formula), 0.0);
++                CHECK_MSG(engine.follow(*rig.build, "v12-65"), engine.error);
++                engine.run(250);
++                tee::ui::tuneChoose(tune, r.map);
++                host.tick(5);
++                int column = -1, row = -1;
++                tee::ui::MapEdit* const edit = tee::ui::tuneMapEdit(tune);
++                CHECK_MSG(edit != nullptr && edit->liveCell(column, row), at + "no dot");
++                if (column < 0)
++                    continue;
++                bool said = false;
++                for (const tee::test::InkWord& w : tee::test::inkWords(TEE_DRAW(host)))
++                {
++                    std::string t = w.text;
++                    std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
++                    std::erase(t, ' ');
++                    said = said || t.find(std::string("ALONG") + r.along) != std::string::npos;
++                }
++                CHECK_MSG(said, at + "no slice along " + r.along);
++                const auto has = [&] { return state(r.has) - (r.map == 5 ? state("ecu.one.pedal") : 0.0); };
++                const double flat = has();
++                m.z[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)] += r.raise;
++                doc.setMap(field(r.field), m);
++                CHECK_MSG(engine.follow(*rig.build, "v12-65"), engine.error);
++                engine.run(r.map == 5 ? 1 : 6);
++                // (the lit cell is the nearest of the four the ECU reads between: at least a quarter of it is heard)
++                const double moved = (has() - flat) / (r.map == 7 ? -r.raise : r.raise);
++                std::printf("  %scell %d, %d; %.3f of the edit read\n", at.c_str(), column, row, moved);
++                CHECK_MSG(moved > 0.2 && moved < 1.1, at + "the cell under the dot is not the one read: " + std::to_string(moved));
++                doc.setMap(field(r.field), before);
++                doc.set(field(r.formula), formula ? 1.0 : 0.0);
++            }
++            // The spark's formula in use over a table that is there: no cell of it is heard, and the dot is where the formula is read.
++            doc.setMap(field(kReads[0].field), flatOf(kReads[0]));
++            doc.set(field(kReads[0].formula), 1.0);
++            ctl.mode = 2;
++            ctl.throttle = 1.0f;
++            ctl.holdSpeed = 0.0f;
++            CHECK_MSG(engine.follow(*rig.build, "v12-65"), engine.error);
++            engine.run(250);
++            tee::ui::tuneChoose(tune, 0);
++            host.tick(5);
++            int column = -1, row = -1;
++            CHECK(tee::ui::tuneMapEdit(tune)->liveCell(column, row));
++            CHECK_MSG(std::fabs(row * 0.07 - state("ecu.one.sparkLoad")) < 0.05, "the formula is read at " + std::to_string(state("ecu.one.sparkLoad")) + ", the dot in row " + std::to_string(row));
++        }
++        // The reference ECU reads no map: no dot, whatever was there.
++        PlayedEngine engine(rig);
++        doc.setMap(field("ecu.maps.lambda"), flatOf(kReads[1]));
++        doc.set(field("ecu.model"), 0.0);
++        tee::ui::AppFrame frame(doc, rig.units, engine.telemetry, rig.servicesOf(*rig.build), nullptr, nullptr, tee::ui::defaultSlots(), 1440, 900);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("tune"));
++        CHECK(engine.start(*rig.build, "v12-65"));
++        tee::ui::tuneChoose(frame.workspace(frame.find("tune")), 1);
++        host.tick(5);
++        int column = -1, row = -1;
++        tee::ui::MapEdit* const edit = tee::ui::tuneMapEdit(frame.workspace(frame.find("tune")));
++        CHECK(edit != nullptr && !edit->liveCell(column, row));
++        return 0;
++    }
++}
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 3b440bbb..0f086f95 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -38,12 +38,16 @@ namespace tee::ui
+ 
+         // The maps, by path: the integrated Spec's first (sim/ecu/settings.fm's EcuMapsSpec), then older or demo paths.
+         // `step`: a nudge, in the map's own units (SI). `live`: what its y axis is read from.
++        // The live point is drawn at the cell the ECU reads, never at a value reckoned here: a person edits the cell under it and
++        // must hear it (the lead's ruling, 1 Jan; docs/handoffs/fp-tune-dots.md). So each is a number the ECU tells; absent: no point.
+         enum class LiveY
+         {
+-            load,      // the manifold over the air outside (a ratio), or the manifold itself on a pressure axis
+-            camLoad,   // the load the ECU reads the cams' maps at: less than that on a light pedal
+-            gear,
+-            pedal,
++            load,        // the manifold over the air outside (a ratio), or the manifold itself on a pressure axis
++            camLoad,     // the load the ECU reads the cams' maps at: less than that on a light pedal
++            sparkLoad,   // the spark's: its formula goes by 1 atm, its table by the air outside
++            knockLoad,   // the knock limit's: by 1 atm, at the last charge
++            gear,        // the boost's: neutral and reverse are read as first
++            pedal,       // the ECU's own: a held speed and a blip move it, not the foot
+         };
+         struct MapBind
+         {
+@@ -54,7 +58,7 @@ namespace tee::ui
+             LiveY y;
+         };
+         const MapBind kMaps[] = {
+-            { "Spark advance", { "ecu.maps.spark", "ecu.spark" }, "ecu.maps.sparkAuto", 0.5, LiveY::load },
++            { "Spark advance", { "ecu.maps.spark", "ecu.spark" }, "ecu.maps.sparkAuto", 0.5, LiveY::sparkLoad },
+             { "Lambda", { "ecu.maps.lambda", "fuel.lambda" }, "ecu.maps.lambdaAuto", 0.01, LiveY::load },
+             { "Boost target", { "ecu.maps.boost", nullptr }, "ecu.maps.boostAuto", 5000.0, LiveY::gear },
+             { "Intake cam", { "ecu.maps.camIn", nullptr }, "ecu.maps.camInAuto", 1.0, LiveY::camLoad },
+@@ -63,7 +67,7 @@ namespace tee::ui
+             { "Lift command", { "ecu.maps.lift", nullptr }, "ecu.maps.liftAuto", 0.02, LiveY::load },
+             // Card N2's knock-limit table: baked once for a build by a dyno sweep (card C's), not by the ECU's formulas;
+             // its switch on means "no table yet".
+-            { "Knock limit", { "ecu.maps.knockLimit", nullptr }, "ecu.maps.knockLimitAuto", 0.5, LiveY::load },
++            { "Knock limit", { "ecu.maps.knockLimit", nullptr }, "ecu.maps.knockLimitAuto", 0.5, LiveY::knockLoad },
+             { "Wastegate duty", { "boost.duty", nullptr }, nullptr, 0.02, LiveY::load },
+         };
+         constexpr int kMapCount = static_cast<int>(std::size(kMaps));
+@@ -80,7 +84,9 @@ namespace tee::ui
+             const char* gear = "car.gear";
+             const char* load = "ecu.load";               // the maps' y axis (the manifold over the air outside)
+             const char* camLoad = "ecu.camLoad";         // the cam maps' (absent: ecu.load)
+-            const char* pedal = "ctl.throttle";          // the pedal map's y axis (else the controls as sent)
++            const char* sparkLoad = "ecu.sparkLoad";     // the spark map's
++            const char* knockLoad = "ecu.knockLoad";     // the knock limit's (0: no charge has read it)
++            const char* pedal = "ecu.pedal";             // the pedal map's
+             const char* lambdaAsked = "ecu.lambdaTarget";
+             const char* lambdaMeasured = "ecu.lambda";   // the sensor
+             const char* knock = "ecu.knock";             // a count: the knocks so far
+@@ -637,16 +643,20 @@ namespace tee::ui
+             const double st = l.get(kTel.state);
+             if (std::isfinite(st) && st < 0.5)
+                 return false;
++            if (const tune::RowsState rs = tune::rowsState(ctx_.doc); rs.known && !rs.maps)
++                return false;                    // (the reference ECU reads no map)
+             x = l.get(kTel.speed);
+             const Slot& s = slots_[static_cast<std::size_t>(i)];
+             const Quantity yq = s.field >= 0 ? ctx_.doc.info(s.field).axes[1] : Quantity::none;
+             switch (kMaps[i].y)
+             {
+-                case LiveY::gear: y = l.get(kTel.gear); break;
+-                case LiveY::pedal:
+-                    y = l.get(kTel.pedal);
+-                    if (!std::isfinite(y) && ctx_.app.controls)
+-                        y = ctx_.app.controls().throttle;
++                case LiveY::gear: y = std::max(l.get(kTel.gear), 1.0); break;   // (sim/ecu/ecu1.fm; NaN stays)
++                case LiveY::pedal: y = l.get(kTel.pedal); break;
++                case LiveY::sparkLoad: y = yq == Quantity::pressure ? l.get(kTel.manifold) : l.get(kTel.sparkLoad); break;
++                case LiveY::knockLoad:
++                    y = yq == Quantity::pressure ? l.get(kTel.manifold) : l.get(kTel.knockLoad);
++                    if (y <= 0.0)
++                        return false;
+                     break;
+                 case LiveY::camLoad:
+                     y = l.get(kTel.camLoad);
+@@ -930,12 +940,14 @@ namespace tee::ui
+                 pl.resetView();
+                 pl.touched();
+             };
++            const LiveY by = kMaps[shown_].y;
++            const std::string alongY = by == LiveY::gear ? "gear" : by == LiveY::pedal ? "pedal" : "load";
+             const std::string atY = !live ? "THROUGH THE MIDDLE"
+                                   : info.axes[1] == Quantity::ratio || info.axes[1] == Quantity::none
+-                                      ? "AT LOAD " + look::num(ly, "%.2f") : "AT " + u.format(info.axes[1], ly, -1);
++                                      ? "AT " + upper(alongY) + " " + look::num(ly, by == LiveY::gear ? "%.0f" : "%.2f") : "AT " + u.format(info.axes[1], ly, -1);
+             const std::string atX = live ? "AT " + u.format(info.axes[0], lx, 0) : "THROUGH THE MIDDLE";
+             fill(*sliceX_, info.axes[0], m.x, m.nx, lx, true, "Along speed, " + atY);
+-            fill(*sliceY_, info.axes[1], m.y, m.ny, ly, false, "Along load, " + atX);
++            fill(*sliceY_, info.axes[1], m.y, m.ny, ly, false, "Along " + alongY + ", " + atX);
+         }
+ 
+         // ---- the fuel ----------------------------------------------------------------------------------------------
+-- 
+2.43.0
+

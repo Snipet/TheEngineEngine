@@ -3732,3 +3732,49 @@ under 2.5 on both.
 Read (10:42:09Z), g-converter-stated's tier over (B): 1156 of 1158, 0 skipped: host.sim.bakes (known) and docs.parameters (the
 new field's line in the two generated lists, outside my paths). Predicted "the same reds as the window's": MISSED by
 docs.parameters, which I did not foresee.
+
+Read (10:54:02Z), the level test's second half:
+- At -24 dB on the mild six: (B)'s heard peaks fall to 0.27 to 0.68; v2's stay at 0.84 to 0.85 at the 1-2 and 2-3 shifts
+  and the late cut. The trace of one copy at -24: v2's surroundings peak 0.06 to 0.19 and one 2 ms cell at 8.582 s
+  reaches 0.833 (some 18 dB over them); (B)'s reaches 0.348 there. So the click is a transient in the signal itself,
+  far over its surroundings, and NOT made by the output's ceiling: the excess at -24 is v2's own (3.18 at 1-2, 3.06 at
+  the late cut). MISSED: "v2's peak under 0.7 at -24". (The 2-3 shift's excess fell to 2.08 there: within its spread.)
+- The shipped builds through this probe gave no events (their pulls are driven otherwise): not read; VER-G reads them.
+## 10:54:02Z: the next, before it runs
+A cause the figures point at: the pipes' mean (pTurb, pConv, pMuf) follows the gas over 0.2 s (kMean, slots.fm:273),
+longer than a shift's cut, in which the housing empties (N4: to 1 kPa). The first pulse after it is then born on a z
+and a face law set for the pressure before the cut. Scratch: the same with the meters at 30 ms. Prediction: the late
+cut's and the shifts' excess on v2 fall to within 20 % of (B)'s, the 18 dB transient with them.
+
+Read (10:57:37Z), v2 with the meters at 30 ms (scratch), sixteen copies, against (B) and v2:
+valve+intake+boost: shift 1-2 1.75 / 3.10 / 3.04; shift 2-3 2.42 / 3.06 / 2.76; late cut 1.68 / 3.25 / 1.88.
+valve+boost+ecu: shift 1-2 2.40 / 1.60 / 1.58; shift 2-3 1.66 / 1.94 / 1.96; late cut 1.71 / 3.60 / 1.73.
+Against "the late cut and the shifts within 20 % of (B)'s": the late cut AS PREDICTED (both rows, +12 % and +1 %); the
+2-3 shift within (+14 %, +18 %); valve+intake+boost's 1-2 shift MISSED (3.04 for 1.75). So the late cut's click is the
+mean's lag, a fault of v2's form; the 1-2 shift's is not that alone.
+
+## 10:58:20Z: the meters at 10 ms (scratch), valve+intake+boost, sixteen copies, before it runs
+If the 1-2 shift's click is the mean's lag too, it moves toward (B)'s 1.75 at 10 ms; if not, it stays near 3.0.
+Prediction: it stays near 3.0 (within 15 % of 3.04): the 1-2 shift is another thing. The late cut stays near (B)'s.
+
+Read (11:00:45Z): the meters at 10 ms: valve+intake+boost shift 1-2 2.64 (30 ms 3.04, v2 3.10, (B) 1.75), 2-3 2.16 ((B) 2.42),
+late cut 1.44 ((B) 1.68). "The 1-2 shift stays within 15 % of 3.04": AS PREDICTED at the edge (-13 %), though it moves
+the same way as the rest: the lag is the main road of all three.
+## 11:00:45Z: the pipes' mean over the engine's last cycle (v2 + a cycle meter), before it runs
+The form: the collectors', heads' and mufflers' pressures summed every 4th sample over one engine cycle (120 / rpm s,
+rpm floored at 300) and each cycle's mean published as the pipes' means; the 0.2 s meters stay for the telemetry and the
+bangs. No tuned constant: the cycle is the gas's own period, so a steady engine's mean has no ripple and a cut is
+followed within one cycle. Predictions, sixteen copies, valve+intake+boost and valve+boost+ecu: every shift and cut
+within 15 % of (B)'s or under, the 1-2 shift included; the key-off census 255 of 255 to the bit; [pipe-mean], [wall],
+X-051 green; the ten cars held 10 s within 1 dB of v2's in rms and 2 dB in any octave; torque within 0.5 %.
+
+Read (11:22:31Z), the cycle mean published once a cycle: MISSED on every count.
+- X's rows, sixteen copies: every event 2.0 to 5.4 (valve+intake+boost 1-2 4.87, 2-3 4.65, late cut 2.02; valve+boost+ecu
+  1-2 5.39, 2-3 3.51), against (B)'s 1.3 to 2.5 and v2's 1.2 to 3.6. The flap case red (the tractor 136.9 for 123.6,
+  +10.8 %).
+- Why: the hot vee's pre-turbine mean at full load varies from cycle to cycle, 226 to 287 kPa, where the 0.2 s meter
+  read 248 to 266. Published once a cycle, every pipe's z steps by up to 12 % at each publish, and each step is a click.
+  So the mean must move smoothly as well as quickly.
+## 11:22:31Z: a one-pole over one cycle (time constant 120 / rpm s, updated every 4th sample), before it runs
+The same members, the mean now pm += k (p - pm), k = 1 - exp(-4 / (rate x cycle)). Predictions: X's rows within 15 % of
+(B)'s or under on every shift and cut; the flap case green; the port row as v2's within 0.05.

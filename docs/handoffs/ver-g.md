@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (1 Jan):** G's pipes' mean v2 and N4's whole exhaust, when filed: section 78 again with the engine bay; HEAT's duck at a start; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (1 Jan):** the 2.0 diesel's surge at a lift on v2 (section 85), when answered; G's pipes' mean v2 and N4's whole exhaust, when filed: section 78 again with the engine bay; HEAT's duck at a start; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -107,6 +107,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n4-rotary-join.patch` `27165a82` | By its sound: **GO**; a jolt at the other end is older (section 76) |
 | `n4-diesel-110-kw-v3.patch` `48ff01bb` | By its sound: **GO**; its "new" brief surge is there today too, lower down (section 77) |
 | `g-pipe-mean-v2-DRAFT.patch` `fb28c71d` | **An early reading, no verdict:** v2 is coming (section 78) |
+| `heat-duck-stopped.patch` `e8a40b6a` | The start heard, on a real engine: **GO** (section 83) |
+| `s1-cam-light-pedal.patch` `e59c91df` | By its sound and its feel: **GO** (section 84) |
 | `g-pipe-mean-v2` `515d674e`, cut and not filed | **Measures, no verdict** (section 82): the click is heard and is not the output's ceiling; one shipped build snaps that did not, the 2.0 diesel, by a SURGE, and the flat-plane a little; ten cars' levels |
 | `h2-size-alone.patch` `09c7f21a` | By its sound and by the page: **GO**; section 79's four-rotor is cured (section 81) |
 | `l-firing-trim-v2.patch` `21214092` | The difference alone: **GO** (section 81, its end) |
@@ -2589,9 +2591,11 @@ Not run: switched off within 5 s of the pick (H2: 24 of 64 do not start; its nex
 | hot vee; V6 pickup | 3.8, 2.2; 2.2, 2.4 | 3.0, 4.2; 3.6, 2.3 | 4.8, 2.3; 3.4, 2.8 | 1.9, 3.4; 3.5, 3.9 | 0.21; 0.15. 0.29; 0.30 |
 | pickup diesel | 2.9, 3.8 | no third under power | 4.5, 3.5 | | 0.11, 0.14 |
 
-- **YES, ONE SHIPPED BUILD SNAPS UNDER v2 THAT DID NOT: THE 2.0 DIESEL, and it is not the exhaust's front.** Source by source: at the seat the compressor's pulsing at its inlet jumps 28 dB over what it was, and nothing else moves. **IT IS A SURGE AT THE SHIFT:** the boost falls from 161 to 100 kPa in 50 ms and comes back; on (B) it slides from 169 to 139. Seven of eight copies. That is the surge edge moved up (G's 12g), met by a driver on an ordinary 2-3 shift. N4's diesel file (110 kW, its own turbine) is not under it and would be to read.
+- **YES, ONE SHIPPED BUILD SNAPS UNDER v2 THAT DID NOT: THE 2.0 DIESEL, and it is not the exhaust's front.** Source by source: at the seat the compressor's pulsing at its inlet jumps 28 dB over what it was, and nothing else moves. **IT IS A SURGE AT THE SHIFT:** the boost falls from 161 to 100 kPa in 50 ms and comes back; on (B) it slides from 169 to 139. Seven of eight copies. That is the surge edge moved up (G's 12g), met by a driver on an ordinary 2-3 shift. N4's diesel file (110 kW, its own turbine) is not under it and would be to read. (Read since: section 85. It cures the shift, and a surge at the LIFT, which I missed here, stays.)
 - **The flat-plane V8: a little, and that one is the exhaust's.** Its 2-3 goes from 3 to 8 at both places, by the tailpipe's own front (16 dB over what was before it); the whole pull with no shift in it is rougher too (4 to 5 at the seat, 4 to 6 at the tailpipe). It is loud enough to sit on the limiter in v2 at the seat, where it did not. *Judgement:* a dual-clutch flat-plane that cracks on an upshift is no fault in itself; it is a change a person hears.
 - **Two get better:** the rotary's 2-3 at the tailpipe, the rally five's 1-2.
+
+- **Is the flat-plane's crack a new KIND of sound? (the lead, 10:39.) No: a rougher engine all through, and the shift the most of it.** Six copies, the middle, (B) then v2: seat, level 0: the plain pull in second 5.0, 6.4; third 4.8, 5.9; **the 2-3 2.9, 7.5**; the lift 3.4, 3.3; the overrun 3.1, 3.2. Tailpipe, level -24: **the idle just after the start 2.5, 7.6**; second 5.0, 6.7 (one copy 12); third 4.1, 5.9; 2-3 2.9, 8.4; the lift 3.6, 3.9. At the tailpipe at level 0 the limiter takes most of it away (2-3: 3.1, 4.8). So nothing it did before, at a lift or a cut, stood out as its 2-3 does now; its own pull on v2 comes close. Four clips of it (5.5 to 11.9 s of the pull, seat and tailpipe, before and after, level 0) are with the owner in my session, 10:50 UTC; none committed.
 
 **(c) The silencer taken off by the dial** (`exhaust.muffler` 0; the catalyst stays; four copies), (B) then v2:
 
@@ -2625,7 +2629,97 @@ The turbo four's 1-2 snaps without its silencer on (B) already and no more on v2
 
 Probes: `verg-shift-snap.cpp.txt`; section 65's for (d).
 
-## 83. Not shown
+## 83. `heat-duck-stopped` `e8a40b6a`: the start, heard
+
+**GO. On a real engine the key is heard at once after a stop anywhere in the silence, and what was opened is what starts.** MEASURED, 1 Jan, Linux: a V6 idling in a real host (the whole program, warm), a V10 opened over it or a pin picked, and the crank made a NaN by a scratch line of the simulator 0 to 410 ms into the silence, one fault to stop; the key 0.9 s later; blocks of 1 ms.
+
+| the key is heard after | without the file | with it |
+|---|---|---|
+| a V10 opened, the stop 0 or 5 ms in | 10 ms | 9 |
+| the stop 10 to 50 ms in | **380 to 426 ms** | **9** |
+| 150; 300; 380; 410 ms in | 276; 143; 58; 23 | 9 |
+| a pin picked and the V10 opened after the stop, the stop 10 to 410 ms in | **420 ms** whenever | **9** |
+
+- Ten cylinders run after it in all 40, with the file and without: here the opened build did get in, late. HEAT's edit that is never taken I did not reproduce: my key is part of why, I think.
+- **VER3's nudge, by the page's own road:** a V12, a V-twin and an inline six opened over a running V6 and a pin moved by 3 degrees 0.02 to 0.8 s later: without the file an engine made while heard at 0.30 and 0.35 s on all three; with it none in 21, the switch at 0.21 of an idle at the most.
+- My LOW of section 79 is cased (READ).
+
+## 84. `s1-cam-light-pedal` `e59c91df`: the light pedal, felt and heard
+
+**GO by its sound and its feel.** MEASURED, 1 Jan, Linux, no ear, over the next window's `sim` (faccf7a1) with its own tables, knock table not baked again; one run each; warm start, heat FREE; level -24. Without, then with:
+
+| | without | with |
+|---|---|---|
+| **twin-turbo six, away in first on a tenth of the pedal:** to 5, 10, 20 km/h | 1.8, 6.2 s, never in 9 | **1.0, 1.7, 3.9 s** |
+| its loudness wandering 4 to 20 Hz, seat; knocks | **31 %**; 261 | 14 %; **0** |
+| held at 1000 rpm and a tenth | **20 N m, wandering 36 %** | 94 N m, 3 % |
+| **V12 at 1000 and 0.15** | 174 N m, 100 knocks a second | 178, none; 0.5 LU softer |
+| at 0.2; the slow pull at 0.15 | 189; 163 N m | **258**; 183; within 0.6 LU |
+| **turbo four, 0.1 to 0.5 over 2 s at 1000:** the steepest 0.1 s | 8 N m of 162 | 11 |
+| its steepest sound in 0.1 s, seat; torque given back | 3.1 LU; 4 N m | **2.3; 3** |
+| over 0.15 s | 30 N m; 4.1 LU | 28; 3.5 |
+| **high-rev six, 1000 and a tenth** | 135 N m | 126 (-7 %); 0.3 LU |
+| away on a tenth: to 10; 20 km/h | 1.02; 2.32 s | 1.08; 2.45 |
+| three 1.0, at 0.2; away at 0.15 to 20 km/h | 80 N m; 3.27 s | 74; 3.14 |
+
+- **The six is the one a driver meets, and it was a fault:** a car that will not pull away on a light foot, burbling. With the line it goes.
+- **Does a driver feel the high-rev six's 7 %? (S1's question.) My judgement: no.** 0.13 s later at 20 km/h, at a pedal nobody holds to the hundredth; the pedal a hair deeper gives it back. Said, it is the line's loss and the bake cures it.
+- **The four's tip-in:** steeper by 3 N m in a tenth of a second where its quick tip-in has 28: not a jerk. By its sound it is the smoother.
+- **The V12 away in first is the same either way** (it is past 1000 rpm at once): its gain is for a car that rolls at 1000.
+
+Probe: `verg-light-pedal.cpp.txt`. Not run: the knock bake over it, other builds, a cold engine, a hill.
+
+## 85. N4's turbo files over G's v2 (`sim` ef0d1654): the 2.0 diesel, the flat-plane, and the diesels' held swings
+
+**No verdict: nothing is filed. Asked by N4 and the lead.** MEASURED, 1 Jan, Linux, no ear. `n4-over-v2.diff.txt` over 515d674e: the hash as N4 states it. "(B)" here is the same files with v2's `sim` part taken out (28c9a9d6). Section 82's pull and measure, heat as X's judge has it; level -24 and 0.
+
+**(a) The 2.0 diesel's shifts: the surge is gone.** Four copies with the compressor's flow read every 2 ms, each column 1-2 then 2-3:
+
+| | least flow, g/s | boost's steepest fall, kPa in 50 ms |
+|---|---|---|
+| shipped file, (B) | 96 to 100; 102 to 104 | 10 to 11; 22 to 25 |
+| shipped file, v2 | 59 to 60; **-27** | 23 to 25; **65 to 72** |
+| N4's, (B) | 86 to 92; 105 to 112 | 13 to 15; 17 to 21 |
+| **N4's, v2** | 53 to 56; **50 to 57** | 23 to 28; **31 to 33** |
+
+The snap, the middle of 8 copies at -24, N4's files, (B) then v2: seat 1-2 3.8, 3.7; **2-3 2.8, 3.6** (12.8 with the shipped file); tailpipe 1-2 4.2, **7.8**; 2-3 3.6, **8.7** (7.3 and 6.6 with the shipped file). At the tailpipe it is one 2 ms front near 1 kHz, some 30 ms into the shift, the whole sound no louder over it than without. It is not a surge; v2's exhaust by elimination, not proved source by source. *Judgement:* heard by a listener behind the car who waits for it; not a fault.
+
+**(b) NEW, AND STILL THERE: IT SURGES ONCE WHEN THE PEDAL IS LIFTED.** From full pedal in third to none in 50 ms: on v2 the flow goes backward some 40 ms, to -20 to -24 g/s, about 150 ms after the lift, **in 4 of 4 copies with the shipped file and in 4 of 4 with N4's.** On `main` and on (B), either file, the flow never falls under 48. At the seat it is a bark: the whole 4 to 6 dB up, 7.9 on the snap's measure (8 copies, to 10.3; (B) 3.4); tailpipe 5.9 (2.5). **Section 82 read the shifts only and missed it.** The pickup diesel on the same pull: no surge (least flow 126). A driver meets it at every quick lift from full boost. *Judgement, MEDIUM: it is the thing to settle before v2 lands.* A real diesel of the class has no dump valve and opens its vanes at a lift; whether ours does in time I have not read.
+
+**(c) The flat-plane with N4's files: the crack is mostly gone.** Six copies, the middle, (B) then v2:
+
+| | idle after the start | second | 1-2 | 2-3 | third | the lift |
+|---|---|---|---|---|---|---|
+| seat, 0 | 2.6, 2.4 | 3.9, 4.9 | 3.6, 5.6 | **3.8, 4.3** | 3.8, 5.8 | 2.9, 5.1 |
+| seat, -24 | 3.0, 3.2 | 4.0, 5.6 | 4.0, 5.6 | 3.9, 5.4 | 3.8, 5.3 | 2.9, 6.1 |
+| tailpipe, 0 | 3.4, 3.6 | 3.9, 5.2 | 3.8, 4.5 | **3.2, 3.6** | 4.5, 4.6 | 2.8, 4.1 |
+| tailpipe, -24 | 3.5, 3.9 | 3.9, 6.4 | 4.5, 5.9 | 3.5, 3.7 | 3.9, 5.8 | 3.2, 5.3 |
+
+With the shipped file on v2 its 2-3 read 7.5 at the seat at 0 and 8.4 at the tailpipe at -24, and its idle there 7.6. It stays a rougher engine all through, and louder: the pull 7.5 LU up at the seat and 5.6 at the tailpipe (-24). Two more clips, these files on v2, went to the owner beside the four of section 82.
+
+**(d) The three diesels' held swings on today's physics: YES, HEARD, and worst just where the surge ends.** Heat HELD warm, full pedal, the dyno, 11 s there, then 6 s read; `main` d872f13f, and (B) the same to the digit. "Moves": the loudness over a whole cycle, 5 to 95 %.
+
+| | flow backward | boost's swing, kPa | the loudness moves: seat; engine bay; tailpipe, dB |
+|---|---|---|---|
+| 2.0 at 1610 | 39 % | 18 | 2.0; 2.1; 1.7, at 18 Hz |
+| **2.0 at 1800** | 20 % | 30 | **9.0; 9.1; 4.4**, once in 1.7 s |
+| 6.7 at 1290 | 38 % | 24 | 2.4; 1.4; 2.2 |
+| **6.7 at 1415** | 14 % | 45 | **11.4; 15.3; 3.8**, once in 1.4 s |
+| 6.7 at 1600 | none | 4 | 0.5; 0.7; 1.1 |
+| tractor at 604 | 45 % | 22 | 2.3; 2.3; 4.0 |
+| tractor at 700 | 37 % | 27 | 2.6; **14.8**; 3.3 |
+| **tractor at 850** | 18 % | 46 | 2.8; **17.2**; 4.8, once in 1.7 s |
+| tractor at 1000 | none | 27 | 0.7; 0.9; 2.1 |
+
+- **Deep in it** (1610, 1290, 604) the flow turns back all the time: a steady growl, which a person would take for the engine's own note. **At its edge it comes and goes:** the engine quiet for most of a second, then barking for as long. With the bark there the engine bay has 13 to 31 dB more in each octave from 63 to 250 Hz than in its quiet half second. That a person hears with no comparison, from the seat on the 2.0 and the 6.7.
+- **N4's files with v2 move it down and do not end it.** 2.0: 1800 is quiet (0.3 dB), 1610 is now the edge (8.5 at the seat). 6.7: 1350 and 1415 at the edge (8.2, 8.1; bay 14.6, 14.3). Tractor: 850 quiet, and the seat there; 604 and 700 at the edge in the bay (13.6, 15.1).
+- **Who meets it:** a speed held at full pedal, so a hill in a high gear or a loaded tractor. *Judgement, MEDIUM for the tractor and the pickup,* whose work that is; and not v2's doing.
+
+Not shown: other speeds than these, a hill driven, a cold engine; whether anyone takes the bark for a turbo's true surge, which it is.
+
+Probes: `verg-shift-snap.cpp.txt` (with the flow in its log), `verg-knock-heard.cpp.txt` (`hold`).
+
+## 86. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

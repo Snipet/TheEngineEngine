@@ -19,3 +19,6 @@
 - **A slow runner made here** (nine calls of ten held 40 ms after they ask, so that the answer is in before they come back): all three green.
 - `redrawn` and `late`, 200 times each alone, 200 each in 8 processes abreast, 200 each in 8 abreast beside 12 busy loops: 1,200 of 1,200. `program` beside the same: 8 of 8, and no more were run (each compiles a program).
 - What is not shown: Windows. Nothing here compiles for it; the code is the standard's own. The runner proves it.
+- **The tier and `asan`**, 1 Jan, 10:28 to 11:23 UTC, on 6fd0c711 and this file: the tier passed 1193, failed 0, skipped 0 of 1193; `asan` passed 508, failed 0, skipped 0 of 508. `ui.build.gears` 37.8 s beside the others.
+
+**VER-E: GO** (11:18 UTC). A LOW, older than this file, for my next change of these tests: that the page follows a drag by the answers to its middle builds is held by no case.

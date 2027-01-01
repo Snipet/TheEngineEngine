@@ -105,4 +105,21 @@ I wrote, and it was passed on, that the application always writes a build over t
 - **"Restart the application" is true nowhere now (C, 1 Jan, 01:49 UTC; I had written two roads, and both are wrong).** A program that cannot start on its own defaults is cured by mending it, which the reloader takes with no restart; out of memory throws and says no words at all (old, not this file's). And where the words still show, after eight failed tries, the host goes on trying and may recover by itself a moment later. They are `app/Offline.cpp`'s, not this patch's: by the lead's ruling (01:50) "trying again" takes their place, and B places it.
 - **The cases (`FaultStopTest.cpp`):** the value left: START tried, stopped again, the words whole on the screen and "press start"; the device opened again meanwhile: an engine that stands; the value put right: START runs it, over half its idle's speed, heard. 24 of 24 runs green; with one try 2 of 8.
 
-**OVER THE NEXT WINDOW:** the duck (`heat-open-duck-v2`) writes the same lines of `SimHost.cpp`; whichever lands second is laid again by me.
+**Laid again over the duck: section 9.**
+
+## 9. v4, laid over the silence of an opened build (1 Jan)
+
+**`patches/heat-one-road-v4.patch`,** sha256 `ec21f9796ae5927f4979eeeb30d269c15a8464ff2f66ac101b3d3113a539fde9`, tree e11d2ee8; 7912f03d is superseded. It stands on, in order: window (B) with `heat-angle-glide-v2` 35c418d3 and `heat-duck-stopped` e8a40b6a (without L's trim); `heat-same-engine-v4` a503baca; `heat-spread-in-place` 3ea0cc4d; `heat-predict-start` 9ca729a7 (unchanged, plain). C's version 9 and `n4-predict-settled` were not beneath. **The whole default tier on that tree: 1186 passed, 1 failed, 0 skipped of 1187:** `host.sim.bakes`, the stale keys. 09:55 to 10:22 UTC, free disk 19 GB. The nights not run again. Readers VER-S, C.
+
+- **What is new to v3:** `prepare()` clears the silence and then asks for a restart only where no engine could be made: the two files' lines stand together. Nothing else of v3's code is changed.
+- **VER-S's meetings, in `OpenDuckTest.cpp`, on the stand-in:**
+
+| meeting | the case | red with |
+|---|---|---|
+| a bounds fault in the silence | restarted, and heard when the silence is over | no restart asked for |
+| an opening while a restart waits | not silenced; the engine comes back with the build | a silence over no engine; no restart asked for |
+| an opening in the block after a fault | the same | a dead instance taken for one that runs |
+| the stop in the 20 ms | a fault of the silence's own: `heat-duck-stopped`, in window (B) | there |
+| the audio device opened again in the fall, the silence, the rise | heard at once; where no engine can be made, tried for | the silence left standing; no restart asked for |
+
+- **Held by no case, and harmless:** an opening asked for and not yet taken when the device opens again is forgotten; the new engine stands, so it would silence nothing.

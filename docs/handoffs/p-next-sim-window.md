@@ -1968,3 +1968,100 @@ silenced.
   (`tests/ui/build/GearsTests.cpp`); no `sim`, no content, no entry added or renamed. VER-E reads it. P laid it at the
   head (4th, after the three) at 10:45, with all behind it plain: `sim` 4719dd24 unmoved, tree 5a71c848 (without the key
   line).
+- IE-C matches (B)'s fifteen with FP's file and without H2's key: tree `5a71c8487705b395036e204392021f119d6d3e49`,
+  P's to the hash.
+- **`iec-look-slash-v2` 430a0083** (in place of cc8a4da6; VER3: GO, no findings) goes after `ie3-bank-glide` and K's
+  four shards, before P's keys commit. It touches `scripts/windows-look.py` and `scripts/test-windows-look.sh` alone.
+
+**(C): two of HEAT's (HEAT, 10:50).**
+- `heat-spread-in-place` 3ea0cc4d goes straight behind `heat-same-engine-v4`.
+- `heat-one-road-v4` ec21f979 goes behind `heat-predict-start`, replacing 7912f03d.
+- P laid them at 10:56 over (B) as it now stands: 5a71c848, with FP's head file, L's trim and `heat-duck-stopped`, and
+  without H2's key. `n4-predict-settled` went beneath. **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | 4719dd24 | f5efa6d7 |
+| `heat-same-engine-v4` | 2e9ce9a7 | 2719ad11 |
+| `heat-spread-in-place` | 6b0b00cb | d5b3511a |
+| `heat-predict-start` | 6b0b00cb | 69767788 |
+| `heat-one-road-v4` | 6b0b00cb | 362d9f59 |
+
+- C's version 9 is not filed, so it is not tried.
+- (C)'s order under the bake becomes: `n4-predict-settled`, form A v4, `heat-spread-in-place`, `heat-predict-start`,
+  (`heat-one-road-v4`, by what lies plain), S1's cam bound, C's v9, the cam band.
+
+**K's clock verdicts, rows 2 to 6: their owners (P, by `git blame` at 6fd0c711 after unshallowing the clone, 10:58).**
+
+| row | line | the check | last written by (commit, date, session) | owner to tell |
+|---|---|---|---|---|
+| 2 | `tests/host/EngineTest.cpp:2766` | `during <= 2.5 * alone + 1.0` | 7f2ddfa1, 25 Nov, C's session | **C** |
+| 3 | `tests/host/SimHostTest.cpp:571` | `hostMicrosMean < 20.0` ("card C's budget") | 82c87b73, 24 Nov, the lead's first landing (SimHost) | **C**, by its comment |
+| 4 | `tests/sim/valvetrain/ValvetrainLabTest.cpp:1058` | `lab8 - ref8 < 170.0` | 6a149cd0, 24 Nov, the lead's first landing (valvetrain) | **the lead names one**: no author's session in the commit |
+| 5 | `tests/sim/boost/SafetyTest.cpp:200` | `best[3] - best[0] < 2000.0` | 3b671718, 24 Nov, the lead's first landing (boost) | **N4**, boost's owner today |
+| 6 | `tests/shell/app/WindowPostTest.cpp:155` | `median < 20.0` | e108bf92, 17 Dec, FG2's session (now idle) | **the lead names one**: FG2 is done |
+
+**For K, the overlap of K's page with (B)'s fifteen:** by each patch's diff headers:
+- `tests/ui/build/GearsTests.cpp` (row (m)) is FP's head file itself.
+- `tests/sim/core/EngineTest.cpp` (row 14, line 296, X-007's 30 s) is touched by `n1-one-bench`, `s1-one-player-v2`,
+  `h2-opened-parts-v2` and `h2-size-alone`. So row 14's mend, if a line, could ride in (B), over those four.
+- **None of rows 2 to 6's five files is touched by any file of (B).**
+
+**(B)'s HEAD as it will lie (the lead, 10:56):** `n1-one-bench`, `n1-bench-guard`, `s1-one-player-v2`,
+`fp-gears-redrawn-sure`, then B's `b-economy-drop-joined` (row 1's mend; tests only; VER3 reads) when filed and read;
+then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone); `ie3-bank-glide`; K's shards;
+`iec-look-slash-v2`; the keys commit last.
+- VER3: `h2-size-alone` GO WITH 1 MEDIUM, 1 LOW (section 21).
+- VER-G: `heat-duck-stopped` GO, and `s1-cam-light-pedal` GO by sound and feel.
+- VER-S: `heat-duck-stopped` GO for its part.
+
+**(C) has grown since 09:07:**
+- `s1-cam-light-pedal` e59c91df (0.65 + pedal), then `s1-tune-loads` c19e9923 (four telemetry numbers; keys alone),
+  then FP's `fp-tune-dots` (to come).
+- HEAT's `heat-spread-in-place` 3ea0cc4d (behind form A v4) and `heat-one-road-v4` ec21f979.
+- **C's ONE file** now carries the knock's raise, the cam's row and part-load column, and the versions, all 10. Its
+  proposal is due at 11:30 and its estimate is 17:00 to 17:30. It lands WITH S1's bound or not at all.
+- G's v2 (515d674e) is NOT FILED and is not to be laid as a file: a shipped build, the 2.0 diesel, surges at a gear change
+  under it. N4 measures it over its own diesel file.
+- G's `g-converter-stated` is to be filed, with the two generated parameter lists (lent).
+- N4's paired-turbo corrections are WITHDRAWN as a card. The vee's two scrolls are held.
+- (C, 10:59) Rows 2 and 3 are taken as two cards of C's, after (B): each moved to simulated time, or to the [timing] entry that runs alone, with the bound said. Not before C's knock-bake file.
+- **The lead names the other two (10:59):**
+  - **row 6** (`WindowPostTest.cpp:155`): **B** takes it. Its paths are `tests/shell/**`, and the margin is wide (M3 read
+    0.28 ms of the 20). A card after (B).
+  - **row 4** (`ValvetrainLabTest.cpp:1058`): **H2** holds it, since the cam's stage and the valve's law are its ground.
+    If it is D's (the three calls of `valveLaws()`), H2 says so at once and hands it on. A card after (B), nothing for
+    (B).
+- **Row 1 is C's, not B's**, as B showed by the trailer of 3961b1fa. B writes it on the lead's lend of
+  `tests/host/EngineTest.cpp` lines 3530 to 3560, in C's form of `:3443`, filed only with C's yes:
+  `b-economy-drop-joined`, at (B)'s head. VER3 reads.
+- **Row 14** (`tests/sim/core/EngineTest.cpp:296`, X-007's 30 s) is wide by design and is left as it is, though four of
+  (B)'s files touch that file. No rider.
+- **K's split of "core: the engine's cases, one process"** (the [flip] and [drag] cases into an entry of their own;
+  `tests/sim/core/CMakeLists.txt`, lent by the lead) goes at the end of (B)'s tests files, beside K's `listen.sim`
+  shards.
+
+**(C), A RULE OF ORDER (the lead, 11:00, on N4's measure of 10:59):** G's pipe's mean (v2, 515d674e, NOT FILED; or the v3
+G is making) **LANDS WITH OR AFTER N4's turbo files and the 2.0 diesel's v3 (`n4-diesel-110-kw-v3`, 48ff01bb), NEVER
+BEFORE THEM.**
+- The shipped 2.0 diesel on v2 surges at its 2-3 gear change 7 times of 8: the boost falls 69 to 72 kPa in 50 ms, and
+  the flow to -27 g/s. VER-G found it, and N4 met it again.
+- N4's diesel on v2: 0 of 8 (a fall of 31 to 33 kPa).
+- N4's tree for it: `main`, the window's 26, (B)'s four, the wall check v2, v2 (`sim` 6e46e0ad), then its 25 turbo files
+  with the diesel's v3 and the predictor: `sim` ef0d1654.
+- **Tied to an open question of the owner's:** the owner may still refuse the 2.0 diesel's change. If they do, G's form
+  cannot land over the shipped diesel as it is.
+
+**KNOWNS, with N4's figures (today's physics, floored and held):**
+- the 2.0 diesel at 1610 rpm swings 238 to 269 N m, about once in two seconds;
+- the 6.7 pickup swings 20 to 40 N m of 780 to 975, once in two or three seconds;
+- the tractor at 604 rpm swings 1425 to 1600 N m, once a second; at 850 rpm, 2208 to 2328, 1.3 times a second (the one
+  that is felt).
+
+### FP's word, 11:23 UTC (read at 11:24:22 UTC)
+
+- (B) item 4, `fp-gears-redrawn-sure` 0a568b8c: its tier on 6fd0c711 passed 1193 of 1193, `asan` 508 of 508
+  (FP's figures, MEASURED, Linux). Its place in (B) stands.
+- (C), behind `s1-tune-loads`: `fp-tune-dots.patch`, sha256 1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866,
+  commit 98d444b9. No `sim/`, no content; one case more in `ui.build.tune` (15.8 s). VER-E reads it. It moves no key,
+  so it changes nothing in P's one values bake.

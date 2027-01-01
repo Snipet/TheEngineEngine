@@ -26,6 +26,9 @@
 | 18 | `heat-angle-glide-v2`, the glide and the host's judge (v1 `e0ea07d6`: 2 HIGH) | `35c418d3` | GO WITH 1 LOW | 1 Jan 08:54 |
 | 19 | `k-window-count-22` | `edfd7e82` | GO | 1 Jan 08:56 |
 | 20 | `iec-look-slash` | `cc8a4da6` | GO WITH 1 LOW | 1 Jan 09:57 |
+| 21 | `h2-size-alone` | `09c7f21a` | GO WITH 1 MEDIUM, 1 LOW | 1 Jan 10:47 |
+| 22 | `iec-look-slash-v2` | `430a0083` | GO | 1 Jan 10:47 |
+| 23 | `heat-duck-stopped` | `e8a40b6a` | GO | 1 Jan 11:10 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -251,3 +254,32 @@ For the red of run 53109028760's step "The window's tests' verdict (Linux)": 22 
 - **Not run:** the look over all 236 sources of the window (IE-C's run); Windows itself.
 
 It does not hold (B); it may go with it.
+
+## 21. `h2-size-alone` `09c7f21a` (H2): GO WITH 1 MEDIUM, 1 LOW
+
+- **Base:** win-rot (the window's sim with h2-rotary-idle), plain `git am`; `sim` f788f36e.
+- **What it mends holds.** 305 builds opened one after another, on the bench and in neutral: `rotary-4` over the pony car, which stopped, now lives. What still stops (5 on the bench, 4 in neutral) stopped before it as well: four fuzz findings, and on the bench `supercharged-v8-62` over `stock-quiet`, which stops or lives by the moment.
+- **A size alone is an edit:** 15 factors from 0.5 to 2.1 on every one of the 305 builds, there and back: 10500 of 10500. Of 6000 pairs of whole builds, all 4252 that differ by a tenth in size or in cylinders are openings.
+- **Nothing opened, nothing moved:** 33 builds started, run, stopped and started again are bit for bit the same (24 mixed, 9 rotaries).
+- **Breaks:** all six in the day's [opened] cases red; both in the night's case red (115 and 247 rpm against 90).
+- **MEDIUM 1, the night case "a four-rotor stays close to its idle" hangs on one moment of the noise.** Shipped seed: 60 in the car, 49 on the bench with the walls' heat on, bound 90: green. With `noise.rs` alone moved, 2 of 12 other seeds are red on the bench (207 and 218). By single drives there (16 seeds, 8 moments each): over 90 rpm under the idle 13 of 128 as it stands, 65 of 128 at a gain of 4.5 (corrected by VER3 at 11:10, all seeds finished; it read 8 of 96 and 49 of 96 with 12 finished per side); 223 at the most, always after the light pedal is let go; none stopped. So the engine does it sometimes, and the comment's "as they stand 49 to 60" is not so. The car's half is sound: 60 to 67, and 115 to 129 at a look of 0.14. H2 found the same alone (2 and 30 of 48) and replaces the case by a count over sixteen seeds in `h2-rotary-key`.
+- **LOW 1:** ports left written in a four-stroke (`portExOpen` and its kin, rotors 0) make the sum so large (37738 to 74538) that its rounding passes the thousandth: a bore typed alone is then taken for another engine 52 to 368 times of 400; with no ports 0 of 400. All it costs is the short hold of the crank there was before. Leaving the ports out where there are no rotors would do.
+- **Known, H2's own:** a four-rotor picked live on the Maps ECU and switched off within 5 s does not always start again; `h2-rotary-key` is for it.
+- **Not run:** a whole tier on this tree (H2's).
+
+## 22. `iec-look-slash-v2` `430a0083` (IE-C): GO
+
+- **Base:** `6fd0c711`. Against v1: the reversed comparison, `compare` and the four `find_*_of` are named; the docstring lists what stays unseen. Section 20's LOW is answered.
+- **Run:** 39 of 39 cases green; the two new parts of the pattern out, one at a time: red each. Over all our files: the two lines on `a2c92d63`, nothing on `6fd0c711`.
+- `iec-pins.py` as of `dba64810`: read, not run again: it now asks for exactly two counts, for a job for each part, and for builds of the tree's own commit.
+
+## 23. `heat-duck-stopped` `e8a40b6a` (HEAT): GO
+
+- **Base:** the glide's v2 over the duck's v2 over h2-rotary-idle (win-g2, without h2-size-alone), plain `git am`; `sim` 92ebd8ef, `host` 55a05263, `tests` fd388c80.
+- **Two mends, not one.** `opened > 0` is out of `anglesInPlace` (section 18's LOW); and, in the host, an engine stopped by its faults ends the duck, so fields that waited for the sound to fall are taken and the next start is heard.
+- **The nudge:** 3 builds opened, a pin moved 3 degrees at ten times from 5 ms to 1 s after: 30 of 30 make one engine in all and none that is heard. With the condition back, 60 to 280 ms after makes a second engine on all three, and at 280 ms it is heard.
+- **Nothing else moves:** the 305 builds opened one after another, on the bench and in neutral, print the same figures line for line with and without the patch.
+- **Breaks, each red:** the condition back (24 checks); the duck kept over a stop (2); `remodel()` without its reading of the Spec (2; this third case holds code that was there already, a switch made in calls of 64 and of 4096).
+- **Run, green:** the host's [open] by day 11 cases, [simhost] by day without them 28, the core's [flip], [opened] and [idle] by day 49. No warning in the build.
+- **A note:** the patch's own case nudges at 0.30, 0.35 and 0.80 s; the earlier times above are mine and in no test.
+- **Not run:** a whole tier, the night's [open] entries, and it together with h2-size-alone (the two touch different functions of engine.fm): (B)'s own tier has to show that.
