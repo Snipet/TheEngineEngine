@@ -3700,3 +3700,9 @@ The hot vee, one scroll, target 60 kPa (N3's point: 17.2 to 17.4 bar), full peda
 first cylinder's angle; the first primary's port end and housing 0, absolute. Predictions: v2's port trace sd about
 0.3 bar and its peaks 2.1 to 2.4 (N3's 0.31 and 2.2 to 2.3); (B)'s about 0.25 and 2.1; the steepest 15-degree rise on v2
 about half Ford's in bar (Ford's 0.76 bar in 15 degrees, -105 to -90), and on (B) under v2's.
+
+Read (10:20:12Z), our bank's trace against Ford's: NOT AT N3's POINT, so no comparison is drawn. My run (the hot vee,
+boost.scrolls 1, boost.target 60000, full pedal, dyno 2000 rpm, 6 s settled, 30 cycles) read 435 to 438 N m, 13.7 bar of
+mean pressure, not 17.2; the first primary's port end ran 0.97 to 1.49 bar absolute (mean near 1.2), where N3 read a mean
+of 1.57 and peaks of 2.2 to 2.3 on my form. At my point v2 and (B) differ little (peaks 1.49 and 1.45). The predictions
+(sd about 0.3, peaks 2.1 to 2.4) cannot be judged at the wrong point: said as not met, the setting to be matched to N3's.
