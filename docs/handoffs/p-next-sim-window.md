@@ -1829,3 +1829,43 @@ and K's listen shards.
 6. the cam band.
 
 C's file is measured once, over S1's. Its time estimate moves for that.
+
+**(B): `h2-size-alone` FILED (H2, 09:17; REQUIRED in (B)): 09c7f21a, patch-id ce4aa60f.** P laid it BOTH WAYS by git over
+the 33 with the head three (09:17). **BOTH PLACES LIE PLAIN and give the same tree**, so the EARLY place holds: right
+after `h2-rotary-idle`, as H2 filed it.
+
+| (B) | `sim` after size-alone (early) | after L's trim | at the end | tree (early = late) |
+|---|---|---|---|---|
+| WITHOUT the shared port (default) | f788f36e (H2's) | 2ad72ee1 | **44b9681d** | **3c134893** |
+| WITH `-4` and the count v2 | f788f36e | d31002f3 | 1f2c9bed | bb9a6a80 |
+
+H2's 3cfc1d47 (with the duck and the glide v2, without L's trim) is not this table's line.
+(B) still to come: HEAT's small duck file and K's listen shards.
+
+**CORRECTION (P, 09:22; IE-C found it): the TREES in P's 09:17 table for `h2-size-alone` were laid on a WRONG BASE.** P
+found "the 33" by searching the log of all refs for C's commit's subject. That picked a stray commit of the same
+subject (44f91e63, tree b6ab637d), not P's own 33 (tree 6819a64b). The `sim` hashes were right: the stray base's `sim`
+is the same. The trees were not. Laid again from 0e841ee6 with the 33 rebuilt and checked (6819a64b), now tagged
+`p-A33` in P's scratch so the base is named, not searched:
+
+| (B) with `h2-size-alone` right after `h2-rotary-idle` | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **fae0f03f** (IE-C's to the hash; was wrongly 3c134893) |
+| WITH `-4` and the count v2 | 1f2c9bed | **1234128d** (was wrongly bb9a6a80) |
+
+- Early and late places still give the same tree (fae0f03f both), so the early place holds.
+- P's 08:24 table (before `h2-size-alone`: 2ed57d4d, 0d515c66) was on the right base, and P checked it again:
+  2ed57d4d.
+- IE-C's other bases for the same order: over a2c92d63, 5a38f19c; over the branch's 6fd0c711, f02bf9cd (3db59575 with
+  L's `l-firing-trim-first-level` bb858421 behind the trim). **For the push the base is IE-C's line.**
+
+**(B): L's `l-firing-trim-v2` 21214092 (patch-id ee27e959) IN PLACE OF ea37104c, with `l-firing-trim-first-level` bb858421
+behind it (L, 09:21).** v2 changes only `FiringTrimTest.cpp`, for Windows. P laid (B) whole over `p-A33` (6819a64b) at
+09:23: all plain, and the `sim` is as before at every step.
+
+| (B) | `sim` at the end | tree |
+|---|---|---|
+| WITHOUT the shared port | 44b9681d | **74066d67** |
+| WITH `-4` and the count v2 | 1f2c9bed | 3e6c34e7 |
+
+The push's base is IE-C's line (the branch's 6fd0c711: 3db59575 with the first-level).
