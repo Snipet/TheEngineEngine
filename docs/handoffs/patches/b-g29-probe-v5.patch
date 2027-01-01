@@ -1,0 +1,184 @@
+From 57c67df439403a26f441355ad3bd66273c0d94d6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:01:38 +0000
+Subject: [PATCH] shell: the probe waits 30 s for the wheel to come back, with
+ a line every 5, and says to run again before unplugging
+
+VER-S's LOW on v4, the lead's v5: a wheel Windows sets up slowly in its own mode was told "did not
+come back ... unplug it" at 5 s though it had switched, and unplugging undoes what the trial was to
+see. The wait is 30 s; while it waits, "waiting for the wheel to come back: N of 30 s (the two reports
+were sent; Ctrl-C ends the probe here, nothing more is sent)" every 5 s; not back within 30 s: leave
+it plugged in and run the probe again without --switch, it may have switched late, and only then
+unplug it to undo the switch. Cases: back at 8 s and at 25 s, away meanwhile, read as switched; at
+31 s as not back.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ shell/input/g29/WheelProbe.cpp |  9 ++++--
+ shell/input/g29/WheelProbe.h   |  6 +++-
+ tests/shell/WheelProbeTest.cpp | 56 +++++++++++++++++++++++++++++++---
+ 3 files changed, 64 insertions(+), 7 deletions(-)
+
+diff --git a/shell/input/g29/WheelProbe.cpp b/shell/input/g29/WheelProbe.cpp
+index 6c4a621a8..740f9c615 100644
+--- a/shell/input/g29/WheelProbe.cpp
++++ b/shell/input/g29/WheelProbe.cpp
+@@ -161,6 +161,10 @@ namespace tee::input::g29
+         // a G29 in its own mode that was not one before (a second G29 already in its own mode is not it)
+         for (int waited = 0; waited <= options_.comeBackMs; waited += 250)
+         {
++            if (waited > 0 && options_.waitLineMs > 0 && waited % options_.waitLineMs == 0 && waited < options_.comeBackMs)
++                say(format("wheel: waiting for the wheel to come back: %d of %d s (the two reports were sent; Ctrl-C ends "
++                           "the probe here, nothing more is sent)",
++                           waited / 1000, options_.comeBackMs / 1000));
+             for (const HidDevice& d : port_.list())
+                 if (kindOf(d.vendor, d.product, d.version) == Kind::g29 &&
+                     std::find(nativeBefore.begin(), nativeBefore.end(), d.path) == nativeBefore.end())
+@@ -297,8 +301,9 @@ namespace tee::input::g29
+             say(format("wheel: it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within %d s)",
+                        options_.comeBackMs / 1000));
+         else
+-            say(format("wheel: the wheel did not come back within %d s, in either mode: unplug it and plug it in again "
+-                       "(it then starts as it does from the box)",
++            say(format("wheel: the wheel did not come back within %d s, in either mode. Leave it plugged in and run the "
++                       "probe again without --switch: it may have switched late. To undo the switch after that: unplug "
++                       "it and plug it in again (it then starts as it does from the box)",
+                        options_.comeBackMs / 1000));
+         return false;
+     }
+diff --git a/shell/input/g29/WheelProbe.h b/shell/input/g29/WheelProbe.h
+index cc2cc9b11..ef8e0a35d 100644
+--- a/shell/input/g29/WheelProbe.h
++++ b/shell/input/g29/WheelProbe.h
+@@ -66,7 +66,11 @@ namespace tee::input::g29
+     struct WheelProbeOptions
+     {
+         bool sendSwitch = false;   // --switch: road 1
+-        int comeBackMs = 5000;     // how long the wheel is waited for, to come back in its own mode
++        // How long the wheel is waited for, to come back in its own mode: 30 s (VER-S, 1 Jan: Windows' first set-up of
++        // the wheel in its own mode may take longer than 5 s, and a wheel told "did not come back" would be unplugged
++        // and the switch undone); a line every 5 s while it waits, so that it is not taken for hung
++        int comeBackMs = 30000;
++        int waitLineMs = 5000;
+         int answerSeconds = 60;    // how long the word is waited for (said in the notice; the asker keeps it)
+         // Asks for the word on the terminal (null: there is none). The application's reads a line from the console.
+         std::function<ConfirmAnswer(const char* word, int seconds)> confirm;
+diff --git a/tests/shell/WheelProbeTest.cpp b/tests/shell/WheelProbeTest.cpp
+index 4469790e1..e7bc20351 100644
+--- a/tests/shell/WheelProbeTest.cpp
++++ b/tests/shell/WheelProbeTest.cpp
+@@ -9,6 +9,8 @@
+ //             G29 at PS4 or already in its own mode; with two wheels only the G29 in compatibility mode, and a G29
+ //             already in its own mode not taken for the one that came back; two in compatibility mode: nothing
+ //   AGAIN     a second run after the switch took sends nothing; after it did not take, the two once more
++//   SLOW      a wheel back at 8 s or 25 s (away meanwhile) is read as switched, with a line every 5 s while waited
++//             for; back at 31 s, past the 30 s wait: not back, and to leave it plugged in and run again without the flag
+ //   FAILED    the first write failing: nothing more is sent, said, refused (VER-S: the second followed); the second's
+ //             reporting a failure: nothing more sent, the wheel waited for and looked at all the same (it may have
+ //             switched: the report makes it leave), one of three ends said: in its own mode, as it was, not back
+@@ -77,6 +79,8 @@ namespace
+         bool allowWrites = false;                        // a write not allowed: the case is red
+         int failWrite = -1;                              // this write (0: the first) returns -1
+         bool vanishes = false;                           // the switch's second report: the wheel leaves, never back
++        int backAfterMs = 1000;                          // a switch taken: back in its own mode this long after
++        bool awayWhileSwitching = false;                 // and not listed at all until then
+         int length = 17;                                 // what outputReportLength() says (M3: Windows gives 17)
+         std::size_t takesLength = 0;
+         int nowMs = 0, backAtMs = -1;
+@@ -92,6 +96,15 @@ namespace
+                         d.product = kG29;   // (the same path: the hardest case for "stop at the first that took")
+                 backAtMs = -1;
+             }
++            if (backAtMs >= 0 && awayWhileSwitching)
++            {
++                // the wheel away from the computer until it comes back (Windows setting it up): not listed meanwhile
++                std::vector<HidDevice> here;
++                for (const HidDevice& d : devices)
++                    if (d.product != kCompat)
++                        here.push_back(d);
++                return here;
++            }
+             return devices;
+         }
+         bool open(const std::string& path) override
+@@ -115,7 +128,7 @@ namespace
+             // the switch is taken (or the wheel leaves) before the write reports: it may report a failure BECAUSE it
+             // worked (VER-S, 31 Dec)
+             if (n > 2 && b[1] == 0xf8 && b[2] == 0x09 && n == takesLength)
+-                backAtMs = nowMs + 1000;
++                backAtMs = nowMs + backAfterMs;
+             if (n > 2 && b[1] == 0xf8 && b[2] == 0x09 && vanishes)
+                 devices.clear();
+             if (static_cast<int>(written.size()) - 1 == failWrite)
+@@ -243,7 +256,7 @@ TEST_CASE("wheel probe: --switch with the word typed sends the two reports once
+     n.go(true);
+     CHECK(n.port.written.size() == 2);
+     CHECK_FALSE(n.took);
+-    CHECK(n.has("it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within 5 s)"));
++    CHECK(n.has("it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within 30 s)"));
+ }
+ 
+ TEST_CASE("wheel probe: --switch sends nothing without the word: no terminal, end of input, no answer, another word",
+@@ -442,14 +455,16 @@ TEST_CASE("wheel probe: the second report's write reporting a failure: nothing m
+     gone.port.failWrite = 1;
+     gone.go(true);
+     CHECK(gone.port.written.size() == 2);
+-    CHECK(gone.has("the wheel did not come back within 5 s, in either mode: unplug it and plug it in again"));
++    CHECK(gone.has("the wheel did not come back within 30 s, in either mode. Leave it plugged in and run the probe again "
++                   "without --switch: it may have switched late. To undo the switch after that: unplug it and plug it in "
++                   "again"));
+     CHECK(gone.has("no G29 to read"));
+     // after a good second write, the same three ends (here: gone)
+     Run goneOk;
+     goneOk.port.devices = { dev(kCompat, kG29Version, "p-compat") };
+     goneOk.port.vanishes = true;
+     goneOk.go(true);
+-    CHECK(goneOk.has("the wheel did not come back within 5 s, in either mode"));
++    CHECK(goneOk.has("the wheel did not come back within 30 s, in either mode"));
+ }
+ 
+ TEST_CASE("wheel probe: with two G29s, the one read after the switch is the one that came back", "[wheel][probe]")
+@@ -464,6 +479,39 @@ TEST_CASE("wheel probe: with two G29s, the one read after the switch is the one
+     CHECK_FALSE(r.has("reading \"a G29 native\""));
+ }
+ 
++TEST_CASE("wheel probe: a wheel slow to come back is waited for 30 s, with a line every 5, and read as switched",
++          "[wheel][probe]")
++{
++    // away from the computer while Windows sets it up, back in its own mode at 8 s and at 25 s: switched, both
++    for (const int back : { 8000, 25000 })
++    {
++        Run r;
++        r.port.devices = { dev(kCompat, kG29Version, "p-compat", "the wheel") };
++        r.port.takesLength = 8;
++        r.port.backAfterMs = back;
++        r.port.awayWhileSwitching = true;
++        r.go(true);
++        INFO("back at " << back << " ms");
++        CHECK(r.took);
++        CHECK(r.has("it took: the wheel came back in its own mode"));
++        CHECK(r.has("wheel: waiting for the wheel to come back: 5 of 30 s (the two reports were sent; Ctrl-C ends the probe "
++                    "here, nothing more is sent)"));
++        CHECK(r.has("waiting for the wheel to come back: 20 of 30 s") == (back > 20000));
++        CHECK_FALSE(r.has("did not come back"));
++    }
++    // back at 31 s: past the wait: not back, with what to do (leave it plugged in, run again without the flag)
++    Run late;
++    late.port.devices = { dev(kCompat, kG29Version, "p-compat") };
++    late.port.takesLength = 8;
++    late.port.backAfterMs = 31000;
++    late.port.awayWhileSwitching = true;
++    late.go(true);
++    CHECK_FALSE(late.took);
++    CHECK(late.has("waiting for the wheel to come back: 25 of 30 s"));
++    CHECK(late.has("the wheel did not come back within 30 s, in either mode. Leave it plugged in and run the probe again "
++                   "without --switch: it may have switched late."));
++}
++
+ TEST_CASE("wheel probe: a second run after the switch took sends nothing; after it did not take, the two once more",
+           "[wheel][probe]")
+ {
+-- 
+2.43.0
+
