@@ -3778,3 +3778,14 @@ Read (11:22:31Z), the cycle mean published once a cycle: MISSED on every count.
 ## 11:22:31Z: a one-pole over one cycle (time constant 120 / rpm s, updated every 4th sample), before it runs
 The same members, the mean now pm += k (p - pm), k = 1 - exp(-4 / (rate x cycle)). Predictions: X's rows within 15 % of
 (B)'s or under on every shift and cut; the flap case green; the port row as v2's within 0.05.
+
+Read (11:35:13Z), v2 with the pipes' mean followed by a one-pole over one engine cycle (my (B) tree, branch v2cyc):
+- [pipe-mean] 9 of 9 (the flap case green: the tractor 132.3 for 123.6, +7.0 %; the pickup 124.5 for 120.0), [wall] 3 of
+  3, X-051 6 of 6. AS PREDICTED for the flap.
+- X's rows, sixteen copies, against (B): valve+intake+boost shift 1-2 3.25 (+86 %), 2-3 2.60 (+8 %), lift 10.6 s 2.00
+  (+27 %), late cut 1.57 (-6 %), the rest -4 to -18 %; valve+boost+ecu every event -39 % to +9 % (late cut 1.59, -7 %).
+  "Every shift and cut within 15 % of (B)'s or under": MISSED on valve+intake+boost's 1-2 shift (and its lift at 10.6 s,
+  +27 %); met on the other sixteen. The late cut, v2's worst (3.25 and 3.60), mended.
+- The port row: MISSED ("as v2's within 0.05"): the hot vee 0.577 for v2's 0.462, the rally five 0.684 for 0.624, the
+  flat-plane 0.620 for 0.578; the six and the four within 0.01. The mean that follows the cycle moves the steady state
+  where the gas's own mean wanders (the vee's pre-turbine mean: 226 to 287 kPa cycle to cycle at full load).

@@ -1,30 +1,30 @@
-From 043b36626f0246f05dfc7a7ddc782ed39d629944 Mon Sep 17 00:00:00 2001
+From d9e617294e693272b69a2198c96f7d6e2c406aea Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 10:11:58 +0000
 Subject: [PATCH] ecu: the cams' maps are read at no more than the pedal's
  load: at rest on a light pedal near the idle, free from 0.3
 
-A light pedal at low revs fills the manifold nearly as a full one does. The cams' map, read by that alone, sent the intake cam
-to the full load's advance: the V12 at 1000 rpm and a pedal of 0.15 drew back two fifths of its charge as spent gas and knocked
-at nearly every firing, and the mild six took 4.3 s to 10 km/h on a tenth of its pedal; now 1.7. The load is at most 0.65 and
-the pedal, in place of the pedal-up rule near the idle, which it covers on every shipped map. Three builds lose at their worst
-5 to 8 %: docs/handoffs/s1-cam-light-pedal.md
+A light pedal at low revs fills the manifold nearly as a full one does. The cams' map, read by that alone, sent the intake
+cam to the full load's advance: the V12 at 1000 rpm and a pedal of 0.15 drew back two fifths of its charge as spent gas and
+knocked at nearly every firing, and the mild six took 4.3 s to 10 km/h on a tenth of its pedal; now 1.7. The load is at most
+0.65 and the plate asked for the pedal (the same but on a pedal map a person draws), in place of the pedal-up rule near the
+idle, which it covers on every shipped map. Three builds lose at their worst 5 to 8 %: docs/handoffs/s1-cam-light-pedal.md
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
- sim/ecu/ecu1.fm                      | 21 ++++----
+ sim/ecu/ecu1.fm                      | 25 +++++----
  tests/sim/core/CamLightPedalTest.cpp | 77 ++++++++++++++++++++++++++++
- tests/sim/ecu/CamRestEcuTest.cpp     | 62 ++++++++++++++++------
- tests/sim/ecu/oneline.fm             | 10 +++-
- 4 files changed, 142 insertions(+), 28 deletions(-)
+ tests/sim/ecu/CamRestEcuTest.cpp     | 66 ++++++++++++++++++------
+ tests/sim/ecu/oneline.fm             | 29 ++++++++++-
+ 4 files changed, 169 insertions(+), 28 deletions(-)
  create mode 100644 tests/sim/core/CamLightPedalTest.cpp
 
 diff --git a/sim/ecu/ecu1.fm b/sim/ecu/ecu1.fm
-index a39c8440e..38f93a293 100644
+index a39c8440e..9833050a3 100644
 --- a/sim/ecu/ecu1.fm
 +++ b/sim/ecu/ecu1.fm
-@@ -222,16 +222,17 @@ module Ecu1
+@@ -222,16 +222,20 @@ module Ecu1
          // both, and a phaser follows what it is asked every 16 samples: at the moment's it never rested)
          const float wCam = speed.avg * 0.10471976f;
          loadAvg += (load - loadAvg) * speed.kAvg;
@@ -38,20 +38,31 @@ index a39c8440e..38f93a293 100644
 -        const float shut = fminf(fmaxf((0.03f - pedal) * 50.0f, 0.0f), 1.0f);
 -        const float low = fminf(fmaxf((1.6f * idle.target - speed.avg) / fmaxf(0.4f * idle.target, 1.0f), 0.0f), 1.0f);
 -        const float camLoad = loadAvg - shut * low * fmaxf(loadAvg - 0.6f, 0.0f);
-+        // (at no more than 0.65 and the pedal: a light pedal near the idle fills the manifold nearly as a full one does, and
-+        // read by that alone the cams went to the full load's advance: the overlap drew the spent gas back, up to two fifths
-+        // of the charge, which came in hot, knocked at every firing and lit before its spark (the V12 at 1000 rpm, a pedal
-+        // of 0.15); with the pedal up the same advance stopped an engine falling to its idle. So makers read the cams' map
-+        // by the pedal too: "the lesser of" a map by the air and one by the throttle (Ford, US 5,609,126), the intake's at
-+        // rest while the engine idles (Toyota Technical Training, in NHTSA's INRD-PE21005-17010). Every shipped map asks for
-+        // the rest up to 0.75, the full advance from 0.95: at rest up to a pedal of 0.1, free from 0.3. 0.65 was chosen on
-+        // the 14 builds with a cam map, 3905 held points, for the least torque lost with no more than 30 % of spent gas; it
-+        // is one number for all, and costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a
-+        // boosted load too (3.0 by 0.54: judgement): docs/handoffs/s1-cam-light-pedal.md)
-+        const float camLoad = fminf(loadAvg, 0.65f + pedal + 10.0f * fmaxf(pedal - 0.35f, 0.0f));
++        plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
++        // (at no more than 0.65 and the plate asked for the pedal, before the limiter's, traction's and a blip's hands on
++        // it; on the formula the plate is the pedal, a map drawn steep opens it on a light one (VER-F): a light pedal near
++        // the idle fills the manifold nearly as a full one does, and read by that alone the cams went to the full load's
++        // advance: the overlap drew the spent gas back, up to two fifths of the charge, which came in hot, knocked at every
++        // firing and lit before its spark (the V12 at 1000 rpm, a pedal of 0.15); with the pedal up the same advance
++        // stopped an engine falling to its idle. So makers read the cams' map by the pedal too: "the lesser of" a map by
++        // the air and one by the throttle (Ford, US 5,609,126), the intake's at rest while the engine idles (Toyota
++        // Technical Training, in NHTSA's INRD-PE21005-17010). Every shipped map asks for the rest up to 0.75, the full
++        // advance from 0.95: at rest up to a pedal of 0.1, free from 0.3. 0.65 was chosen on the 14 builds with a cam map,
++        // 3905 held points, for the least torque lost with no more than 30 % of spent gas; it is one number for all, and
++        // costs the high-revving six 7 % at its worst. Past a pedal of 0.35 it lets go of a boosted load too (3.0 by 0.54:
++        // judgement): docs/handoffs/s1-cam-light-pedal.md)
++        const float camLoad = fminf(loadAvg, 0.65f + plate + 10.0f * fmaxf(plate - 0.35f, 0.0f));
          camIn = maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, camLoad);
          // (an intake that closes too late pushes its charge back and idles on a full manifold: at rest it neither idled nor
          // started (V, 30 Dec: one of 360 degrees on the hot vee), with the map's whole advance it dipped deep. A degree of
+@@ -241,7 +245,6 @@ module Ecu1
+             camIn = fmaxf(camIn, fminf(late, maps.read(&m->camIn, m->camInAuto, MAP_CAM_IN, wCam, loadAvg)));
+         camEx = maps.read(&m->camEx, m->camExAuto, MAP_CAM_EX, wCam, camLoad);
+         lift = maps.read(&m->lift, m->liftAuto, MAP_LIFT, w, load);
+-        plate = running ? maps.read(&m->pedal, m->pedalAuto, MAP_PEDAL, w, pedal) : 0.0f;
+         plate = fmaxf(fminf(plate, fminf(limiter.plateMax, set->traction.on ? traction.plateMax : 1.0f)), launch.plateMin);
+         bypass = idle.bypass;
+         // what is taken back and cut
 diff --git a/tests/sim/core/CamLightPedalTest.cpp b/tests/sim/core/CamLightPedalTest.cpp
 new file mode 100644
 index 000000000..930f20007
@@ -136,7 +147,7 @@ index 000000000..930f20007
 +    CHECK(t < 3.0);                 // (1.7; with its cam 65 degrees forward 4.3, and 153 knocks)
 +}
 diff --git a/tests/sim/ecu/CamRestEcuTest.cpp b/tests/sim/ecu/CamRestEcuTest.cpp
-index 7261719cf..83b5ece1f 100644
+index 7261719cf..8d0bf179f 100644
 --- a/tests/sim/ecu/CamRestEcuTest.cpp
 +++ b/tests/sim/ecu/CamRestEcuTest.cpp
 @@ -6,6 +6,7 @@
@@ -161,7 +172,7 @@ index 7261719cf..83b5ece1f 100644
  {
      Fm fm = engine();
      fm.call<void>("OneLine::camMap");
-@@ -36,21 +38,46 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
+@@ -36,21 +38,52 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
          return fm.get("camLast");
      };
      const double idle = 750.0;
@@ -175,8 +186,6 @@ index 7261719cf..83b5ece1f 100644
 -    WARN("the most the cam asked for moved in a step of the ECU: " << down << " degrees down, " << up << " up");
 -    CHECK(down < 0.05);     // (a phaser moves 0.033 in one at 200 degrees a second; a threshold would ask for 50)
 -    CHECK(up < 0.05);
--    CHECK(sweep(idle, idle, 1.0, 0.0) == Catch::Approx(0.0).margin(1e-4));
--    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));                 // the pedal down: the map's at once
 +    for (const double rpm : {idle, 1.8 * idle, 4000.0})                         // at every speed the same: no band
 +        for (const double pedal : {0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 1.0})
 +        {
@@ -214,6 +223,13 @@ index 7261719cf..83b5ece1f 100644
 +    CHECK(sweep(4000.0, 4000.0, 1.0, 0.55) == Catch::Approx(50.0 - 30.0 * (2.975 - 0.95) / 2.05).margin(1e-2));
 +    CHECK(putDown() < 0.1);                                                    // (no step where it lets go, at 0.35)
 +    fm.call<void>("OneLine::camMap");
++    // A pedal map drawn steep: the plate asked for lets the cam go, not the foot; at rest with the pedal up all the same
++    fm.call<void>("OneLine::pedalSteep", true);
++    CHECK(sweep(idle, idle, 1.0, 0.1) == Catch::Approx(50.0));
++    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0 * (0.65 + 0.175 - 0.75) / 0.2).margin(1e-2));
+     CHECK(sweep(idle, idle, 1.0, 0.0) == Catch::Approx(0.0).margin(1e-4));
+-    CHECK(sweep(idle, idle, 1.0, 0.05) == Catch::Approx(50.0));                 // the pedal down: the map's at once
++    fm.call<void>("OneLine::pedalSteep", false);
      // An intake parked too late to keep a charge comes forward as far as closes it at 115 degrees, and no further (V's throws):
      // a degree for a degree from there, no step at any closing; the map's own at the most; with the pedal down the map's
 -    double was = 0.0;
@@ -221,7 +237,7 @@ index 7261719cf..83b5ece1f 100644
      for (double shuts = 89.0; shuts <= 180.0; shuts += 1.0)                     // (shipped with a map: 71 to 89)
      {
          fm.set("in.intakeShuts", shuts);
-@@ -62,5 +89,6 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
+@@ -62,5 +95,6 @@ TEST_CASE("the intake cam rests near the idle with the pedal up, and goes there
          was = cam;
      }
      fm.set("in.intakeShuts", 130.0);
@@ -230,7 +246,7 @@ index 7261719cf..83b5ece1f 100644
 +    CHECK(sweep(idle, idle, 1.0, 0.5) == Catch::Approx(50.0));
  }
 diff --git a/tests/sim/ecu/oneline.fm b/tests/sim/ecu/oneline.fm
-index 1128c3197..90b1f7a18 100644
+index 1128c3197..ac5405e40 100644
 --- a/tests/sim/ecu/oneline.fm
 +++ b/tests/sim/ecu/oneline.fm
 @@ -164,8 +164,10 @@ module OneLine
@@ -244,7 +260,7 @@ index 1128c3197..90b1f7a18 100644
          Map16* m = &set.maps.camIn;
          set.maps.camInAuto = false;
          m->nx = 2;
-@@ -183,12 +185,18 @@ module OneLine
+@@ -183,12 +185,37 @@ module OneLine
          set.maps.camEx = set.maps.camIn;
          set.maps.camExAuto = false;
      }
@@ -253,6 +269,25 @@ index 1128c3197..90b1f7a18 100644
 +    {
 +        for (int i = 0; i < 2; ++i)
 +            set.maps.camIn.z[i][3] = 20.0f;
++    }
++    // (the pedal's map drawn steep: a tenth of the pedal opens the plate to 0.35)
++    void pedalSteep(bool on)
++    {
++        Map16* m = &set.maps.pedal;
++        set.maps.pedalAuto = !on;
++        m->nx = 2;
++        m->ny = 3;
++        m->x[0] = 104.72f;
++        m->x[1] = 900.0f;
++        m->y[0] = 0.0f;
++        m->y[1] = 0.1f;
++        m->y[2] = 1.0f;
++        for (int i = 0; i < 2; ++i)
++        {
++            m->z[i][0] = 0.0f;
++            m->z[i][1] = 0.35f;
++            m->z[i][2] = 1.0f;
++        }
 +    }
      void camSweep(float from, float to, float seconds, float pedalAsked)
      {

@@ -6,7 +6,8 @@ pedal is the cams': `s1-knock-no-retard.md`. Filed for its readers; day tier 117
 
 ## The line, and two things the chosen one did not say
 
-`camLoad = min(loadAvg, 0.65 + pedal + 10 x max(pedal - 0.35, 0))`.
+`camLoad = min(loadAvg, 0.65 + plate + 10 x max(plate - 0.35, 0))`, the plate asked for the pedal (the pedal itself on every
+shipped build: see the last section).
 
 - **It replaces the pedal-up term of `s1-cam-rest` (`shut`, `low`), which it makes idle:** with the pedal up the bound is
   0.65 at every speed, and every shipped map asks for the rest up to 0.75. One rule in place of two, and no edge between them.
@@ -136,3 +137,21 @@ cell under the dot hears nothing change. `s1-cam-rest` had it near the idle only
 number in the telemetry says what the ECU reads. The cure: `ecu.camLoad` in the telemetry, filled where `ecu.load` is, and the
 two maps' live point drawn by it. It touches `sim/spec/telemetry.fm`, so it lies in a sim window. The lead's yes, 10:41:
 `s1-tune-loads`, right behind this one.
+
+## By the plate asked for, not the foot (VER-F's finding, 11:18; refiled as 7a7b59e4 for e59c91df)
+
+VER-F drew a steep pedal map (0.1 opens the plate to 0.35, 0.2 to 0.7, 0.35 to 1): the plate open, the manifold full, and my
+bound held the cam back for a foot that only looked light. The bound goes by the plate now, as the pedal's map asks it, read
+before the limiter's, traction's and a blip's hands on it: so the answer to N1 stands. Held 3 s, N m (no line; by the pedal;
+by the plate), a pedal of 0.1:
+
+| | 1000 rpm | 2500 rpm |
+|---|---|---|
+| The high-rev six | 274.8; 198.1; 274.8 | 263.1; 232.9; 263.1 |
+| The three-cylinder turbo | 83.1; 60.2; 83.1 | 116.0; 84.2; 116.0 |
+| The V12 | 454.4; 347.4; 454.4 | 452.8; 414.7; 452.8 |
+| The turbo four | 159.6; 125.0; 159.6 | 301.9; 187.6; 301.3 |
+
+At 0.15 and 0.2 too the plate gives back what no line makes, to 0.1 N m (16 of 16 points). **No shipped figure moves:** 252 rows
+(held, idle, away in first, 14 builds) are the same to the last digit by the pedal and by the plate, so the night entries and
+the readers' figures stand. The ECU's case has the steep map; the pedal put back for the plate turns it red.
