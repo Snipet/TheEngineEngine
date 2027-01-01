@@ -65,7 +65,7 @@ READ = I opened the page; EXTRACT = a search's quotation, the page not opened; W
 ## 5. For the bound
 1. **Its form: keep the lesser of two.** S1's pedal limit is Ford's second map in one line.
 2. **Better keyed by the air asked for, if our controller has it** (Bosch). By pedal it means a different load at each speed: S1 found it harmless above 2500 rpm.
-3. **Its shape at 1000 rpm, as a share of the full-load row's advance (JUDGEMENT, a line through Ford's map):** none up to a quarter of full load's mean pressure, then straight to the whole at nine tenths. Check: 0.35 at half load, 0.65 at 0.67.
+3. **Its shape at 1000 rpm, as a share of the full-load row's advance (JUDGEMENT, a line through Ford's map):** none up to a quarter of full load's mean pressure, then straight to the whole at nine tenths. Check: 0.4 at half load, 0.65 at two thirds.
 4. **Its floor is the rest.** Real engines put the cam AT REST at idle and light load; the trial reads the map at 0.6, which is the rest only because every shipped map asks for that up to 0.75 (`ecu1.fm`'s own note).
 5. **Its test: burned gas at most 30 % anywhere, and about 20 at part load.**
 6. **The part-load overlap of 2000 to 3000 rpm should be the exhaust cam's work.** Whether ours does it I have not looked.
