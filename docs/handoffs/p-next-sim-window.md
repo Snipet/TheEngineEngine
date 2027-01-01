@@ -1267,3 +1267,55 @@ HEAT tried them by plain `git am` with H2's drafts: all plain, `sim` d742a746 at
 before H2's two. Their base is 88ff5605; this window's final tree is now 5f447ae6 (B's probe behind), so they are to be
 laid again there. P lays and hashes them as their sums are filed. They move `sim`, so that window owes its own keys
 chain.
+
+## The turbo window: three notes (the lead, 03:53; recorded 03:55, nothing to run)
+
+1. **Bake versions.**
+   - `n4-predict-settled` is the only one of N4's files that sets `kKnockBakeVersion` (7 to 8).
+   - C's knock rule takes 9, and C's cam band takes `kCamBakeVersion` 10 over it.
+   - When it is laid, **N4 edits `n4-predict-settled`'s two version lines to C's numbers, on the order as it then
+     stands.** Nobody should find them in a failed `git am`.
+2. **The window's condition is met.**
+   - `n4-outlet-heat` bccda863: VER-G GO by its sound. VER-F GO, baked whole: 165 builds' sound hashed, 160 the same
+     to the bit. The flat-plane, the rotary and three two-turbo combination tests move. The bake moves the flat-plane's
+     knock by 22 cells (0.41 deg at most) and the rotary's by 15, one of them by 7.2: the cliff C's rule is to end.
+   - `n4-parts-agree` c202155e: VER-F GO.
+   - VER-F's tier on them was 1103 of 1105. The two reds are G's stated lengths and `ui.build.overprint` :674 (75 frames
+     for over 75), the coin that IE-X's `iex-near-on-map` ends.
+   - **So `iex-near-on-map` v3 (42b1a3fa…, with VER-F) goes IN the turbo window, BEFORE N4's files**, or the tier stays
+     a coin.
+3. **MAY JOIN, DECIDES NOTHING YET: `g-pipe-mean` again, with N4's six lines.** It puts the valve's face on the gas's
+   own law, and it mends the owner's turbo complaint.
+   - X-051 is green on 27 drives.
+   - It adds +3.8 to +8.3 dB at 60 to 250 Hz on five builds, with torque -4.5 % to +2.5 % against pristine.
+   - It is G's first card after its row file. If it is read before C's two bake versions are in, it rides the turbo
+     window, and P's ONE values bake is made with it. If not, the window goes without it.
+
+**Row 31, LAST, behind B's probe v5 (the lead, 04:00):** `b-bake-lowered-early` 18fccce5, tests only (one case of
+`tests/shell/app/BakeLoweredTest.cpp`).
+- VER-S: GO. B's tier from empty was 1127 of 1127; the window's entries 21 of 21; the shell 47 of 47.
+- P laid it at 04:01 over 5f447ae6: plain. **The tree is `5f8ffdb5704a76115a510dd41081f080494d8f23`**, with `sim` faccf7a1 and
+  `content/builds` 8b7ab8f3. The keys stand.
+- Still to come: G's `g-rebuild-row-hold` (13a) and C's small tests file.
+- At the push, K's `k-host-night-split-v2` (VER3: GO) goes with the lists, as ONE step.
+- IE-C names the tree when its runs end.
+
+**THE TREES, BY BASE (P laid both; 04:02). The push's base is `main`'s 0e841ee6: ce7e9cf2 plus C's mend in
+`tests/host/EngineTest.cpp`, with `sim` d872f13f and `content/builds` a346d5fa as ce7e9cf2's.**
+
+| base | the 30 (25, 20b, 20c, the keys, B's v4 and v5) | the 31 (and `b-bake-lowered-early`) |
+|---|---|---|
+| ce7e9cf2 | 5f447ae619b5397d20f1903b8ca49adb54472fcf | 5f8ffdb5704a76115a510dd41081f080494d8f23 |
+| **0e841ee6, the push's** | **184364cafeff390b43d1ed590409dada3d843969** | **c18bad7afc9cfa078cf274c4718d3ded837f0346** |
+
+- Over 0e841ee6 every file goes on plain, P's keys by `git am` of `p-window-keys.patch` (41ada483). `sim` is faccf7a1 and
+  `content/builds` 8b7ab8f3 in all four trees.
+- **P's lay gives IE-C's hashes exactly: 184364ca and c18bad7a.**
+- IE-C's day tier on 184364ca: 1171 of 1171; the keys' red is gone, with no warning.
+- **The tree to be matched at the push is c18bad7a** (with 13a and C's tests file still to come).
+
+**13a FILED (G, via IE-C 04:05): `g-rebuild-row-hold` 7e563dd4**, behind `g-stated-lengths-v4` and before `c-lobe-mean-v2`.
+P laid it at 04:06 over 0e841ee6. Everything behind it goes on plain: **the 31 without B's last file give 90a4662e; the 32
+give `9870ef29a877f240cc3f380d86ef2d31069f663a`**, IE-C's to the hash. `sim` is faccf7a1 and `content/builds` 8b7ab8f3,
+so the keys stand. VER-S's word on it is still to come, so c18bad7a stays the read tree until then. C's small tests file
+is still to come.

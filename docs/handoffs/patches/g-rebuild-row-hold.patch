@@ -1,0 +1,383 @@
+From 6bac5b2e542460ab8026bd17d2f55e427f1bcea5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 04:02:45 +0000
+Subject: [PATCH] tests: exhaust: the rebuild's switches held at six seeds by a
+ spread measured now; the walls' Known named on its row
+
+The case's row first / exhaust.bypass 0 to 1 went red on the turbo window (0.693 for a floor of
+0.70, settled, the sharpest step) with nothing wrong in the rebuild. On 48 seeds a sim the ratio
+there is 0.87 (0.22 a seed): the muffler's and the bypass's walls designed again as their gas
+drifts (Duct::wall), a tick that falls in the built run's window and never the switched one's
+(S1's find; every built run sharper than 1.25e-4 within 25 ms after a remake; 1.02 and 0.99 with
+s1-wall-carry laid; N4's outlet cure moves nothing). Tests only.
+- The law on the page: the row catches a part a rebuild did not switch, not two draws of one
+  engine. All 45 rows measured on ce7e9cf2's sim and the window's, 48 seeds each.
+- Six seeds for four: false red under 1 night in 2000 over both sims (bootstrap). The bounds are
+  centred on 1 with the family spreads restated, plus a tight line on the settled rms (4.1 % on
+  first, 7.2 % into its mufKind 0, 7.8 % on the hot vee, 2 % on the four-cam V8). That line
+  sees the four-cam's crossKind 0 to 2 with its part not switched (1.058), which no flag shows.
+- The bypass row held by three lines: the sharpest step at 5 s on with no allowance (a fixed
+  hour in the tick's quiet stretch, its far edge named); its settled rms by its own spread (2 %);
+  its sharpest step early and settled one-sided at its own figure, named to s1-wall-carry-v3,
+  until that lands.
+- The built runs shared between the rows that build the same (the same to every digit in any
+  order): 402 runs a night for 360.
+- Breaks, the window's sim: b2, b4, b5 red (flags), b8 and b10 red on 45 of 45, a part not
+  switched red on 90 of 90. A remake to the same gas is silent (no fault), and walls designed
+  for a gas up to 30 % off in sound speed pass: said in the case as its limit.
+- Seconds: 892 s on the window's sim against the old case's 801 s, under the same load.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ tests/sim/exhaust/RebuildKindTest.cpp | 231 +++++++++++++++++---------
+ 1 file changed, 149 insertions(+), 82 deletions(-)
+
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index e488be35..503faaaa 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -86,8 +86,8 @@ namespace
+     struct Built
+     {
+         std::map<std::string, double> flags;
+-        double rms[2] = {0.0, 0.0};     // 0.5 to 1 s after the write, and 2.5 to 3 s after it
+-        double corner[2] = {0.0, 0.0};
++        double rms[3] = {0.0, 0.0, 0.0};     // 0.5 to 1 s after the write, 2.5 to 3 s after it, and 5 to 5.5 s (a
++        double corner[3] = {0.0, 0.0, 0.0};  // run of 950 blocks alone)
+     };
+ 
+     // first (or the hot vee) with `key` at `from` (both sides) from the start, typed to `to` at 4 s if typed (else built
+@@ -101,7 +101,7 @@ namespace
+     // a nudge of the walls is not: one stream, the sharpest step on the same block. 0 leaves the init's. hold: the dyno
+     // held at that speed from the key's end, 0 for the idle)
+     Built builtSo(EnginePlayer& p, const char* file, const char* key, double from, double to, bool typed, double seed = 0.0,
+-                  float hold = 0.0f)
++                  float hold = 0.0f, int blocks = 700)
+     {
+         EngineBuild b = test::engineBuild(p, file);
+         for (const auto& [k, v] : baseValues)
+@@ -128,9 +128,9 @@ namespace
+         c.throttle = 0.0f;
+         std::vector<float> l(480), r(480);
+         Built out;
+-        double e[2] = {0.0, 0.0};
++        double e[3] = {0.0, 0.0, 0.0};
+         float x1 = 0.0f, x2 = 0.0f;
+-        for (int k = 0; k < 700; ++k)
++        for (int k = 0; k < blocks; ++k)
+         {
+             c.ignition = k < 100 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+             if (hold > 0.0f && k >= 100)
+@@ -144,7 +144,7 @@ namespace
+                 p.setSpec(static_cast<std::size_t>(ix), to, 1);
+             }
+             p.process(l.data(), r.data(), 480);
+-            const int win = k >= 450 && k < 500 ? 0 : (k >= 650 ? 1 : -1);
++            const int win = k >= 450 && k < 500 ? 0 : (k >= 650 && k < 700 ? 1 : (k >= 900 && k < 950 ? 2 : -1));
+             for (int i = 0; i < 480; ++i)
+             {
+                 if (win >= 0)
+@@ -174,7 +174,7 @@ namespace
+                 }
+             }
+         }
+-        for (int w = 0; w < 2; ++w)
++        for (int w = 0; w < 3; ++w)
+             out.rms[w] = std::sqrt(e[w] / (50.0 * 480.0));
+         c.holdSpeed = 0.0f;
+         return out;
+@@ -185,20 +185,63 @@ namespace
+ // configure", and the property is that a build's sound is the build's, not its history's. Every switch a rebuild makes,
+ // set from the start to one and typed to another at 4 s, against the other from the start, on each of N engines (a typed
+ // run and a built one on the same; the first the application's engine, as a fresh open draws it, and N - 1 other engines
+-// off the line, their seeds before the first block: HEAT's docs/handoffs/heat-seeds.md): every used pipe's flags the same, exactly, on every seed; and the sound the
+-// build's, as the mean over the seeds of typed over built, in two windows (0.5 to 1 s after the write, and settled, 2.5
+-// to 3 s): the rms within the larger of 10 % and 4 sd / sqrt(N), the sharpest step within the larger of 30 % and the
+-// same. sd is the seeds' own spread of typed over built, measured on the tree before HEAT's walls (g-predictions-24dec.md,
+-// 30 Dec 13:34Z, 12 seeds a row) and written here, a family and a window each. Until 30 Dec the case took one run and a
+-// floor of one more with the walls 0.3 K warmer. With HEAT's walls in double that floor understated the sound's own spread
+-// (the walls no longer stand still), and a nudge of the walls is not an independent run (HEAT: one random stream, the
+-// sharpest step on the same block), so three rows went red with no history in them (HEAT's traces, 30 Dec 13:00Z). The
+-// hot vee runs with the dyno held at 1500 rpm: at its idle it fails the 10 % bound against itself (built against built,
+-// 45 to 58 % of pairs: HEAT). Half a second on, the same bounds hold but for three named transients, each a known
+-// shortfall held one-sided at its own figure (the table in the case): first's mufKind 0 to 2 and bypass 0 to 1 (both
+-// settled by 2.5 s; ruled out as their carrier: every field of the exhaust to 1 %, its heat, the books' gain, the rotor,
+-// the charge side, the ECU's loops; open), and the switches into crossKind 2 (from 0 and from 1, one transient for
+-// the kind of switch, on the hot vee held and the four-cam V8; HEAT saw it too; open). Until 30 Dec first's two were printed and not held
++// off the line, their seeds before the first block: HEAT's docs/handoffs/heat-seeds.md): every used pipe's flags the
++// same, exactly, on every seed; and the sound the build's, as the mean over the seeds of typed over built, in two windows
++// (0.5 to 1 s after the write, and settled, 2.5 to 3 s). The hot vee runs with the dyno held at 1500 rpm: at its idle it
++// fails the 10 % bound against itself (HEAT).
++// THE LAW (g-rebuild-row-hold, 1 Jan; the lead's 01:37Z): what the row must catch is a part that a rebuild did NOT
++// switch: the typed engine is then the one built with the old value. What it must not catch is two draws of one engine.
++// The flags catch a flag not switched with no noise at all: on 42 of these 45 rows a part not switched differs in a used
++// flag on every seed. The sound is for the rest, and for what no flag shows. The seeds are fixed, so a night's reading is
++// fixed for a sim, and a change to the sim redraws every sample: "red by chance" is over sims, reckoned from the seeds'
++// own spread.
++// THE MEASURE (1 Jan, 48 seeds a row, all 45 rows, on ce7e9cf2's sim d872f13f and on the turbo window's faccf7a1:
++// probes/g-row-45x24.txt and g-row-45x48.txt; VER-S drew seeds 0 to 23 again on its own machine, the same to 5e-6):
++// flags 0 on every row and seed. One row sits within two of its spreads of a bound: first's
++// bypass 0 to 1, its sharpest step in both windows (0.85 to 0.94 a mean, 0.19 to 0.25 a seed). That is not the
++// rebuild: it is the muffler's and the bypass's walls designed again as their gas drifts (Duct::wall, pipes 57, 58 and
++// 62 with 53 to 55), a tick in the built run at 6.6 to 8.6 s, across its settled window, and never in the typed run's
++// (S1, 1 Jan 01:48Z; G's 48 seeds a sim: every built run sharper than 1.25e-4 within 25 ms after a wall remade, none
++// typed; with s1-wall-carry laid, 1.017 (0.082) and 0.989 (0.088), none outside; at 5 s on, where no remake falls, 0.99
++// and 1.02 with no cure; N4's outlet cure moves nothing: g-predictions-24dec.md, 1 Jan).
++// THE HOLD: SIX seeds. Centred on 1: rms within 1 +- max(10 %, 4 sd / sqrt N), the sharpest within 1 +- max(30 %,
++// 4 sd / sqrt N); and a third line, tight: the settled rms within 1 +- max(2 %, 5 sd / sqrt N): 4.1 % on first, 7.2 %
++// on its three rows into mufKind 0 (their own spread, VER-S's split), 7.8 % on the hot vee, 2 % on the four-cam V8. sd
++// is the largest of a family's rows on both sims at 48 seeds (the table). False red a night over the 180 figures:
++// normal 5e-5 (ce7e9cf2) and 1.2e-4 (the window); the seeds resampled (bootstrap) 2.0e-4 and 2.5e-4; over both, under
++// 1 night in 2000. At four seeds the bootstrap gave 4.4e-3 (single seeds at 1.4 to 1.5 on rows otherwise at
++// 1.00 +- 0.10). Half a second on, three named transients are held one-sided at their
++// own figure (the table): first's mufKind 0 to 2, and the switches into crossKind 2 (an X) on the hot vee and the
++// four-cam V8. Their cause is open (g-rebuild-corner.md).
++// THE WALLS' KNOWN: this one row, first's bypass 0 to 1, is held by three lines. (i) The same two runs read again at 5 s
++// on (5 to 5.5 s after the write), with no allowance: the sharpest at the others' 30 %, the rms at the tight line. This
++// is a fixed hour, not one picked from the walls. It lies in a quiet stretch that is the tick's own, not a law. Its
++// near edge is soft: as a mean of six, 4.0 and 4.5 s on go red by chance on under 0.1 % of nights. Its FAR edge is the
++// hard one, a second behind this reading: at 6.5 s on the switched engine ticks, red on 4 % (ce7e9cf2) and 32 % (the
++// window) of nights, and at 7 s on on 76 to 90 % (VER-S's 24 seeds a sim, 1 Jan). At 5 s on, G's 48 a sim read
++// 0.987 (0.069) and 1.023 (0.100), and VER-S's 1.000 (0.069) and 1.015 (0.096). So a file that brings the switched engine's tick FORWARD by a second or more turns line (i)
++// red. That red is a true signal about the walls' clock, not a fault of the rebuild: look there first. (ii) The settled rms at the tight line by the row's own spread (0.0093 a seed: 2 %). (iii) The sharpest step,
++// early and settled, held one-sided at its own figure with the 1.30 above kept, NAMED TO s1-wall-carry, so the first
++// seconds are still watched for a gross fault. WHEN s1-wall-carry LANDS, (i) and (iii) go back to one plain reading at
++// 2.5 s on, held as the others.
++// WHAT A GREEN MEANS, in a person's words: half a second after a rebuild the heard level is within a tenth (some 0.9 dB,
++// about the smallest step in level a person hears) of the engine built so; settled within 4 % on first (7 % into its
++// mufKind 0), 8 % on the hot vee and 2 % on the four-cam V8. On the three switches into an X, half a second on, it is
++// within 16 % (the hot vee) and 10 % (the four-cam V8), a known dip, cause open; on first's mufKind 0 to 2 within 13 %. The sharpest step is within 30 %. First's bypass
++// 0 to 1 is held within a tenth in level, its sharpest step only over half of the built engine's until 5 s on. There it
++// is held within 30 % and its level within 2 %.
++// WHAT IT CATCHES (G's breaks, 1 Jan, both sims): every part not switched, 45 of 45 rows: 42 by their flags, first's
++// converter 1 to 2 and 2 to 1 by the sharpest step (0.58 to 0.62, and 1.63 to 1.75) and the settled rms (0.92, 1.09),
++// and the four-cam V8's crossKind 0 to 2 only by the tight line (1.058 and 1.059: at 10 % and 30 % it passed). Seeing the breaks needs no seeds; seeing a
++// wrong rebuild of a few percent in level needs the tight line. A loss of 15 % in the exhaust's output alone is 8 to 10 %
++// at the listener, and passes the 10 % line on most rows (b9, 30 Dec).
++// WHAT IT CANNOT SEE: a rebuild whose walls are designed for the WRONG GAS. G's break bW, 1 Jan, on the window's sim:
++// every wall of the switched engine designed, from the rebuild on, for a sound speed 3, 10 or 30 % under its gas's (at
++// 30 % about half the temperature). On first's bypass 0 to 1, first's mufKind 1 to 0 and the four-cam V8's resonator 0
++// to 3 on its X it reads GREEN on every line at all three sizes. The rms moves under 1 %; the sharpest step rises 17 to
++// 23 % at 30 %, under the 30 % line. No case in the tree sees it either: S1's wall cases (WallRemakeTest.cpp) hold that a
++// remake does not step the wave, not that a wall is made for its own gas. What would see it is a field check, read as
++// the flags are read: every used pipe's shelves against those its own gas gives (G's card g-wall-design-check).
+ TEST_CASE("every part a rebuild switches is the one built from the start: flags and settled sound",
+           "[exhaust][engine][rebuild][nightly]")
+ {
+@@ -248,57 +291,59 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags
+     for (Switch& s : all)
+         if (std::string(s.key) == "exhaust.crossKind" && s.to == 2.0 && s.base.empty())
+             s.transient = true;
+-    // The named transients' own figures half a second on, typed over built by HEAT's seeds, 12 a row
+-    // (g-predictions-24dec.md, 30 Dec): {mean, sd} of {rms, sharpest}, a figure of sd < 0 not named (held at the others'
+-    // bound). Each is a known shortfall, held ONE-SIDED at its own figure: it may not fall below its mean less
+-    // 4 sd / sqrt(N), so that it cannot deepen unseen (the lead, 30 Dec 13:12Z), nor rise past the others' bound.
+-    // - first's mufKind 0 to 2 and bypass 0 to 1: on the tree before the walls (13:34Z).
+-    // - The switches into crossKind 2 (an X-pipe; from 0 or from 1), one transient for the kind of switch (the lead,
+-    //   14:54Z), a figure a build: the lowest of its four means (two senses on two trees, with and without the walls) and
+-    //   the largest sd, so its floor lies under every one of its 24 seeds. The hot vee, held: 1 to 2 0.924 (sd 0.021,
+-    //   least 0.893) before the walls, 0.898 (0.022, 0.873) with them; 0 to 2 0.904 (0.028, 0.836) and 0.909 (0.038,
+-    //   0.848): floor 0.898 - 4 x 0.038 / 2 = 0.82. The four-cam V8 at idle: 0 to 2 0.909 (0.006, 0.897) and 0.907 (0.006,
+-    //   0.895); 1 to 2 0.908 (0.008, 0.894) and 0.908 (0.006, 0.894): floor 0.907 - 4 x 0.008 / 2 = 0.891. Their sharpest
+-    //   steps are not short (0.90 to 0.96) and are held at the others' bound; the senses out of crossKind 2 read 1.00 on
+-    //   both and are held at the others' 10 %. It is not the hot vee's turbines, and not a cold start of the added pipes
+-    //   (their gas already follows the neighbour's, their walls within 0.5 K: HEAT). ITS CAUSE IS OPEN (G's card,
+-    //   g-rebuild-corner.md); no cure is named here until one is shown. Of the 214 shipped builds with
+-    //   two sides, which can all be typed into an X, 66 are on exhaust.model 1: this case holds two of them (the hot vee
+-    //   and the four-cam V8), and the other 64 are not tried for it.
+-    // The card these wait for: g-rebuild-corner.md, cause open. When a cure is shown and lands, these bounds are
+-    // tightened to the others' 10 % and 30 %.
+-    // WHAT A GREEN MEANS, in a person's words: half a second after a rebuild the heard level is within a tenth (some
+-    // 0.9 dB, about the smallest step in level a person hears) of the engine built so; on the two builds' switches into
+-    // an X within 18 % (the hot vee) and 11 % (the four-cam V8), a known dip, cause open; on first's mufKind 0 to 2
+-    // within 14 %; first's bypass 0 to 1 within a tenth in level, its sharpest step held only at 0.195 (its own spread,
+-    // sd 0.26: little held there); and settled, within a tenth on every row.
+-    // WHAT PASSES IT: a loss of 15 % in the exhaust's output alone is 8 to 10 % at the listener (the heard sound carries
+-    // the engine's other voices too) and passes on 30 rows of 45 (G's break b9, 30 Dec). A loss of 25 % in the
+-    // exhaust's output for the first second after the change is red on 45 of 45 (G's break b10). Reading the exhaust's
+-    // own output, where 15 % is 15 %, is a card (g-rebuild-corner.md)
++    // The named transients' own figures half a second on (the rms), typed over built, 48 seeds on both sims (1 Jan): the
++    // lowest mean of a transient's rows and the largest sd, so the floor, mean - 4 sd / sqrt N, lies under every one of its
++    // seeds. Each is a known shortfall held ONE-SIDED at its own figure, so it cannot deepen unseen (the lead, 30 Dec
++    // 13:12Z). It cannot rise past the others' bound either.
++    // - first's mufKind 0 to 2: 0.906 (0.014) and 0.905 (0.019) (ce7e9cf2's sim and the window's).
++    // - the switches into crossKind 2 (from 1 and from 0), one transient for the kind of switch: the hot vee held, 0.906
++    //   (0.035), 0.914 (0.030); 0.904 (0.031), 0.897 (0.029). The four-cam V8 at idle: 0.909 (0.005), 0.909 (0.006);
++    //   0.909 (0.005), 0.910 (0.005). Their sharpest steps (0.90 to 0.93) are held at the others' bound. It is not the
++    //   hot vee's turbines, and not a cold start of the added pipes (HEAT). ITS CAUSE IS OPEN (G's card,
++    //   g-rebuild-corner.md); no cure is named here until one is shown. Of the 214 shipped builds with two sides, which
++    //   can all be typed into an X, 66 are on exhaust.model 1: this case holds two of them, and the other 64 are not
++    //   tried for it.
++    // - first's bypass 0 to 1, the walls' Known (above), its sharpest step: early 0.881 (0.192) and 0.873 (0.244);
++    //   settled 0.878 (0.219) and 0.862 (0.220).
++    //   NAMED TO s1-wall-carry (docs/handoffs/patches/s1-wall-carry-v3.patch, whose sim/ is the one measured): when it
++    //   lands this figure goes.
+     struct Named
+     {
+         const char* file;
+         const char* key;
+         double to;
+-        double fig[2][2];   // {rms, sharpest} x {mean, sd}; sd < 0: not named
++        double fig[2][2][2];   // {early, settled} x {rms, sharpest} x {mean, sd}; sd < 0: not named
+     };
+-    const Named named[] = {{"first", "exhaust.mufKind", 2.0, {{0.899, 0.019}, {0.0, -1.0}}},
+-                             {"first", "exhaust.bypass", 1.0, {{0.0, -1.0}, {0.715, 0.260}}},
+-                             {"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", 2.0, {{0.898, 0.038}, {0.0, -1.0}}},
+-                             {"archetypes/four-cam-v8-50", "exhaust.crossKind", 2.0, {{0.907, 0.008}, {0.0, -1.0}}}};
+-    // the seeds' own spread of typed over built (sd), measured before the walls by HEAT's seeds (13:34Z): {rms, sharpest} half a second
+-    // on, then settled; the largest of a family's two rows
++    const Named named[] = {{"first", "exhaust.mufKind", 2.0, {{{0.905, 0.019}, {0.0, -1.0}}, {{0.0, -1.0}, {0.0, -1.0}}}},
++                           {"first", "exhaust.bypass", 1.0, {{{0.0, -1.0}, {0.873, 0.244}}, {{0.0, -1.0}, {0.862, 0.220}}}},
++                           {"archetypes/twin-turbo-hot-vee-v8-40", "exhaust.crossKind", 2.0,
++                            {{{0.897, 0.035}, {0.0, -1.0}}, {{0.0, -1.0}, {0.0, -1.0}}}},
++                           {"archetypes/four-cam-v8-50", "exhaust.crossKind", 2.0,
++                            {{{0.909, 0.006}, {0.0, -1.0}}, {{0.0, -1.0}, {0.0, -1.0}}}}};
++    // the walls' Known's row read again at 5 s on, with no allowance: its spread there, 48 seeds a sim (1 Jan):
++    // rms 0.0079 and 0.0081, sharpest 0.069 and 0.100; and its own settled rms, held at the tight line by its own spread
++    // (0.0093 a seed at 48), not the family's
++    const double wallLate[2] = {0.0081, 0.100};
++    const double wallSettledRms = 0.0093;
++    // the seeds' own spread of typed over built (sd), 48 seeds a row on both sims (1 Jan): {rms, sharpest} half a second on,
++    // then settled; the largest of a family's rows (first's bypass 0 to 1 aside: the walls' Known, held by its own). And
++    // first's three rows into mufKind 0 (from 1, 2 and 3) their own settled rms (0.035; the other 31 of first at most
++    // 0.020: VER-S's split, 1 Jan)
++    const double intoMuf0SettledRms = 0.0353;
+     struct Spread
+     {
+         const char* file;
+         double sd[2][2];
+     };
+-    const Spread spreads[] = {{"first", {{0.033, 0.120}, {0.040, 0.100}}},
+-                              {"archetypes/four-cam-v8-50", {{0.003, 0.108}, {0.004, 0.132}}},
+-                              {"archetypes/twin-turbo-hot-vee-v8-40", {{0.032, 0.099}, {0.037, 0.139}}}};
+-    const int seeds = 4;
+-    int flagsBad = 0, settledBad = 0, earlyBad = 0;
++    const Spread spreads[] = {{"first", {{0.0301, 0.1154}, {0.0202, 0.1390}}},
++                              {"archetypes/four-cam-v8-50", {{0.0057, 0.1158}, {0.0053, 0.1213}}},
++                              {"archetypes/twin-turbo-hot-vee-v8-40", {{0.0353, 0.1283}, {0.0380, 0.1157}}}};
++    const int seeds = 6;
++    const double root = std::sqrt(static_cast<double>(seeds));
++    // (a built run is the same whichever rows ask for it and in whatever order: read on 1 Jan, to every digit; so each is
++    // run once a seed and shared: 22 builds a seed where the rows ask 45)
++    std::map<std::string, Built> builtRuns;
++    int flagsBad = 0, settledBad = 0, earlyBad = 0, lateBad = 0;
+     for (const Switch& s : all)
+     {
+         baseValues = s.base;
+@@ -309,7 +354,14 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags
+             if (std::string(x.file) == s.file)
+                 sp = &x;
+         REQUIRE(sp != nullptr);
+-        double q[2][2] = {{0.0, 0.0}, {0.0, 0.0}};
++        const Named* nm = nullptr;
++        for (const Named& x : named)
++            if (std::string(x.file) == s.file && std::string(x.key) == s.key && x.to == s.to && (s.transient || x.fig[1][1][1] >= 0.0))
++                nm = &x;
++        REQUIRE((nm != nullptr) == (s.transient || (std::string(s.key) == "exhaust.bypass" && s.to == 1.0)));
++        const bool walls = nm != nullptr && nm->fig[1][1][1] >= 0.0;
++        const int blocks = walls ? 950 : 700;
++        double q[3][2] = {{0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}};
+         std::string differ;
+         int n = 0;
+         for (int seed = 0; seed < seeds; ++seed)
+@@ -317,8 +369,15 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags
+             // (the first is the default engine, the one the application plays: no seed written; the others other engines
+             // off the line, their seeds written before the first block, far apart: HEAT's recipe; the lead, 30 Dec 16:22Z)
+             const double rs = seed == 0 ? 0.0 : 1.0 + 1000003.0 * seed;
+-            const Built given = builtSo(*p, s.file, s.key, s.from, s.to, false, rs, hold);
+-            const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true, rs, hold);
++            std::string bk = std::string(s.file) + "|" + s.key + "|" + std::to_string(s.to) + "|" + std::to_string(seed) + "|" +
++                             std::to_string(blocks);
++            for (const auto& [k, v] : s.base)
++                bk += "|" + k + "=" + std::to_string(v);
++            auto it = builtRuns.find(bk);
++            if (it == builtRuns.end())
++                it = builtRuns.emplace(bk, builtSo(*p, s.file, s.key, s.from, s.to, false, rs, hold, blocks)).first;
++            const Built& given = it->second;
++            const Built typed = builtSo(*p, s.file, s.key, s.from, s.to, true, rs, hold, blocks);
+             for (const auto& [k, v] : given.flags)
+             {
+                 const auto u = typed.flags.find(k);
+@@ -333,52 +392,60 @@ TEST_CASE("every part a rebuild switches is the one built from the start: flags
+             for (const auto& [k, v] : typed.flags)
+                 if (given.flags.find(k) == given.flags.end())
+                     ++n;
+-            for (int w = 0; w < 2; ++w)
++            for (int w = 0; w < (walls ? 3 : 2); ++w)
+             {
+                 q[w][0] += typed.rms[w] / given.rms[w] / seeds;
+                 q[w][1] += typed.corner[w] / given.corner[w] / seeds;
+             }
+         }
+-        const Named* nm = nullptr;
+-        for (const Named& x : named)
+-            if (s.transient && std::string(x.file) == s.file && std::string(x.key) == s.key && x.to == s.to)
+-                nm = &x;
+-        REQUIRE((nm != nullptr) == s.transient);
+-        bool in[2];
++        bool in[3] = {true, true, true};
+         std::string row;
+-        for (int w = 0; w < 2; ++w)
++        for (int w = 0; w < (walls ? 3 : 2); ++w)
+         {
+-            const double root = std::sqrt(static_cast<double>(seeds));
+             double lo[2], hi[2];
+             for (int m = 0; m < 2; ++m)
+             {
+-                const double b = std::max(m == 0 ? 0.10 : 0.30, 4.0 * sp->sd[w][m] / root);
++                // (5 s on, the walls' Known's row alone: its own spread there, and no allowance)
++                const bool intoMuf0 = std::string(s.file) == "first" && std::string(s.key) == "exhaust.mufKind" && s.to == 0.0;
++                const double sd = w == 2 ? wallLate[m]
++                                         : (w == 1 && m == 0 && walls ? wallSettledRms
++                                                                      : (w == 1 && m == 0 && intoMuf0 ? intoMuf0SettledRms : sp->sd[w][m]));
++                double b = std::max(m == 0 ? 0.10 : 0.30, 4.0 * sd / root);
++                // (the third line: the settled rms, and the rms 5 s on, tight)
++                if (m == 0 && w >= 1)
++                    b = std::max(0.02, 5.0 * sd / root);
+                 lo[m] = 1.0 - b;
+                 hi[m] = 1.0 + b;
+-                // (a named transient, half a second on: held one-sided at its own figure where that falls short)
+-                if (w == 0 && nm != nullptr && nm->fig[m][1] >= 0.0)
+-                    lo[m] = std::min(lo[m], nm->fig[m][0] - 4.0 * nm->fig[m][1] / root);
++                // (a named figure: held one-sided where that falls short)
++                if (w < 2 && nm != nullptr && nm->fig[w][m][1] >= 0.0)
++                    lo[m] = std::min(lo[m], nm->fig[w][m][0] - 4.0 * nm->fig[w][m][1] / root);
+             }
+             in[w] = q[w][0] > lo[0] && q[w][0] < hi[0] && q[w][1] > lo[1] && q[w][1] < hi[1];
+             char b[200];
+-            std::snprintf(b, sizeof b, "; %s rms %.3f sharpest %.3f (rms %.2f to %.2f, sharpest %.2f to %.2f)",
+-                          w == 0 ? "0.5 s on" : "2.5 s on", q[w][0], q[w][1], lo[0], hi[0], lo[1], hi[1]);
++            std::snprintf(b, sizeof b, "; %s rms %.3f sharpest %.3f (rms %.3f to %.3f, sharpest %.2f to %.2f)",
++                          w == 0 ? "0.5 s on" : (w == 1 ? "2.5 s on" : "5 s on"), q[w][0], q[w][1], lo[0], hi[0], lo[1], hi[1]);
+             row += b;
+         }
+-        std::printf("%s %s %.1f -> %.1f: flags differ %d%s%s%s%s\n", s.file, s.key, s.from, s.to, n, differ.c_str(),
++        std::printf("%s %s %.1f -> %.1f: flags differ %d%s%s%s%s%s%s\n", s.file, s.key, s.from, s.to, n, differ.c_str(),
+                     row.c_str(), in[1] ? "" : "  <-- SETTLED NOT the build's",
+                     in[0] ? (s.transient ? "  (0.5 s on: a named transient, within its own figure)" : "")
+-                          : "  <-- 0.5 s on NOT the build's");
++                          : "  <-- 0.5 s on NOT the build's",
++                    walls ? "  (the walls' Known: its sharpest held at its own figure, named to s1-wall-carry)" : "",
++                    in[2] ? "" : "  <-- 5 s on NOT the build's");
++        std::fflush(stdout);
+         flagsBad += n != 0 ? 1 : 0;
+         settledBad += in[1] ? 0 : 1;
+         earlyBad += in[0] ? 0 : 1;
++        lateBad += in[2] ? 0 : 1;
+     }
+     baseValues.clear();
+     std::printf("of %zu switches, %d seeds each: flags not the build's %d; settled not %d; half a second on, not %d (three "
+-                "named transients held at their own figures)\n", all.size(), seeds, flagsBad, settledBad, earlyBad);
++                "named transients held at their own figures); first's bypass 0 to 1 at 5 s on, not %d\n", all.size(), seeds,
++                flagsBad, settledBad, earlyBad, lateBad);
+     CHECK(flagsBad == 0);
+     CHECK(settledBad == 0);
+     CHECK(earlyBad == 0);
++    CHECK(lateBad == 0);
+ }
+ 
+ namespace
+-- 
+2.43.0
+

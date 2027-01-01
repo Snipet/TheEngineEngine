@@ -41,7 +41,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-warnings-3.patch` (the warnings on the stage heard; SURGING on its card) | **On the branch: `7a6ffef`,** 11:55, 30 Dec; made on `iex-air-warnings-2`; before N2's two, which go over it; VER-E's GO | `5d19d313e1f67b62f1938874397fc61777f58e3c04df6449c6303574f54e82d9` |
 | `iex-air-named.patch` | the branch (`1d41b0ad`); stands alone, no golden moved; for the round after the soak of 31 Dec | `bda796a98d38a483e322936b12b080d466eb001876aee10c1c71486728cd3371` |
 | `iex-air-named-2.patch` (VER-G's LOWs 1 and 3 on the one before) | `iex-air-named`; no golden moved; for VER-G | `b4c6b462b93ce75b8db6f30f4fe6bef6ff8353b29911c576b3624f63b02bc687` |
-| `iex-near-on-map-v2.patch` (tests only): `ui.build.overprint.near` restated, and a sweep more in `.named`. It replaces `iex-near-on-map` 91def7ff, which does not land | the branch (`3ce9cb6a`), the two `iex-air-named` under it; **for the turbo window**, which is red without it; for VER-F | `b18a860d4aba02844165343e54e0a45cd8fff6644ed72824275b4344134fabc5` |
+| `iex-near-on-map-v3.patch` (tests only): `ui.build.overprint.near` restated, and a sweep more in `.named`. It replaces 91def7ff and v2 b18a860d, which do not land | the branch (`3ce9cb6a`), the two `iex-air-named` under it; **for the turbo window**, which is red without it; for VER-F | `42b1a3fac2bba52a172ee12a69cdab2ddd993538cc330f2255a6a52001ba70e2` |
 | `iex-listen-first.patch` (tests only): `ui.build.exhaustnightly.first`, nightly | **lands with the turbo window (n4.md, section 40) or after it, never before**; made on `1d41b0ad`, applies over the stack too; for VER-G | `e9733149d85766134d089beb8ad15402171df58f579aae52d8d2f529e0763317` |
 | `iex-air-warnings-n2.patch` (tests only, two lines: 415 for every warning at once) | `iex-air-warnings`, then `n2-scroll-feed-ui`; **lands with N2's line, over it**, not with `iex-air-warnings` | `4e40e0240b6cfa00f3b12bbbe153fdf0a321bff905542c2895a111b01e99ddb1` |
 
@@ -597,33 +597,38 @@ the axis's 0.15; the eight places round it were all taken and its "1" was left o
 - **`ui.build.overprint.named` holds both,** each broken once: a ring place held like the eight, 1376 names past the eight for 200 at the most (`OverprintTests.cpp:683`; 118 now); its own point not asked for, 55 of them nearer the other for 20 (13 now).
 - **State:** no warning, lint ok (756), dangling check clean, the default tier **1104 of 1104**, `ui.build.overprint.near.pictures` green with the same moves as before.
 
-## AIR's names in a running engine: what the case holds (`iex-near-on-map-v2.patch`)
+## AIR's names in a running engine: what the case holds (`iex-near-on-map-v3.patch`)
 
 N4's tier of the turbo window (`n4.md`, 1 Jan): `ui.build.overprint` red at `seen > (frames - 150) / 4`: the twin rotary's two names in 73 frames of 300, for over 75.
 
 **The count was a poor guard.** Most of its frames had a point past the edge of AIR's own small map, where a name may go. On N4's order (`sim` 6cbeda86) the displacement moved by -4 to 4 hundred-thousandths reads 73 to 80. And an engine that only idles passed it.
 
-**What `.near` holds now,** of each point by itself, whoever's map is drawn. The rotary on AIR's own map, point 1 and point 2:
+**What `.near` holds now,** of each point by itself, whoever's map is drawn: on the map its name is there in every frame; it is on the map in 20 frames at the least; it goes 100 px along it. Over the nine nudges, on N4's order and on the branch's tip, no name is lost in any of the three drives, and the least of the rest are:
 
-| | The nine nudges | A dead engine | One that only idles | Bound |
-|---|---|---|---|---|
-| frames with it on the map and its name left out | 0 and 0 | none to count | 0 and 0 | 0 |
-| frames with it on the map | 47 to 50; 294 to 296 | 0 | not under | 20 |
-| how far it goes along the map, px | 431 and 335 at the least | none | 1 and 0 | 100 |
+| Drive | Frames on the map, point 1 and point 2 | Along the map, px |
+|---|---|---|
+| the hot vee, the simulator's map | 298, 298 | 388, 395 |
+| the rotary, AIR's own map | 47, 294 | 431, 335 |
+| the hot vee let go at frame 255 (new) | 244, 244 | 392, 399 |
 
-**What `.named` holds more (VER-F's LOW on the first version):** each point in turn past the map's right edge, the other at every fourth px of the map keeps its name. The running drive never has the first on the map and the second past it: with the first's name taken away there, `.near`, `.named` and the nightly were all green before this sweep.
+**What `.named` holds more:** each point in turn off the map, the other at every fourth px of it keeps its name. Past the right edge (VER-F's LOW on v1: no drive has the first on the map and the second past it); and over the card's left edge, its disc cut in half.
+
+**A cut disc (VER-F's LOW on v2).** v2 took a disc cut by the card's edge for none, and the other point's name for lost, where the page was right. Reproduced on the tip with the hot vee let go at 255: at frame 266 the second's disc is 11.8 px wide for 13, and the "1" is drawn in its place. A point is now known by its own radius and its own middle, which a cut leaves as they were.
+VER-F's own short pull (let go at 240) was not red here, on the tip nor on N4's order; VER-F ran another tree.
+
+**One older line is gone:** it asked both names wherever both flows were 0 or more, so also of a point past the right edge: a false red of the same kind, though I have not seen it red. Each point's own line has all its frames but those with a ratio under 1, where no name is promised: 14 at the most in a drive, and every one had its names.
 
 | Broken | Fails (`OverprintTests.cpp`) |
 |---|---|
-| the first's name goes when the second is past the edge | `.named` 712: 2378 places |
-| the second's, when the first is | `.named` 712: 2378; `.near` 837: 228 frames of 298 |
-| the second's name left out at some places on the map | `.near`, the same line: 34 frames of 294, and 31 of 298 on the hot vee |
-| the engine never started | `.near`, the two lines after it |
-| no pedal and no speed held | `.near`, the second of them |
+| a cut disc not taken for a point (v2's fault) | `.named`, the sweep's two lines; `.near`, 1 frame of 244 |
+| the first's name goes when the second is past the right edge | `.named` 727: 2378 places; `.near` green |
+| the second's, when the first is | `.named` 727: 2378; `.near` 845: 228 of 298 |
+| the first's, when the second is left of the map | `.named` 727: 2378; `.near` 845: 54 of 244 |
+| the second's name left out at some places on the map | `.named` 706; `.near` 845 |
+| the engine never started | `.near` 846 |
+| no pedal and no speed held | `.near` 847 |
 
-A dot in the running drive is now asked to be a disc: two short stretches of the trail, as square, had passed for the two points in 2 frames of the nightly's flat-plane V8.
-
-**State:** no warning, lint ok (784), dangling check clean, the default tier on the branch's tip **1127 of 1127**. On N4's order `.near`, `.named` and the nightly `.near.pictures` green, `.near` at the nine nudges too.
+**State:** no warning, lint ok (784), dangling check clean, the default tier on the branch's tip **1127 of 1127**, the nightly `.near.pictures` green there. `.near` takes 6.5 s for 4.
 **Not run:** the whole tier on N4's order. It does not apply on N4's own tree over `1d41b0ad`, which has not the `.named` case.
 
 ## The first write, listened to at every moment (`iex-listen-first.patch`)

@@ -3226,3 +3226,27 @@ Prediction: GREEN at -0.03 and -0.10 on all three rows and lines. At -0.30: the 
 5 to 10 %: green on the 10 % and 30 % lines; on the tight 2 % line (the four-cam's settled, the bypass row's) perhaps
 red on the four-cam. If it is green everywhere, the row cannot see a wall designed for the wrong gas. That is the
 row's limit, and the comment will say so and name what does see it.
+
+Read (03:25Z), the breaks on the window's sim under the new hold (six seeds), the case whole unless said:
+  b2 RED (flags, 2 rows: mufKind 1 -> 3 and 2 -> 3). b4 RED (flags, 2 rows: the four-cam's resonator 0 -> 1 and
+  0 -> 3 on its X). b5 RED (flags, 3 rows: resonator 3 -> 1 and 3 -> 2 on first, 3 -> 2 on the four-cam). b8 RED on 45
+  of 45. b10 RED on 45 of 45 half a second on (rms 0.690 to 0.853). A part not switched (the 24-seed runs, seeds 0 to
+  5, by the case's bounds): RED on 90 of 90 row-sims, 84 by flags, 6 by the sound (first's converter 1 <-> 2 by the
+  sharpest; the four-cam crossKind 0 -> 2 by the tight line alone, 1.058 / 1.059 against 1.02).
+  bR GREEN (a remake to the same gas is silent): my prediction MISSED.
+  bW (the walls of the switched engine designed for a sound speed e under its gas's; first's bypass 0 -> 1, mufKind
+  1 -> 0, the four-cam's resonator 0 -> 3 on its X; seeds 0 to 5; the built runs the same to 1e-6): GREEN at e = -0.03,
+  -0.10 and -0.30 on every line. At -0.30 the rms moves under 1 %; the sharpest 1.057 -> 1.214, 0.763 -> 0.924,
+  1.046 -> 1.192 (the bypass row, early, settled, 5 s on), 1.012 -> 1.234, 0.983 -> 1.172 (mufKind 1 -> 0), 0.968 ->
+  1.176, 1.017 -> 1.089 (the four-cam). My prediction: held at -0.03 and -0.10; half MISSED at -0.30 (the sharpest up
+  17 to 23 %, not 5 to 10 %; the tight line not red). THE ROW CANNOT SEE A WALL DESIGNED FOR THE WRONG GAS up to 30 %
+  in sound speed, nor can any case in the tree: said in the file's comment; card g-wall-design-check.
+
+(04:03Z) g-rebuild-row-hold filed as docs/handoffs/patches/g-rebuild-row-hold.patch (sha256 7e563dd4...), tests only, one
+commit (6bac5b2e) on the window's head 22c1b6ed: tests 1f097a42 by git am, checked; it applies on ce7e9cf2's file too.
+Final runs (the four under one load): the new case GREEN on the window's sim (892 s) and on ce7e9cf2's (900 s); the
+old case 801 s RED on the window's (bypass 0 -> 1 settled 0.693) and 788 s green on ce7e9cf2's. So +91 to +112 s
+a night, 11 to 14 %. b8 and b10 re-read under the final bounds: red on 45 of 45 (the nearest 0.853 for 0.90).
+Prediction, before the run, the whole default tier (ctest -LE nightly) on 22c1b6ed + the patch (wtWIN, the scratch
+hook in Twin.h taken out first): every entry passes but the window's own known reds, if any; the patch touches a
+nightly case alone, so the default tier is the window's without it.
