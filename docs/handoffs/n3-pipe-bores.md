@@ -302,3 +302,18 @@ Laminar flow in square channels, coated; 0.18 kg/s at 1170 K; 0.8 to 1.2 litres:
 - **Not shown:** that every downpipe is twice ours. Two cars say so. The F-150's 24 to 28 across the catalysts is one source's figure less another's, on two trucks of different years. I do not know it of the kei or the three.
 
 Sources: [Full-Race, F-150](https://www.full-race.com/resources/articles/inside-the-ecoboost-f-150), [F-150, after the catalysts](https://www.f150gen14.com/forum/threads/exhaust-system-testing-upgrading-discussion-ecoboost-3-5l.19335/page-2), [Mustang](https://www.mustang6g.com/forums/threads/stock-exhaust-back-pressure.50536/), [RX-7](https://www.rx7club.com/3rd-generation-specific-1993-2002-16/ever-measure-exhaust-backpressure-231823/), [Fiesta ST](https://www.fiestastforum.com/threads/exhaust-back-pressure.13623/), [MX-5](https://www.miataturbo.net/engine-performance-56/i-measured-exhaust-backpressure-59103/), [S2](https://www.s2forum.com/forum/technical/engine-and-turbo/75464-testing-exhaust-back-pressure), [Golf 8 R](https://tvsengineering.com/en/news/ea888-4-mqb-evo-tech-post-downpipes/), [Cummins 6.7](https://www.scribd.com/document/685059555/FR95017-01-ISB-6-7-230-HP).
+
+## 9. Gates for the other builds, in N4's order (written 06:42 UTC, 1 Jan 2027)
+
+| build, its engine | gate's port | how sure |
+|---|---|---|
+| twin-turbo six, BMW S55 | **not found** | four searches; kits and upgrades give no size. The older N54's sellers state only the arm, 11.5 mm |
+| hot vee, 4.0 V8s (M177, S63, 4.0 TFSI) | **not found** | kits without sizes |
+| boxer, STI VF39 | 25 mm (section 6) | EXTRACT |
+| V6 pickup, 3.5 EcoBoost | **not found** | |
+| **rally five, 3B and RS2** | **34 mm opening, 37 mm valve; one EXTERNAL gate, one for the engine** | READ, two owners with calipers on a 3B's and an ABY/ADU's, and one says an RS2's; a third measured 30, "only about 6 mm of travel" |
+
+- The five's is the best-measured gate I have. It is a valve on a stem beside the manifold, not a flap in the housing; its travel, 6 mm, is under a quarter of the bore, so it never opens fully: as a hole it passes about what a 29 mm one would (WORKED OUT: the curtain, 34 x pi x 6, is 0.71 of the port).
+- For the rest the way left is the one used for the GTI: a picture of the flap beside something of known size, or a caliper.
+
+Sources: [valve 37, opening 34](https://www.s2forum.com/forum/technical/engine-and-turbo/34657-wastegate-valve-diameter), [the same, another owner](https://www.s2forum.com/forum/technical/intake-and-exhaust/76185-wastegate-valve-seat-removal), [N54 arm](https://vargasturbo.com/product/vtt-n54-waste-gate-repair-kit-rattle-fix/).
