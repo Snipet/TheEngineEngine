@@ -1299,3 +1299,17 @@ chain.
 - Still to come: G's `g-rebuild-row-hold` (13a) and C's small tests file.
 - At the push, K's `k-host-night-split-v2` (VER3: GO) goes with the lists, as ONE step.
 - IE-C names the tree when its runs end.
+
+**THE TREES, BY BASE (P laid both; 04:02). The push's base is `main`'s 0e841ee6: ce7e9cf2 plus C's mend in
+`tests/host/EngineTest.cpp`, with `sim` d872f13f and `content/builds` a346d5fa as ce7e9cf2's.**
+
+| base | the 30 (25, 20b, 20c, the keys, B's v4 and v5) | the 31 (and `b-bake-lowered-early`) |
+|---|---|---|
+| ce7e9cf2 | 5f447ae619b5397d20f1903b8ca49adb54472fcf | 5f8ffdb5704a76115a510dd41081f080494d8f23 |
+| **0e841ee6, the push's** | **184364cafeff390b43d1ed590409dada3d843969** | **c18bad7afc9cfa078cf274c4718d3ded837f0346** |
+
+- Over 0e841ee6 every file goes on plain, P's keys by `git am` of `p-window-keys.patch` (41ada483). `sim` is faccf7a1 and
+  `content/builds` 8b7ab8f3 in all four trees.
+- **P's lay gives IE-C's hashes exactly: 184364ca and c18bad7a.**
+- IE-C's day tier on 184364ca: 1171 of 1171; the keys' red is gone, with no warning.
+- **The tree to be matched at the push is c18bad7a** (with 13a and C's tests file still to come).
