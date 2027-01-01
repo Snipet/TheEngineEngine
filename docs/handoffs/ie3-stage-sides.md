@@ -1,6 +1,6 @@
 # What one event of a hand on ENGINE's and VALVES' stages writes (IE-3, 1 Jan 2027)
 
-**`patches/ie3-stage-sides-2.patch` `8ce828a8`** (in place of `ie3-stage-sides.patch` `4ac1830d`; never both): one new test file, `tests/ui/build/StageSidesTests.cpp` (`build.stage.sides`), granted by the lead at 01:29 UTC. For the window after, beside H2's `h2-opened-parts-v2`, whose law rests on it. It lies plain on any tree, with or without that one. Reader: VER-G: GO on the first, with one LOW (a handle's default was not walked), met in the second.
+**`patches/ie3-stage-sides-2.patch` `97dab062`** (in place of `ie3-stage-sides.patch` `4ac1830d`; never both): one new test file, `tests/ui/build/StageSidesTests.cpp` (`build.stage.sides`), granted by the lead at 01:29 UTC. For the window after, beside H2's `h2-opened-parts-v2`, whose law rests on it. It lies plain on any tree, with or without that one. Reader: VER-G: GO on the first, with one LOW (a handle's default was not walked), met in the second.
 
 **The law:** a step that moves both the intake's and the exhaust's cams, or one side's and what works them (`valve.cam`, `valve.model`, `valve.liftThrottle`), is another engine. So no one event of a hand on a drawing may write one. **A handle that must write both sides (a lobe separation's) goes to H2 first.**
 
