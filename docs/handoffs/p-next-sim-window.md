@@ -794,3 +794,36 @@ of 1132 (the keys). It needs no reader beyond VER-E's line closing its LOW.
   one tree: IE-C runs everything but `combo`; X runs `combo`, with the old judge beside it for the 53 rows. IE-3's 30
   were the first night on this window's sum. Each file's own night had run on its own base. The lead's word starts
   it, after P's stage 1 on the window as it will be.
+
+## The night's seconds (K, 00:18) and the two-part cut, laid by trial (P, 00:23 UTC)
+
+K's table: the window adds **8,922 s a night** on the soak's runner.
+- In two parts at the gate's 0.80 that is 240.6 min middling, over 233, so at least 3,662 s must go.
+- In three parts the window goes whole: 163.4 min middling, 183.0 on the slowest class.
+- By file:
+  - D's 1,654;
+  - `s1-valves-in-place` 562;
+  - `s1-cam-rest` +101;
+  - `v-cam-write` +1,055;
+  - N1's ramp law with its rows 2,981;
+  - `s1-volume-clock` 2,502;
+  - the wall 67 (it has left already);
+  - the rest 0.
+The lead still asks the owner for three parts.
+
+**The cut for two parts, if the owner has not said yes to three (the lead, 00:19): N1's ramp law with its rows AND
+`s1-volume-clock` leave together** (229.1 min). P laid both ways by trial over ce7e9cf2, every sum from `patches/`:
+- **(A) Without N1's two and the clock, G kept:** everything lies PLAIN. `sim` after each: ... 7d972b10 (v-cam-write),
+  **bc1cf67b** (G), bc1cf67b (C's), 0aefc96f, 1f9ba755, 5b3a9018 (H2's three), 5b3a9018 (FP's two and 20a), **99843698**
+  (21a), tree 9bfe42bb. BUT G's `g-stated-lengths-v4` was read and GO'd over N1's ramp law (VER-G section 47; "its
+  place is behind N1's ramp law"). Without it, G's `sim` is a tree nobody has run. So (A) needs G's and VER-G's word on
+  v4 without N1 beneath: v4 alone over 1d41b0ad was ad54db94, and P checked that it lies, but not its tier on that base.
+- **(B) Without N1's two, the clock and G:** everything lies PLAIN. `sim` 54ea2934 after 20a, **547af1fb** after 21a,
+  tree 30eef1b3. G adds 0 s a night, so (B) costs no seconds more than (A). **P's pick if nobody has run (A): (B).** G
+  goes with N1, as it was filed.
+- Either way the set that leaves lies out cleanly: nothing else in the window stands on N1's two or on the clock.
+  VER3's base for the clock held N1's law and rows, but the clock leaves too.
+
+**`s1-volume-clock`'s "twenty moments" entry** is at 0.75 of its TIMEOUT on the soak's runner (0.84 on the slowest
+class). S1 is asked for a split into two entries of ten before the window is laid: a tests-and-CMake file at **15a,
+straight behind `s1-volume-clock`**, with no `sim`. If the clock leaves by the cut, its split leaves with it.

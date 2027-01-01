@@ -1483,3 +1483,20 @@ Two test cases, nothing else; READ whole. They hold the step my LOW on v5 named.
 **Can its `[!shouldfail]` case pass for the wrong reason? (the lead's question; 31 December, 22:46 UTC)** Today it does not, MEASURED: its one failure is `Report.cpp:387`, and with that line printing instead of failing nothing else in the case fails. **But the line is not pinned.** Any other failure would satisfy it: with a false check planted beside the printed red, and with the row's script left out, it still "fails as expected". The other new case guards most of that: the same row not grown must pass `report()`, so a failure both share shows there. What is left is a failure that a grown median alone brings. **LOW, one case more closes it:** the median at 2.6 and the pooled 80 at 2.3 (not confirmed) must pass `report()` too; it does, tried here. Then the two rows differ in the pooled figure alone. The GO stands without it.
 
 **Refiled as df08d6b0 with that third case: GO (22:50 UTC).** The difference READ: the one case, nothing else. MEASURED: `[fast-1]` 34 passed and 1 failed as expected of 35, at the watch's own line.
+
+## B's `b-g29-probe-v4` (009b8235): GO, it may go to the owner; best with a longer wait (1 January, 00:24 UTC)
+
+The difference from v3 READ whole; the real program with a pretended wheel driven on a terminal here (Linux). No wheel and no Windows here. B's 16 cases green, twice.
+
+**My mend and my LOW are in, MEASURED:**
+
+| What the pretended wheel does | What v4 does |
+|---|---|
+| takes the switch, and the write says it failed | waits, says it took "though the write reported a failure", and reads it |
+| the second write fails, the wheel stays | says it is there as it was, and reads it |
+| leaves and never comes back | says so, and to unplug it |
+| the first write fails | sends no second, "should be as it was", exit 3 |
+
+Two writes at the most in every run. Ctrl-C, another word and no answer as on v3, nothing written.
+
+**LOW, which I should have raised on v2: five seconds may be too short a wait.** MEASURED: a pretended wheel that is back after 8 s is told "did not come back within 5 s, in either mode: unplug it", though it had switched. The program's own notice says Windows sets the wheel up as a new USB device; the first time that may take longer than 5 s (my judgement, not measured). Unplugging would undo what the trial was to see. `comeBackMs` at 30000 costs nothing when the wheel is quick, for the wait ends as it comes back. If v4 goes out as it is, tell the owner: when it says the wheel did not come back, leave it plugged in for half a minute and run `--probe-input --probe-wheel` again, without `--switch`; that sends nothing.
