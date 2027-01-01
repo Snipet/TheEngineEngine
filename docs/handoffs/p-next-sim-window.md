@@ -2025,3 +2025,4 @@ then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone
   under it. N4 measures it over its own diesel file.
 - G's `g-converter-stated` is to be filed, with the two generated parameter lists (lent).
 - N4's paired-turbo corrections are WITHDRAWN as a card. The vee's two scrolls are held.
+- (C, 10:59) Rows 2 and 3 are taken as two cards of C's, after (B): each moved to simulated time, or to the [timing] entry that runs alone, with the bound said. Not before C's knock-bake file.
