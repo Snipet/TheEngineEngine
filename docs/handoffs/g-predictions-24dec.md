@@ -3253,3 +3253,18 @@ nightly case alone, so the default tier is the window's without it.
 
 Read (04:37Z), the whole default tier on 22c1b6ed + g-rebuild-row-hold: 1151 passed, 1 failed, 0 skipped of 1152; the red
 host.sim.bakes, the window's known (the knock table keyed to the program). As predicted. VER-S: GO (04:20Z).
+
+## 04:39:04Z, 1 Jan: g-pipe-mean again, with N4's face law (the lead's order). The port's pressure, by my hand, before it runs
+
+READ (the window's sim, duct.fm): X-051's nFloor, my [.gface] counters and the refused guard all take
+faceP(outside + 2 b), the pipe's linear pressure WITH NOTHING FLOWING. The converged solve's own face pressure is
+faceP(outside + 2 b + z g q), the flow's wave in it; the passes' is max(outside + 2 b, 8000) + z g q. So N4's point 1
+holds by the code: what I measured was not the port's pressure.
+The measure: counters in copies of pristine (1d41b0ad's sim) and my off form (law/tree-off, the same tree N4 used),
+every exhaust valve call. The port's pressure WITH the flow, faceP(outside + 2 b + z g q) from the solve's own q and g,
+over the whole cycle (a shut valve: the pipe's pressure at rest) and over the open samples; beside it the at-rest
+reading as before. Five turbo builds floored at 0.85 of the redline, 4 s settled, 1 s counted; valveSolve 0 (as
+shipped: the passes) and 1 (converged). Per build the worst cylinder's lowest over its mean.
+Prediction: converged, whole cycle, the port's lowest over its mean on my form 0.50 to 0.80 (N4: 0.52 to 0.77) and on
+pristine 0.70 to 0.90 (N4: 0.73 to 0.89); the at-rest reading far lower (0.003 to 0.42, as before and as N4 reads it
+converged); the passes' figures with the flow near the converged ones (within 0.05).
