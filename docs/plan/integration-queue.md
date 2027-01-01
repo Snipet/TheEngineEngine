@@ -3093,6 +3093,68 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 07:52 UTC (the lead, by `date -u`). THE KEYS WINDOW IS PUSHED: a2c92d63 ON THE BRANCH, RUN 53109028760
+IN PROGRESS WITH ITS SOAK IN TWO PARTS. `main` STAYS AT 0e841ee6 UNTIL THE WHOLE OF IT IS GREEN. NO OTHER PUSH WITH A
+"[soak]" LINE UNTIL THIS SOAK HAS ENDED.**
+
+- **WHAT WAS PUSHED (K, 07:48:28, a fast-forward, on the lead's word of 07:47):** commit
+  a2c92d638d905c59d3f7c89e31d7eb1a5f796d95: the window's 33 files over `main` 0e841ee6 (tree 6819a64b, `sim` faccf7a1,
+  `content/builds` 8b7ab8f3: to the hash by K, IE-C, P and VER3, each laying it alone) and K's `k-night-lists-window`
+  ab2e5737 (`k-host-night-split-v2` + the long run's two lists, 161 + 161 of the 322; tree b77ed649 outside `docs/`).
+  ONE "[soak]" line. Read by the lead on GitHub at 07:51: 163 files outside `docs/` and `*.md` over `main` (app 5,
+  content 58, shell 3, sim 21, tests 57, ui 19); `main` its ancestor; run 53109028760: `platforms` green; linux-x64,
+  windows-x64, macos-arm64, linux-x64-asan, linux-x64-soak-1 (164458619018) and -soak-2 (164458619140) all started
+  07:48:42. K's reckoning for the soak's end: quick 10:40, middling 11:49, slowest 12:18.
+- **WHAT THE WORD STOOD ON:** C's `c-compiles-joined` 07561abc (the 33rd file; tests only, +16/-3): VER3 GO WITH 1 LOW
+  (section 15: one place of the same hazard left at `EngineTest.cpp:3367`, not reachable as shipped; C moves its first
+  `finishAll()` up in its next tests file; the file was not refiled). IE-C on the 33: the three seeds that were RED
+  unmended four abreast on 9870ef29 (20270121, 20270145, 20270166) all GREEN, with 20270112 and a second set: eight
+  runs of eight; the day's `tee-host-tests` entries and `host.sim.economy.measure` green; both builds no warning, lint
+  ok. X's `combo` part B 150 of 150. K's two lists: VER3 GO both (section 16); (A) laid because the owner has not
+  answered on three parts; (B) `k-soak-three-parts-v9` 6ff09e48 stays filed, NOT laid. The branch had no code beyond
+  `main` and no run was queued or in progress (the lead's own read at 07:47).
+- **THE RULES WHILE IT RUNS:** nobody cancels a run; no other push with a "[soak]" line until this soak has ended
+  (docs pushes start no run and are free); a red is read, not run again. THE NAMED ORDER HAZARD IS MENDED IN THIS
+  TREE: a red at those lines now is a new thing. The owner's one re-run (31 Dec) does NOT apply to a window entry dead
+  by a signal: that crash's mend is on `main`. The scheduled night, when it is created, finds the soak's jobs in
+  progress and skips (K's watcher says). `main` MOVES ON THE WHOLE: Linux, Windows, macOS, asan and both soak parts,
+  by the lead, a fast-forward to a2c92d63 (NOT to the branch's head, which has docs commits after it).
+- **WINDOW (B) (H2's and HEAT's), NOT IN THIS PUSH; its state:** head: `n1-one-bench`, `n1-bench-guard` (VER-E GO),
+  `s1-one-player-v2`; `h2-opened-parts-v2`; `heat-switch-keeps-v2`; `h2-air-conditioner-v3` (N3 AGREE);
+  `h2-rotary-idle` 13979ab4 (VER3 GO WITH 2 LOW, section 17: ONLY WITH `h2-size-alone` in the same push: so that file,
+  in its tier, is now REQUIRED for (B); the lead's earlier term that it does not hold (B) is withdrawn);
+  `heat-open-duck-v2`; `l-firing-trim` ea37104c (VER-G GO; a small case file of L's behind it); the glide's v2 (in its
+  tier; it carries `heat-duck-click`, the flip entry at TIMEOUT 3000, and a case for D's finding); `ie3-bank-glide`;
+  K's four shards for `listen.sim` (L: LENT). `n1-shared-port-4` and its count v2 21912ff4 (VER-S confirmed) are OUT
+  of any push until the owner's word in N1's session. New night names for K's lists there: the idle's aircon, the
+  idle's rotaries, `flip`.
+- **WINDOW (C) (the turbo's), its order and its open things:** under the ONE values bake: `n4-predict-settled` ->
+  `heat-same-engine-v4` a503baca (VER-S GO) -> `heat-predict-start` -> C's knock version 9 (about 13:00; over P's tree
+  d69d7285; S1's B and D for the carried retard, in every curve; the ramp and bar; the mean load; the slope at a row's
+  top over 0.1 atm at least) -> the cam band. The exhaust: G's `g-converter-stated` (`spec.exhaust.convDrop[side]`; 0
+  = the rule) -> N4's whole exhaust for the four (62 / 62 mm, the downpipe some 34 kPa, the gate 22.3 as it is;
+  `GateTest.cpp:81` restated to under 1.7 to 5000 rpm and under 1.8 at 6500 by a measured trace: the lead's yes) ->
+  G's `g-pipe-mean` v2 (NOT filed: laid over (B) with D's THREE calls of `valveLaws()`, VER-F's flap line, three more
+  mends). N4 FOUND A HARM ON THE FORM: the surge's edge moves up on the hot vee (2540 to 2840 rpm) and the flat-plane
+  (2850 to 2910): the sizes are the owner's: both go back to them with tables AFTER the edge is read on v2. Filed and
+  read: `n4-rotary-join` 27165a82, `n4-diesel-110-kw-v3` 48ff01bb, `n4-low-cases` 34e6b0f1 (VER-F GO each; VER-G GO on
+  the first two); `b-garage-unsettled-v4` (VER-F GO); `s1-wall-carry-v4` behind G's `g-wall-design-check` (VER-S: GO
+  WITH two mends; G refiles). To come: HEAT's `heat-one-road` v4 (it and the duck both write `restartWanted_`: four
+  meetings cased) and a one-seed file (an engine edited as it runs and the same build opened: the same cylinders);
+  N4's rotary pair and the boost's target by speed; H2's cut by retard.
+- **ON `main` TODAY, FOUND THIS MORNING, EACH WITH AN OWNER:** false knock retard in shipped tables (S1: 77 of 511
+  reads; VER-F: 94 of 487; some 1 % of torque at held points on seven unblown builds, up to 2.7 % for half a second in
+  a pull): C's file; the exhaust left up to 7.8 dB off after a dragged bank or pin: `l-firing-trim`, in (B);
+  `boost.model` turned on in a running engine plays one host's call unsized (D; not heard; (B) ends it); a size or an
+  air's pressure or temperature changed as it runs leaves other cylinders than the same build opened (118 files;
+  VER-S): HEAT's one-seed file; 15 of 89 grouped day entries over their 90 s line (K's card); IE-1's truck hands NOT
+  filed: a rare grind that hangs on the key's moment, and its own count found too kind (every earlier "no grind"
+  struck).
+- **WAITS FOR THE OWNER (no word since 31 Dec 17:58 UTC):** three jobs for the long run (from the push after this);
+  N1's shared port (its table is in N1's session); the intake's sign (the lead now recommends holding it until the
+  cabin can carry it: at the Driver 5 builds with a deep band today, 10 flipped); the rest as listed in the entries
+  below.
+
 **1 Jan 2027, 05:45 UTC (the lead, by `date -u`). THE WINDOWS' ORDER IS STATED: (A) THE KEYS WINDOW (the 32 and C's
 file), (B) H2's AND HEAT's, (C) THE TURBO WINDOW. THE PUSH OF (A) DOES NOT RACE THE SCHEDULED NIGHT. THE KNOCK TABLE's
 FAULT IS RETARD CARRIED FROM THE POINT BEFORE. `main` STAYS AT 0e841ee6.**
