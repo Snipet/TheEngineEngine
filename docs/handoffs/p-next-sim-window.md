@@ -1783,3 +1783,6 @@ L's trim lies plain over the shared port too; neither touches `listen.fm`. The e
 The glide v2 lies plain over L's trim, though HEAT measured it without the trim beneath, so its tier has not run over
 the trim. HEAT's small duck file follows right behind it when its tier is in. Still to come: that file, `h2-size-alone`
 and K's listen shards.
+- (HEAT, 08:27) The glide v2 over L's trim is left to the window's tier. **If red there, HEAT's to answer:** "[drag]" and
+  "[flip]" in `tee-tests-core`, and "[open]" in `tee-host-tests`. Their sound bounds were measured without the trim. The
+  lines go to HEAT, who reads them and loosens nothing.
