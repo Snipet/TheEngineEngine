@@ -1,0 +1,1802 @@
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index 9a0dedbdd..756837347 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -25,6 +25,7 @@
+ #include <mutex>
+ #include <string>
+ #include <thread>
++#include <utility>
+ #include <vector>
+ 
+ namespace tee
+@@ -50,8 +51,30 @@ namespace tee
+         // row of its own (the worst first, to the map's 16). A V12's exhaust wave returning into a big low-speed
+         // overlap at 2049 rpm made a 30 % hole the grid's 1500 and 2500 rpm rows straddled (N3's finding). Off by
+         // default: refined, the V12's hole at 2000 rpm filled +16 % but 1500-1750 fell 4 % (card N1).
+-        bool refine = false;
++        // On by default from kCamBakeVersion 10 (the lead's ruling, 1 Jan 11:32), with its take-back below.
++        bool refine = true;
+         double midLoss = 0.03;
++        // The take-back (N1's rule, 1 Jan: refine judged by held cells alone lost 0.4 to 1.6 % at 1700 to 2000 rpm on the
++        // V12 for +15 % at 2200): the map with the rows between and without them, each the engine running on the map, at
++        // the quarter points of both intervals a row touches and at the row, at the pedal the row was added for (a full
++        // load's row at full pedal, the part column's at partPedal); a row is taken back where any point there makes
++        // less with it than without by more than `floor` (a single point's scatter)
++        bool takeBack = true;
++        // The cheaper form (the lead's 11:56, to weigh the cost): the full load's rows between only in intervals where
++        // either end knocks at some pedal (the build's spark table gives a cell over 0 at that speed at any load, or the
++        // full load's own cells give up rampFrom, 0.25 degrees); the part column's rows as they are
++        bool refineWhereKnocks = false;
++        // The part-load column (the lead's ruling, 1 Jan 11:32; S1's and VER-F's measures): a part pedal is read at the
++        // load S1's bound gives it (0.65 + pedal: 0.90 at a quarter pedal), where the map had only the full load's line
++        // (three quarters of it at 0.90) and the V12 at 1800 rpm wanted 0 for the line's 21. At each of the map's speeds
++        // the engine on the map at `partPedal`; where the spark gives up `partKnock` degrees or more there, the intake cam
++        // is swept held at that pedal and its best torque written at `partLoad`, among the cells drawing no more than
++        // `dilutionMost` of spent gas back (N3's ceiling, by which S1 chose 0.65; read from `dilutionField`, not barred
++        // where the program has no such field). Elsewhere the column is the line it replaces, partShare of the full
++        // load's advance (S1's: a 0 or a copy of the full column would move every speed's pull)
++        bool partColumn = true;
++        double partPedal = 0.25, partLoad = 0.90, partShare = 0.75, partKnock = 0.25, dilutionMost = 0.30;
++        std::string dilutionField = "mean:comb.dilution";
+         // The half steps either side of each speed's best cell measured too (the optimum can be narrower than the grid:
+         // N3's turbo four at 1800 rpm, 28 degrees 302 N m, 35 degrees 319, 50 degrees 220), at the speeds beside them
+         bool halfSteps = true;
+@@ -87,6 +110,15 @@ namespace tee
+                                                      // retard plus a baked knock-limit table's cell, when applied
+         std::vector<double> best;                    // degrees of advance chosen at each speed
+         std::vector<double> bestTorque;              // N m there
++        // the part-load column (partColumn): the advance at options.partLoad at each speed, and whether it was measured
++        // there (else partShare of best); empty: no column (the map's loads 0, 0.75, 0.95, 3 as before)
++        std::vector<double> part;
++        std::vector<bool> partMeasured;
++        double partLoad = 0.90;
++        int partBarred = 0;                          // cells set aside for their spent gas
++        bool dilutionRead = false;                   // the program had options.dilutionField
++        int takenBack = 0;                           // rows between taken back by the map's own curve
++        std::vector<double> takenBackAt;             // their speeds, rad/s
+         double parkedCentre = 0.0;                   // the build's intake centreline (degrees after top), parked
+         double wallSeconds = 0.0;
+         int added = 0;                               // midpoints added as rows of their own (refine)
+@@ -117,7 +149,9 @@ namespace tee
+     // 5: an advance moves a two-stage cam's second intake lobe with the first, as the phaser does)
+     // 9: the predictor's settled boost (N4, 31 Dec 2026): a turbo's point waits for its boost to stand (6 to 8: files not
+     // landed when this was written)
+-    constexpr int kCamBakeVersion = 9;
++    // 10: the rows between on (refine) with their take-back by the map's own curve, and a part-load column at 0.90
++    // measured where the spark knocks at a quarter pedal (the lead's ruling, 1 Jan 11:32)
++    constexpr int kCamBakeVersion = 10;
+     std::int64_t intakeCamKey(const Build& build, const Sim& sim);
+     // The same fields without the program (CalibrationBakeService's verified reuse: a map baked for these fields under
+     // another program, a candidate to be checked, never current by itself)
+@@ -149,12 +183,13 @@ namespace tee
+     // and load (y, the manifold's pressure in atmospheres), knock control then trimming only what the margin misses.
+     // Baked once for a build (the lead's ruling: a table that learned as it ran would make the engine's output depend
+     // on where it had been): at each speed and pedal the fast dyno's settled point (Predict.h; a knock-limited one is
+-    // the mean over whole teeth of the sawtooth), the cell its mean retard plus `margin` degrees, or 0 where the mean is
+-    // under knockLimit (a point that does not knock at best torque keeps best torque). Pedals from full down; at a speed
+-    // whose cell at a pedal is 0 the lower pedals are not run (below a speed's lowest knocking load the cells are 0).
+-    // Each speed's cells, at the loads its pedals gave, are put on the table's loads by straight lines, flat past the
+-    // last measured (those cells said: `extrapolated`). Keyed (knockLimitKey) by the fields that move the knock limit
+-    // and the program, so a build knows when its bake is stale.
++    // the mean over whole teeth of the sawtooth), the cell its mean retard plus `margin` degrees, ramped down to 0
++    // over rampTo to rampFrom of mean retard (a point that does not knock at best torque keeps best torque). Pedals
++    // from full down; at a speed whose read at a pedal is under rampFrom the lower pedals are not run (below a speed's
++    // lowest knocking load the cells are 0). Each speed's cells, at the loads its pedals gave (each the mean over the
++    // point's windows), are put on the table's loads by straight lines, flat past the last measured (those cells said:
++    // `extrapolated`). Keyed (knockLimitKey) by the fields that move the knock limit and the program, so a build knows
++    // when its bake is stale.
+     struct KnockBakeOptions
+     {
+         // full first. The lower ones run only where the one above still knocks: at a low speed a quarter pedal is near
+@@ -174,7 +209,24 @@ namespace tee
+         // A cell that still knocks after them is said (stillKnocking): TUNE shows it knock-limited there, not finished.
+         double correctAbove = 12.0;
+         int corrections = 2;
+-        double knockLimit = 0.5;      // degrees: a mean retard under it is no knock
++        double knockLimit = 0.5;      // degrees: a mean retard under it is no knock (the corrections' residuals)
++        // The cell's limit is (mean retard + margin) times a smoothstep from rampFrom to rampTo degrees of mean retard:
++        // 0 under rampFrom, the whole at rampTo and over, so no read across a line flips a cell by the margin (the
++        // air-cooled six's 0.479 against 0.638 for 0.05 K of coolant). The pedals below a speed are run where its read
++        // is rampFrom or more.
++        double rampFrom = 0.25, rampTo = 1.5;
++        // Each row raised so it answers its cells' needs at their own loads (knockRowRaise; VER-F's, ver-f.md 111).
++        // False: the row straight between its cells alone (version 9's).
++        bool rowRaise = true;
++        // The rows between (VER-F's, ver-f.md 110): an interval of the grid whose either end knocks at any pedal is
++        // probed at these fractions of its width, each probe measured as a row; a probe becomes a row where a cell of it
++        // asks more than the table from the grid gives there by rowExcess degrees (the map's 16 speeds at most, the most
++        // over first). Empty: no probes, the default (the lead's ruling, 1 Jan 11:32: over the raised table they kept no
++        // row on the V12 or the high-rev six, for +67 and +80 % of engine seconds, and on the turbo four took its knocks
++        // to 0 for -0.35 to -0.51 % of torque and +144 %). Kept as a switch for measures (tee-dyno --row-probes).
++        std::vector<double> rowProbes;
++        double rowExcess = 1.0;
++        double climbingLoad = 0.004;  // atm a window (KnockBakeCell::loadDrift): the turbo four at 1786 rpm climbs 0.005
+         PredictOptions predict;       // the points' (fields: engine.manifold is added)
+         // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
+         // known, at most so many before it says again (its later phases' are known as each begins). The service's
+@@ -197,6 +249,10 @@ namespace tee
+         double residual = 0.0;        // the mean retard at its last measure with the table applied
+         bool stillKnocking = false;   // its residual still at knockLimit or more after the corrections
+         int step = 0;                 // (the bake's step it was measured at)
++        // atm, its load's last window less the one before (PredictPoint::fieldsDrift; 0 for a point not knock-limited
++        // nor hunting): over climbingLoad, a load still climbing (N4's: a turbo near its spool can climb for two
++        // minutes with its gate shut), said in the notes. Its pair of load and retard is fair; nothing is measured again.
++        double loadDrift = 0.0;
+     };
+ 
+     struct KnockBakeResult
+@@ -229,7 +285,27 @@ namespace tee
+     //   7  every point measured with no table, whatever table the build carries: the calibration's spark map again
+     //      had baked on the first stage's table and written 0 wherever it covered (P and VER, 24 Dec)
+     //   8  the predictor's settled boost: a turbo's point waits for its boost to stand (N4, 31 Dec 2026)
+-    inline constexpr int kKnockBakeVersion = 8;
++    //   9  a cell reads only the knock it earns: the retard the point before left put to 0 once the settling cycles are
++    //      over, and no point ended before two windows (S1's, 1 Jan: 94 of 487 shipped reads had no knock in them);
++    //      no cliff at knockLimit: the limit grows from rampFrom to rampTo, and the pedals below run where a read is
++    //      rampFrom or more (P's and HEAT's cliffs); a cell's load the mean over its windows, not its last sample
++    //      (VER-F's ties)
++    //  10: each row raised to answer its cells' needs at their own loads (VER-F's 111: the V12's 9.6 at 0.94 atm
++    //      answered 6.4 between loads 0.88 and 1.00); the rows between by the probe kept as a switch, off (the lead's
++    //      ruling, 1 Jan 11:32), with kCamBakeVersion 10's rows and part-load column in the same bake
++    inline constexpr int kKnockBakeVersion = 10;
++
++    // The knock bake's rules, for their cases. A cell's limit from its mean retard: (mean + margin) times a smoothstep
++    // from rampFrom to rampTo (0 under it, whole over it). A speed's row on `loads` from its cells (load, limit), in
++    // any order: straight lines between, flat under the lowest and over the highest.
++    struct KnockBakeOptions;
++    double knockCellLimit(double meanRetard, const KnockBakeOptions& options);
++    std::vector<double> knockRowLimits(std::vector<std::pair<double, double>> cells, const std::vector<double>& loads);
++    // The row raised so that, read straight between its loads, it answers each cell's need (load, limit) at the cell's
++    // own load: the two loads about a cell answered under its need lifted by least squares until none is (nothing
++    // lowered). VER-F's, ver-f.md 111.
++    void knockRowRaise(std::vector<double>& row, const std::vector<double>& loads,
++                       const std::vector<std::pair<double, double>>& cells);
+ 
+     // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
+     // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index f65923b61..3a4b991ca 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -75,7 +75,10 @@ namespace tee
+         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
+         double pedal = 1.0;           // the throttle, 0 to 1
+         double tolerance = 0.01;      // two cycles in a row within this share of each other: settled
+-        std::vector<std::string> fields;   // telemetry read at each point's end ("boost.pressure", "car.wheelSlip[2]")
++        // ("mean:" and an instance's path, not telemetry: the mean over the engine's cylinders of that array, as
++        // "mean:comb.dilution", each charge's spent gas at its intake's closing; the cam bake's part-load bar)
++        std::vector<std::string> fields;   // telemetry read at each point's end ("boost.pressure", "car.wheelSlip[2]"); a
++        // knock-limited or hunting point's, the mean over the same cycles as its torque (PredictPoint::fields)
+         int minCycles = 3;            // cycles run at each speed at least (the first is never counted) ...
+         int maxCycles = 14;           // ... and at most: a point that has not settled then says so
+         // Which brake: "auto" (the host's where it knows the crank's inertia: the reference's crank, engine.custom off;
+@@ -106,6 +109,13 @@ namespace tee
+         double knockLimit = 0.5;
+         double knockWindowSeconds = 1.0;
+         double knockMostSeconds = 8.0;
++        // A point of a build with knock control begins with the retard the point before left, given back at 2 degrees
++        // a second: every cylinder's is put to 0 at the first counted cycle, once the settling cycles are over, so a
++        // point reads only what it earns (S1's, 1 Jan: 69 of 114 of the V6's knock-limited points had no knock in
++        // them). And a point of such a build ends only after it has counted this many windows (knockWindowSeconds):
++        // a cell that barely knocks, begun at 0, can settle before its first knock. 0: no such wait (the ribbon's
++        // curves); the knock bake's 2.
++        int knockWatchWindows = 0;
+         // A turbo's boost still moving after this much engine time at a point hunts (its gate's loop a limit cycle):
+         // the point is then the mean over windows as a knock-limited one, the two windows' boosts agreeing too
+         // (PredictPoint::boostHunting). The turbo four at 6700 rpm: its last-two-cycles torque never settled in 10 s.
+@@ -138,7 +148,14 @@ namespace tee
+         // False when the simulator found its engine diverged during the point (FLAG_FAULT: put at rest afresh): its
+         // torque and power are NaN, not to be plotted, and the curve counts it (PredictCurve::faults).
+         bool valid = true;
+-        std::vector<double> fields;   // PredictOptions::fields' values at the point's end, in order
++        std::vector<double> fields;   // PredictOptions::fields' values at the point's end, in order; a knock-limited or
++                                   // hunting point's the mean over the cycles its torque is (a load by its last sample
++                                   // sorts two like steps by chance: VER-F's, 1 Jan)
++        // A knock-limited or hunting point's fields: the last window's mean less the one's before (empty for another
++        // point). A load still climbing between them (the turbo four at 1786 rpm, full pedal: 0.5 kPa a second for
++        // two minutes, N4's) is a point the windows' agreement did not hold still: its pair of load and retard is fair,
++        // the point not settled there.
++        std::vector<double> fieldsDrift;
+         double knockRetard = 0.0;     // degrees, knock control's retard at the point's end (mean over retarded cylinders)
+         // Knock control's retard reached PredictOptions::knockLimit in the point: its torque is the mean over whole
+         // windows of the retard's sawtooth (above), whose least and most retard over them are these
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 59236705b..f4cdf2913 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -466,6 +466,8 @@ namespace tee
+         // there once (one curve a cell, as the grid's); the interpolated advance's torque is read between the two cells
+         // about it. Where it loses more than midLoss, the point becomes a row with its own best cell, the worst first,
+         // to the map's 16 rows
++        std::vector<double> addedSpeeds;   // (the rows between, for their take-back below)
++        std::vector<bool> addedAtPart;     // (added for the part pedal's column: judged there)
+         for (int pass = 0; options.refine && pass < 3 && result.speeds.size() >= 2 && result.speeds.size() < 16; ++pass)
+         {
+             const int addedBefore = result.added;
+@@ -476,12 +478,30 @@ namespace tee
+             };
+             std::vector<Probe> probes;
+             std::vector<double> at;
++            // (refineWhereKnocks: a speed knocks where the spark table gives a cell over 0 there at any of its loads, or
++            // a full-load cell of this bake gives up 0.25 degrees or more)
++            const auto knocksAt = [&](std::size_t s) {
++                if (table.on)
++                    for (const double y : table.y)
++                        if (table.at(result.speeds[s], y * 101325.0) > 0.0)   // (at() takes the manifold in Pa)
++                            return true;
++                for (std::size_t a = 0; a < result.advances.size(); ++a)
++                    if (s < result.knock[a].size() && result.knock[a][s] >= 0.25)
++                        return true;
++                return false;
++            };
+             for (std::size_t s = 0; s + 1 < result.speeds.size(); ++s)
++            {
++                if (options.refineWhereKnocks && !knocksAt(s) && !knocksAt(s + 1))
++                    continue;
+                 for (const double f : {0.25, 0.5, 0.75})
+                 {
+                     probes.push_back({result.speeds[s] + f * (result.speeds[s + 1] - result.speeds[s]), f, s});
+                     at.push_back(probes.back().speed);
+                 }
++            }
++            if (probes.empty())
++                break;
+             plan(result.advances.size() * at.size());
+             std::vector<std::vector<double>> tAt(result.advances.size()), kAt(result.advances.size()),
+                 sAt(result.advances.size());
+@@ -557,6 +577,8 @@ namespace tee
+                 result.best.insert(result.best.begin() + static_cast<std::ptrdiff_t>(pos), ad.best);
+                 result.bestTorque.insert(result.bestTorque.begin() + static_cast<std::ptrdiff_t>(pos), ad.bestT);
+                 result.added += 1;
++                addedSpeeds.push_back(ad.speed);
++                addedAtPart.push_back(false);
+             }
+             if (result.added == addedBefore)
+                 break;   // (again over the intervals the new rows made, to three passes: a row can spoil its neighbours')
+@@ -745,6 +767,298 @@ namespace tee
+                 }
+             }
+         }
++        // a row of the result taken out (the take-back's), the part-load column's with it
++        const auto eraseRow = [&](std::size_t i) {
++            const auto at = static_cast<std::ptrdiff_t>(i);
++            result.speeds.erase(result.speeds.begin() + at);
++            result.best.erase(result.best.begin() + at);
++            result.bestTorque.erase(result.bestTorque.begin() + at);
++            for (std::size_t a = 0; a < result.advances.size(); ++a)
++            {
++                result.torque[a].erase(result.torque[a].begin() + at);
++                result.torqueSe[a].erase(result.torqueSe[a].begin() + at);
++                result.knock[a].erase(result.knock[a].begin() + at);
++            }
++            if (i < result.part.size())
++            {
++                result.part.erase(result.part.begin() + at);
++                result.partMeasured.erase(result.partMeasured.begin() + at);
++            }
++        };
++        const auto indexOf = [&](double w) {
++            std::size_t i = 0;
++            while (i + 1 < result.speeds.size() && std::fabs(result.speeds[i] - w) > 1e-6)
++                ++i;
++            return i;
++        };
++        const bool hasMap = build.fieldOf("ecu.maps.camIn") >= 0 && build.fieldOf("ecu.maps.camInAuto") >= 0;
++        // The part-load column (CamBakeOptions::partColumn)
++        if (options.partColumn && hasMap && !result.speeds.empty() && options.partLoad > 0.75
++            && options.partLoad < 0.95)
++        {
++            const std::size_t n = result.speeds.size();
++            result.partLoad = options.partLoad;
++            result.part.assign(n, 0.0);
++            result.partMeasured.assign(n, false);
++            for (std::size_t s2 = 0; s2 < n; ++s2)
++                result.part[s2] = options.partShare * result.best[s2];   // the line it replaces
++            // where the spark gives up partKnock or more at partPedal, the engine on the map as it stands
++            Build onMap(build.fields());
++            std::vector<std::string> warnings;
++            if (!onMap.load(build.save(), BuildPart::Whole, warnings, error) || !applyIntakeCam(onMap, result, error))
++                return false;
++            PredictOptions po = base;
++            po.speeds = result.speeds;
++            po.points = po.coarse = static_cast<int>(n);
++            po.pedal = options.partPedal;
++            PredictCurve look;
++            plan(n);
++            if (!predictCurve(sim, onMap, po, look, error, cancel) || !whole(look, n))
++                return false;
++            // the intake held at each of the grid's advances at partPedal, at `at`: the best torque's advance at each
++            // (NaN where no cell is allowed), its spent gas read where the program has the field
++            const FieldInfo* dil = nullptr;
++            std::size_t dilAt = 0;
++            std::string none;
++            {
++                Schema::Handle probe;
++                const std::string& df = options.dilutionField;
++                result.dilutionRead = !df.empty()
++                                      && (df.rfind("mean:", 0) == 0 ? sim->schema().find(df.substr(5).c_str(), probe, none)
++                                                                    : telemetryElement(sim->fields(), df, dil, dilAt, none));
++            }
++            std::vector<double> grid;
++            for (double a2 = 0.0; a2 <= range + 1e-9; a2 += step)
++                grid.push_back(a2);
++            const auto sweepPart = [&](const std::vector<double>& at, std::vector<double>& bestA) {
++                PredictOptions held = base;
++                held.pedal = options.partPedal;
++                held.speeds = at;
++                held.points = held.coarse = static_cast<int>(at.size());
++                const std::size_t dilField = held.fields.size();
++                if (result.dilutionRead)
++                    held.fields.push_back(options.dilutionField);
++                std::vector<double> bestT(at.size(), -std::numeric_limits<double>::infinity());
++                bestA.assign(at.size(), nan);
++                plan(grid.size() * at.size());
++                for (const double advance : grid)
++                {
++                    if (cancel != nullptr && cancel->load())
++                    {
++                        error = "cancelled";
++                        return false;
++                    }
++                    Build h(build.fields());
++                    if (!h.load(build.save(), BuildPart::Whole, warnings, error))
++                        return false;
++                    h.set("valve.inPhaseRange", 0.0);
++                    centreAt(h, advance);
++                    PredictCurve curve;
++                    if (!predictCurve(sim, h, held, curve, error, cancel) || !whole(curve, at.size()))
++                        return false;
++                    for (std::size_t k = 0; k < at.size(); ++k)
++                    {
++                        const PredictPoint& p = curve.points[k];
++                        double e = 0.0;
++                        const double t = cellOf(p, e);
++                        if (!std::isfinite(t))
++                            continue;
++                        if (result.dilutionRead && dilField < p.fields.size() && p.fields[dilField] > options.dilutionMost)
++                        {
++                            result.partBarred += 1;
++                            continue;
++                        }
++                        if (t > bestT[k])
++                            bestT[k] = t, bestA[k] = advance;
++                    }
++                }
++                return true;
++            };
++            std::vector<double> at;
++            std::vector<std::size_t> where;
++            for (std::size_t s2 = 0; s2 < n; ++s2)
++                if (look.points[s2].valid && !look.points[s2].limited && givenUp(look.points[s2]) >= options.partKnock)
++                {
++                    at.push_back(result.speeds[s2]);
++                    where.push_back(s2);
++                }
++            if (!at.empty())
++            {
++                std::vector<double> bestA;
++                if (!sweepPart(at, bestA))
++                    return false;
++                for (std::size_t k = 0; k < at.size(); ++k)
++                    if (std::isfinite(bestA[k]))
++                    {
++                        result.part[where[k]] = bestA[k];
++                        result.partMeasured[where[k]] = true;
++                    }
++            }
++            // The rows between at the part pedal (the lead's "the test between two speeds asks the spark and the cam"):
++            // where either end of an interval was measured, its quarter points swept at partPedal; a point whose best
++            // stands off the column's line between the two by more than a step becomes a row of both columns (its full
++            // load's cells measured as a stage row's), the farthest off first, to the map's 16; the take-back below
++            // judges it with the rest
++            if (options.refine && result.speeds.size() < 16)
++            {
++                struct Probe
++                {
++                    double speed, line;
++                };
++                std::vector<Probe> probes;
++                std::vector<double> pat;
++                for (std::size_t s2 = 0; s2 + 1 < result.speeds.size(); ++s2)
++                    if (result.partMeasured[s2] || result.partMeasured[s2 + 1])
++                        for (const double f : {0.25, 0.5, 0.75})
++                        {
++                            probes.push_back({result.speeds[s2] + f * (result.speeds[s2 + 1] - result.speeds[s2]),
++                                              result.part[s2] + f * (result.part[s2 + 1] - result.part[s2])});
++                            pat.push_back(probes.back().speed);
++                        }
++                std::vector<double> pbest;
++                if (!pat.empty() && !sweepPart(pat, pbest))
++                    return false;
++                struct Add
++                {
++                    double speed, off, part;
++                };
++                std::vector<Add> adds;
++                for (std::size_t k = 0; k < probes.size(); ++k)
++                    if (std::isfinite(pbest[k]) && std::fabs(pbest[k] - probes[k].line) > step + 1e-9)
++                        adds.push_back({probes[k].speed, std::fabs(pbest[k] - probes[k].line), pbest[k]});
++                std::sort(adds.begin(), adds.end(), [](const Add& x, const Add& y) { return x.off > y.off; });
++                if (adds.size() > 16 - result.speeds.size())
++                    adds.resize(16 - result.speeds.size());
++                if (!adds.empty())
++                {
++                    std::vector<double> rows;
++                    for (const Add& ad : adds)
++                        rows.push_back(ad.speed);
++                    std::sort(rows.begin(), rows.end());
++                    if (!insertRows(rows))
++                        return false;
++                    for (const Add& ad : adds)
++                    {
++                        const std::size_t i = indexOf(ad.speed);
++                        double bT = -std::numeric_limits<double>::infinity(), bA = 0.0;
++                        for (std::size_t a = 0; a < result.advances.size(); ++a)
++                            if (std::isfinite(result.torque[a][i]) && result.torque[a][i] > bT)
++                                bT = result.torque[a][i], bA = result.advances[a];
++                        const auto it = static_cast<std::ptrdiff_t>(i);
++                        result.best.insert(result.best.begin() + it, bA);
++                        result.bestTorque.insert(result.bestTorque.begin() + it, std::isfinite(bT) ? bT : nan);
++                        result.part.insert(result.part.begin() + it, ad.part);
++                        result.partMeasured.insert(result.partMeasured.begin() + it, true);
++                        result.added += 1;
++                        addedSpeeds.push_back(ad.speed);
++                        addedAtPart.push_back(true);
++                    }
++                }
++            }
++        }
++        // The take-back (CamBakeOptions::takeBack, N1's rule): the map with the rows between and without them, each the
++        // engine on the map at full pedal, at the quarter points of both intervals each added row touches and at the row
++        if (options.takeBack && hasMap && !addedSpeeds.empty())
++        {
++            std::vector<double> pts;
++            std::vector<std::vector<std::size_t>> owners;   // for each point, the added rows (by addedSpeeds) it judges
++            for (std::size_t r = 0; r < addedSpeeds.size(); ++r)
++            {
++                const std::size_t i = indexOf(addedSpeeds[r]);
++                std::vector<double> mine = {result.speeds[i]};
++                for (const double f : {0.25, 0.5, 0.75})
++                {
++                    if (i > 0)
++                        mine.push_back(result.speeds[i - 1] + f * (result.speeds[i] - result.speeds[i - 1]));
++                    if (i + 1 < result.speeds.size())
++                        mine.push_back(result.speeds[i] + f * (result.speeds[i + 1] - result.speeds[i]));
++                }
++                for (const double w : mine)
++                {
++                    std::size_t k = 0;
++                    while (k < pts.size() && std::fabs(pts[k] - w) > 1e-6)
++                        ++k;
++                    if (k == pts.size())
++                    {
++                        pts.push_back(w);
++                        owners.emplace_back();
++                    }
++                    owners[k].push_back(r);
++                }
++            }
++            std::sort(pts.begin(), pts.end());   // (owners re-found by speed below)
++            CamBakeResult without = result;
++            for (std::size_t i = without.speeds.size(); i-- > 0;)
++                if (std::find_if(addedSpeeds.begin(), addedSpeeds.end(),
++                                 [&](double w) { return std::fabs(w - without.speeds[i]) < 1e-6; })
++                    != addedSpeeds.end())
++                {
++                    const auto it = static_cast<std::ptrdiff_t>(i);
++                    without.speeds.erase(without.speeds.begin() + it);
++                    without.best.erase(without.best.begin() + it);
++                    without.bestTorque.erase(without.bestTorque.begin() + it);
++                    if (i < without.part.size())
++                    {
++                        without.part.erase(without.part.begin() + it);
++                        without.partMeasured.erase(without.partMeasured.begin() + it);
++                    }
++                }
++            std::vector<std::string> warnings;
++            Build withB(build.fields()), withoutB(build.fields());
++            if (!withB.load(build.save(), BuildPart::Whole, warnings, error)
++                || !withoutB.load(build.save(), BuildPart::Whole, warnings, error) || !applyIntakeCam(withB, result, error)
++                || !applyIntakeCam(withoutB, without, error))
++                return false;
++            // each row judged at the pedal it was added for: a full load's row at full pedal, a part column's at partPedal
++            std::vector<bool> back(addedSpeeds.size(), false);
++            for (const bool atPart : {false, true})
++            {
++                bool any = false;
++                for (std::size_t r = 0; r < addedSpeeds.size(); ++r)
++                    any = any || addedAtPart[r] == atPart;
++                if (!any)
++                    continue;
++                PredictOptions po = options.predict;
++                po.topPointRpm = 0.0;
++                po.speeds = pts;
++                po.points = po.coarse = static_cast<int>(pts.size());
++                if (atPart)
++                    po.pedal = options.partPedal;
++                PredictCurve cWith, cWithout;
++                plan(2 * pts.size());
++                if (!predictCurve(sim, withB, po, cWith, error, cancel)
++                    || !predictCurve(sim, withoutB, po, cWithout, error, cancel) || !whole(cWith, pts.size())
++                    || !whole(cWithout, pts.size()))
++                    return false;
++                for (std::size_t k = 0; k < pts.size(); ++k)
++                {
++                    const PredictPoint& a = cWith.points[k];
++                    const PredictPoint& b = cWithout.points[k];
++                    if (!(a.valid && b.valid && !a.limited && !b.limited && b.torque > 0.0
++                          && a.torque < (1.0 - options.floor) * b.torque))
++                        continue;
++                    for (std::size_t r = 0; r < addedSpeeds.size(); ++r)
++                    {
++                        if (addedAtPart[r] != atPart)
++                            continue;
++                        const std::size_t i = indexOf(addedSpeeds[r]);
++                        const double lo = i > 0 ? result.speeds[i - 1] : result.speeds[i];
++                        const double hi = i + 1 < result.speeds.size() ? result.speeds[i + 1] : result.speeds[i];
++                        if (pts[k] > lo + 1e-6 && pts[k] < hi - 1e-6)
++                            back[r] = true;
++                    }
++                }
++            }
++            (void)owners;
++            for (std::size_t r = 0; r < addedSpeeds.size(); ++r)
++                if (back[r])
++                {
++                    eraseRow(indexOf(addedSpeeds[r]));
++                    result.added -= 1;
++                    result.takenBack += 1;
++                    result.takenBackAt.push_back(addedSpeeds[r]);
++                }
++        }
+         plan(0);
+         result.wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+         return true;
+@@ -775,10 +1089,15 @@ namespace tee
+         // idle is the most throttled condition and the most residual, the burn's least stable: SAE 2004-01-1356 counts it
+         // stable under 3 % CoV of IMEP) up to 0.75, the advance coming in by 0.95. Before: one row for every load asked
+         // the full-load phase at idle, and a flat-plane V8 idled at 95 kPa, sd 108 rpm (the lead's 22:35)
+-        const std::vector<double> y = {0.0, 0.75, 0.95, 3.0};
+-        std::vector<std::vector<double>> z(x.size(), std::vector<double>{0.0, 0.0, 0.0, 0.0});
++        // From kCamBakeVersion 10 a part-load column at result.partLoad (0.90: a quarter pedal under S1's bound), where
++        // the bake has one: its measured advance where the spark knocked there, else the line it replaces
++        const bool part = result.part.size() == result.speeds.size() && result.partLoad > 0.75 && result.partLoad < 0.95;
++        const std::vector<double> y = part ? std::vector<double>{0.0, 0.75, result.partLoad, 0.95, 3.0}
++                                           : std::vector<double>{0.0, 0.75, 0.95, 3.0};
++        std::vector<std::vector<double>> z(x.size());
+         for (std::size_t i = 0; i < x.size(); ++i)
+-            z[i] = {0.0, 0.0, best[i], best[i]};
++            z[i] = part ? std::vector<double>{0.0, 0.0, result.part[i], best[i], best[i]}
++                        : std::vector<double>{0.0, 0.0, best[i], best[i]};
+         build.beginGesture();
+         const bool ok = build.setMap("ecu.maps.camIn", x, y, z) && build.set("ecu.maps.camInAuto", 0.0)
+                         && (build.fieldOf("ecu.maps.camInKey") < 0
+@@ -987,6 +1306,84 @@ namespace tee
+                && static_cast<std::int64_t>(build.get("ecu.maps.knockLimitKey")) == knockLimitKey(build, sim);
+     }
+ 
++    double knockCellLimit(double meanRetard, const KnockBakeOptions& options)
++    {
++        const double span = std::max(options.rampTo - options.rampFrom, 1e-9);
++        const double u = std::clamp((meanRetard - options.rampFrom) / span, 0.0, 1.0);
++        return u <= 0.0 ? 0.0 : (meanRetard + options.margin) * u * u * (3.0 - 2.0 * u);
++    }
++
++    std::vector<double> knockRowLimits(std::vector<std::pair<double, double>> cells, const std::vector<double>& loads)
++    {
++        std::sort(cells.begin(), cells.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
++        std::vector<double> row;
++        row.reserve(loads.size());
++        for (const double y : loads)
++        {
++            if (cells.empty())
++                row.push_back(0.0);
++            else if (y <= cells.front().first)
++                row.push_back(cells.front().second);
++            else if (y >= cells.back().first)
++                row.push_back(cells.back().second);
++            else
++            {
++                std::size_t i = 1;
++                while (cells[i].first < y)
++                    ++i;
++                const double u = (y - cells[i - 1].first) / std::max(cells[i].first - cells[i - 1].first, 1e-9);
++                row.push_back(cells[i - 1].second + u * (cells[i].second - cells[i - 1].second));
++            }
++        }
++        return row;
++    }
++
++    void knockRowRaise(std::vector<double>& row, const std::vector<double>& loads,
++                       const std::vector<std::pair<double, double>>& cells)
++    {
++        if (row.size() != loads.size() || loads.empty())
++            return;
++        // each pass lifts the two loads about a cell the row answers under its need, so that it answers the need there
++        // exactly (least squares over the two: e (1-g) / m and e g / m); nothing is lowered, so the passes end
++        for (int pass = 0; pass < 64; ++pass)
++        {
++            bool raised = false;
++            for (const auto& [load, need] : cells)
++            {
++                std::size_t j = 0;
++                double g = 0.0;
++                if (loads.size() == 1 || load <= loads.front())
++                    g = 0.0;
++                else if (load >= loads.back())
++                {
++                    j = loads.size() - 2;
++                    g = 1.0;
++                }
++                else
++                {
++                    while (loads[j + 1] < load)
++                        ++j;
++                    g = (load - loads[j]) / std::max(loads[j + 1] - loads[j], 1e-9);
++                }
++                const std::size_t k = std::min(j + 1, loads.size() - 1);
++                const double e = need - ((1.0 - g) * row[j] + g * row[k]);
++                if (e <= 1e-9)
++                    continue;
++                if (k == j)
++                    row[j] += e;
++                else
++                {
++                    const double m = (1.0 - g) * (1.0 - g) + g * g;
++                    row[j] += e * (1.0 - g) / m;
++                    row[k] += e * g / m;
++                }
++                raised = true;
++            }
++            if (!raised)
++                break;
++        }
++    }
++
+     namespace
+     {
+     bool bakeKnockLimitAt(const std::shared_ptr<Sim>& sim, const Build& build, const KnockBakeOptions& options,
+@@ -1003,6 +1400,8 @@ namespace tee
+         predict.topPointRpm = 0.0;   // the grid is the bake's own (its cells' speeds; no top point)
+         predict.fields.insert(predict.fields.begin(), "engine.manifold");   // the load
+         predict.points = predict.coarse = std::min(options.speeds, 16);
++        // a cell that barely knocks, begun with no retard, may settle before its first knock: two windows at least
++        predict.knockWatchWindows = std::max(predict.knockWatchWindows, 2);
+ 
+         // the steps, from the most load down: a turbo's boost targets at full pedal, then the pedals under full
+         struct Step
+@@ -1091,79 +1490,108 @@ namespace tee
+             if (options.onPlan)
+                 options.onPlan(static_cast<int>(points));
+         };
+-        plan(steps.size() * static_cast<std::size_t>(predict.points));
+-        std::vector<double> active;   // the speeds still knocking at the step above
+-        for (std::size_t k = 0; k < steps.size(); ++k)
+-        {
+-            if (cancel != nullptr && cancel->load())
+-            {
+-                error = "cancelled";
+-                return false;
+-            }
+-            predict.pedal = steps[k].pedal;
+-            Build stepBuild(build.fields());
+-            if (!stepBuildOf(k, nullptr, stepBuild))
+-                return false;
+-            if (k > 0)
+-            {
+-                if (active.empty())
+-                    break;
+-                plan(active.size() * (steps.size() - k));
+-                predict.speeds = active;
+-                predict.points = predict.coarse = static_cast<int>(active.size());
+-            }
+-            PredictCurve curve;
+-            if (!predictCurve(sim, stepBuild, predict, curve, error, cancel))
+-                return false;
+-            // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's: the first
+-            // step exactly the grid's speeds too, never a point past it, such as a top point: topPointRpm is 0 here)
+-            const std::size_t want = k > 0                  ? active.size()
+-                                     : !predict.speeds.empty() ? predict.speeds.size()
+-                                                               : static_cast<std::size_t>(std::max(predict.points, 2));
+-            if (curve.points.size() != want)
+-            {
+-                error = "a knock bake's curve came back with " + std::to_string(curve.points.size()) + " of its "
+-                        + std::to_string(want) + " points";
+-                return false;
+-            }
+-            result.points += static_cast<int>(curve.points.size());
+-            result.simulatedSeconds += curve.simulatedSeconds;
+-            if (k == 0)
++        // The ladder of steps at some speeds: every step at the first (`at`; empty: predict.points over the range),
++        // each lower step only where the one above still knocks. The speeds measured in `speeds`, their cells in `cells`
++        // (the grid's, or the rows between's probes)
++        const int gridPoints = predict.points;
++        const auto ladder = [&](const std::vector<double>& at, std::vector<double>& speeds,
++                                std::vector<std::vector<KnockBakeCell>>& cells) {
++            const std::size_t count = at.empty() ? static_cast<std::size_t>(std::max(gridPoints, 2)) : at.size();
++            plan(steps.size() * count);
++            const auto indexOf = [&](double w) {
++                std::size_t i = 0;
++                while (i + 1 < speeds.size() && std::fabs(speeds[i] - w) > 1e-6)
++                    ++i;
++                return i;
++            };
++            std::vector<double> active;   // the speeds still knocking at the step above
++            for (std::size_t k = 0; k < steps.size(); ++k)
+             {
++                if (cancel != nullptr && cancel->load())
++                {
++                    error = "cancelled";
++                    return false;
++                }
++                predict.pedal = steps[k].pedal;
++                Build stepBuild(build.fields());
++                if (!stepBuildOf(k, nullptr, stepBuild))
++                    return false;
++                if (k == 0)
++                {
++                    predict.speeds = at;
++                    predict.points = predict.coarse = at.empty() ? gridPoints : static_cast<int>(at.size());
++                }
++                else
++                {
++                    if (active.empty())
++                        break;
++                    plan(active.size() * (steps.size() - k));
++                    predict.speeds = active;
++                    predict.points = predict.coarse = static_cast<int>(active.size());
++                }
++                PredictCurve curve;
++                if (!predictCurve(sim, stepBuild, predict, curve, error, cancel))
++                    return false;
++                // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's: the
++                // first step exactly the grid's speeds too, never a point past it, such as a top point: topPointRpm is 0)
++                const std::size_t want = !predict.speeds.empty() ? predict.speeds.size()
++                                                                 : static_cast<std::size_t>(std::max(predict.points, 2));
++                if (curve.points.size() != want)
++                {
++                    error = "a knock bake's curve came back with " + std::to_string(curve.points.size()) + " of its "
++                            + std::to_string(want) + " points";
++                    return false;
++                }
++                result.points += static_cast<int>(curve.points.size());
++                result.simulatedSeconds += curve.simulatedSeconds;
++                if (k == 0)
++                {
++                    for (const PredictPoint& p : curve.points)
++                        speeds.push_back(p.speed);
++                    cells.assign(speeds.size(), {});
++                }
++                std::vector<double> next;
+                 for (const PredictPoint& p : curve.points)
+-                    result.speeds.push_back(p.speed);
+-                result.measured.assign(result.speeds.size(), {});
+-            }
+-            std::vector<double> next;
+-            for (const PredictPoint& p : curve.points)
+-            {
+-                KnockBakeCell cell;
+-                cell.pedal = predict.pedal;
+-                cell.boostTarget = std::max(steps[k].boost, 0.0);
+-                cell.load = p.fields.empty() ? 0.0 : p.fields[0] / 101325.0;
+-                cell.retardMean = p.retardMean;
+-                cell.retardTooth = std::max(p.retardMax - p.retardMean, 0.0);
+-                cell.torque = p.torque;
+-                cell.knockLimited = p.knockLimited;
+-                cell.valid = p.valid && !p.limited;   // the limiter acted: no measure, as missing
+-                cell.limit = p.retardMean >= options.knockLimit ? p.retardMean + options.margin : 0.0;
+-                cell.step = static_cast<int>(k);
+-                result.measured[speedIndex(p.speed)].push_back(cell);
+-                if (p.valid && p.retardMean >= options.knockLimit)
+-                    next.push_back(p.speed);   // still knocking: the next pedal down is run here
++                {
++                    KnockBakeCell cell;
++                    cell.pedal = predict.pedal;
++                    cell.boostTarget = std::max(steps[k].boost, 0.0);
++                    cell.load = p.fields.empty() ? 0.0 : p.fields[0] / 101325.0;
++                    cell.retardMean = p.retardMean;
++                    cell.retardTooth = std::max(p.retardMax - p.retardMean, 0.0);
++                    cell.torque = p.torque;
++                    cell.knockLimited = p.knockLimited;
++                    cell.valid = p.valid && !p.limited;   // the limiter acted: no measure, as missing
++                    cell.limit = knockCellLimit(p.retardMean, options);
++                    cell.step = static_cast<int>(k);
++                    cell.loadDrift = p.fieldsDrift.empty() ? 0.0 : p.fieldsDrift[0] / 101325.0;
++                    cells[indexOf(p.speed)].push_back(cell);
++                    if (p.valid && p.retardMean >= options.rampFrom)
++                        next.push_back(p.speed);   // still knocking: the next pedal down is run here
++                }
++                active = next;
+             }
+-            active = next;
++            return true;
++        };
++        {
++            const std::vector<double> grid = predict.speeds;   // the options' own speeds, if given; else the range
++            if (!ladder(grid, result.speeds, result.measured))
++                return false;
+         }
+ 
+         // the table's loads, and each speed's cells put on them
+-        double most = 0.3;
+-        for (const auto& column : result.measured)
+-            for (const KnockBakeCell& c : column)
+-                if (c.valid)
+-                    most = std::max(most, c.load);
+-        const int ny = std::clamp(options.loads, 2, 16);
+-        for (int j = 0; j < ny; ++j)
+-            result.loads.push_back(0.2 + (most - 0.2) * j / (ny - 1));
++        const auto loadsOf = [&] {
++            double most = 0.3;
++            for (const auto& column : result.measured)
++                for (const KnockBakeCell& c : column)
++                    if (c.valid)
++                        most = std::max(most, c.load);
++            const int ny = std::clamp(options.loads, 2, 16);
++            result.loads.clear();
++            for (int j = 0; j < ny; ++j)
++                result.loads.push_back(0.2 + (most - 0.2) * j / (ny - 1));
++        };
++        loadsOf();
+         const auto tabulate = [&] {
+             result.limit.clear();
+             result.extrapolated.clear();
+@@ -1180,25 +1608,37 @@ namespace tee
+                     if (c.valid)
+                         at.push_back({c.load, c.limit, c.stillKnocking});
+                 std::sort(at.begin(), at.end(), [](const At& a, const At& b) { return a.load < b.load; });
+-                std::vector<double> row;
++                std::vector<std::pair<double, double>> cells;
++                for (const At& a : at)
++                    cells.emplace_back(a.load, a.limit);
++                std::vector<double> row = knockRowLimits(cells, result.loads);   // the limits; the marks below
++                // raised so the row answers each cell's need at the cell's own load (VER-F's, ver-f.md 111: the V12 at
++                // 1760 rpm needs 9.6 at 0.940 atm and 6.5 at 0.993; straight between loads 0.88 and 1.00 the row gave
++                // 6.4 at 0.94, a need peaking between two loads lost on every row). A cell still knocking after the
++                // corrections is left out: its read is not its need
++                if (options.rowRaise)
++                {
++                    std::vector<std::pair<double, double>> honoured;
++                    for (const At& a : at)
++                        if (!a.knocking)
++                            honoured.emplace_back(a.load, a.limit);
++                    knockRowRaise(row, result.loads, honoured);
++                }
+                 std::vector<bool> flat, knocking;
+                 for (const double y : result.loads)
+                 {
+                     if (at.empty())
+                     {
+-                        row.push_back(0.0);
+                         flat.push_back(true);
+                         knocking.push_back(false);
+                     }
+                     else if (y <= at.front().load)
+                     {
+-                        row.push_back(at.front().limit);
+                         flat.push_back(at.front().limit != 0.0 && y < at.front().load);   // under a 0: 0 by the rule
+                         knocking.push_back(at.front().knocking);
+                     }
+                     else if (y >= at.back().load)
+                     {
+-                        row.push_back(at.back().limit);
+                         flat.push_back(y > at.back().load);
+                         knocking.push_back(at.back().knocking);
+                     }
+@@ -1207,8 +1647,6 @@ namespace tee
+                         std::size_t i = 1;
+                         while (at[i].load < y)
+                             ++i;
+-                        const double u = (y - at[i - 1].load) / std::max(at[i].load - at[i - 1].load, 1e-9);
+-                        row.push_back(at[i - 1].limit + u * (at[i].limit - at[i - 1].limit));
+                         flat.push_back(false);
+                         knocking.push_back(at[i - 1].knocking || at[i].knocking);
+                     }
+@@ -1220,6 +1658,110 @@ namespace tee
+         };
+         tabulate();
+ 
++        // The rows between (VER-F's, 1 Jan, ver-f.md 110): the grid's even speeds can straddle a need of their own.
++        // The V12's at a quarter pedal is a hump at 1650 to 1900 rpm (knock control's 9.4 / 10.0 / 8.9 degrees at 1650 /
++        // 1800 / 1900 against 7.7 at 1500 and 1.8 at 2100) between rows at 1000 and 2086: the table's straight line
++        // under it gave the slow pull 66 to 75 knocks with S1's cam bound; a row at 1800 by hand, 13 to 16. So, where
++        // either end of an interval knocks (a read of rampFrom or more at any pedal), the interval
++        // is probed at rowProbes of its width, each probe measured as a row is, and kept as one where any of its cells
++        // asks more than the table so far gives there by rowExcess degrees: the most over first, the map's 16 at most.
++        // (Its middle alone would not do: 1543 reads 7.7, under the line from the 1000 row's 14.9 to 2086's 2.1.)
++        if (!options.rowProbes.empty() && result.speeds.size() >= 2 && result.speeds.size() < 16)
++        {
++            // the table so far at a speed and a load: straight between its rows and its loads, flat past them
++            const auto tableAt = [&](double w, double load) {
++                const auto across = [](const std::vector<double>& xs, double x, std::size_t& i, double& f) {
++                    i = 0;
++                    f = 0.0;
++                    if (xs.size() < 2 || x <= xs.front())
++                        return;
++                    if (x >= xs.back())
++                    {
++                        i = xs.size() - 2;
++                        f = 1.0;
++                        return;
++                    }
++                    while (i + 2 < xs.size() && xs[i + 1] < x)
++                        ++i;
++                    f = (x - xs[i]) / (xs[i + 1] - xs[i]);
++                };
++                std::size_t i = 0, j = 0;
++                double fi = 0.0, fj = 0.0;
++                across(result.speeds, w, i, fi);
++                across(result.loads, load, j, fj);
++                const auto at = [&](std::size_t a, std::size_t b) {
++                    return result.limit[std::min(a, result.limit.size() - 1)][std::min(b, result.loads.size() - 1)];
++                };
++                const double lo = at(i, j) + fj * (at(i, j + 1) - at(i, j));
++                const double hi = at(i + 1, j) + fj * (at(i + 1, j + 1) - at(i + 1, j));
++                return lo + fi * (hi - lo);
++            };
++            // (a knock at any pedal at either end opens the interval; a hump between two rows quiet at every pedal is
++            // not probed: VER-F's 111, said on the page)
++            const auto partKnock = [&](std::size_t s2) {
++                for (const KnockBakeCell& c : result.measured[s2])
++                    if (c.valid && c.retardMean >= options.rampFrom)
++                        return true;
++                return false;
++            };
++            std::vector<double> probes;
++            for (std::size_t s2 = 0; s2 + 1 < result.speeds.size(); ++s2)
++                if (partKnock(s2) || partKnock(s2 + 1))
++                    for (const double f : options.rowProbes)
++                        if (f > 0.0 && f < 1.0)
++                            probes.push_back(result.speeds[s2] + f * (result.speeds[s2 + 1] - result.speeds[s2]));
++            std::sort(probes.begin(), probes.end());
++            if (!probes.empty())
++            {
++                std::vector<double> at;
++                std::vector<std::vector<KnockBakeCell>> cells;
++                if (!ladder(probes, at, cells))
++                    return false;
++                struct Kept
++                {
++                    double over;
++                    std::size_t i;
++                };
++                std::vector<Kept> kept;
++                for (std::size_t i = 0; i < at.size(); ++i)
++                {
++                    double over = -1e9;
++                    for (const KnockBakeCell& c : cells[i])
++                        if (c.valid)
++                            over = std::max(over, c.limit - tableAt(at[i], c.load));
++                    if (over > options.rowExcess)
++                        kept.push_back({over, i});
++                }
++                std::sort(kept.begin(), kept.end(), [](const Kept& a, const Kept& b) { return a.over > b.over; });
++                if (kept.size() > 16 - result.speeds.size())
++                    kept.resize(16 - result.speeds.size());
++                std::string said;
++                for (const Kept& k : kept)
++                {
++                    std::size_t pos = 0;
++                    while (pos < result.speeds.size() && result.speeds[pos] < at[k.i])
++                        ++pos;
++                    result.speeds.insert(result.speeds.begin() + static_cast<std::ptrdiff_t>(pos), at[k.i]);
++                    result.measured.insert(result.measured.begin() + static_cast<std::ptrdiff_t>(pos), cells[k.i]);
++                    char line[64];
++                    std::snprintf(line, sizeof line, "%s%.0f (+%.1f)", said.empty() ? "" : ", ",
++                                  at[k.i] * 30.0 / 3.14159265358979, k.over);
++                    said += line;
++                }
++                char line[96];
++                std::snprintf(line, sizeof line, "%s%zu probes between rows, %zu kept as rows", result.notes.empty() ? "" : "; ",
++                              at.size(), kept.size());
++                result.notes += line;
++                if (!kept.empty())
++                    result.notes += " at rpm (degrees over the line): " + said;
++                if (!kept.empty())
++                {
++                    loadsOf();
++                    tabulate();
++                }
++            }
++        }
++
+         // the corrections: a cell whose mean was over correctAbove measured again with the table applied, its residual
+         // added, at most `corrections` times (a program without the table: none)
+         const bool canApply = build.fieldOf("ecu.maps.knockLimit") >= 0 && build.fieldOf("ecu.maps.knockLimitAuto") >= 0
+@@ -1286,6 +1828,29 @@ namespace tee
+         // (a cell measured again whose last residual still knocks; a program without the table could not correct)
+         tabulate();
+         plan(0);
++        // the cells whose load still climbed between their two windows: said, not measured again (N4's)
++        {
++            int climbing = 0;
++            double worst = 0.0, at = 0.0;
++            for (std::size_t s2 = 0; s2 < result.measured.size(); ++s2)
++                for (const KnockBakeCell& c : result.measured[s2])
++                    if (c.valid && std::fabs(c.loadDrift) > options.climbingLoad)
++                    {
++                        ++climbing;
++                        if (std::fabs(c.loadDrift) > std::fabs(worst))
++                        {
++                            worst = c.loadDrift;
++                            at = result.speeds[s2] * 30.0 / 3.14159265358979;
++                        }
++                    }
++            if (climbing > 0)
++            {
++                char line[160];
++                std::snprintf(line, sizeof line, "%s%d cells' load still moved between their windows (the most %+.3f atm at %.0f rpm)",
++                              result.notes.empty() ? "" : "; ", climbing, worst, at);
++                result.notes += line;
++            }
++        }
+ 
+         result.key = knockLimitKey(build, *sim);
+         result.wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index 8fa128ff1..15c089e7a 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -102,6 +102,22 @@ namespace tee
+                 hasShaft_ = hasBoost_ && build.get("boost.kind") < 4.0;
+                 for (const std::string& name : options_.fields)
+                 {
++                    // "mean:" and an instance's path (not telemetry): the mean over the engine's cylinders of that
++                    // array, read as knock control's retard is (S1's, 1 Jan: comb.dilution, each charge's spent gas)
++                    if (name.rfind("mean:", 0) == 0)
++                    {
++                        Schema::Handle h;
++                        if (!schema.find(name.substr(5).c_str(), h, e))
++                        {
++                            error = "no " + name.substr(5) + " in the program: " + e;
++                            return false;
++                        }
++                        const double cyl = build.fieldOf("engine.cylinders") >= 0 ? build.get("engine.cylinders") : 1.0;
++                        means_.push_back({h, std::clamp<std::size_t>(static_cast<std::size_t>(std::max(cyl, 1.0)), 1,
++                                                                     std::max<std::size_t>(h.count, 1))});
++                        extra_.push_back({nullptr, means_.size() - 1});
++                        continue;
++                    }
+                     const FieldInfo* f = nullptr;
+                     std::size_t at = 0;
+                     if (!telemetryElement(fields, name, f, at, error))
+@@ -375,6 +391,7 @@ namespace tee
+                                                       : std::max({options_.maxCycles, knockMost, holdMost}) + settling;
+                 std::vector<double> retards;   // the counted cycles' retards
+                 std::vector<double> boosts;    // and boosts
++                std::vector<std::vector<double>> fieldsAt;   // and PredictOptions::fields
+                 double lastRetard = knockRetard();
+                 double lastBoost = boostNow();
+                 std::vector<double> counted;   // the counted cycles' torques
+@@ -407,6 +424,16 @@ namespace tee
+                         p.power = p.torque;
+                         return p;
+                     }
++                    // the retard the point before left, given back at 2 degrees a second, is no measure of this one (S1's,
++                    // 1 Jan: the V6 at 3314 rpm began with 11.5 degrees from 1000 rpm and read 5.1 with no knock in it):
++                    // every cylinder's to 0 once the settling cycles are over, before the first counted cycle, so that
++                    // the knocks of entering the point (the settling cycles') are not counted either
++                    if (hasRetard_ && c == settling)
++                    {
++                        for (std::size_t i = 0; i < retardH_.count; ++i)
++                            instance_->write(retardH_, 0.0, i);
++                        lastRetard = 0.0;
++                    }
+                     // the settling cycles (above), after the first; their torque is not counted
+                     if (c >= 1 && c <= settling)
+                     {
+@@ -447,6 +474,7 @@ namespace tee
+                         counted.push_back(t);
+                         limitedCycles.push_back(limiting_ ? 1 : 0);
+                         retards.push_back(retard);
++                        fieldsAt.push_back(extras());
+                         boosts.push_back(boost);
+                         if (hasRetard_ && retard >= options_.knockLimit && !p.knockLimited)
+                         {
+@@ -514,6 +542,7 @@ namespace tee
+                                         counted.clear();
+                                         limitedCycles.clear();
+                                         retards.clear();
++                                        fieldsAt.clear();
+                                         boosts.clear();
+                                         continue;
+                                     }
+@@ -548,6 +577,8 @@ namespace tee
+                                             && held >= options_.minHoldSeconds
+                                             && (!waitHunt || !hasBoost_ || held >= options_.boostHuntSeconds)
+                                             && retardSteady
++                                            && (!hasRetard_ || options_.knockWatchWindows <= 0
++                                                || m >= static_cast<std::size_t>(options_.knockWatchWindows) * static_cast<std::size_t>(window))
+                                             && boostSteady && boostStands && noTrend && std::fabs(t - previous) <= scale;
+                         if (steady && heatSettle_ && !resettled)
+                         {
+@@ -558,6 +589,7 @@ namespace tee
+                             counted.clear();
+                             limitedCycles.clear();
+                             retards.clear();
++                            fieldsAt.clear();
+                             boosts.clear();
+                             continue;
+                         }
+@@ -574,6 +606,7 @@ namespace tee
+                         counted.push_back(t);
+                         limitedCycles.push_back(limiting_ ? 1 : 0);
+                         retards.push_back(knockRetard());
++                        fieldsAt.push_back(extras());
+                         boosts.push_back(boostNow());
+                     }
+                     previous = t;
+@@ -607,10 +640,28 @@ namespace tee
+                 p.knockRetard = knockRetard();
+                 if (!p.knockLimited)
+                     p.retardMean = p.knockRetard;
+-                for (const auto& [f, at] : extra_)
+-                    p.fields.push_back(readScalar(static_cast<const unsigned char*>(instance_->data()) + f->offset
+-                                                      + at * scalarBytes(f->scalar),
+-                                                  f->scalar));
++                // the fields: a knock-limited or hunting point's the mean over the cycles its torque is (the last two
++                // windows, or as many as it counted), another's at its end
++                if ((p.knockLimited || p.boostHunting) && fieldsAt.size() >= 4)
++                {
++                    const std::size_t n = std::min(fieldsAt.size(), static_cast<std::size_t>(2 * window));
++                    p.fields.assign(extra_.size(), 0.0);
++                    for (std::size_t i = fieldsAt.size() - n; i < fieldsAt.size(); ++i)
++                        for (std::size_t j = 0; j < extra_.size(); ++j)
++                            p.fields[j] += fieldsAt[i][j] / static_cast<double>(n);
++                    const std::size_t w = static_cast<std::size_t>(window);
++                    if (fieldsAt.size() >= 2 * w)
++                    {
++                        p.fieldsDrift.assign(extra_.size(), 0.0);
++                        for (std::size_t i = 0; i < w; ++i)
++                            for (std::size_t j = 0; j < extra_.size(); ++j)
++                                p.fieldsDrift[j] += (fieldsAt[fieldsAt.size() - 1 - i][j]
++                                                     - fieldsAt[fieldsAt.size() - 1 - w - i][j])
++                                                    / static_cast<double>(w);
++                    }
++                }
++                else
++                    p.fields = extras();
+                 fresh_ = false;
+                 return p;
+             }
+@@ -692,6 +743,29 @@ namespace tee
+ 
+             double boostNow() const { return hasBoost_ ? instance_->read(boostH_) : 0.0; }
+ 
++            // PredictOptions::fields as they stand, in order
++            std::vector<double> extras() const
++            {
++                std::vector<double> out;
++                out.reserve(extra_.size());
++                for (const auto& [f, at] : extra_)
++                {
++                    if (f == nullptr)   // a "mean:" field
++                    {
++                        const auto& [h, n] = means_[at];
++                        double sum = 0.0;
++                        for (std::size_t i = 0; i < n; ++i)
++                            sum += instance_->read(h, i);
++                        out.push_back(sum / static_cast<double>(n));
++                        continue;
++                    }
++                    out.push_back(readScalar(static_cast<const unsigned char*>(instance_->data()) + f->offset
++                                                 + at * scalarBytes(f->scalar),
++                                             f->scalar));
++                }
++                return out;
++            }
++
+             // The knock retard's mean over the retarded cylinders, degrees (0 without knock control's state)
+             double knockRetard() const
+             {
+@@ -911,6 +985,7 @@ namespace tee
+             bool hasHysteresis_ = false;
+             Schema::Handle hysteresisH_, latchedH_;
+             std::vector<std::pair<const FieldInfo*, std::size_t>> extra_;   // PredictOptions::fields
++            std::vector<std::pair<Schema::Handle, std::size_t>> means_;   // "mean:" fields: a handle, the cylinders read
+             bool heatSettle_ = false, hasBoost_ = false, hasShaft_ = false;
+             Schema::Handle boostH_;
+             std::vector<std::pair<Schema::Handle, std::size_t>> settles_;   // each heatSettle and its section's rev
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 6bcd15824..131e7d567 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -13,6 +13,7 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <chrono>
++#include <cstdlib>
+ #include <cstdio>
+ #include <fstream>
+ #include <iterator>
+@@ -1509,7 +1510,244 @@ namespace
+     };
+ } // namespace
+ 
+-TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its mean retard and 2, none 0, lower "
++// A bake's point of a build with knock control counts two windows at least (PredictOptions::knockWatchWindows; S1's D,
++// 1 Jan): begun with no retard (Predict.cpp puts the retard the point before left to 0), a cell that barely knocks
++// could settle before its first knock. The V6 at 3314 rpm, where it does not knock: without the option it ends in some
++// 15 cycles, with it after two windows. Red with the option not read (the first check).
++TEST_CASE("a bake's point of a knock-controlled build counts two windows: the V6 at 3314 rpm", "[engine][sim][bake]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v6-35-na.json",
++                           BuildPart::Whole, warnings, error));
++    unbaked(build);   // as the bake measures: no table
++    const double at = 3314.0 * 3.14159265358979 / 30.0;
++    PredictOptions po;
++    po.threads = 1;
++    po.speeds = {at};
++    po.topPointRpm = 0.0;
++    const auto run = [&](int watch) {
++        po.knockWatchWindows = watch;
++        PredictCurve c;
++        REQUIRE(predictCurve(sim, build, po, c, error));
++        REQUIRE(c.points.size() == 1);
++        return c.points[0];
++    };
++    const PredictPoint alone = run(0), watched = run(2);
++    const int window = static_cast<int>(std::lround(po.knockWindowSeconds * at / (4.0 * 3.14159265358979)));
++    CAPTURE(window, alone.cycles, watched.cycles, alone.retardMean, watched.retardMean);
++    CHECK(watched.cycles >= 2 * window);
++    CHECK(alone.cycles < 2 * window);   // so it is the option that holds it
++    CHECK(alone.retardMean < 0.25);     // it does not knock there
++    CHECK(watched.retardMean < 0.25);
++}
++
++// The retard the point before left (S1's, 1 Jan, s1-knock-read.md): a point of the bake began with the retard the
++// instance's last point left (the V6's quarter pedal at 3314 rpm with 11.5 degrees on every cylinder, from 1000 rpm),
++// given back at 2 degrees a second, and read it: 5.1 degrees with no knock in the dwell, and the pedals below run there
++// too. 69 of 114 of the V6's knock-limited points had no knock in them; the shipped tables took spark off there. Each
++// point's retard is put to 0 once its settling cycles are over (Predict.cpp). S1's long holds (40 s from rest) read 0
++// on the V6 at every speed from 2543 rpm up, and knock at 1000 and 1771: so does the spark stage now. Red with the 0
++// taken out (the speeds from 2543 rpm up).
++TEST_CASE("the V6's spark stage reads only the knock it earns: nothing from 2543 rpm up, where a long hold reads 0; "
++          "1000 and 1771 rpm still knock",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v6-35-na.json",
++                           BuildPart::Whole, warnings, error));
++    // as shipped, its own cam map (S1's long holds are of the shipped build)
++    KnockBakeOptions options;   // the stage as the calibration bakes it: eight speeds, the pedals full to 0.08
++    KnockBakeResult r;
++    REQUIRE(bakeKnockLimit(sim, build, options, r, error));
++    const double rpm = 30.0 / 3.14159265358979;
++    std::printf("the V6's spark stage: %d points, %.0f s of engine time, %.1f s\n", r.points, r.simulatedSeconds, r.wallSeconds);
++    for (std::size_t s = 0; s < r.speeds.size(); ++s)
++    {
++        std::printf("  %5.0f rpm:", r.speeds[s] * rpm);
++        for (const KnockBakeCell& c : r.measured[s])
++            std::printf(" %.2f@%.2f", c.retardMean, c.pedal);
++        std::printf("\n");
++    }
++    for (std::size_t s = 0; s < r.speeds.size(); ++s)
++    {
++        const double at = r.speeds[s] * rpm;
++        INFO(at << " rpm");
++        REQUIRE_FALSE(r.measured[s].empty());
++        if (at > 2400.0)
++            for (const KnockBakeCell& c : r.measured[s])
++            {
++                INFO("pedal " << c.pedal);
++                CHECK(c.retardMean < options.rampFrom);
++            }
++        else if (at < 1900.0)
++            CHECK(r.measured[s].front().retardMean >= options.knockLimit);   // full pedal there truly knocks
++    }
++}
++
++// The table under meaningless nudges (the lead's rule for knock version 9; VER-F's bounds, ver-f.md section 104 part
++// 4): the rod's length by 1 in 100,000 either way (P's nudge, p-bake-steady.md), the spark stage baked on each copy. An
++// unblown build (the V6 3.5) no cell apart by over 0.5 degree; a blown one (the turbo four) none by over 1.5 and at
++// most 5 of 64 by over 0.5. Today's rule read the V6 2.7 apart and the four 3.6 (VER-F): the cliff at 0.5 degrees,
++// the retard the point before left, and a load by its last sample, each of which this would show.
++// The cascade's bar (S1's, 1 Jan): the steps below a speed are run where its read is rampFrom (0.25 degree) or more,
++// not knockLimit (0.5): a read across 0.5 stopped the cascade by the draw, and a knocking cell below was never
++// measured (the mild twin-turbo six's 11.9 degrees at 1814 rpm on S1's tree; on this tree its quarter pedal reads 0
++// there, the window's settled boost and form A having moved it). Here the flat-plane twin turbo at 1000 rpm: its
++// 90 kPa step reads some 0.4, and the steps below it knock at 0.7 to 0.8: measured now. Red with the bar at
++// knockLimit (the steps below not run).
++TEST_CASE("the knock bake goes on below a read over 0.25 degrees: the flat-plane twin turbo at 1000 rpm measures the "
++          "steps under its 90 kPa step",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/flat-plane-v8-39-twin-turbo.json",
++                           BuildPart::Whole, warnings, error));   // as shipped (its own cam map)
++    KnockBakeOptions options;
++    KnockBakeResult r;
++    REQUIRE(bakeKnockLimit(sim, build, options, r, error));
++    REQUIRE_FALSE(r.measured.empty());
++    const auto& row = r.measured.front();   // 1000 rpm
++    for (const KnockBakeCell& c : row)
++        std::printf("the flat-plane twin turbo at %.0f rpm: pedal %.2f, boost %.0f Pa, read %.2f, cell %.2f\n",
++                    r.speeds.front() * 30.0 / 3.14159265358979, c.pedal, c.boostTarget, c.retardMean, c.limit);
++    std::size_t at = row.size();
++    for (std::size_t i = 0; i < row.size(); ++i)
++        if (row[i].pedal == 1.0 && std::fabs(row[i].boostTarget - 90000.0) < 1.0)
++            at = i;
++    REQUIRE(at < row.size());
++    CAPTURE(row[at].retardMean);
++    CHECK(row[at].retardMean >= options.rampFrom);
++    REQUIRE(at + 1 < row.size());   // the step below it was run
++    CHECK(row[at + 1].retardMean >= options.knockLimit);   // and knocks
++}
++
++// The cascade's bar (S1's, 1 Jan): the mild twin-turbo six's quarter pedal at 1814 rpm reads some 0.6 degrees and
++// the 0.15 pedal below it some 10. With the lower pedals run only at a read of 0.5 or more, one draw of five stopped
++// there and the cell below was never measured. They run now at rampFrom (0.25) or more. The build as the application
++// bakes it (its own cam map: without it the quarter pedal does not knock here at all). Red with the bar at knockLimit.
++TEST_CASE("the knock bake goes on below a quarter pedal that reads over 0.25 degrees: the mild six at 1814 rpm measures "
++          "its 0.15 pedal",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/straight-six-twin-turbo-30.json",
++                           BuildPart::Whole, warnings, error));
++    KnockBakeOptions options;
++    KnockBakeResult r;
++    REQUIRE(bakeKnockLimit(sim, build, options, r, error));
++    const double rpm = 30.0 / 3.14159265358979;
++    std::size_t at = 0;
++    for (std::size_t s = 1; s < r.speeds.size(); ++s)
++        if (std::fabs(r.speeds[s] * rpm - 1814.0) < std::fabs(r.speeds[at] * rpm - 1814.0))
++            at = s;
++    CAPTURE(r.speeds[at] * rpm);
++    REQUIRE(std::fabs(r.speeds[at] * rpm - 1814.0) < 50.0);
++    const KnockBakeCell* quarter = nullptr;
++    const KnockBakeCell* below = nullptr;
++    for (const KnockBakeCell& c : r.measured[at])
++    {
++        std::printf("the mild six at %.0f rpm: pedal %.2f, boost %.0f Pa, read %.2f, cell %.2f\n", r.speeds[at] * rpm, c.pedal,
++                    c.boostTarget, c.retardMean, c.limit);
++        if (c.pedal == 0.25)
++            quarter = &c;
++        if (c.pedal == 0.15)
++            below = &c;
++    }
++    REQUIRE(quarter != nullptr);
++    CAPTURE(quarter->retardMean);
++    CHECK(quarter->retardMean >= options.rampFrom);
++    REQUIRE(below != nullptr);   // measured: the lower pedal's cell is there
++    CHECK(below->retardMean >= options.knockLimit);
++}
++
++TEST_CASE("the knock table holds under two meaningless nudges: the V6 within 0.5 degree, the turbo four within 1.5 "
++          "and 5 of 64 over 0.5",
++          "[engine][sim][bake][nightly]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    struct Bound
++    {
++        const char* build;
++        double most, over;
++        int overMost;
++    };
++    for (const Bound& b : {Bound{"v6-35-na", 0.5, 0.5, 0}, Bound{"turbo-four-20-gdi", 1.5, 0.5, 5}})
++    {
++        INFO(b.build);
++        std::vector<KnockBakeResult> copies;
++        for (const double nudge : {0.0, 1e-5, -1e-5})
++        {
++            Build build(sim->fields());
++            std::vector<std::string> warnings;
++            REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes" / (std::string(b.build) + ".json"),
++                                   BuildPart::Whole, warnings, error));   // as shipped, its own cam map (VER-F's bounds are)
++            REQUIRE(build.set("engine.rodLength", build.get("engine.rodLength") * (1.0 + nudge)));
++            KnockBakeOptions options;
++            KnockBakeResult r;
++            REQUIRE(bakeKnockLimit(sim, build, options, r, error));
++            copies.push_back(std::move(r));
++        }
++        double most = 0.0;
++        int over = 0;
++        for (std::size_t k = 1; k < copies.size(); ++k)
++        {
++            REQUIRE(copies[k].limit.size() == copies[0].limit.size());
++            int overHere = 0;
++            for (std::size_t i = 0; i < copies[0].limit.size(); ++i)
++                for (std::size_t j = 0; j < copies[0].limit[i].size(); ++j)
++                {
++                    // on the first copy's loads (the rows by straight lines, as a reader of the table takes them)
++                    std::vector<std::pair<double, double>> cells;
++                    for (std::size_t m = 0; m < copies[k].loads.size(); ++m)
++                        cells.emplace_back(copies[k].loads[m], copies[k].limit[i][m]);
++                    const double other = knockRowLimits(cells, {copies[0].loads[j]})[0];
++                    const double d = std::fabs(other - copies[0].limit[i][j]);
++                    if (d > b.over)
++                        std::printf("  %s copy %zu: %.0f rpm, %.2f atm: %.2f against %.2f%s\n", b.build, k,
++                                    copies[0].speeds[i] * 30.0 / 3.14159265358979, copies[0].loads[j], other, copies[0].limit[i][j],
++                                    copies[0].extrapolated[i][j] ? " (extrapolated)" : "");
++                    most = std::max(most, d);
++                    if (d > b.over)
++                        ++overHere;
++                }
++            over = std::max(over, overHere);
++        }
++        std::printf("%s under two rod nudges: the most a cell moves %.2f degrees, cells over %.1f %d (of %zu)\n", b.build, most,
++                    b.over, over, copies[0].limit.size() * copies[0].loads.size());
++        CHECK(most <= b.most);
++        CHECK(over <= b.overMost);
++    }
++}
++
++TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its mean retard and 2 ramped in, none 0, lower "
+           "pedals run only where it knocks",
+           "[engine][sim][bake][nightly]")
+ {
+@@ -1542,17 +1780,15 @@ TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its
+         REQUIRE_FALSE(r.measured[s].empty());
+         const KnockBakeCell& full = r.measured[s].front();
+         CHECK(full.pedal == 1.0);
+-        // the second pedal only where full throttle knocked
+-        CHECK((r.measured[s].size() == 2) == (full.valid && full.retardMean >= options.knockLimit));
++        // the second pedal only where full throttle's read is rampFrom or more
++        CHECK((r.measured[s].size() == 2) == (full.valid && full.retardMean >= options.rampFrom));
+         someKnock = someKnock || full.retardMean >= options.knockLimit;
+-        // at the load full throttle gave, the table is its cell (by straight lines between the measured loads)
+-        double want = full.retardMean >= options.knockLimit ? full.retardMean + options.margin : 0.0;
++        // the cell full throttle gave: the read and the margin, ramped in from rampFrom to rampTo by a smoothstep (Bake.h)
++        const double u = std::clamp((full.retardMean - options.rampFrom) / (options.rampTo - options.rampFrom), 0.0, 1.0);
++        const double want = (full.retardMean + options.margin) * u * u * (3.0 - 2.0 * u);
++        CHECK(full.limit == Catch::Approx(want));   // the cell
+         for (std::size_t j = 0; j < r.loads.size(); ++j)
+-        {
+             CHECK(r.limit[s][j] >= 0.0);
+-            if (std::fabs(r.loads[j] - full.load) < 1e-9)
+-                CHECK(r.limit[s][j] == want);
+-        }
+     }
+     CHECK(someKnock);   // a turbo four on its archetype's boost knocks somewhere at full throttle
+ }
+@@ -3439,6 +3675,9 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
+     // a Full program and its Economy twin are one full-rate program (B's, 24 Dec: the DYNO card and GARAGE hold the
+     // Full one; a switch to Economy then compiles nothing, and their curves stand: program() the same shared_ptr)
+     {
++        // a compile another case let go of, still running, would be found here too: of(full) finds its Economy twin's
++        // (the key leaves the rate out) not ready (VER3's LOW, 1 Jan); and below, none started (1 Jan)
++        FullRateProgram::finishAll();
+         const int compilesThen = FullRateProgram::compilesStarted();
+         const auto own = FullRateProgram::of(full);
+         REQUIRE(own->ready());
+@@ -3461,8 +3700,7 @@ TEST_CASE("the bake's keys do not hold the engine's rate: a quality change bakes
+         CalibrationBakeOptions quick;
+         quick.lowered = false;   // what a bake computes, not the application's road: at our priority (Bake.h)
+         quick.debounceSeconds = 0.0;
+-        FullRateProgram::finishAll();   // a compile another case let go of, still running, would be found: none started (1 Jan)
+-        const int compilesBefore = FullRateProgram::compilesStarted();
++        const int compilesBefore = FullRateProgram::compilesStarted();   // (the block above joined those running)
+         const auto dropWhilePreparing = [&] {
+             auto bakes = std::make_unique<CalibrationBakeService>(economy, quick);
+             REQUIRE(bakes->consider(edited) != KnockBakeState::Current);
+@@ -4432,3 +4670,58 @@ TEST_CASE("a lowered bake finishes beside busy programs in other sessions", "[en
+     WARN("a lowered bake beside " << n << " busy processes in other sessions: its table in " << seconds << " s");
+ #endif
+ }
++
++// tee-dyno --points N bakes N speeds, whatever N is, up to the 16 a map holds; over 16 it bakes 16 and says so. Until
++// this case, the tool passed the count on only when it differed from PredictOptions' own default (16), so
++// `--bake-spark --points 16` baked the bake's 8 and `--bake-cam --points 16` its 8, and a count over 16 came back at
++// 16: a table asked at one count came back at another with no word said. The big-block's spark: its table's rows,
++// counted in the tool's own print of them, at 15, 16 and 17.
++TEST_CASE("tee-dyno --bake-spark --points N bakes N speeds, 16 (the predictor's default) among them, and says so over 16",
++          "[engine][sim][bake][nightly][tools]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    const std::filesystem::path out = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "tests" / "dyno-points";
++    std::filesystem::create_directories(out);
++    const std::filesystem::path build =
++        std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/big-block-74-pushrod-v8.json";
++    for (const int n : {15, 16, 17})
++    {
++        const std::filesystem::path said = out / ("said-" + std::to_string(n) + ".txt");
++        const std::string command = std::string("\"") + TEE_BIN_DIR + "/tee-dyno\" --sim \""
++                                    + (std::filesystem::path(TEE_SOURCE_DIR) / "sim").string() + "\" --bake-spark --points "
++                                    + std::to_string(n) + " --build \"" + build.string() + "\" --save \""
++                                    + (out / ("baked-" + std::to_string(n) + ".json")).string() + "\" > \""
++                                    + said.string() + "\" 2>&1";
++#if defined(_WIN32)
++        REQUIRE(std::system(("\"" + command + "\"").c_str()) == 0);   // cmd /c strips the outer pair of quotes
++#else
++        REQUIRE(std::system(command.c_str()) == 0);   // 0 is a clean exit on every shell
++#endif
++        // the table's print: a line naming the loads' columns, then one line a speed, until the saved line
++        std::ifstream in(said);
++        std::string line;
++        bool table = false, columns = false, warned = false;
++        int rows = 0;
++        while (std::getline(in, line))
++        {
++            if (line.rfind("tee-dyno:", 0) == 0)   // the warnings, on stderr: not a row wherever they land
++            {
++                warned = warned || line.find("a map holds 16 speeds at most") != std::string::npos;
++                continue;
++            }
++            if (line.rfind("degrees from best torque", 0) == 0)
++                table = true;
++            else if (table && !columns)
++                columns = true;   // "     rpm   0.20   0.31 ..."
++            else if (table && line.rfind("saved", 0) == 0)
++                break;
++            else if (table && !line.empty())
++                ++rows;
++        }
++        INFO("--points " << n << ", the tool's print in " << said.string());
++        CHECK(table);
++        CHECK(rows == std::min(n, 16));
++        CHECK(warned == (n > 16));
++    }
++}
+diff --git a/tests/host/KnockRuleTest.cpp b/tests/host/KnockRuleTest.cpp
+new file mode 100644
+index 000000000..f02db47ad
+--- /dev/null
++++ b/tests/host/KnockRuleTest.cpp
+@@ -0,0 +1,87 @@
++// tests/host/KnockRuleTest.cpp: the knock bake's three rules that want no engine (Bake.h, kKnockBakeVersion 10): a
++// cell's limit grows from its read with no step (P's and HEAT's cliffs: a cell across 0.5 degrees flipped by the margin
++// for a change of 0.05 K of coolant), a speed's row is straight between its cells and flat past them, and the row is
++// raised so it answers each cell's need at the cell's own load (VER-F's 111).
++#include "tee/Bake.h"
++
++#include <catch2/catch_approx.hpp>
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <utility>
++#include <vector>
++
++using Catch::Approx;
++using namespace tee;
++
++TEST_CASE("the knock bake's cell: its limit grows from a read of 0.25 degrees to the whole at 1.5, with no step",
++          "[bake][knock]")
++{
++    const KnockBakeOptions options;   // margin 2, rampFrom 0.25, rampTo 1.5
++    CHECK(knockCellLimit(0.0, options) == 0.0);
++    CHECK(knockCellLimit(0.24, options) == 0.0);
++    CHECK(knockCellLimit(0.25, options) == 0.0);
++    CHECK(knockCellLimit(1.5, options) == Approx(3.5));   // the read and the margin, whole
++    CHECK(knockCellLimit(6.0, options) == Approx(8.0));
++    // rising, and no step: over reads 0.01 apart it never moves by more than 0.05 (today's rule: 2.5 at 0.5)
++    double last = 0.0, most = 0.0;
++    for (int i = 0; i <= 400; ++i)
++    {
++        const double read = 0.01 * i, limit = knockCellLimit(read, options);
++        CHECK(limit >= last);
++        most = std::max(most, limit - last);
++        last = limit;
++    }
++    CAPTURE(most);
++    CHECK(most < 0.05);
++}
++
++TEST_CASE("the knock bake's row: straight between its cells and flat past them", "[bake][knock]")
++{
++    const std::vector<double> loads = {0.8, 1.0, 1.1, 1.4, 1.6};
++    const std::vector<double> row = knockRowLimits({{1.4, 4.0}, {1.0, 0.0}, {1.2, 2.0}}, loads);   // any order
++    REQUIRE(row.size() == loads.size());
++    CHECK(row[0] == 0.0);   // flat under the lowest
++    CHECK(row[1] == 0.0);
++    CHECK(row[2] == Approx(1.0));   // straight between
++    CHECK(row[3] == Approx(4.0));
++    CHECK(row[4] == Approx(4.0));   // flat past the highest
++    CHECK(knockRowLimits({}, loads)[4] == 0.0);
++}
++
++// A row raised so that, read straight between its loads, it answers each cell's need at the cell's own load
++// (VER-F's, ver-f.md 111). The V12 at 1760 rpm: needs 9.6 at 0.940 atm and 6.5 at 0.993, the table's loads 0.88 and
++// 1.00. Straight between its cells the row gives 6.3 and 6.5 there, and so 6.4 at 0.94; raised it gives the 9.6.
++TEST_CASE("knockRowRaise: a row answers each cell's need at the cell's own load, and is never lowered", "[bake][knock]")
++{
++    const std::vector<double> loads = {0.2, 0.31, 0.43, 0.54, 0.65, 0.77, 0.88, 1.0};
++    const std::vector<std::pair<double, double>> cells = {{0.70, 0.0}, {0.940, 9.6}, {0.993, 6.5}};
++    const std::vector<double> plain = knockRowLimits(cells, loads);
++    const auto read = [&](const std::vector<double>& row, double y) {
++        std::size_t j = 0;
++        while (j + 2 < loads.size() && loads[j + 1] < y)
++            ++j;
++        const double g = std::clamp((y - loads[j]) / (loads[j + 1] - loads[j]), 0.0, 1.0);
++        return row[j] + g * (row[j + 1] - row[j]);
++    };
++    CHECK(read(plain, 0.940) < 7.0);   // the need lost between two loads: the fault
++    std::vector<double> row = plain;
++    knockRowRaise(row, loads, cells);
++    for (const auto& [y, need] : cells)
++        CHECK(read(row, y) >= need - 1e-6);
++    for (std::size_t j = 0; j < row.size(); ++j)
++        CHECK(row[j] >= plain[j] - 1e-12);   // raised or kept, never lowered
++    CHECK(row[0] == plain[0]);              // a load no cell reaches past is untouched
++    // a need on a load itself moves that load alone; past the last load, the last; a row already over, nothing
++    std::vector<double> at = plain;
++    knockRowRaise(at, loads, {{0.88, 12.0}});
++    CHECK(at[6] == Catch::Approx(12.0));
++    CHECK(at[7] == plain[7]);
++    std::vector<double> over = plain;
++    knockRowRaise(over, loads, {{1.2, 20.0}});
++    CHECK(over[7] == Catch::Approx(20.0));
++    std::vector<double> kept = plain;
++    knockRowRaise(kept, loads, {{0.5, 0.0}});
++    CHECK(kept == plain);
++}
+diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
+index 15670204e..3f9cf6df3 100644
+--- a/tools/tee-dyno/main.cpp
++++ b/tools/tee-dyno/main.cpp
+@@ -9,11 +9,13 @@
+ //            [--threads N] [--points N] [--coarse N]        several threads, coarse first; the times to the first and
+ //            [--tolerance X] [--min-cycles N] [--max-cycles N] [--cold] [--history] [--repeat N]
+ //            [--brake auto|host|program] [--hold S] [--no-settle] [--warmup-seconds S] [--inner-rate HZ]
+-//   tee-dyno --bake-cam --build B [--from W --to W --points N] [--refine] [--save FILE]   the intake cam swept, best
++//   tee-dyno --bake-cam --build B [--from W --to W --points N] [--pedal P] [--no-refine] [--save FILE]   the intake cam swept, best
+ //            advance by speed (Bake.h); --save writes the build with it applied (ecu.maps.camIn with its load axis,
+ //            camInAuto off) only if it passes the idle gate (tee::checkIdle, P's: warm and cold), else exits 2
+ //   tee-dyno --bake-spark --build B [--points N] [--inner-rate HZ] [--save FILE]   the knock limit baked (Bake.h);
+ //            --save writes the build with it applied (ecu.maps.knockLimit, knockLimitAuto off, its key)
++//            [--row-probes F,F|none]   the rows between's probes, as fractions of an interval (Bake.h rowProbes)
++//            [--no-raise]              the rows straight between their cells, not raised to them (Bake.h rowRaise)
+ //            [--ramp A]                                     and against a slow sweep at A rad/s^2 with the same brake
+ #include "common/Paths.h"
+ #include "tee/PathText.h"
+@@ -165,6 +167,13 @@ int main(int argc, char** argv)
+     tee::Sim::Options options;
+     tee::DynoPlan plan;
+     tee::PredictOptions predictOptions;
++    std::vector<double> rowProbes;   // --row-probes: the knock bake's rows between (none: its own)
++    bool rowProbesGiven = false;
++    bool noRaise = false;    // --no-raise: the knock bake's rows straight between their cells (version 9's)
++    bool refineWhereKnocks = false;   // --refine-where-knocks: the cheaper cam form (CamBakeOptions)
++    bool noRefine = false;   // --no-refine: the cam bake without its rows between (on by default from cam 10)
++    bool pedalGiven = false;    // --pedal given: --bake-cam sweeps its cells at that pedal (else full)
++    bool pointsGiven = false;   // --points given: a bake takes that count, even the predictor's own default
+     bool quiet = false, predictMode = false, history = false, bakeCam = false, bakeSpark = false, refine = false;
+     std::string saveFile;
+     double rampRate = 0.0, repeat = 1.0;
+@@ -209,7 +218,10 @@ int main(int argc, char** argv)
+         else if (args.is("--measure"))
+             ok = number(plan.measure);
+         else if (args.is("--pedal"))
++        {
+             ok = number(plan.pedal);
++            pedalGiven = true;
++        }
+         else if (args.is("--warmup"))
+             ok = number(plan.warmup);
+         else if (args.is("--sample-rate"))
+@@ -226,6 +238,16 @@ int main(int argc, char** argv)
+             for (const std::string& s : list(value))
+                 plan.steps.push_back(std::strtod(s.c_str(), nullptr));
+         }
++        else if (args.is("--no-raise"))
++            noRaise = true;
++        else if (args.is("--row-probes"))
++        {
++            ok = args.value(value);
++            rowProbesGiven = true;
++            if (value != "none")
++                for (const std::string& s2 : list(value))
++                    rowProbes.push_back(std::strtod(s2.c_str(), nullptr));
++        }
+         else if (args.is("--fields"))
+         {
+             ok = args.value(value);
+@@ -244,6 +266,10 @@ int main(int argc, char** argv)
+             bakeCam = true;
+         else if (args.is("--refine"))
+             refine = true;
++        else if (args.is("--no-refine"))
++            noRefine = true;
++        else if (args.is("--refine-where-knocks"))
++            refineWhereKnocks = true;
+         else if (args.is("--bake-spark"))
+             bakeSpark = true;
+         else if (args.is("--save"))
+@@ -290,7 +316,10 @@ int main(int argc, char** argv)
+         else if (args.is("--shares"))
+             ok = whole(predictOptions.shares);
+         else if (args.is("--points"))
++        {
+             ok = whole(predictOptions.points);
++            pointsGiven = true;
++        }
+         else if (args.is("--coarse"))
+             ok = whole(predictOptions.coarse);
+         else if (args.is("--min-cycles"))
+@@ -340,8 +369,17 @@ int main(int argc, char** argv)
+     {
+         tee::KnockBakeOptions bake;
+         bake.predict = predictOptions;
+-        if (predictOptions.points != tee::PredictOptions{}.points)
++        if (rowProbesGiven)
++            bake.rowProbes = rowProbes;
++        if (noRaise)
++            bake.rowRaise = false;
++        if (pointsGiven)
++        {
+             bake.speeds = predictOptions.points;
++            if (bake.speeds > 16)   // a map's axis holds 16 (Bake.cpp: predict.points at most 16)
++                std::fprintf(stderr, "tee-dyno: warning: --points %d: a map holds 16 speeds at most; baking 16\n",
++                             bake.speeds);
++        }
+         tee::KnockBakeResult r;
+         if (!tee::bakeKnockLimit(compiled, build, bake, r, errors))
+         {
+@@ -397,9 +435,19 @@ int main(int argc, char** argv)
+     {
+         tee::CamBakeOptions bake;
+         bake.predict = predictOptions;
+-        if (bake.predict.points == tee::PredictOptions{}.points)
++        if (pedalGiven)
++            bake.predict.pedal = plan.pedal;
++        if (!pointsGiven)
+             bake.predict.points = bake.predict.coarse = 8;
+-        bake.refine = refine;
++        else if (bake.predict.points > 16)   // the cam map's x is cut to its first 16 (Bake.cpp)
++            std::fprintf(stderr, "tee-dyno: warning: --points %d: a map holds 16 speeds at most; the cam map keeps 16\n",
++                         bake.predict.points);
++        if (refine)
++            bake.refine = true;   // (on by default from kCamBakeVersion 10; --no-refine turns it off)
++        if (noRefine)
++            bake.refine = false;
++        if (refineWhereKnocks)
++            bake.refineWhereKnocks = true;
+         tee::CamBakeResult r;
+         if (!tee::bakeIntakeCam(compiled, build, bake, r, errors))
+         {
+@@ -419,6 +467,23 @@ int main(int argc, char** argv)
+                 std::printf(" %7.1f", r.torque[a][s2]);
+             std::printf("   %.0f deg (%.1f N m)\n", r.best[s2], r.bestTorque[s2]);
+         }
++        if (r.takenBack > 0)
++        {
++            std::printf("%d rows between taken back by the map's own curve, at rpm:", r.takenBack);
++            for (const double w : r.takenBackAt)
++                std::printf(" %.0f", rpm(w));
++            std::printf("\n");
++        }
++        if (!r.part.empty())
++        {
++            std::printf("part-load column at %.2f (* measured at the part pedal; else the line it replaces)%s%s:\n",
++                        r.partLoad, r.dilutionRead ? "" : "; no spent-gas field: none barred",
++                        r.partBarred > 0 ? "" : "");
++            for (std::size_t s2 = 0; s2 < r.speeds.size() && s2 < r.part.size(); ++s2)
++                std::printf("%8.0f  %4.1f%s\n", rpm(r.speeds[s2]), r.part[s2], r.partMeasured[s2] ? " *" : "");
++            if (r.partBarred > 0)
++                std::printf("%d cells set aside for their spent gas\n", r.partBarred);
++        }
+         std::printf("knock retard, degrees, by advance:\n");
+         for (std::size_t s2 = 0; s2 < r.speeds.size(); ++s2)
+         {
