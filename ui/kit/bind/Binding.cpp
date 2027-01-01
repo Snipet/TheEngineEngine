@@ -82,7 +82,8 @@ namespace tee::ui
         {
             FieldDoc& doc;
             std::vector<int> elements;
-            ArraySource(FieldDoc& d, std::vector<int> e) : doc(d), elements(std::move(e)) {}
+            FieldMoved moved;
+            ArraySource(FieldDoc& d, std::vector<int> e, FieldMoved m) : doc(d), elements(std::move(e)), moved(std::move(m)) {}
             Map16 map() const override
             {
                 Map16 m;
@@ -100,8 +101,12 @@ namespace tee::ui
                 for (int i = 0; i < m.nx && i < static_cast<int>(elements.size()); ++i)
                 {
                     const int f = elements[static_cast<std::size_t>(i)];
-                    if (doc.get(f) != m.z[0][static_cast<std::size_t>(i)])
-                        doc.set(f, m.z[0][static_cast<std::size_t>(i)]);
+                    const double was = doc.get(f);
+                    if (was == m.z[0][static_cast<std::size_t>(i)])
+                        continue;
+                    doc.set(f, m.z[0][static_cast<std::size_t>(i)]);
+                    if (moved && doc.get(f) != was)
+                        moved(f, was);       // (inside the table's own edit: one step)
                 }
             }
             void beginEdit() override { doc.beginGesture(); }
@@ -117,8 +122,8 @@ namespace tee::ui
         {
         public:
             FieldArrayEdit(uint32_t id, std::string title, FieldDoc& doc, std::vector<int> elements, MapEdit::Axis x,
-                           MapEdit::Axis y, MapEdit::Axis z)
-                : ArrayHolder{ ArraySource(doc, std::move(elements)) },
+                           MapEdit::Axis y, MapEdit::Axis z, FieldMoved moved)
+                : ArrayHolder{ ArraySource(doc, std::move(elements), std::move(moved)) },
                   MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
             {
             }
@@ -622,7 +627,7 @@ namespace tee::ui
     }
 
     std::unique_ptr<Item> fieldWidget(const GuiNode& node, uint32_t id, FieldDoc& doc, const Units& units,
-                                      TelemetrySource& telemetry)
+                                      TelemetrySource& telemetry, FieldMoved moved)
     {
         const std::string& w = node.widget;
         if (w == "array")
@@ -672,7 +677,7 @@ namespace tee::ui
             MapEdit::Axis z{ unit.empty() ? std::string("value") : unit, first.min, first.max, std::move(values) };
             if (first.kind == FieldKind::choice || first.kind == FieldKind::integer)
                 z.step = 1.0;                // a controller's nudge: the next choice, the next whole number
-            return std::make_unique<FieldArrayEdit>(id, title, doc, elements, std::move(x), std::move(y), std::move(z));
+            return std::make_unique<FieldArrayEdit>(id, title, doc, elements, std::move(x), std::move(y), std::move(z), std::move(moved));
         }
         if (w == "map" || w == "curve")
         {

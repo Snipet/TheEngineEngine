@@ -50,7 +50,7 @@ set(TEE_UI_TESTS
   widgets.gallery
   fieldport fieldparams page.generated gui.auto gui.widgets page.split
   display.tail
-  gui.element page.array
+  gui.element page.array page.array.moved
   table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.listhelp inspect.pinned
   textfield.draft look.error page.array.narrow
   # IE-2

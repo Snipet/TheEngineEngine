@@ -8,6 +8,7 @@
 //   ui.build.bank.typed   every bank and pin of every layout with banks: dragged by the pointer, then the first number typed back:
 //                         the revolutions as they were before the drag
 //   ui.build.bank.card    the card over the drawing: a pin wheeled there carries too
+//   ui.build.bank.table   the pins' own table: dragged, typed, stepped by a controller, the same
 //   ui.build.bank.says    how far apart a crank by hand fires, over the fold; two all but together, in amber, and no shipped engine
 #include "build/BuildKit.h"
 #include "build/EngineRig.h"
@@ -344,6 +345,63 @@ namespace
         rig.host->tick(60);
         const double moved = rig.doc->get(pin) - was;
         CHECK_MSG(moved > 0.0 && get(rig, at("engine.fireRev", k)) != rev && off(fires(rig, k), before - moved) < 0.001, "the card's pin moved by " + std::to_string(moved) + ": fires at " + std::to_string(fires(rig, k)) + ", was " + std::to_string(before));
+        return 0;
+    }
+
+    // The pins' own table (CRANK PIN, a page of cells): dragged, typed and stepped by a controller, the revolution goes along as in a
+    // row, one step of undo. Fails under: the frame giving the table no `moved`; the table writing past it.
+    BUILD_TEST(bankTableTest, "build.bank.table")
+    {
+        if (!load(rig, "archetypes/v6-35-na.json"))
+            return 0;
+        using C = tee::ui::EditCommand;
+        tee::ui::AppFrame& f = *rig.frame;
+        CHECK(en::choose(*rig.doc, *en::kindsOf(en::Shape::vee, 8).front()));
+        f.show(f.find("engine"));
+        rig.host->tick(10);
+        const int pin = rig.doc->find("engine.pin[0]");
+        const double was = rig.doc->get(pin), rev = get(rig, "engine.fireRev[0]"), fired = fires(rig, 0);
+        CHECK_MSG(en::topCentre(get(rig, at("engine.bankAngle", static_cast<int>(get(rig, "engine.bank[0]")))), was) == 0.0, "cylinder 1 does not stand at the turn");
+        const std::string saved = rig.build->save();
+        const auto table = [&]() -> tee::ui::MapEdit* {   // the table's page open, its first cell chosen
+            rig.host->tick(3);
+            if (f.inspectorRows() != nullptr)
+            {
+                f.inspectorRows()->rows().fold("BY HAND", false);
+                rig.host->tick(3);
+                CHECK(f.inspectorRows()->focusTable(pin) && f.edit(C::activate));
+                rig.host->tick(3);
+            }
+            CHECK(f.inspectorRows() == nullptr && f.inspector() != nullptr);
+            for (const auto& item : f.inspector()->items())
+                if (auto* t = dynamic_cast<tee::ui::MapEdit*>(item.get()); t != nullptr && t->shown())
+                    return t;
+            return nullptr;
+        };
+        const auto carried = [&](const char* how) {
+            const double moved = rig.doc->get(pin) - was;
+            CHECK_MSG(moved > 0.0, std::string(how) + " moved the pin by " + std::to_string(moved));
+            CHECK_MSG(get(rig, "engine.fireRev[0]") != rev && off(fires(rig, 0), fired - moved) < 0.001,
+                      std::string(how) + ", by " + std::to_string(moved) + ": fires at " + std::to_string(fires(rig, 0)) + ", was " + std::to_string(fired));
+            rig.host->tick(60);
+            CHECK_MSG(rig.build->undo() && rig.build->save() == saved, std::string(how) + ": not one step of undo");
+        };
+        tee::ui::MapEdit* t = table();
+        CHECK(t != nullptr);
+        if (t == nullptr)
+            return 0;
+        const funkgui::Rect c = t->cellRect(0, 0);
+        rig.host->drag(c.centreX(), c.centreY(), c.centreX(), c.centreY() - 6.0f, 3);
+        carried("dragged");
+        t = table();
+        CHECK(t != nullptr && t->focusFirstCell() && f.edit(C::valueUp));
+        carried("a controller's step");
+        t = table();
+        const funkgui::Rect c2 = t->cellRect(0, 0);
+        rig.host->click(c2.centreX(), c2.centreY());
+        TYPE_TEXT(*rig.host, "52\n");
+        CHECK(std::fabs(rig.doc->get(pin) - 52.0) < 1e-6);
+        carried("typed");
         return 0;
     }
 

@@ -831,6 +831,7 @@ namespace tee::ui
         o.insetTop = static_cast<int>(room.y) + 2;
         o.insetRight = std::max(0, width() - static_cast<int>(room.right()) + 4);
         o.insetBottom = std::max(0, height() - static_cast<int>(room.bottom()));
+        o.widget = [this](const GuiNode& n, std::uint32_t id) { return fieldWidget(n, id, doc_, units_, telemetry_, [this](int f, double was) { current().inspectorMoved(f, was); }); };
         page.panel = std::make_unique<FieldPage>(doc_, units_, telemetry_, Sources{ { std::string(current().id()) + ".gui", textOf(page) } },
                                                  std::move(o));
         if (host() != nullptr)

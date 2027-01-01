@@ -382,6 +382,72 @@
         return 0;
     }
 
+    // A cell of an array's table WRITTEN BY HAND is told, with the value it had, inside the table's own edit (fieldWidget's `moved`;
+    // IE-3: a crank pin in its table and the revolution that goes along): dragged, typed, stepped by a controller; what is written
+    // there is in the same step of undo. A cell that did not change is not told, nor is any cell of a map. With none given the same
+    // hand leaves the same values. Fails under: setMap() not telling, or telling every cell; told before it is written.
+    TEST(testPageArrayMoved, "page.array.moved")
+    {
+        using C = tee::ui::EditCommand;
+        std::vector<std::vector<double>> left;
+        for (const bool told : { false, true })
+        {
+            tee::ui::MemoryDoc doc(mockArrayFields());
+            tee::ui::Units units;
+            MockPlayer player;
+            const std::vector<int> cells = tee::ui::arrayElements(doc, "cyl.fireRev");
+            const int along = doc.find("cyl.trim[0]");
+            const double trim = doc.get(along);
+            std::vector<std::pair<int, double>> said;
+            tee::ui::FieldMoved moved;
+            if (told)
+                moved = [&](int field, double was) {
+                    CHECK(doc.get(field) != was);
+                    said.emplace_back(field, was);
+                    doc.set(along, trim + 0.5);
+                };
+            GuiPanel::Options o;
+            o.width = 1400;
+            o.height = 900;
+            o.widget = [&](const GuiNode& n, uint32_t id) { return tee::ui::fieldWidget(n, id, doc, units, player, moved); };
+            tee::ui::FieldPage page(doc, units, player, Sources{ { "page.gui", tee::ui::pageGui(doc, tee::ui::sectionFields(doc, "cyl"), "cyl") } }, o);
+            funkgui::HeadlessHost host(page, 0, 2.0f);
+            host.tick(2);
+            auto& table = static_cast<tee::ui::MapEdit&>(*page.items()[static_cast<std::size_t>(page.widgets()[0].item)]);
+            const auto undone = [&](int cell, const char* how) {
+                const int f = cells[static_cast<std::size_t>(cell)];
+                CHECK_MSG(doc.get(f) == 1.0, how);
+                if (!told)
+                    return;
+                CHECK_MSG(said.size() == 1 && said[0] == std::make_pair(f, 0.0) && doc.get(along) == trim + 0.5, std::string(how) + ": told " + std::to_string(said.size()) + " times");
+                doc.undo();
+                CHECK_MSG(doc.get(f) == 0.0 && doc.get(along) == trim, std::string(how) + ": not one step of undo");
+                doc.redo();
+                doc.set(along, trim);
+                said.clear();
+            };
+            const funkgui::Rect c5 = table.cellRect(5, 0), c3 = table.cellRect(3, 0);
+            host.drag(c5.centreX(), c5.centreY(), c5.centreX(), c5.centreY() - 150.0f, 10);
+            undone(5, "a drag");
+            host.click(c3.centreX(), c3.centreY());
+            TYPE_TEXT(host, "1\n");
+            undone(3, "typed");
+            host.click(c3.centreX(), c3.centreY());
+            TYPE_TEXT(host, "1\n");                       // the same again
+            CHECK_MSG(said.empty(), "a cell that did not change was told");
+            table.select(7, 0);
+            CHECK(table.edit(C::valueUp, false));
+            host.tick(60);
+            undone(7, "a controller's step");
+            std::vector<double> now;
+            for (int i = 0; i < doc.count(); ++i)
+                now.push_back(doc.info(i).table() ? 0.0 : doc.get(i));
+            left.push_back(now);
+        }
+        CHECK_MSG(left[0] == left[1], "told, the same hand leaves other values");
+        return 0;
+    }
+
     // The same page in the inspector's column (340 px): nothing is wider than the column (no sideways scroll), and the
     // table's 12 cells wrap onto two lines inside it, each cell still reached and typed into.
     TEST(testPageArrayNarrow, "page.array.narrow")
