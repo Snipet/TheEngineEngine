@@ -3286,3 +3286,21 @@ Read (04:41:01Z), the port's pressure (probes/g-port-pressure.txt); per build th
   WHAT X-051 AND THE GUARD SHOULD READ: the valve's root, faceP(pl + z g q), is what the solve's psi sees. A root in the
   tail or at the 1000 Pa guard is "the clamp's, not the gas's"; the pipe's pressure at rest is only where the solve
   starts. So the count X-051 means to make is of the ROOT in the tail, not of the start: X's row; X must agree.
+
+Read (04:54:29Z), N4's six lines on my off form, converged (probes/g-face-law-on-my-form.txt); not predicted beyond N4's own
+figures, which I read as the prediction:
+  THE PORT with the flow, the worst cylinder's lowest over its mean: four 0.515, six 0.678, five 0.653, flat-plane
+  0.628, vee 0.480 (without the law 0.452 / 0.653 / 0.661 / 0.596 / 0.424). The law lifts the four and the vee by
+  0.06, the others by 0.03 or less. The vee is still under N3's lowest measured (0.58).
+  X-051, 27 drives: without the law RED on 6 (the pull on four builds and the vee's lug: floored 55 to 11979; chatter
+  0 and unfinished 0 on all 27); with the law ALL 27 GREEN. BUT the floored count reads faceP(outside + 2 b), and
+  under the law faceP never reaches its 1000 Pa guard for any pressure the pipe makes (at -38 kPa on a 300 kPa mean it
+  gives 90 kPa). So the law's green on X-051 is by the count's construction, not evidence of the gas. What X-051 does
+  still see (chatter, unfinished) was 0 without the law too. The law's case is its physics (the simple wave's exact
+  relation below the mean, in place of a tail fitted to nothing), not X-051.
+  THE SOUND, converged, floored at 0.85 of the redline, 1 s, against pristine (my form / with the law, dB):
+  60 to 250 Hz: four +10.4 / +10.5, six +6.3 / +6.3, five +5.7 / +5.7, flat-plane +5.1 / +4.9, vee +8.3 / +8.4;
+  1 to 8 kHz: -0.7 / -0.8, -0.7 / -0.7, +1.1 / +1.1, +0.3 / +0.4, -1.3 / -1.1. The law moves the sound 0.2 dB or less.
+  (N4's gains, +6.9 / +5.6 / +4.5 / +3.8 / +8.3, are under mine on four builds by 0.7 to 3.6 dB: its band's reading or
+  its point; to be put side by side.)
+  TORQUE with the law against my form: within 0.5 % on all five.
