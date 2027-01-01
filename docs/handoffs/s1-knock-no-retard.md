@@ -106,3 +106,7 @@ The lead: a file, `s1-cam-light-pedal`, for window (C), under the values bake an
 **The rule, fixed now:** the form is a line in the pedal, `a + b x pedal`, free at 0.35 and up. Of the lines on a grid of `a` (0.5 to 0.8) and the pedal where it lets go (0.25 to 0.35), I take the one that (1) loses no build more than 5 % of today's torque at any point of pedal 0.1 to 0.3, if there is one, else the least worst loss; and among those (2) has the least mean shortfall from each point's best advance. N3's ceiling on the burned share, when it comes, is a bar over both.
 
 **Predicted:** no line keeps the high-rev six within 5 %; the line chosen lets go near 0.3; the shortfall at 0.15 pedal falls from some 20 % in the mean over the blown builds to under 5; the unblown gain little, but for the V12.
+
+## The hump from 1600 to 2300 rpm at a quarter pedal (the lead, 09:39): prediction, written at 09:42:45 UTC
+
+Known to me: at 1800 rpm and a quarter pedal the V12 wants no retard at all with its cam held at 0, and 5 degrees with it at 20; the map has rows at 1000 (50 degrees) and 2086 (20) and nothing between. So: **the cam's map again, and its missing row.** At 1800 it asks some 28 degrees by the straight line between the two; at each speed from 1400 to 2400 the retard will follow the advance asked, and with the cam held at 0 there will be no knock and no dip in torque. A second build with a steep step between its first two rows (the high-rev six, 60 to 40) will show a smaller hump of the same kind. Not the runner's and not the exhaust's.
