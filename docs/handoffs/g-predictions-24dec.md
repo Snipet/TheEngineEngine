@@ -3456,3 +3456,14 @@ Read (06:05:45Z), probes/g-pipe-mean-pair-bore.txt:
   this form; the band MISSED in sign: the wider pipe is LOUDER in the firing band (+2.9, +4.5) and quieter above 1 kHz
   (-2.4, -3.9): the two halves of the owner's complaint, both the right way. GateTest's three rows with the bore: to
   run (a content swap, after the tier).
+
+(06:08:08Z) N4's ruling (the owner of GateTest.cpp:81): the case stands; the four's pipe goes to the real car's 62 mm main and
+tail with its gate at 24.5 mm, in N4's file, not mine (my second commit dropped). N3's measured trace (Raimbault, a
+1.2 L three: manifold over manifold 1.74 at its rated 5500 rpm): my form's 1.76 at 6500 is no finding against it.
+Two reads, predicted:
+(1) X's LUG (the long gap between pulses): the five at 1500 rpm floored, 10 s settled, on the final form and without
+the law: the trough over its outlet. Prediction: the troughs deeper than at 0.85 of the redline on all five; without
+the law at least one under its outlet (the vee, the four); with it none.
+(2) THE FOUR AT N4's VALUES (62 / 62, gate 24.5 mm) against the four as it is, on the final form, 0.85 of the
+redline: the port row and the two bands. Prediction: the port row within 0.01 of 0.53 (the bore did not lift it);
+60 to 250 Hz +3 to +5 dB, 1 to 8 kHz -3 to -4 dB (the 62 mm reading, the gate's part small).
