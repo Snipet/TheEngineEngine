@@ -97,8 +97,8 @@ the pressure before the brick, and the density that goes with it.
 - **Foreseen:** 15 to 45 % over everywhere, the two ends within 20 % of each other. WRONG at the boxer's top, which is under, and its ends lie 32 % apart.
 - **Why it is under there: two errors that lean on each other.** The flow is 15 to 22 % too large (the card). The square part's density is the pipe's at the OUTSIDE's
   pressure, 0.33 kg/m3 where the gas before the boxer's brick has 0.50. N3's `rho` is the gas's just before the brick.
-- **SO THE TWO GO TOGETHER.** Mend the flow alone and the boxer's square part is a third too small at the top. Mend the density alone
-  and it is some 20 to 25 % too large (worked out, not run). G's page says `g-pipe-mean` takes the density to the pipe's mean: so over that file, before N4's card, I
+- **SO THE TWO GO TOGETHER.** Mend the flow alone and the boxer's loss at the top is 0.74 of the real one. Mend the density alone
+  and it is 1.28 of it (worked out, not run). G's page says `g-pipe-mean` takes the density to the pipe's mean: so over that file, before N4's card, I
   expect ratios of 1.1 to 1.3 at the top. **Read again on the window's final tree.**
 - **G's "rho" is on the page and not in the help.** The help needs no density: a person states a drop. Good as it is.
 
@@ -110,7 +110,7 @@ the pressure before the brick, and the density that goes with it.
 - **The brick's size is the weak side.** The laminar part goes as the flow over the face, the square part as that squared. So two bricks
   of one make and two sizes do not split alike at 0.1 m3/s; they split alike at the same SPEED through the face. The source is 4.6 litres. A 1.0 litre engine's brick has perhaps a
   quarter of the face, and at 0.1 m3/s would stand where the large one stands at 0.4: some 0.2 laminar and not 0.52.
-- **What that costs:** on the three, from 0.85 down to 0.30 of the redline its loss would fall to some 0.07 to 0.08 of itself where the fixed split gives 0.12. Stated right at
+- **What that costs:** on the three, from 0.85 down to 0.30 of the redline its loss would fall to some 0.07 to 0.08 of itself where the fixed split gives 0.11. Stated right at
   the top, that is a few tenths of a kPa at the foot, of 4 before the brick. Small beside the 1.28 above.
 - Against that, N3's nitrogen trap, the smaller brick, reads MORE laminar (0.64 and 0.82), not less; its coating is another, and its two maps disagree. So size alone does not settle it.
 - **If a petrol brick is found, it is one line of the law, and no build is stated again,** PROVIDED each states its maker's figure and the flow it was taken at in its notes. The field holds only the
