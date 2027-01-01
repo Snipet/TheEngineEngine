@@ -229,3 +229,7 @@ A device opened again, a sample rate changed, a quality changed: each makes a ne
 **Size:** some ten lines in `sim/engine.fm`, a case in `tests/sim/core/`; the device's and the quality's cases go through `SimHost`, in the host's tests.
 
 **Waiting on this card:** S1's "dials that ease" goes ON TOP of it (`s1-large-size.md`, "The older low item"). When form A is filed, S1 is told its sum, to refile over it (the lead, 31 Dec 01:35).
+
+## REFILED as v3 (1 Jan, 01:47 UTC)
+
+**`patches/heat-same-engine-v3.patch`,** sha256 `dcad23106509b9259529954f6834556c747427ec314c2aa8efdd0830bb134d33`, tree ad9fcb5d, one commit over main's 0429792f; d43d7721 is superseded. `sim/` is changed as before. New: the lint's rule is the 16th (B took 14 and 15) and reads every file git knows; which engine a fresh open is, by its figures (VER-S); a model switched and switched back; a scenario's seed writes its `line` too (X). **The whole default tier on that tree: 1120 passed, 2 failed, 0 skipped of 1122:** `ui.build` and `host.sim.bakes`, the stale keys the values bake clears.

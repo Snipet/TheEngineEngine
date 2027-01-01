@@ -3093,6 +3093,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 01:17 UTC (the lead, by `date -u`). THE NEXT `sim` WINDOW IS FINAL IN CONTENT AND ITS NIGHT HAS BEGUN;
+THE PUSH AFTER THE ROUND (ce7e9cf2) STILL WAITS FOR C's MEND AND ITS SOAK. `main` STAYS AT 0429792f.**
+
+- **THE PUSH (run 53049823445), read by the lead at 01:01:** platforms, linux-x64 (1127), windows-x64 (1115), asan
+  green; macos-arm64 red on the one wall clock (`EngineTest.cpp:3405`, 0.1139 s for 0.1); soak-1 and -2 running since
+  22:39:22. C's MEASURE: 1,600 drops, the same distribution on 0429792f and on ce7e9cf2 at every load (median 18 ms:
+  the 20 ms step at `Bake.cpp:2116`; worst 44 ms; none over 0.1 s): the drop is NOT slower by the push; that a loaded
+  macOS runner woke the thread late is INFERRED, not reproduced (no macOS). THE MEND: tests alone, one block of
+  `tests/host/EngineTest.cpp` (lines 3376 to 3406, every other line the same at the same line number): the fact in
+  place of the clock (the same compile still running and none new started when the drop returns), a 5 s backstop; its
+  break red at three lines. Not filed at this hour.
+- **RULED FOR THE MEND's PUSH (IE-C's point: `tee-host-tests` gets other bytes, and 25 of the 28 cases of the soak's
+  `host.sim.nightly` and `host.sim.economy.measure` are compiled from that file):** this run's soak stands for the
+  mended head ONLY IF: (a) the diff outside `docs/` is that one file; (b) from clean, every program and library the
+  same by sha256 but `tee-host-tests`, one object differing; (c) IE-C runs those two entries whole on the mended tree,
+  green, every printed line that is not a time the same as on ce7e9cf2 (its own run there: green, 120.9 s and 1016 s)
+  and as in the soak's log; (d) both soak parts green. Then NO "[soak]" line; `main` moves on the three platforms and
+  asan; the scheduled night is the second run of the two on CI's runner. Not a precedent for a mend that touches
+  anything a shipped program is built from.
+- **THE WINDOW (P's page `p-next-sim-window.md`): 25 files over ce7e9cf2 and P's keys: tree 90d2c8d6, `sim`
+  faccf7a1:** D's five, `d-truck-sounds-words`, `h2-starter-back-v3` 91c3d28d with its cases and the two-stroke's
+  start, `s1-valves-in-place`, `s1-cam-rest`, `v-cam-write`, N1's ramp law and its rows, `g-stated-lengths-v4`,
+  `c-lobe-mean-v2`, `s1-volume-clock`, `s1-high-band-day` e04a84b5, H2's `h2-redline-at-rest-v2`, `h2-opened-live`,
+  `h2-recover-means`, FP's light and its warm file, `ie3-layout-6` a924afc6 (the owner's folded LAYOUT page),
+  `d-signed-speed`; `p-window-keys` 41ada483 (58 files, key fields only). P's stage 1 on it: both gates 31 of 31; NO
+  cell and NO axis moves. IE-C: the day's tier 1150 of 1151 without the keys; both looks clean. ITS ONE NIGHT OF EVERY
+  PACKAGE ON ONE TREE (a new step, ruled tonight) began at 01:16: IE-C everything but `combo`, X `combo` with the old
+  judge beside it.
+- **WHAT LEFT IT TONIGHT, each by a measure:** `s1-wall-carry`: IE-3's night on the whole order went red in an exhaust
+  listening case (`first.json`, the muffler's length typed: 0.659 of the idle's own for 0.5); IE-3's probe named the
+  wall; S1 then found THE ROOT IS OLDER AND ON `main`: the turbine's outlet (`downpipe()`: the temperature is the
+  mixed heat over the NET flow: 2500 K for 3 ms when the halves stand opposed); N4's census: every idle, blip and lift
+  (the flat-plane 12 % of its idle on today's tree; 46 % on the turbo window's): N4's cure is a CONDITION of the turbo
+  window; and the wall moved the bake's tables by the bake's own scatter (S1: a meaningless nudge moves the axis as
+  far). `h2-opened-parts`: VER3: a cam lobe's peak dragged in VALVES freezes the engine (two cam fields a frame read
+  as "another's cams"): to the window after with HEAT's v2. `g-pipe-mean`: withdrawn from the turbo window: every form
+  takes the exhaust valve's face to the floor (N3: measured traces never under 0.58 of their mean); no smaller part
+  gives the six its 3 to 5 dB.
+- **THE NIGHT's ROOM (K, by measure):** the window adds some 7,900 to 8,400 s a night: two parts 238.5 min middling
+  (over 233); two parts with N1's law, `s1-volume-clock` and G's stated lengths cut (P's (B)) 228; three parts whole
+  162. THE OWNER IS STILL ASKED for three.
+
 **31 Dec, 23:26 UTC (the lead, by `date -u`). THE PUSH AFTER THE ROUND (ce7e9cf2, run 53049823445) IS RED ON macOS:
 ONE ENTRY, ONE ASSERTION, A WALL CLOCK. NOTHING IS RUN AGAIN. `main` STAYS AT 0429792f.**
 

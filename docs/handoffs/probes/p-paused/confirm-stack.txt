@@ -132,3 +132,10 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 00:23) K's seconds: 8,922 s; cut (A) no N1/clock: plain, G over no N1 untested, 21a 99843698; (B) also no G: 21a 547af1fb tree 30eef1b3, P's pick. Clock split at 15a.
 (1 Jan 00:39) Bisect: the wall is the one door (NA and boosted: kei 0.4067->0.4038, t4 0.4881->0.4844 only with the wall). Chain on faccf7a1 (97dc4133) started 00:39. opened-parts over faccf7a1: 070dcefd (H2).
 (1 Jan 00:50) 15a s1-high-band-day e04a84b5 laid plain, sim f74170cc; end faccf7a1 tree 607e7acd. KNOWN: downpipe() twin-scroll outlet temp at 2500 K ceiling (S1); N4 cures in turbo window.
+(1 Jan 00:56) 21b h2-opened-parts 71ea706f laid plain: sim 070dcefd, tree da9d010b. Keys chain again on 070dcefd after faccf7a1's.
+(1 Jan 01:09) Stage 1 on faccf7a1 (97dc4133): KEYS ONLY: knockLimitKey 57, camInKey 29, stillKnocking.key 9, no cell, no axis; bake-maps c03c5e42; ui.build 34.74 s. Chain on 070dcefd (da9d010b) started 01:09.
+(1 Jan 01:16) opened-parts OUT (VER3 HIGH). Window final at faccf7a1 (607e7acd). KEYS COMMIT 5501c828 HELD: tree 90d2c8d659e45059e488a36e95c607cc709a58a5, builds 8b7ab8f3; patch p-window-keys.patch 41ada483, patch-id feb55884. Sent to lead, IE-C, X.
+(1 Jan 01:20) 20b/20c laid plain, keys cherry-pick plain: tree 88ff5605 (builds 8b7ab8f3). Day tier on 90d2c8d6 from clean build started 01:19.
+(1 Jan 01:21) Card: round the knock axis at the bake (S1's thought), for C with the tie rule; cost one bake version, a values bake.
+(1 Jan 01:37) cam-rest out (G's RebuildKind:202 door). Day tier on 90d2c8d6 stopped at 310/1152. Without cam-rest: all plain, sim c8de3a3d, tree 97318104 (chain started 01:36). v-cam-write & clock rest on cam-rest: alt tree 2c5353a8 sim 2f165341. Lead rules.
+(1 Jan 01:41) REVERSED: cam-rest stays; tree 90d2c8d6 with keys 5501c828. 97318104 / 2c5353a8 put aside. g-rebuild-row-hold at 13a when filed. Day tier on 90d2c8d6 restarted 01:41 clean.

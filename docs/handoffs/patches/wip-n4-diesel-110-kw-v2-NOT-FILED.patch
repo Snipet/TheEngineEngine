@@ -1,0 +1,300 @@
+From 5f823d8898188d89858dfd773538c476429f08e5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:25:27 +0000
+Subject: [PATCH] content: the 2.0 diesel at its maker's 110 kW, its turbine
+ sized to hold its boost's target to rated
+
+It made 132 kW at 3940 rpm and stood 20 to 30 kPa over its target from 3400, its vanes wide open. Three
+figures of the build: ecu.powerMax 110 kW (Volkswagen Group of America, SSP 820433, p. 3), boost.turbAR 0.67 for the
+matched 0.590 and boost.vaneMin 0.195, the same share of the nozzle shut (both by measure: in the middle of the range
+where a slow pull from 1200 rpm goes one way). Its drag run shifted anew. Two cases: the top, and that pull.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ .../archetypes/diesel-20-common-rail.json     |  5 +-
+ content/builds/archetypes/generate.py         | 18 ++++--
+ .../parts/engines/diesel-20-common-rail.json  |  2 +
+ .../parts/tunes/diesel-20-common-rail.json    |  1 +
+ .../parts/turbos/diesel-20-common-rail.json   |  4 +-
+ .../archetypes/diesel-20-common-rail.json     |  6 +-
+ content/validation/archetypes/generate.py     |  5 +-
+ .../scenarios/qm/diesel-20-common-rail.json   | 12 +---
+ docs/manual/builds.md                         |  2 +-
+ tests/sim/calibration/boost/GateTest.cpp      | 59 +++++++++++++++++++
+ 10 files changed, 93 insertions(+), 21 deletions(-)
+
+diff --git a/content/builds/archetypes/diesel-20-common-rail.json b/content/builds/archetypes/diesel-20-common-rail.json
+index 50d9e346..8fdb179c 100644
+--- a/content/builds/archetypes/diesel-20-common-rail.json
++++ b/content/builds/archetypes/diesel-20-common-rail.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Diesel 2.0 L common rail",
+-  "notes": "A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, \"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com), so its peak-torque row is held by calibration. In a front-drive family car, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT.",
++  "notes": "A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, \"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com) and its power to that engine's 110 kW from 3500 to 4000 rpm (ecu.powerMax: Volkswagen Group of America, Self Study Program 820433, \"The EA288 Diesel Engine Family\", 2/2014, p. 3), so its peak-torque and peak-power rows are held by calibration. In a front-drive family car, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT.",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -82,6 +82,8 @@
+       "vanes": "Variable vanes",
+       "peakRpm": 1750.0,
+       "icEffect": 0.75,
++      "turbAR": 0.67,
++      "vaneMin": 0.195,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     },
+@@ -118,6 +120,7 @@
+       },
+       "governor": "Electronic",
+       "torqueMax": 320.0,
++      "powerMax": 110000.0,
+       "ratedSpeed": 418.9,
+       "fuelBoost": 130000,
+       "knock": {
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index c56b0a9f..ad4aa630 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -351,15 +351,23 @@ arch(slug="kei-660-triple-turbo", runner=0.28, convK=24.0, name="Kei 660 cc trip
+      notes="A Japanese kei-class three: 68 x 60.4 mm (658 cc), 8.6:1, four valves, a small turbo at a production 0.65 bar falling to 0.12 bar by 7000 rpm (the class's power cap is met by the ECU's boost taper; the K6A kind: "
+            "47 kW (the class's 64 PS cap) at 6500 rpm, 103 to 108 N m at 3500; Wikipedia, goo-net-exchange). In a "
+            "780 kg rear-drive sports kei.")
+-arch(slug="diesel-20-common-rail", governor=(4000, 130000), torqueMax=320.0, runner=0.3, name="Diesel 2.0 L common rail", geo="ref-05-inline-4", layout="Inline 4",
++arch(slug="diesel-20-common-rail", governor=(4000, 130000), torqueMax=320.0, powerMax=110000.0, runner=0.3, name="Diesel 2.0 L common rail", geo="ref-05-inline-4", layout="Inline 4",
+      bore=81.0, stroke=95.5, rod=144.0, cr=16.5, valves=4, dIn=27.0, dEx=24.0,
+      cam=(228, 196, 8.0, 112, 228, 196, 8.0, 112), train="Finger", redline=4800, idle=800, diesel=True,
+-     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750), car="family-diesel", timing="Toothed belt",
++     # its turbine 1.14 times the match's nozzle (A/R 0.590): the matched one, wide open, stood 20 to 30 kPa over the target
++     # from 3400 rpm, 1.3 times lost the torque peak (1750: 271 N m for 313). The vanes' stop the same share of the nozzle as
++     # the match's, 0.195: at 0.17, and at an A/R of 0.69, a slow floored pull came out of surge at 1300 rpm or at 1550 by a
++     # hundred-thousandth of the bore; at 0.23 and over it loses its pull at 1250. 0.66 to 0.685 and 0.19 to 0.20 go one way.
++     # OURS, by measure (docs/handoffs/n4.md 55, 56): no maker's figure of boost, vanes or turbine pressure by speed found
++     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750, own=dict(turbAR=0.67, vaneMin=0.195)),
++     car="family-diesel", timing="Toothed belt",
+      notes="A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines "
+            "of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance "
+            "shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, "
+-           "\"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com), so its peak-torque row is "
+-           "held by calibration. In a front-drive family car, six-speed manual.", balance2=True)
++           "\"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com) and its power to that engine's "
++           "110 kW from 3500 to 4000 rpm (ecu.powerMax: Volkswagen Group of America, Self Study Program 820433, \"The EA288 Diesel "
++           "Engine Family\", 2/2014, p. 3), so its peak-torque and peak-power rows are held by calibration. In a front-drive "
++           "family car, six-speed manual.", balance2=True)
+ arch(slug="tractor-15-inline-six", governor=(1900, 108000),
+      # its full-load fuel curve (D2's, the lead's ruling 04:52; ecu.fuelCurveRpm / fuelCurveMg, e43e228b): mg a stroke a
+      # cylinder against rpm, from the class's cited torque (2779 N m at 1000 rpm held to 1400, 451 kW at 1800 and 2100:
+@@ -906,6 +914,8 @@ def build(a):
+             # the Electronic governor's full-load fuel held to a stated rated torque (D2's ceiling: docs/models/diesel.md;
+             # the lead's ruling, 25 Nov): its peak-torque row then holds by calibration, not validation
+             t["torqueMax"] = float(a["torqueMax"])
++        if a.get("powerMax"):
++            t["powerMax"] = float(a["powerMax"])
+         t["ratedSpeed"] = round(rated * RPM, 1)
+         t["fuelBoost"] = fuel_boost
+         if a.get("fuelCurve"):
+diff --git a/content/builds/parts/engines/diesel-20-common-rail.json b/content/builds/parts/engines/diesel-20-common-rail.json
+index 6dc56dd0..488a4dab 100644
+--- a/content/builds/parts/engines/diesel-20-common-rail.json
++++ b/content/builds/parts/engines/diesel-20-common-rail.json
+@@ -83,6 +83,8 @@
+       "vanes": "Variable vanes",
+       "peakRpm": 1750.0,
+       "icEffect": 0.75,
++      "turbAR": 0.67,
++      "vaneMin": 0.195,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     },
+diff --git a/content/builds/parts/tunes/diesel-20-common-rail.json b/content/builds/parts/tunes/diesel-20-common-rail.json
+index 8434ab4a..80227e88 100644
+--- a/content/builds/parts/tunes/diesel-20-common-rail.json
++++ b/content/builds/parts/tunes/diesel-20-common-rail.json
+@@ -19,6 +19,7 @@
+       },
+       "governor": "Electronic",
+       "torqueMax": 320.0,
++      "powerMax": 110000.0,
+       "ratedSpeed": 418.9,
+       "fuelBoost": 130000,
+       "knock": {
+diff --git a/content/builds/parts/turbos/diesel-20-common-rail.json b/content/builds/parts/turbos/diesel-20-common-rail.json
+index d84b0026..db796712 100644
+--- a/content/builds/parts/turbos/diesel-20-common-rail.json
++++ b/content/builds/parts/turbos/diesel-20-common-rail.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Diesel 2.0 L common rail: turbo",
+-  "notes": "The forced induction of the archetype \"Diesel 2.0 L common rail\" alone (turbo, 1.40 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"Diesel 2.0 L common rail\" alone (turbo, 1.40 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -16,6 +16,8 @@
+       "vanes": "Variable vanes",
+       "peakRpm": 1750.0,
+       "icEffect": 0.75,
++      "turbAR": 0.67,
++      "vaneMin": 0.195,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     }
+diff --git a/content/validation/archetypes/diesel-20-common-rail.json b/content/validation/archetypes/diesel-20-common-rail.json
+index 7db41262..b6b5c979 100644
+--- a/content/validation/archetypes/diesel-20-common-rail.json
++++ b/content/validation/archetypes/diesel-20-common-rail.json
+@@ -198,8 +198,8 @@
+         130000
+       ],
+       "unit": "W",
+-      "source": "published figures of its kind (makers' figures, firm): 1968 cc; 51 to 66 kW a litre",
+-      "basis": "recalled"
++      "source": "published figures of its kind (makers' figures, firm): 1968 cc; 51 to 66 kW a litre; its build states ecu.torqueMax 320 N m and ecu.powerMax 110 kW (VW's, cited): the peaks are held there by construction: HELD BY CALIBRATION, out of the counts",
++      "basis": "held"
+     },
+     {
+       "name": "Speed at peak power",
+@@ -250,7 +250,7 @@
+         380
+       ],
+       "unit": "N m",
+-      "source": "published figures of its kind (makers' figures, firm): 1968 cc; BMEP 20.4 to 24.3 bar (a naturally aspirated petrol engine 10 to 13 bar, turbocharged 18 to 25, a modern truck diesel 20 to 25: Heywood, Internal Combustion Engine Fundamentals, ch. 2); its build states ecu.torqueMax 320 N m (VW's, cited): the peak is held there by construction: HELD BY CALIBRATION, out of the counts",
++      "source": "published figures of its kind (makers' figures, firm): 1968 cc; BMEP 20.4 to 24.3 bar (a naturally aspirated petrol engine 10 to 13 bar, turbocharged 18 to 25, a modern truck diesel 20 to 25: Heywood, Internal Combustion Engine Fundamentals, ch. 2); its build states ecu.torqueMax 320 N m and ecu.powerMax 110 kW (VW's, cited): the peaks are held there by construction: HELD BY CALIBRATION, out of the counts",
+       "basis": "held"
+     },
+     {
+diff --git a/content/validation/archetypes/generate.py b/content/validation/archetypes/generate.py
+index 727c9b8b..2027f5bb 100644
+--- a/content/validation/archetypes/generate.py
++++ b/content/validation/archetypes/generate.py
+@@ -88,8 +88,9 @@ if os.environ.get("TEE_RETIME") == "0":
+ # rows a ceiling the build states holds by construction (ecu.torqueMax / powerMax: docs/models/diesel.md, "What it holds
+ # stops counting as validation"; the lead's ruling, 25 Nov): HELD BY CALIBRATION, shown and out of the counts. Where the
+ # plateau begins, BSFC, boost, lambda and the gases stay rows: the ceiling does not decide them
+-HELD = {"diesel-20-common-rail": (("Peak torque",), "its build states ecu.torqueMax 320 N m (VW's, cited): the peak is "
+-                                  "held there by construction: HELD BY CALIBRATION, out of the counts")}
++HELD = {"diesel-20-common-rail": (("Peak torque", "Peak power"), "its build states ecu.torqueMax 320 N m and ecu.powerMax "
++                                  "110 kW (VW's, cited): the peaks are held there by construction: HELD BY CALIBRATION, "
++                                  "out of the counts")}
+ FITTED_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque", "Boost at its target",
+                "Volumetric efficiency at its torque peak", "Volumetric efficiency low down")
+ 
+diff --git a/content/validation/scenarios/qm/diesel-20-common-rail.json b/content/validation/scenarios/qm/diesel-20-common-rail.json
+index 8348034f..b081d984 100644
+--- a/content/validation/scenarios/qm/diesel-20-common-rail.json
++++ b/content/validation/scenarios/qm/diesel-20-common-rail.json
+@@ -67,25 +67,19 @@
+       }
+     },
+     {
+-      "t": 13.113,
++      "t": 12.292,
+       "press": [
+         "shiftUp"
+       ]
+     },
+     {
+-      "t": 16.046,
++      "t": 15.065,
+       "press": [
+         "shiftUp"
+       ]
+     },
+     {
+-      "t": 20.377,
+-      "press": [
+-        "shiftUp"
+-      ]
+-    },
+-    {
+-      "t": 26.596,
++      "t": 19.705,
+       "press": [
+         "shiftUp"
+       ]
+diff --git a/docs/manual/builds.md b/docs/manual/builds.md
+index 79e3a5c2..e8f700e7 100644
+--- a/docs/manual/builds.md
++++ b/docs/manual/builds.md
+@@ -70,7 +70,7 @@ Thirty archetypes in `content/builds/archetypes/`, each a whole build (engine, c
+ 
+ **Kei 660 cc triple turbo** (`kei-660-triple-turbo.json`). A Japanese kei-class three: 68 x 60.4 mm (658 cc), 8.6:1, four valves, a small turbo at a production 0.65 bar falling to 0.12 bar by 7000 rpm (the class's power cap is met by the ECU's boost taper; the K6A kind: 47 kW (the class's 64 PS cap) at 6500 rpm, 103 to 108 N m at 3500; Wikipedia, goo-net-exchange). In a 780 kg rear-drive sports kei.
+ 
+-**Diesel 2.0 L common rail** (`diesel-20-common-rail.json`). A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, "320 Nm ... from 1,750 rpm (and up to 3,000 rpm)", volkswagen-newsroom.com), so its peak-torque row is held by calibration. In a front-drive family car, six-speed manual.
++**Diesel 2.0 L common rail** (`diesel-20-common-rail.json`). A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, "320 Nm ... from 1,750 rpm (and up to 3,000 rpm)", volkswagen-newsroom.com) and its power to that engine's 110 kW from 3500 to 4000 rpm (ecu.powerMax: Volkswagen Group of America, Self Study Program 820433, "The EA288 Diesel Engine Family", 2/2014, p. 3), so its peak-torque and peak-power rows are held by calibration. In a front-drive family car, six-speed manual.
+ 
+ **Highway tractor 15 L** (`tractor-15-inline-six.json`). A 15 L straight-six truck diesel: 137 x 169 mm (14.9 L), 17:1, one variable-vane turbo, a compression-release engine brake at its middle stage (the X15 kind: 298 to 451 kW, 1966 to 2779 N m at 900 to 1000 rpm, governed at 1900 to 2100, idle 600 to 700; cummins.com, international.com); its limiter is the governed no-load speed, 2250 rpm, some 12 % over the rated 2000. In a 36 t tractor-trailer, eighteen speeds.
+ 
+diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
+index db199b73..cf34f745 100644
+--- a/tests/sim/calibration/boost/GateTest.cpp
++++ b/tests/sim/calibration/boost/GateTest.cpp
+@@ -598,3 +598,62 @@ TEST_CASE("calibration boost: the turbo four's boost follows its taper to the re
+         CHECK(std::fabs(w.boost - asked) < 3000.0);
+     }
+ }
++
++TEST_CASE("calibration boost: the 2.0 diesel's boost comes back to its target up to its rated speed, at its maker's power",
++          "[calibration][boost][vanes]")
++{
++    // With its nozzle as the match gives it and no ceiling on its power it made 132 kW at 3940 rpm and stood 20 to 30 kPa
++    // over its target from 3400, its vanes wide open (N4, 31 Dec 2026). The maker's: 110 kW from 3500 to 4000 rpm (its build's
++    // notes). The mean only: the boost breathes by some 5 kPa here
++    Sims s;
++    for (const double rpm : {3500.0, 3750.0, 3950.0})
++    {
++        const Swing w = swingAt(s.sim, "content/builds/archetypes/diesel-20-common-rail.json", rpm, {});
++        const double kw = w.torque * rpm * 3.14159265 / 30.0 / 1000.0;
++        std::printf("2.0 diesel at %.0f rpm: %.1f kPa for 140, swing %.1f, %.0f N m, %.1f kW\n", rpm, w.boost / 1000.0,
++                    w.swing / 1000.0, w.torque, kw);
++        CAPTURE(rpm, w.boost, w.torque);
++        CHECK(std::fabs(w.boost - 140.0e3) < 3000.0);
++        CHECK(std::fabs(kw / 110.0 - 1.0) < 0.02);
++    }
++}
++
++TEST_CASE("calibration boost: the 2.0 diesel drawn up slowly from 1200 rpm pulls the same way every time", "[calibration][boost][vanes]")
++{
++    // Floored at 1200 and drawn up at some 150 rpm a second its compressor surges, as it did before its turbine was changed, and
++    // comes out near 1550. With a turbine or a vanes' stop a hair off it came out at 1300 for good, or not, by a hundred-
++    // thousandth of the bore: 67 kPa or 59 here (found by VER-G on the stop at 0.17, 31 Dec 2026; these steps of 15 rpm do not
++    // show that one, a smooth draw does; they show 0.18, and the A/R at 0.69). With the stop at the field's own 0.30 it has not
++    // the boost, 39 kPa. So the pull over five bores, its boost there: one way, and enough of it
++    Sims s;
++    std::vector<double> speeds;
++    for (double rpm = 1200.0; rpm < 1601.0; rpm += 15.0)
++        speeds.push_back(rpm);
++    double least = 1.0e9, most = 0.0;
++    for (const double hair : {-4.0e-5, -1.0e-5, 0.0, 1.0e-5, 4.0e-5})
++    {
++        std::vector<Row> rows;
++        std::string error;
++        REQUIRE(tee::calib::dyno(s.sim, "content/builds/archetypes/diesel-20-common-rail.json", speeds,
++                                 {{"engine.bore", 0.081 * (1.0 + hair)}}, {"boost.pressure", "engine.torque"}, rows, error, 0.0, 0.1,
++                                 12.0));
++        INFO(error);
++        REQUIRE(rows.size() == speeds.size());
++        double boost = 0.0, torque = 0.0;
++        int n = 0;
++        for (std::size_t i = 0; i < rows.size(); ++i)
++            if (speeds[i] >= 1499.0)
++            {
++                boost += rows[i].at("boost.pressure");
++                torque += rows[i].at("engine.torque");
++                ++n;
++            }
++        boost /= n;
++        std::printf("2.0 diesel drawn up, its bore by %+.0fe-5: %.1f kPa, %.0f N m at 1500 to 1600 rpm\n", hair * 1.0e5, boost / 1000.0,
++                    torque / n);
++        least = std::min(least, boost);
++        most = std::max(most, boost);
++    }
++    CHECK(most - least < 3000.0);
++    CHECK(least > 56000.0);
++}
+-- 
+2.43.0
+

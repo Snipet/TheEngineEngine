@@ -1500,3 +1500,7 @@ The difference from v3 READ whole; the real program with a pretended wheel drive
 Two writes at the most in every run. Ctrl-C, another word and no answer as on v3, nothing written.
 
 **LOW, which I should have raised on v2: five seconds may be too short a wait.** MEASURED: a pretended wheel that is back after 8 s is told "did not come back within 5 s, in either mode: unplug it", though it had switched. The program's own notice says Windows sets the wheel up as a new USB device; the first time that may take longer than 5 s (my judgement, not measured). Unplugging would undo what the trial was to see. `comeBackMs` at 30000 costs nothing when the wheel is quick, for the wait ends as it comes back. If v4 goes out as it is, tell the owner: when it says the wheel did not come back, leave it plugged in for half a minute and run `--probe-input --probe-wheel` again, without `--switch`; that sends nothing.
+
+## B's `b-g29-probe-v5` (5ea06fee), over v4: GO, nothing left over (1 January, 01:43 UTC)
+
+The difference from v4 READ whole: the wait, a line while it waits, and the last end's words; nothing that writes. MEASURED on Linux, the real program with a pretended wheel on a terminal: back after 8 s, it took and is read, at once; never back, 32.8 s in all, a line every 5 s, then to leave it plugged in and run again without `--switch`; Ctrl-C in the middle of the wait ends it at once. Two writes each time. B's 17 cases green, twice. No wheel and no Windows here. It lands as v4, then this.

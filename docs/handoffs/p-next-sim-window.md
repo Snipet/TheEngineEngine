@@ -548,6 +548,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 12 | `n1-pipes-ramp-law-v2`, then its rows 44dadf0c | 89dc251f | plain | 8df55945 |
 | 13 | `g-stated-lengths-v4` | b4527add | plain | ce215d5b |
 | 14 | `c-lobe-mean-v2` | 4ba5ff74 | plain, tests only | ce215d5b |
+| 13a | `g-rebuild-row-hold` (G; VER-S reads), tests only, WHEN FILED AND READ; the window is not pushed before it | — | tests' place behind G's v4 | ce215d5b |
 | 15 | `s1-volume-clock` | 9bc5a69d | plain | f74170cc |
 | 15a | `s1-high-band-day` (S1; VER3 GO, `ver3.md` section 7), tests only, in place of the split | e04a84b5 | plain behind 15 | f74170cc |
 | **H2's three** | | | | |
@@ -560,7 +561,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 20a | `ie3-layout-6` (IE-3, filed 23:08; VER-G GO measured 23:20; joins on its night's green) | a924afc6 | plain, no `sim` | 9ed65767 |
 | **S1's wall** | | | | |
 | 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
-| 21b | `h2-opened-parts` with `stepIs` (H2, being filed) | — | plain on the window (H2) | 81b181aa over 0f9dbafd (H2's figure) |
+| 21b | `h2-opened-parts` with `stepIs` (H2, filed 00:52) | 71ea706f | plain over 21a | 070dcefd |
 | 22 | P's keys commit, after stage 1 | | `content/builds` only | 0f9dbafd |
 
 - `s1-wall-carry` goes last. It lies plain there, and it touches the pipe's wall (`sim/exhaust/duct.fm`) and the other
@@ -867,3 +868,144 @@ mixed heat over the NET flow, and it sat at its 2500 K ceiling for 3 ms. The wal
 - For this keys window it stays a named Known. **If `ui.build.exhaustnightly`'s listening case goes red in the
   window's night, IE-3's probe and the outlet's temperature at that moment say whether it is this Known, before anyone
   names another file.**
+
+**21b FILED (H2, 00:52): `h2-opened-parts` 71ea706f.** P laid it at 00:56 over faccf7a1 with 15a in: plain, `sim` **070dcefd**,
+H2's figure. The window's tree is **da9d010b**; its `tests` tree d80d9afb differs from H2's 529ae84e only by 15a. H2's
+tier, 1149 of 1150, and its 14 of 14 nights were run on the table WITH the wall (3a2c284e), not on faccf7a1.
+
+P read the filed form again. `stepIs()` is as in the WIP: in `sim/engine.fm` alone, reading the Spec and its own step
+memory, called at the head of `readSpec()`. Nothing in it is HEAT's. One line more than the WIP, in `sim/ecu/ecu.fm`:
+`idlesAnew()`, which runs only when another engine comes in, returns before it touches `ecu.model` 1's idle when the ECU
+is not model 1. So the holding stands: it may land on VER3's word on it alone. For the bake, P expects keys only: a bake
+opens nothing over a running engine. It still moves the `sim`, so the keys are baked again on 070dcefd after the
+faccf7a1 chain.
+
+**STAGE 1 ON THE WINDOW WITHOUT THE WALL: KEYS ONLY (P, the chain, finished 01:09).** The tree was 97dc4133, `sim`
+faccf7a1: the window to 21a with H2's starter v3, `ie3-layout-6` and `d-signed-speed`, and no wall. 15a is tests only
+and changes no `sim`.
+- The build was clean. gen1's idle gate: 31 of 31 within their bands, warm and cold.
+- cams.py: rc 0, no kept formula, 982 s. gen2's gate: 31 of 31.
+- bake-maps.json sha256 c03c5e42. 58 files move.
+- **Every difference against ce7e9cf2 is a key field:**
+  - `knockLimitKey` 57;
+  - `camInKey` 29;
+  - `stillKnocking.key` 9;
+  - bake-maps.json's keys.
+- **No cell moves, and no axis moves.**
+- `ui.build` with these keys: 34.74 s.
+So the 22's moves were the wall's alone, as the bisect said. 21b (`sim` 070dcefd) moves the `sim` once more: the same
+chain on tree da9d010b started at 01:09. Those keys are the commit's.
+
+## THE WINDOW IS FINAL AT `sim` faccf7a1; THE KEYS COMMIT IS MADE AND HELD (the lead, 01:10; P, 01:16 UTC)
+
+- **`h2-opened-parts` (21b) is OUT of this window.** VER3 found a HIGH: a cam lobe's peak dragged in VALVES writes lift
+  and centreline together every frame, `stepIs` takes that for "another's cams", and the engine freezes for the whole
+  drag. It goes to the window after, with HEAT's v2. P stopped the chain on 070dcefd, killing only P's own processes.
+- **The window:** ce7e9cf2 and 25 files: rows 1 to 20a of the table, 15a included, then 21a. That is IE-C's tree 607e7acd,
+  `sim` faccf7a1.
+- **P's keys commit 5501c828 over it. The tree WITH the keys is `90d2c8d659e45059e488a36e95c607cc709a58a5`.**
+  - `content/builds` 8b7ab8f3, `content` 677732ef, `sim` faccf7a1.
+  - The patch is `patches/p-window-keys.patch`, sha256 `41ada483aa5c1fa71e46a32f53b0741504a38fee1165a84723706e10a334361e`,
+    patch-id feb55884e997f842.
+  - It changes 58 files, all under `content/builds`, key fields only. It has no `[soak]` line.
+  - The keys were baked on 97dc4133, which differs from 607e7acd in `tests/sim/core/GeometryInPlaceTest.cpp` alone. The
+    keys hash the `sim`, the build and the bake's version, so they are the same for both. The chain's diff was applied
+    over 607e7acd byte for byte. lint ok (798).
+- The final night (IE-C everything but `combo`, X `combo`) starts on the lead's word, on tree 90d2c8d6.
+
+**20b and 20c, IF THEIR READERS' GO AND NIGHT ARE IN (IE-3, filed 01:02; VER-G and VER-F reading).** They touch `ui/` and
+`tests/ui/` alone:
+- 20b: `ie3-bank-drag-2` 9ef4ccc1;
+- 20c: `ie3-pin-table-carry` bbd9a367.
+P laid them at 01:20 over the window's 20a (commit 8d468d34): both go on plain, `sim` 9ed65767. Then `d-signed-speed`
+goes on plain, `sim` faccf7a1. **P's keys commit 5501c828 then lies the same over them, by cherry-pick, plain:**
+`content/builds` 8b7ab8f3 and `content` 677732ef, as without them, with 58 files. The tree with 20b, 20c and the keys is
+`88ff5605bc9fad4367e9e62576865552e77e21fb`. The keys need no new bake for them.
+
+The day tier on the exact tree 90d2c8d6 (the lead, 01:18) started at 01:19 from a clean build. The free bytes at the
+start were 25,275,305,984.
+
+## A card for the values bake's push: round the knock table's load axis at the bake (S1's thought; C to rule; P, 01:21)
+
+**What S1 measured (through the lead, 01:02).** The setup was one binary, `tee-dyno --bake-spark`, and P's figures to
+the last digit. Then S1 made a change that means nothing: the gas's drift at which a wall is designed again, 1.49 or
+1.51 m/s for 1.5 (`duct.fm:379`), without the wall.
+- The knock axis' y[1] moves as much as the wall moved it, or more:
+  - on the small-block, -1.9e-5 and -2.3e-5 (the wall: -4.9e-7);
+  - on the V6, -1.7e-6 and -1.4e-6 (the wall: +4.0e-6).
+- Cells move for every such change: 1 of 64 on the small-block, up to 0.16 deg; 14 of 64 on the V6, up to 2.4.
+**So any file that changes one sample the rigs play moves these tables that far.** The doors before the wall were "to
+the bit" because they touch no sample the rigs play, not because the bake is steady.
+
+**The proposal.** Round the load axis (and the rpm axis, if it is measured) to a fixed grid at the bake: four or five
+significant digits, or a step of 0.001 atm. An axis that moves by 1e-5 by chance then lies on the same grid. A keys window
+can then tell a file that moves the engine from one that shifts a sample.
+- **What the tie rule then sees:** the cells of a table whose axis is unchanged by rounding are compared cell by cell
+  against their own scatter, as ruled. Today an axis move of 1e-5 makes every cell "changed" in a byte diff, though the
+  rule would call most of them ties. With rounding, the byte diff and the rule agree wherever the axis holds.
+- **What it cannot do:** take away the cells' own scatter (the V6's 14 of 64 stay coins). And if the boosted builds'
+  axis moves by tenths of a per cent for nothing (P's nudge on the kei and the turbo four, after the tier), rounding to
+  four digits will not hold them. Their axis would want a coarser grid, or to be set from the build's stated boost
+  rather than measured.
+- **What it costs:** one bake version (`kKnockBakeVersion` +1, and `kCamBakeVersion` +1 if the cam's axes are rounded
+  too). Every shipped table is re-keyed once, and its cells are baked once on the rounded axes. That is a values bake
+  by itself: every knock table's axis moves by up to its rounding, and its cells by the bake's scatter. So it belongs
+  in the values bake's push, with the tie rule, where the owner's table comes before anything lands. It is not for a keys
+  window. The code is C's (`host/src/Bake.cpp`, where the axis is made). P does not write it.
+
+## `s1-cam-rest` LEAVES THE WINDOW (the lead, 01:33); the tree changes again (P, 01:37 UTC)
+
+- **Why it leaves.** IE-C's first night on the 25 was red on G's `RebuildKindTest.cpp:202`: `first`, with
+  `exhaust.bypass` 0 to 1, typed over built 0.693 for a floor of 0.70 (0.752 on ce7e9cf2), the same to the digit three
+  times. G walked the 17 `sim` commits and found ONE door: `s1-cam-rest`. Over twelve seeds, the built engine's sharpest
+  step grows 18 % and its spread doubles. It goes to the window after, with S1's account of it. H2's `h2-cam-stage-v3`
+  rested on it too, for the values bake's push.
+- **The day tier on 90d2c8d6 was stopped** at 310 of 1152, none red. That tree is superseded.
+- **Without it, laid by trial over ce7e9cf2, everything lies PLAIN.** The `sim` after each group:
+  - D's and the words file: 4eb22308;
+  - the starter's three: f5e14f6d;
+  - `s1-valves-in-place`: daa25015;
+  - `v-cam-write`: daaa0913;
+  - N1's two: 5003522f;
+  - G's and C's: c490ba6d;
+  - the clock and 15a: 17a50c5a;
+  - H2's three: d3fd2a12;
+  - FP's two and 20a: d3fd2a12;
+  - 21a: **c8de3a3d**.
+  The tree is **97318104cceec2fd575b667c9cdc1e806405a92e**, and the keys chain on it started at 01:36.
+- **But two files rest on `s1-cam-rest` by their filings:**
+  - `v-cam-write` was filed over `s1-valves-in-place` then `s1-cam-rest` (`v-cam-write.md`:5). VER3 measured it there,
+    and its page says the V12 dies of far cam writes unless the cam at rest holds the phasers.
+  - `s1-volume-clock`'s VER3 base held 6d2278b0.
+  By the rule given for G, they and 15a would leave with it. **That tree lies plain too: without `s1-cam-rest`,
+  `v-cam-write`, the clock and 15a, `sim` 2f165341 at 21a, tree 2c5353a8.** The lead rules which.
+
+**REVERSED (the lead, 01:37): `s1-cam-rest` STAYS. The window's tree is 90d2c8d6 again, with the keys made at 01:16
+(`p-window-keys` 41ada483, `sim` faccf7a1).** G ran 48 built runs each side of the door. The sharpest step was
+1.120e-4 before and 1.142e-4 with the file: +2.0 %, paired t 0.45, up in 23 of 48. No growth. The file changes the
+samples of `first`'s built run, not their size. The row's 0.693 is its four fixed seeds' coin, on a row whose spread is
+0.22 a seed where the case holds 0.10. G restates the row as a tests-only file, `g-rebuild-row-hold` (row 13a). Until it
+is in, the row is a NAMED red on 90d2c8d6: 0.693 for 0.70, deterministic, its cause measured.
+**Tried and put aside (01:41): tree 97318104, the window without `s1-cam-rest`, and 2c5353a8, also without `v-cam-write`,
+the clock and 15a. They were put aside because the file is innocent by G's 48 runs, and because leaving it out would
+take three more files with it.** P's chain on 97318104 was stopped after gen1. The day tier on 90d2c8d6 started again
+from a clean build at 01:41.
+
+**For the windows after (noted 01:42):**
+- H2: `h2-opened-parts-v2` 2f828e73, over faccf7a1, `sim` 15af241d. 71ea706f and 070dcefd are withdrawn. HEAT's
+  `heat-switch-keeps` v2 goes over it, then the air conditioner's refile and the rotary file, neither filed yet.
+- N4, for the turbo window before P's bake: `n4-outlet-heat` bccda863, over the 17, `n4-gate-stroke` and
+  `n4-four-spring-45`. It can move only the flat-plane's and the rotary's cells. Those are judged by their nudges: the
+  rod for the flat-plane, the displacement for the rotary.
+
+**B's wheel probe behind the keys (IE-C at the lead's word, 01:45):** `b-g29-probe-v4` 009b8235, then `-v5` 5ea06fee.
+P laid both over 5501c828 at 01:52: plain. The tree is **91b169cbf2177c9e0bc727c3507552639e183df4**, IE-C's to the hash.
+`sim` faccf7a1 and `content/builds` 8b7ab8f3 are unmoved. The probe touches `app/`, `shell/`, `docs/controls.md` and
+`tests/shell` alone. P's day tier on 90d2c8d6 stands for everything but the shell's entries; IE-C runs the whole tier on
+91b169cb.
+
+**HEAT for the values bake's push (HEAT, 01:48):** form A is `heat-same-engine-v3` dcad2310, then `heat-predict-start`
+9ca729a7 (unchanged), then `heat-one-road-v3` 7912f03d, filed over main 0429792f.
+- On this window's tree 88ff5605, form A goes on only with `git am -3`; the other two go on plain.
+- Once HEAT's duck (`heat-open-duck-v2`, the window after) lies under it, one-road does not go on: both write `SimHost.cpp`.
+- HEAT lays all three again on that push's base when it stands. P sends HEAT the base.
