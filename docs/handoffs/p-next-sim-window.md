@@ -536,7 +536,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 3 | `d-truck-sounds-v4` | 2ddec866 | plain; only with 5 | c32df4bc |
 | 4 | `d-reverse-stays` | cb741302 | plain | 4eb22308 |
 | 5 | `d-window-cases` | 70d8deae | plain, tests only | 4eb22308 |
-| 5a | `d-truck-sounds-words` (D, filed 23:33) | fdbd7a77 | plain, one comment | 4eb22308 |
+| 5a | `d-truck-sounds-words` (D, filed 23:33; VER-E GO 23:51, its LOW closed) | fdbd7a77 | plain, one comment | 4eb22308 |
 | **H2's starter** | | | | |
 | 6 | `h2-starter-back-v3` (OWED; v2 1fc8ac2c by three-way) | — | refused plain at `sim/ecu/ecu.fm:361` | 05293e93 if v3 is the merge |
 | 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind 6 | 4f71e0e4 |

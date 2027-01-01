@@ -103,6 +103,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
+| `n4-diesel-110-kw.patch` `4e7e2013`, for the window after the turbo's | By its sound: **GO**; it is still itself, and nothing new is heard where the torque falls (section 64). The figures are not mine to judge |
 | `ie3-layout-6.patch` `a924afc6` | **GO**, as `-5`, read by its difference alone: the same files, every added and removed line the same and in the same order; only the lines around differ (the air conditioner's file is not under it). Then built at P's 20a (1 to 20 over `ce7e9cf2`, `sim` 9ed65767 unmoved): the interface's day tier 506 of 506; every row that takes the focus walked by the keys, in the page's order, none missed (V6, two-stroke, rotary, listed V8; folded and open), the older air conditioner switch among them where it stands today, on a two-stroke too; no word over another; the page looked at, folded and open: right |
 | `ie3-bank-drag.patch` `75d89375`, after `ie3-layout-5` | **GO WITH** the old number typed back after a drag, before it lands (MEDIUM, this file's own: a V8 is refused); a pin's cell in its table carries nothing (MEDIUM, may follow) (section 63) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
@@ -1943,7 +1944,32 @@ So it is one silence, but **not at the turn: at every step, whichever way, for a
 
 Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the sound was void (the array's index is a separate argument: nothing had been written) and was run again.
 
-## 64. Not shown
+## 64. The 2.0 diesel at 110 kW, by its sound
+
+**`n4-diesel-110-kw` `4e7e2013`: GO by its sound. It still sounds like itself, and no step and no tone comes in where the torque starts to fall.** MEASURED, 31 Dec, Linux, over `1d41b0ad` with the turbo window's 17, `n4-gate-stroke` and `n4-four-spring-45` (`sim` f58b3404); heat warm at the start and free; one run each unless said; no ear. LU, K-weighted, as shipped. The tables are not baked for this tree.
+
+**Floored and held, today's then the new**
+
+| | rpm | the whole | the whistle's pitch |
+|---|---|---|---|
+| the seat | 2500 | -33.7, -33.7 | 2471, 2468 Hz |
+| | 3500 | -31.4, -31.2 | 2719, 2643 (half a semitone) |
+| | 3900 | -31.4, -31.0 | 3038, 2767 (**1.6 semitones**) |
+| the engine bay | 3500; 3900 | -20.2, -20.4; -19.5, -19.5 | |
+| the tailpipe | 3500; 3900 | -26.6, -27.0; -24.8, **-26.0** | |
+
+- **The whistle:** lower, as N4 says, and 3 dB softer in the bay at 3500. From the seat it stands 12 to 13 LU under all the rest both ways, in the bay 6 to 10.
+- **What does change a little:** drawn up, today's whistle climbs with the last revs (2655 Hz at 3300, 3018 at 3900). The new one all but stands still there (2637, 2734). *My judgement:* a listener who knows the car might miss that last climb in the bay; from the seat hardly.
+- **Where the torque falls, 3280 rpm:** drawn through at 150 rpm a second, the largest change in 50 ms between 3000 and 3600 is 0.14 LU from the seat, 0.24 at the tailpipe and 0.31 in the bay; today's are 0.17, 0.28 and 0.32. **No line in the spectrum that was not there, but the whistle at its new pitch.**
+- **Through the gears to 4000:** the same within 0.7 LU second by second from the seat; each shift no sharper than today's but for 4 % in the bay and 15 % at the tailpipe (its sharpest corner, one run). It reaches the fourth shift 0.9 s later.
+
+**LOW, a thing found on the way, under the change's own range.** Floored for 6 s at 1200 and drawn up, the seat at 1400 to 1600 comes out one of two ways: as today's, or 1 to 3 LU quieter and smoother (the uneven 2.5th order, as strong as the firing in today's, is gone). Moved by a hundred-thousandth of the bore: today's 9 of 9 the same loud way; **the new one 3 of 9 the quiet way**, the shipped figures among them. Held at 1300 to 1600 the two builds agree within 0.4 LU. Not traced; the quieter way is the nicer. N4 may know it as the loop's.
+
+**Straightness, for the whistle split from the rest:** 6 dB on the level gives 6.00, whole and whistle, from the seat and in the bay, 8 of 8. **At the tailpipe it gives 4.0 to 5.3: that split is void and is not handed on;** its whole figures above are as a listener gets them, through the output's own limit. A first reading of it was void too (I had asked for a level under the field's least).
+
+Probe: `docs/handoffs/probes/verg-diesel-110.cpp.txt`.
+
+## 65. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
