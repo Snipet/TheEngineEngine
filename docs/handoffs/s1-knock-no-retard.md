@@ -96,3 +96,13 @@ By now known to me: the cause (the baked cam's advance at light pedal; figures t
 - At 0.15, 1000 rpm: the V12, the turbo four and the mild six gain 30 % of torque or more, and knock control leaves its stop; at 0.25 within 3 % of the best advance.
 - Above 2500 rpm nothing moves by over 1 % at any pedal (the manifold is under 0.75 there at light pedal).
 - The V12's row at 1000 rpm in the knock bake (the cure B and D): no cell still knocking after its correction; the quarter pedal's cell under 20 degrees.
+
+## The bound chosen: the plan, and how it will be chosen, written at 09:06:49 UTC before any of its figures
+
+The lead: a file, `s1-cam-light-pedal`, for window (C), under the values bake and beneath C's knock version 9. The bound is chosen on all the 15 builds with a baked cam map (`first` carries the turbo four's).
+
+**Measured:** each build held at 1000, 1400, 1800, 2500 and 3500 rpm, at pedals 0.05 to 0.5 (eight), the cam's advance held flat from 0 to its range in six or seven steps and as built; knock control on, no spark table; torque, retard, the burned share of the charge.
+
+**The rule, fixed now:** the form is a line in the pedal, `a + b x pedal`, free at 0.35 and up. Of the lines on a grid of `a` (0.5 to 0.8) and the pedal where it lets go (0.25 to 0.35), I take the one that (1) loses no build more than 5 % of today's torque at any point of pedal 0.1 to 0.3, if there is one, else the least worst loss; and among those (2) has the least mean shortfall from each point's best advance. N3's ceiling on the burned share, when it comes, is a bar over both.
+
+**Predicted:** no line keeps the high-rev six within 5 %; the line chosen lets go near 0.3; the shortfall at 0.15 pedal falls from some 20 % in the mean over the blown builds to under 5; the unblown gain little, but for the V12.

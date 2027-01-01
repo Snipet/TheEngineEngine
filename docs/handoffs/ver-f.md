@@ -100,6 +100,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-rotary-join.patch` (`27165a82…`), turbo window; `n4-low-cases.patch` (`34e6b0f1…`), tests only | **GO** each; the rotary's knock marks are met with C's rule on top, not before (section 106) |
 | The knock bake, before C's file: the V12's lost step at 1456 rpm | no verdict: **the mend is the row's and belongs in the file**; a bar on single steps is added to section 104's bounds (section 107) |
 | The knock bake: my own cap on a false cell | **WITHDRAWN by me: it knocks at part pedal where today's table does not.** The headroom goes, and no cap is needed; ramp width and a count of knocks ruled (section 108) |
+| The knock bake: how hard the knocks are (S1's question) | The bar takes strength beside the count. **On the V12 at 1000 rpm and pedal 0.15 nearly every cycle lights before the spark, with today's table too** (section 109) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -2891,3 +2892,26 @@ Full-pedal pulls are from four starts. Held at a quarter pedal the cap knocks fr
 C's message of 09:00 crossed mine. The V6's 0.63 to 0.66 came from a copy its test had stripped of its cam table; on the shipped build, in the form without slope or headroom, C reads 0.17 at most, and the turbo four 0.65 with 3 of 64 over 0.5. **So section 104's bounds stand as first written**: V6 and V12 no cell over 0.5°, the others none over 1.5° and at most 5 of 64 over 0.5°. The ramp stays 0.25 to 1.5.
 
 C's "before the cap" figures have the headroom and the slope in them (-13.7, -10.5 and -8.0 % at 1050, 1250 and 1456). **The form I ask for, no cap AND no headroom AND no slope, C has not shown yet.**
+
+## 109. How hard the knocks are: S1's point taken; no verdict
+
+*S1 (`s1-knock-no-retard.md`) found that a knock of 0.03 and one of 0.97 of full strength were the same "1" in my count. Measured again on my tables with the counter changed in scratch copies of `sim/` to count only knocks of 0.01, 0.02, 0.05, 0.1 or 0.2 and over, and to sum the strength. The runs are otherwise the same: retard and torque equal to the last figure printed. MEASURED, one run each.*
+
+| V12 | Today | Cured, no cap | Cured, my cap |
+|---|---|---|---|
+| Pull, quarter pedal: all; 0.05 and over; 0.2 and over | 5; not read; 0 | 24; 0; 0 | 67; 3; 0 |
+| Pull, pedal 0.35: the same | 0; -; 0 | 8; 0; 0 | 35; 0; 0 |
+| Pull, pedal 0.15: all; 0.2 and over | 138; **112** | 140; **114** | 180; **140** |
+| Held 30 s at 1000 rpm, pedal 0.15: all; 0.2 and over | 2880; **2880** | 2880; **2880** | 2880; **2880** |
+
+1. **S1 is right.** With every cell at 40.2° the V12 held at a quarter pedal makes 193 N m and 1206 of its 1228 knocks are of 0.2 or over (S1: 189 N m, 0.97). That also shows that my counter does count hard ones.
+2. **Section 107's "301 against 301" compared tables whose read at that load was under 40°.** Neither had a hard knock: light taps, all of them, and the torque was the same.
+3. **The knocks that failed my cap in section 108 are light ones,** 0.02 to 0.05 of the charge, bar three: knock control at work. That makes the cap's fault smaller than I wrote, not none: at pedal 0.15 it adds 28 hard ones to 112 in the pull. **It stays withdrawn:** with the headroom out nothing needs it.
+4. **The bar, restated:** section 108's count stays. Beside it, **hard knocks (0.2 of the charge and over) no more than today's**, by more than a tenth or by 3, whichever is larger. An overrun of light ones only is said with its torque, and is the lead's to rule.
+
+### The one that matters more: pedal 0.15 at 1000 rpm
+
+Held there, the V12 takes knock control to its stop (15.0°), and **every knock is a charge that lights before the spark at full strength: 2880 in 30 s, where 12 cylinders make some 3000 cycles.** Today's table, the cured one and the capped one do the same, within 2 N m. So no form of C's file mends it, and none makes it. The turbo four has none there: its 147 to 149 knocks are of 0.025.
+
+- S1's cause (the baked cam asks full pedal's 50° at a light pedal) is the only one on the table that reaches it. S1's trial says +62 % of torque there. I have not run S1's trial.
+- JUDGEMENT: HIGH for S1's card, not for C's file. It is a foot resting on the pedal at low speed, a place drivers go.
