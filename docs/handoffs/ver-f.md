@@ -90,6 +90,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-three-breaks.patch` (`412c2335…`), tests only, over it | **GO** (section 92) |
 | `ie3-bank-drag.patch` (`75d89375…`), the kit's part and the law of `stands.roll`, after `ie3-layout-5` | **GO WITH** the table's pins carried, or the page's words narrowed to say they are not (section 93) |
 | `n4-four-spring-45.patch` (`9ab458f8…`), with `n4-gate-stroke` and one bake | **GO**: section 91's condition met (section 94) |
+| `ie3-bank-drag-2.patch` (`9ef4ccc1…`), then `ie3-pin-table-carry.patch` (`bbd9a367…`), the kit's part | **GO** each: section 93's one thing is mended (section 95) |
+| `iex-near-on-map.patch` (`91def7ff…`), tests only | **GO**, one LOW (section 96) |
+| `iex-near-on-map-v2.patch` (`b18a860d…`), in its place | **GO**: that LOW is cured; another, a false red no shipped drive meets (section 98) |
+| `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2426,3 +2430,98 @@ Before the turbine at 6700 stand 292 kPa for 313.
 | `first.json` or the turbo part left at 60 | **NO TEST FAILS** of the 25 I chose by name: LOW. `generate.py` writes them; nothing holds them to it. Here all five agree |
 
 - **Seen beside it, LOW, old:** the four's boost moves by 14 kPa at 5600 and 9 at 5714 within 6 s of a hold, the same at a stroke of 30 and at either spring. Not this patch's and not the stroke's cure. For N4.
+
+## 95. `ie3-bank-drag-2` (`9ef4ccc1…`) and `ie3-pin-table-carry` (`bbd9a367…`): GO each; section 93's one thing is mended
+
+*1 January 2027, 01:15 to 01:57 UTC. Laid by plain `git am` over P's window to 20a (its 24 files, `sim` `9ed65767`, as P's). Every line read. Built whole, 0 warnings; lint 0; `ui`'s day tier 508 of 508. Its night is IE-3's (30 of 30); the simulator's own tests not run, no line of theirs is touched.*
+
+**My own V8, pin 1 in the TABLE from 45** (section 93's hand, the same program):
+
+| Pin 1 moved | Before | **Now** |
+|---|---|---|
+| Dragged to 52.2 | revolution 0; least gap 7.2 | **1; fires at 712.8; least gap 82.8** |
+| A controller's step to 48.6 | 0; 3.6 | **1; 716.4; 86.4** |
+
+One undo each to the saved bytes and the same step. Every cell of the table dragged over the page, all sixteen: each cylinder's firing moved by the drag alone; the cells past the eighth move no cylinder.
+
+**Every other table, with the word unset or set** (the lead's question: is there a case? `page.array.moved` holds one made-up table, with and without). By my hand, before against after, every page of cells of every workspace, three builds, each dragged up and down, typed, stepped, dragged out and home: 135 hands, 69 of which moved something: 130 the same to the bit, steps of undo too. The five that differ are the pins' table, by design. The rows: 16 hashes of 16 the same.
+
+**Read.** The kit learns nothing of cranks: a function of a field's index and the value it had. `fieldWidget()`'s new argument is last, with a default; the frame now gives the same widget the page gave itself (`Binding.cpp:807`), and the word. A row's `move()` now always opens its own gesture, and a typed number and the accessibility go through it; a default does not.
+
+| Break | What fails |
+|---|---|
+| The table tells the value it has, not the one it had; or the cell's number for the field's | `BankDragTests:385`, `BindTests:405`, `:422` |
+| It tells of the first cell only | `BindTests:422` |
+| Typed in the table without its gesture | `BankDragTests:387`, `BindTests:424` |
+| The accessibility past the one road | `InspectTests:1709`, `:1739` |
+| A number typed on a row past it | `BankDragTests:194`, `:211`, `:305`; `InspectTests:1728`; `PageStandsTests:691` |
+| A companion moved unasked, on any other field | `PageStandsTests:691`, `:743`; `BankDragTests:247` |
+| A pin carries nothing | `BankDragTests:106`, `:309`, `:347`, `:385` (only `:102` before) |
+
+Section 93's two LOWs (the part card, a pin moved through a page) have their cases.
+
+## 96. `iex-near-on-map` (`91def7ff…`): AIR's two names in a running engine: GO, one LOW
+
+*1 January 2027, 02:18 to 02:32 UTC. Tests only, one file; every line read; plain by `git am` over P's window to 20c, whose `main` has both `iex-air-named`. The case and its nightly sister run; the whole tier not (IE-X's: 1127 of 1127).*
+
+**Is it stricter than the count it replaces?** The same break under the old form and the new, by my hand:
+
+| Break | The old count | **Now** |
+|---|---|---|
+| A name lost within 12 px of the map's right edge, the point on the map | green | **`:796`, 6 frames of 62** |
+| The engine only idles | green | **`:802`** |
+| A third of the pedal: the rotary's second turbo never moves | green | **`:802`, 1.6 px** |
+| No name past the map's edge | `:770`, 64 frames; `:772` | `:804`, the vee's one frame |
+| The first point's name lost, IT on the map, while the second is past the edge | `:770`, 72 frames for over 75 | **NO TEST FAILS** |
+| Held at 1500 or at 4000 rpm, or the pull 1.5 s long | green | green: the blips carry the points along |
+
+- **Yes, for what it says:** both points on the map, both names, every frame. The old form let a name go there in some frames (the first row).
+- **LOW: one point on the map and the other past its edge is now held by nothing.** The old form caught it by luck, 3 frames under its bound. The page is right there today. The same line said of each point by itself would hold it. For IE-X's next touch; it need not hold the window.
+- **The floors have room and bite.** On P's window 62 frames for 20. Green over the turbo window's `sim` and baked content (17, the stroke, the four's spring), as shipped and the displacement moved by -3, 2 and 4 hundred-thousandths. 100 px lies between an idle (55 at the most, the vee) and a drive (297 at the least, IE-X's).
+- IE-X's caution stands: without the two `iex-air-named` a red at `:796` is the page's. Both are in `main`.
+
+## 97. `b-garage-unsettled` v2 (`f3c6da96…`): GARAGE rings a point not settled: GO; its cases hold less than they say
+
+*1 January 2027, 01:02 to 02:54 UTC; v1 (`a4809740…`) read and run first. Plain by `git am` over `n4-predict-settled` on `fd9b542a`, B's tree to the hash. Every line read, `GarageWorkspace.cpp`'s too. Built whole with the application, 0 warnings; lint 0; the garage's and the frames' 37 entries 37 of 37; its own cases. The whole tier is B's (1121 of 1122, the bake's key).*
+
+**v1's fault, MEDIUM, found here and mended:** the words ran out of the plot and over WHAT DIFFERS with shipped names (the turbo four and the kei, at 1440; the four's line alone at 1100). Now a line a build, the name cut, the phrase whole. Looked at, at 900 and 1100, with four pairs of names: inside the plot each time.
+
+**What was asked**
+
+- **The ring and the words.** There is ONE compare plot, torque and power on it, both builds: the ring goes on the torque curve alone, as DYNO's does. The pictures, made by me: three rings where the three flags are, the curve running on through; each phrase right at its point, beside the ring, no figure.
+- **A curve with nothing unsettled, to the pixel:** three widths, the cursor off and at five places, with no flag, with a ripple, with a forced point: 54 frames the same as before. (That is the old drawing beside the new, not a golden.)
+- **The accessibility** says the whole names and phrases, and nothing at a settled point.
+- **Can it show early? READ:** it does not compile without N4's file. With it, it needs no bake: it reads the predictor's flags, so rings show as soon as both are in. Nothing wrong in that; but the bake is not what holds it back.
+- A limiter's point is silent. A forced point has DYNO's ring and none here: meant, B says, and its page now does.
+
+| Break (on v2) | What fails |
+|---|---|
+| The words kept from the accessibility (v1) | `GarageUnsettledTest:152` to `:156` |
+| The wrong build's name (v1) | `:154` |
+| **The words not drawn at all** | **NO TEST FAILS:** the new case counts any text the cursor brings |
+| Both lines at one height, one over the other | **NO TEST FAILS** |
+| The ring on the power curve; at the next point; not dashed | **NO TEST FAILS**, each: rings are counted, not placed |
+| The limiter's point marked; a forced one marked | **NO TEST FAILS**, each |
+| The cursor's reach three steps for 0.6 | **NO TEST FAILS** |
+
+- **MEDIUM, for the cases and not the page:** what a person sees here (the words drawn, where the ring stands) is held by nothing but these pictures. For B's next touch.
+- **LOW:** a build beside its own copy reads the same in both lines at 1100, for the names are cut alike. Each line in its curve's ink would tell them apart.
+- **LOW, old, not B's:** the plot's readout lies over its own title at 1100, and COMPARING's second name runs out of its bar.
+
+## 98. `iex-near-on-map-v2` (`b18a860d…`), in the place of section 96's: GO; one LOW
+
+*1 January 2027, 03:00 to 03:11 UTC. Tests only, one file; every line read; plain by `git am` over P's window to 20c. The two cases run, not the whole tier (IE-X's: 1127 of 1127).*
+
+**Section 96's LOW is cured.** Each point is held by itself, and `.named` has a sweep: one point past the edge, the other at every fourth px of the map.
+
+| Break | Before (v1) | **Now** |
+|---|---|---|
+| The first's name lost while the second is past the edge; the second's while the first is | nothing | **`:712`, 2378 places; and `:837`, 228 frames of 298** |
+| No name in the map's top third | nothing | **`:696`, `:712`** |
+| The rings round a point less the last | not tried | `:691`, `:696`, `:712` |
+| Within 12 px of the right edge; idling; a third of the pedal | red | red: `:837`; `:839`; `:839` |
+| The two names changed over | not tried | `:830`, `:837`, `:843` |
+
+**LOW, MEASURED: it can be red where the page is right.** I ended the pull after 1.5 s: the hot vee surges, its second point goes back over the card's left edge, and for one frame its disc is cut there, 6 px wide for 13. The case takes that for no point, stops reading, and says the first has no name. The name is drawn, where it should be.
+- **Not in the drives as they ship:** no cut disc in any frame over eight nudges, on P's window and on the turbo window's `sim` and bake: 16 runs, all green.
+- It is a coin of the sort this file was written to end, if a later engine surges there. A cut disc let by would mend it. Nothing to wait for.

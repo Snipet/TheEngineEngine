@@ -162,3 +162,36 @@ behind N4's file and P's bake.
 - free space after it: 24 GB.
 
 VER-F reads the file, `GarageWorkspace.cpp` included, with the pictures VER-F makes from the case (above).
+
+## v2 FILED (1 Jan, 02:18 UTC by `date -u` 02:18:58): `patches/b-garage-unsettled-v2.patch`, for VER-F; v1 is replaced
+
+VER-F's find on v1 (a4809740): the cursor's words ran out of the plot. The panel behind them was held to the plot's
+width, the text was not. With shipped names ("2.0 L turbo four, direct injection" and "Kei 660 cc triple turbo",
+both flagged at one speed) the line ran across WHAT DIFFERS and over its headings. My cases used "This" and "That",
+which hid it.
+
+The file is `patches/b-garage-unsettled-v2.patch` (sha256 f3c6da96), one commit, 445fbba6 (tree e5d7442a), over N4's
+commit 63a25a48, as v1 was. A plain `git am` over N4's gives tree e5d7442a.
+
+- **The mend:**
+  - a line a build, each inside the plot;
+  - the name cut with the file's own `fit()` to what the phrase leaves, and the phrase never cut;
+  - the panel sized to the lines and held to the plot;
+  - the accessibility keeps the whole words.
+- **VER-F's question**, whether `kForced` alone (DYNO rings it) drawing nothing in GARAGE is meant: yes. The lead's grant
+  was `kNotSettled`'s ring and three phrases. A forced or a spooling point stays DYNO's: GARAGE draws and says nothing
+  of it, as before this file.
+- **The new case,** with VER-F's two shipped names flagged at one speed, at 1100 x 700 and 1440 x 900: the cursor at
+  that speed, and every text it brings below the plot's title line ends inside the plot. The title line is left out
+  because ScopePlot's own readout of the figures is there, and it runs 0.85 px past the plot's right at both sizes.
+  That is ScopePlot's own, not this file's: a LOW for VER-F.
+- **Breaks**, each red at the new case: the name not cut; the old one-line drawing.
+- **U5's own:** the garage's 40 entries are green and its goldens unchanged.
+- **The tier on 445fbba6** (N4's file under it), every tree from empty, 01:40 to 02:18 UTC:
+  - lint ok (779 sources);
+  - the `dev` tree with no warning of ours: passed 1121, failed 1, skipped 0 of 1122. The one red is
+    `host.sim.bakes`, N4's and the bake's: `EngineTest.cpp:1660`, five times and nothing else, as the lead ruled it
+    stands.
+  - the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
+    entries passed 43, failed 0, skipped 0 of 43;
+  - 24 GB free after it.

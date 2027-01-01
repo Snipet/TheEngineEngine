@@ -997,3 +997,273 @@ from a clean build at 01:41.
 - N4, for the turbo window before P's bake: `n4-outlet-heat` bccda863, over the 17, `n4-gate-stroke` and
   `n4-four-spring-45`. It can move only the flat-plane's and the rotary's cells. Those are judged by their nudges: the
   rod for the flat-plane, the displacement for the rotary.
+
+**B's wheel probe behind the keys (IE-C at the lead's word, 01:45):** `b-g29-probe-v4` 009b8235, then `-v5` 5ea06fee.
+P laid both over 5501c828 at 01:52: plain. The tree is **91b169cbf2177c9e0bc727c3507552639e183df4**, IE-C's to the hash.
+`sim` faccf7a1 and `content/builds` 8b7ab8f3 are unmoved. The probe touches `app/`, `shell/`, `docs/controls.md` and
+`tests/shell` alone. P's day tier on 90d2c8d6 stands for everything but the shell's entries; IE-C runs the whole tier on
+91b169cb.
+
+**HEAT for the values bake's push (HEAT, 01:48):** form A is `heat-same-engine-v3` dcad2310, then `heat-predict-start`
+9ca729a7 (unchanged), then `heat-one-road-v3` 7912f03d, filed over main 0429792f.
+- On this window's tree 88ff5605, form A goes on only with `git am -3`; the other two go on plain.
+- Once HEAT's duck (`heat-open-duck-v2`, the window after) lies under it, one-road does not go on: both write `SimHost.cpp`.
+- HEAT lays all three again on that push's base when it stands. P sends HEAT the base.
+
+**20b and 20c (the lead, 01:57):**
+- VER-G: GO on both, nothing open, measured (`ver-g.md` section 63). IE-3's night over both: 30 of 30.
+- Still owed: VER-F's word on the kit's part of `ie3-pin-table-carry`.
+- When it is in, both join. **The tree with 20b, 20c, the keys and B's probe is
+  `5f447ae619b5397d20f1903b8ca49adb54472fcf`** (P laid it at 02:03). Everything goes on plain, with `sim` faccf7a1 and
+  `content/builds` 8b7ab8f3. Without 20b and 20c, the tree is IE-C's 91b169cb.
+- The push: C's mend went out at 01:54 (head 0e841ee6). The window is laid over the mended head once `main` has moved to
+  it. Its `sim` and `content` are ce7e9cf2's, so the hashes stand.
+
+**THE DAY TIER ON 90d2c8d6 (P, a clean build, 01:41:40 to 02:11:36): 1152 OF 1152, rc 0.** The build had 0 warnings
+and lint was ok (798). The worktree was clean before and after. Free bytes went from 24,922,521,600 to 15,406,432,256.
+`host.sim.bakes` passed with the keys. (The lead expected 1151; the count is 1152.) This is the second reading of
+everything but `ui`'s and the shell's entries on the window's tree 5f447ae6, which IE-C runs whole. IE-C confirms the
+tree 5f447ae6 to the hash.
+
+**The count, 1152 for 1151 (P, 02:18):** the entry that is new is **#399, "core: geometry in place: a plenum growing with
+its engine keeps the pressure it stands at"**. It is `s1-high-band-day`'s (15a), a `TEST_CASE` that `ctest -N` lists as
+its own entry, and it passed in the tier (229/1152). It is not `d-signed-speed`'s. That file's one new case ("the
+speed's way: rolling back is under nought ...", `ReverseTest.cpp`) runs inside an existing vehicle entry and adds none
+by `ctest -N`.
+
+**THE BOOSTED BUILDS' AXIS IS SCATTER TO ABOUT A PER CENT (P, measured, 02:22; the lead's 01:02 (2)).** The nudge was
+S1's meaningless one: the wall's redesign drift at `sim/exhaust/duct.fm:379` set to 1.49 or 1.51 for 1.5, on the
+window's `sim` faccf7a1 without the wall. It was run on one binary with `cams.py`, against faccf7a1's own bake. A 1.50
+control (textually different, the same float) gives the same result to the bit on all three builds.
+The knock axis y[1..3], the cells moved (of 64), and their largest move:
+
+| nudge | kei-660-triple-turbo | turbo-four-20-gdi | small-block-57-carb |
+|---|---|---|---|
+| 1.49 | -0.70 / -0.93 / -1.05 %; 4 cells, 0.42 deg | -0.73 / -0.92 / -1.01 %; 29 cells, 3.27 deg; cam 8 | -0.0019 / -0.0027 / -0.0033 %; 1 cell, 0.04 |
+| 1.51 | -0.91 / -1.21 / -1.36 %; 4 cells, 0.43 deg | -0.60 / -0.75 / -0.82 %; 28 cells, 2.70 deg; cam 10 | -0.0023 / -0.0033 / -0.0039 %; 1 cell, 0.02 |
+
+**So the wall's 0.7 % on the kei (and 0.8 % on the turbo four) is inside what a change that means nothing gives.**
+- The boosted builds' load axis is a coin to about 1 %.
+- The turbo four's knock table is a coin in 28 or 29 of 64 cells, up to 3.3 deg.
+- The NA axis is a coin in its 5th to 6th significant digit.
+What this means:
+- **For the owner's table of moved cells in any values bake:** a boosted build's moved cell is read against that depth.
+- **For the rounding card:** four or five digits holds the NA axes. It cannot hold a boosted axis that moves by a per
+  cent for nothing, because a grid coarse enough to hold it would be coarser than the table's purpose. A boosted axis
+  would want to be set from the build's stated boost, not measured from a run. That is C's to weigh.
+The wall still lands with a values bake. Data: `docs/handoffs/probes/p-boosted-axis-nudge.txt`.
+
+## "The axis from the build's stated boost, not measured": the first half of the card (P, 02:30 UTC; for C and N4; rides no window)
+
+**(a) What sets a knock table's load axis today** (`host/src/Bake.cpp`, `knockBake`, read on faccf7a1):
+- The axis is eight loads, evenly spaced from 0.2 atm to `most` (lines 1159 to 1166).
+- `most` is the largest `load` of any valid measured cell, floored at 0.3. It is not a stated figure.
+- A cell's `load` is its point's first field, `engine.manifold`, over 101325 (line 1143): the manifold pressure the
+  predictor's point read.
+- On a turbo, the top step is full pedal with `boost.target` set to the build's own top (lines 1042 to 1044, "boostAuto
+  on"). So `most` is the manifold pressure the gate's loop actually reached at the highest speed that reached it.
+- **So it is a maximum over runs of a closed boost loop.** A 1 % change of a duct's constant moves it about 1 % because
+  the loop's settling and overshoot at the top target move: the measured figure is that sensitive, and the maximum picks
+  whichever point overshot most.
+- On the NA builds it is the wide-open manifold, near 1.0, which a nudge moves only in the 5th digit.
+
+**(b) What "stated" would be, build by build:** 1 + `boost.target` / 101325, the top target the bake itself commands.
+Against today's shipped axis top:
+
+| build | kind | target, kPa | stated top, atm | today's top | today over stated |
+|---|---|---|---|---|---|
+| `boxer-four-turbo-unequal` | Turbo | 100 | 1.9869 | 1.9889 | +0.10 % |
+| `flat-plane-v8-39-twin-turbo` | Twin turbos | 130 | 2.2830 | 2.2756 | -0.33 % |
+| `inline-five-turbo-rally` | Turbo | 130 | 2.2830 | 2.3046 | +0.94 % |
+| `kei-660-triple-turbo` | Turbo | 65 | 1.6415 | 1.6469 | +0.33 % |
+| `rotary-twin-13` | Twin turbos | 70 | 1.6908 | 1.7273 | +2.16 % |
+| `straight-six-twin-turbo-30` | Twin turbos | 100 | 1.9869 | 1.9844 | -0.13 % |
+| `supercharged-v8-62` | Supercharger | 62 | 1.6119 | 1.6094 | -0.16 % |
+| `three-cylinder-10-turbo` | Turbo | 100 | 1.9869 | 1.9883 | +0.07 % |
+| `turbo-four-20-gdi` | Turbo | 120 | 2.1843 | 2.2165 | +1.47 % |
+| `twin-turbo-hot-vee-v8-40` | Twin turbos | 120 | 2.1843 | 2.1867 | +0.11 % |
+| `v6-35-twin-turbo-pickup` | Twin turbos | 100 | 1.9869 | 1.9916 | +0.23 % |
+
+- Nine of the eleven are within 0.35 %.
+- The turbo four (+1.47 %), the rotary (+2.16 %) and the five (+0.94 %) overshoot their own target by more than the
+  nudge's reach. On those three the measured axis is the loop's overshoot, not the build.
+- The supercharger has no loop: its boost is its pulley's, so its `target` field is not what it reaches. Its stated top
+  would come from its ratio, N4's field, and wants N4's word.
+- The NA builds' stated top would be 1.0 against today's 0.990 to 1.016.
+
+**(c) THE TEST, with the axis HELD.** P's prediction: that the cells would still move. P did not write it down before the
+run, so it counts for nothing here. P took the nudged bakes (1.49 and 1.51 at `duct.fm:379`, on faccf7a1, one binary)
+and read every row onto faccf7a1's own axis by the bake's own interpolation (linear, clamped at the ends), against
+faccf7a1's table:
+
+| nudge | build | cells moved, raw | over 0.5 deg, raw | largest, raw | cells moved, axis held | over 0.5 deg, held | largest, held |
+|---|---|---|---|---|---|---|---|
+| 1.49 | kei | 4 | 0 | 0.42 | 5 | 0 | 0.41 |
+| 1.49 | turbo four | 29 | 6 | 3.27 | 33 | 5 | 3.35 |
+| 1.51 | kei | 4 | 0 | 0.43 | 5 | 0 | 0.42 |
+| 1.51 | turbo four | 28 | 8 | 2.70 | 35 | 7 | 2.35 |
+
+**THE CELLS DO NOT HOLD ON A FIXED AXIS: the turbo four still moves 5 to 7 cells by over half a degree, up to 3.35.**
+So the axis is not the cause of the cells' scatter. The cells themselves are coins: each cell's mean retard over a
+boost loop that settles differently. **By the lead's own test, this card is another.** A stated axis would make the
+byte diff of the axis quiet, but it would not make the tables steady.
+Caveat: holding the axis by reading again is not the bake run with its axis pinned. The measured cells' own loads move
+too, and re-reading uses them as they fell. The bake has no door to pin its axis (the axis is made after the
+measuring), so a pinned run needs C's code.
+
+**(d) What it would cost, if it were done anyway:** one `kKnockBakeVersion`. Every boosted table's axis would move once,
+by today-over-stated: up to 2.2 % on the rotary and 1.5 % on the turbo four, and within 0.35 % on nine. Their cells
+would be re-read once, and then bake to the same scatter as now. The NA tables would move by up to 1.6 % (the hot
+hatch's 1.0155) if their top were stated as 1.0. It buys a quiet axis for a keys window and nothing for the cells.
+
+**What the cells want instead (P's reading, for C and N4):** the scatter is per cell, in a closed loop's settling. So
+it is the tie rule's to judge: a cell moves only outside its own nudge range, as ruled at 07:05. The boosted builds'
+ranges will be wide, the turbo four's to 3 deg. The owner's table carries the "within a meaningless nudge's reach"
+column, filled from these nudges. Data: `docs/handoffs/probes/p-boosted-axis-held.txt`.
+
+## The second half: why a boosted knock cell moves 3 degrees for nothing. PREDICTIONS, written and pushed before any run (P, 02:32:50 UTC)
+
+What P read first (the code, faccf7a1):
+- A knock cell is `retardMean`, knock control's mean retard at a predictor point (`Bake.cpp` 1144).
+- On a knock-limited point, the predictor takes that mean over the last two windows of `knockWindowSeconds` (1 s each).
+  It calls the point settled when the two windows agree within the tolerance, or at `knockMostSeconds` (8 s)
+  (`Predict.h` 101 to 107).
+- The retard is a sawtooth: a step per knock, given back at some 2 deg/s.
+- A cell whose mean is over 12 deg is measured again with the table applied, up to twice, and its residual is added.
+- `cams.py` bakes the spark, then the cam, then the spark again on the cam'd build. So a cam cell that flips also moves
+  the second spark bake's cells.
+- `tee-dyno --bake-spark` takes `--window`, `--most`, `--hold` and `--boost-hunt` as they stand, so the dwell tests need
+  no hook. `tee-dyno --predict --history` gives a point's cycles against time.
+
+PREDICTIONS:
+- **P1.** With the turbo four's cam table held (its shipped build, spark bake alone, the three `sim`s 1.50, 1.49 and
+  1.51), several cells still move by over 0.5 deg across the three. Most of the 3 deg is the spark stage's own, not a
+  cam cell flipping.
+- **P2.** The most-moved cells are knock-limited points, most of them with corrections (a mean over 12 deg). There the
+  boost has settled: not `boostHunting`, with the boost swing over the two windows under 1 kPa. What moves is the
+  retard sawtooth's mean over two 1 s windows, because the count of knocks in two seconds is small. Cells that held are
+  points under the knock limit (0 retard), or far into it with many knocks a second.
+- **P3.** A longer window shrinks the three-nudge spread about as one over the square root of the window's length. So
+  4x (`--window 4 --most 32`) about halves it, and to stand within 0.1 deg a 3 deg cell would need some (3/0.1)^2, about
+  900x, which is no dwell anyone would buy. **A longer dwell alone will NOT hold the cells to 0.1 deg.** It will bring
+  the worst to about 1.5 deg at 4x.
+- **P4.** The 1.49 / 1.51 nudge changes WHEN the knocks fall, not where the mean heads: the same mean within its own
+  standard error, a different draw.
+- **P5.** The NA small-block's 0.04 is the same mechanism in small: one cell at the knock limit's edge.
+The runs follow. Each result is set beside its prediction, right or wrong.
+
+**RESULTS, run 1 (02:36): the turbo four's spark bake alone, its shipped build (cam held), `tee-dyno --bake-spark` with the
+defaults, on `sim`s 1.50, 1.49 and 1.51 (about 37 s each, 368 to 382 s of engine time).**
+- **P1: RIGHT.** The cells move without the cam. 1786 rpm at 1.05 atm reads 0.0, 3.3 and 0.0. 5714 at 1.96 reads 1.5,
+  1.3 and 0.0. 1000 at 0.78 reads 11.5, 11.3 and 12.4. 4929 at 1.93 reads 2.3, 2.5 and 3.3.
+- **P2: WRONG in its mechanism.** The measured points' own mean retards move by only 0.3 to 0.4 deg across the three
+  nudges, deep cells and shallow alike (`docs/handoffs/probes/p-t4-spark-points.txt`). The big moves come from two
+  CLIFFS in the bake's rules, not from a read still moving:
+  1. **The knock limit's cliff** (`Bake.cpp` 1149): `cell.limit = retardMean >= knockLimit ? retardMean + margin : 0`.
+     With `knockLimit` 0.5 and `margin` 2.0, a point whose mean retard reads 0.6 writes 2.6 deg, and one that reads 0.4
+     writes 0. At 5714 rpm and 100 kPa the point read 0.6, 0.6 and 0.3, so the cell at 1.96 reads 1.5, 1.3 and 0.0. A
+     0.3 deg coin in the read becomes a 2.6 deg step in the table.
+  2. **The cascade's cliff** (`Bake.cpp` 1095 to 1112): a lower step is measured only at the speeds still knocking at
+     the step above. At 1786 rpm and pedal 0.25, the point read 0.3, **0.6** and 0.3. Only on 1.49 did it pass 0.5, so
+     only 1.49 measured 0.15 and 0.08 there (50 points against 48). Those two new points put 3.3 deg into the cell at
+     1.05 atm, where the other two read 0.0.
+  The boost at these points is not hunting: the loads agree within 0.03 atm.
+- **P4: RIGHT, as far as it goes.** The nudge moves each point's mean within about 0.2 deg of the others, which is a
+  different draw of the same mean. The cells are near a cliff, and the draw decides which side they fall on.
+- **P3, longer dwell:** running now (`--window 4 --most 32`). **P5:** the small-block follows.
+
+**RESULTS, run 2 (02:43): the same three with the dwell four times as long** (`--window 4 --most 32`). Each bake took
+104 to 111 s against about 37, with 948 to 967 s of engine time against 368 to 382.
+
+| measure over the three nudges | default (1 s windows) | 4 s windows |
+|---|---|---|
+| points measured in all three | 45 (3 only in some) | 45 (3 only in some) |
+| knocking points' mean-retard spread, mean | 0.20 deg | 0.14 deg |
+| the same, largest | 0.40 deg | **2.10 deg** |
+| points' load spread, mean and largest | 0.019, 0.080 atm | 0.029, **0.390 atm** |
+| the axis's top | 2.22, 2.19, 2.25 | **2.38, 2.21, 2.28** |
+| 1786 rpm at about 1.07 atm | 0.0, 3.3, 0.0 | 0.0, 0.0, 3.0 |
+| 1000 rpm at about 0.8 atm | 11.5, 11.3, 12.4 | 14.6, 11.5, 13.0 |
+
+- **P3: RIGHT that a longer dwell alone does not hold the cells. WRONG in how.** The typical read's spread falls less
+  than one over the square root would have it: 0.20 to 0.14, where 0.10 was predicted. And the longest dwells find
+  points that move far: one load by 0.39 atm, one retard by 2.1 deg, the axis's top by 7 %. N4 names that (22:32): a
+  two-valued or hunting held point, such as the turbo four at 1700 to 1800 rpm. The cliffs flip as before. A longer
+  dwell costs 2.8x per boosted build and buys nothing here.
+- **P5: RIGHT.** The small-block's one knocking cell, 1000 rpm at 0.99 atm, reads 3.0, 3.1 and 3.0. It is the same read
+  of a mean retard (about 1.0 deg plus the 2.0 margin), moving by 0.1. It sits far enough over 0.5 that no cliff flips
+  it. Its spark bake takes 5 to 7 s.
+- **The axis (N4, 02:32, and the code):** a cell's `load` is `engine.manifold` read at the point's END (`PredictPoint::fields`:
+  "values at the point's end"). It is one sample, not a mean. N4 measured that the loop's MEAN stands on the target
+  (120.0 kPa for 120 held 20 s; the rotary's 70.0 for 70), and that the boost breathes about it by 1.1 to 4.7 kPa (4 to 11
+  on the rotary). So the axis's top, the most of the end samples, takes a peak of the breathing where it means a level.
+  That explains today's +1.5 % and +2.2 %. N4's warning: a build with an ECU boost map (the four, the kei) has its target
+  by speed, so its stated top is the map's most. N4's word for the supercharger: no closed form. Take the MEAN manifold
+  held at the table's fastest speed, full pedal, from the bake's first step, rounded up to a 0.05 step.
+
+**What would make the cells hold (P's reading, for C's code and N4's loop; no file):**
+1. **Take the cliff out of the cell's rule.** Today a read of 0.6 writes 2.6 and one of 0.4 writes 0. Make the written
+   cell continuous through the knock limit: for example, no margin at 0, rising to the full margin by about 1.5 deg of
+   read. A 0.3 deg coin in the read then moves the cell by about 0.3 to 0.5 deg, not 2.6.
+2. **Take the cliff out of the cascade.** Today a lower step is measured only where the step above read 0.5 or more.
+   Measure it where the step above read over a lower bar (0.2), or always. Always costs about +50 % of the points on the
+   turbo four (72 against 48), some 55 s against 37 at the defaults.
+3. **The load a cell stands at: a mean over its counted windows, not the end sample.** N4 measured that the loop's mean
+   is steady while its sample breathes. With (1) and (2) this also gives the axis a level, not a peak.
+4. **A longer dwell: not bought** (run 2).
+What the cells' scatter would be after (1) to (3) is a prediction: the read's own, about 0.2 deg on the turbo four and
+0.1 on the NA builds. It is untested, since each needs C's code. **(2) of the lead's ask, "the loop held open at the
+bake's point", is NOT tried.** It needs a hook in the predictor, and the cliffs already account for the 3 degrees.
+Data: `docs/handoffs/probes/p-t4-spark/`.
+
+## The order of pushes, ruled (the lead, 02:45; recorded 02:46)
+
+**C takes the finding (C is the bake's author).** C's form:
+- the cell rule `limit = (read + margin) × s`, where s is a smoothstep from 0 at a read of 0.25 to 1 at 1.5;
+- the cascade's bar moves with it to 0.25;
+- a cell's load is the mean over its windows;
+- `kKnockBakeVersion` 9;
+- P's nudge becomes a night case, red today.
+
+Reads of 1.5 or more write exactly what they do today.
+
+**The turbo window's values bake is held for both of C's bake versions: the knock rule first (not before about 09:00
+UTC), then the cam stage band (`kCamBakeVersion` 10).** One values bake goes on top of both, not two.
+
+**The order of pushes:**
+1. C's mend. It is out; `main` waits on Windows and C's pinned measure.
+2. This window: the 30 files on 5f447ae6, then G's `g-rebuild-row-hold` (13a) and C's small tests file.
+3. The turbo window:
+   - N4's files, with `n4-outlet-heat` as its condition;
+   - C's two bake versions;
+   - P's values bake;
+   - S1's `s1-wall-carry-v3`, behind the outlet's cure;
+   - HEAT's form A.
+
+In that bake, the owner's table of moved cells reads each boosted build against the NEW scatter. P's prediction is
+some 0.2 deg on the turbo four; the night case measures it.
+
+**THE TWO-PART CUT (B) IS WITHDRAWN (the lead, 02:49).** The cut tree has another `sim` (547af1fb, not faccf7a1). It
+would owe its own keys chain and keys commit, and by tonight's rule its own whole night, including X's `combo`, which
+is seven to nine hours. That makes it a tree nobody ran.
+- If the owner has not answered when the window is ready, the DEFAULT is **two parts WHOLE on 5f447ae6**, about 240 min
+  middling against the 233 line. The line is the lead's own two thirds of the job's 350 minutes, not GitHub's limit.
+  Going over by 7 minutes is recorded as an exception with its reason.
+- If the owner says three: three parts whole, the same tree.
+- The cut comes back only if the whole list cannot fit under the job's limit on the slowest class.
+P's cut tree (0993d9b4, with K's split; release build) had been built before the withdrawal reached P. Its
+`ctest --preset nightly -N` counts **296**, matching K's count (`docs/handoffs/probes/p-cut-tree-nightly-N.txt`). It is
+kept for the record only.
+
+**The window after the keys window, as HEAT gives it (03:12; H2's yes still to come; not laid by P yet):**
+1. `h2-opened-parts-v2` 2f828e73;
+2. `heat-switch-keeps-v2` 94c04a54, `sim` 283084f0 on 88ff5605;
+3. H2's air conditioner v3, not filed;
+4. H2's rotaries, not filed;
+5. `heat-open-duck-v2`, its tier to run, no `sim`;
+6. `heat-angle-glide`, its tier running;
+7. `ie3-bank-glide` 1ef8f363, tests only.
+HEAT tried them by plain `git am` with H2's drafts: all plain, `sim` d742a746 at the end, the same with HEAT's two
+before H2's two. Their base is 88ff5605; this window's final tree is now 5f447ae6 (B's probe behind), so they are to be
+laid again there. P lays and hashes them as their sums are filed. They move `sim`, so that window owes its own keys
+chain.

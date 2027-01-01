@@ -18,7 +18,7 @@ the two are never both said.
 | START pressed and the engine does not turn | **the engine is not starting: the starter does not turn it: a lighter build, or the starter's dial** | the build, or the starter | B |
 | a gear in, the clutch up, START held | **No start with a gear in** / **Hold Left Shift, or N** | the clutch or neutral | IE-1 |
 | the engine stopped by its own faults (a value out of bounds, say) | the stop's reason, then **press start** | START, once the value is put right | already in the application; true as of HEAT's `heat-one-road` refile ** |
-| a program that cannot start even on its own defaults (a broken `sim` folder, no memory; only with `--checks`) | the reason, then **restart the application** | a restart | already in the application |
+| a start that keeps failing (a fresh engine cannot be made, tried again every quarter of a second) | the reason, then **trying again** (clears when one starts) | nothing to do: it recovers by itself | B, in place of today's "restart the application" *** |
 
 \*\* **HEAT's refile (00:09 UTC, 1 Jan, by the lead)**, about a value that failed the bounds check:
 - START with the value still in place: it is tried, stopped again, and the window says why and "press start".
@@ -28,8 +28,19 @@ the two are never both said.
   belongs to the program, not to an instance. Mended: a fresh instance is tried eight times, a quarter of a second
   apart.
 - So this row is true as of HEAT's refile (for the values bake's push) and NOT before it.
-- "restart the application" stays only for a program whose start fails eight times on its own defaults, which no
-  value of a document can cause, and only in a build with checks.
+- (Superseded: see \*\*\* below. "restart the application" is asked nowhere.)
+
+\*\*\* **HEAT's `heat-one-road-v3` and C's read of it (the lead, 01:50 UTC, 1 Jan): "restart the application" goes.**
+- With v3, a fresh instance is tried again every quarter of a second for as long as an engine is wanted. After 8
+  tries (some 2 s) the host says "a fresh instance failed too", and today's words then tell you to restart the
+  application. But the host then recovers by itself, once the clashing curve ends. So those words would be false
+  where they are shown.
+- The two roads where they looked true are not: a broken program is cured by mending it (the reloader), and running
+  out of memory stops the engine with no words at all (an old LOW).
+- In their place, true words in the voice of the other stop lines: "the engine could not be started: trying again".
+  They clear when one starts. No restart is asked anywhere.
+- True as of HEAT's v3 and C's read of it, and not before. In code it rides with my not-starting words:
+  `app/Offline.cpp` (the stop's forms, today's line 132) and its case, after your word and IE-1's `ie1-gear-says` v3.
 
 **H2's answer (23:18 UTC)**, on what a frame can read of *why*:
 - The simulator has no empty tank, no dead pump and no failed coil. So "no fuel" or "no spark" is never the cause,

@@ -51,12 +51,12 @@
         for (const en::Choice& c : en::choices())
         {
             if (c.shape == en::Shape::row || c.shape == en::Shape::rotary) continue; en::choose(doc, c); f.show(f.find("engine")); f.selection().clear(); rig.host->tick(8); f.inspectorRows()->rows().fold("BY HAND", false); rig.host->tick(5);
-            for (int b = 0; b < int(c.bankAngle.size()); ++b) for (const float dx : { -10.f, 10.f })
+            const std::string made = rig.build->save(); for (int b = 0; b < int(c.bankAngle.size()); ++b) for (const float dx : { -10.f, 10.f })
             {
                 en::choose(doc, c); rig.host->tick(5); const std::string path = "engine.bankAngle[" + std::to_string(b) + "]"; const double was = doc.get(doc.find(path)); f.openInspectorValue(path); PRESS_KEYS(*rig.host, "escape"); rig.host->tick(40); const funkgui::Rect v = f.inspectorValueRect(path);
                 rig.host->press(v.centreX(), v.centreY()); rig.host->moveTo(v.centreX() + dx, v.centreY(), 5); rig.host->release(); rig.host->tick(5); const double at = doc.get(doc.find(path));
                 f.openInspectorValue(path); char t[24]; std::snprintf(t, sizeof t, "%g", was); std::string keys; for (const char* q = t; *q; ++q) keys += (keys.empty() ? "" : ",") + std::string(1, *q); PRESS_KEYS(*rig.host, (keys + ",return").c_str()); rig.host->tick(5);
-                p.player->reset(); p.follow(*rig.build, "c"); p.run(40); const en::Chosen now = en::chosenOf(doc); std::string words; for (const auto& e : tee::ui::pages::outline(doc, en::sidebar(doc, rig.units, en::SidebarPart::layout))) if (e.kind == tee::ui::OutlineEntry::Kind::note && now.refused) words += e.text.substr(0, 110) + " / ";
+                p.player->reset(); p.follow(*rig.build, "c"); p.run(40); const en::Chosen now = en::chosenOf(doc); static int total = 0, same = 0; ++total; same += rig.build->save() == made; std::printf("  [%d of %d the bytes as before]", same, total); std::string words; for (const auto& e : tee::ui::pages::outline(doc, en::sidebar(doc, rig.units, en::SidebarPart::layout))) if (e.kind == tee::ui::OutlineEntry::Kind::note && now.refused) words += e.text.substr(0, 110) + " / ";
                 std::printf("  %s bank %d from %g dragged to %.1f, then %s typed (%.1f): %s; the simulator %s, fires %s %s %s\n", idOf(c).c_str(), b + 1, was, at, t, doc.get(doc.find(path)), now.refused ? "REFUSED" : now.choice == &c ? "the choice again" : "by hand", vgb::num(p, "layoutRefused") != 0 ? "REFUSES" : "takes it", vgb::text(vgb::gaps(vgb::fires(p, int(vgb::num(p, "lay.n"))))).c_str(), vgb::says(rig, "A").c_str(), words.c_str());
             }
         }
@@ -71,23 +71,35 @@
         rig.host->release(); rig.host->tick(20); shot("let go"); f.inspectorRows()->rows().fold("BY HAND", true); rig.host->tick(20); shot("folded, close"); return 0;
     }
 
-    // the same pin moved in the CRANK PIN page's table: a cell dragged down, and the controller's step
+    // every pin of every layout in the CRANK PIN page's table: a cell dragged down and up, typed, stepped by a controller; beside the same pin on its crank
     BUILD_TEST(vgBankTable, "build.vg.banktable")
     {
-        load(rig, "archetypes/v6-35-na.json"); tee::ui::FieldDoc& doc = *rig.doc; tee::ui::AppFrame& f = *rig.frame; en::choose(doc, *en::kindsOf(en::Shape::vee, 8).front()); f.show(f.find("engine")); f.selection().clear(); rig.host->tick(20);
-        const std::string saved = rig.build->save();
-        for (int cell = 0; cell < 8; ++cell) for (const float dy : { 6.f, -6.f })
+        load(rig, "archetypes/v6-35-na.json"); tee::ui::FieldDoc& doc = *rig.doc; tee::ui::AppFrame& f = *rig.frame; const auto fire = [&](const en::Choice& c, int k) { const int b = int(doc.get(doc.find("engine.bank[" + std::to_string(k) + "]"))); double t = std::fmod(doc.get(doc.find("engine.bankAngle[" + std::to_string(b) + "]")) - doc.get(doc.find("engine.pin[" + std::to_string(k) + "]")) + 1080.0, 360.0); if (t > 359.9995) t = 0; (void)c; return t + 360.0 * doc.get(doc.find("engine.fireRev[" + std::to_string(k) + "]")); };
+        int n[4] = {}, off[4] = {}, undone[4] = {}, redone[4] = {}, crossed = 0, back = 0, backs = 0, still = 0; std::string eg;
+        for (const en::Choice& c : en::choices())
         {
-            for (int p = 0; p < f.inspectorPageCount(); ++p) if (f.inspectorTitle(p) == "CRANK PIN" || f.inspectorTitle(p) == "Crank pin") f.showInspectorPage(p);
-            rig.host->tick(10);
-            tee::ui::MapEdit* t = nullptr;
-            if (f.inspectorRows() == nullptr && f.inspector() != nullptr) for (const auto& item : f.inspector()->items()) if (t == nullptr) t = dynamic_cast<tee::ui::MapEdit*>(item.get());
-            if (t == nullptr) { std::printf("  no table; pages:"); for (int p = 0; p < f.inspectorPageCount(); ++p) std::printf(" %s", f.inspectorTitle(p).c_str()); std::printf("\n"); return 0; }
-            const funkgui::Rect r = t->cellRect(cell, 0); const std::string path = "engine.pin[" + std::to_string(cell) + "]"; const double was = doc.get(doc.find(path));
-            rig.host->press(r.centreX(), r.centreY()); rig.host->moveTo(r.centreX(), r.centreY() + dy, 4); rig.host->release(); rig.host->tick(10);
-            std::printf("  TABLE pin %d from %.1f to %.1f: '%s' %s\n", cell + 1, was, doc.get(doc.find(path)), vgb::says(rig, "F").c_str(), vgb::says(rig, "A").c_str()); while (rig.build->save() != saved && rig.build->undo()) {} rig.host->tick(5);
+            if (c.shape == en::Shape::row || c.shape == en::Shape::rotary) continue; en::choose(doc, c); f.show(f.find("engine")); f.selection().clear(); rig.host->tick(10);
+            for (int cell = 0; cell < c.count; ++cell) for (int how = 0; how < 4; ++how) for (const double way : { -1.0, 1.0 })
+            {
+                for (int p = 0; p < f.inspectorPageCount(); ++p) if (f.inspectorTitle(p) == "CRANK PIN") f.showInspectorPage(p);
+                rig.host->tick(3); tee::ui::MapEdit* t = nullptr; if (f.inspectorRows() == nullptr && f.inspector() != nullptr) for (const auto& item : f.inspector()->items()) if (t == nullptr) t = dynamic_cast<tee::ui::MapEdit*>(item.get());
+                if (t == nullptr) { std::printf("  no table\n"); return 0; }
+                const funkgui::Rect r = t->cellRect(cell, 0); const std::string path = "engine.pin[" + std::to_string(cell) + "]", saved = rig.build->save(); const int pin = doc.find(path); const double was = doc.get(pin); std::vector<double> f0; for (int k = 0; k < c.count; ++k) f0.push_back(fire(c, k)); const double rev = doc.get(doc.find("engine.fireRev[" + std::to_string(cell) + "]")); const std::uint64_t st = rig.build->undoStep();
+                const auto type = [&](double v) { char b[24]; std::snprintf(b, sizeof b, "%g", v); rig.host->click(r.centreX(), r.centreY()); rig.host->tick(2); TYPE_TEXT(*rig.host, std::string(b) + "\n"); rig.host->tick(2); };
+                if (how < 2) { rig.host->press(r.centreX(), r.centreY()); rig.host->moveTo(r.centreX(), r.centreY() - float(way) * (how ? 40.f : 5.f), 4); rig.host->release(); }
+                else if (how == 2) type(std::clamp(was + way * 12.0, 0.0, 360.0));
+                else { rig.host->click(r.centreX(), r.centreY()); for (int k = 0; k < 3; ++k) f.edit(way > 0 ? tee::ui::EditCommand::valueUp : tee::ui::EditCommand::valueDown); }
+                rig.host->tick(60); const double by = doc.get(pin) - was; if (by == 0) { ++still; continue; }
+                ++n[how]; double worst = 0; for (int k = 0; k < c.count; ++k) worst = std::max(worst, std::fabs(std::remainder(fire(c, k) - f0[std::size_t(k)] + (k == cell ? by : 0.0), 720.0))); if (worst > 0.01) { ++off[how]; if (eg.size() < 400) eg += idOf(c) + " pin " + std::to_string(cell + 1) + " how " + std::to_string(how) + " by " + std::to_string(by) + "; "; }
+                crossed += doc.get(doc.find("engine.fireRev[" + std::to_string(cell) + "]")) != rev; const std::string mid = rig.build->save();
+                if (how < 2) { type(was); ++backs; if (rig.build->save() == saved) ++back; rig.build->undo(); rig.host->tick(2); }
+                if (rig.build->undo() && rig.build->save() == saved && rig.build->undoStep() == st) ++undone[how]; if (rig.build->redo() && rig.build->save() == mid) ++redone[how]; rig.build->undo(); rig.host->tick(2);
+                if (rig.build->save() != saved) { en::choose(doc, c); rig.host->tick(5); }
+            }
         }
-        return 0;
+        for (int h = 0; h < 4; ++h) std::printf("VG table %s: %d moves, %d off a real crank's, one undo %d, redo %d\n", h == 0 ? "dragged a little" : h == 1 ? "dragged far" : h == 2 ? "typed" : "stepped by a controller", n[h], off[h], undone[h], redone[h]); std::printf("  over the turn %d; the first number typed back: %d of %d the bytes as before; did not move %d; %s\n", crossed, back, backs, still, eg.c_str());
+        // the page by eye: the table with a pin dragged
+        en::choose(doc, *en::kindsOf(en::Shape::vee, 8).front()); rig.host->resize(1280, 900); rig.host->tick(10); for (int p = 0; p < f.inspectorPageCount(); ++p) if (f.inspectorTitle(p) == "CRANK PIN") f.showInspectorPage(p); rig.host->tick(5); for (const auto& item : f.inspector()->items()) if (auto* t = dynamic_cast<tee::ui::MapEdit*>(item.get())) { const funkgui::Rect r = t->cellRect(0, 0); rig.host->press(r.centreX(), r.centreY()); rig.host->moveTo(r.centreX(), r.centreY() - 30, 4); rig.host->release(); break; } rig.host->tick(60); TEE_PICTURE(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), std::string("/tmp/vg-pin.png")); return 0;
     }
 
 // added to verg-open-duck for the drag heard:         else if (act.rfind("drag:", 0) == 0) { play(5 + later); rec(); play(1); std::istringstream st(act.substr(5)); std::string one; while (std::getline(st, one, ';')) { std::istringstream fs(one); std::string f; build.beginGesture(); while (std::getline(fs, f, '+')) { const auto k = f.find('='); const auto b0 = f.find('['); if (!build.set(f.substr(0, b0), std::atof(f.c_str() + k + 1), std::size_t(std::atoi(f.c_str() + b0 + 1)))) std::printf("NOT TAKEN %s\n", f.c_str()); } build.endGesture(); play(0.1); } play(4); }

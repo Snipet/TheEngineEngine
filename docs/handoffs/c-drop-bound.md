@@ -2,7 +2,7 @@
 
 *The macOS red of the push after the round (run 53049823445, head ce7e9cf2, job macos-arm64): `host.sim.bakes`, `tests/host/EngineTest.cpp:3405`, `CHECK(seconds < 0.1)` read 0.1139 s. The lead's orders of 23:25 and 00:48 UTC.*
 
-**File:** `docs/handoffs/patches/c-drop-bound.patch`, commit `625f15a3` over `ce7e9cf2`. One file, `tests/host/EngineTest.cpp`, +8/-8, all of it inside the one block "an Economy service dropped while it prepares returns at once" (lines 3376 to 3406). The block keeps its 31 lines: every other line of the file is the same, at the same line number, so no other case's `__LINE__` moves. Nothing under `host/`. sha256 `50fa4dd6eb60557ae4f9e8464fe97765e8ccfcec770dbb84e61e4b6a7f511c3e`; patch-id `784dbd49c9132398f69ae27f12d703ad7a7c43ed`. Lint ok on the patched tree (784 sources). The whole default tier on it: running at filing (the lead's word, 01:23: file now, the count after); its count is added here when it ends.
+**File:** `docs/handoffs/patches/c-drop-bound.patch`, commit `625f15a3` over `ce7e9cf2`. One file, `tests/host/EngineTest.cpp`, +8/-8, all of it inside the one block "an Economy service dropped while it prepares returns at once" (lines 3376 to 3406). The block keeps its 31 lines: every other line of the file is the same, at the same line number, so no other case's `__LINE__` moves. Nothing under `host/`. sha256 `50fa4dd6eb60557ae4f9e8464fe97765e8ccfcec770dbb84e61e4b6a7f511c3e`; patch-id `784dbd49c9132398f69ae27f12d703ad7a7c43ed`. Lint ok on the patched tree (784 sources). The whole default tier on it, alone: passed 1127, failed 0, skipped 0 of 1127 (2091 s; run at filing, by the lead's word of 01:23, and ended before 02:07).
 
 ## Is the drop slower by the push? No (measured)
 

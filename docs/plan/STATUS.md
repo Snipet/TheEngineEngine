@@ -58,6 +58,27 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**1 Jan 02:55 UTC: `main` IS AT 0e841ee6 (fast-forwarded from 0429792f at 02:53:32, not forced): THE PUSH AFTER THE
+ROUND AND C's MEND OF ITS ONE RED.** WHAT IT BRINGS OVER 0429792f (39 files outside `docs/`, none under `sim/` or
+`content/`): the bgfx crash at a change of the window's size worked around in our own build (`m3-bgfx-render-area`;
+D-12); the quality's hold and the full-rate cards (B); the Economy bake on the predictor's workers with its keep (C);
+AIR's two names kept apart (IE-X); the Windows and macOS looks as scripts (IE-C); X's judge with its known ceiling
+(v5); the night's lists in two parts (K). ITS RUNS: ce7e9cf2, run 53049823445: Linux, Windows, asan green, both
+long-run parts green (289 of 289), macOS red on one wall clock (`EngineTest.cpp:3405`, 0.114 s for 0.1); C's mend
+(`c-drop-bound`, tests only: the fact in place of the clock) pushed with no "[soak]" line as 0e841ee6, run
+53072142265: GREEN IN ALL FIVE (Linux 1127, Windows 1115, macOS 1125 with `host.sim.bakes` green, asan 503). THE SOAK
+OF ce7e9cf2 STANDS FOR THE MENDED HEAD by IE-C's proof (`iec-mend-proof.md`: one file; 64 of 65 programs the same by
+sha256; both host entries whole and green on the mended tree with every printed figure compared). ONE CONDITION ADDED
+ON THE WAY AND MET: K's read of the soak logs on runners of equal speed: the Economy player beside a bake 0.34 to 3.0
+ms (C's file: three lowered workers where one ran on four cores): C's pinned measure (2 and 4 cores, alone and four
+abreast, both trees): no block late on the mended tree where the old tree had two; the cost (the middle up some 2.3 ms
+four abreast) recorded; the lever (two workers while a device plays) measured with the knock rule. `main`'s own run:
+53078644581. NOTHING WAS RUN AGAIN. NEXT: the `sim` window (30 files on tree 5f447ae6, its night running; G's row
+file, C's small tests file and K's split to join; two parts whole unless the owner says three); then the turbo window,
+whose values bake is held for C's knock rule (version 9) and the cam stage band (version 10). THE OWNER's TURBO
+COMPLAINT IS RUN TO GROUND IN THE PHYSICS: the pipes before the turbine reckoned at the outside's pressure
+(`duct.fm:363`; N3, N4) and a tail's bore that does not know of the boost (N3): G's two cards.
+
 **31 Dec 19:45 UTC: `main` IS AT 0429792f (fast-forwarded from b8aa4a4a at 19:44, not forced): THE APPLICATION's ROUND
 HAS LANDED.** Its two steps and two one-file mends: A (a806ea1a), B (9c851746, with the new click judge, the night in
 two parts, the guard on skipped entries), then one attribute for Windows (fd8c6827) and one header for the Mac's

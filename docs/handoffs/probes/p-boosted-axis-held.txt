@@ -1,0 +1,4 @@
+1.49 kei-660-triple-turbo raw: moved 4 >0.5deg 0 max 0.42 | axis held: moved(>0.01) 5 >0.5deg 0 max 0.41
+1.49 turbo-four-20-gdi raw: moved 29 >0.5deg 6 max 3.27 | axis held: moved(>0.01) 33 >0.5deg 5 max 3.35
+1.51 kei-660-triple-turbo raw: moved 4 >0.5deg 0 max 0.43 | axis held: moved(>0.01) 5 >0.5deg 0 max 0.42
+1.51 turbo-four-20-gdi raw: moved 28 >0.5deg 8 max 2.70 | axis held: moved(>0.01) 35 >0.5deg 7 max 2.35

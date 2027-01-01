@@ -3093,6 +3093,104 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 02:55 UTC (the lead, by `date -u`). `main` IS AT 0e841ee6 (from 0429792f, 02:53:32 UTC, a fast-forward).
+THE NEXT PUSH IS THE `sim` WINDOW: 30 FILES ON TREE 5f447ae6, TO BE LAID OVER `main`'s HEAD.**
+
+- **WHAT MOVED IT:** run 53072142265 on 0e841ee6 green in all five (read by the lead at 02:53: Linux 1127 and the
+  window 21; Windows 1115; macOS 1125, `host.sim.bakes` 128.60 s; asan 503); both soak parts of 53049823445 green (144
+  and 145); IE-C's proof (a) to (d) whole (`host.sim.nightly` mended against part 2's own log: 52 of 62 lines the same
+  to the letter, 9 in seconds alone, 1 the machine's own). `main`'s own run: 53078644581.
+- **A CONDITION ADDED AT 02:14 AND MET AT 02:47 (one ruling made at 02:16 and taken back at 02:17, when C's answer
+  crossed it):** K, from the kept soak logs, on runners within 0.2 % of each other: the Economy player beside a bake:
+  beside less alone 0.344 ms on 9c851746, 3.001 ms on ce7e9cf2, no block late: C's `c-economy-threads-v3` (on four
+  cores 3 lowered workers where 1 ran; on two cores 1 as before). The late blocks in part 2 (445 of 847; 1306 of 2837)
+  came with a runner 1.34 times slower and cases the file cannot touch (phase 2 has no bake; phase 4 bakes at FULL
+  with the same threads). C could not say without a measure whether a block can be late on four cores: SO `main`
+  WAITED FOR IT: `host.sim.economy.measure`, 0429792f against the mended tree: `taskset` 4 with three busy processes
+  (twice), 4 alone, 2 alone: mended: 0 late in every setting (the old tree 2); tops 8.96 and 7.06 inside the old
+  tree's 9.02 and 7.95 four abreast; 5.93 for 3.23 on four alone; 6.18 for 11.01 on two. THE COST, recorded: four
+  abreast the middle up some 2.3 ms. The lever (`clamp(usableCores() - 2, 1, 6)` while a device plays) is measured in
+  the knock rule's window; where the lowering fails the count should fall back to one (C's card).
+- **THE WINDOW's LONG RUN (K, dealt on 5f447ae6 with `k-host-night-split` 1f050e67: `host.sim.nightly` 25 cases and
+  `.workers` C's two; `-d yes` on the five grouped entries; the night 322):** THE TWO-PART CUT IS WITHDRAWN: its `sim`
+  is another (547af1fb): its own keys and, by tonight's rule, its own night: a tree nobody ran. (A) TWO PARTS WHOLE:
+  231 min on tonight's part-2 class, 269 on the slowest seen, of the job's 350 (the 233 line is the lead's, not
+  GitHub's): the default if the owner has not answered; (B) THREE PARTS WHOLE (163 / 183): on the owner's yes. G's six
+  seeds for four are not yet in either figure. `host.sim.nightly` took 2335.69 s on CI for 1365.97 two pushes ago: the
+  runner's class 1.34 and C's two new cases: C measures it with durations on both trees.
+- **STILL TO JOIN THE WINDOW, tests only:** G's `g-rebuild-row-hold` (the one row `first` / `exhaust.bypass` gets
+  three lines: the sharpest step at 5 s on with no allowance, the settled rms at 2 %, the early step with an allowance
+  named to `s1-wall-carry`; the other 44 at six seeds with a tight settled-rms line; VER-S reads); C's small file
+  (`c-drop-backstop` 1.0 s; the printed compile's end); K's split (VER3 reads). Possible: B's `b-bake-lowered-early`
+  (the Windows case of 77 to 80 s read when the opening bake's thread runs).
+- **THE TURBO WINDOW's ORDER (on P's page):** N4's files with `n4-outlet-heat` as its condition (VER-G: GO by its
+  sound); C's knock rule, `kKnockBakeVersion` 9 (P: a meaningless nudge moves a boosted build's knock cells by up to 3
+  degrees through two cliffs in the bake's rules: the 0.5 / +2.0 step at `Bake.cpp` 1149 and the cascade's bar: a
+  smoothstep from a read of 0.25 to 1.5, the bar at 0.25, a cell's load the mean over its windows; not before about
+  09:00 UTC), then the cam stage band (version 10); ONE values bake on both; `s1-wall-carry-v3` 983d48b3 behind the
+  outlet's cure; HEAT's form A re-laid over G's row file. HELD: L's `l-one-intake-voice-v2` (VER-G: no alone: four of
+  seven fall more than 3 LU from the seat) until the firing band is back. THE TURBO's QUIET: N4's study: the turbine
+  is not over; `duct.fm:363` takes the pipe before it at the outside's pressure (12.5 dB at the firing tone for 9.1
+  with that mended alone): G's card (B), with N4 studying the valve's face for it, scratch only; N3: the hiss is the
+  gas's speed (a 50 mm tail at 184 to 218 m/s: the derived bore does not know of the boost): G's card (A).
+
+**1 Jan 2027, 01:59 UTC (the lead, by `date -u`). C's MEND IS PUSHED WITH NO "[soak]" LINE (head 0e841ee6, run
+53072142265); `main` STAYS AT 0429792f UNTIL ITS FOUR JOBS AND SOAK-2 OF THE EARLIER RUN ARE GREEN. THE WINDOW IS 30
+FILES ON TREE 5f447ae6.**
+
+- **THE MEND's PUSH:** K, 01:54:05 UTC: `c-drop-bound` (sha256 50fa4dd6…; `tests/host/EngineTest.cpp` +8/-8) over
+  ce7e9cf2; head 0e841ee68e178b9013383917913a894fb69cb3a1; a fast-forward. READ BY THE LEAD at 01:56: outside `docs/`
+  it differs from ce7e9cf2 in that one file; 0 "[soak]" lines; run 53072142265: platforms green, linux-x64,
+  windows-x64, macos-arm64 and asan running, NO soak job; soak-2 of 53049823445 still running, untouched (`build.yml`
+  at ce7e9cf2, read by the lead: `cancel-in-progress` only for a pull_request, lines 312 and 1154; a push with no
+  "[soak]" line sets soak '[]').
+- **THE GROUND FOR THE WORD, against the rule of 01:17:** VER3: GO WITH 1 LOW (`ver3.md` section 9: the backstop of
+  5.0 s lets a stall of seconds pass: `c-drop-backstop`, 1.0 s, with the window's push). IE-C (`iec-mend-proof.md`):
+  (a) HELD: the one file, changed lines within 3379 to 3405; (b) HELD: 64 of 65 programs and libraries the same by
+  sha256, 1148 of 1149 objects; (c) both host entries whole and green on the mended tree (`host.sim.economy.measure`
+  126.1 s, `host.sim.nightly` 27 cases in 977 s); of 75 printed lines 61 the same to the letter (every torque, table
+  and count of points), the 14 others times, the machine's own or counts inside waiting loops; one traced and not
+  passed as a time (the Economy player's "the compile": written at the first poll that does not say "preparing": a LOW
+  for C). (d) soak-1 GREEN at 01:16:52 (144 of 144, 157.5 min); SOAK-2 STILL RUNNING. `main` MOVES, by the lead, WHEN:
+  the push's three platforms and asan are green; soak-2 is green; IE-C has compared `host.sim.nightly` with part 2's
+  log. A red soak-2: `main` does not move. Nothing is run again.
+- **A RULING MADE AND TAKEN BACK WITHIN FOUR MINUTES (01:33 to 01:37): `s1-cam-rest` STAYS IN THE WINDOW.** G's night
+  row (`RebuildKindTest.cpp:202`, `first`, `exhaust.bypass` 0 to 1: the typed sound's sharpest step over the built
+  one's, 2.5 s on, a mean of FOUR fixed seeds) reads 0.752 on ce7e9cf2's `sim` and 0.693 on the window's (floor 0.70).
+  The lead ruled the one door that changes `first`'s built run out on twelve seeds (+18 %); IE-C: twelve prove nothing
+  (t 1.4; a shuffle 17 in 100); G's 48 a side: the file moves nothing (built +2.0 %, p 0.67; the ratio 0.878 to 0.862,
+  p 0.59); P: `v-cam-write` and `s1-volume-clock` rest on it. THE ROW IS THE FAULT: its spread is 0.22 a seed where
+  the case assumed 0.10, and its true mean is 0.87, not 1. S1's CANDIDATE, with figures: the sharp built runs fall
+  within 25 ms of the muffler's walls being designed again, which a built engine does at 6.6 to 8.6 s (across the
+  row's half second) and a switched one at 5.5 and 11.5 s; with `s1-wall-carry` laid: none sharp, 24 of 24 inside the
+  OLD bound. G MEASURES BEFORE IT WRITES: six arms (each `sim` as it is, with N4's outlet cure laid by hand (the same
+  to the character in code as N4's own draft), with the wall's cure), 48 seeds, at 2.5, 5 and 10 s, each window's time
+  from the last remake; all 45 rows at 24 seeds on both `sim`s; VER-S draws its own. `g-rebuild-row-hold` (tests only)
+  then: centred on 1, an allowance named to the Known and taken away when it lands; the window is not pushed before it
+  is read.
+- **THE WINDOW: 30 FILES, TREE 5f447ae619b5397d20f1903b8ca49adb54472fcf (IE-C, every one by plain `git am` from
+  ce7e9cf2):** the 25 of 01:17; `ie3-bank-drag-2` 9ef4ccc1 and `ie3-pin-table-carry` bbd9a367 at 20b and 20c (VER-G
+  GO: 80 of 80 drags with a typed return give the build's bytes, 1008 moves of the pins' table none off a real
+  crank's; VER-F GO on the kit's part: 130 of 135 hands on every other table the same to the bit; IE-3's night 30 of
+  30); `p-window-keys`; `b-g29-probe-v4` 009b8235 and `-v5` 5ea06fee (VER-S GO). `sim` faccf7a1 and `content/builds`
+  8b7ab8f3 unmoved. ITS NIGHT: X's `combo` on 90d2c8d6 since 01:27 (it reads no `ui/`: it stands); IE-C's part A, day
+  tier and both looks whole on 5f447ae6 since 01:58. STILL TO JOIN: `g-rebuild-row-hold` at 13a; C's small tests-only
+  file (`c-drop-backstop` and the printed compile's end).
+- **THE OWNER's TURBO COMPLAINT, RUN TO GROUND (nothing in any window yet):** VER-G (`ver-g.md` 65): the engine is too
+  quiet, the air is not too loud: the same engine's exhaust falls 13 to 21 LU at the seat with its turbo on. L
+  (`l-turbo-level.md`): a BAND: 10 to 12 dB off 63 to 250 Hz and 7 to 12 dB ADDED above 1 kHz; the seat hears only the
+  lost band (the floor's 260 Hz low-pass); no honest mend in the listener. N3 (`n3-turbine-loss.md` 12, 13): a real
+  turbine alone takes 5 to 13 dB at 60 to 250 Hz (ours 12.6 to 14.8); a real pair with and without: 2 dB in the firing
+  band (ours 10 to 12); above 1 kHz a real pair is 2 to 6.5 QUIETER (ours louder: noise made AFTER the turbine). About
+  half G's (the wave before the turbine 2 over the unblown engine's where some 7 is expected; the hiss after it) and
+  half N4's (the turbine: 15 for 9 or 10). Carded to both; the owner told: mend the physics, no make-up gain.
+- **ALSO TONIGHT:** N4's offer to bring `n4-outlet-heat` forward to ce7e9cf2: REFUSED (the window's `sim` and night
+  are final; it stays a condition of the turbo window). C's read of `heat-one-road-v3`: "restart the application" is
+  now false where shown and true nowhere: RULED: those words go, "trying again" in their place (B, with the
+  not-starting words). `shell.app.cases.8` on Windows (128 to 151 s): K, from CI's own test logs: one case,
+  `BakeLoweredTest.cpp:94`, 58 to 77 s; C: not its file's design (the same workers on Windows): the mend's run is the
+  second reading.
+
 **1 Jan 2027, 01:17 UTC (the lead, by `date -u`). THE NEXT `sim` WINDOW IS FINAL IN CONTENT AND ITS NIGHT HAS BEGUN;
 THE PUSH AFTER THE ROUND (ce7e9cf2) STILL WAITS FOR C's MEND AND ITS SOAK. `main` STAYS AT 0429792f.**
 

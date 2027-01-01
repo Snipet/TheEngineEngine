@@ -3122,3 +3122,107 @@ Prediction:
   (ii) without the cure: the ratio at 5 s and 10 s on stays 0.80 to 0.92 (no drift to 1): it is not the start's tail.
   If (i) is held and (ii) too, the hold is centred on 1 with a stated allowance on first's bypass 0 -> 1 settled
   (and any other twin-scroll row the 45-row measure shows off 1), named with N4's file.
+
+(01:48Z) A THIRD candidate, S1's (01:48Z): the spread and the 0.87 are the muffler's and bypass's walls remade (pipes 57,
+58, 62 with 53-55), a tick that falls in the built run's window (6.6 to 8.6 s) and never in the typed run's; cured by
+s1-wall-carry (11dead43, sha256 checked; it applies by git on both sims, its sim hunks alone). Two more arms, the same
+48 seeds and three windows: each sim with s1-wall-carry. Prediction, written before they run: with the wall's cure the
+ratio 2.5 s on is 0.95 to 1.05 with sd under 0.10 on both sims (S1's 24 seeds: 0.086, 0.092); with the outlet's cure
+alone it stays near 0.87 and 0.2 (so of (i) and (iii), (iii) is it). At 5 and 10 s on, as it is: the ratio moves with
+where the ticks fall (S1: typed at 5.4-5.7 and 10.8-11.8 s): at 10 s on (blocks 1400-1450, 14.0-14.5 s) neither ticks.
+
+Read (02:01Z, 1 Jan), WHY 0.87: first's bypass 0 -> 1, built and typed on the same seeds; the sharpest step typed over built,
+mean (sd a seed), and how many seeds outside 0.70 to 1.30. The outlet and wall arms at 48 seeds and 34 of 48 (still
+running); the plain arms at 37 and 38 of 48 (restarted at 01:55 with the walls' remake column). Finished counts follow.
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.901 (0.224), 9/37 | 0.996 (0.068), 0/37 | 1.014 (0.120), 1/37 |
+| ce7e9cf2 + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| ce7e9cf2 + s1-wall-carry | 1.030 (0.083), 0/34 | 0.998 (0.102), 0/34 | 0.996 (0.062), 0/34 |
+| the window as it is | 0.840 (0.225), 9/38 | 1.018 (0.105), 1/38 | 0.996 (0.089), 0/38 |
+| the window + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| the window + s1-wall-carry | 0.981 (0.085), 0/34 | 1.000 (0.086), 0/34 | 0.995 (0.086), 0/34 |
+  The rms typed over built is 0.998 to 1.002 (sd 0.003 to 0.011) in every arm and window: the level is the build's.
+  THE COLUMN (the plain arms, 2.5 s on): the built runs sharper than 1.25e-4: 9 of 37 (ce7e9cf2) and 12 of 38 (the
+  window); EVERY ONE of them has its sharpest sample within 25 ms after a wall of pipes 40 to 80 was remade (a change
+  of the duct's cWall). The typed runs: none sharper than 1.25e-4 on either. Remakes fall inside the window in 15 and
+  16 built runs, and in 13 and 15 typed; the typed run's remakes do not tick (S1: the muffler's 53 to 55 alone).
+  5 s on: 0 sharp; remakes in the window in 2 runs a side.
+  The outlet's cure takes every clip block away (0 of 48 runs, where 30 or more touch a stop as it is, at 250 K
+  mostly) and leaves the ratio where it was: (i) IS NOT IT.
+  My predictions: (i) with the outlet's cure the ratio 0.95 to 1.02, spread under 0.12: MISSED (0.868 and 0.886, 0.22
+  and 0.20). (ii) at 5 and 10 s on, no drift to 1 (0.80 to 0.92): MISSED (1.00 and 1.00 at 5 s on): the
+  ratio is 1 wherever no remake falls in the window. (iii) S1's, with the wall's cure 0.95 to 1.05 and sd under 0.10:
+  HELD (1.030 / 0.083 and 0.981 / 0.085). So the 0.87 and the 0.22 are the walls' remake tick in the built run's
+  window (6.5 to 7.0 s), the Known that s1-wall-carry cures; not the rebuild.
+
+(02:03Z) The finished counts, all six arms at 48 seeds (probes/g-row-why-087.txt, the runs and the script):
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.878 (0.219), 13/48 | 0.987 (0.069), 0/48 | 1.010 (0.111), 1/48 |
+| + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| + s1-wall-carry | 1.017 (0.082), 0/48 | 0.988 (0.091), 0/48 | 0.998 (0.071), 0/48 |
+| the window as it is | 0.862 (0.220), 10/48 | 1.023 (0.100), 1/48 | 0.996 (0.092), 0/48 |
+| + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| + s1-wall-carry | 0.989 (0.088), 0/48 | 0.997 (0.085), 0/48 | 0.992 (0.087), 0/48 |
+  The plain arms at 48 are the door measure's to three places (0.878 / 0.219; 0.862 / 0.220): the probe's reads do not
+  move the engine. The column, 2.5 s on: built runs sharper than 1.25e-4: 13 (ce7e9cf2) and 14 (the window), ALL within
+  25 ms after a wall remake; typed: 0 and 0. The conclusion of the read above stands.
+
+## 02:31Z, 1 Jan: the 45 rows measured (24 seeds, both sims), the hold chosen, the prediction before it runs
+
+Read (the 45 rows by 24 seeds on ce7e9cf2's sim and the window's; rowhold/ in probes/g-row-45x24.txt):
+  flags typed against built: 0 on every row, every seed, both sims.
+  ONE row sits within two of its own spreads of a bound today: first's bypass 0 -> 1, the sharpest step in both windows
+  (ce7e9cf2 0.870 (0.192) and 0.935 (0.214); the window 0.875 (0.245) and 0.852 (0.216)): the walls' Known, as read at
+  02:05Z. No other figure of the 180 is nearer than 2 spreads of the mean of four; at four seeds as the case is, the
+  other 176 figures give a false red of 4e-4 a night (normal).
+  A PART NOT SWITCHED (built from over built to): 42 of 45 rows are red by their flags alone. Three are not: first's
+  converter 1 <-> 2 (no used flag differs; the sharpest step 0.59 to 0.63 and 1.61 to 1.71: red by the sound, on the
+  sharpest) and the four-cam V8's crossKind 0 -> 2 (no flag; rms 1.052 to 1.058, the sharpest 1.04 to 1.10: NOT red at
+  10 % and 30 %: a part not switched that the case as written cannot see).
+  The heavy tail: single seeds at 1.4 to 1.5 on rows otherwise at 1.00 (0.10) (the four-cam resonator 3 -> 2, the hot
+  vee 0 -> 2, first's mufKind 0 -> 1 and 3 -> 0): the bootstrap (the 24 seeds resampled) gives at four seeds 4.4e-3 a
+  night on ce7e9cf2 (1 in 230), where the normal gives 7e-4.
+THE HOLD (tests only, RebuildKindTest.cpp's switch case):
+  - SIX seeds (0 the application's engine, 1 to 5 by HEAT's recipe): false red a night over the 180 figures: normal
+    3e-5 (ce7e9cf2) and 1e-4 (the window); bootstrap 7.5e-4 and 1.0e-4: under 1 in 1300 by either.
+  - the bounds as the law had them, centred on 1: rms 1 +- max(10 %, 4 sd / sqrt 6), sharpest 1 +- max(30 %, 4 sd /
+    sqrt 6); sd RESTATED, the largest of a family's rows on both sims (first 0.028 / 0.133 early, 0.041 / 0.138
+    settled; hot vee 0.035 / 0.151, 0.038 / 0.135; four-cam 0.006 / 0.126, 0.005 / 0.141).
+  - A THIRD, TIGHT LINE: settled rms within max(2 %, 5 sd / sqrt 6): the four-cam 2 %, the hot vee 7.8 %, first 8.4 %.
+    It sees the four-cam crossKind 0 -> 2 not switched (1.058 where the line is 1.02).
+  - the named transients restated (the lowest mean of their rows on both sims, the largest sd; floor mean - 4 sd /
+    sqrt 6): first's mufKind 0 -> 2 rms early 0.905 (0.020) -> 0.872; the hot vee into X 0.900 (0.035) -> 0.843; the
+    four-cam into X 0.909 (0.006) -> 0.899.
+  - first's bypass 0 -> 1: THE WALLS' KNOWN (s1-wall-carry's): its sharpest step in both windows held one-sided at its
+    own figure, early 0.870 (0.245) -> floor 0.470, settled 0.852 (0.220) -> 0.493; the 1.30 above kept. BESIDE IT, THE
+    SAME RUNS READ AT 5 s ON (blocks 900 to 950), with NO allowance: the sharpest at the others' 30 %, the rms at the
+    tight line, 2 % (its sd 0.009 a seed at 48). A fixed hour. The allowance and the 5 s reading go when
+    s1-wall-carry lands; the old bound comes back.
+  - the built runs shared between the rows that build the same (22 builds a seed): 6 x 67 = 402 runs, against 360
+    today; first's bypass 0 -> 1's 12 runs 250 blocks longer.
+PREDICTION (the new case, then the breaks, on both sims):
+  - unbroken: GREEN on both, flags 0; first's bypass 0 -> 1 read early and settled over its floors (0.75 to 0.95) and
+    at 5 s on 0.90 to 1.10 (sharpest) and 0.99 to 1.01 (rms).
+  - the case's seconds: 1.10 to 1.20 of today's (both timed on this machine, the same load).
+  - b2 (the three-pass's chambers not packed): red by flags (typed into 3 from 0 and 2). b4 (the post pipe's reset
+    out): red by flags (the four-cam's X rows). b5 (the link's unpack out): red by flags (resonator 3 -> 1, 3 -> 2).
+    b8 (the fade's rise 0.75 s): red on every row half a second on. b10 (0.75 for a second): red on 45 of 45 half a
+    second on. A part not switched: red on 45 of 45 (42 by flags, 3 by the sound). bR, the remake at the wrong hour
+    (every wall designed again 2.6 s after a rebuild, in the typed run's settled window): red on first's bypass
+    0 -> 1 at 2.5 s on (the ratio over 1.30); on the other rows I do not know (S1: the muffler's pipes alone do not
+    tick): said either way.
+
+## 03:09Z, 1 Jan: the REAL wall break (the lead's 03:08Z), before it runs
+
+bR (every wall designed again 2.6 s after a rebuild) was GREEN: a remake to the same gas is the same wall. The fault
+the row must answer for is a rebuild whose walls are designed for the WRONG GAS. bW(e), on the window's sim: from the
+rebuild on, every pipe's wall is designed for a gas whose sound speed is (1 + e) times its own (Duct::wall's
+temperature, viscosity and depth all from it), at the rebuild and at every remake after. Only the switched engine has
+it (apply() runs on a change alone). e = -0.30, -0.10, -0.03. Rows: first's bypass 0 -> 1 (all three lines), first's
+mufKind 1 -> 0, and the four-cam V8's resonator 0 -> 3 on its X; seeds 0 to 5, as the case reads them (the case's
+bounds by the same arithmetic, from the scratch probes: the case itself has no row filter).
+By hand: at e = -0.30 the wall's loss (kap ~ sqrt(nu) / c) is some 21 % shallower, a slightly brighter pipe, not a tick.
+Prediction: GREEN at -0.03 and -0.10 on all three rows and lines. At -0.30: the rms moves under 1 %, the sharpest up
+5 to 10 %: green on the 10 % and 30 % lines; on the tight 2 % line (the four-cam's settled, the bypass row's) perhaps
+red on the four-cam. If it is green everywhere, the row cannot see a wall designed for the wrong gas. That is the
+row's limit, and the comment will say so and name what does see it.

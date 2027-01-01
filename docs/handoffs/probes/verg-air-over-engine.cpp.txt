@@ -38,3 +38,36 @@ TEST_CASE("vg q", "[.vgq]")
 //   boost/boost.fm (model 0): WH the two first `turbo =` lines; RU the two tnoise lines; VA the bov and the flutter lines
 //   ZE: every one at 0: what is left is the cabin's boom from the engine's shaking; it is taken off each part and given to ME.
 // Jobs: each build at 1 (seat) and 0 (tailpipe), kind -1 and 0, level -50, auto 0; the straightness at -56. Loudness: K-weighted, both ears summed.
+// (the later form: a build by its whole path, any camera, the pull to 0.97; section 66)
+#include "Bench.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Fields.h"
+#include "tee/Build.h"
+#include <catch2/catch_test_macros.hpp>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <sstream>
+// A turbo's air against its engine (docs/handoffs/ver-g.md, section 65). VG_JOBS lines: name build camera (0 tailpipe, 3 engine bay, 4 seat) kind(-1 as built, 0 unblown) level auto(0|1).
+// Warm; written: 3 s of idle; 3 s on the dyno at 2500 rpm (0.6 of the redline if that is less), pedal 0.3, after 6 s there; floored at 0.3 of the redline 3 s, then 10 s up to 0.97 of it; 3 s held there after 4; the pedal off, 2 s; floored again at 0.97, 3 s after 4.
+// VG_SIM: a tree whose mix holds one of the sources alone. A line each 10 ms: part, rpm, boost ratio, shaft, flow, valve.
+TEST_CASE("vg q", "[.vgq]")
+{
+    std::string e, w; tee::Sim::Options o; auto s = tee::Sim::compile(std::filesystem::path(std::getenv("VG_SIM")) / "sim", o, e); INFO(e); REQUIRE(s != nullptr); auto p = tee::EnginePlayer::create(s, 48000.0, e); REQUIRE(p != nullptr);
+    std::FILE* jf = std::fopen(std::getenv("VG_JOBS"), "r"); REQUIRE(jf); char line[600]; const std::string out = std::getenv("VG_OUT");
+    while (std::fgets(line, sizeof line, jf))
+    {
+        std::istringstream in(line); std::string name, file; int place = 0, kind = -1, autoL = 0; double level = 0; if (!(in >> name >> file >> place >> kind >> level >> autoL) || std::filesystem::exists(out + name + ".log")) continue;
+        tee::EngineBuild eb; if (!tee::loadBuild(*p, std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / (file + ".json"), eb, e, w, false)) { std::printf("NO %s %s\n", name.c_str(), e.c_str()); continue; } if (kind >= 0) eb.values["boost.kind"] = { double(kind) };
+        p->reset(48000.0); tee::applyBuild(*p, eb); for (const tee::HeldValue& h : tee::warmEngine()) p->instance().write(p->schema(), h.path, h.value, w);
+        const auto rd = [&](const char* q) { double x = -1; p->instance().read(p->schema(), q, x, w); return x; }; const auto wr = [&](const char* q, double x) { if (!p->instance().write(p->schema(), q, x, w)) std::printf("NOT WRITTEN %s %s\n", q, w.c_str()); };
+        const int model = int(rd("spec.sound.model")); wr("spec.sound.camera", place); wr("spec.sound.view", place); wr("spec.sound.autoLevel", autoL); if (level != 0) wr("spec.sound.level", level); wr("spec.sound.rev", rd("spec.sound.rev") + 1);
+        std::FILE* f = std::fopen((out + name + ".raw").c_str(), "wb"); std::FILE* g = std::fopen((out + name + ".tmp").c_str(), "w"); REQUIRE((f && g));
+        auto& c = p->controls(); c = {}; float l[480], r[480]; const double R = 0.10471976; double red = 0;
+        const auto play = [&](double sec, int part) { for (int k = 0; k < int(sec * 100 + .5); ++k) { p->process(l, r, 480); if (part < 0) continue; std::fwrite(l, 4, 480, f); std::fwrite(r, 4, 480, f); std::fprintf(g, "%d %.1f %.4f %.0f %.4f %.3f\n", part, rd("crank.omega") / R, rd("tel.boost.ratio[0]"), rd("tel.boost.shaftSpeed[0]"), rd("tel.boost.flow[0]"), rd("tel.boost.blowOffValve")); } };
+        play(.25, -1); c.ignition = 2; play(1.75, -1); c.ignition = 1; play(7, -1); play(3, 0); red = rd("ecu.redRpm"); const double cr = std::min(2500.0, 0.6 * red);
+        c.mode = 2; c.dynoSpeed = float(cr * R); c.throttle = 0.3f; play(6, -1); play(3, 1);
+        c.dynoSpeed = float(0.3 * red * R); c.throttle = 1; play(3, -1); c.dynoRate = float(0.67 * red * R / 10); play(10, 2); c.dynoRate = 0; c.dynoSpeed = float(0.85 * red * R); play(4, -1); play(3, 3); c.throttle = 0; play(2, 4); c.throttle = 1; c.dynoSpeed = float(0.97 * red * R); play(4, -1); play(3, 5);
+        std::fclose(f); std::fclose(g); std::filesystem::rename(out + name + ".tmp", out + name + ".log"); std::printf("J %s model %d red %.0f\n", name.c_str(), model, red); std::fflush(stdout);
+    }
+}
