@@ -153,3 +153,28 @@ What I read: `sim/ecu/knockctl.fm`, `sim/combustion/knock.fm`, `combustion.fm`; 
 - It is the gate's loop ringing after the spool, not heat and not the dwell: a hold of 12 s will stand within 2 % of the bake's load on all three, and a pull at 250 rpm/s will ring less over the same speeds.
 - The ring dies: its first crest 10 to 15 % over the hold, and under 3 % from 2 s after it on.
 - On N4's stack without the stroke file the crest is as high or higher; with `n4-gate-stroke` it is lower by a third or more.
+
+**Read, 07:03 UTC. It is the gate's loop ringing after the spool: a transient, not heat and not the dwell.** Full pedal, no table, from 1500 rpm. `sim`: the window's faccf7a1; N4's 17 files, 5cba88a8; with `n4-gate-stroke`, f58b3404; with `n4-four-spring-45` and `n4-outlet-heat` too, 6cbeda86; each with its own builds. The manifold's crests over the same engine held 8 to 12 s at the speed in the first column, by the speed they fall at:
+
+| build, held at | `sim` | pulled at 1000 rpm/s: crests | at 250 rpm/s: most |
+|---|---|---|---|
+| flat-plane turbo, 4829 (2.268 atm) | window | 4353 +9 %, 4853 +6, 5353 +4, 5853 +2, 6353 +1 | +2 % |
+| | N4's 17 | 4553 +4, 4853 +3, 5253 +2, 5653 +1 | +1 |
+| | with the stroke | 4553 +7, 4953 +4, 5453 +3, 5853 +1 | +2 |
+| | with all | 4453 +6, 4953 +4, 5353 +2, 5853 +1 | +2 |
+| hot vee, 4929 (2.169) | window | 3853 +8, 4453 +8, 4953 +6, 5553 +4, 6053 +3, 6553 +1 | +1 |
+| | N4's 17 | 3353 +5, 3653 +4, 3953 +2, 4353 +2, then +1 | +1 |
+| | with the stroke; with all | 3353 +8, 3753 +4, 4153 +3, 4553 +2, then 1 to 2 | +2 |
+| turbo four, 4143 (2.179) | window | 3753 +7, 4153 +6, 4653 +5 | +1 |
+| | N4's 17 | 3353 +5, 3853 +4, 4353 +3 | +2 |
+| | with the stroke | 3453 +7, 3953 +5, 4353 +4 | +3 |
+| | with all | 3453 +9, 4053 +5 | +3 |
+
+- **The dwell is right:** held 8 to 12 s and 24 to 30 s the three stand at the same load within 0.1 %, and at the bake's own (within 1.5 %).
+- **The boost swings both ways:** in the window's pulls each crest has a trough about as deep between, as the gate opens and shuts (0.03 to 0.57 on the flat-plane), every 0.4 to 0.6 s. It dies over some four crests.
+- **At 250 rpm/s it is 1 to 3 %.** The faster the engine comes through its spool, the harder it rings.
+- **N4's 17 files halve it** and bring the spool, and so the ringing, earlier. **The stroke file puts half of that back:** its first crests are 2 to 3 points higher, for the same number of them.
+- **For C:** the slope above a row's last load covers a real transient, of some 7 to 9 % for a tenth or two of a second after a hard spool, and 2 to 5 % on the next crests. It is not a fault with one owner. Whether a real gate rings so is N4's and N3's to judge: I know of no figure.
+- **The rotary** stands over its hold by 15 to 19 % on the window and 12 to 13 on N4's, because its second turbo is late (above), not by ringing.
+
+**My prediction:** right on the ringing, the hold and the slow pull. The crest was 7 to 9 %, not 10 to 15, and lasts longer than I said (+2 to 3 % two seconds after the first). **Wrong on N4's files, both ways:** the 17 lower the crest, and the stroke raises it.
