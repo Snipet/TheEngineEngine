@@ -250,6 +250,19 @@ The four asked for are the first two rows: none stops, none over. **The first th
 
 **Its whole new night: 30 of 30** (1 Jan, 02:07 to 02:58 UTC, alone; tree `37c299c1` before and after; 14,727 MB free before, 14,726 after). `heat-same-engine-v3` and `heat-one-road-v3`, filed since, are not in it.
 
+**A TRIAL over HEAT's glide v2 (1 Jan, 08:28 to 08:43 UTC; not the last count).** The 32, `h2-opened-parts-v2`, `heat-switch-keeps-v2`, `h2-air-conditioner-v3`, `h2-rotary-idle`, `heat-open-duck-v2`, `heat-angle-glide-v2`: tree `92ee896f`, `sim` `8b6f1d82`. Stopped for a red of `main`'s: 8 of 18 runs had ended, all with the air conditioner off.
+
+| Build | Stop | Not silent between | Switch over 1.25 (most) | The 2 s over the bound (nearest) |
+|---|---|---|---|---|
+| default, `rwd-v8-coupe`, `awd-turbo-six` (one engine) | 0 of 90 each | 0 | 0 of 60 (0.73) | 0 (0.37) |
+| `large-diesel` | 0 of 90 | 0 | 0 of 60 (0.56) | 0 (0.93) |
+| `v10` | 0 of 90 | 0 | 0 of 60 (0.47) | 0 (0.76) |
+| `first` | 0 of 90 | 0 | 0 of 60 (0.62) | 1: the four-rotor, tick, 7.4 of an idle for 2.7 |
+| `bike-superbike` | 0 of 90 | 0 | 0 of 60 (0.72) | 2: the ordinary inline four, thump 6.5 for 2.1, tick 16.3 for 14.5 |
+| `v6-35-na` | **3 of 90**, the four-rotor | 0 | 0 of 58 (0.48) | 0 (0.93) |
+
+The V6 15 is silenced again, on each. The superbike's is louder than it was on HEAT's first duck (2.9 for 2.1); why, not looked into.
+
 ### The probe
 
 Apply `ie3-layout.patch`, then `ie3-duck-probe.patch`; build `tee-ui-build-tests`; its first lines say how to run it. It writes 123 recordings (some 240 MB); in four parts on four cores it took under two minutes, its build among them, and `ie3-duck-probe.py` prints the table above from them. The change is at sample 48,128 of each. It drives the engine player: the host's own road is not in it.

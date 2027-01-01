@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (1 Jan):** `heat-angle-glide` v2, when filed: `verg-glide` again; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**Next (1 Jan):** G's pipes' mean v2 and N4's whole exhaust, when filed: section 78 again with the engine bay; HEAT's duck at a start; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -107,6 +107,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n4-rotary-join.patch` `27165a82` | By its sound: **GO**; a jolt at the other end is older (section 76) |
 | `n4-diesel-110-kw-v3.patch` `48ff01bb` | By its sound: **GO**; its "new" brief surge is there today too, lower down (section 77) |
 | `g-pipe-mean-v2-DRAFT.patch` `fb28c71d` | **An early reading, no verdict:** v2 is coming (section 78) |
+| `heat-angle-glide-v2.patch` `35c418d3` | By hand, by its sound and broken: **GO**, behind `l-firing-trim` (section 79); a find beside it for H2: a four-rotor picked over a running engine stops |
 | `heat-angle-glide.patch` `e0ea07d6` | By hand and by its sound: **GO WITH**, two before it lands: a quick hand on a fast mouse makes another engine with no silence over it; the exhaust's level steps in one sample as a bank turns (section 73) |
 | `heat-open-duck-v2.patch` `60d38334` | By its sound: **GO**, as v1 (section 72) |
 | `heat-switch-keeps-v2.patch` `94c04a54`, over `h2-opened-parts-v2` | By its sound: **GO**; the MEDIUM of section 61 is closed (section 70) |
@@ -2463,7 +2464,36 @@ Probe: `verg-rotary-join.cpp.txt`. Not shown: a second seed (one run each); the 
 
 Owed on v2: the same again, its bay, and N4's whole exhaust for the four over it.
 
-## 79. Not shown
+## 79. `heat-angle-glide-v2` `35c418d3`: one judge
+
+**GO, behind `l-firing-trim`. No hand and no pick I have makes an engine that is heard.** MEASURED, 1 Jan, Linux, no ear: laid over my stack with `h2-air-conditioner-v3` and `h2-rotary-idle` beneath and L's trim on top (not P's own tree; the page's tier is READ); warm start, heat FREE, idling.
+
+| | v1 | v2 | v2 and L's trim |
+|---|---|---|---|
+| 90 drags, every layout: engines made while heard | 0 | 0 | 0 |
+| 120 drags, 1 to 33 moves a frame: **made while heard** | 1 to 2 on the V6 and the V-twin | **0** | |
+| the tick over 1.5 on the 90 | 14, to 6.77 | 14, to 6.77: the listener's | **4, to 1.98:** section 75's four, not the glide's to mend |
+| off the same build opened | 9 | 9 | **0** |
+
+**Steps that change two things at once, the lead's class first** (`verg-two-at-once.cpp.txt`): the silence there or not, engines made while heard, the switch against the larger of the idles before and after.
+
+| | steps | made while heard |
+|---|---|---|
+| every layout on ENGINE's list picked over a V6, a V8, an inline four and a V-twin, its undo, and for even counts again and undone again | 464 | **0**; the switch never over 1.25, but for the four-rotor below |
+| a blower, a fuel, the listed layout, a turn, another pin or a bank, beside an angle; in a gesture and bare; each gesture undone, done again and undone; the two halves one or three blocks apart | 256 | **0**, the switch under 1.25 |
+| a pin by 12 degrees and its bank by 12, 0.05 to 4 s after | 48 | **0**: one silence up to 0.2 s apart, two from 0.6 on |
+| eight builds loaded over a running V6, undone, and loaded with a pin just typed | 24 | **0** |
+
+- **The quick hand's price:** the silence lasts as long as the hand does (0.66 to 0.78 s in these), and the engine catches after it as after any pick: 530 to 904 rpm, the tick to 2.7 and the loudest 20 ms to +7 dB on the V-twin. That is the duck's known rise (section 72) and not this file's.
+- V10, V12, V16 and the Ws by a bank: silent as on v1, and named on the page.
+
+**Breaks, mine, in the host, over its `[open]` cases by day:** the memory of a far step never ended: RED; an angle taking back every asker's silence: RED; each write judged alone, as on v1: RED (24 rows). Green, LOW: the memory ended by the second alone and not by the engine being made: a drag begun within that second is silenced for nothing.
+
+**Beside it, MEDIUM, older, H2's: A FOUR-ROTOR PICKED OVER A RUNNING ENGINE STOPS, AND THE KEY DOES NOT BRING IT BACK.** From the V6, the V8, the inline four and the V-twin, 4 of 4 when it is the first thing picked, and again on redo; the same on the `sim` before `h2-rotary-idle` (eec59fbe, from the V8). The revs: 852, 691, 315, 6, 0 in 1.25 s. Then 1.5 s of the starter: 0. **The same page opened fresh and started by the key idles at 718,** so it is what the change leaves in the engine and not the engine. Three rotors dip to 299 and live. `h2-rotary-idle` mends the built files; its cases do not pick.
+
+Not run: the nights, P's tree, a live device, the gas during a step, the glide under `ie3-bank-glide`.
+
+## 80. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

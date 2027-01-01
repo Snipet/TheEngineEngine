@@ -1,0 +1,50 @@
+From 8a33b30ec4b57f81c28797caf4c0e88ce915e2bf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 08:54:42 +0000
+Subject: [PATCH] ci: the window's tests are twenty-two: probe.wheel
+
+The window's tests step (Linux, the application's tree) runs
+-R '^shell\.(window|probe)\.' and checks that exactly 21 ran. The
+sim window brought shell.probe.wheel (B's b-g29-probe,
+tests/shell/CMakeLists.txt:637, labels shell;probe), which that filter
+takes. So run 53109028760 (a2c92d63) ran 22, all 22 passed, and the
+count check made the Linux job red: "22 ran, not 21".
+
+The count becomes 22, and probe.wheel is named in the list of the
+comment and of the error line. Nothing else changes: the filter, the
+labels and the verdict step stay as they are.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 53278336f..0ef68ecc2 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -826,9 +826,9 @@ jobs:
+         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+         continue-on-error: true
+         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
+-        # than the twenty-one red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
++        # than the twenty-two red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
+         # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached,
+-        # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)
++        # detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual, probe.wheel)
+         run: |
+           log="$RUNNER_TEMP/ctest-window.log"
+           # a window test that dies by a signal: its core kept here, and scripts/xvfb-run.sh prints its stacks
+@@ -844,7 +844,7 @@ jobs:
+           sudo sysctl -q -w kernel.core_pattern="$pattern" || echo "the window's tests: core_pattern not set back"
+           set -e
+           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
+-          [ "$ran" -eq 21 ] || { echo "::error::the window's tests: $ran ran, not 21 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual)"; exit 1; }
++          [ "$ran" -eq 22 ] || { echo "::error::the window's tests: $ran ran, not 22 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, edit, await.minimised, open, detached, detached.scaled, faulted, faulted.sim, faultstop, probe.none, probe.virtual, probe.wheel)"; exit 1; }
+           exit $rc
+ 
+       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit
+-- 
+2.43.0
+
