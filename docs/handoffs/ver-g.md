@@ -2784,7 +2784,7 @@ Probe: `verg-two-at-once.cpp.txt`, `VG_WHAT=offsoon`; `back`.
 
 **No verdict: not filed. STOPPED PART WAY AT THE OWNER's PAUSE (the lead, 12:02 UTC, 1 Jan).** MEASURED, 1 Jan, Linux, no ear: `g-pipe-mean-v3-cycle-mean.diff.txt` (74466b8e) over `sim` ef0d1654: be5a4276. Three trees, all with N4's files: (B), v2, v3. Section 82's pull and measure, level -24, the flow read every 2 ms.
 
-**(1) THE 2.0 DIESEL STILL SURGES AT THE LIFT: NOT MENDED.** 8 of 8 copies: the least flow -20 g/s (v2 -21; (B) never under 48); the boost's fall 56 kPa in 50 ms (60; 26). The bark at the seat 7.8 dB, to 11.5 (v2 7.9, to 10.3; (B) 3.4). So the mean's lag is not its cause, or not the whole of it. Its 2-3 is safe, a little wider: least flow 58 g/s for v2's 48; seat 2.7 dB (3.6), tailpipe 6.6 (8.7; (B) 3.6).
+**(1) THE 2.0 DIESEL STILL SURGES AT THE LIFT, IN 5 OF 8 COPIES** (v2 8 of 8, (B) none): the least flow -19 to -20 g/s in those, 41 in the other three (v2 -20 to -21; (B) never under 48); the boost's fall, the middle, 56 kPa in 50 ms (60; 26). The bark at the seat 7.8 dB, to 11.5 (v2 7.9, to 10.3; (B) 3.4). So v3 stands at the surge's edge where v2 was over it: the mean's lag is part of the cause, not the whole. Its 2-3 is safe, a little wider: least flow 58 g/s for v2's 48; seat 2.7 dB (3.6), tailpipe 6.6 (8.7; (B) 3.6).
 
 **(2) THE THIRTEEN** (twelve pulled, as section 82; the tractor takes no shift by a press; the middle of 3 copies, 8 of the diesel, 6 of the flat-plane, one of the three automatics), (B), v2, v3:
 
@@ -2808,7 +2808,7 @@ Probe: `verg-two-at-once.cpp.txt`, `VG_WHAT=offsoon`; `back`.
 - **The flat-plane's 2-3: as v2's within the copies' spread** (4.6 for 4.0 at level 0). Its lift is mended: 2.2 at the seat for 5.1, (B) 2.9.
 - **v3 is the calmer engine with no shift in it too:** the plain pull's own roughness comes back near (B)'s on the flat-plane, the hot vee (seat 5.2 to 3.0), the V6 (6.0 to 4.0) and the turbo four (tailpipe 6.6 to 4.1). The levels are v2's within 0.6 LU at -24.
 - **The rally five on v2 with N4's files turns its air back at the 1-2** (-60 g/s in at least one of three copies); on v3 it does not (143). On (B) neither.
-- *Judgement:* v3 is the better form on every build but one matter, the diesel's lift, which it leaves as it was. That stays MEDIUM.
+- *Judgement:* v3 is the better form on every build but one matter, the diesel's lift, which it betters and does not end. That stays MEDIUM.
 
 **(3) The hot vee's -4.1 dB at 500 Hz: NOT READ.** G's figure is held at 0.85 of the redline (712 rad/s: 5780 rpm). My runs (sixth from 1500; held at 3000, 4500, 6000; then 5600, 5780, 5900) were stopped part way and nothing of them is used.
 
