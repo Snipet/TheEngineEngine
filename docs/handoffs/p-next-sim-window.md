@@ -1319,3 +1319,18 @@ P laid it at 04:06 over 0e841ee6. Everything behind it goes on plain: **the 31 w
 give `9870ef29a877f240cc3f380d86ef2d31069f663a`**, IE-C's to the hash. `sim` is faccf7a1 and `content/builds` 8b7ab8f3,
 so the keys stand. VER-S's word on it is still to come, so c18bad7a stays the read tree until then. C's small tests file
 is still to come.
+
+**13a: VER-S GO (through the lead, 04:20; VER-S's page 850b351d).** The window's read files are now 32, **tree
+`9870ef29a877f240cc3f380d86ef2d31069f663a` over 0e841ee6** (P's and IE-C's to the hash). K's split v2 goes with the lists
+as one step.
+- Still to come: C's small tests file and X's `combo`.
+- IE-C's runs on the 30 over `main`'s head are all green: 1171 of 1171, the window tests 31 of 31, asan 508 of 508, both
+  looks clean.
+
+**FOR THE TURBO WINDOW (VER-S's condition, recorded 04:21):**
+- G's `g-wall-design-check`, a field check of each used pipe's shelves against what its own gas gives, STANDS BEFORE
+  `s1-wall-carry` LANDS.
+- `s1-wall-carry` comes as a **v4**: S1 re-makes it with `sim/` the same to the byte, and the bypass row taken back to
+  its one plain reading, as G's comment says it must be when the wall lands.
+- VER-S's note for the order: G's case seeds by `noise.rs` alone. Under HEAT's form A it needs `line` beside it, and
+  HEAT re-lays.
