@@ -1427,3 +1427,16 @@ ddd36321, building again):**
 3. **For the window AFTER** (with the duck and the glide): HEAT's `heat-duck-click`, tests and words, over the glide.
    C's read of the duck's v2 found that the pick case's window began two samples late, so a fall made a step was not
    heard. It is mended: the step reads red at up to 13.6 of an idle, and the duck as it is reads 0.59 at most.
+
+**The window after the keys window, laid by P over 9870ef29 (05:11), HEAT's figures to the hash:**
+
+| # | file | sum | lies | `sim` after |
+|---|---|---|---|---|
+| 1 | `h2-opened-parts-v2` | 2f828e73 | plain | 15af241d |
+| 2 | `heat-switch-keeps-v2` (only with 6) | 94c04a54 | plain | 283084f0 |
+| 5 | `heat-open-duck-v2` | 60d38334 | plain, no `sim` | 283084f0 |
+| 6 | `heat-angle-glide` | e0ea07d6 | plain | **b4435b58** |
+
+The tree is ae4afb1f. It is laid without H2's air conditioner and rotaries (rows 3 and 4; new sums not yet in).
+`heat-duck-click` (tests and words) follows behind 6. `ie3-bank-glide` 1ef8f363 (row 7) is not yet laid. That window
+moves `sim`, so it owes its own keys chain on its final `sim`.
