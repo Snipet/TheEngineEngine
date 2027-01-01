@@ -539,3 +539,11 @@ the code. **The rule I take from it (the lead's, 30 Dec):** work worth an hour g
 controls were on the stated allow list; the cases' names and how many; the manual's lines for them; whether the
 status line's wording was settled. The rewrite starts by asking the lead and B for anything they kept, then from the
 rulings above.
+
+### 1 Jan, 11:26 UTC (date -u): owed after HEAT's "a build is pushed whole" lands, for the window after (C)
+
+The lead's word of 11:26: a case of mine as a small file, over HEAT's `Build::whole()` line in `set_fields` (placed before
+`beginGesture`, so that it outlives the gesture's guard and holds its take-back). A whole batch of two fields seen by
+the host as ONE block; a batch faulted part-way (`Host::fault`) seen by the host as NONE. Reader: VER-E. My reading
+given to HEAT and the lead (11:26, not run): nothing read back from the engine between the writes; no other tool of
+mine writes fields by a loop.

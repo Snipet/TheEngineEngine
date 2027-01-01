@@ -1,0 +1,377 @@
+--- sim/listen/scene.fm	2027-01-01 07:27:31.135732759 +0000
++++ simc/listen/scene.fm	2027-01-01 07:30:01.400682303 +0000
+@@ -151,6 +151,20 @@
+     // the cabin's ways in, each ear: the floor, the firewall, the glass
+     Biquad floorF[2];
+     OnePole wallF[2];   // the firewall's loss above its corner: a wall's mass law, 6 dB an octave
++#if LCAB >= 1
++    // PROBE (L's cabin card): the cabin's air as a rigid box's modes under 260 Hz, the floor and the firewall coupled
++    // by their panels' mean of each mode's shape, each ear by the shape there; crossed with the paths as they are at 250 Hz
++    Biquad cabM[32];
++    float cabCf[32];
++    float cabCw[32];
++    OnePole cabLeak[2];
++    Biquad xLp1[2];
++    Biquad xLp2[2];
++    Biquad xHp1[2];
++    Biquad xHp2[2];
++    int cabN;
++    float cabScale0;
++#endif
+     OnePole glassF[2];
+     float bus0[2];      // this sample's sums at each ear: outside (or straight in), the floor, the firewall, the glass
+     float bus1[2];
+@@ -187,6 +201,317 @@
+             wallF[i].set(800.0f, rate);
+             glassF[i].set(1200.0f, rate);
+         }
++#if LCAB >= 1
++        for (int i = 0; i < 2; ++i)
++        {
++            cabLeak[i].set(15.0f, rate);
++            xLp1[i].setLowpass(250.0f, 0.70710678f, rate);
++            xLp2[i].setLowpass(250.0f, 0.70710678f, rate);
++            xHp1[i].setHighpass(250.0f, 0.70710678f, rate);
++            xHp2[i].setHighpass(250.0f, 0.70710678f, rate);
++        }
++#if LCAB == 1
++        cabN = 16;
++        cabScale0 = 1.272776f;
++        cabM[0].setBandpass(65.962f, 8.00f, rate);
++        cabCf[0] = -0.2163025f;
++        cabCw[0] = 0.2796112f;
++        cabM[16].setBandpass(65.962f, 8.00f, rate);
++        cabCf[1] = -0.2163025f;
++        cabCw[1] = 0.2796112f;
++        cabM[1].setBandpass(118.276f, 8.00f, rate);
++        cabCf[2] = 1.484618e-16f;
++        cabCw[2] = 1.484618e-16f;
++        cabM[17].setBandpass(118.276f, 8.00f, rate);
++        cabCf[3] = 1.029828e-16f;
++        cabCw[3] = 1.029828e-16f;
++        cabM[2].setBandpass(131.923f, 8.00f, rate);
++        cabCf[4] = -0.6298855f;
++        cabCw[4] = -2.298604f;
++        cabM[18].setBandpass(131.923f, 8.00f, rate);
++        cabCf[5] = -0.6298855f;
++        cabCw[5] = -2.298604f;
++        cabM[3].setBandpass(135.426f, 8.00f, rate);
++        cabCf[6] = -1.211237e-17f;
++        cabCw[6] = 1.56575e-17f;
++        cabM[19].setBandpass(135.426f, 8.00f, rate);
++        cabCf[7] = -8.401932e-18f;
++        cabCw[7] = 1.086106e-17f;
++        cabM[4].setBandpass(149.130f, 8.00f, rate);
++        cabCf[8] = -1.75012f;
++        cabCw[8] = -1.064622f;
++        cabM[20].setBandpass(149.130f, 8.00f, rate);
++        cabCf[9] = -1.75012f;
++        cabCw[9] = -1.064622f;
++        cabM[5].setBandpass(163.067f, 8.00f, rate);
++        cabCf[10] = 0.149516f;
++        cabCw[10] = -0.1175732f;
++        cabM[21].setBandpass(163.067f, 8.00f, rate);
++        cabCf[11] = 0.149516f;
++        cabCw[11] = -0.1175732f;
++        cabM[6].setBandpass(177.180f, 8.00f, rate);
++        cabCf[12] = -5.391935e-17f;
++        cabCw[12] = -1.967647e-16f;
++        cabM[22].setBandpass(177.180f, 8.00f, rate);
++        cabCf[13] = -3.740199e-17f;
++        cabCw[13] = -1.364889e-16f;
++        cabM[7].setBandpass(190.339f, 8.00f, rate);
++        cabCf[14] = -1.576462e-16f;
++        cabCw[14] = -9.589835e-17f;
++        cabM[23].setBandpass(190.339f, 8.00f, rate);
++        cabCf[15] = -1.093537e-16f;
++        cabCw[15] = -6.652137e-17f;
++        cabM[8].setBandpass(197.885f, 8.00f, rate);
++        cabCf[16] = -0.03554335f;
++        cabCw[16] = -0.2782521f;
++        cabM[24].setBandpass(197.885f, 8.00f, rate);
++        cabCf[17] = -0.03554335f;
++        cabCw[17] = -0.2782521f;
++        cabM[9].setBandpass(199.107f, 8.00f, rate);
++        cabCf[18] = 0.7131765f;
++        cabCw[18] = 1.583169f;
++        cabM[25].setBandpass(199.107f, 8.00f, rate);
++        cabCf[19] = 0.7131765f;
++        cabCw[19] = 1.583169f;
++        cabM[10].setBandpass(201.445f, 8.00f, rate);
++        cabCf[20] = 1.391474e-17f;
++        cabCw[20] = -1.094198e-17f;
++        cabM[26].setBandpass(201.445f, 8.00f, rate);
++        cabCf[21] = 9.652175e-18f;
++        cabCw[21] = -7.590075e-18f;
++        cabM[11].setBandpass(230.537f, 8.00f, rate);
++        cabCf[22] = -3.507574e-18f;
++        cabCw[22] = -2.745914e-17f;
++        cabM[27].setBandpass(230.537f, 8.00f, rate);
++        cabCf[23] = -2.433083e-18f;
++        cabCw[23] = -1.904745e-17f;
++        cabM[12].setBandpass(231.587f, 8.00f, rate);
++        cabCf[24] = 7.049304e-17f;
++        cabCw[24] = 1.564864e-16f;
++        cabM[28].setBandpass(231.587f, 8.00f, rate);
++        cabCf[25] = 4.889858e-17f;
++        cabCw[25] = 1.085492e-16f;
++        cabM[13].setBandpass(236.552f, 8.00f, rate);
++        cabCf[26] = 0.0009976066f;
++        cabCw[26] = 0.0009976066f;
++        cabM[29].setBandpass(236.552f, 8.00f, rate);
++        cabCf[27] = -0.001194925f;
++        cabCw[27] = -0.001194925f;
++        cabM[14].setBandpass(245.576f, 8.00f, rate);
++        cabCf[28] = -8.976735e-05f;
++        cabCw[28] = 0.000116041f;
++        cabM[30].setBandpass(245.576f, 8.00f, rate);
++        cabCf[29] = 0.0001075226f;
++        cabCw[29] = -0.000138993f;
++        cabM[15].setBandpass(247.787f, 8.00f, rate);
++        cabCf[30] = 0.0485058f;
++        cabCw[30] = 0.2309944f;
++        cabM[31].setBandpass(247.787f, 8.00f, rate);
++        cabCf[31] = 0.0485058f;
++        cabCw[31] = 0.2309944f;
++#endif
++#if LCAB == 2
++        cabN = 16;
++        cabScale0 = 1.840803f;
++        cabM[0].setBandpass(65.962f, 4.00f, rate);
++        cabCf[0] = -0.1564181f;
++        cabCw[0] = 0.2021995f;
++        cabM[16].setBandpass(65.962f, 4.00f, rate);
++        cabCf[1] = -0.1564181f;
++        cabCw[1] = 0.2021995f;
++        cabM[1].setBandpass(118.276f, 4.00f, rate);
++        cabCf[2] = 1.073595e-16f;
++        cabCw[2] = 1.073595e-16f;
++        cabM[17].setBandpass(118.276f, 4.00f, rate);
++        cabCf[3] = 7.447154e-17f;
++        cabCw[3] = 7.447154e-17f;
++        cabM[2].setBandpass(131.923f, 4.00f, rate);
++        cabCf[4] = -0.4554987f;
++        cabCw[4] = -1.662225f;
++        cabM[18].setBandpass(131.923f, 4.00f, rate);
++        cabCf[5] = -0.4554987f;
++        cabCw[5] = -1.662225f;
++        cabM[3].setBandpass(135.426f, 4.00f, rate);
++        cabCf[6] = -8.759004e-18f;
++        cabCw[6] = 1.132264e-17f;
++        cabM[19].setBandpass(135.426f, 4.00f, rate);
++        cabCf[7] = -6.075818e-18f;
++        cabCw[7] = 7.854126e-18f;
++        cabM[4].setBandpass(149.130f, 4.00f, rate);
++        cabCf[8] = -1.265591f;
++        cabCw[8] = -0.7698766f;
++        cabM[20].setBandpass(149.130f, 4.00f, rate);
++        cabCf[9] = -1.265591f;
++        cabCw[9] = -0.7698766f;
++        cabM[5].setBandpass(163.067f, 4.00f, rate);
++        cabCf[10] = 0.1081218f;
++        cabCw[10] = -0.08502251f;
++        cabM[21].setBandpass(163.067f, 4.00f, rate);
++        cabCf[11] = 0.1081218f;
++        cabCw[11] = -0.08502251f;
++        cabM[6].setBandpass(177.180f, 4.00f, rate);
++        cabCf[12] = -3.899153e-17f;
++        cabCw[12] = -1.422895e-16f;
++        cabM[22].setBandpass(177.180f, 4.00f, rate);
++        cabCf[13] = -2.704707e-17f;
++        cabCw[13] = -9.870129e-17f;
++        cabM[7].setBandpass(190.339f, 4.00f, rate);
++        cabCf[14] = -1.140011e-16f;
++        cabCw[14] = -6.934844e-17f;
++        cabM[23].setBandpass(190.339f, 4.00f, rate);
++        cabCf[15] = -7.907861e-17f;
++        cabCw[15] = -4.810461e-17f;
++        cabM[8].setBandpass(197.885f, 4.00f, rate);
++        cabCf[16] = -0.02570301f;
++        cabCw[16] = -0.2012167f;
++        cabM[24].setBandpass(197.885f, 4.00f, rate);
++        cabCf[17] = -0.02570301f;
++        cabCw[17] = -0.2012167f;
++        cabM[9].setBandpass(199.107f, 4.00f, rate);
++        cabCf[18] = 0.5157302f;
++        cabCw[18] = 1.144861f;
++        cabM[25].setBandpass(199.107f, 4.00f, rate);
++        cabCf[19] = 0.5157302f;
++        cabCw[19] = 1.144861f;
++        cabM[10].setBandpass(201.445f, 4.00f, rate);
++        cabCf[20] = 1.006238e-17f;
++        cabCw[20] = -7.912643e-18f;
++        cabM[26].setBandpass(201.445f, 4.00f, rate);
++        cabCf[21] = 6.979925e-18f;
++        cabCw[21] = -5.488727e-18f;
++        cabM[11].setBandpass(230.537f, 4.00f, rate);
++        cabCf[22] = -2.536486e-18f;
++        cabCw[22] = -1.985695e-17f;
++        cabM[27].setBandpass(230.537f, 4.00f, rate);
++        cabCf[23] = -1.759472e-18f;
++        cabCw[23] = -1.377408e-17f;
++        cabM[12].setBandpass(231.587f, 4.00f, rate);
++        cabCf[24] = 5.097671e-17f;
++        cabCw[24] = 1.131624e-16f;
++        cabM[28].setBandpass(231.587f, 4.00f, rate);
++        cabCf[25] = 3.536078e-17f;
++        cabCw[25] = 7.849682e-17f;
++        cabM[13].setBandpass(236.552f, 4.00f, rate);
++        cabCf[26] = 0.0007214145f;
++        cabCw[26] = 0.0007214145f;
++        cabM[29].setBandpass(236.552f, 4.00f, rate);
++        cabCf[27] = -0.0008641047f;
++        cabCw[27] = -0.0008641047f;
++        cabM[14].setBandpass(245.576f, 4.00f, rate);
++        cabCf[28] = -6.491484e-05f;
++        cabCw[28] = 8.391452e-05f;
++        cabM[30].setBandpass(245.576f, 4.00f, rate);
++        cabCf[29] = 7.775449e-05f;
++        cabCw[29] = -0.0001005122f;
++        cabM[15].setBandpass(247.787f, 4.00f, rate);
++        cabCf[30] = 0.03507674f;
++        cabCw[30] = 0.1670425f;
++        cabM[31].setBandpass(247.787f, 4.00f, rate);
++        cabCf[31] = 0.03507674f;
++        cabCw[31] = 0.1670425f;
++#endif
++#if LCAB == 3
++        cabN = 16;
++        cabScale0 = 0.9417828f;
++        cabM[0].setBandpass(65.962f, 8.00f, rate);
++        cabCf[0] = -0.08522535f;
++        cabCw[0] = 0.2068967f;
++        cabM[16].setBandpass(65.962f, 8.00f, rate);
++        cabCf[1] = -0.08522535f;
++        cabCw[1] = 0.2068967f;
++        cabM[1].setBandpass(118.276f, 8.00f, rate);
++        cabCf[2] = 1.029876e-16f;
++        cabCw[2] = -0.9837167f;
++        cabM[17].setBandpass(118.276f, 8.00f, rate);
++        cabCf[3] = 7.143894e-17f;
++        cabCw[3] = -0.6823702f;
++        cabM[2].setBandpass(131.923f, 8.00f, rate);
++        cabCf[4] = 0.1289783f;
++        cabCw[4] = -1.700839f;
++        cabM[18].setBandpass(131.923f, 8.00f, rate);
++        cabCf[5] = 0.1289783f;
++        cabCw[5] = -1.700839f;
++        cabM[3].setBandpass(135.426f, 8.00f, rate);
++        cabCf[6] = -4.736002e-18f;
++        cabCw[6] = -0.1037475f;
++        cabM[19].setBandpass(135.426f, 8.00f, rate);
++        cabCf[7] = -3.2852e-18f;
++        cabCw[7] = -0.07196603f;
++        cabM[4].setBandpass(149.130f, 8.00f, rate);
++        cabCf[8] = -1.294991f;
++        cabCw[8] = -0.7877611f;
++        cabM[20].setBandpass(149.130f, 8.00f, rate);
++        cabCf[9] = -1.294991f;
++        cabCw[9] = -0.7877611f;
++        cabM[5].setBandpass(163.067f, 8.00f, rate);
++        cabCf[10] = 0.0589108f;
++        cabCw[10] = -0.08699761f;
++        cabM[21].setBandpass(163.067f, 8.00f, rate);
++        cabCf[11] = 0.0589108f;
++        cabCw[11] = -0.08699761f;
++        cabM[6].setBandpass(177.180f, 8.00f, rate);
++        cabCf[12] = 7.167101e-18f;
++        cabCw[12] = 1.303775f;
++        cabM[22].setBandpass(177.180f, 8.00f, rate);
++        cabCf[13] = 4.97157e-18f;
++        cabCw[13] = 0.9043832f;
++        cabM[7].setBandpass(190.339f, 8.00f, rate);
++        cabCf[14] = -1.093588e-16f;
++        cabCw[14] = 0.6354281f;
++        cabM[23].setBandpass(190.339f, 8.00f, rate);
++        cabCf[15] = -7.58584e-17f;
++        cabCw[15] = 0.4407744f;
++        cabM[8].setBandpass(197.885f, 8.00f, rate);
++        cabCf[16] = -0.01346646f;
++        cabCw[16] = -0.205891f;
++        cabM[24].setBandpass(197.885f, 8.00f, rate);
++        cabCf[17] = -0.01346646f;
++        cabCw[17] = -0.205891f;
++        cabM[9].setBandpass(199.107f, 8.00f, rate);
++        cabCf[18] = -0.1460334f;
++        cabCw[18] = 1.171457f;
++        cabM[25].setBandpass(199.107f, 8.00f, rate);
++        cabCf[19] = -0.1460334f;
++        cabCw[19] = 1.171457f;
++        cabM[10].setBandpass(201.445f, 8.00f, rate);
++        cabCf[20] = 5.440739e-18f;
++        cabCw[20] = 0.07250222f;
++        cabM[26].setBandpass(201.445f, 8.00f, rate);
++        cabCf[21] = 3.774052e-18f;
++        cabCw[21] = 0.05029228f;
++        cabM[11].setBandpass(230.537f, 8.00f, rate);
++        cabCf[22] = -1.325026e-18f;
++        cabCw[22] = 0.1819458f;
++        cabM[27].setBandpass(230.537f, 8.00f, rate);
++        cabCf[23] = -9.191246e-19f;
++        cabCw[23] = 0.1262095f;
++        cabM[12].setBandpass(231.587f, 8.00f, rate);
++        cabCf[24] = -9.370119e-18f;
++        cabCw[24] = -1.036888f;
++        cabM[28].setBandpass(231.587f, 8.00f, rate);
++        cabCf[25] = -6.499727e-18f;
++        cabCw[25] = -0.7192531f;
++        cabM[13].setBandpass(236.552f, 8.00f, rate);
++        cabCf[26] = -0.1406694f;
++        cabCw[26] = -3.147022e-17f;
++        cabM[29].setBandpass(236.552f, 8.00f, rate);
++        cabCf[27] = 0.1684927f;
++        cabCw[27] = 3.769478e-17f;
++        cabM[14].setBandpass(245.576f, 8.00f, rate);
++        cabCf[28] = 0.0007913569f;
++        cabCw[28] = -3.660597e-18f;
++        cabM[30].setBandpass(245.576f, 8.00f, rate);
++        cabCf[29] = -0.0009478812f;
++        cabCw[29] = 4.384635e-18f;
++        cabM[15].setBandpass(247.787f, 8.00f, rate);
++        cabCf[30] = 0.01837759f;
++        cabCw[30] = 0.1709229f;
++        cabM[31].setBandpass(247.787f, 8.00f, rate);
++        cabCf[31] = 0.01837759f;
++        cabCw[31] = 0.1709229f;
++#endif
++
++#endif
+         windHp.set(250.0f, rate);
+         windLp.set(2500.0f, rate);
+         noise.rs = 90210;
+@@ -225,6 +550,18 @@
+             wallF[i].clear();
+             glassF[i].clear();
+         }
++#if LCAB >= 1
++        for (int i = 0; i < 2; ++i)
++        {
++            cabLeak[i].clear();
++            xLp1[i].clear();
++            xLp2[i].clear();
++            xHp1[i].clear();
++            xHp2[i].clear();
++        }
++        for (int i = 0; i < 32; ++i)
++            cabM[i].clear();
++#endif
+         windHp.clear();
+         windLp.clear();
+     }
+@@ -857,7 +1194,16 @@
+                 const float fl = floorF[m].tick(bus1[m]);
+                 const float fw = wallF[m].lowpass(bus2[m]);
+                 const float fg = glassF[m].lowpass(bus3[m]);
++#if LCAB >= 1
++                float mo = cabScale0 * cabLeak[m].lowpass(fl + fw);
++                for (int i = 0; i < cabN; ++i)
++                    mo += cabM[m * 16 + i].tick(cabCf[i * 2 + m] * fl + cabCw[i * 2 + m] * fw);
++                const float lo = xLp2[m].tick(xLp1[m].tick(mo));
++                const float hi = xHp2[m].tick(xHp1[m].tick(fl + fw));
++                bus0[m] = sh * (lo + hi + fg) + o * (bus1[m] + bus2[m] + bus3[m]);
++#else
+                 bus0[m] = sh * (fl + fw + fg) + o * (bus1[m] + bus2[m] + bus3[m]);
++#endif
+                 if (k == cur)
+                 {
+                     const float pf = sh * fl + o * bus1[m];
