@@ -1,0 +1,1665 @@
+diff --git a/content/builds/archetypes/diesel-20-common-rail.json b/content/builds/archetypes/diesel-20-common-rail.json
+index 13bb021f..2d1d51d3 100644
+--- a/content/builds/archetypes/diesel-20-common-rail.json
++++ b/content/builds/archetypes/diesel-20-common-rail.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Diesel 2.0 L common rail",
+-  "notes": "A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, \"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com), so its peak-torque row is held by calibration. In a front-drive family car, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT.",
++  "notes": "A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, \"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com) and its power to that engine's 110 kW from 3500 to 4000 rpm (ecu.powerMax: Volkswagen Group of America, Self Study Program 820433, \"The EA288 Diesel Engine Family\", 2/2014, p. 3), so its peak-torque and peak-power rows are held by calibration. In a front-drive family car, six-speed manual. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT.",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -80,7 +80,10 @@
+       "gateSpring": 100000.0,
+       "blowOffKind": "None",
+       "vanes": "Variable vanes",
++      "peakRpm": 1750.0,
+       "icEffect": 0.75,
++      "turbAR": 0.67,
++      "vaneMin": 0.23,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     },
+@@ -117,6 +120,7 @@
+       },
+       "governor": "Electronic",
+       "torqueMax": 320.0,
++      "powerMax": 110000.0,
+       "ratedSpeed": 418.9,
+       "fuelBoost": 130000,
+       "knock": {
+diff --git a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
+index db4f9c54..19997cc5 100644
+--- a/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/archetypes/flat-plane-v8-39-twin-turbo.json
+@@ -102,6 +102,7 @@
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
++      "turbEta": 0.75,
+       "icFlow": 0.646,
+       "chargeVolume": 0.0078
+     },
+@@ -116,7 +117,23 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primaryTo": [
++        0,
++        1,
++        1,
++        0,
++        2,
++        3,
++        3,
++        2
++      ],
++      "collectorTo": [
++        0,
++        0,
++        1,
++        1
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index f48b2c8b..e163c457 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -157,7 +157,10 @@ def arch(**k):
+ arch(slug="straight-six-twin-turbo-30", runner=0.3, name="3.0 L straight six, twin turbo", geo="ref-10-inline-6",
+      layout="Inline 6", bore=84.0, stroke=89.6, rod=144.35, cr=10.2, valves=4, dIn=31.4, dEx=28.0,
+      cam=(252, 220, 9.7, 105, 252, 220, 9.7, 105), train="Finger", phase=(70, 55), redline=7000, idle=650,
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.0, spring=0.7, scrolls="Twin scroll"),
++     # two single-scroll turbos, as BMW's S55 has them; the A/R 0.45 CHOSEN of 0.40, 0.45 and the model's own by how it
++     # pulls and that it adds no flutter (n4.md section 32), the efficiency 0.75 the turbo four's source
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.0, spring=0.7, scrolls="Single scroll",
++                own=dict(turbAR=0.45, turbEta=0.75)),
+      exhaust={"primaryTo": [0, 0, 0, 1, 1, 1], "sides": 2, "collectorTo": [0, 1]},
+      direct=True, grade="Premium (91)", car="sports-sedan", timing="Chain",
+      notes="A modern 3 L twin-turbo straight six with direct injection: 84 x 89.6 mm (2979 cc), 10.2:1, four valves, "
+@@ -348,15 +351,27 @@ arch(slug="kei-660-triple-turbo", runner=0.28, convK=24.0, name="Kei 660 cc trip
+      notes="A Japanese kei-class three: 68 x 60.4 mm (658 cc), 8.6:1, four valves, a small turbo at a production 0.65 bar falling to 0.12 bar by 7000 rpm (the class's power cap is met by the ECU's boost taper; the K6A kind: "
+            "47 kW (the class's 64 PS cap) at 6500 rpm, 103 to 108 N m at 3500; Wikipedia, goo-net-exchange). In a "
+            "780 kg rear-drive sports kei.")
+-arch(slug="diesel-20-common-rail", governor=(4000, 130000), torqueMax=320.0, runner=0.3, name="Diesel 2.0 L common rail", geo="ref-05-inline-4", layout="Inline 4",
++arch(slug="diesel-20-common-rail", governor=(4000, 130000), torqueMax=320.0, powerMax=110000.0, runner=0.3, name="Diesel 2.0 L common rail", geo="ref-05-inline-4", layout="Inline 4",
+      bore=81.0, stroke=95.5, rod=144.0, cr=16.5, valves=4, dIn=27.0, dEx=24.0,
+      cam=(228, 196, 8.0, 112, 228, 196, 8.0, 112), train="Finger", redline=4800, idle=800, diesel=True,
+-     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True), car="family-diesel", timing="Toothed belt",
++     # its turbine 1.14 times the match's nozzle (A/R 0.590): the matched one, wide open, stood 20 to 30 kPa over the target
++     # from 3400 rpm, 1.3 times lost the torque peak (1750: 271 N m for 313). The vanes' stop 0.23 of the nozzle:
++     # drawn up floored from 1200 rpm its compressor surges, and with the stop under 0.225 whether and when it comes out of
++     # it turns on a hundred-thousandth of the bore, at one rate of the draw or another from 150 to 600 rpm a second (0.17 to
++     # 0.21; the smaller turbine did so near 260); at 0.23 it goes one way, floored at 1175 or below, at nearly every rate
++     # from 150 to 800. KNOWN: floored at 1200 to 1260 and drawn up at 150 it is still a coin (1 to 5 of 7 surge, some 7 kPa and
++     # 8 N m apart; VER-F, 1 Jan 2027): the stop moves the surge's edge, it does not take the surge away. It costs
++     # some 5 to 10 % of a quick draw's torque at 1400 to 1600 rpm, 10 N m held at 1000; at 0.25 the pull at 1250 goes too
++     # OURS, by measure (docs/handoffs/n4.md 55, 56): no maker's figure of boost, vanes or turbine pressure by speed found
++     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750, own=dict(turbAR=0.67, vaneMin=0.23)),
++     car="family-diesel", timing="Toothed belt",
+      notes="A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines "
+            "of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance "
+            "shafts. Its full-load torque held to VW's 320 N m (ecu.torqueMax: the Mk7 Golf Estate's 110 kW 2.0 TDI, "
+-           "\"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com), so its peak-torque row is "
+-           "held by calibration. In a front-drive family car, six-speed manual.", balance2=True)
++           "\"320 Nm ... from 1,750 rpm (and up to 3,000 rpm)\", volkswagen-newsroom.com) and its power to that engine's "
++           "110 kW from 3500 to 4000 rpm (ecu.powerMax: Volkswagen Group of America, Self Study Program 820433, \"The EA288 Diesel "
++           "Engine Family\", 2/2014, p. 3), so its peak-torque and peak-power rows are held by calibration. In a front-drive "
++           "family car, six-speed manual.", balance2=True)
+ arch(slug="tractor-15-inline-six", governor=(1900, 108000),
+      # its full-load fuel curve (D2's, the lead's ruling 04:52; ecu.fuelCurveRpm / fuelCurveMg, e43e228b): mg a stroke a
+      # cylinder against rpm, from the class's cited torque (2779 N m at 1000 rpm held to 1400, 451 kW at 1800 and 2100:
+@@ -376,7 +391,10 @@ arch(slug="tractor-15-inline-six", governor=(1900, 108000),
+ arch(slug="three-cylinder-10-turbo", runner=0.3, convK=17.0, name="1.0 L three-cylinder turbo", geo="ref-04-inline-3", layout="Inline 3",
+      bore=71.9, stroke=82.0, rod=137.0, cr=10.0, valves=4, dIn=27.0, dEx=23.0,
+      cam=(232, 200, 8.0, 112, 228, 196, 7.5, 112), train="Finger", phase=(50, 50), redline=6500, idle=800,
+-     boost=dict(kind="Turbo", target=1.0, spring=0.6), direct=True, car="small-hatch", timing="Toothed belt",
++     # its turbine's A/R stated, 1.15 of the model's own match (0.358), CHOSEN: it gives back what the stage's law takes at
++     # low pressure ratios, so that the engine keeps the flutter-free range it had (n4.md section 43); no maker's figure
++     boost=dict(kind="Turbo", target=1.0, spring=0.6, own=dict(turbAR=0.41)), direct=True, car="small-hatch",
++     timing="Toothed belt",
+      notes="A downsized 1.0 L three with a small turbo and direct injection: 71.9 x 82 mm (999 cc), 10:1 (engines of "
+            "the kind: 74 to 103 kW at 5500 to 6000 rpm, 170 to 205 N m from 1500; makers' figures). In a small "
+            "hatch, six-speed manual.")
+@@ -400,9 +418,18 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+      camOwn={"ex": "1mm", "exB": "1mm"},  # the exhaust lobes' 180 and 215 deg are at 1 mm (SSP 922903): the seat by rule
+      stages=dict(inDurSeatB=240, inDur1mmB=208, inLiftB=0.0107, inCentreB=110,
+                  exDurSeatB=247, exDur1mmB=215, exLiftB=0.010, exCentreB=115.5, stageSpeed=round(3100 * RPM, 1)),
+-     boost=dict(kind="Turbo", target=1.2, spring=0.6, scrolls="Twin scroll"), direct=True, grade="Premium (91)",
++     # one scroll: the engine it is after has a mono-scroll turbo, its twin inlet joined just short of the wheel (Audi
++     # eSelf-Study 920243, pp. 21 and 53). The efficiency 0.75: a small radial turbine's at full
++     # load (Baines and Dubitsky, Concepts NREC 2016, p. 5: the kind's, not this engine's own); the 22.3 mm gate N2's
++     # match (twin-scroll-feed.md);
++     # the A/R 0.47 CHOSEN of 0.40 to 0.50 by the pull and held at 1500 to 2000 rpm (n4.md sections 40, 45): no
++     # maker's figure found. The spring 0.45 bar for 0.6 with the gate's stroke of 45 kPa: past 6200 rpm the duty is 0 and
++     # the spring alone holds the boost; at 0.6 it held 86 kPa at 6500 for the taper's 75 (VER-F and N4, 31 Dec 2026). The
++     # real one's gate is electric and has no such spring
++     boost=dict(kind="Turbo", target=1.2, spring=0.45, scrolls="Single scroll",
++                own=dict(turbAR=0.47, turbEta=0.75, gateDiameter=0.0223)), direct=True, grade="Premium (91)",
+      # the IS20's wheels with table L (the lead, 04:11; N2's measurement against a written prediction, 6410dbf7): the
+-     # compressor 42.5 / 54.0 mm, the turbine about 50 mm; the A/Rs left matched (none found); basis rebuilders and a
++     # compressor 42.5 / 54.0 mm, the turbine about 50 mm; the compressor's A/R left matched (none found); basis rebuilders and a
+      # blog, about +-1 mm, no maker's figure (docs/measurements/validation/2026-11-24-2314-ea888-gen3-sources.md)
+      is20=dict(compInducer=0.0425, compExducer=0.054, turbWheel=0.050),
+      boostTaper=[(1500, 120), (4500, 120), (5300, 105), (6000, 85), (6500, 75), (7000, 70)],
+@@ -417,7 +444,8 @@ arch(slug="turbo-four-20-gdi", runner=0.3, name="2.0 L turbo four, direct inject
+            "not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is "
+            "judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the "
+            "turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about "
+-           "50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch.",
++           "50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R "
++           "0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch.",
+      balance2=True)
+ arch(slug="v6-35-na", intake=dict(runnerLength=0.50, runnerLength2=0.30, runnerSwitch=4000 * RPM), name="3.5 L V6", geo="ref-09-v6-60", layout="V6", bore=94.0, stroke=83.0, rod=152.0,
+      cr=10.8, valves=4, dIn=35.0, dEx=29.0, cam=(240, 208, 10.2, 110, 236, 204, 9.4, 112), train="Finger",
+@@ -452,11 +480,16 @@ arch(slug="pickup-diesel-67-inline-six", governor=(2900, 106000), runner=0.35, n
+ arch(slug="twin-turbo-hot-vee-v8-40", runner=0.25, name="Twin-turbo 4.0 L hot-vee V8", geo="ref-12-v8-cross",
+      layout="V8 crossplane", bore=86.0, stroke=86.0, rod=143.0, cr=10.5, valves=4, dIn=33.0, dEx=28.0,
+      cam=(244, 212, 10.5, 110, 240, 208, 9.5, 112), train="Finger", phase=(42, 42), redline=6800, idle=650,
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.2, spring=0.6, scrolls="Twin scroll"),
++     # the turbos 0.80 of the model's own match, CHOSEN of 1.0, 0.80, 0.75 and 0.70 by how it pulls (n4.md section 32).
++     # Engines of the kind have twin scrolls on divided manifolds; ours has one collector a bank, which feeds a twin
++     # scroll as one, and it was sized and chosen so: said here as the single scroll it is
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.2, spring=0.6, scrolls="Single scroll",
++                size=0.80),
+      direct=True, grade="Premium (91)", car="awd-autobahn", timing="Chain",
+      notes="A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct "
+            "injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; "
+-           "makers' figures). All-wheel drive, eight-speed automatic.")
++           "makers' figures). Its turbos' size, 0.80 of the model's own match, is chosen by how it pulls. All-wheel "
++           "drive, eight-speed automatic.")
+ arch(slug="vr6-28", runner=0.45, name="Narrow-angle VR6 2.8 L", geo="vr6", layout="Inline 6", bore=81.0, stroke=90.3,
+      rod=164.0, cr=10.0, valves=2, dIn=40.0, dEx=35.0, cam=(240, 206, 10.0, 110, 236, 202, 9.5, 112),
+      train="Rocker", redline=6500, idle=750, car="hatch-vr", timing="Chain",
+@@ -530,7 +563,13 @@ arch(slug="pushrod-v6-38", runner=0.45, name="3.8 L pushrod V6", geo="v6-90-spli
+ arch(slug="flat-plane-v8-39-twin-turbo", runner=0.25, name="Flat-plane 3.9 L V8, twin turbo", geo="ref-13-v8-flat",
+      layout="V8 flat-plane", bore=86.5, stroke=83.0, rod=148.0, cr=9.4, valves=4, dIn=33.0, dEx=28.0,
+      cam=(252, 220, 10.5, 108, 248, 216, 10.0, 112), train="Finger", phase=(40, 40), redline=8000, idle=900,
+-     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.3, spring=0.7, scrolls="Twin scroll"),
++     # each bank's two pairs that fire 360 degrees apart (1 and 4, 2 and 3) on a scroll each, so both scrolls are fed:
++     # by its firing order, CHOSEN (its class has twin scrolls; which cylinders feed each is not published). Its housing the
++     # model's own, the efficiency 0.75 the turbo four's source. Its long primaries are left: long by its maker's word
++     # (n4.md section 32)
++     boost=dict(kind="Twin turbos", layout="Two, a bank each", target=1.3, spring=0.7, scrolls="Twin scroll",
++                own=dict(turbEta=0.75)),
++     exhaust={"primaryTo": [0, 1, 1, 0, 2, 3, 3, 2], "collectorTo": [0, 0, 1, 1]},
+      direct=True, grade="Premium (91)", car="mid-engine", timing="Chain",
+      notes="A 3.9 L flat-plane V8 with a turbo a bank: 86.5 x 83 mm (3902 cc), 9.4:1, direct injection (engines of "
+            "the kind: 450 to 530 kW at 7500 to 8000 rpm, 760 to 800 N m at 3000 to 5750; makers' figures). In a "
+@@ -808,7 +847,7 @@ def build(a):
+     if "boost" in a:
+         k = a["boost"]
+         bo["kind"] = k["kind"]
+-        bo["size"] = 1.0
++        bo["size"] = k.get("size", 1.0)
+         bo["level"] = round(min(max((k["target"] - (0.35 if k["kind"] != "Supercharger" else 0.25))
+                                     / (1.05 if k["kind"] != "Supercharger" else 0.75), 0.0), 1.0), 3)
+         if "layout" in k:
+@@ -825,6 +864,9 @@ def build(a):
+                 bo["scrolls"] = k["scrolls"]
+             if k.get("vanes"):
+                 bo["vanes"] = "Variable vanes"
++            if k.get("peakRpm"):
++                # the maker's "peak torque from" (boost.peakRpm: the compressor is sized clear of surge from there up)
++                bo["peakRpm"] = float(k["peakRpm"])
+             if k.get("seqRpm"):
+                 bo["seqRpm"] = float(k["seqRpm"])
+             if k.get("antiLag"):
+@@ -835,6 +877,7 @@ def build(a):
+             if a.get("is20") and CAM_RULE:
+                 # a turbo's own wheels (table L's content): metres, the A/Rs matched
+                 bo.update(a["is20"])
++            bo.update(k.get("own", {}))
+         # the intercooler sized for the engine's air and the charge pipes for its size (N2, 19:55: the defaults, 0.25
+         # kg/s and 5 L, suit 2 to 3 L); the pipes twice the swept volume, 1 to 20 L
+         # (from the engine's own hardware, never its power row: the air it swallows at its limiter, VE 0.9, at its
+@@ -851,6 +894,10 @@ def build(a):
+     x = {"model": "Builder", "sides": 2 if n >= 6 and a["layout"] not in ("Inline 6",) else 1, "converter": [1, 1], "mufKind": [2, 2]}
+     if a["slug"] in EXHAUST_CLASS:
+         x["headers"] = HEADER[EXHAUST_CLASS[a["slug"]]][0]
++    if a["slug"] in TURBO_PIPES:
++        prim, ports, cols = TURBO_PIPES[a["slug"]]
++        x["primLen"] = [prim] * ports
++        x["colLen"] = [TURBO_NECK] * cols
+     x.update(a.get("exhaust", {}))
+ 
+     diesel = a.get("diesel", False)
+@@ -871,6 +918,8 @@ def build(a):
+             # the Electronic governor's full-load fuel held to a stated rated torque (D2's ceiling: docs/models/diesel.md;
+             # the lead's ruling, 25 Nov): its peak-torque row then holds by calibration, not validation
+             t["torqueMax"] = float(a["torqueMax"])
++        if a.get("powerMax"):
++            t["powerMax"] = float(a["powerMax"])
+         t["ratedSpeed"] = round(rated * RPM, 1)
+         t["fuelBoost"] = fuel_boost
+         if a.get("fuelCurve"):
+@@ -951,7 +1000,11 @@ def build(a):
+             "car": car, "env": {"temperature": 288.15, "pressure": 101325.0}, "voices": vo, "sound": snd}
+     switches_on(spec, a["slug"])
+     notes = a["notes"]
+-    if a["slug"] in EXHAUST_CLASS:
++    if a["slug"] in TURBO_PIPES:
++        notes += (" Its exhaust: %s, %.3g m from each valve or port to where the ports meet and %.2f m on to the turbine: the port, "
++                  "the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT."
++                  % (HEADER["log"][1], TURBO_PIPES[a["slug"]][0], TURBO_NECK))
++    elif a["slug"] in EXHAUST_CLASS:
+         hc = EXHAUST_CLASS[a["slug"]]
+         notes += (" Its exhaust: %s, the primaries %.2f times the layout's length: the class the real engine carries "
+                   "(recalled), its length JUDGEMENT." % (HEADER[hc][1], math.exp(0.9808293 * (HEADER[hc][0] - 0.5))))
+@@ -1039,6 +1092,21 @@ EXHAUST_CLASS = {
+     "straight-six-32-high-rev": "tuned",
+ }
+ 
++# The way from the valves to the turbine on the log manifolds that a layout's pipes make three to five times too long
++# (0.72 to 0.84 m; HEAT's and VER-E's, agreed: heat-headers.md sections 5 to 9, ver-e.md): slug: (a port's own pipe, m,
++# from the valve: the port, the way out of the head and the mean run along the row, one bore spacing for four in a row,
++# two thirds for three, 1.2 for five; how many ports; how many collectors), then the housing's neck. JUDGEMENT from the
++# bore spacings. NOT here, their pipes left: the boxer (its long
++# way is a real part), the flat-plane 3.9 (long by its maker's word), the kei (shorter ones add a flutter passing 2500
++# rpm: n4.md section 32), the one-litre three (0.10 m, its manifold being cast inside its head, brings a flutter held at
++# 2250 that its long pipes have not: n4.md section 43) and the three diesels (their vanes' loop is not yet read on them: n4.md section 33)
++TURBO_PIPES = {
++    "twin-turbo-hot-vee-v8-40": (0.20, 8, 2), "straight-six-twin-turbo-30": (0.17, 6, 2),
++    "turbo-four-20-gdi": (0.14, 4, 1), "v6-35-twin-turbo-pickup": (0.185, 6, 2),
++    "inline-five-turbo-rally": (0.22, 5, 1), "rotary-twin-13": (0.17, 2, 2),
++}
++TURBO_NECK = 0.06
++
+ 
+ # Baked intake cam maps (cams.py, N1's tee-dyno --bake-cam --save): applied only while BAKED_CAMS is on, which waits
+ # (cleared by the lead, 23:19: N1's 2b04859c gives
+@@ -1253,7 +1321,10 @@ def loose_parts(archs):
+                   {"format": "tee-build", "version": 1, "name": a["name"] + ": " + bo["kind"].lower(),
+                    "notes": "The forced induction of the archetype \"%s\" alone (%s, %.2f bar); loaded as a part it "
+                             "replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes "
+-                            "on." % (a["name"], bo["kind"].lower(), bo["target"] / BAR),
++                            "on%s." % (a["name"], bo["kind"].lower(), bo["target"] / BAR,
++                                       "" if not {"turbAR", "gateDiameter"} & set(bo) else
++                                       ", but for the ones it states (its turbine's A/R%s), chosen for this engine"
++                                       % (" and its gate" if "gateDiameter" in bo else "")),
+                    "spec": {"boost": bo}})
+     for slug, name, notes, dials, builder in EXHAUSTS:
+         x = dict(dials)
+diff --git a/content/builds/archetypes/inline-five-turbo-rally.json b/content/builds/archetypes/inline-five-turbo-rally.json
+index 1412cc94..9bc63d7d 100644
+--- a/content/builds/archetypes/inline-five-turbo-rally.json
++++ b/content/builds/archetypes/inline-five-turbo-rally.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Inline five turbo rally",
+-  "notes": "A 2.2 L 20-valve straight five, 81 x 86.4 mm (2226 cc), 9.3:1 (the 3B kind: 162 kW at 5700 rpm, 309 N m road trim; audiworld.com), here in rally trim: 1.3 bar, anti-lag, a spark-cut limiter, race fuel; rally engines of the kind made some 220 to 260 kW. Sequential gearbox, all-wheel drive. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 18 deg a side, the bucket class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
++  "notes": "A 2.2 L 20-valve straight five, 81 x 86.4 mm (2226 cc), 9.3:1 (the 3B kind: 162 kW at 5700 rpm, 309 N m road trim; audiworld.com), here in rally trim: 1.3 bar, anti-lag, a spark-cut limiter, race fuel; rally engines of the kind made some 220 to 260 kW. Sequential gearbox, all-wheel drive. Its exhaust: a cast or short log manifold, 0.22 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 18 deg a side, the bucket class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 5",
+@@ -100,7 +100,17 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.22,
++        0.22,
++        0.22,
++        0.22,
++        0.22
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/rotary-twin-13.json b/content/builds/archetypes/rotary-twin-13.json
+index 1b01ba9a..ff287b30 100644
+--- a/content/builds/archetypes/rotary-twin-13.json
++++ b/content/builds/archetypes/rotary-twin-13.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Rotary twin",
+-  "notes": "A twin-rotor Wankel, 2 x 654 cc, 9.0:1, with two sequential turbos (the 13B-REW kind: 206 to 280 PS, the latter at 6500 rpm, some 294 N m at 5000; Wikipedia, makers' figures, firm to 10 %). Its second turbo joins at 4500 rpm (an enthusiast's measurement and a forum's quote of Mazda's workshop manual; no Mazda figure read). In a light rear-drive coupe. Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
++  "notes": "A twin-rotor Wankel, 2 x 654 cc, 9.0:1, with two sequential turbos (the 13B-REW kind: 206 to 280 PS, the latter at 6500 rpm, some 294 N m at 5000; Wikipedia, makers' figures, firm to 10 %). Its second turbo joins at 4500 rpm (an enthusiast's measurement and a forum's quote of Mazda's workshop manual; no Mazda figure read). In a light rear-drive coupe. Its exhaust: a cast or short log manifold, 0.17 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Rotary",
+@@ -76,6 +76,14 @@
+       "mufKind": [
+         2,
+         2
++      ],
++      "primLen": [
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
+       ]
+     },
+     "fuel": {
+diff --git a/content/builds/archetypes/straight-six-twin-turbo-30.json b/content/builds/archetypes/straight-six-twin-turbo-30.json
+index 6a2def41..46edd165 100644
+--- a/content/builds/archetypes/straight-six-twin-turbo-30.json
++++ b/content/builds/archetypes/straight-six-twin-turbo-30.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "3.0 L straight six, twin turbo",
+-  "notes": "A modern 3 L twin-turbo straight six with direct injection: 84 x 89.6 mm (2979 cc), 10.2:1, four valves, both cams phased, two twin-scroll turbos each fed by three cylinders at about 1 bar (cylinders 1-3 and 4-6 each into its own collector and turbo, a dual exhaust). Production engines of this kind make 250 to 340 kW and 450 to 600 N m (makers' figures). In a rear-drive sports sedan with a seven-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A modern 3 L twin-turbo straight six with direct injection: 84 x 89.6 mm (2979 cc), 10.2:1, four valves, both cams phased, two twin-scroll turbos each fed by three cylinders at about 1 bar (cylinders 1-3 and 4-6 each into its own collector and turbo, a dual exhaust). Production engines of this kind make 250 to 340 kW and 450 to 600 N m (makers' figures). In a rear-drive sports sedan with a seven-speed dual clutch. Its exhaust: a cast or short log manifold, 0.17 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 6",
+@@ -89,8 +89,10 @@
+       "target": 100000.0,
+       "gateSpring": 70000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
++      "turbAR": 0.45,
++      "turbEta": 0.75,
+       "icFlow": 0.375,
+       "chargeVolume": 0.006
+     },
+@@ -106,6 +108,18 @@
+         2
+       ],
+       "headers": 0.0,
++      "primLen": [
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ],
+       "primaryTo": [
+         0,
+         0,
+diff --git a/content/builds/archetypes/three-cylinder-10-turbo.json b/content/builds/archetypes/three-cylinder-10-turbo.json
+index 641489ce..18c9bfb2 100644
+--- a/content/builds/archetypes/three-cylinder-10-turbo.json
++++ b/content/builds/archetypes/three-cylinder-10-turbo.json
+@@ -77,6 +77,7 @@
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
++      "turbAR": 0.41,
+       "icFlow": 0.117,
+       "chargeVolume": 0.002
+     },
+diff --git a/content/builds/archetypes/turbo-four-20-gdi.json b/content/builds/archetypes/turbo-four-20-gdi.json
+index 19db2e2d..66e73f18 100644
+--- a/content/builds/archetypes/turbo-four-20-gdi.json
++++ b/content/builds/archetypes/turbo-four-20-gdi.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four, direct injection",
+-  "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "The 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -89,13 +89,16 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.47,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     },
+@@ -110,7 +113,16 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.14,
++        0.14,
++        0.14,
++        0.14
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+index 9588fe3a..713c319a 100644
+--- a/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Twin-turbo 4.0 L hot-vee V8",
+-  "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A 4.0 L crossplane V8 with both turbos in the vee (hot-vee): 86 x 86 mm (3996 cc), 10.5:1, direct injection (engines of the kind: 350 to 470 kW at 5500 to 6500 rpm, 700 to 850 N m from 2000 to 4500; makers' figures). Its turbos' size, 0.80 of the model's own match, is chosen by how it pulls. All-wheel drive, eight-speed automatic. Its exhaust: a cast or short log manifold, 0.2 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "V8 crossplane",
+@@ -93,12 +93,12 @@
+       "kind": "Twin turbos",
+       "level": 0.81,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.8,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "icFlow": 0.538,
+       "chargeVolume": 0.008
+@@ -114,7 +114,21 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/archetypes/v6-35-twin-turbo-pickup.json b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
+index 53c13f6c..cec98bfe 100644
+--- a/content/builds/archetypes/v6-35-twin-turbo-pickup.json
++++ b/content/builds/archetypes/v6-35-twin-turbo-pickup.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "3.5 L twin-turbo V6 pickup",
+-  "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "A 3.5 L twin-turbo V6 of a full-size pickup: 92.5 x 86.6 mm (3497 cc), 10.5:1, direct injection, a turbo a bank (engines of the kind: 280 to 300 kW at 5000 to 6000 rpm, 640 to 690 N m at 3500; makers' figures). Four-wheel drive, ten-speed automatic. Its exhaust: a cast or short log manifold, 0.185 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "V6",
+@@ -105,7 +105,19 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/first.json b/content/builds/first.json
+index ea22777d..708449d6 100644
+--- a/content/builds/first.json
++++ b/content/builds/first.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four",
+-  "notes": "Try first: turn the key, then floor it on the dyno and watch the turbo spool and the wastegate open in AIR, and the four pulses run down the exhaust in EXHAUST.\nThen drive: in first, hold the brake, press the launch button, floor the pedal and let go for a launch-control start (traction control holds the wheelspin), and listen to the direct injection's tick and the turbo's whistle as the dual clutch shifts.\n\nThe 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), its A/Rs matched (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, the primaries 0.61 times the layout's length: the class the real engine carries (recalled), its length JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
++  "notes": "Try first: turn the key, then floor it on the dyno and watch the turbo spool and the wastegate open in AIR, and the four pulses run down the exhaust in EXHAUST.\nThen drive: in first, hold the brake, press the launch button, floor the pedal and let go for a launch-control start (traction control holds the wheelspin), and listen to the direct injection's tick and the turbo's whistle as the dual clutch shifts.\n\nThe 2.0 L EA888 generation 3 of the Mk7 Golf GTI: 82.5 x 92.8 mm (1984 cc), 9.6:1, direct and port injection, both cams phased, two-stage exhaust valve lift, one IHI IS20 turbo with an electric wastegate (Audi SSP 920243; the turbo's model: eqtuning.com, enthusiast); 162 kW at 4500 to 6200 rpm, 350 N m from 1500 to 4400 (VW's press presentation). What is known and what is guessed: the exhaust's two lobes are gen 2's (SSP 922903: the small 6.35 mm, 180 deg, used to about 3100 rpm and from just after a start above -10 C; the large 10 mm, 215 deg; durations read at 1 mm); the intake phaser's 60 deg is the earlier 2.0 TSI's; the exhaust phaser's 42 deg is the EA855 2.5 TFSI's (SSP 920273: gen 3's own and its parked timing not published); the boost taper (1.2 bar to 4500 rpm, 0.7 by 7000) is judgement, its top end agreeing with an owner's stock log (81 kPa at 6048 rpm: carworklog.com); the turbo's wheels are the IS20's as rebuilders and a blog give them (compressor 42.5 / 54.0 mm, turbine about 50 mm, about 1 mm either way; no maker's figure), one scroll (SSP 920243's mono-scroll turbine), its turbine's A/R 0.47 and gate CHOSEN by how it pulls (none found). Front drive, six-speed dual clutch. Its exhaust: a cast or short log manifold, 0.14 m from each valve or port to where the ports meet and 0.06 m on to the turbine: the port, the way out of the head and the run along the row, from the spacing of the bores or rotors (recalled or by rule), JUDGEMENT. Its cams' second duration: the seat-to-1 mm step 19 deg a side, the finger class's rule, the 1 mm duration held and the seat moved (section 8 of the judgement sources). Its knock-limit table is baked (the degrees taken from the best-torque spark by speed and load, baked in the app's own order: cams.py). Its intake cam map is baked (the cam swept at full load, the best advance by speed: cams.py).",
+   "spec": {
+     "engine": {
+       "layout": "Inline 4",
+@@ -89,13 +89,16 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.47,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     },
+@@ -110,7 +113,16 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.14,
++        0.14,
++        0.14,
++        0.14
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/diesel-20-common-rail.json b/content/builds/parts/engines/diesel-20-common-rail.json
+index 34ad50ac..c58ddc6a 100644
+--- a/content/builds/parts/engines/diesel-20-common-rail.json
++++ b/content/builds/parts/engines/diesel-20-common-rail.json
+@@ -81,7 +81,10 @@
+       "gateSpring": 100000.0,
+       "blowOffKind": "None",
+       "vanes": "Variable vanes",
++      "peakRpm": 1750.0,
+       "icEffect": 0.75,
++      "turbAR": 0.67,
++      "vaneMin": 0.23,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     },
+diff --git a/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
+index 50e531d2..47480405 100644
+--- a/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/parts/engines/flat-plane-v8-39-twin-turbo.json
+@@ -103,6 +103,7 @@
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
++      "turbEta": 0.75,
+       "icFlow": 0.646,
+       "chargeVolume": 0.0078
+     },
+@@ -117,7 +118,23 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primaryTo": [
++        0,
++        1,
++        1,
++        0,
++        2,
++        3,
++        3,
++        2
++      ],
++      "collectorTo": [
++        0,
++        0,
++        1,
++        1
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/inline-five-turbo-rally.json b/content/builds/parts/engines/inline-five-turbo-rally.json
+index 27fd1e94..35ee8e1b 100644
+--- a/content/builds/parts/engines/inline-five-turbo-rally.json
++++ b/content/builds/parts/engines/inline-five-turbo-rally.json
+@@ -101,7 +101,17 @@
+         1,
+         1
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.22,
++        0.22,
++        0.22,
++        0.22,
++        0.22
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/rotary-twin-13.json b/content/builds/parts/engines/rotary-twin-13.json
+index 08761be7..6a74d43d 100644
+--- a/content/builds/parts/engines/rotary-twin-13.json
++++ b/content/builds/parts/engines/rotary-twin-13.json
+@@ -77,6 +77,14 @@
+       "mufKind": [
+         2,
+         2
++      ],
++      "primLen": [
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
+       ]
+     },
+     "fuel": {
+diff --git a/content/builds/parts/engines/straight-six-twin-turbo-30.json b/content/builds/parts/engines/straight-six-twin-turbo-30.json
+index 2867609c..548c5943 100644
+--- a/content/builds/parts/engines/straight-six-twin-turbo-30.json
++++ b/content/builds/parts/engines/straight-six-twin-turbo-30.json
+@@ -90,8 +90,10 @@
+       "target": 100000.0,
+       "gateSpring": 70000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
++      "turbAR": 0.45,
++      "turbEta": 0.75,
+       "icFlow": 0.375,
+       "chargeVolume": 0.006
+     },
+@@ -107,6 +109,18 @@
+         2
+       ],
+       "headers": 0.0,
++      "primLen": [
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17,
++        0.17
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ],
+       "primaryTo": [
+         0,
+         0,
+diff --git a/content/builds/parts/engines/three-cylinder-10-turbo.json b/content/builds/parts/engines/three-cylinder-10-turbo.json
+index 5ff049b0..60cdfd44 100644
+--- a/content/builds/parts/engines/three-cylinder-10-turbo.json
++++ b/content/builds/parts/engines/three-cylinder-10-turbo.json
+@@ -78,6 +78,7 @@
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
++      "turbAR": 0.41,
+       "icFlow": 0.117,
+       "chargeVolume": 0.002
+     },
+diff --git a/content/builds/parts/engines/turbo-four-20-gdi.json b/content/builds/parts/engines/turbo-four-20-gdi.json
+index be16aec2..bcbc90b9 100644
+--- a/content/builds/parts/engines/turbo-four-20-gdi.json
++++ b/content/builds/parts/engines/turbo-four-20-gdi.json
+@@ -90,13 +90,16 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.47,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     },
+@@ -111,7 +114,16 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.14,
++        0.14,
++        0.14,
++        0.14
++      ],
++      "colLen": [
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+index 0f5f99be..5dad36eb 100644
+--- a/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/engines/twin-turbo-hot-vee-v8-40.json
+@@ -94,12 +94,12 @@
+       "kind": "Twin turbos",
+       "level": 0.81,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.8,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "icFlow": 0.538,
+       "chargeVolume": 0.008
+@@ -115,7 +115,21 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2,
++        0.2
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/engines/v6-35-twin-turbo-pickup.json b/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
+index e9d77fa5..5c8bebba 100644
+--- a/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
++++ b/content/builds/parts/engines/v6-35-twin-turbo-pickup.json
+@@ -106,7 +106,19 @@
+         2,
+         2
+       ],
+-      "headers": 0.0
++      "headers": 0.0,
++      "primLen": [
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185,
++        0.185
++      ],
++      "colLen": [
++        0.06,
++        0.06
++      ]
+     },
+     "fuel": {
+       "kind": "Gasoline",
+diff --git a/content/builds/parts/tunes/diesel-20-common-rail.json b/content/builds/parts/tunes/diesel-20-common-rail.json
+index 8434ab4a..80227e88 100644
+--- a/content/builds/parts/tunes/diesel-20-common-rail.json
++++ b/content/builds/parts/tunes/diesel-20-common-rail.json
+@@ -19,6 +19,7 @@
+       },
+       "governor": "Electronic",
+       "torqueMax": 320.0,
++      "powerMax": 110000.0,
+       "ratedSpeed": 418.9,
+       "fuelBoost": 130000,
+       "knock": {
+diff --git a/content/builds/parts/turbos/diesel-20-common-rail.json b/content/builds/parts/turbos/diesel-20-common-rail.json
+index b50c1c71..6ed66768 100644
+--- a/content/builds/parts/turbos/diesel-20-common-rail.json
++++ b/content/builds/parts/turbos/diesel-20-common-rail.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Diesel 2.0 L common rail: turbo",
+-  "notes": "The forced induction of the archetype \"Diesel 2.0 L common rail\" alone (turbo, 1.40 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"Diesel 2.0 L common rail\" alone (turbo, 1.40 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -14,7 +14,10 @@
+       "gateSpring": 100000.0,
+       "blowOffKind": "None",
+       "vanes": "Variable vanes",
++      "peakRpm": 1750.0,
+       "icEffect": 0.75,
++      "turbAR": 0.67,
++      "vaneMin": 0.23,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     }
+diff --git a/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json b/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
+index 6dc20845..b28314a7 100644
+--- a/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
++++ b/content/builds/parts/turbos/flat-plane-v8-39-twin-turbo.json
+@@ -16,6 +16,7 @@
+       "blowOffKind": "Recirculating",
+       "scrolls": "Twin scroll",
+       "icEffect": 0.75,
++      "turbEta": 0.75,
+       "icFlow": 0.646,
+       "chargeVolume": 0.0078
+     }
+diff --git a/content/builds/parts/turbos/straight-six-twin-turbo-30.json b/content/builds/parts/turbos/straight-six-twin-turbo-30.json
+index 19d8102b..2be7693a 100644
+--- a/content/builds/parts/turbos/straight-six-twin-turbo-30.json
++++ b/content/builds/parts/turbos/straight-six-twin-turbo-30.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "3.0 L straight six, twin turbo: twin turbos",
+-  "notes": "The forced induction of the archetype \"3.0 L straight six, twin turbo\" alone (twin turbos, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"3.0 L straight six, twin turbo\" alone (twin turbos, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -14,8 +14,10 @@
+       "target": 100000.0,
+       "gateSpring": 70000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
++      "turbAR": 0.45,
++      "turbEta": 0.75,
+       "icFlow": 0.375,
+       "chargeVolume": 0.006
+     }
+diff --git a/content/builds/parts/turbos/three-cylinder-10-turbo.json b/content/builds/parts/turbos/three-cylinder-10-turbo.json
+index 37c03e61..b185ca74 100644
+--- a/content/builds/parts/turbos/three-cylinder-10-turbo.json
++++ b/content/builds/parts/turbos/three-cylinder-10-turbo.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "1.0 L three-cylinder turbo: turbo",
+-  "notes": "The forced induction of the archetype \"1.0 L three-cylinder turbo\" alone (turbo, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"1.0 L three-cylinder turbo\" alone (turbo, 1.00 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -14,6 +14,7 @@
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+       "icEffect": 0.75,
++      "turbAR": 0.41,
+       "icFlow": 0.117,
+       "chargeVolume": 0.002
+     }
+diff --git a/content/builds/parts/turbos/turbo-four-20-gdi.json b/content/builds/parts/turbos/turbo-four-20-gdi.json
+index f4de58e9..5048811c 100644
+--- a/content/builds/parts/turbos/turbo-four-20-gdi.json
++++ b/content/builds/parts/turbos/turbo-four-20-gdi.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "2.0 L turbo four, direct injection: turbo",
+-  "notes": "The forced induction of the archetype \"2.0 L turbo four, direct injection\" alone (turbo, 1.20 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on.",
++  "notes": "The forced induction of the archetype \"2.0 L turbo four, direct injection\" alone (turbo, 1.20 bar); loaded as a part it replaces only the boost fields it sets. Its sizes are matched to whatever engine it goes on, but for the ones it states (its turbine's A/R and its gate), chosen for this engine.",
+   "spec": {
+     "boost": {
+       "model": "Machine",
+@@ -11,13 +11,16 @@
+       "blowOff": 0.7,
+       "size": 1.0,
+       "target": 120000.0,
+-      "gateSpring": 60000.0,
++      "gateSpring": 45000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "compInducer": 0.0425,
+       "compExducer": 0.054,
+       "turbWheel": 0.05,
++      "turbAR": 0.47,
++      "turbEta": 0.75,
++      "gateDiameter": 0.0223,
+       "icFlow": 0.267,
+       "chargeVolume": 0.004
+     }
+diff --git a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+index e519c11e..dbe3afb2 100644
+--- a/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
++++ b/content/builds/parts/turbos/twin-turbo-hot-vee-v8-40.json
+@@ -9,12 +9,12 @@
+       "kind": "Twin turbos",
+       "level": 0.81,
+       "blowOff": 0.7,
+-      "size": 1.0,
++      "size": 0.8,
+       "layout": "Two, a bank each",
+       "target": 120000.0,
+       "gateSpring": 60000.0,
+       "blowOffKind": "Recirculating",
+-      "scrolls": "Twin scroll",
++      "scrolls": "Single scroll",
+       "icEffect": 0.75,
+       "icFlow": 0.538,
+       "chargeVolume": 0.008
+diff --git a/content/validation/archetypes/diesel-20-common-rail.json b/content/validation/archetypes/diesel-20-common-rail.json
+index 7db41262..b6b5c979 100644
+--- a/content/validation/archetypes/diesel-20-common-rail.json
++++ b/content/validation/archetypes/diesel-20-common-rail.json
+@@ -198,8 +198,8 @@
+         130000
+       ],
+       "unit": "W",
+-      "source": "published figures of its kind (makers' figures, firm): 1968 cc; 51 to 66 kW a litre",
+-      "basis": "recalled"
++      "source": "published figures of its kind (makers' figures, firm): 1968 cc; 51 to 66 kW a litre; its build states ecu.torqueMax 320 N m and ecu.powerMax 110 kW (VW's, cited): the peaks are held there by construction: HELD BY CALIBRATION, out of the counts",
++      "basis": "held"
+     },
+     {
+       "name": "Speed at peak power",
+@@ -250,7 +250,7 @@
+         380
+       ],
+       "unit": "N m",
+-      "source": "published figures of its kind (makers' figures, firm): 1968 cc; BMEP 20.4 to 24.3 bar (a naturally aspirated petrol engine 10 to 13 bar, turbocharged 18 to 25, a modern truck diesel 20 to 25: Heywood, Internal Combustion Engine Fundamentals, ch. 2); its build states ecu.torqueMax 320 N m (VW's, cited): the peak is held there by construction: HELD BY CALIBRATION, out of the counts",
++      "source": "published figures of its kind (makers' figures, firm): 1968 cc; BMEP 20.4 to 24.3 bar (a naturally aspirated petrol engine 10 to 13 bar, turbocharged 18 to 25, a modern truck diesel 20 to 25: Heywood, Internal Combustion Engine Fundamentals, ch. 2); its build states ecu.torqueMax 320 N m and ecu.powerMax 110 kW (VW's, cited): the peaks are held there by construction: HELD BY CALIBRATION, out of the counts",
+       "basis": "held"
+     },
+     {
+diff --git a/content/validation/archetypes/generate.py b/content/validation/archetypes/generate.py
+index 727c9b8b..2027f5bb 100644
+--- a/content/validation/archetypes/generate.py
++++ b/content/validation/archetypes/generate.py
+@@ -88,8 +88,9 @@ if os.environ.get("TEE_RETIME") == "0":
+ # rows a ceiling the build states holds by construction (ecu.torqueMax / powerMax: docs/models/diesel.md, "What it holds
+ # stops counting as validation"; the lead's ruling, 25 Nov): HELD BY CALIBRATION, shown and out of the counts. Where the
+ # plateau begins, BSFC, boost, lambda and the gases stay rows: the ceiling does not decide them
+-HELD = {"diesel-20-common-rail": (("Peak torque",), "its build states ecu.torqueMax 320 N m (VW's, cited): the peak is "
+-                                  "held there by construction: HELD BY CALIBRATION, out of the counts")}
++HELD = {"diesel-20-common-rail": (("Peak torque", "Peak power"), "its build states ecu.torqueMax 320 N m and ecu.powerMax "
++                                  "110 kW (VW's, cited): the peaks are held there by construction: HELD BY CALIBRATION, "
++                                  "out of the counts")}
+ FITTED_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque", "Boost at its target",
+                "Volumetric efficiency at its torque peak", "Volumetric efficiency low down")
+ 
+diff --git a/content/validation/scenarios/qm/diesel-20-common-rail.json b/content/validation/scenarios/qm/diesel-20-common-rail.json
+index 8348034f..b081d984 100644
+--- a/content/validation/scenarios/qm/diesel-20-common-rail.json
++++ b/content/validation/scenarios/qm/diesel-20-common-rail.json
+@@ -67,25 +67,19 @@
+       }
+     },
+     {
+-      "t": 13.113,
++      "t": 12.292,
+       "press": [
+         "shiftUp"
+       ]
+     },
+     {
+-      "t": 16.046,
++      "t": 15.065,
+       "press": [
+         "shiftUp"
+       ]
+     },
+     {
+-      "t": 20.377,
+-      "press": [
+-        "shiftUp"
+-      ]
+-    },
+-    {
+-      "t": 26.596,
++      "t": 19.705,
+       "press": [
+         "shiftUp"
+       ]
+diff --git a/sim/boost/boost.fm b/sim/boost/boost.fm
+index f9b97c24..6f3add4d 100644
+--- a/sim/boost/boost.fm
++++ b/sim/boost/boost.fm
+@@ -516,6 +516,9 @@ module Boost
+             // one collector: the builder's to cure, this says it)
+             if (mach.unfedTurbo() != 0)
+                 mm |= 128;
++            // (the lead's ruling, 24 Dec: a twin-scroll housing fed by one collector runs as a single scroll, and says so)
++            if (mach.scrollUnfed() != 0)
++                mm |= 256;
+         }
+         t->mismatch = mm;
+         t->coolerHas = on != 0 ? mach.icFlowHas : 0.0f;
+diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
+index bf9a8c31..2b98d5a4 100644
+--- a/sim/boost/machine.fm
++++ b/sim/boost/machine.fm
+@@ -103,6 +103,9 @@ module BoostMachine
+     float curvePeakRpm; // its fuel curve's plateau start, rpm (Boost::peakSpeed; 0: no curve)
+     float peakRpm;      // its torque peak, rpm, the compressor sized along the climb there (apply: stated, the curve's, 0.6 of rated)
+     float compression;  // the engine's compression ratio (for the back pressure's cost to its fresh air)
++    float kpVanes;      // the vanes' boost loop: its gain, and its integral's a second (apply)
++    float kiVanes;
++    float vanesBySpeed; // the opening a full charge's flow asks of the nozzle, a rad/s of the crank (apply)
+     float sizePeak;     // (telemetry for the sizing table: the annulus by the rule at rated and at the torque peak, m^2)
+     float sizeRated;
+     int active;         // the charge path runs: a turbo, a supercharger, or nitrous
+@@ -128,6 +131,14 @@ module BoostMachine
+     int turbOut[BOOST_TURBOS];      // -1: a downpipe (turbSide); a housing's index otherwise
+     int turbSide[BOOST_TURBOS];
+     int houseSeen;      // the housings the exhaust has fed since its last configure (bit h), for the telemetry's bit 128
++    // (each turbo's scrolls as fed: a twin-scroll housing whose second scroll no exhaust pipe reaches runs as one scroll,
++    // its whole nozzle, gate and volume on the fed one; an undivided manifold on a divided housing, the gas filling both
++    // from one stream (the lead's ruling, 24 Dec: fed as one, with a warning, not refused; twin-scroll-feed.md). Decided
++    // from houseSeen once the exhaust has fed its housings after a configure, so at rest, nothing switching mid-run)
++    int scr[BOOST_TURBOS];
++    int scrSeen;
++    int scrKey;         // the scroll count, layout and turbos scr[] was set for: an apply with the same keeps the feed's count
++    float vhTurb[BOOST_TURBOS];
+     int exSides;        // the exhaust's sides (card G tells, at every configure; 2 until it does): a turbo of side 1 on a
+                         // one-sided exhaust empties into side 0's downpipe
+     float omegaMax[BOOST_TURBOS];
+@@ -186,6 +197,9 @@ module BoostMachine
+     float cmdVanes;     // the ECU's vanes (below 0: the loop's)
+     float duty;
+     float integ;
++    float eSlow;        // the vanes' loop's error, followed over its integral's time: whether the boost is coming
++    float stalled;      // s it has not been, while spooling
++    int spooling;       // the vanes' loop waits for the boost, its integral out of it
+     int vanesHeld;      // 1: last step a variable nozzle stood more open than the loop asked (its stop, or the back-pressure limit)
+     float overBoost;
+     float assistCmd;
+@@ -291,6 +305,8 @@ module BoostMachine
+         kAt = 1.0f - expf(-dt / 0.001f);
+         exSides = 2;
+         houseSeen = 0;
++        scrSeen = -1;
++        scrKey = -1;
+         pOut = 101325.0f;
+         tOut = 293.15f;
+         vd = vdIn;
+@@ -342,6 +358,8 @@ module BoostMachine
+             turb[t].lift = 0.0f;
+             turb[t].liftAt = 0.0f;
+             turb[t].liftMid = 0.0f;
++            turb[t].ratioK[0] = 0.0f;
++            turb[t].ratioK[1] = 0.0f;
+             turb[t].vanes = 1.0f;
+             turb[t].vanesAt = 1.0f;
+             turb[t].vanesMid = 1.0f;
+@@ -375,6 +393,9 @@ module BoostMachine
+         mBov = 0.0f;
+         duty = 0.0f;
+         integ = 0.0f;
++        eSlow = 0.0f;
++        stalled = 0.0f;
++        spooling = 0;
+         vanesHeld = 0;
+         seqOpen = 0.0f;
+         seqWant = 0.0f;
+@@ -500,8 +521,9 @@ module BoostMachine
+             const float mt = mMatch * share * s->size * (layout == BOOST_COMPOUND && t == 0 ? 0.65f : 1.0f);
+             const float wide = expf(0.25f * logf(fmaxf(s->compAR, 0.2f) / 0.6f));
+             const float aRated = 1.15f * mt / (0.506f * 1.204f * 343.2f * wide * chokeAt);
+-            // (the lead's ruling (b), 25 Nov: a governed diesel's wheel also held 10 % right of the surge flag's line
+-            // (0.9 of the knee: compressor.fm) along the whole climb to its design ratio at its torque-peak speed
++            // (the lead's ruling (b), 25 Nov: a governed diesel's wheel also held 10 % right of the published surge line,
++            // which is the map's knee since the map was fitted to the published ones (map-shape-fit.md: phiK mc against
++            // each published surge flow; compressor.fm), along the whole climb to its design ratio at its torque-peak speed
+             // (BorgWarner's "10-percent or more to the right of the surge line"; Woollenweber, US 5,025,629: "matched to
+             // the engine to avoid the surge area at torque peak"); F's 1.15 at rated kept where it gives the smaller
+             // wheel. The engine's air there in the model's own terms: VE 0.9 (F's) less the back pressure's cost to the
+@@ -510,8 +532,11 @@ module BoostMachine
+             // it: rc/(rc-1) - (pe/pi)/(gamma (rc-1)), read against its own value at pe = pi: (gamma rc - pe/pi) /
+             // (gamma rc - 1); THE PAGE NOT CHECKED) at the build's back-pressure limit (the tractor at 1.4, 17:1: 0.982;
+             // measured 0.879 against its 0.9 x 0.982 = 0.884 at 1000 rpm, after-burn-cure.md); the charge at each
+-            // ratio as tCharge's; the speed line through each ratio's flag point the map's own (tau at 0.9 of the knee
+-            // 0.9966 of the knee's rise: compressor.fm's smooth step at x = 0.9); no pulse term (0.998 measured at the boosted state))
++            // ratio as tCharge's; the speed line the one whose knee is at each ratio; no pulse term (0.998 measured at the
++            // boosted state). The margin was first taken from the surge flag's line, 0.9 of the knee, when the published line
++            // was put there; the fit moved the knee onto the published line and the 0.9 stayed, so that the wheel stood 1 %
++            // left of the line it was to keep 10 % right of, and the 2.0, the pickup and the tractor surged at full load
++            // near their torque peaks (docs/handoffs/n4.md))
+             float aAnn = aRated;
+             if (dsl != 0 && peakRpm > 0.0f && layout != BOOST_COMPOUND)
+             {
+@@ -528,15 +553,15 @@ module BoostMachine
+                     const float tau = expf(logf(pr) / 3.5f) - 1.0f;
+                     float m = 1.0f;
+                     for (int it = 0; it < 12; ++it)
+-                        m = sqrtf(tau / (0.9966f * 0.4f * (0.608f - 0.157f * (m - 1.0f))));
++                        m = sqrtf(tau / (0.4f * (0.608f - 0.157f * (m - 1.0f))));
+                     const float kn = fminf(fmaxf((0.349f + 0.551f * (fmaxf(m, 0.67f) - 1.0f)) * kArS, 0.15f), 0.9f);
+-                    // (the compressor's efficiency at the margin's own point on the map, 0.99 of the knee, not its
++                    // (the compressor's efficiency at the margin's own point on the map, 1.1 of the knee, not its
+                     // peak (compressor.fm's efficiency()); the charge after the cooler's icEffect; the cooler's pressure
+                     // drop at the engine's whole flow, icDrop at icFlow, squared: the charge as the build's own model
+                     // gives it (the lead's ruling, 25 Nov; guard-removed.md))
+                     const float dm = fmaxf(m, 0.67f) - 1.1f;
+                     const float phiB = kn + 0.61f * (1.0f - kn);
+-                    const float dp = 0.99f * kn - phiB;
++                    const float dp = 1.1f * kn - phiB;
+                     const float etaHere = fmaxf(s->compEta - 0.25f * dm * dm - 0.9f * dp * dp, 0.3f);
+                     const float t2 = tOut * (1.0f + tau / etaHere);
+                     const float tc = t2 - s->icEffect * (t2 - tOut);
+@@ -545,7 +570,7 @@ module BoostMachine
+                     const float p2 = fmaxf(pr * pOut - s->icDrop * icR * icR, pOut);
+                     const float flow = whole0 * (p2 / (pr * pOut)) * share * s->size;
+                     const float cf = 0.3f + 0.7f * fminf(m / 1.63f, 1.0f);
+-                    const float a = flow / (1.1f * 0.9f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
++                    const float a = flow / (1.1f * kn * 0.506f * 1.204f * 343.2f * wide * cf);
+                     best = fminf(best, a);
+                 }
+                 aAnn = fminf(aRated, best);
+@@ -602,7 +627,13 @@ module BoostMachine
+             turb[t].vaneMin = s->turbAR > 0.0f ? s->vaneMin : s->vaneMin * 0.65f / nozShare;
+             bpLimit = s->backPressure;
+             turb[t].gateExt = s->gate;
+-            turb[t].scrolls = scrolls;
++            // (an apply that changes no scroll count, layout or turbo count, an edit in place, keeps the feed's count
++            // and its housing's size: else each such write put a fed-as-one turbo back on two scrolls for a block, the
++            // housing halved and doubled again, a step in the sound)
++            if (scrKey != scrolls * 100 + layout * 10 + turbos || scr[t] < 1)
++                scr[t] = scrolls;
++            turb[t].scrolls = scr[t];
++            scrSeen = -1;
+             // the gate, matched: open, it alone passes this turbo's whole share of the engine's matched flow at the
+             // nozzle's design state (2.4 bar, 1150 K, choked), whatever the turbo's size: a wastegate must bypass
+             // nearly all the exhaust when the turbine at full flow could make several times the compressor's need
+@@ -615,11 +646,49 @@ module BoostMachine
+             const float dg = s->gateDiameter > 0.0f ? s->gateDiameter : sqrtf(aGateMatched / (0.785398f * 0.85f));
+             turb[t].aGate = 0.785398f * dg * dg * 0.85f;
+             const float vh = s->housingVolume > 0.0f ? s->housingVolume : 4.0f * 3.14159265f * rc * aNoz;
++            vhTurb[t] = vh;
+             for (int k = 0; k < 2; ++k)
+-                house[2 * t + k].resize(vh / (float)scrolls);
++                house[2 * t + k].resize(vh / (float)scr[t]);
+             shaft[t].size(s->inertia, dT, dEx, s->bearing, s->assist);
+             omegaMax[t] = s->maxSpeed > 0.0f ? s->maxSpeed : 560.0f / comp[t].rTip;
+         }
++        scrKey = scrolls * 100 + layout * 10 + turbos;
++        // The vanes' boost loop, by the plant it holds. To its control the boost is an integrator behind a delay: the vanes
++        // set the shaft's surplus of power, the shaft's inertia adds it up, and the vanes' actuator, the gas's following of
++        // it and the charge volumes' filling come late. Skogestad's SIMC rule for such a plant ("The SIMC method for smooth
++        // PID controller tuning", Skogestad and Grimholt 2012: k' the slope of the output a unit of input, theta the delay,
++        // tauc = theta: Kc = 1 / (2 k' theta), tauI = 8 theta, a gain margin of 2.96 and a phase margin of 46.9 degrees;
++        // theta by the half rule: half the largest lag left out and all the smaller). Its product k' Kc tauI is then 4,
++        // the least that gives no slow oscillation. The gains were 0.5 and 1 a second on every engine (a product of 2.2 to
++        // 4.5, and nearly twice the rule's gain on a 2 L diesel): the 2.0 rang at 1 Hz, to 170 kPa on a target of 140, into surge.
++        // Taken at the design ratio (the engine's speed all but cancels in it, more flow against less vane, and stays in the
++        // volumes' filling, slowest at the torque peak): the compressor's power there; the vanes
++        // as far shut as that flow asks of a nozzle matched at the design speed; the turbine's power against their opening
++        // at a held flow, the pressure before it as one over the area. docs/handoffs/n4.md
++        {
++            const float nPeak = peakRpm > 0.0f ? fminf(peakRpm, nDesign) : nDesign;
++            const float mPeak = mMatch * share * nPeak / nDesign;
++            float machP = 1.0f;
++            for (int it = 0; it < 12; ++it)
++                machP = sqrtf(tauD / (0.4f * (0.608f - 0.157f * (machP - 1.0f))));
++            const float wP = fminf(machP, 1.63f) * sqrtf(1.4f * kBoostR * tOut) / comp[0].rTip;
++            const float effP = fmaxf(s->compEta - 0.06f, 0.3f);     // (near the knee: its island less some 6 points, as the map's)
++            const float powerP = mPeak * kBoostCpA * tOut * tauD / effP;
++            const float r4 = expf(0.25f * logf(pOut / p3Design));
++            const float byVanes = 0.25f * r4 / (1.0f - r4) * nDesign / nPeak;
++            const float c25 = (1.0f + tauD) * (1.0f + tauD) * sqrtf(1.0f + tauD);
++            const float byShaft = 7.0f * tauD * c25 * pOut / fmaxf(asked, 1000.0f);
++            const float slope = byShaft * byVanes * powerP / fmaxf(shaft[0].j * wP * wP, 1.0e-3f);
++            // (the plenum fills with the pipes, a diesel's intake standing open: 0.8 of the displacement, engine.fm's own. Left
++            // out, a 15 L six on 5 L of pipes had twice the gain of before and hunted against the back-pressure limit)
++            const float fill = (s->chargeVolume + 0.8f * vd) * prDesign * pOut / (1.4f * kBoostR * tCharge * fmaxf(mMatch * nPeak / nDesign, 1.0e-3f));
++            const float late = 0.5f * fmaxf(fill, 0.05f) + fminf(fill, 0.05f) + 0.002f;
++            kpVanes = fminf(1.0f / fmaxf(2.0f * slope * late, 0.1f), 2.0f);
++            kiVanes = kpVanes / (8.0f * late);
++            // (and where the vanes stand when it holds: the nozzle matched at the design speed passes the design's flow
++            // wide open, and at a held boost the flow goes with the engine's speed)
++            vanesBySpeed = turbNozWants / fmaxf(turbNozHas * nDesign * 0.10471976f, 1.0e-6f);
++        }
+         aTransfer = turb[1].aNoz;
+         aSecValve = comp[1].aInd * 1.5f;
+         seqFlow = s->seqFlow > 0.0f ? s->seqFlow : 0.4f * mMatch;
+@@ -641,11 +710,14 @@ module BoostMachine
+         bovArea = 0.785398f * s->blowOffDiameter * s->blowOffDiameter * 0.8f;
+         bovSpring = s->blowOffSpring;
+         gateSpring = s->gateSpring;
+-        // (the actuator's stroke: cracks at its spring, wide open some 30 kPa above it, as a wastegate actuator's
+-        // spring rate gives (makers' cracking and full-open pressures some 25 to 35 kPa apart, recalled). 10 kPa, the
+-        // first judgement, made the gate, its 40 ms lag and the shaft's inertia ring on their own: the turbo four at
+-        // 6700 rpm cycled every 0.34 s, the gate 0.04 to 0.99, boost 58 to 88 kPa, with no loop at all)
+-        gateSpan = 30000.0f;
++        // (the actuator's stroke: cracks at its spring, wide open 45 kPa above it (N4, 31 Dec 2026, for 30). Two owners'
++        // bench readings of real ones, the figures seen in a search's extracts and not on their pages: a Ford Mustang's
++        // moves from some 9 psi and is open by 15 (41 kPa), a KKK K03's from 7 to 14 (48). A spring's gate does flutter
++        // near its balance (US7926270). Narrower, the gate, its 40 ms lag and the shaft's inertia ring on their own: at
++        // 10 kPa the turbo four at 6700 rpm every 0.34 s, at 30 it still every 0.46, and the hot vee's with smaller turbos
++        // (0.75, and 0.80 on some tables) near its redline every 0.42, 36 kPa, the gate from shut to 0.9. At 40, 45 and
++        // 60 none of these rings. A turbo far under its size on a spring alone still does at 45: there it is the lag)
++        gateSpan = 45000.0f;
+         kFace = 0.03f;
+         target = s->target;
+         overBoost = s->overBoost > 0.0f ? s->overBoost : 1.4f * fmaxf(target, gateSpring);
+@@ -719,6 +791,44 @@ module BoostMachine
+         return turbSide[t] < exSides ? turbSide[t] : 0;
+     }
+ 
++    // Each turbo's scrolls as the exhaust feeds them (see scr): a twin-scroll turbo of a single, twin or quad layout whose
++    // first scroll has a pipe and whose second has none runs as one. Compound and sequential pairs keep their scrolls (their
++    // second housings are fed by the first turbo, not by pipes). Called before the turbines' solve each sample; it acts
++    // only when houseSeen has changed, the samples after a configure.
++    void feedScrolls()
++    {
++        if (houseSeen == scrSeen || houseSeen == 0)
++            return;
++        scrSeen = houseSeen;
++        if (scrolls != 2 || sc != 0 || (layout != BOOST_ONE && layout != BOOST_TWIN && layout != BOOST_QUAD))
++            return;
++        for (int t = 0; t < turbos; ++t)
++        {
++            const int h = 2 * t;
++            const int n = (houseSeen & (1 << h)) != 0 && (houseSeen & (2 << h)) == 0 ? 1 : 2;
++            if (n == scr[t])
++                continue;
++            scr[t] = n;
++            turb[t].scrolls = n;
++            turb[t].ratioK[1] = turb[t].ratioK[0];   // (the stage's second ratio follows the first: none left behind)
++            // (both housings, as an apply sizes them: the first alone left the second at twice its size when a turbo fed as
++            // one was edited and its manifold then divided, until the next edit: VER-F)
++            for (int k = 0; k < 2; ++k)
++                house[h + k].resize(vhTurb[t] / (float)n);
++        }
++    }
++
++    // 1 if any turbo runs as one scroll from a twin-scroll housing (feedScrolls): the telemetry's mismatch bit 256
++    int scrollUnfed()
++    {
++        if (active == 0 || scrolls != 2)
++            return 0;
++        for (int t = 0; t < turbos; ++t)
++            if (scr[t] != scrolls)
++                return 1;
++        return 0;
++    }
++
+     // One sample, for each housing the exhaust's pipes end in, before it writes them: the pipes' drive (sum of
+     // 2 a_i / z_i, m^3/s) and admittance (sum of 1 / z_i) and their gas's temperature (K). Returns the housing's
+     // pressure above the outside (Pa): each pipe then sends back b_i = p - a_i.
+@@ -735,7 +845,8 @@ module BoostMachine
+ 
+     // One sample, for downpipe s (one a bank): the wave arriving at its near end (Pa) and its impedance. Solves every
+     // nozzle and internal gate that empties into it against that end at once; returns the end's pressure above the
+-    // outside (the pipe sends back p - a). dpMass[s] and dpTemp[s] are then what went in.
++    // outside (the pipe sends back p - a). dpMass[s] is then what went in, net, and dpTemp[s] the temperature of what last
++    // blew out: a flow back draws that in again.
+     //
+     // Each turbo is one source against the pipe (BoostEnd: exact for one); several turbos on one pipe by two
+     // Gauss-Seidel sweeps, each against the pipe with the others' flows of the sweep before. A twin scroll's two
+@@ -750,6 +861,7 @@ module BoostMachine
+             dpMass[s] = 0.0f;
+             return 0.0f;
+         }
++        feedScrolls();
+         float qSum = 0.0f;
+         int sources = 0;
+         for (int t = 0; t < turbos; ++t)
+@@ -770,11 +882,11 @@ module BoostMachine
+                 if (turbOut[t] >= 0 || sideOf(t) != s)
+                     continue;
+                 const int h = 2 * t;
+-                const float area = turb[t].nozzle() + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
++                const float area = turb[t].nozzleFlowMean(scr[t]) + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
+                 float pc = house[h].p;
+                 float tc = house[h].t;
+                 float vh = house[h].vol;
+-                if (scrolls == 2)
++                if (scr[t] == 2)
+                 {
+                     pc = 0.5f * (house[h].p + house[h + 1].p);
+                     tc = 0.5f * (house[h].t + house[h + 1].t);
+@@ -786,53 +898,66 @@ module BoostMachine
+                 qSrc[h] = q;
+             }
+         const float pp = pq + z * qSum;
++        // (what went in, and its heat, are summed over what blows out alone: with one scroll, or one turbo of two, blowing out while
++        // the other draws in, both ways' heat over their net mass is a quotient by nearly nothing. The flat-plane's twin scrolls
++        // stood at its 2500 K stop for 38 % of an idle, and the gas drawn back at that is a thump: S1's find, 1 Jan 2027)
+         float mSum = 0.0f;
+-        float hSum = 0.0f;
++        float mOut = 0.0f;
++        float hOut = 0.0f;
+         for (int t = 0; t < turbos; ++t)
+         {
+             if (turbOut[t] >= 0 || sideOf(t) != s)
+                 continue;
+             const int h0 = 2 * t;
+-            const float an = turb[t].nozzle() / (float)scrolls;
+-            const float area = an + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)scrolls : 0.0f);
++            const int ns = scr[t];
++            // (each scroll its own nozzle: the stage's share at its own last ratio, N3's and VER-G's finding: one ratio
++            // kept for the turbine gave both scrolls the share of whichever flowed last)
++            const float gk = turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt / (float)ns : 0.0f;
++            float an[2];
++            float area[2];
++            for (int k = 0; k < ns; ++k)
++            {
++                an[k] = turb[t].nozzleFlow(k) / (float)ns;
++                area[k] = an[k] + gk;
++            }
+             const float q = qSrc[h0];
+-            const float tc = scrolls == 2 ? 0.5f * (house[h0].t + house[h0 + 1].t) : house[h0].t;
++            const float tc = ns == 2 ? 0.5f * (house[h0].t + house[h0 + 1].t) : house[h0].t;
+             const float mt = q * pp / (kBoostR * (q >= 0.0f ? tc : dpTemp[s]));
+             float ms[2];
+             ms[0] = mt;
+             ms[1] = 0.0f;
+-            if (scrolls == 2)
++            if (ns == 2)
+             {
+-                ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+-                ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+-                const float rest = 0.5f * (mt - ms[0] - ms[1]);
+-                ms[0] += rest;
+-                ms[1] += rest;
++                ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area[0], 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
++                ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area[1], 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
++                const float aSum = area[0] + area[1];
++                const float rest = mt - ms[0] - ms[1];
++                const float w0 = aSum > 1.0e-10f ? area[0] / aSum : 0.5f;
++                ms[0] += rest * w0;
++                ms[1] += rest * (1.0f - w0);
+             }
+-            for (int k = 0; k < scrolls; ++k)
++            for (int k = 0; k < ns; ++k)
+             {
+                 const int h = h0 + k;
+                 const float m = ms[k];
+                 house[h].mOutPipe = m;
+                 if (m >= 0.0f)
+                 {
+-                    const float mn = area > 1.0e-10f ? m * an / area : 0.0f;
+-                    const float w = turb[t].work(mn, house[h].t, pp / house[h].p, shaft[t].omega);
++                    const float mn = area[k] > 1.0e-10f ? m * an[k] / area[k] : 0.0f;
++                    const float rk = pp / house[h].p;
++                    turb[t].ratioK[k] = rk;
++                    const float w = turb[t].work(mn, house[h].t, rk, shaft[t].omega);
+                     turb[t].mNoz += mn;
+                     turb[t].mGate += m - mn;
+-                    mSum += m;
+-                    hSum += m * kBoostCpE * house[h].t - w;
+-                }
+-                else
+-                {
+-                    mSum += m;
+-                    hSum += m * kBoostCpE * dpTemp[s];
++                    mOut += m;
++                    hOut += m * kBoostCpE * house[h].t - w;
+                 }
++                mSum += m;
+             }
+         }
+         dpMass[s] = mSum;
+-        if (mSum > 1.0e-6f)
+-            dpTemp[s] = fminf(fmaxf(hSum / (mSum * kBoostCpE), 250.0f), 2500.0f);
++        if (mOut > 1.0e-6f)
++            dpTemp[s] = fminf(fmaxf(hOut / (mOut * kBoostCpE), 250.0f), 2500.0f);
+         sumMDown += (double)(mSum * dt);
+         return pp - pOut;
+     }
+@@ -852,7 +977,8 @@ module BoostMachine
+         float pc = house[h0].p;
+         float tc = house[h0].t;
+         float vh = house[h0].vol;
+-        if (scrolls == 2)
++        const int ns = scr[t];
++        if (ns == 2)
+         {
+             pc = 0.5f * (house[h0].p + house[h0 + 1].p);
+             tc = 0.5f * (house[h0].t + house[h0 + 1].t);
+@@ -865,7 +991,7 @@ module BoostMachine
+         float ms[2];
+         ms[0] = mt;
+         ms[1] = 0.0f;
+-        if (scrolls == 2)
++        if (ns == 2)
+         {
+             ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+             ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, tOut, 0.5f * area, 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+@@ -873,7 +999,7 @@ module BoostMachine
+             ms[0] += rest;
+             ms[1] += rest;
+         }
+-        for (int k = 0; k < scrolls; ++k)
++        for (int k = 0; k < ns; ++k)
+             house[h0 + k].mOutGate = ms[k];
+         gateMass[t] = mt;
+         if (mt > 1.0e-6f)
+@@ -965,8 +1091,10 @@ module BoostMachine
+     void exhaustSide()
+     {
+         const int nh = sc == 0 ? 2 * turbos : 0;
+-        for (int h = 0; h < nh; h += 3 - scrolls)
++        for (int h = 0; h < nh; ++h)
+         {
++            if ((h & 1) != 0 && scr[h / 2] != 2)
++                continue;
+             if (house[h].stepped == 0)
+                 house[h].solve(0.0f, 0.0f, tOut, pOut, dt);
+             house[h].stepped = 0;
+@@ -988,7 +1116,7 @@ module BoostMachine
+                 float area = 0.0f;
+                 if (layout == BOOST_COMPOUND)
+                 {
+-                    an = turb[0].nozzle() / (float)scrolls;
++                    an = turb[0].nozzleFlow(k) / (float)scrolls;
+                     area = an + turb[0].aGate * turb[0].liftAt / (float)scrolls;
+                 }
+                 else
+@@ -998,6 +1126,8 @@ module BoostMachine
+                 if (m >= 0.0f)
+                 {
+                     const float mn = area > 1.0e-10f ? m * an / area : 0.0f;
++                    if (layout == BOOST_COMPOUND)
++                        turb[0].ratioK[k] = house[hd].p / house[h].p;
+                     const float w = an > 0.0f ? turb[0].work(mn, house[h].t, house[hd].p / house[h].p, shaft[0].omega) : 0.0f;
+                     turb[0].mNoz += mn;
+                     house[h].mOutInt += m;
+@@ -1303,9 +1433,8 @@ module BoostMachine
+                 for (int t = 0; t < turbos; ++t)
+                     shaftMost = fmaxf(shaftMost, shaft[t].omega / fmaxf(0.948f * omegaMax[t], 1.0f));
+             const float e = fminf((tg - boost) / tg, 1.0f - shaftMost * shaftMost);
+-            // (gains 0.5 and 1 a second: the duty bleeds the whole boost off the actuator's signal, so a unit of duty
+-            // moves the gate signal / span, some 2.4 at 73 kPa: at 2.5 and 4 the loop cycled at the turbo four's top
+-            // with the gate's span widened; judgement against that plant, as a calibrator sets a boost PID)
++            // (the vanes' gains are apply's, kpVanes and kiVanes: from the engine's own shaft, flow and volumes. A wastegate's
++            // are its own, below)
+             int vanes = 0;
+             for (int t = 0; t < turbos; ++t)
+                 if (turb[t].vgt != 0)
+@@ -1319,14 +1448,35 @@ module BoostMachine
+                 // tractor's step to rated and the truck's re-application at 1300 rpm (vgt-windup.md). Not
+                 // back-calculation: that needs a tracking time, a number this loop has no source for; here the stops
+                 // the vanes have decide, and nothing new is chosen)
+-                const float uRaw = 0.5f * e + integ;
++                const float base = 1.0f - fminf(vanesBySpeed * omegaCrank, 1.0f);
++                const float uRaw = base + kpVanes * e + integ;
+                 const int cannotShut = e > 0.0f && (uRaw >= 0.95f || vanesHeld != 0);
+                 const int cannotOpen = e < 0.0f && uRaw <= 0.0f;
+                 // (and held while the ECU owns the vanes, an engine brake: the boost's error then means nothing, the brake
+                 // blowing the manifold up on purpose; at release the loop starts where it stood (D2's point, 25 Nov))
+-                if (cannotShut == 0 && cannotOpen == 0 && cmdVanes < 0.0f)
+-                    integ = fminf(fmaxf(integ + 1.0f * e * d16, -0.5f), 1.0f);
+-                u = fminf(fmaxf(0.5f * e + integ, 0.0f), 0.95f);
++                // (the vanes' place by the engine's speed under it, and the integral only its correction, kept out of a
++                // spool as the wastegate's below is, by the same two numbers: inside 10 % of the target, and bled over 0.3 s
++                // while the boost is on its way. The integral of the plain PI gathered through the spool, the back-pressure
++                // limit holding the vanes: floored at 2200 and 3000 rpm the 2.0 peaked at 171 and 173 kPa for 140, a real
++                // one's 6 to 16 % over (Zhang, Birmingham 2018, figs 4-8, 4-10). On its way: the error moved by that 10 % within
++                // the integral's own time; when it no longer has for that long, an engine that stands short of its target
++                // has its integral back, wherever it stands: without that the 2.0 at 1800 stood at 122 kPa for good.
++                // docs/handoffs/n4.md)
++                const float tI = kpVanes / kiVanes;
++                if (fabsf(e - eSlow) > 0.1f && e >= 0.1f)
++                {
++                    spooling = 1;
++                    stalled = 0.0f;
++                }
++                eSlow += (e - eSlow) * fminf(d16 / tI, 1.0f);
++                stalled = fmaxf(stalled + (eSlow - e < 0.1f ? d16 : -d16), 0.0f);
++                if (e < 0.1f || stalled > tI)
++                    spooling = 0;
++                if (spooling != 0 && cmdVanes < 0.0f)
++                    integ -= integ * fminf(d16 / 0.3f, 1.0f);
++                else if (cannotShut == 0 && cannotOpen == 0 && cmdVanes < 0.0f)
++                    integ = fminf(fmaxf(integ + kiVanes * e * d16, -1.0f), 1.0f);
++                u = fminf(fmaxf(base + kpVanes * e + integ, 0.0f), 0.95f);
+             }
+             else
+             {
+@@ -1384,7 +1534,7 @@ module BoostMachine
+                 else if (tg > 0.0f)
+                     v = 1.0f - u;
+                 else
+-                    v = turb[t].vaneMin + (1.0f - turb[t].vaneMin) * fminf(fmaxf((signal - 0.8f * gateSpring) / (0.2f * gateSpring + gateSpan), 0.0f), 1.0f);
++                    v = turb[t].vaneMin + (1.0f - turb[t].vaneMin) * fminf(fmaxf((signal - 0.8f * gateSpring) / (0.2f * gateSpring + 30000.0f), 0.0f), 1.0f);
+                 // (the exhaust's back-pressure limit, as a production VGT controller's: past bpLimit times the boost,
+                 // absolute, the vanes are opened by an integral of the excess whatever the boost loop asks, for shut
+                 // vanes against a compressor that cannot deliver only pump the engine (the 15 L tractor lost a third of
+@@ -1455,10 +1605,13 @@ module BoostMachine
+                 // hunted 26 to 106 kPa at 4250 rpm). Two stages: from 0.85 of the join speed the exhaust's transfer valve
+                 // opens progressively, the second compressor blowing off through its bleed (a pre-spool against no load);
+                 // its charge valve opens above the join speed once that compressor's shut-off ratio at its shaft's speed
+-                // reaches the charge pipe's (it can push air in as it joins), or after 1 s above the join speed (a half-fed
+-                // second compressor may never reach it); leaves below 0.9 of the join speed or on a lift, not within 1 s of
+-                // joining. Before the join the transfer opens at most 0.3 (fully open it robbed the first turbine: the
+-                // rotary sat at 30 to 33 kPa at 4500). 0.85, 0.9, 0.3 and 1 s: judgement. The 13B-REW's own figures
++                // reaches the charge pipe's (it can push air in as it joins), or after 0.2 s above the join speed (a half-fed
++                // second compressor never reaches it: with 1 s here, until 1 Jan 2027, a pull at 1000 rpm/s ran on the first
++                // turbo alone to 5600 rpm, 64 kPa and knocking, where the held engine has both: VER-F, S1); leaves below 0.9 of
++                // the join speed or on a lift, not within 1 s of joining. Before the join the transfer opens at most 0.3 (fully
++                // open it robbed the first turbine: the rotary sat at 30 to 33 kPa at 4500). 0.85, 0.9, 0.3, 0.2 s and 1 s:
++                // judgement. Of the real changeover's time no source was found; Mazda's own training sheet puts the dip "just
++                // after 4500 rpm" in third gear, and it over almost at once (N3, n3-sequential-pair.md). The 13B-REW's own figures
+                 // (P's sources §16: a pre-spool from about 3000 rpm, a forum's quote of the workshop manual; release below
+                 // about 3300, an enthusiast's measurement), 0.67 and 0.73 of its 4500, were tried on the rotary: the pre-spool
+                 // from 0.67 cost 1 % at 3250 to 4000 rpm and gained nothing, and the release at 0.73 kept the joined pair down
+@@ -1472,7 +1625,7 @@ module BoostMachine
+                 const float shutOff = c0 * c0 * c0 * sqrtf(c0);
+                 seqDwell += d16;
+                 seqAbove = pedal != 0 && rpmNow > seqRpmJoin ? seqAbove + d16 : 0.0f;
+-                if (seqWant < 0.5f && pedal != 0 && rpmNow > seqRpmJoin && (shutOff * p1 >= v1.p || seqAbove > 1.0f))
++                if (seqWant < 0.5f && pedal != 0 && rpmNow > seqRpmJoin && (shutOff * p1 >= v1.p || seqAbove > 0.2f))
+                 {
+                     seqWant = 1.0f;
+                     seqDwell = 0.0f;
+@@ -1572,9 +1725,9 @@ module BoostMachine
+             telGate[t] = turb[t].lift;
+             telVanes[t] = turb[t].vgt != 0 ? turb[t].vanes : 1.0f;
+             const int h = 2 * t;
+-            const float ph = scrolls == 2 ? 0.5f * (house[h].p + house[h + 1].p) : house[h].p;
++            const float ph = scr[t] == 2 ? 0.5f * (house[h].p + house[h + 1].p) : house[h].p;
+             telPTurb[t] = ph;
+-            telTTurb[t] = scrolls == 2 ? 0.5f * (house[h].t + house[h + 1].t) : house[h].t;
++            telTTurb[t] = scr[t] == 2 ? 0.5f * (house[h].t + house[h + 1].t) : house[h].t;
+             telDrive[t] = ph / v1.p;
+         }
+         telBoost = v2.p - pOut;
+diff --git a/sim/boost/turbine.fm b/sim/boost/turbine.fm
+index f26c47f2..f7f02e80 100644
+--- a/sim/boost/turbine.fm
++++ b/sim/boost/turbine.fm
+@@ -116,6 +116,7 @@ module BoostTurbine
+     float mGate;        // and through the gate
+     float tOutNoz;      // the gas leaving the wheel, K
+     float ratio;        // the pressure ratio across the nozzle (downstream over upstream), at the last flow
++    float ratioK[2];    // each scroll's own, at its last flow (the stage's share is each scroll's: N3, VER-G)
+     float bsr;          // blade speed ratio, at the last flow
+     float eta;
+ 
+@@ -125,6 +126,38 @@ module BoostTurbine
+         return aNoz * (vgt != 0 ? vanesAt : 1.0f);
+     }
+ 
++    // The share of the nozzle's area the gas sees through the stage at expansion ratio r (downstream over upstream,
++    // the last flow's). The stage is two isentropic nozzles in series, the stator (the inlet's total pressure to the
++    // gap's, the gas's speed lost in the gap) and the rotor (the gap to the outlet), the rotor's area k times the
++    // stator's: the form of the stage split read in OpenWAM (CMT-UPV, Source/ODModels/TIsoSpeedLine.cpp; after
++    // Serrano et al. 2008 and Payri et al. 2012, not read), written here from the two nozzle equations. Taken as one
++    // equivalent nozzle "with an effective area which changes with respect to the flow conditions" (Galindo, Serrano
++    // et al. 2021, p.18): the pair's flow over the single orifice's at the same ratio, each over its own choke flow, so
++    // the choke flow, and the match's choked nozzle, are today's. k = 1.5, fitted once to the published maps' share of
++    // their plateau at a ratio of 1.5 (the pair's lowest there: 0.880; Garrett's 47 to 53 mm wheels 0.83 to 0.87): a
++    // reaction of 0.37 at 1.5. The share is 1 below r = 0.36 and 0.853 at rest; the quartic in u is fitted to it
++    // within 0.22 %. No centrifugal term (no speed-line source). Each scroll takes its own share, at its own ratio.
++    // A variable nozzle's vanes scale the stator and, in this form, the rotor with it: the pair's k is held at 1.5
++    // where a real rotor stays as the vanes close (k = 1.5 / opening; at 0.3 open the pair passes 0.99 of an orifice
++    // where this gives 0.915: VER-G). Said, not mended. docs/handoffs/twin-scroll-feed.md 3j, 3m.
++    float stageShare(float r)
++    {
++        const float u = fminf(fmaxf((r - 0.36f) * (1.0f / 0.64f), 0.0f), 1.0f);
++        return 1.0f + u * u * (-0.8213f + u * (1.1920f - 0.5174f * u));
++    }
++
++    // the nozzle's area as scroll k's flow sees it now: the area, by the stage's share at that scroll's last ratio
++    float nozzleFlow(int k)
++    {
++        return nozzle() * stageShare(ratioK[k]);
++    }
++
++    // and the mean over n scrolls (the downpipe's one solve at the scrolls' mean state)
++    float nozzleFlowMean(int n)
++    {
++        return n == 2 ? nozzle() * 0.5f * (stageShare(ratioK[0]) + stageShare(ratioK[1])) : nozzleFlow(0);
++    }
++
+     // The wheel's work (W) on mass flow m (kg/s) from gas at t (K) expanding by ratio r, at shaft speed omega; its
+     // torque is added to `torque` and its power to `power`
+     float work(float m, float t, float r, float omega)
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index f98a665b..b2329d2f 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -117,7 +117,7 @@ module BoostTel
+     // (card N2, boost.model 1: the charge system far from the engine it is on; warnings, not physics: each a pair,
+     // what the build has and what this engine's match would want; thresholds in sim/boost/boost.fm, telemetry)
+     int mismatch [[ui::label("Charge system mismatch")]]
+-        [[ui::help("1 intercooler rated flow under 0.4 of the engine's matched flow, 2 gate spring under a tenth of the boost asked, 4 charge pipes' volume under 0.3 or over 4 times the engine's match, 8 compressors' choke flow over 4 times a matched one's, 16 turbines' nozzle under half or over twice the design point's, 128 a twin's or a quad's turbo whose housings the exhaust feeds no gas")]];
++        [[ui::help("1 intercooler rated flow under 0.4 of the engine's matched flow, 2 gate spring under a tenth of the boost asked, 4 charge pipes' volume under 0.3 or over 4 times the engine's match, 8 compressors' choke flow over 4 times a matched one's, 16 turbines' nozzle under half or over twice the design point's, 128 a twin's or a quad's turbo whose housings the exhaust feeds no gas, 256 a twin-scroll housing fed by one collector, run as a single scroll")]];
+     float coolerHas [[ui::label("Intercooler rated flow")]] [[ui::quantity("flow")]];
+     float coolerWants [[ui::label("Engine's matched flow")]] [[ui::quantity("flow")]];
+     float springHas [[ui::label("Gate spring")]] [[ui::quantity("pressure")]];
