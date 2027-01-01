@@ -1715,3 +1715,14 @@ reading its log. P's trees after each file over the 33 (6819a64b), the same as C
 | (and `heat-one-road-v3` 7912f03d, not in C's base) | 3e3fbd0c | a72c92b5 |
 
 The `sim` is a72c92b5 on both, so C's measure stands.
+
+**L's `l-firing-trim` FILED (L, 07:19): ea37104c, patch-id 0dd1598d.** It touches `sim/listen/listen.fm`, a new
+`tests/sim/listen/FiringTrimTest.cpp` and that directory's `CMakeLists.txt`. Its place is after `heat-open-duck-v2` and
+before the glide. P laid (B) both ways over the 33 with the head three (07:20), with the glide still at v1. All plain:
+
+| (B) | after the duck | after L's trim | at the end | tree |
+|---|---|---|---|---|
+| WITHOUT the shared port (default) | 60f4ffdd | **a094be2c** (L's figure) | **3bf29774** (L's figure) | bf34c8cf |
+| WITH `-4` and the count v2 | 1323653f | 678f140e | b04f83c2 | 5c393d59 |
+
+L's trim lies plain over the shared port too; neither touches `listen.fm`. The ends move again with the glide v2.
