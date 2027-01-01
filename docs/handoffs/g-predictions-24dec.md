@@ -3304,3 +3304,9 @@ figures, which I read as the prediction:
   (N4's gains, +6.9 / +5.6 / +4.5 / +3.8 / +8.3, are under mine on four builds by 0.7 to 3.6 dB: its band's reading or
   its point; to be put side by side.)
   TORQUE with the law against my form: within 0.5 % on all five.
+
+(04:55:58Z) My form on the WINDOW's sim (faccf7a1): the off form's diff against 1d41b0ad's sim laid by git apply, one hunk
+by hand (network.fm: cutReset() now in timeLine(), my v4's), and N4's law over it. Counters as before.
+Prediction, converged, floored at 0.85 of the redline: the port's worst cylinder over its mean within 0.05 of the
+1d41b0ad reading (with the law four 0.52, six 0.68, five 0.65, flat-plane 0.63, vee 0.48; the window as it is 0.70 to
+0.92); the 60 to 250 Hz gain against the window as it is within 1 dB of the 1d41b0ad gains; torque within 1.5 %.
