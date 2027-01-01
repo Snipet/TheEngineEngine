@@ -170,6 +170,36 @@ UTC (none committed): three pairs at the Tailpipe camera, at true levels.
     measured** which.
   - N3's span from the loudest to the small ones is 25 to 31 dB(A) in one official test (0.5 m, no load). Our 23 LU
     from the loudest to the kei is real, if anything a little small.
+- **The simulator's own rise, before the output stage** (asked by the lead at 11:56; measured 11:58 to 12:01 UTC, on
+  `main`'s sim d872f13f):
+  - **How:** the same floored pulls. A scratch copy of the sim has `finish1`'s compressor held at one fixed gain and no
+    limiter and no ceiling (a probe, nothing filed). At level −24 nothing clips; a first try clipped at 0.99 and was
+    made again with the fixed gain 30 dB lower. The rise is the K-weighted loudness of the second at 98 % of the redline
+    over the second at 25 %, against the same pull heard today.
+  - (These builds are Places, so the output stage is `finish1`'s, the same form as `finish0`'s: a compressor over −30 dB
+    passing 0.6 dB a dB, a limiter, a ceiling.)
+
+  | build | camera | the simulator's own rise | heard today | taken by the output stage |
+  |---|---|---|---|---|
+  | flat-plane 4.5 | Tailpipe | **+15.6** | −0.8 | 16.4 |
+  | V12 | Tailpipe | **+9.9** (+14.3 at its most in the pull) | +2.4 | 7.5 |
+  | V8 preset | Tailpipe | **+9.4** | +0.3 | 9.1 |
+  | kei | Tailpipe | +4.5 | +4.2 | 0.3 |
+  | economy four | Tailpipe | +0.2 | +1.0 | −0.8 |
+  | flat-plane 4.5 | seat | +4.6 | +2.6 | 1.9 |
+  | V12 | seat | +1.5 | +1.0 | 0.5 |
+  | V8 preset | seat | +2.8 | +2.0 | 0.8 |
+  | kei | seat | +1.6 | +1.6 | 0.0 |
+  | economy four | seat | −1.2 | +0.8 | −2.1 |
+
+  - **The simulator itself grows far less than a real engine's some 30 dB:** +0.2 to +15.6 LU at the Tailpipe, −1.2 to
+    +4.6 at the seat. By the lead's rule that is a finding about the sound's sources, **for G and N1**, not for the
+    gain. (Caveats: LU is K-weighted and Priede's law is in dB(A), for old engines at 1 m; one second at each end.)
+  - **The output stage takes most of what there is at the Tailpipe on the three loudest** (7.5 to 16.4 LU), and at the
+    seat 2 LU or less. On the quiet two it takes nothing. So the trims' question stands for the Tailpipe camera on the
+    loudest, and it is small at the seat.
+  - Predictions: flat-plane 12 to 18, right; V12 and V8 8 to 12, right; the kei and the economy four 3 to 8, right for
+    the kei and **wrong** for the economy four (+0.2). My unweighted first guess, "all 12 to 20 dB", was **wrong**.
 - **Over G's pipe form** (measured 11:40 to 11:42 UTC): `g-wall-design-check-v2` and `g-pipe-mean-v2` (515d674e) laid
   on my (B) tree (sim 3bf29774 → 36854957). That is the earlier (B) without `h2-size-alone`, not G's own tree 6e46e0ad,
   but the same base on both sides, so the difference is G's form alone. The same pull, Tailpipe, true levels, level 0:
