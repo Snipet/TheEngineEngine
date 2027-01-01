@@ -146,3 +146,10 @@ What I read: `sim/ecu/knockctl.fm`, `sim/combustion/knock.fm`, `combustion.fm`; 
 6. **A coin:** yes, at the single cycle. The same random numbers are drawn with and without the nudge, so the runs agree until one marginal cycle knocks in one and not in the other; from there the two retards part by a step and the later cycles are other cycles.
 7. **The history:** the retard itself. A point starts with the retard the last one left, which sheds 2 degrees a second, so up to 7.5 s, while the read may be taken over the first 2 s, as soon as two windows' TORQUES agree within 1 %. I expect the start's retard to move the read by more than the walls or the manifold do.
 8. **A continuous margin** (the end gas's integral at the burn's end, each cycle, with knock control off) will hold within the equal of 0.2 degree in the time the bake spends today.
+
+## Why three blown builds outrun their bake's load in a pull (the lead, 06:55)
+
+**Prediction, written at 06:56:08 UTC.** Known to me: the pulls' boost in the table above, on the window's `sim`, which swings above and below the bake's load with the gate's opening, every 400 to 600 rpm. Not run yet: anything on N4's stack, a slower pull, a hold.
+- It is the gate's loop ringing after the spool, not heat and not the dwell: a hold of 12 s will stand within 2 % of the bake's load on all three, and a pull at 250 rpm/s will ring less over the same speeds.
+- The ring dies: its first crest 10 to 15 % over the hold, and under 3 % from 2 s after it on.
+- On N4's stack without the stroke file the crest is as high or higher; with `n4-gate-stroke` it is lower by a third or more.
