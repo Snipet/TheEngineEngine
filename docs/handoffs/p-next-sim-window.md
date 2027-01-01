@@ -1267,3 +1267,26 @@ HEAT tried them by plain `git am` with H2's drafts: all plain, `sim` d742a746 at
 before H2's two. Their base is 88ff5605; this window's final tree is now 5f447ae6 (B's probe behind), so they are to be
 laid again there. P lays and hashes them as their sums are filed. They move `sim`, so that window owes its own keys
 chain.
+
+## The turbo window: three notes (the lead, 03:53; recorded 03:55, nothing to run)
+
+1. **Bake versions.**
+   - `n4-predict-settled` is the only one of N4's files that sets `kKnockBakeVersion` (7 to 8).
+   - C's knock rule takes 9, and C's cam band takes `kCamBakeVersion` 10 over it.
+   - When it is laid, **N4 edits `n4-predict-settled`'s two version lines to C's numbers, on the order as it then
+     stands.** Nobody should find them in a failed `git am`.
+2. **The window's condition is met.**
+   - `n4-outlet-heat` bccda863: VER-G GO by its sound. VER-F GO, baked whole: 165 builds' sound hashed, 160 the same
+     to the bit. The flat-plane, the rotary and three two-turbo combination tests move. The bake moves the flat-plane's
+     knock by 22 cells (0.41 deg at most) and the rotary's by 15, one of them by 7.2: the cliff C's rule is to end.
+   - `n4-parts-agree` c202155e: VER-F GO.
+   - VER-F's tier on them was 1103 of 1105. The two reds are G's stated lengths and `ui.build.overprint` :674 (75 frames
+     for over 75), the coin that IE-X's `iex-near-on-map` ends.
+   - **So `iex-near-on-map` v3 (42b1a3fa…, with VER-F) goes IN the turbo window, BEFORE N4's files**, or the tier stays
+     a coin.
+3. **MAY JOIN, DECIDES NOTHING YET: `g-pipe-mean` again, with N4's six lines.** It puts the valve's face on the gas's
+   own law, and it mends the owner's turbo complaint.
+   - X-051 is green on 27 drives.
+   - It adds +3.8 to +8.3 dB at 60 to 250 Hz on five builds, with torque -4.5 % to +2.5 % against pristine.
+   - It is G's first card after its row file. If it is read before C's two bake versions are in, it rides the turbo
+     window, and P's ONE values bake is made with it. If not, the window goes without it.
