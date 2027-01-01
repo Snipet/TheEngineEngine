@@ -263,6 +263,12 @@ The four asked for are the first two rows: none stops, none over. **The first th
 
 The V6 15 is silenced again, on each. The superbike's is louder than it was on HEAT's first duck (2.9 for 2.1); why, not looked into.
 
+**FOUR-ROTORS PICKED OVER A RUNNING ENGINE, with `h2-size-alone` (1 Jan, 09:45 to 09:49 UTC).** On `a2c92d63` with `ie3-combo-filter` and (B) as it stood: opened-parts-v2, switch-keeps-v2, air-conditioner-v3, rotary-idle, **size-alone** `09c7f21a`, open-duck-v2, L's `l-firing-trim-v2` `21214092`, glide v2, `ie3-bank-glide`; tree `9986af25`, `sim` `44b9681d`.
+
+- **Two, three and four rotors picked at 12 moments over each of ten idling engines: 336 picks, 0 stop, all silenced, none over either bound.** `v6-35-na` with its air conditioner on: 36 more, 0. Before H2's file the V6 made a four-rotor stopped, 3 of 3.
+- The same engines as above, and both rotaries. A stop is now one still under 300 rpm ten seconds on, so a dip is not called one.
+- **`bike-superbike` made an ordinary inline four: one thump of 6.5 idles 0.6 to 0.8 s after the pick, at one of four moments;** the other three at most 1.0. So it is one event as the sound comes back, not a louder engine.
+
 ### The probe
 
 Apply `ie3-layout.patch`, then `ie3-duck-probe.patch`; build `tee-ui-build-tests`; its first lines say how to run it. It writes 123 recordings (some 240 MB); in four parts on four cores it took under two minutes, its build among them, and `ie3-duck-probe.py` prints the table above from them. The change is at sample 48,128 of each. It drives the engine player: the host's own road is not in it.

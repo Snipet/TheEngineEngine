@@ -41,7 +41,15 @@ Held: swept down from a quiet 3000 rpm and up again. The pull: floored in sixth 
 - **The layout matters most, then the inertia.** The shape alone makes the pull worse; without the layout the two corrections do too.
 - **Held, it has two states.** Coming down it stays quiet; once it has begun, at 1800, it stays until 2400 to 2500.
 - The top: 405 kW for 429 with two scrolls.
-- **Every two-scroll row here is probably too kind:** our two scrolls do not leak into each other at all; Ford's had a hole 15 mm wide between them. Being run.
+- **Every two-scroll row here is probably too kind:** our two scrolls do not leak into each other at all; Ford's model needed a hole 15 mm wide between them. With that hole (1.5 cm2), G's form, run at 09:28:
+
+| two scrolls with Ford's leak | quiet down to; up from | N m in the pull at 2000, 2250, 2500, 3000, 4000 | air back at 2000, 2250, 2500 | s to 4000 |
+|---|---|---|---|---|
+| no correction | 2600; 2700 | 532, 656, 724, 740, 702 | 12, 18, 17 % | 12.3 |
+| **inertia and shape** | 2400; 2400 | **493, 610, 754, 737, 702** | none | 12.6 |
+| the same, half the hole | not run | 524, 646, 758, 739, 697 | none | 12.3 |
+
+  So the leak takes back 83 N m of the 116 gained at 2000 and gives the top some of its loss back; the pull stays clean. The hole is that engine's model's, on a larger V8: for ours it is a guess.
 
 **Floored from a cruise at a HELD speed:** N m after 1, 2, 5, 60 s; air back from 4 to 6 s.
 

@@ -68,4 +68,32 @@ The two-scroll turbos came from a production four; the maker's map said they fit
 ## 5. For S1, by the way
 Burned gas MEASURED on the same V8 at 1500 rpm, 11 bar, cams 70 degrees overlapped: one scroll 3.8 to 7.7 % by cylinder, two scrolls 3.5 to 5.6 %. So at a middling to high load a real engine holds 4 to 8 %, as `n3-cam-phasing.md` supposed.
 
-Source: [Ford's report](https://digital.library.unt.edu/ark:/67531/metadc837810/m2/1/high_res_d/1047700.pdf), its pages 73 to 83 and 97 to 100.
+## 6. How a volute spreads a front before the wheel (N4's first question of 09:46)
+**In short: N4's picture is the literature's. The wheel fed all round its rim, each place a little later than the last, is the "curved slot" of Chen and Winterbone; no paper I could open states a smearing TIME. By our sizes it is 0.22 to 0.31 ms on the vee.**
+
+- **Fed round the rim: YES, a published form.** Chen and Winterbone's model "allows circumferential feeding of the rotor from the volute", a "curved slot" with mass leaving along its whole length (Brunel's review, READ). Ding, Martinez-Botas and others, Energy 2017, keep the unevenness round the rim and held it against Imperial's rig (abstract, EXTRACT). Galindo and others, Valencia 2014: the flow "along the volute" solved as a pipe, the radial flow leaving it sideways (abstract, READ), and "a quasi-bidimensional volute to improve high-frequency results" (EXTRACT).
+- **The speed a pulse goes round at: sound plus the gas's own** (c + u). From a flow computation (CFD) by Yang and others, held against Imperial's rig (READ): 385 m/s in the inlet, sound 356 and gas 40; inside the volute the gas runs at 170.
+- **The wheel itself adds nothing worth counting:** it may be taken as steady at each instant (Valencia 2013, READ).
+- **The smallest form, MY reduction and in no paper (WORKED OUT):** the volute narrows as it feeds, so a front runs round nearly whole, and the wheel sees the pressure at the volute's mouth averaged evenly over the last **tau = 2 pi R / (c + u)**, R the throat's centre radius (ours 0.6 of the wheel's diameter).
+
+| | way round | tau, gas at 1000 to 1200 K, u = 200 m/s | the same, u = 0 |
+|---|---|---|---|
+| the vee, wheel 50.7 mm | 0.191 m | 0.23 to 0.22 ms | 0.31 to 0.28 |
+| the flat-plane, 61.3 mm | 0.231 m | 0.28 to 0.26 | 0.37 to 0.34 |
+
+  So N4's 0.3 ms is the upper end, still gas. It halves the power (3 dB down) at 1.4 to 2.0 kHz on the vee and has notches at every 1 / tau; a real one's notches will be blurred.
+- **Two sources that do not sit with it, both to be told:**
+  - Yang and others: inside the volute the pulse is so fast that its shift "can be ignored, and the pressure in the passage varies almost simultaneously". But their pulses were 60 Hz and their time step about as long as the shift, as they say. They rule on pulses, not on fronts.
+  - Winterbone 1991 (in a KTH thesis, READ): the torque lagged the inlet's pressure by 40 degrees of a 35 Hz pulse, 3 ms, more than the wave's way. Valencia: 1.1 ms from inlet to wheel, pipes included. Lags of the whole, not smears.
+- **What it cannot do:** change a pulse's height. Ford's rises over some 4 ms (section 1). It touches the front alone.
+- **Whether the pressure or the flow is averaged:** the slot averages the FLOW into the wheel, each part at its own pressure. Near choke they are the same; near a ratio of 1 they are not (JUDGEMENT).
+
+## 7. The leak between two scrolls (his second)
+**In short: NO measured share of the throat was found for any production housing.**
+- Ford's 15 mm hole is 177 mm2, fitted to measured traces. Our vee's whole nozzle is 348 mm2, so it is half of ours; Ford does not give its own turbine's throat, so the share is not theirs.
+- Mitsubishi (EXTRACT): the other scroll's pulse drives "in-leakage to the lower pressure scroll". BorgWarner (EXTRACT): the passages meet in "a smaller common channel just before the turbine wheel". All side-by-side housings leak; its dual volute is sold for leaking less.
+- A GPPS paper of 2024 (READ) models it as Ford did, a hole between the scrolls, but in a housing with one made on purpose, and gives no size that can be used.
+- **Better than a hole's size: what comes across.** Ford's figure 103, by eye: the other scroll's pulse stands 0.3 to 0.5 as high over the trough as the cylinder's own (0.7 to 1.2 bar against 2.3 to 2.6), at 1500 rpm. **I would set the hole so that ours gives that at that point, and call it one engine's, for that is what it is.**
+- Scaled by size rather than kept at 15 mm: the gap under the divider runs round the rim, so its area goes with the wheel's diameter (JUDGEMENT).
+
+Source: [Ford's report](https://digital.library.unt.edu/ark:/67531/metadc837810/m2/1/high_res_d/1047700.pdf), its pages 73 to 83 and 97 to 100. Sections 6 and 7: [Brunel's review](https://bura.brunel.ac.uk/bitstream/2438/15889/3/Fulltext.pdf), [Energy 2017](https://www.sciencedirect.com/science/article/abs/pii/S0360544217307302), [Valencia 2014](https://riunet.upv.es/entities/publication/d746fcf4-e26c-47a9-baf6-dd6219698ce4), [Valencia 2013](https://scispace.com/pdf/characterization-of-a-radial-turbocharger-turbine-in-2os41dvhaw.pdf), [Yang and others](https://journal.gpps.global/,75953,0,2.html), [KTH](https://www.mech.kth.se/thesis/2010/phd/phd_2010_fredrik_hellstrom.pdf), [GPPS 2024](https://gpps.global/wp-content/uploads/2024/09/GPPS-TC-2024_paper_171.pdf), [Mitsubishi](https://www.mhi.com/technology/review/sites/g/files/jwhtju2326/files/tr/pdf/e501/e501023.pdf), [BorgWarner](https://www.borgwarner.com/newsroom/press-releases/2018/09/06/borgwarner-introduces-dual-volute-turbocharger-for-gasoline-engines).

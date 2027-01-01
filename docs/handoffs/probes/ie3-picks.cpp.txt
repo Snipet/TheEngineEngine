@@ -47,9 +47,9 @@ namespace
         int picks = 0, stops = 0, loud = 0, late = 0, unducked = 0, n = 0; double worstTurn = 0, worstAfter = 0; std::string a, b;
         for (const en::Choice& c : en::choices())
         {
-            if (const char* only = std::getenv("ONLY"); only != nullptr && idOf(c) != only) continue;
+            if (const char* only = std::getenv("ONLY"); only != nullptr && idOf(c).rfind(only, 0) != 0) continue;
             std::vector<float> start;
-            for (int m = 0; m < 3; ++m)
+            for (int m = 0; m < (std::getenv("MOMENTS") != nullptr ? std::atoi(std::getenv("MOMENTS")) : 3); ++m)
             {
                 Host h(rig.sim); h.open(file); if (air) h.doc->set(h.doc->find("engine.airCon"), 1.0); if (en::chosenOf(*h.doc).choice == &c) break;
                 h.key(m == 0 ? 6.0 : 4.0); h.play(0.13 * m);
@@ -58,6 +58,7 @@ namespace
                 CHECK_MSG(en::choose(*h.doc, c, &why), why); ++picks;
                 const auto x = h.play(m == 0 ? 12.0 : 5.0);
                 if (peak(x, kDown + 0.01, kSilent + 0.01) != 0.0) ++unducked;
+                const double atFirst = h.rpm(); if (atFirst < 300) h.play(10.0); if (h.rpm() >= 300 && atFirst < 300) std::printf("  dipped, runs %s, %s, moment %d: %.0f then %.0f rpm\n", file.c_str(), idOf(c).c_str(), m, atFirst, h.rpm());
                 if (h.rpm() < 300) { ++stops; std::printf("  STOP %s, %s, moment %d, engines made %.0f\n", file.c_str(), idOf(c).c_str(), m, h.read("nMade") - made); continue; }
                 CHECK_MSG(h.read("layoutRefused") == 0.0 && h.read("lay.n") == (c.shape == en::Shape::rotary ? 3 : 1) * c.count, idOf(c));
                 if (m > 0) continue;
