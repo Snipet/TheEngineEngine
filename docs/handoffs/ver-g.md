@@ -2817,6 +2817,7 @@ Probe: `verg-two-at-once.cpp.txt`, `VG_WHAT=offsoon`; `back`.
 - **Running at the pause:** the vee's runs, stopped by me. Nothing of mine runs; no watcher or reminder is set.
 - **NEXT STEP:** (3): `verg-sixth-and-held.cpp.txt`, jobs `held 5600`, `5780`, `5900`, cameras 4 and 0, on v2 and v3 with N4's files; the octaves, then whether a person hears it.
 - **Then:** the diesel's lift on whatever G or N4 makes of it; G's v3 when filed; a hard knock at full pedal, in the bay and the seat, once S1 lets the ring out (N3's page `n3-knock-sound.md` has the real figures); the lead's listening check on the final order; `EngineTest.cpp:636`, `:637`, `:891` after the bake.
+- **Come in as the pause was called, NOT BEGUN:** HEAT's `heat-build-whole.patch` (5b10d997, tree d5a89a41, window (C), behind one-road v4; `heat-build-whole.md` 5): a model switch flipped and another field of its section written 1 to 5 ms later: is it heard as one switch, no louder than the switch alone (`verg-model-flip.cpp.txt` is the start of a probe). And N3's real figures for a turbo's air against its engine (`n3-turbo-air-balance.md` section 8, 7b32edd6), to hold section 82 (d)'s rows against, roar and hiss apart: by N3's reading my bay rows' hiss is some 10 dB too loud and the five small cars' roar at the seat fails.
 - **With the owner:** fourteen clips (six of the flat-plane's shift, eight of the hot vee's scrolls). No answer yet on either. They were made on v2, not v3.
 
 ## 89. Not shown
