@@ -7,7 +7,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 *The pause of 25 Dec was lifted at 09:29 UTC.* Read since: `g-rebuild-pack` refiled, `n1-pipes-ramp-law`, `g-three-pass-packed` (sections 34 to 36).
 
-**Next (1 Jan):** the 2.0 diesel's surge at a lift on v2 (section 85), when answered; G's pipes' mean v2 and N4's whole exhaust, when filed: section 78 again with the engine bay; HEAT's duck at a start; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
+**STOPPED 1 Jan at the owner's pause: where I stand is at the end of section 88.** **Next (1 Jan):** the 2.0 diesel's surge at a lift on v2 (section 85), when answered; G's pipes' mean v2 and N4's whole exhaust, when filed: section 78 again with the engine bay; HEAT's duck at a start; G's form 3 when filed; the fourth window's whole-cycle listening check (`TEE_LISTEN_EVERY=80`, `TEE_LISTEN_ROOM=0.9`, both cases) on the lead's final order; after the bake, `EngineTest.cpp:636`, `:637` and `:891`.
 
 ## The verdicts
 
@@ -2780,7 +2780,46 @@ Not run by me: the night case made anew (VER3's), a cold engine, the whole tier 
 
 Probe: `verg-two-at-once.cpp.txt`, `VG_WHAT=offsoon`; `back`.
 
-## 88. Not shown
+## 88. G's v3 candidate (the pipes' mean over one engine cycle), with N4's files: a read, two of three asked
+
+**No verdict: not filed. STOPPED PART WAY AT THE OWNER's PAUSE (the lead, 12:02 UTC, 1 Jan).** MEASURED, 1 Jan, Linux, no ear: `g-pipe-mean-v3-cycle-mean.diff.txt` (74466b8e) over `sim` ef0d1654: be5a4276. Three trees, all with N4's files: (B), v2, v3. Section 82's pull and measure, level -24, the flow read every 2 ms.
+
+**(1) THE 2.0 DIESEL STILL SURGES AT THE LIFT: NOT MENDED.** 8 of 8 copies: the least flow -20 g/s (v2 -21; (B) never under 48); the boost's fall 56 kPa in 50 ms (60; 26). The bark at the seat 7.8 dB, to 11.5 (v2 7.9, to 10.3; (B) 3.4). So the mean's lag is not its cause, or not the whole of it. Its 2-3 is safe, a little wider: least flow 58 g/s for v2's 48; seat 2.7 dB (3.6), tailpipe 6.6 (8.7; (B) 3.6).
+
+**(2) THE THIRTEEN** (twelve pulled, as section 82; the tractor takes no shift by a press; the middle of 3 copies, 8 of the diesel, 6 of the flat-plane, one of the three automatics), (B), v2, v3:
+
+| | seat 1-2 | seat 2-3 | tailpipe 1-2 | tailpipe 2-3 |
+|---|---|---|---|---|
+| 2.0 diesel | 3.8, 3.7, 3.9 | 2.8, 3.6, 2.7 | 4.2, 7.8, 5.5 | 3.6, 8.7, **6.6** |
+| flat-plane V8 | 4.0, 5.6, 3.9 | 3.9, 5.4, 4.6 | 4.5, 5.9, 4.7 | 3.5, 3.3, 4.8 |
+| the same, level 0 | 3.6, 5.6, 3.9 | 3.8, 4.0, **4.6** | 4.1, 4.5, 4.8 | 3.2, 3.6, 4.5 |
+| rally five | 8.0, 3.1, 4.0 | 10.3, 6.2, 5.9 | 7.7, 6.7, 6.0 | 10.2, 5.0, 7.3 |
+| boxer four | 3.1, 3.2, 3.2 | 2.9, 3.3, 4.0 | 3.5, 5.2, **6.2** | 3.9, 3.9, 2.9 |
+| turbo rotary | 4.6, 4.0, 3.5 | 4.0, 6.3, 3.5 | 7.3, 4.7, 4.3 | 9.1, 5.3, 3.2 |
+| kei three | 2.9, 2.8, 2.1 | 2.3, 6.6, 4.5 | 2.9, 4.4, 4.4 | 4.4, 4.3, 3.2 |
+| three 1.0 | 2.4, 4.2, 2.8 | 2.3, 4.2, 3.2 | 3.7, 3.2, 2.5 | 3.7, 3.9, 3.5 |
+| turbo four | 2.8, 5.2, 3.5 | 3.0, 2.5, 2.9 | 3.1, 7.3, 4.4 | 3.1, 3.3, 2.7 |
+| twin-turbo six | 5.1, 4.1, 4.0 | 3.7, 3.6, 3.9 | 3.4, 4.2, 4.8 | 3.6, 2.9, 4.3 |
+| hot vee | 3.3, 2.5, 3.2 | 4.1, 2.2, 2.6 | 2.4, 3.0, 3.2 | 4.3, 3.9, 3.8 |
+| V6 pickup | 3.1, 2.7, 3.3 | 2.6, 3.1, 2.9 | 4.4, 5.5, 2.4 | 3.5, 2.1, 2.3 |
+| pickup diesel | 3.3, 3.5, 2.8 | no third | 4.6, 3.6, 4.4 | |
+
+- **Over 6 dB where (B) is not: two, both at the tailpipe and both by a little:** the 2.0 diesel's 2-3 (6.6) and the boxer's 1-2 (6.2; 3.5 on (B), its copies 3 to 8). None at the seat. v2 had four: the diesel's two, the turbo four's 1-2 (7.3) at the tailpipe and the kei's 2-3 (6.6) and the rotary's (6.3) at the seat, and v3 mends all but the diesel's 2-3.
+- **The flat-plane's 2-3: as v2's within the copies' spread** (4.6 for 4.0 at level 0). Its lift is mended: 2.2 at the seat for 5.1, (B) 2.9.
+- **v3 is the calmer engine with no shift in it too:** the plain pull's own roughness comes back near (B)'s on the flat-plane, the hot vee (seat 5.2 to 3.0), the V6 (6.0 to 4.0) and the turbo four (tailpipe 6.6 to 4.1). The levels are v2's within 0.6 LU at -24.
+- **The rally five on v2 with N4's files turns its air back at the 1-2** (-60 g/s in at least one of three copies); on v3 it does not (143). On (B) neither.
+- *Judgement:* v3 is the better form on every build but one matter, the diesel's lift, which it leaves as it was. That stays MEDIUM.
+
+**(3) The hot vee's -4.1 dB at 500 Hz: NOT READ.** G's figure is held at 0.85 of the redline (712 rad/s: 5780 rpm). My runs (sixth from 1500; held at 3000, 4500, 6000; then 5600, 5780, 5900) were stopped part way and nothing of them is used.
+
+### Where I stand at the pause
+- **Done, pushed and sent:** sections 82 to 87. **This section has been sent to nobody:** the lead and G are owed it, N4 the rally five's line and the diesel's lift.
+- **Running at the pause:** the vee's runs, stopped by me. Nothing of mine runs; no watcher or reminder is set.
+- **NEXT STEP:** (3): `verg-sixth-and-held.cpp.txt`, jobs `held 5600`, `5780`, `5900`, cameras 4 and 0, on v2 and v3 with N4's files; the octaves, then whether a person hears it.
+- **Then:** the diesel's lift on whatever G or N4 makes of it; G's v3 when filed; a hard knock at full pedal, in the bay and the seat, once S1 lets the ring out (N3's page `n3-knock-sound.md` has the real figures); the lead's listening check on the final order; `EngineTest.cpp:636`, `:637`, `:891` after the bake.
+- **With the owner:** fourteen clips (six of the flat-plane's shift, eight of the hot vee's scrolls). No answer yet on either. They were made on v2, not v3.
+
+## 89. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
