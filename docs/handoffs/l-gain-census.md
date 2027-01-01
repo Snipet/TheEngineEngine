@@ -108,9 +108,14 @@ Two things here were not traced before that run:
 3. **The squash is the loud end's own, and the tool for it exists.**
    - Each build already has `spec.sound.level` (−24 to +12 dB, acting before the compressor). Trimming those
      builds is content, not `sim`.
-   - Each pull falls dB for dB, so the trim that brings each to no more than 3 dB is known:
+   - ~~Each pull falls dB for dB, so the trim that brings each to no more than 3 dB is known:
      flat-plane 4.5 −11.6, V12 −10.3, V8 preset −8.3, big-bore −7.3, high-rev six −4.4, two-stage −2.6, side-port
-     rotary −1.8.
+     rotary −1.8.~~ **WITHDRAWN (1 Jan, measured 11:31 to 11:33 UTC): these figures are wrong.** "dB for dB" held for the staging
+     gain, which acts after the compressor. `spec.sound.level` acts before it, and the compressor passes 0.6 dB a dB
+     over its −30 dB, so a trim takes the limiter down some 0.6 dB a dB. Measured: −11.6 on the flat-plane takes it from
+     −14.5 to −7.6 dB, not to −3. The trims that do bring each pull to −3 dB, rendered: **flat-plane 4.5 −19.2 (−2.9),
+     V12 −17.3 (−3.0), V8 preset −10.8 (−3.0)**; the others, by the same rule (depth − 3)/0.6, are not rendered. See
+     "What the squash sounds like" below.
    - But that is per-build levelling, which **the owner set aside for true levels** (27 Nov; my headroom page of
      10 Dec, option d1). So I offer it only as the owner's choice, not as mine to make.
 4. **In the driver's seat at today's gain the squash is small:** 1.6 to 3.6 dB on four pulls. The owner's choice B
@@ -119,3 +124,62 @@ Two things here were not traced before that run:
 **If the owner wants less squash at the Tailpipe camera without per-build trims,** the honest option is a deeper
 choice B at that camera alone, not a lower gain for every camera. Its cost is the Tailpipe's quiet idles: the
 "idle is audible" guard is read there. I have not measured it beyond the linear figures above.
+
+## What the squash sounds like, and what a trim does (1 Jan; for the owner's choice on trims)
+
+**Asked by the lead (11:29 UTC):** what the squash sounds like on the loudest three today, against the same with its
+trim: is the pull flattened, does the pedal stop making it louder. Clips in L's session, given to the owner at 11:34
+UTC (none committed): three pairs at the Tailpipe camera, at true levels.
+- **The tree, a fault of mine found and mended:** the first renders (11:31) ran on this branch's working sim (faccf7a1,
+  22 files ahead of `main`), not on `main`'s, though the clips' caption said `main`. Rendered again on `main`'s own sim
+  (d872f13f, 0e841ee6) at 11:35, they read within 0.1 of the table below in every cell (the V8's to the bit). The clips
+  were replaced with `main`'s and given again at 11:36. The table is `main`'s.
+- **Each clip:** the pedal slowly to the floor at 60 % of the redline over 6 s, then a floored pull from 25 % to 98 % of
+  the redline in 10 s.
+
+| build | as heard | pull, mean LU | pull's rise, 25 % → 98 % | limiter in the pull, deepest / share | pedal 0 → 1 at 60 %, rise (last half) |
+|---|---|---|---|---|---|
+| flat-plane 4.5 | today | −11.8 | **−0.8** | −14.5 dB / 100 % | +2.0 (+0.3) |
+| | trim −11.6 (the census's, wrong) | −13.4 | +3.5 | −7.5 / 62 % | +2.8 (+0.3) |
+| | **trim −19.2** | −16.6 | **+7.7** | −2.9 / 26 % | +2.2 (+0.3) |
+| V12 | today | −10.7 | +2.4 | −13.4 / 100 % | +0.3 (+0.1) |
+| | trim −10.3 (wrong) | −12.2 | +4.8 | −7.2 / 58 % | +2.8 (+0.3) |
+| | **trim −17.3** | −14.4 | **+6.8** | −3.0 / 44 % | +5.9 (+0.2) |
+| V8 preset | today | −13.1 | +0.3 | −9.5 / 100 % | −2.4 (−0.3) |
+| | trim −8.3 (wrong) | −14.1 | +3.1 | −4.5 / 79 % | −0.6 (−0.3) |
+| | **trim −10.8** | −14.9 | **+4.3** | −3.0 / 63 % | +0.7 (−0.2) |
+
+- **The pull is flattened today.** From a quarter of the redline to the top, the flat-plane gets no louder (−0.8 LU)
+  and the V8 barely does (+0.3). The limiter is working all the way through. Trimmed to −3 dB of limiting, the same
+  pulls climb +7.7 and +4.3 LU: the engine is heard winding up.
+- **The pedal's last half adds nothing, trimmed or not** (+0.1 to +0.3 LU; the V8 −0.3). That is the compressor's
+  doing, not the limiter's: a trim does not give the pedal back its top half. Its first half does move.
+- **The cost of a trim:** the trimmed pull is 1.8 to 4.8 LU quieter on average. It is not the trim's 10.8 to 19.2 dB,
+  because the compressor makes up most of it. Its idle falls too (not measured here).
+- **What I would tell the owner, as before:** keep today's gain. If they want the loudest pulls to climb as they
+  climb, it is a trim a build (content), at the figures above, not the census's. It is per-build levelling, their
+  choice, not mine.
+- Predictions (`out/xclip/predictions.txt`): the pedal's last half "trimmed rises 4 to 8" was **wrong** (+0.3); the
+  pull's rise trimmed over today "3 to 6 larger" was right on one of three (+8.5, +4.4 and +4.0 against the right trims
+  are larger still); the trims (depth − 3)/0.6 giving −2 to −4 dB were **right** (−2.9, −3.0, −3.0).
+- **Over G's pipe form** (measured 11:40 to 11:42 UTC): `g-wall-design-check-v2` and `g-pipe-mean-v2` (515d674e) laid
+  on my (B) tree (sim 3bf29774 → 36854957). That is the earlier (B) without `h2-size-alone`, not G's own tree 6e46e0ad,
+  but the same base on both sides, so the difference is G's form alone. The same pull, Tailpipe, true levels, level 0:
+
+  | build | pull LU, (B) → G's v2 | limiter in the pull, (B) → G's v2 | peak | trim to −3 on G's v2 |
+  |---|---|---|---|---|
+  | flat-plane 4.5, V12, V8 preset | the same to 0.0 | the same (−14.5, −13.4, −9.5) | the same | −19.2, −17.4, −10.8, as today |
+  | **twin-turbo flat-plane 3.9** | −15.1 → **−12.0** (+3.1) | −0.0 → **−4.0** (38 % of the pull) | 0.52 → 0.70 | **−1.7** |
+  | rally five | −17.5 → −14.6 (+2.9) | −0.1 → −0.1 | 0.32 → 0.64 | none needed |
+
+  - G's form acts on pipes before a turbine, so the three loudest, which are unblown, do not move.
+  - It puts **one more build on the limiter**: the twin-turbo flat-plane, at −4 dB, which a trim of −1.7 dB would take
+    to −3.
+  - The rally five comes up 2.9 LU and doubles its peak, but in this pull it stays off the limiter. VER-G's "8 LU
+    louder" is another measure (its section 82, its own moments at the tailpipe), not this pull's mean.
+  - **G's 0.833 peak at −24 dB** (a test fixture, `combo/turbo-six-mild`, at the shifts and the late cut, one 2 ms
+    cell among surroundings of 0.06 to 0.19) is another thing: a transient front through the listener, not a level
+    squashed. It is not a trim's to mend, and G's v3 (the fronts at cuts and shifts) is where it is answered.
+  - Predictions (11:39): "the flat-plane 4.5 and the rally five 4 to 8 LU louder, limited 3 to 6 dB deeper" was
+    **wrong**. I took VER-G's "flat-plane" for the 4.5; it is the twin-turbo 3.9. The rally five is +2.9 and not
+    limited. For the twin-turbo 3.9, "+3 to +8 LU, limited −3 to −8" was **right**.

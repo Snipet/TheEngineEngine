@@ -1,0 +1,11 @@
+# Nissan's (US 2006/0137660): the vanes open at the start of a fuel cut (the pedal at nought, or a shift's cut); the actuator's own lag tau
+import shutil,os
+def mk(name,base,tau):
+    if os.path.exists(name): shutil.rmtree(name)
+    shutil.copytree(base,name)
+    def r(f,a,b):
+        p=name+'/'+f; t=open(p).read(); assert t.count(a)==1,(a,t.count(a)); open(p,'w').write(t.replace(a,b))
+    r('engine.fm','            boost.control16(d16, ecu.boostTarget(), ecu.antiLag(), ecu.nitrous());','            boost.mach.cutNow = ecu.fuelCut || ecu.throttle < 0.5f * boost.mach.thrWas || ecu.throttle < 0.02f ? 1 : 0;\n            boost.mach.thrWas = fmaxf(ecu.throttle, boost.mach.thrWas * expf(-d16 / 0.3f));\n            boost.control16(d16, ecu.boostTarget(), ecu.antiLag(), ecu.nitrous());')
+    r('boost/machine.fm','    float cmdVanes;     // the ECU\'s','    int cutNow;\n    float thrWas;\n    float cmdVanes;     // the ECU\'s')
+    r('boost/machine.fm','                turb[t].vanes += (v - turb[t].vanes) * (1.0f - expf(-d16 / 0.05f));',f'                if (cutNow != 0)\n                    v = 1.0f;\n                turb[t].vanes += (v - turb[t].vanes) * (1.0f - expf(-d16 / {tau}f));' if tau==.05 else f'                if (cutNow != 0)\n                    v = 1.0f;\n                turb[t].vanes += (v - turb[t].vanes) * (1.0f - expf(-d16 / (cutNow != 0 ? {tau}f : 0.05f)));')
+mk('VO','V2',.05); mk('VOs','V2',.2)

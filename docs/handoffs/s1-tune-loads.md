@@ -40,3 +40,9 @@ both of my files.
 
 Renewed as b005c34f (for 67b6ea99): laid over `s1-cam-light-pedal` 7a7b59e4, whose bound goes by the plate asked for; the same
 fields, the same page, three lines of words. The tier over both is running.
+
+**b005c34f IS VOID: use 62fbb326.** FP found it (11:32): my merge of this file onto the renewed bound took the pedal map's read out of
+the ECU, and the throttle with it. `git am` and the lint were clean, and I filed it before its tier had run and without running its
+own cases on it, where five checks go red. The line and its comment are back; `ecu1.fm`'s difference is the two fields, their
+resets and their two reads, read line by line. Beside them the case reads the plate. 182 rows (held, idle, 14 builds) are the
+same to the last digit as before either file's last change. The tier over both runs.

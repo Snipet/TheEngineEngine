@@ -383,7 +383,7 @@ Its inducer 34.7 mm (two sellers, EXTRACT; no map of it found). Line: Ohio State
 | 2500 | 1.6 to 1.7 | not limited |
 
 - Garrett's published lines for such wheels stand further right (section 8): by those the Ford is ON the line at 1500. So it uses what a mild-surge line would forbid.
-- **Wheel for litre ours are the Ford's:** inducer squared per litre a turbo 0.89 (Ford), 0.87 (vee), 0.93 (pickup) mm2 a cc. Its ratios can be taken over as they are.
+- **Wheel for litre (CORRECTED, section 15):** inducer squared per litre a turbo 0.89 mm2 a cc (Ford); ours 0.93 (pickup), 0.87 (the vee AT SIZE 0.8), but 1.09 the vee as shipped, 1.31 the flat-plane, 1.08 the six. The Ford's ratios fit the first two as they are; the others stand nearer their lines at the same ratio.
 
 ### Ours against it (MEASURED; scratch, one run a cell; full pedal held 60 s; `sim` 74d13bf6, G's form; today's build files)
 | rpm | the Ford: ratio, bar | pickup | vee |
@@ -472,3 +472,94 @@ Full load; kPa ABSOLUTE in the manifold unless marked. **Bold: a pressure somebo
 **What I would trust:** the pickup, the vee from 1000 to 2500, the 2.0 diesel. The six by the S55 within 10 %. The flat-plane below 3000, the 6.7 and the 15 L below 1400: no source, so by the lead's condition nothing is to be proposed there.
 
 **And section 13 stands over all of it:** ours does not reach these pressures below 2000 rpm on the paired builds, so there a target set to them changes nothing yet.
+
+## 15. The turbine's side: why our paired engines make no boost at the foot (the lead's order of 11:26; written 11:37 UTC, 1 Jan)
+**In short**
+- **Put at the Ford's own point, our exhaust offers as much as the Ford's. The fault is how much of it reaches the air: 0.43 of it against the Ford's 0.66.**
+- **Three parts, all ours:** the compressor's efficiency low down (section 13; the largest), the exhaust pulse's height (G's side), and, on the vee and flat-plane as shipped, wheels too big for the engine.
+- With the map mended and 11 % more turbine work, the pickup makes 1.41, 1.77 and 2.02 at 1500, 1750 and 2000 for the Ford's 1.61, 1.88, 2.08. From 1750 the gap is nearly shut.
+- **The turbine's own law is not at fault as far as I can see.** I found no error in `turbine.fm`, and its size is right on the pickup.
+- It feeds on itself: a slow wheel is a poor turbine (blade speed ratio 0.41 at 50 000 rpm, 0.59 at 90 000; best at 0.7). **So small losses cost a great deal of boost,** and small mends return it.
+
+### The balance, shafts HELD at a speed (the simulator's own rotor dynamometer; MEASURED, scratch, N4's stack 5cba88a8 unchanged, one run each)
+| at 1500 rpm | ratio | air a litre, g/s | before the turbine, kPa / C | needed (1) | got: compressor x turbine |
+|---|---|---|---|---|---|
+| **the Ford** | **1.61** | **21.1** | **129 / 715** | **0.66** | **0.66: it runs there** |
+| pickup, held at 90 000 rpm | 1.61 | 23.7 | 138 / 733 | 0.68 | 0.58 x 0.75 = **0.43** |
+| the same, the map mended (section 13) | 1.61 | 23.8 | 138 / 733 | 0.67 | 0.69 x 0.74 = **0.51** |
+| vee as shipped, held at 80 000 | 1.59 | 21.9 | 127 / 713 | 0.93 | 0.49 x 0.79 = **0.38** |
+
+(1) The air's ideal work over the gas's ideal work, both on mean pressures. Bearings' friction, some 5 %, comes on top.
+- At 1750 and a ratio of 1.86 the pickup needs 0.58, just what the Ford uses, and gets 0.62 x 0.71 = 0.44.
+- **The Ford's 0.66 asks much:** with a good compressor (0.70) its turbine gives 0.94 on mean pressures. Only tall pulses do that, and its thermometer, in pulsing gas, probably reads low. So its 0.66 may be some hundredths high (JUDGEMENT).
+
+### The pulse
+Work a pulse gives over the steady flow of the same mean, by a plain nozzle (WORKED OUT from section 1 of `n3-v8-exhaust-pulse.md`; 2000 rpm, 17 bar, outlet 1.07 bar):
+
+| pulse | sd, bar | gain |
+|---|---|---|
+| **Ford's V8, MEASURED trace** | 0.56 | **1.19** |
+| the same shape at our height, G's form | 0.31 | 1.04 |
+| at our height, N4's stack | 0.25 | 1.03 |
+
+- **So the height we lack is worth some 14 % of the turbine's work.** Inside ours the gain is 1.10 at 1500 and 1.04 at 1750 on the pickup, N4's stack; G's form 1.14 and 1.07.
+- G's form thus gives 3 to 6 % more turbine work than N4's stack (MEASURED at four held points). Right way, a third of the way.
+
+### The size
+| | inducer squared a litre, mm2/cc | nozzle a litre, mm2 |
+|---|---|---|
+| **Ford 2.7** | **0.89** (sellers' 34.7 mm) | its flow agrees with the pickup's within 10 % |
+| pickup | 0.93 | 194 |
+| vee as shipped; at size 0.8 | 1.09; 0.87 | 217; 174 |
+| six | 1.08 | 226 |
+| flat-plane | 1.31 | 255 |
+
+The vee and the flat-plane are sized for their peak power; a real flat-plane is too, so I do not call that one wrong.
+
+### What each mend gives (MEASURED; scratch, full pedal held 60 s, N4's stack, one run a cell; NOT A PROPOSAL)
+| ratio, N m | 1500 | 1750 | 2000 |
+|---|---|---|---|
+| **pickup** today | 1.18, 397 | 1.30, 440 | 1.61, 531 |
+| + the map low down, both mends | 1.30, 442 | 1.56, 522 | 1.89, 597 |
+| + 11 % more turbine work (2) | 1.41, 475 | 1.77, 572 | 2.02, 624 |
+| **the Ford 2.7** | **1.61** | **1.88** | **2.08** |
+| **vee at size 0.8** | 1.13, 373 | 1.23, 426 | 1.55, 551 |
+| + the map | 1.18, 401 | 1.33, 471 | 1.77, 624 |
+| + 11 % more turbine work (2) | 1.24, 429 | 1.59, 575 | 1.94, 659 |
+| **Ford's 5.0 V8** (section 14; some) | **1.88** | **2.12** | **2.17** |
+
+(2) `turbEta` 0.80 for 0.72, **only as a stand-in for a taller pulse**: I have no source for 0.80, and it must not be built.
+- **The vee stays far off at 1500.** Three things known to be missing: its two scrolls (Audi's and BMW's have them); the mule's gas is hotter, some 790 C at 1500 for our 680 (late burning on 91 RON); and the pulse. Not parted.
+
+### For the card, each with its source
+| line | source | scratch figure |
+|---|---|---|
+| the knee falls with the wheel's speed under tip Mach 0.67 | a surge line goes to nothing with speed; no map read there | ends the surge at ratio 1.08 but for the vee at 1500; no boost |
+| the best efficiency no more than 2.4 knees out | Garrett GT2554R (section 8), the one map it is read from | with the above, pickup +45, +82, +66 N m |
+| the pulse's height | Ford's V8 trace, DOE | worth some 14 % of turbine work; G's |
+| the vee's two scrolls | Audi 920493 | N4's, section 70 |
+
+**What would change this:** a map of one small wheel read under 230 m/s, and its efficiency there. Everything about the second line rests on one published map carried below its lowest speed.
+
+### One sweep down and up, to settle N4's reading and mine of the first mend (11:39 UTC)
+MEASURED, scratch, N4's stack, shipped builds, full pedal, 3000 to 1000 rpm and back by 250, 3 s to settle and 1.5 s read, one run each. Speeds at which air runs back:
+
+| | today, down / up | knee falling with speed, down / up |
+|---|---|---|
+| pickup | 1000 / 1250 to 2000 | **none / none** |
+| six | 1000 / 1250 to 2250 | **none / none** |
+| vee | 2750 to 1000 / up to 2750 | the same |
+| flat-plane | 2750 to 1000 / up to 3000 | the same |
+
+- **Both of us were right, by engine.** The pickup and the six fall into a surge at 1000 rpm and carry it up to 2000 or 2250 with the pedal down; the mend ends that wholly. The two V8s' surge is another one: it starts at 2750, at boost, and never lets go on the way down; the mend does nothing for it. From rest it did help them (section 13): they keep the state they arrive in.
+- The ratio and the torque are the same within 3 % in both forms at every speed.
+
+### The sweep again on G's exhaust form: my first answer was too wide (11:44 UTC)
+The same sweep, `sim` 74d13bf6 (G's clean form), one run each. **CORRECTION: "the mend ends the pickup's surge wholly" holds on N4's stack only.**
+
+| air runs back, down / up | today | the knee falling with speed |
+|---|---|---|
+| pickup | 1750 to 1000 / up to 2000 | **the same** |
+| six | 1000 / 1250 to 2250 | **none / none** |
+
+**What decides it is where the engine falls in.** On G's form the pickup falls in at 1750 rpm, at a ratio of 1.40: above the part of the map the mend touches. Once in, it stays in. The six falls in at 1000, at 1.09: inside that part, and is cured. So N4's "ends no surge" and mine were two runs of two things, and for the pickup on the exhaust that will ship N4's is the one that counts.

@@ -5,7 +5,7 @@
 
 ## In short
 - **The engine our vee's figures describe has two scrolls to each turbo. Ours has one.** Nothing else about it changes: a turbo to each bank, and the size 0.80 the owner chose.
-- **It pulls much harder low down and gives up some of the top:** 721 N m at 2250 rpm for 558, and 405 kW for 429.
+- **It pulls harder low down and gives up a little of the top.** What to expect of a real one: **655 N m at 2250 rpm for 558, and 419 kW for 429** ("with a leak" below). What the file itself gives in our simulator: 721 and 405, because our two scrolls are sealed from each other as no real housing's are.
 - **Its sound changes little by my reading of one render; the owner should hear it.**
 - **It does not end the surge.** Floored at a speed that is held under 2400 rpm it still surges, as today.
 
@@ -59,4 +59,4 @@ Its whole tier on my stack before G's file: 1102 of 1105, the three reds known, 
 ## What must come first
 1. VER-F reads the file. 2. VER-G renders the pull before and after for the owner's ear. 3. A bake of its spark and cam tables, which may move these figures. 4. The owner's word.
 
-**The question:** keep the single scroll as it is, or give the vee the two scrolls its real engine has: a third more pull at 1750 to 2250 rpm, for 24 kW at the top?
+**The question:** keep the single scroll as it is, or give the vee the two scrolls its real engine has: more pull at 1750 to 2500 rpm (a tenth to a sixth in a real one, a quarter or more in our simulator as it stands), for 10 to 24 kW at the top?

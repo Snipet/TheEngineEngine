@@ -317,3 +317,22 @@ Sources: [Full-Race, F-150](https://www.full-race.com/resources/articles/inside-
 - For the rest the way left is the one used for the GTI: a picture of the flap beside something of known size, or a caliper.
 
 Sources: [valve 37, opening 34](https://www.s2forum.com/forum/technical/engine-and-turbo/34657-wastegate-valve-diameter), [the same, another owner](https://www.s2forum.com/forum/technical/intake-and-exhaust/76185-wastegate-valve-seat-removal), [N54 arm](https://vargasturbo.com/product/vtt-n54-waste-gate-repair-kit-rattle-fix/).
+
+## 10. Bores again, for the owner's question (the lead's order of 11:40; written 11:44 UTC, 1 Jan)
+**The owner need not look for these. For eight cars there is now a figure good enough to state; for two a weak one; the Ferrari, the Audi five, the kei and the truck stay as section 2 has them.** No workshop manual or maker's drawing was found open for any. **The makers' own clamp sleeves are the best evidence there is:** a sleeve's inside is the pipe's OUTSIDE. Inside bore: take 3 mm off (1.5 mm wall, JUDGEMENT).
+
+| build (main / tail today) | real car | the pipe, mm | source | how sure |
+|---|---|---|---|---|
+| turbo four (52 / 50) | Golf GTI Mk7 | **65 outside** | VW's sleeve 1K0253141AA; Techtonics sells to "stock 65 mm downpipes" (EXTRACT); one seller says 60 | good |
+| twin-turbo six (two, 60) | BMW 335i | **two, 60 outside**; 55 to the rear boxes | **BMW's own sleeve 18307560779, "60mm inside diameter", 335i N54 and N55 listed (READ, Bimmerworld)**; the 55: 18307560778 (EXTRACT) | **good; was C** |
+| hot vee (two, 64) | Audi S6 / S7 4.0 | **two, 60 outside** | sleeve 1K0253141N, 60 x 95, listed for the C7 S6 4.0T (EXTRACT, ECS; page refused me) | fair to good; was C |
+| diesel 2.0 (52 / 50) | Golf Mk7 2.0 TDI | **55 outside** | VW's sleeve 1K0253141S, 55 x 88, listed for the Mk7 2.0 TDI (EXTRACT, one seller) | fair; **was NOT FOUND.** The Passat's 60 stands beside it |
+| three 1.0 (45 / 40) | Ford Focus 1.0 EcoBoost | **50.5 inside the joint** | HJS pipe for the 100 hp car (EXTRACT, Autodoc); flexible pipes of 50 and 55 | fair; **was NOT FOUND** |
+| rotary twin (60 / 64) | Mazda RX-7 FD | **64.0, the middle pipe** | Tomei, "compared to Stock 64.0mm" (EXTRACT); the part behind it unknown | fair; **was NOT FOUND** |
+| pickup diesel (86) | Ram 2500 6.7 | **4 in, 102, behind the filter** | a part that slips on the factory filter's outlet (EXTRACT); agrees with section 2. The downpipe: 3 or 4 in, sources fight | fair; the downpipe open |
+| V6 pickup (two, 55) | F-150 3.5 | joined, 76 outside, then 63.5 at the resonator | an owner (EXTRACT), as section 2 | weak; two say the same |
+| boxer (57 / 60) | Subaru STI | 57 | nothing better than section 2 | weak |
+
+- **Downpipes:** only the GTI's has a size (65 outside at its outlet, two catalysts). For the rest the loss matters more than the bore: `n3-brick-loss.md`.
+- **Correction to sections 7 and 8: the GTI's bench figure.** 224 CFM at 28 inches is not a second reading: that bench measures at 16 inches (169 CFM) and works the other out by the square root (its own page says so, READ). So it says nothing about the exponent.
+- **What would still want a person with calipers:** the 488, the S2, the STI, the Ram's downpipe.

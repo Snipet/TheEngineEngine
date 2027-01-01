@@ -2719,7 +2719,53 @@ Not shown: other speeds than these, a hill driven, a cold engine; whether anyone
 
 Probes: `verg-shift-snap.cpp.txt` (with the flow in its log), `verg-knock-heard.cpp.txt` (`hold`).
 
-## 86. Not shown
+## 86. The hot vee's two scrolls for the owner's ear, and four turbo builds held on `main`
+
+**No verdict: `n4-vee-two-scrolls.patch` (303d5130) is held, and VER-F reads it. Asked by N4, 1 Jan.** MEASURED, 1 Jan, Linux, no ear. Heat: warm at the start, free after. Probe: `verg-sixth-and-held.cpp.txt`.
+
+**(a) The vee, one scroll (`sim` ef0d1654) and two (its `content/` part over it; the manual's line does not apply on this tree: its text differs there).** In its car, floored in sixth from a steady 1500 rpm to 4000, a manual box set so that it holds the gear, three copies 11 ms apart, the middle, level -24. One scroll, then two:
+
+| rpm | 1550 to 1750 | to 2000 | to 2250 | to 2500 | to 2750 | to 3250 | to 4000 |
+|---|---|---|---|---|---|---|---|
+| seat, LU | -42.0, -43.9 | -40.5, -42.5 | -40.1, -41.8 | -40.8, -40.0 | -39.7, -42.1 | -41.5, -43.3 | -40.0, -41.5 |
+| **flutter at the seat, dB** | 1.9, 2.1 | 0.7, 0.9 | 0.8, **2.9** | 4.7, 5.4 | **6.3, 2.5** | 1.5, 1.1 | 1.2, 1.4 |
+| tailpipe, LU | -39.1, -39.8 | -38.4, -39.1 | -37.6, -38.7 | -37.5, -37.8 | -36.8, -37.1 | -35.8, -36.5 | -34.7, -35.3 |
+| flutter there | 1.6, 1.8 | 0.4, 0.4 | 0.4, 0.5 | 0.8, 1.3 | 1.7, 0.7 | 0.8, 0.4 | 0.5, 0.5 |
+| air runs back, % of the time | 18, 18 | 30, 17 | 17, 19 | 22, 24 | 25, 8 | 3, 0 | 0, 0 |
+| N m | 361, 445 | 431, 562 | 514, 675 | 621, 726 | 668, 738 | 704, 737 | 698, 708 |
+
+"Flutter": the loudness over a whole cycle against its own middle over 2 s, 5 to 95 %. To 4000 rpm 13.5 s, then 11.8.
+
+- **THE UNEVEN BEAT STAYS.** At the tailpipe the strongest tones (orders 1.5, 2.5 and 4) keep their shares within 1 dB at every speed; the first order, 12 to 17 dB under the whole, falls by 5 to 7 more. At the seat the strongest (the half, first, second and fourth) move by up to 5 dB. So N4's "within some 5 dB" holds for the strong ones.
+- **1 to 2 dB quieter: yes.** Tailpipe 0.3 to 1.1 LU; seat 1.5 to 2.4, but 0.8 louder from 2250 to 2500, where it flutters.
+- **IT FLUTTERS IN THE PULL, BOTH DO, at the seat and not behind the car:** some 5 to 6 dB at its most. One scroll does it from 2250 to 2750, for 2.3 s; two from 2000 to 2500, for 2.1 s. Lower in speed and a little shorter, not gone. *Judgement:* in the cabin a person hears it as a flutter of the turbos and may like it.
+- **The ordinary pull through the gears** (section 82's; to fourth and 6800 rpm): no air runs back in either, none at the lift; seat 2.3 LU quieter with two, tailpipe 0.2; the snap's measure 7.9 and 6.9 at the seat, 4.2 and 5.5 at the tailpipe. Nobody would tell them apart by the shifts.
+- **Eight clips are with the owner in my session** (sixth, and the gears; seat and tailpipe; one scroll and two; level 0), none committed.
+
+**(b) Four builds floored and held, on `main` (d872f13f).** Floored at a lower speed for 8 s, drawn up at 100 rpm/s, 12 s there, 8 s read. "Beats": the same measure's 5 to 95 %.
+
+| | flow backward | beats: seat; engine bay; tailpipe, dB | heard? |
+|---|---|---|---|
+| hot vee at 2000 (from 1000) | 36 % | 1.2; 3.9; 0.2 | a growl |
+| **hot vee at 2400, 2600** (from 1800, 1950) | 34; 31 % | **9.4, 15.2**; 9.8, 17.0; 2.5, 3.7 | **YES: a hard flutter, 12 to 13 beats a second** |
+| hot vee at 2800 | none | 0.8 | quiet |
+| flat-plane at 2600 | 37 % | 0.7; 0.8; 0.3 | no beat; its own note covers it |
+| **flat-plane at 3000** | 36 % | **7.1**; 7.7; 1.6 | **yes, the same flutter, 13 a second, under a loud engine** |
+| flat-plane at 3300 | none | 0.2 | quiet |
+| six at 1600; 2200; 2500, from 1000 | 33; 27; 23 % | 0.6; 2.0; 3.3, the bay 1.8; 1.6; 1.1 | a growl, a little uneven |
+| the same six at 2200, from 1650 | none | 0.4 | quiet |
+| V6 pickup at 1800; 2000, from 1000 | 31; 27 % | 0.3; 0.5, the bay 2.8; 2.6 | no |
+| the same V6 at 1800, from 1350 | none | 0.1 | no |
+
+- **On the vee the surge is most of what the driver hears:** the cabin is 11 to 12 LU louder at 2400 and 2600 than at 2800 (11 to 18 dB more from 63 Hz to 1 kHz). *Judgement:* a person would take it for a fault, floored in a high gear up a hill. MEDIUM. It is steady, unlike the diesels' coming and going, so nearer to a turbo's known flutter.
+- **The flat-plane's: LOW.** The cabin 2 LU louder; few hold a flat-plane floored at 3000.
+- **The six has two states at one speed,** as N4 has it: surging at 2200 it is 4 LU louder at the seat and 12 in the engine bay than when it is not, with the same torque within 1 %. Which one a driver gets hangs on where the pull began. A person hears the difference only if they meet both. LOW.
+- **The V6: the same LU to 0.1 at the seat and the tailpipe either way.** Not heard.
+- My 1650 start did not put the six into it, and 1000 did; so a figure of its "beats up to 2600" is for a climb from low down.
+
+Not shown: other speeds, a hill driven, a nudge on (b) (one run each), the two scrolls with a leak, a bake.
+
+## 87. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
