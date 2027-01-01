@@ -3690,3 +3690,7 @@ Reads (10:06:15Z), (a) as a form over (B), against 09:51:24Z:
   the hot vee -3.8 at 500.
 - Torque within 0.5 % on all eleven (first at 1503 rpm +0.46 %). AS PREDICTED.
 - X's rows and the tier: not yet run on this form.
+
+Read (10:18:06Z), X's two rows on (a) as a form, sixteen copies: every event's median the same as the scratch (a)'s, to the
+digit (the same pipes, placed by the key). AS PREDICTED. (a) is committed on top of v2 in my (B) tree (eaf81167); neither
+is cut: the lead's 09:53 rests the choice on VER-G's thirteen shipped builds and X's meaning of the bound.
