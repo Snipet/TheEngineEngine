@@ -208,3 +208,18 @@ same bound as the switch's duck."
   build opened fresh reads its computed level at its first block, a twin's −23.48 dB, not 0 dB moving there). It is not
   filed unless asked, so P's tier is not churned.
 - Probe: `docs/handoffs/probes/verg-rest-and-pick.cpp.txt`.
+
+## `l-firing-trim-first-level`: the case for VER-G's LOW (tests only; the lead, 07:51: no v2, a file of its own behind it)
+
+- `docs/handoffs/patches/l-firing-trim-first-level.patch`, sha256
+  `bb8584213fcf9ef64ab856d74eb59a98a52d9a620aa3e8113ec77efebe36821b`, patch-id (stable) `59a56a94`.
+  - It goes straight behind `l-firing-trim`: commit 6f520045 over 52831095, sim unchanged (a094be2c).
+  - It also applies plain over the glide and the bank glide.
+  - It lies before K's file of four shards.
+- **The case:** "a build opened fresh takes its computed level in its first block", `[sim]`, 0.14 s once the sim is
+  compiled. The 270 twin (n_eff 2) reads −15.65 dB in the first block after the key, where the listener first runs.
+  - With "the first level taken at once" removed from `listen.fm`: −0.87 dB, **red**.
+  - With it: −15.65 at once, green.
+- **My first form was wrong:** it read before the key, where the listener has not run (n_eff 0) and the level is 0 dB on
+  both sims. It was red both ways. My prediction of green was **wrong**. The first level is taken at the first block the
+  listener runs, at the key, so a fresh build does not glide from the V8's level.
