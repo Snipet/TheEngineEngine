@@ -140,3 +140,25 @@ the owner is shown anything.
 - There is no P's bake file yet (the lead, 23:43): the turbo window's bake is not made. So this tier stands as it is,
   with that one red named as N4's and the bake's, as every file over N4's is tiered today. The clean tier is run when
   P's bake exists, by whoever lays the turbo window's application half.
+
+## FILED (1 Jan, 00:59 UTC by `date -u` 00:59:47): `patches/b-garage-unsettled.patch`, for VER-F
+
+The file is `patches/b-garage-unsettled.patch` (sha256 a4809740), one commit, 0355a1ff (tree 472290ef). It goes over N4's
+`n4-predict-settled.patch` (40c09cd3; its commit here 63a25a48, laid by a plain `git am` on fd9b542a). A plain
+`git am` of this file over N4's gives tree 472290ef, with no `-3`. It rides the turbo window's application half,
+behind N4's file and P's bake.
+
+**The tier on 0355a1ff** (N4's file under it), every tree from empty, 00:20 to 00:59 UTC:
+- lint ok (779 sources);
+- the `dev` tree with no warning of ours: passed 1121, failed 1, skipped 0 of 1122.
+  - The one red is `host.sim.bakes`, N4's and the bake's, not this file's: `EngineTest.cpp:1660`,
+    `REQUIRE(knockLimitCurrent(build, *sim))`, five times and nothing else. N4's file raises the knock bake's version,
+    so the shipped tables read stale until P's bake, which is not made yet.
+  - As the lead ruled (23:43), this tier stands with that red named. The clean tier is run when P's bake exists, by
+    whoever lays the turbo window's application half.
+- `ui.frames.checked`, red on 90098fe5, is green here.
+- the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
+  entries passed 43, failed 0, skipped 0 of 43;
+- free space after it: 24 GB.
+
+VER-F reads the file, `GarageWorkspace.cpp` included, with the pictures VER-F makes from the case (above).
