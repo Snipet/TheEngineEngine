@@ -1,6 +1,6 @@
 # A build is pushed whole or not at all, and a switch is never lost (HEAT; the lead's card of 1 Jan, 03:33 and 04:15 UTC)
 
-Two faults VER3 found, both older than the flips, the duck and the glide. **Nothing here is measured or written yet but what says so.**
+Two faults VER3 found, both older than the flips, the duck and the glide. **Measured in section 4; a mend is written, its tier to come.**
 
 ## 1. First: a switch lost for good (VER3)
 
@@ -25,3 +25,25 @@ Two faults VER3 found, both older than the flips, the duck and the glide. **Noth
 4. **The lost switch by hand:** it needs a flip and another field of the same section within some 10 ms in two blocks: near never with one mouse; a wheel or a controller held while a switch is clicked can.
 
 **The mend as I see it now (judgement, to be tried):** (a) the host marks a whole: begin and end, and the audio thread takes nothing between them: one counter each, no wait on either side; `Build` marks its gestures, loads, undo and redo, where `opening()` is called already. (b) The switch held where the next write cannot reach it: either the engine keeps reading what was asked beside what is used, or the host sends a section's switch again with every write into that section.
+
+## 4. MEASURED (1 Jan, 09:02 UTC; one machine, the VR6 unless it says otherwise, over window (B)'s `sim` 8b6f1d82)
+
+**The lost switch.** Each of the eleven switches flipped on an idling engine, and another field of its section written g blocks later; the switch in use read 2 s on.
+
+| block | gaps that lose it | the latest |
+|---|---|---|
+| 64 (1.3 ms) | 1, 2, 3, 4 blocks | 5.3 ms |
+| 256 (5.3 ms; four switches tried) | 1 block | 5.3 ms |
+| 480 (10 ms) | none | - |
+| 1024 (four switches tried) | none | - |
+
+Ten of the eleven alike (at 64 and 480 all of them); `engine.cycle` never, for it is under the silence, which holds the fields back. Prediction 4 stands, and stronger: **a hand all but never meets it,** and at a block of 10 ms not at all. What a person sees when it does: the page says the new model, the engine plays the old, until that section is written again with the switch.
+
+**A load split between two blocks of 480,** its fields sent a quarter, a half or three quarters, one block, the rest; NO silence over it (as a tune's or a car's load is): 102 shipped builds, each over the one before it in the list, 306 splits: **0 stop, 0 lose a switch.** One reading. VER3's pair (`parts/cars/tractor` over `cams/continuous-lift`, 8 of 8) is not among them. So prediction 3's first half stands (few), its second is wrong at this block: 10 ms is longer than the fade.
+
+**How long a load's pushes take,** seen from a thread in the audio's place: a file 0.9 ms, an undo across it 0.8 ms, a tune 0.1 ms by the middle of 41: some 9, 8 and 1 in 100 would be met by a block of 10 ms. The machine was loaded, and of two runs only the second could be read: to be measured again.
+
+**The mend, written (host and two lines of `engine.fm`), three cases, each red with its part out:**
+- *Whole:* the queue's producer holds its head back while one call writes (a load, a new document, undo, redo, an attach, a retry), and publishes once. The audio thread waits for nothing and does nothing more.
+- *Never lost:* the host keeps the Spec as asked beside the instance's, and lays a written section in whole; the engine knows a switch that waits already, and does not take it for another engine's making.
+- *Not covered:* picks that the interface writes field by field inside a gesture (the layout's, some modes'). A gesture can be a drag and stay open for seconds, so it must not hold the queue; such a pick would take the pair by name. To be listed for the lead.
