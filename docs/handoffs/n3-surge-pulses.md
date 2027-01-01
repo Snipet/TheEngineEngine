@@ -563,3 +563,5 @@ The same sweep, `sim` 74d13bf6 (G's clean form), one run each. **CORRECTION: "th
 | six | 1000 / 1250 to 2250 | **none / none** |
 
 **What decides it is where the engine falls in.** On G's form the pickup falls in at 1750 rpm, at a ratio of 1.40: above the part of the map the mend touches. Once in, it stays in. The six falls in at 1000, at 1.09: inside that part, and is cured. So N4's "ends no surge" and mine were two runs of two things, and for the pickup on the exhaust that will ship N4's is the one that counts.
+
+**For N1's warning of 11:54 (the twin scroll's unfed half on some builds makes the gas behind the turbine too small in volume), checked 11:56 UTC:** not in sections 8 to 15, nor in `n3-pipe-bores.md` sections 7 and 8. On both stacks used there (`sim` 5cba88a8 and 74d13bf6) the vee, the six and the flat-plane run with ONE scroll, the unfed half dropped (MEASURED: `turb[t].scrolls` 1, no flow in the other housing). `main` and my older pages read on it are not checked.
