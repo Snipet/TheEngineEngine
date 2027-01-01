@@ -2892,3 +2892,23 @@ off form:
   (3) at the cruise (where it does not act) mass, pTurb and shaft the same as the off form to 0.1 %; at full load
       within 1 % except the four;
   (4), (5): read only if (1) to (3) hold.
+
+Read (00:24Z, 1 Jan), road (ii), the face guard as a trial (scratch probe [.gclampbars], TEE_CORE_SIM; the off form
+with the guard, tree-clamp; each build floored at 0.85 of the redline and at a cruise, 0.3 pedal and 2500 rpm; the
+face's lowest over its own mean while open / the guard's share of open samples):
+  | build | pristine floored, cruise | off floored, cruise | the guard floored | the guard cruise |
+  | turbo four | 0.549, 0.505 | 0.004, 0.204 | 0.576 / 32.0 % | 0.599 / 14.1 % |
+  | builder six | 0.711, 0.592 | 0.152, 0.491 | 0.609 / 24.3 % | 0.625 / 4.5 % |
+  | rally five | 0.668, 0.429 | 0.035, 0.330 | 0.598 / 36.5 % | 0.621 / 11.0 % |
+  | flat-plane | 0.733, 0.506 | 0.135, 0.442 | 0.534 / 34.4 % | 0.607 / 6.9 % |
+  | hot vee | 0.700, 0.503 | 0.004, 0.357 | 0.541 / 30.9 % | 0.570 / 6.9 % |
+  BAR 2 FAILS: the guard acts on 24 to 36 % of the open samples floored and 4.5 to 14 % at a cruise; the ruled limit
+  is 5 %: by the lead's word (ii) IS REFUSED. It is not a guard here but the model.
+  BAR 1 FAILS on two: the face's lowest over its own mean 0.534 (the flat-plane) and 0.541 (the hot vee): the guard's
+  floor is 0.55 of the PORT's mean, and the face's own mean while open stands above it: my "by construction" was
+  wrong. (X-051 not run: the trial is refused on bar 2 before it.)
+  Against my prediction: (1) MISSED (two under 0.55); (2) 1 to 6 %: MISSED by far (24 to 36 %); "the four over 5 % and
+  (ii) refused": HELD, and every build with it; (3) not read as a bar (the trial refused): at the cruise the guard
+  acts too (4.5 to 14 %), so no point of "where it does not act" was found among these.
+  Seen beside it, said: pristine's own lowest at a cruise is 0.43 to 0.59 of its mean, the five the lowest: the 0.55
+  of N3's sources is a figure at load; a light load's pipes ring deeper on pristine too.
