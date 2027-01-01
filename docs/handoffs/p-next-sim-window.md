@@ -878,3 +878,36 @@ memory, called at the head of `readSpec()`. Nothing in it is HEAT's. One line mo
 is not model 1. So the holding stands: it may land on VER3's word on it alone. For the bake, P expects keys only: a bake
 opens nothing over a running engine. It still moves the `sim`, so the keys are baked again on 070dcefd after the
 faccf7a1 chain.
+
+**STAGE 1 ON THE WINDOW WITHOUT THE WALL: KEYS ONLY (P, the chain, finished 01:09).** The tree was 97dc4133, `sim`
+faccf7a1: the window to 21a with H2's starter v3, `ie3-layout-6` and `d-signed-speed`, and no wall. 15a is tests only
+and changes no `sim`.
+- The build was clean. gen1's idle gate: 31 of 31 within their bands, warm and cold.
+- cams.py: rc 0, no kept formula, 982 s. gen2's gate: 31 of 31.
+- bake-maps.json sha256 c03c5e42. 58 files move.
+- **Every difference against ce7e9cf2 is a key field:**
+  - `knockLimitKey` 57;
+  - `camInKey` 29;
+  - `stillKnocking.key` 9;
+  - bake-maps.json's keys.
+- **No cell moves, and no axis moves.**
+- `ui.build` with these keys: 34.74 s.
+So the 22's moves were the wall's alone, as the bisect said. 21b (`sim` 070dcefd) moves the `sim` once more: the same
+chain on tree da9d010b started at 01:09. Those keys are the commit's.
+
+## THE WINDOW IS FINAL AT `sim` faccf7a1; THE KEYS COMMIT IS MADE AND HELD (the lead, 01:10; P, 01:16 UTC)
+
+- **`h2-opened-parts` (21b) is OUT of this window.** VER3 found a HIGH: a cam lobe's peak dragged in VALVES writes lift
+  and centreline together every frame, `stepIs` takes that for "another's cams", and the engine freezes for the whole
+  drag. It goes to the window after, with HEAT's v2. P stopped the chain on 070dcefd, killing only P's own processes.
+- **The window:** ce7e9cf2 and 25 files: rows 1 to 20a of the table, 15a included, then 21a. That is IE-C's tree 607e7acd,
+  `sim` faccf7a1.
+- **P's keys commit 5501c828 over it. The tree WITH the keys is `90d2c8d659e45059e488a36e95c607cc709a58a5`.**
+  - `content/builds` 8b7ab8f3, `content` 677732ef, `sim` faccf7a1.
+  - The patch is `patches/p-window-keys.patch`, sha256 `41ada483aa5c1fa71e46a32f53b0741504a38fee1165a84723706e10a334361e`,
+    patch-id feb55884e997f842.
+  - It changes 58 files, all under `content/builds`, key fields only. It has no `[soak]` line.
+  - The keys were baked on 97dc4133, which differs from 607e7acd in `tests/sim/core/GeometryInPlaceTest.cpp` alone. The
+    keys hash the `sim`, the build and the bake's version, so they are the same for both. The chain's diff was applied
+    over 607e7acd byte for byte. lint ok (798).
+- The final night (IE-C everything but `combo`, X `combo`) starts on the lead's word, on tree 90d2c8d6.
