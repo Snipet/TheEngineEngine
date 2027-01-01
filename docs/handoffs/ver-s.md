@@ -1599,11 +1599,13 @@ Against 2f96c9e1: the test's tag `[rotaries]` added, and the places that follow 
 
 **For the push of window (B):** two of its night entries, `core: the idle's rotaries` and `core: the idle's aircon`, are in neither list of `tests/night-parts`; the soak's first check goes red until they are dealt.
 
-## G's `g-wall-design-check` (0366d9fa): GO WITH one line, the bore (1 January, 06:58 UTC)
+## G's `g-wall-design-check` (0366d9fa): GO WITH two small things: the bore, and a tag (1 January, 06:58 UTC)
 
 Tests only; READ whole against `Duct::wall`; laid on the window's 32 (tree 9870ef29), Linux; each broken `sim` laid over the tree by a private mount. It closes the limit G and I had named, but for one of the five things a wall is made of.
 
 **To mend: a wall made for another BORE is green.** A wall is made from the gas, the length, the outside's pressure, the bore and the rate. The case holds the first three against the pipe as it stands; the bore and the rate it only hands on to the shelf's reckoning, as the wall itself recorded them. MEASURED, a break of mine in which the remake keeps the first bore it was made for: **87 of 296 pipes carry a wall of the wrong bore (a 52 mm pipe with a 64 mm pipe's), and both cases pass.** The same break in the length: red on 17 of 20 runs. The mend: `|diam - dWall| <= 1e-5` and `rateD == rWall` beside the length. On whole engines both hold: 0 misses in 35,520 pipe readings, with and without the carry.
+
+**To mend: by day the case runs nowhere, and the tree goes red for it.** Its tags are `[exhaust][engine][wall]`, without `[part-1]` or `[part-2]`, so neither `exhaust.engine-1` nor `-2` takes it. MEASURED: `exhaust.engine-all`, the entry that guards this, FAILS and names it. One tag mends both.
 
 **The rest holds, MEASURED:**
 
@@ -1619,3 +1621,24 @@ Tests only; READ whole against `Duct::wall`; laid on the window's 32 (tree 9870e
 - **The bounds have their reasons:** the gas came within 1.500 m/s of its wall's at the most in 35,520 readings, every 0.1 s after the rebuild, where the rule remakes at 1.5: 3.0 is twice that, some 0.5 % in sound speed. The length 1.0 mm for 2.0.
 - An honest miss: I first thought the bore's place in the remake's rule was the hole. Taken out, it changes nothing in these ten rebuilds, for the gas or the length always moves with the bore.
 - **For the push:** the night case is a new entry, to be dealt to a `tests/night-parts` list.
+
+## HEAT's `heat-same-engine-v4` (a503baca): GO as a re-lay; and a gap in the form itself that I missed in v3 (1 January, 07:12 UTC)
+
+Laid on the 32 (tree 55cca74b, HEAT's to the hash) and, for the meeting, over window (B) (`sim` 5ca6174a; with the glide's first form, for its v2 is not on the branch). Linux.
+
+**The re-lay.** `sim/` is v3's to the letter. The tests moved by what the lay needed: N1's two seed writes, two Benches in scopes of their own, the flip-and-back case asking a remake of `boost.kind` alone; and one new case, a kept player's reset takes `line` back. READ whole. MEASURED over (B): its cases and the flips' day cases green together (10 and 9).
+
+**Breaks, over (B), MEASURED:** the biases drawn from the engine's noise again, 8 of 10 cases red; the pressure left out of the seed, 1 red; the two seeds changed about, 1 red. **Mine, where the form meets a flip** (`remodel()` draws the biases anew): one of the form's cases red, and one of the flips'.
+
+**THE GAP: a build on start-up's own dials, edited as it runs, is not the engine it is when opened so.** MEASURED, the cylinders' biases after an edit on the running engine against a fresh open of the same build:
+
+| The edit, on `default` | After it | After the key off and on |
+|---|---|---|
+| size 5.76 to 6.34 L | **another engine** | **another engine** |
+| the outside's pressure to 0.9 | **another engine** | **another engine** |
+| the air 12 K warmer | **another engine** | the same |
+| bore over stroke; compression | the same | the same |
+
+On `first` every one is the same. `spreadSeed()` has two seeds, one for start-up's own dials. Those edits are taken in place and draw nothing, so the engine keeps the first seed, and the same build opened from a file gets the second. A person meets it so: the program's own V8, its size dragged, saved, and opened again: the cylinders differ among themselves by up to 2.5 % otherwise than before. It concerns every build that has start-up's dials (by HEAT's page 118 of the shipped files); no edit of an angle, for the glide wants a custom layout, which has the second seed already.
+
+It is no worse than today's `main`, which did the same, and v4 changes nothing in it: no reason to hold v4. But "a build is the same engine however it was reached" is not true of these. **The plain cure is one seed for all.** It changes the sound and the tables of those builds once, by what one draw differs from another, and the values bake is the moment when that costs least. The lead's to rule; until then a Known, written in the form's page and in `spreadSeed()`'s comment.
