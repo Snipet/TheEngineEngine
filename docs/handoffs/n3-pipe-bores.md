@@ -175,8 +175,7 @@ Mygolfmk7.com (READ; an owner's flow bench, one car's parts, cold air):
 | **stock downpipe, both catalysts** | **224 CFM** | 28 in | 9.8 cm² |
 
 - **WORKED OUT: the stock cat-back alone is a hole of 15.0 cm², half its 62 mm pipe's 30.2: a loss of 4.0 velocity heads,** the outlet's own one among them. On 60 mm inside it would be 3.6; on 65, 4.9.
-- **At full power (0.155 kg/s, my estimate; gas 900 to 1000 K) that is some 14 to 15 kPa after the catalysts,** and up to 32 to 35 more across the stock downpipe. That second figure is an upper bound: a catalyst's loss grows slower than the square.
-  So the real turbine's outlet stands up to 1.45 to 1.5 bar.
+- **At full power (0.155 kg/s, my estimate; gas 900 to 1000 K) that is some 14 to 15 kPa after the catalysts.** The stock downpipe's own loss: section 7. (I first wrote it here as at most 32 to 35 kPa. Wrong way round: it is about the least.)
 - **For G and N4:** with 62 mm pipes, hold the file's loss after the catalyst against 14 to 15 kPa at that flow. If it is much under, the bore is right and the silencers are too free, and the gate is asked for more than the real one. I have not read ours.
 
 ### The other builds' gates
@@ -188,3 +187,48 @@ Mygolfmk7.com (READ; an owner's flow bench, one car's parts, cold air):
 
 Sources: [Mamba's IS20 kit](https://www.mambatek.com/en/products/audi-vw-golf-gti-mk7-is20-rhf5-turbo-wastegate-rattle-flapper-valve-repair-kit), [kit with three bushings](https://www.mbperformanceparts.co.uk/wastegate-flapper-repair-kit-vw-audi-ea888), [Melett's by Turbo Rebuild](https://www.turborebuild.co.uk/rhf5-turbo-wastegate-rattle-flapper-valve-repair-kit-to-fit-audi-vw-20p), [S277](https://turbotechnics.com/wp-content/uploads/S277.pdf), [EFR book](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Subaru flaps](https://6starspeed.com/index.php/home/subaru-myth-busting/), [K03S and K04](https://www.vwvortex.com/threads/the-stock-turbo-porting-thread-or-make-your-k03-suck-a-lot-less.5315965/),
 [stock exhaust on the bench](https://mygolfmk7.com/2021/12/mk7-gti-stock-exhaust-flow-test/), [stock downpipe on the bench](https://mygolfmk7.com/2021/01/downpipe-flow-test/), [inside bore](https://www.golf7gti.com/topic.php?t=5537), [downpipe](https://golf7gti.com/topic.php?t=5652), [Kunzmann](https://www.kunzmann.de/shop/en/exterieur-genuine-volkswagen-vw-golf-7-gti-rear-silencer.htm), [Remus](https://sportauspuff-direkt.de/sportauspuff/remus-duplex-sportauspuff-endschalldaempfer-vw-golf-7-gti-performance-rechts-links.html), [Clubsport S](https://shop.ahw-shop.de/vw-golf-7-gti-clubsport-s-nachschalldaempfer-original-endschalldaempfer-sport).
+
+## 7. Our four's loss after the turbine against the real car's (the lead's order of 06:10; written 06:14 UTC, 1 Jan 2027)
+
+**In short**
+- **The silencer is NOT too free.** At 62 mm ours loses 24 kPa from the catalyst's outlet to the air; the real cat-back by the bench, at our flow, 18 to 20. Ours is a little tight.
+- **The downpipe with its catalysts IS too free:** ours 14 kPa, the real one some 36 to 50. That is where 62 mm pipes open the exhaust too far.
+- **Today's narrow pipes hide it.** 52 and 50 mm lose 55 kPa in all; the real car some 54 to 70. With 62 / 62 ours falls to 38.
+- **So the gate reaches its stop because the downpipe is too free.** With a downpipe loss near the real one (trial), 62 / 62 and the OLD gate of 22.3 stand as today's file does: 0.89 open at 6700, not at the stop.
+
+Tool: my probe on N4's stack, `sim` 5cba88a8, its own build file; pedal down, 24 s held, 2 s read each sample at 96 kHz. One run a cell. MEASURED, by the mean pressure at both ends of every pipe.
+62 / 62 is my scratch copy (`mainD`, `tailD`), not N4's file. Checks: the steps add up to the simulator's own "back pressure" to 0.05 kPa; the same flow passes every pipe; the two seconds agree within 0.15 kPa. I wrote no prediction.
+
+### Where it is lost, 6200 rpm, full pedal, kPa
+
+| | today, 52 / 50 | 62 / 62 | of 62 / 62, in velocity heads | the real car, same flow |
+|---|---|---|---|---|
+| flow, kg/s | 0.181 | 0.182 | | 0.182 |
+| **converter at the turbine's outlet** | 17.6 | **14.0** | 2.9 | **36 to 50** (its whole downpipe: two catalysts, bends, flexible piece) |
+| main pipe, 2.2 m | 0.0 | 0.0 | 0 | |
+| silencer: into its first chamber | 4.9 | 3.1 | 0.6 | |
+| into the tube | 8.6 | 6.3 | 1.3 | |
+| into its second chamber | 10.1 | 7.2 | 1.5 | |
+| into the tail | 3.8 | 2.0 | 0.4 | |
+| the tail's own outlet | 10.4 | 5.4 | 1.1 | |
+| **after the converter, all** | **37.8** (4.3 heads on its own 52) | **24.0** | **4.9** | **18 to 20; 4.0 heads** |
+| **at the turbine's outlet, over the air** | **55.4** | **38.1** | | **54 to 70** |
+
+- **We have one silencer, the real car two** (a front one and a large rear one). Ours gives 18.6 of the 24 kPa. Its kind decides all of it: straight-through or none, 62 / 62, 8.6 and 7.4 kPa (and the gate at its stop already at 6200).
+- **The long pipe takes nothing from the steady flow here.** By the common friction figure a real 2.2 m of 62 mm would lose about 0.7 of a head, some 3.5 kPa (WORKED OUT). Our silencer's perforations make up for it.
+- **The real downpipe's figure:** bench, 224 CFM at 28 in of water (READ), less the speed it dumps into the bench: 8.5 heads on 62 mm, cold. Carried to 0.182 kg/s and 1050 to 1170 K (WORKED OUT): 36 to 40 kPa if all of it goes by the square, 44 to 51 if a third is the bricks' laminar loss, which grows faster in hot gas. At 0.16 kg/s: 28 to 42.
+  **It rests on one owner's bench and one used downpipe.** A clogged catalyst would read the same. What would settle it: a log of pressure after the turbine on a stock car.
+
+### What it does to the gate, 6700 rpm
+
+| pipes, gate | turbine's outlet, over the air | gate open | manifold, kPa | torque, N m |
+|---|---|---|---|---|
+| today 52 / 50, 22.3 | 60.4 | 0.90 | 173 | 272 |
+| **62 / 62, 22.3** | 45.8 | **1.00, at its stop** | **194, over its target** | 303 |
+| 62 / 62, 24.5 | 41.7 | 0.85 | 173 | 278 |
+| **62 / 62, 22.3, the converter's resistance 2.7 times (trial)** | 58.8 | **0.89** | 174 | 274 |
+
+- The trial is one number in a scratch copy (`exhaust/slots.fm:1230`, 60 to 163), **not a proposal:** a resistance there also damps the sound in the pipe, which I have not listened to or measured. It gives 34 kPa at 6200, a little under the real range.
+- **So which part is 24.5 mending?** The converter's loss, not the gate. Both still say "larger than 22.3": a real port is about 27 by section 6, and 27 would hold the boost either way. But the file should not say the gate was wrong BECAUSE it reached its stop.
+- **What the free downpipe also does:** the turbine makes its power from less pressure before it (268 kPa for 284 at 6200), so some of the 62 mm file's gain in torque and response is the missing downpipe, not the pipe.
+- **The rule is every build's:** 60 Pa s/m over the pipe's area, for one catalyst. Whether others' downpipes are as free I have not looked; this is the one car with a bench.
