@@ -373,6 +373,12 @@ On the off tree: 27 passed, 4 failed, 3 skipped of 34. The same four, and the br
 
 ## 11. RESTATED, 1 Jan: the pipes' mean with N4's face law, the valves converged under the same key (a DRAFT; not filed)
 
+**THE DRAFT (06:37:23Z):** `docs/handoffs/patches/g-pipe-mean-v2-DRAFT.patch`, sha256 `fb28c71d68a880260fd18ac024889ca0f9084e4fd77ee18775807c993b2f8fe9`.
+- One commit (599e2d8a). It goes by `git am` on the window's head 22c1b6ed, with or without `g-rebuild-row-hold` under it.
+- Its sim tree is a16c10cd.
+- Its default tier: 1149 of 1152, 0 skipped. The reds are `host.sim.bakes` (known), `calibration.boost.rest` (the four's gate case, mended by N4's file) and `ui.build` (a bake timeout under my probes' load: green alone, 159 s).
+- It is not filed until its readers have read it: D, VER-F, VER-G, X's night, N4.
+
 Section 10's figures fell on one reading, **and that reading was not the port's pressure.** My probe, X-051's floored count and the refused guard all took `faceP(outside + 2b)`: the pipe with nothing flowing, which is where the valve's solve *starts*. What the solve returns, and what a transducer in the port reads, is `faceP(pl + z g q)`, with the flow's own wave in it. N4 found this (its page, section 60). I confirmed it in the code and measured it by my own hand (`probes/g-port-pressure.txt`). All figures here were predicted first, in `g-predictions-24dec.md`, 1 Jan 04:38Z to 06:06Z, and the misses are said there.
 
 ### 11a. The port's pressure, with the flow

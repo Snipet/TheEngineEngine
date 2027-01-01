@@ -3524,3 +3524,7 @@ swapped back and checked): 1149 passed, 3 failed, 0 skipped of 1152.
   passed in the clean form's tier (the solve forced there too, the steepening off) and this tier ran while my probes
   loaded the machine (05:50 to 06:20): I suspect the load, not the form. Prediction: ui.build GREEN run alone on the
   final form, the machine otherwise quiet.
+
+(06:37:23Z) ui.build alone on the final form, the machine quiet: GREEN (its bake 159 s of 600). As predicted: the tier's red
+was the load. THE DRAFT: docs/handoffs/patches/g-pipe-mean-v2-DRAFT.patch (fb28c71d...), 599e2d8a on 6bac5b2e, sim
+a16c10cd; its cases on the tree as committed: [pipe-mean] 5 of 5 (484 assertions), X-051 1 of 1 (486), green.
