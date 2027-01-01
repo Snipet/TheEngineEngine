@@ -3752,3 +3752,7 @@ valve+boost+ecu: shift 1-2 2.40 / 1.60 / 1.58; shift 2-3 1.66 / 1.94 / 1.96; lat
 Against "the late cut and the shifts within 20 % of (B)'s": the late cut AS PREDICTED (both rows, +12 % and +1 %); the
 2-3 shift within (+14 %, +18 %); valve+intake+boost's 1-2 shift MISSED (3.04 for 1.75). So the late cut's click is the
 mean's lag, a fault of v2's form; the 1-2 shift's is not that alone.
+
+## 10:58:20Z: the meters at 10 ms (scratch), valve+intake+boost, sixteen copies, before it runs
+If the 1-2 shift's click is the mean's lag too, it moves toward (B)'s 1.75 at 10 ms; if not, it stays near 3.0.
+Prediction: it stays near 3.0 (within 15 % of 3.04): the 1-2 shift is another thing. The late cut stays near (B)'s.
