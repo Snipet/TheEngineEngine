@@ -540,3 +540,16 @@ The vee and the flat-plane are sized for their peak power; a real flat-plane is 
 | the vee's two scrolls | Audi 920493 | N4's, section 70 |
 
 **What would change this:** a map of one small wheel read under 230 m/s, and its efficiency there. Everything about the second line rests on one published map carried below its lowest speed.
+
+### One sweep down and up, to settle N4's reading and mine of the first mend (11:39 UTC)
+MEASURED, scratch, N4's stack, shipped builds, full pedal, 3000 to 1000 rpm and back by 250, 3 s to settle and 1.5 s read, one run each. Speeds at which air runs back:
+
+| | today, down / up | knee falling with speed, down / up |
+|---|---|---|
+| pickup | 1000 / 1250 to 2000 | **none / none** |
+| six | 1000 / 1250 to 2250 | **none / none** |
+| vee | 2750 to 1000 / up to 2750 | the same |
+| flat-plane | 2750 to 1000 / up to 3000 | the same |
+
+- **Both of us were right, by engine.** The pickup and the six fall into a surge at 1000 rpm and carry it up to 2000 or 2250 with the pedal down; the mend ends that wholly. The two V8s' surge is another one: it starts at 2750, at boost, and never lets go on the way down; the mend does nothing for it. From rest it did help them (section 13): they keep the state they arrive in.
+- The ratio and the torque are the same within 3 % in both forms at every speed.
