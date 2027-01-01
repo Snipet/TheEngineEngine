@@ -2,7 +2,7 @@
 
 Window (C), under the one values bake, beneath C's knock version 9. Ruled by the lead on 1 Jan: one line, 0.65 + pedal, in
 this file now; the number a build gets is baked with the cam band later. How 0.65 was chosen, and why the knock at a light
-pedal is the cams': `s1-knock-no-retard.md`. Filed for its readers; the day tier and the idle's night entries still running.
+pedal is the cams': `s1-knock-no-retard.md`. Filed for its readers; day tier 1170 passed, 1 failed of 1171 (host.sim.bakes, the keys: the bake's); no pin moves; the idle's night entries feet, held, restarts, jolts, moves, heldtwin 6 of 6 (H2 runs "aircon").
 
 ## The line, and two things the chosen one did not say
 
