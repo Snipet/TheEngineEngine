@@ -1964,3 +1964,7 @@ matched `sim` e2052fca (tree fc2edd1a over 6fd0c711). It does not wait for the f
 
 IE-3's last count on e215639d is in: 1800 picks on ten engines, with the air conditioner off and on: 0 stop, 0 not
 silenced.
+- **FP's `fp-gears-redrawn-sure` FILED (FP, 10:38): 0a568b8c, commit c93e3ba8, base 6fd0c711.** Tests only
+  (`tests/ui/build/GearsTests.cpp`); no `sim`, no content, no entry added or renamed. VER-E reads it. P laid it at the
+  head (4th, after the three) at 10:45, with all behind it plain: `sim` 4719dd24 unmoved, tree 5a71c848 (without the key
+  line).
