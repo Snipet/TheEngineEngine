@@ -3404,3 +3404,24 @@ and without it (wnolawX).
 Prediction: the four read at the output rate 0.70 to 0.80 (N4's), at every solve 0.52 to 0.55 (mine): the trough is
 shorter than an output sample, and the two figures are the same gas read two ways; the downpipe head at the trough
 0.45 to 0.60 of the cylinder's mean, so the root sits over the outlet by 0 to 0.1; without the law the root under it.
+
+Read (06:02:31Z), probes/g-pipe-mean-trough-census.txt:
+  THE KEY-OFF CENSUS TO THE BIT: 305 shipped builds; the key OFF on 255, every one the SAME hash on the final form as on
+  the window's sim; ON on 50, every one different. As predicted. (Condition (3)'s second half, measured.)
+  THE FOUR, TWO WAYS ON ONE TREE (the final form): every solve, cylinder 2 over its own mean 0.529; the output rate,
+  cylinder 0 over its own mean 0.537, over all cylinders' mean 0.536. The two ways agree within 0.01 on all five
+  builds (six 0.685 / 0.687, five 0.638 / 0.649, flat-plane 0.601 / 0.609, vee 0.472 / 0.476). My prediction (the
+  output rate 0.70 to 0.80, N4's figure by its way of reading) MISSED: N4's 0.78 is not its way of reading; the trees
+  differ (N4's: the turbo window's with the outlet's cure and its own form). To be split by N4 running [.gtrough]
+  (probes/, the case's text in g-pipe-mean's page) on its tree, or I on its.
+  THE TURBINE OUTLET (the downpipe head) over the trough cylinder's mean, with the law / without it:
+  | build | the trough | the outlet at the trough | the outlet's lowest | its mean |
+  | four | 0.537 / 0.487 | 0.379 / 0.401 | 0.360 / 0.364 | 0.411 / 0.414 |
+  | six | 0.687 / 0.673 | 0.380, 0.400 / 0.378, 0.398 | 0.355 / 0.356 | 0.383 / 0.382 |
+  | five | 0.649 / 0.662 | 0.393 / 0.399 | 0.345 / 0.352 | 0.379 / 0.381 |
+  | flat-plane | 0.609 / 0.592 | 0.298, 0.296 / 0.297, 0.295 | 0.284 / 0.287 | 0.301 / 0.302 |
+  | vee | 0.476 / 0.401 | 0.346, 0.310 / 0.360, 0.319 | 0.269 / 0.280 | 0.327 / 0.331 |
+  (two figures: the two sides' downpipes.) EVERY trough is OVER its outlet's pressure, with the law by 0.13 to 0.31 of
+  the mean and without it by 0.04 to 0.30 (the vee without the law the nearest: 0.401 against 0.360 and 0.319). My
+  prediction (over by 0 to 0.1 with the law; under without it): MISSED: without the law it is not under. So N3's
+  outlet tripwire does not bite on the form without the law at these points: X's check of the line fails; said.
