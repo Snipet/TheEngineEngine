@@ -1,0 +1,97 @@
+--- a/sim/boost/turbine.fm	2027-01-01 07:16:49.673921652 +0000
++++ b/sim/boost/turbine.fm	2027-01-01 09:33:43.169651139 +0000
+@@ -44,7 +44,12 @@
+     float hIn;          // and its enthalpy, W
+     float heatIn;       // W: anti-lag's burning
+     float qPipes;       // m^3/s in from the pipes, at the last solve
+-    int stepped;        // solved this sample (by the exhaust's call)
++    int stepped;
++    float ring[64];
++    double ringSum;
++    int ringAt;
++    int ringN;
++    float pw;
+ 
+     void setup(float v, float pOut, float tOut)
+     {
+@@ -61,6 +66,21 @@
+         heatIn = 0.0f;
+         qPipes = 0.0f;
+         stepped = 0;
++        ringAt = 0;
++        ringN = ringN < 1 || ringN > 63 ? 1 : ringN;
++        pw = pOut;
++        ringSum = (double)pOut * (double)ringN;
++        for (int i = 0; i < 64; ++i)
++            ring[i] = pOut;
++    }
++
++    void way(float seconds, float dt)
++    {
++        ringN = (int)fminf(fmaxf(seconds / dt + 0.5f, 1.0f), 63.0f);
++        ringSum = (double)p * (double)ringN;
++        for (int i = 0; i < 64; ++i)
++            ring[i] = p;
++        ringAt = 0;
+     }
+ 
+     void resize(float v)
+@@ -88,6 +108,10 @@
+         m = ps * (double)vol / (287.0 * tt);
+         t = (float)tt;
+         p = (float)ps;
++        ringSum += (double)p - (double)ring[(ringAt + 64 - ringN) & 63];
++        ring[ringAt] = p;
++        ringAt = (ringAt + 1) & 63;
++        pw = (float)(ringSum / (double)ringN);
+         qPipes = q;
+         stepped = 1;
+         return (float)(ps - (double)pOut);
+--- a/sim/boost/machine.fm	2027-01-01 07:16:49.673835638 +0000
++++ b/sim/boost/machine.fm	2027-01-01 09:33:43.170059081 +0000
+@@ -648,7 +648,10 @@
+             const float vh = s->housingVolume > 0.0f ? s->housingVolume : 4.0f * 3.14159265f * rc * aNoz;
+             vhTurb[t] = vh;
+             for (int k = 0; k < 2; ++k)
++            {
+                 house[2 * t + k].resize(vh / (float)scr[t]);
++                house[2 * t + k].way(1.0f * 6.2831853f * rc / sqrtf(1.3333333f * kBoostR * tDesign), dt);
++            }
+             shaft[t].size(s->inertia, dT, dEx, s->bearing, s->assist);
+             omegaMax[t] = s->maxSpeed > 0.0f ? s->maxSpeed : 560.0f / comp[t].rTip;
+         }
+@@ -883,12 +886,12 @@
+                     continue;
+                 const int h = 2 * t;
+                 const float area = turb[t].nozzleFlowMean(scr[t]) + (turb[t].gateExt == 0 ? turb[t].aGate * turb[t].liftAt : 0.0f);
+-                float pc = house[h].p;
++                float pc = house[h].pw;
+                 float tc = house[h].t;
+                 float vh = house[h].vol;
+                 if (scr[t] == 2)
+                 {
+-                    pc = 0.5f * (house[h].p + house[h + 1].p);
++                    pc = 0.5f * (house[h].pw + house[h + 1].pw);
+                     tc = 0.5f * (house[h].t + house[h + 1].t);
+                     vh += house[h + 1].vol;
+                 }
+@@ -928,8 +931,8 @@
+             ms[1] = 0.0f;
+             if (ns == 2)
+             {
+-                ms[0] = boostOrificeStep(house[h0].p, house[h0].t, pp, dpTemp[s], area[0], 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
+-                ms[1] = boostOrificeStep(house[h0 + 1].p, house[h0 + 1].t, pp, dpTemp[s], area[1], 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
++                ms[0] = boostOrificeStep(house[h0].pw, house[h0].t, pp, dpTemp[s], area[0], 1, boostStiff(house[h0].vol, house[h0].t, 1.3333333f, dt));
++                ms[1] = boostOrificeStep(house[h0 + 1].pw, house[h0 + 1].t, pp, dpTemp[s], area[1], 1, boostStiff(house[h0 + 1].vol, house[h0 + 1].t, 1.3333333f, dt));
+                 const float aSum = area[0] + area[1];
+                 const float rest = mt - ms[0] - ms[1];
+                 const float w0 = aSum > 1.0e-10f ? area[0] / aSum : 0.5f;
+@@ -944,7 +947,7 @@
+                 if (m >= 0.0f)
+                 {
+                     const float mn = area[k] > 1.0e-10f ? m * an[k] / area[k] : 0.0f;
+-                    const float rk = pp / house[h].p;
++                    const float rk = pp / house[h].pw;
+                     turb[t].ratioK[k] = rk;
+                     const float w = turb[t].work(mn, house[h].t, rk, shaft[t].omega);
+                     turb[t].mNoz += mn;
