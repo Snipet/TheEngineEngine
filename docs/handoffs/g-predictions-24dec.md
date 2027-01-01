@@ -3334,3 +3334,208 @@ Prediction, before the run: the whole default tier (ctest -LE nightly) on the wi
 wcleanC: every entry passes but host.sim.bakes (the knock table, stale on any sim change) and the cases that hold a
 turbo build's exhaust sound or pressure to today's figures, which move: I expect 2 to 8 such, named when read. Each red
 is read and said, not loosened; the ones a mean of the pipes' is meant to move are the file's to restate with a reason.
+
+Read (05:37:17Z), the whole default tier on the window's head with its sim swapped to wcleanC (the clean form + the scratch
+route for (a); swapped back and checked): 1147 passed, 5 failed, 0 skipped of 1152.
+  host.sim.bakes (known). And four that are the form's:
+  - host.sim.cases, EngineTest.cpp:1128: first.json stepped at 1503 rpm, 224.7 N m +- 2 % (N1's holds): 5.46 N m off (2.4 %).
+  - calibration.boost.rest, GateTest.cpp:81: the turbo four's exhaust port over its intake port < 1.7 (Watson and
+    Janota 1.0 to 1.5): 1.77.
+  - exhaust.harness, ExhaustTest.cpp:355: a housing's junction passive, rise <= 1.03: 1.298 (N4: the steepening's
+    switch alone).
+  - listen.sim, listen/EngineTest.cpp:472 and :847: an exposed-against-cabin gap (-13.47 for under -15.19) and burned
+    over carved (-32.3 for over -28.6).
+  My prediction (2 to 8 that hold a turbo build's sound or pressure): HELD in count; the back-pressure ratio over its
+  source is a FINDING, not a figure to restate.
+Prediction, before it runs: N4's variant, the same clean form with the steepening KEPT ON under the key (Duct::linear
+never set), on those four entries and the brakes (diesel.brakes): exhaust.harness GREEN (N4); the brakes' 12 GREEN
+(N4: the shaft 0.94 of its limit); the back-pressure ratio unmoved by the steepening (still over 1.7: it is the
+mean's); the torque at 1503 and the two listening cases: I do not know which half moves them; said when read.
+
+Read (05:41:20Z), N4's variant (the steepening KEPT ON under the key), by my hand, on the four reds and the brakes (the
+window's head, its sim swapped to law/wcleanOnC and back, checked): 7 of 8 passed.
+  exhaust.harness GREEN, host.sim.cases GREEN (first at 1503 rpm), listen.sim GREEN (both its reds), the three
+  diesel brake cases GREEN. So those four reds were the steepening's switch, as N4 said; the brakes hold with it on.
+  My prediction: HELD on exhaust.harness and the brakes; the torque and the listening cases I did not know: they were
+  the switch's.
+  STILL RED: calibration.boost.rest, GateTest.cpp:81, the turbo four's exhaust port over its intake port < 1.7:
+  | rpm | the window as it is | with the mean (either steepening) |
+  | 3500 | 252 / 221 kPa, 1.14 | 258 / 221, 1.17 |
+  | 5000 | 293 / 211, 1.39 | 302 / 211, 1.43 |
+  | 6500 | 299 / 181, 1.65 | 318 / 181, 1.76 |
+  The case's source (Watson and Janota, ch. 7) gives 1.0 to 1.5 for the TURBINE INLET over the boost; the window
+  already reads 1.65 at the port at 6500 (inside the case's 1.7), and the mean lifts the port's cycle mean by 19 kPa
+  (the stronger pulses). The turbine inlet over the intake is 1.03 to 1.08 on both. NOT LOOSENED: the case's owner's
+  and the lead's to judge (the port or the turbine inlet is what the source speaks of).
+  SO THE FILE DROPS THE STEEPENING'S SWITCH: the mean, N4's law, vLaw's mean, the lent line; the steepening as today.
+
+(05:44:19Z) THE FINAL FORM (law/wfinal, on the window's sim): the mean (wtPM's), N4's law, vLaw's mean, the lent line
+(convE also where exh.b.turbined: the builder sets it in shape(), at every build), the steepening as today; X's count
+(the converged floor at the root's guard; nKnee, said) and the port row's counters (pRootMin / Sum / N, read by cases).
+Cases (tests/sim/exhaust): PipeMeanTest.cpp (wtPM's three, the key's census over every shipped build, the port row
+said), and ValveTest's X-051 with its shipped arm judged.
+Prediction, before they run: the two pulse cases and the gain case GREEN (as on 1d41b0ad); the turbine's loss on the
+turbo four 6 to 13 dB GREEN (N4: 8.4 to 12.7); the key's census: on for every build with a turbine on the builder,
+off for the rest, 0 not as they should be; the boosted-by-the-machine builds with no turbine: the superchargers, some
+(named when read); the port row: the four and the vee UNDER 0.58 (said), the guard 0; X-051 both arms 0 on all 27.
+
+Read (05:50:23Z), the final form's cases (the window's head, its sim swapped to law/wfinal and back, checked):
+  [pipe-mean]: 5 cases, 483 assertions, ALL GREEN. The pulse 3987.1 / 3987.1 Pa and 4039.8 / 4039.8 Pa; the gain at
+  250 kPa 1.00676 (at the outside's 1.01669); the turbine's loss on the turbo four 12.90 dB at 3000 rpm and 7.56 at
+  6000 (inside 6 to 13; 3000 near its top). THE KEY'S CENSUS: on for 50 shipped builds, off for 255; 0 not as they
+  should be. Boosted by the machine with no turbine in the builder's exhaust (the key off, the valves as they were):
+  11 builds (the superchargers:  archetypes/supercharged-v8-62 boost/roots-v8 combo/findings/x022-supercharger-itb-small-charge combo/findings/x026-redline combo/findings/x026-seed298-leak-back combo/findings/x026-single-big-blower ...).
+  THE PORT ROW (said): the four 0.533 and the vee 0.470 UNDER 0.58 (open); the six 0.697, the five 0.640, the
+  flat-plane 0.605; roots under the knee 42 to 45 % of the open samples; at the guard 0 on all five.
+  X-051: both arms (converged stated, and as shipped with the key converging it) chatter 0, unfinished 0, floored 0
+  on all 27 drives: 54 of 54. So the one block a build runs on the passes before the key is read makes no chatter.
+  My prediction: HELD on every line (the supercharged builds named above).
+
+(05:53:59Z) The key-off census to the bit: every shipped build, 2 s at the bench from its key, the left channel hashed, on
+the window's sim (faccf7a1, a clean copy) and the final form's (wfinal); the builder's key printed. Prediction: every
+build with the key off the same hash on both (255); every build with it on different (50).
+
+(06:01:10Z) THE FOUR, N4's 0.78 AGAINST MY 0.515 / 0.533 (N3's and X's ask: split it on one tree first). N4 told me its way
+(05:28Z): the lowest over the mean of ALL cylinders' ports, whole cycle, read at the 48 kHz output (one inner sample
+of several). Mine: every inner solve, each cylinder over its OWN mean, open. The probe [.gtrough] reads both on one
+tree (the final form with two scratch fields: the valve's last root face, and each downpipe head's pressure), and for
+X the turbine outlet (the downpipe head) at the trough, its lowest and its mean, over the cylinder's mean; with the law
+and without it (wnolawX).
+Prediction: the four read at the output rate 0.70 to 0.80 (N4's), at every solve 0.52 to 0.55 (mine): the trough is
+shorter than an output sample, and the two figures are the same gas read two ways; the downpipe head at the trough
+0.45 to 0.60 of the cylinder's mean, so the root sits over the outlet by 0 to 0.1; without the law the root under it.
+
+Read (06:02:31Z), probes/g-pipe-mean-trough-census.txt:
+  THE KEY-OFF CENSUS TO THE BIT: 305 shipped builds; the key OFF on 255, every one the SAME hash on the final form as on
+  the window's sim; ON on 50, every one different. As predicted. (Condition (3)'s second half, measured.)
+  THE FOUR, TWO WAYS ON ONE TREE (the final form): every solve, cylinder 2 over its own mean 0.529; the output rate,
+  cylinder 0 over its own mean 0.537, over all cylinders' mean 0.536. The two ways agree within 0.01 on all five
+  builds (six 0.685 / 0.687, five 0.638 / 0.649, flat-plane 0.601 / 0.609, vee 0.472 / 0.476). My prediction (the
+  output rate 0.70 to 0.80, N4's figure by its way of reading) MISSED: N4's 0.78 is not its way of reading; the trees
+  differ (N4's: the turbo window's with the outlet's cure and its own form). To be split by N4 running [.gtrough]
+  (probes/, the case's text in g-pipe-mean's page) on its tree, or I on its.
+  THE TURBINE OUTLET (the downpipe head) over the trough cylinder's mean, with the law / without it:
+  | build | the trough | the outlet at the trough | the outlet's lowest | its mean |
+  | four | 0.537 / 0.487 | 0.379 / 0.401 | 0.360 / 0.364 | 0.411 / 0.414 |
+  | six | 0.687 / 0.673 | 0.380, 0.400 / 0.378, 0.398 | 0.355 / 0.356 | 0.383 / 0.382 |
+  | five | 0.649 / 0.662 | 0.393 / 0.399 | 0.345 / 0.352 | 0.379 / 0.381 |
+  | flat-plane | 0.609 / 0.592 | 0.298, 0.296 / 0.297, 0.295 | 0.284 / 0.287 | 0.301 / 0.302 |
+  | vee | 0.476 / 0.401 | 0.346, 0.310 / 0.360, 0.319 | 0.269 / 0.280 | 0.327 / 0.331 |
+  (two figures: the two sides' downpipes.) EVERY trough is OVER its outlet's pressure, with the law by 0.13 to 0.31 of
+  the mean and without it by 0.04 to 0.30 (the vee without the law the nearest: 0.401 against 0.360 and 0.319). My
+  prediction (over by 0 to 0.1 with the law; under without it): MISSED: without the law it is not under. So N3's
+  outlet tripwire does not bite on the form without the law at these points: X's check of the line fails; said.
+
+(06:04:04Z) Two measures, predicted before they run.
+(1) THE PAIR (the lead's ask: an engine that differs only by a turbo also differs in how its exhaust valves are
+solved; by how much): three unblown builds (economy-four-15, straight-six-32-high-rev, flat-plane-v8-45) on the
+window's sim, each floored at 0.85 of the redline and at a cruise (0.3, 2500 rpm), the passes against the converged
+solve: torque and 60 to 250 Hz and 1 to 8 kHz. Prediction: torque within 1 % and the bands within 0.5 dB (the passes
+and the root differ where the drop is small; the window's own reading on the turbo builds: 0.1 dB).
+(2) THE FOUR'S BORE on the final form: derived (52 / 50 mm), 57 and 62 mm main and tail: torque at 1700, 0.85 and
+the redline; the port row at 0.85; the bands. Prediction: at 57 the torque at 1700 within 2 % of derived (N4: 371 N m),
+up 2 to 5 % at the redline; at 62 the same or a little more; the port row up 0.03 to 0.10 (N3: the pipes first); the
+60 to 250 Hz band down 0 to 2 dB.
+
+Read (06:05:45Z), probes/g-pipe-mean-pair-bore.txt:
+  THE PAIR, the converged solve less the passes on three unblown builds (the window's sim):
+  | build | torque floored / cruise | 60-250 Hz floored / cruise | 1-8 kHz floored / cruise |
+  | economy four | -0.5 % / -0.1 % | -0.10 / -0.02 dB | -0.41 / -0.24 dB |
+  | high-rev six | -0.5 % / +0.2 % | -0.00 / +0.04 dB | -0.05 / +0.16 dB |
+  | flat-plane V8 4.5 | -0.7 % / -0.1 % | +0.08 / +0.45 dB | -0.02 / +0.53 dB |
+  So an engine whose exhaust valves converge because it has a turbo differs by the solve alone by under 1 % in
+  torque and under 0.6 dB in any band. My prediction (1 %, 0.5 dB): HELD but the V8's cruise (0.53 dB).
+  THE FOUR'S BORE (main and tail) on the final form:
+  | bore | torque at 1700 (the dyno held 1597 to 1617) | at 0.85 redline | port row | 60-250 Hz | 1-8 kHz |
+  | derived (52/50) | 264.5 N m | 302.4 | 0.529 | - | - |
+  | 57 mm | 271.1 (+2.5 %) | 305.4 (+1.0 %) | 0.524 | +2.92 dB | -2.37 dB |
+  | 62 mm | 276.6 (+4.6 %) | 306.6 (+1.4 %) | 0.525 | +4.49 dB | -3.87 dB |
+  (my "redline" point sat on the limiter, torque -112 to -115: no reading; my fault, the probe's point.)
+  My prediction: torque HELD in sign (up), MISSED in size at 1700 (+2.5 and +4.6 %, not within 2 %); the port row
+  MISSED: the bore does not lift it (0.524, 0.525 against 0.529): N3's first suspect, the four's pipes, is NOT it on
+  this form; the band MISSED in sign: the wider pipe is LOUDER in the firing band (+2.9, +4.5) and quieter above 1 kHz
+  (-2.4, -3.9): the two halves of the owner's complaint, both the right way. GateTest's three rows with the bore: to
+  run (a content swap, after the tier).
+
+(06:08:08Z) N4's ruling (the owner of GateTest.cpp:81): the case stands; the four's pipe goes to the real car's 62 mm main and
+tail with its gate at 24.5 mm, in N4's file, not mine (my second commit dropped). N3's measured trace (Raimbault, a
+1.2 L three: manifold over manifold 1.74 at its rated 5500 rpm): my form's 1.76 at 6500 is no finding against it.
+Two reads, predicted:
+(1) X's LUG (the long gap between pulses): the five at 1500 rpm floored, 10 s settled, on the final form and without
+the law: the trough over its outlet. Prediction: the troughs deeper than at 0.85 of the redline on all five; without
+the law at least one under its outlet (the vee, the four); with it none.
+(2) THE FOUR AT N4's VALUES (62 / 62, gate 24.5 mm) against the four as it is, on the final form, 0.85 of the
+redline: the port row and the two bands. Prediction: the port row within 0.01 of 0.53 (the bore did not lift it);
+60 to 250 Hz +3 to +5 dB, 1 to 8 kHz -3 to -4 dB (the 62 mm reading, the gate's part small).
+
+Read (06:09:47Z), probes/g-pipe-mean-lug-n4values.txt:
+  (1) X's LUG, the five at 1500 rpm floored (the dyno held 1437 to 1580), with the law / without it: the trough over
+  its own mean: four 0.831 / 0.823, six 0.833 / 0.825, five 0.869 / 0.864, flat-plane 0.886 / 0.888, vee 0.840 / 0.838.
+  The outlet at the trough over the same mean: 0.778 / 0.778; 0.772 and 0.760 / 0.771 and 0.758; 0.873 / 0.874;
+  0.881 and 0.899 / 0.882 and 0.900; 0.854 and 0.799 / 0.853 and 0.799. At the lug the boost is 6 to 22 kPa: the
+  pipes' mean is near the outside's, the law hardly acts (the troughs with and without it within 0.008), and the trough
+  sits ON the outlet's pressure: over it by 0.05 to 0.06 on the four and the six, level with it within 0.01 on the
+  five and the flat-plane (the five 0.869 against 0.873 at the trough: under by 0.004), and the vee between its two
+  sides' outlets (0.840 against 0.854 and 0.799). So at the lug too the line does not tell the form with the law from
+  the form without it. My prediction (deeper troughs; without the law one under its outlet): MISSED: shallower (0.83 to
+  0.89), and the two forms the same there.
+  (2) THE FOUR AT N4's VALUES on the final form, 0.85 of the redline: the port row 0.671 (every solve; 0.682 at the
+  output rate) against 0.529 as it is; torque 307.9 against 302.4 N m; boost 82.3 against 70.7 kPa; 60 to 250 Hz
+  +4.75 dB, 1 to 8 kHz -4.50 dB, the whole +0.74 dB. My prediction: the bands HELD (+3 to +5, -3 to -4: -4.5 a shade
+  past it); the port row MISSED: it rises by 0.14 (the bore alone did not lift it, 0.525: the gate at 24.5 mm does, the
+  boost with it). So the four's low row was its gate and pipe together, and at N4's values it reads 0.67: inside N3's
+  "doubtful under 0.6".
+
+(06:11:20Z) X's point (N3, via X's page 3a): the lug at the lowest speed with the turbine on boost; the hot vee first, then
+the three-into-one six; each trough against its own outlet; red where the form without the law is more than 0.05 of
+the mean under its outlet and the law's form is not. My 1500 rpm had 6 to 22 kPa of boost: not that point. The vee and
+the six at 2000 and 2500 rpm floored, both forms. Prediction: boost 60 to 120 kPa at 2500; the troughs 0.6 to 0.8;
+without the law the vee 0.00 to 0.05 over its outlet, with it 0.05 to 0.15 over: the line NOT red (nothing more than
+0.05 under).
+
+Read (06:13:02Z), the boosted lug (probes/g-pipe-mean-lug-n4values.txt, its tail), the trough over its own cylinder's mean,
+with the law / without it; the outlet at the trough (two sides):
+  vee 2485 rpm (boost 122 kPa): 0.745 / 0.720; outlet 0.487 and 0.448 / 0.488 and 0.449.
+  vee 1981 rpm (boost 31 kPa): 0.790 / 0.781; outlet 0.703 and 0.742 / 0.697 and 0.734.
+  six 2020 rpm (boost 100 kPa): 0.772 / 0.752; outlet 0.517 and 0.497 / 0.521 and 0.500.
+  six 2532 rpm (boost 100 kPa): 0.754 / 0.735; outlet 0.476 and 0.510 / 0.505 and 0.473.
+  Every trough OVER its outlet, by 0.23 to 0.30 on boost (0.05 to 0.09 at the vee's 1981, 31 kPa). Nothing more than
+  0.05 under on either form: BY X's RULE THE LINE STAYS SAID. My prediction: the troughs (0.6 to 0.8) HELD; the vee
+  without the law 0 to 0.05 over its outlet MISSED (0.23 to 0.27 over); NOT red: HELD.
+
+CORRECTION (06:14:31Z, X's catch at 06:14Z): in the boosted lug's read I gave the margins over the LOWER of each build's two
+outlet sides. Against the HIGHER side (the one that binds), the margin on boost (100 to 122 kPa) is 0.23 to 0.26, not
+up to 0.30; and the vee at 1981 rpm (31 kPa) is only 0.047 to 0.048 over its outlet (0.790 against 0.742 with the
+law; 0.781 against 0.734 without), not 0.05 to 0.09. The nearest point to the line. The ruling (said) does not move.
+
+Read (06:21:42Z), THE FOUR'S SPLIT WITH N4, placed: N4's 0.78 is its own four's FILE (52 / 50, A/R 0.47, one scroll, gate 22.3
+mm, spring 45: its gate steady at 0.66), not its tree; N4 reads the branch's SHIPPED four (the file both my trees carry:
+twin scroll, no A/R, the gate matched, 31 mm, spring 60) 0.633 to 0.644 on 5cba88a8, its gate hunting 0.05 to 0.50.
+Mine, the shipped four on the final form, the gate's lift over the second read: 0.070 to 0.950 (HUNTING, across
+nearly all its travel): the port row 0.529 is a hunting gate's reading. At 62 / 62 with the gate 24.5 mm (smaller
+than the matched 31: the boost up, as it should be) the lift 0.763 to 0.968 and the row 0.671. So the four's low row
+was its gate's hunt, not the gas and not the form. The four to be read for the page is N4's whole exhaust when it exists.
+
+Read (06:26:43Z), THE WHOLE DEFAULT TIER ON THE FINAL FORM (the window's head with its sim swapped to law/wfinal, whole build;
+swapped back and checked): 1149 passed, 3 failed, 0 skipped of 1152.
+  host.sim.bakes (known); calibration.boost.rest (GateTest.cpp:81: the four's port over its intake, 1.76 at 6500 for
+  1.7: N4's whole exhaust for the four mends it, the case standing as written, the order N4's to say); and
+  ui.build (BuildTests.cpp:417: ui.build.bake.stale, the bake not done in its 600 s, "baking cam 81 of 85"). It
+  passed in the clean form's tier (the solve forced there too, the steepening off) and this tier ran while my probes
+  loaded the machine (05:50 to 06:20): I suspect the load, not the form. Prediction: ui.build GREEN run alone on the
+  final form, the machine otherwise quiet.
+
+(06:37:23Z) ui.build alone on the final form, the machine quiet: GREEN (its bake 159 s of 600). As predicted: the tier's red
+was the load. THE DRAFT: docs/handoffs/patches/g-pipe-mean-v2-DRAFT.patch (fb28c71d...), 599e2d8a on 6bac5b2e, sim
+a16c10cd; its cases on the tree as committed: [pipe-mean] 5 of 5 (484 assertions), X-051 1 of 1 (486), green.
+
+## 06:38:51Z, 1 Jan: g-wall-design-check (the lead's card, before s1-wall-carry lands), before it runs
+
+The check, read as the flags are read: after a rebuild (typed at 4 s, read at 5 s), and built from the start, every
+used pipe's wall: (a) its gas within the remake's reach of the gas its wall was designed for (|c - cWall| within the
+1.5 m/s threshold, with 1.5 m/s of drift allowed between two checks); (b) its length, bore, rate and outside as
+designed; (c) its three shelves (sb0, sb1, sa1) equal, to 1e-5, to those Duct::wall itself gives for that design (a
+fresh pipe in the exhaust harness, the same sim's code: not a copy of the formula). Rows: a rebuild of each kind the
+switch case has (mufKind, resonator, converter, bypass, primStepAt, the hot vee's and the four-cam's crossKind).
+Prediction: GREEN on the window's sim, every pipe; RED under bW (the switched engine's walls designed for a sound
+speed 3, 10 or 30 % under its gas's) on every row at all three sizes, by (c): the shelves are not the design's.

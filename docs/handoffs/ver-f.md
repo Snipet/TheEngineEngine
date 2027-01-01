@@ -98,6 +98,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-diesel-110-kw-v2.patch` (`3fec63d8…`), for the window after the turbo's | **GO WITH** its words on the pull narrowed to what holds, and the coin near 1250 rpm a Known (section 101) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
+| `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
+| C's knock rule (`kKnockBakeVersion` 9), before it is filed | no verdict: what I will hold it to (section 104, which takes the place of 103's part 4) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2614,3 +2616,130 @@ Breaks made again on v3: the first's name alone lost with the second past the ed
 | The cursor's reach three steps for 0.6 | nothing | **`:392`, `:396`** |
 | A limiter's point marked | nothing | **`:404`, `:406`** |
 | The phrase cut and not the name; a forced point marked too | nothing | **NO TEST FAILS,** each: LOW |
+
+## 103. The knock bake's cells under a change that means nothing, and what C's new rule will be held to
+
+*1 January 2027, 04:30 to 05:32 UTC, before C's file is filed. The turbo window with `n4-outlet-heat` and my bake of it (`verf-tb7`), the spark stage alone on the shipped cam maps. My nudge: the gas-speed factor of the cylinder's wall heat, 3.24e-3 in `sim/core/wallheat.fm` (:100, :136), by 1 and 2 parts in 100,000 either way: five bakes a build. CONTROL: 0.00324 for 3.24e-3: the same to the bit, five builds of five. "Every step": a copy of the tool that also measures the steps the cascade leaves out. C's rule is mine from its words, worked on the reads; steady loads are my stand-in for its mean over the windows (the five bakes' mean).*
+
+### 1. It stands on a second hand; and it is four causes, not two
+
+The most a cell of 64 moves over the five bakes, degrees (cells by over 0.5):
+
+| Build | Today | C's ramp, bar 0.25 | **And steady loads** |
+|---|---|---|---|
+| Flat-plane twin turbo | 1.5 (1) | 0.7 (2) | **0.7 (2)** |
+| The mild six | 1.8 (6) | 0.6 (4) | **0.6 (3)** |
+| The five | 2.2 (1) | 1.0 (3) | **1.0 (3)** |
+| The turbo four | 3.6 (9) | 3.6 (11) | **1.2 (3)** |
+| The rotary | 9.7 (12) as shipped; 3.0 (7) every step | 1.8 (7) | **1.8 (6)** |
+| V6 3.5, unblown | 2.7 (4) | 2.7 (4) | **2.7 (4)** |
+| V12, unblown | 2.3 (7) | 3.9 (10) | **3.9 (9)** |
+
+1. **The two cliffs, P's:** the flat-plane, the six and the five. The ramp mends them.
+2. **Two steps at one load, reading apart.** The four at 4143 rpm: pedals 0.75 and 0.50 stand at 1.55 to 1.68 atm by their last sample and read 1.4 to 1.7, and 0. Whichever sorts first gives the rows between. The rotary at 4829: 7.7 and 0 at 1.45; when the 0 sorts above, the whole row below takes 9.7. The last sample moves by up to 0.19 atm on the four, its table's top from 2.18 to 2.27. **So of C's three changes the steady load is worth most on the four, and the ramp alone nothing there.**
+3. **The read itself moves, no cliff near.** The V6 at 3314 rpm, a quarter pedal: 5.1, 3.1, 1.8, 1.8, 2.2. The V12 at 4257, full: 2.5, 1.5, 0.8, 3.1, 2.4. Nothing in C's three touches it, and the ramp, at its steepest near 0.9, makes the V12's worse.
+4. **A point with two answers.** The rotary at 4829 rpm and 57 kPa reads 0.1 or 7.1 by which speeds were run before it; held 30 s from fresh it reads 0. Of 705 points run both ways two differ by over 0.5 (the other: the V10, 0.2 and 1.2).
+
+### 2. The reads C's ramp moves: 0.25 to 1.5
+
+**123 of 733 points** of the 28 petrol builds (the three diesels have no table); 20 of them under 0.5, where today writes 0. **105 stand in the top quarter of their build's load,** 18 below.
+
+- None: the two big pushrod V8s, the 4.5 flat-plane, the hot hatch, the pushrod V6.
+- Most: the 1.8 roadster 12 of 25 (1814 to 3443 rpm), the air-cooled six 10 of 23 (1771 to 3314), the supercharged V8 9 of 23 (1700 to 3100), the flat-plane turbo 8, the mild six 8, the five, the kei and the V10 7, the economy four 6, the turbo four 5.
+- On the table: over 0.5 degree of cover goes from 62 cells of 1792, on 19 builds; the most 2.2 (the VR6 at 3229, full load). The five gains in two.
+
+### 3. What that cover costs in a pull
+
+Each of the 28 on today's table and on the ramp's, same reads: floored from 1000 rpm to the top at 300 and at 1000 rpm a second, and at half pedal. One run each.
+
+- **A step of knock control, 1.3 to 1.5 degrees, where there was none,** for some 120 to 1000 rpm: the economy four, the flat-plane, the six, the V10, the four-cam V8, the five.
+- The most retard in a pull: up by 1.4 at the most, never two steps on each other (the five, 1.5 to 2.8). The mean over a pull: up by 0.36 at the most (the five). Knocks: 0 to 7 in the worst (the V10, half pedal). Torque: -0.16 to +0.13 %.
+- No rise at all on the roadster, the air-cooled six or the supercharged V8, which lose the most cells.
+
+### 4. What I will hold C's file to
+
+*Written before it is filed. The same four nudges and control, the same seven builds, the same pulls.*
+
+**Scatter**
+- The flat-plane, the six, the five, the four: no cell by over **1.5** degrees, none of them more than **4 of 64** by over 0.5. The axis's top within 1 %. (P's 0.2 on the four: I expect 1.2.)
+- The rotary: no row that goes whole from nothing to its top cell's limit. Else it is named.
+- The V6 and the V12: **no worse than today, 2.7 and 2.3.** By my reckoning the V12 fails this. That is for C to know now: a wider ramp, or a longer read where the read stands on it.
+- The control the same to the bit.
+
+**Cover: I would refuse**
+- a pull whose most retard rises by over **1.5** degrees (more than one step);
+- a mean over a pull up by over **0.5**;
+- torque down by over **0.5 %** in any pull;
+- a cell that still knocks after the corrections and did not before;
+- a boosted build losing cover at a read of 1.5 or more.
+
+**What must not move:** the five builds with no read in the band, but for what the steady load does to them; any cell whose read is 1.5 or more, at its load.
+
+**Its cost:** the bar at 0.25 asks 734 points for 710 by my reads: 3 %.
+
+**Not done:** the cam stage and the second spark bake on it (a cam cell that flips moves them too); the ear; the steady load itself, which only C's code can make.
+
+## 104. The retard the point before left: what taking it away gives, and the one engine it uncovers
+
+*1 January 2027, 05:33 to 06:15 UTC. S1 found it ([its page](s1-knock-read.md)): a point of the bake begins with the knock retard the last one left, shed at 2 degrees a second, and reads it. It explains section 103's causes 3 and 4. S1's cure by hand, written by me from the code and the same as S1's: every cylinder's retard to 0 after `approach()`. Same tree, same nudges. Knocks counted in the read's own two windows (`ecu.one.knock.count`). The spark stage alone, the cam maps as shipped.*
+
+### 1. How much of the shipped tables is false
+
+**94 of the 487 reads of 0.5 or more (19 %) had no knock in them.** Of 1792 cells 378 take spark off today; cured, 296.
+
+| Build | Reads that knock; that do not | Cells over 0, today; cured | The most a cell gives back |
+|---|---|---|---|
+| Economy four | 9; **11** | 18; 6 | 6.0 at 3271 rpm |
+| High-rev six 3.2 | 8; **9** | 8; 3 | 6.2 at 3871 |
+| 1.8 roadster | 8; **9** | 13; 5 | 3.3 at 3443 |
+| V6 3.5 | 9; **8** | 14; 7 | 6.0 at 3314 |
+| V10; V12 | 5; **7** and 13; **7** | 10; 4 and 17; 5 | 3.1; 6.5 at 2086 |
+| Air-cooled six | 8; **7** | 13; 6 | 3.1 at 3314 |
+| Supercharged V8 | 10; **6** | 21; 9 | 3.0 at 3100 |
+| **Rotary twin turbo** | 18; **6** | 17; 12 | **9.4 at 4829** |
+| Four-cam V8; VR6 | 13; **4** and 5; **1** | 14; 10 and 6; 5 | 4.0; 2.5 |
+| The turbo six, three, four, hot vee, V6 | 211; **19** | 174; 172 | 0.8 to 2.9 |
+| The other 12 | 76; **0** | 53; 52 | 1.4, and under 0.1 |
+
+Where the engine does knock the cure keeps the read, but 26 of 393 come down by over 0.5: a true retard had the leftover on top.
+
+### 2. What the cells do under my nudge with it (most a cell moves, degrees; over 0.5)
+
+| Build | Cure alone | **Cure, C's ramp and steady loads** | Today |
+|---|---|---|---|
+| V6 3.5; V12 | **0.2; 0.1** | 0.2; 0.1 | 2.7; 2.3 |
+| Turbo four | 3.6 (9) | 1.3 (3) | 3.6 |
+| Mild six | 7.7 (7) | 1.2 (5) | 1.8 |
+| The five; flat-plane; rotary | 2.2; 1.6; 3.9 | 1.1; 0.7; 0.7 | 2.2; 1.5; 9.7 |
+
+- **The unblown builds want the cure and nothing else. The blown want C's changes as well.** The six is worse by the cure alone: its quarter pedal at 1814 rpm reads 0.3 to 0.9 across the cascade's bar and the next step 5; the bar at 0.25 mends it.
+- On the four, steady loads and the cure with today's rule do best of all: 0.4.
+
+### 3. What it gives in a pull (28 builds, three pulls each, one run each; two runs alike differ by up to some 0.7 % over half a second; the retard is the worst cylinder's)
+
+- **Torque back:** the V12 up to 2.7 % (0.3 to 0.5 over the pull; 3500 to 5000 rpm); the high-rev six 2.3 % (0.3 to 0.5; 3000 to 4500); the economy four 1.7; the V6 3.5 1.3; the V10 1.1; the four-cam V8 1.1. The rest inside the noise.
+- **True knock uncovered, small:** the economy four, the V10 and the V12 had none in their pulls and now have 2 to 11 knocks, the most retard 1.3 to 2.3 degrees, the mean over the pull 0.3 at most. The control does its work.
+- **THE ROTARY, HIGH, MEASURED.** Floored up at 1000 rpm a second: knocks 3 to **26**, the most retard 1.4 to **6.9**, and it carries it to the redline. From 4800 to 5200 rpm. The pull stands at **1.62 atm** there, the boost over its target; the bake holds the point at 1.52, reads 1.7 (today 7.7, which is leftover) and the table runs on flat above 1.53. Held 40 s from fresh with no table its worse rotor has 2.6 taken, and it knocks all the while. **The false 9.7 was the only thing that kept this engine quiet.** With C's ramp besides: 27 and 5.6.
+
+### 4. What I will hold C's file to, in place of section 103's
+
+*The lead's rule: no cell carries retard the point did not earn; the table holds under two meaningless nudges on a blown and an unblown build. Written before C's file is filed, after the runs above. 103's bound of 1.5 degrees on the most retard is let out to 3, what one hard knock takes at the most: three sound builds pass it by once the false cover goes. The rotary fails either.*
+
+1. **No read of 0.25 or more without a knock in its own windows.** None, over the 28.
+2. **Scatter,** my four nudges: the V6 and the V12 no cell by over **0.5**; the flat-plane, the six, the five, the four, the rotary no cell by over **1.5**, and at most **5 of 64** by over 0.5. The axis's top within 1 %.
+3. **True reads stay true:** against a 40 s hold, within **0.5** degree on the V6 at 1771, the V12 at 2086, the four at 2571 and the rotary at 4829. S1's remark stands beside it: a point begun at 0 knocks on entering.
+4. **In a pull I refuse** a most retard over **3** degrees where today's is under, a mean up by over **0.5**, or torque down by over **0.5 %** over the pull. **The rotary must pass this:** by more margin where the table runs on flat, by its loads taken to what a pull reaches, or otherwise; that is C's.
+5. The corrected cells: none still knocking that was not (today four builds have such cells; cured, the same four).
+
+**Not done:** the cam maps, which were baked on false tables and will move; the ear; manual gear pulls in a car.
+
+**The rotary's pull, as a case** *(06:40 UTC; N4 asks; its cause is N4's: the second turbo joins a second late, so a fast pull runs on one turbo to some 5600).* Floored and held at 1000 rpm on the cell for 10 s, warm; the speed then stepped every 0.1 s, by 100 rpm (1000 a second) or 30 (300), to 7700. Five runs, the sim as it is and under my four nudges:
+
+| | Knocks | Most retard, worst rotor |
+|---|---|---|
+| 1000 rpm/s, shipped table | 1 to 3 | 1.4 to 2.3 |
+| 1000, cured table | 21 to 27 | 5.6 to 6.9 |
+| 300, shipped | 12 to 17 | 2.8 to 3.2 |
+| 300, cured | 26 to 31 | 3.1 to 3.7 |
+
+Held to, on a cured bake made on the tree it lands with: at 1000, at most **8** knocks and **3.0** degrees in every one of five nudged runs; at 300, at most **20** and **3.5**.

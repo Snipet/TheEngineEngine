@@ -1,0 +1,111 @@
+// IE-3's probe of a layout picked over a playing engine, through the host with HEAT's duck: OpenDuckTest.cpp's bounds
+#include "build/BuildKit.h"
+#include "views/engine/EngineChoice.h"
+#include "views/engine/EngineModel.h"
+#include "tee/SimHost.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+namespace
+{
+    namespace en = tee::ui::engine;
+    constexpr double kRate = 48000.0; constexpr int kBlock = 480; constexpr double kDown = 0.02, kSilent = 0.4;
+    struct Host
+    {
+        tee::SimHost host; tee::Build build; std::unique_ptr<tee::ui::BuildDoc> doc; tee::SimControls c;
+        std::vector<float> l = std::vector<float>(kBlock), r = std::vector<float>(kBlock);
+        explicit Host(const std::shared_ptr<tee::Sim>& sim) : build(sim->fields())
+        {
+            tee::LoadOptions o; o.sampleRate = kRate; o.maxBlock = kBlock; o.worker = false; o.initial = tee::warmEngine(); std::string e;
+            CHECK_MSG(host.attach(sim, o, e), e); build.attach(&host); doc = std::make_unique<tee::ui::BuildDoc>(build);
+        }
+        void open(const std::string& f) { std::vector<std::string> w; std::string e; CHECK_MSG(build.loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / f, tee::BuildPart::Whole, w, e), f + e); }
+        std::vector<float> play(double s) { std::vector<float> out; for (int i = 0; i < int(s * kRate / kBlock + 0.5); ++i) { host.setControls(c); host.process(l.data(), r.data(), kBlock); host.service(); out.insert(out.end(), l.begin(), l.end()); } return out; }
+        double read(const char* p) { double v = std::nan(""); CHECK_MSG(host.readState(p, v), p); return v; }
+        double rpm() { return read("crank.rpm"); }
+        // the key held until it runs, then let go: what is heard from the catch, or nothing where it does not catch
+        std::vector<float> key(double after)
+        {
+            c.ignition = 1; play(0.2); c.ignition = 2; std::vector<float> out; int held = 0;
+            for (int i = 0; i < 4000 && read("ecu.state") != 2.0; ++i) play(0.01);
+            for (int i = 0; i < 300 && held < 10; ++i) { const auto x = play(0.1); out.insert(out.end(), x.begin(), x.end()); held = rpm() > 350.0 ? held + 1 : 0; if (i >= 0 && held >= 1) break; }
+            c.ignition = 1; const auto x = play(after); out.insert(out.end(), x.begin(), x.end()); return out;
+        }
+    };
+    double corner(const std::vector<float>& x, double from, double to, std::size_t d)
+    { double m = 0.0; for (std::size_t i = std::size_t(from * kRate) + 2 * d; i < std::min(x.size(), std::size_t(to * kRate)); ++i) m = std::fmax(m, std::fabs(double(x[i]) - 2.0 * double(x[i - d]) + double(x[i - 2 * d]))); return m; }
+    double peak(const std::vector<float>& x, double from, double to) { double p = 0; for (std::size_t i = std::size_t(from * kRate); i < std::min(x.size(), std::size_t(to * kRate)); ++i) p = std::fmax(p, std::fabs(double(x[i]))); return p; }
+    std::string idOf(const en::Choice& c) { return std::string(en::shapeName(c.shape)) + " " + std::to_string(c.count) + " " + c.kind; }
+
+    BUILD_TEST(zzPick, "zz.pick")
+    {
+        const std::vector<std::string> files{ "default.json", "cars/rwd-v8-coupe.json", "cars/awd-turbo-six.json", "large-diesel.json", "first.json", "archetypes/v6-35-na.json", "bike-superbike.json", "v10.json", "archetypes/rotary-twin-13.json", "archetypes/rotary-twin-na-side-port.json" };
+        const bool air = std::getenv("AIR") != nullptr;   // the air conditioner on, in every host alike
+        const std::string file = files[static_cast<std::size_t>(std::atoi(std::getenv("PART")))];
+        int picks = 0, stops = 0, loud = 0, late = 0, unducked = 0, n = 0; double worstTurn = 0, worstAfter = 0; std::string a, b;
+        for (const en::Choice& c : en::choices())
+        {
+            if (const char* only = std::getenv("ONLY"); only != nullptr && idOf(c) != only) continue;
+            std::vector<float> start;
+            for (int m = 0; m < 3; ++m)
+            {
+                Host h(rig.sim); h.open(file); if (air) h.doc->set(h.doc->find("engine.airCon"), 1.0); if (en::chosenOf(*h.doc).choice == &c) break;
+                h.key(m == 0 ? 6.0 : 4.0); h.play(0.13 * m);
+                if (h.rpm() < 300) { std::printf("  %s does not idle before the pick\n", file.c_str()); break; }
+                const auto before = h.play(1.0); const double made = h.read("nMade"); std::string why;
+                CHECK_MSG(en::choose(*h.doc, c, &why), why); ++picks;
+                const auto x = h.play(m == 0 ? 12.0 : 5.0);
+                if (peak(x, kDown + 0.01, kSilent + 0.01) != 0.0) ++unducked;
+                if (h.rpm() < 300) { ++stops; std::printf("  STOP %s, %s, moment %d, engines made %.0f\n", file.c_str(), idOf(c).c_str(), m, h.read("nMade") - made); continue; }
+                CHECK_MSG(h.read("layoutRefused") == 0.0 && h.read("lay.n") == (c.shape == en::Shape::rotary ? 3 : 1) * c.count, idOf(c));
+                if (m > 0) continue;
+                { Host k(rig.sim); k.open(file); if (air) k.doc->set(k.doc->find("engine.airCon"), 1.0); CHECK(en::choose(*k.doc, c)); start = k.key(12.0); }
+                for (const std::size_t d : { std::size_t(1), std::size_t(48) })
+                {
+                    const double idle = std::fmax(corner(before, 0, 1, d), corner(x, 5, 6, d)), turn = corner(x, 0, kDown + kSilent + 0.1, d) / idle, after = corner(x, 0, 2, d) / idle;
+                    std::vector<double> s; for (int i = 4; i < 12; ++i) s.push_back(corner(start, i, i + 1.0, d));
+                    double swing = 1.0; for (std::size_t i = 1; i < s.size(); ++i) swing = std::fmax(swing, s[i] / s[i - 1]);
+                    for (int i = 5; i < 11; ++i) swing = std::fmax(swing, corner(x, i + 1.0, i + 2.0, d) / corner(x, i, i + 1.0, d));
+                    std::sort(s.begin(), s.end()); const double own = corner(start, 0, 2, d) / s[s.size() / 2], bound = std::fmax(own, std::fmax(1.5, 1.2 * swing));
+                    ++n; if (turn >= 1.25) { ++loud; } if (after >= bound) ++late;
+                    if (turn > worstTurn) { worstTurn = turn; a = idOf(c) + (d == 1 ? " tick" : " thump"); }
+                    if (after / bound > worstAfter) { worstAfter = after / bound; b = idOf(c) + (d == 1 ? " tick" : " thump"); }
+                    if (turn >= 1.25 || after >= bound) std::printf("  OVER %s, %s, %s: the switch %.2f, the 2 s %.2f of an idle against %.2f (own start %.2f, swing %.2f)\n", file.c_str(), idOf(c).c_str(), d == 1 ? "tick" : "thump", turn, after, bound, own, swing);
+                }
+                std::fflush(stdout);
+            }
+        }
+        std::printf("PICK %s%s: %d picks, %d stop it, %d not ducked; of %d readings the switch over 1.25 in %d (most %.2f, %s), the 2 s over its bound in %d (nearest %.2f of it, %s)\n", file.c_str(), air ? " AIR" : "", picks, stops, unducked, n, loud, worstTurn, a.c_str(), late, worstAfter, b.c_str());
+        return 0;
+    }
+
+    const en::Choice* named(const std::string& id) { for (const en::Choice& c : en::choices()) if (idOf(c) == id) return &c; return nullptr; }
+    BUILD_TEST(zzKey, "zz.key")
+    {
+        const char* files[] = { "archetypes/v6-35-na.json", "first.json", "default.json" };
+        for (const char* f : files) for (int m = 0; m < 4; ++m)
+        {
+            Host k(rig.sim); k.open(f); const en::Choice* c = named("Rotary 4 "); CHECK(c != nullptr); CHECK(en::choose(*k.doc, *c));
+            k.play(0.37 * m); k.key(0.1); double stop = -1, low = 1e9; for (int i = 0; i < 200; ++i) { k.play(0.1); const double r = k.rpm(); low = std::fmin(low, r); if (r < 300) { stop = i * 0.1; break; } }
+            std::printf("KEY %s Rotary 4 start %d: %s %.1f s after the key, lowest %.0f, now %.0f rpm\n", f, m, stop < 0 ? "runs" : "STOPS", stop, low, k.rpm()); std::fflush(stdout);
+        }
+        return 0;
+    }
+    BUILD_TEST(zzWhen, "zz.when")
+    {
+        const std::pair<const char*, const char*> of[] = { { "first.json", "Rotary 4 " }, { "bike-superbike.json", "Inline 4 Ordinary" } };
+        for (const auto& [f, id] : of) for (int m = 0; m < 4; ++m)
+        {
+            const en::Choice* c = named(id); CHECK(c != nullptr); const std::size_t d = f[0] == 'f' ? 1 : 48;
+            Host h(rig.sim); h.open(f); h.key(6.0); h.play(0.13 * m); h.play(1.0); CHECK(en::choose(*h.doc, *c)); const auto x = h.play(12.0);
+            const double idle = corner(x, 5, 6, d); std::printf("WHEN %s %s moment %d of its idle, by 0.2 s:", f, id, m);
+            for (int i = 0; i < 20; ++i) std::printf(" %.2f", corner(x, 0.2 * i, 0.2 * i + 0.2, d) / idle);
+            Host k(rig.sim); k.open(f); CHECK(en::choose(*k.doc, *c)); k.play(0.37 * m); const auto s = k.key(12.0); double own = corner(s, 0, 2, d) / corner(s, 5, 6, d);
+            double top = 0; for (int i = 4; i < 11; ++i) top = std::fmax(top, corner(s, i, i + 1.0, d) / corner(s, 5, 6, d)); double topx = 0; for (int i = 4; i < 11; ++i) topx = std::fmax(topx, corner(x, i, i + 1.0, d) / idle);
+            std::printf(" | key start %.2f, its later seconds to %.2f, the pick's to %.2f\n", own, top, topx); std::fflush(stdout);
+        }
+        return 0;
+    }
+}

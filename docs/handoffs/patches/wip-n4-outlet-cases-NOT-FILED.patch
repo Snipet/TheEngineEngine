@@ -1,0 +1,52 @@
+From b27e8163b303e1a2f8260023ccd0846340bc04c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 03:55:26 +0000
+Subject: [PATCH] boost tests: the outlet's case holds the wheel's work and the
+ net mass too
+
+VER-F's two LOWs on n4-outlet-heat: with the shaft held at 6000 rad/s the outlet is colder than what blew by the wheel's
+work, and the pipe is given the net of both scrolls. Each break alone fails the case.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/sim/boost/TurboTest.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/tests/sim/boost/TurboTest.cpp b/tests/sim/boost/TurboTest.cpp
+index 158762cc..7e0b4722 100644
+--- a/tests/sim/boost/TurboTest.cpp
++++ b/tests/sim/boost/TurboTest.cpp
+@@ -499,7 +499,8 @@ TEST_CASE("boost: with one scroll blowing out and the other drawing in, the outl
+     // The outlet's temperature was both scrolls' heat over their net mass: near no net flow it stood at either stop of its clamp,
+     // 250 or 2500 K, and the gas drawn back at it was a thump (S1, 1 Jan 2027; on the flat-plane 38 % of an idle at 2500). Here
+     // scroll 0 blows at 873 K and scroll 1 is drawn on from 0.02 to 0.2 bar under the outside, the net through nothing and past it:
+-    // the outlet stands between what blows (873 K) and that less the wheel's work, which at this ratio is under 10 %
++    // the outlet stands between what blows (873 K) and that less the wheel's work, which at this ratio is under 10 %. The shaft is
++    // held at 6000 rad/s, so that there is work: the outlet is colder than what blew by it, and the pipe is given the NET mass
+     using tee::test::boost::Module;
+     Module rig("SwallowRig");
+     rig.defaults("spec");
+@@ -523,6 +524,7 @@ TEST_CASE("boost: with one scroll blowing out and the other drawing in, the outl
+         rig.set("p0", pOut + 0.1e5);
+         rig.set("p1", pOut - 0.02e5 - 0.005e5 * i);
+         start(rig.data());
++        rig.set("boost.shaft[0].omega", 6000.0);
+         run(rig.data(), 400);
+         const double out = rig.get("boost.house[0].mOutPipe"), in = rig.get("boost.house[1].mOutPipe"), at = rig.get("boost.dpTemp[0]");
+         opposed += out > 1.0e-4 && in < -1.0e-4 ? 1 : 0;
+@@ -530,6 +532,11 @@ TEST_CASE("boost: with one scroll blowing out and the other drawing in, the outl
+         high = std::max(high, at);
+         least = std::min(least, out + in);
+         most = std::max(most, out + in);
++        const double work = rig.get("boost.turb[0].power") / (out * 1148.0);
++        INFO("net " << out + in << " kg/s, the wheel's work " << work << " K");
++        CHECK(work > 5.0);
++        CHECK(at == Catch::Approx(873.0 - work).margin(0.5));
++        CHECK(rig.get("boost.dpMass[0]") == Catch::Approx(out + in).margin(1.0e-5));
+     }
+     std::printf("one scroll out, one in, %d of 37 so: the net %.4f to %.4f kg/s, the outlet %.0f to %.0f K for 873 blown\n", opposed, least,
+                 most, low, high);
+-- 
+2.43.0
+

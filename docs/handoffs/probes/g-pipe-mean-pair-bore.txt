@@ -1,0 +1,22 @@
+# g-pipe-mean: the pair (unblown builds, the window's sim, passes vs converged) and the four's bore (final form)
+PAIR archetypes/economy-four-15 full solve 0: torque 142.74 N m at 5623 rpm
+PAIR archetypes/economy-four-15 full solve 1: torque 141.96 N m at 5622 rpm
+PAIR archetypes/economy-four-15 cruise solve 0: torque 134.64 N m at 2520 rpm
+PAIR archetypes/economy-four-15 cruise solve 1: torque 134.57 N m at 2520 rpm
+PAIR archetypes/straight-six-32-high-rev full solve 0: torque 307.29 N m at 6784 rpm
+PAIR archetypes/straight-six-32-high-rev full solve 1: torque 305.77 N m at 6785 rpm
+PAIR archetypes/straight-six-32-high-rev cruise solve 0: torque 253.80 N m at 2498 rpm
+PAIR archetypes/straight-six-32-high-rev cruise solve 1: torque 254.29 N m at 2501 rpm
+PAIR archetypes/flat-plane-v8-45 full solve 0: torque 425.32 N m at 7648 rpm
+PAIR archetypes/flat-plane-v8-45 full solve 1: torque 422.20 N m at 7651 rpm
+PAIR archetypes/flat-plane-v8-45 cruise solve 0: torque 341.20 N m at 2489 rpm
+PAIR archetypes/flat-plane-v8-45 cruise solve 1: torque 340.72 N m at 2485 rpm
+BORE 0.057 1700 at 1617 rpm: torque 271.1 N m, boost 32.5 kPa, port row 0.819
+BORE 0.057 0.85 redline at 5758 rpm: torque 305.4 N m, boost 93.8 kPa, port row 0.524
+BORE 0.057 redline at 6756 rpm: torque -113.9 N m, boost 64.7 kPa, port row 0.304
+BORE 0.062 1700 at 1597 rpm: torque 276.6 N m, boost 35.0 kPa, port row 0.816
+BORE 0.062 0.85 redline at 5798 rpm: torque 306.6 N m, boost 94.1 kPa, port row 0.525
+BORE 0.062 redline at 6755 rpm: torque -114.8 N m, boost 67.4 kPa, port row 0.304
+BORE 0.000 1700 at 1617 rpm: torque 264.5 N m, boost 29.5 kPa, port row 0.821
+BORE 0.000 0.85 redline at 5754 rpm: torque 302.4 N m, boost 92.6 kPa, port row 0.529
+BORE 0.000 redline at 6756 rpm: torque -112.2 N m, boost 59.9 kPa, port row 0.309

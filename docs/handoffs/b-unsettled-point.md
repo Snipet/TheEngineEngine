@@ -236,3 +236,30 @@ curve's ink would tell them apart). It is for the next touch.
   `host.sim.bakes`, N4's and the bake's: `EngineTest.cpp:1660`, five times and nothing else, as ruled.
 - the app tree with no warning of ours: the window step passed 21, failed 0, skipped 0 of 21; its other `shell.`
   entries passed 43, failed 0, skipped 0 of 43.
+
+## v4 FILED (1 Jan, 06:06 UTC by `date -u` 06:06:30): `patches/b-garage-unsettled-v4.patch`, for VER-F and IE-C; v3 is replaced
+
+v4 is v3 laid again over the next window's 32 (tree 9870ef29), so that it goes in the turbo window after N4's file.
+**Only `n4-predict-settled` (`patches/n4-predict-settled.patch`, sha256 40c09cd3) is laid beneath it**, plain, over
+0e841ee6 with the 32 (tree 9870ef29), giving 52da0d17 (tree 9c7a2d53).
+
+The file is `patches/b-garage-unsettled-v4.patch` (sha256 d2faf7c6), one commit, 5708c880 (tree 3348562a). A plain
+`git am` over 52da0d17 gives tree 3348562a (checked in a fresh worktree: no file needs -3).
+
+**What is the same as v3, to the byte:** `ui/views/garage/GarageWorkspace.cpp` (blob c0da2935) and
+`tests/shell/app/GarageUnsettledTest.cpp` (blob dae381dd). **The one change is in `tests/shell/CMakeLists.txt`:** the
+new case file is added to the app program's list on the same line as `FullRateCurveTest.cpp`, which came in with the 32.
+Both names are kept; the cherry-pick's one conflict was that line.
+
+**The tier on 5708c880** (N4's file under it), every tree from empty, 04:57 to 05:57 UTC:
+- lint ok (804 sources);
+- the `dev` tree with no warning of ours: passed 1170, failed 1, skipped 0 of 1171. The one red is `host.sim.bakes`:
+  `EngineTest.cpp:1698` (`REQUIRE(knockLimitCurrent(build, *sim))`, the shipped V12), five times and nothing else. It
+  is N4's and the bake's, as on v3: N4's file raises `kKnockBakeVersion` 7 to 8 and `kCamBakeVersion` 5 to 9, so the
+  shipped tables are stale until the window's values bake. MEASURED: the same entry alone on 9870ef29 (no N4 file)
+  passed all 27 cases; alone again on 5708c880's build it failed the same five.
+- the app tree with no warning of ours: the window step passed 22, failed 0, skipped 0 of 22; its other `shell.`
+  entries passed 47, failed 0, skipped 0 of 47.
+- All together: passed 1239, failed 1, skipped 0 of 1240.
+
+VER-F's LOW (each line in its curve's ink) is still for the next touch.
