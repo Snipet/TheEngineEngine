@@ -1030,3 +1030,25 @@ its engine keeps the pressure it stands at"**. It is `s1-high-band-day`'s (15a),
 its own entry, and it passed in the tier (229/1152). It is not `d-signed-speed`'s. That file's one new case ("the
 speed's way: rolling back is under nought ...", `ReverseTest.cpp`) runs inside an existing vehicle entry and adds none
 by `ctest -N`.
+
+**THE BOOSTED BUILDS' AXIS IS SCATTER TO ABOUT A PER CENT (P, measured, 02:22; the lead's 01:02 (2)).** The nudge was
+S1's meaningless one: the wall's redesign drift at `sim/exhaust/duct.fm:379` set to 1.49 or 1.51 for 1.5, on the
+window's `sim` faccf7a1 without the wall. It was run on one binary with `cams.py`, against faccf7a1's own bake. A 1.50
+control (textually different, the same float) gives the same result to the bit on all three builds.
+The knock axis y[1..3], the cells moved (of 64), and their largest move:
+
+| nudge | kei-660-triple-turbo | turbo-four-20-gdi | small-block-57-carb |
+|---|---|---|---|
+| 1.49 | -0.70 / -0.93 / -1.05 %; 4 cells, 0.42 deg | -0.73 / -0.92 / -1.01 %; 29 cells, 3.27 deg; cam 8 | -0.0019 / -0.0027 / -0.0033 %; 1 cell, 0.04 |
+| 1.51 | -0.91 / -1.21 / -1.36 %; 4 cells, 0.43 deg | -0.60 / -0.75 / -0.82 %; 28 cells, 2.70 deg; cam 10 | -0.0023 / -0.0033 / -0.0039 %; 1 cell, 0.02 |
+
+**So the wall's 0.7 % on the kei (and 0.8 % on the turbo four) is inside what a change that means nothing gives.**
+- The boosted builds' load axis is a coin to about 1 %.
+- The turbo four's knock table is a coin in 28 or 29 of 64 cells, up to 3.3 deg.
+- The NA axis is a coin in its 5th to 6th significant digit.
+What this means:
+- **For the owner's table of moved cells in any values bake:** a boosted build's moved cell is read against that depth.
+- **For the rounding card:** four or five digits holds the NA axes. It cannot hold a boosted axis that moves by a per
+  cent for nothing, because a grid coarse enough to hold it would be coarser than the table's purpose. A boosted axis
+  would want to be set from the build's stated boost, not measured from a run. That is C's to weigh.
+The wall still lands with a values bake. Data: `docs/handoffs/probes/p-boosted-axis-nudge.txt`.
