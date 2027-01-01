@@ -136,3 +136,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 01:09) Stage 1 on faccf7a1 (97dc4133): KEYS ONLY: knockLimitKey 57, camInKey 29, stillKnocking.key 9, no cell, no axis; bake-maps c03c5e42; ui.build 34.74 s. Chain on 070dcefd (da9d010b) started 01:09.
 (1 Jan 01:16) opened-parts OUT (VER3 HIGH). Window final at faccf7a1 (607e7acd). KEYS COMMIT 5501c828 HELD: tree 90d2c8d659e45059e488a36e95c607cc709a58a5, builds 8b7ab8f3; patch p-window-keys.patch 41ada483, patch-id feb55884. Sent to lead, IE-C, X.
 (1 Jan 01:20) 20b/20c laid plain, keys cherry-pick plain: tree 88ff5605 (builds 8b7ab8f3). Day tier on 90d2c8d6 from clean build started 01:19.
+(1 Jan 01:21) Card: round the knock axis at the bake (S1's thought), for C with the tie rule; cost one bake version, a values bake.
