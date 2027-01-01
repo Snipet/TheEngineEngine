@@ -3250,3 +3250,6 @@ a night, 11 to 14 %. b8 and b10 re-read under the final bounds: red on 45 of 45 
 Prediction, before the run, the whole default tier (ctest -LE nightly) on 22c1b6ed + the patch (wtWIN, the scratch
 hook in Twin.h taken out first): every entry passes but the window's own known reds, if any; the patch touches a
 nightly case alone, so the default tier is the window's without it.
+
+Read (04:37Z), the whole default tier on 22c1b6ed + g-rebuild-row-hold: 1151 passed, 1 failed, 0 skipped of 1152; the red
+host.sim.bakes, the window's known (the knock table keyed to the program). As predicted. VER-S: GO (04:20Z).
