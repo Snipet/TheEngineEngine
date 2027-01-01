@@ -1968,3 +1968,7 @@ silenced.
   (`tests/ui/build/GearsTests.cpp`); no `sim`, no content, no entry added or renamed. VER-E reads it. P laid it at the
   head (4th, after the three) at 10:45, with all behind it plain: `sim` 4719dd24 unmoved, tree 5a71c848 (without the key
   line).
+- IE-C matches (B)'s fifteen with FP's file and without H2's key: tree `5a71c8487705b395036e204392021f119d6d3e49`,
+  P's to the hash.
+- **`iec-look-slash-v2` 430a0083** (in place of cc8a4da6; VER3: GO, no findings) goes after `ie3-bank-glide` and K's
+  four shards, before P's keys commit. It touches `scripts/windows-look.py` and `scripts/test-windows-look.sh` alone.
