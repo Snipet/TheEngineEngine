@@ -20,6 +20,7 @@
 | 12 | `heat-switch-keeps-v2` (the first form: section 5) | `94c04a54` | GO WITH 2 LOW | 1 Jan 04:15 |
 | 13 | `s1-wall-carry-v3`, its new cases (v4 to come) | `983d48b3` | GO WITH 1 LOW, only behind `n4-outlet-heat` | 1 Jan 04:38 |
 | 14 | `s1-wall-carry-v4` | `1c3fb4d9` | GO, only behind `n4-outlet-heat` | 1 Jan 05:22 |
+| 15 | `c-compiles-joined` | `07561abc` | GO WITH 1 LOW | 1 Jan 07:03 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -171,3 +172,13 @@ Read for what is new since v3 (section 13). Section 13's condition stands: behin
 - **The bypass row** is held as G's others: 0.979 early and 1.016 settled, within 30 %. The case's own words say that this row will not see the tick come back; the idle's case does.
 - **Run:** the three night cases by ctest, two at once: 3 of 3: the idle's 76 s, the typed length's 261 s, G's whole rebuild case 1488 s (four processes on the machine for part of it).
 - **Not run:** the tier (S1's was running); `ui.build.exhaustnightly` on N4's cure; the exhaust's other nights.
+
+## 15. `c-compiles-joined` `07561abc` (C): GO WITH 1 LOW
+
+- **Base:** main 0e841ee6. One file of tests; `sim` d872f13f unchanged; with it `tests` 16c93669. No warning.
+- **The four counts and the saturation report** each join the compiles still running first. Right (read): `finishAll()` joins only what runs, and a program nobody holds is freed before its thread ends, so the next `of()` starts its own.
+- **The turns measure's compile end** is the object in flight, found again right after the first service lets go, and held only until it is ready. It can only find that compile: seconds of it are left. The new check, over 1 s, refuses the 0.018 s that was read before. Here the compile read 24.0 to 33.1 s.
+- **The backstop at 1.0 s** closes section 9's LOW: the wait's step at 2.5 s for 20 ms, green there, is red here at 3406.
+- **LOW, not reachable as shipped:** the block above the drop's section (3367 to 3369) asks that a Full program be ready at once, and a compile of its Economy twin left running would be found in its place: red at 3369 when planted. No other case in that entry compiles a twin. Move the first `finishAll()` above that block.
+- **Run:** the saturation report straight before the keep case (seed 4), four abreast: 4 of 4 green. The drop's case green, 28 s. `host.sim.economy.measure` by ctest: green, 175 s.
+- **Not run:** the tier (C's 1127 of 1127); IE-C's four seeds over the whole night's filter; macOS, Windows.
