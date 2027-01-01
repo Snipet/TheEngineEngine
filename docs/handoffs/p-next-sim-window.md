@@ -1411,3 +1411,19 @@ stand as filed.)
 
 - **A red at `EngineTest.cpp:3406`, `:3509`, `:3750`, `:3773` or `:3974` with a count of compiles off by one is this
   hazard.** It was named 1 Jan 04:42 and has not been run again. The window mends it, with C's row 33.
+
+**The turbo window's order, three lines (the lead, 04:46, from IE-C's trial lay, now 31 files, tree 2f130ae5, `sim`
+ddd36321, building again):**
+1. **A dependency nobody had written.** S1's wall (`s1-wall-carry`, v3 today, v4 coming) calls `test::keptPlayer()`,
+   which only `s1-one-player-v2` brings.
+   - **`s1-one-player-v2` 7baec63e (VER-E: GO) is in the turbo window, BEFORE the wall.**
+   - N1's `n1-one-bench` 9aa5e7fb rides straight before it. It is tests only (two benches on one player, ended by
+     braces), and VER-E reads it. S1's hunk in `EngineTest.cpp` lies clean over it.
+2. **HEAT's form A is re-laid over 9870ef29 as a v4** (its sum follows).
+   - It answers IE-C's question with a case: a kept player's reset takes `line` back, so no seed leaks.
+   - It carries `line` for two of N1's new writes in `RadiateTest.cpp`, which its own lint rule caught.
+   - S1's wall v4 writes its one seed (`WallRemakeTest.cpp:77`) through the same helper, so it is clean before or after
+     form A.
+3. **For the window AFTER** (with the duck and the glide): HEAT's `heat-duck-click`, tests and words, over the glide.
+   C's read of the duck's v2 found that the pick case's window began two samples late, so a fall made a step was not
+   heard. It is mended: the step reads red at up to 13.6 of an idle, and the duck as it is reads 0.59 at most.
