@@ -1675,3 +1675,43 @@ Both end hashes move again when the glide v2 and L's trim are filed.
 - For (C): D has lent G's two lines in `engine.fm` on one condition: the valve laws are asked again at the end of
   `configure()`, since the draft's sound hung on the host's block size from the first call. G's draft moves to that form
   before it is filed.
+
+**For C's knock version 9 (C asked at 06:58; P answered at 06:55):**
+- The files of (C) that touch `host/src/Predict.cpp`, `Bake.cpp`, `Dyno.cpp` or the rig, found by grepping every
+  candidate's diff: **`n4-predict-settled`** 40c09cd3 (Bake.h, Predict.h, Predict.cpp) and **`heat-predict-start`**
+  9ca729a7 (Predict.h, Predict.cpp). No other file of (C) touches them.
+- (B) touches none of them either. Its `host/` files are the duck v2's and the glide's: Build, SimHost, Telemetry.
+- Laid over the 33 in this order, all plain, `sim` a72c92b5: `n4-predict-settled`, `heat-same-engine-v4` (a503baca),
+  `heat-predict-start`, `heat-one-road-v3`.
+- **P's recommendation to the lead:** C lays its file over `n4-predict-settled` AND HEAT's form A group, since form A
+  moves baked cells and must sit under the one values bake anyway, so that C lays it once. C's base is then (B)'s tree
+  plus these. The lead rules.
+
+**RULED (the lead, 06:55): FORM A SITS UNDER C's v9.** This CORRECTS the 02:45 list, which put form A after the values
+bake: form A moves baked cells, so it lies under the ONE bake.
+- **The order in (C) for everything that touches `Predict`, `Bake`, `Dyno` or the rig:**
+  1. `n4-predict-settled` 40c09cd3;
+  2. `heat-same-engine-v4` a503baca (filed 06:53; VER-S reads the re-lay);
+  3. `heat-predict-start` 9ca729a7;
+  4. C's knock version 9;
+  5. then the cam band (cam 10), in the same bake.
+- `heat-one-road` (a v4 to come; it meets the duck in `SimHost.cpp`) touches none of C's files, and takes its place by
+  what lies plain.
+- **C's base, two things kept apart:**
+  - **to write and measure on:** the 33 + `n4-predict-settled` + form A v4 + `heat-predict-start`, which P laid all plain
+    at 06:56: **tree 3e3fbd0c, `sim` a72c92b5.** C does not wait for (B)'s final form.
+  - **to be filed:** C's patch is shown by git to lie plain over (B)'s final tree plus those three (P or IE-C lays it),
+    and its night case is run once there before the bake. So C lays once.
+
+**CORRECTION (P, 06:59; C found it): C's write base is tree `d69d7285`, NOT 3e3fbd0c.** P's 3e3fbd0c had
+`heat-one-road-v3` on top: it was left from P's first trial lay, which had four files. P read the worktree's head without
+reading its log. P's trees after each file over the 33 (6819a64b), the same as C's to the hash:
+
+| after | tree | `sim` |
+|---|---|---|
+| `n4-predict-settled` 40c09cd3 | 929877c8 | faccf7a1 |
+| `heat-same-engine-v4` a503baca | f6d8da09 | a72c92b5 |
+| `heat-predict-start` 9ca729a7 | **d69d7285** | a72c92b5 |
+| (and `heat-one-road-v3` 7912f03d, not in C's base) | 3e3fbd0c | a72c92b5 |
+
+The `sim` is a72c92b5 on both, so C's measure stands.

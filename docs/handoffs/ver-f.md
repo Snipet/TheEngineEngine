@@ -99,6 +99,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
+| `g-pipe-mean-v2-DRAFT.patch` (`fb28c71d…`), a draft | no verdict: **one HIGH** (an exhaust flap counts the pressure twice), one MEDIUM (section 105) |
 | C's knock rule (`kKnockBakeVersion` 9), before it is filed | no verdict: what I will hold it to (section 104, which takes the place of 103's part 4) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
@@ -2743,3 +2744,30 @@ Where the engine does knock the cure keeps the read, but 26 of 393 come down by 
 | 300, cured | 26 to 31 | 3.1 to 3.7 |
 
 Held to, on a cured bake made on the tree it lands with: at 1000, at most **8** knocks and **3.0** degrees in every one of five nudged runs; at 300, at most **20** and **3.5**.
+
+## 105. G's draft `g-pipe-mean` v2 (`fb28c71d…`): read and run as a draft; no verdict
+
+*1 January 2027, 06:42 to 07:07 UTC. Laid on `sim` `faccf7a1` (`sim` `a16c10cd`, `tests` `bdbfe5f0`, as G's). The sim's lines all read; the tests' not all. Built whole, 0 warnings; the exhaust's 56 default cases and the diesel's 36 green. Not run: the whole tier, the nightlies, the ear.*
+
+**HIGH, MEASURED: an exhaust flap counts the pipe's pressure twice.** `slots.fm:1302` carries the main pipe's density from the outside's pressure to the flap's (`mp->rho * pB / outside()`). With the draft `mp->rho` stands at the side's mean already. A flap shut (a diesel's exhaust brake), no fuel, held:
+
+| | Before | **The draft** | That line mended |
+|---|---|---|---|
+| Pickup 6.7, 1000 rpm | 123 kPa before it, 170 N m | **352, 294** | 123.5, 173 |
+| Pickup, 1500 | 228, 235 | **359, 314** | 244, 252 |
+| Tractor 15, 1000 | 131, 700 | **280, 789** | 128, 699 |
+| Tractor, shut to 0.10 only, 2000 | 75, 783 | **163, 860** | 76, 805 |
+
+- Mended by me as `pB / (mp->pMean > 0 ? mp->pMean : outside())`.
+- The brake's own case cannot see it: `truck-15l-six` has no turbine in the builder's exhaust, so the key is off; and near rated speed the flap's relief at 350 kPa holds both.
+- No shipped build has a flap. A person may fit one.
+- Beside it, READ: the main pipe behind the flap takes the pressure before it. Given the one after it instead, nothing here moves by over 2 %: LOW.
+
+**MEDIUM, MEASURED: "torque within 1.5 %" does not hold for the flat-plane.** Floored and held: 713 to 746 N m at 5000 (+4.6 %), 674 to 713 at 5900 (**+5.8 %**), 657 to 672 at 6800 (+2.3 %), the boost the same, no knock. The predicted curve: +3 to +7 % from 4570 to 7250. G read at 0.85 of the redline. The four within 2.8 %, the pickup 2.7, the three 2.6 but for one unsettled point. It may be true gas; it is not what the page says, and its tables and the owner's figures move with it.
+
+**LOW, MEASURED: the pipes' wall loss stays at the outside's pressure,** which G's own list (section 0, 3) had down to follow the mean. Followed (a wall made again at each 2 kPa): 1 to 4 kHz up by 0.7 dB and 8 to 16 kHz by 1.1 on the flat-plane at 3000 rpm, the four 0.3 to 0.5 at 2000, the vee 0.3 to 0.4, the pickup nothing.
+
+**What holds**
+- **The key and the bit, by my own census:** 305 files' sound hashed on both sims: **50 differ, 255 the same to the bit,** and the 50 are the builds with a turbine; the supercharged are among the 255.
+- **N4's law:** its figures right for a gamma of 1.35 (0.1296; 7.714), and it meets the line and its slope at the mean.
+- **`ui.build`'s ten minutes: load, not the form.** Alone on four turbo builds a refined curve takes 12 to 22 % longer on three and 12 % less on the pickup; the four 10 % more time a second of engine. That is no fourfold.

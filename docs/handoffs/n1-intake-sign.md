@@ -86,7 +86,23 @@ count 20 and 11. Only bands within 25 dB of that speed's loudest are counted.)
 **VER-G's note on these tables (`ver-g.md` section 74), and I agree: the DEPTHS are too small.** I took "true levels" for
 a straight chain. At level 0 the listener's compressor works: on the economy four 6 dB at the source comes out as 3.6 to
 6.0. Louder and quieter stand, as heard. The three rows "against its groups' powers", "3 dB under" and "past −6 dB" compare
-groups squeezed by different amounts. They are being made again at `spec.sound.level` −24, where VER-G found it straight.
+groups squeezed by different amounts. **They are made again here at
+`spec.sound.level` −24, where the chain is straight; these rows take the place of the three above** (06:42 to 07:00 UTC,
+594 renders):
+
+| at −24, today → flipped | Driver | Tailpipe | Engine bay |
+|---|---|---|---|
+| a build's largest move at any speed, the median | 2.3 dB | 0.07 dB | 2.1 dB |
+| the widest moves | +9.3, −5.1 | +1.9, −1.9 | +6.3, −10.4 |
+| the whole against its groups' powers, the mean | −0.1 → +0.2 | 0.0 → 0.0 | −0.6 → −0.2 |
+| the deepest build and speed | −6.2 → −3.3 | −1.0 → −1.1 | −6.2 → −7.8 |
+| builds more than 3 dB under in a band below 250 Hz | 14 → 11 | 4 → 3 | 20 → 16 |
+| builds past −6 dB in some band | 5 → 10 | 1 → 0 | 13 → 11 |
+
+- **The moves were too small, as VER-G said; the count of nulls was too LARGE,** the other way from what I expected: 11
+  today at the Driver, and it is 5. A group heard alone is squeezed otherwise than the whole.
+- **The finding stands, and is plainer:** at the Driver the deep bands double with the flip (5 to 10 builds). In the bay and
+  at the tailpipe they fall a little.
 
 ### VER-G, by the ear's measure, eight builds (no ear; on the glide's stack, without v2)
 
