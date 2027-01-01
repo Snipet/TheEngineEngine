@@ -1,8 +1,36 @@
 # The next two windows, tried early (IE-C)
 
-*1 Jan 2027, 09:20 UTC, at the lead's words of 04:36 and 05:56. TRIALS. Nothing here is laid for a push and nothing is decided by it; both trees will change. The pages of the files are P's ([p-next-sim-window.md](p-next-sim-window.md)). The window before them is in [iec-window-map.md](iec-window-map.md): tree `9870ef29`, and `6819a64b` with C's file, which came after these lays.*
+*1 Jan 2027, 12:04 UTC, at the lead's words of 04:36 and 05:56. TRIALS. Nothing here is laid for a push and nothing is decided by it; both trees will change. The pages of the files are P's ([p-next-sim-window.md](p-next-sim-window.md)). The window before them is in [iec-window-map.md](iec-window-map.md): tree `9870ef29`, and `6819a64b` with C's file, which came after these lays.*
 
 The order of the windows (the lead, 05:28): (A) the 32 and C's file; (B) H2's and HEAT's; (C) the turbo's.
+
+## WHERE I STAND: STOPPED at the owner's pause (the lead, 12:02), 12:04 UTC
+
+**Done and measured: (B)'s night, part A, on `e215639d`** (fourteen files over `6fd0c711`, `sim` `4719dd24`), four abreast, everything but `combo`: **177 of 177 green.** The exhaust's, core's, ui's, vehicle's and listen's 112 in 4018 s (10:15 to 11:22); the other 65 in 1948 s (to 11:55). Built, no warning. 327 night names, five new over the dealt lists. Every entry's seconds: `data/iec-next-windows/night-a-e215639d.tsv`. By H2's census it stands for `sim` `e2052fca` but for what is named below.
+
+| New or moved | four abreast | alone |
+|---|---|---|
+| core: the idle's flip | 827 s | not ended, stopped by me |
+| core: the engine's cases' full forms (the flip out of it) | 286 | not run |
+| core: the idle's rotaries | 165 | 166 |
+| core: the idle's aircon | 161 | 164 |
+| listen: the trim under a dragged bank or pin | 94 | not run |
+| listen: the step of n_eff under a drag | 95 | not run |
+
+**Laid, by git alone: (B) as nineteen files, tree `5768eb29248769777b90c4a7f8020cae706de3db`, `sim` `e2052fca`,** P's to the hash: FP's `fp-gears-redrawn-sure` 0a568b8c at the head, `h2-rotary-key` c45be21d after `h2-size-alone`, `k-core-flips-split` 21399900, `k-listen-shards` 2ede75c0 and `iec-look-slash-v2` 430a0083 at the tail. My by-hand path checks over what came since `e215639d`: nothing of the kind. **Not built by me.**
+
+**Stopped or never begun** (my own, by their ids): the four entries alone; the queue on `5768eb29`.
+
+**The exact next step, in this order:**
+
+1. Lay B's `b-economy-drop-joined` (head) when filed and read, and P's keys commit (last); match the tree with P's.
+2. Release build of it; "core: the idle's rotaries, one process" alone and both halves of `host.sim.nightly` (H2's line can reach them; nothing else of the night).
+3. The whole day tier on it, from the dev build, with lint: **`host.sim.bakes` must be green there for the first time in (B)**: say that it is. For K: the seconds of "core: the engine's cases", "core: the engine's flips and drags" and "core: the idle's cases", each with the tree's hash.
+4. The application and its window tests (22 by day), asan, both looks over all (B) changes from `6fd0c711`, `iec-pins.py` against K's lists.
+5. The five lists and the table of which run stood on which tree, on a page for the push.
+
+**Owed:** to K, step 3's seconds, and the flip alone if still wanted. To P, my hash of the final tree. To the lead, step 2 and 3's results.
+**Elsewhere of mine:** the window `a2c92d63` and its mend `6fd0c711`: [iec-window-map.md](iec-window-map.md), [iec-mend-proof-2.md](iec-mend-proof-2.md) ((d) waits on a2c92d63's two soak parts). Before a push: [iec-before-a-push.md](iec-before-a-push.md). Nothing of mine runs; no watcher is set. Free 26.3 GB.
 
 ## (B) nearly whole, over `6819a64b`
 
