@@ -2026,3 +2026,34 @@ then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone
 - G's `g-converter-stated` is to be filed, with the two generated parameter lists (lent).
 - N4's paired-turbo corrections are WITHDRAWN as a card. The vee's two scrolls are held.
 - (C, 10:59) Rows 2 and 3 are taken as two cards of C's, after (B): each moved to simulated time, or to the [timing] entry that runs alone, with the bound said. Not before C's knock-bake file.
+- **The lead names the other two (10:59):**
+  - **row 6** (`WindowPostTest.cpp:155`): **B** takes it. Its paths are `tests/shell/**`, and the margin is wide (M3 read
+    0.28 ms of the 20). A card after (B).
+  - **row 4** (`ValvetrainLabTest.cpp:1058`): **H2** holds it, since the cam's stage and the valve's law are its ground.
+    If it is D's (the three calls of `valveLaws()`), H2 says so at once and hands it on. A card after (B), nothing for
+    (B).
+- **Row 1 is C's, not B's**, as B showed by the trailer of 3961b1fa. B writes it on the lead's lend of
+  `tests/host/EngineTest.cpp` lines 3530 to 3560, in C's form of `:3443`, filed only with C's yes:
+  `b-economy-drop-joined`, at (B)'s head. VER3 reads.
+- **Row 14** (`tests/sim/core/EngineTest.cpp:296`, X-007's 30 s) is wide by design and is left as it is, though four of
+  (B)'s files touch that file. No rider.
+- **K's split of "core: the engine's cases, one process"** (the [flip] and [drag] cases into an entry of their own;
+  `tests/sim/core/CMakeLists.txt`, lent by the lead) goes at the end of (B)'s tests files, beside K's `listen.sim`
+  shards.
+
+**(C), A RULE OF ORDER (the lead, 11:00, on N4's measure of 10:59):** G's pipe's mean (v2, 515d674e, NOT FILED; or the v3
+G is making) **LANDS WITH OR AFTER N4's turbo files and the 2.0 diesel's v3 (`n4-diesel-110-kw-v3`, 48ff01bb), NEVER
+BEFORE THEM.**
+- The shipped 2.0 diesel on v2 surges at its 2-3 gear change 7 times of 8: the boost falls 69 to 72 kPa in 50 ms, and
+  the flow to -27 g/s. VER-G found it, and N4 met it again.
+- N4's diesel on v2: 0 of 8 (a fall of 31 to 33 kPa).
+- N4's tree for it: `main`, the window's 26, (B)'s four, the wall check v2, v2 (`sim` 6e46e0ad), then its 25 turbo files
+  with the diesel's v3 and the predictor: `sim` ef0d1654.
+- **Tied to an open question of the owner's:** the owner may still refuse the 2.0 diesel's change. If they do, G's form
+  cannot land over the shipped diesel as it is.
+
+**KNOWNS, with N4's figures (today's physics, floored and held):**
+- the 2.0 diesel at 1610 rpm swings 238 to 269 N m, about once in two seconds;
+- the 6.7 pickup swings 20 to 40 N m of 780 to 975, once in two or three seconds;
+- the tractor at 604 rpm swings 1425 to 1600 N m, once a second; at 850 rpm, 2208 to 2328, 1.3 times a second (the one
+  that is felt).
