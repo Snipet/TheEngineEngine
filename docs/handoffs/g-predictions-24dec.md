@@ -2912,3 +2912,15 @@ face's lowest over its own mean while open / the guard's share of open samples):
   acts too (4.5 to 14 %), so no point of "where it does not act" was found among these.
   Seen beside it, said: pristine's own lowest at a cruise is 0.43 to 0.59 of its mean, the five the lowest: the 0.55
   of N3's sources is a figure at load; a light load's pipes ring deeper on pristine too.
+
+Prediction (00:26Z, 1 Jan), study (a) for a later window (a page, no file): which part of the mend gave the builder's six
+its +3 to 5 dB, each ALONE on pristine: R-after (the pipes after the turbine at their side's mean; those before it at
+the outside's, so the valve's gain reads 0; today's steepening on), R-gain (no pipe at a mean; the valves handed the
+port's mean, outside + pTurb; today's steepening on), R-steep (no mean, no gain; the key's pipes read linearly). Bars
+per remnant: the six's whole level (the bench's left channel, [.gsound], its four rows) against today; X-051 by the
+folder's swap; diesel.brakes by the swap; the face's lowest over its mean floored and at a cruise ([.gclampbars]).
+  (a) the six's rise is mostly R-gain's: at least 2 of the 3 to 5 dB at the redline rows (the valve's gain sets how
+      much each release puts into the pipe); R-after under 1 dB; R-steep under 0.5 dB (it was within 0.3 of the law);
+  (b) X-051 GREEN on all three (the floors came from z at the mean before the turbine, which none of them has);
+  (c) diesel.brakes GREEN on all three (the brake was lost to the pre-turbine mean with steepening);
+  (d) the face's lowest over its mean at 0.55 or more floored on all three, as pristine.
