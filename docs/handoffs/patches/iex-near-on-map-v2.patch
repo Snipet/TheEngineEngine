@@ -1,0 +1,174 @@
+From a41f5b321cb25d250f060d40ab8760975b904480 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 01:55:35 +0000
+Subject: [PATCH] tests/ui/build: AIR's two names in a running engine: each
+ point on the map has its name, and no count of the rest
+
+ui.build.overprint.near plays the twin rotary into AIR's own small map and asked that both names be seen in over 75 frames of 300,
+a guard against a run that shows nothing. Most of the frames it counted had a point past the map's edge, where a name may go: 73
+to 81 came of moving the displacement by hundred-thousandths, and the turbo window's order stands on 73.
+
+What it is there to hold is said instead, of each point by itself. In every frame with it on the map as it is drawn, whoever's
+map and wherever the other point is, its name is there: none is lost, of the first's 47 to 50 frames and the second's 294 to 296
+over nine such hairs. And the drive did show something: each point on the map in 20 frames at the least, and 100 px along it
+(335 at the least, over the same nine). An engine that never runs fails the first, one that only idles the second; the old count
+passed the idling one.
+
+That drive never has the first point on the map and the second past it, so ui.build.overprint.named holds it at every fourth px:
+with either point past the edge the other keeps its name (VER-F's find).
+
+A dot is now a disc: two short stretches of the trail, as square, were taken for the points twice in the nightly's drives.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 84 ++++++++++++++++++++++++++++---
+ 1 file changed, 77 insertions(+), 7 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index fd8924ae..f55c0f19 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -611,12 +611,14 @@ namespace
+             bool points = false, names = false;
+             float x[2]{}, y[2]{}, away = 0.0f;
+             bool strays = false;   // a name past the eight is nearer the other point
++            bool named[2]{};       // each by itself: its own sign is drawn within 20 px of it
+         };
+         const auto look = [&](double flow, double ratio, double flow2, double ratio2) {
+             for (const auto& [name, v] : { std::pair{ "boost.flow[0]", flow }, std::pair{ "boost.ratio[0]", ratio }, std::pair{ "boost.flow[1]", flow2 }, std::pair{ "boost.ratio[1]", ratio2 } })
+                 stage.engine.set(name, v);
+             host.tick(1);
+-            const auto& prims = TEE_DRAW(host).prims;
++            const funkgui::PrimList& frame = TEE_DRAW(host);
++            const auto& prims = frame.prims;
+             const auto text = [&](std::size_t k) { return k < prims.size() && static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
+             const auto dot = [&](std::size_t k) {
+                 const float w = prims[k].x1 - prims[k].x0;
+@@ -639,6 +641,14 @@ namespace
+                             s.away = std::max(s.away, std::hypot(0.5f * (t.x0 + t.x1) - s.x[n], 0.5f * (t.y0 + t.y1) - s.y[n]));
+                         }
+                     }
++                    const std::string words = said(frame);
++                    std::size_t glyph = 0;
++                    for (std::size_t q = 0; q < k; ++q)
++                        glyph += text(q);
++                    for (std::size_t q = k + 2; q < k + 4 && text(q); ++q, ++glyph)
++                        for (std::size_t n = 0; n < 2; ++n)
++                            s.named[n] = s.named[n] || (words[glyph] == static_cast<char>('1' + n)
++                                                        && std::hypot(0.5f * (prims[q].x0 + prims[q].x1) - s.x[n], 0.5f * (prims[q].y0 + prims[q].y1) - s.y[n]) <= 20.0f);
+                     for (std::size_t n = 0; n < 2 && s.names; ++n)
+                     {
+                         const funkgui::Prim& t = prims[k + 3 - n];
+@@ -685,6 +695,22 @@ namespace
+         CHECK_MSG(strayed <= 20, std::to_string(strayed) + " names past the eight are nearer the other point");
+         CHECK_MSG(nameless == 0, std::to_string(nameless) + " places of the point with a name left out, first " + first);
+         CHECK_MSG(worst <= 20.0f, "a name " + std::to_string(worst) + " px from its point");
++        // and one point's name does not go with the other's: each in turn past the map's right edge, where its own may go, the other at
++        // every fourth px of the map (the drives below never have the first on the map and the second past it: VER-F)
++        for (const int out : { 1, 0 })
++        {
++            int places = 0, lost = 0;
++            for (int y = 0; y <= kHigh; y += 4)
++                for (int x = 0; x <= kWide; x += 4)
++                {
++                    const double edge = (kWide + 24) * px, mid = 1.0 + 0.5 * kHigh * py, f = x * px, r = 1.0 + y * py;
++                    const Seen s = out == 1 ? look(f, r, edge, mid) : look(edge, mid, f, r);
++                    places += s.points;
++                    lost += !s.named[1 - out];
++                }
++            CHECK_MSG(places == (kWide / 4 + 1) * (kHigh / 4 + 1), std::to_string(places) + " places with point " + std::to_string(out + 1) + " past the edge");
++            CHECK_MSG(lost == 0, "point " + std::to_string(out + 1) + " past the edge: the other's name left out at " + std::to_string(lost) + " places of the map");
++        }
+         return 0;
+     }
+ 
+@@ -723,8 +749,8 @@ namespace
+             host.resize(1100, 700);
+             ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
+             std::vector<float> l(800), r(800);
+-            int moves[2]{}, seen = 0, nameless = 0;
+-            float worst = 0.0f, was[2][2]{};
++            int moves[2]{}, seen = 0, nameless = 0, on[2]{}, lost[2]{};
++            float worst = 0.0f, was[2][2]{}, least[2]{ 1e9f, 1e9f }, most[2]{ -1e9f, -1e9f };
+             for (int i = 0; i < frames; ++i)
+             {
+                 auto& u = run.player->controls();
+@@ -737,11 +763,12 @@ namespace
+                 if (i < 150)
+                     continue;
+                 host.tick(1);
+-                const auto& prims = TEE_DRAW(host).prims;
++                const funkgui::PrimList& frame = TEE_DRAW(host);
++                const auto& prims = frame.prims;
+                 const auto text = [&](std::size_t k) { return static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
+-                const auto dot = [&](std::size_t k) {
++                const auto dot = [&](std::size_t k) {   // (a disc: two short stretches of the trail were as square)
+                     const float w = prims[k].x1 - prims[k].x0;
+-                    return !text(k) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f;
++                    return static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f;
+                 };
+                 bool found = false;
+                 for (std::size_t k = 0; k + 3 < prims.size() && !found; ++k)
+@@ -760,6 +787,40 @@ namespace
+                         }
+                         ++seen;
+                     }
++                // Each point by itself, on the map as it is drawn, whoever's map: from no flow and a ratio of 1 to its right edge,
++                // where "kg/s" ends. There it has its name, in every frame, wherever the other point is. The points and then the
++                // names, "2" and "1", are drawn after the axis's words; one off the card is not drawn at all, so a point is known
++                // by its size (the first's is a px the wider) and a name by its sign.
++                const std::string words = said(frame);
++                if (const std::size_t unit = words.rfind("kg/s"); unit != std::string::npos)
++                {
++                    const float right = inkOf(frame)[unit + 3].x1;
++                    std::size_t k = 0, glyphs = 0;
++                    for (; k < prims.size() && glyphs < unit + 4; ++k)
++                        glyphs += text(k);
++                    while (k < prims.size() && !dot(k))
++                        glyphs += text(k++);
++                    const funkgui::Prim* point[2]{};
++                    for (; k < prims.size() && dot(k); ++k)
++                        point[prims[k].x1 - prims[k].x0 > 13.5f ? 0 : 1] = &prims[k];
++                    for (int n = 0; n < 2; ++n)
++                    {
++                        const std::string of = "[" + std::to_string(n) + "]";
++                        if (point[n] == nullptr || !(run.get("tel.boost.flow" + of) >= 0.0) || !(run.get("tel.boost.ratio" + of) >= 1.0))
++                            continue;
++                        const float x = 0.5f * (point[n]->x0 + point[n]->x1), y = 0.5f * (point[n]->y0 + point[n]->y1);
++                        if (x > right)
++                            continue;
++                        bool named = false;
++                        for (std::size_t q = 0; q < 2 && k + q < prims.size() && text(k + q); ++q)
++                            named = named || (words[glyphs + q] == static_cast<char>('1' + n)
++                                              && std::hypot(0.5f * (prims[k + q].x0 + prims[k + q].x1) - x, 0.5f * (prims[k + q].y0 + prims[k + q].y1) - y) <= 20.0f);
++                        ++on[n];
++                        lost[n] += !named;
++                        least[n] = std::min(least[n], x);
++                        most[n] = std::max(most[n], x);
++                    }
++                }
+                 // (air pushed back through a compressor is off the map, to its left; one that lowers the pressure, as for a frame of a
+                 // blip, is under the map's foot, a ratio of 1: by 0.1 it is among the axis's numbers)
+                 const auto onMap = [&](const char* n) { return run.get(std::string("tel.boost.flow[") + n + "]") >= 0.0 && run.get(std::string("tel.boost.ratio[") + n + "]") > 0.9; };
+@@ -767,7 +828,16 @@ namespace
+             }
+             const std::string at = std::string(file) + (sketch ? ", the page's own map: " : ": ");
+             CHECK_MSG(worst <= 20.0f, at + "a name " + std::to_string(worst) + " px from its point");
+-            CHECK_MSG(seen > (frames - 150) / 4, at + "both names in " + std::to_string(seen) + " frames only");
++            // The drive did bring each point onto the map and along it, or the lines above say nothing: an engine that never ran reads no
++            // frame. (Once the frames with both names were counted, for over 75: most of them had a point past the map's edge, where a
++            // name may go, and 73 to 81 came of moving the displacement by hundred-thousandths.)
++            for (int n = 0; n < 2; ++n)
++            {
++                const std::string it = at + "point " + std::to_string(n + 1) + ": ";
++                CHECK_MSG(lost[n] == 0, it + std::to_string(lost[n]) + " frames of " + std::to_string(on[n]) + " on the map with its name left out");
++                CHECK_MSG(on[n] >= 20, it + "on the map in " + std::to_string(on[n]) + " frames only");
++                CHECK_MSG(most[n] - least[n] >= 100.0f, it + std::to_string(most[n] - least[n]) + " px along the map");
++            }
+             if (!sketch)
+                 CHECK_MSG(nameless == 0, at + std::to_string(nameless) + " frames with a point on the map and no name");
+             CHECK_MSG(moves[0] + moves[1] <= 100, at + "moved " + std::to_string(moves[0]) + " and " + std::to_string(moves[1]) + " times");
+-- 
+2.43.0
+

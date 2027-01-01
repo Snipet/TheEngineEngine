@@ -245,7 +245,9 @@ The four asked for are the first two rows: none stops, none over. **The first th
 
 **Tests on that stack** (tree `37c299c1`): `ui`'s day tier 504 of 504, lint 0 (22:05 to 22:10 UTC).
 
-**Its night is VOID: the disk was full** (22:10 to 22:56 UTC). 23 passed, 3 failed, 4 never finished; stopped by IE-3 at the 27th. The three: `ui.build.inspect.pictures`, `ui.build.rows.focus.pictures`, `ui.build.rows.pictures`, each "no picture written"; IE-3's own old build trees had filled the machine, 0 bytes free when read at 22:55. Neither green nor red. Lines and logs: [probes/ie3-void-night.txt](probes/ie3-void-night.txt). To come, by ruling: the three alone with the disk free; if green, one whole new night with the free space read before and after (void again under 2 GB).
+**Its night is VOID: the disk was full** (22:10 to 22:56 UTC). 23 passed, 3 failed, 4 never finished; stopped by IE-3 at the 27th. The three: `ui.build.inspect.pictures`, `ui.build.rows.focus.pictures`, `ui.build.rows.pictures`, each "no picture written"; IE-3's own old build trees had filled the machine, 0 bytes free when read at 22:55. Neither green nor red. Lines and logs: [probes/ie3-void-night.txt](probes/ie3-void-night.txt). **The three alone, the disk free: 3 of 3** (1 Jan, 02:06 to 02:07 UTC, the same tree): it was the disk, measured.
+
+**Its whole new night: 30 of 30** (1 Jan, 02:07 to 02:58 UTC, alone; tree `37c299c1` before and after; 14,727 MB free before, 14,726 after). `heat-same-engine-v3` and `heat-one-road-v3`, filed since, are not in it.
 
 ### The probe
 

@@ -1,0 +1,273 @@
+From 7b5c770d79f14246f228019cd301d5a45cd33cf0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 00:55:27 +0000
+Subject: [PATCH] tests: one compiled player a process where a case made its
+ own
+
+test::keptPlayer() (tests/sim/Twin.h): one player at 48 kHz, reset at each taking, a fresh one to the bit
+(EngineTest). Taken by the exhaust's engine cases of the day, the core's that asked a fresh Bench for its
+own sake, and the road's coasting pair. The exhaust's part-2 entry compiled sim/ eleven times, now twice.
+Every line these entries print is the same but for times. Left alone: EngineTest's own proof, and the cases
+that need two players alive.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ tests/sim/Twin.h                       | 13 +++++++++++++
+ tests/sim/core/GearsTest.cpp           |  2 +-
+ tests/sim/core/GeometryInPlaceTest.cpp |  8 ++++----
+ tests/sim/core/IntakeZeroTest.cpp      |  4 ++--
+ tests/sim/exhaust/BangTest.cpp         |  2 +-
+ tests/sim/exhaust/RadiateTest.cpp      | 10 +++++-----
+ tests/sim/exhaust/RebuildGlideTest.cpp |  2 +-
+ tests/sim/exhaust/RebuildKindTest.cpp  |  2 +-
+ tests/sim/exhaust/TailJunctionTest.cpp |  4 ++--
+ tests/sim/exhaust/ValveTest.cpp        |  4 ++--
+ tests/sim/vehicle/RoadSpeedTest.cpp    |  2 +-
+ 11 files changed, 33 insertions(+), 20 deletions(-)
+
+diff --git a/tests/sim/Twin.h b/tests/sim/Twin.h
+index 746c29f2..26410baf 100644
+--- a/tests/sim/Twin.h
++++ b/tests/sim/Twin.h
+@@ -41,6 +41,19 @@ namespace tee::test
+         return player;
+     }
+ 
++    // One compiled player at 48 kHz for the whole process (some 7.5 CPU-s a compile), never destroyed (01-rules.md section
++    // 4), reset at each taking: a fresh one to the bit (tests/sim/core/EngineTest.cpp, "a kept player reset is a fresh
++    // player, to the bit"). One taker at a time: a case that needs two players alive makes its own (enginePlayer)
++    inline EnginePlayer* keptPlayer()
++    {
++        static EnginePlayer* kept = nullptr;
++        if (kept == nullptr)
++            kept = enginePlayer(48000.0).release();
++        else
++            kept->reset(48000.0);
++        return kept;
++    }
++
+     inline EngineBuild engineBuild(const EnginePlayer& player, const std::string& name)
+     {
+         EngineBuild build;
+diff --git a/tests/sim/core/GearsTest.cpp b/tests/sim/core/GearsTest.cpp
+index 652e727d..cc9ea217 100644
+--- a/tests/sim/core/GearsTest.cpp
++++ b/tests/sim/core/GearsTest.cpp
+@@ -223,7 +223,7 @@ TEST_CASE("Item 19's mend: the capped diesels' air path is the uncapped one's",
+ // 3605efe7 + item 15 without item 19). Reading the capped redline would shorten it by a fifth.
+ TEST_CASE("Item 19's mend: a capped diesel's gearing is the uncapped one's", "[core][engine][gears]")
+ {
+-    Bench b("diesel-marine-v12", true);
++    Bench b("diesel-marine-v12");
+     b.start();
+     b.ctl().mode = 1;
+     b.play(0.5);
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index 43ad4196..01e78de4 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -259,7 +259,7 @@ struct Returned
+ };
+ Returned returnedAt(const char* build, double factor, bool drag)
+ {
+-    Bench b(build, true);
++    Bench b(build);
+     b.start(1.5);
+     std::string error;
+     const double was = b.field("spec.engine.bore");
+@@ -474,7 +474,7 @@ struct DialDrive
+ };
+ DialDrive dialDrive(double to, double rate)
+ {
+-    Bench b("combo/small-four", true);
++    Bench b("combo/small-four");
+     b.start(1.5);
+     std::string error;
+     REQUIRE(b.player().setSpec("engine.displacement", 0.0016, error));
+@@ -709,7 +709,7 @@ TEST_CASE("geometry in place: a big engine at rest keeps the pipes its configure
+                                                               {"archetypes/v10-52", 61.09}};
+     for (const auto& [build, mm] : tip)
+     {
+-        Bench b(build, true);
++        Bench b(build);
+         b.start(0.5);
+         const double pipe = b.field("lay.pipeD");
+         const double tail = b.field("lay.tailD");
+@@ -1039,7 +1039,7 @@ namespace
+ {
+ std::vector<double> dynoMeans(const char* build, bool drag)
+ {
+-    Bench b(build, true);
++    Bench b(build);
+     b.start(1.5);
+     b.ctl().mode = 2;
+     b.ctl().dynoSpeed = float(3000.0 * 3.14159265358979 / 30.0);
+diff --git a/tests/sim/core/IntakeZeroTest.cpp b/tests/sim/core/IntakeZeroTest.cpp
+index 92b2e5b9..844723bb 100644
+--- a/tests/sim/core/IntakeZeroTest.cpp
++++ b/tests/sim/core/IntakeZeroTest.cpp
+@@ -20,13 +20,13 @@ TEST_CASE("an intake size set back to 0 on a running engine is the derived one a
+     {
+         double throttle0 = 0.0, plenum0 = 0.0, bypass0 = 0.0;
+         {
+-            Bench fresh(build, {}, true);
++            Bench fresh(build);
+             fresh.start(1.5);
+             throttle0 = fresh.field("intk.aThrottle");
+             plenum0 = fresh.field("intk.vPlenum");
+             bypass0 = fresh.field("intk.aBypass");
+         }
+-        Bench b(build, {}, true);
++        Bench b(build);
+         b.start(1.5);
+         REQUIRE(b.field("intk.aThrottle") == throttle0);
+         REQUIRE(b.field("intk.vPlenum") == plenum0);
+diff --git a/tests/sim/exhaust/BangTest.cpp b/tests/sim/exhaust/BangTest.cpp
+index 706ff2bb..74dfdeb3 100644
+--- a/tests/sim/exhaust/BangTest.cpp
++++ b/tests/sim/exhaust/BangTest.cpp
+@@ -253,7 +253,7 @@ namespace
+     };
+     PipeBooks limiterBooks(const char* build, int kind, double seconds)
+     {
+-        static tee::EnginePlayer* player = tee::test::enginePlayer(48000.0).release();
++        tee::EnginePlayer* player = tee::test::keptPlayer();
+         player->reset(48000.0);
+         tee::applyBuild(*player, tee::test::engineBuild(*player, build));
+         auto set = [&](const std::string& path, double v) {
+diff --git a/tests/sim/exhaust/RadiateTest.cpp b/tests/sim/exhaust/RadiateTest.cpp
+index fede585f..92808aea 100644
+--- a/tests/sim/exhaust/RadiateTest.cpp
++++ b/tests/sim/exhaust/RadiateTest.cpp
+@@ -268,7 +268,7 @@ namespace
+ // impedance moved every sample: 5.9). The bound is that control's
+ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][engine][radiate][part-2]")
+ {
+-    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EnginePlayer* p = test::keptPlayer();
+     double tailAlone = 0.0, tailTyped = 0.0;
+     const double alone = cornerAfter(*p, 0.045, 0.045, false, &tailAlone);
+     const double typed = cornerAfter(*p, 0.045, 0.060, true, &tailTyped);
+@@ -297,7 +297,7 @@ TEST_CASE("a tail bore typed while idling is not heard as a tick", "[exhaust][en
+ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the engine's own corner at its open end",
+           "[exhaust][engine][radiate][part-2]")
+ {
+-    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EnginePlayer* p = test::keptPlayer();
+     const Older alone = boreCornerOlder(*p, 0.0, 0);
+     const Older dragged = boreCornerOlder(*p, 0.12, static_cast<int>(48000.0 / 512.0));
+     const Older typed = boreCornerOlder(*p, 0.12, 1);
+@@ -335,7 +335,7 @@ TEST_CASE("an engine bore dragged on the older exhaust stays under six times the
+ TEST_CASE("an engine bore typed on the older exhaust, its tail moved 8 times faster than the ramp, is not heard as a tick",
+           "[exhaust][engine][radiate][part-2]")
+ {
+-    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EnginePlayer* p = test::keptPlayer();
+     const Older alone = boreCornerOlder(*p, 0.0, 0);
+     const Older fast = boreCornerOlder(*p, 0.12, 1, 8);
+     const double owed = std::pow(1.12 * 1.12, 0.45);
+@@ -502,7 +502,7 @@ namespace
+     // One run a row, the bore typed at 4 s, played to tEnd s
+     void arrivals(std::initializer_list<ArrivalRow> rows, double tEnd)
+     {
+-        EnginePlayer* p = test::enginePlayer(48000.0).release();
++        EnginePlayer* p = test::keptPlayer();
+         const double d = 8.0 / 48000.0;   // (one control step: 16 of the engine's samples at its 96 kHz)
+         // (and the way back, the bore typed back down: 30 % on the newer (the pipes shrink 27 %), 15 % on the older (14 %),
+         // the rate governing on both: VER-F's break, the pipes shrinking at the least whatever the change, passed every case
+@@ -618,7 +618,7 @@ TEST_CASE("nightly: after a typed bore the pipes arrive at the law's length, the
+ // twice the largest elsewhere
+ TEST_CASE("a ramp re-aimed mid-way the same way on carries its rate", "[exhaust][engine][radiate][part-2]")
+ {
+-    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EnginePlayer* p = test::keptPlayer();
+     EngineBuild b = test::engineBuild(*p, "first");
+     b.values["engine.bore"] = {0.0825};
+     b.values["engine.stroke"] = {0.0928};
+diff --git a/tests/sim/exhaust/RebuildGlideTest.cpp b/tests/sim/exhaust/RebuildGlideTest.cpp
+index 09d66f21..716688d8 100644
+--- a/tests/sim/exhaust/RebuildGlideTest.cpp
++++ b/tests/sim/exhaust/RebuildGlideTest.cpp
+@@ -19,7 +19,7 @@ using namespace tee;
+ // step once its count is 0). A move under way is in use, and is not counted
+ TEST_CASE("a rebuild while a size glides leaves nothing of the moves behind", "[exhaust][engine][junction][part-2]")
+ {
+-    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EnginePlayer* p = test::keptPlayer();
+     EngineBuild b = test::engineBuild(*p, "first");
+     p->reset();
+     applyBuild(*p, b);
+diff --git a/tests/sim/exhaust/RebuildKindTest.cpp b/tests/sim/exhaust/RebuildKindTest.cpp
+index e488be35..f11251f9 100644
+--- a/tests/sim/exhaust/RebuildKindTest.cpp
++++ b/tests/sim/exhaust/RebuildKindTest.cpp
+@@ -28,7 +28,7 @@ using namespace tee;
+ TEST_CASE("a muffler typed to a three-pass is the one built from the start: its packing",
+           "[exhaust][engine][rebuild][part-2]")
+ {
+-    EnginePlayer* p = test::enginePlayer(48000.0).release();
++    EnginePlayer* p = test::keptPlayer();
+     std::map<std::string, double> got[2];
+     for (int w = 0; w < 2; ++w)
+     {
+diff --git a/tests/sim/exhaust/TailJunctionTest.cpp b/tests/sim/exhaust/TailJunctionTest.cpp
+index 6a3606fa..9fdfc90c 100644
+--- a/tests/sim/exhaust/TailJunctionTest.cpp
++++ b/tests/sim/exhaust/TailJunctionTest.cpp
+@@ -117,7 +117,7 @@ namespace
+ 
+     void threePassOver(bool held, const std::vector<int>& starts, double bound)
+     {
+-        EnginePlayer* p = test::enginePlayer(48000.0).release();
++        EnginePlayer* p = test::keptPlayer();
+ #if !defined(__linux__)
+         bound = 3.0;   // (not drawn on this platform: see the case's head)
+ #endif
+@@ -143,7 +143,7 @@ namespace
+ 
+     void typedOver(const std::vector<Engine>& engines, const std::vector<int>& starts, bool app = false)
+     {
+-        EnginePlayer* p = test::enginePlayer(48000.0).release();
++        EnginePlayer* p = test::keptPlayer();
+         for (const Engine& e : engines)
+         {
+ #if defined(__linux__)
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index bdae823c..ccb4261c 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -265,7 +265,7 @@ TEST_CASE("the valve's solve converges only under its model, and ends the turbo
+ // passes wherever the exhaust model is off), on route 1's free rev
+ TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bit (X-051)", "[exhaust][valve]")
+ {
+-    EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
++    EnginePlayer* p = tee::test::keptPlayer();
+     auto render = [&](double solve, double pressure) {
+         EngineBuild b = tee::test::engineBuild(*p, "v8");
+         b.values["exhaust.model"] = {0.0};
+@@ -403,7 +403,7 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
+ // filing's counter read 43 samples in 1 cycle here (and 24 in 4 on the V8's top point, against 21)
+ TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at its power point", "[exhaust][valve]")
+ {
+-    EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
++    EnginePlayer* p = tee::test::keptPlayer();
+     EngineBuild b = tee::test::engineBuild(*p, "archetypes/rotary-twin-13");
+     b.values["exhaust.valveSolve"] = {1.0};   // (the converged solve stated: the default is the passes, 23 Dec)
+     p->reset();
+diff --git a/tests/sim/vehicle/RoadSpeedTest.cpp b/tests/sim/vehicle/RoadSpeedTest.cpp
+index 308a13fa..f7242ed7 100644
+--- a/tests/sim/vehicle/RoadSpeedTest.cpp
++++ b/tests/sim/vehicle/RoadSpeedTest.cpp
+@@ -51,7 +51,7 @@ TEST_CASE("road: the reference's car coasting at 250 and 300 km/h slows as its d
+     {
+         DYNAMIC_SECTION(kmh << " km/h")
+         {
+-            Bench b("v8", true);
++            Bench b("v8");
+             startedInNeutral(b);
+             const double r = b.field("car.radius");
+             const double v0 = kmh / 3.6;
+-- 
+2.43.0
+

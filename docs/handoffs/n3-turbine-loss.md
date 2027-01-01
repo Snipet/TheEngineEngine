@@ -405,3 +405,59 @@ L (`l-turbo-level.md`) measured the tailpipes alone, the turbo four at 4000 rpm 
 - **Is a turbo car that much quieter at the seat? No source says so,** and no real pair of cars found does (section 12). But the one pair with bands is a diesel's.
 
 **Section 12's judgement on a make-up is corrected: L is right.** I offered one figure for the listener, to be fitted in the seat. It would want some +10 in the seat and +1 at the tailpipe on this build, for what is lost is a band. I no longer offer it: the mend belongs in the pipes, the turbine and the noise after it.
+
+## 14. The hiss after the turbine: the laws are right, the pipe is too narrow (asked by the lead, 1 Jan 2027, 02:42 to 02:47 UTC)
+**For G's card (A). The exponents and the level of our flow noise both stand inside the sources. What is wrong is the gas's speed: 184 to 218 m/s in a 50 mm tail, for the derived bore does not know of the boost. G said so first (`g-turbo-hiss.md`, 31 Dec, sections 3 and 4) and left the test undone; here it is done, and G's reading holds.**
+
+### The law of a real exhaust's flow noise
+Sound power against the gas's speed U, the pipe the same:
+
+| source | law | twice the flow | how known |
+|---|---|---|---|
+| Nelson and Morfey, J. Sound Vib. 79 (1981) 263, as AIVC's CR02 review gives it | **in a duct: 40 log U under the duct's cut-off, 60 log U over it** | +12; +18 dB | the review read, the paper not |
+| **Green and Smith,** heavy vehicles' exhausts; the law in Ricardo's WAVE, as Novak's thesis gives it (eq. 2.4, 4.9, fig. 2.4) | **45 log U + 20 log D** - 17.5 log T + 10 log p + an efficiency of 66 to 83 dB by the chamber's length | **+13.5 dB** | the thesis read, the paper not |
+| a teaching page (nvhlab.com), no source named | 4.5th power, measured slopes 4.21 to 5.48; flow noise over the orders from some 500 Hz; usual tail speeds 100 to 150 m/s, "a poorly designed turbo installation can exceed 200" | +13.5 | read; weak |
+| Gordon (Bolt Beranek and Newman), NASA N69-002231, 1969 | a plain pipe's end: 8th power at high speed, tending to the 6th as it falls; an obstructed pipe: 6th | +18 to 24 | extract |
+| Kunz and Garcia, SAE 950546 | the Mach number orders the overall level best | | extract |
+
+- **So Lighthill's eighth power is not the exhaust's law.** At a tail's Mach 0.2 to 0.4, with a silencer and joints before it, the sources stand at the 4th to the 6th, 4.5 for a whole exhaust.
+- **Ours:** the joints' noise goes as the 4th power, the tail's jet as the 6th (READ, `network.fm`). Together, MEASURED by taking both out: the 4.7th from 105 to 184 m/s, the 3.6th from 147 to 218, where the jet is held at its cap. In range.
+- **Its level too:** the flow's noise over 1 kHz is 97.6 dB of sound power at 184 m/s and 86.2 at 105. Green and Smith give 92 to 109 and 81 to 98 (900 K taken by me; WORKED OUT). Ours is a third of the way up.
+- **For a given mass of gas a wider pipe pays twice:** 45 log U + 20 log D is -70 log D: 50 to 65 mm is -8 dB.
+
+### What the pairs say of the tail's highs
+- **The one pair (section 3) is 2 to 6.5 dB quieter over 1 kHz with the turbo.** The same book says why an unblown engine has highs at all: the gas at the exhaust valve "may be the dominant source of high frequency" noise. A turbine stands between that and the tail. The pair's pipes and gas speeds are not stated.
+- **Ours does the same once its flow noise is out.** No measured pair was found that gives the tail's broadband level against the flow.
+
+MEASURED on N4's stack (`sim` 5cba88a8), the turbo four floored, 1 s, one run a cell, turbo on against off; sound power over 1 kHz at the tail, dB:
+
+| | 4000 rpm: on, off, **difference** | 6000 rpm: on, off, **difference** |
+|---|---|---|
+| as it is | 97.7, 89.8, **+7.9** | 100.1, 95.0, **+5.1** |
+| the joints' flow noise and the tail's jet out | 81.2, 87.3, **-6.1** | 83.5, 88.9, **-5.4** |
+| and the valves' hiss out too | 80.2, 78.9 | 82.7, 82.5 |
+
+- L's +7 to +12 is met (+6.2 to +10.0 by octaves here). The unblown engine's highs are mostly its valves' hiss, and the turbine takes them as the real pair's does. **The wrong sign is the flow noise alone.**
+
+### The pipe, tried
+The same, with a bore stated in the file and nothing else changed (`exhaust.tailD`, or `mainD` and `tailD`):
+
+| the turbo four | gas at the tail, 4000 / 6000, m/s | over 1 kHz, against the unblown at its own 50 mm | the firing band (125 Hz at 4000, 250 at 6000), the same |
+|---|---|---|---|
+| derived: 50 mm | 184 / 218 | +7.9 / +5.1 | -13.4 / -14.7 |
+| the tail alone 65 mm | 113 / 134 | **+0.4 / -0.5** | **-7.4 / -9.0** |
+| main pipe and tail 60 | 139 / 167 | +5.2 / +3.8 | -8.9 / -10.1 |
+| main pipe and tail 65 | 123 / 149 | +3.2 / +2.7 | -7.1 / -8.1 |
+| main pipe and tail 70 | 110 / 133 | +1.1 / +0.8 | -5.6 / -6.3 |
+
+- **The bore mends the hiss and gives back some 6 dB of the lost firing band at once:** a wider mouth radiates the lows better. The torque moves by under 3 %.
+- **But it is no special cure for a turbo's lows:** the unblown engine on the same wider pipe gains as much, and the turbo is then 13 to 16 under it again. The pipes' pressure before the turbine is still owed.
+- **With the main pipe wide as well the hiss falls less** than with the tail alone. I have not traced why (the muffler's own cases are by bore).
+- **What a real one has:** a forum gives a stock Golf GTI (Mk7, 2.0 turbo) 65 mm, others there some 60; not the maker's figure. That would put our 50 mm under it, and our speed over the usual 100 to 150.
+- **Where:** `kPipe`, `sim/engine.fm`: the layout's bores by the 0.45th power of the displacement, boost left out (G, READ). None of the 31 archetypes states a main or a tail bore, so all thirteen with a turbo have it.
+
+**For G:** leave the two laws and their strengths alone. The lever is the derived bore's law, by the flow the engine is to pass. What a maker does by rule (a tail speed, a back pressure) I did not find.
+**Not run:** other builds, a part pedal, idle (a wide pipe's own resonances move), the seat, an ear. **Not opened:** Gordon's report and Honda's paper (their hosts did not answer), the papers of Nelson and Morfey, Green and Smith, Kunz, and Desantes et al. (Acta Acustica 87 (2001) 46).
+**The predictions (written first):** that with both makers out the sign turns: right (-6.1, -5.4 for "-5 to -15"); that the turbo's own highs are nearly all flow noise: right. The bore's: the highs 7 to 10 down: right for the tail alone at 4000 (7.5), 5.6 at 6000, and WRONG with the main pipe (4.8, 2.4). The firing band within 3 dB: WRONG, it rises by 6.
+
+Sources: https://www.aivc.org/sites/default/files/members_area/medias/pdf/CR/CR02_Flow_generated_noise.pdf ; Novak's thesis (University of Windsor; on an intake's noise); https://nvhlab.com/learn/noise-sources/exhaust-orifice-noise ; https://ntrs.nasa.gov/api/citations/19690002231/downloads/19690002231.pdf ; https://saemobilus.sae.org/papers/simulation-measurement-hot-exhaust-gas-flow-noise-a-cold-air-flow-bench-950546 ; https://www.golfmk7.com/forums/index.php?threads/stock-exhaust-diameter.343878/

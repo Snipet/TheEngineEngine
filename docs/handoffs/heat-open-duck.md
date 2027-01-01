@@ -267,3 +267,30 @@ sha256 `07fb10365d616ef36c4ab126d0d57149ab08a2ca4aa00eea3beb20a76f8fae31`, tree 
 - **The whole default tier on that tree: 1129 passed, 1 failed, 0 skipped of 1130.** The one is `host.sim.bakes`: five of its cases, all at `EngineTest.cpp:1621`, `knockLimitCurrent`, the stale keys the bake clears. Lint ok. **Its nightly case was run by itself, over the 126 whole engines and archetypes, green; the nights are not run:** they are in the night over the whole stack.
 - Over those 126: the switch itself at the most 0.52 of an idle; the 2 s after it, over their bound, 0.85 at the most (`two-stroke-utility`); four stand on the floor (1.5, or 1.2 times their own idle's swing); one, `engines/rotary-4`, stops by itself and is passed over and counted.
 - **What a person hears as a stopgap:** an angle, or a rotary's or a two-stroke's sizes, dragged is one silence. The glide takes the angles out of it.
+
+## 16. REFILED: `patches/heat-switch-keeps-v2.patch` (1 Jan)
+
+sha256 `94c04a5437ab79c99297b6da916f82aca4dc895524423a3e86df957e7e4a4940`, tree 6b3472a1, `sim` 283084f0; a320bb6f is superseded. **It stands on, in order:** P's coming window with IE-3's two and P's keys (I rebuilt it from P's table by `git am`, all plain, to P's own tree 88ff5605, `sim` faccf7a1; its files by sum on `p-next-sim-window.md`), then `h2-opened-parts-v2` 2f828e73. **Form A, predict-start and one-road are NOT under it:** they come later, and the three cases of form A's own file that speak of a flip go with them.
+- **The whole default tier on that tree: 1152 passed, 2 failed, 0 skipped of 1154: `ui.build` and `host.sim.bakes`, the stale keys a `sim` file always leaves for the keys bake. Lint ok. Free disk 20 GB before and after. Its night cases are in the glide's run, on the tree over this one.**
+- **No switch flipped: 307 of 307 builds the same sound to the bit** as on the tree beneath (7 s, two simulators built side by side). **Each cure taken out is red** (the manifold kept: 4 checks; the 10 ms: 2; the ECU's handing over: 1; the step's question: 6).
+
+**WHAT WAS WRONG IN a320bb6f** (VER-G; VER3; my own walk):
+- **The cams of a V12 fell to 112 to 169 rpm and came back with a bark; the big block's to 285.** The two cam models idle on another pressure in the manifold (28 kPa and 64), and the file kept the old one. Now, for half a second, each closing of an intake valve brings the manifold toward where the new cams close on the air the old ones did. A pedal moved meanwhile ends that.
+- **The ECU given back flared by up to 900 rpm, the one given over fell to 244:** its integral had wound unheard, and its senses had not run. The one that takes over holds the idle with the air the other held it with, and by a speed it has read (`Ecu::handOver`).
+- **Builds opened over a running engine died (VER3's HIGH):** opening flips models AND moves sizes in one step. Only a step that is a flip alone keeps the engine now (H2's `stepIs`).
+- **`exhaust.model` clicked, up to 3.4 of an idle, on five turbo builds at some moments:** the cleared pipes' first gas. 10 ms more of silence.
+
+**THE LEAD's BOUND, on 16 builds, ten switches, both ways, six moments each:** no flip's lowest speed under today's less 5 % of the idle, none under half the idle, its loudest tenth of a second within 3 dB(A) of the idle's or under what today makes it: **320 of 320**, on the old stack and again on this tree (one reading each).
+
+| | today: lowest of the idle; loudest, dB(A) over it | now |
+|---|---|---|
+| any switch | 0.35 to 0.41, and two stops (the single); +15 to +16 | 0.59 (the Default's `fuel` given back); `valve` +6.0, else +3.8 |
+| V12, `valve` | 735 rpm of 900; +11.0 | 842; +3.3 |
+| big block, `valve` | 523 rpm of 650; +14.5 | 575; +5.8 |
+
+- **KNOWNS, over 3 dB(A) and standing because today is louder:** the rotary's cams +6.0 (today +10.2), the big block's +5.8 (+14.5), the twin-turbo six's `car` and `voices` +3.8 and `wallHeat` +3.1 (+13.7), its cams +3.3 (+9.7), the rotary's `intake` +3.3 (+9.2), the V12's cams +3.3 (+11.0), the flat-plane's +3.2 (+8.7).
+- **A LOW of VER-G's that stays:** `ecu` on `twin-turbo-hot-vee-v8-40`, a corner at 20.5 ms, not heard.
+- **The first 100 ms:** at the most 1.54 of an idle (the Default's `fuel` given back); `sound` 2.0 (another listener). `exhaust.model`: none of 32 over 1.5.
+- **Safeguards, and no case holds them (VER-S):** `exh.clear()`, `pipes()`, the throttle's sizes and `readSpec()` in `remodel()`. Each taken out left v1's day cases green (VER-S), and `exh.clear()` these too (the other three not tried again): what they do is done again elsewhere within a few blocks.
+
+**THE 305 OPENINGS, bench and in neutral, on this window (`s1-volume-clock` in it), each build over the one before it: none dies that lived (594 of 612 live with and without this file, the same ones).** Engines made again 337 for 355. Least speed under 0.7 of the idle 27 for 29, over 1.5 of it 81 for 86. VER3's three pairs live 16 of 16 each.
