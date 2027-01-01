@@ -98,7 +98,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `n4-diesel-110-kw-v2.patch` (`3fec63d8…`), for the window after the turbo's | **GO WITH** its words on the pull narrowed to what holds, and the coin near 1250 rpm a Known (section 101) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
-| C's knock rule (`kKnockBakeVersion` 9), before it is filed | no verdict: what I will hold it to (section 103) |
+| `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
+| C's knock rule (`kKnockBakeVersion` 9), before it is filed | no verdict: what I will hold it to (section 104, which takes the place of 103's part 4) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -2677,3 +2678,57 @@ Each of the 28 on today's table and on the ramp's, same reads: floored from 1000
 **Its cost:** the bar at 0.25 asks 734 points for 710 by my reads: 3 %.
 
 **Not done:** the cam stage and the second spark bake on it (a cam cell that flips moves them too); the ear; the steady load itself, which only C's code can make.
+
+## 104. The retard the point before left: what taking it away gives, and the one engine it uncovers
+
+*1 January 2027, 05:33 to 06:15 UTC. S1 found it ([its page](s1-knock-read.md)): a point of the bake begins with the knock retard the last one left, shed at 2 degrees a second, and reads it. It explains section 103's causes 3 and 4. S1's cure by hand, written by me from the code and the same as S1's: every cylinder's retard to 0 after `approach()`. Same tree, same nudges. Knocks counted in the read's own two windows (`ecu.one.knock.count`). The spark stage alone, the cam maps as shipped.*
+
+### 1. How much of the shipped tables is false
+
+**94 of the 487 reads of 0.5 or more (19 %) had no knock in them.** Of 1792 cells 378 take spark off today; cured, 296.
+
+| Build | Reads that knock; that do not | Cells over 0, today; cured | The most a cell gives back |
+|---|---|---|---|
+| Economy four | 9; **11** | 18; 6 | 6.0 at 3271 rpm |
+| High-rev six 3.2 | 8; **9** | 8; 3 | 6.2 at 3871 |
+| 1.8 roadster | 8; **9** | 13; 5 | 3.3 at 3443 |
+| V6 3.5 | 9; **8** | 14; 7 | 6.0 at 3314 |
+| V10; V12 | 5; **7** and 13; **7** | 10; 4 and 17; 5 | 3.1; 6.5 at 2086 |
+| Air-cooled six | 8; **7** | 13; 6 | 3.1 at 3314 |
+| Supercharged V8 | 10; **6** | 21; 9 | 3.0 at 3100 |
+| **Rotary twin turbo** | 18; **6** | 17; 12 | **9.4 at 4829** |
+| Four-cam V8; VR6 | 13; **4** and 5; **1** | 14; 10 and 6; 5 | 4.0; 2.5 |
+| The turbo six, three, four, hot vee, V6 | 211; **19** | 174; 172 | 0.8 to 2.9 |
+| The other 12 | 76; **0** | 53; 52 | 1.4, and under 0.1 |
+
+Where the engine does knock the cure keeps the read, but 26 of 393 come down by over 0.5: a true retard had the leftover on top.
+
+### 2. What the cells do under my nudge with it (most a cell moves, degrees; over 0.5)
+
+| Build | Cure alone | **Cure, C's ramp and steady loads** | Today |
+|---|---|---|---|
+| V6 3.5; V12 | **0.2; 0.1** | 0.2; 0.1 | 2.7; 2.3 |
+| Turbo four | 3.6 (9) | 1.3 (3) | 3.6 |
+| Mild six | 7.7 (7) | 1.2 (5) | 1.8 |
+| The five; flat-plane; rotary | 2.2; 1.6; 3.9 | 1.1; 0.7; 0.7 | 2.2; 1.5; 9.7 |
+
+- **The unblown builds want the cure and nothing else. The blown want C's changes as well.** The six is worse by the cure alone: its quarter pedal at 1814 rpm reads 0.3 to 0.9 across the cascade's bar and the next step 5; the bar at 0.25 mends it.
+- On the four, steady loads and the cure with today's rule do best of all: 0.4.
+
+### 3. What it gives in a pull (28 builds, three pulls each, one run each; two runs alike differ by up to some 0.7 % over half a second; the retard is the worst cylinder's)
+
+- **Torque back:** the V12 up to 2.7 % (0.3 to 0.5 over the pull; 3500 to 5000 rpm); the high-rev six 2.3 % (0.3 to 0.5; 3000 to 4500); the economy four 1.7; the V6 3.5 1.3; the V10 1.1; the four-cam V8 1.1. The rest inside the noise.
+- **True knock uncovered, small:** the economy four, the V10 and the V12 had none in their pulls and now have 2 to 11 knocks, the most retard 1.3 to 2.3 degrees, the mean over the pull 0.3 at most. The control does its work.
+- **THE ROTARY, HIGH, MEASURED.** Floored up at 1000 rpm a second: knocks 3 to **26**, the most retard 1.4 to **6.9**, and it carries it to the redline. From 4800 to 5200 rpm. The pull stands at **1.62 atm** there, the boost over its target; the bake holds the point at 1.52, reads 1.7 (today 7.7, which is leftover) and the table runs on flat above 1.53. Held 40 s from fresh with no table its worse rotor has 2.6 taken, and it knocks all the while. **The false 9.7 was the only thing that kept this engine quiet.** With C's ramp besides: 27 and 5.6.
+
+### 4. What I will hold C's file to, in place of section 103's
+
+*The lead's rule: no cell carries retard the point did not earn; the table holds under two meaningless nudges on a blown and an unblown build. Written before C's file is filed, after the runs above. 103's bound of 1.5 degrees on the most retard is let out to 3, what one hard knock takes at the most: three sound builds pass it by once the false cover goes. The rotary fails either.*
+
+1. **No read of 0.25 or more without a knock in its own windows.** None, over the 28.
+2. **Scatter,** my four nudges: the V6 and the V12 no cell by over **0.5**; the flat-plane, the six, the five, the four, the rotary no cell by over **1.5**, and at most **5 of 64** by over 0.5. The axis's top within 1 %.
+3. **True reads stay true:** against a 40 s hold, within **0.5** degree on the V6 at 1771, the V12 at 2086, the four at 2571 and the rotary at 4829. S1's remark stands beside it: a point begun at 0 knocks on entering.
+4. **In a pull I refuse** a most retard over **3** degrees where today's is under, a mean up by over **0.5**, or torque down by over **0.5 %** over the pull. **The rotary must pass this:** by more margin where the table runs on flat, by its loads taken to what a pull reaches, or otherwise; that is C's.
+5. The corrected cells: none still knocking that was not (today four builds have such cells; cured, the same four).
+
+**Not done:** the cam maps, which were baked on false tables and will move; the ear; manual gear pulls in a car.
