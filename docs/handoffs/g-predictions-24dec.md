@@ -3425,3 +3425,14 @@ Read (06:02:31Z), probes/g-pipe-mean-trough-census.txt:
   the mean and without it by 0.04 to 0.30 (the vee without the law the nearest: 0.401 against 0.360 and 0.319). My
   prediction (over by 0 to 0.1 with the law; under without it): MISSED: without the law it is not under. So N3's
   outlet tripwire does not bite on the form without the law at these points: X's check of the line fails; said.
+
+(06:04:04Z) Two measures, predicted before they run.
+(1) THE PAIR (the lead's ask: an engine that differs only by a turbo also differs in how its exhaust valves are
+solved; by how much): three unblown builds (economy-four-15, straight-six-32-high-rev, flat-plane-v8-45) on the
+window's sim, each floored at 0.85 of the redline and at a cruise (0.3, 2500 rpm), the passes against the converged
+solve: torque and 60 to 250 Hz and 1 to 8 kHz. Prediction: torque within 1 % and the bands within 0.5 dB (the passes
+and the root differ where the drop is small; the window's own reading on the turbo builds: 0.1 dB).
+(2) THE FOUR'S BORE on the final form: derived (52 / 50 mm), 57 and 62 mm main and tail: torque at 1700, 0.85 and
+the redline; the port row at 0.85; the bands. Prediction: at 57 the torque at 1700 within 2 % of derived (N4: 371 N m),
+up 2 to 5 % at the redline; at 62 the same or a little more; the port row up 0.03 to 0.10 (N3: the pipes first); the
+60 to 250 Hz band down 0 to 2 dB.
