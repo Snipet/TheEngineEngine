@@ -101,6 +101,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | The knock bake, before C's file: the V12's lost step at 1456 rpm | no verdict: **the mend is the row's and belongs in the file**; a bar on single steps is added to section 104's bounds (section 107) |
 | The knock bake: my own cap on a false cell | **WITHDRAWN by me: it knocks at part pedal where today's table does not.** The headroom goes, and no cap is needed; ramp width and a count of knocks ruled (section 108) |
 | The knock bake: how hard the knocks are (S1's question) | The bar takes strength beside the count. **On the V12 at 1000 rpm and pedal 0.15 nearly every cycle lights before the spark, with today's table too** (section 109) |
+| S1's trial cam bound under C's form, the V12's slow pulls (scratch, no file) | no verdict: **the bound cures pedal 0.15 and not 0.25 to 0.35; C owes a row near 1800 rpm, and a halfway row makes it worse** (section 110) |
 | `b-garage-unsettled-v2.patch` (`f3c6da96…`), over `n4-predict-settled` | **GO**; its cases hold less than they say (section 97) |
 | `b-garage-unsettled-v3.patch` (`3e8c76d9…`), in its place | **GO**: section 97's MEDIUM is closed (section 102) |
 | `b-garage-unsettled-v4.patch` (`d2faf7c6…`), v3 laid over the next window | **GO**: the two files the same to the blob, one line of `CMakeLists.txt` read |
@@ -2915,3 +2916,47 @@ Held there, the V12 takes knock control to its stop (15.0°), and **every knock 
 
 - S1's cause (the baked cam asks full pedal's 50° at a light pedal) is the only one on the table that reaches it. S1's trial says +62 % of torque there. I have not run S1's trial.
 - JUDGEMENT: HIGH for S1's card, not for C's file. It is a foot resting on the pedal at low speed, a place drivers go.
+
+## 110. S1's cam bound under C's form, and where a new row must stand; no verdict
+
+*Asked by the lead at 09:05. S1's line (the cams' maps read at no more than 0.6 + 1.2 x pedal) put by me into a scratch copy of the turbo window's `sim/`, which has not `s1-cam-rest`: nothing here has the pedal shut. Each table baked again over its own cam, with S1's cure, C's ramp and bar, no cap, slope or headroom; the loads are mine, not C's steady ones. Pulls at 100 rpm a second, 1000 to 2700. MEASURED.*
+
+### The V12: knocks in the pull; mean torque, N m
+
+| | Pedal 0.15 | 0.25 | 0.35 | 0.5 | Full |
+|---|---|---|---|---|---|
+| Today | 132 to 153; 162 | 4 to 5; 324 | 0; 439 | 0; 515 | 0; 557 |
+| C's form, 8 speeds | 127 to 151; 165 | 19 to 26; 329 | 10 to 11; 444 | 0; 518 | 0; 560 |
+| C's form, 15 speeds (a row at 1543) | 135 to 163; 172 | **79 to 83**; 333 | **54 to 57**; 447 | - | - |
+| C's form, a row at 1800 set by hand | 133 to 146; 165 | **9 to 11**; 328 | **1 to 4**; 443 | 0; 517 | 0; 559 |
+| The bound, 8 speeds | **0; 196** | 66 to 75; 348 | 61 to 66; 450 | 9; 521 | 0; 561 |
+| The bound, a row at 1800 by hand | **0; 196** | 13 to 16; 347 | 26 to 30; 450 | 2 to 3; 521 | 0; 560 |
+
+Five starting speeds (985 to 1015) for the first three rows and the bound's 8 at 0.15 to 0.35; three for the hand rows; one where a single figure stands at 0.5 and full. Hard knocks (0.2 and over) read on one start, rows 1, 3 and 5: none at 0.25 or 0.35.
+
+1. **Do the counts come inside my bar with the bound alone? No.** Pedal 0.15 is cured outright: no knock, +21 % torque. At 0.25 and 0.35 there are MORE than without the bound, because the false cells at 1000 rpm, which covered the speeds above by accident, are gone.
+2. **Is the need at 1600 to 1800 still there with the cam bounded? Yes, a third smaller.** No table, held at a quarter pedal, the degrees that knock control takes:
+
+| rpm | 1000 | 1250 | 1500 | 1650 | 1800 | 1900 | 2000 | 2100 | 2300 |
+|---|---|---|---|---|---|---|---|---|---|
+| As it is | 15.0 | 13.8 | 7.7 | 9.4 | **10.0** | 8.9 | 5.3 | 1.8 | 0 |
+| With the bound | 15.0 | 10.6 | 6.2 | 6.4 | **6.7** | 6.5 | 4.2 | 1.5 | 0 |
+| Full pedal, as it is | 13.1 | 9.8 | 7.2 | 6.4 | 4.8 | 4.5 | 4.4 | 2.8 | 1.4 |
+
+   It is a hump of its own, where the torque dips (285 N m at 1800 against 388 at 1500), gone by 2300.
+3. **So C owes a row, and WHERE it stands decides everything. My point 4 of section 108 was too simple.** A row halfway, at 1543, falls in the gap before the hump: it reads 6 to 8°, the table then runs straight down to 4° at 2086, and the V12 knocks three times as often as with no row. 16 speeds, the most the table holds evenly spaced, put rows at 1507 and 2013: the hump is between them again. A row at 1800 brings every pedal inside the bar without the bound.
+4. **With the bound AND the row** two places are left: pedal 0.35 (26 to 30 for 0), and a quarter pedal by 12 in one start of three, where the bar is 10. Some ten of each are under 1200 rpm. My row's numbers are by hand; a baked one may do better.
+
+**What I would do (JUDGEMENT):** C's file asks each pair of neighbouring speeds, at part pedal, whether the middle knocks more than the straight line between them says, and puts a row there if so. Evenly spaced rows, more of them, is not the mend.
+
+### The bound itself
+
+| Pull, knocks; N m: today > with the bound and its own table | Pedal 0.15 | 0.25 | 0.35 |
+|---|---|---|---|
+| `turbo-four-20-gdi` | 15; 89.9 > **0; 106.4** | 3; 202.9 > 9; 201.6 | 9; 261.7 > 9; 261.8 |
+| `straight-six-twin-turbo-30` | 13; 102.6 > **0; 137.5** | 0; 302.2 > 8; 299.0 | 0; 405.2 > 8; 404.4 |
+
+One run each. **The form is right and the gain at a light pedal is large** (+18 to +34 %). The lesser of two readings is also Ford's own form (N3, `n3-cam-phasing.md`). At a quarter pedal the two blown engines lose 0.6 and 1.1 %, inside my 3 %. **Not run:** the high-revving six, which S1 found loses 3 to 8 %; idle, launch, the fall to idle; anything above 2700 rpm. Those are where I would break it when it is filed.
+
+- N3: our knock leaves out that burned gas slows the lighting, so counts at a light pedal are overstated, by how much nobody knows. READ. It argues against buying more retard at 0.15 to 0.25, and for the cam's mend first.
+- My own slip: the first two bakes "with the bound" had not the line in them (the text to replace was not there). Seen from the count of 0 and the equal output; thrown away and made again.
