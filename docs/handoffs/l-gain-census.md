@@ -162,5 +162,24 @@ UTC (none committed): three pairs at the Tailpipe camera, at true levels.
 - Predictions (`out/xclip/predictions.txt`): the pedal's last half "trimmed rises 4 to 8" was **wrong** (+0.3); the
   pull's rise trimmed over today "3 to 6 larger" was right on one of three (+8.5, +4.4 and +4.0 against the right trims
   are larger still); the trims (depth − 3)/0.6 giving −2 to −4 dB were **right** (−2.9, −3.0, −3.0).
-- **Not yet done:** the same over G's pipe form (G's tree asked for at 11:30), which puts the flat-plane and the rally
-  five some 8 LU louder at the tailpipe.
+- **Over G's pipe form** (measured 11:40 to 11:42 UTC): `g-wall-design-check-v2` and `g-pipe-mean-v2` (515d674e) laid
+  on my (B) tree (sim 3bf29774 → 36854957). That is the earlier (B) without `h2-size-alone`, not G's own tree 6e46e0ad,
+  but the same base on both sides, so the difference is G's form alone. The same pull, Tailpipe, true levels, level 0:
+
+  | build | pull LU, (B) → G's v2 | limiter in the pull, (B) → G's v2 | peak | trim to −3 on G's v2 |
+  |---|---|---|---|---|
+  | flat-plane 4.5, V12, V8 preset | the same to 0.0 | the same (−14.5, −13.4, −9.5) | the same | −19.2, −17.4, −10.8, as today |
+  | **twin-turbo flat-plane 3.9** | −15.1 → **−12.0** (+3.1) | −0.0 → **−4.0** (38 % of the pull) | 0.52 → 0.70 | **−1.7** |
+  | rally five | −17.5 → −14.6 (+2.9) | −0.1 → −0.1 | 0.32 → 0.64 | none needed |
+
+  - G's form acts on pipes before a turbine, so the three loudest, which are unblown, do not move.
+  - It puts **one more build on the limiter**: the twin-turbo flat-plane, at −4 dB, which a trim of −1.7 dB would take
+    to −3.
+  - The rally five comes up 2.9 LU and doubles its peak, but in this pull it stays off the limiter. VER-G's "8 LU
+    louder" is another measure (its section 82, its own moments at the tailpipe), not this pull's mean.
+  - **G's 0.833 peak at −24 dB** (a test fixture, `combo/turbo-six-mild`, at the shifts and the late cut, one 2 ms
+    cell among surroundings of 0.06 to 0.19) is another thing: a transient front through the listener, not a level
+    squashed. It is not a trim's to mend, and G's v3 (the fronts at cuts and shifts) is where it is answered.
+  - Predictions (11:39): "the flat-plane 4.5 and the rally five 4 to 8 LU louder, limited 3 to 6 dB deeper" was
+    **wrong**. I took VER-G's "flat-plane" for the 4.5; it is the twin-turbo 3.9. The rally five is +2.9 and not
+    limited. For the twin-turbo 3.9, "+3 to +8 LU, limited −3 to −8" was **right**.
