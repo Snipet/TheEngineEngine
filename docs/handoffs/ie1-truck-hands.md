@@ -3,7 +3,7 @@
 *The owner chose it (the lead, 10:47 UTC: "Go with your recommendations", to the automatic clutch pressing it for them with a word when it is off). The lead's grant of 10:47, `shell/input/Driver`; H2's nine points, D's notes.*
 
 
-**1 Jan 2027, 02:05 UTC: what follows is the FIRST form (`d234373e`), VOID. The third form is under test and NOT FILED; `patches/ie1-truck-hands-wip.patch` is kept here against the loss of the machine only: not for reading, not for landing. This page is written anew with the file.**
+**1 Jan 2027, 09:36 UTC: what follows is the FIRST form (`d234373e`), VOID, and no count of grinds on this page or in my reports before 07:00 UTC today is evidence: the rig could miss a short one. The fourth form is under test and NOT FILED; `patches/ie1-truck-hands-wip.patch` is kept here against the loss of the machine only: not for reading, not for landing. This page is written anew with the file.**
 
 ## The file: `ie1-truck-hands.patch`, right after `ie1-gear-says-v2`
 
