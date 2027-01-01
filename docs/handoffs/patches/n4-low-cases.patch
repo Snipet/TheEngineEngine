@@ -1,8 +1,8 @@
 From b27e8163b303e1a2f8260023ccd0846340bc04c1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 1 Jan 2027 03:55:26 +0000
-Subject: [PATCH] boost tests: the outlet's case holds the wheel's work and the
- net mass too
+Subject: [PATCH 1/2] boost tests: the outlet's case holds the wheel's work and
+ the net mass too
 
 VER-F's two LOWs on n4-outlet-heat: with the shaft held at 6000 rad/s the outlet is colder than what blew by the wheel's
 work, and the pipe is given the net of both scrolls. Each break alone fails the case.
@@ -47,6 +47,60 @@ index 158762cc..7e0b4722 100644
      }
      std::printf("one scroll out, one in, %d of 37 so: the net %.4f to %.4f kg/s, the outlet %.0f to %.0f K for 873 blown\n", opposed, least,
                  most, low, high);
+-- 
+2.43.0
+
+
+From d3dc1c2af166067caefc46026cd07818703d5e22 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 05:45:50 +0000
+Subject: [PATCH 2/2] host tests: a tune part states its engine's limits as its
+ archetype does
+
+VER-F's LOW on the 2.0 diesel: its power or its torque put back in the tune part alone failed no test.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ tests/host/PartsTest.cpp | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/tests/host/PartsTest.cpp b/tests/host/PartsTest.cpp
+index 8b2cbea7..2dd475df 100644
+--- a/tests/host/PartsTest.cpp
++++ b/tests/host/PartsTest.cpp
+@@ -16,7 +16,7 @@ namespace
+     }
+ } // namespace
+ 
+-TEST_CASE("a part and its archetype say the same boost, and the first build is the turbo four", "[content]")
++TEST_CASE("a part and its archetype say the same boost and limits, and the first build is the turbo four", "[content]")
+ {
+     // generate.py writes a boosted build's figures to the build, to its engine part and to its turbo or supercharger part, and
+     // the turbo four's to first.json as well; with the four's wastegate spring put back to 60 kPa in one of them alone no test
+@@ -40,5 +40,22 @@ TEST_CASE("a part and its archetype say the same boost, and the first build is t
+         }
+     }
+     CHECK(compared >= 40);
++    // (and a tune part's engine limits: the 2.0 diesel's power put back in its tune alone failed nothing. VER-F, 1 Jan 2027)
++    int limits = 0;
++    for (const auto& entry : std::filesystem::directory_iterator(builds / "archetypes"))
++    {
++        const std::filesystem::path part = builds / "parts" / "tunes" / entry.path().filename();
++        if (entry.path().extension() != ".json" || !std::filesystem::exists(part))
++            continue;
++        const nlohmann::json build = specOf(entry.path()).value("ecu", nlohmann::json{}), tune = specOf(part).value("ecu", nlohmann::json{});
++        for (const char* key : {"torqueMax", "powerMax", "ratedSpeed", "governor", "fuelBoost"})
++        {
++            CAPTURE(part.string(), key);
++            CHECK(build.contains(key) == tune.contains(key));
++            CHECK(build.value(key, nlohmann::json{}) == tune.value(key, nlohmann::json{}));
++            limits += build.contains(key) ? 1 : 0;
++        }
++    }
++    CHECK(limits >= 9);
+     CHECK(specOf(builds / "first.json") == specOf(builds / "archetypes" / "turbo-four-20-gdi.json"));
+ }
 -- 
 2.43.0
 
