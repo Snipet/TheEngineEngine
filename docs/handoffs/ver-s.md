@@ -1599,11 +1599,13 @@ Against 2f96c9e1: the test's tag `[rotaries]` added, and the places that follow 
 
 **For the push of window (B):** two of its night entries, `core: the idle's rotaries` and `core: the idle's aircon`, are in neither list of `tests/night-parts`; the soak's first check goes red until they are dealt.
 
-## G's `g-wall-design-check` (0366d9fa): GO WITH one line, the bore (1 January, 06:58 UTC)
+## G's `g-wall-design-check` (0366d9fa): GO WITH two small things: the bore, and a tag (1 January, 06:58 UTC)
 
 Tests only; READ whole against `Duct::wall`; laid on the window's 32 (tree 9870ef29), Linux; each broken `sim` laid over the tree by a private mount. It closes the limit G and I had named, but for one of the five things a wall is made of.
 
 **To mend: a wall made for another BORE is green.** A wall is made from the gas, the length, the outside's pressure, the bore and the rate. The case holds the first three against the pipe as it stands; the bore and the rate it only hands on to the shelf's reckoning, as the wall itself recorded them. MEASURED, a break of mine in which the remake keeps the first bore it was made for: **87 of 296 pipes carry a wall of the wrong bore (a 52 mm pipe with a 64 mm pipe's), and both cases pass.** The same break in the length: red on 17 of 20 runs. The mend: `|diam - dWall| <= 1e-5` and `rateD == rWall` beside the length. On whole engines both hold: 0 misses in 35,520 pipe readings, with and without the carry.
+
+**To mend: by day the case runs nowhere, and the tree goes red for it.** Its tags are `[exhaust][engine][wall]`, without `[part-1]` or `[part-2]`, so neither `exhaust.engine-1` nor `-2` takes it. MEASURED: `exhaust.engine-all`, the entry that guards this, FAILS and names it. One tag mends both.
 
 **The rest holds, MEASURED:**
 
