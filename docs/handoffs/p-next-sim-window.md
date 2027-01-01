@@ -1972,3 +1972,21 @@ silenced.
   P's to the hash.
 - **`iec-look-slash-v2` 430a0083** (in place of cc8a4da6; VER3: GO, no findings) goes after `ie3-bank-glide` and K's
   four shards, before P's keys commit. It touches `scripts/windows-look.py` and `scripts/test-windows-look.sh` alone.
+
+**(C): two of HEAT's (HEAT, 10:50).**
+- `heat-spread-in-place` 3ea0cc4d goes straight behind `heat-same-engine-v4`.
+- `heat-one-road-v4` ec21f979 goes behind `heat-predict-start`, replacing 7912f03d.
+- P laid them at 10:56 over (B) as it now stands: 5a71c848, with FP's head file, L's trim and `heat-duck-stopped`, and
+  without H2's key. `n4-predict-settled` went beneath. **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | 4719dd24 | f5efa6d7 |
+| `heat-same-engine-v4` | 2e9ce9a7 | 2719ad11 |
+| `heat-spread-in-place` | 6b0b00cb | d5b3511a |
+| `heat-predict-start` | 6b0b00cb | 69767788 |
+| `heat-one-road-v4` | 6b0b00cb | 362d9f59 |
+
+- C's version 9 is not filed, so it is not tried.
+- (C)'s order under the bake becomes: `n4-predict-settled`, form A v4, `heat-spread-in-place`, `heat-predict-start`,
+  (`heat-one-road-v4`, by what lies plain), S1's cam bound, C's v9, the cam band.
