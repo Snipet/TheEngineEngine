@@ -41,7 +41,7 @@ The eight entries, old binary and new, on five simulators: the window's stack; t
 
 ## Runs
 
-**Alone on the window** (1 Jan 2027, 02:46 to 03:48 UTC): the window's 30 files by plain `git am` on tree 5f447ae6 (`sim` faccf7a1, `content/builds` 8b7ab8f3), this file alone on top: tree ba4c47ca. Without `g-rebuild-row-hold` and C's small file, which were not filed. Not over `main`'s head 0e841ee6 (tree 184364ca with the window).
+**Alone on the window** (1 Jan 2027, 02:46 to 03:48 UTC): the window's 30 files by plain `git am` on tree 5f447ae6 (`sim` faccf7a1, `content/builds` 8b7ab8f3), this file alone on top: tree ba4c47ca. Without `g-rebuild-row-hold` and C's small file, which were not filed then.
 
 | | passed | failed | skipped | of | s, four at once |
 |---|---|---|---|---|---|
@@ -49,5 +49,7 @@ The eight entries, old binary and new, on five simulators: the window's stack; t
 | the simulator's nights | 100 | 1 | 0 | 101 | 2601 |
 
 `host.sim.bakes` is green (82.5 s). The one red is "every part a rebuild switches is the one built from the start: flags and settled sound", one row of its 45: `first`, `exhaust.bypass` 0 to 1, the sharpest step 2.5 s on, 0.693 for 0.70. IE-C's night on the window WITHOUT this file has the same row at the same 0.693 (read on the lead's queue page), and this file does not touch that case: it is the window's, and `g-rebuild-row-hold`'s to restate. Nothing was run again. The application's nights (`ui.*`, `host.*`) were not run with this file: it changes no test of theirs.
+
+**Over `main`'s head with G's row file** (04:04 to 04:15 UTC): `main` 0e841ee6, the window (tree 184364ca), `g-rebuild-row-hold` 7e563dd4 (90a4662e), this file unchanged by plain `git am`: tree 2ea6eec2. Without C's small file. The entries this file touches, and the night entry that holds the row: 9 passed, 0 failed, 0 skipped of 9. The night entry took 627.5 s of its 3600; `first` / `exhaust.bypass` 0 to 1 is inside G's new holds (sharpest 2.5 s on 0.763, 5 s on 1.046; rms 1.002 and 0.992).
 
 **Earlier, under the wall's file**, on the window's older order with `s1-high-band-day`, this file and `s1-wall-carry-v2` on top (tree 0734718f): the day's tier 1148 passed, 1 failed of 1149, the one `host.sim.bakes`, the keys stale after the wall's edit of `sim/`. The exhaust's, the core's, the vehicle's and three of the interface's nights: 74 of 75; the one red is the turbine's (`s1-wall-carry.md`, its first section). My container was restarted in the middle of the nights: 50 had ended, all green, and only the 25 that had not were run after.
