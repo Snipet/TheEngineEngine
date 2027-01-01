@@ -3130,3 +3130,39 @@ s1-wall-carry (11dead43, sha256 checked; it applies by git on both sims, its sim
 ratio 2.5 s on is 0.95 to 1.05 with sd under 0.10 on both sims (S1's 24 seeds: 0.086, 0.092); with the outlet's cure
 alone it stays near 0.87 and 0.2 (so of (i) and (iii), (iii) is it). At 5 and 10 s on, as it is: the ratio moves with
 where the ticks fall (S1: typed at 5.4-5.7 and 10.8-11.8 s): at 10 s on (blocks 1400-1450, 14.0-14.5 s) neither ticks.
+
+Read (02:01Z, 1 Jan), WHY 0.87: first's bypass 0 -> 1, built and typed on the same seeds; the sharpest step typed over built,
+mean (sd a seed), and how many seeds outside 0.70 to 1.30. The outlet and wall arms at 48 seeds and 34 of 48 (still
+running); the plain arms at 37 and 38 of 48 (restarted at 01:55 with the walls' remake column). Finished counts follow.
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.901 (0.224), 9/37 | 0.996 (0.068), 0/37 | 1.014 (0.120), 1/37 |
+| ce7e9cf2 + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| ce7e9cf2 + s1-wall-carry | 1.030 (0.083), 0/34 | 0.998 (0.102), 0/34 | 0.996 (0.062), 0/34 |
+| the window as it is | 0.840 (0.225), 9/38 | 1.018 (0.105), 1/38 | 0.996 (0.089), 0/38 |
+| the window + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| the window + s1-wall-carry | 0.981 (0.085), 0/34 | 1.000 (0.086), 0/34 | 0.995 (0.086), 0/34 |
+  The rms typed over built is 0.998 to 1.002 (sd 0.003 to 0.011) in every arm and window: the level is the build's.
+  THE COLUMN (the plain arms, 2.5 s on): the built runs sharper than 1.25e-4: 9 of 37 (ce7e9cf2) and 12 of 38 (the
+  window); EVERY ONE of them has its sharpest sample within 25 ms after a wall of pipes 40 to 80 was remade (a change
+  of the duct's cWall). The typed runs: none sharper than 1.25e-4 on either. Remakes fall inside the window in 15 and
+  16 built runs, and in 13 and 15 typed; the typed run's remakes do not tick (S1: the muffler's 53 to 55 alone).
+  5 s on: 0 sharp; remakes in the window in 2 runs a side.
+  The outlet's cure takes every clip block away (0 of 48 runs, where 30 or more touch a stop as it is, at 250 K
+  mostly) and leaves the ratio where it was: (i) IS NOT IT.
+  My predictions: (i) with the outlet's cure the ratio 0.95 to 1.02, spread under 0.12: MISSED (0.868 and 0.886, 0.22
+  and 0.20). (ii) at 5 and 10 s on, no drift to 1 (0.80 to 0.92): MISSED (1.00 and 1.00 at 5 s on): the
+  ratio is 1 wherever no remake falls in the window. (iii) S1's, with the wall's cure 0.95 to 1.05 and sd under 0.10:
+  HELD (1.030 / 0.083 and 0.981 / 0.085). So the 0.87 and the 0.22 are the walls' remake tick in the built run's
+  window (6.5 to 7.0 s), the Known that s1-wall-carry cures; not the rebuild.
+
+(02:03Z) The finished counts, all six arms at 48 seeds (probes/g-row-why-087.txt, the runs and the script):
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.878 (0.219), 13/48 | 0.987 (0.069), 0/48 | 1.010 (0.111), 1/48 |
+| + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| + s1-wall-carry | 1.017 (0.082), 0/48 | 0.988 (0.091), 0/48 | 0.998 (0.071), 0/48 |
+| the window as it is | 0.862 (0.220), 10/48 | 1.023 (0.100), 1/48 | 0.996 (0.092), 0/48 |
+| + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| + s1-wall-carry | 0.989 (0.088), 0/48 | 0.997 (0.085), 0/48 | 0.992 (0.087), 0/48 |
+  The plain arms at 48 are the door measure's to three places (0.878 / 0.219; 0.862 / 0.220): the probe's reads do not
+  move the engine. The column, 2.5 s on: built runs sharper than 1.25e-4: 13 (ce7e9cf2) and 14 (the window), ALL within
+  25 ms after a wall remake; typed: 0 and 0. The conclusion of the read above stands.

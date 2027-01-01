@@ -105,6 +105,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
 | `n4-diesel-110-kw.patch` `4e7e2013`, for the window after the turbo's | By its sound: **GO**; it is still itself, and nothing new is heard where the torque falls (section 64). The figures are not mine to judge |
 | `ie3-layout-6.patch` `a924afc6` | **GO**, as `-5`, read by its difference alone: the same files, every added and removed line the same and in the same order; only the lines around differ (the air conditioner's file is not under it). Then built at P's 20a (1 to 20 over `ce7e9cf2`, `sim` 9ed65767 unmoved): the interface's day tier 506 of 506; every row that takes the focus walked by the keys, in the page's order, none missed (V6, two-stroke, rotary, listed V8; folded and open), the older air conditioner switch among them where it stands today, on a two-stroke too; no word over another; the page looked at, folded and open: right |
+| `ie3-bank-drag-2.patch` `9ef4ccc1`, after `ie3-layout-6` | **GO,** nothing open (section 63, its end) |
+| `ie3-pin-table-carry.patch` `bbd9a367`, after it | **GO,** nothing open (section 63, its end) |
 | `ie3-bank-drag.patch` `75d89375`, after `ie3-layout-5` | **GO WITH** the old number typed back after a drag, before it lands (MEDIUM, this file's own: a V8 is refused); a pin's cell in its table carries nothing (MEDIUM, may follow) (section 63) |
 | `ie3-window-edit.patch` `f42f89e0`, now `ff69e13c` (its message alone changed) | **GO, with** `ie3-window-count.diff` `422daf68` in the same push (section 17) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
@@ -1943,6 +1945,14 @@ So it is one silence, but **not at the turn: at every step, whichever way, for a
 **Broken on purpose, seven, mine:** four red. Three fail no test, LOW each, cases only: the amber at 10 deg and not 20; the amber blind where the last to fire and the first are the pair; the card's `setOnMoved` not wired.
 
 Probe: `docs/handoffs/probes/verg-bank-drag.cpp.txt`. Its first reading of the sound was void (the array's index is a separate argument: nothing had been written) and was run again.
+
+**`ie3-bank-drag-2` `9ef4ccc1` and `ie3-pin-table-carry` `bbd9a367`: GO, both.** MEASURED, 1 Jan, on P's 1 to 20 with `ie3-layout-6` (`sim` 9ed65767, unmoved); the kit's part is VER-F's.
+
+- **The old number typed back: 80 of 80 give the build's bytes as they were;** none refused (20 before), none another engine (4 before).
+- The 72 drags again: 784 places, none off the real crank; undo, redo and back to the start 72 each; the amber right at each.
+- **The pins' table,** every pin of the 18 layouts both ways: dragged a little, dragged far, typed, stepped by a controller, 252 each: none off a real crank's, one undo and one redo each time, 138 of them over the turn; the first number typed back 504 of 504 to the byte.
+- The interface's day tier 508 of 508. Seven breaks of mine, the three that failed nothing before among them: 7 red.
+- By eye, the table with a pin dragged: right; the FIRING drawing follows. LOW, older than these files: at 1280 by 900 the table's cells cut their figures ("99...", "13...", "31..."), so what a pin stands at cannot be read there; its row has it whole.
 
 ## 64. The 2.0 diesel at 110 kW, by its sound
 

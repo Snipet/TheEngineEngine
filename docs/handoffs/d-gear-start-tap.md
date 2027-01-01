@@ -12,7 +12,8 @@ moment, stopped 4 s, START pressed and let go 0.15 s after, as the engine is tak
 - The same with H2's starter and without it: its half second does not reach the Maps ECU.
 - Warm, as the application starts an engine: 2700 starts of 2700 in gear live, over 300 builds (`d-starter-own-clutch.md`, its end). So a person meets this only on an engine left to go cold.
 
-**What is owed: nothing but the words, and IE-1 has them:** "The engine did not start / Hold START until it runs" (the lead's reading). Held, it runs. IE-1 to say whether they come here, where the
-engine is taken as running for a moment and then dies: I have not looked at a frame.
+**What is owed: nothing but the words, and IE-1 has them for its next file:** an engine taken as running and off again by itself within a second "did not start / Hold START until it runs"
+(`ie1-gear-says-v3`, `kCaughtSeconds` 1.0; not in v2). **It fits: MEASURED, 1 Jan, 01:59,** the three sisters at 30 moments each: 2 of 30 die, the same two; running (2) at 0.14 to 0.15 s, running down (3) 0.54 and
+0.57 s later, off (0) 0.80 s later: 0.2 s inside the bound. **CLOSES when that file lands.**
 
 **It opens again** if a start HELD in gear fails on any build that starts held in neutral. Probe: `probes/d-gear-start.cpp.txt` (with its cold engine and twelve moments).

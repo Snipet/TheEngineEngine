@@ -3093,6 +3093,63 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 01:59 UTC (the lead, by `date -u`). C's MEND IS PUSHED WITH NO "[soak]" LINE (head 0e841ee6, run
+53072142265); `main` STAYS AT 0429792f UNTIL ITS FOUR JOBS AND SOAK-2 OF THE EARLIER RUN ARE GREEN. THE WINDOW IS 30
+FILES ON TREE 5f447ae6.**
+
+- **THE MEND's PUSH:** K, 01:54:05 UTC: `c-drop-bound` (sha256 50fa4dd6…; `tests/host/EngineTest.cpp` +8/-8) over
+  ce7e9cf2; head 0e841ee68e178b9013383917913a894fb69cb3a1; a fast-forward. READ BY THE LEAD at 01:56: outside `docs/`
+  it differs from ce7e9cf2 in that one file; 0 "[soak]" lines; run 53072142265: platforms green, linux-x64,
+  windows-x64, macos-arm64 and asan running, NO soak job; soak-2 of 53049823445 still running, untouched (`build.yml`
+  at ce7e9cf2, read by the lead: `cancel-in-progress` only for a pull_request, lines 312 and 1154; a push with no
+  "[soak]" line sets soak '[]').
+- **THE GROUND FOR THE WORD, against the rule of 01:17:** VER3: GO WITH 1 LOW (`ver3.md` section 9: the backstop of
+  5.0 s lets a stall of seconds pass: `c-drop-backstop`, 1.0 s, with the window's push). IE-C (`iec-mend-proof.md`):
+  (a) HELD: the one file, changed lines within 3379 to 3405; (b) HELD: 64 of 65 programs and libraries the same by
+  sha256, 1148 of 1149 objects; (c) both host entries whole and green on the mended tree (`host.sim.economy.measure`
+  126.1 s, `host.sim.nightly` 27 cases in 977 s); of 75 printed lines 61 the same to the letter (every torque, table
+  and count of points), the 14 others times, the machine's own or counts inside waiting loops; one traced and not
+  passed as a time (the Economy player's "the compile": written at the first poll that does not say "preparing": a LOW
+  for C). (d) soak-1 GREEN at 01:16:52 (144 of 144, 157.5 min); SOAK-2 STILL RUNNING. `main` MOVES, by the lead, WHEN:
+  the push's three platforms and asan are green; soak-2 is green; IE-C has compared `host.sim.nightly` with part 2's
+  log. A red soak-2: `main` does not move. Nothing is run again.
+- **A RULING MADE AND TAKEN BACK WITHIN FOUR MINUTES (01:33 to 01:37): `s1-cam-rest` STAYS IN THE WINDOW.** G's night
+  row (`RebuildKindTest.cpp:202`, `first`, `exhaust.bypass` 0 to 1: the typed sound's sharpest step over the built
+  one's, 2.5 s on, a mean of FOUR fixed seeds) reads 0.752 on ce7e9cf2's `sim` and 0.693 on the window's (floor 0.70).
+  The lead ruled the one door that changes `first`'s built run out on twelve seeds (+18 %); IE-C: twelve prove nothing
+  (t 1.4; a shuffle 17 in 100); G's 48 a side: the file moves nothing (built +2.0 %, p 0.67; the ratio 0.878 to 0.862,
+  p 0.59); P: `v-cam-write` and `s1-volume-clock` rest on it. THE ROW IS THE FAULT: its spread is 0.22 a seed where
+  the case assumed 0.10, and its true mean is 0.87, not 1. S1's CANDIDATE, with figures: the sharp built runs fall
+  within 25 ms of the muffler's walls being designed again, which a built engine does at 6.6 to 8.6 s (across the
+  row's half second) and a switched one at 5.5 and 11.5 s; with `s1-wall-carry` laid: none sharp, 24 of 24 inside the
+  OLD bound. G MEASURES BEFORE IT WRITES: six arms (each `sim` as it is, with N4's outlet cure laid by hand (the same
+  to the character in code as N4's own draft), with the wall's cure), 48 seeds, at 2.5, 5 and 10 s, each window's time
+  from the last remake; all 45 rows at 24 seeds on both `sim`s; VER-S draws its own. `g-rebuild-row-hold` (tests only)
+  then: centred on 1, an allowance named to the Known and taken away when it lands; the window is not pushed before it
+  is read.
+- **THE WINDOW: 30 FILES, TREE 5f447ae619b5397d20f1903b8ca49adb54472fcf (IE-C, every one by plain `git am` from
+  ce7e9cf2):** the 25 of 01:17; `ie3-bank-drag-2` 9ef4ccc1 and `ie3-pin-table-carry` bbd9a367 at 20b and 20c (VER-G
+  GO: 80 of 80 drags with a typed return give the build's bytes, 1008 moves of the pins' table none off a real
+  crank's; VER-F GO on the kit's part: 130 of 135 hands on every other table the same to the bit; IE-3's night 30 of
+  30); `p-window-keys`; `b-g29-probe-v4` 009b8235 and `-v5` 5ea06fee (VER-S GO). `sim` faccf7a1 and `content/builds`
+  8b7ab8f3 unmoved. ITS NIGHT: X's `combo` on 90d2c8d6 since 01:27 (it reads no `ui/`: it stands); IE-C's part A, day
+  tier and both looks whole on 5f447ae6 since 01:58. STILL TO JOIN: `g-rebuild-row-hold` at 13a; C's small tests-only
+  file (`c-drop-backstop` and the printed compile's end).
+- **THE OWNER's TURBO COMPLAINT, RUN TO GROUND (nothing in any window yet):** VER-G (`ver-g.md` 65): the engine is too
+  quiet, the air is not too loud: the same engine's exhaust falls 13 to 21 LU at the seat with its turbo on. L
+  (`l-turbo-level.md`): a BAND: 10 to 12 dB off 63 to 250 Hz and 7 to 12 dB ADDED above 1 kHz; the seat hears only the
+  lost band (the floor's 260 Hz low-pass); no honest mend in the listener. N3 (`n3-turbine-loss.md` 12, 13): a real
+  turbine alone takes 5 to 13 dB at 60 to 250 Hz (ours 12.6 to 14.8); a real pair with and without: 2 dB in the firing
+  band (ours 10 to 12); above 1 kHz a real pair is 2 to 6.5 QUIETER (ours louder: noise made AFTER the turbine). About
+  half G's (the wave before the turbine 2 over the unblown engine's where some 7 is expected; the hiss after it) and
+  half N4's (the turbine: 15 for 9 or 10). Carded to both; the owner told: mend the physics, no make-up gain.
+- **ALSO TONIGHT:** N4's offer to bring `n4-outlet-heat` forward to ce7e9cf2: REFUSED (the window's `sim` and night
+  are final; it stays a condition of the turbo window). C's read of `heat-one-road-v3`: "restart the application" is
+  now false where shown and true nowhere: RULED: those words go, "trying again" in their place (B, with the
+  not-starting words). `shell.app.cases.8` on Windows (128 to 151 s): K, from CI's own test logs: one case,
+  `BakeLoweredTest.cpp:94`, 58 to 77 s; C: not its file's design (the same workers on Windows): the mend's run is the
+  second reading.
+
 **1 Jan 2027, 01:17 UTC (the lead, by `date -u`). THE NEXT `sim` WINDOW IS FINAL IN CONTENT AND ITS NIGHT HAS BEGUN;
 THE PUSH AFTER THE ROUND (ce7e9cf2) STILL WAITS FOR C's MEND AND ITS SOAK. `main` STAYS AT 0429792f.**
 

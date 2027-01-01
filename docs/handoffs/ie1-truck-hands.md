@@ -2,6 +2,9 @@
 
 *The owner chose it (the lead, 10:47 UTC: "Go with your recommendations", to the automatic clutch pressing it for them with a word when it is off). The lead's grant of 10:47, `shell/input/Driver`; H2's nine points, D's notes.*
 
+
+**1 Jan 2027, 02:05 UTC: what follows is the FIRST form (`d234373e`), VOID. The third form is under test and NOT FILED; `patches/ie1-truck-hands-wip.patch` is kept here against the loss of the machine only: not for reading, not for landing. This page is written anew with the file.**
+
 ## The file: `ie1-truck-hands.patch`, right after `ie1-gear-says-v2`
 
 Filed 31 Dec, 14:20 UTC, sha256 `d234373e205453aaa864bc08cdef52ebe68c863957de036e8745bb07c7d5f554`. For H2 (`shell/input`) and VER-G (the whole). No line of `sim/` or `host/`. **It wants four files the grants do not name: `app/Offline.cpp` (the ratios handed to the Controls, 12 lines), `shell/CMakeLists.txt` (one name), `tests/shell/app/DriveRig.h` and `TruckHandsTest.cpp` (new, with a name in `tests/shell/CMakeLists.txt`).**
