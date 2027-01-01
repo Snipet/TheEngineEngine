@@ -83,6 +83,20 @@ count 20 and 11. Only bands within 25 dB of that speed's loudest are counted.)
 - **New nulls at the Driver:** the kei −16 dB at 317 Hz, the three −15 at 200, the boxer −14 at 125, the roadster −12
   at 504, the pickup diesel −11 at 126.
 
+**VER-G's note on these tables (`ver-g.md` section 74), and I agree: the DEPTHS are too small.** I took "true levels" for
+a straight chain. At level 0 the listener's compressor works: on the economy four 6 dB at the source comes out as 3.6 to
+6.0. Louder and quieter stand, as heard. The three rows "against its groups' powers", "3 dB under" and "past −6 dB" compare
+groups squeezed by different amounts. They are being made again at `spec.sound.level` −24, where VER-G found it straight.
+
+### VER-G, by the ear's measure, eight builds (no ear; on the glide's stack, without v2)
+
+- **A fault that is not there today: the boxer at the seat,** floored, 2190 to 3670 rpm: 9.5 LU down at 2677 as heard, its
+  firing note down by up to 24 dB. My three held speeds fell beside it.
+- From the engine bay alone, the unblown V6, 3270 to 3840 rpm: 9.1 LU down at 3435.
+- **A fault that goes: the economy four at the seat,** hollow today from 4140 to 5760 rpm. The small block's near 3100 and
+  the 2.0 diesel's off idle go too.
+- Over the eight at the seat, 10 % of the pull is hollow before and 10 % after. No new boom. Idle within 0.4 LU.
+
 ### Over L's v2 (v2 alone on `main`, not the window's stack), the Driver, the flip's move
 
 | build | 0.3 | 0.55 | 0.8 |
@@ -145,10 +159,17 @@ count 20 and 11. Only bands within 25 dB of that speed's loudest are counted.)
 5. **If the owner keeps the reference's sound,** then the trumpets are the ones to turn (`itb.fm:89`), so that the house
    has one sign, and the comment in each file should say that it is the reference's and not the physics'.
 
+**For the owner, in one breath:** the sign says which way the air moves, not which engine sounds cleaner. Turned over, the
+seat's hollows move from some engines to others. What mends a hollow is the cabin (L's card). The boxer and the kei want
+reading again after the turbine's loss is mended, for a hollow hangs on how near the two sources are in level: **so an
+answer that waits for that loses nothing.**
+
 ## The owner's clips (04:11)
 
 Eight were given to the owner in N1's session (none committed): the economy four, the small block, the boxer and the kei,
-from the seat and the tailpipe, before and after, at true levels, on `main` without v2. The owner has not answered yet.
+from the seat and the tailpipe, before and after, at true levels, on `main` without v2. Since 05:58 two more at the seat: the
+boxer from 2000 to 4000 rpm (the fault that comes) and the economy four from 4000 to 6000 (the one that goes). The owner
+has not answered yet.
 
 ## Files
 
