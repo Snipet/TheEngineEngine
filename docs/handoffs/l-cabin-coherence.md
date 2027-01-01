@@ -144,6 +144,29 @@ the rotary −10.1) are **withdrawn**; they are no sign that ships.
 - Renders and the tables are in `out/xcoh/` (`census-flip.txt`; the withdrawn run kept as
   `census-flip-mouthonly.txt`), not committed.
 
+## (6) My census and N1's at −24: which table the owner is shown, and why they differ (1 Jan, pushed 07:32 UTC)
+
+**The owner is shown N1's table at level −24** (`n1-intake-sign.md`, 29d6e320): at the Driver, builds past −6 dB in
+some band, **5 today, 10 flipped**. Section 5's 12 and 16 are mine, on another measure. They are kept only for what
+they show: the flip moves the nulls, it does not remove them.
+
+| | level | groups summed as powers | bands counted | window | past −6 at the Driver, today → flipped |
+|---|---|---|---|---|---|
+| mine, section 5 | 0 (the listener's compressor working) | 6 (tails, mouth, bay, machine and starter, underbody lines, boom) | within 40 dB of the speed's loudest | 2 s of a 6 s render a speed | 12 → 16 |
+| mine, the same renders, N1's band floor | 0 | 6 | within 25 dB | the same | **9 → 13** (run just before 07:32 UTC) |
+| N1, first | 0 | 4 (tails, mouth, machine's inlet, the rest) | within 25 dB | the last 3 s of each 5 s hold, one render | 11 → 15 |
+| **N1, at −24** | **−24 (a straight chain)** | 4 | within 25 dB | the same | **5 → 10** |
+
+- **Why they differ:**
+  - **The band floor** takes 3 builds off each of my counts (12 to 9, 16 to 13).
+  - **The groups and the windows** take N1's 11 and 15 to my 9 and 13. Six groups summed as powers are a different
+    reference from four, because the pairs inside a group are summed coherently.
+  - **The level is the largest cause** (N1's 11 to 5, 15 to 10). At level 0 the compressor squeezes each group heard
+    alone otherwise than the whole, so whole against powers compares unlike things, as VER-G said.
+- **What stands of mine:** the direction, that the flip adds deep bands at the Driver, and the rows named in section 5.
+  Their depths were read at level 0, so they are squeezed. The cabin card is measured on N1's method at −24 (section 7,
+  to come).
+
 ## Sources
 
 - COMSOL, car cabin acoustics model: https://doc.comsol.com/6.1/doc/com.comsol.help.models.aco.car_cabin_acoustics/models.aco.car_cabin_acoustics.pdf

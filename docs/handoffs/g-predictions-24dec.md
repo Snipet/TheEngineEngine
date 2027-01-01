@@ -3564,3 +3564,24 @@ draft (the first block and the wall), each under 1 dB in any band and under 1 % 
 pickup at 1000 rpm, flap shut, turbine modelled) its pressure before the flap within 10 % of the key-off build's and
 its braking torque within 10 %, RED on the draft; X-051 both arms 0; the tier as the draft's (1149/1152, the same
 three or fewer).
+
+Reads (07:32:19Z), g-pipe-mean v2 (26605fb7 in my window tree, behind g-wall-design-check; the page's section 12):
+- The key-off census: 255 of 255 the same to the bit. AS PREDICTED.
+- The block-size case: the same to the bit on v2; RED on the draft (the rally five 0.71 apart from 16 ms). AS PREDICTED.
+- The flap case: pickup 120.0 kPa (key off 120.0) and -171 N m (-175); tractor 128.6 (123.6) and -696 (-694). Within
+  10 %, RED on the draft (350 and 268 kPa). AS PREDICTED.
+- X-051's two arms: 0. AS PREDICTED.
+- The 50 keyed builds against the draft: under 1 dB in any band and under 1 % in torque: MISSED. 30 of 100 rows moved
+  over 1 dB (up to 3.66 dB, most in 31.5 to 63 Hz), 13 over 1 dB above 63 Hz (most 1.44), one torque row +1.21 %. D's
+  change alone, which acts only in the first 16 ms, moves the same rows as much (31 over 1 dB, 1.96 above 63 Hz), so a
+  one-second window's bands carry some 2 dB of trajectory spread: the prediction was written against a measure too
+  coarse to hold it, and it stands as a miss.
+- Not predicted, found while listing: the H pipe sat at the outside's between two pipes at their means (mended); a
+  loaded turbined wall case added (RED on the draft). The tier on v2: running.
+
+## 07:33:08Z, 1 Jan: g-converter-stated (the page: docs/handoffs/g-converter-stated.md), before any code
+
+Predictions: the null census with the field at 0: 305 of 305 the same to the bit; the stated case: R = 60000 Pa s/m^3
+x (T/700)^0.7 to 1e-4, the same at 45 and 62 mm bores to the bit, kind 2 the same, kind 0 none: GREEN on the file, RED
+(the field absent) on the window; at work, first at 0.85 of the redline: pConv up with 10 kPa stated by R Q within
+15 %; the default tier as the window's (the same reds).
