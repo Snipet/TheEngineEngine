@@ -2395,6 +2395,8 @@ Not run: L's v2 with the flip, the tailpipe camera (N1's moves there are small),
 
 - **What is left is one engine, the 360 twin,** where both cylinders fire together and part under the hand. It is the engine's side: with two firings a cycle, one that moves is half the sound. The listener can carry nothing of it: L's probe with the trim held goes further over. I would not hold anything for it.
 
+**`l-firing-trim-first-level` `bb858421` (tests alone): GO; the LOW above is closed.** MEASURED, 1 Jan, laid straight on the file: its new case green; red with the first level not taken (14.8 dB off), red with nine tenths of it taken (2.7 off). *One remark, no condition:* the day's quick case prints how fast the trim moves (1.65 dB in 21 ms) and does not judge it: with every move at once it prints 7.83 and stays green. The night case holds that line.
+
 Probe: `verg-rest-and-pick.cpp.txt`. Not run: the whole tier, the glide's v2 (not filed), rotaries.
 
 ## 76. `n4-rotary-join` `27165a82`: the second turbo, heard coming in
