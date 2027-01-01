@@ -132,3 +132,4 @@ Case scripts: /tmp/claude-0/s/754125156528/scratchpad/w/case.sh, mk_refusal.py, 
 (1 Jan 00:23) K's seconds: 8,922 s; cut (A) no N1/clock: plain, G over no N1 untested, 21a 99843698; (B) also no G: 21a 547af1fb tree 30eef1b3, P's pick. Clock split at 15a.
 (1 Jan 00:39) Bisect: the wall is the one door (NA and boosted: kei 0.4067->0.4038, t4 0.4881->0.4844 only with the wall). Chain on faccf7a1 (97dc4133) started 00:39. opened-parts over faccf7a1: 070dcefd (H2).
 (1 Jan 00:50) 15a s1-high-band-day e04a84b5 laid plain, sim f74170cc; end faccf7a1 tree 607e7acd. KNOWN: downpipe() twin-scroll outlet temp at 2500 K ceiling (S1); N4 cures in turbo window.
+(1 Jan 00:56) 21b h2-opened-parts 71ea706f laid plain: sim 070dcefd, tree da9d010b. Keys chain again on 070dcefd after faccf7a1's.

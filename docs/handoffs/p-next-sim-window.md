@@ -560,7 +560,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 20a | `ie3-layout-6` (IE-3, filed 23:08; VER-G GO measured 23:20; joins on its night's green) | a924afc6 | plain, no `sim` | 9ed65767 |
 | **S1's wall** | | | | |
 | 21 | `s1-wall-carry` | 11dead43 | plain, last | **0f9dbafd** |
-| 21b | `h2-opened-parts` with `stepIs` (H2, being filed) | — | plain on the window (H2) | 81b181aa over 0f9dbafd (H2's figure) |
+| 21b | `h2-opened-parts` with `stepIs` (H2, filed 00:52) | 71ea706f | plain over 21a | 070dcefd |
 | 22 | P's keys commit, after stage 1 | | `content/builds` only | 0f9dbafd |
 
 - `s1-wall-carry` goes last. It lies plain there, and it touches the pipe's wall (`sim/exhaust/duct.fm`) and the other
@@ -867,3 +867,14 @@ mixed heat over the NET flow, and it sat at its 2500 K ceiling for 3 ms. The wal
 - For this keys window it stays a named Known. **If `ui.build.exhaustnightly`'s listening case goes red in the
   window's night, IE-3's probe and the outlet's temperature at that moment say whether it is this Known, before anyone
   names another file.**
+
+**21b FILED (H2, 00:52): `h2-opened-parts` 71ea706f.** P laid it at 00:56 over faccf7a1 with 15a in: plain, `sim` **070dcefd**,
+H2's figure. The window's tree is **da9d010b**; its `tests` tree d80d9afb differs from H2's 529ae84e only by 15a. H2's
+tier, 1149 of 1150, and its 14 of 14 nights were run on the table WITH the wall (3a2c284e), not on faccf7a1.
+
+P read the filed form again. `stepIs()` is as in the WIP: in `sim/engine.fm` alone, reading the Spec and its own step
+memory, called at the head of `readSpec()`. Nothing in it is HEAT's. One line more than the WIP, in `sim/ecu/ecu.fm`:
+`idlesAnew()`, which runs only when another engine comes in, returns before it touches `ecu.model` 1's idle when the ECU
+is not model 1. So the holding stands: it may land on VER3's word on it alone. For the bake, P expects keys only: a bake
+opens nothing over a running engine. It still moves the `sim`, so the keys are baked again on 070dcefd after the
+faccf7a1 chain.
