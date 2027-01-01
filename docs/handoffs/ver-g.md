@@ -2186,7 +2186,7 @@ Probes: `verg-air-over-engine.cpp.txt` (its second form) and `verg-overrun-even.
 
 ## 68. `ie3-stage-sides` `4ac1830d`: one event of a hand writes one side
 
-**GO.** One test file, no other line. MEASURED, 1 Jan, on the window to 20c (`102f1dec`): green in 19 s, and it meets what the page's table says, 40 steps of four stages. Three breaks of mine: a free intake valve's peak that moves the exhaust's opening too, red; the second stage's intake centreline that takes the exhaust's along, red; **a handle set to its default that moves the other side's centreline: green. LOW:** the walk drags; a handle's default (`HandleValue::toDefault`, its own code) is not asked. READ: a key's step and a typed number go through the drag's own `set`. A line for the default would close it; it need not hold the file.
+**GO.** One test file, no other line. MEASURED, 1 Jan, on the window to 20c (`102f1dec`): green in 19 s, and it meets what the page's table says: 39 kinds of step, on three of the four stages (ENGINE's own has no hand that writes). Three breaks of mine: a free intake valve's peak that moves the exhaust's opening too, red; the second stage's intake centreline that takes the exhaust's along, red; **a handle set to its default that moves the other side's centreline: green. LOW:** the walk drags; a handle's default (`HandleValue::toDefault`, its own code) is not asked. READ: a key's step and a typed number go through the drag's own `set`. A line for the default would close it; it need not hold the file.
 
 ## 69. Not shown
 
