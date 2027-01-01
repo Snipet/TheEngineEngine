@@ -2960,3 +2960,26 @@ One run each. **The form is right and the gain at a light pedal is large** (+18 
 
 - N3: our knock leaves out that burned gas slows the lighting, so counts at a light pedal are overstated, by how much nobody knows. READ. It argues against buying more retard at 0.15 to 0.25, and for the cam's mend first.
 - My own slip: the first two bakes "with the bound" had not the line in them (the text to replace was not there). Seen from the count of 0 and the equal output; thrown away and made again.
+
+### Added at 09:41: the charges that light before the spark, with the cam bounded; and the lead's restated rule
+
+**The bound cures them, all of them.** `v12-65` held at 1000 rpm, 20 s read (12 cylinders make some 2000 cycles). "Before the spark": strength 1, which `knock.fm` gives to nothing else but a knock at a wholly unburned charge.
+
+| Pedal | Today: knocks; before the spark; retard; N m | With the bound and its own table |
+|---|---|---|
+| 0.10 | 1930; **1930**; 15.0; 94 | 0; **0**; 0; **154** |
+| 0.15 | 1930; **1930**; 15.0; 173 | 0; **0**; 0; **236** |
+| 0.20 | 875; **796**; 15.0; 188 | 302 light; **0**; 2.9; **289** |
+| 0.25 | 304 light; 0; 7.9; 306 | 301 light; **0**; 5.0; **355** |
+
+So today's fault runs from a tenth of the pedal to a fifth at least, wider than section 109 says.
+
+**The lead's rule of 09:14** passes an overrun of light knocks alone if the pull's torque is not down, its mean retard is not up by more than 0.5°, and VER-G's measure finds them unheard. On my V12 pulls, mean retard at pedals 0.25 and 0.35 against today's 0.8 to 1.5 and 0:
+
+| | 0.25 | 0.35 | Torque and retard |
+|---|---|---|---|
+| C's form, 8 speeds | 0.9 to 1.6 | 0.1 to 0.2 | pass |
+| The bound, 8 speeds | 1.3 to 1.5 | **0.8 to 1.0** | **fails at 0.35** |
+| The bound and the row at 1800 | 0.5 to 0.7 | 0.48 to 0.49 | passes, by a hair at 0.35 |
+
+What is heard is VER-G's and not read here. The rule as it stands keeps C's row needed once the bound is in.
