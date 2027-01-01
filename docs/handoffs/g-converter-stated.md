@@ -114,6 +114,6 @@ patch-id `916cd81f`; one commit over (B); its `sim` 28bc19c2.
   - case 2 (first, 10 and 20 kPa): the rise in order, 20.8 and 42.1 kPa; R Q, said, 38.9 and 73.3;
   - docs.parameters green after tee-schema; lint clean.
   - AS PREDICTED (11:46:27Z).
-- It applies on (B) alone, with g-wall-design-check-v2 and g-pipe-mean-v2 plain behind it.
+- It applies on (B) alone. **CORRECTED (11:54Z): g-pipe-mean-v2 does NOT lie plain behind it** (slots.fm, near the flap's line, where v2 adds the square part). It goes by `git am -3`, and g-wall-design-check-v2 is plain. My first line here said both were plain: wrong, said. g-pipe-mean's next sum (v3) is cut behind this file.
 - **Its tier: owed.** It runs after g-pipe-mean v3's, which holds the cores.
 - **rho:** the square part takes the main pipe's own density. Under g-pipe-mean that is at the pipe's mean, and over (B) alone at the outside's.
