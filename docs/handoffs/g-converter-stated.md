@@ -61,3 +61,16 @@ Every build's converter loss is one rule today (`slots.fm:1280` on the window's 
 - docs.parameters: NEW and MINE by cause. The generated parameter lists (docs/parameters.md and docs/manual/parameters.md)
   want the new field's one line (tee-schema --markdown). Both files lie outside my paths: a lend is asked of the lead.
   Nothing else in the tier moves.
+
+## 7. FILED (11:38:47Z, 1 Jan; the lead's lend at 10:42)
+
+**`docs/handoffs/patches/g-converter-stated.patch`**, sha256 `413e5d480397f3abc217d2e690d04832a0bb2dcf2edc68d60c2103e594663da5`,
+patch-id `9bd9d1a3`; one commit (5b9b54f9) over (B) (b4435b58); its `sim` 21b7aef8.
+- It carries the field, its two cases, and **the two generated parameter lists** (docs/parameters.md,
+  docs/manual/parameters.md): one line each, the tool's own output, **`tee-schema --markdown --out <file>`**: a reader
+  regenerates and compares, and does not read them. With them docs.parameters is green (run alone).
+- It applies on (B) alone; g-wall-design-check-v2 and g-pipe-mean-v2 apply plain behind it.
+- Its tier (before the two lists): 1156 of 1158, 0 skipped: host.sim.bakes (known) and docs.parameters (now mended).
+- Its miss, as section 5 says: the rise before the brick against R x Q within 15 % does not hold by either read of the
+  flow; the case holds the rise's order. N1 reads the figure against a real converter's when it is filed.
+- Reader: VER-F.
