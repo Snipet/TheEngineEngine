@@ -190,4 +190,21 @@ same bound as the switch's duck."
 - Rotaries and two-strokes, whose angles are not dragged this way.
 - A layout picked, or another build opened over a running engine: a remake under the duck. The duck's own cases
   (`tee-host-tests "[open]~[nightly]"`, 6 of 6 on (B) with this file) pass. Whether the level then steps at once or moves
-  within the bound under the silence is **not measured** here.
+  within the bound under the silence is **not measured** here. *(VER-G measured it, below.)*
+
+## VER-G's reading (07:49 UTC, `ver-g.md` section 75, ef25638b): GO
+
+- 0 of 90 off the opened build, and 0 of 120 at other hand speeds. 36 of 36 shipped files the same to the bit on its
+  own pull.
+- **Picks while it plays** (my "not measured"): the level moves under the duck's silence and is there before the sound
+  comes back (0.08 to 0.40 s of the 0.42). The widest, the V16 to the 360 twin (31 dB), is 0.8 dB off for 13 ms.
+  Nothing to do.
+- **The V4's pin 4** (my 2.13; 1.92 there): it is the engine's own idle at that angle, 1.83 standing still at 292
+  degrees. It read 1.48 without this file only because its level was 3.25 dB too low.
+- What is left over is the 360 twin's firing under the hand (1.98, against 1.17 at rest): the engine's side.
+- **LOW, a gap in my cases:** the quick case stays green with the first level not taken at once (`exLoud = exLoud`),
+  because the dragged bench and the opened one run the same simulator. Only (a)'s hash holds that line. Cylinders left
+  out: RED. Ten times faster: RED in the night case only. **Offered to the lead:** a v2 with one default-run case (a
+  build opened fresh reads its computed level at its first block, a twin's −23.48 dB, not 0 dB moving there). It is not
+  filed unless asked, so P's tier is not churned.
+- Probe: `docs/handoffs/probes/verg-rest-and-pick.cpp.txt`.
