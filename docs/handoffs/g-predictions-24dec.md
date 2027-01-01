@@ -2940,3 +2940,15 @@ TEE_CORE_SIM; X-051 and diesel.brakes by the folder's swap, checked, the off tre
   So no remnant gives the owner part of what was asked: each keeps every bar and does nothing a level shows. The
   louder turbo engine and the floor-deep trough are one term; until a rarefaction is bounded as a gas bounds it (road
   (i)), the one does not come without the other.
+
+Prediction (00:55Z, 1 Jan), card (c), the superbike's pop (HEAT's control: bike-superbike let fall alone from 1300 rpm to
+its idle, the loudest 20 ms at 12.6 times the idle's). By reading: bike-superbike is the reference's exhaust and ECU
+(model 0), whose pops are Combustion::charge's two: (1) a poor burn (last cycle's cBurn under 0.75: 20 kPa x (0.75 -
+cBurn) x 0.5..1), (2) the overrun's fuel cut (dfco or the limiter: 30 kPa x 0.35..1, its chance falling over 2.5 s
+from the lift), both scaled by ecu.pops (0.3). Scratch counters of each kind's firings and largest amplitude; the probe
+holds 1300 rpm on the dyno pedal up 2 s, frees it, 3 s; the idle read 1 s after:
+  (a) the loudest 20 ms at 8 to 16 times the idle's (HEAT's 12.6 within its copies' spread), and it is a kind (1)
+      pop: a poor burn as the engine falls to its idle, no fuel cut at these speeds (kind (2) 0);
+  (b) then a lift census over every shipped build (floored at half the redline, pedal up, free 3 s): the loudest 20 ms
+      over the idle's; kind (2) pops the loud ones on a lift from speed; builds at 10 times or more: the bikes and the
+      reference's V8s, a dozen or more.
