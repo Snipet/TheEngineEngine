@@ -1440,3 +1440,24 @@ ddd36321, building again):**
 The tree is ae4afb1f. It is laid without H2's air conditioner and rotaries (rows 3 and 4; new sums not yet in).
 `heat-duck-click` (tests and words) follows behind 6. `ie3-bank-glide` 1ef8f363 (row 7) is not yet laid. That window
 moves `sim`, so it owes its own keys chain on its final `sim`.
+
+## VER-F's second hand on the cliffs, and the unblown read (the lead, 05:14). PREDICTION, pushed before any run (05:15:20 UTC)
+
+VER-F nudged the gas-speed factor of the wall heat (`sim/core/wallheat.fm` :100 and :136, by 1 and 2 parts in 100,000)
+on five builds, five bakes each, spark stage alone, cam held. VER-F confirms the cliffs (with C's ramp the moves fall
+under 0.7), but finds that they are not the whole:
+- **(a) The read itself moves on unblown engines, with no cliff near.** The 3.5 V6 at 3314 rpm and a quarter pedal reads
+  5.1, 3.1, 1.8, 1.8 and 2.2 deg. The V12 at 4257, full, reads 2.5, 1.5, 0.8, 3.1 and 2.4.
+- **(b) A tie in the loads:** two of the rotary's steps at 4829 rpm at 1.45 atm.
+- **(c) The same point reads 0.1 or 7.1 by which speeds ran before it:** 2 such in 705 points.
+
+**P's check, asked:** the same two points under P's nudge (`duct.fm:379`, 1.49, 1.50 and 1.51, one binary, spark stage
+alone on the shipped builds): each point's own mean retard, three bakes, and the retard's trace over one dwell.
+
+**P's PREDICTION:**
+- My nudge moves both points' mean retard by **more than 1 deg** across the three: a different draw of the same
+  chaotic run, just as VER-F's does. So the read's own scatter is a **third cause**, general to unblown builds at some
+  points, and C's file must cure it too.
+- My turbo four's 0.2 typical was the typical point. VER-F's two are the bad tail.
+- The trace will show the mean taken over two 1 s windows holding only a few of the control's sawtooth periods. At
+  3314 rpm and a quarter pedal the knocks are few, so the windows' counts are small and the mean jumps by a whole step.
