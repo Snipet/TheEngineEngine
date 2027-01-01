@@ -3211,3 +3211,18 @@ PREDICTION (the new case, then the breaks, on both sims):
     (every wall designed again 2.6 s after a rebuild, in the typed run's settled window): red on first's bypass
     0 -> 1 at 2.5 s on (the ratio over 1.30); on the other rows I do not know (S1: the muffler's pipes alone do not
     tick): said either way.
+
+## 03:09Z, 1 Jan: the REAL wall break (the lead's 03:08Z), before it runs
+
+bR (every wall designed again 2.6 s after a rebuild) was GREEN: a remake to the same gas is the same wall. The fault
+the row must answer for is a rebuild whose walls are designed for the WRONG GAS. bW(e), on the window's sim: from the
+rebuild on, every pipe's wall is designed for a gas whose sound speed is (1 + e) times its own (Duct::wall's
+temperature, viscosity and depth all from it), at the rebuild and at every remake after. Only the switched engine has
+it (apply() runs on a change alone). e = -0.30, -0.10, -0.03. Rows: first's bypass 0 -> 1 (all three lines), first's
+mufKind 1 -> 0, and the four-cam V8's resonator 0 -> 3 on its X; seeds 0 to 5, as the case reads them (the case's
+bounds by the same arithmetic, from the scratch probes: the case itself has no row filter).
+By hand: at e = -0.30 the wall's loss (kap ~ sqrt(nu) / c) is some 21 % shallower, a slightly brighter pipe, not a tick.
+Prediction: GREEN at -0.03 and -0.10 on all three rows and lines. At -0.30: the rms moves under 1 %, the sharpest up
+5 to 10 %: green on the 10 % and 30 % lines; on the tight 2 % line (the four-cam's settled, the bypass row's) perhaps
+red on the four-cam. If it is green everywhere, the row cannot see a wall designed for the wrong gas. That is the
+row's limit, and the comment will say so and name what does see it.

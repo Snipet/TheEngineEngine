@@ -291,6 +291,6 @@ sha256 `94c04a5437ab79c99297b6da916f82aca4dc895524423a3e86df957e7e4a4940`, tree 
 - **KNOWNS, over 3 dB(A) and standing because today is louder:** the rotary's cams +6.0 (today +10.2), the big block's +5.8 (+14.5), the twin-turbo six's `car` and `voices` +3.8 and `wallHeat` +3.1 (+13.7), its cams +3.3 (+9.7), the rotary's `intake` +3.3 (+9.2), the V12's cams +3.3 (+11.0), the flat-plane's +3.2 (+8.7).
 - **A LOW of VER-G's that stays:** `ecu` on `twin-turbo-hot-vee-v8-40`, a corner at 20.5 ms, not heard.
 - **The first 100 ms:** at the most 1.54 of an idle (the Default's `fuel` given back); `sound` 2.0 (another listener). `exhaust.model`: none of 32 over 1.5.
-- **Safeguards, and no case holds them (VER-S):** `exh.clear()`, `pipes()`, the throttle's sizes and `readSpec()` in `remodel()`. Each taken out leaves every case green: what they do is done again elsewhere within a few blocks.
+- **Safeguards, and no case holds them (VER-S):** `exh.clear()`, `pipes()`, the throttle's sizes and `readSpec()` in `remodel()`. Each taken out left v1's day cases green (VER-S), and `exh.clear()` these too (the other three not tried again): what they do is done again elsewhere within a few blocks.
 
 **THE 305 OPENINGS, bench and in neutral, on this window (`s1-volume-clock` in it), each build over the one before it: none dies that lived (594 of 612 live with and without this file, the same ones).** Engines made again 337 for 355. Least speed under 0.7 of the idle 27 for 29, over 1.5 of it 81 for 86. VER3's three pairs live 16 of 16 each.
