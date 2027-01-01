@@ -3799,3 +3799,8 @@ Read (11:42:45Z), the v3 candidate (one-pole over a cycle) against 11:00:45Z's p
 - Its tier over (B): starting now.
 Prediction (11:43:05Z), the v3 candidate's default tier over (B) (00d4a5c8 in my tree): the same three reds as v2's
 (host.sim.bakes; calibration.boost.rest; host.sim.cases at first's 1503 rpm, N1's pin), no more.
+
+## 11:43:58Z: a two-cycle meter (the lead's (d) at 11:39), before it runs (after v3's tier)
+The same one-pole with its time constant two engine cycles (240 / rpm s). Predictions against the one-cycle candidate:
+the port troughs nearer v2's (the hot vee between 0.46 and 0.58, under 0.55); X's late cut within 15 % of (B)'s still;
+the 1-2 shift of valve+intake+boost not mended (over 2.5); the flap case green; torque within 0.5 % of v2's.
