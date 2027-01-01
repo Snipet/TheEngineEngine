@@ -53,3 +53,11 @@ Every build's converter loss is one rule today (`slots.fm:1280` on the window's 
   order, 2 kPa at least a step) and SAYS R Q beside it. A clean read of the flow through a junction is owed (a field
   of the network's, the junction's own signed flow averaged): named, not done.
 - **The tier:** not yet run (the machine runs X's click rows).
+
+## 6. Its tier (10:42:09Z; my tree over (B), 2fc8d5a3)
+
+**1156 of 1158, 2 failed, 0 skipped.**
+- host.sim.bakes: known.
+- docs.parameters: NEW and MINE by cause. The generated parameter lists (docs/parameters.md and docs/manual/parameters.md)
+  want the new field's one line (tee-schema --markdown). Both files lie outside my paths: a lend is asked of the lead.
+  Nothing else in the tier moves.

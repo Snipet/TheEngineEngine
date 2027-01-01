@@ -3728,3 +3728,7 @@ vee, the flat-plane, the rally five, the turbo four) through the same pull as sh
 event's excess and heard peak. Predictions: at -24 v2's peak under 0.7 on every event and its excess within 15 % of its
 own at 0; the shipped builds' peaks at the ceiling (0.84 or more) on (B) and on v2 alike at their shifts, with excesses
 under 2.5 on both.
+
+Read (10:42:09Z), g-converter-stated's tier over (B): 1156 of 1158, 0 skipped: host.sim.bakes (known) and docs.parameters (the
+new field's line in the two generated lists, outside my paths). Predicted "the same reds as the window's": MISSED by
+docs.parameters, which I did not foresee.
