@@ -33,3 +33,7 @@ speeds, four pedals), torque to 0.001 N m, load, cam, knocks and retard the same
 shipped build has one. Under `ecu.model 0` the four are 0, as `load` is.
 
 Day tier, over `s1-cam-light-pedal` on the window's tree: 1171 passed, 1 failed of 1172 (host.sim.bakes, the keys).
+
+Refiled 11:20 as 67b6ea99 (for c19e9923): `scripts/lint.sh` was red, which I had not run (FP's finding): the knock table's quotient moved
+to a line of its own, and `scripts/lint-air.allow` named the old one. That one line of the list changed, no code; lint green on
+both of my files.
