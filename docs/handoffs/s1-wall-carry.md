@@ -1,6 +1,49 @@
 # The idle's tick: a pipe's wall designed again under the wave (S1, 31 Dec 2026)
 
-**v3, 1 Jan 2027: `patches/s1-wall-carry-v3.patch`, sha256 `983d48b3`, replaces 11dead43 and v2 cd3b40ab (one case's bounds, by the lead's ruling of 02:36). `sim/` is the same to the byte (on the window's order 0f9dbafd); what is new is a case. It lies over the window's order, `s1-high-band-day` e04a84b5 and `s1-one-player` 4567d697. It lands with a VALUES bake and behind `n4-outlet-heat` (the lead, 1 Jan).** What follows the next section is 11dead43's page, as it was.
+**v4, 1 Jan 2027: `patches/s1-wall-carry-v4.patch`, sha256 `1c3fb4d9`. IT LIES AFTER `s1-one-player-v2` 7baec63e (it uses `test::keptPlayer()` and does not build without) and after `g-rebuild-row-hold` 7e563dd4. `sim/` is the same to the byte as 11dead43's; it replaces v3 983d48b3. For a VALUES push, behind `n4-outlet-heat` and G's `g-wall-design-check` (VER-S's condition).** Filed over `main` 0e841ee6, the window's 32 (tree 9870ef29), `s1-one-player-v2` and `n1-one-bench` 9aa5e7fb (6178a7b2): tree 981681be, `sim` a4aa026b.
+
+## v4: what is new
+
+**1. First's bypass 0 to 1 is held as G's other rows** (`RebuildKindTest.cpp`), as G's comment asks once the wall lands: the Known, its figure and the reading at 5 s are gone. The bounds are G's own: sharpest 30 %, rms early 10 %, settled 4.1 %. The proof, on the window's `sim` with the wall, typed over built, mean (sd):
+
+| seeds | sharpest, 0.5 s on | sharpest, 2.5 s on | rms, both | outside, any of the four |
+|---|---|---|---|---|
+| 0 to 47 | 0.983 (0.066) | 0.989 (0.088) | 0.998 to 1.001 | 0 of 48 |
+| 100 to 147 | 1.005 (0.082) | 0.985 (0.073) | 0.999 to 1.000 | 0 of 48 |
+| 0 to 47, no wall | 0.873 (0.244) | 0.862 (0.220) | 1.000 to 1.001 | settled sharpest: 10 of 48 |
+| 100 to 147, no wall | 0.900 (0.214) | 0.842 (0.230) | 0.998 | settled sharpest: 17 of 48 |
+
+Flags 0 on every seed. G's whole case on v4's row: 45 of 45, the row 1.016.
+
+**AS THE CASE READS IT, BY THE MEAN OF SIX, THE PLAIN ROW WILL NOT SEE THE TICK COME BACK.** Without the wall 14 of 16 sixes are inside, the case's own seeds among them (0.763). I had predicted a red in the first eight sixes: there was none. The case's comment says so.
+
+**2. The idle's night case counts the tick by what it is:** blocks of 10 ms with a second difference over 1.25e-4 (G's line) that lie within 20 to 30 ms of a wall designed again; at most one allowed, written before the first run. Four moments of `first`, bypass open, 4 to 34 s each: 325 walls designed again, 3.2 % of the time by one. **Without the wall 18 sharp blocks, all 18 by a remake; with it none at all.** The seed there is another moment, not another engine, and is marked so for HEAT's lint rule 16 (read with that rule's script: clean).
+
+**3. A typed length, by VER3's measure:** the thump of the two runs' difference, carried less standing, at the lead's 0.01 of the idle's own. What was held until now, the difference of two thumps, mostly compared one corner with itself.
+
+| on the V6 | day | night |
+|---|---|---|
+| as it is | 0.003 | 0.006 |
+| three times too strong | 0.008 | 0.008 |
+| thirty times | 0.12 | 0.12 |
+| the states thrown away | 0.93 | 0.98 |
+
+- **The bound stays at 0.01 (my choice, asked for by the lead):** between 0.0063 and 0.008 there is no room that a redraw would leave. A carry three times too strong is red in the lone pipe's case.
+- v3's page said a carry thirty times too strong passes here. VER3 found it red; it is, now by a wide margin.
+- It cannot see the wall's `sim/` taken out: carried and standing are then one run, and the difference is 0.
+
+## Which cases hold the cure
+
+v4's tests over the window's own `sim` (the wall's `sim/` lines out, every test kept):
+
+| | red | green |
+|---|---|---|
+| day | the lone pipe's; the shipped builder against the reference; which pipes carry (the last two by there being no carry, not by a tick) | a typed length, by its make |
+| night | the idle's, by its old hold on all four seeds and by the count | a typed length; G's row |
+
+**No day case hears the tick on an engine.** By day it is held on one pipe, by night on an engine at idle.
+
+**v4's runs:** the exhaust's three day entries, the idle's night and the typed length's night on tree 981681be: 5 of 5; G's whole night case on a tree that differs from it in other cases and comments alone: green (610 s). Lint ok. The whole day tier on 981681be is running at this writing.
 
 ## v2 and v3: the thump it met, the bake's axis, and a typed length
 
@@ -18,7 +61,7 @@
 
 - **The last two columns are what the file claims:** the same engine to the bit until the write, then its walls carried or left standing. The bound of 0.01 is the lead's, set from these 75 moments. (Before I ran it I had written down 0.05.)
 - **The V6's whole thump is not held.** It reads 0.82 with its walls standing, over whole stretches of its cycle. In v2 I gave it a bound of 1.0 after seeing that figure; the lead struck it: it is not the wall's. Whether it is a fault of that build's exhaust or what it does is asked of G.
-- **What it guards:** the shelves' states thrown away at each design: +0.012 by day and +0.025 by night on the V6, and 0.81 on the roadster: red by both lines, day and night. **What it does not:** a carry 30 times too strong passes, its steps small beside the length's. The lone pipe's case is red at three times.
+- **(v3's measure, replaced in v4.) What it guards:** the shelves' states thrown away at each design: +0.012 by day and +0.025 by night on the V6, and 0.81 on the roadster: red by both lines, day and night. **What it does not:** a carry 30 times too strong passes, its steps small beside the length's. The lone pipe's case is red at three times.
 
 **G's row.** Its spread is this tick: on 24 seeds each side of `s1-cam-rest`, 12 of 48 built runs were sharper than 12.5e-5, all 12 within 25 ms after a muffler's wall was designed again; with the wall carried, none, and the row inside its old bound on 24 of 24 both sides.
 
