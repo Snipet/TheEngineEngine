@@ -2040,3 +2040,20 @@ then the fourteen; `h2-rotary-key` (about 11:45, after a second whole tier alone
 - **K's split of "core: the engine's cases, one process"** (the [flip] and [drag] cases into an entry of their own;
   `tests/sim/core/CMakeLists.txt`, lent by the lead) goes at the end of (B)'s tests files, beside K's `listen.sim`
   shards.
+
+**(C), A RULE OF ORDER (the lead, 11:00, on N4's measure of 10:59):** G's pipe's mean (v2, 515d674e, NOT FILED; or the v3
+G is making) **LANDS WITH OR AFTER N4's turbo files and the 2.0 diesel's v3 (`n4-diesel-110-kw-v3`, 48ff01bb), NEVER
+BEFORE THEM.**
+- The shipped 2.0 diesel on v2 surges at its 2-3 gear change 7 times of 8: the boost falls 69 to 72 kPa in 50 ms, and
+  the flow to -27 g/s. VER-G found it, and N4 met it again.
+- N4's diesel on v2: 0 of 8 (a fall of 31 to 33 kPa).
+- N4's tree for it: `main`, the window's 26, (B)'s four, the wall check v2, v2 (`sim` 6e46e0ad), then its 25 turbo files
+  with the diesel's v3 and the predictor: `sim` ef0d1654.
+- **Tied to an open question of the owner's:** the owner may still refuse the 2.0 diesel's change. If they do, G's form
+  cannot land over the shipped diesel as it is.
+
+**KNOWNS, with N4's figures (today's physics, floored and held):**
+- the 2.0 diesel at 1610 rpm swings 238 to 269 N m, about once in two seconds;
+- the 6.7 pickup swings 20 to 40 N m of 780 to 975, once in two or three seconds;
+- the tractor at 604 rpm swings 1425 to 1600 N m, once a second; at 850 rpm, 2208 to 2328, 1.3 times a second (the one
+  that is felt).
