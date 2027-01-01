@@ -3031,3 +3031,25 @@ the built run of seeds 1 and 2 alone, its sound hashed over all 700 blocks and i
   (a) the first commit whose hash differs from ce7e9cf2's is h2-starter-back-v3 (a start's path) or s1-cam-rest;
   (b) the commit at which seed 2's sharpest step climbs past 1.5e-4 is the same one that first changes it (a new start
       meets the outlet's fault at another moment: a shift of the coin, not a growth), by IE-C's caution.
+
+Read (01:32Z, 1 Jan), the walk (the window's 17 commits over ce7e9cf2 that touch sim/, in order; each one's sim/ swapped
+into the window's worktree and its release build; the built run of seeds 1 and 2, hashed over 700 blocks; HEAD's sim/
+put back and checked; probes/g-bypass-walk.txt):
+  ce7e9cf2 and the next eight (a38687ce .. 86f0bddb): the same two hashes, the same steps (1.31e-4, 1.08e-4).
+  7c205305 (s1-cam-rest, sha256 6d2278b0...: "ecu: with the pedal up near the idle the cams' maps are read at no more
+      than a throttled engine's load"): BOTH hashes change, the steps to 1.59e-4 and 1.74e-4.
+  the seven after it, mine (5fec98c7) among them: the same hashes as 7c205305's: none of them changes a sample of it.
+  (a) the first door h2-starter-back-v3 or s1-cam-rest: HELD (s1-cam-rest). (b) the same door that first changes it
+      is the one where the step climbs: HELD.
+  IE-C's caution, read: TWELVE SEEDS on each side of the door (built and typed; probes/g-bypass-twelve.txt):
+  | | before the door (86f0bddb) | the door (7c205305) |
+  | typed / built, mean of 12 (sd) | 0.903 (0.219) | 0.787 (0.225) |
+  | the case's own four | 0.752 | 0.693 |
+  | the built run's sharpest, mean (sd) | 1.07e-4 (2.1e-5) | 1.26e-4 (4.2e-5) |
+  | the typed run's sharpest, mean (sd) | 9.33e-5 (1.2e-5) | 9.10e-5 (6.2e-6) |
+  | the built run's sharpest at the outlet's clip (<=260 or >=2490 K) | 4 of 12 | 2 of 12 |
+  So the door GROWS the built engine's sharpest step 2.5 s on (by 18 % in the mean, its spread doubled), not only
+  shifts it; the typed engine does not move. The case's four seeds already sat low of the twelve before the door
+  (0.752 against 0.903): the row's edge on ce7e9cf2 is partly its four seeds' draw. The outlet's clip is at the sharpest
+  sample in 4 then 2 of 12: it is in the built engine's steps, not the whole of them. Not read: (b) with the outlet's
+  cure (waits on N4's lines).
