@@ -92,3 +92,10 @@ Car and Driver's figures, all EXTRACT through forums, dB(A):
 | hiss against the engine, seat | 20 or more under; near surge 5 to 15 | 11 or more under |
 
 The seat's figures are my weakest; the turbine's 6 and the bonnet's 10 to 13 the strongest.
+
+## 9. Where I stand at the pause (12:03 UTC, 1 Jan)
+- **Done:** this page, and `n3-brick-loss.md` section 5. Both sent to those who asked.
+- **Running:** nothing; no reminder or watcher of mine is set.
+- **Next, only if the lead says so:** read how many dB our compressor takes off the firing tone between the plenum and its own inlet, on the five small cars (section 4). Not begun.
+- **Owed to others:** nothing now due. Waiting on others' files: the seat rows with L's file and G's exhaust file together over N4's stack, once both are filed.
+- **Still not found:** the GTI's two bricks' sizes; a cabin spectrum splitting turbo air from engine; a blow-off's level.
