@@ -1675,3 +1675,14 @@ Both end hashes move again when the glide v2 and L's trim are filed.
 - For (C): D has lent G's two lines in `engine.fm` on one condition: the valve laws are asked again at the end of
   `configure()`, since the draft's sound hung on the host's block size from the first call. G's draft moves to that form
   before it is filed.
+
+**For C's knock version 9 (C asked at 06:58; P answered at 06:55):**
+- The files of (C) that touch `host/src/Predict.cpp`, `Bake.cpp`, `Dyno.cpp` or the rig, found by grepping every
+  candidate's diff: **`n4-predict-settled`** 40c09cd3 (Bake.h, Predict.h, Predict.cpp) and **`heat-predict-start`**
+  9ca729a7 (Predict.h, Predict.cpp). No other file of (C) touches them.
+- (B) touches none of them either. Its `host/` files are the duck v2's and the glide's: Build, SimHost, Telemetry.
+- Laid over the 33 in this order, all plain, `sim` a72c92b5: `n4-predict-settled`, `heat-same-engine-v4` (a503baca),
+  `heat-predict-start`, `heat-one-road-v3`.
+- **P's recommendation to the lead:** C lays its file over `n4-predict-settled` AND HEAT's form A group, since form A
+  moves baked cells and must sit under the one values bake anyway, so that C lays it once. C's base is then (B)'s tree
+  plus these. The lead rules.
