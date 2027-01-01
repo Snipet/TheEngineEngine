@@ -3,6 +3,10 @@
 // bake made where no audio device plays (tee-headless, --no-audio) has nothing of ours to yield to and is not lowered.
 // Held to the thread (VER-S, 30 Dec: the flag read at the panel alone stayed green with the flag never passed on): a
 // real bake each way, and the bake threads that lowered themselves counted (ThreadPriority.h's backgroundCount).
+// Read as soon as the bake's own thread runs (the lead, 1 Jan: 21 s to 11 here): a CalibrationBakeService's one thread,
+// its coordinator, lowers itself as it starts (host/src/Bake.cpp, coordinator()'s first lines) and runs every bake of
+// that service in its loop, an edit's as the opening's; so waiting for a bake's end, or an edit's bake after it, adds
+// nothing to either half. The panel is then dropped while its bake runs: a drop mid-bake, twice a run.
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
@@ -17,6 +21,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -30,11 +35,20 @@ namespace
     using Clock = std::chrono::steady_clock;
     constexpr double kBakeStallSeconds = 300.0;   // C's number (c-economy-keys.md): a wait by the bake's progress
 
-    // The panel made with `options`, the mild six opened and edited (`by` on its compression: a key of its own, so no
-    // cached table stands in for the bake), and its bake waited for to its end by its progress. The bake threads that
-    // asked to be lowered meanwhile.
-    int bakeLoweredThreads(app::Engine& engine, input::Controls& controls, const app::Options& options, double by)
+    // The panel made with `options`, the mild six opened (a fresh settings and user folder: its opening bake is a real
+    // bake, no table cached), and frames until its bake's own thread runs (its words "Baking" or "Checking"), by its
+    // progress. The bake threads that asked to be lowered by then; the panel then dropped, its bake mid-way.
+    int bakeLoweredThreads(app::Engine& engine, input::Controls& controls, const app::Options& options)
     {
+        // No bake cache (VER-S, 1 Jan): a table found in one by its exact key is taken with no word at all ("Checking"
+        // is for one from another program), and the premise below would wait 300 s and go red over a folder in which
+        // any run had finished the six's opening bake. TEE_CACHE_DIR is what gives the application's panel one
+        // (app/Offline.cpp); cleared here before the panel is made
+       #ifdef _WIN32
+        _putenv("TEE_CACHE_DIR=");
+       #else
+        unsetenv("TEE_CACHE_DIR");
+       #endif
         const int before = backgroundCount(Background::Bake).asked;
         app::Shown shown = app::makePanel(options, engine, controls, false);
         REQUIRE(shown.problem.empty());
@@ -76,18 +90,20 @@ namespace
             std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six-mild.json";
         REQUIRE(shown.document->open(six, BuildPart::Whole, warnings, error));
         INFO(error);
-        REQUIRE(byProgress([&] { return shown.bakeWords().empty(); }));
-        Build& b = shown.document->build();
-        REQUIRE(b.set("spec.engine.compression", b.get("spec.engine.compression") + by));
-        bool baked = false;
+        // THE PREMISE: the bake's own thread running, so that a 0 below is a thread that did not lower itself, never
+        // one not yet begun
+        std::string ran;
         REQUIRE(byProgress([&] {
             const std::string w = shown.bakeWords();
-            baked = baked || w.rfind("Baking", 0) == 0;
-            return baked && w.empty();
+            if (w.rfind("Baking", 0) == 0 || w.rfind("Checking", 0) == 0)
+                ran = w;
+            return !ran.empty();
         }));
+        INFO("the bake's words as its thread ran: " << ran);
+        const int lowered = backgroundCount(Background::Bake).asked - before;
         if (shown.panelGoing)
             shown.panelGoing();
-        return backgroundCount(Background::Bake).asked - before;
+        return lowered;   // the panel goes with its bake mid-way (a drop while baking), the host with it
     }
 }
 
@@ -108,11 +124,11 @@ TEST_CASE("app: the bake is below the audio where a device plays, and not lowere
     // the application with its device (as Main makes it): its bake's thread lowered itself
     {
         INFO("with a device");
-        CHECK(bakeLoweredThreads(engine, controls, options, 0.3) == 1);
+        CHECK(bakeLoweredThreads(engine, controls, options) == 1);
     }
     // no audio device (--no-audio, tee-headless): a real bake, and no bake thread lowered
     {
         INFO("no audio device");
-        CHECK(bakeLoweredThreads(engine, controls, offline, 0.6) == 0);
+        CHECK(bakeLoweredThreads(engine, controls, offline) == 0);
     }
 }
