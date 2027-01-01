@@ -4,6 +4,7 @@ For the lead's ruling, N4 (`n4.md` sections 67, 68) and G. The lead's order of 0
 READ = I opened the page; EXTRACT = a search's quotation, the page not opened or refused; MEASURED = my run of ours; WORKED OUT = my arithmetic; JUDGEMENT = mine.
 
 ## In short
+- **READ `n3-v8-exhaust-pulse.md` FIRST (added 1 Jan, after 09:20): a real cross-plane twin-turbo V8 was limited by surge at full load below 2600 rpm, its surge line 1.2 to 1.4 times the maker's. Where a line below says nobody measured such a thing, that report has.**
 - **(1) No: a real one rides through such dips.** The flow must stay left of the line long enough to reverse, against the system's own time: surge runs at 3 to 30 Hz. **Ours rides through them too:** its vee stands quiet with dips to 0.86 to 0.89 of the knee.
 - **(2) What measurements say depends on WHERE the pulse enters.** At the OUTLET, as the cylinders draw: the surge line moves slightly LEFT (three laboratories). **At the SHAFT, from uneven exhaust: nobody has measured it that I found; one published model of our very case, two turbos on a cross-plane V8, moves it RIGHT by 250 rpm.** N4's chain is that one.
 - **(3) Simulators solve it as ours does** (the gas's inertia in the duct against a map drawn on past the line, Greitzer's way). GT-Power's users add a lag of two shaft turns. **I put that lag into ours: it mends nothing.**
@@ -229,7 +230,7 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 
 **B. The engine's own**
 - The pair taking turns (Linköping MEASURED about 2 Hz; on the Ford one of the two, 3.1 Hz), the cross-plane bank's uneven beat behind it, and a margin that shrinks low down. The Ford's two compressors pass 1.35 to 1.7 times their surge line's flow at full load from 1000 to 1750 rpm (figure 18, by eye). **Our vee at its edge on N4's stack passes 1.3 times its knee, on G's form 1.4: so ours lets go where the Ford still runs.** The Ford's banks fire evenly and the vee's do not; that may be all of it.
-- NOT the engine's: turns at STEADY full load below 2500 rpm. No maker sells that.
+- **Surge at steady full load low down IS a real cross-plane V8's trait** (Ford's 5.0 prototype, `n3-v8-exhaust-pulse.md`). No maker SELLS it; they leave margin. (I had written the opposite.)
 
 **C. What G's form adds:** the edge 2540 to 2840 on the vee (N4; 2475 to 2550 and 2700 to 2775 by my reading), through a larger shaft ripple, 1.5 % for 0.9 (MEASURED). On the pickup a flutter becomes a surge.
 
