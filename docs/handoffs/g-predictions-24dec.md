@@ -3824,3 +3824,9 @@ just before the brick by its own pressure and temperature (outside + pConv, over
 The split-kind (convLaw) of 11:46 is withdrawn. Predictions: the null 305 of 305 to the bit; v1's case (6 kPa as a alone)
 green as it was; a new case: the EPA's SCR brick stated (a 700, b 640 Pa) on an unblown build, its R and its square part
 each the law's to 1e-4; docs.parameters green after tee-schema.
+
+## 12:02:32Z, 1 Jan: v3's vacuum case (the lead's condition at 11:53, D's finding), before it runs
+The case: a turbined build floored in neutral onto its limiter, 2 s up then 3 s read every 4th sample: every collector
+junction's absolute pressure (outside + jP) at or over nought. Day: the rally five; night: every shipped build with a
+turbine in the builder's exhaust. Predictions: the rally five RED on v2 and on v3's candidate (D: 3.3 % and 1.1 % of
+looks), GREEN on (B); first, the hot vee and the two-litre diesel green on all three (D).

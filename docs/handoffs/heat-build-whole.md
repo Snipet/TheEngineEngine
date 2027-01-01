@@ -54,11 +54,23 @@ Prediction 1 stands for a file (2 to 10 in 100). Over an engine that runs, the s
 
 **What it costs the audio thread:** nothing that can be told: blocks of 64 of an idling VR6, a field written before each, in four sections, the largest copied 9.6 KB: 188 to 189 us by the middle against 187 to 188 with no edit, in the one run the machine's clock held still; in the others the clock moves every row by a third, edit or none.
 
-**The mend, written (host and two lines of `engine.fm`), three cases, each red with its part out:**
-- *Whole:* the queue's producer holds its head back while one call writes (a load, a new document, undo, redo, an attach, a retry), and publishes once. The audio thread waits for nothing and does nothing more.
-- *Never lost:* the host keeps the Spec as asked beside the instance's, and lays a written section in whole; the engine knows a switch that waits already, and does not take it for another engine's making.
-- *Not covered:* picks that the interface writes field by field inside a gesture (the layout's, some modes'). A gesture can be a drag and stay open for seconds, so it must not hold the queue; such a pick would take the pair by name. To be listed for the lead.
+## 5. FILED: `patches/heat-build-whole.patch`, for window (C) behind `heat-one-road-v4` (1 Jan)
 
-**STILL OPEN, and it is the road VER3's fault came by: a PART picked in GARAGE.** `shell/files/BuildFiles.cpp`, `applyFields()`, copies a part's fields one by one inside a gesture of its own, and does not go through `Build::load`. One line there would close it. Asked of the lead (1 Jan). The interface's other picks: the engine's choice, and a listed engine made one's own, come under the silence; the sizes said the other way, TUNE's table with its switch and the inspector's actions write two to a handful of fields at once and have neither.
+sha256 `5b10d997618833092beba9295b0b5a56ec920ba1b7880b06adb9e24ec6eb90e5`, tree d5a89a41, `sim` c32be379; over window (B) with `heat-duck-stopped` e8a40b6a (without L's trim), `heat-same-engine-v4` a503baca, `heat-spread-in-place` 3ea0cc4d, `heat-predict-start` 9ca729a7, `heat-one-road-v4` ec21f979. **The whole default tier on that tree: 1188 passed, 1 failed, 0 skipped of 1189:** `host.sim.bakes`, the stale keys. 11:33 to 12:00 UTC, free disk 18 GB. Its nights (flips, drags, openings) run as this is filed: their line follows below.
 
-**The whole default tier on the tree of the mend as it is** (68c50066, over one-road v4): 1188 passed, 1 failed, 0 skipped of 1189, `host.sim.bakes`, the stale keys; 10:50 to 11:18 UTC.
+| part | files | owner's word | reader |
+|---|---|---|---|
+| what one call writes reaches the engine in one block | `host/` Commands, SimHost, Build (`Build::whole()`) | C's ground | VER-S |
+| a part picked in GARAGE | `shell/files/BuildFiles.cpp`, `applyFields()`, one line | B: yes | VER3 (its pair) |
+| the assistant's batch | `assistant/src/Tools.cpp`, `set_fields`, one line | A: yes | A |
+| a switch is not lost | `SimHost.cpp` (the Spec as asked); `sim/engine.fm`, `holdModel` | | VER-G (one switch heard), VER3 |
+| a build opened over a stopped engine | a case, `OpenDuckTest.cpp` | | VER-S |
+
+- **Whole:** the queue's producer holds its head back while one call writes, and publishes once: a load, a new document, undo, redo, an attach, a retry, GARAGE's part, the assistant's batch. The audio thread waits for nothing.
+- **Never lost:** the host keeps the Spec as asked beside the instance's, and lays a written section in whole, so the switch is there again; the engine knows a switch that waits already and does not take it for another engine's making.
+- **Red with its part out:** the held queue, for each of Build's roads; GARAGE's line (three arrivals in one pick); the assistant's line; the section laid in whole, ten switches of ten; `holdModel`'s lines, ten of ten made again in place of flipped.
+- **Held by reading, no case:** that the assistant's line stands before the gesture's guard, so that a fault's taking back is held with what it takes back. Nothing runs between the two to play a block (A agrees).
+- **The assistant's span, measured after I had called it longer than a file's: it is far shorter,** 0.005 ms for 3 fields, 0.016 for 10, 0.08 for 20.
+- **Not covered, small:** the interface's own steps of two to a handful of fields that make no other engine (the sizes said the other way, TUNE's table with its switch, the inspector's actions). A gesture can be a drag and stay open for seconds, so it must not hold the queue; each would take `Build::whole()` by name.
+- **VER3's pair itself was not played here again.**
+- **The nights on d5a89a41:** the drags' green. The flips' and the openings' still running at the pause (12:04 UTC); their line follows.
