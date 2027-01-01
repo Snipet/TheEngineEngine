@@ -38,7 +38,7 @@ Over the light's v4 (sim 2fd31a1f, tests d3939cdd) it gives sim 3acc1067, tests 
 ## A start in gear with H2's starter under it (the lead's question of 31 Dec, 23:18)
 
 H2's half second of help (`h2-starter-back-v3`) asks for neutral or a clutch that is down, so a box that works its own clutch does not get it in gear. Does any build start in neutral and
-not in gear? **MEASURED, 1 Jan: none, warm, as the application starts an engine.** My stack (c9aec5a3) with H2's v3 as it lay in the folder, NOT FILED, on 31 Dec 23:18; 305 builds, each
+not in gear? **MEASURED, 1 Jan: none, warm, as the application starts an engine.** My stack (c9aec5a3) with H2's `h2-starter-back-v3` (91c3d28d: taken from the folder before it was filed; the filed one is the same to the byte, H2's word); 305 builds, each
 run warm, idled 3 s, stopped, a gear asked with the engine off, started: after 4 s with START let go as it catches, four moments; the key off for 0.2 s, four moments; after 4 s with
 START held 3 s.
 
