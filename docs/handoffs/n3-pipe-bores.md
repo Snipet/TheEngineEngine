@@ -117,3 +117,74 @@ Main sources: [GTI clamp](https://www.urotuning.com/products/exhaust-clamp-65x88
 [STI](https://www.iwsti.com/threads/what-is-the-diameter-of-the-stock-exhaust-on-our-cars.5289/), [335i](https://www.e90post.com/forums/showthread.php?t=453881), [S6](https://www.hpamotorsports.com/products/audi-4-0t-c7-s6-s7-downpipes), [F-150](https://www.f150forum.com/f38/3-5l-exhaust-diameter-question-381521/), [488](https://www.ferrarichat.com/forum/threads/rays-diy-488-gtb-stainless-steel-exhaust-system.580010/), [S2 and RS2](https://www.s2forum.com/forum/technical/intake-and-exhaust/14704-your-opinion-on-best-exhaust-for-s2-aby/page5),
 [Ram](https://exhaustguides.com/67-cummins-stock-exhaust-size/), [X15](https://www.vanderhaags.com/detailview.php?manufacturer=cummins&model=x15&inventorytype=exhaust-dpf-outlet&partnumber=4394835&wcf=parentmodel), [Alto Works](https://powerhousedtm.com/?p=2829), [Cappuccino](https://www.navic-kyoto.jp/online/list.php), [CTS-V](https://kooksheaders.com/exhaust/crossover-pipe/x-pipe/3-ss-catted-x-pipe-2009-2015-cadillac-cts-v-connects-to-oem), [Civic 1.5T](https://www.civicx.com/forum/threads/oe-exhaust-piping-size.15343/),
 [S2000](https://www.s2ki.com/forums/s2000-talk-1/diameter-stock-exhaust-piping-401345/), [M3](https://motoiq.com/e46-bmw-m3-turbo-part-2-splitter-diffuser-3-5-in-exhaust-and-dyno-testing/4/), [RX-8](https://www.rx8club.com/series-i-aftermarket-performance-modifications-23/stock-exhaust-pipe-diameter-94564/), [Mustang](https://www.mishimoto.com/engineering/2016/01/mustang-gt-exhaust-components-rd-part-1-stock-evaluation), [Z06](https://www.corvetteforum.com/forums/c6-corvette-zr1-and-z06/2646466-stock-exhaust-pipe-size.html), [MX-5](https://forum.miata.net/vb/showthread.php?t=147414), [VR6](https://www.vwvortex.com/threads/vr6-exhaust-information.3620822/), [Accord](https://www.driveaccord.net/threads/v6-coupe-exhaust-piping-size-help-appreciated.453337/), [Civic 1.8](https://honda-tech.com/forums/honda-civic-2006-2015-79/stock-exhaust-diameter-1741923/).
+
+## 6. The Mk7 GTI's wastegate and its exhaust as built (the lead's order of 06:01; written 06:09 UTC, 1 Jan 2027)
+
+Searches and public pages only; nothing of the project was sent but the search words. EXTRACT = a search's quotation, the page not opened or refused; READ = I opened the page; WORKED OUT = my arithmetic.
+
+**In short**
+- **The IS20's gate: no source states its port. Three sellers' pictures of its repair flap give a flap of about 32 mm (31 to 35), and a port of about 27 mm (25 to 30).** So 24.5 is likelier too small than too large, and 22.3 is too small.
+- **The pipe: 65 mm outside holds; 62 inside is right to about 1.5 mm.** 60 inside is not ruled out, 57 is unlikely.
+- **New: a flow bench of the real car's exhaust.** It checks the file's losses, which a bore alone does not.
+
+### The wastegate
+
+| what | figure | how sure |
+|---|---|---|
+| IS20, IS38: port or flap stated in mm | **not found** | 11 searches: kits, rebuilders, hybrid makers, owners |
+| one maker of a bespoke housing for this engine (Turbo Technics S277) | "enlarged wastegate port", no size | READ: says only that stock was held too small for 550 bhp |
+| the repair kits' bushings | 15.5, 16.0, 17.5 mm outside ("the bushing that matches your turbo's pivot bore") | READ, one seller |
+| **the flap by those bushings, three pictures** | 2.0 bushings wide: **31 to 35**; 2.2: **34 to 38**; Mamba's IS20 kit, both bushings in the picture: **32, 32** | WORKED OUT, below |
+
+- **The pictures.** Mamba's is the one sold for the GTI's IS20 alone, and it checks itself: its two bushings' widths stand as 1.14 to 1, and 17.5 over 15.5 is 1.13. By either the flap is 32 mm. It is seen at a slant and its edge is partly hidden: 2 mm either way.
+  The other two sell one kit for IS20 and IS38, and do not say which bushing is pictured. They bound it, no more.
+- **From flap to port: 5 or 6 mm less.** BorgWarner's own: 36 for a 31 mm port, 42 for 36 (READ, EFR training book). Subaru's: 31 for 25, 33 for 27 (EXTRACT, 6starspeed). So 32 gives **26 to 27**; 31 to 35 gives 25 to 30.
+- **The IS38:** one kit is sold for both turbos, so the flap is likely the same. Judgement; not found stated.
+- **It can be wrong if** the sellers' flap is not the maker's size, or the 15.5 and 17.5 are not the pictured bushings. A caliper on one housing settles it.
+- **Other real gates of about this power:** STI's VF39, 2.5 litres: 25 mm (EXTRACT, two quotations; the forum page I opened says only "slightly smaller" than its sister's); WRX's TD04L: 27 (EXTRACT); VW's K03S: 29, and K04: 24 (READ, one tuner's post; 25 by another's, EXTRACT).
+  The EFR book says its divided forerunners "have almost always had small wastegate ports", often too small for petrol.
+
+### The exhaust
+
+| what | figure | how sure |
+|---|---|---|
+| clamp sleeve at the joint | 65 mm (section 1) | B: several sellers, VW's own shop |
+| genuine rear silencer, Kunzmann | pipe 65 mm | EXTRACT; the shop refused my visit |
+| Remus, its silencer for this car: "stock pipe" | 65 mm outside; theirs 70 | EXTRACT |
+| Clubsport S, genuine rear silencer | 65 mm | EXTRACT |
+| owners, golf7gti.com | downpipe 65 (one, flatly); another: "must be 60 here, perhaps 65, which stock has only after the front silencer" | READ, 2015 |
+| the same forum, asked for the INSIDE of the stock middle silencer's pipe | "63.5 mm", a moderator, no more | READ. 65 less 63.5 would be a wall of 0.75: thin, so likely a nominal 2.5 inch |
+| facelift car | 65 (one), 60 (one) | EXTRACT |
+| a guess for the rear | 55 | EXTRACT, called a guess by its writer |
+| **the wall** | **not found** | 1.2 to 1.5 is my judgement: 62.0 to 62.6 inside |
+| workshop manual, parts drawing | **not found open** | |
+
+- **62 inside: keep it.** 65 outside now has independent mentions beyond the clamp; 60 outside (57 inside) has two doubtful ones, and only ahead of the front silencer.
+- **The tail proper,** after the rear silencer, splits in two, one pipe a side (READ, a photograph). Their bore: not found.
+- **I tried to scale the middle pipe from that photograph and it failed its own check** (the other car's pipes came out between 76 and 91 mm). Not used.
+
+### The bench: what the real exhaust lets through
+
+Mygolfmk7.com (READ; an owner's flow bench, one car's parts, cold air):
+
+| | air | at | equal to an open hole of |
+|---|---|---|---|
+| a free downpipe alone | 429 CFM | 16 in of water | 24.8 cm² |
+| **the same with the stock cat-back** | **222 CFM** | 16 in | 12.9 cm² |
+| the same with a 76 mm aftermarket one | 388 CFM | 16 in | 22.5 cm² |
+| **stock downpipe, both catalysts** | **224 CFM** | 28 in | 9.8 cm² |
+
+- **WORKED OUT: the stock cat-back alone is a hole of 15.0 cm², half its 62 mm pipe's 30.2: a loss of 4.0 velocity heads,** the outlet's own one among them. On 60 mm inside it would be 3.6; on 65, 4.9.
+- **At full power (0.155 kg/s, my estimate; gas 900 to 1000 K) that is some 14 to 15 kPa after the catalysts,** and up to 32 to 35 more across the stock downpipe. That second figure is an upper bound: a catalyst's loss grows slower than the square.
+  So the real turbine's outlet stands up to 1.45 to 1.5 bar.
+- **For G and N4:** with 62 mm pipes, hold the file's loss after the catalyst against 14 to 15 kPa at that flow. If it is much under, the bore is right and the silencers are too free, and the gate is asked for more than the real one. I have not read ours.
+
+### The other builds' gates
+
+- Only the turbo four states a gate. **The others take the simulator's own rule** (`boost/machine.fm:645`): a gate that alone passes the turbo's WHOLE matched flow. N4's table has 31.5 mm beside 22.3 for the four, which I take to be that rule's.
+- **Real gates are smaller than that.** By the four's 31.5 and power alone (WORKED OUT, rough) a boxer of 220 kW would get about 36 mm; the real STI's is 25. That is half the area. The EFR book gives its 36 mm port, then the largest built in, 40 to 45 % of the flow.
+- What it can do: a gate too large opens less and holds boost as well (N4 measured that on the four, 24 to 31.5 mm), but it never runs out. A real one does, and its boost creeps at the top.
+- **Not found:** the 335i's (TD03), the 3.5 EcoBoost's, the RS2's (K24), the 1.0 three's, any of the kei's. N4 was asked which are wanted; no answer yet as I write.
+
+Sources: [Mamba's IS20 kit](https://www.mambatek.com/en/products/audi-vw-golf-gti-mk7-is20-rhf5-turbo-wastegate-rattle-flapper-valve-repair-kit), [kit with three bushings](https://www.mbperformanceparts.co.uk/wastegate-flapper-repair-kit-vw-audi-ea888), [Melett's by Turbo Rebuild](https://www.turborebuild.co.uk/rhf5-turbo-wastegate-rattle-flapper-valve-repair-kit-to-fit-audi-vw-20p), [S277](https://turbotechnics.com/wp-content/uploads/S277.pdf), [EFR book](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Subaru flaps](https://6starspeed.com/index.php/home/subaru-myth-busting/), [K03S and K04](https://www.vwvortex.com/threads/the-stock-turbo-porting-thread-or-make-your-k03-suck-a-lot-less.5315965/),
+[stock exhaust on the bench](https://mygolfmk7.com/2021/12/mk7-gti-stock-exhaust-flow-test/), [stock downpipe on the bench](https://mygolfmk7.com/2021/01/downpipe-flow-test/), [inside bore](https://www.golf7gti.com/topic.php?t=5537), [downpipe](https://golf7gti.com/topic.php?t=5652), [Kunzmann](https://www.kunzmann.de/shop/en/exterieur-genuine-volkswagen-vw-golf-7-gti-rear-silencer.htm), [Remus](https://sportauspuff-direkt.de/sportauspuff/remus-duplex-sportauspuff-endschalldaempfer-vw-golf-7-gti-performance-rechts-links.html), [Clubsport S](https://shop.ahw-shop.de/vw-golf-7-gti-clubsport-s-nachschalldaempfer-original-endschalldaempfer-sport).
