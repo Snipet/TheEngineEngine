@@ -3122,3 +3122,11 @@ Prediction:
   (ii) without the cure: the ratio at 5 s and 10 s on stays 0.80 to 0.92 (no drift to 1): it is not the start's tail.
   If (i) is held and (ii) too, the hold is centred on 1 with a stated allowance on first's bypass 0 -> 1 settled
   (and any other twin-scroll row the 45-row measure shows off 1), named with N4's file.
+
+(01:48Z) A THIRD candidate, S1's (01:48Z): the spread and the 0.87 are the muffler's and bypass's walls remade (pipes 57,
+58, 62 with 53-55), a tick that falls in the built run's window (6.6 to 8.6 s) and never in the typed run's; cured by
+s1-wall-carry (11dead43, sha256 checked; it applies by git on both sims, its sim hunks alone). Two more arms, the same
+48 seeds and three windows: each sim with s1-wall-carry. Prediction, written before they run: with the wall's cure the
+ratio 2.5 s on is 0.95 to 1.05 with sd under 0.10 on both sims (S1's 24 seeds: 0.086, 0.092); with the outlet's cure
+alone it stays near 0.87 and 0.2 (so of (i) and (iii), (iii) is it). At 5 and 10 s on, as it is: the ratio moves with
+where the ticks fall (S1: typed at 5.4-5.7 and 10.8-11.8 s): at 10 s on (blocks 1400-1450, 14.0-14.5 s) neither ticks.
