@@ -3390,3 +3390,7 @@ Read (05:50:23Z), the final form's cases (the window's head, its sim swapped to 
   X-051: both arms (converged stated, and as shipped with the key converging it) chatter 0, unfinished 0, floored 0
   on all 27 drives: 54 of 54. So the one block a build runs on the passes before the key is read makes no chatter.
   My prediction: HELD on every line (the supercharged builds named above).
+
+(05:53:59Z) The key-off census to the bit: every shipped build, 2 s at the bench from its key, the left channel hashed, on
+the window's sim (faccf7a1, a clean copy) and the final form's (wfinal); the builder's key printed. Prediction: every
+build with the key off the same hash on both (255); every build with it on different (50).
