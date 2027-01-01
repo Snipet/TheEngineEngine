@@ -131,8 +131,44 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
       kind of point. Its allowance is then set from those figures and written here.
     - If nothing falls under at the lug either, the line stays said, and the row's red rests on the six's measured
       0.55 alone.
-  - **The four's split:** G has taken it with N4. G's two ways agree on G's tree, the trees differ, and it is with
-    N4 now.
+  - **N3's answer on the point (06:09):**
+    - The lug is the point: full pedal at the lowest speed where the turbine is already on boost. What counts is the
+      gap's time against the time the pipes take to empty through the turbine.
+    - Order of interest: the hot vee first (270 degrees between pulses into an entry), then three into one (240).
+      A four into one entry (180) hardly reaches the floor at any speed.
+    - Compare each trough with its own outlet at that same point, never with a line from 0.85 of the redline.
+    - **Allowance: about 0.05 of the mean.** In N3's runs the trough went under its outlet by a few hundredths at
+      most. So red is a trough more than 0.05 under its own outlet at the trough.
+    - Caution: N3's engines ran 2500 to 7000 rpm, so at 1500 to 2000 this floor is the gas reckoned beyond where N3
+      ran it, not a result.
+    - The line bites only if the form without the law crosses it at the lug and the law's form does not. If nothing
+      crosses there, N3 agrees: said, not red.
+  - **G's lug read (06:10:08; probes/g-pipe-mean-lug-n4values.txt).** The five builds at 1500 rpm, full pedal, 10 s
+    settled. Figures are over the trough cylinder's own mean, with the law / without it.
+    - Troughs: four 0.831 / 0.823, six 0.833 / 0.825, five 0.869 / 0.864, flat-plane 0.886 / 0.888, vee 0.840 / 0.838.
+    - Outlet at the trough: four 0.778 / 0.778; six 0.772 and 0.760 / 0.771 and 0.758; five 0.873 / 0.874;
+      flat-plane 0.881 and 0.899 / 0.882 and 0.900; vee 0.854 and 0.799 / 0.853 and 0.799.
+    - Every trough sits on its outlet, and none is more than 0.05 under it (the five is 0.004 under). The two forms
+      agree within 0.008, because at 6 to 22 kPa of boost the law hardly acts.
+  - **G's boosted lug (06:13:27).** The 1500 rpm lug had only 6 to 22 kPa of boost, so G read on boost too. Both
+    forms; the trough over its own mean, with the law / without it, and the outlet at the trough (both sides):
+    - vee, 2485 rpm (122 kPa): 0.745 / 0.720; outlet 0.487, 0.448 / 0.488, 0.449
+    - vee, 1981 rpm (31 kPa): 0.790 / 0.781; outlet 0.703, 0.742 / 0.697, 0.734
+    - six, 2020 rpm (100 kPa): 0.772 / 0.752; outlet 0.517, 0.497 / 0.521, 0.500
+    - six, 2532 rpm (100 kPa): 0.754 / 0.735; outlet 0.476, 0.510 / 0.505, 0.473
+
+    No trough is under its outlet on either form. At 100 to 122 kPa of boost the margin is 0.23 to 0.26 (my reckoning
+    from G's figures against the higher side; G's message says 0.23 to 0.30). At 31 kPa, the vee at 1981 rpm, it is
+    0.047 to 0.048. N3's caution on 2000 to 2500 rpm applies.
+  - **RULED: the outlet tripwire stays SAID, not red.** The form without the law crosses it nowhere, at full load or
+    at the lug, so the line cannot be shown to bite. The row prints each build's margin, and its one red line is the
+    six's measured 0.55. N3 agreed to this branch at 06:09.
+  - **The four's split, found by G (06:10):** a difference of build values, not of the form. At N4's values
+    (62/62 mm pipes, gate 24.5) the final form reads 0.671; at G's the same form reads 0.515 to 0.537. The gate and
+    the pipe together make the difference; the pipe alone gives 0.525.
+    - By N3's said band for a four into one entry (0.6), 0.671 is inside and 0.537 is outside. Neither is red.
+    - Which values the shipped build carries decides which figure the row prints. That is G's and N4's to name, from
+      the build file.
 - **The row prints, for every build:** the build, its kind, its reading, and N3's band for that kind. A build outside
   its band is a line in the night's summary (the lead's ruling).
 - **Not yet, the turbo four:** G reads 0.515 to 0.533 and N4 reads 0.78 on what should be the same form. G splits it,

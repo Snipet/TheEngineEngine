@@ -3467,3 +3467,38 @@ the law at least one under its outlet (the vee, the four); with it none.
 (2) THE FOUR AT N4's VALUES (62 / 62, gate 24.5 mm) against the four as it is, on the final form, 0.85 of the
 redline: the port row and the two bands. Prediction: the port row within 0.01 of 0.53 (the bore did not lift it);
 60 to 250 Hz +3 to +5 dB, 1 to 8 kHz -3 to -4 dB (the 62 mm reading, the gate's part small).
+
+Read (06:09:47Z), probes/g-pipe-mean-lug-n4values.txt:
+  (1) X's LUG, the five at 1500 rpm floored (the dyno held 1437 to 1580), with the law / without it: the trough over
+  its own mean: four 0.831 / 0.823, six 0.833 / 0.825, five 0.869 / 0.864, flat-plane 0.886 / 0.888, vee 0.840 / 0.838.
+  The outlet at the trough over the same mean: 0.778 / 0.778; 0.772 and 0.760 / 0.771 and 0.758; 0.873 / 0.874;
+  0.881 and 0.899 / 0.882 and 0.900; 0.854 and 0.799 / 0.853 and 0.799. At the lug the boost is 6 to 22 kPa: the
+  pipes' mean is near the outside's, the law hardly acts (the troughs with and without it within 0.008), and the trough
+  sits ON the outlet's pressure: over it by 0.05 to 0.06 on the four and the six, level with it within 0.01 on the
+  five and the flat-plane (the five 0.869 against 0.873 at the trough: under by 0.004), and the vee between its two
+  sides' outlets (0.840 against 0.854 and 0.799). So at the lug too the line does not tell the form with the law from
+  the form without it. My prediction (deeper troughs; without the law one under its outlet): MISSED: shallower (0.83 to
+  0.89), and the two forms the same there.
+  (2) THE FOUR AT N4's VALUES on the final form, 0.85 of the redline: the port row 0.671 (every solve; 0.682 at the
+  output rate) against 0.529 as it is; torque 307.9 against 302.4 N m; boost 82.3 against 70.7 kPa; 60 to 250 Hz
+  +4.75 dB, 1 to 8 kHz -4.50 dB, the whole +0.74 dB. My prediction: the bands HELD (+3 to +5, -3 to -4: -4.5 a shade
+  past it); the port row MISSED: it rises by 0.14 (the bore alone did not lift it, 0.525: the gate at 24.5 mm does, the
+  boost with it). So the four's low row was its gate and pipe together, and at N4's values it reads 0.67: inside N3's
+  "doubtful under 0.6".
+
+(06:11:20Z) X's point (N3, via X's page 3a): the lug at the lowest speed with the turbine on boost; the hot vee first, then
+the three-into-one six; each trough against its own outlet; red where the form without the law is more than 0.05 of
+the mean under its outlet and the law's form is not. My 1500 rpm had 6 to 22 kPa of boost: not that point. The vee and
+the six at 2000 and 2500 rpm floored, both forms. Prediction: boost 60 to 120 kPa at 2500; the troughs 0.6 to 0.8;
+without the law the vee 0.00 to 0.05 over its outlet, with it 0.05 to 0.15 over: the line NOT red (nothing more than
+0.05 under).
+
+Read (06:13:02Z), the boosted lug (probes/g-pipe-mean-lug-n4values.txt, its tail), the trough over its own cylinder's mean,
+with the law / without it; the outlet at the trough (two sides):
+  vee 2485 rpm (boost 122 kPa): 0.745 / 0.720; outlet 0.487 and 0.448 / 0.488 and 0.449.
+  vee 1981 rpm (boost 31 kPa): 0.790 / 0.781; outlet 0.703 and 0.742 / 0.697 and 0.734.
+  six 2020 rpm (boost 100 kPa): 0.772 / 0.752; outlet 0.517 and 0.497 / 0.521 and 0.500.
+  six 2532 rpm (boost 100 kPa): 0.754 / 0.735; outlet 0.476 and 0.510 / 0.505 and 0.473.
+  Every trough OVER its outlet, by 0.23 to 0.30 on boost (0.05 to 0.09 at the vee's 1981, 31 kPa). Nothing more than
+  0.05 under on either form: BY X's RULE THE LINE STAYS SAID. My prediction: the troughs (0.6 to 0.8) HELD; the vee
+  without the law 0 to 0.05 over its outlet MISSED (0.23 to 0.27 over); NOT red: HELD.
