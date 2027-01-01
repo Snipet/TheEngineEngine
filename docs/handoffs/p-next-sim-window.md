@@ -2105,3 +2105,21 @@ BEFORE THEM.**
   with N1's take-back, one part-load column at load 0.90 (`kCamBakeVersion` 10), spark rows by the probe off, S1's bound
   beneath (the two together or not at all). C's estimate: 17:00 to 17:30 UTC.
 - HEAT's "a build is pushed whole" comes for (C) over one-road v4; its tier runs on d5a89a41.
+
+### (B)'s keys chain on `sim` e2052fca: KEYS ONLY (11:34 to 11:59 UTC; P's prediction held)
+
+The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's file has no `sim/`.
+
+| Step | Result |
+|---|---|
+| gen1 | idle 31 of 31, warm and cold (11:37) |
+| `cams.py` | rc 0, kept the formula 0, 1024 s (11:54) |
+| gen2 | idle 31 of 31 (11:58) |
+
+- 58 files under `content/builds`, 141 lines each way. Every change is a key: 57 `knockLimitKey`, 29 `camInKey`,
+  9 `stillKnocking/key`. **No value moved.**
+- `bake-maps.json` sha256 62873fb1e625bbc7ead6429b02f8ffe2f7ae47e632ecdc8ac48495cc21544902.
+- ui.build: 1 of 1 passed, 78.4 s. On 7fa9bcd8 it took 41.7 s, with fresh keys both times; the time is stated only as
+  read.
+- The keys stay in scratch (the diff's sha256 starts c77d63ff) until the keys commit, last in (B), once
+  `b-economy-drop-joined` is filed and laid.
