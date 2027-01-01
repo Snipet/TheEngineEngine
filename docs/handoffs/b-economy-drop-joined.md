@@ -22,10 +22,10 @@ comment. 1 file, +8 −1, all inside 3543 to 3556. The count of one compile afte
   rate-defined): red at `compileRanOn` on every toggle, and at the backstop, each drop 7.8 s.
 - The judged block repeated (the scratch case: `finishAll()`, then the ten drops, judged as the mend judges them):
   **200 times alone: 2000 drops, 0 red, the longest drop 0.0204 s** (11:12:34 to 11:42:30).
-- Four processes abreast, 50 repeats each, beside four CPU hogs: STARTED 11:42:30, still running at 12:04 (its result
-  is written below when it ends).
+- **Four processes abreast, 50 repeats each, beside four CPU hogs (11:42:30 to 12:06:29): 2000 drops, 0 red; the
+  longest drop 0.0295, 0.0329, 0.0291 and 0.0301 s.** The hogs were stopped with the run. Both halves of the 200 are in.
 
-**Next step when we resume:** read the abreast result; take the scratch case out (`git checkout` the file, then apply
+**Next step when we resume:** take the scratch case out (`git checkout` the file, then apply
 `patches/b-economy-drop-joined.wip.diff`, then delete that work file); commit signed; `scripts/lint.sh`; the tier from empty trees; `git format-patch` into
 `patches/b-economy-drop-joined.patch`; its sha256, base 6fd0c711 and tier to VER3, P, K, IE-C and the lead.
 
