@@ -22,6 +22,7 @@
 | 14 | `s1-wall-carry-v4` | `1c3fb4d9` | GO, only behind `n4-outlet-heat` | 1 Jan 05:22 |
 | 15 | `c-compiles-joined` | `07561abc` | GO WITH 1 LOW | 1 Jan 07:03 |
 | 16 | `k-night-lists-window`; `k-soak-three-parts-v9` | `ab2e5737`; `6ff09e48` | GO both, 1 LOW in words; exactly one is laid | 1 Jan 07:10 |
+| 17 | `h2-rotary-idle` | `13979ab4` | GO WITH 2 LOW, only with `h2-size-alone` | 1 Jan 07:49 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -196,3 +197,15 @@ The three parts only on the owner's yes, with no two-part soak running.
 - **LOW, words:** docs/testing.md says now that the gauge is 25 cases and that its reference comes from the window's own soak, which closes section 11's LOW. The next line still scales by 620.57 s as if nothing had changed: say there too "older runs only", when K writes the new figure in.
 - **Not run:** a soak on GitHub's runner; the nights; K's minutes (240 a part for (A), 163 for (B)) are K's reckoning.
 - **Stale as soon as a night entry is added or renamed.**
+
+## 17. `h2-rotary-idle` `13979ab4` (H2): GO WITH 2 LOW, only with `h2-size-alone`
+
+- **Base:** section 12's (`sim` 283084f0) + `h2-air-conditioner-v3` 486bb492, `sim` 67510b5a; that file is not read here. With this one `sim` 60f4ffdd, `tests` aa34e025. Plain `git am`.
+- **It lands only with `h2-size-alone`:** H2's own finding: a four-rotor OPENED over a running engine stops, 65 of 288; that file gives it its valve. Not run by me.
+- **What it cures:** `engines/rotary-4` with the walls' heat on, a light pedal held 3 s and let go: before it 256 of 256 stopped; with it 2.
+- **Stops with it,** pedals of 0, 2, 5 and 15 % let go, four airs from 253 to 313 K, bench and in neutral in a car, 256 runs a row: `rotary-3` as it ships 0; `rotary-4` as it ships 0; with the runners' waves 0; with the waves and the walls' heat 0; with the walls' heat alone 2. From the key, after a blip and out of a coast, three rotaries under the four pairs, 96 runs: none stops.
+- **LOW 1: the 2 of 256** (and 1 of 4 in another set): `rotary-4`, walls' heat on, waves off, in a car in neutral, a pedal of 2 or 5 % let go. No shipped build of four rotors has that pair; a person who flips the switch does. H2 names that engine's unevenness as not cured.
+- **LOW 2: two of the constants are held loosely:** the look ahead at 0.14 s for 0.19 and the spark's gain at 4.5 for 3.0 are green by day and by night. H2's own words have four rotors stop at 0.14. Red: the winding at 0.5 (by day); the gain at 2.4, the valve's gain at 0.125, the first seconds' half (by night).
+- **Who else reads it: nobody.** 305 builds, started, run, stopped and started again, sound and speed against the tree beneath: 300 the same to the bit; the five that differ are the three `engines/` rotaries and the two `parts/engines/` ones.
+- **Run:** its three day cases and its night case green.
+- **Not run:** the tier and the other nights (H2's 1151 of 1152, 16 of 16); in gear on the road; by ear.
