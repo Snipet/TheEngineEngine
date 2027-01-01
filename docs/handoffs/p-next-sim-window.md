@@ -538,7 +538,7 @@ baked cell.** P's keys commit closes it, after stage 1 of the chain.
 | 5 | `d-window-cases` | 70d8deae | plain, tests only | 4eb22308 |
 | 5a | `d-truck-sounds-words` (D, filed 23:33; VER-E GO 23:51, its LOW closed) | fdbd7a77 | plain, one comment | 4eb22308 |
 | **H2's starter** | | | | |
-| 6 | `h2-starter-back-v3` (OWED; v2 1fc8ac2c by three-way) | — | refused plain at `sim/ecu/ecu.fm:361` | 05293e93 if v3 is the merge |
+| 6 | `h2-starter-back-v3` (H2, filed 00:03) | 91c3d28d | plain over 1 to 5a | 05293e93 |
 | 7 | `h2-starter-back-cases` | 5aa3ce4b | plain behind 6 | 4f71e0e4 |
 | 8 | `h2-two-stroke-start` | b2b005b6 | plain behind 7 | f5e14f6d |
 | **the page's six, and S1's clock** | | | | |
@@ -763,3 +763,34 @@ of 1132 (the keys). It needs no reader beyond VER-E's line closing its LOW.
 - **So `d-signed-speed` is at 21a, and the window's final `sim` is a4aa026b.** Before VER-E's GO it was 0f9dbafd without
   it, and becomes a different hash when 21b, H2's `h2-opened-parts`, is filed. What lands is the lead's.
 (Recorded 23:50.)
+
+## 1 Jan: the wall leaves; H2's starter v3; stage 1 red on the 22; the whole order's one night (P, 00:18 UTC)
+
+- **`h2-starter-back-v3` FILED (H2, 00:03): 91c3d28d.** P laid it over 1 to 5a on ce7e9cf2: it goes on plain, `sim`
+  **05293e93**, the merge's figure. Everything after it lies as before: 9ed65767 after 20a, then `d-signed-speed` at
+  21a, `sim` faccf7a1, tree 97dc4133. H2's figures were a tier of 1137 of 1138 (the keys) and 14 of 14 nights.
+- **`s1-wall-carry` LEAVES THIS WINDOW (the lead, 00:06).** IE-3's night on the whole order (tree 310381b6) was 29 of
+  30. The red was `ui.build.exhaustnightly`: `first.json`, the muffler's length typed 960 samples on, the first write's
+  thump at 0.659 of the idle's own against a bound of 0.5. IE-3 measured it commit by commit: 0.10 to 0.11 at every
+  `sim` up to 9ed65767 and on ce7e9cf2, and 0.659011 with the wall on top. S1 cures it with a v2 and its own day case.
+  It returns in a later window. **So the window ends at 9ed65767 without `d-signed-speed`, or at faccf7a1 with it at
+  21a (VER-E's GO is in). H2's two go at 21b when filed.**
+- **STAGE 1 ON THE 22 WAS NOT KEYS ONLY (P, 00:04).** The chain ran on IE-C's 22 (tree 94fc8413, `sim` 0f9dbafd, with
+  the wall). Both gates were green on all 31. 58 files moved, and their cells moved too:
+  - `camIn`: 150 changes;
+  - `knockLimit`: 764;
+  - the knock tables' load axes in every build: in the 6th digit on the NA builds, up to 0.7 % on the boosted ones.
+  The lead's ruling:
+  - (a) the file that moves the rigs' numbers is named, with its cause;
+  - (b) a file whose cells move beyond ties by C's rule leaves for the values bake's push; one whose moves are all
+    ties stays, with its count;
+  - (c) a boosted build is bisected too;
+  - (d) the files that move an AXIS are named.
+  **P's bisect by door, one sim at a time on the same binary:** `small-block-57-carb` (knock) and `v6-35-na` (cam and
+  knock). Every door from ce7e9cf2 through `h2-two-stroke-start` (15d37ce2) gives ce7e9cf2's values to the bit, with the
+  axis at 0.3132034692115188. The rest is running.
+  With the keys baked, `ui.build` took 34.09 s: no finding.
+- **NEW STEP, before a window is laid (the lead, 23:59):** the whole order gets ONE NIGHT of every package's entries on
+  one tree: IE-C runs everything but `combo`; X runs `combo`, with the old judge beside it for the 53 rows. IE-3's 30
+  were the first night on this window's sum. Each file's own night had run on its own base. The lead's word starts
+  it, after P's stage 1 on the window as it will be.

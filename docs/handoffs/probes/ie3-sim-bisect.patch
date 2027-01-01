@@ -1,0 +1,43 @@
+diff --git a/tests/ui/build/BuildKit.h b/tests/ui/build/BuildKit.h
+index ad561237..3245656b 100644
+--- a/tests/ui/build/BuildKit.h
++++ b/tests/ui/build/BuildKit.h
+@@ -8,6 +8,7 @@
+ // each case's name and "ok" or "FAILED" in the log); `tee-ui-build-tests build.mything` runs one alone, and the nightly
+ // ui.build.reverse runs them all in reverse order, so a case that leans on another's leftovers shows.
+ #pragma once
++#include <cstdlib>
+ 
+ #include "Frames.h"
+ #include "GestureWatch.h"
+@@ -73,7 +74,7 @@ namespace tee::test::build
+         bool open()
+         {
+             std::string errors;
+-            sim = tee::Sim::compile(TEE_UI_SIM_DIR, tee::Sim::Options{}, errors);
++            sim = tee::Sim::compile(std::getenv("PSIM") != nullptr ? std::getenv("PSIM") : TEE_UI_SIM_DIR, tee::Sim::Options{}, errors);
+             if (sim == nullptr)
+             {
+                 std::printf("  sim/ did not compile:\n%s\n", errors.c_str());
+diff --git a/tests/ui/build/ExhaustListenTests.cpp b/tests/ui/build/ExhaustListenTests.cpp
+index 922d9102..8c35bcf8 100644
+--- a/tests/ui/build/ExhaustListenTests.cpp
++++ b/tests/ui/build/ExhaustListenTests.cpp
+@@ -94,6 +94,8 @@ namespace
+                 h.least = 0.99 * (r.to - r.from);
+                 h.frames = writes;
+                 h.once = writes != 1 || !r.everywhere;
++                if (const char* only = std::getenv("PROW"); only != nullptr && h.name != only)
++                    continue;
+                 h.write = [&r, writes](tee::ui::BuildDoc& doc, int step) { state(doc, r, r.from + (r.to - r.from) * std::min(step + 1, writes) / writes); };
+                 hands.push_back(h);
+             }
+@@ -116,6 +118,8 @@ namespace
+         for (const auto& e : engines)
+         {
+             std::vector<listen::Turn> turns;
++            if (const char* f = std::getenv("PFILE"); f != nullptr && std::string(f) != e.file)
++                continue;
+             for (const int later : e.moments)
+                 turns.push_back({ e.file, later });
+             listen::Bounds bounds{};
