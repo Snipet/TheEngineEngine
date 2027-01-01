@@ -369,7 +369,7 @@ Section 12: [Dehner 2016](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/s
 
 (1) WORKED OUT: 1 to 4 kPa for the cooler and ducts, 0 to 1.5 for the filter: they measured neither. (2) WORKED OUT from fuel and lambda. (3) Steady points at 2500; at 3000 the first seconds after the pedal. Above 2000 their steady points may lie under full load: they say they left the enriched ones out.
 - It bears out the other Ford's (1.3, 1.47, 1.64, 1.8 from 1000 to 1750): **two Ford V6s, one curve.**
-- **No V8's measured curve found.** Audi's 660 N m from 1850 and BMW's from 1800 are 20.7 and 21.4 bar: the Ford's own mean pressure there, so its curve should serve (JUDGEMENT).
+- **A V8's measured curve: section 14** (this line first said none was found: wrong, I had it in a report already read).
 
 ### How far under the line
 Its inducer 34.7 mm (two sellers, EXTRACT; no map of it found). Line: Ohio State's, of the sister 3.5's 35.5 mm wheel, MEASURED, deep surge, scaled by area (2 % down).
@@ -435,3 +435,40 @@ Its notes say the map "claims nothing" there. Our wheels live there below 2000 r
 With the throttle open the engine swallows by its speed, fuel or none. A shift from 4000 to 2500 at unchanged boost lands on 2500's own full-load point, where the car runs all day. Three things spoil that: a throttle that shuts, a recirculation valve that feeds the engine in the fresh air's place, and vanes that close because the boost falls.
 
 **For ours:** it has no throttle and no recirculation, so the vanes are the one thing to look at. They follow the boost's error, and nothing opens them at a cut (READ, `machine.fm`). N4's files already end its surge there (0 of 8, its section 75). If more margin is wanted, the vanes opened at the cut is a real maker's published way; a relief valve is not this engine's.
+
+## 14. Each build's boost by engine speed, from its own engine or its nearest kin (N4's list of 11:10; written 11:30 UTC, 1 Jan)
+Full load; kPa ABSOLUTE in the manifold unless marked. **Bold: a pressure somebody measured.** The rest WORKED OUT from a maker's torque diagram by the two Fords' own pairs of pressure and mean pressure; the spread is the two Fords'. The working's one check: BMW's N54 comes out at 158 to 172, its known 0.6 bar (EXTRACT) is some 161.
+
+| rpm | 1000 | 1250 | 1500 | 1750 | 2000 | 2500 | 3000 | level or falling |
+|---|---|---|---|---|---|---|---|---|
+| **pickup**: Ford 2.7 V6 (EPA) | **116** | **137** | **153** | **179** | **198** | **191** | **199** | level 2000 to 4000 (**194**), **183** at 5000 |
+| **vee**: Ford 5.0 cross-plane V8, 91 RON petrol (1) | **117** | **137** | **184** | **208** | **213** | **228** | **223** | its most at 2500; **179** at 4000, its knock limit |
+| vee: BMW S63TU, 4.4, two scrolls across the banks (2) | 150-160 | 164-180 | 180-197 | level | | | | level to 5750 |
+| vee: BMW S63, the older (2) | 130 | 151-163 | 180-197 | level | | | | level to 5650 |
+| **six**: BMW S55, two turbos, one scroll each (3) | 125 | 145-150 | 168-185 | 198-218 | 200-228 from 1850 | level | level | level to 5500 |
+| six: BMW N54, two turbos, 400 N m (4) | 137 | | 158-172 from 1300 | level | | | | level to 5000 |
+| **flat-plane**: Ferrari 488 (5) | | | | | | | 199-228, top gear | level 3000 to 6000, top gear only |
+| **2.0 diesel**: BMW N57, 3.0, at its own full load (EPA) | **151** | **207** | **231** | **242** | **250** | **261** | **265** | **255** at 3500, **249** at 4000 |
+| the same engine AT OUR 2.0's mean pressure (6) | | | **223** | **236** | **243** | **251** | **255** | **253** at 3500, **243** at 4000 |
+
+(1) US DOE DE-FC26-07NT43276, figure 131, MEASURED by Ford; read by eye, 2 kPa; one scroll a turbo, a bank each, 9.5:1, mixture 0.8. On E85: 118, 133, 193, 243, 284, 295 (2250).
+(2) BMW ST1202, READ: 550 N m at 1000 and 680 from 1500 (the older 440 at 1000). Across the banks: not our vee's layout.
+(3) BMW ST1404, READ: 283 N m at 1000, near a straight line to 550 at 1850.
+(4) BMW ST916, READ: some 320 at 1000, 400 from 1300.
+(5) 760 N m in seventh gear (Ferrari, EXTRACT); lower gears are held down by the control unit: a slope up to 700 at 6250 in the first three (Autozine, READ). One owner's log: 16 psi in seventh, 11 in the lower gears (EXTRACT: some 210 and 177 kPa). **Nothing found under 3000 rpm with a figure.**
+(6) EPA's map read along 20.4 bar (320 N m in 1968 cc), 298 N m at 3500, 258 at 4000. **No figure of VW's own found.** N57's air a litre there: 27, 32, 37, 49, 63 g/s at 1500, 1750, 2000, 2500, 3000. A hobby log of an old 1.9 TDI asks for boost from 1300 and 200 kPa at 2000 (READ).
+
+**The two big diesels (kPa ABOVE the air)**
+
+| engine | figures |
+|---|---|
+| 6.7: Cummins QSB6.7, industrial, 220 hp (a dealer's copy of Cummins' sheet, READ) | **169 at 1500** (949 N m), 164 at 2200 (712 N m) |
+| 6.7: a 2015 Ram's stock turbo on a tuner's dynamometer (READ) | **103 at 1500** (200 hp, 949 N m); 131 at 1750 (300 hp); 165 at 2000 (350); 200 at 2250 (400); 193 at 2500 to 3000 (400) |
+| 15 L: Cummins QSX15, 525 hp, industrial (a dealer's copy, READ) | **188 at 1400** (2440 N m), 192 at 1800, 193 at 2100 |
+
+- **The 6.7's two disagree at the very same torque and speed: 169 and 103.** The one is a working machine's fixed match, the other a pickup with vanes set by the tuner's file. A stock Ram's own log would split them; I found owners' peaks alone. I do not pick.
+- **The 15 L: level from 1400 up. Under 1400 nothing found,** nor for a road truck (X15, DD15).
+
+**What I would trust:** the pickup, the vee from 1000 to 2500, the 2.0 diesel. The six by the S55 within 10 %. The flat-plane below 3000, the 6.7 and the 15 L below 1400: no source, so by the lead's condition nothing is to be proposed there.
+
+**And section 13 stands over all of it:** ours does not reach these pressures below 2000 rpm on the paired builds, so there a target set to them changes nothing yet.
