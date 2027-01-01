@@ -3611,3 +3611,12 @@ v2 with D's d-valve-laws-b form (valveLaws() also remodel()'s last line). Read t
   together, and neither the wall nor z's bookkeeping. Cause not yet found.
 Prediction for (B)'s default tier: host.sim.bakes and calibration.boost.rest known; host.sim.cases red as on the
 window's head (first at 1503 rpm); no other red.
+
+Reads (09:23:17Z), X's click on v2 over (B), the turbo-six-mild pull, valve+intake+boost, shift 2-3, eight copies.
+**NO PREDICTION WAS WRITTEN BEFORE THESE PROBES: SAID, a breach of the rule.** The attribution runs (08:10 to 09:15Z)
+went straight from a question to a measure.
+- Median excess: (B) 2.41; v2 2.85; v2 with the builder's steepening off 1.67; (B) with it off 2.18; v2 with it off
+  before the turbine only 1.67; on the main pipe only 2.33.
+- The (B) tier on v2: 1155 of 1158, 0 skipped, the three predicted reds. AS PREDICTED (written at 08:37:42Z).
+- The first primary at full load: the wave in over its mean 140 against 68 kPa at 3000 rpm and 133 against 60 at 4500;
+  x at most 0.62 against 0.29 and 0.37 against 0.17.

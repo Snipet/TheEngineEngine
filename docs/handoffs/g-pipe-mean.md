@@ -593,7 +593,7 @@ v2's filed sum is cut over (B), not over the window's head.
 - **`docs/handoffs/patches/g-pipe-mean-v2.patch`**, sha256 `515d674e518ecc7d0700091bb9841c1ad8ddec6cf666ce9981bfc57053ba08ff`, patch-id `f800050f`.
   - It lays behind the wall check's v2, over (B) (b4435b58): the tree comes out 63426269, `sim` 6e46e0ad.
   - Its tier and censuses are in 12c and 12e.
-- **X's click, answered in part** (the lead at 09:2xZ, read in `g-predictions-24dec.md`): the one-sample front is the form's taller pulse steepening as the simple wave asks. It is not a second count.
+- **X's click, answered in part** (my message to the lead, sent before 09:18:30Z; read in `g-predictions-24dec.md`): the one-sample front is the form's taller pulse steepening as the simple wave asks. It is not a second count.
   - On turbo-six-mild at full load, the wave into the first primary stands 2.1 to 2.2 times taller over its mean than on (B), at the same P: 140 against 68 kPa at 3000 rpm, 133 against 60 at 4500.
   - The steepening's argument doubles with it: at most 0.62 against 0.29.
   - It is the form's stated aim (c ṁ / A at any pipe pressure) and N4's "1.7 times taller pulse".
