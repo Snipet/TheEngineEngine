@@ -1896,3 +1896,13 @@ listen shards and H2's optional `h2-rotary-key` are not in it yet.
 laid without L's trim, is `sim` 92ebd8ef, tree c5f4a329. HEAT's tier was 1181 of 1182 (the stale keys). P laid (B) over
 the branch's 6fd0c711 with it at 09:56: all plain, **`sim` 4719dd24, tree `e215639d3729b1973a455d4e458102cb62cffa3b`**,
 without the shared port. This supersedes df917924, the tree sent to X at 09:54, which is one file short.
+
+**THE ONE TREE FOR (B)'s NIGHTS (the lead, 09:57): e215639d** (`e215639d3729b1973a455d4e458102cb62cffa3b`, `sim` 4719dd24,
+`content/builds` 8b7ab8f3). It is (B) over 6fd0c711 with `heat-duck-stopped`, without the port. P's and IE-C's lays
+agree to the hash. X's `combo` night, IE-C's night part A and IE-3's last count all run on it.
+**The `sim` 4719dd24 is the line unless H2 moves it.** What may still change it:
+1. `h2-size-alone`'s NIGHT CASE. VER3 found it at 09:56: green on the shipped seed, red on 2 of 4 other moments on the
+   bench (207 and 218 under a bound of 90). H2 says whether it is a bound too tight or a real dip. A mend of the case
+   moves tests only; a mend of the engine moves `sim` and the nights with it.
+2. `h2-rotary-key`: one line of `sim`, if it is filed in time and read.
+3. K's four shards for `listen.sim` and IE-C's `iec-look-slash`: no `sim`.
