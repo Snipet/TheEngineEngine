@@ -99,9 +99,19 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
 - **Before the four is read at all:** N4 reads 0.78 and G reads 0.515 on the same form, with the law, at nearly the
   same speed (N3, section 5). One instrument or one run is wrong. The split comes first, by N4 and G, and the four's
   line is said only after it.
-- **N3's tripwire, taken beside the row:** the turbine outlet's pressure over the port's mean. Where the gap between
-  pulses is long, the trough comes down to about that and hardly goes under. A reading well under it is said as
-  doubtful on any layout. It is a said line until a build is read on it.
+- **N3's tripwire, RED (the lead's ruling, 05:57:43).** Where the gap between pulses into an entry is long, the
+  trough comes down to about the turbine outlet's pressure over the port's mean, and hardly goes under. Both figures
+  are the simulator's own, so this line needs no outside measurement. A port whose trough sits clearly under its own
+  turbine's outlet pressure is gas that cannot exist, and it is red.
+  - **Its allowance is not set yet.** G and I set it from G's readings on the five builds: each build's lowest port
+    pressure and its own turbine outlet pressure, both over the port's mean, at the same point.
+  - I asked G for them at 05:59. The allowance will be written here with the figures it comes from. Until then the
+    line is computed and said, not red.
+- **The row prints, for every build:** the build, its kind, its reading, and N3's band for that kind. A build outside
+  its band is a line in the night's summary (the lead's ruling).
+- **Not yet, the turbo four:** G reads 0.515 to 0.533 and N4 reads 0.78 on what should be the same form. G splits it,
+  with both probes on one tree, before anyone judges the four.
+- **My night on G's draft** runs before it is filed, once G says the draft is on the branch.
 - **On my transducer caution:** N3 says it is right for the cooled kind behind a passage, and that an optical sensor
   errs the other way. The 0.1 stands as the measured kind's uncertainty either way.
 
