@@ -292,12 +292,12 @@ Laid by my own hands from ce7e9cf2: the window's 25 files (`sim` faccf7a1, P's),
 
 | the flip comes | this form | the line undone | the same flip, no air conditioner |
 |---|---|---|---|
-| 6 s after it came on (24 flips) | **-12 to +103** | -8 to +184 | -13 to +116 |
-| 6.4 s after (24) | -13 to +101 | -9 to +175 | |
-| 0.1 s after, its clutch still open (24) | -5 to +112 | -1 to +185 | |
+| 6 s after it came on (24 flips) | **-24 to +103** | -24 to +184 | -29 to +116 |
+| 6.4 s after (24) | -28 to +101 | -28 to +175 | |
+| 0.1 s after, its clutch still open (24) | -34 to +112 | -34 to +185 | |
 | in the call that turns it off (24) | the same as undone, to the digit | | |
 
-- **No engine stopped in 120 runs of this form.** With it a flip under the air conditioner does what a flip does without: within 21 rpm on eleven builds, some 40 more on `bike-single`, which swings so under the load.
+- **No engine stopped in 144 runs of this form, nor in the 96 of the copy.** With it a flip under the air conditioner does what a flip does without: within 21 rpm on eleven builds, some 40 more on `bike-single`, which swings so under the load.
 - **The +100 on the turbo four and the 1.0 triple is no flare:** the two ECUs hold another idle on them, and the flip goes to it, air conditioner or none.
 - **Lowest:** `bike-i4-600` flipped 0.1 s after it came on falls 211 rpm, to 0.84 of its idle, and lives.
 - **The new case can see the fault:** its bound is 50 rpm up; with the line undone its two builds rise 75 to 88 here.
