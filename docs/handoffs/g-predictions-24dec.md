@@ -3578,3 +3578,10 @@ Reads (07:32:19Z), g-pipe-mean v2 (26605fb7 in my window tree, behind g-wall-des
   coarse to hold it, and it stands as a miss.
 - Not predicted, found while listing: the H pipe sat at the outside's between two pipes at their means (mended); a
   loaded turbined wall case added (RED on the draft). The tier on v2: running.
+
+## 07:33:08Z, 1 Jan: g-converter-stated (the page: docs/handoffs/g-converter-stated.md), before any code
+
+Predictions: the null census with the field at 0: 305 of 305 the same to the bit; the stated case: R = 60000 Pa s/m^3
+x (T/700)^0.7 to 1e-4, the same at 45 and 62 mm bores to the bit, kind 2 the same, kind 0 none: GREEN on the file, RED
+(the field absent) on the window; at work, first at 0.85 of the redline: pConv up with 10 kPa stated by R Q within
+15 %; the default tier as the window's (the same reds).
