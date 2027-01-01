@@ -287,5 +287,62 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 
 **The 38 kPa at 5000 rpm with the 46 mm wheel** (N4 could not find it). MEASURED again, `sim` 5cba88a8: it is there at 4500, 4850, 5000 and 5150, after 24 s and after 40, from a start and from 3000 rpm; about 1.3 times a second, boost 200 to 220 kPa, BOTH shafts together, 158 to 186 krpm. On G's form it is not there (209 steady). At 0.85 it dies away; at 1.0 it is absent. Both together and no flow back: the wastegate's control hunting, not surge (JUDGEMENT). It matters to nobody now that the wheel stays.
 
+## 12. What sets a surge's pace: the wheel's torque near no flow, and the way BACK through it (N4's three of 10:40, 1 Jan)
+**In short**
+- **Your suspect, the torque falling to nought with the flow, is what the model that FITS the Ford does too.** So it is not the fault by itself.
+- **FOUND, AGAINST A MEASUREMENT: our way back through a stalled wheel is four to five times too narrow.** Bath blew air backwards through a turning wheel of 41 / 58 mm, all but our vee's. To push the flow back at the line's own peak pressure takes some 0.37 of the choke flow there, 0.52 in Ohio State's model, **0.10 in ours.**
+- **Put right in scratch, with the measured shape, the pair's turns come at 2.0 to 2.8 a second, for the real 2 and 3.1. But only when they take turns; surging together they stay at 10 to 19; and the boost falls too far.** So a true fault, and not the whole cause.
+
+### Torque at low flow
+Ohio State's measured wheel (Dehner's dissertation 2016, figure 3.7, READ by eye; the Ford's, 46 mm): torque over its value at the best flow.
+
+| flow over the best | 0.125 | 0.25 | 0.5 | 1 | 1.65 |
+|---|---|---|---|---|---|
+| **torque, MEASURED** | **0.27** | 0.42 | 0.67 | 1 | 1.3 |
+| so work a kilogram | 2.1 | 1.7 | 1.3 | 1 | 0.8 |
+
+- The extra work a kilogram at low flow IS the recirculation. **Ours has it: some 0.25 at an eighth of the best flow** (WORKED OUT from `efficiency` and `rise`).
+- **At no flow: nobody measured it here.** They ASSUME nought, and the mirror image for reversed flow. With that their engine model gives the Ford's 3.1 Hz and its shaft's swing. The measured points run toward some 0.1, not toward 0 (my eye): room for a little, no more.
+- Gravdahl and Egeland 2000 (READ): |m| r2 sigma U2 by Euler's equation: nought at nought, the same.
+- **One difference:** they mirror the efficiency as well. Ours reads it at the negative flow, where it sits on its floor of 0.3: a wheel with flow going back takes up to twice what the mirror would.
+
+### The Ford's shaft over one turn
+Dehner, figures 5.9 and 5.11 (READ by eye). **It RISES while the flow is back:** from some 122 000 to 127 000 rpm in the 0.14 s, tops at 128 500 as the flow returns, then falls.
+
+| | the shaft's rise while the flow is back |
+|---|---|
+| **the Ford** | **0.3 to 0.4 % in 10 ms** |
+| ours, pickup, 46 mm wheel, 1300 and 1400 rpm | 2.5, 2.2 % |
+| ours, pickup as built, 1950 | 2.0 % |
+
+So yours races six times too fast, as you reckoned. In ours the wheel takes 0.17 to 0.26 of its forward power while the flow is back, at 8 to 15 g/s; theirs passes 45 and then less.
+
+### The way back
+Bath (Powers and others 2021, figure 8, READ by eye), total pressure ratio against corrected flow backwards:
+
+| kg/s back | 0.018 | 0.03 | 0.05 | 0.08 | 0.095 |
+|---|---|---|---|---|---|
+| 115 000 rpm | 1.78 | 1.94 | 2.04 | 2.14 | 2.22 |
+| 85 000 rpm | 1.42 | 1.46 | 1.54 | 1.69 | |
+
+Forward, the same wheel peaks near 2.12 and 1.53 (static, their fitted model). It was steady all along this line, and surged with the valve shut. At high speed the line plunges near no flow. They call the supply heated, so the temperatures they print say nothing of the torque.
+
+**In our file:** `rise`, the branch below nought: c = 1.2 (tauK + 0.03) / phiK^2. **Trial, scratch, not a proposal:** c = (tauK - tau0) / 0.37^2, or / 0.52^2. One run each, G's form:
+
+| | as now | the measured shape | shape and way back 0.37 | 0.52 |
+|---|---|---|---|---|
+| pickup, 46 mm, ratio 1.8, 1400 rpm | 11.7 Hz, back 8 g/s | 6.8, back 10 | 11.8, together, back 42 | **2.4, in turns, back 38** |
+| the same, inertia 1.5 times | 9.8, back 8 | | quiet at 1300 | quiet |
+| vee 0.80 as built, 2100 | | 5.8, back 17 | **2.5, in turns, back 56** | |
+| the same, inertia 1.5 times | | | **2.0, in turns, back 50** | |
+| vee, 2300 | | 10.5, together | 13, together | |
+
+- **Against the Ford and Linköping still wrong:** in those slow turns our boost sinks to 111 to 115 kPa absolute and the shafts to half speed. Theirs stand at 150 to 160 and 95 to 124 krpm. Mirroring the efficiency lifts it (126) and quickens the turns again (4.8).
+- **Two ways of surging, then:** in turns, paced by the shafts; and together, paced by the common volume. The real pairs found did the first, or one alone. Ours too easily does the second. Where I would look: what lets both go at once (one volume right behind both wheels, where the Ford has a duct each and then a Y).
+
+### Helmholtz
+**I do not read it as above 100 Hz.** By `compressor.fm`'s own sizes the pickup's duct is 0.60 m and 11.6 cm2, on 7 L: **29 to 32 Hz** (WORKED OUT). Above the surge's pace, so your conclusion stands: filling, emptying and the shafts. But it is near enough to the 10 to 19 Hz of the two together to have a part in those.
+
 Sources: [Paul 2023](https://www.euroturbo.eu/paper/ETC2023-221.pdf), [Thomasson and Eriksson 2015, page 15 on](https://ep.liu.se/ecp/119/ecp15119.pdf), [Ohio State, the engine and the map](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [mild surge](https://mae.osu.edu/sites/default/files/2021-11/J82.pdf), [deep surge](https://mae.osu.edu/sites/default/files/2021-11/J96.pdf), [in three dimensions](https://mae.osu.edu/sites/default/files/2021-12/J105.pdf), [Galindo 2009](https://www.osti.gov/etdeweb/biblio/21227406), [pulsed back pressure](https://www.sciencedirect.com/science/article/abs/pii/S1270963819317808)., [Aachen's rotor](https://www.mdpi.com/2075-4442/5/3/29), [the Holset](https://spiral.imperial.ac.uk/server/api/core/bitstreams/4ca7df3a-f9ac-4bb3-be9d-7a025c3db23c/content), [Bath](https://purehost.bath.ac.uk/ws/files/111523156/GTP_15_1055_Final.pdf), [GT1548](https://doi.org/10.3390/app10217452), [EFR](https://www.borgwarner.com/docs/default-source/iam/boosting-technologies/efr_technical_training_book.pdf), [Audi 920223](https://content.datarunners.net/content/SSP/920223.pdf), [BMW N63TU2](https://ia600902.us.archive.org/26/items/BMWTechnicalTrainingDocuments/ST1511%20N63TU2%20Engine/N63TU2%20Engine.pdf), [BMW N63](https://en.wikipedia.org/wiki/BMW_N63), [BMW M6](https://press.bmwgroup.com/usa/article/detail/T0135219EN_US/introducing-the-all-new-bmw-m6-gran-coupe?language=en_US), [M177](https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine), [the C 63's wheel](https://www.turborebuild.co.uk/performance-billet-turbocharger-compressor-wheel-fits-borgwarner-kkk-b03g-417-561mm-ext5994-77-blade).
 Section 8: [Ohio State, figures 17 and 18](https://mae.osu.edu/sites/default/files/2021-11/J98.pdf), [GT2554R](https://www.garrettmotion.com/racing-and-performance/performance-catalog/turbo/gt2554r/), [Audi 920493](https://www.vdveer-engineering.nl/documents/ssp-920493-the-audi-4-0l-v8-tfsi-engine-from-the-ea825-series/), [co-surge](https://www.linksic.isy.liu.se/files/ws131111_automotive2.pdf), [the 2.7's cooler](https://www.mishimoto.co.uk/mwdownloads/download/link/id/1865), [the S63's coolers](https://csfrace.com/products/8109-bmw-f1x-m5-m6-twin-charge-air-cooler-set-crinkle-black-finish), [shuffle](https://www.gtr.co.uk/threads/turbo-shuffle-again.102136/).
+Section 12: [Dehner 2016](https://etd.ohiolink.edu/acprod/odb_etd/ws/send_file/send?accession=osu1480364505183253&disposition=inline), [Bath 2021](https://purehost.bath.ac.uk/ws/portalfiles/portal/220167764/TURBO_20_1156.pdf), [Gravdahl 2000](https://tomgra.folk.ntnu.no/papers/Gravdahl_CDC00.pdf).
