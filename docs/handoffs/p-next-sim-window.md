@@ -1171,3 +1171,47 @@ defaults, on `sim`s 1.50, 1.49 and 1.51 (about 37 s each, 368 to 382 s of engine
 - **P4: RIGHT, as far as it goes.** The nudge moves each point's mean within about 0.2 deg of the others, which is a
   different draw of the same mean. The cells are near a cliff, and the draw decides which side they fall on.
 - **P3, longer dwell:** running now (`--window 4 --most 32`). **P5:** the small-block follows.
+
+**RESULTS, run 2 (02:43): the same three with the dwell four times as long** (`--window 4 --most 32`). Each bake took
+104 to 111 s against about 37, with 948 to 967 s of engine time against 368 to 382.
+
+| measure over the three nudges | default (1 s windows) | 4 s windows |
+|---|---|---|
+| points measured in all three | 45 (3 only in some) | 45 (3 only in some) |
+| knocking points' mean-retard spread, mean | 0.20 deg | 0.14 deg |
+| the same, largest | 0.40 deg | **2.10 deg** |
+| points' load spread, mean and largest | 0.019, 0.080 atm | 0.029, **0.390 atm** |
+| the axis's top | 2.22, 2.19, 2.25 | **2.38, 2.21, 2.28** |
+| 1786 rpm at about 1.07 atm | 0.0, 3.3, 0.0 | 0.0, 0.0, 3.0 |
+| 1000 rpm at about 0.8 atm | 11.5, 11.3, 12.4 | 14.6, 11.5, 13.0 |
+
+- **P3: RIGHT that a longer dwell alone does not hold the cells. WRONG in how.** The typical read's spread falls less
+  than one over the square root would have it: 0.20 to 0.14, where 0.10 was predicted. And the longest dwells find
+  points that move far: one load by 0.39 atm, one retard by 2.1 deg, the axis's top by 7 %. N4 names that (22:32): a
+  two-valued or hunting held point, such as the turbo four at 1700 to 1800 rpm. The cliffs flip as before. A longer
+  dwell costs 2.8x per boosted build and buys nothing here.
+- **P5: RIGHT.** The small-block's one knocking cell, 1000 rpm at 0.99 atm, reads 3.0, 3.1 and 3.0. It is the same read
+  of a mean retard (about 1.0 deg plus the 2.0 margin), moving by 0.1. It sits far enough over 0.5 that no cliff flips
+  it. Its spark bake takes 5 to 7 s.
+- **The axis (N4, 02:32, and the code):** a cell's `load` is `engine.manifold` read at the point's END (`PredictPoint::fields`:
+  "values at the point's end"). It is one sample, not a mean. N4 measured that the loop's MEAN stands on the target
+  (120.0 kPa for 120 held 20 s; the rotary's 70.0 for 70), and that the boost breathes about it by 1.1 to 4.7 kPa (4 to 11
+  on the rotary). So the axis's top, the most of the end samples, takes a peak of the breathing where it means a level.
+  That explains today's +1.5 % and +2.2 %. N4's warning: a build with an ECU boost map (the four, the kei) has its target
+  by speed, so its stated top is the map's most. N4's word for the supercharger: no closed form. Take the MEAN manifold
+  held at the table's fastest speed, full pedal, from the bake's first step, rounded up to a 0.05 step.
+
+**What would make the cells hold (P's reading, for C's code and N4's loop; no file):**
+1. **Take the cliff out of the cell's rule.** Today a read of 0.6 writes 2.6 and one of 0.4 writes 0. Make the written
+   cell continuous through the knock limit: for example, no margin at 0, rising to the full margin by about 1.5 deg of
+   read. A 0.3 deg coin in the read then moves the cell by about 0.3 to 0.5 deg, not 2.6.
+2. **Take the cliff out of the cascade.** Today a lower step is measured only where the step above read 0.5 or more.
+   Measure it where the step above read over a lower bar (0.2), or always. Always costs about +50 % of the points on the
+   turbo four (72 against 48), some 55 s against 37 at the defaults.
+3. **The load a cell stands at: a mean over its counted windows, not the end sample.** N4 measured that the loop's mean
+   is steady while its sample breathes. With (1) and (2) this also gives the axis a level, not a peak.
+4. **A longer dwell: not bought** (run 2).
+What the cells' scatter would be after (1) to (3) is a prediction: the read's own, about 0.2 deg on the turbo four and
+0.1 on the NA builds. It is untested, since each needs C's code. **(2) of the lead's ask, "the loop held open at the
+bake's point", is NOT tried.** It needs a hook in the predictor, and the cliffs already account for the 3 degrees.
+Data: `docs/handoffs/probes/p-t4-spark/`.
