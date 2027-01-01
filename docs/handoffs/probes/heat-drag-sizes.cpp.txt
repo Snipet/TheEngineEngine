@@ -1,0 +1,30 @@
+// a size dragged on an idling rotary or two-stroke, field by field, straight into the host (no silence) or by the document (its silence): engines made, silence, corners and loudness over the idle, speed, the block's time; and the end against the same build opened so
+#include "tee/Build.h"
+#include "tee/SimHost.h"
+#include "tee/Sim.h"
+#include "tee/Warm.h"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+using namespace tee; using V = std::vector<float>;
+static double corner(const V& s, std::size_t a, std::size_t b, std::size_t d) { double m = 0; for (std::size_t i = std::max(a, 2 * d); i < std::min(b, s.size()); ++i) m = std::max(m, std::fabs(double(s[i]) - 2. * s[i - d] + s[i - 2 * d])); return m; }
+static double loud(const V& s, std::size_t a, std::size_t b) { double m = 0; for (std::size_t i = a; i + 960 <= std::min(b, s.size()); i += 96) { double p = 0; for (std::size_t j = i; j < i + 960; ++j) p += double(s[j]) * s[j]; m = std::max(m, p); } return std::sqrt(m / 960); }
+int main(int argc, char** v) // sim builds factor duck names...
+{ std::string e; auto sim = Sim::compile(v[1], Sim::Options{}, e); if (!sim) { std::puts(e.c_str()); return 1; } const double k = std::atof(v[3]); const bool duck = std::atoi(v[4]) != 0;
+  for (int a = 5; a < argc; ++a) { const std::string name = v[a]; const bool two = name.find("stroke") != std::string::npos;
+    struct F { const char* f; double start; }; std::vector<F> fs = two ? std::vector<F>{{"bore",0},{"stroke",0},{"rodLength",0},{"pistonMass",.11},{"rodMass",.12},{"rodRecip",.3},{"flywheelInertia",0}} : std::vector<F>{{"displacement",0},{"place",.1},{"flywheelInertia",.12},{"bore",.08}};
+    for (const F& f : fs) { const std::string path = std::string("engine.") + f.f; const int idx = std::string(f.f) == "place" ? 1 : 0;
+      SimHost h; LoadOptions o; o.sampleRate = 48000; o.maxBlock = 480; o.initial = warmEngine(); h.attach(sim, o, e); Build b(h.fields()); std::vector<std::string> w; b.loadFile(std::string(v[2]) + "/" + name + ".json", BuildPart::Whole, w, e); if (f.start > 0) b.set(path, f.start, idx); b.attach(&h); const double x0 = b.get(path, idx);
+      SimControls c; c.mode = 0; V l(480), r(480), s; double lo = 9e9, hi = 0, tm = 0; auto rd = [&](const char* p) { double y = -9; h.readState(p, y); return y; }; auto play = [&](int n) { lo = 9e9; hi = 0; tm = 0; for (int i = 0; i < n; ++i) { h.setControls(c); const auto t0 = std::chrono::steady_clock::now(); h.process(l.data(), r.data(), 480); tm = std::max(tm, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count()); h.service(); const double x = rd("crank.rpm"); lo = std::min(lo, x); hi = std::max(hi, x); s.insert(s.end(), l.begin(), l.end()); } };
+      const auto& all = h.fields().all(); int fi = 0; for (std::size_t i = 0; i < all.size(); ++i) if (all[i].path == "spec." + path) fi = int(i);
+      auto put = [&](double x) { if (duck) b.set(path, x, idx); else { Build q = b; q.set(path, x, idx); const auto y = q.bytes(fi); h.setBytes(h.fields().ref(fi), y.data(), y.size()); } };
+      Build* keep = &b; (void)keep; c.ignition = 1; play(20); c.ignition = 2; play(130); c.ignition = 1; play(600); const std::size_t i0 = s.size(); play(300); const double idL = lo, idH = hi, t0 = tm, m0 = rd("nMade"); const std::size_t a0 = s.size();
+      if (!duck) { /* the scratch documents must not reach the host */ }
+      for (int i = 1; i <= 240; ++i) { put(x0 * (1 + (k - 1) * i / 240.)); play(1); } double L = 9e9, H = 0, T = 0; (void)L; const std::size_t a1 = s.size(); play(100); L = lo; H = hi; T = tm; const std::size_t a2 = s.size(); play(400);
+      double silent = 0; for (std::size_t i = a0; i < a2; i += 480) { double p = 0; for (std::size_t j = i; j < i + 480; ++j) p = std::max(p, double(std::fabs(s[j]))); silent += p < 1e-6 ? .01 : 0; }
+      const double c1 = std::max(corner(s, i0, a0, 1), corner(s, a2 + 96000, s.size(), 1)), c48 = std::max(corner(s, i0, a0, 48), corner(s, a2 + 96000, s.size(), 48)), ld = std::max(loud(s, i0, a0), loud(s, a2 + 96000, s.size()));
+      std::printf("%-34s %-16s %.4g to %.4g: made %.0f silent %.2f s; tick %.2f thump %.2f loud %.2f of an idle; idle %.0f-%.0f, after %.0f-%.0f, state %.0f; block most %.0f us (idle %.0f)\n", name.c_str(), f.f, x0, x0 * k, rd("nMade") - m0, silent, corner(s, a0, a2, 1) / c1, corner(s, a0, a2, 48) / c48, loud(s, a0, a2) / ld, idL, idH, L, H, rd("ecu.state"), T, t0); std::fflush(stdout); (void)a1; } } }

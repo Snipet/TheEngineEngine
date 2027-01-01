@@ -69,6 +69,35 @@ namespace
         {
             if (k++ % of != part) continue; CHECK(load("archetypes/v6-35-na.json")); Live v; if (!start(v)) return 1; char c[90]; std::snprintf(c, sizeof c, "%s opened, its second pin by 3 after %.2f s (custom %.0f)", f, d, at("engine.custom")); step(v, c, [&] { load(f); if (at("engine.custom") == 0) { set("engine.custom", 1); } play(v, d); const double x = at("engine.pin[1]"); set("engine.pin[1]", x > 300 ? x - 3 : x + 3); }); rig.build->attach(nullptr);
         }
+        // a rotor engine picked while another idles, off soon after, the key again: does it run, and its flare against its own start and against a second restart after an idle
+        if (what == "offsoon") for (const char* f : { "archetypes/v6-35-na.json", "archetypes/four-cam-v8-50.json", "archetypes/v12-65.json", "archetypes/economy-four-15.json", "engines/ref-16-rotary-2.json" }) for (const int rotors : { 2, 3, 4 })
+        {
+            if (k++ % of != part) continue;
+            struct Run { double top = 0, peak = -120, idle = 0, low = 1e9, caught = -1; };
+            const auto watch = [&](Live& v) { Run z; const double was = tel(v, "tel.engine.speed"); (void)was; int n = 0; for (int i = 0; i < 180 + 840; ++i) { const std::size_t a = v.L.size(); block(v, i < 90 ? 2 : 1); double e = 0; for (std::size_t q = a; q < v.L.size(); ++q) e += double(v.L[q]) * v.L[q]; z.peak = std::max(z.peak, 10 * std::log10(e / 400 + 1e-12)); const double r = tel(v, "tel.engine.speed") * 9.5493; if (z.caught < 0 && r > 500) z.caught = i / 120.0; z.top = std::max(z.top, r); if (i > 360) z.low = std::min(z.low, r); if (i >= 780) { z.idle += r; ++n; } } z.idle /= n; return z; };
+            const auto say = [](const char* n, const Run& z) { std::printf(" | %s: 500 rpm after %.2f s, top %.0f, least from 3 s %.0f, at 7 s %.0f, loudest block %.1f dB", n, z.caught, z.top, z.low, z.idle, z.peak); };
+            const auto stop = [&](Live& v) { for (int i = 0; i < 360; ++i) block(v, 0); return tel(v, "tel.engine.speed") * 9.5493; };
+            for (const double ran : { 0.1, 0.4, 1.0, 2.0, 3.0, 4.5, 7.0 })
+            {
+                CHECK(load(f)); Live v; if (!start(v)) return 1; en::choose(doc, *en::kindsOf(E::rotary, rotors)[0]); play(v, ran); const double still = stop(v); const Run z = watch(v); std::printf("K %s to %d rotors, off after %.1f s, at rest %.0f:%s", f, rotors, ran, still, z.idle < 400 ? " !! STOPPED" : ""); say("key", z);
+                if (ran == 1.0) { stop(v); say("again", watch(v)); play(v, 12); stop(v); say("after an idle", watch(v)); rig.build->attach(nullptr); Live q; tee::LoadOptions o; o.sampleRate = 48000.0; o.maxBlock = 800; o.worker = false; o.initial = tee::warmEngine(); if (!q.host.attach(rig.sim, o, error)) return 1; rig.build->attach(&q.host); for (int i = 0; i < 24; ++i) block(q, 1); say("its own, opened at rest", watch(q)); }
+                std::printf("\n"); std::fflush(stdout); rig.build->attach(nullptr);
+            }
+        }
+        // rotors picked while a piston engine idles, off soon after, the pick undone (at rest, or live before the switch), the key: the first engine's start on what it learnt
+        if (what == "back") for (const char* f : { "archetypes/v6-35-na.json", "archetypes/four-cam-v8-50.json", "archetypes/v12-65.json", "archetypes/economy-four-15.json", "archetypes/big-block-74-pushrod-v8.json" }) for (const int rotors : { 2, 4 })
+        {
+            if (k++ % of != part) continue;
+            struct Run { double top = 0, peak = -120, idle = 0, low = 1e9, caught = -1; };
+            const auto watch = [&](Live& v) { Run z; const double was = tel(v, "tel.engine.speed"); (void)was; int n = 0; for (int i = 0; i < 180 + 840; ++i) { const std::size_t a = v.L.size(); block(v, i < 90 ? 2 : 1); double e = 0; for (std::size_t q = a; q < v.L.size(); ++q) e += double(v.L[q]) * v.L[q]; z.peak = std::max(z.peak, 10 * std::log10(e / 400 + 1e-12)); const double r = tel(v, "tel.engine.speed") * 9.5493; if (z.caught < 0 && r > 500) z.caught = i / 120.0; z.top = std::max(z.top, r); if (i > 360) z.low = std::min(z.low, r); if (i >= 780) { z.idle += r; ++n; } } z.idle /= n; return z; };
+            const auto say = [](const char* n, const Run& z) { std::printf(" | %s: 500 rpm after %.2f s, top %.0f, least from 3 s %.0f, at 7 s %.0f, loudest block %.1f dB", n, z.caught, z.top, z.low, z.idle, z.peak); };
+            const auto stop = [&](Live& v) { for (int i = 0; i < 360; ++i) block(v, 0); return tel(v, "tel.engine.speed") * 9.5493; };
+            for (const int how : { 0, 1, 2 }) for (const double ran : { 0.4, 2.0 })
+            {
+                CHECK(load(f)); Live v; if (!start(v)) return 1; play(v, 12); if (how < 2) { en::choose(doc, *en::kindsOf(E::rotary, rotors)[0]); play(v, ran); if (how == 1) { rig.build->undo(); play(v, ran); } } stop(v); if (how == 0) rig.build->undo();
+                const Run z = watch(v); std::printf("B %s, %s %d rotors, %.1f s:%s", f, how == 0 ? "undone at rest" : how == 1 ? "undone live" : "never picked", rotors, ran, z.idle < 400 ? " !! STOPPED" : ""); say("key", z); std::printf("\n"); std::fflush(stdout); rig.build->attach(nullptr);
+            }
+        }
         if (what == "flare") for (const auto& [from, to] : { std::pair<const char*, const char*>{ "engines/rotary-3.json", "engines/ref-16-rotary-2.json" }, { "engines/ref-16-rotary-2.json", "engines/rotary-3.json" }, { "first.json", "engines/ref-16-rotary-2.json" }, { "first.json", "engines/rotary-3.json" }, { "archetypes/rotary-twin-na-side-port.json", "archetypes/rotary-twin-13.json" }, { "archetypes/rotary-twin-13.json", "archetypes/rotary-twin-na-side-port.json" }, { "archetypes/v6-35-na.json", "archetypes/rotary-twin-13.json" }, { "first.json", "engines/rotary-4.json" } }) for (const double wait : { 0.0, 0.37, 1.1 })
         {
             if (k++ % of != part) continue;

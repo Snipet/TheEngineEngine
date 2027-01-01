@@ -85,4 +85,42 @@ patch-id `9bd9d1a3`; one commit (5b9b54f9) over (B) (b4435b58); its `sim` 21b7ae
   - So a maker's figure is to be converted AT RATED FLOW, and the help should say so.
   - A second number, the square part, would mend it, and would damp a loud pulse more than a quiet one.
 - **Both the help's sentence and a square term are a later file**, offered to the lead, not made.
-- The at-work case's two flow reads, 40 % apart: N3 cannot settle them from outside either.
+- **The at-work case's two flow reads, 40 % apart, are NOT the brick's** (N1, `n1-converter-read.md`). On `first` the twin scroll has one half fed, and `Boost::downpipe` solves it at the two halves' mean temperature (machine.fm:777 to 782, 799), so the gas leaves at 0.61 to 0.66 of its volume: N2's old finding, mended in the turbo window. On the one-scroll builds (the boxer, the three) flow and mass agree within 1.4 %. A clean read exists: `exh.b.net.bQ[exh.b.kMain[s]]`, the junction's own signed flow.
+
+## 9. v2: the real brick's law, AS TWO FIELDS (the lead's rule at 11:45 and 11:54; my fixed split of 11:46 withdrawn). Made, its tier to run; v1 (413e5d48) superseded
+
+**`docs/handoffs/patches/g-converter-stated-v2.patch`**, sha256 `c4e1a0d9969c03e8f6ff63d812fcc095b3dbfbf19c01040e5c280ff73e1941cd`, patch-id `b4597920`.
+- One commit over (B); its `sim` 998f64a9. It applies on (B) alone.
+- `g-pipe-mean-v2` goes behind it by `git am -3`, not plain (slots.fm, near the flap's line). My first line here said plain: wrong, said. g-pipe-mean's next sum is cut behind this file.
+
+**The law** (N3's EPA source, fitted to 0.9 kPa): loss = a (Q/0.1)(T/700)^0.7 + b (Q/0.1)^2 (rho/0.5).
+- `convDrop[side]` is a: Pa at 0.1 m^3/s of gas at 700 K. It is a resistance, 10 a per m^3/s, grown with the viscosity as v1 was, so v1's stated point is unchanged.
+- `convDropSq[side]` is b: Pa at 0.1 m^3/s of gas at 0.5 kg/m^3. It is a loss on the flow's square, 200 b rho, placed where the flap's loss goes.
+- rho is the gas's just before the brick, by its own pressure and temperature: (outside + pConv) / (287 T). It does not hang on g-pipe-mean.
+- A particulate filter: a alone. Both 0: today's rule.
+- **The rule (the lead's, N1's):** a build states the brick's own a and b from its source (a measured brick, a maker's sheet), and never fits them to our pressures. The help says so, and says which density.
+
+**The fit, for the EPA's SCR brick (a 0.70, b 0.64 kPa), as a share of its loss at the stated flow:**
+
+| share of the stated flow | our loss | the EPA's |
+|---|---|---|
+| a quarter | 0.16 | |
+| a half | 0.38 | 0.31 to 0.39 |
+| the whole | 1.00 | |
+| one and a half | 1.86 | |
+
+The exponent between a half and the whole is 1.40 (the EPA's 1.35 to 1.45).
+
+**Measured:**
+- The null: 305 of 305 to the bit.
+- Case 1, on an unblown engine (the high-rev six), under a derived, a 45 and a 62 mm pipe, as kinds 1 and 2:
+  - a alone (6 kPa): 60000.00 at 700 K, no square part;
+  - the EPA's brick (a 700, b 640): 7000.00 at 700 K and 200 b rho, to 1e-4;
+  - none: nothing.
+- Case 2 (first): the rise in order.
+- docs.parameters green with the regenerated lists; lint clean.
+- AS PREDICTED (11:55:00Z).
+
+**Its tier: owed,** after g-pipe-mean v3's, which holds the cores.
+
+**N1's cost, named and not mended here (N4's card).** The model's flow at the brick is 15 to 22 % too large today (the volume behind a turbine is taken at the turbine's inlet temperature). A square part feels that twice: some 32 to 48 % too much loss until that card lands. Stated bricks are mended by it without being stated again.

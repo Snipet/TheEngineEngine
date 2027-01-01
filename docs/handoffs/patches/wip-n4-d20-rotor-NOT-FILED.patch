@@ -1,0 +1,74 @@
+From 6a23af0a9e04e931a404532bc687490400197bf7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 11:52:39 +0000
+Subject: [PATCH] content: the 2.0 diesel states its rotor's inertia, a weighed
+ car diesel's
+
+1.32e-5 kg m2 for the rule's 0.95e-5: a 52 mm car diesel's rotor weighed at Aachen (1.70e-5), by the fifth power to this wheel's 49.4 mm. With the exhaust pipes at their own mean pressure the lighter rotor let the compressor surge once at a lifted pedal (8 of 8 copies; none with it).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgP54mXF3QfFQFKQhdz
+---
+ content/builds/archetypes/diesel-20-common-rail.json    | 1 +
+ content/builds/archetypes/generate.py                   | 7 ++++++-
+ content/builds/parts/engines/diesel-20-common-rail.json | 1 +
+ content/builds/parts/turbos/diesel-20-common-rail.json  | 1 +
+ 4 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/content/builds/archetypes/diesel-20-common-rail.json b/content/builds/archetypes/diesel-20-common-rail.json
+index 2d1d51d3..1763f3ad 100644
+--- a/content/builds/archetypes/diesel-20-common-rail.json
++++ b/content/builds/archetypes/diesel-20-common-rail.json
+@@ -84,6 +84,7 @@
+       "icEffect": 0.75,
+       "turbAR": 0.67,
+       "vaneMin": 0.23,
++      "inertia": 1.32e-05,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     },
+diff --git a/content/builds/archetypes/generate.py b/content/builds/archetypes/generate.py
+index e163c457..a3e6bb74 100644
+--- a/content/builds/archetypes/generate.py
++++ b/content/builds/archetypes/generate.py
+@@ -363,7 +363,12 @@ arch(slug="diesel-20-common-rail", governor=(4000, 130000), torqueMax=320.0, pow
+      # 8 N m apart; VER-F, 1 Jan 2027): the stop moves the surge's edge, it does not take the surge away. It costs
+      # some 5 to 10 % of a quick draw's torque at 1400 to 1600 rpm, 10 N m held at 1000; at 0.25 the pull at 1250 goes too
+      # OURS, by measure (docs/handoffs/n4.md 55, 56): no maker's figure of boost, vanes or turbine pressure by speed found
+-     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750, own=dict(turbAR=0.67, vaneMin=0.23)),
++     # Its rotor's inertia stated: a car diesel's, 52 mm, weighed at Aachen (Lubricants 2017, 5(3), 29: turbine and shaft
++     # 1.06e-5, compressor 0.64e-5 kg m2; an extract, N3), carried to this wheel's 49.4 mm by the fifth power: 1.32e-5. The
++     # model's rule by the wheels' sizes gives 0.95e-5: so light a rotor lost its speed fast enough at a lifted pedal for
++     # the compressor to surge once, with the exhaust pipes at their own mean pressure (docs/handoffs/n4.md 79)
++     boost=dict(kind="Turbo", target=1.4, spring=1.0, vanes=True, peakRpm=1750,
++                own=dict(turbAR=0.67, vaneMin=0.23, inertia=1.32e-5)),
+      car="family-diesel", timing="Toothed belt",
+      notes="A 2.0 L four-valve common-rail diesel with a variable-vane turbo: 81 x 95.5 mm (1968 cc), 16.5:1 (engines "
+            "of the kind: 103 to 125 kW at 3500 to 4000 rpm, 320 to 380 N m from 1750; makers' figures). Balance "
+diff --git a/content/builds/parts/engines/diesel-20-common-rail.json b/content/builds/parts/engines/diesel-20-common-rail.json
+index c58ddc6a..96695078 100644
+--- a/content/builds/parts/engines/diesel-20-common-rail.json
++++ b/content/builds/parts/engines/diesel-20-common-rail.json
+@@ -85,6 +85,7 @@
+       "icEffect": 0.75,
+       "turbAR": 0.67,
+       "vaneMin": 0.23,
++      "inertia": 1.32e-05,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     },
+diff --git a/content/builds/parts/turbos/diesel-20-common-rail.json b/content/builds/parts/turbos/diesel-20-common-rail.json
+index 6ed66768..2e2c543f 100644
+--- a/content/builds/parts/turbos/diesel-20-common-rail.json
++++ b/content/builds/parts/turbos/diesel-20-common-rail.json
+@@ -18,6 +18,7 @@
+       "icEffect": 0.75,
+       "turbAR": 0.67,
+       "vaneMin": 0.23,
++      "inertia": 1.32e-05,
+       "icFlow": 0.204,
+       "chargeVolume": 0.0039
+     }
+-- 
+2.43.0
+

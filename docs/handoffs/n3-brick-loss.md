@@ -7,7 +7,7 @@
 - **G's field is linear. Stated at rated flow it is right there and too much everywhere below:** at half the flow it gives 0.50 of the loss where a real one gives 0.31 to 0.39.
 - **The law that fits, to 0.9 kPa over 205 points:** loss = a x (Q / 0.1) x (T / 700)^0.7 + b x (Q / 0.1)^2 x (density / 0.5), Q in m3/s. One brick of 4.6 litres: a = 0.7, b = 0.64 kPa.
 - **A whole real exhaust behind a petrol turbine loses more than ours:** some 55 to 65 kPa at the four's 180 g/s on Mazda's 2.5 turbo (section 4). N4's four with a 34 kPa downpipe stood at 59 (`n3-pipe-bores.md` 7).
-- **NOT FOUND: a petrol three-way brick by itself.** The bricks are a BMW diesel's: same kind of honeycomb, other sizes. The petrol cars have a gauge before the catalyst only.
+- **NOT FOUND: a hot petrol three-way brick by itself** (a cold bare one: section 5). The bricks are a BMW diesel's: same kind of honeycomb, other sizes. The petrol cars have a gauge before the catalyst only.
 
 ## 2. The bricks: BMW N57, 3.0 litre diesel
 Pressure and temperature before and after each, 205 steady points from 1000 to 4400 rpm, the whole map made twice. Volumes stated by the test house (FEV): nitrogen trap 1.96 litres (a coated flow-through brick close behind the turbine), particulate filter 2.94, SCR catalyst 4.58.
@@ -54,5 +54,37 @@ Gauge at the catalyst's inlet, less the cell's air. The car's own system, cataly
 - **For the four at 180 g/s: the Mazda reads some 70, so some 55 less the cell's tube.** That is the third witness for 40 to 70, and the best measured. For the 1.0 three at 89 g/s: the 1.6's 28, less 4: ours 36.
 - **The V6 pickup at 286 g/s: the 2.7's 39 at 262; ours 40.** This makes the Full-Race 52 look high, or the 3.5's system tighter.
 
-## 5. What would better this
-A petrol brick with a gauge on each side. Coventry's thesis on entry losses (Quadri 2008, open) has steady rig figures for bare bricks; I have not read its tables yet.
+## 5. A petrol brick, and the four's two (12:01 UTC; asked by N4)
+**In short: D 1.8 for the four, as the SUM of two small petrol bricks, not as the trap's middle. Range 1.2 to 2.8 (400 cells; two of 1.2 litres at 600 would be 2.3 to 3.8). For one brick alone I would take 1.35.**
+
+**What the car has (Mk7 GTI).**
+- Two catalysts in the stock downpipe: the page with the flow bench says so (mygolfmk7.com, READ), and a maker of a replacement says the same (ModdedEuros, EXTRACT).
+- **NOT FOUND: their volumes, faces and cells.** So everything below rests on an assumed size.
+
+**A bare petrol-type brick by itself, MEASURED elsewhere.** Coventry thesis (Quadri 2008, READ): ceramic, 400 cells a square inch, channels 1.12 mm, no coating, cold air, steady. U is the speed ahead of the brick, m/s; the loss in Pa:
+
+| length, mm | loss |
+|---|---|
+| 27 | 16.7 U + 1.12 U^2 |
+| 40 | 21.0 U + 1.32 U^2 |
+| 69 | 33.5 U + 1.75 U^2 |
+| 100 | 44.8 U + 2.16 U^2 |
+
+So a bare petrol brick has the two parts too, and v2's form fits it.
+
+**Carried to the four's 182 g/s at 1100 K and 115 kPa (WORKED OUT):** the linear part by the gas's viscosity, the square by its density. The coating is ASSUMED to narrow each channel by 0.12 mm.
+
+| one brick | 400 cells bare | 400 coated | 600 coated |
+|---|---|---|---|
+| 1.2 litres, 118 mm face | 7 kPa | 11 | 15 |
+| 1.2 litres, 105 mm face | 11 | 18 | 25 |
+| 0.8 litres, 118 mm face | 5 | 8 | 11 |
+
+- In D, by N4's own scale (13 kPa at rated to each 1.0): one brick 0.6 to 1.9; two of 1.2 litres and 400 cells, 1.7 to 2.8; two of 0.8 litres, 1.2 to 1.7.
+- **The face matters more than the volume.** 118 mm to 105 at one volume is 1.6 times the loss.
+- The cones and the turbine's swirl are not in these; they add.
+- At rated flow such a brick's exponent is 1.2, not the SCR's 1.43: its square part is a fifth, where v2 takes 0.48. **So on this car v2 is some 15 % low at half the flow.** Small beside the size we do not know.
+
+**A check that does not touch our boost.** The flow bench: the whole stock downpipe lost 4.0 kPa cold at 169 CFM. Two coated 400-cell bricks would take 1.5 to 2.5 of it and leave 1.5 to 2.5 for pipe, bends and the open end, some 4 to 7 times the pipe's dynamic pressure. That is what such a pipe should take. One brick alone would leave 7 to 9 times: possible, less likely.
+
+**Still wanted:** the two bricks' size from a parts maker, and a hot petrol brick with a gauge on each side.
