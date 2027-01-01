@@ -1,0 +1,65 @@
+// tests/ui/build/VgTwoTests.cpp (docs/handoffs/ver-g.md, section 79): steps that change two things at once under a running engine, their undo and redo, a build loaded over it
+// VG_P / VG_N: this part of so many; VG_WHAT: picks (every layout from four engines), pairs (two fields), loads. One line a step; "!!" where an engine was made while heard or the switch is over its bound
+#include "build/BuildKit.h"
+#include "tee/SimHost.h"
+#include "tee/Warm.h"
+#include "views/engine/EngineChoice.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <functional>
+namespace
+{
+    using tee::test::build::Rig; namespace en = tee::ui::engine;
+    BUILD_TEST(vgTwo, "build.vg.two")
+    {
+        const int part = std::atoi(std::getenv("VG_P")), of = std::atoi(std::getenv("VG_N")); const std::string what = std::getenv("VG_WHAT"); std::vector<std::string> notes; std::string error; tee::ui::FieldDoc& doc = *rig.doc; int k = 0, steps = 0, bad = 0;
+        const auto load = [&](const std::string& f) { return rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / f, tee::BuildPart::Whole, notes, error); };
+        struct Live { tee::SimHost host; std::vector<float> L; unsigned made = 0; };
+        const auto block = [&](Live& v, int ign) { tee::SimControls c; c.ignition = ign; float l[400], r[400]; v.host.setControls(c); v.host.process(l, r, 400); v.host.service(); v.L.insert(v.L.end(), l, l + 400); };
+        const auto play = [&](Live& v, double s) { for (int i = 0; i < int(s * 120 + .5); ++i) block(v, 1); };
+        const auto tel = [&](Live& v, const char* q) { tee::TelemetryFrame t; std::string x; return v.host.telemetry(t) ? t.get(v.host.sim()->fields().ref(q, x)) : -1.0; };
+        const auto heard = [&](Live& v) { tee::TelemetryFrame t; return v.host.telemetry(t) ? unsigned(t.host.madeHeard) : 0u; };
+        const auto start = [&](Live& v) { tee::LoadOptions o; o.sampleRate = 48000.0; o.maxBlock = 800; o.worker = false; o.initial = tee::warmEngine(); if (!v.host.attach(rig.sim, o, error)) return false; rig.build->attach(&v.host); for (int i = 0; i < 960; ++i) block(v, i >= 24 && i < 204 ? 2 : 1); return true; };
+        const auto tick = [](const std::vector<float>& L, std::size_t a, std::size_t b) { double m = 1e-9; for (std::size_t i = a + 2; i < std::min(b, L.size()); ++i) m = std::max(m, std::fabs(double(L[i]) - 2.0 * L[i - 1] + L[i - 2])); return m; };
+        const auto loud = [](const std::vector<float>& L, std::size_t a, std::size_t b) { double m = 1e-9; for (std::size_t i = a; i + 960 <= std::min(b, L.size()); i += 240) { double s = 0; for (std::size_t q = i; q < i + 960; ++q) s += double(L[q]) * L[q]; m = std::max(m, std::sqrt(s / 960)); } return m; };
+        const auto step = [&](Live& v, const std::string& name, const std::function<void()>& act) {
+            const std::size_t at = v.L.size(); const unsigned was = heard(v); act(); play(v, 3.5); const unsigned now = heard(v); ++steps; int quiet = 0; std::size_t last = at; for (std::size_t i = at; i < v.L.size(); ++i) if (v.L[i] == 0.f) { ++quiet; last = i; }
+            const double t0 = std::max(tick(v.L, at - 48000, at), tick(v.L, v.L.size() - 72000, v.L.size())), l0 = std::max(loud(v.L, at - 48000, at), loud(v.L, v.L.size() - 72000, v.L.size())); const std::size_t to = std::max(last, at) + 4800;
+            const double ts = tick(v.L, at - 2, to) / t0, ls = loud(v.L, at, to) / l0, rpm = tel(v, "tel.engine.speed") * 9.5493; const bool over = now != was || (quiet == 0 ? ts > 1.5 : ts > 1.25 || ls > 1.25) || rpm < 200; bad += over;
+            std::printf("%s %s: silent %.2f s, made heard %u, tick x%.2f loud x%.2f, rpm %.0f\n", over ? "!!" : "  ", name.c_str(), quiet / 48000.0, now - was, ts, ls, rpm); std::fflush(stdout); if (v.L.size() > 48000 * 60) v.L.erase(v.L.begin(), v.L.end() - 48000 * 4); };
+        const auto set = [&](const char* p, double x) { const int f = doc.find(p); if (f < 0) std::printf("NO FIELD %s\n", p); else doc.set(f, x); };
+        const auto at = [&](const char* p) { return doc.get(doc.find(p)); };
+        struct B { en::Shape s; int n, q; }; using E = en::Shape; const std::vector<B> bases = { { E::vee, 6, 0 }, { E::vee, 8, 0 }, { E::row, 4, 0 }, { E::vee, 2, 0 } };
+        for (const B& b : bases)
+        {
+            if (k++ % of != part) continue; const std::string bn = std::string(en::shapeName(b.s)) + std::to_string(b.n); CHECK(load("archetypes/v6-35-na.json")); en::choose(doc, *en::kindsOf(b.s, b.n)[std::size_t(b.q)]);
+            if (what == "picks") { Live v; if (!start(v)) return 1; for (const en::Choice& c : en::choices()) { const std::string n = bn + " to " + en::shapeName(c.shape) + std::to_string(c.count) + " " + c.kind; step(v, n, [&] { en::choose(doc, c); }); step(v, n + ", undone", [&] { rig.build->undo(); }); if (c.count % 2 == 0) { step(v, n + ", again", [&] { rig.build->redo(); }); step(v, n + ", undone again", [&] { rig.build->undo(); }); } } rig.build->attach(nullptr); }
+            if (what == "pairs") for (const bool held : { true, false })
+            {
+                CHECK(load("archetypes/v6-35-na.json")); en::choose(doc, *en::kindsOf(b.s, b.n)[std::size_t(b.n == 6 ? 1 : b.q)]); Live v; if (!start(v)) return 1; std::printf("   %s custom %.0f\n", bn.c_str(), at("engine.custom")); const auto pin = [&](int c, double d) { const std::string p = "engine.pin[" + std::to_string(c) + "]"; const double x = at(p.c_str()); set(p.c_str(), x + d > 360 ? x - d : x + d); }; const auto bank = [&](double d) { set("engine.bankAngle[0]", at("engine.bankAngle[0]") + d); };
+                const auto both = [&](const std::string& n, const std::function<void()>& a, const std::function<void()>& c) { const int undoes = held ? 1 : 0; step(v, bn + (held ? " in a gesture, " : " bare, ") + n, [&] { if (held) rig.build->beginGesture(); a(); c(); if (held) rig.build->endGesture(); }); if (undoes) { step(v, bn + " undone: " + n, [&] { rig.build->undo(); }); step(v, bn + " again: " + n, [&] { rig.build->redo(); }); step(v, bn + " undone again: " + n, [&] { rig.build->undo(); }); } };
+                both("a blower, a pin by 5", [&] { set("boost.kind", at("boost.kind") == 0 ? 2 : 0); }, [&] { pin(1, 5); }); both("a pin by 5, a blower", [&] { pin(1, 5); }, [&] { set("boost.kind", at("boost.kind") == 0 ? 2 : 0); });
+                both("the fuel, a bank by 5", [&] { set("fuel.kind", at("fuel.kind") == 0 ? 1 : 0); }, [&] { bank(5); }); both("the fuel back, a pin by 3", [&] { set("fuel.kind", at("fuel.kind") == 0 ? 1 : 0); }, [&] { pin(1, 3); });
+                both("the listed layout, a pin by 5", [&] { set("engine.layout", at("engine.layout") == 4 ? 7 : 4); }, [&] { pin(1, 5); });
+                both("pin 2 by 12, pin 1 by 2", [&] { pin(1, 12); }, [&] { pin(0, 2); }); both("pin 1 by 2, pin 2 by 12", [&] { pin(0, 2); }, [&] { pin(1, 12); }); both("a bank by 12, a pin by 3", [&] { bank(12); }, [&] { pin(1, 3); });
+                if (!held) both("pin 2 by 12 and back", [&] { pin(1, 12); }, [&] { const double x = at("engine.pin[1]"); set("engine.pin[1]", x - 12 < 0 ? x + 12 : x - 12); });
+                both("a pin by 5 three times", [&] { pin(1, 4); pin(1, 4); }, [&] { pin(1, 4); });
+                both("the turn of cylinder 2 alone", [&] { set("engine.fireRev[1]", 1 - at("engine.fireRev[1]")); }, [&] {}); both("the turn of cylinder 2, a pin of 1 by 1", [&] { set("engine.fireRev[1]", 1 - at("engine.fireRev[1]")); }, [&] { pin(0, 1); });
+                for (const double w : { 0.05, 0.2, 0.6, 1.1, 2.0, 4.0 }) { char c[90]; std::snprintf(c, sizeof c, " pin 2 by 12, and %.2f s after its bank by 12", w); step(v, bn + (held ? " in a gesture," : " bare,") + c, [&] { if (held) rig.build->beginGesture(); pin(1, 12); play(v, w); bank(-12); if (held) rig.build->endGesture(); }); }
+                for (const int gap : { 1, 3 }) { char c[90]; std::snprintf(c, sizeof c, " a blower, %d blocks, a pin by 5", gap); step(v, bn + c, [&] { set("boost.kind", at("boost.kind") == 0 ? 2 : 0); for (int i = 0; i < gap; ++i) block(v, 1); pin(1, 5); }); std::snprintf(c, sizeof c, " a pin by 6, %d blocks, by 6", gap); step(v, bn + c, [&] { pin(1, 6); for (int i = 0; i < gap; ++i) block(v, 1); pin(1, 6); }); }
+                rig.build->attach(nullptr);
+            }
+        }
+        if (what == "rotary4" && part == 0) for (const int rotors : { 3, 4 })
+        {
+            CHECK(load("archetypes/v6-35-na.json")); en::choose(doc, *en::kindsOf(E::rotary, rotors)[0]); Live v; const bool up = start(v); std::printf("   %d rotors on the V6's page, started by the key: %d, rpm %.0f", rotors, int(up), tel(v, "tel.engine.speed") * 9.5493); play(v, 5); std::printf(", 5 s on %.0f\n", tel(v, "tel.engine.speed") * 9.5493); rig.build->attach(nullptr);
+            CHECK(load("archetypes/v6-35-na.json")); Live q; if (!start(q)) return 1; en::choose(doc, *en::kindsOf(E::rotary, rotors)[0]); for (int i = 0; i < 12; ++i) { play(q, .25); std::printf(" %.0f", tel(q, "tel.engine.speed") * 9.5493); } for (int i = 0; i < 180; ++i) block(q, 2); play(q, 4); std::printf("  picked while it idles; then the key: %.0f\n", tel(q, "tel.engine.speed") * 9.5493); rig.build->attach(nullptr);
+        }
+        if (what == "loads") for (const char* f : { "archetypes/v12-65.json", "engines/ref-01-twin-360.json", "archetypes/rotary-twin-13.json", "archetypes/diesel-20-common-rail.json", "archetypes/boxer-four-turbo-unequal.json", "engines/two-stroke-mx125.json", "archetypes/kei-660-triple-turbo.json", "archetypes/supercharged-v8-62.json" })
+        {
+            static int j = 0; if (j++ % of != part) continue; CHECK(load("archetypes/v6-35-na.json")); Live v; if (!start(v)) return 1; step(v, std::string("the V6 to ") + f, [&] { load(f); }); step(v, std::string("undone: ") + f, [&] { rig.build->undo(); }); step(v, std::string("a pin typed, then ") + f, [&] { set("engine.pin[1]", at("engine.pin[1]") + 5); load(f); }); rig.build->attach(nullptr);
+        }
+        std::printf("T %s part %d: %d steps, %d marked\n", what.c_str(), part, steps, bad); return 0;
+    }
+}
