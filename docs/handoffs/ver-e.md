@@ -93,6 +93,7 @@
 | `d-signed-speed.patch` | `c3b26c83…` | **GO** (section 62) |
 | `d-truck-sounds-words.patch` | `fdbd7a77…` | **GO** (section 62) |
 | `s1-one-player-v2.patch` | `7baec63e…` (first `4567d697…`) | **GO** (section 63); the push after the window |
+| `n1-one-bench.patch` | `9aa5e7fb…` | **GO** (section 64); the push after the window |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2159,3 +2160,13 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 - The case green; no warning, lint clean; `core: the engine's cases` whole, random order, seed 4: 84 of 84.
 - **Breaks:** the controls not put back, red twice; one control alone kept (`strip`, which no sample shows), red; the instance not zeroed, red. The Spec's defaults left out of `begin` stays green, and is harmless: followed to its line, `applyBuild` sets them itself before every build.
 - NOT RUN: its whole tier.
+
+## 64. `n1-one-bench`: GO, and a guard for the bench's rule (written 05:19 UTC, 1 Jan)
+
+**`9aa5e7fbe0b5b941ffae9ab44e63e6671c58fb49472d9bbbec0d195351b348e6`, tests only: GO.** The first bench of two cases ends before the second is made; braces, nothing else. Every expression of both, expanded, is the same before and after. Plain over the window's order, `s1-one-player-v2` and `g-rebuild-row-hold` plain over it; no warning. NOT RUN: a whole tier on it.
+
+**Should the bench refuse two alive on its one player? Yes.** Today it says nothing: the second resets the player under the first. Tried in a scratch tree, NOT FILED; in `tests/sim/core/Engine.h`:
+
+- a static count of the live benches on the kept player (a fresh one is exempt); `REQUIRE((fresh || live() == 0))` first in the constructor; the count raised as its LAST line, for a constructor that throws runs no destructor; lowered in the destructor; the copy deleted.
+- **MEASURED:** the two cases as they stood before N1's file are both red by it. With N1's file, every entry of the four programs that use the bench (core, vehicle, listen, diesel), day and night: **179 of 179 passed.** So no other case breaks the rule, and the guard costs no case a change.
+- It does not watch `test::keptPlayer()`, which hands out a bare pointer: there the rule stays a reader's.
