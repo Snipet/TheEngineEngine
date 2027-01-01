@@ -1,6 +1,6 @@
 # TUNE's live dots: at the cell the ECU reads (FP, 1 Jan; the lead's ruling of 10:43)
 
-**`docs/handoffs/patches/fp-tune-dots.patch`**, sha256 1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866, commit 98d444b9. For window (C), behind `s1-cam-light-pedal` (e59c91df) and `s1-tune-loads` (c19e9923), whose numbers it draws. `ui/views/tune/TuneWorkspace.cpp`, `docs/ui/tune.md`, one test file. No `sim/`. Reader: VER-E.
+**`docs/handoffs/patches/fp-tune-dots.patch`**, sha256 1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866, commit 98d444b9. For window (C), behind `s1-cam-light-pedal` (e59c91df) and `s1-tune-loads` (67b6ea99), whose numbers it draws. `ui/views/tune/TuneWorkspace.cpp`, `docs/ui/tune.md`, one test file. No `sim/`. Reader: VER-E.
 
 **The principle:** a person edits the cell under the dot and must hear it. So every dot is drawn at a number the ECU tells, never at one the page reckons; a number that is not there draws no dot.
 
@@ -20,4 +20,4 @@ The slices under the table say "along gear" and "along pedal" on those two maps;
 
 **Red on** the page as `s1-tune-loads` leaves it (6: the knock limit's at 80 kPa heard 0.04 of the edit the wrong way, the pedal's had no dot, the boost's words, the reference ECU's corner), and on each of: the spark by the load; the knock limit by the load, and by another; the pedal by the foot; the cams by another load; the words; a dot with the reference ECU.
 
-MEASURED, Linux. The Windows look: clean. Lint is red on `s1-tune-loads` under it, one line of its own (`combustion.fm:385`, the allow list): S1 is told; nothing of this file. The tier and `asan` run from 11:24 UTC; their lines follow here. No picture was looked at but by the cases: the words alone change.
+MEASURED, Linux. The Windows look: clean. Lint: ok over S1's refile (67b6ea99, one line of the allow list more than c19e9923). The tier and `asan` run from 11:24 UTC over c19e9923, the same but for that line; their lines follow here. No picture was looked at but by the cases: the words alone change.
