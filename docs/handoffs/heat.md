@@ -748,9 +748,9 @@ Written as 14b has it, over `makeLive`'s. So far: the null's free revs with thes
 
 **Filed, all pushed, each with its sum on its page and in the patches' README:**
 - Window (B): `heat-switch-keeps-v2` 94c04a54, `heat-open-duck-v2` 60d38334, `heat-angle-glide-v2` 35c418d3, `heat-duck-stopped` e8a40b6a (GO: VER-S, VER-G, VER3; the glide's v2 VER3, VER-G).
-- Window (C), in this order: `heat-same-engine-v4` a503baca, `heat-spread-in-place` 3ea0cc4d, `heat-predict-start` 9ca729a7, `heat-one-road-v4` ec21f979 (GO: VER-S on each), `heat-build-whole` 5b10d997 (not read yet: VER-S, VER3, VER-G, A, C).
+- Window (C), in this order: `heat-same-engine-v4` a503baca, `heat-spread-in-place` 3ea0cc4d, `heat-predict-start` 9ca729a7, `heat-one-road-v4` ec21f979 (GO: VER-S on each), `heat-build-whole` 5b10d997 (A: GO by reading; not read yet: VER-S, VER3, VER-G, C).
 
-**Running at the pause, let run to their end because a filed file needs them:** the flips' and the openings' nights on `heat-build-whole`'s tree d5a89a41, begun 12:00. The drags' is in: green. Their line goes on `heat-build-whole.md`, 5.
+**Nothing runs.** The nights of `heat-build-whole` (flips, drags, openings) ended at 12:18 UTC, all green.
 
 **Next, on the lead's word:** the sizes of rotaries and two-strokes by hand, `heat-size-glide.md`: begun, its exact next step written there. **Owed:** IE-3, what comes of it. For `heat-build-whole`'s page: the span of the interface's own small steps, asked by the lead at 12:00 (the assistant's stands for them by size only: under 0.1 ms for 20 fields; theirs not measured).
 

@@ -73,4 +73,5 @@ sha256 `5b10d997618833092beba9295b0b5a56ec920ba1b7880b06adb9e24ec6eb90e5`, tree 
 - **The assistant's span, measured after I had called it longer than a file's: it is far shorter,** 0.005 ms for 3 fields, 0.016 for 10, 0.08 for 20.
 - **Not covered, small:** the interface's own steps of two to a handful of fields that make no other engine (the sizes said the other way, TUNE's table with its switch, the inspector's actions). A gesture can be a drag and stay open for seconds, so it must not hold the queue; each would take `Build::whole()` by name.
 - **VER3's pair itself was not played here again.**
-- **The nights on d5a89a41:** the drags' green. The flips' and the openings' still running at the pause (12:04 UTC); their line follows.
+- **The nights on d5a89a41, all green** (12:00 to 12:18 UTC): the flips' two cases, the drags' one, the openings' three.
+- **Readers:** A, 12:01 UTC: GO by reading for its line and its case; not run (owed, if the lead wants the run: window (B)'s `git am` list with sums, from P's page). P, 12:02: plain in (C) over (B) as it stands, tree ab31bc6b.
