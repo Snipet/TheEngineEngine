@@ -553,3 +553,13 @@ MEASURED, scratch, N4's stack, shipped builds, full pedal, 3000 to 1000 rpm and 
 
 - **Both of us were right, by engine.** The pickup and the six fall into a surge at 1000 rpm and carry it up to 2000 or 2250 with the pedal down; the mend ends that wholly. The two V8s' surge is another one: it starts at 2750, at boost, and never lets go on the way down; the mend does nothing for it. From rest it did help them (section 13): they keep the state they arrive in.
 - The ratio and the torque are the same within 3 % in both forms at every speed.
+
+### The sweep again on G's exhaust form: my first answer was too wide (11:44 UTC)
+The same sweep, `sim` 74d13bf6 (G's clean form), one run each. **CORRECTION: "the mend ends the pickup's surge wholly" holds on N4's stack only.**
+
+| air runs back, down / up | today | the knee falling with speed |
+|---|---|---|
+| pickup | 1750 to 1000 / up to 2000 | **the same** |
+| six | 1000 / 1250 to 2250 | **none / none** |
+
+**What decides it is where the engine falls in.** On G's form the pickup falls in at 1750 rpm, at a ratio of 1.40: above the part of the map the mend touches. Once in, it stays in. The six falls in at 1000, at 1.09: inside that part, and is cured. So N4's "ends no surge" and mine were two runs of two things, and for the pickup on the exhaust that will ship N4's is the one that counts.
