@@ -2105,3 +2105,63 @@ BEFORE THEM.**
   with N1's take-back, one part-load column at load 0.90 (`kCamBakeVersion` 10), spark rows by the probe off, S1's bound
   beneath (the two together or not at all). C's estimate: 17:00 to 17:30 UTC.
 - HEAT's "a build is pushed whole" comes for (C) over one-road v4; its tier runs on d5a89a41.
+
+### (B)'s keys chain on `sim` e2052fca: KEYS ONLY (11:34 to 11:59 UTC; P's prediction held)
+
+The chain ran on wm, tree 54fd3e2d. That is the fifteen less FP's gears; FP's file has no `sim/`.
+
+| Step | Result |
+|---|---|
+| gen1 | idle 31 of 31, warm and cold (11:37) |
+| `cams.py` | rc 0, kept the formula 0, 1024 s (11:54) |
+| gen2 | idle 31 of 31 (11:58) |
+
+- 58 files under `content/builds`, 141 lines each way. Every change is a key: 57 `knockLimitKey`, 29 `camInKey`,
+  9 `stillKnocking/key`. **No value moved.**
+- `bake-maps.json` sha256 62873fb1e625bbc7ead6429b02f8ffe2f7ae47e632ecdc8ac48495cc21544902.
+- ui.build: 1 of 1 passed, 78.4 s. On 7fa9bcd8 it took 41.7 s, with fresh keys both times; the time is stated only as
+  read.
+- The keys stay in scratch (the diff's sha256 starts c77d63ff) until the keys commit, last in (B), once
+  `b-economy-drop-joined` is filed and laid.
+
+### (C): HEAT's `heat-build-whole` (HEAT, 12:00 UTC)
+
+- `heat-build-whole.patch` sha256 5b10d997618833092beba9295b0b5a56ec920ba1b7880b06adb9e24ec6eb90e5, behind
+  `heat-one-road-v4`. HEAT's figure is tree d5a89a41, `sim` c32be379, laid without L's trim, `n4-predict-settled` or
+  FP's file beneath. It touches `host/`, `sim/engine.fm`, one line each in `shell/files/BuildFiles.cpp` and
+  `assistant/src/Tools.cpp`, and tests.
+- P laid it at 12:01 over (B) as it now stands (tree 5768eb29, `sim` e2052fca: all of (B) less `b-economy-drop-joined`
+  and the keys). **All plain:**
+
+| after | `sim` | tree |
+|---|---|---|
+| `n4-predict-settled` | e2052fca | fc2728c8 |
+| `heat-same-engine-v4` (form A v4) | 9ccb5804 | 456d0529 |
+| `heat-spread-in-place` | e5391873 | 8cd9eb27 |
+| `heat-predict-start` | e5391873 | 5f681ec5 |
+| `heat-one-road-v4` | e5391873 | d0b25d10 |
+| `heat-build-whole` | b2061486 | ab31bc6b |
+
+- It changes `sim`, so it moves (C)'s keys. That is already (C)'s one values bake; it adds no bake.
+
+### PAUSED on the owner's word (the lead, 12:02 UTC): where P stands
+
+- **Done and measured:**
+  - `h2-rotary-key` matches H2's tree fc2edd1a and `sim` e2052fca.
+  - The rest of (B) lays plain as far as it is filed: tree 5768eb29.
+  - (B)'s keys chain on e2052fca changed keys only (see above).
+  - `heat-build-whole` lays plain in (C): tree ab31bc6b.
+- **Running:** nothing. The keys chain ended at 11:59 UTC. P has no reminders or watchers left; the 11:46 one fired
+  and ended.
+- **Kept in scratch, not filed:**
+  - the keys diff `w/WBK/keys-e2052fca.diff` (sha256 starts c77d63ff);
+  - the wm worktree, at tree 54fd3e2d with the keys;
+  - wk2, where (B) and (C) are laid (branch `pc`, tree ab31bc6b).
+  Scratch may be cleared. If it is, the keys chain is run again on `sim` e2052fca, about 25 min.
+- **Exact next step, on the lead's word:**
+  1. When `b-economy-drop-joined` is filed and read, lay it at item 5 and match the tree.
+  2. Make (B)'s keys commit last: 58 files under `content/builds`, keys only, no [soak] line.
+  3. Then (C): lay `s1-cam-light-pedal` 7a7b59e4 and `s1-tune-loads` 62fbb326 (once their tiers are in),
+     `fp-tune-dots` 1fa18590, C's one file (C's estimate 17:00 to 17:30), then P's one values bake.
+- **Owed to others:** nothing. IE-C and X still need "fc2edd1a / e2052fca, keys only". P asked the lead to pass it on,
+  having no session id for either.

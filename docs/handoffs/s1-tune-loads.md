@@ -46,3 +46,30 @@ the ECU, and the throttle with it. `git am` and the lint were clean, and I filed
 own cases on it, where five checks go red. The line and its comment are back; `ecu1.fm`'s difference is the two fields, their
 resets and their two reads, read line by line. Beside them the case reads the plate. 182 rows (held, idle, 14 builds) are the
 same to the last digit as before either file's last change. The tier over both runs.
+
+## Where it stands at the pause (1 Jan, the owner's word passed on by the lead at 12:02)
+
+**Filed now: 0e653d93 (for 62fbb326), over `s1-cam-light-pedal` 7a7b59e4. ITS DAY TIER HAS NOT RUN: not ready to be laid.** The same
+`sim/`, page and demo as 62fbb326; only its cases grew:
+
+- **The lead's case (11:34):** the throttle follows the pedal's map on the running ECU. The V12 at 3000 rpm on a full pedal: load
+  0.981, 605 N m; its pedal's map drawn at 0.2 while it runs: 0.792, 239 N m. On b005c34f it is red (0.457, -29 N m).
+- **VER-E's:** `ui.tune.camlive` asks the exhaust cam's row too; that row put back to the load turns it red. The demo is unmoved (the
+  field is the case's own: in the demo it moved two pictures).
+
+Run: its three cases on the simulator and `ui.tune`, `ui.air`, `ui.dyno` (45 of 45); lint; `git am` of the pair.
+
+**Did a tier see b005c34f? Yes, at once, without the new case.** The older cases over its simulator: 10 red of the first 30 to end
+(two entries of the exhaust on an engine, core's engine cases and idle cases, the diesel's governor, the host's sim cases, two of
+combo's fast, the ECU's whole, vehicle.launch), of which host.sim.cases was not looked into. Stopped there, 450 in all. The fault was
+mine: I filed before I ran.
+
+**"The same to the last digit", said again of the pair:** the sim of 62fbb326 and 0e653d93 against the bound alone by the pedal:
+182 rows, held and idle, 14 builds. Not run on the pair: away in first (70 rows; equal for the bound by the plate alone).
+
+**Running at the pause:** nothing. Stopped by me: the tier on 62fbb326 (started 11:38, for the new cases' sake, no result) and the
+run over b005c34f above.
+
+**Next, in order:** (1) the day tier over 7a7b59e4 and 0e653d93 (some 20 minutes; `host.sim.bakes` alone may be red); (2) the sum to
+FP, VER-F, VER-E, P and C: they hold 62fbb326, whose simulator is the same; (3) the three readings; (4) the knock's ring, after
+C's tables.

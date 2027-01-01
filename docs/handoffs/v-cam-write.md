@@ -1,5 +1,13 @@
 # A cam written across its range in one step (V, 24 Dec 2026)
 
+## WHERE V STANDS at the pause (1 Jan 2027 12:04 UTC)
+
+- **Done:** `patches/v-cam-write.patch`, third form, 39d81c16. VER3: GO, nothing owed (31 Dec 07:31). Its place: over `s1-valves-in-place` (437a2d2a) and `s1-cam-rest` (6d2278b0), not before them. All measured results are below.
+- **Running:** nothing. No watcher or reminder of mine is set.
+- **Next step:** none until the lead's word. If a patch under it gets a new sum: apply by plain `git am`, compare the `sim` tree with the one tested, and run the valvetrain's groups and nightly.
+- **Lent** (1 Jan 11:53, on the lead's word): to IE-3, `followResults` in `ui/kit/inspect/FieldInspector.h`, `.cpp`, its pass-through in `RowsPage.h` and its case in `tests/ui/InspectTests.inc`; nothing else there. Its conditions: both copies of the outline written; the line found by heading and name, not by place; a value that needs another number of lines left as it is; labelled lines only. VER-G and VER-E read it.
+- **Owed to others:** nothing. **Open, others':** `cams/hot-street` hunting at its own idle (H2); the sweep of 1,021 was not run on the third form.
+
 ## FILED, 31 Dec, the fifth time: `patches/v-cam-write.patch`: over S1's cam at rest, 18 degrees a second
 
 sha256 `39d81c1673d25a36b6007f21eee587a6d171127711159be21914e1a29e0309d6`, one commit (4ce79619), over the tables' window as pushed, **then `s1-valves-in-place.patch` (437a2d2a), then `s1-cam-rest.patch` (6d2278b0)**, by plain `git am`. **It replaces 2420dec0**, which VER3 refused, and the three void ones before it. For VER3 and P.
