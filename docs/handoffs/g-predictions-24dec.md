@@ -3436,3 +3436,23 @@ and the root differ where the drop is small; the window's own reading on the tur
 the redline; the port row at 0.85; the bands. Prediction: at 57 the torque at 1700 within 2 % of derived (N4: 371 N m),
 up 2 to 5 % at the redline; at 62 the same or a little more; the port row up 0.03 to 0.10 (N3: the pipes first); the
 60 to 250 Hz band down 0 to 2 dB.
+
+Read (06:05:45Z), probes/g-pipe-mean-pair-bore.txt:
+  THE PAIR, the converged solve less the passes on three unblown builds (the window's sim):
+  | build | torque floored / cruise | 60-250 Hz floored / cruise | 1-8 kHz floored / cruise |
+  | economy four | -0.5 % / -0.1 % | -0.10 / -0.02 dB | -0.41 / -0.24 dB |
+  | high-rev six | -0.5 % / +0.2 % | -0.00 / +0.04 dB | -0.05 / +0.16 dB |
+  | flat-plane V8 4.5 | -0.7 % / -0.1 % | +0.08 / +0.45 dB | -0.02 / +0.53 dB |
+  So an engine whose exhaust valves converge because it has a turbo differs by the solve alone by under 1 % in
+  torque and under 0.6 dB in any band. My prediction (1 %, 0.5 dB): HELD but the V8's cruise (0.53 dB).
+  THE FOUR'S BORE (main and tail) on the final form:
+  | bore | torque at 1700 (the dyno held 1597 to 1617) | at 0.85 redline | port row | 60-250 Hz | 1-8 kHz |
+  | derived (52/50) | 264.5 N m | 302.4 | 0.529 | - | - |
+  | 57 mm | 271.1 (+2.5 %) | 305.4 (+1.0 %) | 0.524 | +2.92 dB | -2.37 dB |
+  | 62 mm | 276.6 (+4.6 %) | 306.6 (+1.4 %) | 0.525 | +4.49 dB | -3.87 dB |
+  (my "redline" point sat on the limiter, torque -112 to -115: no reading; my fault, the probe's point.)
+  My prediction: torque HELD in sign (up), MISSED in size at 1700 (+2.5 and +4.6 %, not within 2 %); the port row
+  MISSED: the bore does not lift it (0.524, 0.525 against 0.529): N3's first suspect, the four's pipes, is NOT it on
+  this form; the band MISSED in sign: the wider pipe is LOUDER in the firing band (+2.9, +4.5) and quieter above 1 kHz
+  (-2.4, -3.9): the two halves of the owner's complaint, both the right way. GateTest's three rows with the bore: to
+  run (a content swap, after the tier).
