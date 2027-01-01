@@ -1,6 +1,6 @@
 # C's mend of the macOS red, proved against `ce7e9cf2` (IE-C)
 
-*1 Jan 2027, 01:54 UTC. The lead's ruling of 31 Dec, 23:34 and 23:35: the soak of run 53049823445 stands for the mended head only if (a) to (d) hold.*
+*1 Jan 2027, 01:53 UTC. The lead's ruling of 31 Dec, 23:34 and 23:35: the soak of run 53049823445 stands for the mended head only if (a) to (d) hold.*
 
 `c-drop-bound` (50fa4dd6…) over `ce7e9cf2`: tree `ca8cbe6f`. Read by VER3: GO, 1 LOW that does not hold `main`.
 
