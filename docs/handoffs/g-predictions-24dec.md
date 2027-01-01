@@ -3585,3 +3585,13 @@ Predictions: the null census with the field at 0: 305 of 305 the same to the bit
 x (T/700)^0.7 to 1e-4, the same at 45 and 62 mm bores to the bit, kind 2 the same, kind 0 none: GREEN on the file, RED
 (the field absent) on the window; at work, first at 0.85 of the redline: pConv up with 10 kPa stated by R Q within
 15 %; the default tier as the window's (the same reds).
+
+Read (08:09:33Z), v2's default tier on the window's head (26605fb7, behind the wall check and the row hold; before the
+(B) lay): 1148 of 1152 passed, 4 failed, 0 skipped. Predicted "the draft's three or fewer": MISSED by one new red and
+one of my own making.
+- host.sim.bakes: known.
+- calibration.boost.rest: known (GateTest.cpp:81, N4's four).
+- host.sim.cases: NEW. EngineTest.cpp:1128, first held at 1503 rpm: 229.5 N m against N1's 224.7 within 2 % (4.79 for
+  4.49). The draft passed it. It is the torque move VER-F and N4 read at the foot of the boost; N1's pin, not loosened.
+- exhaust.engine-all: MINE. v2's new engine day cases carried no [part-1]/[part-2] tag. Tagged in the (B) lay.
+- ui.build: green this time.
