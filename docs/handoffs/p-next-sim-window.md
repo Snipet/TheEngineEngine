@@ -1605,3 +1605,100 @@ which will have `-4` and the glide's v2.
 - **L's `l-firing-trim` (L, 05:52):** L laid P's recipe from 0e841ee6 and matched both hashes (9870ef29, and 60f4ffdd
   after the duck). L's commit there gives `sim` 120e7a83, and the glide and bank-glide go on plain over it to `sim`
   bcbc365e. Not filed yet.
+
+## State at 06:42 (the lead), each laid or checked by P where a file is in (06:44)
+
+**(A) THE KEYS WINDOW: THE 33.** C's `c-compiles-joined` 07561abc (tests only, +16/-3) is filed. P laid the 33 over
+0e841ee6: **tree `6819a64b827997e505ed627c3947e318b6eeb474`**, `sim` faccf7a1. That is K's and IE-C's to the hash,
+three hands now. K's lists are filed on it:
+- two parts whole: `k-night-lists-window` ab2e5737, tree b77ed649;
+- three parts: `k-soak-three-parts-v9` 6ff09e48, tree a19ff3ee.
+IE-C's two sets of seeds, four abreast, are due about 07:50. VER3 reads. Then the lead's word.
+
+**(B) H2's and HEAT's window, as it stands:**
+- `n1-bench-guard`: VER-E GO.
+- `n1-shared-port-idle-count-v2` 21912ff4 replaces 2f96c9e1. It is tests only, the tag [rotaries] added. N1's day tier:
+  1153 of 1154 (the keys). `-4` waits for the owner's word on its table before any push.
+- P laid (B) over the 33 with `-4` and the count v2 behind `h2-rotary-idle`: all plain, `sim` 1323653f after the count,
+  05fee6d0 at the end (glide v1), tree 7acff585. It is without L's trim and the glide v2, neither of them filed in its
+  final form yet.
+- HEAT's glide v2 carries `heat-duck-click` and the flip entry (TIMEOUT 3000) in one file, and moves `sim/` against v1 by
+  one mend, so (B)'s end `sim` will change.
+- L's `l-firing-trim` goes after `heat-open-duck-v2` and before the glide.
+- IE-C's trial day tier on ade9bfdf: 1176 of 1177 (the keys).
+- **`h2-size-alone` (H2, NOT filed; ruled INTO (B) on terms; it does not hold (B)):** the opened four-rotor's idle valve
+  (0.32 for 0.15; `h2-rotary-idle` as filed leaves a four-rotor opened over a running engine stopping 65 of 288) and
+  the size card. Its place goes by what lies plain:
+  - right after `h2-rotary-idle` if the glide v2, L's trim and `ie3-bank-glide` lie plain over it (the meeting is one
+    line of `ecu.fm` and `engine.fm`'s `stepIs`);
+  - else AFTER them, with H2 laying again.
+  When it is filed, P lays it both ways by git and says which holds.
+
+**(C) THE TURBO WINDOW, the exhaust's files in this order, then the rest (all of them move values: ONE bake, P's):**
+1. G's converter field: a spec field, null to the bit.
+2. N4's WHOLE exhaust for the four: 62 / 62, the downpipe some 34 kPa by that field, the gate 22.3 as it is.
+   `GateTest.cpp:81` is restated by a measured trace, to under 1.7 up to 5000 and under 1.8 at 6500 (the lead's yes).
+3. G's `g-pipe-mean` v2: a DRAFT on the branch (fb28c71d). D asked for the lent line. VER-F, VER-G, X and N4 are
+   reading.
+4. N4's small file for the rotary's changeover: the wait 0.2 s for 1 s.
+5. C's knock version 9, about 13:00 UTC, over the 33 with `n4-predict-settled` beneath. Its agreed scope:
+   - B for every curve, D behind an option;
+   - the ramp and the bar;
+   - the mean load;
+   - the slope at a row's top.
+6. `b-garage-unsettled-v4`: VER-F GO; lies plain.
+
+**CARDS with owners:**
+- the ECU's boost target falling with deep retard (H2, after the bake);
+- the gates' sizes and the other builds' converters against their real cars (N4 and G, fed by N3);
+- the worst cylinder or the mean in `knockRetard()` (C, measured first).
+
+**CORRECTION TO (B), a promise to the owner (N1 through the lead, 06:43):** `n1-shared-port-4` (2f02c89f) AND ITS COUNT
+STAY OUT OF ANY PUSH UNTIL THE OWNER'S WORD in N1's session. N1 is giving the owner the table now: full-load torque the
+same as today to the digit on both rotary cars, and the three- and four-rotor, which stop at idle today, live. **So (B)
+is laid BOTH WAYS, and (B) does not wait for that answer.** Both over the 33 with the three head files, laid by P at
+06:45:
+
+| (B) | `sim` at the end | tree |
+|---|---|---|
+| **WITHOUT the shared port** (the default while the owner is silent) | **4d6d8533** | aadd4d52 |
+| WITH `-4` and the count v2 behind row 4, for the day they say yes | 05fee6d0 (1323653f after the count) | 7acff585 |
+
+Both end hashes move again when the glide v2 and L's trim are filed.
+- The count's new sum: `n1-shared-port-idle-count-v2` 21912ff4 in place of 2f96c9e1. It adds the tag alone, so that its
+  135 s run in H2's rotary entry. VER-S gives it one look.
+- N1's owed runs over H2's filed pair are done and green:
+  - idle, 120 rows on five rotaries: 0 stops, with `-4` and without;
+  - the key let go after the catch: 0 of 288;
+  - H2's night case green;
+  - the day tier with both files: 1153 of 1154 (the keys).
+- For (C): D has lent G's two lines in `engine.fm` on one condition: the valve laws are asked again at the end of
+  `configure()`, since the draft's sound hung on the host's block size from the first call. G's draft moves to that form
+  before it is filed.
+
+**For C's knock version 9 (C asked at 06:58; P answered at 06:55):**
+- The files of (C) that touch `host/src/Predict.cpp`, `Bake.cpp`, `Dyno.cpp` or the rig, found by grepping every
+  candidate's diff: **`n4-predict-settled`** 40c09cd3 (Bake.h, Predict.h, Predict.cpp) and **`heat-predict-start`**
+  9ca729a7 (Predict.h, Predict.cpp). No other file of (C) touches them.
+- (B) touches none of them either. Its `host/` files are the duck v2's and the glide's: Build, SimHost, Telemetry.
+- Laid over the 33 in this order, all plain, `sim` a72c92b5: `n4-predict-settled`, `heat-same-engine-v4` (a503baca),
+  `heat-predict-start`, `heat-one-road-v3`.
+- **P's recommendation to the lead:** C lays its file over `n4-predict-settled` AND HEAT's form A group, since form A
+  moves baked cells and must sit under the one values bake anyway, so that C lays it once. C's base is then (B)'s tree
+  plus these. The lead rules.
+
+**RULED (the lead, 06:55): FORM A SITS UNDER C's v9.** This CORRECTS the 02:45 list, which put form A after the values
+bake: form A moves baked cells, so it lies under the ONE bake.
+- **The order in (C) for everything that touches `Predict`, `Bake`, `Dyno` or the rig:**
+  1. `n4-predict-settled` 40c09cd3;
+  2. `heat-same-engine-v4` a503baca (filed 06:53; VER-S reads the re-lay);
+  3. `heat-predict-start` 9ca729a7;
+  4. C's knock version 9;
+  5. then the cam band (cam 10), in the same bake.
+- `heat-one-road` (a v4 to come; it meets the duck in `SimHost.cpp`) touches none of C's files, and takes its place by
+  what lies plain.
+- **C's base, two things kept apart:**
+  - **to write and measure on:** the 33 + `n4-predict-settled` + form A v4 + `heat-predict-start`, which P laid all plain
+    at 06:56: **tree 3e3fbd0c, `sim` a72c92b5.** C does not wait for (B)'s final form.
+  - **to be filed:** C's patch is shown by git to lie plain over (B)'s final tree plus those three (P or IE-C lays it),
+    and its night case is run once there before the bake. So C lays once.

@@ -677,6 +677,72 @@ the whole tier with both files, H2's night entry. Planned for the window after t
 - **THE ORDER, ruled (22:11):** H2's rotary file (with the air conditioner's), `n1-shared-port-4`, `n1-shared-port-idle-count`; with P's bake; the owner's table before anything lands. The whole tier with both files, and H2's new night entry, are N1's to run once H2's file is filed.
 - **Left:** the whole tier with both files; the two rotary cars on `-4` under the new law (H2 ran them on `-3`; the count's case holds them on `-4`).
 
+### 13.2b DONE AGAIN over H2's filed pair (1 Jan, 05:55 to 06:42): green
+
+**The base:** `main` 0e841ee6, the window's order to `sim` faccf7a1, `h2-opened-parts-v2`, `heat-switch-keeps-v2`,
+`h2-air-conditioner-v3` 486bb492, `h2-rotary-idle` 13979ab4 (`sim` 60f4ffdd, H2's figure at each step). `-4` goes on plain:
+**`sim` 1323653f**, as P reads it. In this lay, not in the 32: P's row 25 and B's files, which touch no `sim`.
+
+| what | with `-4` | without |
+|---|---|---|
+| idle, 20 s from 9 s after the key: five rotaries, both intakes, walls off and on, 253, 273 and 300 K, bench and neutral (120 rows) | 0 stop | 0 stop |
+| the two beside each other | 109 rows alike to the rpm; 11 move, by 3 to 19 rpm at an edge, all `rotary-3` and `rotary-4` with the waves on | |
+| the key let go 0 to 11 blocks after the catch, three bare rotaries, four pairs, 253 and 300 K (288) | 0 stop | 0 stop |
+| H2's night case | green | green |
+| the count's case (13.1), a warm minute each | **0 solves in every row** | |
+
+- **The whole day tier, both files and the two bench files on top: 1153 of 1154,** no warning. The one red is
+  `host.sim.bakes`, the tables' stamp: P's bake.
+- **The two rotary cars on `-4` under the new law** are in the rows above: 789 to 814 on `intake.model` 1, alike with and without.
+- **The prediction** (alike within 10 rpm): **missed**, 19 rpm once (`rotary-4`, both switches, 273 K, neutral: 616 to 870 for 624 to 851). My first run of the key's rows was worth 24 and not 288:
+  I had moved the wait before the key, where nothing turns. Run again with the release moved.
+
+**`v6-35-na` made a four-rotor (IE-3's sight): `-4` changes nothing.** Picked while it idles it stops, 4 of 4, to the digit
+the same with and without; 0 solves, the plenum never under 16 kPa. Picked at rest and then started, 4 of 4 live here,
+where IE-3 saw 4 of 4 stop: all four of mine are one moment, warm. It is not the port.
+The trace: 880 rpm at 0.3 s with the valve closed to 0.07, 367 at 0.7 s, 0 at 1.3 s with the valve at 0.69.
+`first` and `default` made the same live, 8 of 8 each.
+
+**`n1-shared-port-idle-count-v2.patch`, sha256 `21912ff4919323d849f1fe78de7992c7d14fbc8e97140f11f784ef068db43b8f`,** takes the
+place of 2f96c9e1 (removed). One word more, the tag `[rotaries]`: the case, 135 s here, now runs in H2's entry "core: the
+idle's rotaries" (113 s and a limit of 1800) and not in "the full forms", which stands at 1005 s against 1800. **It needs
+`h2-rotary-idle` beneath it, as before.**
+
+### 13.2c THE OWNER'S TABLE: today and the window's engine beside the real ones
+
+Full throttle on the dyno, N m, 3 s read after 6. "Today" is `main` (`sim` d872f13f); "then" has H2's law and `-4`.
+
+| build | rpm | today | then | the real engine beside it |
+|---|---|---|---|---|
+| Rotary twin (turbo) | 3000 | 316.2 | 316.2 | |
+| | 5000 | 299.7 | 299.7 | 13B-REW: 294 at 5000 |
+| | 6500 | 265.6 | 265.6 | 255 hp, 279 N m, at 6500 |
+| Rotary twin, side ports | 5500 | 226.9 | 226.9 | RENESIS: 211 at 5500 |
+| | 7500 | 225.3 | 225.3 | 216 at 7500 |
+| | 8500 | 222.0 | 222.0 | 250 hp, 210 N m, at 8500 |
+| three bare rotors | 5000 | 1571.5 | 1572.9 | no fair one: see below |
+| four bare rotors | 5000 | 2059.1 | 2059.1 | |
+| two bare rotors | 7500 | 1231.0 | 1232.0 | |
+
+(The real engines' torque at the rated power is worked out from it. The bare ones have no stated size: the dial gives them
+far larger rotors than any real engine, so their torque stands beside none. On `intake.model` 1 they move by 0.2 % at the most.)
+
+A warm minute's idle from 7 s after the key, rpm least to most, on the bench:
+
+| build | today | then |
+|---|---|---|
+| Rotary twin (turbo) | 922 to 1052 | 922 to 1052 |
+| Rotary twin, side ports | 911 to 1050 | 911 to 1050 |
+| two bare rotors | 846 to 947 | 834 to 1044 |
+| three bare rotors | **stops after 38 s** | 649 to 808 |
+| four bare rotors | **stops within 7 s** | 641 to 824 |
+
+The idle's cure is H2's law; `-4`'s is the lift: air in at the valves for the throttle's, 0.30 to 0.38 g/s for 0.31 on the two
+cars (today up to 4.65), 0.58 to 0.71 for 0.63 on the bare ones with the waves on (today up to 63.7), measured on 4426ef63.
+Two bare rotors idle a little wider than today, here on their shipped switches.
+
+Data: `data/n1-shared-port/over-h2-rotary/`; the probes: `probes/n1-shared-port/over-h2-rotary.diff.txt`.
+
 ### 13.3 For P's bake: where `-4` acts at a held point (31 Dec, 22:56)
 
 The two rotary cars held on the dyno, five pedals (0.05 to 1) by six speeds (1000 to 8000 rpm), against today's `sim`, one run a point (`data/n1-shared-port/cells.txt`):

@@ -3528,3 +3528,39 @@ swapped back and checked): 1149 passed, 3 failed, 0 skipped of 1152.
 (06:37:23Z) ui.build alone on the final form, the machine quiet: GREEN (its bake 159 s of 600). As predicted: the tier's red
 was the load. THE DRAFT: docs/handoffs/patches/g-pipe-mean-v2-DRAFT.patch (fb28c71d...), 599e2d8a on 6bac5b2e, sim
 a16c10cd; its cases on the tree as committed: [pipe-mean] 5 of 5 (484 assertions), X-051 1 of 1 (486), green.
+
+## 06:38:51Z, 1 Jan: g-wall-design-check (the lead's card, before s1-wall-carry lands), before it runs
+
+The check, read as the flags are read: after a rebuild (typed at 4 s, read at 5 s), and built from the start, every
+used pipe's wall: (a) its gas within the remake's reach of the gas its wall was designed for (|c - cWall| within the
+1.5 m/s threshold, with 1.5 m/s of drift allowed between two checks); (b) its length, bore, rate and outside as
+designed; (c) its three shelves (sb0, sb1, sa1) equal, to 1e-5, to those Duct::wall itself gives for that design (a
+fresh pipe in the exhaust harness, the same sim's code: not a copy of the formula). Rows: a rebuild of each kind the
+switch case has (mufKind, resonator, converter, bypass, primStepAt, the hot vee's and the four-cam's crossKind).
+Prediction: GREEN on the window's sim, every pipe; RED under bW (the switched engine's walls designed for a sound
+speed 3, 10 or 30 % under its gas's) on every row at all three sizes, by (c): the shelves are not the design's.
+
+Read (06:49:41Z), g-wall-design-check: unbroken GREEN (the day case and the night's ten rebuilds, typed and built: every
+used pipe's gas within reach of its wall's, its shelves the design's); under bW at -0.03, -0.10 and -0.30 (on the
+final form's sim): the ten switched engines RED on every used pipe by their shelves, the ten built from the start
+green. As predicted. The patch (docs/handoffs/patches/g-wall-design-check.patch, 0366d9fa...) applies alone on the
+window's head, on g-rebuild-row-hold, and behind s1-wall-carry-v4. Prediction, before it runs: with s1-wall-carry-v4's
+sim laid over the final form (its hunks apply cleanly), GREEN: the carry keeps the wave's states over a remake, not the
+shelves' design.
+  Read: with s1-wall-carry-v4's sim laid over the final form, [wall] GREEN (2 of 2, 50 assertions). As predicted.
+
+## 06:56:23Z, 1 Jan: g-pipe-mean v2 (the lead's word at 06:48: D's lend form, VER-F's flap line, the list of downstream reads), before any of it runs
+
+What v2 carries over the draft (599e2d8a): (1) D's valveLaws(), as D wrote it, at the end of readSpec() and of
+configure(); (2) VER-F's flap line (slots.fm:1302: the density carried from the pipe's MEAN to the flap's, not from
+the outside's); (3) from my own read of every downstream use: (a) Duct::wall's viscosity at the pipe's mean, remade
+when the mean moves 2 % (my page said this was done; the draft left it at the outside's: a miss of mine, VER-F's
+find); (b) the main pipe behind a fitted flap at the pressure after the flap (pFa), not before it; (c) a primary and
+a collector at the collectors' mean only where a turbine follows them (an open primary, or a side with no turbine,
+at the outside's). Everything else on the list reads the gas's own density or impedance once.
+Predictions: the key-off census (255) the same to the bit as the window's head; the 50 keyed builds move against the
+draft (the first block and the wall), each under 1 dB in any band and under 1 % in torque; the block-size case
+(a turbined cold start in calls of 64, 512 and 4096) the same to the bit, RED on the draft; the flap case (the
+pickup at 1000 rpm, flap shut, turbine modelled) its pressure before the flap within 10 % of the key-off build's and
+its braking torque within 10 %, RED on the draft; X-051 both arms 0; the tier as the draft's (1149/1152, the same
+three or fewer).

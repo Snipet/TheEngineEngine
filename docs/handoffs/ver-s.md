@@ -1592,3 +1592,9 @@ The second break is the fault the sound is there for, and G had none of its kind
 **5. The night:** four runs side by side here took 677 to 697 s each. G's +91 to +112 s is not checked; with built runs shared it is 402 runs for 360, twelve of them longer, which fits.
 
 **LOW, comment only:** "VER-S's 1.000 (0.069) and 1.015 (0.096)" are seeds 0 to 23, G's own draws again. My own are 0.999 (0.067) and 1.008 (0.091), 48 seeds. To be put right when the file is next opened (HEAT's re-lay of form A, or the carry).
+
+## N1's `n1-shared-port-idle-count-v2` (21912ff4): confirmed, only the tag moves (1 January, 06:51 UTC)
+
+Against 2f96c9e1: the test's tag `[rotaries]` added, and the places that follow from the file beneath (commit id, index line, two line numbers). MEASURED on N1's stack, laid here and right to the hash: the 32 on 0e841ee6 (tree 9870ef29), window (B) to row 4 (`sim` 60f4ffdd), then `n1-shared-port-4` and this (`sim` 1323653f). By `ctest -N` and the entries' own filters the case runs once, in the night entry **`core: the idle's rotaries, one process`**, and no longer in "the full forms". That entry run whole: green, 236 s of its 1800 (this case 131 s, 0 solves on all twenty rows; H2's 105 s).
+
+**For the push of window (B):** two of its night entries, `core: the idle's rotaries` and `core: the idle's aircon`, are in neither list of `tests/night-parts`; the soak's first check goes red until they are dealt.
