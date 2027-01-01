@@ -3620,3 +3620,18 @@ went straight from a question to a measure.
 - The (B) tier on v2: 1155 of 1158, 0 skipped, the three predicted reds. AS PREDICTED (written at 08:37:42Z).
 - The first primary at full load: the wave in over its mean 140 against 68 kPa at 3000 rpm and 133 against 60 at 4500;
   x at most 0.62 against 0.29 and 0.37 against 0.17.
+
+## 09:26:24Z, 1 Jan: the turbine's passing of a front (the lead's ruling at 09:22): a first form, before it runs
+
+What I read: the housing already holds a volume (turbine.fm, BoostHousing; machine.fm:618, 4 pi r_c A_noz), solved
+implicitly against its pipes. Its time constant V / (gamma p Y), about 0.2 ms at 2 bar on one pipe of 1.5e-3 m^2,
+spreads a front from the primaries over some ten samples before the wheel. With the main pipe's steepening off alone the
+click read 2.33 (about (B)'s 2.41); with the primaries' off, 1.67. So the one-sample front at the tail is mostly made
+again in the main pipe behind the turbine, from the pulse the housing lets through.
+The form tried (scratch, over v2 on (B)): the main pipe keeps no steepening where a turbine stands before it (its side's
+turbSide); the primaries, steps and collectors keep theirs; an engine with no turbine as today.
+Predictions: (i) the key-off census 255 of 255 to the bit; (ii) the mild six's shift 2-3 row, the same eight copies:
+median under 2.6 (between v2's main-off 2.33 and (B)'s 2.41, within the spread); (iii) the cut row
+(valve+boost+ecu): its median within 10 % of (B)'s; (iv) the ten cars' levels (the one-second window, held floored at
+0.85 of the redline, the engine's LU by the window's own measure): within 1 dB of v2's on each; (v) torque at the foot
+(first at 1503 rpm) within 0.5 % of v2's.
