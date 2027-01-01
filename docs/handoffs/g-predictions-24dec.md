@@ -3154,3 +3154,15 @@ running); the plain arms at 37 and 38 of 48 (restarted at 01:55 with the walls' 
   ratio is 1 wherever no remake falls in the window. (iii) S1's, with the wall's cure 0.95 to 1.05 and sd under 0.10:
   HELD (1.030 / 0.083 and 0.981 / 0.085). So the 0.87 and the 0.22 are the walls' remake tick in the built run's
   window (6.5 to 7.0 s), the Known that s1-wall-carry cures; not the rebuild.
+
+(02:03Z) The finished counts, all six arms at 48 seeds (probes/g-row-why-087.txt, the runs and the script):
+| arm | 2.5 s on | 5 s on | 10 s on |
+| ce7e9cf2 as it is | 0.878 (0.219), 13/48 | 0.987 (0.069), 0/48 | 1.010 (0.111), 1/48 |
+| + the outlet's cure | 0.868 (0.221), 13/48 | 1.012 (0.069), 0/48 | 0.986 (0.129), 2/48 |
+| + s1-wall-carry | 1.017 (0.082), 0/48 | 0.988 (0.091), 0/48 | 0.998 (0.071), 0/48 |
+| the window as it is | 0.862 (0.220), 10/48 | 1.023 (0.100), 1/48 | 0.996 (0.092), 0/48 |
+| + the outlet's cure | 0.886 (0.199), 12/48 | 1.004 (0.081), 0/48 | 0.995 (0.108), 1/48 |
+| + s1-wall-carry | 0.989 (0.088), 0/48 | 0.997 (0.085), 0/48 | 0.992 (0.087), 0/48 |
+  The plain arms at 48 are the door measure's to three places (0.878 / 0.219; 0.862 / 0.220): the probe's reads do not
+  move the engine. The column, 2.5 s on: built runs sharper than 1.25e-4: 13 (ce7e9cf2) and 14 (the window), ALL within
+  25 ms after a wall remake; typed: 0 and 0. The conclusion of the read above stands.
