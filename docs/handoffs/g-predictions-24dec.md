@@ -3006,3 +3006,19 @@ the row, put back after; builtSo's own runs, four seeds by themselves, the sharp
   typed one, on 1d41b0ad's ancestor's sim already, the hot outlet in its window; the 2500 K moment is the sharpest in
   one seed of four. My v4 is not in d872f13f and cannot act on first. The window's 0.693 against d872f13f's 0.752 is a
   move of 0.06, about one of IE-C's 0.05 for the mean: not read here which of the window's files makes it.
+
+Read (01:23Z, 1 Jan), the same row on the window's tree (laid by IE-C's 25 patches over ce7e9cf2 by git am: HEAD^{tree}
+607e7acd, HEAD:sim faccf7a1, both checked; its own release build; the same scratch row, the only change to its sources):
+  | seed | built | typed | typed / built | the outlet at the built run's sharpest; the window's hottest, built / typed |
+  | 0 | 9.06e-5 | 9.56e-5 | 1.056 | 612 K; 613 / 741 K |
+  | 1 | 1.594e-4 | 8.51e-5 | 0.534 | 250 K; 1592 / 1194 K |
+  | 2 | 1.737e-4 | 8.35e-5 | 0.481 | 588 K; 2500 / 2500 K |
+  | 3 | 1.351e-4 | 9.48e-5 | 0.702 | 614 K; 2500 / 1486 K |
+  The mean 0.693: IE-C's night's figure to the digit.
+  Against ce7e9cf2 (01:2x): the typed run's sharpest the same within 7 % in every seed (8.0 to 9.7e-5 there, 8.4 to
+  9.6e-5 here); the BUILT run's grows in seeds 1 and 2 (1.31 -> 1.59, 1.08 -> 1.74 e-4) and falls in 3 (1.52 -> 1.35).
+  So the window moves the BUILT engine's sharpest step 2.5 s on, not the typed one's.
+  The outlet's 2500 K at the built run's sharpest sample: in NO seed on the window (250 to 614 K there); the ceiling is
+  reached elsewhere in the window in seeds 2 and 3. So on this tree IE-C's guess (the 2500 K moment as the step) does
+  not hold; the step is something else in the built engine. Not traced which of the window's files moves it; v4 cannot
+  act on first (it states no length).
