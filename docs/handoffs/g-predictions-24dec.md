@@ -2809,3 +2809,52 @@ by the folder's swap, checked, the off tree put back and checked, 20:31 to 20:38
   (b) X-051: pristine + the stroke GREEN: HELD. The off form + the stroke RED, its floors 36 / 589 / 5672 / 12858 /
       1927 / 1715 against the off form's 55 / 209 / 4944 / 11979 / 2392 / 1805: within half and twice: HELD for five of
       the six rows, MISSED for the builder's six (2.8 times). The stroke neither makes nor cures X-051 beside the mean.
+
+Prediction (00:10Z, 1 Jan), g-pipe-mean's first debt: X-051's face pressures. Scratch counters in Valve::flow, the
+exhaust's side (ex 1), while its area is open: the face's linear pressure faceP(outside + 2 b), its lowest, and the
+share of open samples under 30 kPa absolute; the five X-051 builds (turbo-four-20-gdi, straight-six-twin-turbo-30,
+inline-five-turbo-rally, flat-plane-v8-39-twin-turbo, twin-turbo-hot-vee-v8-40) floored on the dyno at 0.85 of the
+redline, 4 s settled, 1 s counted, per cylinder; pristine 1d41b0ad against my off form:
+  (a) pristine: every cylinder's lowest over 40 kPa; none under 30;
+  (b) the off form: the lowest at or under 5 kPa on the three rows with the most floors (five, flat-plane, hot vee),
+      under 30 kPa on 0.5 to 5 % of their open samples; the four and the six higher, under 1 %.
+  (c) the mean face pressure while open higher on the off form than on pristine by about the pipes' mean (pTurb).
+
+Read (00:13Z, 1 Jan), X-051's face pressures (scratch probe [.gface]; TEE_CORE_SIM on pristine and the off form, each
+with the face counters; floored at 0.85 of the redline, 4 s settled, 1 s counted; lowest kPa abs / % of open samples
+under 30 kPa / the mean while open):
+  | build | pristine | the off form |
+  | turbo-four-20-gdi (5778 rpm) | 150.2 / 0 % / 273.5 | 1.0 (the faceP floor) / 5.07 % / 241.7 |
+  | straight-six-twin-turbo-30 (5954) | 189.4 / 0 % / 268.0 | 35.0 / 0 % / 229.6 |
+  | inline-five-turbo-rally (5947) | 185.6 / 0 % / 278.4 | 8.1 / 1.14 % / 232.6 |
+  | flat-plane-v8-39-twin-turbo (6793) | 240.6 / 0 % / 328.0 | 36.0 / 0 % / 267.4 |
+  | twin-turbo-hot-vee-v8-40 (5780) | 223.6 / 0 % / 327.2 | 1.0 / 2.93 % / 282.8 (cylinders 2 and 3 7.4 %) |
+  (a) pristine over 40 kPa, none under 30: HELD (the lowest 150 kPa).
+  (b) the off form at or under 5 kPa on the five, the flat-plane and the hot vee: HELD for the hot vee alone; the five
+      8.1, the flat-plane 36.0: MISSED; the four and the six under 1 %: the six HELD, the four MISSED (5.07 %, to the
+      floor itself).
+  (c) the mean while open higher on the off form by about pTurb: MISSED, the other way: it is LOWER by 38 to 61 kPa,
+      though pTurb stands higher (202 against 190 kPa on the four).
+  So under the mean the face's pressure swings from some 250 kPa over its floor down to the floor itself, where
+  pristine's stays within some 120 kPa of its mean: the waves are deeper, not the mean higher. The floor-hits X-051
+  counts on its pull are this. The dyno points are not X-051's pull scenario: said.
+  THE PHYSICAL QUESTION (the lead's): a source for a real turbo port's absolute pressure across a cycle at some 3 bar
+  before the turbine: NOT FOUND in two searches. What was found is general: Heywood (Internal Combustion Engine
+  Fundamentals) on blowdown across the exhaust valve up to 3 to 4 atmospheres; a twin-scroll explainer
+  (x-engineer.org) that the wave-driven trough after a pulse can fall below the turbine inlet's pressure, from some 4
+  bar at the valve's opening. Neither gives a trough in absolute terms. So whether a trough near vacuum at a turbo's
+  port is real is not settled by a source; my judgement, not shown, is that it is the linear line's, since a real
+  pipe cannot carry a rarefaction past the point where its gas reverses (pi -0.72, (iii)). A measured trace is owed.
+
+From N3 (via the lead, 00:17): two measurements of the trough before a turbine in absolute pressure: Venkataraman,
+Stenlaas, Cronhjort (SAE Int. J. Engines 16(7), 2023, 03-16-07-0055, fig. 4: a Scania 12.7 L six; the manifold's lowest
+0.70 to 0.71 of its mean; a port led out with no turbine down to 0.58, 0.65 bar abs) and Raimbault's thesis (fig. 66, a
+turbo petrol three at its exhaust valve, 1000 rpm full load: 0.82); beside them Costall's model (0.65). Nothing found
+goes under 0.58 of its mean. So the bound to lean on: the face's lowest no deeper than 0.55 to 0.6 of its own mean
+while open. From the 00:14 read: pristine 0.55 (the four) to 0.73; my off form 0.004 to 0.15.
+Prediction (00:17Z), which form of the mean holds the face's lowest at 0.55 of its mean or over, on the five builds
+(the same probe and points): the mend on today's floor, the mend with the law, my off form with the pipes after the
+turbine at the outside's, my off form with the valve's gain at the outside's, N3's form (d872f13f + its diff):
+NONE holds it on all five; each reads under 0.3 on the four and the hot vee. (X-051 is red on all of them: the floors
+are this trough reaching 1 kPa; z at the mean makes a swing's share of the mean what it was and its absolute size the
+mean's times, my reading at 15:35.)
