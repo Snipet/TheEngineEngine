@@ -1585,3 +1585,23 @@ tests only).
 **(4) Stage 1 on (B) as a trial:** the chain on tree 7fa9bcd8 (`sim` 4d6d8533, without `-4`) started at 05:29. Keys only
 are expected, and the rotaries' cells under H2's idle law are where to look. The real chain runs on (B)'s final tree,
 which will have `-4` and the glide's v2.
+
+**STAGE 1 TRIAL ON (B): KEYS ONLY (P, chain on tree 7fa9bcd8, `sim` 4d6d8533, 05:29 to 05:59; recorded 05:59).**
+- Both idle gates passed, 31 of 31 warm and cold. cams.py: rc 0, no kept formula, 981 s.
+- bake-maps.json: sha256 4a0b8db8.
+- 58 files move against (A)'s keys (`content/builds` 8b7ab8f3), and **every difference is a key field**:
+  `knockLimitKey` 57, `camInKey` 29, `stillKnocking.key` 9, and bake-maps' keys. **No cell and no axis moves, the
+  rotaries' included**, under H2's idle law and the air conditioner.
+- Without `n1-shared-port-4` (N1's held points say it owes the keys alone) and without the glide's v2. The real chain
+  runs on (B)'s final tree.
+- **B0b, `n1-bench-guard` 251072d5 (N1, 05:53):**
+  - N1's runs are done: 149 of 149 under it alone, day and night, on `main`. With `s1-one-player-v2` over it, 112 of 112
+    by day and 24 of 24 by night (less `RadiateTest.cpp`, which does not apply on `main`).
+  - N1's "not to be laid yet" note in its commit is lifted for N1's part. **VER-E has it to read.**
+  - Its place: after `n1-one-bench`, before `s1-one-player-v2`, as laid above.
+- **`n1-shared-port-idle-count` v2 is likely.** Only its tag changes ([rotaries] added), so that its 174 s run in H2's
+  rotary entry, not in "the full forms" (1005 s of 1800). The row stays as it is until N1 sends a sum. N1's runs over H2's
+  files are going; `sim` 1323653f matches N1's.
+- **L's `l-firing-trim` (L, 05:52):** L laid P's recipe from 0e841ee6 and matched both hashes (9870ef29, and 60f4ffdd
+  after the duck). L's commit there gives `sim` 120e7a83, and the glide and bank-glide go on plain over it to `sim`
+  bcbc365e. Not filed yet.

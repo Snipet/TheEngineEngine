@@ -84,6 +84,63 @@ Each build's worst cylinder, lowest over mean with the flow. Under 0.58 would be
   Those are G's lines. Without the law the floored count is red on 6 drives, again by the count at rest's own
   reading.
 
+## 3a. N3's troughs by layout (docs/handoffs/n3-port-troughs.md section 4; N3's word at 05:58), and the row's lines now
+
+- **Measured for one kind only:** three cylinders into one turbine entry, 0.67 to 0.82, with a sensor uncertainty of
+  0.1. That kind's line is measurement: **red under 0.55** (0.67 less 0.1).
+  - The straight six reads 0.678 with the law: inside.
+- **Every other kind has no trace, only N3's gas model.** By my rule in section 2 these lines are SAID, never red:
+  - four, one entry: doubtful under 0.6. The turbo four reads 0.515: outside, **said**.
+  - flat-plane bank, one entry: doubtful under 0.6. The flat-plane reads 0.628: at the edge, said.
+  - five, one entry: doubtful under 0.6. The five reads 0.653: inside.
+  - cross-plane bank, one entry (the hot vee): doubtful under 0.4. The vee reads 0.480: inside.
+- **So the restated row, with N4's law, is red on no build.** The only red line, the six's, holds. The four is the
+  one outside its said line.
+- **Before the four is read at all:** N4 reads 0.78 and G reads 0.515 on the same form, with the law, at nearly the
+  same speed (N3, section 5). One instrument or one run is wrong. The split comes first, by N4 and G, and the four's
+  line is said only after it.
+- **N3's tripwire, RED (the lead's ruling, 05:57:43).** Where the gap between pulses into an entry is long, the
+  trough comes down to about the turbine outlet's pressure over the port's mean, and hardly goes under. Both figures
+  are the simulator's own, so this line needs no outside measurement. A port whose trough sits clearly under its own
+  turbine's outlet pressure is gas that cannot exist, and it is red.
+  - **Its allowance is not set yet.** G and I set it from G's readings on the five builds: each build's lowest port
+    pressure and its own turbine outlet pressure, both over the port's mean, at the same point.
+  - **G's figures (06:02:52; probes/g-pipe-mean-trough-census.txt).** Final form, converged, at 0.85 of the redline,
+    over the trough cylinder's own mean, with the law / without it:
+
+    | build | trough | outlet at the trough | outlet's lowest | outlet's mean |
+    |---|---|---|---|---|
+    | four | 0.537 / 0.487 | 0.379 / 0.401 | 0.360 / 0.364 | 0.411 / 0.414 |
+    | six | 0.687 / 0.673 | 0.380, 0.400 / 0.378, 0.398 | 0.355 / 0.356 | 0.383 / 0.382 |
+    | five | 0.649 / 0.662 | 0.393 / 0.399 | 0.345 / 0.352 | 0.379 / 0.381 |
+    | flat-plane | 0.609 / 0.592 | 0.298, 0.296 / 0.297, 0.295 | 0.284 / 0.287 | 0.301 / 0.302 |
+    | vee | 0.476 / 0.401 | 0.346, 0.310 / 0.360, 0.319 | 0.269 / 0.280 | 0.327 / 0.331 |
+
+  - **Every trough is over its outlet.** With the law the margin is 0.13 to 0.31 of the mean; without it, 0.04 to
+    0.30. The nearest is the vee without the law: 0.401 against 0.360.
+  - **So the check fails: the line does not turn the form without the law red at full load.** On these points it
+    would bite on nothing anyone can show, and a red line must be shown to bite before it is one.
+  - **Why, by reading:** N3 gave the floor for a long gap between pulses into an entry. At 0.85 of the redline the
+    gaps are at their shortest: the next pulse arrives before the trough can fall to the outlet. So these points are
+    outside the line's own condition, and they neither test it nor refute it.
+  - **My ruling on it:**
+    - Computed and SAID on every build: the margin, trough less the outlet at the trough.
+    - **Not red** until a read shows it biting. G reads the same five at a long-gap point (the lug: low speed, full
+      pedal) on both forms.
+    - If the form without the law falls under its outlet there and the law's form does not, the line is red at that
+      kind of point. Its allowance is then set from those figures and written here.
+    - If nothing falls under at the lug either, the line stays said, and the row's red rests on the six's measured
+      0.55 alone.
+  - **The four's split:** G has taken it with N4. G's two ways agree on G's tree, the trees differ, and it is with
+    N4 now.
+- **The row prints, for every build:** the build, its kind, its reading, and N3's band for that kind. A build outside
+  its band is a line in the night's summary (the lead's ruling).
+- **Not yet, the turbo four:** G reads 0.515 to 0.533 and N4 reads 0.78 on what should be the same form. G splits it,
+  with both probes on one tree, before anyone judges the four.
+- **My night on G's draft** runs before it is filed, once G says the draft is on the branch.
+- **On my transducer caution:** N3 says it is right for the cooled kind behind a passage, and that an optical sensor
+  errs the other way. The 0.1 stands as the measured kind's uncertainty either way.
+
 ## 4. Whether combo's judge leans on the at-rest reading anywhere
 
 **No.** combo's judge reads the sound (the step, the clicks, dc, idle, revs, core). It reads no valve telemetry:

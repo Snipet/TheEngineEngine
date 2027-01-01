@@ -3394,3 +3394,65 @@ Read (05:50:23Z), the final form's cases (the window's head, its sim swapped to 
 (05:53:59Z) The key-off census to the bit: every shipped build, 2 s at the bench from its key, the left channel hashed, on
 the window's sim (faccf7a1, a clean copy) and the final form's (wfinal); the builder's key printed. Prediction: every
 build with the key off the same hash on both (255); every build with it on different (50).
+
+(06:01:10Z) THE FOUR, N4's 0.78 AGAINST MY 0.515 / 0.533 (N3's and X's ask: split it on one tree first). N4 told me its way
+(05:28Z): the lowest over the mean of ALL cylinders' ports, whole cycle, read at the 48 kHz output (one inner sample
+of several). Mine: every inner solve, each cylinder over its OWN mean, open. The probe [.gtrough] reads both on one
+tree (the final form with two scratch fields: the valve's last root face, and each downpipe head's pressure), and for
+X the turbine outlet (the downpipe head) at the trough, its lowest and its mean, over the cylinder's mean; with the law
+and without it (wnolawX).
+Prediction: the four read at the output rate 0.70 to 0.80 (N4's), at every solve 0.52 to 0.55 (mine): the trough is
+shorter than an output sample, and the two figures are the same gas read two ways; the downpipe head at the trough
+0.45 to 0.60 of the cylinder's mean, so the root sits over the outlet by 0 to 0.1; without the law the root under it.
+
+Read (06:02:31Z), probes/g-pipe-mean-trough-census.txt:
+  THE KEY-OFF CENSUS TO THE BIT: 305 shipped builds; the key OFF on 255, every one the SAME hash on the final form as on
+  the window's sim; ON on 50, every one different. As predicted. (Condition (3)'s second half, measured.)
+  THE FOUR, TWO WAYS ON ONE TREE (the final form): every solve, cylinder 2 over its own mean 0.529; the output rate,
+  cylinder 0 over its own mean 0.537, over all cylinders' mean 0.536. The two ways agree within 0.01 on all five
+  builds (six 0.685 / 0.687, five 0.638 / 0.649, flat-plane 0.601 / 0.609, vee 0.472 / 0.476). My prediction (the
+  output rate 0.70 to 0.80, N4's figure by its way of reading) MISSED: N4's 0.78 is not its way of reading; the trees
+  differ (N4's: the turbo window's with the outlet's cure and its own form). To be split by N4 running [.gtrough]
+  (probes/, the case's text in g-pipe-mean's page) on its tree, or I on its.
+  THE TURBINE OUTLET (the downpipe head) over the trough cylinder's mean, with the law / without it:
+  | build | the trough | the outlet at the trough | the outlet's lowest | its mean |
+  | four | 0.537 / 0.487 | 0.379 / 0.401 | 0.360 / 0.364 | 0.411 / 0.414 |
+  | six | 0.687 / 0.673 | 0.380, 0.400 / 0.378, 0.398 | 0.355 / 0.356 | 0.383 / 0.382 |
+  | five | 0.649 / 0.662 | 0.393 / 0.399 | 0.345 / 0.352 | 0.379 / 0.381 |
+  | flat-plane | 0.609 / 0.592 | 0.298, 0.296 / 0.297, 0.295 | 0.284 / 0.287 | 0.301 / 0.302 |
+  | vee | 0.476 / 0.401 | 0.346, 0.310 / 0.360, 0.319 | 0.269 / 0.280 | 0.327 / 0.331 |
+  (two figures: the two sides' downpipes.) EVERY trough is OVER its outlet's pressure, with the law by 0.13 to 0.31 of
+  the mean and without it by 0.04 to 0.30 (the vee without the law the nearest: 0.401 against 0.360 and 0.319). My
+  prediction (over by 0 to 0.1 with the law; under without it): MISSED: without the law it is not under. So N3's
+  outlet tripwire does not bite on the form without the law at these points: X's check of the line fails; said.
+
+(06:04:04Z) Two measures, predicted before they run.
+(1) THE PAIR (the lead's ask: an engine that differs only by a turbo also differs in how its exhaust valves are
+solved; by how much): three unblown builds (economy-four-15, straight-six-32-high-rev, flat-plane-v8-45) on the
+window's sim, each floored at 0.85 of the redline and at a cruise (0.3, 2500 rpm), the passes against the converged
+solve: torque and 60 to 250 Hz and 1 to 8 kHz. Prediction: torque within 1 % and the bands within 0.5 dB (the passes
+and the root differ where the drop is small; the window's own reading on the turbo builds: 0.1 dB).
+(2) THE FOUR'S BORE on the final form: derived (52 / 50 mm), 57 and 62 mm main and tail: torque at 1700, 0.85 and
+the redline; the port row at 0.85; the bands. Prediction: at 57 the torque at 1700 within 2 % of derived (N4: 371 N m),
+up 2 to 5 % at the redline; at 62 the same or a little more; the port row up 0.03 to 0.10 (N3: the pipes first); the
+60 to 250 Hz band down 0 to 2 dB.
+
+Read (06:05:45Z), probes/g-pipe-mean-pair-bore.txt:
+  THE PAIR, the converged solve less the passes on three unblown builds (the window's sim):
+  | build | torque floored / cruise | 60-250 Hz floored / cruise | 1-8 kHz floored / cruise |
+  | economy four | -0.5 % / -0.1 % | -0.10 / -0.02 dB | -0.41 / -0.24 dB |
+  | high-rev six | -0.5 % / +0.2 % | -0.00 / +0.04 dB | -0.05 / +0.16 dB |
+  | flat-plane V8 4.5 | -0.7 % / -0.1 % | +0.08 / +0.45 dB | -0.02 / +0.53 dB |
+  So an engine whose exhaust valves converge because it has a turbo differs by the solve alone by under 1 % in
+  torque and under 0.6 dB in any band. My prediction (1 %, 0.5 dB): HELD but the V8's cruise (0.53 dB).
+  THE FOUR'S BORE (main and tail) on the final form:
+  | bore | torque at 1700 (the dyno held 1597 to 1617) | at 0.85 redline | port row | 60-250 Hz | 1-8 kHz |
+  | derived (52/50) | 264.5 N m | 302.4 | 0.529 | - | - |
+  | 57 mm | 271.1 (+2.5 %) | 305.4 (+1.0 %) | 0.524 | +2.92 dB | -2.37 dB |
+  | 62 mm | 276.6 (+4.6 %) | 306.6 (+1.4 %) | 0.525 | +4.49 dB | -3.87 dB |
+  (my "redline" point sat on the limiter, torque -112 to -115: no reading; my fault, the probe's point.)
+  My prediction: torque HELD in sign (up), MISSED in size at 1700 (+2.5 and +4.6 %, not within 2 %); the port row
+  MISSED: the bore does not lift it (0.524, 0.525 against 0.529): N3's first suspect, the four's pipes, is NOT it on
+  this form; the band MISSED in sign: the wider pipe is LOUDER in the firing band (+2.9, +4.5) and quieter above 1 kHz
+  (-2.4, -3.9): the two halves of the owner's complaint, both the right way. GateTest's three rows with the bore: to
+  run (a content swap, after the tier).
