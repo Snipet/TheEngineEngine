@@ -144,7 +144,7 @@ the rotary −10.1) are **withdrawn**; they are no sign that ships.
 - Renders and the tables are in `out/xcoh/` (`census-flip.txt`; the withdrawn run kept as
   `census-flip-mouthonly.txt`), not committed.
 
-## (6) My census and N1's at −24: which table the owner is shown, and why they differ (1 Jan, 07:40 UTC)
+## (6) My census and N1's at −24: which table the owner is shown, and why they differ (1 Jan, pushed 07:32 UTC)
 
 **The owner is shown N1's table at level −24** (`n1-intake-sign.md`, 29d6e320): at the Driver, builds past −6 dB in
 some band, **5 today, 10 flipped**. Section 5's 12 and 16 are mine, on another measure. They are kept only for what
@@ -153,7 +153,7 @@ they show: the flip moves the nulls, it does not remove them.
 | | level | groups summed as powers | bands counted | window | past −6 at the Driver, today → flipped |
 |---|---|---|---|---|---|
 | mine, section 5 | 0 (the listener's compressor working) | 6 (tails, mouth, bay, machine and starter, underbody lines, boom) | within 40 dB of the speed's loudest | 2 s of a 6 s render a speed | 12 → 16 |
-| mine, the same renders, N1's band floor | 0 | 6 | within 25 dB | the same | **9 → 13** (run 07:38 UTC) |
+| mine, the same renders, N1's band floor | 0 | 6 | within 25 dB | the same | **9 → 13** (run just before 07:32 UTC) |
 | N1, first | 0 | 4 (tails, mouth, machine's inlet, the rest) | within 25 dB | the last 3 s of each 5 s hold, one render | 11 → 15 |
 | **N1, at −24** | **−24 (a straight chain)** | 4 | within 25 dB | the same | **5 → 10** |
 
