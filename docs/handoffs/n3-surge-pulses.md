@@ -229,7 +229,7 @@ Flows in kg/s, corrected. New here: the first two; I read both figures by eye, a
 **Ours, and right:** the surge line's place (six maps), the outlet's loss for a Y and one cooler, the shaft's inertia (inside the real range, at the light side of its best-documented rotor), the shaft's ripple (near Linköping's, roughly).
 
 **B. The engine's own**
-- The pair taking turns (Linköping MEASURED about 2 Hz; the Ford 3.1 Hz), the cross-plane bank's uneven beat behind it, and little margin low down at full load: the Ford runs 15 to 35 % from its line.
+- The pair taking turns (Linköping MEASURED about 2 Hz; the Ford 3.1 Hz), the cross-plane bank's uneven beat behind it, and a margin that shrinks low down. The Ford's two compressors pass 1.35 to 1.7 times their surge line's flow at full load from 1000 to 1750 rpm (figure 18, by eye). **Our vee at its edge on N4's stack passes 1.3 times its knee, on G's form 1.4: so ours lets go where the Ford still runs.** The Ford's banks fire evenly and the vee's do not; that may be all of it.
 - NOT the engine's: turns at STEADY full load below 2500 rpm. No maker sells that.
 
 **C. What G's form adds:** the edge 2540 to 2840 on the vee (N4; 2475 to 2550 and 2700 to 2775 by my reading), through a larger shaft ripple, 1.5 % for 0.9 (MEASURED). On the pickup a flutter becomes a surge.
