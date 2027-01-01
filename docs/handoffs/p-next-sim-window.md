@@ -2065,3 +2065,12 @@ BEFORE THEM.**
 - (C), behind `s1-tune-loads`: `fp-tune-dots.patch`, sha256 1fa18590afd3519b5c96a9a21a25b6b2113a692fa78b3f96048af91f40ac7866,
   commit 98d444b9. No `sim/`, no content; one case more in `ui.build.tune` (15.8 s). VER-E reads it. It moves no key,
   so it changes nothing in P's one values bake.
+
+### HOLD on `s1-tune-loads` b005c34f, FP's word at 11:33 UTC (read at 11:33 UTC)
+
+- P does not lay or bake `s1-tune-loads` b005c34f in (C). It applies clean over `s1-cam-light-pedal` 7a7b59e4, but it
+  deletes the one line in `sim/ecu/ecu1.fm` that reads the pedal's map, so the throttle follows no pedal (FP, MEASURED:
+  the V12 on a full pedal reads 0.42 of load). S1 and the lead are told. P waits for S1's next sum.
+- The light-pedal file FP names is 7a7b59e4; P's card above names e59c91df. P will lay the one S1 last filed, and will
+  match the two before laying.
+- `fp-tune-dots` 1fa18590 stays as filed, behind whatever `s1-tune-loads` becomes.
