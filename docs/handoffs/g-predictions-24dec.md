@@ -2969,3 +2969,8 @@ Prediction (01:04Z, 1 Jan), that engine on pristine 1d41b0ad with my pop counter
       burn's; a few falls in 24 pop;
   (b) the tick 8 to 16 times the idle's where one pops (HEAT's 12.6), the 1 ms thump 5 to 10 (HEAT's 7.5), the loudest
       20 ms only 1.5 to 3 times (a carved pulse lasts 0.25 to 0.85 ms).
+
+Read (01:08Z, 1 Jan), card (c): HEAT's inline four on pristine, 24 falls: 12 pop, every one a POOR BURN (3.3 to 8.0 kPa),
+none the overrun cut: (a) MISSED. The tick 10.9 to 39.4 (my 8 to 16: MISSED high), the thump 7.3 to 8.1 (5 to 10: HELD),
+the loudest 20 ms 0.92 to 1.65 (1.5 to 3: MISSED low). The lift census (166 builds): the overrun cut's pops in 86;
+tick 12.6 or more in 84; loudest 20 ms 10 or more in 3 or 4, not a dozen: MISSED. Written up in g-card-overrun-pop.md.
