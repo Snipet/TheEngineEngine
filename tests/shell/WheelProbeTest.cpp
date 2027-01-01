@@ -9,6 +9,8 @@
 //             G29 at PS4 or already in its own mode; with two wheels only the G29 in compatibility mode, and a G29
 //             already in its own mode not taken for the one that came back; two in compatibility mode: nothing
 //   AGAIN     a second run after the switch took sends nothing; after it did not take, the two once more
+//   SLOW      a wheel back at 8 s or 25 s (away meanwhile) is read as switched, with a line every 5 s while waited
+//             for; back at 31 s, past the 30 s wait: not back, and to leave it plugged in and run again without the flag
 //   FAILED    the first write failing: nothing more is sent, said, refused (VER-S: the second followed); the second's
 //             reporting a failure: nothing more sent, the wheel waited for and looked at all the same (it may have
 //             switched: the report makes it leave), one of three ends said: in its own mode, as it was, not back
@@ -77,6 +79,8 @@ namespace
         bool allowWrites = false;                        // a write not allowed: the case is red
         int failWrite = -1;                              // this write (0: the first) returns -1
         bool vanishes = false;                           // the switch's second report: the wheel leaves, never back
+        int backAfterMs = 1000;                          // a switch taken: back in its own mode this long after
+        bool awayWhileSwitching = false;                 // and not listed at all until then
         int length = 17;                                 // what outputReportLength() says (M3: Windows gives 17)
         std::size_t takesLength = 0;
         int nowMs = 0, backAtMs = -1;
@@ -91,6 +95,15 @@ namespace
                     if (d.product == kCompat)
                         d.product = kG29;   // (the same path: the hardest case for "stop at the first that took")
                 backAtMs = -1;
+            }
+            if (backAtMs >= 0 && awayWhileSwitching)
+            {
+                // the wheel away from the computer until it comes back (Windows setting it up): not listed meanwhile
+                std::vector<HidDevice> here;
+                for (const HidDevice& d : devices)
+                    if (d.product != kCompat)
+                        here.push_back(d);
+                return here;
             }
             return devices;
         }
@@ -115,7 +128,7 @@ namespace
             // the switch is taken (or the wheel leaves) before the write reports: it may report a failure BECAUSE it
             // worked (VER-S, 31 Dec)
             if (n > 2 && b[1] == 0xf8 && b[2] == 0x09 && n == takesLength)
-                backAtMs = nowMs + 1000;
+                backAtMs = nowMs + backAfterMs;
             if (n > 2 && b[1] == 0xf8 && b[2] == 0x09 && vanishes)
                 devices.clear();
             if (static_cast<int>(written.size()) - 1 == failWrite)
@@ -243,7 +256,7 @@ TEST_CASE("wheel probe: --switch with the word typed sends the two reports once 
     n.go(true);
     CHECK(n.port.written.size() == 2);
     CHECK_FALSE(n.took);
-    CHECK(n.has("it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within 5 s)"));
+    CHECK(n.has("it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within 30 s)"));
 }
 
 TEST_CASE("wheel probe: --switch sends nothing without the word: no terminal, end of input, no answer, another word",
@@ -442,14 +455,16 @@ TEST_CASE("wheel probe: the second report's write reporting a failure: nothing m
     gone.port.failWrite = 1;
     gone.go(true);
     CHECK(gone.port.written.size() == 2);
-    CHECK(gone.has("the wheel did not come back within 5 s, in either mode: unplug it and plug it in again"));
+    CHECK(gone.has("the wheel did not come back within 30 s, in either mode. Leave it plugged in and run the probe again "
+                   "without --switch: it may have switched late. To undo the switch after that: unplug it and plug it in "
+                   "again"));
     CHECK(gone.has("no G29 to read"));
     // after a good second write, the same three ends (here: gone)
     Run goneOk;
     goneOk.port.devices = { dev(kCompat, kG29Version, "p-compat") };
     goneOk.port.vanishes = true;
     goneOk.go(true);
-    CHECK(goneOk.has("the wheel did not come back within 5 s, in either mode"));
+    CHECK(goneOk.has("the wheel did not come back within 30 s, in either mode"));
 }
 
 TEST_CASE("wheel probe: with two G29s, the one read after the switch is the one that came back", "[wheel][probe]")
@@ -462,6 +477,39 @@ TEST_CASE("wheel probe: with two G29s, the one read after the switch is the one 
     REQUIRE(r.took);
     CHECK(r.has("reading \"the one\""));
     CHECK_FALSE(r.has("reading \"a G29 native\""));
+}
+
+TEST_CASE("wheel probe: a wheel slow to come back is waited for 30 s, with a line every 5, and read as switched",
+          "[wheel][probe]")
+{
+    // away from the computer while Windows sets it up, back in its own mode at 8 s and at 25 s: switched, both
+    for (const int back : { 8000, 25000 })
+    {
+        Run r;
+        r.port.devices = { dev(kCompat, kG29Version, "p-compat", "the wheel") };
+        r.port.takesLength = 8;
+        r.port.backAfterMs = back;
+        r.port.awayWhileSwitching = true;
+        r.go(true);
+        INFO("back at " << back << " ms");
+        CHECK(r.took);
+        CHECK(r.has("it took: the wheel came back in its own mode"));
+        CHECK(r.has("wheel: waiting for the wheel to come back: 5 of 30 s (the two reports were sent; Ctrl-C ends the probe "
+                    "here, nothing more is sent)"));
+        CHECK(r.has("waiting for the wheel to come back: 20 of 30 s") == (back > 20000));
+        CHECK_FALSE(r.has("did not come back"));
+    }
+    // back at 31 s: past the wait: not back, with what to do (leave it plugged in, run again without the flag)
+    Run late;
+    late.port.devices = { dev(kCompat, kG29Version, "p-compat") };
+    late.port.takesLength = 8;
+    late.port.backAfterMs = 31000;
+    late.port.awayWhileSwitching = true;
+    late.go(true);
+    CHECK_FALSE(late.took);
+    CHECK(late.has("waiting for the wheel to come back: 25 of 30 s"));
+    CHECK(late.has("the wheel did not come back within 30 s, in either mode. Leave it plugged in and run the probe again "
+                   "without --switch: it may have switched late."));
 }
 
 TEST_CASE("wheel probe: a second run after the switch took sends nothing; after it did not take, the two once more",

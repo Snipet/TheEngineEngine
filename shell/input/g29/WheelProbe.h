@@ -66,7 +66,11 @@ namespace tee::input::g29
     struct WheelProbeOptions
     {
         bool sendSwitch = false;   // --switch: road 1
-        int comeBackMs = 5000;     // how long the wheel is waited for, to come back in its own mode
+        // How long the wheel is waited for, to come back in its own mode: 30 s (VER-S, 1 Jan: Windows' first set-up of
+        // the wheel in its own mode may take longer than 5 s, and a wheel told "did not come back" would be unplugged
+        // and the switch undone); a line every 5 s while it waits, so that it is not taken for hung
+        int comeBackMs = 30000;
+        int waitLineMs = 5000;
         int answerSeconds = 60;    // how long the word is waited for (said in the notice; the asker keeps it)
         // Asks for the word on the terminal (null: there is none). The application's reads a line from the console.
         std::function<ConfirmAnswer(const char* word, int seconds)> confirm;

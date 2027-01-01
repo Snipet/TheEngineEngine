@@ -161,6 +161,10 @@ namespace tee::input::g29
         // a G29 in its own mode that was not one before (a second G29 already in its own mode is not it)
         for (int waited = 0; waited <= options_.comeBackMs; waited += 250)
         {
+            if (waited > 0 && options_.waitLineMs > 0 && waited % options_.waitLineMs == 0 && waited < options_.comeBackMs)
+                say(format("wheel: waiting for the wheel to come back: %d of %d s (the two reports were sent; Ctrl-C ends "
+                           "the probe here, nothing more is sent)",
+                           waited / 1000, options_.comeBackMs / 1000));
             for (const HidDevice& d : port_.list())
                 if (kindOf(d.vendor, d.product, d.version) == Kind::g29 &&
                     std::find(nativeBefore.begin(), nativeBefore.end(), d.path) == nativeBefore.end())
@@ -297,8 +301,9 @@ namespace tee::input::g29
             say(format("wheel: it did not take: the wheel is there as it was, in compatibility mode (no 0xC24F within %d s)",
                        options_.comeBackMs / 1000));
         else
-            say(format("wheel: the wheel did not come back within %d s, in either mode: unplug it and plug it in again "
-                       "(it then starts as it does from the box)",
+            say(format("wheel: the wheel did not come back within %d s, in either mode. Leave it plugged in and run the "
+                       "probe again without --switch: it may have switched late. To undo the switch after that: unplug "
+                       "it and plug it in again (it then starts as it does from the box)",
                        options_.comeBackMs / 1000));
         return false;
     }
