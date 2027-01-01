@@ -103,6 +103,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-layout-5.patch` `2d357fcb` (`-4` `1700fc4d` over H2's six) | **GO** (section 54, its end) |
 | `heat-switch-keeps.patch` `a320bb6f` | By its sound: **(a), the engine's own answer; no step a person hears.** GO as a Known, with one MEDIUM to follow: a V12 all but stops (section 61) |
 | `heat-open-duck.patch` `07fb1036` | By its sound: **GO, openings and quality changes both** (section 62); no verdict on the code |
+| `heat-switch-keeps-v2.patch` `94c04a54`, over `h2-opened-parts-v2` | By its sound: **GO**; the MEDIUM of section 61 is closed (section 70) |
+| `ie3-stage-sides-2.patch` `97dab062`, for `4ac1830d` | **GO**; the LOW is closed (section 68, its end) |
+| `h2-opened-parts-v2.patch` `2f828e73` | By hand and by its sound: **GO**, three LOWs (section 69); the code is VER3's |
 | `n4-diesel-110-kw-v2.patch` `3fec63d8` | By its sound: **GO** (section 64, its end) |
 | `ie3-stage-sides.patch` `4ac1830d` | **GO**; one LOW (section 68) |
 | `n4-diesel-110-kw.patch` `4e7e2013`, for the window after the turbo's | By its sound: **GO**; it is still itself, and nothing new is heard where the torque falls (section 64). The figures are not mine to judge |
@@ -2188,7 +2191,98 @@ Probes: `verg-air-over-engine.cpp.txt` (its second form) and `verg-overrun-even.
 
 **GO.** One test file, no other line. MEASURED, 1 Jan, on the window to 20c (`102f1dec`): green in 19 s, and it meets what the page's table says: 39 kinds of step, on three of the four stages (ENGINE's own has no hand that writes). Three breaks of mine: a free intake valve's peak that moves the exhaust's opening too, red; the second stage's intake centreline that takes the exhaust's along, red; **a handle set to its default that moves the other side's centreline: green. LOW:** the walk drags; a handle's default (`HandleValue::toDefault`, its own code) is not asked. READ: a key's step and a typed number go through the drag's own `set`. A line for the default would close it; it need not hold the file.
 
-## 69. Not shown
+**`ie3-stage-sides-2` `97dab062`: GO, the LOW closed.** MEASURED on section 69's tree: green in 21 s; the three breaks above and a fourth (a free valve's middle that moves the other side) 4 red.
+
+## 69. `h2-opened-parts-v2` `2f828e73`: the hands, and the sound of an opening
+
+**GO, by what a person does and hears. No hand freezes the engine, and none stops it that did not before.** MEASURED, 1 Jan, Linux, on P's window to 20c with `d-signed-speed` and `s1-wall-carry` (`sim` 9c8a8303), beside the same without this file (`sim` a4aa026b); warm at the start, heat free; no ear.
+
+**1. Every handle of ENGINE's and VALVES' stages, the pilots' and VALVES' own, on an engine that idles,** the document followed into the simulator 60 times a second: a four-cam V8, a pushrod V8, the two-stroke `mx125`, the 2.0 diesel, `first`, and a four-cam with free valves. Each handle dragged at 2 px a frame, at 33 px a frame (2000 px a second), flung 260 px in one frame, flung after half a second's rest in mid-drag, typed a tenth and two fifths larger, stepped by a controller, by its coarse step, and set to its default: **575 hands.**
+
+| | with the file | without |
+|---|---|---|
+| The crank held for a whole drag (v1's fault) | **none**; at most 0.35 s, and only at an opening | |
+| Hands that stop the engine | 51 | 53, the same 51 among them |
+| Seen as an opening | 99: 26 flung, 35 flung after a rest, 13 typed, 10 coarse steps, 10 fast, 5 slow | |
+
+- **The 51 are not the law's:** the engine cannot breathe with what the hand left it (an exhaust valve drawn to its least, a free valve that never opens, a diesel's compression gone). None of them but one, a diesel's bore thrown about, was seen as an opening. Twice the file saves one: a V8's bore at speed, the diesel's after a rest.
+- Cams dragged slow or fast, or stepped: never an opening, on any of the six. VER3's HIGH is gone.
+- **LOW 1: the bore's own handle does open.** At 2 px a frame, an unhurried hand, its first write is an opening on all five four-strokes: a pixel is a millimetre there and a drag takes hold at 3, so the bore leaps from 82.5 to 87 in the first frame, 11 % of the size. The crank is held once, 0.3 s, at the start of each such drag. H2's page has "none is an opening". A slower hand passes; the stroke's does it only when fast.
+- **Older, both trees:** an engine choked so stands at 0 rpm and its state still says running (2).
+
+**2. The sound across an opening, no duck in it: what HEAT's is judged against.** 13 builds and five sets of cams opened over an idling engine, three moments each.
+
+- **Another's cams: no tick** (0.6 to 1.0 of the idle's own sharpest), the loudest 20 ms 0 to 3 dB over the idle before and never over the new engine's own but by 1. `early-intake-closing` to `race`, which fell to 38 rpm, falls to 262 at the least.
+- **Another engine: as without the file,** tick and loudness both. The tick is 0.1 to 4 times the old idle's most, but 6 to 14 where a four gives way to a rotary or a boxer, and **80 to 260 where the old one idles very smoothly (`first` to the V6 or the diesel, the four-cam to the flat-plane V8)**. The loudest 20 ms: up to 11 dB over the new engine's own idle. No silence longer than 0.04 s.
+- The flat-plane V8 comes in at 994 rpm where it fell to 700; the boxer 784 for 750; the kei 817 for 750.
+
+**3. A bore typed a tenth larger or smaller, at once** (15 builds):
+
+- **LOW 2: it holds the crank for 0.18 to 0.36 s, not some 0.14:** four turns of the idle at the least, two and two (0.10 on the `mx125`). With the pedal put down in the same moment the engine reaches twice its idle **0.13 to 0.28 s later** than without the file, but the small single.
+- **On the tach, the pedal up: not seen as a stop;** a needle that wanders by 10 rpm stands. What is seen is after it: `first` and the kei run up by 135 to 190 rpm and back, the four-cam and the hot vee by 85 to 135, where without the file they hardly move (5 to 40). Heard as a small flare: the kei 5 to 6 dB for 1 or less; the others within 3.
+- A bore a twenty-fifth larger: the same as without the file, to the rpm.
+
+**4. Steps against the law, in one write,** on `first`, two V8s, the diesel and the rotary: both centrelines by 2 degrees: nothing; by 4: an opening; both with the dial, both durations by 40, one side with the dial: openings; one duration by 59: none, by 61: one. All as the page says, and none stops an engine.
+
+- **LOW 3: the rotary is held too,** 0.29 s, by cams it does not have: `stepIs` reads the valves' fields whatever the engine is.
+
+*My advice:* let it land. LOW 1 and 2 go away together when the document says a gesture is open (H2's own open point).
+
+Not run: the nights, the tier (H2's: 1151 of 1152), a pedal down in the 0.3 s of a dragged bore, the page on a live device, macOS, Windows; breaks of the code itself (VER3). Probes: `verg-hands.cpp.txt`, `verg-open-parts.cpp.txt`.
+
+## 70. `heat-switch-keeps-v2` `94c04a54`: a model switch flipped, heard again
+
+**GO by its sound: 26 of 26 flips inside the lead's bound, and quieter than today at every one.** The V12's stumble is gone. MEASURED, 1 Jan, Linux, over `h2-opened-parts-v2` on section 69's tree (`sim` eec59fbe for HEAT's 283084f0: the wall and `d-signed-speed` lie under mine), beside the same without the file; 13 pairs of a build and a switch, each way, six moments each, warm, idling; no ear. Each: the lowest speed in the 2 s after; the loudest tenth of a second, dB(A) over either idle's own; the sharpest corner of the first 100 ms against the idles' own.
+
+| Flip | with the file | without |
+|---|---|---|
+| V12, `valve`, 0 to 1; 1 to 0 (idle 900) | **848**, -0.7, 1.1; 839, +3.2, 0.6 | 728, +0.7, 1.6; 798, +11.1, 5.2 |
+| big block, `valve` (650) | **577**, +0.5, 0.9; 602, +5.6, 0.5 | 516, +7.9, 2.4; 540, +14.8, 10 |
+| rotary, `valve` (800) | 736, +4.0, 0.4; 704, +5.6, 1.3 | 665, +10.2, 1.3; 680, +10.0, 0.5 |
+| economy four, `ecu` (850; 750) | 722, +1.6, 1.0; 731, -0.2, 0.8 | 627, +9.1, 5.2; 657 and up to 1408, +15.1, 4.0 |
+| hot vee, `ecu` (700; 650) | 642, +0.2, 0.7; 644, -0.7, 0.7 | 504, +1.6, 3.0; 567, +3.9, 2.8 |
+| the six and the flat-plane, `valve` | 614 of 650 and 878 of 900, +3.2 and +0.4 at the most | 527, 829; +9.6, +4.4 |
+| boxer and turbo four, `exhaust`; the four, `boost`; the economy four, `fuel`; the six, `car`; the rotary, `intake` | 642 of 780 at the least, +1.5 at the most, 0.9 | 5.5 to 12 dB(A) over at their most, corners up to 12 |
+
+- **v1's faults, each looked for:** the V12 at 134 rpm: 839 now; the big block at 285: 577; the four's flare to 1411 as the ECU is given back: 862 at the most; the click at `exhaust.model` on turbo builds: a corner of 0.8 of the idle's own where without the file it is 7 to 12.
+- **What is still heard over 3 dB(A), and is half of today's or less:** the rotary's cams each way (+4.0, +5.6), the big block's given back (+5.6), the V12's and the six's given back (+3.2).
+- The silence at the flip is 4 to 27 ms, as today's (9 to 22); with the 10 ms more on the boxer's `exhaust` 27 for 22. *My judgement: a dropped beat, not a hole.*
+- My old LOW (the hot vee's `ecu` at 20.5 ms) is now under the idle's own.
+- `exhaust.model` on a build with the boost machine, and `car.model` on the bench, play the same engine either way, so those flips show the making again alone.
+
+Not run: a flip under way with the pedal down or in gear, the page's own switch on a live device. Probe: `verg-model-flip.cpp.txt`.
+
+## 71. L's page on the Driver's camera, and what my seat tables carry
+
+**The measure is sound for what it says: how much a build's sum at the seat hangs on phases. And my "engine 13 to 21 LU under its unblown self" does not hang on them: it is a loss of power, within 0.7 LU on nine of the ten builds** (the 1.0 three falls by 1.0 to 1.6 more in power than is heard). WORKED OUT, 1 Jan, from section 65's own readings (each source had been played alone), on `ce7e9cf2`; nothing played anew.
+
+| floored, seat, 0.85 (0.97) | the engine's fall as heard | by its sources' powers | the whole against engine and air's powers: blown | unblown |
+|---|---|---|---|---|
+| turbo four (Try first) | -15.3 (-14.0) | -14.7 (-14.7) | -1.6 (-5.1) | -11.2 (-6.7) |
+| boxer four | -13.6 (-13.1) | -13.2 (-13.7) | -0.6 (-2.9) | -4.2 (-4.6) |
+| kei | -13.1 (-14.2) | -13.0 (-13.6) | +0.0 (+1.2) | -0.1 (+2.3) |
+| three 1.0 | -13.8 (-15.7) | -15.4 (-16.7) | -1.6 (-1.9) | -6.2 (-2.2) |
+| turbo rotary | -12.7 (-12.3) | -12.5 (-12.4) | -0.4 (-0.1) | +1.6 (+1.3) |
+| twin-turbo six | -19.0 (-20.2) | -19.2 (-20.1) | +1.4 (+1.2) | +1.2 (+1.1) |
+| hot vee | -18.0 (-17.2) | -18.0 (-16.9) | -0.2 (-0.3) | +0.1 (-0.0) |
+| V6 pickup | -16.0 (-16.8) | -16.0 (-16.8) | -0.8 (+0.9) | -0.0 (+1.0) |
+| flat-plane V8 3.9 | -20.8 (-21.2) | -20.9 (-21.1) | +1.1 (-0.4) | +0.1 (-0.0) |
+| rally five | -15.5 (-15.0) | -15.5 (-15.1) | -0.2 (-0.4) | -0.3 (-0.4) |
+
+- **Why the fall is safe.** "Engine" is the exhaust's render and the mechanical one's. The exhaust alone is one source through one fixed path to each ear. Whatever that path cancels, it cancels alike with a turbo and without at the same speed: the fall in each band is the source's own. Only the weights between bands are the seat's, and there is the other half of L's find: the seat hears the low band alone.
+- **What is not safe is the WHOLE at the seat, and most of all on the unblown fours:** the turbo four with its turbo off stands 11 LU under its powers at 0.85 (the exhaust and the intake against each other), the three 6, the boxer 4. So "the whole, blown against unblown" must not be used on them. I have used it nowhere, but the eighths of section 66 are the whole.
+- **So section 66's (b), read again by powers** (engine and air added as powers, each eighth against today's), the worst eighth: four **-9**, boxer **-10** (heard -17), kei **-11**, three **-7** (heard -4), rotary **-5** (heard -3), six +4, hot vee +3. **The NO on L's v2 stands without a phase in it, on five builds and not four.** The boxer's share that is a cancellation is 7 LU of its 17.
+
+**On L's measure itself:**
+- **Powers are the right yardstick for "how coherent", and not for "how loud it ought to be":** L says so too, and I agree with the three refusals in section (3). A real seat does sum with phases under some 250 Hz.
+- **It is a least figure.** The six groups hide what cancels inside each: two tailpipes, three ways through the body, two ears. Whether the floor and the firewall's ways of one exhaust cancel at the seat is not asked, and it bears on the same question.
+- **Bands are counted without their weight.** At a held speed a third octave under 250 Hz holds one tone or none, so a deep band may be one nobody hears. The LU column is the one to judge by: 21 of 33 within 2.
+- **Three held speeds catch a null where a pull passes through it.** On my seven builds' pulls (`ce7e9cf2`, by eighths) the whole stands -5 to +3 from its powers, and -2 to +1 as each pull's mean.
+- **The sign** (READ, `boost/sound.fm` and `exhaust/ends.fm`: both as L says): inflow and outflow do radiate opposite signs, so one of the two is wrong as it stands. N1's card.
+
+**What to judge G's and N4's mends by:** the exhaust ALONE, at the tailpipe by bands and at the seat in LU, with the turbo and without (the table's second column). Not the whole at the seat, until the sign and the cabin are settled.
+
+## 72. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
