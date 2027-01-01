@@ -3093,6 +3093,85 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 05:45 UTC (the lead, by `date -u`). THE WINDOWS' ORDER IS STATED: (A) THE KEYS WINDOW (the 32 and C's
+file), (B) H2's AND HEAT's, (C) THE TURBO WINDOW. THE PUSH OF (A) DOES NOT RACE THE SCHEDULED NIGHT. THE KNOCK TABLE's
+FAULT IS RETARD CARRIED FROM THE POINT BEFORE. `main` STAYS AT 0e841ee6.**
+
+- **(A), THE KEYS WINDOW: 32 read files, tree 9870ef29 over 0e841ee6; STILL WAITS FOR C's SMALL TESTS FILE (required;
+  due about 07:45 to 08:15).** X's `combo` part B IS WHOLE: 150 of 150 on 90d2c8d6 under the new judge (01:27:46 to
+  05:24:36); lane 4: 53 of N1's rows the same under both judges, 0 differ. So the window's night is whole but for
+  `tee-host-tests`' entries on the tree with C's file. IE-C's CONTROL OF THE ORDER HAZARD: the 32's program UNMENDED,
+  seed 20270121 (the saturation report straight before the keep case), ALONE: 27 of 27 GREEN, 957 s: THE HAZARD TAKES
+  THE ORDER AND THE LOAD (the let-go compile, 6 s, has long ended on a quiet machine; C's red came four abreast). Five
+  greens one at a time would prove nothing: the control runs again FOUR ABREAST (seeds 20270121, 20270145, 20270166,
+  20270112); if none is red, C's planted break is the proof. That entry's own seconds alone: C's two new cases 143 of
+  957.
+- **THE PUSH AND THE SCHEDULED NIGHT (K, by `build.yml` at 0e841ee6; RULED AS K ADVISES):** the night skips if any
+  soak job of the branch is queued or running; else only if the tip's ten trees equal those of the newest ended long
+  run (53049823445, on ce7e9cf2): the tip's `tests/` differs by C's mend, so the night RUNS on the old tree, two
+  parts, some 3.5 h (created 10:27 to 11:20 on the last four days). **WE DO NOT RACE IT.** (A) is pushed when every
+  step is in, at whatever hour; its Linux, Windows, macOS and asan jobs run at once; its soak parts wait behind the
+  night's in their groups (pending, not cancelled); `main` moves on the whole of it. **WHILE A SOAK WAITS: NO OTHER
+  PUSH WITH A "[soak]" LINE (a third in a group cancels the one waiting).** Docs pushes start no run. Only if every
+  step is in and the word given before 10:00 UTC with no step shortened does it go before the night. The night on
+  `main`'s tree is the named hazard's first CI night.
+- **(B), H2's AND HEAT's WINDOW, IN ORDER (P's page):** at its head three tests-only files moved from (C):
+  `n1-one-bench` 9aa5e7fb (VER-E: GO), `n1-bench-guard` 251072d5 (filed; reader VER-E; N1's own full run under it
+  first), `s1-one-player-v2` 7baec63e (VER-E: GO); then 1 `h2-opened-parts-v2` 2f828e73; 2 `heat-switch-keeps-v2`
+  94c04a54; 3 `h2-air-conditioner-v3` 486bb492 (N3 on the difference: AGREE; 144 runs, no stop); 4 `h2-rotary-idle`
+  13979ab4; behind it `n1-shared-port-4` 2f02c89f with `n1-shared-port-idle-count` 2f96c9e1 (G and VER-S: GO, 31 Dec;
+  N1 owes its tier, H2's night entry, the rotary cars); 5 `heat-open-duck-v2` 60d38334; L's `l-firing-trim` (to come;
+  before the glide); 6 the glide's v2 with `heat-duck-click` and the flip entry FOLDED IN (one file, one tier; its
+  page names the three parts by their files); 7 `ie3-bank-glide` 1ef8f363. P's lay of seven over 9870ef29: tree
+  7fa9bcd8, `sim` 4d6d8533; with the head three: ade9bfdf, the same `sim`; with the shared port: `sim` 05fee6d0 at its
+  end. It owes its own keys chain (stage 1 by trial since 05:29).
+- **H2's PAIR FILED, AND A FINDING ON TIME:** each 1151 of 1152 (the keys) with its nights 15 of 15 and 16 of 16 (H2's
+  own two-hour limit stopped the second night's run with one entry still going; run by itself on the same build:
+  green). THE NIGHT ENTRY "core: the engine's cases' full forms, one process": 259 s before `heat-switch-keeps-v2`,
+  1005 s with it (two `[flip]` cases 739 s); TIMEOUT 1800 against 2312 at 2.3. RULED: `flip` becomes an entry of its
+  own, out of the full forms' filter, in HEAT's file (TIMEOUT 3000 unless K objects; the 640 s case kept: its moments
+  found the exhaust's click). IE-3's trial on the stack: the Inline 8 stop with the air conditioner on is GONE under
+  H2's v3 (0 of 3); `v6-35-na` made a four-rotor STILL STOPS, 3 of 3, with the rotaries' file in (with H2).
+- **`heat-angle-glide` e0ea07d6: DO NOT LAND (marked so by HEAT).** IE-3: a pick of "V6 15 degrees" never silenced
+  (`Build.cpp:1225`, `openingNot()` takes back another asker's silence). VER3 (HIGH, two): every asker written before
+  an angle's two halves in one step loses its silence; THE MEMORY OF A CROSSING NEVER ENDS (a pin by 12 degrees, four
+  seconds later its bank by 12: made again, not silenced). VER-G (GO WITH, two before it lands): a quick hand (moves
+  under 10 degrees adding to 10 or more in one frame) makes an engine with no silence. The v2 is written: the silence
+  an angle asks for has a mark of its own. **IN THE PRODUCT TODAY (VER-G; L agrees by reading `listen.fm:906-914`):**
+  the listener trims the exhaust by firing order in whole steps (3.3, 5.0, 7.8 dB) in one sample, and after a dragged
+  bank the exhaust can stay up to 7.8 dB from the same build opened (9 drags of 90). L writes `l-firing-trim`: every
+  shipped build opened fresh the same to the bit; the 90 drags end on the opened build's level; the click inside the
+  duck's bound. VER-G reads it.
+- **(C), THE TURBO WINDOW, LAID OVER (B) BY GIT (IE-C):** 30 files, 27 plain. `heat-one-road-v3` meets HEAT's own
+  `heat-open-duck-v2` (`SimHost.cpp:26` and 922 to 975; BOTH WRITE `restartWanted_`): a v4 with the meeting decided
+  and held by cases; VER-S reads again. `heat-same-engine-v3` and `b-garage-unsettled-v3` go as v4s, as known. N4's
+  files meet neither H2's idle law nor the air conditioner. `s1-wall-carry-v4` 1c3fb4d9: VER3 GO (no findings), G GO.
+  (C) waits on C's knock rule, which has grown (next line): not today.
+- **THE KNOCK TABLE's FAULT, ON `main` IN EVERY SHIPPED TABLE (S1, `s1-knock-read.md`; P and VER-F agree):** at the
+  points whose read moves under a meaningless nudge THE ENGINE DOES NOT KNOCK: the read is retard carried from the
+  point before, given back at 2 degrees a second, read when two windows' torques happen to agree. Five reads of one V6
+  point (5.11, 2.52, 3.82, 1.74, 4.00) are one falling line: the start's retard less 2 a second at each run's dwell
+  gives them within 0.015. 69 of 114 "knock-limited" V6 points and 36 of 126 V12 had no knock; shipped cells carry up
+  to 6.0 degrees (V6) and 5.9 (V12) of false retard. Where the engine truly knocks the read is sound (41 runs each:
+  all within 0.2 degree). The wall heat does not amplify. S1 compares three cures against a 40 s hold; then the other
+  builds' false cells and their torque. C's rule (knock version 9) is (i) the carried retard, (ii) the two cliffs,
+  (iii) the cell's load the mean. VER-F's page for it is written first (`ver-f.md` section 103): what it will hold the
+  rule to. THE OWNER IS TOLD WITH THE TORQUE COST.
+- **`g-pipe-mean` (the owner's turbo complaint), RULING (a): the converged valve solve where G's key is on (one lent
+  line at `sim/engine.fm:2639`).** Its three conditions: THE AUDIO THREAD's ROOM: MET (N4: the flat-plane's worst
+  block 3.99 to 4.88 ms of 10.67; a machine 2.7 times slower keeps up today, 2.2 with it; two cores the same); X's
+  WORD ON THE 27 NOV NOTE: MET (it protected the null, not a fault; X-051 counted at the root with the flow; its
+  restated row is red on no build until N3 gives port troughs by kind of engine; 54 of 170 Known.h records and 16 of
+  N1's 53 rows move: X runs its night on the draft BEFORE it is filed); G's two cases: owed. THE FILE DROPS THE
+  STEEPENING SWITCH (kept on: four of its reds go). ONE RED LEFT: `GateTest.cpp:81`, the turbo four's exhaust port
+  over its intake under 1.7 (1.76 at 6500): NOT restated to let the form pass; N4 answers as its owner (port or
+  turbine inlet); a main pipe and tail of 57 mm bring it to 1.68 with the turbo untouched, so the four's stated bore
+  (N3's page) rides WITH this file.
+- **WAITS FOR THE OWNER (no word since 31 Dec 17:58 UTC):** three jobs for the long run ((A) of K's lists, two parts
+  whole, if none); the intake's sign (in no window until yes); the rest as listed in the entry below. To tell them
+  when measured: the false retard cells' torque cost; and the exhaust left off its level after a dragged bank (told
+  05:41).
+
 **1 Jan 2027, 04:46 UTC (the lead, by `date -u`). A HAZARD OF ORDER IS NAMED ON `main` (tests only) AND THE WINDOW NOW
 WAITS FOR C's SMALL FILE, WHICH MENDS IT. THE WINDOW's 32 READ FILES: TREE 9870ef29 OVER 0e841ee6.**
 
