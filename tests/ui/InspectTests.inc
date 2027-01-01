@@ -1688,6 +1688,73 @@
         return 0;
     }
 
+    // A VALUE MOVED FROM WHERE IT STOOD says so, with what it was, and what is written there goes with it in one step of undo (IE-3,
+    // 31 Dec: a bank's angle and its cylinders' revolutions): dragged, wheeled, typed, stepped by the keys. One set to its default is
+    // stated and says nothing; nor does a move that moved nothing. Fails under: move() without its gesture; commit(), toDefault(), a11yAction()
+    // or the drag on the other of the two roads.
+    TEST(testInspectMoved, "inspect.moved")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const int level = rig.f("boost.level"), along = rig.f("engine.compression");
+        std::vector<double> was;
+        const double other = rig.doc.get(along);
+        col.setOnMoved([&](int field, double from) {
+            CHECK(field == level && rig.doc.get(level) != from);
+            was.push_back(from);
+            rig.doc.set(along, other + 0.1 * static_cast<double>(was.size()));
+        });
+        const double start = rig.doc.get(level);
+        const auto undone = [&](const char* what) {
+            CHECK_MSG(!was.empty() && was.front() == start && rig.doc.get(along) != other, std::string(what) + " did not say so");
+            rig.host.tick(60);
+            rig.doc.undo();
+            CHECK_MSG(rig.doc.get(level) == start && rig.doc.get(along) == other, std::string(what) + ": not one step of undo");
+            was.clear();
+            rig.host.tick(5);
+        };
+        const funkgui::Rect b = rig.valueBox("boost.level");
+        rig.host.moveTo(b.centreX(), b.centreY());
+        rig.host.wheel(b.centreX(), b.centreY(), 1.0f);
+        undone("the wheel");
+        rig.host.press(b.centreX(), b.centreY());
+        rig.host.moveTo(b.centreX() + 30.0f, b.centreY(), 5);
+        rig.host.release();
+        CHECK_MSG(was.size() == 5 || was.size() == 4, std::to_string(was.size()) + " moves of a drag");
+        undone("a drag");
+        rig.host.click(b.centreX(), b.centreY());
+        CHECK(col.typing());
+        PRESS_KEYS(rig.host, "9,0,return");
+        CHECK_MSG(was.size() == 1, std::to_string(was.size()) + " moves of a number typed");
+        undone("a number typed");
+        // the accessibility: a step, and a place of the travel
+        std::vector<funkgui::A11yItem> items;
+        col.accessibility(items);
+        const auto it = std::find_if(items.begin(), items.end(), [&](const funkgui::A11yItem& i) { return i.title.find(rig.doc.info(level).label) != std::string::npos; });
+        CHECK(it != items.end());
+        if (it != items.end())
+            for (const auto& [action, to] : { std::pair{ funkgui::A11yAction::increment, 0.0 }, std::pair{ funkgui::A11yAction::setValue, 0.9 } })
+            {
+                rig.board.a11yAction(it->id, action, to);
+                CHECK_MSG(was.size() == 1, std::to_string(was.size()) + " moves told of one by the accessibility");
+                undone(action == funkgui::A11yAction::increment ? "a step of the accessibility" : "a value set by the accessibility");
+            }
+        // stated: its default
+        col.setOnMoved({});
+        rig.host.click(b.centreX(), b.centreY());
+        PRESS_KEYS(rig.host, "9,0,return");
+        CHECK(rig.doc.get(level) != start);
+        col.setOnMoved([&](int, double from) { was.push_back(from); });
+        funkgui::Rect dot;
+        rig.host.tick(5);
+        CHECK(col.changedDotRect(level, dot));
+        rig.host.click(dot.centreX(), dot.centreY());
+        rig.host.tick(5);
+        CHECK(rig.doc.get(level) == rig.doc.info(level).def);
+        CHECK_MSG(was.empty() && rig.doc.get(along) == other, "a value set to its default said it was moved");
+        return 0;
+    }
+
     // A HEADING THAT STARTS FOLDED (IE-3, 31 Dec: ENGINE's BY HAND; OutlineEntry::folded): its rows are away until a press opens it, as
     // any fold's; a search finds them all the same, and leaves it folded; opened, it is so on the page that takes this one's place, and
     // folds again. Another heading is not touched. Fails under: the flag not read in layout(); fold() without `opened_`; a

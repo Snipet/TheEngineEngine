@@ -62,6 +62,13 @@ namespace tee::ui::engine
     // undo step either way).
     bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why = nullptr);
 
+    // A bank's angle or a cylinder's pin moved by hand from `was`: the cylinders it carried over the turn fire on their other revolution
+    // (CrankTurn.h). Nothing for any other field, nor where the build's own crank is not read. The caller's gesture is open.
+    void carryRevolutions(FieldDoc& doc, int field, double was);
+    // What that is, and nothing written: the fields that go along with `field` moved from `from` to `to`, each with its value there.
+    // None for a move that carries no cylinder over the turn.
+    std::vector<std::pair<int, double>> goesAlong(const FieldDoc& doc, int field, double from, double to);
+
     // The preset's redline as the simulator takes it (core/layouts.fm's table; a diesel's: six tenths of it at most, and
     // what keeps its pistons under 13.5 m/s), rpm; NaN for no preset.
     double presetRedlineRpm(const FieldDoc& doc, int preset, double stroke);

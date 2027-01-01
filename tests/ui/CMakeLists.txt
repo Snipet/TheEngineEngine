@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
   fieldport fieldparams page.generated gui.auto gui.widgets page.split
   display.tail
   gui.element page.array
-  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.listhelp inspect.pinned
+  table.edit inspect.type inspect.scrub inspect.owner inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.startsfolded inspect.moved inspect.listhelp inspect.pinned
   textfield.draft look.error page.array.narrow
   # IE-2
   handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.owner handle.tabways handle.inks handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture

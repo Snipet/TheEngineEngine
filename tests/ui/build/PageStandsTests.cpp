@@ -4,6 +4,8 @@
 // pointer (VER-E's find; IE-1). The rule: A NOTCH NEVER CHANGES A ROW THE HAND DID NOT GO TO.
 #include "build/BuildKit.h"
 
+#include "views/engine/EngineSidebar.h"
+
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
@@ -666,7 +668,28 @@ namespace
             rest(rig);   // and the wheel has rested
         };
         toTop();
-        int beside = 0, on = 0;
+        int beside = 0, on = 0, along = 0, typed = 0;
+        // That value alone, and exactly what the page says goes along with this move: nothing, but for a crank's angle that carries a
+        // cylinder over the turn (engine::goesAlong, asked of the document as it was)
+        const auto asItGoes = [&](int at, const std::vector<double>& was, const std::string& from) {
+            const std::vector<double> now = values(rig);
+            rest(rig);   // (the roll is closed: a step of undo)
+            while (!changed(rig, was).empty() && rig.build->undo())
+                ;
+            CHECK_MSG(changed(rig, was).empty(), from + ": undo left " + changed(rig, was));
+            std::vector<double> wants = was;
+            wants[static_cast<std::size_t>(at)] = now[static_cast<std::size_t>(at)];
+            for (const auto& [goes, to] : tee::ui::engine::goesAlong(*rig.doc, at, was[static_cast<std::size_t>(at)], now[static_cast<std::size_t>(at)]))
+            {
+                wants[static_cast<std::size_t>(goes)] = to;
+                ++along;
+            }
+            std::string wrong;
+            for (std::size_t i = 0; i < wants.size(); ++i)
+                if (wants[i] != now[i] && !(std::isnan(wants[i]) && std::isnan(now[i])))
+                    wrong += " " + rig.doc->info(static_cast<int>(i)).path;
+            CHECK_MSG(wrong.empty(), from + ", on " + rig.doc->info(at).path + ", not as it goes:" + wrong);
+        };
         for (int k = 0; k < 20; ++k)
         {
             const float x = v.centreX(), y = view.y + 30.0f + (view.h - 40.0f) * static_cast<float>(k) / 20.0f;
@@ -682,12 +705,29 @@ namespace
             else
             {
                 on += changed(rig, was).empty() ? 0 : 1;   // (a value at its least stays)
-                CHECK_MSG(changed(rig, was).empty() || changed(rig, was) == rig.doc->info(at).path, from + ", on " + rig.doc->info(at).path + ", changed " + changed(rig, was));
+                asItGoes(at, was, from);
             }
             toTop();
             while (!changed(rig, was).empty() && rig.build->undo())
                 ;
         }
+        CHECK_MSG(along > 0, "no roll of an angle carried a cylinder over the turn: that is not tried here");
+        // A number typed is held to the same: on a bank's angle it takes them along, on a bore nothing.
+        for (const auto& [path, text] : { std::pair<const char*, const char*>{ "engine.bankAngle[0]", "7" }, { "engine.bankAngle[0]", "-7" }, { "engine.bore", "80" } })
+        {
+            const int at = rig.doc->find(path), before = along;
+            const auto opened = rig.frame->openInspectorValue(path);
+            CHECK_MSG(opened == tee::ui::AppFrame::Opened::typing, std::string(path) + ": " + tee::ui::AppFrame::openedWords(opened));
+            const std::vector<double> was = values(rig);
+            TYPE_TEXT(*rig.host, text);
+            PRESS_KEYS(*rig.host, "return");
+            rig.host->tick(3);
+            CHECK_MSG(rig.doc->get(at) != was[static_cast<std::size_t>(at)], std::string(path) + ": nothing was typed");
+            asItGoes(at, was, std::string("typed ") + text);
+            typed += along - before;
+        }
+        CHECK_MSG(typed > 0, "no angle typed carried a cylinder over the turn: that is not tried here");
+        toTop();
         CHECK_MSG(beside > 3 && on > 3, std::to_string(beside) + " rolls begun beside the values, " + std::to_string(on) + " wrote to theirs");
         // Begun on Bore: every notch is its own.
         const int bore = rig.doc->find("engine.bore");

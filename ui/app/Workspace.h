@@ -550,6 +550,9 @@ namespace tee::ui
         // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes
         // the inspector again on the same page. True: done. Default: no actions.
         virtual bool inspectorAction(const std::string& /*id*/) { return false; }
+        // A value of the inspector was moved from `was` by hand (dragged, wheeled, typed, stepped; not set to its default): write
+        // what goes along with it. Inside the move's gesture: one step of undo. Default: nothing.
+        virtual void inspectorMoved(int /*field*/, double /*was*/) {}
         // Moves when what inspectorPage(), sectionNotes() or sectionOmits() give would change though the selection did not
         // (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again, on the same page
         // where it still has it. Default: never.

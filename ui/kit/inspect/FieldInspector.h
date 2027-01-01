@@ -85,6 +85,10 @@ namespace tee::ui
         // Fields the workspace's other pages leave out in this state (their absent entries), for the search's answer;
         // the page's own are always searched.
         void setAbsent(Outline absent) { absent_ = std::move(absent); }
+        // Called after a hand has moved a row's value from where it stood (dragged, wheeled, typed, stepped by the keys, a controller or
+        // the accessibility), inside the move's own gesture, with the value it had: what goes along with it is written there, one step
+        // of undo. Not after its default is set (IE-3: a bank's angle and its cylinders' revolutions).
+        void setOnMoved(std::function<void(int field, double was)> f) { onMoved_ = std::move(f); }
 
         void setFilter(std::string text);
         void setChangedOnly(bool on);
@@ -267,6 +271,8 @@ namespace tee::ui
         Style style_;
         Outline outline_, filtered_;
         std::vector<int> searchable_;
+        std::function<void(int, double)> onMoved_;
+        void move(int field, double to);     // sets it, then says so (setOnMoved)
         std::vector<std::string> folded_;
         std::vector<std::string> opened_;    // the headings opened that start folded (OutlineEntry::folded)
         std::vector<Row> rows_;

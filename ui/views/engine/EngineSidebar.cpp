@@ -2,6 +2,7 @@
 // from sim/ (the table in docs/handoffs/u2-engine-sidebar.md section 1), not from the fields' labels.
 #include "views/engine/EngineSidebar.h"
 
+#include "views/engine/CrankTurn.h"
 #include "views/engine/EngineChoice.h"
 #include "views/engine/EngineOf.h"
 #include "views/engine/PageText.h"
@@ -10,6 +11,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <utility>
 
 namespace tee::ui::engine
 {
@@ -614,6 +617,44 @@ namespace tee::ui::engine
             return out;
         }
 
+        // How far apart a crank set by hand fires, in order: "evenly, 90 deg apart", "85, 90 and 95 deg apart", "45 to 135 deg apart".
+        std::string firesWords(const Layout& l)
+        {
+            std::vector<double> gaps;
+            for (int i = 0; i < l.n; ++i)
+            {
+                const double g = std::round(l.interval[static_cast<std::size_t>(i)] * 10.0) / 10.0;
+                if (std::none_of(gaps.begin(), gaps.end(), [&](double x) { return std::fabs(x - g) < 0.15; }))
+                    gaps.push_back(g);
+            }
+            std::sort(gaps.begin(), gaps.end());
+            const auto text = [](double g) {
+                char b[24];
+                std::snprintf(b, sizeof b, std::fabs(g - std::round(g)) < 0.05 ? "%.0f" : "%.1f", g);
+                return std::string(b);
+            };
+            if (gaps.empty())
+                return {};
+            const std::string first = gaps.size() == 1 ? "evenly, " : text(gaps.front()) + (gaps.size() == 2 ? " and " : gaps.size() == 3 ? ", " + text(gaps[1]) + " and " : " to ");
+            return first + text(gaps.back()) + " deg apart";
+        }
+        // Two that fire all but together, in amber: a word, never a refusal (racing engines have done it on purpose). 20 is judgement:
+        // of the shipped engines that run, the closest fire 45 apart (docs/handoffs/ie3-bank-drag.md).
+        constexpr double kCloseFiring = 20.0;
+        std::string closeWords(const Layout& l)
+        {
+            int at = -1;
+            for (int i = 0; i < l.n; ++i)
+                if (at < 0 || l.interval[static_cast<std::size_t>(i)] < l.interval[static_cast<std::size_t>(at)])
+                    at = i;
+            if (l.n < 2 || l.interval[static_cast<std::size_t>(at)] >= kCloseFiring)
+                return {};
+            const int a = l.order[static_cast<std::size_t>(at)], b = l.order[static_cast<std::size_t>((at + 1) % l.n)];
+            char t[96];
+            std::snprintf(t, sizeof t, "CYLINDERS %d AND %d FIRE %.0f DEG APART", std::min(a, b) + 1, std::max(a, b) + 1, l.interval[static_cast<std::size_t>(at)]);
+            return t;
+        }
+
         // Why the crank set by hand does not run, and what does.
         std::string refusedWords(const FieldDoc& doc, const std::string& runs)
         {
@@ -641,6 +682,8 @@ namespace tee::ui::engine
                 out.push_back(outline::result("Layout", now.refused    ? std::string("By hand, refused")
                                                         : now.likeDial ? std::string("By hand, from ") + presetName(k)
                                                                        : std::string("By hand")));
+                if (!now.refused)
+                    out.push_back(outline::result("Fires", firesWords(layoutOf(doc))));
             }
             return out;
         }
@@ -723,6 +766,9 @@ namespace tee::ui::engine
             else if (s.two)
                 pages::add(e.before, pages::words("A two-stroke's cylinders stand in a row: these say how many and how they fire."));
             e.paths = only({ "engine.cycle", "engine.tsCylinders", "engine.tsFiring" });
+            if (rows && s.custom && !s.rotary && !now.refused)
+                if (const std::string close = closeWords(layoutOf(doc)); !close.empty())
+                    e.warnings.push_back(close);
             secs.push_back(e);
             if (rows)
                 secs.push_back(y);
@@ -898,6 +944,34 @@ namespace tee::ui::engine
         for (int c = 0; c < kMaxCyl; ++c)
             mix(get(doc, at("engine.pin", c)) + 7.0 * get(doc, at("engine.bank", c)) + 13.0 * get(doc, at("engine.fireRev", c)));
         return k;
+    }
+
+    std::vector<std::pair<int, double>> goesAlong(const FieldDoc& doc, int field, double from, double to)
+    {
+        std::vector<std::pair<int, double>> along;
+        const std::string& path = doc.info(field).path;
+        const bool bank = path.rfind("engine.bankAngle[", 0) == 0, pin = path.rfind("engine.pin[", 0) == 0;
+        const State s = stateOf(doc);
+        if ((!bank && !pin) || !s.custom || s.two || get(doc, "engine.rotors") >= 0.5)
+            return along;
+        const int moved = std::atoi(path.c_str() + path.find('[') + 1);
+        for (int c = 0; c < s.n; ++c)
+        {
+            const int b = static_cast<int>(std::lround(get(doc, at("engine.bank", c)))), rev = get(doc, at("engine.fireRev", c)) >= 0.5 ? 1 : 0;
+            if ((bank ? b : c) != moved)
+                continue;
+            const double angle = get(doc, at("engine.bankAngle", b)), p = get(doc, at("engine.pin", c));
+            const int now = carriedRevolution(bank ? from : angle, pin ? from : p, rev, bank ? to : angle, pin ? to : p);
+            if (now != rev)
+                along.emplace_back(doc.find(at("engine.fireRev", c)), now);
+        }
+        return along;
+    }
+
+    void carryRevolutions(FieldDoc& doc, int field, double was)
+    {
+        for (const auto& [f, v] : goesAlong(doc, field, was, doc.get(field)))
+            doc.set(f, v);
     }
 
     bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why)

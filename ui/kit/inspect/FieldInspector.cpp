@@ -953,8 +953,18 @@ namespace tee::ui
             refusal_.clear();
             refusedField_ = -1;
         }
-        doc_.set(field, to);
+        move(field, to);
         return true;
+    }
+
+    void FieldInspector::move(int field, double to)
+    {
+        const double was = doc_.get(field);
+        doc_.beginGesture();                 // (nests in the move's own: one step with what goes along)
+        doc_.set(field, to);
+        if (onMoved_ && doc_.get(field) != was)
+            onMoved_(field, was);
+        doc_.endGesture();
     }
 
     bool FieldInspector::beginTyping(int field)
@@ -996,7 +1006,7 @@ namespace tee::ui
                 refusedField_ = field;
                 return;
             }
-            setValue(field, si);
+            move(field, si);
         }
         editing_ = -1;
         refusal_.clear();
@@ -1240,7 +1250,7 @@ namespace tee::ui
             return;
         }
         scrubMoved_ = true;
-        doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
+        move(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
     }
 
     void FieldInspector::keysLost()
@@ -2205,7 +2215,7 @@ namespace tee::ui
                     nudge(r.field, a == funkgui::A11yAction::increment ? 1 : -1, false);
                     doc_.endGesture();
                     return true;
-                case funkgui::A11yAction::setValue: setValue(r.field, plainOf01(f, static_cast<float>(v))); return true;
+                case funkgui::A11yAction::setValue: move(r.field, plainOf01(f, static_cast<float>(v))); return true;
                 case funkgui::A11yAction::toggle:
                 case funkgui::A11yAction::press:
                     if (f.kind == FieldKind::toggle)

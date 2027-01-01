@@ -380,6 +380,7 @@ namespace tee::ui
         // The card on the picture (over the stage), then the chat's place (mountChat fills it), then the key dialog
         // and the assistant's question over everything.
         cardItem_ = &make<FieldInspector>(doc_, units_, FieldInspector::Style::list);
+        cardItem_->setOnMoved([this](int field, double was) { current().inspectorMoved(field, was); });
         card_ = std::make_unique<PartCard>(*cardItem_);
         {
             auto slot = std::make_unique<ChatSlot>();
@@ -1016,6 +1017,7 @@ namespace tee::ui
                 page.rows->place(width(), height(), room);
                 page.rows->setOnTable([this](const RowsPage::Table& t) { openTable(t); });
                 page.rows->setOnAction([this](const std::string& id) { inspectorAction(id); });
+                page.rows->setOnMoved([this](int field, double was) { current().inspectorMoved(field, was); });
                 if (host() != nullptr)
                     page.rows->attach(*host());
             }

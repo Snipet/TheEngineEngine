@@ -306,6 +306,8 @@ namespace tee::ui
             return done;
         }
 
+        void inspectorMoved(int field, double was) override { carryRevolutions(ctx_.doc, field, was); }
+
         // The selected cylinder (0-based), -1: none.
         int selectedCylinder() const
         {
