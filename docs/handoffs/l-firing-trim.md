@@ -117,12 +117,23 @@ and the two WAVs' sha256 compared.
   - the bike twin 360's pin: 3.42, 1.20;
   - the VR6's bank: 1.64, 1.32;
   - the bike boxer twin's bank: 1.77, 0.86.
-  - **Shown:** the same four with the trim held at its first value through the drag (a probe; not filed) go further over:
+  - **Shown:** the same four with the trim held at its first value through the drag (the probe below) go further over:
     the ticks 2.30, 5.90, 1.91, 1.59, and the loudest 1.66, 1.82, 1.34, 1.27.
   - So what is left is the engine's firing changing under the hand, as in VER-G's section 73 item 4 ("the engine firing
     unevenly, which is what the hand asked for").
   - My prediction that the hold would read within 0.1 of the trim's was **wrong**: the trim's move makes those four
     quieter, not the same.
+- **The probe:** `docs/handoffs/probes/l-trim-hold.diff`. It applies with `git apply` on this patch's commit (52831095),
+  or over the glide's. It does two things:
+  - in `sim/listen/listen.fm` it makes the glide's `if` never true, so the trim stays at the value it took at the first
+    block;
+  - in the test it adds an `FT_ONLY` filter on "build:field" pairs.
+  - Build `tee-tests-listen` and run:
+    `FT_ONLY="engines/ref-06-flat-4:bankAngle engines/bike-twin-360:pin engines/vr6:bankAngle engines/bike-boxer-twin:bankAngle" build/bin/tee-tests-listen "*the step of n_eff under a drag is no click"`.
+  - The filter alone, without the sim's line, gives the same four with the trim moving: run the second with
+    `TEE_CORE_SIM` set to an unpatched `sim/`.
+  - **Ruled (the lead, 07:20):** the gain's bound is (c) for this file. The four drags over on the sound are a card of
+    their own, "the firing's glide", which is HEAT's (the engine's side of the drag), with VER-G as its reader.
 - **A bound not stood on:** the lead's (c) is worded on the sound ("the loudest 20 ms within 1.25 of an idle's"). The
   file meets it on the gain it moves, not on the sound of four drags, because the engine itself breaks it there. **The
   lead's to rule:** whether the gain's bound is (c), or those four want a card of their own (the firing's glide, HEAT's).
@@ -159,8 +170,9 @@ and the two WAVs' sha256 compared.
 
 - `[sim]`: 23 of 23.
   - The new quick case takes 7.5 s.
-  - The group took 157 s with three renders beside it on four cores. It was over 90 s under that load before this
-    case too; it is to be timed alone.
+  - **Timed alone** (07:21 UTC, load 0.4, this Linux machine): the group takes **159 s** with the new case and **151 s**
+    without it. So it was over the 90 s that `tests/sim/listen/CMakeLists.txt` states for a grouped entry before this
+    file. That is for K's lists, not mended here.
   - Without this file, 22 of 23: only the new case fails.
 - The rig's cases (`~[sim]~[nightly]`): 18 of 18.
 
