@@ -107,6 +107,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `n4-rotary-join.patch` `27165a82` | By its sound: **GO**; a jolt at the other end is older (section 76) |
 | `n4-diesel-110-kw-v3.patch` `48ff01bb` | By its sound: **GO**; its "new" brief surge is there today too, lower down (section 77) |
 | `g-pipe-mean-v2-DRAFT.patch` `fb28c71d` | **An early reading, no verdict:** v2 is coming (section 78) |
+| `h2-rotary-key.patch` `c45be21d` | A four-rotor picked live and switched off at once starts by the key, 35 of 35 (8 of 35 stopped without it), and sounds like a start: **GO** (section 87) |
 | `heat-duck-stopped.patch` `e8a40b6a` | The start heard, on a real engine: **GO** (section 83) |
 | `s1-cam-light-pedal.patch` `e59c91df` | By its sound and its feel: **GO** (section 84) |
 | `g-pipe-mean-v2` `515d674e`, cut and not filed | **Measures, no verdict** (section 82): the click is heard and is not the output's ceiling; one shipped build snaps that did not, the 2.0 diesel, by a SURGE, and the flat-plane a little; ten cars' levels |
@@ -2765,7 +2766,21 @@ Probes: `verg-shift-snap.cpp.txt` (with the flow in its log), `verg-knock-heard.
 
 Not shown: other speeds, a hill driven, a nudge on (b) (one run each), the two scrolls with a leak, a bake.
 
-## 87. Not shown
+## 87. `h2-rotary-key` `c45be21d`: the key after a pick
+
+**GO.** MEASURED, 1 Jan, Linux, no ear. Over the window's files as I had them for section 83 (`sim` 022d17cf, then 3df675af with it); the real page's pick, a real host, warm. Five engines idling (V6, V8 5.0, V12, economy four, a two-rotor of `ref-16`), each made two, three and four rotors, switched off 0.1 to 7 s after, at rest some 3 s, the key for 1.5 s, 8.5 s watched: 105 a side.
+
+- **It starts:** four rotors stopped 8 of 35 without it (the V8 5 of 7, off after 0.1 to 3 s; the V6 3 of 7), **0 of 35 with it.** Two and three rotors: 0 of 70 either way.
+- **And it sounds like a start.** The V6 made four rotors, off after 1 s: 1153 rpm at the top; restarted after a long idle 1150; the same engine opened at rest and started 1277. The loudest hundredth of a second -26 dB, for -27 and -27. So with every engine: the flare is never over that of its own start by more than 160 rpm (two rotors on the economy four, 1038 for 879), nor louder by more than 1 dB. It catches in 0.4 s.
+- **What it moves beside the cure:** a two-rotor picked and switched off within 3 s now flares to some 990 to 1040 rpm for 810 to 880 (on the V12 1150 for 1070); its own start goes to 880 to 920. Within 2 dB. *Judgement:* nobody notices.
+- **The pick taken back** (at rest, and live before the switch; the V6 and the V8): the piston engine starts as if never picked, within 45 rpm. It does not crank on the rotors' air.
+- **The case** is red without the line (H2's three, by me). MY BREAKS: half the air, half as much again, and the line for every engine, not the rotary alone: **all three green.** The first two say the value has room, not that the case is blind. The third: a piston engine made live would then crank on 0.15 and nothing says so. LOW, and nothing a person meets today.
+
+Not run by me: the night case made anew (VER3's), a cold engine, the whole tier (H2 states it).
+
+Probe: `verg-two-at-once.cpp.txt`, `VG_WHAT=offsoon`; `back`.
+
+## 88. Not shown
 
 macOS and Windows; a hand's own pointer (`shell.window.edit` sends SDL's events to a real window); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
