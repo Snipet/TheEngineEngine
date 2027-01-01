@@ -10,7 +10,7 @@ MEASURED unless marked; scratch, one run a cell, on N4's build of G's physics, n
 | what | ours | the source |
 |---|---|---|
 | the vee's layout | one scroll a bank | Audi's 86 x 86 mm 4.0, whose bore and stroke our vee has: two scrolls, a bank each (READ). Which cylinders share a scroll its book does not say: our pairs, 270 and 450 degrees apart, are those of BMW's N63TU2 and Audi's earlier 4.0 (READ) |
-| the rotor's inertia | 0.0043 (rho d^5) | about 1.5 times that on G's form, 1.2 to 1.3 on today's physics: the Ford's MEASURED shaft ripple, 0.7 % for our 1.27 and 0.89; and Aachen's weighed rotor, 1.4 (EXTRACT, its turbine's size assumed). **No proof: if G's pulse is too tall, more inertia only hides it.** The Ford's true rotor inertia would settle it; it is not printed |
+| the rotor's inertia | 0.0043 (rho d^5) | about 1.5 times that on G's form, 1.2 to 1.3 on today's physics: the Ford's MEASURED shaft ripple, 0.7 % for our 1.27 and 0.89; and Aachen's weighed rotor, 1.4 (EXTRACT, its turbine's size assumed). **No proof: (N3, after this was written: a real bank's pulse, MEASURED by Ford, is taller still than G's, so G's is not too tall.) At the time: if G's pulse is too tall, more inertia only hides it.** The Ford's true rotor inertia would settle it; it is not printed |
 | the speed line left of its peak | falls at once, to 0.88 | a plateau to 0.7 of the peak's flow, then down to 0.77 (Ohio State, MEASURED by them) |
 | the surge's pace | 5 to 12 Hz | about 2 Hz, Linkoping's car, the two in turns; 3.1 Hz, the Ford, ONE compressor, the other's gate forced shut. **Cause not found** |
 
@@ -19,7 +19,7 @@ MEASURED unless marked; scratch, one run a cell, on N4's build of G's physics, n
 ## B. The engine's own
 - The two turbos differ because each bank fires unevenly; that difference starts the surge. This is our runs and Linkoping's simulation, not a measurement.
 - Real pairs can take turns: one laboratory MEASURED it, set off by lifting the pedal, on a V6 whose banks fire evenly.
-- NOT the engine's: surge at steady full load. No maker sells that.
+- **CORRECTED at 09:27 (N3's find, `n3-v8-exhaust-pulse.md`): surge at steady full load IS the engine's too.** Ford's public report on a real 5.0 cross-plane twin-turbo V8 with two scrolls a bank: "limited by comp surge" at full load below about 2600 rpm, and its surge line on the engine at 1.23 to 1.44 times the turbo maker's flow. Ours lets go at 1.30 of the knee on today's physics and 1.36 to 1.42 on G's form: the same place. A prototype at a higher load than our vee's (26 to 31 bar for 22); no maker sells that.
 
 ## C. What G's form adds
 - A pulse 1.7 times as tall before the turbine. The edge, held: the vee 2540 to 2840 rpm, the flat-plane 2880 to 2955. To be read again on v2's sum.
@@ -41,6 +41,7 @@ Held: swept down from a quiet 3000 rpm and up again. The pull: floored in sixth 
 - **The layout matters most, then the inertia.** The shape alone makes the pull worse; without the layout the two corrections do too.
 - **Held, it has two states.** Coming down it stays quiet; once it has begun, at 1800, it stays until 2400 to 2500.
 - The top: 405 kW for 429 with two scrolls.
+- **Every two-scroll row here is probably too kind:** our two scrolls do not leak into each other at all; Ford's had a hole 15 mm wide between them. Being run.
 
 **Floored from a cruise at a HELD speed:** N m after 1, 2, 5, 60 s; air back from 4 to 6 s.
 
