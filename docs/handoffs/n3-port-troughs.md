@@ -97,6 +97,21 @@ G's list (`probes/g-face-law-on-my-form.txt`) and N4's table (`n4.md` section 60
 On the four they differ by 0.26, and N4's is where the gas puts it. The trees differ (N4's trial stood on 1d41b0ad), and perhaps the probes; I have not looked. **What would split it:** both probes on one tree. Another thing to look at on the four: it is a twin scroll in its file, and where its one collector feeds one scroll alone the turbine it sees is half the size (`n3-turbine-loss.md`, sections 6 and 12).
 **I would not judge the four until this is settled.**
 
+## 6. The mean before the turbine over the boost, near rated speed (for `GateTest.cpp:81`, 1.7)
+**A real one passes 1.7.** Raimbault's thesis, fig. 97 (p. 98): the 1.2 L petrol three with its turbo, MEASURED on the bench at full load, makers' setting; exhaust manifold (slow, mean) over intake manifold, both absolute; READ by eye, good to some 0.03:
+
+| rpm | 2000 | 3000 | 3600 | 4000 | 4500 | 5000 | **5500, its rated power** |
+|---|---|---|---|---|---|---|---|
+| exhaust / intake, kPa | 238 / 217 | 275 / 229 | 307 / 232 | 326 / 231 | 343 / 227 | 353 / 216 | **359 / 206** |
+| the ratio | 1.10 | 1.20 | 1.32 | 1.41 | 1.51 | 1.63 | **1.74** |
+| the turbo four (G's page, 1d41b0ad; G's form) | | | 1.14; 1.18 at 3500 | | | 1.39; 1.44 | 1.65; 1.76 at 6500 |
+
+- **So the four has the shape of a real small petrol turbo, and lies under it at the same speed.** The ratio climbs because the boost falls with speed while the back pressure does not.
+- **Another engine of the same thesis,** a 1.3 L petrol four of 120 kW with its gate driven open to spare its exhaust (figs. 168, 170, measured): some 1.2 at 4500 and 5000, over the COMPRESSOR's outlet. So the range is wide and is the match's own.
+- **Watson and Janota's passage I do not hold.** 1.0 to 1.5 as quoted fits the thesis up to 4500 rpm and not at rated speed.
+- **The port over the turbine's inlet: NO measured pair found.** The table is the manifold's. In my gas model the port's mean is the higher of the two, by some 1.1 to 1.4 times in most runs, but there the inlet's static pressure is low because its gas is fast, so I would lean nothing on it.
+- **What I would say of the bound (judgement; the case is N4's):** 1.7 at 6500 rpm is under a measured engine at 5500. Some 1.9 would hold both; or keep 1.7 up to 5000, where the measured one reads 1.63.
+
 **My predictions (05:50, before the runs):** the model within 0.08 of the three and of the single pipe: right, and WRONG (0.11 to 0.25 too shallow). Blown 0.55 to 0.80: too low for even pulses. The cross-plane bank the lowest: right, with the pair beside it. Shorter pipes HIGHER: WRONG, lower. Unblown lower than any blown: WRONG in the model.
 
 Sources: [Raimbault](https://hal.science/tel-02460029v1), [Marzouk](https://spiral.imperial.ac.uk/server/api/core/bitstreams/4ca7df3a-f9ac-4bb3-be9d-7a025c3db23c/content), [the patent](https://patents.google.com/patent/US20120042649A1/en), [Venkataraman et al.](https://saemobilus.sae.org/downloads/articles/03-16-07-0055/Full%20Text%20PDF), [Leach et al.](https://www.wika.com/media/Others/EN-GB/reviewscientificinstruments_en_gb.pdf), [Kim et al.](https://osuva.uwasa.fi/server/api/core/bitstreams/f4ee1e3e-eb01-489c-ae58-22660917f6ee/content). The model is 90 lines of C++ in my scratch; I will file it as text if G or X asks.
