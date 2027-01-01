@@ -96,6 +96,7 @@
 | `n1-one-bench.patch` | `9aa5e7fb…` | **GO** (section 64); the push after the window |
 | `n1-bench-guard.patch` | `251072d5…` | **GO** (section 64); behind it |
 | `ie3-combo-filter.patch` | `ce4ab246…` | **GO** (section 65) |
+| `fp-gears-redrawn-sure.patch` | `0a568b8c…` | **GO** (section 66) |
 | `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
@@ -2192,3 +2193,13 @@ Laid over 185d5759 in P's order: `d-clutch-state-tel-v4`, `d-starter-own-clutch`
 - **On Windows the relative path is neither empty nor `..`** (READ; tried with Python's Windows paths, not with MSVC): the walk's entries are the folder's own spelling with names appended, and both slashes part a path there. The case's own check goes red on an empty one.
 - **Breaks:** the backslashes not read, `/combo` a prefix again, only `findings` left out, the combo builds let in: four red, the last on the files and checks of the Windows log. **LOW:** the whole path searched in place of the part under the builds fails no test; it matters only in a checkout under a folder named `combo`, where the old filter left every build out.
 - **Ran:** `ui.build.engine` green; `ui.build.*` day and night, 29 of 29 passed; the `ui.` entries under `asan`, 508 of 508; lint clean. NOT RUN: Windows, the rest of the tier.
+
+## 66. `fp-gears-redrawn-sure`, the second red on Windows (written 11:18 UTC, 1 Jan)
+
+**`0a568b8cafbea75682c6aa79e61a8662176a6ab06ad07a06f1b5a852e80b2705`, over 6fd0c711, tests only, `GearsTests.cpp` alone: GO.**
+
+- **The lateness is now the case's own.** What the gate gives while shut is what `ServiceCar` gives while its answer is out: the last car, `current` false (READ against `PlayedCar.cpp`). The bound of two probes after the drag's last build is the service's own law: one being asked, and the last.
+- **Eight breaks of `ServiceCar` and the page, six red:** the car always said to be current; `of()` waiting; the program before drawn; the answer not numbered anew; the drag's first build asked in place of its last; no gears shown while the answer is out.
+- **LOW, the other two are one gap, and it was there before:** the page following a drag as it goes, by the answers to its middle builds, is held by no case. With those answers never shown, or with the page's key made of `current` in place of the answer's number, the old file and the new are green alike.
+- **Under load:** eight at once beside eight busy loops, 69 of 69 green (34 `redrawn`, 22 `late`, 13 `program`).
+- The `ui.` entries under `asan`: 508 of 508. No warning. NOT RUN: Windows; the tier (FP's).
