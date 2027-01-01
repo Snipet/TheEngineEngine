@@ -1801,3 +1801,31 @@ and K's listen shards.
     version and a values bake.
 - **P's view:** (a) is the honest first step, with the six's cost named. (b) is the right end, and it belongs with C's
   cam band (cam 10), which touches the cam map's rows already. The lead rules.
+
+**RULED (the lead, 09:06): the cam at a light pedal. (a) NOW, (b) AS A CARD.**
+- **(a) S1's cam bound in `ecu1.fm` is a file of S1's for window (C), under the one values bake and BENEATH C's knock
+  version 9.** The knock tables are being measured on an engine that has this fault, so the smallest true mend goes
+  under them. Its terms:
+  - the bound is CHOSEN on all the cam-mapped builds and against what real variable-cam engines do (N3 searches), not
+    left at the trial's 0.6 + 1.2 × pedal;
+  - the high-rev six's loss of up to 8 % is explained;
+  - the idle, a launch, a fall to idle and a tip-in are cased;
+  - H2 lends the line;
+  - its readers are VER-F, VER-G and N1.
+- **The condition that links (a) to (b):** if choosing the bound shows that no one bound is right for all (a build
+  losing more than some 2 % anywhere a person drives), the bound becomes a value each build's cam stage bakes for itself:
+  one number a build, inside C's cam band (cam 10), in the same values bake. That comes before anyone builds a new table
+  shape.
+- **(b) The pedal-carrying map:** a CARD on C's cam band's page. It enters (C) only if (a), in either form, proves
+  unable.
+
+**(C)'s order under the bake, as ruled:**
+1. `n4-predict-settled`;
+2. `heat-same-engine-v4`;
+3. `heat-predict-start`;
+4. **S1's cam bound**;
+5. C's knock version 9: B and D; the ramp 0.25 to 1.5; the bar at 0.25; steady loads. NO slope, NO headroom, NO cap:
+   VER-F withdrew its cap;
+6. the cam band.
+
+C's file is measured once, over S1's. Its time estimate moves for that.

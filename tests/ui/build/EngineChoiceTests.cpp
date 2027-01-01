@@ -4,6 +4,7 @@
 //                                   names, each cylinder as it was, no join of the headers left from before; one step, undone
 //   ui.build.engine.choice.files    every shipped build with a crank of its own read as its choice, but the six set by hand;
 //                                   the choice that runs pressed again writes nothing
+//   ui.build.engine.choice.combo    the combo builds left out of that walk, their path written as any platform writes it
 //   ui.build.engine.choice.running  picked on an engine that runs: it runs on, as the one named
 //   ui.build.engine.choice.folded   the rows under LAYOUT, folded at first; what is chosen said over it, in sight
 //   ui.build.engine.choice.says     each cylinder's place along the crank, the count a shape takes, what the buttons and a refusal say
@@ -11,6 +12,7 @@
 //                                   that does, on the line and in the rows
 #include "build/BuildKit.h"
 #include "build/EngineRig.h"
+#include "build/ShippedBuilds.h"
 
 #include "views/engine/EngineChoice.h"
 #include "views/engine/EngineModel.h"
@@ -338,7 +340,7 @@ namespace
         std::set<const en::Choice*> seen;
         std::vector<std::filesystem::path> files;
         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
-            if (e.path().extension() == ".json" && e.path().parent_path().string().find("/combo") == std::string::npos)
+            if (tee::test::build::shippedBuild(e.path(), TEE_UI_BUILDS_DIR))
                 files.push_back(e.path());
         std::sort(files.begin(), files.end());
         for (const auto& file : files)
@@ -371,6 +373,33 @@ namespace
         std::printf("  %d builds with a crank of their own, all but %zu a choice; %zu choices seen\n", own, hand.size(), seen.size());
         CHECK(own > 90);
         CHECK_MSG(seen.size() == en::choices().size(), std::to_string(seen.size()));
+        return 0;
+    }
+
+    // The same walk on the three platforms: Windows writes the path with backslashes (its run of 1 Jan took in twelve builds more, four
+    // of them kept for a crank that cannot run). Fails under: a search for "/combo" alone.
+    BUILD_TEST(engineChoiceComboTest, "build.engine.choice.combo")
+    {
+        for (const char* path : { "combo/findings/x001-custom-defaults.json", "combo\\findings\\x001-custom-defaults.json", "combo/pack/a.json", "combo\\pack\\a.json",
+                                  "D:\\a\\content\\builds\\combo\\findings\\a.json", "/a/content/builds/combo/a.json", "combo\\findings/a.json" })
+            CHECK_MSG(tee::test::build::ofCombo(path), path);
+        for (const char* path : { "first.json", "archetypes/v6-35-na.json", "archetypes\\v6-35-na.json", "cars\\combo.json", "cars/combo.json", "cars\\combo-drive.json", "my-combo/a.json" })
+            CHECK_MSG(!tee::test::build::ofCombo(path), path);
+        const std::filesystem::path builds(TEE_UI_BUILDS_DIR);
+        int walked = 0, combo = 0;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(builds))
+            if (e.path().extension() == ".json")
+            {
+                // by the folder's own name, no text searched
+                const auto under = e.path().lexically_relative(builds);
+                const bool its = !under.empty() && *under.begin() == "combo" && under.has_parent_path();
+                CHECK_MSG(!under.empty(), e.path().string() + " is not under the builds");
+                CHECK_MSG(tee::test::build::shippedBuild(e.path(), builds) != its, e.path().string());
+                walked += its ? 0 : 1;
+                combo += its ? 1 : 0;
+            }
+        std::printf("  %d shipped builds, %d combo builds left out\n", walked, combo);
+        CHECK(walked > 200 && combo > 20);
         return 0;
     }
 

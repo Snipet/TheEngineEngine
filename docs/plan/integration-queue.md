@@ -3093,6 +3093,75 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**1 Jan 2027, 09:10 UTC (the lead, by `date -u`). THE WINDOW's RUN WAS RED ON WINDOWS AND ON LINUX, NEITHER BY A
+FAILED TEST OF THE PRODUCT; A MEND OF FOUR FILES IS PUSHED WITH A SOAK OF ITS OWN: 6fd0c711, RUN 53117266904. `main`
+STAYS AT 0e841ee6. NO PUSH OUTSIDE `docs/` AND NO "[soak]" LINE UNTIL THE MEND's SOAK PARTS HAVE STARTED.**
+
+- **RUN 53109028760 ON a2c92d63 (the 33 and the two lists):** macOS green (08:32:50), asan green (08:00:48). **WINDOWS
+  RED (job 164458618975): 1 of 1157: `ui.build.engine`, its sub-check `ui.build.engine.choice.files`:**
+  `tests/ui/build/EngineChoiceTests.cpp:341` left the combo builds out by `parent_path().string().find("/combo")`;
+  Windows writes the path with backslashes, so four fuzz findings under `content/builds/combo/findings/` were judged
+  by a case that means to skip them. Read alike by K, the lead and IE-3, whose test it is; the file is new in the
+  window, so no earlier Windows run had it. Its twin: `BankDragTests.cpp:458`. **LINUX RED (job 164458619017): NO TEST
+  FAILED (1171 of 1171; the window's 22 of 22):** the step's count, `build.yml:847`, asked for 21; the 22nd is
+  `shell.probe.wheel`, added on purpose by `b-g29-probe`; the pin dated from 30 Dec. Nothing was run again. Both soak
+  parts of a2c92d63 (164458619018, 164458619140) ran on.
+- **THE MEND, PUSHED BY K AT 09:08:25 ON THE LEAD's WORD (a fast-forward):** commit
+  6fd0c7119ac0149ad769f04d435894b6861de114 = a2c92d63 + IE-3's `ie3-combo-filter` ce4ab246 (tests only:
+  `tests/ui/build/ShippedBuilds.h` new, and one line each in the two tests; the Windows red reproduced on Linux by
+  letting the combo builds in: the same ten lines as the job's log; VER-E: GO: old and new filter take the same 267 of
+  307 builds, with backslashes too) + K's `k-window-count-22` edfd7e82 (three lines of `build.yml`: 21 to 22; VER3:
+  GO, section 19). Outside `docs/` and `*.md` it differs from a2c92d63 by exactly those four files (the lead's own
+  diff). ONE "[soak]" line. Run 53117266904: platforms green; linux-x64 164484303336, windows-x64 164484303378,
+  macos-arm64 164484303284, asan 164484303249 started 09:08:35 to :38; ITS SOAK PARTS 164484303905 AND 164484304154
+  WAIT, pending, behind a2c92d63's in their groups (one running and one waiting is the safe case: `build.yml` 311,
+  312).
+- **WHY THE MEND HAS A SOAK OF ITS OWN:** `docs/plan/01-rules.md` ("each soak result belongs to a named commit") and
+  `build.yml`'s own words ("main moves only forward to a commit the integration branch already carries and has
+  soaked"). The lead had first ruled that `main` could move to the mend on a2c92d63's soak (the four files read the
+  same on Linux, where the soak runs); K pointed to the rule; that ruling is WITHDRAWN: an exception to a written rule
+  is the owner's to give and was put to them at 08:45 (no answer). BY THE RULE: `main` moves to 6fd0c711 when ITS OWN
+  six jobs are green (its soak some 14:30 to 16:30); earlier, on a2c92d63's soak and the mend's four fast jobs, ONLY
+  on the owner's word.
+- **THE RULES NOW:** nobody cancels; a red is read, not run again; NO PUSH OUTSIDE `docs/` AT ALL and no "[soak]" line
+  in any push until the mend's two soak parts have STARTED (a third in a group cancels the one waiting; a push outside
+  docs would cancel a waiting fast job). Docs pushes are free. The scheduled night skips while a soak runs or waits.
+  **EVERY OTHER PIN A NEW TEST CAN MOVE WAS READ BY K AND BY VER3 AFTER THE SECOND RED:** the window's nightly count 9
+  (still 9), the night's two lists (322), `scripts/soak-skips.txt` (14; no skip added by the 33). From here a window's
+  whole order is held against every pin before its push.
+- **WINDOW (B), its state:** `heat-angle-glide-v2` 35c418d3 filed (VER3: GO WITH 1 LOW, section 18: an angle nudged
+  0.30 to 0.35 s after a build is opened makes the engine twice; VER-G: GO behind L's trim); `l-firing-trim` ea37104c
+  and `l-firing-trim-first-level` bb858421 (VER-G: GO both); `h2-rotary-idle` (VER3: GO WITH 2 LOW, only with
+  `h2-size-alone`: REQUIRED; in its tier since 08:23, with the Maps ECU's opened four-rotor cured by the same value:
+  25 of 72 stops to 0); to come: HEAT's small file behind the glide (an engine stopped under the duck held back every
+  later edit; VER3's LOW; the `bike-superbike` thump of 6.5 for 2.1 that IE-3's trial met), K's four shards for
+  `listen.sim` (183 | 220 | 94 s on `main` against its 90 s line; 15 of 89 grouped day entries are over theirs: K's
+  card). P's lay without the shared port: tree 2ed57d4d; IE-C runs that stack whole as a trial (6d6c4d9e with L's
+  second file).
+- **WINDOW (C), what the morning found under it:** (1) **THE CAM AT A LIGHT PEDAL (S1, `s1-knock-no-retard.md`):** the
+  baked intake cam map is read by the manifold's pressure, which at 1000 rpm is nearly full at any pedal: a quarter
+  pedal gets full pedal's advance and the overlap draws exhaust back (the V12: 19.5 % burned gas in the charge at a
+  quarter pedal, 40.5 % at 0.15; it lights before the spark): ON `main` TODAY. S1 makes its one bound in `ecu1.fm` a
+  file, BENEATH C's knock version 9; the bound chosen on all cam-mapped builds and against real engines (N3); a value
+  each build bakes if no one bound fits; P's pedal-carrying map a card. (2) **KNOCK VERSION 9's FORM:** B and D; the
+  ramp 0.25 to 1.5; the bar at 0.25; steady loads; NO slope, NO headroom (they cost the V12 up to 13.7 % at 1000 rpm
+  and moved 5.80 under the nudge), NO cap (VER-F withdrew its own). VER-F's bar takes a count of knocks at part pedal;
+  the V12's slow pulls at a light pedal (21 to 28 for today's 4 to 5) are NOT landed as they are: measured again over
+  S1's bound; a row between 1000 and 2086 rpm if still needed. (3) **G's `g-pipe-mean` v2:** over (B) with D's three
+  calls of `valveLaws()`, VER-F's flap line (the exhaust brake counted the pressure twice) and three more mends; X's
+  night on the DRAFT: ten reds, all the mild turbo six's shift clicks; torque moves over 2 % on ten of the 13
+  somewhere. (4) **THE PAIRED TURBOS:** under the form the hot vee's surge edge goes from 2540 to 2840 rpm and the
+  flat-plane's from 2880 to 2955; the lead ruled four times in forty minutes and was overtaken each time, and stopped:
+  N4 and N3 bring ONE page. Known so far: our surge line is right against six published maps; the pair takes turns (a
+  real thing: Linköping measured it; Audi's book joins the two outlets against it); the vee's own figures are Audi's
+  EA825 (two scrolls a bank), which ours is not built as; the V6 pickup's wheel is 54.3 mm for the stock 46. The
+  owner's sizes are not moved by us. (5) The four's exhaust as a whole (62 mm pipes, the downpipe's loss by G's new
+  field, the gate as it is; `GateTest.cpp:81` restated by a measured trace).
+- **WAITS FOR THE OWNER (no word since 31 Dec 17:58 UTC):** whether `main` may move this once on a2c92d63's soak and
+  the mend's four fast jobs; three jobs for the long run; N1's shared port (its table in N1's session); the intake's
+  sign (the lead recommends holding it until the cabin can carry it: 5 builds with a deep band at the Driver today, 10
+  flipped); the rest as listed below.
+
 **1 Jan 2027, 07:52 UTC (the lead, by `date -u`). THE KEYS WINDOW IS PUSHED: a2c92d63 ON THE BRANCH, RUN 53109028760
 IN PROGRESS WITH ITS SOAK IN TWO PARTS. `main` STAYS AT 0e841ee6 UNTIL THE WHOLE OF IT IS GREEN. NO OTHER PUSH WITH A
 "[soak]" LINE UNTIL THIS SOAK HAS ENDED.**

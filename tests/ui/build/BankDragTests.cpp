@@ -12,6 +12,7 @@
 //   ui.build.bank.says    how far apart a crank by hand fires, over the fold; two all but together, in amber, and no shipped engine
 #include "build/BuildKit.h"
 #include "build/EngineRig.h"
+#include "build/ShippedBuilds.h"
 
 #include "views/engine/CrankTurn.h"
 #include "views/engine/EngineChoice.h"
@@ -455,7 +456,7 @@ namespace
         {
             std::vector<std::string> w;
             std::string error;
-            if (e.path().extension() != ".json" || e.path().parent_path().string().find("/combo") != std::string::npos || !rig.build->loadFile(e.path(), tee::BuildPart::Whole, w, error))
+            if (!tee::test::build::shippedBuild(e.path(), TEE_UI_BUILDS_DIR) || !rig.build->loadFile(e.path(), tee::BuildPart::Whole, w, error))
                 continue;
             CHECK_MSG(amber().empty(), e.path().filename().string() + ": " + amber());
             const std::string said = beside("Layout");
