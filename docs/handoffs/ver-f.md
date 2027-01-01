@@ -2732,3 +2732,14 @@ Where the engine does knock the cure keeps the read, but 26 of 393 come down by 
 5. The corrected cells: none still knocking that was not (today four builds have such cells; cured, the same four).
 
 **Not done:** the cam maps, which were baked on false tables and will move; the ear; manual gear pulls in a car.
+
+**The rotary's pull, as a case** *(06:40 UTC; N4 asks; its cause is N4's: the second turbo joins a second late, so a fast pull runs on one turbo to some 5600).* Floored and held at 1000 rpm on the cell for 10 s, warm; the speed then stepped every 0.1 s, by 100 rpm (1000 a second) or 30 (300), to 7700. Five runs, the sim as it is and under my four nudges:
+
+| | Knocks | Most retard, worst rotor |
+|---|---|---|
+| 1000 rpm/s, shipped table | 1 to 3 | 1.4 to 2.3 |
+| 1000, cured table | 21 to 27 | 5.6 to 6.9 |
+| 300, shipped | 12 to 17 | 2.8 to 3.2 |
+| 300, cured | 26 to 31 | 3.1 to 3.7 |
+
+Held to, on a cured bake made on the tree it lands with: at 1000, at most **8** knocks and **3.0** degrees in every one of five nudged runs; at 300, at most **20** and **3.5**.
