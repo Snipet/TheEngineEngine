@@ -23,6 +23,7 @@
 | 15 | `c-compiles-joined` | `07561abc` | GO WITH 1 LOW | 1 Jan 07:03 |
 | 16 | `k-night-lists-window`; `k-soak-three-parts-v9` | `ab2e5737`; `6ff09e48` | GO both, 1 LOW in words; exactly one is laid | 1 Jan 07:10 |
 | 17 | `h2-rotary-idle` | `13979ab4` | GO WITH 2 LOW, only with `h2-size-alone` | 1 Jan 07:49 |
+| 18 | `heat-angle-glide-v2`, the glide and the host's judge (v1 `e0ea07d6`: 2 HIGH) | `35c418d3` | GO WITH 1 LOW | 1 Jan 08:54 |
 
 Waiting: `h2-opened-parts` with `heat-switch-keeps` v2, together, on a base that holds `s1-volume-clock`; `h2-starter-back` v3, the difference between its two forms only.
 
@@ -209,3 +210,18 @@ The three parts only on the owner's yes, with no two-part soak running.
 - **Who else reads it: nobody.** 305 builds, started, run, stopped and started again, sound and speed against the tree beneath: 300 the same to the bit; the five that differ are the three `engines/` rotaries and the two `parts/engines/` ones.
 - **Run:** its three day cases and its night case green.
 - **Not run:** the tier and the other nights (H2's 1151 of 1152, 16 of 16); in gear on the road; by ear.
+
+## 18. `heat-angle-glide-v2` `35c418d3` (HEAT), the glide and the host's judge: GO WITH 1 LOW
+
+Not read here: the duck's click (C), the flips' night entry (H2, K).
+
+- **Base:** section 17's (`sim` 60f4ffdd) + `heat-open-duck-v2` 60d38334, that one not read here. With this file `sim` 8b6f1d82, HEAT's figure. Plain `git am`, no warning.
+- **Section 12's two LOWs** are closed in it, each with a case or a word: red with the clearing out, red with a flip taken back left standing; `gone()` named a safeguard.
+- **v1, `e0ea07d6`: 2 HIGH** (1 Jan 05:33, at `Build::openingBy`): an angle's "not after all" took back a silence that a blower or a fuel had asked for in the same step; and a crossing was remembered for ever, so a bank picked 4 s after a pin was made again and heard.
+- **v2:** the angles' silence has a mark of its own and only that is taken back; the memory ends at the remake or after a second. My table again: nothing made with sound in its block: blower or fuel before and after the angles; a bank picked 0.1, 0.3, 0.6, 1.1 and 4 s after a pin.
+- **LOW: an angle nudged 0.3 to 0.35 s after a build is opened makes the engine a second time, as the sound comes back.** `anglesInPlace` glides nothing for 0.5 s after an opening (`opened > 0`); the host takes the small step for a glide and asks nothing. Three builds, a pin by 3 degrees: two engines made for one; the second heard at 0.30 and 0.35 s on all three, its sharpest corner up to 3.1 of the idle's. **That condition is held by no case, and nothing I tried needs it:** taken out, one engine at every moment, none heard, and the day's [drag], [flip], [opened] and [open] cases all green. Leave it out, or show what it is for.
+- **The engine's part, five engines by 13 roads** (pins to 480 degrees a second, the pedal, a coast, the bore beside it, `intake.model` flipped, the key off and a fault in the middle, in neutral in a car): none stops; afterwards each fires where its fields say to 0.001 degree, but where two cylinders end firing together and the table runs.
+- **The three old cases** (`GeometryInPlaceTest.cpp`) ask by twelve degrees where they asked by one; every bound is the one that stood.
+- **Breaks, 6:** five red (the masses, the longest gap, the headers' grouping, the way back to where it began, the backward step); green: the LOW's.
+- **Run:** the day's [drag], [flip], [opened] and [open] cases green.
+- **Not run:** the tier and the nights (HEAT's 1178 of 1180, the stale keys; its openings' night is to be run again); by ear; with `l-firing-trim`.
